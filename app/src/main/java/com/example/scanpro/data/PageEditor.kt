@@ -27,6 +27,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import com.example.scanpro.model.SignaturePlacement
+import kotlinx.coroutines.CancellationException
 
 /** Edits to one page or its look: filters, crop, markup, text, signature, watermark, OCR and Undo/Redo (R9). */
 internal class PageEditor(private val store: DocumentStore) {
@@ -263,7 +265,7 @@ internal class PageEditor(private val store: DocumentStore) {
     private fun eraser(strokes: List<List<NormalizedPoint>>, brushSize: Float): PageAnnotation? = eraserAnnotation(strokes, brushSize)
 
     /** Stamps [signature] on the page, fitted into [placement] (fractions of the page) or, without one, the lower right. */
-    suspend fun stampSignature(documentId: String, pageId: String, signature: Bitmap, placement: com.example.scanpro.model.SignaturePlacement? = null) =
+    suspend fun stampSignature(documentId: String, pageId: String, signature: Bitmap, placement: SignaturePlacement? = null) =
         editSinglePage(documentId, pageId) { page ->
             val folder = File(page.imagePath).parentFile?.parentFile ?: error("Invalid page folder")
             val signatureDir = File(folder, "signatures").apply { mkdirs() }
@@ -345,7 +347,7 @@ internal class PageEditor(private val store: DocumentStore) {
             // Not runCatching: that would swallow a cancellation (Stop), counting it as a failed page and saving anyway.
             val read = try {
                 ocr.recognizeDetailed(File(page.imagePath), selected)
-            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
                 null

@@ -3,6 +3,7 @@ package com.example.scanpro.data
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import java.io.File
+import android.database.DatabaseErrorHandler
 
 /**
  * R289: what happens to the library database before Room opens it.
@@ -23,7 +24,7 @@ internal object LibraryGuard {
     fun backupFolder(context: Context, name: String) = File(context.getDatabasePath(name).parentFile, "$name-copies")
     private fun noticeFile(context: Context, name: String) = File(context.getDatabasePath(name).parentFile, "$name.notice")
     /** Android's default handler deletes a database it finds corrupt: the one thing this guard must never let happen. */
-    private val KEEP_FILE = android.database.DatabaseErrorHandler { }
+    private val KEEP_FILE = DatabaseErrorHandler { }
     private val SUFFIXES = arrayOf("", "-wal", "-shm")
 
     fun prepare(context: Context, name: String, now: Long = System.currentTimeMillis()): Outcome {

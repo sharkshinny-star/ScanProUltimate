@@ -6,6 +6,7 @@ import java.io.File
 import java.security.MessageDigest
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.concurrent.Executors
 
 /** Where [EditHistory] keeps its steps between sessions. Every method must be safe to call from any thread and never throw. */
 internal interface UndoPersistence {
@@ -145,7 +146,7 @@ internal class UndoStore(
         const val MAX_STEPS = 10
         const val MAX_CHARS = 3_000_000
         private val defaultRunner: (() -> Unit) -> Unit = run {
-            val executor = java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "undo-store").apply { isDaemon = true } }
+            val executor = Executors.newSingleThreadExecutor { r -> Thread(r, "undo-store").apply { isDaemon = true } }
             ({ job -> executor.execute(job) })
         }
     }

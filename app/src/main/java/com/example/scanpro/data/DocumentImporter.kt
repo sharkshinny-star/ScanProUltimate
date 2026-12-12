@@ -36,6 +36,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import com.example.scanpro.imaging.ScanTitle
 
 private const val PDF_FILE_NAME = "document.pdf"
 
@@ -167,7 +168,7 @@ internal class DocumentImporter(private val store: DocumentStore) {
             val fallbackTitle = context.getString(R.string.doc_title_imported, SimpleDateFormat("yyyy-MM-dd HH-mm", Locale.getDefault()).format(Date(created)))
             val allText = pages.joinToString("\n", transform = ScanPage::ocrText)
             val smart = if (autoTitle) SmartTitle.fromOcr(allText, "").takeIf { it.isNotBlank() } else null
-            val title = com.example.scanpro.imaging.ScanTitle.build(settings.namePattern.first(), smart, context.getString(ScanMode.DOCUMENT.labelRes), created, fallbackTitle)
+            val title = ScanTitle.build(settings.namePattern.first(), smart, context.getString(ScanMode.DOCUMENT.labelRes), created, fallbackTitle)
             val pdf = File(folder, PDF_FILE_NAME)
             val doc = ScanDocument(
                 id = id,
@@ -349,7 +350,7 @@ internal class DocumentImporter(private val store: DocumentStore) {
             // with no pattern set gives the smart title or the mode-and-date fallback as before.
             val smart = if (autoTitle) SmartTitle.fromOcr(allText, "").takeIf { it.isNotBlank() } else null
             val title = userTitle?.trim()?.takeIf { it.isNotEmpty() }?.take(MAX_TITLE_LENGTH)
-                ?: com.example.scanpro.imaging.ScanTitle.build(settings.namePattern.first(), smart, context.getString(mode.labelRes), created, fallbackTitle)
+                ?: ScanTitle.build(settings.namePattern.first(), smart, context.getString(mode.labelRes), created, fallbackTitle)
             val doc = ScanDocument(
                 id = id,
                 title = title,

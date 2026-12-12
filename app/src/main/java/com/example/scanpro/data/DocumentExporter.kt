@@ -23,6 +23,11 @@ import java.util.UUID
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import android.graphics.Bitmap
+import com.example.scanpro.core.text.isOutOfSpace
+import com.example.scanpro.imaging.PdfShare
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
 
 /**
  * Everything that turns a stored document into a file to share or keep: PNG, PDF selections, ID copy, long
@@ -47,7 +52,7 @@ internal class DocumentExporter(
             try {
                 val file = freshExportFile(if (pages.size == 1) base else "${base}_p${(index + 1).toString().padStart(2, '0')}", "png")
                 file.outputStream().buffered().use { out ->
-                    userRequire(bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out), R.string.err_png_not_written)
+                    userRequire(bitmap.compress(Bitmap.CompressFormat.PNG, 100, out), R.string.err_png_not_written)
                 }
                 file
             } finally {
@@ -62,9 +67,9 @@ internal class DocumentExporter(
         val pages = doc.pages.sortedBy { it.position }.filter { pageIds.isEmpty() || it.id in pageIds }
         PdfQuality.entries.associateWith { quality ->
             // A newer page choice cancels this one: stop between qualities instead of building every test PDF.
-            kotlinx.coroutines.currentCoroutineContext().ensureActive()
+            currentCoroutineContext().ensureActive()
             val scratch = freshExportFile("estimate", "pdf")
-            com.example.scanpro.imaging.PdfShare.estimate(pages, quality, doc.pdfPageSize, doc.searchablePdf, doc.pageNumbers, scratch)
+            PdfShare.estimate(pages, quality, doc.pdfPageSize, doc.searchablePdf, doc.pageNumbers, scratch)
         }
     }
 
@@ -73,7 +78,7 @@ internal class DocumentExporter(
         val doc = requireDocument(id)
         val pages = doc.pages.sortedBy { it.position }.filter { pageIds.isEmpty() || it.id in pageIds }
         val file = freshExportFile(safeName(doc.title), "pdf")
-        com.example.scanpro.imaging.PdfShare.build(pages, file, quality, doc.pdfPageSize, doc.searchablePdf, doc.pageNumbers, maxBytes).file
+        PdfShare.build(pages, file, quality, doc.pdfPageSize, doc.searchablePdf, doc.pageNumbers, maxBytes).file
     }
 
     suspend fun exportIdCopy(id: String): File = withContext(Dispatchers.IO) {
@@ -180,10 +185,10 @@ internal class DocumentExporter(
                 // after it was never backed up (F293): it is skipped and counted. A full phone or folder still stops it.
                 try {
                     encryptedPackages.export(doc, key, temp)
-                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (error: Exception) {
-                    if (com.example.scanpro.core.text.isOutOfSpace(error)) throw error
+                    if (isOutOfSpace(error)) throw error
                     skipped++
                     onProgress(index + 1, ids.size)
                     return@forEachIndexed

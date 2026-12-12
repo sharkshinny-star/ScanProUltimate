@@ -34,6 +34,7 @@ import kotlinx.coroutines.flow.map
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
+import com.example.scanpro.model.ocrScriptForLanguage
 
 private const val APP_LOCK_KEY_NAME = "app_lock"
 
@@ -270,7 +271,7 @@ class SettingsStore @Inject constructor(@ApplicationContext private val context:
     // a Hindi, Chinese, Japanese or Korean phone got unreadable text in every new scan until Settings was changed.
     val defaultOcrScript: Flow<OcrScript> = preferences.map {
         runCatching { OcrScript.valueOf(it[keyDefaultOcrScript].orEmpty()) }.getOrElse {
-            com.example.scanpro.model.ocrScriptForLanguage(context.resources.configuration.locales[0]?.language.orEmpty())
+            ocrScriptForLanguage(context.resources.configuration.locales[0]?.language.orEmpty())
         }
     }
 

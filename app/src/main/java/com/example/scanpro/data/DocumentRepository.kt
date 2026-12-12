@@ -22,6 +22,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
+import com.example.scanpro.model.SignaturePlacement
+import kotlinx.coroutines.flow.StateFlow
 
 /** The PDF is password-protected; [wrongPassword] is true when a password was given and did not work. */
 class PdfPasswordRequiredException(val wrongPassword: Boolean) :
@@ -64,7 +66,7 @@ class DocumentRepository @Inject constructor(
         set(value) { store.onBeforeSave = value }
 
     /** Undo and redo steps available per document, for this session. */
-    val undoState: kotlinx.coroutines.flow.StateFlow<Map<String, UndoState>> = store.history.state
+    val undoState: StateFlow<Map<String, UndoState>> = store.history.state
 
     // ---- DocumentCatalog
     suspend fun activeDocumentCount(): Int = catalog.activeDocumentCount()
@@ -150,7 +152,7 @@ class DocumentRepository @Inject constructor(
     suspend fun recoverOrphanedDocuments(): Int = recovery.recoverOrphanedDocuments()
 
     /** R289: the message for a library found corrupt at start-up, once, or null. */
-    suspend fun takeLibraryRecoveryMessageRes(): Int? = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { db.takeRecoveryMessageRes() }
+    suspend fun takeLibraryRecoveryMessageRes(): Int? = withContext(Dispatchers.IO) { db.takeRecoveryMessageRes() }
 
     // ---- A library an older build moved aside, readable again by this one
     @Volatile private var movedAsideDeferred = false
@@ -211,7 +213,7 @@ class DocumentRepository @Inject constructor(
         documentId: String,
         pageId: String,
         signature: Bitmap,
-        placement: com.example.scanpro.model.SignaturePlacement? = null
+        placement: SignaturePlacement? = null
     ) =
         editor.stampSignature(documentId, pageId, signature, placement)
     suspend fun addWatermark(documentId: String, style: WatermarkStyle) = editor.addWatermark(documentId, style)

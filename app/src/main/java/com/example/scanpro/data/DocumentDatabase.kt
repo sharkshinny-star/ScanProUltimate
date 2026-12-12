@@ -33,13 +33,20 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import androidx.room.FtsOptions
+import androidx.room.PrimaryKey
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
+import java.io.RandomAccessFile
+import java.text.Normalizer
+import java.util.Locale
 
 // Stay under SQLite's historical 999 bound-variable limit for IN (...) queries.
 private const val SQL_VARIABLE_CHUNK = 900
 
 @Entity(tableName = "documents")
 data class DocumentEntity(
-    @androidx.room.PrimaryKey val id: String,
+    @PrimaryKey val id: String,
     val title: String,
     @ColumnInfo(name = "created_at") val createdAt: Long,
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
@@ -75,7 +82,7 @@ data class DocumentEntity(
     ],
 )
 data class PageEntity(
-    @androidx.room.PrimaryKey val id: String,
+    @PrimaryKey val id: String,
     @ColumnInfo(name = "document_id") val documentId: String,
     val position: Int,
     @ColumnInfo(name = "source_path") val sourcePath: String,
@@ -96,7 +103,7 @@ data class PageEntity(
  * We intentionally mirror page/document ids instead of relying on an external-content
  * FTS table so updates remain explicit and easy to reason about.
  */
-@Fts4(tokenizer = androidx.room.FtsOptions.TOKENIZER_UNICODE61)
+@Fts4(tokenizer = FtsOptions.TOKENIZER_UNICODE61)
 @Entity(tableName = "page_fts")
 data class PageFtsEntity(
     @ColumnInfo(name = "document_id") val documentId: String,
@@ -301,8 +308,8 @@ private const val DATABASE_VERSION = 6
  * Version 6 (R185): a revision counter per page image, so a slow text recognition or re-read saves its result only
  * if the page was not redrawn meanwhile. Existing pages start at 0; nothing else changes.
  */
-internal val MIGRATION_5_6 = object : androidx.room.migration.Migration(5, 6) {
-    override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+internal val MIGRATION_5_6 = object : Migration(5, 6) {
+    override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL("ALTER TABLE `pages` ADD COLUMN `image_revision` INTEGER NOT NULL DEFAULT 0")
     }
 }
@@ -312,8 +319,8 @@ internal val MIGRATION_5_6 = object : androidx.room.migration.Migration(5, 6) {
  * every accented or non-Latin name after Z) and "Scan 2" before "Scan 10"; the library list (SQL) and search results
  * (Kotlin) order by the same key. Filled here for the documents already in the library.
  */
-internal val MIGRATION_4_5 = object : androidx.room.migration.Migration(4, 5) {
-    override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+internal val MIGRATION_4_5 = object : Migration(4, 5) {
+    override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL("ALTER TABLE `documents` ADD COLUMN `title_sort` TEXT NOT NULL DEFAULT ''")
         val keys = ArrayList<Pair<String, String>>()
         db.query("SELECT `id`, `title` FROM `documents`").use { c ->
@@ -328,8 +335,8 @@ internal val MIGRATION_4_5 = object : androidx.room.migration.Migration(4, 5) {
  * script; the default one folded ASCII only, so "договор" or "österreich" never found "Договор" or "Österreich" in a
  * page's text. The index holds copies of the pages' text only, so it is rebuilt from the old one: nothing else changes.
  */
-internal val MIGRATION_3_4 = object : androidx.room.migration.Migration(3, 4) {
-    override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+internal val MIGRATION_3_4 = object : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL("CREATE TABLE IF NOT EXISTS `page_fts_copy` (`document_id` TEXT NOT NULL, `page_id` TEXT NOT NULL, `content` TEXT NOT NULL)")
         db.execSQL("INSERT INTO `page_fts_copy` (`document_id`, `page_id`, `content`) SELECT `document_id`, `page_id`, `content` FROM `page_fts`")
         db.execSQL("DROP TABLE `page_fts`")
@@ -408,7 +415,7 @@ internal fun databaseVersion(file: java.io.File): Int? {
  */
 internal fun walUserVersion(wal: java.io.File): Int? = runCatching {
     if (!wal.isFile || wal.length() < WAL_HEADER_BYTES) return@runCatching null
-    java.io.RandomAccessFile(wal, "r").use { raf ->
+    RandomAccessFile(wal, "r").use { raf ->
         val magic = raf.readInt()
         if (magic != 0x377f0682 && magic != 0x377f0683) return@use null
         raf.readInt() // format version
@@ -444,7 +451,7 @@ private const val WAL_HEADER_BYTES = 32
 private const val WAL_FRAME_HEADER_BYTES = 24
 
 private fun databaseHeaderVersion(file: java.io.File): Int? = runCatching {
-    java.io.RandomAccessFile(file, "r").use { raf ->
+    RandomAccessFile(file, "r").use { raf ->
         if (raf.length() < 64) return@use null
         raf.seek(60)
         raf.readInt()
@@ -751,7 +758,7 @@ class DocumentDatabase internal constructor(
 }
 
 internal fun buildFtsQuery(raw: String): String? {
-    val tokens = raw.lowercase(java.util.Locale.ROOT)
+    val tokens = raw.lowercase(Locale.ROOT)
         .replace(Regex("[^\\p{L}\\p{N}\\p{M}]+"), " ")
         .trim()
         .split(Regex("\\s+"))
@@ -870,7 +877,7 @@ internal object TitleSortKey {
     private val DIGITS = Regex("\\d+")
 
     fun of(title: String): String {
-        val plain = java.text.Normalizer.normalize(title.trim(), java.text.Normalizer.Form.NFKD).replace(MARKS, "")
-        return DIGITS.replace(plain.lowercase(java.util.Locale.ROOT)) { m -> m.value.trimStart('0').ifEmpty { "0" }.padStart(10, '0') }
+        val plain = Normalizer.normalize(title.trim(), Normalizer.Form.NFKD).replace(MARKS, "")
+        return DIGITS.replace(plain.lowercase(Locale.ROOT)) { m -> m.value.trimStart('0').ifEmpty { "0" }.padStart(10, '0') }
     }
 }

@@ -4,6 +4,9 @@ import com.example.scanpro.model.ScanDocument
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import android.content.Context
+import android.os.SystemClock
+import android.provider.Settings
 
 /** The recycle bin: moving documents in and out, deleting for good and the retention clean-up (R9). */
 internal class DocumentTrash(private val store: DocumentStore) {
@@ -88,12 +91,12 @@ internal object TrashClock {
     private const val ALLOWED_GAIN_MS = 24L * 60L * 60L * 1000L
 
     fun jumpedAhead(
-        context: android.content.Context,
+        context: Context,
         wall: Long = System.currentTimeMillis(),
-        sinceStart: Long = android.os.SystemClock.elapsedRealtime(),
+        sinceStart: Long = SystemClock.elapsedRealtime(),
         boot: Int = bootCount(context)
     ): Boolean {
-        val prefs = context.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE)
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val lastWall = prefs.getLong(WALL, -1L)
         val lastSince = prefs.getLong(SINCE_START, -1L)
         val lastBoot = prefs.getInt(BOOT, Int.MIN_VALUE)
@@ -105,6 +108,6 @@ internal object TrashClock {
         return jumped
     }
 
-    private fun bootCount(context: android.content.Context): Int =
-        runCatching { android.provider.Settings.Global.getInt(context.contentResolver, android.provider.Settings.Global.BOOT_COUNT) }.getOrDefault(-1)
+    private fun bootCount(context: Context): Int =
+        runCatching { Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT) }.getOrDefault(-1)
 }

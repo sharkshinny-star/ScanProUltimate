@@ -4,6 +4,7 @@ import com.example.scanpro.model.ScanPage
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import java.util.IdentityHashMap
 
 /** How many steps a document can go back and forward. */
 data class UndoState(val undoSteps: Int = 0, val redoSteps: Int = 0) {
@@ -123,7 +124,7 @@ class EditHistory internal constructor(
 
     /** Estimated size of every distinct page kept for [documentId]; a page shared by several steps counts once. */
     private fun retainedBytes(documentId: String): Long {
-        val seen = java.util.IdentityHashMap<ScanPage, Boolean>()
+        val seen = IdentityHashMap<ScanPage, Boolean>()
         var total = 0L
         for (step in undo[documentId].orEmpty() + redo[documentId].orEmpty()) {
             for (page in step) if (seen.put(page, true) == null) total += estimateBytes(page)

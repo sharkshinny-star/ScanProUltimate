@@ -29,6 +29,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import java.util.concurrent.ConcurrentHashMap
 
 private const val ERR_INVALID_DOCUMENT_FOLDER = "Invalid document folder"
 
@@ -272,7 +273,7 @@ internal class PageOrganiser(private val store: DocumentStore, private val trash
 
     // At most one removed page per document is kept; removing another page, or the "Page removed"
     // message going away, purges the earlier one.
-    private val removedPages = java.util.concurrent.ConcurrentHashMap<String, RemovedPage>()
+    private val removedPages = ConcurrentHashMap<String, RemovedPage>()
 
     /**
      * Removes a page but keeps its files until [purgeRemovedPage] (or the next removal) drops them, so

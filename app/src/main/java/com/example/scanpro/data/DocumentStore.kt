@@ -30,6 +30,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
+import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.runBlocking
 
 internal const val MAX_TITLE_LENGTH = 120
 /** Folder names are cut to this wherever they are set (F293: restored backups too). */
@@ -73,10 +75,10 @@ internal class DocumentStore(
      * Per-document locks that serialise page saves with PDF rebuilds, so a rebuild never publishes a PDF
      * older than the pages, and a long rebuild of one document doesn't block edits to another.
      */
-    internal val pdfLocks = java.util.concurrent.ConcurrentHashMap<String, Any>()
+    internal val pdfLocks = ConcurrentHashMap<String, Any>()
 
     /** One page edit per document at a time, so two edits never draw the same image at once (R185). */
-    private val editLocks = java.util.concurrent.ConcurrentHashMap<String, Mutex>()
+    private val editLocks = ConcurrentHashMap<String, Mutex>()
     internal fun editLock(documentId: String): Mutex = editLocks.computeIfAbsent(documentId) { Mutex() }
 
     /** Steps are saved to `undo.json` in the document's folder (UndoStore), except in locked folders, the bin or after a redaction. */
@@ -85,7 +87,7 @@ internal class DocumentStore(
             documentOf = { id -> db.loadDocument(id) },
             isLocked = { doc ->
                 doc.folderName.isNotBlank() &&
-                    kotlinx.coroutines.runBlocking { settings.lockedFolders.first() }.any { it.trim().equals(doc.folderName.trim(), ignoreCase = true) }
+                    runBlocking { settings.lockedFolders.first() }.any { it.trim().equals(doc.folderName.trim(), ignoreCase = true) }
             }
         )
     )
