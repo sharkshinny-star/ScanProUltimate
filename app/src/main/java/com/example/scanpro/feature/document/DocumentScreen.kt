@@ -492,9 +492,10 @@ internal fun DocumentDetailScreen(
     val context = LocalContext.current
     val resources = LocalResources.current
     val pages = remember(document.pages) { document.pages.sortedBy { it.position } }
-    // The page the chip row and the per-page tools act on: the last page tapped or long-pressed, page 1 at first.
-    var selectedPageId by rememberSaveable(document.id) { mutableStateOf(pages.firstOrNull()?.id) }
-    val currentPage = pages.firstOrNull { it.id == selectedPageId } ?: pages.firstOrNull()
+    // The selected page and which dialogs and sheets are open (C3): see DocumentScreenState.
+    val ui = rememberDocumentScreenState(document.id) { pages.firstOrNull()?.id }
+    val dialogs = ui.dialogs
+    val currentPage = pages.firstOrNull { it.id == ui.selectedPageId } ?: pages.firstOrNull()
     val currentIndex = pages.indexOfFirst { it.id == currentPage?.id }.coerceAtLeast(0)
     // Joined once per page set: the document's text is built from every page on each read, which ran several times a
     // redraw on the main thread and was compared whole as a key (F293).
@@ -548,38 +549,20 @@ internal fun DocumentDetailScreen(
     var splitAllOpen by rememberSaveable { mutableStateOf(false) }
     var tagsOpen by rememberSaveable { mutableStateOf(false) }
     var folderOpen by rememberSaveable { mutableStateOf(false) }
-    var signatureOpen by rememberSaveable { mutableStateOf(false) }
     // Saved (a drawn one through a small file in the cache): turning the phone during placement lost it (F293).
     val signatureScratch = remember(context) { context.cacheDir }
     val signatureSaver = remember(signatureScratch) { pendingSignatureSaver(signatureScratch) }
     var pendingSignature by rememberSaveable(stateSaver = signatureSaver) { mutableStateOf<PendingSignature?>(null) }
-    var watermarkOpen by rememberSaveable { mutableStateOf(false) }
-    var annotationTextOpen by rememberSaveable { mutableStateOf(false) }
-    var cropOpen by rememberSaveable { mutableStateOf(false) }
-    // A tap on a page shows the finished page; the crop editor (which shows the original photo) opens from there.
-    var previewOpen by rememberSaveable { mutableStateOf(false) }
-    var bookSplitOpen by rememberSaveable { mutableStateOf(false) }
-    var markupOpen by rememberSaveable { mutableStateOf(false) }
-    // The type of a new highlight or redaction the editor was opened for (E05); null when it edits what is there.
-    var markupNew by rememberSaveable { mutableStateOf<String?>(null) }
-    var editTextOpen by rememberSaveable { mutableStateOf(false) }
-    var eraserOpen by rememberSaveable { mutableStateOf(false) }
-    var penOpen by rememberSaveable { mutableStateOf(false) }
-    var adjustmentsOpen by rememberSaveable { mutableStateOf(false) }
     var mergeOpen by rememberSaveable { mutableStateOf(false) }
-    var deletePageOpen by rememberSaveable { mutableStateOf(false) }
     var deleteDocumentOpen by rememberSaveable { mutableStateOf(false) }
     var passwordOpen by rememberSaveable { mutableStateOf(false) }
     var backupPasswordOpen by rememberSaveable { mutableStateOf(false) }
-    var ocrEditOpen by rememberSaveable { mutableStateOf(false) }
     var menuOpen by rememberSaveable { mutableStateOf(false) }
     var detailsOpen by rememberSaveable { mutableStateOf(false) }
     var pdfSettingsOpen by rememberSaveable { mutableStateOf(false) }
     // Every way of getting the document out of the app, from the share icon in the top bar.
     var exportOpen by rememberSaveable { mutableStateOf(false) }
     var sharePdfOpen by rememberSaveable { mutableStateOf(false) }
-    // The rest of the per-page tools, from a long press on a page.
-    var pageSheetOpen by rememberSaveable { mutableStateOf(false) }
 
     val appendLauncher = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(100)) { uris ->
         if (uris.isNotEmpty()) onAppendImages(uris)
@@ -646,12 +629,12 @@ internal fun DocumentDetailScreen(
     var lastSelectedIndex by rememberSaveable(document.id) { mutableIntStateOf(0) }
     // Record only while the selected page still exists: when it disappears, currentPage briefly falls
     // back to page 1 and would otherwise overwrite the position we want to return to.
-    LaunchedEffect(currentIndex, selectedPageId) {
-        if (pages.any { it.id == selectedPageId }) lastSelectedIndex = currentIndex
+    LaunchedEffect(currentIndex, ui.selectedPageId) {
+        if (pages.any { it.id == ui.selectedPageId }) lastSelectedIndex = currentIndex
     }
     LaunchedEffect(pages.map { it.id }) {
-        if (pages.none { it.id == selectedPageId }) {
-            selectedPageId = pages.getOrNull(lastSelectedIndex.coerceAtMost(pages.lastIndex))?.id
+        if (pages.none { it.id == ui.selectedPageId }) {
+            ui.selectedPageId = pages.getOrNull(lastSelectedIndex.coerceAtMost(pages.lastIndex))?.id
         }
     }
 
@@ -721,7 +704,7 @@ internal fun DocumentDetailScreen(
                     enabled = !busy,
                     canEditPage = currentPage != null,
                     onShare = { exportOpen = true },
-                    onEditPage = { currentPage?.let { selectedPageId = it.id; pageSheetOpen = true } },
+                    onEditPage = { currentPage?.let { ui.openPageOptions(it.id) } },
                     onAddWithCamera = onAddPagesWithCamera,
                     onAddPhotos = { appendLauncher.launchOrExplain(context, PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                     onMoreTools = onOpenTools
@@ -767,17 +750,17 @@ internal fun DocumentDetailScreen(
                                 .endFade(moreToTheEnd),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            item { ActionChip(Icons.Default.Crop, stringResource(R.string.doc_crop), canMark) { cropOpen = true } }
-                            item { ActionChip(Icons.Default.Tune, stringResource(R.string.doc_clean_up), canMark) { adjustmentsOpen = true } }
+                            item { ActionChip(Icons.Default.Crop, stringResource(R.string.doc_crop), canMark) { dialogs.cropOpen = true } }
+                            item { ActionChip(Icons.Default.Tune, stringResource(R.string.doc_clean_up), canMark) { dialogs.adjustmentsOpen = true } }
                             item { ActionChip(RotateRightIcon, stringResource(R.string.doc_rotate), canMark) { currentPage?.let { onRotate(it.id) } } }
-                            item { ActionChip(Icons.Default.Draw, stringResource(R.string.doc_sign), canMark) { signatureOpen = true } }
-                            item { ActionChip(Icons.Default.Gesture, stringResource(R.string.doc_pen), canMark) { penOpen = true } }
-                            item { ActionChip(Icons.Default.TextFields, stringResource(R.string.doc_text), canMark) { annotationTextOpen = true } }
+                            item { ActionChip(Icons.Default.Draw, stringResource(R.string.doc_sign), canMark) { dialogs.signatureOpen = true } }
+                            item { ActionChip(Icons.Default.Gesture, stringResource(R.string.doc_pen), canMark) { dialogs.penOpen = true } }
+                            item { ActionChip(Icons.Default.TextFields, stringResource(R.string.doc_text), canMark) { dialogs.annotationTextOpen = true } }
                             // Highlight and Redact open the mark-up editor with the new band selected, so it is moved onto
                             // the right words before it is added; they used to drop a fixed bar across the middle (E05).
-                            item { ActionChip(Icons.Default.Highlight, stringResource(R.string.doc_highlight), canMark) { if (currentPage != null) { markupNew = AnnotationType.HIGHLIGHT.name; markupOpen = true } } }
-                            item { ActionChip(Icons.Default.VisibilityOff, stringResource(R.string.doc_redact), canMark) { if (currentPage != null) { markupNew = AnnotationType.REDACT.name; markupOpen = true } } }
-                            item { ActionChip(Icons.AutoMirrored.Filled.BrandingWatermark, stringResource(R.string.doc_watermark), canMark) { watermarkOpen = true } }
+                            item { ActionChip(Icons.Default.Highlight, stringResource(R.string.doc_highlight), canMark) { if (currentPage != null) dialogs.openNewMarkup(AnnotationType.HIGHLIGHT) } }
+                            item { ActionChip(Icons.Default.VisibilityOff, stringResource(R.string.doc_redact), canMark) { if (currentPage != null) dialogs.openNewMarkup(AnnotationType.REDACT) } }
+                            item { ActionChip(Icons.AutoMirrored.Filled.BrandingWatermark, stringResource(R.string.doc_watermark), canMark) { dialogs.watermarkOpen = true } }
                         }
                     }
                     // One page gets the whole row, larger and centred, instead of half the width beside an empty space.
@@ -794,8 +777,8 @@ internal fun DocumentDetailScreen(
                             count = pages.size,
                             current = page.id == currentPage?.id,
                             enabled = !busy,
-                            onOpen = { selectedPageId = page.id; previewOpen = true },
-                            onOptions = { selectedPageId = page.id; pageSheetOpen = true },
+                            onOpen = { ui.openPreview(page.id) },
+                            onOptions = { ui.openPageOptions(page.id) },
                             onMoveEarlier = if (index > 0) ({ onMove(page.id, -1) }) else null,
                             onMoveLater = if (index < pages.lastIndex) ({ onMove(page.id, 1) }) else null,
                             modifier = if (pages.size == 1) Modifier.fillMaxWidth(0.72f).widthIn(max = 420.dp) else Modifier.fillMaxWidth()
@@ -1045,7 +1028,7 @@ internal fun DocumentDetailScreen(
                       Column(Modifier.fillMaxWidth()) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             MonoHeader(stringResource(R.string.doc_page_n, index + 1), modifier = Modifier.weight(1f))
-                            IconButton(onClick = { selectedPageId = page.id; ocrEditOpen = true }, enabled = !busy) {
+                            IconButton(onClick = { ui.openOcrEdit(page.id) }, enabled = !busy) {
                                 Icon(Icons.Default.Edit, contentDescription = editLabel, modifier = Modifier.size(20.dp))
                             }
                         }
@@ -1056,7 +1039,7 @@ internal fun DocumentDetailScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(MaterialTheme.shapes.medium)
-                                .clickable(enabled = !busy, role = Role.Button, onClickLabel = editLabel) { selectedPageId = page.id; ocrEditOpen = true }
+                                .clickable(enabled = !busy, role = Role.Button, onClickLabel = editLabel) { ui.openOcrEdit(page.id) }
                         ) {
                             val blank = page.ocrText.isBlank()
                             Text(
@@ -1283,10 +1266,10 @@ internal fun DocumentDetailScreen(
         }
     }
 
-    if (pageSheetOpen && currentPage != null) {
-        ModalBottomSheet(onDismissRequest = { pageSheetOpen = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    if (dialogs.pageSheetOpen && currentPage != null) {
+        ModalBottomSheet(onDismissRequest = { dialogs.pageSheetOpen = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
             // Each tool closes the sheet first, so its dialog or result isn't hidden behind it.
-            fun run(action: () -> Unit): () -> Unit = { pageSheetOpen = false; action() }
+            fun run(action: () -> Unit): () -> Unit = { dialogs.pageSheetOpen = false; action() }
             Column(
                 Modifier
                     .fillMaxWidth()
@@ -1349,22 +1332,22 @@ internal fun DocumentDetailScreen(
                 }
                 Spacer(Modifier.height(8.dp))
                 val hasMarkup = currentPage.annotations.isNotEmpty()
-                SheetRow(Icons.Default.Crop, stringResource(R.string.doc_crop), !busy, run { cropOpen = true })
-                SheetRow(Icons.Default.Tune, stringResource(R.string.doc_clean_up), !busy, run { adjustmentsOpen = true })
+                SheetRow(Icons.Default.Crop, stringResource(R.string.doc_crop), !busy, run { dialogs.cropOpen = true })
+                SheetRow(Icons.Default.Tune, stringResource(R.string.doc_clean_up), !busy, run { dialogs.adjustmentsOpen = true })
                 SheetRow(RotateRightIcon, stringResource(R.string.doc_rotate), !busy, run { onRotate(currentPage.id) })
                 SheetRow(Icons.Default.Replay, stringResource(R.string.doc_retake), !busy, run { onRetakePage(currentPage.id, currentIndex) })
                 SheetRow(Icons.Default.RestartAlt, stringResource(R.string.common_reset), !busy, run { onResetPage(currentPage.id) })
                 SheetRow(Icons.Default.FileCopy, stringResource(R.string.doc_duplicate), !busy, run { onDuplicatePage(currentPage.id) })
                 SheetRow(Icons.Default.Output, stringResource(R.string.doc_extract), !busy, run { onExtractPage(currentPage.id) })
-                SheetRow(Icons.AutoMirrored.Filled.MenuBook, stringResource(R.string.doc_split_book), !busy, run { bookSplitOpen = true })
-                SheetRow(Icons.Default.Gesture, stringResource(R.string.doc_pen), !busy, run { penOpen = true })
-                SheetRow(Icons.Default.AutoFixOff, stringResource(R.string.doc_eraser), !busy, run { eraserOpen = true })
-                SheetRow(Icons.Default.EditNote, stringResource(R.string.doc_edit_text), !busy, run { editTextOpen = true })
-                SheetRow(Icons.Default.Edit, stringResource(R.string.doc_edit_markup), !busy && hasMarkup, run { markupOpen = true })
-                SheetRow(Icons.AutoMirrored.Filled.Notes, stringResource(R.string.doc_edit_recognized_text), !busy, run { ocrEditOpen = true })
+                SheetRow(Icons.AutoMirrored.Filled.MenuBook, stringResource(R.string.doc_split_book), !busy, run { dialogs.bookSplitOpen = true })
+                SheetRow(Icons.Default.Gesture, stringResource(R.string.doc_pen), !busy, run { dialogs.penOpen = true })
+                SheetRow(Icons.Default.AutoFixOff, stringResource(R.string.doc_eraser), !busy, run { dialogs.eraserOpen = true })
+                SheetRow(Icons.Default.EditNote, stringResource(R.string.doc_edit_text), !busy, run { dialogs.editTextOpen = true })
+                SheetRow(Icons.Default.Edit, stringResource(R.string.doc_edit_markup), !busy && hasMarkup, run { dialogs.markupOpen = true })
+                SheetRow(Icons.AutoMirrored.Filled.Notes, stringResource(R.string.doc_edit_recognized_text), !busy, run { dialogs.ocrEditOpen = true })
                 SheetRow(Icons.Default.RemoveCircleOutline, stringResource(R.string.doc_remove_last), !busy && hasMarkup, run { onUndoAnnotation(currentPage.id) })
                 HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
-                SheetRow(Icons.Default.Delete, stringResource(R.string.doc_delete_page), !busy, run { if (pages.size == 1) deletePageOpen = true else onDeletePage(currentPage.id) }, tint = MaterialTheme.colorScheme.error)
+                SheetRow(Icons.Default.Delete, stringResource(R.string.doc_delete_page), !busy, run { if (pages.size == 1) dialogs.deletePageOpen = true else onDeletePage(currentPage.id) }, tint = MaterialTheme.colorScheme.error)
             }
         }
     }
@@ -1447,7 +1430,7 @@ internal fun DocumentDetailScreen(
     if (tagsOpen) TagsSheet(current = document.tags, suggestions = libraryTags, onDismiss = { tagsOpen = false }) { onTags(it.joinToString(", ")); tagsOpen = false }
     if (folderOpen) TextInputDialog(stringResource(R.string.doc_move_to_folder), document.folderName, stringResource(R.string.doc_folder_name), allowBlank = true, onDismiss = { folderOpen = false }) { onFolder(it); folderOpen = false }
 
-    if (watermarkOpen) WatermarkDialog(onDismiss = { watermarkOpen = false }) { onWatermark(it); watermarkOpen = false }
+    if (dialogs.watermarkOpen) WatermarkDialog(onDismiss = { dialogs.watermarkOpen = false }) { onWatermark(it); dialogs.watermarkOpen = false }
     if (passwordOpen) PasswordInputDialog(
         title = stringResource(R.string.doc_protect_pdf_copy),
         message = stringResource(R.string.doc_protect_pdf_message),
@@ -1466,27 +1449,27 @@ internal fun DocumentDetailScreen(
         warning = if (document.hidesContent()) stringResource(R.string.backup_warning_unredacted_document) else null,
         confirmTwice = true
     ) { onExportEncryptedBackup(it); backupPasswordOpen = false }
-    if (annotationTextOpen && currentPage != null) TextInputDialog(stringResource(R.string.doc_add_text_to_page), label = stringResource(R.string.doc_text), confirmLabel = stringResource(R.string.doc_add), maxLines = 3, onDismiss = { annotationTextOpen = false }) { onTextAnnotation(currentPage.id, it); annotationTextOpen = false }
-    if (ocrEditOpen && currentPage != null) TextInputDialog(
+    if (dialogs.annotationTextOpen && currentPage != null) TextInputDialog(stringResource(R.string.doc_add_text_to_page), label = stringResource(R.string.doc_text), confirmLabel = stringResource(R.string.doc_add), maxLines = 3, onDismiss = { dialogs.annotationTextOpen = false }) { onTextAnnotation(currentPage.id, it); dialogs.annotationTextOpen = false }
+    if (dialogs.ocrEditOpen && currentPage != null) TextInputDialog(
         title = stringResource(R.string.doc_edit_recognized_text),
         initial = currentPage.ocrText,
         label = stringResource(R.string.doc_ocr_text),
         confirmLabel = stringResource(R.string.doc_save_text),
         maxLines = 12,
-        onDismiss = { ocrEditOpen = false }
-    ) { text -> onUpdateOcrText(currentPage.id, text); ocrEditOpen = false }
+        onDismiss = { dialogs.ocrEditOpen = false }
+    ) { text -> onUpdateOcrText(currentPage.id, text); dialogs.ocrEditOpen = false }
 
-    if (signatureOpen && currentPage != null) {
+    if (dialogs.signatureOpen && currentPage != null) {
         SignaturePadDialog(
             saved = savedSignatures,
             onUseSaved = { file ->
-                signatureOpen = false
+                dialogs.signatureOpen = false
                 pendingSignature = PendingSignature.Saved(file)
             },
             onDeleteSaved = onDeleteSignature,
-            onDismiss = { signatureOpen = false }
+            onDismiss = { dialogs.signatureOpen = false }
         ) { bitmap, keep ->
-            signatureOpen = false
+            dialogs.signatureOpen = false
             val scratch = newSignatureScratch(signatureScratch)
             pendingSignature = PendingSignature.Drawn(bitmap, keep, scratch)
             scope.launch { writePendingSignature(bitmap, scratch) }
@@ -1516,93 +1499,92 @@ internal fun DocumentDetailScreen(
         )
     }
 
-    if (markupOpen && currentPage != null) {
+    if (dialogs.markupOpen && currentPage != null) {
         // A new band joins the page's mark-up as the last (selected) item; Cancel leaves the page as it was.
-        val draft = remember(markupNew, currentPage.id) {
-            markupNew?.let { runCatching { AnnotationType.valueOf(it) }.getOrNull() }?.let { newMarkup(it) }
+        val draft = remember(dialogs.markupNew, currentPage.id) {
+            dialogs.markupNew?.let { runCatching { AnnotationType.valueOf(it) }.getOrNull() }?.let { newMarkup(it) }
         }
         MarkupEditorDialog(
             initial = currentPage.annotations + listOfNotNull(draft),
             loadBase = { onLoadMarkupBase(currentPage.id) },
-            onDismiss = { markupOpen = false; markupNew = null },
+            onDismiss = { dialogs.closeMarkup() },
             onApply = { edited ->
-                markupOpen = false
-                markupNew = null
+                dialogs.closeMarkup()
                 onApplyMarkup(currentPage.id, edited)
             }
         )
     }
 
-    if (editTextOpen && currentPage != null) {
+    if (dialogs.editTextOpen && currentPage != null) {
         EditTextDialog(
             imagePath = currentPage.imagePath,
             // A corrected page keeps its boxes only where each word was edited in place; otherwise there are none to tap.
             words = currentPage.ocrWords,
-            onDismiss = { editTextOpen = false },
+            onDismiss = { dialogs.editTextOpen = false },
             onApply = { edit ->
-                editTextOpen = false
+                dialogs.editTextOpen = false
                 onReplaceText(currentPage.id, edit)
             }
         )
     }
 
-    if (penOpen && currentPage != null) {
+    if (dialogs.penOpen && currentPage != null) {
         PenDialog(
             imagePath = currentPage.imagePath,
-            onDismiss = { penOpen = false },
+            onDismiss = { dialogs.penOpen = false },
             onApply = { ink ->
-                penOpen = false
+                dialogs.penOpen = false
                 onApplyMarkup(currentPage.id, currentPage.annotations + ink)
             }
         )
     }
 
-    if (eraserOpen && currentPage != null) {
+    if (dialogs.eraserOpen && currentPage != null) {
         EraserDialog(
             imagePath = currentPage.imagePath,
-            onDismiss = { eraserOpen = false },
+            onDismiss = { dialogs.eraserOpen = false },
             onApply = { strokes ->
-                eraserOpen = false
+                dialogs.eraserOpen = false
                 onErase(currentPage.id, strokes)
             }
         )
     }
 
-    if (bookSplitOpen && currentPage != null) {
+    if (dialogs.bookSplitOpen && currentPage != null) {
         BookSplitDialog(
             imagePath = currentPage.imagePath,
-            onDismiss = { bookSplitOpen = false },
+            onDismiss = { dialogs.bookSplitOpen = false },
             onConfirm = { fraction ->
-                bookSplitOpen = false
+                dialogs.bookSplitOpen = false
                 onSplitBook(currentPage.id, fraction)
             }
         )
     }
 
-    if (previewOpen && currentPage != null && !cropOpen) {
+    if (dialogs.previewOpen && currentPage != null && !dialogs.cropOpen) {
         PagePreviewDialog(
             page = currentPage,
             index = currentIndex,
             count = pages.size,
-            onDismiss = { previewOpen = false },
-            onCrop = { cropOpen = true },
-            onPage = if (pages.size > 1) ({ delta -> pages.getOrNull(currentIndex + delta)?.let { selectedPageId = it.id } }) else null
+            onDismiss = { dialogs.previewOpen = false },
+            onCrop = { dialogs.cropOpen = true },
+            onPage = if (pages.size > 1) ({ delta -> pages.getOrNull(currentIndex + delta)?.let { ui.selectedPageId = it.id } }) else null
         )
     }
 
-    if (cropOpen && currentPage != null) {
+    if (dialogs.cropOpen && currentPage != null) {
         CropEditorDialog(
             sourcePath = currentPage.sourcePath,
             fallbackPath = currentPage.imagePath,
             initial = currentPage.crop,
-            onDismiss = { cropOpen = false },
+            onDismiss = { dialogs.cropOpen = false },
             onConfirm = {
                 // Done with the outline unchanged is not an edit: no re-render, no new "modified" time, nothing to undo.
                 if (it != currentPage.crop) onCrop(currentPage.id, it)
-                cropOpen = false
+                dialogs.cropOpen = false
                 // Done finishes the job: back to the document, not to the page preview it may have been opened from
                 // (that dark screen looked like the editor had not closed). Back from the editor still returns there.
-                previewOpen = false
+                dialogs.previewOpen = false
             },
             onRotateRight = { onRotate(currentPage.id) },
             turns = currentPage.rotationDegrees / 90,
@@ -1611,19 +1593,19 @@ internal fun DocumentDetailScreen(
             // Moving to another page keeps the editor open; a changed crop on the page being left is applied first.
             onPage = { delta, crop ->
                 if (crop != currentPage.crop) onCrop(currentPage.id, crop)
-                pages.getOrNull(currentIndex + delta)?.let { selectedPageId = it.id }
+                pages.getOrNull(currentIndex + delta)?.let { ui.selectedPageId = it.id }
             }
         )
     }
 
-    if (adjustmentsOpen && currentPage != null) {
+    if (dialogs.adjustmentsOpen && currentPage != null) {
         AdjustmentsDialog(
             page = currentPage,
             pageCount = pages.size,
-            onDismiss = { adjustmentsOpen = false },
+            onDismiss = { dialogs.adjustmentsOpen = false },
             onConfirm = { value, allPages ->
                 onAdjustments(currentPage.id, value, allPages)
-                adjustmentsOpen = false
+                dialogs.adjustmentsOpen = false
             }
         )
     }
@@ -1668,15 +1650,15 @@ internal fun DocumentDetailScreen(
         )
     }
 
-    if (deletePageOpen && currentPage != null) {
+    if (dialogs.deletePageOpen && currentPage != null) {
         ConfirmDialog(
             title = stringResource(R.string.doc_delete_this_page),
             message = if (pages.size == 1) stringResource(R.string.doc_delete_only_page_message) else stringResource(R.string.doc_delete_page_message),
             confirmLabel = stringResource(R.string.common_delete),
             destructive = true,
-            onDismiss = { deletePageOpen = false },
+            onDismiss = { dialogs.deletePageOpen = false },
             onConfirm = {
-                deletePageOpen = false
+                dialogs.deletePageOpen = false
                 if (pages.size == 1) onDeleteDocument() else onDeletePage(currentPage.id)
             }
         )
