@@ -1,0 +1,259 @@
+package com.example.scanpro.feature.tools.pages
+
+import android.graphics.Bitmap
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Fullscreen
+import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.TouchApp
+import androidx.compose.material.icons.filled.RadioButtonUnchecked
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
+import com.example.scanpro.core.designsystem.scenes.LoadingShimmer
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.example.scanpro.R
+
+/** A short line above the pages: how to use the screen, or why the action is not available. */
+/**
+ * The reorder tip with a small demonstration beside it: a finger presses and holds an item, then drags it into
+ * place. Used wherever items are reordered by press and hold (Merge, Organise pages, Images to PDF).
+ */
+@Composable
+internal fun ReorderHintBanner(text: String, layout: com.example.scanpro.core.designsystem.DragHintLayout, modifier: Modifier = Modifier) {
+    Row(
+        modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 4.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        com.example.scanpro.core.designsystem.DragToReorderHint(
+            layout = layout,
+            modifier = Modifier
+                .clip(RoundedCornerShape(10.dp))
+                .background(MaterialTheme.colorScheme.surface)
+        )
+        Spacer(Modifier.width(12.dp))
+        Text(
+            text,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+@Composable
+internal fun OrganizerBanner(text: String, warning: Boolean) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 4.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(if (warning) MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.6f) else MaterialTheme.colorScheme.surfaceContainerLow)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            if (warning) Icons.Default.Info else Icons.Default.TouchApp,
+            contentDescription = null,
+            tint = if (warning) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(18.dp)
+        )
+        Spacer(Modifier.width(10.dp))
+        Text(
+            text,
+            style = MaterialTheme.typography.bodySmall,
+            color = if (warning) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+/**
+ * One page in the organiser: a portrait thumbnail and, under it, a footer with the page's current position and what
+ * the page offers (Organise: its menu, Rotate: a preview, Extract: whether it is ticked). Nothing is drawn over the page
+ * itself, so the controls never hide its content. A tap does what the tool does (Organise: open the page menu, whose
+ * "View" shows the page large; Rotate: turn it; Extract: tick it). Pressing and holding picks the page up to move it.
+ */
+@Composable
+internal fun OrganizerPageCard(
+    item: ThumbnailPageModel,
+    position: Int,
+    thumbnail: Bitmap?,
+    mode: String,
+    isDragging: Boolean,
+    onClick: () -> Unit,
+    onPreview: () -> Unit,
+    onMore: () -> Unit
+) {
+    val extract = mode == "extract"
+    val removed = (mode == "organize" || mode == "delete") && !item.selected
+    val chosen = extract && item.selected
+    val pageName = stringResource(R.string.tools_page_number, position)
+    val removedLabel = stringResource(R.string.tools_page_removed_label)
+    val turned = item.rotation % 360
+    val turnedLabel = if (turned != 0) stringResource(R.string.tools_page_turned_state, turned) else null
+    val previewLabel = stringResource(R.string.tools_organizer_preview_page, position)
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = if (chosen) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+        border = if (chosen) androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
+        shadowElevation = if (isDragging) 8.dp else 0.dp,
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(
+                if (extract) Modifier.toggleable(value = item.selected, role = Role.Checkbox, onValueChange = { onClick() })
+                // Delete pages: a checkbox that is checked when the page is marked for deletion (R257), so TalkBack
+                // says "checked" or "not checked"; the touch behaviour is the same single tap.
+                else if (mode == "delete") Modifier.toggleable(value = removed, role = Role.Checkbox, onValueChange = { onClick() })
+                else Modifier.clickable(role = Role.Button, onClick = onClick)
+            )
+            .semantics {
+                // The name stays constant; "Removed" and the turn are the state, so TalkBack announces them when they change.
+                contentDescription = pageName
+                val stateText = listOfNotNull(if (removed) removedLabel else null, turnedLabel).joinToString(", ")
+                if (stateText.isNotEmpty()) stateDescription = stateText
+                // Rotate turns the page on a tap, so its preview is offered to screen readers as an action too.
+                if (mode == "rotate") customActions = listOf(CustomAccessibilityAction(previewLabel) { onPreview(); true })
+            }
+    ) {
+        Column {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(0.78f)
+                    .padding(start = 10.dp, end = 10.dp, top = 10.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                val bitmap = thumbnail
+                if (bitmap != null) {
+                    Image(
+                        bitmap = bitmap.asImageBitmap(),
+                        contentDescription = null,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer {
+                                rotationZ = item.rotation.toFloat()
+                                // A page turned on its side must still fit the card: shrunk by exactly as much as its
+                                // shape needs (F210; a fixed 78% left landscape pages smaller than they had to be).
+                                val fit = turnedFitScale(bitmap.width, bitmap.height, size.width, size.height, item.rotation)
+                                scaleX = fit
+                                scaleY = fit
+                                alpha = if (removed) 0.35f else 1f
+                            }
+                    )
+                } else {
+                    // A blank page that shimmers until its thumbnail is drawn.
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                    ) { LoadingShimmer(Modifier.matchParentSize()) }
+                }
+                if (removed) {
+                    // On a faded page, in a chip of its own so it reads over any content.
+                    Surface(shape = RoundedCornerShape(8.dp), color = MaterialTheme.colorScheme.errorContainer) {
+                        Text(
+                            removedLabel,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onErrorContainer,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        )
+                    }
+                }
+            }
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .padding(start = 12.dp, end = 2.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    "$position",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = if (chosen) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f).clearAndSetSemantics { }
+                )
+                when (mode) {
+                    "extract" -> Icon(
+                        if (item.selected) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
+                        contentDescription = null,
+                        tint = if (item.selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                        modifier = Modifier.padding(end = 8.dp).size(24.dp)
+                    )
+                    "organize" -> IconButton(onClick = onMore, modifier = Modifier.size(48.dp)) {
+                        Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.common_more), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    else -> IconButton(onClick = onPreview, modifier = Modifier.size(48.dp)) {
+                        Icon(Icons.Default.Fullscreen, contentDescription = previewLabel, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * How much a page drawn [bitmapW] x [bitmapH] and fitted into a [boxW] x [boxH] box must shrink so that, turned by
+ * [rotation], it still fits the box: 1 when it is upright or upside down, or when its turned shape fits already.
+ */
+internal fun turnedFitScale(bitmapW: Int, bitmapH: Int, boxW: Float, boxH: Float, rotation: Int): Float {
+    if (rotation % 180 == 0 || bitmapW <= 0 || bitmapH <= 0 || boxW <= 0f || boxH <= 0f) return 1f
+    // The page as fitted upright (ContentScale.Fit), then the same size turned a quarter.
+    val fit = minOf(boxW / bitmapW, boxH / bitmapH)
+    val w = bitmapW * fit
+    val h = bitmapH * fit
+    return minOf(1f, boxW / h, boxH / w)
+}
+
