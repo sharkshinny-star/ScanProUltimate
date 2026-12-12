@@ -8,6 +8,8 @@ import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
+import com.example.scanpro.core.util.DeviceMemory
+import java.io.Closeable
 
 /**
  * Where the app's heavy, non-urgent work runs. `Dispatchers.IO` hands out up to 64 threads at the same priority as the
@@ -32,7 +34,7 @@ object BackgroundWork {
 
     internal fun toolThreads(
         cores: Int = Runtime.getRuntime().availableProcessors(),
-        lowMemory: Boolean = com.example.scanpro.core.util.DeviceMemory.isLow
+        lowMemory: Boolean = DeviceMemory.isLow
     ): Int = if (lowMemory) 2 else (cores - 1).coerceIn(2, 4)
 
     /**
@@ -48,7 +50,7 @@ object BackgroundWork {
      * Closes [closeable] on a background thread. Closing a PDF preview waits for a page being drawn, and a raw
      * `Thread {}` per close started a new thread each time; one queue serves them all and never blocks the caller.
      */
-    fun closeInBackground(closeable: java.io.Closeable) {
+    fun closeInBackground(closeable: Closeable) {
         closer.executor.execute { runCatching { closeable.close() } }
     }
 
