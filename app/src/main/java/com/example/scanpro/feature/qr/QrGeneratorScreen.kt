@@ -104,6 +104,8 @@ import java.util.Locale
 import java.util.TimeZone
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.input.VisualTransformation
 
 @get:StringRes
 private val QrKind.label: Int
@@ -556,7 +558,7 @@ private fun Field(
         isError = problem != null,
         supportingText = supporting?.let { { Text(it) } },
         trailingIcon = trailing,
-        visualTransformation = if (secret) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
+        visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None,
         keyboardOptions = KeyboardOptions(
             keyboardType = keyboard,
             capitalization = if (capitalise) KeyboardCapitalization.Sentences else KeyboardCapitalization.None,
@@ -687,7 +689,7 @@ private fun Swatches(colours: IntArray, selected: Int, onPick: (Int) -> Unit) {
 }
 
 @Composable
-private fun OutputButton(icon: androidx.compose.ui.graphics.vector.ImageVector, @StringRes label: Int, enabled: Boolean, onClick: () -> Unit) {
+private fun OutputButton(icon: ImageVector, @StringRes label: Int, enabled: Boolean, onClick: () -> Unit) {
     OutlinedButton(enabled = enabled, onClick = onClick, modifier = Modifier.fillMaxWidth()) {
         Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(8.dp))

@@ -71,6 +71,12 @@ import com.example.scanpro.scanner.ScannedCode
 import com.example.scanpro.scanner.codeSummary
 import com.example.scanpro.scanner.parseScannedCode
 import com.example.scanpro.scanner.ui.titleFor
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.input.ImeAction
 
 @Composable
 fun QrHistoryRoute(onBack: () -> Unit, viewModel: QrHistoryViewModel = hiltViewModel()) {
@@ -147,7 +153,7 @@ internal fun QrHistoryScreen(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
-                colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
                 title = { Text(stringResource(R.string.qr_history_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -172,7 +178,7 @@ internal fun QrHistoryScreen(
                 if (!storageAvailable) {
                     androidx.compose.material3.Surface(
                         color = MaterialTheme.colorScheme.errorContainer,
-                        shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)
                     ) {
                         Text(
@@ -218,14 +224,14 @@ internal fun QrHistoryScreen(
                     Text(stringResource(R.string.qr_history_clear_all))
                 }
                 Spacer(Modifier.height(12.dp))
-                val searchKeyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+                val searchKeyboard = LocalSoftwareKeyboardController.current
                 OutlinedTextField(
                     value = query,
                     onValueChange = { query = it },
                     singleLine = true,
                     // The key shows a magnifier and closes the keyboard: results update as you type (audit row 8).
-                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
-                    keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { searchKeyboard?.hide() }),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { searchKeyboard?.hide() }),
                     label = { Text(stringResource(R.string.qr_history_search)) },
                     leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                     modifier = Modifier.fillMaxWidth()

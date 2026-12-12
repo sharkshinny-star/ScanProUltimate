@@ -1,6 +1,8 @@
 package com.example.scanpro.feature.qr
 
 import java.net.URLEncoder
+import java.math.BigDecimal
+import java.util.Locale
 
 /** The Wi-Fi security choices of the generator. */
 enum class WifiSecurity(val code: String) { WPA("WPA"), WEP("WEP"), NONE("nopass") }
@@ -129,7 +131,7 @@ object QrPayloads {
         return "geo:$lat,$lng" + if (name.isEmpty()) "" else "?q=$lat,$lng(" + percentEncode(name) + ")"
     }
 
-    private fun Double.toPlainCoordinate(): String = java.math.BigDecimal(this.toString()).stripTrailingZeros().toPlainString()
+    private fun Double.toPlainCoordinate(): String = BigDecimal(this.toString()).stripTrailingZeros().toPlainString()
 
     /** A date typed as YYYY-MM-DD, as the eight digits iCalendar wants; null when it is not a real date. */
     fun icalDate(value: String): String? {
@@ -139,7 +141,7 @@ object QrPayloads {
         val month = m.toInt()
         val day = d.toInt()
         if (month !in 1..12 || day < 1 || day > daysIn(year, month)) return null
-        return "%04d%02d%02d".format(java.util.Locale.ROOT, year, month, day)
+        return "%04d%02d%02d".format(Locale.ROOT, year, month, day)
     }
 
     /** A time typed as HH:MM, HH.MM or HHMM (24-hour; number pads have no colon), as HHMMSS; null when it is not a real time. */
@@ -148,7 +150,7 @@ object QrPayloads {
         val hour = match.groupValues[1].toInt()
         val minute = match.groupValues[2].toInt()
         if (hour > 23 || minute > 59) return null
-        return "%02d%02d00".format(java.util.Locale.ROOT, hour, minute)
+        return "%02d%02d00".format(Locale.ROOT, hour, minute)
     }
 
     private fun daysIn(year: Int, month: Int): Int = when (month) {
