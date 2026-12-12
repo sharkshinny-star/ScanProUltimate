@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-164 open items: 1 P0, 24 P1, 85 P2, 54 P3.
+165 open items: 1 P0, 24 P1, 85 P2, 55 P3.
 
 ### P0
 
@@ -275,6 +275,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P3
 
+- **R311** (The architecture rule cannot see fully qualified cross-layer uses; `app/src/test/.../architecture/ArchitectureRulesTest.kt`, `imaging/OcrEngine.kt`, …). Found 2026-12-12 by the F610 clean-up: the test checks `import` lines only, so `imaging` code that calls `com.example.scanpro.scanner.googlePlayServicesAvailable` and `com.example.scanpro.data.fileSafeName` with the full name passes although `imaging` must not depend on `scanner` or `data`.
+  - Next: Move the two helpers to a package `imaging` may use (`core/util`, they are small and pure) and teach the rule to scan qualified references in code too; until then the two calls stay fully qualified.
 - **R310** (`scripts/ci/scanpro-quality-audit.py` fails: five chooser tiles have no search keywords; `feature/tools/ToolsLanding.kt` (`TOOL_KEYWORDS`), `feature/tools/ToolCatalogue.kt`). Found 2026-12-12 while checking the step 8 split; the same five errors on the pushed tree before it (3ceeeff5), so not caused by F609: `colours_choice`, `fill_choice`, `info_choice`, `pdf2img_choice`, `redact_choice` have no entry in `TOOL_KEYWORDS`.
   - Next: Either add keywords for the five choosers (they open a chooser of tools that have their own keywords) or teach the script to skip chooser tiles; decide which is right, then make the script part of the pre-push checks.
 - **R294** (Device check (F591b); `RelockClock.kt`, `AppViewModel.kt`, `core/notifications/AppNotifications.kt`). Unit tests only; nothing seen on a phone.

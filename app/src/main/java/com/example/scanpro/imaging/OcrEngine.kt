@@ -28,7 +28,6 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import com.example.scanpro.core.diagnostics.SafeLog
 import com.example.scanpro.core.text.UserFacingException
-import com.example.scanpro.scanner.googlePlayServicesAvailable
 import kotlinx.coroutines.CancellationException
 
 data class OcrResult(val text: String, val words: List<OcrWord>)
@@ -92,7 +91,7 @@ open class OcrEngine @Inject constructor(@ApplicationContext private val context
     }
 
     /** Whether Google Play services can run here; the Play build's recognition models live in it. Open for tests. */
-    protected open fun playServicesReady(): Boolean = googlePlayServicesAvailable(context)
+    protected open fun playServicesReady(): Boolean = com.example.scanpro.scanner.googlePlayServicesAvailable(context)
 
     /**
      * Without Play services (Huawei, many China-market phones, some custom ROMs) the module check failed and was read

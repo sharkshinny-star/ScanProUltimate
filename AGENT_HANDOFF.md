@@ -15,6 +15,7 @@ Read this first when you pick up the project in a new session or with a differen
 | `PHONE_PASS.md` | The ordered phone-pass runbook for the Mac agent with the OnePlus |
 | `docs/planning/ROADMAP.md` | Plan to make ScanPro the best scanning and PDF app: practices, phases, benchmarks, enhancements |
 
+Last updated: 2026-12-12 (F610: about 1,780 inline fully-qualified names replaced with imports in 209 files, one commit per package)
 Last updated: 2026-12-12 (F609: structure step 8 done (six files split, `private` to `internal` listed per commit), settings files wrapped in `data/prefs` stores, one `queryDisplayName`; device check R309; next: the inline fully-qualified names)
 Last updated: 2026-12-12 (F607, F608: helper-agent batches checked here: form restore, dark Tools panels, one star amber, thumbnails RGB_565, shared PDF preview helper, auto-capture on same-looking stacks, book spine split, crop side handles, receipt resolution, lower-priority detection; R307 new: Room deletes a library corrupted mid-session; device check R308)
 Last updated: 2026-12-12 (F606: structure plan steps 5, 6 and 7 done as move-only commits (session constants to `scanner/ScanSession.kt`, `HeaderArtScenes.kt`, three large files split); step 8 waits for the owner; device check R306)
