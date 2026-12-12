@@ -16,6 +16,9 @@ import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
+import com.example.scanpro.data.BackupOutcome
+import java.text.SimpleDateFormat
+import java.util.Locale
 
 /**
  * Seals the backup password so the scheduled run can use it without asking (R152). The sealing key lives in the
@@ -120,14 +123,14 @@ object ScheduledBackupFolders {
     private val pattern = Regex("""^ScanPro backup \d{4}-\d{2}-\d{2}( \(\d+\))?$""")
 
     fun nameFor(now: Long): String =
-        "ScanPro backup " + java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date(now))
+        "ScanPro backup " + SimpleDateFormat("yyyy-MM-dd", Locale.US).format(java.util.Date(now))
 
     /**
      * BUG-data-1: a complete run prunes freely. If a document was skipped (unreadable pages) or nothing was written, the
      * folder of the last complete run may hold the last good copy of it, so that folder is kept as well. PARTIAL is not
      * stored as a last successful time (KEY_LAST_AT stays OK-only on purpose).
      */
-    fun shouldPrune(outcome: com.example.scanpro.data.BackupOutcome): Boolean = outcome.skipped == 0 && outcome.written > 0
+    fun shouldPrune(outcome: BackupOutcome): Boolean = outcome.skipped == 0 && outcome.written > 0
 
     /**
      * Names to delete so only the newest [keep] of this app's own backup folders remain, plus the folders named [protect]
