@@ -53,6 +53,10 @@ import com.example.scanpro.imaging.ImageProcessor
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import android.util.LruCache
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.layout.ContentScale
+import com.example.scanpro.core.memory.MemoryTrim
 
 /** Last in, first out: the removals still waiting for Undo, so a second removal does not make the first final (D04). */
 internal class RemovalStack<T> {
@@ -74,9 +78,9 @@ private const val STRIP_THUMBNAIL_CACHE_BYTES = 8 * 1024 * 1024
  * The page strip's thumbnails, bounded by size: a camera session can run to a hundred pages, and every new outline or
  * filter adds an entry. A thumbnail let go is not recycled, as the strip may still be drawing it.
  */
-internal fun capturedStripCache(): android.util.LruCache<String, Bitmap> =
+internal fun capturedStripCache(): LruCache<String, Bitmap> =
     // Tracked, so it is emptied when the system runs short of memory, like the review screen's cache (R109).
-    com.example.scanpro.core.memory.MemoryTrim.track(object : android.util.LruCache<String, Bitmap>(STRIP_THUMBNAIL_CACHE_BYTES) {
+    MemoryTrim.track(object : LruCache<String, Bitmap>(STRIP_THUMBNAIL_CACHE_BYTES) {
         override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount
     })
 
@@ -98,9 +102,9 @@ internal fun CapturedStrip(
     onOpen: (Int) -> Unit,
     onDelete: (Int) -> Unit,
     /** Rendered thumbnails; the camera screen passes one that outlives the strip (see [capturedStripCache]). */
-    cache: android.util.LruCache<String, Bitmap> = remember { capturedStripCache() }
+    cache: LruCache<String, Bitmap> = remember { capturedStripCache() }
 ) {
-    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val listState = rememberLazyListState()
     val haptic = LocalHapticFeedback.current
     val deleteHint = stringResource(R.string.scan_strip_delete_hint)
     LaunchedEffect(pages.size) { if (pages.isNotEmpty()) listState.animateScrollToItem(pages.lastIndex) }
@@ -175,7 +179,7 @@ internal fun CapturedStrip(
                     },
                 contentAlignment = Alignment.Center
             ) {
-                bitmap?.let { Image(it.asImageBitmap(), contentDescription = null, contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
+                bitmap?.let { Image(it.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
                 if (flagged) {
                     Icon(
                         Icons.Default.Warning,

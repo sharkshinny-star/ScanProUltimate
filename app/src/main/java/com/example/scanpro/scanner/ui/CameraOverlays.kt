@@ -52,6 +52,24 @@ import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
 import com.example.scanpro.model.CropQuad
 import com.example.scanpro.model.NormalizedPoint
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.PathFillType
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.text.style.TextAlign
+import com.example.scanpro.core.designsystem.rememberMotionEnabled
+import kotlin.math.abs
+import kotlin.math.hypot
 
 /**
  * QR mode's viewfinder, like Google Lens: everything outside a centred square is dimmed, the square has rounded
@@ -60,22 +78,22 @@ import com.example.scanpro.model.NormalizedPoint
  */
 @Composable
 internal fun QrViewfinder(hint: String, motion: Boolean) {
-    val transition = if (motion) androidx.compose.animation.core.rememberInfiniteTransition(label = "qr")
+    val transition = if (motion) rememberInfiniteTransition(label = "qr")
         else null
     // Read animation state only in the Canvas draw lambda: the camera preview stays out of per-frame recomposition.
     val sweep = transition?.animateFloat(
         0f, 1f,
-        androidx.compose.animation.core.infiniteRepeatable(
-            tween(2_100, easing = androidx.compose.animation.core.FastOutSlowInEasing),
-            androidx.compose.animation.core.RepeatMode.Reverse
+        infiniteRepeatable(
+            tween(2_100, easing = FastOutSlowInEasing),
+            RepeatMode.Reverse
         ),
         label = "qrSweep"
     )
     val breathe = transition?.animateFloat(
         0.72f, 1f,
-        androidx.compose.animation.core.infiniteRepeatable(
-            tween(1_250, easing = androidx.compose.animation.core.FastOutSlowInEasing),
-            androidx.compose.animation.core.RepeatMode.Reverse
+        infiniteRepeatable(
+            tween(1_250, easing = FastOutSlowInEasing),
+            RepeatMode.Reverse
         ),
         label = "qrBracketBreath"
     )
@@ -85,9 +103,9 @@ internal fun QrViewfinder(hint: String, motion: Boolean) {
             val left = (size.width - side) / 2f
             val top = (size.height - side) / 2f - 60.dp.toPx()
             val radius = 22.dp.toPx()
-            val frame = androidx.compose.ui.geometry.RoundRect(left, top, left + side, top + side, radius, radius)
+            val frame = RoundRect(left, top, left + side, top + side, radius, radius)
             val outside = Path().apply {
-                fillType = androidx.compose.ui.graphics.PathFillType.EvenOdd
+                fillType = PathFillType.EvenOdd
                 addRect(androidx.compose.ui.geometry.Rect(0f, 0f, size.width, size.height))
                 addRoundRect(frame)
             }
@@ -100,13 +118,13 @@ internal fun QrViewfinder(hint: String, motion: Boolean) {
                 Color.White.copy(alpha = 0.035f),
                 topLeft = Offset(left, top),
                 size = androidx.compose.ui.geometry.Size(side, side),
-                cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius)
+                cornerRadius = CornerRadius(radius)
             )
             drawRoundRect(
                 Color.White.copy(alpha = 0.18f),
                 topLeft = Offset(left + 1.dp.toPx(), top + 1.dp.toPx()),
                 size = androidx.compose.ui.geometry.Size(side - 2.dp.toPx(), side - 2.dp.toPx()),
-                cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius),
+                cornerRadius = CornerRadius(radius),
                 style = Stroke(1.dp.toPx())
             )
 
@@ -135,7 +153,7 @@ internal fun QrViewfinder(hint: String, motion: Boolean) {
             drawLine(TorchOn.copy(alpha = 0.16f), Offset(beamStart, y), Offset(beamEnd, y),
                 strokeWidth = 15.dp.toPx(), cap = StrokeCap.Round)
             drawLine(
-                androidx.compose.ui.graphics.Brush.horizontalGradient(
+                Brush.horizontalGradient(
                     listOf(Color.Transparent, TorchOn.copy(alpha = 0.72f), Color.White, TorchOn.copy(alpha = 0.72f), Color.Transparent),
                     startX = beamStart, endX = beamEnd
                 ),
@@ -151,7 +169,7 @@ internal fun QrViewfinder(hint: String, motion: Boolean) {
             hint,
             color = Color.White,
             style = MaterialTheme.typography.titleSmall,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            textAlign = TextAlign.Center,
             modifier = Modifier
                 .align(Alignment.Center)
                 .padding(horizontal = 32.dp)
@@ -231,19 +249,19 @@ internal fun idCardCrop(
  */
 @Composable
 internal fun IdCardFrame(label: String, heightRatio: Float) {
-    val motion = com.example.scanpro.core.designsystem.rememberMotionEnabled()
+    val motion = rememberMotionEnabled()
     // Switching Front only / Both sides / Passport morphs the guide between the two card shapes instead of
     // snapping, and the whole guide settles in with a soft spring when the mode opens.
     val shownRatio by androidx.compose.animation.core.animateFloatAsState(
         heightRatio,
-        if (motion) spring(dampingRatio = 0.8f, stiffness = 380f) else androidx.compose.animation.core.snap(),
+        if (motion) spring(dampingRatio = 0.8f, stiffness = 380f) else snap(),
         label = "idRatio"
     )
     var entered by remember { mutableStateOf(!motion) }
     LaunchedEffect(Unit) { entered = true }
     val appear by androidx.compose.animation.core.animateFloatAsState(
         if (entered) 1f else 0f,
-        if (motion) spring(dampingRatio = 0.85f, stiffness = 300f) else androidx.compose.animation.core.snap(),
+        if (motion) spring(dampingRatio = 0.85f, stiffness = 300f) else snap(),
         label = "idAppear"
     )
     Box(Modifier.fillMaxSize().graphicsLayer { alpha = appear }) {
@@ -252,9 +270,9 @@ internal fun IdCardFrame(label: String, heightRatio: Float) {
             val left = frame.left; val top = frame.top; val width = frame.width(); val height = frame.height()
             val radius = 14.dp.toPx()
             val outside = Path().apply {
-                fillType = androidx.compose.ui.graphics.PathFillType.EvenOdd
+                fillType = PathFillType.EvenOdd
                 addRect(androidx.compose.ui.geometry.Rect(0f, 0f, size.width, size.height))
-                addRoundRect(androidx.compose.ui.geometry.RoundRect(left, top, left + width, top + height, radius, radius))
+                addRoundRect(RoundRect(left, top, left + width, top + height, radius, radius))
             }
             drawPath(outside, Color.Black.copy(alpha = 0.88f))
             val arm = 28.dp.toPx()
@@ -271,7 +289,7 @@ internal fun IdCardFrame(label: String, heightRatio: Float) {
         // The hint and the side label sit inside the guide (hint near its top edge, label in its middle), placed from the
         // same geometry as the brackets. They used fixed offsets from the screen and overlapped once the viewfinder got
         // smaller (F150) or on short screens.
-        val local = androidx.compose.ui.platform.LocalDensity.current
+        val local = LocalDensity.current
         var areaSize by remember { mutableStateOf(IntSize.Zero) }
         Box(Modifier.fillMaxSize().onSizeChanged { areaSize = it })
         if (areaSize.width > 0) {
@@ -291,11 +309,11 @@ internal fun IdCardFrame(label: String, heightRatio: Float) {
                 )
                 Surface(modifier = Modifier.align(Alignment.Center), shape = RoundedCornerShape(12.dp), color = Color.Black.copy(alpha = 0.45f)) {
                     // "Front · 1 of 2" turns into "Back · 2 of 2" with a small rise, so the change of side is seen.
-                    androidx.compose.animation.AnimatedContent(
+                    AnimatedContent(
                         targetState = label,
                         transitionSpec = {
-                            (androidx.compose.animation.fadeIn(tween(MotionTokens.MEDIUM_MS)) + androidx.compose.animation.slideInVertically(tween(MotionTokens.MEDIUM_MS)) { it / 2 })
-                                .togetherWith(androidx.compose.animation.fadeOut(tween(MotionTokens.SMALL_MS)))
+                            (fadeIn(tween(MotionTokens.MEDIUM_MS)) + slideInVertically(tween(MotionTokens.MEDIUM_MS)) { it / 2 })
+                                .togetherWith(fadeOut(tween(MotionTokens.SMALL_MS)))
                         },
                         label = "idSide"
                     ) { text ->
@@ -315,14 +333,14 @@ internal fun IdCardFrame(label: String, heightRatio: Float) {
 internal fun LevelBubble(tilt: () -> Offset, accent: Color, modifier: Modifier = Modifier) {
     // [tilt] is read only inside the draw block: a new reading (dozens a second) redraws this one
     // bubble and recomposes nothing. The mint blend is smoothed in the same place for the same reason.
-    val blend = remember { androidx.compose.animation.core.Animatable(0f) }
+    val blend = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
-        snapshotFlow { tilt().let { kotlin.math.abs(it.x) < 6f && kotlin.math.abs(it.y) < 6f } }
+        snapshotFlow { tilt().let { abs(it.x) < 6f && abs(it.y) < 6f } }
             .collectLatest { level -> blend.animateTo(if (level) 1f else 0f, tween(MotionTokens.SMALL_MS)) }
     }
     Canvas(modifier.size(44.dp)) {
         val lean = tilt()
-        val ring = androidx.compose.ui.graphics.lerp(Color.White.copy(alpha = 0.7f), accent, blend.value)
+        val ring = lerp(Color.White.copy(alpha = 0.7f), accent, blend.value)
         val radius = size.minDimension / 2f
         drawCircle(Color.Black.copy(alpha = 0.35f), radius)
         drawCircle(ring, radius - 1.5.dp.toPx(), style = Stroke(2.dp.toPx()))
@@ -402,7 +420,7 @@ internal fun DocumentBoundaryOverlay(detection: () -> DocumentDetection?, quad: 
             fun arm(toward: Offset) {
                 val dx = toward.x - corner.x
                 val dy = toward.y - corner.y
-                val length = kotlin.math.hypot(dx, dy).coerceAtLeast(1f)
+                val length = hypot(dx, dy).coerceAtLeast(1f)
                 val end = Offset(corner.x + dx / length * armLength, corner.y + dy / length * armLength)
                 drawLine(lineColor, corner, end, strokeWidth = (weight + 1.5f).dp.toPx(), cap = StrokeCap.Round)
             }

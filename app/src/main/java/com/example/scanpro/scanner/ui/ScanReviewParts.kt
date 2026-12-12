@@ -120,10 +120,14 @@ import kotlin.math.hypot
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import android.util.LruCache
+import androidx.compose.material3.SwitchDefaults
+import com.example.scanpro.core.designsystem.FitText
+import com.example.scanpro.core.memory.MemoryTrim
 
 /** A 48 dp round outlined icon button, the shape of Rotate, for the bottom row (U6). */
 @Composable
-internal fun RoundOutlineButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, enabled: Boolean, tint: Color, onClick: () -> Unit) {
+internal fun RoundOutlineButton(icon: ImageVector, label: String, enabled: Boolean, tint: Color, onClick: () -> Unit) {
     val outline = MaterialTheme.colorScheme.outline
     Box(
         Modifier
@@ -156,7 +160,7 @@ internal fun ReviewFilmstrip(
     // Bounded (8 MB, about a hundred thumbnails): the strip lives as long as the review, and a plain map kept every
     // thumbnail of every earlier rotation and of every page since deleted.
     val cache = remember {
-        com.example.scanpro.core.memory.MemoryTrim.track(object : android.util.LruCache<String, Bitmap>(THUMBNAIL_CACHE_BYTES) {
+        MemoryTrim.track(object : LruCache<String, Bitmap>(THUMBNAIL_CACHE_BYTES) {
             override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount
         })
     }
@@ -398,7 +402,7 @@ internal fun SaveOptionCell(
 }
 
 /** One of the review's tools: which panel it opens, and whether it carries a dot (this page's sliders have moved). */
-internal class ReviewTool(val panel: Int, val icon: androidx.compose.ui.graphics.vector.ImageVector, val label: String, val marked: Boolean = false)
+internal class ReviewTool(val panel: Int, val icon: ImageVector, val label: String, val marked: Boolean = false)
 
 /**
  * The review's tools as one segmented control: every tool gets the same share of the width, so three or four fit on
@@ -440,7 +444,7 @@ internal fun ReviewToolTabs(tools: List<ReviewTool>, selected: Int, onSelect: (I
                     }
                 }
                 Spacer(Modifier.height(1.dp))
-                com.example.scanpro.core.designsystem.FitText(
+                FitText(
                     tool.label,
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
@@ -803,7 +807,7 @@ internal fun ReviewEnhanceRow(enhance: Boolean, original: Boolean, enabled: Bool
         // The disabled switch drew its thumb in the page colour in dark, so it read as a hole (audit 2026-12-11, D5).
         Switch(
             checked = enhance, onCheckedChange = null, enabled = enabled && !original,
-            colors = androidx.compose.material3.SwitchDefaults.colors(
+            colors = SwitchDefaults.colors(
                 disabledUncheckedThumbColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
                 disabledUncheckedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.6f),
             )

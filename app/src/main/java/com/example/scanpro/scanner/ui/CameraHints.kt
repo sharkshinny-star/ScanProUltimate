@@ -34,6 +34,15 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 
 /**
  * The camera's live hint pill. In a dark room with the torch off it is also a button that turns the torch on
@@ -62,17 +71,17 @@ internal fun CameraHintPill(
  * being cut off, and the change animation does not clip it (R190: in landscape the hint was cut off, "…the image is blu").
  */
 @Composable
-internal fun GuidancePillRow(icon: androidx.compose.ui.graphics.vector.ImageVector, guidance: String) {
+internal fun GuidancePillRow(icon: ImageVector, guidance: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(8.dp))
-        androidx.compose.animation.AnimatedContent(
+        AnimatedContent(
             targetState = guidance,
             modifier = Modifier.weight(1f, fill = false),
             transitionSpec = {
-                (androidx.compose.animation.fadeIn(tween(MotionTokens.SMALL_MS)) + androidx.compose.animation.slideInVertically(tween(MotionTokens.SMALL_MS)) { it / 3 })
-                    .togetherWith(androidx.compose.animation.fadeOut(tween(120)))
-                    .using(androidx.compose.animation.SizeTransform(clip = false))
+                (fadeIn(tween(MotionTokens.SMALL_MS)) + slideInVertically(tween(MotionTokens.SMALL_MS)) { it / 3 })
+                    .togetherWith(fadeOut(tween(120)))
+                    .using(SizeTransform(clip = false))
             },
             label = "guidance"
         ) { text ->
@@ -82,7 +91,7 @@ internal fun GuidancePillRow(icon: androidx.compose.ui.graphics.vector.ImageVect
                 text,
                 color = Color.White,
                 style = MaterialTheme.typography.labelLarge,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                textAlign = TextAlign.Center,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
             )
         }
@@ -100,7 +109,7 @@ internal fun GuidancePillRow(icon: androidx.compose.ui.graphics.vector.ImageVect
 internal fun CameraHintStack(
     showPill: Boolean,
     levelShowing: Boolean,
-    panelClearance: androidx.compose.ui.unit.Dp,
+    panelClearance: Dp,
     retakeLabel: String?,
     modifier: Modifier = Modifier,
     pill: @Composable () -> Unit
@@ -114,10 +123,10 @@ internal fun CameraHintStack(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        androidx.compose.animation.AnimatedVisibility(
+        AnimatedVisibility(
             visible = showPill,
-            enter = androidx.compose.animation.fadeIn(tween(MotionTokens.SMALL_MS)),
-            exit = androidx.compose.animation.fadeOut(tween(120))
+            enter = fadeIn(tween(MotionTokens.SMALL_MS)),
+            exit = fadeOut(tween(120))
         ) { pill() }
         if (retakeLabel != null) {
             Surface(shape = RoundedCornerShape(50), color = CameraGlass) {

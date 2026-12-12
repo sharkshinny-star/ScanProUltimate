@@ -59,6 +59,15 @@ import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
 import com.example.scanpro.model.ScanMode
 import kotlin.math.roundToInt
+import androidx.camera.core.ImageCapture
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.material3.ripple
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.text.font.FontFamily
+import java.util.Locale
+import kotlin.math.abs
 
 /**
  * One small pill instead of a column of three buttons: the column sat over the middle of the page being
@@ -70,8 +79,8 @@ import kotlin.math.roundToInt
 internal fun ZoomPill(zoomRatio: () -> Float, maxZoomRatio: Float, onZoomChange: (Float) -> Unit, modifier: Modifier = Modifier) {
     val ratio = zoomRatio()
     val stops = listOf(1f, 2f, 5f).filter { it <= maxZoomRatio + 0.01f || it == 1f }
-    val label = stops.firstOrNull { kotlin.math.abs(ratio - it) < 0.01f }?.let { "${it.toInt()}x" }
-        ?: String.format(java.util.Locale.ROOT, "%.1fx", ratio)
+    val label = stops.firstOrNull { abs(ratio - it) < 0.01f }?.let { "${it.toInt()}x" }
+        ?: String.format(Locale.ROOT, "%.1fx", ratio)
     val description = stringResource(R.string.scan_zoom_level, label)
     Surface(
         onClick = { onZoomChange(stops.firstOrNull { it > ratio + 0.01f } ?: stops.first()) },
@@ -81,7 +90,7 @@ internal fun ZoomPill(zoomRatio: () -> Float, maxZoomRatio: Float, onZoomChange:
         modifier = modifier.size(48.dp).semantics { contentDescription = description }
     ) {
         Box(contentAlignment = Alignment.Center) {
-            Text(label, style = MaterialTheme.typography.labelMedium, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
+            Text(label, style = MaterialTheme.typography.labelMedium, fontFamily = FontFamily.Monospace)
         }
     }
 }
@@ -144,7 +153,7 @@ internal fun BottomPill(
         shape = RoundedCornerShape(10.dp),
         color = color,
         contentColor = contentColor,
-        border = androidx.compose.foundation.BorderStroke(1.5.dp, Color.White.copy(alpha = if (color == Color.White.copy(alpha = 0.1f)) 0.5f else 0f)),
+        border = BorderStroke(1.5.dp, Color.White.copy(alpha = if (color == Color.White.copy(alpha = 0.1f)) 0.5f else 0f)),
         modifier = modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).alpha(if (enabled) 1f else 0.5f)
     ) {
         Box(Modifier.padding(horizontal = 10.dp), contentAlignment = Alignment.Center) { content() }
@@ -168,11 +177,11 @@ internal fun ModeTab(text: String, selected: Boolean, enabled: Boolean, onClick:
     // The chosen mode scrolls into view. Seven modes do not fit a phone's width, so a camera opened in a mode from
     // further along (QR code or Book from Home, ID card from the widget, a default mode from Settings) showed the
     // start of the strip with nothing underlined.
-    val intoView = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
+    val intoView = remember { BringIntoViewRequester() }
     LaunchedEffect(selected) {
         if (selected) {
             // One frame first, so the strip has been laid out when this runs for a mode chosen before it opened.
-            androidx.compose.runtime.withFrameNanos { }
+            withFrameNanos { }
             runCatching { intoView.bringIntoView() }
         }
     }
@@ -218,10 +227,10 @@ internal object FlashSupport {
 
     /** The ImageCapture flash mode for the shutter; always off without a flash unit. */
     fun captureFlashMode(mode: FlashMode, hasFlash: Boolean): Int = when {
-        !hasFlash -> androidx.camera.core.ImageCapture.FLASH_MODE_OFF
-        mode == FlashMode.AUTO -> androidx.camera.core.ImageCapture.FLASH_MODE_AUTO
-        mode == FlashMode.ON -> androidx.camera.core.ImageCapture.FLASH_MODE_ON
-        else -> androidx.camera.core.ImageCapture.FLASH_MODE_OFF
+        !hasFlash -> ImageCapture.FLASH_MODE_OFF
+        mode == FlashMode.AUTO -> ImageCapture.FLASH_MODE_AUTO
+        mode == FlashMode.ON -> ImageCapture.FLASH_MODE_ON
+        else -> ImageCapture.FLASH_MODE_OFF
     }
 
     /**
@@ -306,7 +315,7 @@ private fun CameraGlassTarget(
     clickLabel: String? = null,
     content: @Composable () -> Unit,
 ) {
-    val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val interaction = remember { MutableInteractionSource() }
     Box(
         modifier = modifier
             .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
@@ -315,7 +324,7 @@ private fun CameraGlassTarget(
                 indication = null,
                 enabled = enabled,
                 onClickLabel = clickLabel,
-                role = androidx.compose.ui.semantics.Role.Button,
+                role = Role.Button,
                 onClick = onClick,
             )
             .semantics {
@@ -328,7 +337,7 @@ private fun CameraGlassTarget(
             shape = shape,
             color = color,
             contentColor = contentColor,
-            modifier = Modifier.clip(shape).indication(interaction, androidx.compose.material3.ripple()),
+            modifier = Modifier.clip(shape).indication(interaction, ripple()),
             content = content,
         )
     }

@@ -36,6 +36,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import com.example.scanpro.R
+import androidx.compose.animation.core.tween
 
 /**
  * Live, compact scan-quality feedback. Indicators enter with a gentle spring and crossfade their
@@ -67,7 +68,7 @@ internal fun ScannerQualityIndicators(detection: DocumentDetection, modifier: Mo
 private fun QualityIndicator(label: String, passed: Boolean) {
     val tint by animateColorAsState(
         targetValue = if (passed) Color(0xFF9BF2CE) else Color(0xFFFFCF80),
-        animationSpec = androidx.compose.animation.core.tween(MotionTokens.MEDIUM_MS),
+        animationSpec = tween(MotionTokens.MEDIUM_MS),
         label = "qualityTint"
     )
     Row(
@@ -77,12 +78,12 @@ private fun QualityIndicator(label: String, passed: Boolean) {
         AnimatedContent(
             targetState = passed,
             transitionSpec = {
-                (fadeIn(androidx.compose.animation.core.tween(MotionTokens.SMALL_MS)) +
-                    scaleIn(initialScale = 0.65f, animationSpec = androidx.compose.animation.core.spring(
+                (fadeIn(tween(MotionTokens.SMALL_MS)) +
+                    scaleIn(initialScale = 0.65f, animationSpec = spring(
                         dampingRatio = 0.62f, stiffness = Spring.StiffnessMedium
                     ))) togetherWith
-                    (fadeOut(androidx.compose.animation.core.tween(90)) +
-                        scaleOut(targetScale = 0.7f, animationSpec = androidx.compose.animation.core.tween(90)))
+                    (fadeOut(tween(90)) +
+                        scaleOut(targetScale = 0.7f, animationSpec = tween(90)))
             },
             label = "qualityStatus"
         ) { good ->

@@ -21,6 +21,7 @@ import com.example.scanpro.core.designsystem.bookHalfLetters
 import com.example.scanpro.model.CropQuad
 import com.example.scanpro.scanner.normalisedToFitCenter
 import com.example.scanpro.model.NormalizedPoint
+import com.example.scanpro.imaging.Homography
 
 /**
  * Book mode, two pages (R29): where the spread will be split. With a page outline from the edge detector, a dashed line
@@ -47,12 +48,12 @@ internal fun BookSplitGuide(detection: () -> DocumentDetection?, quad: () -> Cro
                 normalisedToFitCenter(x, y, frameWidth, frameHeight, size.width, size.height, mirrored).let { (px, py) -> Offset(px, py) }
             // The cut is at half the width of the page once it is straightened (BookSpread.split), and under perspective that
             // is not the line between the midpoints of the top and bottom edges: it is the image of the page's middle line.
-            val map = com.example.scanpro.imaging.Homography.squareToQuad(
+            val map = Homography.squareToQuad(
                 outline.topLeft.x, outline.topLeft.y, outline.topRight.x, outline.topRight.y,
                 outline.bottomRight.x, outline.bottomRight.y, outline.bottomLeft.x, outline.bottomLeft.y
             )
             fun onPage(u: Float, v: Float): Offset? =
-                map?.let { com.example.scanpro.imaging.Homography.apply(it, u, v) }?.let { (x, y) -> point(x, y) }
+                map?.let { Homography.apply(it, u, v) }?.let { (x, y) -> point(x, y) }
             val topMid = onPage(0.5f, 0f)
                 ?: point((outline.topLeft.x + outline.topRight.x) / 2f, (outline.topLeft.y + outline.topRight.y) / 2f)
             val bottomMid = onPage(0.5f, 1f)

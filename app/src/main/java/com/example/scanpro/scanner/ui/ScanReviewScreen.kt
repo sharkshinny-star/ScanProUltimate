@@ -152,6 +152,25 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.example.scanpro.core.designsystem.scenes.ScanProLoading
 import com.example.scanpro.core.designsystem.scenes.LoadingKind
+import android.content.res.Configuration
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.ui.platform.LocalConfiguration
+import com.example.scanpro.core.designsystem.rememberMotionEnabled
+import com.example.scanpro.core.ui.FilterPreviewMemory
+import kotlin.math.abs
+import kotlinx.coroutines.Job
 
 /** Curve handles keep their warm colour so they stand apart from the corner handles. */
 internal val Amber = Color(0xFFFFB95C)
@@ -247,7 +266,7 @@ fun ScanReviewScreen(
     // Undo instead of a confirmation (UI standards pass 2026-12-11, Material's undo pattern): with other pages left, Delete
     // removes the page at once and offers Undo; the photo file is deleted only when the message goes without Undo, or
     // when the review closes. The last page still asks first, because removing it closes the review.
-    val reviewSnackbar = remember { androidx.compose.material3.SnackbarHostState() }
+    val reviewSnackbar = remember { SnackbarHostState() }
     val removedLabel = stringResource(R.string.msg_page_removed)
     val undoLabel = stringResource(R.string.common_undo)
     fun removePage() {
@@ -265,8 +284,8 @@ fun ScanReviewScreen(
         scope.launch {
             var restored = false
             try {
-                val answer = reviewSnackbar.showSnackbar(removedLabel, actionLabel = undoLabel, duration = androidx.compose.material3.SnackbarDuration.Long)
-                if (answer == androidx.compose.material3.SnackbarResult.ActionPerformed) {
+                val answer = reviewSnackbar.showSnackbar(removedLabel, actionLabel = undoLabel, duration = SnackbarDuration.Long)
+                if (answer == SnackbarResult.ActionPerformed) {
                     val to = at.coerceAtMost(pages.size)
                     pages.add(to, gone)
                     quad?.let { quads[goneKey] = it }
@@ -287,8 +306,8 @@ fun ScanReviewScreen(
     var rotationTick by remember { mutableIntStateOf(0) }
     val blocked = working || processing
     // Turned sideways there is not room for the page and every control in one column: the controls move beside it.
-    val landscape = androidx.compose.ui.platform.LocalConfiguration.current.orientation ==
-        android.content.res.Configuration.ORIENTATION_LANDSCAPE
+    val landscape = LocalConfiguration.current.orientation ==
+        Configuration.ORIENTATION_LANDSCAPE
     val primary = MaterialTheme.colorScheme.primary
     val desk = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) DeskDark else DeskLight
 
@@ -340,7 +359,7 @@ fun ScanReviewScreen(
     // T52: previews already made for this page as it is now come back at once (going back a page, or returning to it).
     fun previewKey(quad: CropQuad?, adjusted: PageAdjustments) = listOf(key, rotationTick, quad, adjusted)
     var previews by remember(key, rotationTick) {
-        mutableStateOf(com.example.scanpro.core.ui.FilterPreviewMemory.get(previewKey(previewQuad, pageAdjustments)) ?: emptyMap())
+        mutableStateOf(FilterPreviewMemory.get(previewKey(previewQuad, pageAdjustments)) ?: emptyMap())
     }
     val previewsFrom = remember(key, rotationTick) { PreviewInputs() }
     LaunchedEffect(bitmap, previewQuad, pageAdjustments, showsFilters) {
@@ -350,13 +369,13 @@ fun ScanReviewScreen(
         val changed = previewsFrom.note(inputs)
         if (!showsFilters || inputs == previewsFrom.rendered) return@LaunchedEffect
         val memoryKey = previewKey(quad, pageAdjustments)
-        com.example.scanpro.core.ui.FilterPreviewMemory.get(memoryKey)?.let { previews = it; previewsFrom.rendered = inputs; return@LaunchedEffect }
+        FilterPreviewMemory.get(memoryKey)?.let { previews = it; previewsFrom.rendered = inputs; return@LaunchedEffect }
         // After a drag or a slider step, a pause so dragging stays smooth. On coming back to Filters with nothing
         // changed, a short one: the finished page, queued at once on the same thread, still goes first. A page left
         // meanwhile cancels this wait, so no work is spent on it.
         delay(if (changed) 350.milliseconds else 50.milliseconds)
         withContext(BackgroundWork.previews) { runCatching { ImageProcessor.filterPreviews(image, quad, adjustments = pageAdjustments) }.getOrNull() }
-            ?.let { previews = it; previewsFrom.rendered = inputs; com.example.scanpro.core.ui.FilterPreviewMemory.put(memoryKey, it) }
+            ?.let { previews = it; previewsFrom.rendered = inputs; FilterPreviewMemory.put(memoryKey, it) }
     }
     // The large view shows the chosen filter and sliders too (on the whole photo, so the outline still lines up).
     // Until the first render is ready, and if it fails, the plain photo stays up; later renders replace the last one.
@@ -459,7 +478,7 @@ fun ScanReviewScreen(
                 snapshot = snapshot?.let { it.copy(quad = rotateQuad(it.quad, clockwise)) }
                 // Previews made before the turn are of the photo as it was: a full-frame outline is the same after a
                 // turn, so a review opened again would have shown them (T55-09).
-                com.example.scanpro.core.ui.FilterPreviewMemory.clear()
+                FilterPreviewMemory.clear()
                 rotationTick++
                 onRotated(listOf(uri))
             }.onFailure { message = resources.getString(R.string.scan_review_rotate_failed) }
@@ -484,7 +503,7 @@ fun ScanReviewScreen(
             if (turned.isNotEmpty()) onRotated(turned)
             if (uri in turned) snapshot = snapshot?.let { it.copy(quad = rotateQuad(it.quad, true)) }
             if (turned.size < all.size) message = resources.getString(R.string.scan_review_rotate_failed)
-            if (turned.isNotEmpty()) com.example.scanpro.core.ui.FilterPreviewMemory.clear()
+            if (turned.isNotEmpty()) FilterPreviewMemory.clear()
             rotationTick++
             working = false
         }
@@ -611,9 +630,9 @@ fun ScanReviewScreen(
         // Stage: the page on its desk. Swiping sideways away from a corner changes page.
         var swipe by remember { mutableFloatStateOf(0f) }
         val swipeScope = rememberCoroutineScope()
-        var swipeBack by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+        var swipeBack by remember { mutableStateOf<Job?>(null) }
         var scale by remember(key, panel) { mutableFloatStateOf(1f) }
-        var offset by remember(key, panel) { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
+        var offset by remember(key, panel) { mutableStateOf(Offset.Zero) }
         val isZoomed = scale > 1.05f
         // Pages follow the reading direction: swiping towards the end of the row (left in LTR, right in RTL) goes forward.
         val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -631,10 +650,10 @@ fun ScanReviewScreen(
         LaunchedEffect(key, PageIssue.CHECK_EDGES in issues) {
             if (PageIssue.CHECK_EDGES in issues && pages.size == 1 && !blocked) panel = PANEL_CROP
         }
-        androidx.compose.animation.AnimatedVisibility(
+        AnimatedVisibility(
             visible = issues.isNotEmpty() && bitmap != null,
-            enter = androidx.compose.animation.expandVertically(tween(MotionTokens.SMALL_MS)) + androidx.compose.animation.fadeIn(tween(MotionTokens.SMALL_MS)),
-            exit = androidx.compose.animation.shrinkVertically(tween(MotionTokens.SMALL_MS)) + androidx.compose.animation.fadeOut(tween(120)),
+            enter = expandVertically(tween(MotionTokens.SMALL_MS)) + fadeIn(tween(MotionTokens.SMALL_MS)),
+            exit = shrinkVertically(tween(MotionTokens.SMALL_MS)) + fadeOut(tween(120)),
             modifier = Modifier.align(Alignment.CenterHorizontally)
         ) {
             QualityNotice(
@@ -645,7 +664,7 @@ fun ScanReviewScreen(
             )
         }
         val earlierNumber = duplicateEarlier?.let { pages.indexOf(it) + 1 } ?: 0
-        androidx.compose.animation.AnimatedVisibility(
+        AnimatedVisibility(
             visible = earlierNumber > 0 && bitmap != null,
             modifier = Modifier.align(Alignment.CenterHorizontally)
         ) {
@@ -679,13 +698,13 @@ fun ScanReviewScreen(
                                     } else {
                                         // Too short to turn the page: it eases back instead of jumping (R61).
                                         swipeBack = swipeScope.launch {
-                                            androidx.compose.animation.core.animate(swipe, 0f, animationSpec = spring(stiffness = 700f)) { value, _ -> swipe = value }
+                                            animate(swipe, 0f, animationSpec = spring(stiffness = 700f)) { value, _ -> swipe = value }
                                         }
                                     }
                                 },
                                 onDragCancel = {
                                     swipeBack = swipeScope.launch {
-                                        androidx.compose.animation.core.animate(swipe, 0f, animationSpec = spring(stiffness = 700f)) { value, _ -> swipe = value }
+                                        animate(swipe, 0f, animationSpec = spring(stiffness = 700f)) { value, _ -> swipe = value }
                                     }
                                 }
                             )
@@ -727,12 +746,12 @@ fun ScanReviewScreen(
                                         val newScale = (scale * zoom).coerceIn(1f, 5f)
                                         scale = newScale
                                         offset = if (newScale <= 1.05f) {
-                                            androidx.compose.ui.geometry.Offset.Zero
+                                            Offset.Zero
                                         } else {
                                             val next = offset + pan
                                             val maxBoundX = 1400f * (newScale - 1f)
                                             val maxBoundY = 1800f * (newScale - 1f)
-                                            androidx.compose.ui.geometry.Offset(
+                                            Offset(
                                                 next.x.coerceIn(-maxBoundX, maxBoundX),
                                                 next.y.coerceIn(-maxBoundY, maxBoundY)
                                             )
@@ -744,10 +763,10 @@ fun ScanReviewScreen(
                                         onDoubleTap = {
                                             if (scale > 1.05f) {
                                                 scale = 1f
-                                                offset = androidx.compose.ui.geometry.Offset.Zero
+                                                offset = Offset.Zero
                                             } else {
                                                 scale = 2.5f
-                                                offset = androidx.compose.ui.geometry.Offset.Zero
+                                                offset = Offset.Zero
                                             }
                                         }
                                     )
@@ -766,7 +785,7 @@ fun ScanReviewScreen(
                                         translationX = if (isZoomed) offset.x else swipe
                                         translationY = if (isZoomed) offset.y else 0f
                                         if (!isZoomed) {
-                                            alpha = (1f - (kotlin.math.abs(swipe) / 500f)).coerceIn(0.5f, 1f)
+                                            alpha = (1f - (abs(swipe) / 500f)).coerceIn(0.5f, 1f)
                                         }
                                     }
                             )
@@ -832,8 +851,8 @@ fun ScanReviewScreen(
 
         // Thumbnails, filters and sliders; below the page, or beside it in landscape.
         // False with animations turned off in system settings.
-        val panelMotion = com.example.scanpro.core.designsystem.rememberMotionEnabled()
-        val lowerControls: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit = {
+        val panelMotion = rememberMotionEnabled()
+        val lowerControls: @Composable ColumnScope.() -> Unit = {
         // Every page as a thumbnail: tap one to adjust it, "+" takes another page.
         ReviewFilmstrip(
             pages = pages,
@@ -866,7 +885,7 @@ fun ScanReviewScreen(
         // one frame, the page above jumped to its new size; the height now glides and the page follows it.
         Column(
             Modifier.fillMaxWidth().then(
-                if (panelMotion) Modifier.animateContentSize(tween(MotionTokens.MEDIUM_MS, easing = androidx.compose.animation.core.FastOutSlowInEasing)) else Modifier
+                if (panelMotion) Modifier.animateContentSize(tween(MotionTokens.MEDIUM_MS, easing = FastOutSlowInEasing)) else Modifier
             )
         ) {
         if (panel == PANEL_CROP) {
@@ -899,7 +918,7 @@ fun ScanReviewScreen(
                         stringResource(R.string.scan_review_auto_detect),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = MaterialTheme.typography.labelMedium.fontSize)
+                        autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = MaterialTheme.typography.labelMedium.fontSize)
                     )
                 }
                 OutlinedButton(
@@ -914,7 +933,7 @@ fun ScanReviewScreen(
                         stringResource(R.string.scan_review_no_crop),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = MaterialTheme.typography.labelMedium.fontSize)
+                        autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = MaterialTheme.typography.labelMedium.fontSize)
                     )
                 }
                 val curveOn = stringResource(R.string.scan_review_state_on)
@@ -951,7 +970,7 @@ fun ScanReviewScreen(
                         stringResource(R.string.scan_review_curve),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = MaterialTheme.typography.labelMedium.fontSize)
+                        autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = MaterialTheme.typography.labelMedium.fontSize)
                     )
                 }
             }
@@ -1187,7 +1206,7 @@ fun ScanReviewScreen(
                         style = saveStyle,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = saveStyle.fontSize * 0.7f, maxFontSize = saveStyle.fontSize)
+                        autoSize = TextAutoSize.StepBased(minFontSize = saveStyle.fontSize * 0.7f, maxFontSize = saveStyle.fontSize)
                     )
                 }
             }
@@ -1235,7 +1254,7 @@ fun ScanReviewScreen(
         }
     }
     // Above the save area, clear of Save, so Undo is in reach of the same thumb.
-    androidx.compose.material3.SnackbarHost(
+    SnackbarHost(
         reviewSnackbar,
         Modifier.align(Alignment.BottomCenter).systemBarsPadding().padding(bottom = 132.dp)
     )
@@ -1248,8 +1267,8 @@ fun ScanReviewScreen(
  * of rows. Layout only; nothing in it changed place or behaviour.
  */
 @Composable
-private fun SaveArea(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
-    androidx.compose.material3.Surface(
+private fun SaveArea(content: @Composable ColumnScope.() -> Unit) {
+    Surface(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
         modifier = Modifier.fillMaxWidth().padding(top = 6.dp).testTag("review_save_area")

@@ -79,6 +79,11 @@ import com.example.scanpro.core.designsystem.TileTone
 import com.example.scanpro.core.ui.ContactDraft
 import com.example.scanpro.core.ui.openNewContactForm
 import com.google.mlkit.vision.barcode.common.Barcode
+import android.content.ClipDescription
+import android.net.wifi.WifiNetworkSuggestion
+import androidx.compose.ui.Alignment
+import java.util.Calendar
+import java.util.TimeZone
 
 /** What a scanned code holds, with the actions that make sense for it. Nothing is opened without a tap. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -302,11 +307,11 @@ private fun Action(icon: ImageVector, title: String, detail: String?, onClick: (
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
     ) {
-        Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             IconTile(icon, TileTone.Indigo, size = 40.dp, corner = 12.dp, iconSize = 20.dp)
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                 detail?.takeIf { it.isNotBlank() }?.let { Text(it, maxLines = 1, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
         }
@@ -360,7 +365,7 @@ private fun copy(context: Context, label: String, text: String, sensitive: Boole
     val clip = ClipData.newPlainText(label, text)
     if (sensitive) {
         clip.description.extras = PersistableBundle().apply {
-            putBoolean(if (Build.VERSION.SDK_INT >= 33) android.content.ClipDescription.EXTRA_IS_SENSITIVE else "android.content.extra.IS_SENSITIVE", true)
+            putBoolean(if (Build.VERSION.SDK_INT >= 33) ClipDescription.EXTRA_IS_SENSITIVE else "android.content.extra.IS_SENSITIVE", true)
         }
     }
     (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(clip)
@@ -373,8 +378,8 @@ internal fun wifiFields(raw: String): List<String> = raw.removePrefix("WIFI:").s
 /** A calendar code's date and time as milliseconds (UTC when the code says so, else this device's zone); null when absent. */
 internal fun calendarMillis(time: Barcode.CalendarDateTime?): Long? {
     if (time == null || time.year <= 0) return null
-    val zone = if (time.isUtc) java.util.TimeZone.getTimeZone("UTC") else java.util.TimeZone.getDefault()
-    return java.util.Calendar.getInstance(zone).apply {
+    val zone = if (time.isUtc) TimeZone.getTimeZone("UTC") else TimeZone.getDefault()
+    return Calendar.getInstance(zone).apply {
         clear()
         set(time.year, time.month - 1, time.day, time.hours.coerceAtLeast(0), time.minutes.coerceAtLeast(0), time.seconds.coerceAtLeast(0))
     }.timeInMillis
@@ -385,7 +390,7 @@ private fun wifiAddIntent(wifi: WifiCode): Intent? {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
     val ssid = wifi.ssid.takeIf { it.isNotEmpty() } ?: return null
     val password = wifi.password
-    val builder = android.net.wifi.WifiNetworkSuggestion.Builder().setSsid(ssid)
+    val builder = WifiNetworkSuggestion.Builder().setSsid(ssid)
     // The code's own text says WPA3 (T:SAE) and hidden (H:true); ML Kit reports the first as WPA and drops the second.
     val sae = wifi.sae
     if (wifi.hidden) builder.setIsHiddenSsid(true)

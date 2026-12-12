@@ -127,6 +127,23 @@ import java.util.UUID
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import android.content.Context
+import android.content.SharedPreferences
+import android.content.res.Resources
+import android.graphics.BitmapFactory
+import androidx.camera.core.CameraState
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LiveData
+import androidx.lifecycle.Observer
+import com.example.scanpro.core.designsystem.IdCardArt
+import com.example.scanpro.core.designsystem.IllustratedDialog
+import com.example.scanpro.core.designsystem.OpenBookArt
+import com.example.scanpro.core.designsystem.PassportArt
+import com.example.scanpro.core.designsystem.SampleDocumentArt
+import com.google.android.gms.common.ConnectionResult
+import com.google.android.gms.common.GoogleApiAvailability
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
 
 /** Scanner chrome colours: the dark theme's surfaces, used whatever the app theme. */
 internal val CameraBackdrop = Color(0xFF0B0D14)
@@ -147,7 +164,7 @@ internal val PageOutlineBlueSoft = Color(0xFF82B1FF)
 internal const val CAMERA_PERM_ASKED_KEY = "camera_perm_asked"
 
 /** Stores the outcome of the camera permission dialog: a refusal is remembered, a grant clears an old refusal. */
-internal fun recordCameraPermissionResult(prefs: android.content.SharedPreferences, granted: Boolean) {
+internal fun recordCameraPermissionResult(prefs: SharedPreferences, granted: Boolean) {
     prefs.edit().apply { if (granted) remove(CAMERA_PERM_ASKED_KEY) else putBoolean(CAMERA_PERM_ASKED_KEY, true) }.apply()
 }
 
@@ -197,7 +214,7 @@ internal fun PermissionPanel(askable: Boolean, onRequest: () -> Unit, onFallback
 }
 
 /** Waits for, and forgets, the crop job of every page in [keys] that has one still registered in [jobs]. */
-internal suspend fun awaitCropJobs(jobs: MutableMap<String, kotlinx.coroutines.Job>, keys: List<String>) {
+internal suspend fun awaitCropJobs(jobs: MutableMap<String, Job>, keys: List<String>) {
     keys.forEach { jobs.remove(it)?.join() }
 }
 
@@ -221,7 +238,7 @@ internal const val PASSPORT_INTRO_KEY = "passport_intro_off"
 internal const val PASSPORT_INTRO = "PASSPORT"
 
 /** Settings > Show introductions again (F146): the mode explainers show again even where "Don't remind me again" was ticked. */
-internal fun resetScanIntros(context: android.content.Context) {
+internal fun resetScanIntros(context: Context) {
     val keys = ScanMode.entries.mapNotNull { it.introPrefKey() } + PASSPORT_INTRO_KEY
     ScannerPrefs(context).remove(keys)
 }
@@ -245,18 +262,18 @@ internal fun ScanIntroDialog(mode: ScanMode, onTry: (() -> Unit)? = null, passpo
     }
     val frontLabel = stringResource(R.string.scan_id_side_front)
     val backLabel = stringResource(R.string.scan_id_side_back)
-    com.example.scanpro.core.designsystem.IllustratedDialog(
+    IllustratedDialog(
         title = stringResource(title),
         body = stringResource(body),
         pictureHeight = 236.dp,
         illustration = {
             val art = Modifier.fillMaxSize()
             when {
-                passport -> com.example.scanpro.core.designsystem.PassportArt(art)
+                passport -> PassportArt(art)
                 else -> when (mode) {
-                ScanMode.BOOK -> com.example.scanpro.core.designsystem.OpenBookArt(art)
-                ScanMode.ID_CARD -> com.example.scanpro.core.designsystem.IdCardArt(frontLabel, backLabel, art)
-                else -> com.example.scanpro.core.designsystem.SampleDocumentArt(art)
+                ScanMode.BOOK -> OpenBookArt(art)
+                ScanMode.ID_CARD -> IdCardArt(frontLabel, backLabel, art)
+                else -> SampleDocumentArt(art)
                 }
             }
         },
@@ -281,7 +298,7 @@ internal sealed interface PickResult {
  * Copies a pick into the session folder: the picker's read grant ends with the process, so pages restored after
  * process death would otherwise be unreadable. A photo that can't be decoded is removed again and reported.
  */
-internal fun copyPick(context: android.content.Context, uri: Uri, sessionDir: File): PickResult {
+internal fun copyPick(context: Context, uri: Uri, sessionDir: File): PickResult {
     val target = File(sessionDir, "pick_${UUID.randomUUID()}.jpg")
     val opened = runCatching {
         context.contentResolver.openInputStream(uri)?.use { input -> target.outputStream().use { input.copyTo(it) } }
@@ -290,8 +307,8 @@ internal fun copyPick(context: android.content.Context, uri: Uri, sessionDir: Fi
         target.delete()
         return PickResult.Unreadable
     }
-    val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
-    android.graphics.BitmapFactory.decodeFile(target.absolutePath, bounds)
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeFile(target.absolutePath, bounds)
     if (bounds.outWidth > 0) {
         // A mirrored photo (a selfie, some gallery apps) is stood upright here, once, before any page is made from it.
         ImageProcessor.bakeMirroredOrientation(target)
@@ -305,7 +322,7 @@ internal fun copyPick(context: android.content.Context, uri: Uri, sessionDir: Fi
 }
 
 /** One line on the photos that were left out of a gallery pick, or null when every photo was added. */
-internal fun skippedPicksMessage(resources: android.content.res.Resources, heic: Int, unreadable: Int, overLimit: Int, limit: Int): String? {
+internal fun skippedPicksMessage(resources: Resources, heic: Int, unreadable: Int, overLimit: Int, limit: Int): String? {
     val parts = buildList {
         if (heic > 0) add(resources.getQuantityString(R.plurals.scan_pick_skipped_heic, heic, heic))
         if (unreadable > 0) add(resources.getQuantityString(R.plurals.scan_pick_skipped_unreadable, unreadable, unreadable))
@@ -321,7 +338,7 @@ internal const val STABLE_RELEASE_MS = 300L
 private const val CAMERA_BIND_DELAY_MS = 240L
 
 /** Raw photos whose shutter finished during a rotation, by scanner session id; the recreated screen adopts them. */
-internal val lateCaptures = kotlinx.coroutines.flow.MutableStateFlow<Map<String, List<String>>>(emptyMap())
+internal val lateCaptures = MutableStateFlow<Map<String, List<String>>>(emptyMap())
 
 /**
  * Holds the single observer of a camera's state. Each bind of the camera used to add another observer to its own
@@ -345,16 +362,16 @@ internal class CameraOpenTracker {
 }
 
 internal class CameraStateWatch {
-    private var data: androidx.lifecycle.LiveData<androidx.camera.core.CameraState>? = null
-    private var observer: androidx.lifecycle.Observer<androidx.camera.core.CameraState>? = null
+    private var data: LiveData<CameraState>? = null
+    private var observer: Observer<CameraState>? = null
 
     fun watch(
-        source: androidx.lifecycle.LiveData<androidx.camera.core.CameraState>,
-        owner: androidx.lifecycle.LifecycleOwner,
-        onState: (androidx.camera.core.CameraState) -> Unit
+        source: LiveData<CameraState>,
+        owner: LifecycleOwner,
+        onState: (CameraState) -> Unit
     ) {
         stop()
-        val next = androidx.lifecycle.Observer<androidx.camera.core.CameraState> { onState(it) }
+        val next = Observer<CameraState> { onState(it) }
         data = source
         observer = next
         source.observe(owner, next)
@@ -388,17 +405,17 @@ internal fun decodeReviewAdjustments(entry: String): Pair<String, PageAdjustment
 }
 
 /** Whether Google Play services can run here: the same check the compatibility scanner makes before it starts. */
-internal fun playServicesReady(context: android.content.Context): Boolean = runCatching {
-    com.google.android.gms.common.GoogleApiAvailability.getInstance()
-        .isGooglePlayServicesAvailable(context) == com.google.android.gms.common.ConnectionResult.SUCCESS
+internal fun playServicesReady(context: Context): Boolean = runCatching {
+    GoogleApiAvailability.getInstance()
+        .isGooglePlayServicesAvailable(context) == ConnectionResult.SUCCESS
 }.getOrDefault(false)
 
 /**
  * A camera error message as the phone can act on it (T54-08): these point to the ML Kit scanner, which needs Google
  * Play services; without them the variant suggests trying again or importing photos instead.
  */
-@androidx.annotation.StringRes
-internal fun cameraErrorText(@androidx.annotation.StringRes withScanner: Int, scannerAvailable: Boolean): Int = when {
+@StringRes
+internal fun cameraErrorText(@StringRes withScanner: Int, scannerAvailable: Boolean): Int = when {
     scannerAvailable -> withScanner
     withScanner == R.string.scan_error_camera_open -> R.string.scan_error_camera_open_no_play
     withScanner == R.string.scan_error_camera_stopped -> R.string.scan_error_camera_stopped_no_play

@@ -209,6 +209,47 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import android.app.Activity
+import android.content.Context
+import android.content.res.Configuration
+import android.graphics.BitmapFactory
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
+import android.os.SystemClock
+import android.util.Log
+import android.view.MotionEvent
+import android.view.ScaleGestureDetector
+import androidx.camera.core.CameraState
+import androidx.camera.core.UseCase
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.core.app.ActivityCompat
+import androidx.exifinterface.media.ExifInterface
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Observer
+import com.example.scanpro.core.designsystem.bookHalfLetters
+import com.example.scanpro.core.designsystem.rememberMotionEnabled
+import com.example.scanpro.core.designsystem.renderSampleScanBitmap
+import com.example.scanpro.core.designsystem.scenes.LoadingKind
+import com.example.scanpro.core.designsystem.scenes.ScanProLoading
+import com.example.scanpro.data.SettingsStore
+import com.example.scanpro.feature.qr.QrScanViewModel
+import com.example.scanpro.imaging.BookSpread
+import com.example.scanpro.model.ReviewMode
+import com.example.scanpro.navigation.CameraEnterDuration
+import com.example.scanpro.scanner.BookGutter
+import com.example.scanpro.scanner.ShutterSteadyWait
+import java.util.Collections
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.math.atan2
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 
 /** How the live preview helps: Auto captures by itself, Manual only outlines the page, No detect does neither. */
 private const val AUTO_HINT_SEEN = "auto_hint_seen"
@@ -234,7 +275,7 @@ internal fun autoGuidanceRes(found: Boolean, autoCaptureActive: Boolean, firstTi
 }
 
 /** Installed and never updated since: the first install time is the last update time. */
-internal fun isFreshInstall(context: android.content.Context): Boolean = runCatching {
+internal fun isFreshInstall(context: Context): Boolean = runCatching {
     val info = context.packageManager.getPackageInfo(context.packageName, 0)
     info.firstInstallTime == info.lastUpdateTime
 }.getOrDefault(false)
@@ -255,7 +296,7 @@ fun CameraScannerScreen(
     /** Filter new scans start with, from Settings; null keeps each mode's own. */
     defaultFilter: PageFilter? = null,
     /** Check pages before saving (Settings, R26): ALWAYS opens the review on Done; the others save at once when nothing needs a look. */
-    reviewMode: com.example.scanpro.model.ReviewMode = com.example.scanpro.model.ReviewMode.ALWAYS,
+    reviewMode: ReviewMode = ReviewMode.ALWAYS,
     /** Position of the saved page this session replaces; the session then takes exactly one photo. */
     retakeOfPage: Int? = null,
     onClose: () -> Unit,
@@ -275,7 +316,7 @@ fun CameraScannerScreen(
     /** QR mode's "Create a QR code" button; null hides it. */
     onOpenQrGenerator: (() -> Unit)? = null,
     onFallbackScanner: () -> Unit,
-    qrScans: com.example.scanpro.feature.qr.QrScanViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel(),
+    qrScans: QrScanViewModel = hiltViewModel(),
     /** Tests: whether new pages are enhanced, instead of Settings › Scanning › Enhance photos automatically. */
     enhanceNewPages: Boolean? = null,
     /** Tests: whether the compatibility scanner can run, instead of asking Google Play services (T51, T52). */
@@ -284,7 +325,7 @@ fun CameraScannerScreen(
     val context = LocalContext.current
     // T52: what a new page starts from. Settings › Scanning › "Enhance photos automatically" decides its enhance switch;
     // a page left without adjustments was imported enhanced whatever the setting said.
-    val settingsStore = remember(context) { com.example.scanpro.data.SettingsStore(context.applicationContext) }
+    val settingsStore = remember(context) { SettingsStore(context.applicationContext) }
     val enhanceSetting by settingsStore.enhanceNewPages.collectAsState(initial = true)
     val newPageAdjustments = PageAdjustments(enhance = enhanceNewPages ?: enhanceSetting)
     // The compatibility scanner needs Google Play services: on phones without them (Huawei, some other makers) its
@@ -295,14 +336,14 @@ fun CameraScannerScreen(
     val qrNeedsPlayServices = !com.example.scanpro.BuildConfig.BUNDLED_ML && !showCompatScanner
     val resources = LocalResources.current
     // Turned sideways the controls move into a panel on the right, so they don't cover most of a short screen.
-    val landscape = androidx.compose.ui.platform.LocalConfiguration.current.orientation ==
-        android.content.res.Configuration.ORIENTATION_LANDSCAPE
+    val landscape = LocalConfiguration.current.orientation ==
+        Configuration.ORIENTATION_LANDSCAPE
     val panelClearance = if (landscape) 244.dp else 0.dp
     val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
     // One decode and one detection per photo, shared by the crop outline and the quality notes.
     // Read when a photo is inspected: an ID card is small by nature, so in that mode a small outline is still the crop.
-    val inspectingCards = remember { java.util.concurrent.atomic.AtomicBoolean(false) }
+    val inspectingCards = remember { AtomicBoolean(false) }
     val inspector = remember(scope) {
         PageInspector(scope, inspect = { file ->
             // The same finder mode as the live preview, so the outline the user saw is the one that is cropped (T70).
@@ -326,13 +367,13 @@ fun CameraScannerScreen(
     // of cutting from black to a picture.
     var previewStreaming by remember { mutableStateOf(false) }
     DisposableEffect(lifecycleOwner, previewView) {
-        val observer = androidx.lifecycle.Observer<PreviewView.StreamState> { previewStreaming = it == PreviewView.StreamState.STREAMING }
+        val observer = Observer<PreviewView.StreamState> { previewStreaming = it == PreviewView.StreamState.STREAMING }
         previewView.previewStreamState.observe(lifecycleOwner, observer)
         onDispose { previewView.previewStreamState.removeObserver(observer) }
     }
     val previewAlpha by androidx.compose.animation.core.animateFloatAsState(
         if (previewStreaming) 1f else 0f,
-        androidx.compose.animation.core.tween(MotionTokens.SMALL_MS),
+        tween(MotionTokens.SMALL_MS),
         label = "previewAlpha"
     )
 
@@ -354,7 +395,7 @@ fun CameraScannerScreen(
     val outlineTracker = remember { OutlineTracker() }
     var imageCapture by remember { mutableStateOf<ImageCapture?>(null) }
     var boundCamera by remember { mutableStateOf<Camera?>(null) }
-    var boundUseCases by remember { mutableStateOf<List<androidx.camera.core.UseCase>>(emptyList()) }
+    var boundUseCases by remember { mutableStateOf<List<UseCase>>(emptyList()) }
     var cameraProvider by remember { mutableStateOf<ProcessCameraProvider?>(null) }
     // A camera problem the user has to act on (camera busy, disabled, failed to open); shown in every mode.
     var cameraError by remember { mutableStateOf<String?>(null) }
@@ -432,7 +473,7 @@ fun CameraScannerScreen(
     // Saveable, so captured pages survive rotation and process death instead of being lost (and
     // their files orphaned) when the activity is recreated.
     var scanMode by rememberSaveable { mutableStateOf(ScanMode.entries.firstOrNull { it.name == initialMode }?.cameraMode ?: ScanMode.DOCUMENT) }
-    androidx.compose.runtime.SideEffect { inspectingCards.set(scanMode == ScanMode.ID_CARD) }
+    SideEffect { inspectingCards.set(scanMode == ScanMode.ID_CARD) }
     LaunchedEffect(Unit) { DocumentMlRuntime.warmUp(context) }
     // Both sides by default: the owner's ID cards are two-sided and both belong on one page (front above back). The
     // last choice (one side, both sides or passport) is remembered, and picking the ID card mode no longer resets it.
@@ -597,7 +638,7 @@ fun CameraScannerScreen(
     // Leaving: the detector stops at once, so its OpenCV work does not compete with the slide-out animation (the preview
     // keeps showing until the screen is gone; the camera itself is released when the screen leaves the composition).
     // Set when the user chooses to leave (Back, then Discard): only then are the session's files deleted (audit A1).
-    val discardRequested = remember { java.util.concurrent.atomic.AtomicBoolean(false) }
+    val discardRequested = remember { AtomicBoolean(false) }
     val closeScreen = {
         discardRequested.set(true)
         overflowOpen = false
@@ -626,18 +667,18 @@ fun CameraScannerScreen(
             run {
                 // Copy picks into the session folder: the picker's read grant ends with the process,
                 // so pages restored after process death would otherwise be unreadable.
-                val made = java.util.Collections.synchronizedList(mutableListOf<PickResult>())
+                val made = Collections.synchronizedList(mutableListOf<PickResult>())
                 val picks = try {
                     withContext(Dispatchers.IO) {
                         sessionDir.mkdirs()
                         uris.take(remaining).map { uri -> copyPick(context, uri, sessionDir).also { made += it } }
                     }
-                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                } catch (cancelled: CancellationException) {
                     // The screen went while the copies were being made (the copying itself runs to the end). They would
                     // be lost, files and all: a screen turn hands them to the new screen, as late camera photos are;
                     // leaving the screen deletes them.
                     val copiedFiles = made.filterIsInstance<PickResult.Copied>().map { it.uri }
-                    val rotating = (context as? android.app.Activity)?.isChangingConfigurations == true
+                    val rotating = (context as? Activity)?.isChangingConfigurations == true
                     if (rotating) {
                         lateCaptures.update { it + (sessionId to (it[sessionId].orEmpty() + copiedFiles.map(Uri::toString))) }
                     } else {
@@ -709,7 +750,7 @@ fun CameraScannerScreen(
     // The analyser's stability flag can drop for one frame while the page is still held still; the green pill and the
     // corner dots follow a held copy of it, so they do not blink (R61).
     val stableHold = remember { StableHold(STABLE_RELEASE_MS) }
-    val shutterWait = remember { com.example.scanpro.scanner.ShutterSteadyWait() }
+    val shutterWait = remember { ShutterSteadyWait() }
     val analyzer = remember {
         OpenCvDocumentAnalyzer(
             onDetection = detect@{ result, isStable, progress ->
@@ -725,21 +766,21 @@ fun CameraScannerScreen(
                     previousResult.frameWidth != result.frameWidth || previousResult.frameHeight != result.frameHeight
                 ) detection = result
                 // A soft tick the moment the page locks on, so the eye can stay on the paper.
-                val heldStable = stableHold.update(isStable, android.os.SystemClock.uptimeMillis())
+                val heldStable = stableHold.update(isStable, SystemClock.uptimeMillis())
                 if (heldStable && !stable) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 stable = heldStable
-                shutterWait.record(android.os.SystemClock.uptimeMillis(), result.blurScore, result.quad != null)
+                shutterWait.record(SystemClock.uptimeMillis(), result.blurScore, result.quad != null)
                 steadiness = if (result.quad == null) 0f else progress
                 // T71: a dark room raises the exposure a step at a time (never past the user's own choice or the torch).
-                darkRoom?.update(result.brightness, android.os.SystemClock.uptimeMillis(), exposureIndex, exposureByUser, torchEnabled)
+                darkRoom?.update(result.brightness, SystemClock.uptimeMillis(), exposureIndex, exposureByUser, torchEnabled)
                     ?.let { exposureIndex = it }
                 // F510: only an outline that looks like a page is drawn; clutter, a dark frame or a weak guess draws nothing.
-                val pageMinArea = if (scanMode == ScanMode.ID_CARD) 0f else com.example.scanpro.scanner.DocumentDetection.MIN_PAGE_AREA
+                val pageMinArea = if (scanMode == ScanMode.ID_CARD) 0f else DocumentDetection.MIN_PAGE_AREA
                 shownQuad = outlineTracker.update(
-                    result.quad?.takeIf { result.showsLiveOutline(pageMinArea) }, android.os.SystemClock.uptimeMillis()
+                    result.quad?.takeIf { result.showsLiveOutline(pageMinArea) }, SystemClock.uptimeMillis()
                 )
                 // "Hold… capturing" is chosen where it is shown, which knows whether auto-capture is on.
-                guidanceHold.update(result.guidance.labelRes, android.os.SystemClock.uptimeMillis())?.let { label ->
+                guidanceHold.update(result.guidance.labelRes, SystemClock.uptimeMillis())?.let { label ->
                     liveGuidance = resources.getString(FlashSupport.guidanceRes(label, hasFlash))
                 }
             },
@@ -800,7 +841,7 @@ fun CameraScannerScreen(
                     // Keep looking: the outlines follow the codes until one is tapped.
                     outlinedFrame = frame
                     false
-                } else if (shouldIgnoreRepeatedCode(frame.codes.first().code.raw, lastClosedRaw, lastClosedAt, android.os.SystemClock.elapsedRealtime())) {
+                } else if (shouldIgnoreRepeatedCode(frame.codes.first().code.raw, lastClosedRaw, lastClosedAt, SystemClock.elapsedRealtime())) {
                     // The code just closed is still in view: not again for a moment (audit F3).
                     false
                 } else {
@@ -952,7 +993,7 @@ fun CameraScannerScreen(
     }
 
     // Each ID card side's crop as it is worked out after the shot, by page; Done waits for both before composing.
-    val idCropJobs = remember { HashMap<String, kotlinx.coroutines.Job>() }
+    val idCropJobs = remember { HashMap<String, Job>() }
 
     fun finishScan() {
         (earlierDeletes.drain() + listOfNotNull(pendingDelete)).forEach { deleteInBackground(File(it.uri.path.orEmpty())) }
@@ -1069,7 +1110,7 @@ fun CameraScannerScreen(
                     if (disposed.get()) {
                         // A rotation recreated the screen while the shutter ran: hand the photo to the new
                         // composition (same session folder) instead of losing the page.
-                        val rotating = (context as? android.app.Activity)?.isChangingConfigurations == true
+                        val rotating = (context as? Activity)?.isChangingConfigurations == true
                         if (rotating && raw.exists()) {
                             lateCaptures.update { it + (sessionId to (it[sessionId].orEmpty() + Uri.fromFile(raw).toString())) }
                         } else {
@@ -1109,9 +1150,9 @@ fun CameraScannerScreen(
                     val cropJob = scope.launch {
                         val guideCrop = if (!idMode) null else withContext(Dispatchers.Default) {
                             runCatching {
-                                val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                                android.graphics.BitmapFactory.decodeFile(raw.absolutePath, bounds)
-                                val turned = androidx.exifinterface.media.ExifInterface(raw.absolutePath).rotationDegrees % 180 != 0
+                                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                                BitmapFactory.decodeFile(raw.absolutePath, bounds)
+                                val turned = ExifInterface(raw.absolutePath).rotationDegrees % 180 != 0
                                 val (w, h) = if (turned) bounds.outHeight to bounds.outWidth else bounds.outWidth to bounds.outHeight
                                 idCardCrop(viewW, viewH, w, h, density, idRatio)
                             }.getOrNull()
@@ -1144,12 +1185,12 @@ fun CameraScannerScreen(
                             val leftFile = File(sessionDir, "raw_${id}_left.jpg")
                             val rightFile = File(sessionDir, "raw_${id}_right.jpg")
                             val ok = withContext(Dispatchers.Default) {
-                                runCatching { com.example.scanpro.scanner.BookGutter.splitAtSpine(raw, quad, leftFile, rightFile) }.isSuccess
+                                runCatching { BookGutter.splitAtSpine(raw, quad, leftFile, rightFile) }.isSuccess
                             }
                             val at = pages.indexOf(captured)
                             // Saved meanwhile: the import holds the spread photo itself, which must not be swapped or deleted (F293).
                             if (ok && at >= 0 && !processing && !completed) {
-                                val halves = com.example.scanpro.imaging.BookSpread.ordered(Uri.fromFile(leftFile), Uri.fromFile(rightFile), leftFirst = com.example.scanpro.imaging.BookSpread.leftFirst(bookLayout))
+                                val halves = BookSpread.ordered(Uri.fromFile(leftFile), Uri.fromFile(rightFile), leftFirst = BookSpread.leftFirst(bookLayout))
                                 pages.removeAt(at)
                                 pages.addAll(at, halves)
                                 quads.remove(captured.toString())
@@ -1201,43 +1242,43 @@ fun CameraScannerScreen(
         val focusPage = previewQuadAtCapture?.takeIf { !it.isDefault }
         val frame = detection
         val flashMayFire = FlashSupport.captureFlashMode(flashMode, hasFlash) != ImageCapture.FLASH_MODE_OFF
-        scope.launch(kotlinx.coroutines.NonCancellable) {
+        scope.launch(NonCancellable) {
             val camera = boundCamera
-            val now = android.os.SystemClock.uptimeMillis()
+            val now = SystemClock.uptimeMillis()
             val tappedRecently = now - lastTapFocusAt[0] < PreShutterFocus.HOLD_SECONDS * 1000
             if (camera != null && focusPage != null && frame != null && !tappedRecently && !disposed.get()) {
                 val centre = PreShutterFocus.pageCentre(focusPage)
                 val onView = PreShutterFocus.toView(centre, frame.frameWidth, frame.frameHeight, previewView.width.toFloat(), previewView.height.toFloat())
                 if (onView != null && PreShutterFocus.needed(lastShutterFocus[0], centre, now)) {
                     val focused = camera.cameraControl.focusBeforeShutter(previewView, onView.first, onView.second, mainExecutor)
-                    lastShutterFocus[0] = PreShutterFocus.Done(centre.first, centre.second, android.os.SystemClock.uptimeMillis(), focused == true)
+                    lastShutterFocus[0] = PreShutterFocus.Done(centre.first, centre.second, SystemClock.uptimeMillis(), focused == true)
                 }
             }
             // R149: a manual shutter waits at most ShutterSteadyWait.MAX_WAIT_MS for a steadier frame, then fires anyway.
             if (!auto) {
-                val pressedAt = android.os.SystemClock.uptimeMillis()
+                val pressedAt = SystemClock.uptimeMillis()
                 while (!disposed.get()) {
-                    val t = android.os.SystemClock.uptimeMillis()
+                    val t = SystemClock.uptimeMillis()
                     if (!shutterWait.shouldWait(t, t - pressedAt)) break
-                    kotlinx.coroutines.delay(20)
+                    delay(20)
                 }
             }
-            val shotStart = android.os.SystemClock.uptimeMillis()
+            val shotStart = SystemClock.uptimeMillis()
             shutterSound.play()
             capture.shootInto(raw, mainExecutor)?.let { onPhotoFailed(it); return@launch }
-            var lastShotMs = android.os.SystemClock.uptimeMillis() - shotStart
-            val savedAt = android.os.SystemClock.uptimeMillis()
+            var lastShotMs = SystemClock.uptimeMillis() - shotStart
+            val savedAt = SystemClock.uptimeMillis()
             val shots = mutableListOf(raw)
             val scores = mutableListOf<Double?>()
             // Only scored when a burst could follow: with the flash on, no time is spent reading the photo.
             val firstBlurry = !flashMayFire && !shutterSound.required && !disposed.get() &&
                 SharpestOfBurst.needsSharper(photoSharpness(raw, previewQuadAtCapture).also { scores += it })
             if (firstBlurry) status = resources.getString(R.string.scan_status_sharper_photo)
-            while (!disposed.get() && SharpestOfBurst.takeAnother(firstBlurry, shots.size - 1, android.os.SystemClock.uptimeMillis() - savedAt, lastShotMs, flashMayFire, shutterSound.required)) {
+            while (!disposed.get() && SharpestOfBurst.takeAnother(firstBlurry, shots.size - 1, SystemClock.uptimeMillis() - savedAt, lastShotMs, flashMayFire, shutterSound.required)) {
                 val extra = File(sessionDir, "raw_${id}_burst${shots.size}.jpg")
-                val started = android.os.SystemClock.uptimeMillis()
+                val started = SystemClock.uptimeMillis()
                 if (capture.shootInto(extra, mainExecutor) != null) { deleteInBackground(extra); break }
-                lastShotMs = android.os.SystemClock.uptimeMillis() - started
+                lastShotMs = SystemClock.uptimeMillis() - started
                 shots += extra
                 val score = photoSharpness(extra, previewQuadAtCapture)
                 scores += score
@@ -1261,7 +1302,7 @@ fun CameraScannerScreen(
         val quad = withContext(Dispatchers.IO) {
             runCatching {
                 sessionDir.mkdirs()
-                val bitmap = com.example.scanpro.core.designsystem.renderSampleScanBitmap()
+                val bitmap = renderSampleScanBitmap()
                 try {
                     sample.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 92, it) }
                 } finally {
@@ -1315,10 +1356,10 @@ fun CameraScannerScreen(
     // OpenCV analysis stop costing battery behind a screen that doesn't show them, and bound again after.
     // Saved, so a rotation (no transition) does not wait again.
     var enterSettled by rememberSaveable { mutableStateOf(false) }
-    val motionEnabled = com.example.scanpro.core.designsystem.rememberMotionEnabled()
+    val motionEnabled = rememberMotionEnabled()
     // Counts binding requests. CameraX answers each one later on the main thread, and an answer to an out-of-date request
     // (the review step opened, HD toggled, a retry) must not bind the camera behind the screen that replaced it.
-    val bindGeneration = remember { java.util.concurrent.atomic.AtomicInteger() }
+    val bindGeneration = remember { AtomicInteger() }
     // The one observer of the camera's state, so a rebind replaces it instead of piling up another.
     val cameraStateWatch = remember { CameraStateWatch() }
     // With two streams only, QR mode and page mode bind different streams, so a mode change binds again then.
@@ -1340,7 +1381,7 @@ fun CameraScannerScreen(
         // Binding the camera holds the main thread for several frames. Done while the screen was still animating in,
         // it made the opening stutter (owner, 2026-11-16), so the first bind waits for the transition to finish.
         if (!enterSettled) {
-            if (motionEnabled) delay(com.example.scanpro.navigation.CameraEnterDuration + 20L)
+            if (motionEnabled) delay(CameraEnterDuration + 20L)
             enterSettled = true
         }
         future.addListener({
@@ -1425,7 +1466,7 @@ fun CameraScannerScreen(
                     val p = preview.resolutionInfo?.resolution
                     val a = analysis.resolutionInfo?.resolution
                     if (p != null && a != null && !OverlayMapping.sameShape(p.width, p.height, a.width, a.height)) {
-                        android.util.Log.w("ScanProCamera", "Preview ${p.width}x${p.height} and analysis ${a.width}x${a.height} differ in shape; the outline may be offset")
+                        Log.w("ScanProCamera", "Preview ${p.width}x${p.height} and analysis ${a.width}x${a.height} differ in shape; the outline may be offset")
                     }
                 }
                 // STANDARD_PHOTO exists only because HD was refused with three streams: not kept, so the next open tries HD again.
@@ -1435,7 +1476,7 @@ fun CameraScannerScreen(
                 // has refused high-resolution photos (CameraSetup).
                 val sizes = CaptureSizes.jpegSizes(provider, cameraSelector)
                 hdOffered = CaptureSizes.hdOffer(sizes)
-                android.util.Log.d(
+                Log.d(
                     "ScanProAnalyzer",
                     "Camera setup $setup, HD on=$hdNow offered=$hdOffered; JPEG sizes (incl. high-res): ${CaptureSizes.describe(sizes)}; " +
                         "max-resolution mode: ${CaptureSizes.describe(CaptureSizes.maxResolutionSizes(provider, cameraSelector))}"
@@ -1450,13 +1491,13 @@ fun CameraScannerScreen(
                 // Errors after binding (another app took the camera, device policy, a fold closing) arrive here.
                 val openTracker = CameraOpenTracker()
                 cameraStateWatch.watch(camera.cameraInfo.cameraState, lifecycleOwner) { state ->
-                    if (openTracker.onState(state.type == androidx.camera.core.CameraState.Type.OPEN)) cameraOpenTick++
+                    if (openTracker.onState(state.type == CameraState.Type.OPEN)) cameraOpenTick++
                     val error = state.error
                     // The camera's driver refused these streams although CameraX accepted them: try the same setup once
                     // more (a passing stream error), then bind a smaller one (R109, CameraErrorRecovery).
                     val step = error?.let { errorRecovery.onStateError(setup, hdNow && (setup.allStreams || !qrOnly), it.code) }
                     if (step != null && step != CameraErrorRecovery.Step.ShowError && generation == bindGeneration.get() && !disposed.get()) {
-                        android.util.Log.w("ScanProCamera", "Camera error ${error?.code} on setup $setup: $step")
+                        Log.w("ScanProCamera", "Camera error ${error?.code} on setup $setup: $step")
                         cameraStateWatch.stop()
                         when (step) {
                             CameraErrorRecovery.Step.RetrySame -> retryTrigger++
@@ -1467,12 +1508,12 @@ fun CameraScannerScreen(
                         return@watch
                     }
                     cameraError = if (error == null) null else when (error.code) {
-                        androidx.camera.core.CameraState.ERROR_CAMERA_IN_USE,
-                        androidx.camera.core.CameraState.ERROR_MAX_CAMERAS_IN_USE -> resources.getString(R.string.scan_error_camera_in_use)
-                        androidx.camera.core.CameraState.ERROR_CAMERA_DISABLED -> resources.getString(R.string.scan_error_camera_disabled)
-                        androidx.camera.core.CameraState.ERROR_DO_NOT_DISTURB_MODE_ENABLED -> resources.getString(R.string.scan_error_camera_dnd)
-                        androidx.camera.core.CameraState.ERROR_STREAM_CONFIG -> resources.getString(R.string.scan_error_camera_stream)
-                        else -> if (error.type == androidx.camera.core.CameraState.ErrorType.CRITICAL) resources.getString(cameraErrorText(R.string.scan_error_camera_stopped, showCompatScanner)) else null
+                        CameraState.ERROR_CAMERA_IN_USE,
+                        CameraState.ERROR_MAX_CAMERAS_IN_USE -> resources.getString(R.string.scan_error_camera_in_use)
+                        CameraState.ERROR_CAMERA_DISABLED -> resources.getString(R.string.scan_error_camera_disabled)
+                        CameraState.ERROR_DO_NOT_DISTURB_MODE_ENABLED -> resources.getString(R.string.scan_error_camera_dnd)
+                        CameraState.ERROR_STREAM_CONFIG -> resources.getString(R.string.scan_error_camera_stream)
+                        else -> if (error.type == CameraState.ErrorType.CRITICAL) resources.getString(cameraErrorText(R.string.scan_error_camera_stopped, showCompatScanner)) else null
                     }
                 }
                 camera.cameraInfo.zoomState.value?.let { maxZoomRatio = it.maxZoomRatio }
@@ -1494,10 +1535,10 @@ fun CameraScannerScreen(
                 val smaller = if (CameraSetup.canStepDownFrom(failure)) setup.next(hdNow) else null
                 if (smaller == null && hdNow && !qrOnly && CameraSetup.canStepDownFrom(failure) && generation == bindGeneration.get() && !disposed.get()) {
                     // The smallest setup refused HD's size: HD off (the switch stays, R191) and bind again.
-                    android.util.Log.w("ScanProCamera", "Camera refused HD on setup $setup, HD off", failure)
+                    Log.w("ScanProCamera", "Camera refused HD on setup $setup, HD off", failure)
                     hdCapture = false
                 } else if (smaller != null && generation == bindGeneration.get() && !disposed.get()) {
-                    android.util.Log.w("ScanProCamera", "Camera refused setup $setup, trying $smaller", failure)
+                    Log.w("ScanProCamera", "Camera refused setup $setup, trying $smaller", failure)
                     cameraSetup = smaller
                 } else {
                     cameraError = resources.getString(cameraErrorText(R.string.scan_error_camera_open, showCompatScanner))
@@ -1528,25 +1569,25 @@ fun CameraScannerScreen(
     var tilt by remember { mutableStateOf(Offset.Zero) }
     val levelShowing = showLevel && permissionGranted && !barcodeMode && !reviewing && scanMode != ScanMode.ID_CARD
     DisposableEffect(levelShowing) {
-        val sensors = context.getSystemService(android.content.Context.SENSOR_SERVICE) as? android.hardware.SensorManager
-        val accelerometer = sensors?.getDefaultSensor(android.hardware.Sensor.TYPE_ACCELEROMETER)
-        val listener = object : android.hardware.SensorEventListener {
+        val sensors = context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
+        val accelerometer = sensors?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+        val listener = object : SensorEventListener {
             private var sx = 0f
             private var sy = 0f
-            override fun onSensorChanged(event: android.hardware.SensorEvent) {
+            override fun onSensorChanged(event: SensorEvent) {
                 // Degrees of lean along each axis; smoothed so the bubble glides.
-                val x = Math.toDegrees(kotlin.math.atan2(event.values[0].toDouble(), event.values[2].toDouble().coerceAtLeast(0.01))).toFloat()
-                val y = Math.toDegrees(kotlin.math.atan2(event.values[1].toDouble(), event.values[2].toDouble().coerceAtLeast(0.01))).toFloat()
+                val x = Math.toDegrees(atan2(event.values[0].toDouble(), event.values[2].toDouble().coerceAtLeast(0.01))).toFloat()
+                val y = Math.toDegrees(atan2(event.values[1].toDouble(), event.values[2].toDouble().coerceAtLeast(0.01))).toFloat()
                 sx += (x - sx) * 0.2f
                 sy += (y - sy) * 0.2f
                 tilt = Offset(sx, sy)
             }
             // Only the readings matter for the bubble level; a change in the sensor's accuracy needs no reaction.
-            override fun onAccuracyChanged(sensor: android.hardware.Sensor?, accuracy: Int) { /* the level only needs the readings */ }
+            override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) { /* the level only needs the readings */ }
         }
         // Registered only while the bubble is on screen: at SENSOR_DELAY_UI the callback runs dozens of
         // times a second, which is pure waste while nothing shows the readings.
-        if (levelShowing && accelerometer != null) sensors.registerListener(listener, accelerometer, android.hardware.SensorManager.SENSOR_DELAY_UI)
+        if (levelShowing && accelerometer != null) sensors.registerListener(listener, accelerometer, SensorManager.SENSOR_DELAY_UI)
         onDispose { sensors?.unregisterListener(listener) }
     }
 
@@ -1561,7 +1602,7 @@ fun CameraScannerScreen(
             barcodeAnalyzer.close()
             // Leaving without Done discards the session's captures. A rotation recreates the screen
             // with the same saved pages, so keep the files then.
-            val changingConfigurations = (context as? android.app.Activity)?.isChangingConfigurations == true
+            val changingConfigurations = (context as? Activity)?.isChangingConfigurations == true
             // Up to a hundred large JPEGs: not on the main thread during the exit animation.
             if (shouldDeleteCaptureSession(completed, changingConfigurations, discardRequested.get(), lifecycleOwner.lifecycle.currentState)) {
                 Thread { sessionDir.deleteRecursively() }.start()
@@ -1667,7 +1708,7 @@ fun CameraScannerScreen(
         val activity = context.findActivity()
         val askable = activity == null || cameraPermissionAskable(
             askedBefore = permissionRefused,
-            rationale = androidx.core.app.ActivityCompat.shouldShowRequestPermissionRationale(activity, Manifest.permission.CAMERA)
+            rationale = ActivityCompat.shouldShowRequestPermissionRationale(activity, Manifest.permission.CAMERA)
         )
         PermissionPanel(
             askable = askable,
@@ -1793,10 +1834,10 @@ fun CameraScannerScreen(
         // Pinch to zoom. A touch that ever had two fingers down is a pinch, not a tap to focus.
         val twoFingers = remember { BooleanArray(1) }
         val pinchDetector = remember(context) {
-            android.view.ScaleGestureDetector(
+            ScaleGestureDetector(
                 context,
-                object : android.view.ScaleGestureDetector.SimpleOnScaleGestureListener() {
-                    override fun onScale(detector: android.view.ScaleGestureDetector): Boolean {
+                object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
+                    override fun onScale(detector: ScaleGestureDetector): Boolean {
                         zoomRatio = (zoomRatio * detector.scaleFactor).coerceIn(1f, maxZoomRatio.coerceAtLeast(1f))
                         return true
                     }
@@ -1808,8 +1849,8 @@ fun CameraScannerScreen(
         // the bottom edge and corners of the outline. The top of the frame stays where it was and the frame shrinks a
         // little to end above the panel (FIT_CENTER keeps the whole frame, so nothing is cropped).
         // Landscape: the panel is on the right, and the box ends where it starts.
-        val density = androidx.compose.ui.platform.LocalDensity.current
-        val previewInsets: Pair<androidx.compose.ui.unit.Dp, androidx.compose.ui.unit.Dp> =
+        val density = LocalDensity.current
+        val previewInsets: Pair<Dp, Dp> =
             if (landscape || screenSize.width == 0 || panelHeightPx == 0) 0.dp to 0.dp else {
                 // The hint chip is not in the portrait panel (it sits above the viewfinder), so the panel's height is steady.
                 val reserved = panelHeightPx
@@ -1828,19 +1869,19 @@ fun CameraScannerScreen(
                 modifier = Modifier.fillMaxSize().graphicsLayer { alpha = previewAlpha },
                 update = { view ->
                     view.setOnTouchListener { _, event ->
-                        if (event.actionMasked == android.view.MotionEvent.ACTION_DOWN) twoFingers[0] = false
+                        if (event.actionMasked == MotionEvent.ACTION_DOWN) twoFingers[0] = false
                         if (event.pointerCount > 1) twoFingers[0] = true
                         pinchDetector.onTouchEvent(event)
-                        if (event.action == android.view.MotionEvent.ACTION_UP && !twoFingers[0]) {
+                        if (event.action == MotionEvent.ACTION_UP && !twoFingers[0]) {
                             // Report the tap as a click for accessibility services.
                             view.performClick()
                             focusPoint = Offset(event.x, event.y)
-                            lastTapFocusAt[0] = android.os.SystemClock.uptimeMillis()
+                            lastTapFocusAt[0] = SystemClock.uptimeMillis()
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             boundCamera?.let { camera ->
                                 val point = view.meteringPointFactory.createPoint(event.x, event.y)
                                 val action = FocusMeteringAction.Builder(point, FocusMeteringAction.FLAG_AF or FocusMeteringAction.FLAG_AE)
-                                    .setAutoCancelDuration(3, java.util.concurrent.TimeUnit.SECONDS)
+                                    .setAutoCancelDuration(3, TimeUnit.SECONDS)
                                     .build()
                                 camera.cameraControl.startFocusAndMetering(action)
                             }
@@ -1880,7 +1921,7 @@ fun CameraScannerScreen(
                     detection = { if (tracking) detection else null },
                     quad = { if (tracking) shownQuad else null },
                     accent = scanLine,
-                    leftFirst = com.example.scanpro.imaging.BookSpread.leftFirst(bookLayout),
+                    leftFirst = BookSpread.leftFirst(bookLayout),
                     mirrored = frontCamera
                 )
             }
@@ -1926,7 +1967,7 @@ fun CameraScannerScreen(
                             else -> R.string.scan_qr_point
                         }
                     ),
-                    motion = com.example.scanpro.core.designsystem.rememberMotionEnabled()
+                    motion = rememberMotionEnabled()
                 )
             }
             outlinedFrame?.let { frame ->
@@ -1967,7 +2008,7 @@ fun CameraScannerScreen(
         foundCode?.let { code ->
             val scanAgain = {
                 lastClosedRaw = code.raw
-                lastClosedAt = android.os.SystemClock.elapsedRealtime()
+                lastClosedAt = SystemClock.elapsedRealtime()
                 foundCode = null
                 outlinedFrame = null
                 barcodeAnalyzer.resume()
@@ -2051,7 +2092,7 @@ fun CameraScannerScreen(
                 color = CameraGlass
             ) {
                 Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(problem, color = Color.White, style = MaterialTheme.typography.bodyLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    Text(problem, color = Color.White, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
                     Spacer(Modifier.height(12.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         TextButton(onClick = { cameraError = null; retryTrigger++ }) { Text(stringResource(R.string.common_retry), color = Color.White) }
@@ -2337,17 +2378,17 @@ fun CameraScannerScreen(
                     }
                     if (bookLayout != 0) {
                         // A | B or B | A: which half is saved first. The letters in the viewfinder swap with it.
-                        val leftFirst = com.example.scanpro.imaging.BookSpread.leftFirst(bookLayout)
+                        val leftFirst = BookSpread.leftFirst(bookLayout)
                         val orderText = stringResource(if (leftFirst) R.string.intro_book_order_left_first else R.string.intro_book_order_right_first)
-                        val (a, b) = com.example.scanpro.core.designsystem.bookHalfLetters(leftFirst)
+                        val (a, b) = bookHalfLetters(leftFirst)
                         BookOrderSwapButton(
                             letters = "$a | $b",
                             orderText = orderText,
                             enabled = retakeOfPage == null,
                             onClick = {
-                                bookLayout = com.example.scanpro.imaging.BookSpread.swapped(bookLayout)
+                                bookLayout = BookSpread.swapped(bookLayout)
                                 status = resources.getString(
-                                    if (com.example.scanpro.imaging.BookSpread.leftFirst(bookLayout)) R.string.intro_book_order_left_first
+                                    if (BookSpread.leftFirst(bookLayout)) R.string.intro_book_order_left_first
                                     else R.string.intro_book_order_right_first
                                 )
                             },
@@ -2425,7 +2466,7 @@ fun CameraScannerScreen(
             // A FlowRow, not a Row: in the narrow landscape panel the gallery button, the shutter and the
             // Auto/Manual pill do not fit side by side, and the pill used to be squeezed to "Ma" (R44). It now
             // moves to a second line, centred, when there is not room.
-            androidx.compose.foundation.layout.FlowRow(
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 itemVerticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = if (landscape) Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally) else Arrangement.SpaceBetween,
@@ -2623,9 +2664,9 @@ internal fun IncomingImportProgress() {
         Modifier.fillMaxSize().background(Color.Black).safeDrawingPadding(),
         contentAlignment = Alignment.Center
     ) {
-        com.example.scanpro.core.designsystem.scenes.ScanProLoading(
+        ScanProLoading(
             loading = true,
-            kind = com.example.scanpro.core.designsystem.scenes.LoadingKind.Task,
+            kind = LoadingKind.Task,
             modifier = Modifier.testTag("incoming_import_loading"),
             label = stringResource(R.string.scan_importing_photos),
             onDark = true
