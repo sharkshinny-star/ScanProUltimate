@@ -261,13 +261,19 @@ class PdfToolsViewModel @Inject constructor(
     /** One job at a time; a second request while one runs is refused with a message rather than queued silently. */
     private fun launchTool(
         @StringRes label: Int, @StringRes failure: Int, repeatWith: Repeat? = null,
-        afterProtection: (suspend (PdfToolResult) -> PdfToolResult)? = null, work: suspend () -> PdfToolResult?
-    ) = launchTool(context.getString(label), context.getString(failure), repeatWith, afterProtection, work)
+        afterProtection: (suspend (PdfToolResult) -> PdfToolResult)? = null,
+        onNotKept: (() -> Unit)? = null, work: suspend () -> PdfToolResult?
+    ) = launchTool(context.getString(label), context.getString(failure), repeatWith, afterProtection, onNotKept, work)
 
-    /** [afterProtection] runs on the finished result once it is locked again (if it had to be), before it is kept. */
+    /**
+     * [afterProtection] runs on the finished result once it is locked again (if it had to be), before it is kept.
+     * [onNotKept] belongs to this run only: it runs once if the run ends without a kept result (it failed at any step,
+     * locking again and keeping included, was cancelled, or had no output), and never after a result was kept.
+     */
     private fun launchTool(
         label: String, failure: String, repeatWith: Repeat? = null,
-        afterProtection: (suspend (PdfToolResult) -> PdfToolResult)? = null, work: suspend () -> PdfToolResult?
+        afterProtection: (suspend (PdfToolResult) -> PdfToolResult)? = null,
+        onNotKept: (() -> Unit)? = null, work: suspend () -> PdfToolResult?
     ) {
         if (job?.isActive == true) {
             _message.value = context.getString(R.string.msg_tools_still_working)
@@ -282,6 +288,7 @@ class PdfToolsViewModel @Inject constructor(
         val shownAt = android.os.SystemClock.uptimeMillis()
         endedWithQuestion = false
         job = viewModelScope.launch {
+            var kept = false
             try {
                 // Held alive by the foreground service: a long merge or compression must survive the user switching apps.
                 // Off the main thread: tools resolve file names and touch disk before their engines switch dispatchers.
@@ -294,6 +301,7 @@ class PdfToolsViewModel @Inject constructor(
                             ?.let { it.copy(outputFile = results.keep(it.outputFile)) }
                     }
                 }
+                kept = result != null
                 // The result is already kept; the card now plays its finish before the result screen takes over.
                 if (result != null) playFinish(shownAt)
                 _result.value = result
@@ -318,6 +326,7 @@ class PdfToolsViewModel @Inject constructor(
                 _failure.value = text
                 notifications.taskFailed(text)
             } finally {
+                if (!kept) onNotKept?.invoke()
                 _progress.value = null
             }
         }
@@ -578,20 +587,16 @@ class PdfToolsViewModel @Inject constructor(
             _message.value = context.getString(R.string.msg_tools_form_nothing_changed)
             return
         }
-        // The form window would hide the progress, Cancel and any error, so it closes first; a failure
-        // brings it back with the entries intact.
+        // The form window would hide the progress, Cancel and any error, so it closes first. Any run that ends
+        // without a kept result brings it back with the entries intact: a failed or cancelled fill, running out of
+        // memory (F601), and also locking the result again or keeping it failing after the fill itself worked (B5).
+        // The hook belongs to this run only, so a later tool can never bring back an old form.
         _form.value = null
-        launchTool(R.string.msg_tools_filling_form, R.string.msg_tools_save_form_failed) {
-            try {
-                PdfFormEngine.fill(context, session.uri, session.changes, flatten, named(session.uri, "filled"))
-            } catch (cancelled: CancellationException) {
-                _form.value = session
-                throw cancelled
-            } catch (error: Throwable) {
-                // Throwable, not Exception (F601): running out of memory while filling also brings the entries back.
-                _form.value = session
-                throw error
-            }
+        launchTool(
+            R.string.msg_tools_filling_form, R.string.msg_tools_save_form_failed,
+            onNotKept = { if (_form.value == null) _form.value = session }
+        ) {
+            PdfFormEngine.fill(context, session.uri, session.changes, flatten, named(session.uri, "filled"))
         }
     }
 

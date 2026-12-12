@@ -12,10 +12,18 @@ import com.example.scanpro.data.SettingsStore
 import com.example.scanpro.data.ToolResultsStore
 import com.example.scanpro.imaging.PdfProtection
 import com.example.scanpro.imaging.PdfSecurity
+import com.example.scanpro.imaging.PdfToolsEngine
 import com.example.scanpro.imaging.SplitMode
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
+import com.tom_roush.pdfbox.cos.COSName
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.PDPage
+import com.tom_roush.pdfbox.pdmodel.PDResources
+import com.tom_roush.pdfbox.pdmodel.common.PDRectangle
+import com.tom_roush.pdfbox.pdmodel.font.PDType1Font
+import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotation
+import com.tom_roush.pdfbox.pdmodel.interactive.form.PDAcroForm
+import com.tom_roush.pdfbox.pdmodel.interactive.form.PDTextField
 import java.io.File
 import java.util.zip.ZipFile
 import kotlinx.coroutines.CoroutineScope
@@ -23,6 +31,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.robolectric.Shadows.shadowOf
@@ -104,5 +113,73 @@ class ProtectedSourceToolsTest : RepositoryTestBase() {
         waitFor("the tool to be ready again") { vm.toolReady.value?.uri == copy && vm.sourcePassword.value == null }
         assertTrue("the unlocked copy must still be there", file.exists())
         assertEquals("its password must still be kept to lock the result again", password, field("reprotectPassword").get(vm))
+    }
+
+    /** A one-page PDF with one text field, "name", saved as the working copy of [vm] (see [unlock]). */
+    private fun unlockForm(vm: PdfToolsViewModel): Uri {
+        val dir = File(context.cacheDir, "protected_form_${System.nanoTime()}").apply { mkdirs() }
+        val copy = File(dir, "form_${System.nanoTime()}.pdf")
+        PDDocument().use { doc ->
+            val page = PDPage().also { doc.addPage(it) }
+            val form = PDAcroForm(doc).also { doc.documentCatalog.acroForm = it }
+            form.defaultResources = PDResources().apply { put(COSName.getPDFName("Helv"), PDType1Font.HELVETICA) }
+            form.defaultAppearance = "/Helv 0 Tf 0 g"
+            val textField = PDTextField(form).apply { partialName = "name"; defaultAppearance = "/Helv 12 Tf 0 g" }
+            val widget = textField.widgets.first().apply { rectangle = PDRectangle(50f, 700f, 200f, 20f); this.page = page }
+            page.annotations = listOf<PDAnnotation>(widget)
+            form.fields.add(textField)
+            doc.save(copy)
+        }
+        field("workingCopy").set(vm, copy)
+        field("reprotectPassword").set(vm, password)
+        return Uri.fromFile(copy)
+    }
+
+    /** Opens the form on [uri] and types a name into it, as the user would. */
+    private fun openAndType(vm: PdfToolsViewModel, uri: Uri) {
+        vm.openForm(uri)
+        waitFor("the form to open") { vm.form.value != null && vm.progress.value == null }
+        vm.updateFormValue("name", "Ada Lovelace")
+    }
+
+    /**
+     * B5: the fill itself works but locking the result again fails. The failure must bring the form back with what the
+     * user typed (it used to come back only when the fill itself failed, so the entries were lost here).
+     */
+    @Test fun formEntriesComeBackWhenLockingTheResultAgainFails() {
+        val vm = viewModel()
+        val uri = unlockForm(vm)
+        openAndType(vm, uri)
+        // Where the filled result will be written, and beside it the staged locked copy. A folder that cannot be removed
+        // in the staged copy's place makes locking again fail after the fill has worked.
+        val output = PdfToolsEngine.outputLocation(context, "${PdfToolsEngine.sourceBaseName(context, uri)} filled.pdf")
+        File(output.parentFile, output.name + ".protecting").apply { mkdirs() }.resolve("blocker").writeText("x")
+
+        vm.saveForm(flatten = false)
+        assertNull("the form window closes while the fill runs", vm.form.value)
+        waitFor("the run to fail") { vm.failure.value != null && vm.progress.value == null }
+
+        assertNull(vm.result.value)
+        val restored = vm.form.value
+        assertNotNull("the form must come back after a failed save", restored)
+        assertEquals("Ada Lovelace", restored!!.values["name"])
+        assertTrue("the result must never be kept unlocked", !output.exists())
+    }
+
+    /** A save that keeps its result does not bring the form back, and a later run cannot bring the old one back. */
+    @Test fun aKeptResultDoesNotBringTheFormBack() {
+        val vm = viewModel()
+        val uri = unlockForm(vm)
+        openAndType(vm, uri)
+
+        vm.saveForm(flatten = false)
+        waitFor("the result") { (vm.result.value != null || vm.failure.value != null) && vm.progress.value == null }
+        assertNull("failure=${vm.failure.value}", vm.failure.value)
+        assertNull(vm.form.value)
+
+        // Another tool that fails afterwards must not resurrect the form that was saved.
+        vm.openForm(Uri.fromFile(File(context.cacheDir, "missing_${System.nanoTime()}.pdf")))
+        waitFor("the second run to fail") { vm.progress.value == null && vm.failure.value != null }
+        assertNull(vm.form.value)
     }
 }
