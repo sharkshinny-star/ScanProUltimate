@@ -243,7 +243,7 @@ internal class CameraScannerState(
     }
 
     /** Picks a detect mode and remembers it between scans. */
-    fun setDetectMode(mode: DetectMode) {
+    fun changeDetectMode(mode: DetectMode) {
         detectMode = mode
         prefs.edit { putString("detect", detectMode.name) }
     }

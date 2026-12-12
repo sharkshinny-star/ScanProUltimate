@@ -2100,7 +2100,7 @@ fun CameraScannerScreen(
                         // Also here, not only on the pill that the page count replaces: so it can be changed mid-batch.
                         if (!scanState.barcodeMode && scanState.scanMode != ScanMode.ID_CARD && scanState.detectMode != DetectMode.NO_DETECT) {
                             SwitchItem(R.string.scan_detection_mode, autoCapture) {
-                                scanState.setDetectMode(if (autoCapture) DetectMode.MANUAL else DetectMode.AUTO)
+                                scanState.changeDetectMode(if (autoCapture) DetectMode.MANUAL else DetectMode.AUTO)
                             }
                         }
                         if (!scanState.barcodeMode && scanState.hdOffered) {
@@ -2469,7 +2469,7 @@ fun CameraScannerScreen(
                         val modeDescription = stringResource(R.string.scan_detection_mode)
                         BottomPill(
                             onClick = {
-                                scanState.setDetectMode(if (autoCapture) DetectMode.MANUAL else DetectMode.AUTO)
+                                scanState.changeDetectMode(if (autoCapture) DetectMode.MANUAL else DetectMode.AUTO)
                             },
                             color = if (autoCapture) TorchOn else Color.White.copy(alpha = 0.1f),
                             contentColor = if (autoCapture) Color(0xFF222222) else Color.White,

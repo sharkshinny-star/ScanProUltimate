@@ -178,7 +178,7 @@ class CameraScannerStateTest {
         state.setFlash(FlashMode.AUTO)
         state.toggleGrid()
         state.toggleLevel()
-        state.setDetectMode(DetectMode.AUTO)
+        state.changeDetectMode(DetectMode.AUTO)
         assertEquals(FlashMode.AUTO, state.flashMode)
         assertTrue(state.showGrid)
         assertTrue(state.showLevel)
@@ -213,7 +213,7 @@ class CameraScannerStateTest {
     }
 
     @Test
-    fun `the first detect mode is Manual and is saved once; a saved choice is kept`() {
+    fun `the first detect mode is Manual and is saved once, a saved choice is kept`() {
         assertEquals(DetectMode.MANUAL, firstDetectMode(prefs, freshInstall = true))
         assertEquals("MANUAL", prefs.getString("detect", null))
         prefs.edit { putString("detect", "AUTO") }
