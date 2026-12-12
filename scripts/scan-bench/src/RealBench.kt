@@ -34,6 +34,9 @@ class RealDetection(val usable: Boolean, val corners: List<P>?, val confidence: 
 class BlindScores(val paperSigmaL: Double, val contrast: Double, val clip: Double, val cast: Double, val noise: Double, val sharp: Double)
 
 object RealBench {
+    /** `live` switch: score an outline as found only if the live preview would draw it ([DocumentDetection.showsLiveOutline]). */
+    @JvmField var live = false
+
     /** The long side the detector sees, as for a captured photo in the bench (the bench scenes are 1280 x 960). */
     const val ANALYSIS_LONG_SIDE = 1280.0
     private const val PAGE_LONG_SIDE = 1400.0
@@ -221,7 +224,8 @@ object RealBench {
             val ms = (System.nanoTime() - t) / 1e6
             val q = det.quad
             // The app's own post-capture gate: cards are exempt from the area floor, pages are not.
-            val usable = q != null && det.isUsableOutline(if (mode == ScanMode.ID_CARD) 0f else DocumentDetection.MIN_PAGE_AREA)
+            val minArea = if (mode == ScanMode.ID_CARD) 0f else DocumentDetection.MIN_PAGE_AREA
+            val usable = q != null && (if (live) det.showsLiveOutline(minArea) else det.isUsableOutline(minArea))
             val corners = q?.let { listOf(it.topLeft, it.topRight, it.bottomRight, it.bottomLeft).map { p -> P(p.x * analysed.cols().toDouble(), p.y * analysed.rows().toDouble()) } }
             return RealDetection(usable, corners, det.confidence, ms, det.mlPageScore, det)
         } finally {

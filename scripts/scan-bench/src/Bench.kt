@@ -504,7 +504,7 @@ fun main(args: Array<String>) {
             else -> gatePages
         }
         gate.total++
-        if (det.isUsableOutline(if (s.name.startsWith("k_") || "area0" in args || "idall" in args) 0f else DocumentDetection.MIN_PAGE_AREA)) gate.kept++ else log("GATE-FAIL ${s.name} conf ${"%.2f".format(det.confidence)} area ${"%.2f".format(det.areaRatio)} fills ${det.fillsFrame} framed ${det.framedSides}")
+        if ((if (s.name.startsWith("k_") || "area0" in args || "idall" in args) 0f else DocumentDetection.MIN_PAGE_AREA).let { a -> if ("live" in args) det.showsLiveOutline(a) else det.isUsableOutline(a) }) gate.kept++ else log("GATE-FAIL ${s.name} conf ${"%.2f".format(det.confidence)} area ${"%.2f".format(det.areaRatio)} fills ${det.fillsFrame} framed ${det.framedSides}")
         if (det.quad != null && det.confidence >= DocumentDetection.MIN_OUTLINE_CONFIDENCE) gate.keptBefore++
         if (q == null) { log("${s.name} | false | - | 0 | ${"%.1f".format(times[3])} | 0 | ${"%.2f".format(det.mlPageScore)}"); rows += Triple(s.name, 100.0, 0.0); return@forEach }
         val found = listOf(q.topLeft, q.topRight, q.bottomRight, q.bottomLeft).map { P(it.x * W.toDouble(), it.y * H.toDouble()) }
