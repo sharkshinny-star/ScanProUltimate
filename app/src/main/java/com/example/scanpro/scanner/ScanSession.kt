@@ -2,6 +2,7 @@ package com.example.scanpro.scanner
 
 import java.io.File
 
+/** Sub-folder holding one folder per scanner session; cleaned after import or when abandoned. */
 internal const val SESSION_ROOT = "pro_scanner_session"
 
 /** Marker in a session folder whose photos are queued for import: cleanup must leave the folder alone. */

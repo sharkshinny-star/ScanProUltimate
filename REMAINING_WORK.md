@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-159 open items: 1 P0, 23 P1, 82 P2, 53 P3.
+160 open items: 1 P0, 23 P1, 83 P2, 53 P3.
 
 ### P0
 
@@ -100,6 +100,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P2
 
+- **R306** (Device check (F606: move-only file splits, plan steps 5 to 7); `scanner/ui/Camera*.kt`, `feature/tools/pages/PageOrganizer*.kt`, `imaging/ImageToolsTypes.kt`, …). Compile, full unit suite and lint only; the plan asks for a phone check because the camera overlays and the Organise grid are hot paths.
+  - Next: On the phone, release build: (a) camera: overlays, zoom and exposure sliders, flash button, hints, captured strip and the ID/QR frames look and behave as before, preview stays smooth; (b) PDF tools, Organise pages: grid scroll, drag to reorder, rotate, delete as before; (c) a scan left unsaved is still offered under Unsaved scans after a restart (session constants moved).
 - **R305** (Device check (F605: small UX items and animation consistency); `feature/library/LibraryScreenParts.kt`, `feature/library/DocumentCards.kt`, …). Renders and existing tests only; motion cannot be seen in the cloud.
   - Next: On the phone: (a) empty library: Home shows "No documents yet" with its hint under the tiles, and not for a moment on a normal cold start with documents; (b) Files list and Search rows show two-line names and rows still line up; (c) Settings rows show their whole explanation; (d) transitions across the app (panels, sheets, tab fades, camera hints, tool pages) feel even and none feels slow or abrupt (44 durations moved to 150/250/350 ms; unmeasured); (e) pressing a document card or tool tile tilts it a little, less bouncy than before; (f) with "Remove animations" on, the three first-run hint pictures are still and complete.
 - **R304** (Device check (F604: black-and-white pages as 1-bit pictures in the PDF); `imaging/BilevelPdfImage.kt`, `imaging/PdfExporter.kt`). Unit tests and a synthetic bench only; no real scan, no phone, no other PDF viewer tried.

@@ -314,7 +314,6 @@ internal fun skippedPicksMessage(resources: android.content.res.Resources, heic:
     return parts.takeIf { it.isNotEmpty() }?.joinToString("\n")
 }
 
-/** Sub-folder holding one folder per scanner session; cleaned after import or when abandoned. */
 /** How long a changed live hint must hold before it replaces the one on screen. */
 internal const val GUIDANCE_HOLD_MS = 400L
 internal const val STABLE_RELEASE_MS = 300L
