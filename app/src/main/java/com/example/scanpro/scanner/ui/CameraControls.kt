@@ -1,0 +1,375 @@
+package com.example.scanpro.scanner.ui
+
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.draw.alpha
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.sizeIn
+import android.provider.Settings
+import androidx.annotation.StringRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.FlashAuto
+import androidx.compose.material.icons.filled.FlashOff
+import androidx.compose.material.icons.filled.FlashOn
+import androidx.compose.material.icons.filled.FlashlightOn
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.foundation.indication
+import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.material.icons.filled.GridOn
+import androidx.compose.material.icons.filled.GridOff
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.example.scanpro.R
+import com.example.scanpro.model.ScanMode
+import kotlin.math.roundToInt
+
+/**
+ * One small pill instead of a column of three buttons: the column sat over the middle of the page being
+ * framed. It shows the current zoom and a tap moves to the next stop (1x, 2x, 5x); pinching still works.
+ * Its own composable on purpose: a pinch changes the zoom every frame, and reading it at the call site
+ * recomposed the whole camera screen for each step; here only this pill recomposes.
+ */
+@Composable
+internal fun ZoomPill(zoomRatio: () -> Float, maxZoomRatio: Float, onZoomChange: (Float) -> Unit, modifier: Modifier = Modifier) {
+    val ratio = zoomRatio()
+    val stops = listOf(1f, 2f, 5f).filter { it <= maxZoomRatio + 0.01f || it == 1f }
+    val label = stops.firstOrNull { kotlin.math.abs(ratio - it) < 0.01f }?.let { "${it.toInt()}x" }
+        ?: String.format(java.util.Locale.ROOT, "%.1fx", ratio)
+    val description = stringResource(R.string.scan_zoom_level, label)
+    Surface(
+        onClick = { onZoomChange(stops.firstOrNull { it > ratio + 0.01f } ?: stops.first()) },
+        shape = CircleShape,
+        color = Color.Black.copy(alpha = 0.45f),
+        contentColor = Color.White,
+        modifier = modifier.size(48.dp).semantics { contentDescription = description }
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Text(label, style = MaterialTheme.typography.labelMedium, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
+        }
+    }
+}
+
+/**
+ * The zoom row of the Zoom & exposure panel. Its own composable for the reason [ZoomPill] is: a pinch or a slider
+ * move changes the zoom every frame, and reading it in the camera screen recomposed the whole screen for each step.
+ */
+@Composable
+internal fun ZoomSliderRow(zoomRatio: () -> Float, maxZoomRatio: Float, onZoomChange: (Float) -> Unit) {
+    val ratio = zoomRatio()
+    val zoomLabel = "${(ratio * 10).roundToInt() / 10f}x"
+    val zoomDescription = stringResource(R.string.scan_zoom_level, zoomLabel)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(zoomLabel, color = Color.White, style = MaterialTheme.typography.labelSmall, modifier = Modifier.width(36.dp))
+        Slider(
+            value = ratio.coerceIn(1f, maxZoomRatio),
+            onValueChange = onZoomChange,
+            valueRange = 1f..maxZoomRatio,
+            modifier = Modifier.weight(1f).padding(horizontal = 10.dp).semantics { contentDescription = zoomDescription }
+        )
+    }
+}
+
+/**
+ * The exposure row of the Zoom & exposure panel. Its own composable for the reason [ZoomSliderRow] is: every slider step
+ * and every dark-room step changes the index, and reading it in the camera screen recomposed the whole screen.
+ */
+@Composable
+internal fun ExposureSliderRow(index: () -> Int, min: Int, max: Int, onChange: (Int) -> Unit) {
+    val current = index()
+    val description = stringResource(R.string.scan_exposure)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(R.string.scan_ev), color = Color.White, style = MaterialTheme.typography.labelSmall)
+        Slider(
+            value = current.toFloat(),
+            // Slider ticks are not exact in float (2.9999998), so round rather than truncate.
+            onValueChange = { onChange(it.roundToInt().coerceIn(min, max)) },
+            valueRange = min.toFloat()..max.toFloat(),
+            steps = (max - min - 1).coerceAtLeast(0),
+            modifier = Modifier.weight(1f).padding(horizontal = 10.dp).semantics { contentDescription = description }
+        )
+        Text(if (current > 0) "+$current" else current.toString(), color = Color.White, style = MaterialTheme.typography.labelSmall)
+    }
+}
+
+/** The square pills either side of the shutter (gallery; Auto or the page count). */
+@Composable
+internal fun BottomPill(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    color: Color = Color.White.copy(alpha = 0.1f),
+    contentColor: Color = Color.White,
+    content: @Composable () -> Unit
+) {
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        shape = RoundedCornerShape(10.dp),
+        color = color,
+        contentColor = contentColor,
+        border = androidx.compose.foundation.BorderStroke(1.5.dp, Color.White.copy(alpha = if (color == Color.White.copy(alpha = 0.1f)) 0.5f else 0f)),
+        modifier = modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).alpha(if (enabled) 1f else 0.5f)
+    ) {
+        Box(Modifier.padding(horizontal = 10.dp), contentAlignment = Alignment.Center) { content() }
+    }
+}
+
+/** One of the mode pills above the shutter. */
+/** One line on what a scan mode does, shown when it is chosen. */
+@StringRes
+internal fun modeHint(mode: ScanMode): Int = when (mode) {
+    ScanMode.DOCUMENT -> R.string.scan_hint_document
+    ScanMode.RECEIPT -> R.string.scan_hint_receipt
+    ScanMode.WHITEBOARD -> R.string.scan_hint_whiteboard
+    ScanMode.ID_CARD -> R.string.scan_hint_id_card
+    ScanMode.BOOK -> R.string.scan_hint_book
+    ScanMode.TEXT -> R.string.scan_hint_text
+}
+
+@Composable
+internal fun ModeTab(text: String, selected: Boolean, enabled: Boolean, onClick: () -> Unit) {
+    // The chosen mode scrolls into view. Seven modes do not fit a phone's width, so a camera opened in a mode from
+    // further along (QR code or Book from Home, ID card from the widget, a default mode from Settings) showed the
+    // start of the strip with nothing underlined.
+    val intoView = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
+    LaunchedEffect(selected) {
+        if (selected) {
+            // One frame first, so the strip has been laid out when this runs for a mode chosen before it opened.
+            androidx.compose.runtime.withFrameNanos { }
+            runCatching { intoView.bringIntoView() }
+        }
+    }
+    Column(
+        Modifier
+            .bringIntoViewRequester(intoView)
+            // As wide as the label: a fillMaxWidth underline in a plain Row otherwise made the first tab take the whole
+            // row, and "Both sides" was pushed off screen (only "Front only" showed in ID card mode).
+            .width(IntrinsicSize.Max)
+            .heightIn(min = 48.dp)
+            .clip(RoundedCornerShape(6.dp))
+            .clickable(role = Role.Tab, onClick = onClick)
+            .semantics { this.selected = selected }
+            .padding(horizontal = 4.dp, vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text(
+            text,
+            color = if (selected) Color.White else Color.White.copy(alpha = if (enabled) 0.6f else 0.3f),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            maxLines = 1
+        )
+        Spacer(Modifier.height(3.dp))
+        Box(Modifier.height(2.dp).fillMaxWidth().background(if (selected) TorchOn else Color.Transparent))
+    }
+}
+
+/** Flash setting for the shutter; torch is the steady light the low-light hint offers. */
+enum class FlashMode(@StringRes val labelRes: Int) {
+    OFF(R.string.scan_flash_off), AUTO(R.string.scan_flash_auto), ON(R.string.scan_flash_on), TORCH(R.string.scan_flash_torch)
+}
+
+/**
+ * flash-1: what the flash setting does on a camera with or without a flash unit. Front-only tablets and some phones have
+ * none: there Torch gave no light, yet the screen treated the page as lit and stopped the dark-room exposure boost.
+ * The saved choice is kept as it is, so it applies again on a camera that has a flash.
+ */
+internal object FlashSupport {
+    /** The torch is really on only when the camera has a flash unit. */
+    fun effectiveTorch(mode: FlashMode, hasFlash: Boolean): Boolean = hasFlash && mode == FlashMode.TORCH
+
+    /** The ImageCapture flash mode for the shutter; always off without a flash unit. */
+    fun captureFlashMode(mode: FlashMode, hasFlash: Boolean): Int = when {
+        !hasFlash -> androidx.camera.core.ImageCapture.FLASH_MODE_OFF
+        mode == FlashMode.AUTO -> androidx.camera.core.ImageCapture.FLASH_MODE_AUTO
+        mode == FlashMode.ON -> androidx.camera.core.ImageCapture.FLASH_MODE_ON
+        else -> androidx.camera.core.ImageCapture.FLASH_MODE_OFF
+    }
+
+    /**
+     * The next setting of the flash button (Off, Auto, On, Torch); stays Off without a flash unit. flash-4: in QR mode no
+     * photo is taken, so Auto and On give no light there; the button toggles between Off and Torch, and a tap from a
+     * saved Auto or On goes straight to Torch (that tap replaces the saved choice).
+     */
+    fun next(mode: FlashMode, hasFlash: Boolean, qrOnly: Boolean = false): FlashMode = when {
+        !hasFlash -> FlashMode.OFF
+        qrOnly -> if (mode == FlashMode.TORCH) FlashMode.OFF else FlashMode.TORCH
+        else -> FlashMode.entries[(mode.ordinal + 1) % FlashMode.entries.size]
+    }
+
+    /** flash-4: the setting the flash button shows; in QR mode a saved Auto or On gives no light, so it shows as Off. */
+    fun shown(mode: FlashMode, qrOnly: Boolean): FlashMode =
+        if (qrOnly && (mode == FlashMode.AUTO || mode == FlashMode.ON)) FlashMode.OFF else mode
+
+    /** The low-light hint offers the flash only when there is one. */
+    @StringRes
+    fun guidanceRes(@StringRes labelRes: Int, hasFlash: Boolean): Int =
+        if (!hasFlash && labelRes == R.string.scan_guidance_more_light) R.string.scan_guidance_more_light_no_flash else labelRes
+
+    /** flash-3: a tap on the dark-room hint turns the torch on, so it only helps on a camera with a flash and the torch off. */
+    fun darkHint(torchOn: Boolean, hasFlash: Boolean): Boolean = hasFlash && !torchOn
+
+    /**
+     * flash-3: the hint text as shown. "Too dark · tap for flash" becomes "Too dark · add more light" when the tap cannot
+     * help (the torch is already on, or there is no flash unit); any other hint is shown as it is.
+     */
+    fun shownGuidance(live: String, moreLight: String, addLight: String, torchOn: Boolean, hasFlash: Boolean): String =
+        if (live == moreLight && !darkHint(torchOn, hasFlash)) addLight else live
+}
+
+/**
+ * One flash button cycling Off, Auto, On, Torch (R31), or Off and Torch in QR mode (flash-4); amber while any light is chosen. Not drawn at all on a camera
+ * with no flash unit (flash-1); the 48 dp box around the circle takes the tap.
+ */
+@Composable
+internal fun FlashCycleButton(savedMode: FlashMode, hasFlash: Boolean, onClick: () -> Unit, qrOnly: Boolean = false) {
+    if (!hasFlash) return
+    val mode = FlashSupport.shown(savedMode, qrOnly)
+    // flash-6: TalkBack reads "Flash", the mode as its state and "Change flash" as the action, so a tap announces the new mode.
+    val flashLabel = stringResource(R.string.scan_flash)
+    val flashState = stringResource(mode.labelRes)
+    val flashChange = stringResource(R.string.scan_flash_change)
+    val flashActive = mode != FlashMode.OFF
+    CameraGlassTarget(
+        onClick = onClick, description = flashLabel, state = flashState, clickLabel = flashChange, shape = CircleShape,
+        color = if (flashActive) TorchOn else CameraGlass,
+        contentColor = if (flashActive) Color(0xFF222222) else Color.White,
+    ) {
+        // The same 40 dp circle as before; the clickable node around it is 48 dp.
+        Icon(
+            when (mode) {
+                FlashMode.AUTO -> Icons.Default.FlashAuto
+                FlashMode.ON -> Icons.Default.FlashOn
+                // flash-6: a torch, not the bolt the low-light hint shows, so the two are not confused.
+                FlashMode.TORCH -> Icons.Default.FlashlightOn
+                else -> Icons.Default.FlashOff
+            },
+            contentDescription = null,
+            modifier = Modifier.padding(8.dp).size(24.dp)
+        )
+    }
+}
+
+/**
+ * A small glass control (book order pill, grid toggle) whose whole 48 dp area takes the tap (camera-scan-1).
+ * The visible shape keeps its own size; the clickable node and its semantics sit on the 48 dp box around it,
+ * so a tap just beside the shape is not lost to the preview and TalkBack reads one node.
+ */
+@Composable
+private fun CameraGlassTarget(
+    onClick: () -> Unit,
+    description: String,
+    shape: androidx.compose.ui.graphics.Shape,
+    color: Color,
+    contentColor: Color,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    state: String? = null,
+    clickLabel: String? = null,
+    content: @Composable () -> Unit,
+) {
+    val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    Box(
+        modifier = modifier
+            .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                enabled = enabled,
+                onClickLabel = clickLabel,
+                role = androidx.compose.ui.semantics.Role.Button,
+                onClick = onClick,
+            )
+            .semantics {
+                contentDescription = description
+                if (state != null) stateDescription = state
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Surface(
+            shape = shape,
+            color = color,
+            contentColor = contentColor,
+            modifier = Modifier.clip(shape).indication(interaction, androidx.compose.material3.ripple()),
+            content = content,
+        )
+    }
+}
+
+/** Book mode A | B or B | A pill: which half is saved first. */
+@Composable
+internal fun BookOrderSwapButton(
+    letters: String,
+    orderText: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    CameraGlassTarget(
+        onClick = onClick, description = orderText, shape = RoundedCornerShape(50),
+        color = CameraGlass, contentColor = Color.White, modifier = modifier, enabled = enabled,
+    ) {
+        Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(letters, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+            Icon(Icons.Default.SwapHoriz, contentDescription = null, modifier = Modifier.padding(start = 6.dp).size(18.dp))
+        }
+    }
+}
+
+/** Grid overlay on/off toggle; TalkBack reads the label and the on/off state. */
+@Composable
+internal fun CameraGridToggle(
+    showGrid: Boolean,
+    gridLabel: String,
+    onLabel: String,
+    offLabel: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    CameraGlassTarget(
+        onClick = onClick, description = gridLabel, shape = CircleShape,
+        color = if (showGrid) Color.White else CameraGlass,
+        contentColor = if (showGrid) Color(0xFF222222) else Color.White,
+        modifier = modifier, state = if (showGrid) onLabel else offLabel,
+    ) {
+        Icon(if (showGrid) Icons.Default.GridOn else Icons.Default.GridOff, contentDescription = null, modifier = Modifier.padding(6.dp).size(20.dp))
+    }
+}
