@@ -35,6 +35,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.TextButton
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.Search
@@ -57,6 +58,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
@@ -435,21 +442,78 @@ internal suspend fun androidx.compose.foundation.lazy.LazyListState.scrollToKey(
 }
 
 /** Which part of a group's panel an item is: the heading on top, rows of tools, the last row. */
-private enum class PanelPart { TOP, MIDDLE, BOTTOM }
+internal enum class PanelPart { TOP, MIDDLE, BOTTOM }
+
+private val PanelRadius = 24.dp
+private val PanelEdgeWidth = 1.dp
 
 /**
  * Layout revamp (2026-11-18): each group of tools sits on one rounded panel, drawn by its list items in turn (heading,
  * rows, last row), so the page reads as a few tidy blocks instead of a wall of separate grey cards.
+ *
+ * D2 (2026-12-12): in a dark theme the panel is only about 1.08:1 against the page, so it gets the same 1 dp hairline as
+ * the document cards and Settings groups. Each part draws only its share of the outline (the top its top and sides, a
+ * middle row its sides, the foot its bottom and sides), so the three read as one outlined card with no line between
+ * them. A light theme draws exactly what it did before.
  */
 @Composable
 private fun Modifier.panel(part: PanelPart): Modifier {
-    val radius = 24.dp
     val shape = when (part) {
-        PanelPart.TOP -> RoundedCornerShape(topStart = radius, topEnd = radius)
+        PanelPart.TOP -> RoundedCornerShape(topStart = PanelRadius, topEnd = PanelRadius)
         PanelPart.MIDDLE -> androidx.compose.ui.graphics.RectangleShape
-        PanelPart.BOTTOM -> RoundedCornerShape(bottomStart = radius, bottomEnd = radius)
+        PanelPart.BOTTOM -> RoundedCornerShape(bottomStart = PanelRadius, bottomEnd = PanelRadius)
     }
-    return this.background(MaterialTheme.colorScheme.surfaceContainerLow, shape)
+    val filled = this.background(MaterialTheme.colorScheme.surfaceContainerLow, shape)
+    val edge = panelEdgeColor(MaterialTheme.colorScheme) ?: return filled
+    return filled.drawWithCache {
+        val stroke = PanelEdgeWidth.toPx()
+        val path = panelEdgePath(part, size.width, size.height, PanelRadius.toPx(), stroke)
+        val style = Stroke(width = stroke)
+        onDrawBehind { drawPath(path, edge, style = style) }
+    }
+}
+
+/** The panels' hairline: the document cards' and Settings groups' dark edge, or null in a light theme (none drawn). */
+internal fun panelEdgeColor(scheme: ColorScheme): Color? =
+    if (scheme.surface.luminance() < 0.5f) scheme.outlineVariant.copy(alpha = 0.6f) else null
+
+/**
+ * The share of the panel's outline that [part] draws in a [width] by [height] box: an open path, stroked [stroke] wide
+ * along a line [stroke] / 2 inside the box so none of it is clipped. The sides run to the very edge where the part
+ * meets the next one, so the parts' lines join without a gap or a cross line.
+ */
+internal fun panelEdgePath(part: PanelPart, width: Float, height: Float, radius: Float, stroke: Float): Path {
+    val inset = stroke / 2f
+    val left = inset
+    val right = width - inset
+    val r = radius.coerceAtMost(minOf(width / 2f, height)).coerceAtLeast(inset)
+    return Path().apply {
+        when (part) {
+            PanelPart.TOP -> {
+                moveTo(left, height)
+                lineTo(left, r)
+                arcTo(Rect(left, inset, 2 * r - inset, 2 * r - inset), 180f, 90f, false)
+                lineTo(width - r, inset)
+                arcTo(Rect(width - 2 * r + inset, inset, right, 2 * r - inset), 270f, 90f, false)
+                lineTo(right, height)
+            }
+            PanelPart.MIDDLE -> {
+                moveTo(left, 0f)
+                lineTo(left, height)
+                moveTo(right, 0f)
+                lineTo(right, height)
+            }
+            PanelPart.BOTTOM -> {
+                val bottom = height - inset
+                moveTo(left, 0f)
+                lineTo(left, height - r)
+                arcTo(Rect(left, height - 2 * r + inset, 2 * r - inset, bottom), 180f, -90f, false)
+                lineTo(width - r, bottom)
+                arcTo(Rect(width - 2 * r + inset, height - 2 * r + inset, right, bottom), 90f, -90f, false)
+                lineTo(right, 0f)
+            }
+        }
+    }
 }
 
 /**
