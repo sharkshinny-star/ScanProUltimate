@@ -88,6 +88,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -501,8 +502,10 @@ internal fun AdjustmentRow(label: String, value: Int, enabled: Boolean, onValueC
 }
 
 /**
- * The page with a draggable four-corner outline. Dragging moves whichever corner is nearest the touch; in
- * [curveMode] the handle in the middle of each edge bends that edge.
+ * The page with a draggable four-corner outline. Dragging moves whichever handle is nearest the touch. In
+ * [curveMode] the handle in the middle of each edge bends that edge; otherwise it moves the whole edge (both its corners)
+ * straight in or out, as in other scanner apps (S5). A side handle is hidden on an edge shorter than
+ * [SIDE_HANDLE_MIN_EDGE], so it never crowds the corner handles of a small page.
  */
 @Composable
 internal fun CropCanvas(
@@ -540,8 +543,13 @@ internal fun CropCanvas(
                         val down = awaitFirstDown(requireUnconsumed = false)
                         val contentWidth = (size.width - insetPx * 2f).coerceAtLeast(1f)
                         val contentHeight = (size.height - insetPx * 2f).coerceAtLeast(1f)
-                        val points = handles(latest, latestCurveMode).map { Offset(insetPx + it.x * contentWidth, insetPx + it.y * contentHeight) }
-                        val nearest = points.indices.minByOrNull { hypot(points[it].x - down.position.x, points[it].y - down.position.y) } ?: 0
+                        val points = handles(latest, curveMode = true).map { Offset(insetPx + it.x * contentWidth, insetPx + it.y * contentHeight) }
+                        // Corners always; edge middles to bend in curve mode, or to move a long enough edge in straight mode.
+                        val minEdge = SIDE_HANDLE_MIN_EDGE.toPx()
+                        val usable = points.indices.filter {
+                            it < 4 || latestCurveMode || sideHandleShown(latest, it - 4, contentWidth, contentHeight, minEdge)
+                        }
+                        val nearest = usable.minByOrNull { hypot(points[it].x - down.position.x, points[it].y - down.position.y) } ?: 0
                         val reach = 48.dp.toPx()
                         val distance = hypot(points[nearest].x - down.position.x, points[nearest].y - down.position.y)
                         // Away from every corner the touch is left alone, so the page can be swiped.
@@ -553,7 +561,14 @@ internal fun CropCanvas(
                             change.consume()
                             val delta = change.position - change.previousPosition
                             if (active >= 4) {
-                                onCropChange(bend(latest, active - 4, delta.x / contentWidth, delta.y / contentHeight))
+                                if (latestCurveMode) {
+                                    onCropChange(bend(latest, active - 4, delta.x / contentWidth, delta.y / contentHeight))
+                                } else {
+                                    val shifted = shiftEdge(latest, active - 4, delta.x, delta.y, contentWidth, contentHeight)
+                                    // A buzz when the frame or the outline's shape stops the edge short of the finger.
+                                    if (shifted.stopped && !buzzed) { buzzed = true; haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
+                                    onCropChange(shifted.crop)
+                                }
                                 return@drag
                             }
                             val list = corners(latest).toMutableList()
@@ -621,7 +636,23 @@ internal fun CropCanvas(
                 drawCircle(Color.White, radius = 13.dp.toPx(), center = centre, style = Stroke(width = 2.5.dp.toPx()))
                 drawCircle(PageOutlineBlue, radius = 15.dp.toPx(), center = centre, style = Stroke(width = 1.5.dp.toPx()))
             }
-            if (curveMode) all.drop(4).forEach { drawCircle(Amber, radius = 9.dp.toPx(), center = it) }
+            if (curveMode) {
+                all.drop(4).forEach { drawCircle(Amber, radius = 9.dp.toPx(), center = it) }
+            } else {
+                // Side handles (S5): a short bar along each long enough edge, in the corner handles' colours.
+                val minEdge = SIDE_HANDLE_MIN_EDGE.toPx()
+                val half = 11.dp.toPx()
+                for (edge in 0 until 4) {
+                    if (!sideHandleShown(crop, edge, contentWidth, contentHeight, minEdge)) continue
+                    val a = points[edge]
+                    val b = points[(edge + 1) % 4]
+                    val length = hypot(b.x - a.x, b.y - a.y).coerceAtLeast(1f)
+                    val along = Offset((b.x - a.x) / length * half, (b.y - a.y) / length * half)
+                    val centre = all[4 + edge]
+                    drawLine(PageOutlineBlue, centre - along, centre + along, strokeWidth = 9.dp.toPx(), cap = StrokeCap.Round)
+                    drawLine(Color.White, centre - along, centre + along, strokeWidth = 4.dp.toPx(), cap = StrokeCap.Round)
+                }
+            }
             if (dragging && active < 4) {
                 val corner = corners(crop)[active]
                 val sample = 96
@@ -660,6 +691,60 @@ internal fun handles(crop: CropQuad, curveMode: Boolean): List<NormalizedPoint> 
         mid(c[0], c[1], crop.topBow), mid(c[1], c[2], crop.rightBow),
         mid(c[2], c[3], crop.bottomBow), mid(c[3], c[0], crop.leftBow)
     )
+}
+
+/** Shortest edge, on screen, that shows a straight-mode side handle: about three handle widths, two touch targets. */
+internal val SIDE_HANDLE_MIN_EDGE = 96.dp
+
+/** Whether edge [edge] (0 top, 1 right, 2 bottom, 3 left) is at least [minEdgePx] long on a [widthPx] x [heightPx] page. */
+internal fun sideHandleShown(crop: CropQuad, edge: Int, widthPx: Float, heightPx: Float, minEdgePx: Float): Boolean {
+    val c = corners(crop)
+    val a = c[edge]
+    val b = c[(edge + 1) % 4]
+    return hypot((b.x - a.x) * widthPx, (b.y - a.y) * heightPx) >= minEdgePx
+}
+
+/** The outline after a side-handle drag, and whether the frame or the outline's shape held the edge back. */
+internal data class EdgeShift(val crop: CropQuad, val stopped: Boolean)
+
+/**
+ * Moves edge [edge] (0 top, 1 right, 2 bottom, 3 left) as one piece by the part of a drag of ([dxPx], [dyPx]) screen
+ * pixels that is square to the edge, on a page drawn [widthPx] x [heightPx]; the edge keeps its slant and length. Both
+ * corners stay inside the frame (the move is shortened, not bent, at the border) and the outline never folds or crosses
+ * ([QuadGeometry.limitMoveKeepingConvex]). Bends are kept: they are stored relative to the corners.
+ */
+internal fun shiftEdge(crop: CropQuad, edge: Int, dxPx: Float, dyPx: Float, widthPx: Float, heightPx: Float): EdgeShift {
+    val list = corners(crop).toMutableList()
+    val first = edge.mod(4)
+    val second = (first + 1) % 4
+    val a = list[first]
+    val b = list[second]
+    val ex = (b.x - a.x) * widthPx
+    val ey = (b.y - a.y) * heightPx
+    val length = hypot(ex, ey)
+    if (length < 1e-3f || widthPx <= 0f || heightPx <= 0f || dxPx.isNaN() || dyPx.isNaN()) return EdgeShift(crop, false)
+    // The unit normal on screen, the drag projected on it, then back to page fractions.
+    val nx = -ey / length
+    val ny = ex / length
+    val along = dxPx * nx + dyPx * ny
+    val mx = nx * along / widthPx
+    val my = ny * along / heightPx
+    if (mx == 0f && my == 0f) return EdgeShift(crop, false)
+    // The largest share of the move that keeps both corners inside the frame.
+    fun room(p: Float, m: Float) = when {
+        m > 0f -> (1f - p) / m
+        m < 0f -> -p / m
+        else -> Float.POSITIVE_INFINITY
+    }
+    val share = minOf(1f, room(a.x, mx), room(b.x, mx), room(a.y, my), room(b.y, my)).coerceAtLeast(0f)
+    list[first] = NormalizedPoint(a.x + mx * share, a.y + my * share)
+    list[second] = NormalizedPoint(b.x + mx * share, b.y + my * share)
+    val settled = QuadGeometry.limitMoveKeepingConvex(
+        corners(crop).map { QuadGeometry.P(it.x.toDouble(), it.y.toDouble()) },
+        list.map { QuadGeometry.P(it.x.toDouble(), it.y.toDouble()) }
+    ).map { NormalizedPoint(it.x.toFloat(), it.y.toFloat()) }
+    val stopped = share < 1f || settled != list
+    return EdgeShift(crop.copy(topLeft = settled[0], topRight = settled[1], bottomRight = settled[2], bottomLeft = settled[3]), stopped)
 }
 
 /** Bends edge [edge] (0 top, 1 right, 2 bottom, 3 left) by a drag of (dx, dy), within sensible limits. */
