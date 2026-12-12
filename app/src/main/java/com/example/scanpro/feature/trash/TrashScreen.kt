@@ -77,6 +77,8 @@ import com.example.scanpro.data.DocumentSummary
 import com.example.scanpro.core.designsystem.cappedFontScale
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.TopAppBarDefaults
 
 private enum class TrashSortOption(@StringRes val label: Int) {
     EXPIRY(R.string.trash_sort_expiry),
@@ -152,7 +154,7 @@ internal fun TrashScreen(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
                 title = { Text(stringResource(R.string.trash_title), style = MaterialTheme.typography.titleLarge.cappedFontScale(), modifier = Modifier.semantics { heading() }) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -262,12 +264,12 @@ internal fun TrashScreen(
                             onClick = { sortOption = option },
                             label = { Text(stringResource(option.label)) },
                             shape = CircleShape,
-                            colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
+                            colors = FilterChipDefaults.filterChipColors(
                                 containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                                 selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
                                 selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer
                             ),
-                            border = androidx.compose.material3.FilterChipDefaults.filterChipBorder(
+                            border = FilterChipDefaults.filterChipBorder(
                                 enabled = true,
                                 selected = sortOption == option,
                                 borderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f),

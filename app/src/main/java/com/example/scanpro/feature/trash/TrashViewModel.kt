@@ -16,6 +16,8 @@ import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
+import com.example.scanpro.core.security.FolderLock
+import kotlinx.coroutines.flow.combine
 
 @HiltViewModel
 class TrashViewModel @Inject constructor(
@@ -23,14 +25,14 @@ class TrashViewModel @Inject constructor(
     private val repository: DocumentRepository,
     private val operations: OperationRunner,
     private val library: DocumentLibrary,
-    private val folderLock: com.example.scanpro.core.security.FolderLock,
+    private val folderLock: FolderLock,
     settings: SettingsStore
 ) : ViewModel() {
     val retentionDays: StateFlow<Int> = settings.trashRetentionDays
         .stateIn(viewModelScope, SharingStarted.Eagerly, DEFAULT_TRASH_RETENTION_DAYS)
     /** Trashed documents, without those from closed locked folders (they show again once the folder is opened). */
-    val documents: StateFlow<List<DocumentSummary>> = kotlinx.coroutines.flow.combine(library.trash, folderLock.hidden) { trash, hidden ->
-        trash.filterNot { com.example.scanpro.core.security.FolderLock.hides(hidden, it.folderName) }
+    val documents: StateFlow<List<DocumentSummary>> = combine(library.trash, folderLock.hidden) { trash, hidden ->
+        trash.filterNot { FolderLock.hides(hidden, it.folderName) }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     val busy: StateFlow<Boolean> = operations.busy
 
