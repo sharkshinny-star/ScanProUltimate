@@ -203,6 +203,7 @@ import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.seconds
+import com.example.scanpro.core.concurrent.BackgroundWork
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -571,7 +572,9 @@ fun CameraScannerScreen(
             if (filters[key] != null || sessionFilter != null || defaultFilter != null) continue
             val file = File(page.path.orEmpty())
             val quad = quads[key] ?: inspector.of(file)?.first ?: continue
-            val board = withContext(Dispatchers.Default) { ImageProcessor.looksLikeWhiteboard(file, quad) }
+            // P6: a look suggestion, not on the way from the shutter to the review; it runs below the UI's priority so the
+            // capture animation and the next shot keep the processor.
+            val board = withContext(BackgroundWork.tools) { ImageProcessor.looksLikeWhiteboard(file, quad) }
             if (board && pages.contains(page) && filters[key] == null && sessionFilter == null) filters[key] = PageFilter.WHITEBOARD
         }
     }
