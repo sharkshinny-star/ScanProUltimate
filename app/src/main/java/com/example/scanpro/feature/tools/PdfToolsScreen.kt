@@ -100,7 +100,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.scanpro.core.ui.launchOrExplain
 import com.example.scanpro.R
-import com.example.scanpro.imaging.TextExportFormat
 import com.example.scanpro.core.designsystem.ScanProTheme
 import com.example.scanpro.core.ui.openFile
 import com.example.scanpro.core.ui.shareFile
@@ -190,6 +189,8 @@ fun PdfToolsScreen(
         }
     }
     val snackbarHostState = remember { SnackbarHostState() }
+    // Which tool and page are open, for which file (C3): plain state, saved as the separate rememberSaveables were.
+    val ui = rememberPdfToolsUiState()
     val pdfDocumentTitle = stringResource(R.string.tools_pdf_document)
 
     // Whether a tool is running is all this screen needs: reading the progress itself here made the whole screen (and
@@ -246,8 +247,6 @@ fun PdfToolsScreen(
     // Fill scanned forms (N8) keeps what was typed in a view model with saved state too.
     val fillScanViewModel: FillScanViewModel = hiltViewModel()
     val fillScanState by fillScanViewModel.state.collectAsStateWithLifecycle()
-    // Straighten pages (N9): the PDF being measured; the choices live in the editor.
-    var straightenUri by rememberSaveable { mutableStateOf<Uri?>(null) }
     // Bookmarks editor (N5) keeps its list in a view model with saved state, as Annotate PDF does.
     val bookmarksViewModel: BookmarksEditorViewModel = hiltViewModel()
     val bookmarksState by bookmarksViewModel.state.collectAsStateWithLifecycle()
@@ -261,7 +260,6 @@ fun PdfToolsScreen(
     // E11: "Same settings on another PDF" was chosen for this tool: the next file picked for it runs straight away
     // with the remembered choices instead of opening the options page.
     val repeatTool by viewModel.repeatTool.collectAsStateWithLifecycle()
-    var repeatPending by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(toolRunning, lastResult, savingEditor, failure) {
         val editor = savingEditor ?: return@LaunchedEffect
         // Read the view model's own values: the derived toolRunning can lag one frame behind a job that just started.
@@ -277,17 +275,14 @@ fun PdfToolsScreen(
         }
         if (settled) savingEditor = null
     }
-    var showOcrDialog by rememberSaveable { mutableStateOf(false) }
 
-    var selectedTool by rememberSaveable { mutableStateOf<String?>(null) }
-    var pendingUri by rememberSaveable { mutableStateOf<Uri?>(null) }
     // Each options page keeps what was typed and chosen after it closes, so Try again after a failure reopens it as it
     // was instead of with the defaults (R94); forgotten once a tool finishes, so the next run starts fresh.
     val optionsMemory = rememberSaveableStateHolder()
     var optionsFor by rememberSaveable { mutableStateOf<Uri?>(null) }
-    LaunchedEffect(pendingUri) {
+    LaunchedEffect(ui.pendingUri) {
         // Another file: the kept settings belonged to the last one (page ranges, crops).
-        val current = pendingUri
+        val current = ui.pendingUri
         if (current != null && current != optionsFor) {
             if (optionsFor != null) OPTION_PAGES.forEach(optionsMemory::removeState)
             optionsFor = current
@@ -297,35 +292,9 @@ fun PdfToolsScreen(
     // closed by the system; the restored page then failed with "couldn't open". Forgotten instead, so the page closes
     // and the file is picked again (F290).
     LaunchedEffect(Unit) {
-        val restored = pendingUri
-        if (restored?.scheme == "file" && restored.path?.let { !File(it).exists() } == true) pendingUri = null
+        val restored = ui.pendingUri
+        if (restored?.scheme == "file" && restored.path?.let { !File(it).exists() } == true) ui.pendingUri = null
     }
-    var pendingImageUris by rememberSaveable(stateSaver = UriListSaver) { mutableStateOf<List<Uri>?>(null) }
-    var showCompressDialog by rememberSaveable { mutableStateOf(false) }
-    var showCompressImageDialog by rememberSaveable { mutableStateOf(false) }
-    var showConvertImageDialog by rememberSaveable { mutableStateOf(false) }
-    var showResizeImageDialog by rememberSaveable { mutableStateOf(false) }
-    var showEnhanceImagePage by rememberSaveable { mutableStateOf(false) }
-    var showImageToTextPage by rememberSaveable { mutableStateOf(false) }
-    var showPdfToImagesDialog by rememberSaveable { mutableStateOf(false) }
-    // Office to PDF, Extract images and Repair open their own pages first (F211), so the result is known before running.
-    var officeUri by rememberSaveable { mutableStateOf<Uri?>(null) }
-    var showExtractImagesPage by rememberSaveable { mutableStateOf(false) }
-    var showRepairPage by rememberSaveable { mutableStateOf(false) }
-    var showPasswordDialog by rememberSaveable { mutableStateOf(false) }
-    var showSplitDialog by rememberSaveable { mutableStateOf(false) }
-    var showOrganizerSheet by rememberSaveable { mutableStateOf(false) }
-    // Arrange, Rotate or Extract: one Organise screen, switched at its top.
-    var organizerMode by rememberSaveable { mutableStateOf("organize") }
-    var showWatermarkDialog by rememberSaveable { mutableStateOf(false) }
-    var showPageNumbersDialog by rememberSaveable { mutableStateOf(false) }
-    var showGreyscaleDialog by rememberSaveable { mutableStateOf(false) }
-    var showInvertDialog by rememberSaveable { mutableStateOf(false) }
-    var showFlattenDialog by rememberSaveable { mutableStateOf(false) }
-    var showCropPdfDialog by rememberSaveable { mutableStateOf(false) }
-    var showRedactDialog by rememberSaveable { mutableStateOf(false) }
-    var showNupDialog by rememberSaveable { mutableStateOf(false) }
-    var showPdfADialog by rememberSaveable { mutableStateOf(false) }
     // Compare PDFs (F296): the original and the changed file (either still missing while picked one at a time), the
     // slot the single picker fills, and the pair last compared, which a failure brings back instead of the picker.
     var compareFiles by rememberSaveable(stateSaver = SlotUriListSaver) { mutableStateOf<List<Uri?>?>(null) }
@@ -334,10 +303,6 @@ fun PdfToolsScreen(
     // Batch processing (F298): the picked files, at most BatchTools.MAX_FILES, and whether more were left out.
     var batchFiles by rememberSaveable(stateSaver = UriListSaver) { mutableStateOf<List<Uri>?>(null) }
     var batchTrimmed by rememberSaveable { mutableStateOf(false) }
-    var showRedactBoxesEditor by rememberSaveable { mutableStateOf(false) }
-    var showHeaderFooterDialog by rememberSaveable { mutableStateOf(false) }
-    // Add image or stamp (N4) and Remove hidden data (N7): one options page each.
-    var showSanitisePage by rememberSaveable { mutableStateOf(false) }
     val blankPagesFound by viewModel.blankPages.collectAsStateWithLifecycle()
     val fileInfo by viewModel.fileInfo.collectAsStateWithLifecycle()
 
@@ -362,23 +327,23 @@ fun PdfToolsScreen(
     fun deliverCrop(croppedUri: Uri, target: String) {
         when {
             target == CROP_RETURN_COMPRESS -> {
-                pendingUri?.let { deleteTempPrecrop(it) }
-                pendingUri = croppedUri
-                showCompressImageDialog = true
+                ui.pendingUri?.let { deleteTempPrecrop(it) }
+                ui.pendingUri = croppedUri
+                ui.showCompressImageDialog = true
             }
             target == CROP_RETURN_RESIZE -> {
-                pendingUri?.let { deleteTempPrecrop(it) }
-                pendingUri = croppedUri
-                showResizeImageDialog = true
+                ui.pendingUri?.let { deleteTempPrecrop(it) }
+                ui.pendingUri = croppedUri
+                ui.showResizeImageDialog = true
             }
             target.startsWith(CROP_RETURN_CONVERT) -> {
                 val index = target.removePrefix(CROP_RETURN_CONVERT).toIntOrNull()
-                val current = pendingImageUris
+                val current = ui.pendingImageUris
                 if (index != null && current != null && index in current.indices) {
                     deleteTempPrecrop(current[index])
-                    pendingImageUris = current.toMutableList().also { it[index] = croppedUri }
+                    ui.pendingImageUris = current.toMutableList().also { it[index] = croppedUri }
                 }
-                showConvertImageDialog = true
+                ui.showConvertImageDialog = true
             }
         }
     }
@@ -411,9 +376,6 @@ fun PdfToolsScreen(
         else snackbarHostState.showSnackbar(if (outcome.noSpace) noSpaceMessage else cropFailedMessage)
         viewModel.consumePrecrop()
     }
-    var showPdfToTextDialog by rememberSaveable { mutableStateOf(false) }
-    // The PDF to Excel tile opens the same dialog with Excel already chosen.
-    var pdfTextFormat by rememberSaveable { mutableStateOf(TextExportFormat.WORD) }
     // The pages kept in Organise when "Insert pages" was chosen, as index and rotation pairs (survives rotation of the phone).
     var insertBase by rememberSaveable { mutableStateOf<List<Int>?>(null) }
     val sourcePassword by viewModel.sourcePassword.collectAsStateWithLifecycle()
@@ -425,9 +387,7 @@ fun PdfToolsScreen(
     }
     LaunchedEffect(passwordNeeded) {
         passwordNeeded?.let {
-            pendingUri = it
-            selectedTool = "unlock"
-            showPasswordDialog = true
+            ui.askPassword(it, "unlock")
             viewModel.clearPasswordNeeded()
         }
     }
@@ -446,21 +406,21 @@ fun PdfToolsScreen(
     val saveTextLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(MimeTypes.PLAIN_TEXT)) { saveTo(it) }
 
     val singleImagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        val tool = selectedTool
+        val tool = ui.selectedTool
         if (uri == null || tool == null) return@rememberLauncherForActivityResult
-        pendingUri = uri
+        ui.pendingUri = uri
         when (tool) {
             "crop_img" -> launchCropForUri(uri)
-            "compress_img" -> showCompressImageDialog = true
-            "resize_img" -> showResizeImageDialog = true
-            "enhance_img" -> showEnhanceImagePage = true
-            "img2text" -> showImageToTextPage = true
+            "compress_img" -> ui.showCompressImageDialog = true
+            "resize_img" -> ui.showResizeImageDialog = true
+            "enhance_img" -> ui.showEnhanceImagePage = true
+            "img2text" -> ui.showImageToTextPage = true
         }
     }
     val multiImagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris ->
-        if (uris.isNotEmpty() && selectedTool == "convert_img") {
-            pendingImageUris = uris
-            showConvertImageDialog = true
+        if (uris.isNotEmpty() && ui.selectedTool == "convert_img") {
+            ui.pendingImageUris = uris
+            ui.showConvertImageDialog = true
         }
     }
     val saveExcelLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(MimeTypes.XLSX)) { saveTo(it) }
@@ -492,74 +452,44 @@ fun PdfToolsScreen(
 
     /** Opens [tool]'s options on [uri], a file that opens without a password (or an unlocked copy of one). */
     fun openTool(tool: String, uri: Uri) {
-        selectedTool = tool
-        pendingUri = uri
+        ui.select(tool, uri)
+        // Tools with an options page of their own; the rest open through a view model, a launcher or the camera.
+        if (ui.showOptionsFor(tool, uri)) return
         when (tool) {
-            "compress" -> showCompressDialog = true
-            "pdf2img" -> showPdfToImagesDialog = true
-            "protect" -> showPasswordDialog = true
             "unlock" -> viewModel.inspectForUnlock(uri)
-            "repair" -> showRepairPage = true
-            "split" -> showSplitDialog = true
-            "organize", "extract", "rotate", DELETE_PAGES_ID -> { organizerMode = organiserModeFor(tool) ?: tool; showOrganizerSheet = true }
             // The name is a query to the file's provider, slow for a cloud file: asked off the main thread.
             "viewer" -> recentScope.launch { onOpenPdfViewer(uri, withContext(Dispatchers.IO) { viewModel.displayName(uri) }) }
             "fill" -> viewModel.openForm(uri)
-            "ocr" -> showOcrDialog = true
-            "page_numbers" -> showPageNumbersDialog = true
-            "watermark" -> showWatermarkDialog = true
             "crop_img" -> launchCropForUri(uri)
-            "compress_img" -> showCompressImageDialog = true
-            "convert_img" -> {
-                pendingImageUris = listOf(uri)
-                showConvertImageDialog = true
-            }
-            "resize_img" -> showResizeImageDialog = true
-            "enhance_img" -> showEnhanceImagePage = true
-            "img2text" -> showImageToTextPage = true
             "sign" -> signViewModel.open(uri)
-            "pdf2text" -> { pdfTextFormat = TextExportFormat.WORD; showPdfToTextDialog = true }
-            "pdf2excel" -> { pdfTextFormat = TextExportFormat.EXCEL; showPdfToTextDialog = true }
             "blank_pages" -> viewModel.findBlankPages(uri)
-            "greyscale" -> showGreyscaleDialog = true
-            "invert_pdf" -> showInvertDialog = true
             "edit_pdf" -> editSession.start(uri, EditMode.EDIT_TEXT, locked = viewModel.isUnlockedCopy(uri))
-            "flatten" -> showFlattenDialog = true
-            "crop_pdf" -> showCropPdfDialog = true
-            "redact" -> showRedactDialog = true
-            "redact_box" -> showRedactBoxesEditor = true
             "annotate" -> editSession.start(uri, EditMode.MARK_UP, locked = viewModel.isUnlockedCopy(uri))
             "fill_scan" -> fillScanViewModel.open(uri)
-            "straighten" -> straightenUri = uri
-            "nup" -> showNupDialog = true
             "bookmarks" -> bookmarksViewModel.open(uri)
-            "pdfa" -> showPdfADialog = true
             // From "Use with a tool": this file is the original; the changed one is picked on the page.
             "compare" -> compareFiles = listOf(uri, null)
             // One PDF sent here from a recent file or a result: a batch of one.
             "batch" -> { batchTrimmed = false; batchFiles = listOf(uri) }
-            "header_footer" -> showHeaderFooterDialog = true
             "add_image" -> editSession.start(uri, EditMode.IMAGE, locked = viewModel.isUnlockedCopy(uri))
             // The PDF stays in pendingUri while the camera is open; the pages come back through scannedPages below.
             ADD_SCAN_ID -> onScanForTool?.invoke()
-            "sanitise" -> showSanitisePage = true
-            "extract_images" -> showExtractImagesPage = true
             "pdf_info" -> viewModel.openFileInfo(uri)
         }
     }
     /** Runs [tool] on [uri] with the last choices when the user asked for that (E11); false to open its options. */
     fun repeatIfPending(tool: String, uri: Uri): Boolean {
-        val pending = repeatPending ?: return false
-        repeatPending = null
+        val pending = ui.repeatPending ?: return false
+        ui.repeatPending = null
         if (pending != tool) return false
-        selectedTool = tool
-        pendingUri = uri
+        ui.selectedTool = tool
+        ui.pendingUri = uri
         return viewModel.repeatOn(uri)
     }
     fun startTool(tool: String, uri: Uri) {
         // Tools that open the PDF's pages check for an open password first and ask for it, rather than failing later.
         if (tool in OPENS_PAGES) {
-            selectedTool = tool
+            ui.selectedTool = tool
             viewModel.prepareTool(tool, uri)
         } else {
             // A tool that does not read an unlocked copy must not inherit its password.
@@ -572,7 +502,7 @@ fun PdfToolsScreen(
     LaunchedEffect(scannedPages) {
         val scan = scannedPages ?: return@LaunchedEffect
         onScannedPagesTaken()
-        val base = pendingUri?.takeIf { selectedTool == ADD_SCAN_ID }
+        val base = ui.pendingUri?.takeIf { ui.selectedTool == ADD_SCAN_ID }
             ?.takeIf { it.scheme != "file" || it.path?.let { path -> File(path).exists() } == true }
         if (base != null) viewModel.addScanToPdf(base, scan) else viewModel.keepScanUnsaved(scan)
     }
@@ -591,12 +521,12 @@ fun PdfToolsScreen(
         if (!repeatIfPending(target.tool, target.uri)) openTool(target.tool, target.uri)
     }
     val officePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) officeUri = uri
+        if (uri != null) ui.officeUri = uri
     }
     // File info and metadata (F243) takes any file, not only PDFs, and opens it straight away.
     val anyFilePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         // Retry and Repair after a failure act on pendingUri: without this they ran on the previous tool's file (F290).
-        if (uri != null) { pendingUri = uri; viewModel.forgetUnlockedSource(); viewModel.openFileInfo(uri) }
+        if (uri != null) { ui.pendingUri = uri; viewModel.forgetUnlockedSource(); viewModel.openFileInfo(uri) }
     }
     val printFallback by viewModel.printFallback.collectAsStateWithLifecycle()
     val activityContext = LocalContext.current
@@ -606,8 +536,8 @@ fun PdfToolsScreen(
         HtmlToPdf.printWithDialog(activityContext, html, name)
     }
     val singlePdfPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        val tool = selectedTool
-        if (uri == null) repeatPending = null
+        val tool = ui.selectedTool
+        if (uri == null) ui.repeatPending = null
         if (uri == null || tool == null) return@rememberLauncherForActivityResult
         viewModel.rememberPdfs(listOf(uri))
         startTool(tool, uri)
@@ -622,15 +552,15 @@ fun PdfToolsScreen(
     var imagesToOrder by rememberSaveable(stateSaver = UriListSaver) { mutableStateOf<List<Uri>?>(null) }
     var imagesToConvert by rememberSaveable(stateSaver = UriListSaver) { mutableStateOf<List<Uri>?>(null) }
     val multiPdfPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
-        if (uris.isNotEmpty() && selectedTool == "merge") {
+        if (uris.isNotEmpty() && ui.selectedTool == "merge") {
             viewModel.rememberPdfs(uris)
             lastMergeInterleave = false // a new set of files starts file after file
             ordering = uris
-        } else if (uris.isNotEmpty() && selectedTool == "compare") {
+        } else if (uris.isNotEmpty() && ui.selectedTool == "compare") {
             // The first two picked, in the order the picker gave them; Swap on the page sets which is which.
             viewModel.rememberPdfs(uris.take(2))
             compareFiles = listOf(uris[0], uris.getOrNull(1))
-        } else if (uris.isNotEmpty() && selectedTool == "batch") {
+        } else if (uris.isNotEmpty() && ui.selectedTool == "batch") {
             val kept = uris.take(BatchTools.MAX_FILES)
             viewModel.rememberPdfs(kept)
             batchTrimmed = uris.size > kept.size
@@ -645,16 +575,16 @@ fun PdfToolsScreen(
         }
     }
     val imagesPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris ->
-        if (uris.isNotEmpty() && selectedTool == "img2pdf") {
+        if (uris.isNotEmpty() && ui.selectedTool == "img2pdf") {
             imagesToOrder = uris
         }
     }
     // Convert to PDF (P3-2): one picker for pictures and Office files; the pick goes on to the existing tool for its type.
     val convertPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
-        if (uris.isEmpty() || selectedTool != CONVERT_TO_PDF_ID) return@rememberLauncherForActivityResult
+        if (uris.isEmpty() || ui.selectedTool != CONVERT_TO_PDF_ID) return@rememberLauncherForActivityResult
         when (convertToPdfRoute(uris.map { context.contentResolver.getType(it) })) {
-            ConvertToPdfRoute.IMAGES -> { selectedTool = "img2pdf"; imagesToOrder = uris }
-            ConvertToPdfRoute.OFFICE -> { selectedTool = "office"; officeUri = uris.first() }
+            ConvertToPdfRoute.IMAGES -> { ui.selectedTool = "img2pdf"; imagesToOrder = uris }
+            ConvertToPdfRoute.OFFICE -> { ui.selectedTool = "office"; ui.officeUri = uris.first() }
             ConvertToPdfRoute.MIXED -> recentScope.launch { snackbarHostState.showSnackbar(resources.getString(R.string.tools_convert_pdf_mixed)) }
             ConvertToPdfRoute.MANY_OFFICE -> recentScope.launch { snackbarHostState.showSnackbar(resources.getString(R.string.tools_convert_pdf_one_office)) }
             null -> Unit
@@ -665,7 +595,7 @@ fun PdfToolsScreen(
     LaunchedEffect(handoff) {
         val request = handoff ?: return@LaunchedEffect
         com.example.scanpro.feature.phonepdfs.PhoneFilesToTools.pending.value = null
-        selectedTool = request.tool
+        ui.selectedTool = request.tool
         when (request.tool) {
             com.example.scanpro.feature.phonepdfs.PhoneFilesToTools.MERGE -> {
                 viewModel.rememberPdfs(request.uris)
@@ -673,7 +603,7 @@ fun PdfToolsScreen(
                 ordering = request.uris
             }
             com.example.scanpro.feature.phonepdfs.PhoneFilesToTools.IMAGES_TO_PDF -> imagesToOrder = request.uris
-            com.example.scanpro.feature.phonepdfs.PhoneFilesToTools.OFFICE_TO_PDF -> request.uris.firstOrNull()?.let { officeUri = it }
+            com.example.scanpro.feature.phonepdfs.PhoneFilesToTools.OFFICE_TO_PDF -> request.uris.firstOrNull()?.let { ui.officeUri = it }
         }
     }
     ordering?.let { picked ->
@@ -735,12 +665,12 @@ fun PdfToolsScreen(
             }
         )
     }
-    officeUri?.let { picked ->
+    ui.officeUri?.let { picked ->
         OfficeToPdfPage(
             uri = picked,
-            onDismiss = { officeUri = null },
+            onDismiss = { ui.officeUri = null },
             onConfirm = {
-                officeUri = null
+                ui.officeUri = null
                 viewModel.forgetUnlockedSource()
                 viewModel.officeToPdf(picked)
             }
@@ -748,7 +678,7 @@ fun PdfToolsScreen(
     }
 
     val openTool: (PdfToolCard) -> Unit = { tool ->
-        selectedTool = tool.id
+        ui.selectedTool = tool.id
         when (tool.id) {
             "merge", "compare", "batch" -> multiPdfPicker.launchOrExplain(context, arrayOf("application/pdf"))
             "img2pdf" -> imagesPicker.launchOrExplain(context, "image/*")
@@ -760,40 +690,36 @@ fun PdfToolsScreen(
             else -> singlePdfPicker.launchOrExplain(context, arrayOf(MimeTypes.PDF))
         }
     }
-    // The first time a tile is tapped (F146), its introduction comes before the picker. Marked as seen on every way
-    // out, so it never shows twice. Saveable, so turning the phone keeps it up.
-    var introToolId by rememberSaveable { mutableStateOf<String?>(null) }
-    var chooserTileId by rememberSaveable { mutableStateOf<String?>(null) }
     val launchTool: (PdfToolCard) -> Unit = { tool ->
-        repeatPending = null
-        if (tool.id in TOOL_CHOOSERS) chooserTileId = tool.id
-        else if (toolIntro(tool.id) != null && FirstRunHints.isDue(context, FirstRunHints.toolKey(tool.id))) introToolId = tool.id
+        ui.repeatPending = null
+        if (tool.id in TOOL_CHOOSERS) ui.chooserTileId = tool.id
+        else if (toolIntro(tool.id) != null && FirstRunHints.isDue(context, FirstRunHints.toolKey(tool.id))) ui.introToolId = tool.id
         else openTool(tool)
     }
-    chooserTileId?.let { id -> CHOOSER_TILES.firstOrNull { it.id == id } }?.let { tile ->
+    ui.chooserTileId?.let { id -> CHOOSER_TILES.firstOrNull { it.id == id } }?.let { tile ->
         ToolChooser(
             tile = tile,
-            onPick = { picked -> chooserTileId = null; launchTool(picked) },
-            onDismiss = { chooserTileId = null }
+            onPick = { picked -> ui.chooserTileId = null; launchTool(picked) },
+            onDismiss = { ui.chooserTileId = null }
         )
     }
-    introToolId?.let { id ->
+    ui.introToolId?.let { id ->
         val tool = ALL_TOOLS.firstOrNull { it.id == id }
         val intro = toolIntro(id)
         if (tool == null || intro == null) {
-            introToolId = null
+            ui.introToolId = null
         } else {
             ToolIntroDialog(
                 tool = tool,
                 intro = intro,
                 onContinue = {
                     FirstRunHints.markSeen(context, FirstRunHints.toolKey(id))
-                    introToolId = null
+                    ui.introToolId = null
                     openTool(tool)
                 },
                 onCancel = {
                     FirstRunHints.markSeen(context, FirstRunHints.toolKey(id))
-                    introToolId = null
+                    ui.introToolId = null
                 }
             )
         }
@@ -831,7 +757,7 @@ fun PdfToolsScreen(
         snackbarHostState = snackbarHostState,
         // The organiser and Sign PDF are drawn in this tab rather than in a window of their own, so while one is open
         // the landing's title and the bottom bar make way for it (they showed above and below the editor).
-        editorOpen = (showOrganizerSheet && pendingUri != null && selectedTool != null) || signOpen,
+        editorOpen = ui.organiserOpen || signOpen,
         overlayContent = {
             // Sign PDF fills the screen; the progress and result dialogs below are drawn over it.
             SignPdfScreen(
@@ -886,11 +812,11 @@ fun PdfToolsScreen(
                 )
             }
 
-            straightenUri?.let { source ->
+            ui.straightenUri?.let { source ->
                 StraightenPagesEditor(
                     uri = source,
-                    onDismiss = { straightenUri = null },
-                    onConfirm = { angles -> straightenUri = null; viewModel.straightenPages(source, angles) }
+                    onDismiss = { ui.straightenUri = null },
+                    onConfirm = { angles -> ui.straightenUri = null; viewModel.straightenPages(source, angles) }
                 )
             }
             if (bookmarksState.uri != null && savingEditor != EDITOR_BOOKMARKS) {
@@ -943,34 +869,35 @@ fun PdfToolsScreen(
             }
 
             failure?.let { reason ->
-                val failedTool = selectedTool
-                val failedUri = pendingUri
+                val failedTool = ui.selectedTool
+                val failedUri = ui.pendingUri
                 val card = ALL_TOOLS.firstOrNull { it.id == failedTool }
+                val offers = failureOffers(failedTool, hasFile = failedUri != null, hasCard = card != null)
                 ToolFailureDialog(
                     message = reason,
-                    onRetry = if (failedTool in RETRYABLE_TOOLS && failedUri != null) {
-                        { viewModel.clearFailure(); startTool(failedTool!!, failedUri) }
+                    onRetry = if (offers.retry) {
+                        { viewModel.clearFailure(); startTool(failedTool!!, failedUri!!) }
                     } else null,
-                    onChooseAnother = if (card != null && (failedTool in RETRYABLE_TOOLS || failedTool in MULTI_FILE_TOOLS)) {
+                    onChooseAnother = if (offers.chooseAnother) {
                         {
                             viewModel.clearFailure()
                             val arranged = lastMergeOrder
                             val compared = lastCompare
                             if (failedTool == "merge" && arranged != null) ordering = arranged
                             else if (failedTool == "compare" && compared != null) compareFiles = compared
-                            else launchTool(card)
+                            else launchTool(card!!)
                         }
                     } else null,
                     // A PDF that can't be read gets one more chance: Repair rewrites it with the forgiving parser and,
                     // failing that, keeps the pages the system renderer can still draw (owner's clean-up: no Repair tile).
-                    onRepair = if (failedTool in RETRYABLE_TOOLS && failedTool !in IMAGE_INPUT_TOOLS && failedTool != "repair" && failedUri != null) {
-                        { viewModel.clearFailure(); selectedTool = "repair"; viewModel.repair(failedUri) }
+                    onRepair = if (offers.repair) {
+                        { viewModel.clearFailure(); ui.selectedTool = "repair"; viewModel.repair(failedUri!!) }
                     } else null,
                     onDismiss = {
                         viewModel.clearFailure()
                         // The Edit PDF screen is still open on the unlocked copy (a failed save shows the editor again): keep it and
                         // its password, or the next Save would write an open copy of a protected PDF.
-                        if (formSession == null && !signOpen && editSessionState == null) viewModel.forgetUnlockedSource()
+                        if (forgetsUnlockedCopyOnFailureDismiss(formSession != null, signOpen, editSessionState != null)) viewModel.forgetUnlockedSource()
                     }
                 )
             }
@@ -994,111 +921,111 @@ fun PdfToolsScreen(
                         else openFile(context, file.absolutePath, mimeFor(file), file.name)
                     },
                     // A protected result would only ask for its password again, so nothing is offered after Protect.
-                    nextTools = if (selectedTool == "protect") emptyList() else nextToolsFor(result.outputFile.extension, selectedTool),
+                    nextTools = if (ui.selectedTool == "protect") emptyList() else nextToolsFor(result.outputFile.extension, ui.selectedTool),
                     onContinue = { next ->
                         val file = result.outputFile
                         viewModel.clearResult()
                         startTool(next.id, Uri.fromFile(file))
                     },
                     onSaveAs = { saveCopy(result.outputFile) },
-                    offerSaveToPhotos = selectedTool == "pdf2img" || selectedTool == "extract_images",
-                    onRepeat = ALL_TOOLS.firstOrNull { it.id == selectedTool }
+                    offerSaveToPhotos = ui.selectedTool == "pdf2img" || ui.selectedTool == "extract_images",
+                    onRepeat = ALL_TOOLS.firstOrNull { it.id == ui.selectedTool }
                         ?.takeIf { card -> repeatTool != null && sameRepeatTool(repeatTool, card.id) }
-                        ?.let { card -> { viewModel.clearResult(); repeatPending = card.id; openTool(card) } }
+                        ?.let { card -> { viewModel.clearResult(); ui.repeatPending = card.id; openTool(card) } }
                 )
             }
 
-            val uri = pendingUri
-            if (showCompressDialog && uri != null) {
+            val uri = ui.pendingUri
+            if (ui.showCompressDialog && uri != null) {
                 optionsMemory.SaveableStateProvider("showCompressDialog") {
                     CompressPdfDialog(
                         context = context,
                         uri = uri,
-                        onDismiss = { showCompressDialog = false; viewModel.forgetUnlockedSource() },
+                        onDismiss = { ui.showCompressDialog = false; viewModel.forgetUnlockedSource() },
                         onConfirm = { preset, customTargetBytes ->
-                            showCompressDialog = false
+                            ui.showCompressDialog = false
                             viewModel.compress(uri, preset, customTargetBytes)
                         }
                     )
                 }
             }
 
-            if (showWatermarkDialog && uri != null) {
+            if (ui.showWatermarkDialog && uri != null) {
                 optionsMemory.SaveableStateProvider("showWatermarkDialog") {
                     WatermarkEditor(
                         uri = uri,
-                        onDismiss = { showWatermarkDialog = false; viewModel.forgetUnlockedSource() },
+                        onDismiss = { ui.showWatermarkDialog = false; viewModel.forgetUnlockedSource() },
                         onConfirm = { config ->
-                            showWatermarkDialog = false
+                            ui.showWatermarkDialog = false
                             viewModel.watermarkPdf(uri, config)
                         },
                         onRemove = {
-                            showWatermarkDialog = false
+                            ui.showWatermarkDialog = false
                             viewModel.removeWatermark(uri)
                         }
                     )
                 }
             }
 
-            if (showPageNumbersDialog && uri != null) {
+            if (ui.showPageNumbersDialog && uri != null) {
                 optionsMemory.SaveableStateProvider("showPageNumbersDialog") {
                     PageNumbersPdfDialog(
                         uri = uri,
-                        onDismiss = { showPageNumbersDialog = false; viewModel.forgetUnlockedSource() },
+                        onDismiss = { ui.showPageNumbersDialog = false; viewModel.forgetUnlockedSource() },
                         onConfirm = { config ->
-                            showPageNumbersDialog = false
+                            ui.showPageNumbersDialog = false
                             viewModel.addPageNumbers(uri, config)
                         },
                         onRemove = {
-                            showPageNumbersDialog = false
+                            ui.showPageNumbersDialog = false
                             viewModel.removePageNumbers(uri)
                         }
                     )
                 }
             }
 
-            if (showCompressImageDialog && uri != null) {
+            if (ui.showCompressImageDialog && uri != null) {
                 optionsMemory.SaveableStateProvider("showCompressImageDialog") {
                     CompressImageDialog(
                         context = context,
                         uri = uri,
-                        onDismiss = { showCompressImageDialog = false },
+                        onDismiss = { ui.showCompressImageDialog = false },
                         onCrop = {
-                            showCompressImageDialog = false
+                            ui.showCompressImageDialog = false
                             launchCropForUri(uri, CROP_RETURN_COMPRESS)
                         },
                         onConfirm = { config ->
-                            showCompressImageDialog = false
+                            ui.showCompressImageDialog = false
                             viewModel.compressImage(uri, config)
                         }
                     )
                 }
             }
 
-            pendingImageUris?.let { uris ->
-                if (showConvertImageDialog && uris.isNotEmpty()) {
+            ui.pendingImageUris?.let { uris ->
+                if (ui.showConvertImageDialog && uris.isNotEmpty()) {
                     ConvertImageDialog(
                         uris = uris,
                         onDismiss = {
-                            showConvertImageDialog = false
+                            ui.showConvertImageDialog = false
                             deleteTempPrecrop(*uris.toTypedArray())
-                            pendingImageUris = null
+                            ui.pendingImageUris = null
                         },
                         onCropImage = { index ->
                             val targetUri = uris[index]
-                            showConvertImageDialog = false
+                            ui.showConvertImageDialog = false
                             launchCropForUri(targetUri, CROP_RETURN_CONVERT + index)
                         },
                         onConfirm = { format, quality ->
-                            showConvertImageDialog = false
-                            val currentUris = pendingImageUris ?: uris
-                            pendingImageUris = null
+                            ui.showConvertImageDialog = false
+                            val currentUris = ui.pendingImageUris ?: uris
+                            ui.pendingImageUris = null
                             viewModel.convertImage(currentUris, format, quality)
                         },
                         onConvertToPdf = {
-                            showConvertImageDialog = false
-                            val currentUris = pendingImageUris ?: uris
-                            pendingImageUris = null
+                            ui.showConvertImageDialog = false
+                            val currentUris = ui.pendingImageUris ?: uris
+                            ui.pendingImageUris = null
                             viewModel.forgetUnlockedSource()
                             viewModel.imagesToPdf(currentUris, PdfPageSize.AUTO, PdfQuality.HIGH)
                         }
@@ -1106,79 +1033,79 @@ fun PdfToolsScreen(
                 }
             }
 
-            if (showResizeImageDialog && uri != null) {
+            if (ui.showResizeImageDialog && uri != null) {
                 optionsMemory.SaveableStateProvider("showResizeImageDialog") {
                     ResizeImageDialog(
                         context = context,
                         uri = uri,
                         onDismiss = {
-                            showResizeImageDialog = false
+                            ui.showResizeImageDialog = false
                             deleteTempPrecrop(uri)
                         },
                         onCrop = {
-                            showResizeImageDialog = false
+                            ui.showResizeImageDialog = false
                             launchCropForUri(uri, CROP_RETURN_RESIZE)
                         },
                         onConfirm = { config ->
-                            showResizeImageDialog = false
+                            ui.showResizeImageDialog = false
                             viewModel.resizeImage(uri, config)
                         }
                     )
                 }
             }
 
-            if (showEnhanceImagePage && uri != null) {
+            if (ui.showEnhanceImagePage && uri != null) {
                 optionsMemory.SaveableStateProvider("showEnhanceImagePage") {
                     EnhanceImagePage(
                         context = context,
                         uri = uri,
-                        onDismiss = { showEnhanceImagePage = false },
+                        onDismiss = { ui.showEnhanceImagePage = false },
                         onConfirm = { config ->
-                            showEnhanceImagePage = false
+                            ui.showEnhanceImagePage = false
                             viewModel.enhanceImage(uri, config)
                         }
                     )
                 }
             }
 
-            if (showImageToTextPage && uri != null) {
+            if (ui.showImageToTextPage && uri != null) {
                 optionsMemory.SaveableStateProvider("showImageToTextPage") {
                     ImageToTextPage(
                         context = context,
                         uri = uri,
-                        onDismiss = { showImageToTextPage = false },
+                        onDismiss = { ui.showImageToTextPage = false },
                         onConfirm = { script ->
-                            showImageToTextPage = false
+                            ui.showImageToTextPage = false
                             viewModel.imageToText(uri, script)
                         }
                     )
                 }
             }
 
-            if (showExtractImagesPage && uri != null) {
+            if (ui.showExtractImagesPage && uri != null) {
                 ExtractImagesPage(
                     uri = uri,
-                    onDismiss = { showExtractImagesPage = false; viewModel.forgetUnlockedSource() },
-                    onConfirm = { showExtractImagesPage = false; viewModel.extractImages(uri) },
-                    onConfirmChosen = { dir, chosen -> showExtractImagesPage = false; viewModel.saveChosenImages(uri, dir, chosen) }
+                    onDismiss = { ui.showExtractImagesPage = false; viewModel.forgetUnlockedSource() },
+                    onConfirm = { ui.showExtractImagesPage = false; viewModel.extractImages(uri) },
+                    onConfirmChosen = { dir, chosen -> ui.showExtractImagesPage = false; viewModel.saveChosenImages(uri, dir, chosen) }
                 )
             }
 
-            if (showRepairPage && uri != null) {
+            if (ui.showRepairPage && uri != null) {
                 RepairPage(
                     uri = uri,
-                    onDismiss = { showRepairPage = false },
-                    onConfirm = { showRepairPage = false; viewModel.repair(uri) }
+                    onDismiss = { ui.showRepairPage = false },
+                    onConfirm = { ui.showRepairPage = false; viewModel.repair(uri) }
                 )
             }
 
-            if (showPdfToImagesDialog && uri != null) {
+            if (ui.showPdfToImagesDialog && uri != null) {
                 optionsMemory.SaveableStateProvider("showPdfToImagesDialog") {
                     PdfToImagesDialog(
                         uri = uri,
-                        onDismiss = { showPdfToImagesDialog = false; viewModel.forgetUnlockedSource() },
+                        onDismiss = { ui.showPdfToImagesDialog = false; viewModel.forgetUnlockedSource() },
                         onConfirm = { format, pages, scale ->
-                            showPdfToImagesDialog = false
+                            ui.showPdfToImagesDialog = false
                             viewModel.pdfToImages(uri, format, pages, scale)
                         }
                     )
@@ -1202,9 +1129,7 @@ fun PdfToolsScreen(
                             if (restricted) {
                                 viewModel.unlock(noticeUri, "")
                             } else {
-                                pendingUri = noticeUri
-                                selectedTool = "protect"
-                                showPasswordDialog = true
+                                ui.askPassword(noticeUri, "protect")
                             }
                         }) { Text(stringResource(if (restricted) R.string.tools_unlock_remove_restrictions else R.string.tools_unlock_set_password)) }
                     },
@@ -1220,17 +1145,17 @@ fun PdfToolsScreen(
                 )
             }
 
-            if (showPasswordDialog && uri != null && selectedTool != null) {
-                val isProtect = selectedTool == "protect"
+            if (ui.showPasswordDialog && uri != null && ui.selectedTool != null) {
+                val isProtect = ui.selectedTool == "protect"
                 PasswordDialog(
                     isProtect = isProtect,
                     fileUri = uri,
                     initialError = if (!isProtect && wrongPassword) stringResource(R.string.tools_wrong_password_try_again) else null,
                     // The same file, now in Unlock: once unlocked, the copy can be protected with a new password.
-                    onUnlockInstead = if (isProtect) ({ selectedTool = "unlock" }) else null,
-                    onDismiss = { showPasswordDialog = false; viewModel.clearWrongPassword() },
+                    onUnlockInstead = if (isProtect) ({ ui.selectedTool = "unlock" }) else null,
+                    onDismiss = { ui.showPasswordDialog = false; viewModel.clearWrongPassword() },
                     onConfirm = { pwd ->
-                        showPasswordDialog = false
+                        ui.showPasswordDialog = false
                         viewModel.clearWrongPassword()
                         if (isProtect) viewModel.protect(uri, pwd) else viewModel.unlock(uri, pwd)
                     }
@@ -1254,33 +1179,33 @@ fun PdfToolsScreen(
                 key(request.attempt) {
                     SourcePasswordDialog(
                         request = request,
-                        onDismiss = { repeatPending = null; viewModel.cancelSourcePassword() },
+                        onDismiss = { ui.repeatPending = null; viewModel.cancelSourcePassword() },
                         onConfirm = viewModel::submitSourcePassword
                     )
                 }
             }
 
-            if (showPdfToTextDialog && uri != null) {
+            if (ui.showPdfToTextDialog && uri != null) {
                 optionsMemory.SaveableStateProvider("showPdfToTextDialog") {
                     PdfToTextDialog(
                         uri = uri,
-                        initialFormat = pdfTextFormat,
-                        onDismiss = { showPdfToTextDialog = false },
+                        initialFormat = ui.pdfTextFormat,
+                        onDismiss = { ui.showPdfToTextDialog = false },
                         onConfirm = { format, script, oneSheet ->
-                            showPdfToTextDialog = false
+                            ui.showPdfToTextDialog = false
                             viewModel.pdfToText(uri, format, script, oneSheet = oneSheet)
                         }
                     )
                 }
             }
 
-            if (showOcrDialog && uri != null) {
+            if (ui.showOcrDialog && uri != null) {
                 optionsMemory.SaveableStateProvider("showOcrDialog") {
                     OcrScriptDialog(
                         uri = uri,
-                        onDismiss = { showOcrDialog = false; viewModel.forgetUnlockedSource() },
+                        onDismiss = { ui.showOcrDialog = false; viewModel.forgetUnlockedSource() },
                         onConfirm = { script ->
-                            showOcrDialog = false
+                            ui.showOcrDialog = false
                             viewModel.makeSearchable(uri, script)
                         }
                     )
@@ -1300,14 +1225,14 @@ fun PdfToolsScreen(
                             // Keep the unlocked copy (F601): the tool opened next reads it, and it used to be deleted here,
                             // so a protected PDF without fields then failed with "couldn't open".
                             viewModel.dismissFormWithoutFields(keepWorkingCopy = true)
-                            selectedTool = "fill_scan"
+                            ui.selectedTool = "fill_scan"
                             fillScanViewModel.open(uri)
                         }) { Text(stringResource(R.string.tools_fill_no_fields_scan_action)) }
                     },
                     dismissButton = {
                         TextButton(onClick = {
                             viewModel.dismissFormWithoutFields(keepWorkingCopy = true)
-                            selectedTool = "sign"
+                            ui.selectedTool = "sign"
                             signViewModel.open(uri)
                         }) { Text(stringResource(R.string.tools_fill_no_fields_action)) }
                     }
@@ -1327,44 +1252,44 @@ fun PdfToolsScreen(
                 BlankPagesDialog(found = found, onDismiss = viewModel::clearBlankPages, onRemove = { ticked -> viewModel.removeBlankPages(found.copy(blankPages = ticked)) })
             }
 
-            if (showGreyscaleDialog && uri != null) {
+            if (ui.showGreyscaleDialog && uri != null) {
                 optionsMemory.SaveableStateProvider("showGreyscaleDialog") {
                     RecolourPdfPage(
                         uri = uri,
                         invert = false,
-                        onDismiss = { showGreyscaleDialog = false; viewModel.forgetUnlockedSource() },
-                        onConfirm = { showGreyscaleDialog = false; viewModel.greyscale(uri) }
+                        onDismiss = { ui.showGreyscaleDialog = false; viewModel.forgetUnlockedSource() },
+                        onConfirm = { ui.showGreyscaleDialog = false; viewModel.greyscale(uri) }
                     )
                 }
             }
 
-            if (showRedactBoxesEditor && uri != null) {
+            if (ui.showRedactBoxesEditor && uri != null) {
                 RedactBoxesEditor(
                     uri = uri,
-                    onDismiss = { showRedactBoxesEditor = false; viewModel.forgetUnlockedSource() },
-                    onConfirm = { boxes -> showRedactBoxesEditor = false; viewModel.redactBoxes(uri, boxes) }
+                    onDismiss = { ui.showRedactBoxesEditor = false; viewModel.forgetUnlockedSource() },
+                    onConfirm = { boxes -> ui.showRedactBoxesEditor = false; viewModel.redactBoxes(uri, boxes) }
                 )
             }
 
-            if (showNupDialog && uri != null) {
+            if (ui.showNupDialog && uri != null) {
                 optionsMemory.SaveableStateProvider("showNupDialog") {
                     NupDialog(
                         uri = uri,
-                        onDismiss = { showNupDialog = false; viewModel.forgetUnlockedSource() },
-                        onConfirm = { perSheet -> showNupDialog = false; viewModel.nup(uri, perSheet) }
+                        onDismiss = { ui.showNupDialog = false; viewModel.forgetUnlockedSource() },
+                        onConfirm = { perSheet -> ui.showNupDialog = false; viewModel.nup(uri, perSheet) }
                     )
                 }
             }
 
-            if (showPdfADialog && uri != null) {
+            if (ui.showPdfADialog && uri != null) {
                 optionsMemory.SaveableStateProvider("showPdfADialog") {
                     val name by produceState<String?>(null, uri) {
                         value = withContext(Dispatchers.IO) { runCatching { viewModel.displayName(uri) }.getOrNull() }
                     }
                     PdfAExportPage(
                         fileName = name,
-                        onDismiss = { showPdfADialog = false },
-                        onConfirm = { showPdfADialog = false; viewModel.exportPdfA(uri) }
+                        onDismiss = { ui.showPdfADialog = false },
+                        onConfirm = { ui.showPdfADialog = false; viewModel.exportPdfA(uri) }
                     )
                 }
             }
@@ -1380,7 +1305,7 @@ fun PdfToolsScreen(
                         onConfirm = { original, changed, ignoreCase ->
                             compareFiles = null
                             lastCompare = listOf(original, changed)
-                            selectedTool = "compare"
+                            ui.selectedTool = "compare"
                             viewModel.forgetUnlockedSource()
                             viewModel.compare(original, changed, ignoreCase)
                         }
@@ -1388,64 +1313,64 @@ fun PdfToolsScreen(
                 }
             }
 
-            if (showSanitisePage && uri != null) {
+            if (ui.showSanitisePage && uri != null) {
                 optionsMemory.SaveableStateProvider("showSanitisePage") {
                     SanitisePdfPage(
                         uri = uri,
-                        onDismiss = { showSanitisePage = false },
-                        onConfirm = { chosen -> showSanitisePage = false; viewModel.sanitise(uri, chosen) }
+                        onDismiss = { ui.showSanitisePage = false },
+                        onConfirm = { chosen -> ui.showSanitisePage = false; viewModel.sanitise(uri, chosen) }
                     )
                 }
             }
 
-            if (showHeaderFooterDialog && uri != null) {
+            if (ui.showHeaderFooterDialog && uri != null) {
                 optionsMemory.SaveableStateProvider("showHeaderFooterDialog") {
                     HeaderFooterDialog(
                         uri = uri,
-                        onDismiss = { showHeaderFooterDialog = false },
-                        onConfirm = { config -> showHeaderFooterDialog = false; viewModel.headerFooter(uri, config) }
+                        onDismiss = { ui.showHeaderFooterDialog = false },
+                        onConfirm = { config -> ui.showHeaderFooterDialog = false; viewModel.headerFooter(uri, config) }
                     )
                 }
             }
 
-            if (showCropPdfDialog && uri != null) {
+            if (ui.showCropPdfDialog && uri != null) {
                 optionsMemory.SaveableStateProvider("showCropPdfDialog") {
                     CropPdfDialog(
                         uri = uri,
-                        onDismiss = { showCropPdfDialog = false },
-                        onConfirm = { options -> showCropPdfDialog = false; viewModel.cropPdf(uri, options) },
-                        onConfirmPlan = { plan -> showCropPdfDialog = false; viewModel.cropPdfPlan(uri, plan) }
+                        onDismiss = { ui.showCropPdfDialog = false },
+                        onConfirm = { options -> ui.showCropPdfDialog = false; viewModel.cropPdf(uri, options) },
+                        onConfirmPlan = { plan -> ui.showCropPdfDialog = false; viewModel.cropPdfPlan(uri, plan) }
                     )
                 }
             }
 
-            if (showRedactDialog && uri != null) {
+            if (ui.showRedactDialog && uri != null) {
                 optionsMemory.SaveableStateProvider("showRedactDialog") {
                     RedactDialog(
                         uri = uri,
-                        onDismiss = { showRedactDialog = false },
-                        onConfirm = { terms, matchCase, wholeWords -> showRedactDialog = false; viewModel.redact(uri, terms, matchCase, wholeWords) }
+                        onDismiss = { ui.showRedactDialog = false },
+                        onConfirm = { terms, matchCase, wholeWords -> ui.showRedactDialog = false; viewModel.redact(uri, terms, matchCase, wholeWords) }
                     )
                 }
             }
 
-            if (showInvertDialog && uri != null) {
+            if (ui.showInvertDialog && uri != null) {
                 optionsMemory.SaveableStateProvider("showInvertDialog") {
                     RecolourPdfPage(
                         uri = uri,
                         invert = true,
-                        onDismiss = { showInvertDialog = false; viewModel.forgetUnlockedSource() },
-                        onConfirm = { showInvertDialog = false; viewModel.invertColors(uri) }
+                        onDismiss = { ui.showInvertDialog = false; viewModel.forgetUnlockedSource() },
+                        onConfirm = { ui.showInvertDialog = false; viewModel.invertColors(uri) }
                     )
                 }
             }
 
-            if (showFlattenDialog && uri != null) {
+            if (ui.showFlattenDialog && uri != null) {
                 optionsMemory.SaveableStateProvider("showFlattenDialog") {
                     FlattenPage(
                         uri = uri,
-                        onDismiss = { showFlattenDialog = false },
-                        onConfirm = { showFlattenDialog = false; viewModel.flatten(uri) }
+                        onDismiss = { ui.showFlattenDialog = false },
+                        onConfirm = { ui.showFlattenDialog = false; viewModel.flatten(uri) }
                     )
                 }
             }
@@ -1463,33 +1388,33 @@ fun PdfToolsScreen(
                 }
             }
 
-            if (showSplitDialog && uri != null) {
+            if (ui.showSplitDialog && uri != null) {
                 optionsMemory.SaveableStateProvider("showSplitDialog") {
                     SplitDialog(
                         uri = uri,
-                        onDismiss = { showSplitDialog = false; viewModel.forgetUnlockedSource() },
+                        onDismiss = { ui.showSplitDialog = false; viewModel.forgetUnlockedSource() },
                         onConfirm = { mode, rangesText, everyN, maxBytes ->
-                            showSplitDialog = false
+                            ui.showSplitDialog = false
                             viewModel.split(uri, mode, rangesText, everyN, maxBytes)
                         }
                     )
                 }
             }
 
-            val tool = selectedTool
-            if (showOrganizerSheet && uri != null && tool != null) {
+            val tool = ui.selectedTool
+            if (ui.showOrganizerSheet && uri != null && tool != null) {
                 PdfPageOrganizerSheet(
                     uri = uri,
-                    mode = organizerMode,
-                    onModeChange = { organizerMode = it },
-                    onClose = { showOrganizerSheet = false; viewModel.forgetUnlockedSource() },
+                    mode = ui.organizerMode,
+                    onModeChange = { ui.organizerMode = it },
+                    onClose = { ui.showOrganizerSheet = false; viewModel.forgetUnlockedSource() },
                     onApply = { pageSpecs, extractedIndices, rotationsMap ->
-                        showOrganizerSheet = false
-                        viewModel.organize(organizerMode, uri, pageSpecs, extractedIndices, rotationsMap)
+                        ui.showOrganizerSheet = false
+                        viewModel.organize(ui.organizerMode, uri, pageSpecs, extractedIndices, rotationsMap)
                     },
                     onInsertPages = { kept -> insertBase = kept.flatMap { listOf(it.originalIndex, it.rotationDegrees) } },
                     // Same PDF (an unlocked copy stays in use), so the unlocked source is not forgotten here.
-                    onOpenTool = { other -> showOrganizerSheet = false; openTool(other, uri) }
+                    onOpenTool = { other -> ui.showOrganizerSheet = false; openTool(other, uri) }
                 )
             }
 
@@ -1501,7 +1426,7 @@ fun PdfToolsScreen(
                     onDismiss = { insertBase = null },
                     onConfirm = { insertion ->
                         insertBase = null
-                        showOrganizerSheet = false
+                        ui.showOrganizerSheet = false
                         if (uri != null) viewModel.insertPages(uri, flat.chunked(2).map { (index, turn) -> PageSpec(index, turn) }, insertion)
                     }
                 )
@@ -1792,6 +1717,26 @@ private val OPTION_PAGES = listOf(
     "showSplitDialog",
 )
 
+
+/** The ways on that the failure dialog offers after a tool failed (C3: taken out of the screen so it can be tested). */
+internal data class FailureOffers(val retry: Boolean, val chooseAnother: Boolean, val repair: Boolean)
+
+/**
+ * Try again needs a tool that works on one picked file, and the file; Choose another file needs the tool's tile and a
+ * tool that starts from a picker; Repair is for a PDF that could not be read (not a picture, not Repair itself).
+ */
+internal fun failureOffers(failedTool: String?, hasFile: Boolean, hasCard: Boolean): FailureOffers = FailureOffers(
+    retry = failedTool in RETRYABLE_TOOLS && hasFile,
+    chooseAnother = hasCard && (failedTool in RETRYABLE_TOOLS || failedTool in MULTI_FILE_TOOLS),
+    repair = failedTool in RETRYABLE_TOOLS && failedTool !in IMAGE_INPUT_TOOLS && failedTool != "repair" && hasFile,
+)
+
+/**
+ * Whether closing the failure dialog forgets the unlocked copy of a protected PDF: not while a form, Sign PDF or the
+ * Edit PDF screen is still open on it (a failed save shows the editor again), or the next Save would write an open copy.
+ */
+internal fun forgetsUnlockedCopyOnFailureDismiss(formOpen: Boolean, signOpen: Boolean, editorOpen: Boolean): Boolean =
+    !formOpen && !signOpen && !editorOpen
 
 /** True when a run of [repeated] can be offered again from [tool]'s result (PDF to Word/text and to Excel are one run). */
 private fun sameRepeatTool(repeated: String?, tool: String): Boolean =
