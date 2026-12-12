@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-160 open items: 1 P0, 23 P1, 83 P2, 53 P3.
+162 open items: 1 P0, 24 P1, 84 P2, 53 P3.
 
 ### P0
 
@@ -51,6 +51,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P1
 
+- **R307** (Room's default corruption handling deletes the library during a session; `data/DocumentDatabase.kt` (Room builder), `data/LibraryGuard.kt`). Found by the F607 design note (bytecode of androidx.sqlite 2.6.2, room-runtime 2.8.5): `SupportSQLiteOpenHelper.Callback.onCorruption` deletes the database file, Room does not override it, and `FrameworkSQLiteOpenHelper`'s error handler calls it on any corruption error, so corruption that appears… (more in the row)
+  - Next: A non-deleting `openHelperFactory` wrapper (set the file aside and keep it, as `LibraryGuard` does), with a test that a corrupt page read mid-session leaves the file; see `docs/design/LIBRARY_CHECK_AFTER_FIRST_FRAME.md`. Not done; needs its own change and review (data safety).
 - **R168** (OCR quality measurement (owner brief §13); `ocr/OcrEngine.kt`, new instrumented test). IMPLEMENTED — UNVERIFIED (F410): the benchmark, scorer, tier rules and picker plumbing exist, but there are no measured numbers: every CER, WER, reading-order and latency figure is BLOCKED (phone), and no photographed pages exist yet.
   - Next: Owner's phone agent: run `OcrAccuracyBenchmarkTest` twice (`BUILD_AND_TEST.md`, "OCR benchmark (R168)"), paste the second run's `summary.md` into the benchmark doc's OCR table, then fill `OcrLanguageTiers.measured`. Add the owner's photographed pages with transcripts as a second fixture set. T86 scores Tesseract on the saved Indic fixtures with the same scorer.
 - **R167** (Performance baseline (owner brief §10, §18); `baselineprofile/`, `macrobenchmark/`, `BUILD_AND_TEST.md`). The brief's scorecard has no measured baseline: cold start, camera ready, frame analysis p95, page enhancement, OCR and 10-page export are all "not run".
@@ -100,6 +102,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P2
 
+- **R308** (Device check (F607 and F608: worker batches); `feature/tools/PdfToolsViewModel.kt`, `feature/tools/ToolsLanding.kt`, `core/designsystem/Brand.kt`, …). Unit tests only; nothing seen on a phone.
+  - Next: On the phone: (a) Fill form on a protected PDF, make the save fail (full storage): the form comes back with its entries; (b) dark theme, Tools tab: each group panel has one fine outline with no line between rows; (c) favourite stars: one amber on the Document screen, list and grid, in every colour theme; (d) thumbnails in Files and Recent look the same (no banding) and scroll smoothly; (e) Fill, Annotate, Crop, Blank pages, Straighten previews open and close as before; (f) auto-capture: a stack of same-looking forms is taken one per sheet; a page held still is taken once; a hand passing over a held page for about a second does not cause a second shot (known risk); Book mode as before; (g) a real book spread splits at the spine; (h) scan review crop: drag the middle of an edge to move it; short edges show no side handle; curve mode unchanged; (i) a long receipt is sharp in the PDF and its text found by search; its PDF is larger than before.
 - **R306** (Device check (F606: move-only file splits, plan steps 5 to 7); `scanner/ui/Camera*.kt`, `feature/tools/pages/PageOrganizer*.kt`, `imaging/ImageToolsTypes.kt`, …). Compile, full unit suite and lint only; the plan asks for a phone check because the camera overlays and the Organise grid are hot paths.
   - Next: On the phone, release build: (a) camera: overlays, zoom and exposure sliders, flash button, hints, captured strip and the ID/QR frames look and behave as before, preview stays smooth; (b) PDF tools, Organise pages: grid scroll, drag to reorder, rotate, delete as before; (c) a scan left unsaved is still offered under Unsaved scans after a restart (session constants moved).
 - **R305** (Device check (F605: small UX items and animation consistency); `feature/library/LibraryScreenParts.kt`, `feature/library/DocumentCards.kt`, …). Renders and existing tests only; motion cannot be seen in the cloud.

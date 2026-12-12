@@ -15,6 +15,7 @@ Read this first when you pick up the project in a new session or with a differen
 | `PHONE_PASS.md` | The ordered phone-pass runbook for the Mac agent with the OnePlus |
 | `docs/planning/ROADMAP.md` | Plan to make ScanPro the best scanning and PDF app: practices, phases, benchmarks, enhancements |
 
+Last updated: 2026-12-12 (F607, F608: helper-agent batches checked here: form restore, dark Tools panels, one star amber, thumbnails RGB_565, shared PDF preview helper, auto-capture on same-looking stacks, book spine split, crop side handles, receipt resolution, lower-priority detection; R307 new: Room deletes a library corrupted mid-session; device check R308)
 Last updated: 2026-12-12 (F606: structure plan steps 5, 6 and 7 done as move-only commits (session constants to `scanner/ScanSession.kt`, `HeaderArtScenes.kt`, three large files split); step 8 waits for the owner; device check R306)
 Last updated: 2026-12-12 (F605: Settings explanations four lines, two-line names in lists, empty Home text, 44 animation durations on the three motion tokens, gentler press tilt, hint pictures still when animations are off; device check R305)
 Last updated: 2026-12-12 (F604: black-and-white pages go into the PDF as 1-bit lossless pictures (bench 54 KB against 740 KB a page); true-proportion estimate benched and not shipped; device check R304)
