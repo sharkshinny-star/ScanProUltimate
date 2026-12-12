@@ -83,6 +83,10 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 - Scan-bench (desktop JVM): gate 0.33 identical to 0.34 on SmartDoc dev (587 found / 555 within 2 %), the synthetic scenes (no-page 0/12, small objects 0/7, extra 21/21) and DocScanner dev (111 / 101); reverted, held-out not run (see R206). Code is as in F591. App unit tests, lint, release build and phone not run.
 
+## Latest results (2026-12-12, area gate and live outline bar sweeps, no code change)
+
+- Scan-bench (desktop JVM, dev and synthetic only, one gate at a time, originals restored): `MIN_PAGE_AREA` 0.08 / 0.10 / 0.12 / 0.15 gave SmartDoc dev within 2 % 565 / 563 / 555 / 510 and small objects cropped 1/7, 1/7, 0/7, 0/7 (rule: 0/7), so 0.12 stays. `LIVE_OUTLINE_CONFIDENCE` 0.40 / 0.44 / 0.48 / 0.52 with the new `live` switch (`smartdoc split=dev live`, `docscanner split=val live`, `extra noml smallobj live`) drew correct outlines on 515 / 412 / 212 / 63 SmartDoc dev frames; 0.48 stays (see R206). App unit tests (including `LiveOutlineGateTest`), lint, release build and phone not run.
+
 ## Latest results (2026-12-12, gate 0.30 against 0.34 on dev, no code change)
 
 - Scan-bench (desktop JVM, dev only): 0.34: SmartDoc dev 587 found / 555 within 2 %, outcomes refused-wrong 37 / wrong 32; 0.30: 590 / 555, 34 / 35 (three background 05 stack frames at 3.2 % become wrong crops). `extra noml smallobj` identical at both (no-page 0/12, confidence alone 7/12, small objects 0/7). Kept 0.34. App unit tests, lint, release build and phone not run. An area-gate sweep was started and stopped (its filter dropped the result rows); no area result exists.

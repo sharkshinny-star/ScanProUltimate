@@ -42,6 +42,7 @@ object SmartDocBench {
         require(rows.isNotEmpty()) { "no frames in split $split" }
         val log: (String) -> Unit = { println(it) }
         class R(val row: Row, val found: Boolean, val err: Double, val iou: Double, val ms: Double, val rawErr: Double = Double.NaN, val conf: Float = 0f, val area: Double = Double.NaN, val d: DocumentDetection? = null)
+        RealBench.live = "live" in args
         val mlModel = if ("ml" in args) loadBenchTflite(false) else null
         val results = rows.map { row ->
             val bgr = RealBench.loadUpright(File(root, "frames/${row.file}"))

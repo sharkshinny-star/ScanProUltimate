@@ -153,6 +153,7 @@ object DocScannerBench {
         val split = args.firstOrNull { it.startsWith("split=") }?.removePrefix("split=") ?: error("usage: docscanner split=val | docscanner split=test heldout [out=<file>]")
         require(split == "val" || split in DatasetManifest.HELD_OUT) { "split must be val, test or owner-test" }
         val heldOut = split in DatasetManifest.HELD_OUT
+        RealBench.live = "live" in args
         require(!heldOut || args.none { it == "diag" || it.startsWith("dump=") || it.startsWith("only=") }) {
             "diag, dump= and only= are for the val split: looking into the held-out photos would be tuning on them" }
         require(!heldOut || "heldout" in args) { "the $split split is a held-out score: add `heldout`, run it once, and never tune on it" }
