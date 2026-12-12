@@ -83,6 +83,10 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 - Scan-bench (desktop JVM): gate 0.33 identical to 0.34 on SmartDoc dev (587 found / 555 within 2 %), the synthetic scenes (no-page 0/12, small objects 0/7, extra 21/21) and DocScanner dev (111 / 101); reverted, held-out not run (see R206). Code is as in F591. App unit tests, lint, release build and phone not run.
 
+## Latest results (2026-12-12, ready bar, ready area, frame-fill, framed-object and rescue gate sweeps, no behaviour change)
+
+- Scan-bench (desktop JVM, dev and synthetic only, originals restored): every gate swept stays (numbers in R206). New bench switches `ready` and `crop` (`smartdoc split=dev crop`, `docscanner split=val ready`, `extra noml smallobj crop`); `smartdoc split=dev` default scoring unchanged at 587 found / 555 within 2 %. Refactor `READY_CONFIDENCE` and `FILLS_FRAME_AREA` (same values) compiled in the bench only; app unit tests, lint, release build and phone not run.
+
 ## Latest results (2026-12-12, far-page gate sweeps, no code change)
 
 - Scan-bench (desktop JVM, dev and synthetic only, originals restored): `MIN_FAR_PAGE_AREA` 0.03 / 0.04 / 0.07 gave SmartDoc dev within 2 % 555 / 555 / 539 (0.05: 555); `MIN_CLEAR_PAGE_CONFIDENCE` 0.26 / 0.28 / 0.32 gave 555 / 555 / 553 (0.30: 555); synthetic and DocScanner dev unchanged except 0.07 (99). Both stay. App unit tests, lint, release build and phone not run.
