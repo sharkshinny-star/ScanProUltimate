@@ -4,11 +4,11 @@ import com.example.scanpro.core.text.AppStrings
 import android.content.Context
 import androidx.work.WorkManager
 import com.example.scanpro.model.ScanMode
-import com.example.scanpro.scanner.ui.SESSION_IMPORT_FAILED
-import com.example.scanpro.scanner.ui.SESSION_ROOT
-import com.example.scanpro.scanner.ui.SESSION_IMPORT_REQUEST
-import com.example.scanpro.scanner.ui.SESSION_PENDING_IMPORT
-import com.example.scanpro.scanner.ui.scannerSessionRoot
+import com.example.scanpro.scanner.SESSION_IMPORT_FAILED
+import com.example.scanpro.scanner.SESSION_ROOT
+import com.example.scanpro.scanner.SESSION_IMPORT_REQUEST
+import com.example.scanpro.scanner.SESSION_PENDING_IMPORT
+import com.example.scanpro.scanner.scannerSessionRoot
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import javax.inject.Inject

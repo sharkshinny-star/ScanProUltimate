@@ -21,7 +21,7 @@ import com.example.scanpro.model.AccentPalette
 import com.example.scanpro.model.ThemeMode
 import com.example.scanpro.data.WHATS_NEW_VERSION
 import com.example.scanpro.navigation.RetakeTarget
-import com.example.scanpro.scanner.ui.SESSION_ROOT
+import com.example.scanpro.scanner.SESSION_ROOT
 import com.example.scanpro.core.ui.PromptQueue
 import com.example.scanpro.work.ImportScanWorker
 import kotlinx.coroutines.CancellationException

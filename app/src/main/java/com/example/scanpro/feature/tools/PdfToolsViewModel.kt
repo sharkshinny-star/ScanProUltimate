@@ -963,7 +963,7 @@ class PdfToolsViewModel @Inject constructor(
     private fun deleteScanSession(scan: ToolScanPages) {
         val photo = scan.uris.firstOrNull()?.takeIf { it.scheme == "file" } ?: return
         photo.path?.let { File(it).parentFile }
-            ?.takeIf { it.parentFile?.name == com.example.scanpro.scanner.ui.SESSION_ROOT }
+            ?.takeIf { it.parentFile?.name == com.example.scanpro.scanner.SESSION_ROOT }
             ?.deleteRecursively()
     }
 

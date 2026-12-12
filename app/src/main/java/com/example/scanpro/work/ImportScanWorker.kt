@@ -26,10 +26,10 @@ import com.example.scanpro.model.PageFilter
 import com.example.scanpro.model.ScanDocument
 import com.example.scanpro.model.ScanMode
 import com.example.scanpro.data.SettingsStore
-import com.example.scanpro.scanner.ui.SESSION_IMPORT_FAILED
-import com.example.scanpro.scanner.ui.SESSION_IMPORT_REQUEST
-import com.example.scanpro.scanner.ui.SESSION_PENDING_IMPORT
-import com.example.scanpro.scanner.ui.SESSION_ROOT
+import com.example.scanpro.scanner.SESSION_IMPORT_FAILED
+import com.example.scanpro.scanner.SESSION_IMPORT_REQUEST
+import com.example.scanpro.scanner.SESSION_PENDING_IMPORT
+import com.example.scanpro.scanner.SESSION_ROOT
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import java.io.File

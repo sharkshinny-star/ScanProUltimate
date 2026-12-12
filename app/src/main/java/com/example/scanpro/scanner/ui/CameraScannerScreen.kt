@@ -24,6 +24,8 @@ import com.example.scanpro.scanner.PageIssue
 import com.example.scanpro.scanner.PageQuality
 import com.example.scanpro.scanner.PreShutterFocus
 import com.example.scanpro.scanner.RegionalShutterSound
+import com.example.scanpro.scanner.SESSION_PENDING_IMPORT
+import com.example.scanpro.scanner.scannerSessionRoot
 import com.example.scanpro.scanner.ScannedCode
 import com.example.scanpro.scanner.SharpestOfBurst
 import com.example.scanpro.scanner.ShutterTrace
