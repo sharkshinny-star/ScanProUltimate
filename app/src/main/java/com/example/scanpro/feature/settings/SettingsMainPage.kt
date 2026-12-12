@@ -49,6 +49,9 @@ import com.example.scanpro.core.designsystem.TileTone
 import com.example.scanpro.core.util.formatBytes
 import com.example.scanpro.data.OversizedPdfs
 import com.example.scanpro.model.cameraMode
+import com.example.scanpro.model.OcrScript
+import com.example.scanpro.model.PdfQuality
+import com.example.scanpro.model.ScanMode
 
 /**
  * Settings pages (F140). The main page lists them in [group]s, each with a one-line summary: the current state where
@@ -100,9 +103,9 @@ internal class SettingsOverview(
     val busy: Boolean,
     val freeingUp: Boolean,
     /** What the Scanning page is set to, read back on its row. */
-    val defaultScanMode: String = com.example.scanpro.model.ScanMode.DOCUMENT.name,
-    val pdfQuality: com.example.scanpro.model.PdfQuality = com.example.scanpro.model.PdfQuality.HIGH,
-    val defaultOcrScript: com.example.scanpro.model.OcrScript = com.example.scanpro.model.OcrScript.LATIN
+    val defaultScanMode: String = ScanMode.DOCUMENT.name,
+    val pdfQuality: PdfQuality = PdfQuality.HIGH,
+    val defaultOcrScript: OcrScript = OcrScript.LATIN
 )
 
 /** The calm first page: the library on one row, then the pages in groups (the last, More, ends with Share ScanPro), then the version. */
@@ -151,9 +154,9 @@ private fun pageSummary(page: SettingsPage, overview: SettingsOverview): String?
 
 /** "Document · High · Latin": what the Scanning page is set to, which reads better than three cut-off setting names. */
 @Composable
-private fun scanningSummary(scanMode: String, quality: com.example.scanpro.model.PdfQuality, script: com.example.scanpro.model.OcrScript): String {
-    val mode = com.example.scanpro.model.ScanMode.entries.firstOrNull { it.name == scanMode }?.let { stringResource(it.cameraMode.labelRes) }
-        ?: if (scanMode == "QR") stringResource(R.string.scan_qr_code) else stringResource(com.example.scanpro.model.ScanMode.DOCUMENT.labelRes)
+private fun scanningSummary(scanMode: String, quality: PdfQuality, script: OcrScript): String {
+    val mode = ScanMode.entries.firstOrNull { it.name == scanMode }?.let { stringResource(it.cameraMode.labelRes) }
+        ?: if (scanMode == "QR") stringResource(R.string.scan_qr_code) else stringResource(ScanMode.DOCUMENT.labelRes)
     return listOf(mode, stringResource(quality.labelRes), stringResource(script.labelRes)).joinToString(" · ")
 }
 

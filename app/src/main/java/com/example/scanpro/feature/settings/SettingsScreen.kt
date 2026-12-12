@@ -67,6 +67,8 @@ import com.example.scanpro.model.ReviewMode
 import com.example.scanpro.model.ScanMode
 import com.example.scanpro.model.ScannerEngine
 import com.example.scanpro.model.ThemeMode
+import com.example.scanpro.navigation.ScanProBottomBar
+import com.example.scanpro.navigation.ScanProDestinations
 
 /*
  * Settings, split by job: this file holds the route, the screen's frame (top bar, page navigation, search) and nothing
@@ -257,10 +259,10 @@ fun SettingsScreen(
 
     val effectiveBottomBar: @Composable () -> Unit = if (onTab != null) {
         {
-            com.example.scanpro.navigation.ScanProBottomBar(
-                selectedRoute = com.example.scanpro.navigation.ScanProDestinations.SETTINGS,
+            ScanProBottomBar(
+                selectedRoute = ScanProDestinations.SETTINGS,
                 onTab = { route ->
-                    if (route == com.example.scanpro.navigation.ScanProDestinations.SETTINGS) {
+                    if (route == ScanProDestinations.SETTINGS) {
                         page = null
                         query = ""
                     } else {

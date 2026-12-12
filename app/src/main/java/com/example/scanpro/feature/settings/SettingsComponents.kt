@@ -63,6 +63,7 @@ import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.IconTile
 import com.example.scanpro.core.designsystem.TileTone
+import androidx.compose.foundation.BorderStroke
 
 /*
  * Settings row anatomy, the same on every page: an icon, the title, one line under it that says the current value (or
@@ -87,7 +88,7 @@ internal fun SettingsGroup(header: String? = null, content: @Composable ColumnSc
             color = MaterialTheme.colorScheme.surfaceContainerLow,
             // A hairline edge in dark, where the group is about 1.08:1 against the page (audit 2026-12-11, D2).
             border = if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) {
-                androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
             } else null,
             modifier = Modifier.fillMaxWidth()
         ) {

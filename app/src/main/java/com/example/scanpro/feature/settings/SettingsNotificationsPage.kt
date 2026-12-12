@@ -30,6 +30,7 @@ import com.example.scanpro.core.designsystem.TileTone
 import com.example.scanpro.core.notifications.HydrationSchedule
 import com.example.scanpro.core.util.findActivity
 import java.util.Calendar
+import android.text.format.DateFormat
 
 /** The Notifications page's state and actions, gathered so the screen's signature stays readable. */
 data class NotificationSettings(
@@ -202,6 +203,6 @@ private fun hourLabel(hour: Int): String {
             set(Calendar.MINUTE, 0)
             set(Calendar.SECOND, 0)
         }.time
-        android.text.format.DateFormat.getTimeFormat(context).format(time)
+        DateFormat.getTimeFormat(context).format(time)
     }
 }

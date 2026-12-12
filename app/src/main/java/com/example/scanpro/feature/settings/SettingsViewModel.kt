@@ -29,6 +29,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import com.example.scanpro.model.PageFilter
+import com.example.scanpro.model.ReviewMode
+import com.example.scanpro.model.ScanMode
+import com.example.scanpro.model.ScannerEngine
+import com.example.scanpro.work.HydrationReminders
+import kotlinx.coroutines.flow.combine
 
 /**
  * Whether the "Free up space" card is shown: there is something to free, and the user has not closed it, or has but a
@@ -45,7 +51,7 @@ class SettingsViewModel @Inject constructor(
     private val repository: DocumentRepository,
     private val operations: OperationRunner,
     private val notifications: AppNotifications,
-    private val hydration: com.example.scanpro.work.HydrationReminders,
+    private val hydration: HydrationReminders,
     library: DocumentLibrary
 ) : ViewModel() {
     val busy: StateFlow<Boolean> = operations.busy
@@ -64,7 +70,7 @@ class SettingsViewModel @Inject constructor(
      * What to offer: the reclaimable PDFs, unless the user closed the card and not much more has piled up since
      * (it returns when at least 100 MB and half as much again could be freed).
      */
-    val freeSpaceOffer: StateFlow<OversizedPdfs?> = kotlinx.coroutines.flow.combine(_reclaimable, settings.freeSpaceDismissedBytes, ::freeSpaceOffer)
+    val freeSpaceOffer: StateFlow<OversizedPdfs?> = combine(_reclaimable, settings.freeSpaceDismissedBytes, ::freeSpaceOffer)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** The user closed the card: stay quiet about the amount it showed. */
@@ -160,14 +166,14 @@ class SettingsViewModel @Inject constructor(
     fun setTrashRetentionDays(value: Int) { viewModelScope.launchPreferenceWrite { settings.setTrashRetentionDays(value) } }
     fun setDefaultOcrScript(value: OcrScript) { viewModelScope.launchPreferenceWrite { settings.setDefaultOcrScript(value) } }
 
-    val defaultScanMode = settings.defaultScanMode.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), com.example.scanpro.model.ScanMode.DOCUMENT.name)
+    val defaultScanMode = settings.defaultScanMode.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ScanMode.DOCUMENT.name)
     fun setDefaultScanMode(value: String) { viewModelScope.launchPreferenceWrite { settings.setDefaultScanMode(value) } }
     val defaultFilter = settings.defaultFilter.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
-    fun setDefaultFilter(value: com.example.scanpro.model.PageFilter?) { viewModelScope.launchPreferenceWrite { settings.setDefaultFilter(value) } }
-    val scannerEngine = settings.scannerEngine.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), com.example.scanpro.model.ScannerEngine.SCANPRO_NATIVE)
-    fun setScannerEngine(value: com.example.scanpro.model.ScannerEngine) { viewModelScope.launchPreferenceWrite { settings.setScannerEngine(value) } }
-    val reviewMode = settings.reviewMode.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), com.example.scanpro.model.ReviewMode.WHEN_NEEDED)
-    fun setReviewMode(value: com.example.scanpro.model.ReviewMode) { viewModelScope.launchPreferenceWrite { settings.setReviewMode(value) } }
+    fun setDefaultFilter(value: PageFilter?) { viewModelScope.launchPreferenceWrite { settings.setDefaultFilter(value) } }
+    val scannerEngine = settings.scannerEngine.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ScannerEngine.SCANPRO_NATIVE)
+    fun setScannerEngine(value: ScannerEngine) { viewModelScope.launchPreferenceWrite { settings.setScannerEngine(value) } }
+    val reviewMode = settings.reviewMode.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ReviewMode.WHEN_NEEDED)
+    fun setReviewMode(value: ReviewMode) { viewModelScope.launchPreferenceWrite { settings.setReviewMode(value) } }
 
     val notifyFinished = settings.notifyFinished.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
     val notifyFailures = settings.notifyFailures.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)

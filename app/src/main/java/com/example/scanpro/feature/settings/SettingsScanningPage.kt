@@ -33,6 +33,8 @@ import com.example.scanpro.model.ScannerEngine
 import com.example.scanpro.data.SettingsStore
 import com.example.scanpro.ocr.OcrLanguageTiers
 import com.example.scanpro.ocr.OcrTier
+import com.example.scanpro.model.CAMERA_SCAN_MODES
+import com.example.scanpro.scanner.googlePlayServicesAvailable
 
 /** Scanning: how the camera starts, how scans are saved, and (under Advanced) the name pattern. */
 @Composable
@@ -77,7 +79,7 @@ internal fun ScanningPage(
         SettingsMenuRow(
             title = stringResource(R.string.settings_default_mode_title),
             icon = Icons.Rounded.CameraAlt,
-            options = com.example.scanpro.model.CAMERA_SCAN_MODES.map { it.name } + "QR",
+            options = CAMERA_SCAN_MODES.map { it.name } + "QR",
             // F513: a Receipt or Whiteboard default saved before reads as Document, the mode the camera opens in.
             selected = if (defaultScanMode == "QR") "QR" else
                 (ScanMode.entries.firstOrNull { it.name == defaultScanMode }?.cameraMode ?: ScanMode.DOCUMENT).name,
@@ -155,8 +157,8 @@ internal fun ScanningPage(
 /** Whether Google ML Kit AI Scanner can run on this phone (Google Play services present); worked out once per screen. */
 @Composable
 internal fun rememberMlKitAvailable(): Boolean {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    return androidx.compose.runtime.remember { com.example.scanpro.scanner.googlePlayServicesAvailable(context) }
+    val context = LocalContext.current
+    return remember { googlePlayServicesAvailable(context) }
 }
 
 /**
