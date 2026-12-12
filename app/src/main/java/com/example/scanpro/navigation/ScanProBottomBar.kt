@@ -75,6 +75,10 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.annotation.StringRes
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.unit.Dp
 
 /** Windows at least this wide (tablets, unfolded foldables, split-screen on a large display) get a side rail. */
 const val WIDE_WINDOW_DP = 600
@@ -89,7 +93,7 @@ fun isWideWindow(): Boolean {
     return with(LocalDensity.current) { widthPx.toDp() } >= WIDE_WINDOW_DP.dp
 }
 
-private class Tab(val route: String, @androidx.annotation.StringRes val label: Int, val icon: ImageVector, val selectedIcon: ImageVector)
+private class Tab(val route: String, @StringRes val label: Int, val icon: ImageVector, val selectedIcon: ImageVector)
 
 private val tabs = listOf(
     Tab(ScanProDestinations.HOME, R.string.nav_tab_home, Icons.Outlined.Home, Icons.Rounded.Home),
@@ -234,7 +238,7 @@ private fun BarItem(tab: Tab, isSelected: Boolean, highlighted: Boolean, modifie
 
 /** The raised scan button in the middle of the bottom bar, on the brand gradient. */
 @Composable
-fun ScanButton(onClick: () -> Unit, modifier: Modifier = Modifier, size: androidx.compose.ui.unit.Dp = ScanButtonSize) {
+fun ScanButton(onClick: () -> Unit, modifier: Modifier = Modifier, size: Dp = ScanButtonSize) {
     val brand = ScanProTheme.colors
     val interaction = remember { MutableInteractionSource() }
     val isPressed by interaction.collectIsPressedAsState()
@@ -245,7 +249,7 @@ fun ScanButton(onClick: () -> Unit, modifier: Modifier = Modifier, size: android
         label = "scanButtonScale"
     )
     val scanLabel = stringResource(R.string.lib_scan)
-    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val haptic = LocalHapticFeedback.current
     Box(
         modifier
             .size(size)
@@ -262,7 +266,7 @@ fun ScanButton(onClick: () -> Unit, modifier: Modifier = Modifier, size: android
                 indication = ripple(bounded = true, color = Color.White),
                 role = Role.Button
             ) {
-                haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.Confirm)
+                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                 onClick()
             }
             .semantics { contentDescription = scanLabel },

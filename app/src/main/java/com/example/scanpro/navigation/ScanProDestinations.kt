@@ -1,5 +1,8 @@
 package com.example.scanpro.navigation
 
+import android.net.Uri
+import com.example.scanpro.model.ScanMode
+
 /** Route strings for every screen, kept in one place so screens never build routes by hand. */
 object ScanProDestinations {
     const val HOME = "home"
@@ -30,15 +33,15 @@ object ScanProDestinations {
     const val TOOLS_OPEN_REQUEST_KEY = "tools_open_request"
     const val CAMERA_ROUTE = "camera?$CAMERA_MODE_ARG={$CAMERA_MODE_ARG}&$CAMERA_RETAKE_ARG={$CAMERA_RETAKE_ARG}&$CAMERA_FOLDER_ARG={$CAMERA_FOLDER_ARG}&$CAMERA_APPEND_ARG={$CAMERA_APPEND_ARG}&$CAMERA_INCOMING_ARG={$CAMERA_INCOMING_ARG}&$CAMERA_RETURN_ARG={$CAMERA_RETURN_ARG}"
     const val CAMERA_QR = "QR"
-    fun camera(mode: String) = "camera?$CAMERA_MODE_ARG=${android.net.Uri.encode(mode)}"
+    fun camera(mode: String) = "camera?$CAMERA_MODE_ARG=${Uri.encode(mode)}"
     fun cameraAppend(documentId: String) = "camera?$CAMERA_APPEND_ARG=$documentId"
     /** The review for photos another app sent, in Document mode whatever the default mode is (ID card keeps one or two). */
-    fun cameraIncoming() = "camera?$CAMERA_MODE_ARG=${com.example.scanpro.model.ScanMode.DOCUMENT.name}&$CAMERA_INCOMING_ARG=true"
+    fun cameraIncoming() = "camera?$CAMERA_MODE_ARG=${ScanMode.DOCUMENT.name}&$CAMERA_INCOMING_ARG=true"
     /** The camera in Document mode for a tool: its pages come back to the Tools screen rather than being saved. */
-    fun cameraForTools() = "camera?$CAMERA_MODE_ARG=${com.example.scanpro.model.ScanMode.DOCUMENT.name}&$CAMERA_RETURN_ARG=$CAMERA_RETURN_TOOLS"
+    fun cameraForTools() = "camera?$CAMERA_MODE_ARG=${ScanMode.DOCUMENT.name}&$CAMERA_RETURN_ARG=$CAMERA_RETURN_TOOLS"
     /** Whether a [CAMERA_RETURN_ARG] value asks for the pages to go back to the Tools screen. */
     fun returnsToTools(value: String?): Boolean = value == CAMERA_RETURN_TOOLS
-    fun cameraInFolder(folder: String) = if (folder.isBlank()) CAMERA else "camera?$CAMERA_FOLDER_ARG=${android.net.Uri.encode(folder)}"
+    fun cameraInFolder(folder: String) = if (folder.isBlank()) CAMERA else "camera?$CAMERA_FOLDER_ARG=${Uri.encode(folder)}"
     fun cameraRetake(documentId: String, pageId: String, position: Int) = "camera?$CAMERA_RETAKE_ARG=$documentId/$pageId/$position"
 
     /** The parts of a [CAMERA_RETAKE_ARG] value, or null when it is empty or malformed. */
@@ -64,8 +67,8 @@ object ScanProDestinations {
     /** True when the PDF came from another app (ACTION_VIEW) and is not in the library: the viewer offers "Add to library". */
     const val PDF_EXTERNAL_ARG = "external"
     const val PDF_VIEWER = "pdf_viewer?$PDF_URI_ARG={$PDF_URI_ARG}&$PDF_TITLE_ARG={$PDF_TITLE_ARG}&$PDF_EXTERNAL_ARG={$PDF_EXTERNAL_ARG}"
-    fun pdfViewer(uri: android.net.Uri, title: String, external: Boolean = false) =
-        "pdf_viewer?$PDF_URI_ARG=${android.net.Uri.encode(uri.toString())}&$PDF_TITLE_ARG=${android.net.Uri.encode(title)}&$PDF_EXTERNAL_ARG=$external"
+    fun pdfViewer(uri: Uri, title: String, external: Boolean = false) =
+        "pdf_viewer?$PDF_URI_ARG=${Uri.encode(uri.toString())}&$PDF_TITLE_ARG=${Uri.encode(title)}&$PDF_EXTERNAL_ARG=$external"
 
     /** Files > Files on this phone (needs All files access, asked for on the screen itself). */
     const val PHONE_PDFS = "phone_pdfs"

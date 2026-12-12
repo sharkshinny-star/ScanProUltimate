@@ -57,6 +57,22 @@ import com.example.scanpro.feature.phonepdfs.PhoneFileKind
 import com.example.scanpro.feature.phonepdfs.PhonePdfSource
 import com.example.scanpro.feature.phonepdfs.PhonePdfsRoute
 import com.example.scanpro.scanner.ui.CameraScannerScreen
+import android.content.Context
+import android.net.Uri
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.lifecycle.SavedStateHandle
+import com.example.scanpro.core.designsystem.LocalNavAnimatedScope
+import com.example.scanpro.core.designsystem.LocalSharedTransitionScope
+import com.example.scanpro.core.designsystem.MotionTokens
+import com.example.scanpro.data.FilesAccessPrompts
+import com.example.scanpro.feature.tools.ToolOpenRequest
+import com.example.scanpro.model.ReviewMode
+import com.example.scanpro.scanner.startScan
 
 /** Back handlers use dropUnlessResumed so a double tap during the exit animation can't pop two screens. */
 @Composable
@@ -65,47 +81,47 @@ fun ScanProNavHost(
     snackbarHostState: SnackbarHostState,
     onImportImages: () -> Unit,
     onImportPdf: () -> Unit,
-    onCameraScanComplete: (List<android.net.Uri>, ScanMode, List<CropQuad>, List<PageFilter>, List<PageAdjustments?>, String?, String?) -> Unit,
-    onCameraRetakeComplete: (RetakeTarget, android.net.Uri, CropQuad, PageFilter, PageAdjustments?) -> Unit,
+    onCameraScanComplete: (List<Uri>, ScanMode, List<CropQuad>, List<PageFilter>, List<PageAdjustments?>, String?, String?) -> Unit,
+    onCameraRetakeComplete: (RetakeTarget, Uri, CropQuad, PageFilter, PageAdjustments?) -> Unit,
     onFallbackScanner: () -> Unit,
     onAppLockChange: (Boolean) -> Unit,
     defaultScanMode: String = "",
     /** Pages shot from a document's Add page: document id, then the pages as for a new scan. */
-    onCameraAppendComplete: (String, List<android.net.Uri>, List<CropQuad>, List<PageFilter>, List<PageAdjustments?>) -> Unit = { _, _, _, _, _ -> },
+    onCameraAppendComplete: (String, List<Uri>, List<CropQuad>, List<PageFilter>, List<PageAdjustments?>) -> Unit = { _, _, _, _, _ -> },
     /** Folders a new scan can be saved into, for the review screen's Folder choice. */
     saveFolders: List<String> = emptyList(),
     defaultFilter: PageFilter? = null,
     /** Check pages before saving (Settings): whether the camera's Done opens the review. */
-    reviewMode: com.example.scanpro.model.ReviewMode = com.example.scanpro.model.ReviewMode.ALWAYS,
+    reviewMode: ReviewMode = ReviewMode.ALWAYS,
     /** Copies a PDF from shared storage into the library (Files on this phone > Add to ScanPro). */
-    onImportPdfUri: (android.net.Uri) -> Unit = {},
+    onImportPdfUri: (Uri) -> Unit = {},
     /** Copies a PDF into the library with the password it was opened with (null: none). */
-    onImportPdfUriWithPassword: (android.net.Uri, String?) -> Unit = { uri, _ -> onImportPdfUri(uri) },
+    onImportPdfUriWithPassword: (Uri, String?) -> Unit = { uri, _ -> onImportPdfUri(uri) },
     scannerEngine: ScannerEngine = ScannerEngine.SCANPRO_NATIVE,
     /** Whether Google ML Kit AI Scanner can run here (Google Play services present); asked at every tap on Scan. */
     playServicesAvailable: () -> Boolean = { true },
     /** Said once when Scan opens ScanPro Native Camera because ML Kit cannot run here. */
     onNativeCameraUsed: () -> Unit = {},
     /** Hands over (and forgets) the photos another app sent, for the camera's review (F482). */
-    takeIncomingPhotos: () -> List<android.net.Uri> = { emptyList() },
+    takeIncomingPhotos: () -> List<Uri> = { emptyList() },
 ) {
     val context = LocalContext.current
     val pdfDocumentTitle = stringResource(R.string.nav_pdf_document)
     val onTab: (String) -> Unit = { route -> navController.navigateToTopLevel(route) }
     val noPlayNotice = com.example.scanpro.scanner.sharedNoPlayNotice
     // Without Google Play services the ML Kit engine cannot run: Scan opens the native camera instead (T54-02).
-    fun scanWith(openCamera: () -> Unit) = com.example.scanpro.scanner.startScan(
+    fun scanWith(openCamera: () -> Unit) = startScan(
         engine = scannerEngine, playServicesAvailable = playServicesAvailable(), notice = noPlayNotice,
         explainNativeUsed = onNativeCameraUsed, openCamera = openCamera, openMlKit = onFallbackScanner
     )
     val onScan: () -> Unit = {
         scanWith { navController.navigate(ScanProDestinations.CAMERA) { launchSingleTop = true } }
     }
-    val onOpenPdfViewer: (android.net.Uri, String) -> Unit = { uri, title ->
+    val onOpenPdfViewer: (Uri, String) -> Unit = { uri, title ->
         navController.navigate(ScanProDestinations.pdfViewer(uri, title))
     }
     // The viewer's Sign, Fill form, Edit PDF text, Compress and Protect: switch to Tools, then hand it the PDF there.
-    val onOpenPdfInTool: (android.net.Uri, String) -> Unit = { uri, toolId ->
+    val onOpenPdfInTool: (Uri, String) -> Unit = { uri, toolId ->
         onTab(ScanProDestinations.TOOLS)
         val tools = runCatching { navController.getBackStackEntry(ScanProDestinations.TOOLS) }.getOrNull()
         handOpenToolToTools(tools?.destination?.route, tools?.savedStateHandle, toolId, uri)
@@ -114,8 +130,8 @@ fun ScanProNavHost(
     // With animations turned off in system settings, screens change at once.
     val motion = rememberMotionEnabled()
     // A shared-transition scope around every screen, for the document title that travels from Files (U7, F397).
-    androidx.compose.animation.SharedTransitionLayout {
-    androidx.compose.runtime.CompositionLocalProvider(com.example.scanpro.core.designsystem.LocalSharedTransitionScope provides this) {
+    SharedTransitionLayout {
+    CompositionLocalProvider(LocalSharedTransitionScope provides this) {
     NavHost(
         navController = navController,
         startDestination = ScanProDestinations.HOME,
@@ -137,7 +153,7 @@ fun ScanProNavHost(
         // Search shares the library screen but is pushed on top of a tab rather than being one.
         listOf(ScanProDestinations.HOME, ScanProDestinations.FILES, ScanProDestinations.SEARCH).forEach { route ->
             composable(route) {
-                androidx.compose.runtime.CompositionLocalProvider(com.example.scanpro.core.designsystem.LocalNavAnimatedScope provides this) {
+                CompositionLocalProvider(LocalNavAnimatedScope provides this) {
                 // UI audit row 16: a window 840 dp or wider shows the open document beside Files; phones never do.
                 val twoPane = route == ScanProDestinations.FILES && isListDetailWindow()
                 val pane = rememberDocumentPane(
@@ -163,7 +179,7 @@ fun ScanProNavHost(
                     onQuickScan = { mode -> navController.navigate(ScanProDestinations.camera(mode)) },
                     // Only when "Start scanning" would not already open it: with ML Kit chosen the two buttons would be the same.
                     showGoogleScanner = route == ScanProDestinations.HOME && playServicesAvailable() &&
-                        scannerEngine != com.example.scanpro.model.ScannerEngine.GOOGLE_ML_KIT,
+                        scannerEngine != ScannerEngine.GOOGLE_ML_KIT,
                     onScanWithGoogle = onFallbackScanner,
                     onOpenTools = { onTab(ScanProDestinations.TOOLS) },
                     onOpenPdfViewer = onOpenPdfViewer,
@@ -226,7 +242,7 @@ fun ScanProNavHost(
                 onScanForTool = dropUnlessResumed { navController.navigate(ScanProDestinations.cameraForTools()) },
                 scannedPages = ToolScanPages.fromBundle(scanned),
                 onScannedPagesTaken = { entry.savedStateHandle.remove<android.os.Bundle>(ScanProDestinations.TOOLS_SCAN_RESULT_KEY) },
-                openRequest = com.example.scanpro.feature.tools.ToolOpenRequest.fromBundle(openRequest),
+                openRequest = ToolOpenRequest.fromBundle(openRequest),
                 onOpenRequestTaken = { entry.savedStateHandle.remove<android.os.Bundle>(ScanProDestinations.TOOLS_OPEN_REQUEST_KEY) }
             )
         }
@@ -243,7 +259,7 @@ fun ScanProNavHost(
             // language change, and NavHost then reset it, sending the user back to Home with every tab's state lost.
             val title = entry.arguments?.getString(ScanProDestinations.PDF_TITLE_ARG).orEmpty().ifEmpty { pdfDocumentTitle }
             // One of the moments after which the "default PDF viewer" sheet may be offered on Home.
-            LaunchedEffect(Unit) { com.example.scanpro.data.FilesAccessPrompts.markPdfOpened(context) }
+            LaunchedEffect(Unit) { FilesAccessPrompts.markPdfOpened(context) }
             val isExternal = entry.arguments?.getBoolean(ScanProDestinations.PDF_EXTERNAL_ARG) == true
             PdfViewerScreen(
                 title = title,
@@ -258,8 +274,8 @@ fun ScanProNavHost(
         composable(ScanProDestinations.PHONE_PDFS) {
             // UI audit row 16: on a window 840 dp or wider a PDF opens beside the list; phones open it full screen.
             val twoPane = isListDetailWindow()
-            var openUri by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<String?>(null) }
-            var openTitle by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
+            var openUri by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
+            var openTitle by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
             // Narrowed with a PDF open (split-screen, a tablet turned upright): it carries on full screen.
             LaunchedEffect(twoPane) {
                 if (!twoPane) openUri?.let { uri -> openUri = null; onOpenPdfViewer(uri.toUri(), openTitle) }
@@ -284,9 +300,9 @@ fun ScanProNavHost(
                     } else {
                         // Registered here, after the list's own Back handler (up one folder), so Back closes the open
                         // PDF first, as it does for a document beside Files.
-                        androidx.activity.compose.BackHandler { openUri = null }
-                        androidx.compose.runtime.key(uri) {
-                            LaunchedEffect(Unit) { com.example.scanpro.data.FilesAccessPrompts.markPdfOpened(context) }
+                        BackHandler { openUri = null }
+                        key(uri) {
+                            LaunchedEffect(Unit) { FilesAccessPrompts.markPdfOpened(context) }
                             PdfViewerScreen(
                                 title = openTitle,
                                 pdfUri = uri.toUri(),
@@ -317,7 +333,7 @@ fun ScanProNavHost(
             // import twice or pop Home and leave an empty screen.
             fun resumed() = entry.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
             // Photos another app sent, taken over once by this screen (it keeps its pages through a screen turn itself).
-            val incoming = androidx.compose.runtime.remember {
+            val incoming = remember {
                 if (entry.arguments?.getString(ScanProDestinations.CAMERA_INCOMING_ARG) == "true") takeIncomingPhotos() else emptyList()
             }
             CameraScannerScreen(
@@ -375,7 +391,7 @@ fun ScanProNavHost(
             route = ScanProDestinations.DOCUMENT,
             arguments = listOf(navArgument(ScanProDestinations.DOCUMENT_ID_ARG) { type = NavType.StringType })
         ) {
-            androidx.compose.runtime.CompositionLocalProvider(com.example.scanpro.core.designsystem.LocalNavAnimatedScope provides this) {
+            CompositionLocalProvider(LocalNavAnimatedScope provides this) {
             DocumentRoute(
                 snackbarHostState = snackbarHostState,
                 onBack = dropUnlessResumed { navController.popBackStack() },
@@ -396,7 +412,7 @@ fun ScanProNavHost(
 }
 
 /** Shares the PDF the viewer shows: ScanPro's own files through its FileProvider, others as they are. */
-internal fun sharePdf(context: android.content.Context, pdfUri: android.net.Uri, title: String) {
+internal fun sharePdf(context: Context, pdfUri: Uri, title: String) {
     val path = pdfUri.path.orEmpty()
     when {
         // Files ScanPro made are shared through its FileProvider; picked files are passed on as they are.
@@ -418,8 +434,8 @@ internal fun sharePdf(context: android.content.Context, pdfUri: android.net.Uri,
  */
 @Composable
 private fun DocumentPaneHost(
-    paneNav: androidx.navigation.NavHostController,
-    snackbarHostState: androidx.compose.material3.SnackbarHostState,
+    paneNav: NavHostController,
+    snackbarHostState: SnackbarHostState,
     onRetakePage: (String, String, Int) -> Unit,
     onAddPagesWithCamera: (String) -> Unit,
     onScanAnother: () -> Unit,
@@ -432,7 +448,7 @@ private fun DocumentPaneHost(
             arguments = listOf(navArgument(ScanProDestinations.DOCUMENT_ID_ARG) { type = NavType.StringType })
         ) {
             // No shared title animation from the list: both stay on screen, so there is nothing to travel.
-            androidx.compose.runtime.CompositionLocalProvider(com.example.scanpro.core.designsystem.LocalNavAnimatedScope provides null) {
+            CompositionLocalProvider(LocalNavAnimatedScope provides null) {
                 DocumentRoute(
                     snackbarHostState = snackbarHostState,
                     onBack = { paneNav.popBackStack(PANE_EMPTY, inclusive = false) },
@@ -447,12 +463,12 @@ private fun DocumentPaneHost(
 }
 
 // The motion tokens (U7, F397): screens LARGE, tabs and the camera SMALL; the emphasised decelerate curve (F197).
-private const val PushDuration = com.example.scanpro.core.designsystem.MotionTokens.LARGE_MS
-private val EmphasizedDecelerate = com.example.scanpro.core.designsystem.MotionTokens.Emphasized
-private const val TabFadeDuration = com.example.scanpro.core.designsystem.MotionTokens.SMALL_MS
+private const val PushDuration = MotionTokens.LARGE_MS
+private val EmphasizedDecelerate = MotionTokens.Emphasized
+private const val TabFadeDuration = MotionTokens.SMALL_MS
 /** How long the camera takes to appear; the camera screen waits this long before binding the camera (see there). */
-internal const val CameraEnterDuration = com.example.scanpro.core.designsystem.MotionTokens.SMALL_MS
-private const val CameraExitDuration = com.example.scanpro.core.designsystem.MotionTokens.SMALL_MS
+internal const val CameraEnterDuration = MotionTokens.SMALL_MS
+private const val CameraExitDuration = MotionTokens.SMALL_MS
 
 private fun NavBackStackEntry.isTopLevel() = destination.route in ScanProDestinations.topLevel
 private fun NavBackStackEntry.isSheetLike() = destination.route?.startsWith("camera") == true
@@ -518,12 +534,12 @@ fun NavHostController.navigateToTopLevel(route: String) {
  */
 internal fun handOpenToolToTools(
     toolsRoute: String?,
-    toolsState: androidx.lifecycle.SavedStateHandle?,
+    toolsState: SavedStateHandle?,
     toolId: String,
-    uri: android.net.Uri
+    uri: Uri
 ): Boolean {
     if (toolsRoute != ScanProDestinations.TOOLS || toolsState == null) return false
-    toolsState[ScanProDestinations.TOOLS_OPEN_REQUEST_KEY] = com.example.scanpro.feature.tools.ToolOpenRequest(toolId, uri).toBundle()
+    toolsState[ScanProDestinations.TOOLS_OPEN_REQUEST_KEY] = ToolOpenRequest(toolId, uri).toBundle()
     return true
 }
 
@@ -533,7 +549,7 @@ internal fun handOpenToolToTools(
  */
 internal fun handBackToTools(
     previousRoute: String?,
-    previousState: androidx.lifecycle.SavedStateHandle?,
+    previousState: SavedStateHandle?,
     returnsToTools: Boolean,
     pages: ToolScanPages
 ): Boolean {
