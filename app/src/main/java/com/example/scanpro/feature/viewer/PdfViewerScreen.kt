@@ -125,6 +125,33 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import com.tom_roush.pdfbox.pdmodel.encryption.InvalidPasswordException
+import android.util.LruCache
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
+import com.example.scanpro.core.designsystem.PasswordEye
+import com.example.scanpro.core.memory.MemoryTrim
+import com.tom_roush.pdfbox.io.MemoryUsageSetting
+import java.io.FileNotFoundException
+import java.util.UUID
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.math.abs
+import kotlin.math.sqrt
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -193,7 +220,7 @@ fun PdfViewerScreen(
     // screen and cancelled and restarted a coroutine.
     LaunchedEffect(Unit) {
         snapshotFlow { scale }.collectLatest { value ->
-            kotlinx.coroutines.delay(250.milliseconds)
+            delay(250.milliseconds)
             settledScale = value
         }
     }
@@ -204,7 +231,7 @@ fun PdfViewerScreen(
         derivedStateOf {
             val info = listState.layoutInfo
             val middle = (info.viewportStartOffset + info.viewportEndOffset) / 2f - offsetY / scale
-            info.visibleItemsInfo.minByOrNull { kotlin.math.abs(it.offset + it.size / 2f - middle) }?.index
+            info.visibleItemsInfo.minByOrNull { abs(it.offset + it.size / 2f - middle) }?.index
         }
     }
 
@@ -230,7 +257,7 @@ fun PdfViewerScreen(
     // their own items, and the rest are drawn again when scrolled back to.
     val pageCache = remember {
         val budget = (Runtime.getRuntime().maxMemory() / 6).coerceIn(24L * 1024 * 1024, 96L * 1024 * 1024).toInt()
-        com.example.scanpro.core.memory.MemoryTrim.track(object : android.util.LruCache<Int, Bitmap>(budget) {
+        MemoryTrim.track(object : LruCache<Int, Bitmap>(budget) {
             override fun sizeOf(key: Int, value: Bitmap) = value.byteCount
         })
     }
@@ -240,7 +267,7 @@ fun PdfViewerScreen(
     // Copies made for viewing (including decrypted ones) are removed when the viewer closes.
     // Added to from the loading and unlock coroutines and read on the main thread when the viewer closes, so it must
     // tolerate both at once.
-    val tempFiles = remember { java.util.concurrent.CopyOnWriteArrayList<File>() }
+    val tempFiles = remember { CopyOnWriteArrayList<File>() }
     var needsPassword by remember { mutableStateOf(false) }
     // The file actually on screen: an unlocked or unrestricted copy when the original is protected.
     var openedFile by remember { mutableStateOf<File?>(null) }
@@ -272,7 +299,7 @@ fun PdfViewerScreen(
     }
 
     // Set when the viewer closes; a renderer that finishes opening after that is closed at once instead of leaking.
-    val viewerClosed = remember { java.util.concurrent.atomic.AtomicBoolean(false) }
+    val viewerClosed = remember { AtomicBoolean(false) }
     var unlocking by remember { mutableStateOf(false) }
 
     /** Shows the PDF read through [descriptor]; [file] is the local copy it came from, null when read in place. */
@@ -317,7 +344,7 @@ fun PdfViewerScreen(
         return try {
             openRendererFrom(descriptor, null)
             true
-        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+        } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (notInPlace: Exception) {
             // openRenderer closed the descriptor; the caller copies the file and tries again (and asks for a password).
@@ -342,7 +369,7 @@ fun PdfViewerScreen(
                     val bmp = if (pdfUri.scheme == "file" && pdfUri.path != null) {
                         ImageProcessor.decodeOrientedScaled(pdfUri.path.orEmpty(), 2400)
                     } else {
-                        val copy = File(context.cacheDir, "view_${java.util.UUID.randomUUID()}.img")
+                        val copy = File(context.cacheDir, "view_${UUID.randomUUID()}.img")
                         try {
                             copyStreamCapped(context.contentResolver.openInputStream(pdfUri), copy)
                             ImageProcessor.decodeOrientedScaled(copy.absolutePath, 2400)
@@ -388,11 +415,11 @@ fun PdfViewerScreen(
                     }
                 }
             } catch (e: Exception) {
-                if (e is kotlinx.coroutines.CancellationException) throw e
+                if (e is CancellationException) throw e
                 // Fixed messages: the exception's own text is English and can contain file paths. A refused or
                 // missing link is told apart, because the fix is different (pick the file again).
                 errorMessage = resources.getString(
-                    if (e is SecurityException || e is java.io.FileNotFoundException) R.string.viewer_access_lost else R.string.viewer_load_failed
+                    if (e is SecurityException || e is FileNotFoundException) R.string.viewer_access_lost else R.string.viewer_load_failed
                 )
             } finally {
                 isLoading = false
@@ -418,7 +445,7 @@ fun PdfViewerScreen(
         }
     }
 
-    androidx.activity.compose.BackHandler(enabled = isSearchActive) {
+    BackHandler(enabled = isSearchActive) {
         isSearchActive = false
         searchQuery = ""
     }
@@ -433,7 +460,7 @@ fun PdfViewerScreen(
         }
 
         // Wait until typing pauses; a new keystroke cancels this effect before any work starts.
-        kotlinx.coroutines.delay(350.milliseconds)
+        delay(350.milliseconds)
         isSearchingText = true
         searchFailed = false
         try {
@@ -450,7 +477,7 @@ fun PdfViewerScreen(
                         tempPdf
                     }
                     if (!stream.exists()) emptyList()
-                    else PDDocument.load(stream, com.tom_roush.pdfbox.io.MemoryUsageSetting.setupTempFileOnly()).use { pdDoc ->
+                    else PDDocument.load(stream, MemoryUsageSetting.setupTempFileOnly()).use { pdDoc ->
                         val stripper = PDFTextStripper()
                         (0 until pdDoc.numberOfPages).map { i ->
                             // Stop as soon as a newer query replaces this one.
@@ -477,7 +504,7 @@ fun PdfViewerScreen(
                 currentMatchIdx = firstMatchFrom(matches, currentPage - 1)
                 if (matches.isNotEmpty()) listState.scrollToItem(matches[currentMatchIdx])
             }
-        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+        } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
             matchingPageIndices = emptyList()
@@ -497,21 +524,21 @@ fun PdfViewerScreen(
         topBar = {
             Column(modifier = Modifier.fillMaxWidth().wrapContentHeight()) {
                 TopAppBar(
-                    colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
                     title = {
                         if (isSearchActive) {
                             // Focused when it opens, so the keyboard comes up (2026-11-18): a second tap was needed before.
-                            val searchFocus = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
-                            androidx.compose.runtime.LaunchedEffect(Unit) { runCatching { searchFocus.requestFocus() } }
-                            val searchKeyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+                            val searchFocus = remember { FocusRequester() }
+                            LaunchedEffect(Unit) { runCatching { searchFocus.requestFocus() } }
+                            val searchKeyboard = LocalSoftwareKeyboardController.current
                             OutlinedTextField(
                                 value = searchQuery,
                                 onValueChange = { searchQuery = it },
                                 placeholder = { Text(stringResource(R.string.viewer_search_placeholder)) },
                                 singleLine = true,
                                 // The key shows a magnifier and closes the keyboard: results update as you type (audit row 8).
-                                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
-                                keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { searchKeyboard?.hide() }),
+                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                                keyboardActions = KeyboardActions(onSearch = { searchKeyboard?.hide() }),
                                 // No fixed height: an outlined field needs 56 dp, and 52 dp clipped the bottom of the typed text.
                                 modifier = Modifier.fillMaxWidth().focusRequester(searchFocus).testTag(SEARCH_FIELD_TAG),
                                 trailingIcon = {
@@ -745,14 +772,14 @@ fun PdfViewerScreen(
                         Text(
                             text = stringResource(R.string.viewer_file_couldnt_open),
                             style = MaterialTheme.typography.titleLarge,
-                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                            textAlign = TextAlign.Center
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = errorMessage ?: stringResource(R.string.viewer_unknown_error),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                            textAlign = TextAlign.Center
                         )
                         // A way out in the content area: a damaged file opened from another app otherwise ends here
                         // with only the small top-bar arrow to tap.
@@ -946,22 +973,22 @@ internal fun PageThumbStrip(
     onJump: (Int) -> Unit
 ) {
     val thumbs = remember(renderer) {
-        com.example.scanpro.core.memory.MemoryTrim.track(object : android.util.LruCache<Int, Bitmap>(6 * 1024 * 1024) {
+        MemoryTrim.track(object : LruCache<Int, Bitmap>(6 * 1024 * 1024) {
             override fun sizeOf(key: Int, value: Bitmap) = value.byteCount
         })
     }
-    val stripState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val stripState = rememberLazyListState()
     LaunchedEffect(currentPage) {
         val visible = stripState.layoutInfo.visibleItemsInfo.map { it.index }
         if ((currentPage - 1) !in visible) stripState.animateScrollToItem((currentPage - 2).coerceAtLeast(0))
     }
     Surface(
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
         shadowElevation = 6.dp,
         modifier = Modifier.widthIn(max = 360.dp)
     ) {
-        androidx.compose.foundation.lazy.LazyRow(
+        LazyRow(
             state = stripState,
             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(2.dp)
@@ -988,18 +1015,18 @@ internal fun PageThumbCell(label: String, selected: Boolean, thumb: Bitmap?, onJ
     Box(
         modifier = Modifier
             .requiredSize(48.dp)
-            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = label) { onJump() }
+            .clickable(role = Role.Button, onClickLabel = label) { onJump() }
             .semantics { contentDescription = label; this.selected = selected },
         contentAlignment = Alignment.Center
     ) {
         Box(
             modifier = Modifier
                 .size(width = 34.dp, height = 46.dp)
-                .background(Color.White, androidx.compose.foundation.shape.RoundedCornerShape(4.dp))
+                .background(Color.White, RoundedCornerShape(4.dp))
                 .border(
                     width = if (selected) 2.dp else 0.5.dp,
                     color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
-                    shape = androidx.compose.foundation.shape.RoundedCornerShape(4.dp)
+                    shape = RoundedCornerShape(4.dp)
                 ),
             contentAlignment = Alignment.Center
         ) {
@@ -1007,7 +1034,7 @@ internal fun PageThumbCell(label: String, selected: Boolean, thumb: Bitmap?, onJ
                 Image(
                     bitmap = it.asImageBitmap(),
                     contentDescription = null,
-                    contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+                    contentScale = ContentScale.Fit,
                     modifier = Modifier.fillMaxSize().padding(1.dp)
                 )
             }
@@ -1020,7 +1047,7 @@ private fun PdfPageItem(
     zoom: Float,
     renderer: PdfRenderer,
     renderLock: Mutex,
-    pageCache: android.util.LruCache<Int, Bitmap>,
+    pageCache: LruCache<Int, Bitmap>,
     pageIndex: Int,
     pageCount: Int,
     knownAspect: Float? = null
@@ -1054,7 +1081,7 @@ private fun PdfPageItem(
                 val bmp = renderPage(renderer, renderLock, pageIndex, targetW) { aspectRatio = it }
                 pageCache.put(pageIndex, bmp)
                 bitmap = bmp
-            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (e: Throwable) {
                 // Out of memory too: one page that cannot be drawn shows blank instead of closing the app.
@@ -1088,10 +1115,10 @@ private fun PdfPageItem(
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(10.dp),
         color = Color.White,
         shadowElevation = 3.dp,
-        border = androidx.compose.foundation.BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+        border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
     ) {
         Box(
             modifier = Modifier
@@ -1130,7 +1157,7 @@ internal fun nextMatchIndex(matches: List<Int>, currentPage: Int): Int =
  * last pages can never reach the top, so going by the page on screen kept returning to the same match (F293). Null
  * when the reader has scrolled away, so the page on screen decides as before.
  */
-private fun steppedMatchIndex(matches: List<Int>, current: Int, step: Int, listState: androidx.compose.foundation.lazy.LazyListState): Int? {
+private fun steppedMatchIndex(matches: List<Int>, current: Int, step: Int, listState: LazyListState): Int? {
     val page = matches.getOrNull(current) ?: return null
     if (listState.layoutInfo.visibleItemsInfo.none { it.index == page }) return null
     return Math.floorMod(current + step, matches.size)
@@ -1169,7 +1196,7 @@ private const val PAGE_PIXEL_BUDGET = 6_000_000f
 private const val ZOOM_PIXEL_BUDGET = 10_000_000f
 
 /** The widest a page of [aspect] (width / height) is rendered within [budget] pixels. */
-private fun cappedPageWidth(aspect: Float, budget: Float = PAGE_PIXEL_BUDGET): Int = kotlin.math.sqrt(budget * aspect).toInt()
+private fun cappedPageWidth(aspect: Float, budget: Float = PAGE_PIXEL_BUDGET): Int = sqrt(budget * aspect).toInt()
 
 /** Renders one page [targetW] px wide on white, within [pixelBudget]; reports the page's aspect ratio. */
 private suspend fun renderPage(renderer: PdfRenderer, renderLock: Mutex, pageIndex: Int, targetW: Int, pixelBudget: Float = PAGE_PIXEL_BUDGET, onAspect: (Float) -> Unit): Bitmap =
@@ -1202,8 +1229,8 @@ internal fun JumpToPageFields(textValue: String, onTextChange: (String) -> Unit,
             onValueChange = onTextChange,
             isError = isError,
             singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = androidx.compose.ui.text.input.ImeAction.Done),
-            keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { onDone() }),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { onDone() }),
             modifier = Modifier.testTag(JUMP_PAGE_FIELD_TAG),
             label = { Text(stringResource(R.string.viewer_page_number_label)) }
         )
@@ -1231,11 +1258,11 @@ internal fun PdfPasswordFields(password: String, onPasswordChange: (String) -> U
             singleLine = true,
             isError = error != null,
             label = { Text(stringResource(R.string.viewer_password_label)) },
-            visualTransformation = if (passwordVisible) androidx.compose.ui.text.input.VisualTransformation.None else androidx.compose.ui.text.input.PasswordVisualTransformation(),
+            visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
             // A password type (even while shown) keeps the keyboard from learning the password or suggesting it later.
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = androidx.compose.ui.text.input.ImeAction.Done),
-            keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { onDone() }),
-            trailingIcon = { com.example.scanpro.core.designsystem.PasswordEye(passwordVisible) { passwordVisible = !passwordVisible } },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { onDone() }),
+            trailingIcon = { PasswordEye(passwordVisible) { passwordVisible = !passwordVisible } },
             modifier = Modifier.testTag(VIEWER_PASSWORD_FIELD_TAG)
         )
         if (error != null) {
@@ -1295,7 +1322,7 @@ internal fun PdfPasswordDialog(error: String?, onCancel: () -> Unit, onSubmit: (
 }
 
 /** A tool the viewer's menu opens on the PDF on screen, labelled with the name its Tools card or the viewer already uses. */
-private class ViewerTool(val id: String, val label: Int, val icon: androidx.compose.ui.graphics.vector.ImageVector)
+private class ViewerTool(val id: String, val label: Int, val icon: ImageVector)
 
 /** Signing and filling first: they are why a form or contract from another app is opened. */
 private val VIEWER_TOOLS = listOf(
