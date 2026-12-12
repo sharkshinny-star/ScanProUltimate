@@ -400,6 +400,8 @@ fun CameraScannerScreen(
     // A camera problem the user has to act on (camera busy, disabled, failed to open); shown in every mode.
     var cameraError by remember { mutableStateOf<String?>(null) }
     val prefs = remember { ScannerPrefs(context) }
+    // C3: the screen's UI state (capture and review flow so far) lives in a plain state holder; see CameraScannerState.
+    val scanState = rememberCameraScannerState(initialFolder = initialFolder)
     // One flash control for the photo flash and the torch together, in the top bar where CamScanner, Adobe Scan and
     // Lens keep theirs (R31): Off, Auto and On fire with the shutter; Torch is a steady light for dark rooms.
     // Remembered between scans, like the detect mode. (A separate torch switch used to write a flag this screen's
@@ -463,7 +465,6 @@ fun CameraScannerScreen(
     // T54-16: a shutter click only where the law asks for one, and then one per page (no burst there).
     val shutterSound = remember { RegionalShutterSound() }
     DisposableEffect(shutterSound) { onDispose { shutterSound.release() } }
-    var capturing by remember { mutableStateOf(false) }
     // `status` holds short-lived feedback (captured, errors); live detection guidance is kept separately
     // so the per-frame analyser callback cannot overwrite it.
     var status by remember { mutableStateOf<String?>(null) }
@@ -525,9 +526,6 @@ fun CameraScannerScreen(
                 onStart = { introMode = null })
         }
     }
-    // Set when the review was left to add a page or to go back to the camera: the next Done returns to it rather
-    // than saving at once, whatever "Check pages before saving" says.
-    var returnToReview by rememberSaveable { mutableStateOf(false) }
     // A page removed from the strip with a long press (R30): kept for a few seconds so Undo can put it back.
     var pendingDelete by remember { mutableStateOf<PendingDelete?>(null) }
     // D04: removals made before the newest one, still undoable one after another (newest last).
@@ -542,16 +540,6 @@ fun CameraScannerScreen(
     // session's import is still reading.
     val sessionId = rememberSaveable { UUID.randomUUID().toString() }
     val sessionDir = remember(sessionId) { File(scannerSessionRoot(context), sessionId) }
-    var completed by remember { mutableStateOf(false) }
-    // The review step after capture: crop, rotate, reorder and add pages before saving.
-    var reviewing by rememberSaveable { mutableStateOf(false) }
-    // The name typed on the review screen; blank leaves it to the automatic title.
-    var documentName by rememberSaveable { mutableStateOf("") }
-    var documentFolder by rememberSaveable { mutableStateOf(initialFolder) }
-    var reviewIndex by rememberSaveable { mutableIntStateOf(0) }
-    // Page the next capture replaces, when the review step asked to retake one; -1 otherwise.
-    var retakeIndex by rememberSaveable { mutableIntStateOf(-1) }
-    var processing by remember { mutableStateOf(false) }
     val quads = rememberSaveable(
         saver = listSaver(
             save = { map -> encodeQuads(map) },
@@ -632,9 +620,7 @@ fun CameraScannerScreen(
         else -> 100
     }
 
-    var confirmQuit by rememberSaveable { mutableStateOf(false) }
-    // Closing with captured pages would discard them, so ask first.
-    val retaking = retakeIndex in pages.indices
+    val retaking = scanState.isRetaking(pages.size)
     // Leaving: the detector stops at once, so its OpenCV work does not compete with the slide-out animation (the preview
     // keeps showing until the screen is gone; the camera itself is released when the screen leaves the composition).
     // Set when the user chooses to leave (Back, then Discard): only then are the session's files deleted (audit A1).
@@ -647,12 +633,12 @@ fun CameraScannerScreen(
     }
     val requestClose = {
         when {
-            retaking -> { retakeIndex = -1; reviewing = true }
-            pages.isNotEmpty() && !completed -> confirmQuit = true
+            retaking -> scanState.backToReviewFromRetake()
+            pages.isNotEmpty() && !scanState.completed -> scanState.confirmQuit = true
             else -> closeScreen()
         }
     }
-    BackHandler(enabled = pages.isNotEmpty() && !completed) { requestClose() }
+    BackHandler(enabled = pages.isNotEmpty() && !scanState.completed) { requestClose() }
 
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         permissionGranted = it
@@ -727,8 +713,7 @@ fun CameraScannerScreen(
                 importingIncoming = false
             }
             if (pages.isNotEmpty()) {
-                reviewIndex = 0
-                reviewing = true
+                scanState.openReviewAt(0)
             } else {
                 // Nothing readable came (all HEIC or unreadable; the toast said why): nothing to review.
                 onClose()
@@ -741,7 +726,7 @@ fun CameraScannerScreen(
     // Auto-capture is live only when it is switched on, nothing is in the way (tips, a capture in progress, the
     // review step, a full page list) and the mode shows the outline it fires on: ID cards are lined up in the
     // bracket by hand, with no outline or guidance, so firing the shutter there would come as a surprise.
-    val autoCaptureActive = autoCapture && !barcodeMode && !capturing && !reviewing && !processing && !completed &&
+    val autoCaptureActive = autoCapture && !barcodeMode && !scanState.capturing && !scanState.reviewing && !scanState.processing && !scanState.completed &&
         (retaking || pages.size < pageLimit) && scanMode != ScanMode.ID_CARD
     // The hint only changes once the new one has held for GUIDANCE_HOLD_MS: the detector's verdict flips between
     // "too dark", "hold steady" and "ready" from frame to frame, and a pill that changes text four times a second
@@ -756,7 +741,7 @@ fun CameraScannerScreen(
             onDetection = detect@{ result, isStable, progress ->
                 // A frame that finished just before the camera stopped (review step, QR mode, detection off) arrives after
                 // the outline was cleared: drop it, or it is drawn again and nothing ever replaces it.
-                if (reviewing || barcodeMode || detectMode == DetectMode.NO_DETECT) return@detect
+                if (scanState.reviewing || barcodeMode || detectMode == DetectMode.NO_DETECT) return@detect
                 // The screen recomposes on this object; it is replaced only when something it shows changed, not every frame.
                 val previousResult = detection
                 if (previousResult == null || (previousResult.quad == null) != (result.quad == null) || previousResult.isDark != result.isDark ||
@@ -791,7 +776,7 @@ fun CameraScannerScreen(
     // The outline, the lock-on state and the ring belong to the page last seen. When the camera stops looking for one
     // (the review step, QR mode, detection switched off) they are cleared, so a retake or a return to the camera does
     // not start with the previous page's outline and tick until the first new frame arrives (or for good, with detection off).
-    LaunchedEffect(reviewing, barcodeMode, detectMode) {
+    LaunchedEffect(scanState.reviewing, barcodeMode, detectMode) {
         outlineTracker.reset()
         shownQuad = null
         detection = null
@@ -885,7 +870,7 @@ fun CameraScannerScreen(
     SideEffect {
         frameAnalyzer.barcodeMode = barcodeMode
         // Nothing reads the result in No-detect mode or during review, so the frames are not analysed at all.
-        analyzer.enabled = detectMode != DetectMode.NO_DETECT && !reviewing && !barcodeMode
+        analyzer.enabled = detectMode != DetectMode.NO_DETECT && !scanState.reviewing && !barcodeMode
         analyzer.autoCaptureEnabled = autoCaptureActive
         analyzer.mode = scanMode
     }
@@ -894,8 +879,8 @@ fun CameraScannerScreen(
     /** Applies each page's confirmed crop, then hands the finished images to the importer. */
     fun saveReviewed() {
         // Ignore a second tap during the exit animation; it would import twice.
-        if (completed || processing || pages.isEmpty()) return
-        processing = true
+        if (scanState.completed || scanState.processing || pages.isEmpty()) return
+        scanState.processing = true
         val inputs = pages.toList().map { it to quads[it.toString()] }
         val chosen = pages.map { filters[it.toString()] ?: sessionFilter ?: defaultFilter ?: scanMode.defaultFilter }
         scope.launch {
@@ -910,12 +895,12 @@ fun CameraScannerScreen(
             // while the outlines were being found, wait for their return instead of marking the scan done and
             // having it ignored (it then could be neither saved nor imported).
             lifecycleOwner.lifecycle.withResumed {
-                completed = true
-                processing = false
+                scanState.completed = true
+                scanState.processing = false
                 onComplete(
                     inputs.map { it.first }, scanMode, crops, chosen, inputs.map { (uri, _) -> adjustments[uri.toString()] ?: newPageAdjustments },
-                    documentName.trim().ifBlank { null },
-                    documentFolder.trim().ifBlank { null }
+                    scanState.documentName.trim().ifBlank { null },
+                    scanState.documentFolder.trim().ifBlank { null }
                 )
             }
         }
@@ -927,13 +912,12 @@ fun CameraScannerScreen(
      * saved straight away unless the setting says to review the pages that need a look, and some do.
      */
     fun reviewOrSave() {
-        if (FastSave.reviewWithoutChecking(reviewMode, retaking = retakeOfPage != null, returnToReview = returnToReview)) {
-            returnToReview = false
-            reviewIndex = pages.lastIndex
-            reviewing = true
+        if (FastSave.reviewWithoutChecking(reviewMode, retaking = retakeOfPage != null, returnToReview = scanState.returnToReview)) {
+            scanState.returnToReview = false
+            scanState.openReviewAt(pages.lastIndex)
             return
         }
-        processing = true
+        scanState.processing = true
         status = resources.getString(R.string.scan_status_checking_pages)
         val snapshot = pages.toList()
         val trusted = snapshot.indices.filter { snapshot[it].toString() == idComposite || snapshot[it].toString() in bookHalves }.toSet()
@@ -967,15 +951,14 @@ fun CameraScannerScreen(
                 }
             }
             val needing = FastSave.pagesNeedingReview(crops, issues, trusted)
-            processing = false
+            scanState.processing = false
             if (snapshot != pages.toList()) {
                 // Pages changed while checking (a retake landed): just show the review.
-                reviewIndex = pages.lastIndex
-                reviewing = true
+                scanState.openReviewAt(pages.lastIndex)
             } else if (FastSave.shouldReview(reviewMode, needing)) {
-                reviewIndex = needing.firstOrNull() ?: pages.lastIndex
+                scanState.reviewIndex = needing.firstOrNull() ?: pages.lastIndex
                 if (needing.isNotEmpty()) status = resources.getQuantityString(R.plurals.scan_status_pages_need_look, needing.size, needing.size)
-                reviewing = true
+                scanState.reviewing = true
             } else {
                 saveReviewed()
             }
@@ -998,10 +981,10 @@ fun CameraScannerScreen(
     fun finishScan() {
         (earlierDeletes.drain() + listOfNotNull(pendingDelete)).forEach { deleteInBackground(File(it.uri.path.orEmpty())) }
         pendingDelete = null
-        if (completed || pages.isEmpty() || processing) return
+        if (scanState.completed || pages.isEmpty() || scanState.processing) return
         // Both sides of an ID card go onto one page before the review, so what is reviewed is what gets saved.
         if (scanMode == ScanMode.ID_CARD && scanBothSides && idComposite == null && pages.size == 2 && retakeOfPage == null) {
-            processing = true
+            scanState.processing = true
             status = resources.getString(R.string.scan_status_id_composing)
             val (front, back) = pages.toList()
             val composed = File(sessionDir, "id_${UUID.randomUUID()}.jpg")
@@ -1017,7 +1000,7 @@ fun CameraScannerScreen(
                         IdCardComposer.compose(File(front.path.orEmpty()), frontQuad, File(back.path.orEmpty()), backQuad, composed)
                     }.isSuccess
                 }
-                processing = false
+                scanState.processing = false
                 if (ok) {
                     val uri = Uri.fromFile(composed)
                     pages.clear()
@@ -1028,8 +1011,7 @@ fun CameraScannerScreen(
                 } else {
                     // The two sides stay as two pages rather than losing the capture, and are shown for a look.
                     status = resources.getString(R.string.scan_status_id_compose_failed)
-                    reviewIndex = pages.lastIndex
-                    reviewing = true
+                    scanState.openReviewAt(pages.lastIndex)
                 }
             }
             return
@@ -1037,12 +1019,12 @@ fun CameraScannerScreen(
         // R102: a single-side ID card (or passport) shot a moment ago may still be finding its crop; review or saving
         // before it lands would take the whole photo, desk and all, as the page (the race Both sides already waited out).
         if (scanMode == ScanMode.ID_CARD && pages.any { it.toString() in idCropJobs }) {
-            processing = true
+            scanState.processing = true
             status = resources.getString(R.string.scan_status_checking_pages)
             val waiting = pages.toList().map { it.toString() }
             scope.launch {
                 awaitCropJobs(idCropJobs, waiting)
-                processing = false
+                scanState.processing = false
                 reviewOrSave()
             }
             return
@@ -1081,11 +1063,11 @@ fun CameraScannerScreen(
         // finished: such a shot was never imported and silently lost (F293). A two-page book shot needs room for both
         // halves, or 99 pages plus a spread made 101.
         val roomNeeded = if (scanMode == ScanMode.BOOK && bookLayout != 0) 2 else 1
-        if (capturing || processing || completed || (!retaking && pages.size + roomNeeded > pageLimit)) return
+        if (scanState.capturing || scanState.processing || scanState.completed || (!retaking && pages.size + roomNeeded > pageLimit)) return
         // The page this shot replaces, fixed now: a retake cancelled with Back while the shutter ran used to be added
         // as an extra page, and the index alone can point at another page by the time the photo arrives.
-        val retakeTarget: Uri? = if (retaking) pages[retakeIndex] else null
-        capturing = true
+        val retakeTarget: Uri? = if (retaking) pages[scanState.retakeIndex] else null
+        scanState.capturing = true
         // A shutter shot counts as captured for auto-capture too, or it took the same page again a moment later (F602).
         if (!auto) analyzer.noteCaptured()
         ShutterTrace.begin(ShutterTrace.TO_REVIEW)
@@ -1121,9 +1103,9 @@ fun CameraScannerScreen(
                     // Keep the raw photo: cropping happens in the review step, from the full-size original.
                     val captured = Uri.fromFile(raw)
                     // The page this retake replaces, where it is now; gone (retake cancelled, page deleted) drops the shot.
-                    val retakeAt = retakeTarget?.let { target -> pages.indexOf(target).takeIf { retakeIndex >= 0 } ?: -1 } ?: -1
-                    if (completed || (retakeTarget != null && retakeAt < 0)) {
-                        capturing = false
+                    val retakeAt = retakeTarget?.let { target -> pages.indexOf(target).takeIf { scanState.retakeIndex >= 0 } ?: -1 } ?: -1
+                    if (scanState.completed || (retakeTarget != null && retakeAt < 0)) {
+                        scanState.capturing = false
                         deleteInBackground(raw)
                         return
                     }
@@ -1138,7 +1120,7 @@ fun CameraScannerScreen(
                     } else {
                         pages.add(captured)
                     }
-                    capturing = false
+                    scanState.capturing = false
                     // ID cards keep only what was inside the guide; other pages are outlined in the background so the
                     // review screen opens ready.
                     val viewW = previewView.width.toFloat()
@@ -1189,7 +1171,7 @@ fun CameraScannerScreen(
                             }
                             val at = pages.indexOf(captured)
                             // Saved meanwhile: the import holds the spread photo itself, which must not be swapped or deleted (F293).
-                            if (ok && at >= 0 && !processing && !completed) {
+                            if (ok && at >= 0 && !scanState.processing && !scanState.completed) {
                                 val halves = BookSpread.ordered(Uri.fromFile(leftFile), Uri.fromFile(rightFile), leftFirst = BookSpread.leftFirst(bookLayout))
                                 pages.removeAt(at)
                                 pages.addAll(at, halves)
@@ -1217,14 +1199,14 @@ fun CameraScannerScreen(
                     }
                     if (replacing) {
                         // Straight back to the page that was retaken, so it can be checked at once.
-                        reviewIndex = retakeAt
-                        retakeIndex = -1
-                        reviewing = true
+                        scanState.reviewIndex = retakeAt
+                        scanState.retakeIndex = -1
+                        scanState.reviewing = true
                     } else if (retakeOfPage != null) finishScan() else flyIntoCounter(raw)
                 }
 
         fun onPhotoFailed(exception: ImageCaptureException) {
-                    capturing = false
+                    scanState.capturing = false
                     // The shot failed, so the page was not captured: let auto-capture try it again.
                     analyzer.rearm()
                     // A half-written file must not be mistaken for a page later.
@@ -1320,8 +1302,7 @@ fun CameraScannerScreen(
         pages.add(uri)
         quad.getOrNull()?.let { quads[uri.toString()] = it }
         status = resources.getString(R.string.intro_doc_sample_ready)
-        reviewIndex = pages.lastIndex
-        reviewing = true
+        scanState.openReviewAt(pages.lastIndex)
     }
 
     LaunchedEffect(focusPoint) {
@@ -1340,7 +1321,7 @@ fun CameraScannerScreen(
     }
 
     LaunchedEffect(autoCaptureSignal) {
-        if (autoCaptureSignal > 0 && autoCapture && !capturing && !reviewing && (retaking || pages.size < pageLimit)) {
+        if (autoCaptureSignal > 0 && autoCapture && !scanState.capturing && !scanState.reviewing && (retaking || pages.size < pageLimit)) {
             if (autoHintDue) {
                 autoHintDue = false
                 prefs.edit { putBoolean(AUTO_HINT_SEEN, true) }
@@ -1363,13 +1344,13 @@ fun CameraScannerScreen(
     // The one observer of the camera's state, so a rebind replaces it instead of piling up another.
     val cameraStateWatch = remember { CameraStateWatch() }
     // With two streams only, QR mode and page mode bind different streams, so a mode change binds again then.
-    LaunchedEffect(permissionGranted, lifecycleOwner, reviewing, retryTrigger, hdCapture, cameraSetup, if (cameraSetup.allStreams) null else barcodeMode) {
+    LaunchedEffect(permissionGranted, lifecycleOwner, scanState.reviewing, retryTrigger, hdCapture, cameraSetup, if (cameraSetup.allStreams) null else barcodeMode) {
         val generation = bindGeneration.incrementAndGet()
         val setup = cameraSetup
         val hdNow = hdCapture && setup.highResolution
         val qrOnly = barcodeMode
         if (!permissionGranted) return@LaunchedEffect
-        if (reviewing) {
+        if (scanState.reviewing) {
             cameraStateWatch.stop()
             cameraProvider?.unbindAll()
             imageCapture = null
@@ -1553,13 +1534,13 @@ fun CameraScannerScreen(
         val stop = if (boundUseCases.isEmpty()) ({}) else followDisplayRotation(context, previewView, boundUseCases)
         onDispose(stop)
     }
-    DisposableEffect(reviewing, barcodeMode, permissionGranted) {
-        HardwareShutter.active = permissionGranted && !reviewing && !barcodeMode
+    DisposableEffect(scanState.reviewing, barcodeMode, permissionGranted) {
+        HardwareShutter.active = permissionGranted && !scanState.reviewing && !barcodeMode
         onDispose { HardwareShutter.active = false }
     }
     val shutterPresses by HardwareShutter.presses.collectAsState()
     LaunchedEffect(shutterPresses) {
-        if (shutterPresses > 0 && HardwareShutter.active && !capturing && (retaking || pages.size < pageLimit)) {
+        if (shutterPresses > 0 && HardwareShutter.active && !scanState.capturing && (retaking || pages.size < pageLimit)) {
             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
             capturePage()
         }
@@ -1567,7 +1548,7 @@ fun CameraScannerScreen(
 
     // 17: a level bubble from the accelerometer, so an oblique angle shows before the capture.
     var tilt by remember { mutableStateOf(Offset.Zero) }
-    val levelShowing = showLevel && permissionGranted && !barcodeMode && !reviewing && scanMode != ScanMode.ID_CARD
+    val levelShowing = showLevel && permissionGranted && !barcodeMode && !scanState.reviewing && scanMode != ScanMode.ID_CARD
     DisposableEffect(levelShowing) {
         val sensors = context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
         val accelerometer = sensors?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
@@ -1604,7 +1585,7 @@ fun CameraScannerScreen(
             // with the same saved pages, so keep the files then.
             val changingConfigurations = (context as? Activity)?.isChangingConfigurations == true
             // Up to a hundred large JPEGs: not on the main thread during the exit animation.
-            if (shouldDeleteCaptureSession(completed, changingConfigurations, discardRequested.get(), lifecycleOwner.lifecycle.currentState)) {
+            if (shouldDeleteCaptureSession(scanState.completed, changingConfigurations, discardRequested.get(), lifecycleOwner.lifecycle.currentState)) {
                 Thread { sessionDir.deleteRecursively() }.start()
             }
             analyzer.close()
@@ -1679,9 +1660,9 @@ fun CameraScannerScreen(
 
     // "Discard these pages?" when leaving with pages not saved; shown over the camera and over the review.
     val quitDialog: @Composable () -> Unit = {
-        if (confirmQuit) {
+        if (scanState.confirmQuit) {
             AlertDialog(
-                onDismissRequest = { confirmQuit = false },
+                onDismissRequest = { scanState.confirmQuit = false },
                 title = { Text(stringResource(R.string.scan_quit_title)) },
                 text = {
                     Column(
@@ -1689,8 +1670,8 @@ fun CameraScannerScreen(
                         rememberScrollState()
                     )) { Text(stringResource(R.string.scan_quit_body)) }
                 },
-                confirmButton = { TextButton(onClick = { confirmQuit = false; closeScreen() }) { Text(stringResource(R.string.scan_quit_discard), color = MaterialTheme.colorScheme.error) } },
-                dismissButton = { TextButton(onClick = { confirmQuit = false }) { Text(stringResource(R.string.common_cancel)) } }
+                confirmButton = { TextButton(onClick = { scanState.confirmQuit = false; closeScreen() }) { Text(stringResource(R.string.scan_quit_discard), color = MaterialTheme.colorScheme.error) } },
+                dismissButton = { TextButton(onClick = { scanState.confirmQuit = false }) { Text(stringResource(R.string.common_cancel)) } }
             )
         }
     }
@@ -1719,7 +1700,7 @@ fun CameraScannerScreen(
         return
     }
 
-    if ((reviewing || !permissionGranted) && pages.isNotEmpty()) {
+    if ((scanState.reviewing || !permissionGranted) && pages.isNotEmpty()) {
         // Macrobenchmark only: marks the review as shown (a trace section, no behaviour).
         LaunchedEffect(Unit) { ShutterTrace.end(ShutterTrace.TO_REVIEW) }
         ScanReviewScreen(
@@ -1732,36 +1713,36 @@ fun CameraScannerScreen(
             onCropEdited = { key -> quality[key]?.let { if (PageIssue.CHECK_EDGES in it) quality[key] = it - PageIssue.CHECK_EDGES } },
             defaultFilter = sessionFilter ?: defaultFilter ?: scanMode.defaultFilter,
             onDefaultFilterChange = { sessionFilter = it },
-            index = reviewIndex,
-            processing = processing,
-            onIndexChange = { reviewIndex = it },
-            onAdd = { retakeIndex = -1; returnToReview = true; reviewing = false },
+            index = scanState.reviewIndex,
+            processing = scanState.processing,
+            onIndexChange = { scanState.reviewIndex = it },
+            onAdd = { scanState.leaveReviewForCamera() },
             // Without the camera there is nothing to go back to (Back did nothing here): it asks to discard instead, as
             // closing the camera does. Photos from another app are often reviewed this way, with the camera never allowed.
-            onBack = { if (!permissionGranted) requestClose() else { retakeIndex = -1; returnToReview = true; reviewing = false } },
+            onBack = { if (!permissionGranted) requestClose() else { scanState.leaveReviewForCamera() } },
             onDone = ::saveReviewed,
             onRetake = {
-                if (idComposite != null && pages.getOrNull(reviewIndex)?.toString() == idComposite) {
+                if (idComposite != null && pages.getOrNull(scanState.reviewIndex)?.toString() == idComposite) {
                     // The composed ID page can only be shot again as a whole: both sides, front first.
-                    val composed = pages[reviewIndex]
+                    val composed = pages[scanState.reviewIndex]
                     pages.clear()
                     quads.remove(composed.toString())
                     deleteInBackground(File(composed.path.orEmpty()))
                     idComposite = null
-                    retakeIndex = -1
+                    scanState.retakeIndex = -1
                     status = resources.getString(R.string.scan_status_id_retake)
                 } else {
-                    retakeIndex = reviewIndex.coerceIn(0, pages.lastIndex)
-                    status = resources.getString(R.string.scan_status_retaking_page, retakeIndex + 1)
+                    scanState.retakeIndex = scanState.reviewIndex.coerceIn(0, pages.lastIndex)
+                    status = resources.getString(R.string.scan_status_retaking_page, scanState.retakeIndex + 1)
                 }
-                reviewing = false
+                scanState.reviewing = false
             },
-            name = documentName,
+            name = scanState.documentName,
             // A page shot again for a saved document keeps that document's name.
-            onNameChange = if (retakeOfPage == null && !appending) ({ documentName = it }) else null,
-            folder = documentFolder,
+            onNameChange = if (retakeOfPage == null && !appending) ({ scanState.documentName = it }) else null,
+            folder = scanState.documentFolder,
             folders = folders,
-            onFolderChange = if (retakeOfPage == null && !appending) ({ documentFolder = it }) else null,
+            onFolderChange = if (retakeOfPage == null && !appending) ({ scanState.documentFolder = it }) else null,
             onRotated = { turned ->
                 // The inspector keeps one result per file, found on the photo the way up it was then, and Save falls
                 // back to its outline for a page that has none yet (a gallery pick not shown in the review): drop it
@@ -1807,7 +1788,7 @@ fun CameraScannerScreen(
                     TextButton(onClick = {
                         val at = deleted.index.coerceAtMost(pages.size)
                         pages.add(at, deleted.uri)
-                        if (retakeIndex >= at) retakeIndex++
+                        scanState.shiftRetakeAfterInsert(at)
                         val key = deleted.uri.toString()
                         deleted.quad?.let { quads[key] = it }
                         deleted.filter?.let { filters[key] = it }
@@ -1891,7 +1872,7 @@ fun CameraScannerScreen(
                 }
             )
 
-            if (showGrid && !reviewing) ThirdsGrid()
+            if (showGrid && !scanState.reviewing) ThirdsGrid()
             if (!barcodeMode && detectMode != DetectMode.NO_DETECT) {
                 // ID card mode (2026-11-19, it had no outline): the card is outlined once it is seen inside the guide,
                 // and that outline is what the capture keeps. Anything else found in the frame is not drawn.
@@ -1915,7 +1896,7 @@ fun CameraScannerScreen(
                     mirrored = frontCamera
                 )
             }
-            if (scanMode == ScanMode.BOOK && bookLayout != 0 && !barcodeMode && !reviewing) {
+            if (scanMode == ScanMode.BOOK && bookLayout != 0 && !barcodeMode && !scanState.reviewing) {
                 val tracking = detectMode != DetectMode.NO_DETECT
                 BookSplitGuide(
                     detection = { if (tracking) detection else null },
@@ -1982,7 +1963,7 @@ fun CameraScannerScreen(
                 }
             }
         }
-        if (!reviewing && maxZoomRatio > 1.05f) {
+        if (!scanState.reviewing && maxZoomRatio > 1.05f) {
             ZoomPill(
                 zoomRatio = { zoomRatio },
                 maxZoomRatio = maxZoomRatio,
@@ -2126,7 +2107,7 @@ fun CameraScannerScreen(
                     ) {
                         IconButton(
                             onClick = {
-                                if (!CameraSetup.hdToggleAllowed(capturing, processing)) return@IconButton
+                                if (!CameraSetup.hdToggleAllowed(scanState.capturing, scanState.processing)) return@IconButton
                                 hdCapture = !hdCapture
                                 if (hdCapture && cameraSetup == CameraSetup.STANDARD_PHOTO) cameraSetup = CameraSetup.FULL
                                 prefs.edit { putBoolean("hd", hdCapture) }
@@ -2214,7 +2195,7 @@ fun CameraScannerScreen(
                             }
                         }
                         if (!barcodeMode && hdOffered) {
-                            SwitchItem(R.string.scan_hd_capture, hdCapture) { if (!CameraSetup.hdToggleAllowed(capturing, processing)) return@SwitchItem; hdCapture = !hdCapture; if (hdCapture && cameraSetup == CameraSetup.STANDARD_PHOTO) cameraSetup = CameraSetup.FULL; prefs.edit { putBoolean("hd", hdCapture) } }
+                            SwitchItem(R.string.scan_hd_capture, hdCapture) { if (!CameraSetup.hdToggleAllowed(scanState.capturing, scanState.processing)) return@SwitchItem; hdCapture = !hdCapture; if (hdCapture && cameraSetup == CameraSetup.STANDARD_PHOTO) cameraSetup = CameraSetup.FULL; prefs.edit { putBoolean("hd", hdCapture) } }
                         }
                         if (barcodeMode) {
                             SwitchItem(R.string.qrscan_batch, qrBatch) { qrBatch = !qrBatch; outlinedFrame = null; prefs.edit { putBoolean("qr_batch", qrBatch) } }
@@ -2261,9 +2242,8 @@ fun CameraScannerScreen(
                     cache = stripThumbnails,
                     onOpen = { index ->
                         // Not while a shot is in flight: the review unbinds the camera and that page would be lost (audit A2).
-                        if (canOpenReview(capturing)) {
-                            reviewIndex = index
-                            reviewing = true
+                        if (canOpenReview(scanState.capturing)) {
+                            scanState.openReviewAt(index)
                         }
                     },
                     onDelete = { index ->
@@ -2276,11 +2256,7 @@ fun CameraScannerScreen(
                         pages.removeAt(index)
                         // The page being retaken keeps its place: deleting one before it used to make the next shot
                         // overwrite (and delete) the page after it (F293).
-                        retakeIndex = when {
-                            retakeIndex == index -> -1
-                            retakeIndex > index -> retakeIndex - 1
-                            else -> retakeIndex
-                        }
+                        scanState.shiftRetakeAfterRemoval(index)
                         status = resources.getString(R.string.scan_status_page_removed, index + 1)
                         undoStatus = status
                     }
@@ -2319,9 +2295,8 @@ fun CameraScannerScreen(
                     cache = stripThumbnails,
                     onOpen = { index ->
                         // Not while a shot is in flight: the review unbinds the camera and that page would be lost (audit A2).
-                        if (canOpenReview(capturing)) {
-                            reviewIndex = index
-                            reviewing = true
+                        if (canOpenReview(scanState.capturing)) {
+                            scanState.openReviewAt(index)
                         }
                     },
                     onDelete = { index ->
@@ -2334,11 +2309,7 @@ fun CameraScannerScreen(
                         pages.removeAt(index)
                         // The page being retaken keeps its place: deleting one before it used to make the next shot
                         // overwrite (and delete) the page after it (F293).
-                        retakeIndex = when {
-                            retakeIndex == index -> -1
-                            retakeIndex > index -> retakeIndex - 1
-                            else -> retakeIndex
-                        }
+                        scanState.shiftRetakeAfterRemoval(index)
                         status = resources.getString(R.string.scan_status_page_removed, index + 1)
                         undoStatus = status
                     }
@@ -2520,7 +2491,7 @@ fun CameraScannerScreen(
                         }
                     }
                 } else {
-                val shutterScale by androidx.compose.animation.core.animateFloatAsState(if (capturing) 0.86f else 1f, spring(stiffness = 900f), label = "shutter")
+                val shutterScale by androidx.compose.animation.core.animateFloatAsState(if (scanState.capturing) 0.86f else 1f, spring(stiffness = 900f), label = "shutter")
                 Box(
                     Modifier
                         .size(72.dp)
@@ -2551,13 +2522,13 @@ fun CameraScannerScreen(
                                 capturePage()
                             }
                         },
-                        enabled = shutterEnabled(barcodeMode, capturing, retaking, pages.size, pageLimit, imageCapture != null),
+                        enabled = shutterEnabled(barcodeMode, scanState.capturing, retaking, pages.size, pageLimit, imageCapture != null),
                         shape = CircleShape,
                         // Dimmed in QR mode: codes are read live, there is nothing to capture.
                         // Also dimmed when it can't take a page (both ID card sides taken, or the page limit): it used to
                         // look live and do nothing.
                         color = if (barcodeMode) Color.White.copy(alpha = 0.25f)
-                            else if (!capturing && !retaking && pages.size >= pageLimit) Color.White.copy(alpha = 0.35f)
+                            else if (!scanState.capturing && !retaking && pages.size >= pageLimit) Color.White.copy(alpha = 0.35f)
                             else if (imageCapture == null) Color.White.copy(alpha = 0.35f)
                             else Color.White,
                         // The shutter has no visible label, so screen readers need one.
@@ -2572,7 +2543,7 @@ fun CameraScannerScreen(
                         val doneLabel = stringResource(R.string.common_done)
                         BottomPill(
                             onClick = { finishScan() },
-                            enabled = !capturing && (scanMode != ScanMode.ID_CARD || pages.size == pageLimit),
+                            enabled = !scanState.capturing && (scanMode != ScanMode.ID_CARD || pages.size == pageLimit),
                             color = scanLine,
                             contentColor = Color(0xFF04281E),
                             modifier = Modifier
