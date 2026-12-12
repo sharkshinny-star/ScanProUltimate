@@ -58,6 +58,7 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+import com.tom_roush.pdfbox.cos.COSInteger
 
 /**
  * PDF/A export (N6): writes a copy made for PDF/A-2b (ISO 19005-2, level B: the pages look the same in years to come).
@@ -524,7 +525,7 @@ object PdfAExportTools {
             val name = encoding.getName(code)
             if (name == ".notdef") continue
             if (name != WinAnsiEncoding.INSTANCE.getName(code)) {
-                differences.add(com.tom_roush.pdfbox.cos.COSInteger.get(code.toLong()))
+                differences.add(COSInteger.get(code.toLong()))
                 differences.add(COSName.getPDFName(name))
             }
         }

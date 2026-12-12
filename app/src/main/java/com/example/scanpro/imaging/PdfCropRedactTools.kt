@@ -50,6 +50,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
+import kotlin.math.abs
 
 /**
  * Crop PDF pages (F172). Each page's crop box is tightened, either to its content (auto-trim, with a little padding)
@@ -213,8 +214,8 @@ object PdfCropTools {
                 val box = displayRectToUserSpace(page, display.left, display.top, display.right, display.bottom)
                 // Unchanged within a point: not worth marking the page as cropped.
                 val old = page.cropBox
-                val same = kotlin.math.abs(box.lowerLeftX - old.lowerLeftX) < 1f && kotlin.math.abs(box.lowerLeftY - old.lowerLeftY) < 1f &&
-                    kotlin.math.abs(box.width - old.width) < 1f && kotlin.math.abs(box.height - old.height) < 1f
+                val same = abs(box.lowerLeftX - old.lowerLeftX) < 1f && abs(box.lowerLeftY - old.lowerLeftY) < 1f &&
+                    abs(box.width - old.width) < 1f && abs(box.height - old.height) < 1f
                 if (same) null else box
             }
         } finally {
@@ -233,8 +234,8 @@ object PdfCropTools {
                 // that honours them showed or printed the cut-away margins again (F290). Clipped, or dropped when
                 // they no longer overlap (they then default to the crop box).
                 for (key in listOf("TrimBox", "BleedBox", "ArtBox")) {
-                    val name = com.tom_roush.pdfbox.cos.COSName.getPDFName(key)
-                    val arr = page.cosObject.getDictionaryObject(name) as? com.tom_roush.pdfbox.cos.COSArray ?: continue
+                    val name = COSName.getPDFName(key)
+                    val arr = page.cosObject.getDictionaryObject(name) as? COSArray ?: continue
                     val old = PDRectangle(arr)
                     val llx = maxOf(old.lowerLeftX, box.lowerLeftX); val lly = maxOf(old.lowerLeftY, box.lowerLeftY)
                     val urx = minOf(old.upperRightX, box.upperRightX); val ury = minOf(old.upperRightY, box.upperRightY)

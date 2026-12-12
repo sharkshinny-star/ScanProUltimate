@@ -21,6 +21,7 @@ import kotlin.coroutines.coroutineContext
 import kotlin.math.min
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
+import com.example.scanpro.core.text.UserFacingException
 
 /**
  * N-up (F173): two, four, six or nine pages drawn on each sheet, for reading drafts and slides on paper. Pages are imported as
@@ -130,7 +131,7 @@ object PdfNupTools {
                 // from the sheet. Any other failure keeps the best-effort behaviour.
                 try {
                     PdfCleanupTools.flattenDocument(source)
-                } catch (refused: com.example.scanpro.core.text.UserFacingException) {
+                } catch (refused: UserFacingException) {
                     throw refused
                 } catch (_: Exception) {
                 }

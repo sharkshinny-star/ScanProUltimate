@@ -25,6 +25,20 @@ import kotlinx.coroutines.currentCoroutineContext
 import com.example.scanpro.R
 import com.example.scanpro.core.text.userError
 import com.example.scanpro.core.util.COPY_BUFFER
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import com.tom_roush.pdfbox.cos.COSBase
+import com.tom_roush.pdfbox.io.MemoryUsageSetting
+import com.tom_roush.pdfbox.pdmodel.PDPage
+import com.tom_roush.pdfbox.pdmodel.PDPageContentStream
+import com.tom_roush.pdfbox.pdmodel.PDResources
+import com.tom_roush.pdfbox.pdmodel.common.PDRectangle
+import com.tom_roush.pdfbox.pdmodel.encryption.InvalidPasswordException
+import com.tom_roush.pdfbox.pdmodel.graphics.form.PDFormXObject
+import java.io.ByteArrayOutputStream
+import java.util.Collections
+import java.util.IdentityHashMap
+import kotlinx.coroutines.CancellationException
 
 enum class CompressionPreset(
     val label: String,
@@ -90,8 +104,8 @@ object CompressPdfEngine {
             // A file that needs a password to open used to fall through to the picture pass, where the system
             // renderer refused it with a general "could not compress" (F210): say what is wrong instead.
             val pageTotal = try {
-                PDDocument.load(tempInput, com.tom_roush.pdfbox.io.MemoryUsageSetting.setupTempFileOnly()).use { it.numberOfPages }
-            } catch (locked: com.tom_roush.pdfbox.pdmodel.encryption.InvalidPasswordException) {
+                PDDocument.load(tempInput, MemoryUsageSetting.setupTempFileOnly()).use { it.numberOfPages }
+            } catch (locked: InvalidPasswordException) {
                 userError(R.string.tools_err_password_protected, cause = locked)
             } catch (_: Exception) {
                 1
@@ -119,7 +133,7 @@ object CompressPdfEngine {
                     val success = try {
                         recompressEmbeddedImages(context, tempInput, outputFile, scale, quality, onProgress)
                         true
-                    } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                    } catch (cancelled: CancellationException) {
                         throw cancelled
                     } catch (_: Throwable) {
                         false
@@ -224,7 +238,7 @@ object CompressPdfEngine {
 
     private fun checkSearchableText(pdfFile: File): Boolean = runCatching {
         // Stops at the first page with text; a 300-page scan with none is read at most 25 pages deep.
-        PDDocument.load(pdfFile, com.tom_roush.pdfbox.io.MemoryUsageSetting.setupTempFileOnly()).use { doc ->
+        PDDocument.load(pdfFile, MemoryUsageSetting.setupTempFileOnly()).use { doc ->
             val stripper = PDFTextStripper()
             (1..minOf(doc.numberOfPages, 25)).any { page ->
                 stripper.startPage = page
@@ -243,17 +257,17 @@ object CompressPdfEngine {
         onProgress: (current: Int, total: Int, label: String) -> Unit = { _, _, _ -> }
     ) {
         with(PdfToolsEngine) {
-            PDDocument.load(inputPdf, com.tom_roush.pdfbox.io.MemoryUsageSetting.setupTempFileOnly()).editable()
+            PDDocument.load(inputPdf, MemoryUsageSetting.setupTempFileOnly()).editable()
         }.use { pdDoc ->
             val totalPages = pdDoc.numberOfPages
-            val replaced = HashMap<com.tom_roush.pdfbox.cos.COSBase, PDImageXObject>()
-            val produced = HashSet<com.tom_roush.pdfbox.cos.COSBase>()
-            val formsSeen = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<com.tom_roush.pdfbox.cos.COSBase, Boolean>())
-            suspend fun shrinkIn(resources: com.tom_roush.pdfbox.pdmodel.PDResources) {
+            val replaced = HashMap<COSBase, PDImageXObject>()
+            val produced = HashSet<COSBase>()
+            val formsSeen = Collections.newSetFromMap(IdentityHashMap<COSBase, Boolean>())
+            suspend fun shrinkIn(resources: PDResources) {
                 for (xObjectName in resources.xObjectNames) {
                     currentCoroutineContext().ensureActive()
                     val xObject = resources.getXObject(xObjectName)
-                    if (xObject is com.tom_roush.pdfbox.pdmodel.graphics.form.PDFormXObject) {
+                    if (xObject is PDFormXObject) {
                         // Office and InDesign exports (and N-up sheets) draw their photos inside forms; only the
                         // page's own list was looked at, so such a file kept its full size and was called small.
                         val inner = xObject.resources
@@ -322,9 +336,9 @@ object CompressPdfEngine {
         onProgress: (current: Int, total: Int, label: String) -> Unit = { _, _, _ -> }
     ) {
         val renderDir = File(context.cacheDir, "raster_${UUID.randomUUID()}").apply { mkdirs() }
-        var raster: android.graphics.Bitmap? = null
+        var raster: Bitmap? = null
         try {
-            PDDocument(com.tom_roush.pdfbox.io.MemoryUsageSetting.setupTempFileOnly()).use { rebuilt ->
+            PDDocument(MemoryUsageSetting.setupTempFileOnly()).use { rebuilt ->
                 ParcelFileDescriptor.open(inputPdf, ParcelFileDescriptor.MODE_READ_ONLY).use { descriptor ->
                     PdfRenderer(descriptor).use { renderer ->
                         val totalPages = renderer.pageCount
@@ -348,10 +362,10 @@ object CompressPdfEngine {
                                 ImageProcessor.saveBitmapJpeg(bitmap, pageFile, jpegQuality)
                                 page.width.toFloat() to page.height.toFloat()
                             }
-                            val pdPage = com.tom_roush.pdfbox.pdmodel.PDPage(com.tom_roush.pdfbox.pdmodel.common.PDRectangle(widthPt, heightPt))
+                            val pdPage = PDPage(PDRectangle(widthPt, heightPt))
                             rebuilt.addPage(pdPage)
                             val image = pageFile.inputStream().use { JPEGFactory.createFromStream(rebuilt, it) }
-                            com.tom_roush.pdfbox.pdmodel.PDPageContentStream(rebuilt, pdPage).use { content ->
+                            PDPageContentStream(rebuilt, pdPage).use { content ->
                                 content.drawImage(image, 0f, 0f, widthPt, heightPt)
                             }
                             pageFile.delete()
@@ -414,7 +428,7 @@ object CompressPdfEngine {
         val imageBytes: Long,
         val bytes: Map<CompressionPreset, Long>,
         val smallestBytes: Long,
-        val firstPage: Map<CompressionPreset, android.graphics.Bitmap> = emptyMap(),
+        val firstPage: Map<CompressionPreset, Bitmap> = emptyMap(),
     )
 
     /** Biggest pictures sampled for the image pass, and the longest side samples are decoded or rendered at. */
@@ -444,14 +458,14 @@ object CompressPdfEngine {
     internal fun scaleByArea(bytes: Long, encodedPixels: Long, targetPixels: Long): Long =
         if (encodedPixels <= 0L) bytes else (bytes.toDouble() * targetPixels / encodedPixels).toLong()
 
-    private fun jpegBytes(bitmap: android.graphics.Bitmap, quality: Int): ByteArray {
-        val out = java.io.ByteArrayOutputStream()
-        bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, quality, out)
+    private fun jpegBytes(bitmap: Bitmap, quality: Int): ByteArray {
+        val out = ByteArrayOutputStream()
+        bitmap.compress(Bitmap.CompressFormat.JPEG, quality, out)
         return out.toByteArray()
     }
 
     /** Encodes [bitmap] at [quality] as if it were [targetW] x [targetH]: a smaller size is encoded as it is, a larger one scaled up by area. */
-    private fun sampleJpeg(bitmap: android.graphics.Bitmap, targetW: Int, targetH: Int, quality: Int): Long {
+    private fun sampleJpeg(bitmap: Bitmap, targetW: Int, targetH: Int, quality: Int): Long {
         val w = minOf(targetW, bitmap.width).coerceAtLeast(1)
         val h = minOf(targetH, bitmap.height).coerceAtLeast(1)
         val sized = if (w == bitmap.width && h == bitmap.height) bitmap else bitmap.scale(w, h, true)
@@ -484,13 +498,13 @@ object CompressPdfEngine {
             val sampleBefore = HashMap<CompressionPreset?, Long>()
             val sampleAfter = HashMap<CompressionPreset?, Long>()
             val doc = try {
-                PDDocument.load(temp, com.tom_roush.pdfbox.io.MemoryUsageSetting.setupTempFileOnly())
-            } catch (locked: com.tom_roush.pdfbox.pdmodel.encryption.InvalidPasswordException) {
+                PDDocument.load(temp, MemoryUsageSetting.setupTempFileOnly())
+            } catch (locked: InvalidPasswordException) {
                 userError(R.string.tools_err_password_protected, cause = locked)
             }
             doc.use { pdf ->
                 pageCount = pdf.numberOfPages
-                val seen = HashSet<com.tom_roush.pdfbox.cos.COSBase>()
+                val seen = HashSet<COSBase>()
                 val images = ArrayList<PDImageXObject>()
                 for (page in pdf.pages) {
                     currentCoroutineContext().ensureActive()
@@ -528,7 +542,7 @@ object CompressPdfEngine {
 
             // The picture pass, from the first page and one in the middle.
             val rasterAverage = HashMap<CompressionPreset?, Long>()
-            val previews = HashMap<CompressionPreset, android.graphics.Bitmap>()
+            val previews = HashMap<CompressionPreset, Bitmap>()
             runCatching {
                 ParcelFileDescriptor.open(temp, ParcelFileDescriptor.MODE_READ_ONLY).use { descriptor ->
                     PdfRenderer(descriptor).use { renderer ->
@@ -553,8 +567,8 @@ object CompressPdfEngine {
                                             val shown = if (w < bitmap.width) bitmap.scale(w, (bitmap.height.toLong() * w / bitmap.width).toInt().coerceAtLeast(1), true) else bitmap
                                             try {
                                                 val jpeg = jpegBytes(shown, setting.second)
-                                                val options = android.graphics.BitmapFactory.Options().apply { inPreferredConfig = android.graphics.Bitmap.Config.RGB_565 }
-                                                android.graphics.BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size, options)?.let { previews[preset] = it }
+                                                val options = BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.RGB_565 }
+                                                BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size, options)?.let { previews[preset] = it }
                                             } finally {
                                                 if (shown !== bitmap) shown.recycle()
                                             }
@@ -567,7 +581,7 @@ object CompressPdfEngine {
                         }
                     }
                 }
-            }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
+            }.onFailure { if (it is CancellationException) throw it }
             fun rasterPass(preset: CompressionPreset?): Long? = rasterAverage[preset]?.let { rasterPassBytes(pageCount, it) }
 
             // The pass the engine takes, as in compressPdf: a PDF with text gets the image pass (and, for a preset,
@@ -597,10 +611,10 @@ object CompressPdfEngine {
      * as raw pixels and failed, so Maximum (and the estimate for any large photo) left every photo as it was. A plain
      * JPEG is decoded here instead; one with a mask, a decode array or CMYK colours still goes through PDFBox.
      */
-    private fun decodeSubsampled(image: PDImageXObject, subsampling: Int): android.graphics.Bitmap? =
+    private fun decodeSubsampled(image: PDImageXObject, subsampling: Int): Bitmap? =
         if (subsampling > 1 && isPlainJpeg(image)) {
-            val options = android.graphics.BitmapFactory.Options().apply { inSampleSize = subsampling }
-            runCatching { image.createInputStream().use { android.graphics.BitmapFactory.decodeStream(it, null, options) } }.getOrNull()
+            val options = BitmapFactory.Options().apply { inSampleSize = subsampling }
+            runCatching { image.createInputStream().use { BitmapFactory.decodeStream(it, null, options) } }.getOrNull()
         } else {
             runCatching { image.getImage(null, subsampling) }.getOrNull()
         }

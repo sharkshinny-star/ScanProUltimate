@@ -28,6 +28,9 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
+import com.tom_roush.pdfbox.pdmodel.graphics.image.PDImageXObject
+import java.io.ByteArrayOutputStream
+import java.util.Collections
 
 /**
  * Finding and removing watermarks and page numbers already in a PDF (owner's request, F295).
@@ -294,7 +297,7 @@ object PdfStampTools {
         textKeys.forEach { key -> touched += textPages.getValue(key) }
         imageKeys.forEach { key -> touched += imagePages.getValue(key) }
         if (sample == null) sample = pages.values.asSequence().flatMap { it.blocks.asSequence() }.firstOrNull { it.key in textKeys }?.text
-        return WatermarkPlan(pages, textKeys, imageKeys.toCollection(java.util.Collections.newSetFromMap(IdentityHashMap())), touched.size, sample, labelled)
+        return WatermarkPlan(pages, textKeys, imageKeys.toCollection(Collections.newSetFromMap(IdentityHashMap())), touched.size, sample, labelled)
     }
 
     // ------------------------------------------------------------------ page numbers
@@ -522,7 +525,7 @@ object PdfStampTools {
         var operandsFrom = 0
         var blockStart = -1
         var blockTurned = false
-        val blockBytes = java.io.ByteArrayOutputStream()
+        val blockBytes = ByteArrayOutputStream()
         fun state() = states.last()
         fun marking(): Kind? = markStack.lastOrNull { it.second != Kind.OTHER }?.second
         for ((i, token) in tokens.withIndex()) {
@@ -565,7 +568,7 @@ object PdfStampTools {
                 "Do" -> {
                     val name = operands.lastOrNull() as? COSName
                     val xobject = name?.let { runCatching { resources?.getXObject(it) }.getOrNull() }
-                    if (xobject is com.tom_roush.pdfbox.pdmodel.graphics.image.PDImageXObject) {
+                    if (xobject is PDImageXObject) {
                         images += ImageUse(operandsFrom..i, xobject.cosObject, state().seeThrough, marking())
                     }
                 }

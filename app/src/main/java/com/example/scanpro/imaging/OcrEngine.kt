@@ -26,6 +26,10 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import com.example.scanpro.core.diagnostics.SafeLog
+import com.example.scanpro.core.text.UserFacingException
+import com.example.scanpro.scanner.googlePlayServicesAvailable
+import kotlinx.coroutines.CancellationException
 
 data class OcrResult(val text: String, val words: List<OcrWord>)
 
@@ -68,7 +72,7 @@ open class OcrEngine @Inject constructor(@ApplicationContext private val context
                     runCatching { modules.installModules(ModuleInstallRequest.newBuilder().addApi(recognizer).build()) }
                 }
                 // A message for people, so tool failures show it rather than a generic line (E01).
-                throw com.example.scanpro.core.text.UserFacingException(R.string.msg_ocr_model_downloading, context.getString(script.labelRes))
+                throw UserFacingException(R.string.msg_ocr_model_downloading, context.getString(script.labelRes))
             }
             requestedScripts += script
             runCatching { modules.installModules(ModuleInstallRequest.newBuilder().addApi(recognizer).build()).await() }
@@ -88,7 +92,7 @@ open class OcrEngine @Inject constructor(@ApplicationContext private val context
     }
 
     /** Whether Google Play services can run here; the Play build's recognition models live in it. Open for tests. */
-    protected open fun playServicesReady(): Boolean = com.example.scanpro.scanner.googlePlayServicesAvailable(context)
+    protected open fun playServicesReady(): Boolean = googlePlayServicesAvailable(context)
 
     /**
      * Without Play services (Huawei, many China-market phones, some custom ROMs) the module check failed and was read
@@ -97,7 +101,7 @@ open class OcrEngine @Inject constructor(@ApplicationContext private val context
      */
     private fun requirePlayServices() {
         if (!BuildConfig.BUNDLED_ML && !playServicesReady()) {
-            throw com.example.scanpro.core.text.UserFacingException(R.string.msg_ocr_needs_play_services)
+            throw UserFacingException(R.string.msg_ocr_needs_play_services)
         }
     }
 
@@ -111,10 +115,10 @@ open class OcrEngine @Inject constructor(@ApplicationContext private val context
      */
     open suspend fun recognizeDetailed(file: File, script: OcrScript = OcrScript.LATIN): OcrResult = try {
         recognizeOrThrow(file, script)
-    } catch (cancelled: kotlinx.coroutines.CancellationException) {
+    } catch (cancelled: CancellationException) {
         throw cancelled
     } catch (error: Throwable) {
-        com.example.scanpro.core.diagnostics.SafeLog.w(TAG, "Text recognition failed (${script.name})", error)
+        SafeLog.w(TAG, "Text recognition failed (${script.name})", error)
         throw error
     }
 
@@ -148,7 +152,7 @@ open class OcrEngine @Inject constructor(@ApplicationContext private val context
         if (bitmap != null) task.addOnCompleteListener { bitmap.recycle() }
         // A recogniser that never answers (a broken or half-installed Play services) must not hold a tool forever.
         val result = withTimeoutOrNull(RECOGNISE_TIMEOUT_MS.milliseconds) { task.await() }
-            ?: throw com.example.scanpro.core.text.UserFacingException(R.string.msg_ocr_timed_out)
+            ?: throw UserFacingException(R.string.msg_ocr_timed_out)
         // Without a decoded bitmap (ML Kit read the file itself) the boxes are in the image's own pixels: without its
         // size every word was dropped, and Make searchable counted a page with text as "no text found".
         val width = (decodedWidth ?: image.width).toFloat()

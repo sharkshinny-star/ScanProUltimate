@@ -4,6 +4,14 @@ import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
 import java.security.MessageDigest
+import android.content.ContentResolver
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.provider.DocumentsContract
+import com.tom_roush.pdfbox.io.MemoryUsageSetting
+import com.tom_roush.pdfbox.pdmodel.PDDocument
 
 /**
  * Saves an edited PDF over the file the person opened (PLAN-edit-3), without ever losing the original:
@@ -97,22 +105,22 @@ object OriginalPdfReplace {
  * writing. Read-only providers, files inside ScanPro and plain file paths are offered Save a copy only.
  * Queries the provider: call it off the main thread.
  */
-fun canWriteOriginal(context: android.content.Context, uri: android.net.Uri): Boolean = runCatching {
-    if (uri.scheme != android.content.ContentResolver.SCHEME_CONTENT) return false
+fun canWriteOriginal(context: Context, uri: Uri): Boolean = runCatching {
+    if (uri.scheme != ContentResolver.SCHEME_CONTENT) return false
     val authority = uri.authority ?: return false
     if (authority.startsWith(context.packageName)) return false
-    val granted = context.checkCallingOrSelfUriPermission(uri, android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
-    if (granted != android.content.pm.PackageManager.PERMISSION_GRANTED) return false
-    if (!android.provider.DocumentsContract.isDocumentUri(context, uri)) return true
-    context.contentResolver.query(uri, arrayOf(android.provider.DocumentsContract.Document.COLUMN_FLAGS), null, null, null)?.use { cursor ->
-        cursor.moveToFirst() && (cursor.getInt(0) and android.provider.DocumentsContract.Document.FLAG_SUPPORTS_WRITE) != 0
+    val granted = context.checkCallingOrSelfUriPermission(uri, Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+    if (granted != PackageManager.PERMISSION_GRANTED) return false
+    if (!DocumentsContract.isDocumentUri(context, uri)) return true
+    context.contentResolver.query(uri, arrayOf(DocumentsContract.Document.COLUMN_FLAGS), null, null, null)?.use { cursor ->
+        cursor.moveToFirst() && (cursor.getInt(0) and DocumentsContract.Document.FLAG_SUPPORTS_WRITE) != 0
     } ?: false
 }.getOrDefault(false)
 
 /** True when the PDF at [uri] carries a digital signature; false when it cannot be read. Call it off the main thread. */
-fun isDigitallySigned(context: android.content.Context, uri: android.net.Uri): Boolean = runCatching {
+fun isDigitallySigned(context: Context, uri: Uri): Boolean = runCatching {
     context.contentResolver.openInputStream(uri)?.use { input ->
-        com.tom_roush.pdfbox.pdmodel.PDDocument.load(input, com.tom_roush.pdfbox.io.MemoryUsageSetting.setupTempFileOnly())
+        PDDocument.load(input, MemoryUsageSetting.setupTempFileOnly())
             .use { it.signatureDictionaries.isNotEmpty() }
     } ?: false
 }.getOrDefault(false)
@@ -122,9 +130,9 @@ fun isDigitallySigned(context: android.content.Context, uri: android.net.Uri): B
  * read. Edit PDF saves without the encryption, so such a file is never written over in place: its restrictions would
  * be lost without a word. Call it off the main thread.
  */
-fun isEncryptedOrUnreadable(context: android.content.Context, uri: android.net.Uri): Boolean = runCatching {
+fun isEncryptedOrUnreadable(context: Context, uri: Uri): Boolean = runCatching {
     context.contentResolver.openInputStream(uri)?.use { input ->
-        com.tom_roush.pdfbox.pdmodel.PDDocument.load(input, com.tom_roush.pdfbox.io.MemoryUsageSetting.setupTempFileOnly())
+        PDDocument.load(input, MemoryUsageSetting.setupTempFileOnly())
             .use { it.isEncrypted }
     } ?: true
 }.getOrDefault(true)

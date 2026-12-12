@@ -7,6 +7,7 @@ import org.opencv.core.Scalar
 import org.opencv.core.Size
 import org.opencv.imgproc.Imgproc
 import kotlin.math.max
+import java.util.Locale
 
 /**
  * F530: does a cropped page look like a whiteboard? Used to start a Document-mode page on the Whiteboard filter, now that
@@ -26,7 +27,7 @@ object WhiteboardLook {
                 letter >= MIN_LETTER && (stroke >= MIN_STROKE || colourShare >= MIN_COLOUR_SHARE)
 
         override fun toString() =
-            "aspect %.2f surface %.2f ink %.4f stroke %.5f colour %.2f letter %.4f".format(java.util.Locale.ROOT, aspect, surface, ink, stroke, colourShare, letter)
+            "aspect %.2f surface %.2f ink %.4f stroke %.5f colour %.2f letter %.4f".format(Locale.ROOT, aspect, surface, ink, stroke, colourShare, letter)
     }
 
     const val MIN_ASPECT = 1.25

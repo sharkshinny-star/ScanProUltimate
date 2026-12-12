@@ -7,6 +7,8 @@ import java.io.File
 import com.example.scanpro.R
 import com.example.scanpro.core.text.UserFacingPluralException
 import com.example.scanpro.core.text.userError
+import com.tom_roush.pdfbox.io.MemoryUsageSetting
+import com.tom_roush.pdfbox.pdmodel.encryption.InvalidPasswordException
 
 object PdfSecurity {
     /**
@@ -53,7 +55,7 @@ object PdfSecurity {
      */
     fun protection(file: File): PdfProtection = try {
         PDDocument.load(file, SCRATCH()).use { if (it.isEncrypted) PdfProtection.RESTRICTED_ONLY else PdfProtection.NONE }
-    } catch (error: com.tom_roush.pdfbox.pdmodel.encryption.InvalidPasswordException) {
+    } catch (error: InvalidPasswordException) {
         PdfProtection.PASSWORD_REQUIRED
     }
 
@@ -72,5 +74,5 @@ object PdfSecurity {
      * rewrite the whole file, and a 50 MB PDF held in memory twice ran the app out of memory.
      */
     @Suppress("FunctionName")
-    private fun SCRATCH() = com.tom_roush.pdfbox.io.MemoryUsageSetting.setupTempFileOnly()
+    private fun SCRATCH() = MemoryUsageSetting.setupTempFileOnly()
 }

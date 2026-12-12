@@ -36,6 +36,16 @@ import com.example.scanpro.R
 import com.example.scanpro.core.text.userError
 import com.example.scanpro.core.util.COPY_BUFFER
 import com.example.scanpro.core.text.userRequire
+import android.graphics.BitmapRegionDecoder
+import android.graphics.BitmapShader
+import android.graphics.Shader
+import android.os.Build
+import com.example.scanpro.core.util.DeviceMemory
+import java.util.UUID
+import kotlin.math.abs
+import kotlin.math.sqrt
+import org.opencv.core.CvException
+import org.opencv.core.Scalar
 
 object ImageProcessor {
     init { OpenCvRuntime.ensureLoaded() }
@@ -55,7 +65,7 @@ object ImageProcessor {
      * about 16 MP, 64 MB for each working copy, enough to get the app killed on a 2 or 3 GB phone.
      */
     internal fun renderLimit(sourceLongSide: Int, filter: PageFilter): Int {
-        val hd = sourceLongSide > HD_SOURCE_LONG_SIDE && !com.example.scanpro.core.util.DeviceMemory.isLow
+        val hd = sourceLongSide > HD_SOURCE_LONG_SIDE && !DeviceMemory.isLow
         return if (filter == PageFilter.BW) (if (hd) 3200 else 2200) else (if (hd) 4600 else 3400)
     }
 
@@ -92,7 +102,7 @@ object ImageProcessor {
         } catch (memory: Throwable) {
             // A page the device can't hold at full size is still saved, at half the resolution, rather than lost. A native
             // OpenCV allocation that fails throws CvException, not OutOfMemoryError, and needs the same retry.
-            if (memory !is OutOfMemoryError && memory !is org.opencv.core.CvException) throw memory
+            if (memory !is OutOfMemoryError && memory !is CvException) throw memory
             renderPageAt(source, destination, filter, manualRotationDegrees, crop, adjustments, annotations, maxDimension / 2)
         }
     }
@@ -371,7 +381,7 @@ object ImageProcessor {
     fun saveSignature(bitmap: Bitmap, destination: File) {
         val parent = destination.parentFile ?: destination.canonicalFile.parentFile
         parent?.mkdirs()
-        val tmp = File(parent, "${destination.name}.tmp_${java.util.UUID.randomUUID()}")
+        val tmp = File(parent, "${destination.name}.tmp_${UUID.randomUUID()}")
         try {
             FileOutputStream(tmp).use { fos ->
                 val output = fos.buffered(COPY_BUFFER)
@@ -489,12 +499,12 @@ object ImageProcessor {
         if (fullCoverage) return null
 
         val regionDecoder = runCatching {
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 // The decoder takes its own copy of the data, so the stream is closed straight away.
-                File(path).inputStream().use { android.graphics.BitmapRegionDecoder.newInstance(it) }
+                File(path).inputStream().use { BitmapRegionDecoder.newInstance(it) }
             } else {
                 @Suppress("DEPRECATION")
-                android.graphics.BitmapRegionDecoder.newInstance(path, false)
+                BitmapRegionDecoder.newInstance(path, false)
             }
         }.getOrNull() ?: return null
 
@@ -555,7 +565,7 @@ object ImageProcessor {
     internal fun longestSideAllowed(width: Int, height: Int, maxDimension: Int, pixelBudget: Long): Int {
         if (pixelBudget <= 0L || width <= 0 || height <= 0) return maxDimension
         val long = max(width, height)
-        val fit = kotlin.math.sqrt(pixelBudget.toDouble() / (width.toDouble() * height)).coerceAtMost(1.0)
+        val fit = sqrt(pixelBudget.toDouble() / (width.toDouble() * height)).coerceAtMost(1.0)
         val byArea = (long * fit).toInt()
         val halfShortSide = (long.toLong() * maxDimension / (2L * min(width, height))).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
         return max(maxDimension, minOf(byArea, halfShortSide, MAX_LONG_SIDE))
@@ -738,10 +748,10 @@ object ImageProcessor {
         val right = CurvedPage.evenlySpaced(tr, rightControl, br, rows)
 
         val sourceMat = Mat()
-        val outputMat = Mat(rows, columns, org.opencv.core.CvType.CV_8UC4)
+        val outputMat = Mat(rows, columns, CvType.CV_8UC4)
         val stripRows = 128
-        val mapX = Mat(stripRows, columns, org.opencv.core.CvType.CV_32FC1)
-        val mapY = Mat(stripRows, columns, org.opencv.core.CvType.CV_32FC1)
+        val mapX = Mat(stripRows, columns, CvType.CV_32FC1)
+        val mapY = Mat(stripRows, columns, CvType.CV_32FC1)
         val xs = FloatArray(stripRows * columns)
         val ys = FloatArray(stripRows * columns)
         try {
@@ -978,7 +988,7 @@ object ImageProcessor {
             if (turn == 0) return false
             if (sign == 0) sign = turn else if (turn != sign) return false
         }
-        return kotlin.math.abs(area) / 2f >= imageArea * 0.01f
+        return abs(area) / 2f >= imageArea * 0.01f
     }
 
     /** Pen strokes inside [rect] (the mark-up's box, laid out unturned), [pageWidth] px wide page for the pen width. */
@@ -1096,7 +1106,7 @@ object ImageProcessor {
                     mask,
                     org.opencv.core.Point(((cover.left - origin.x) * scale).toDouble(), ((cover.top - origin.y) * scale).toDouble()),
                     org.opencv.core.Point(((cover.right - origin.x) * scale).toDouble(), ((cover.bottom - origin.y) * scale).toDouble()),
-                    org.opencv.core.Scalar(255.0), -1
+                    Scalar(255.0), -1
                 )
             }) { target, paint -> target.drawRect(cover, paint.apply { style = Paint.Style.FILL }) }
         }.isSuccess
@@ -1139,8 +1149,8 @@ object ImageProcessor {
             val thickness = max(1, (brush * scale * 1.2f).toInt())
             strokes.forEach { stroke ->
                 val points = stroke.map { org.opencv.core.Point(((it.x - origin.x) * scale).toDouble(), ((it.y - origin.y) * scale).toDouble()) }
-                if (points.size == 1) Imgproc.circle(mask, points[0], max(1, thickness / 2), org.opencv.core.Scalar(255.0), -1)
-                else points.zipWithNext { a, b -> Imgproc.line(mask, a, b, org.opencv.core.Scalar(255.0), thickness) }
+                if (points.size == 1) Imgproc.circle(mask, points[0], max(1, thickness / 2), Scalar(255.0), -1)
+                else points.zipWithNext { a, b -> Imgproc.line(mask, a, b, Scalar(255.0), thickness) }
             }
         }) { canvas, paint ->
             paint.style = Paint.Style.STROKE
@@ -1191,7 +1201,7 @@ object ImageProcessor {
         val small = if (scale < 1f) region.scale(sw, sh) else region
         val rgba = Mat()
         val rgb = Mat()
-        val mask = Mat.zeros(sh, sw, org.opencv.core.CvType.CV_8UC1)
+        val mask = Mat.zeros(sh, sw, CvType.CV_8UC1)
         val filled = Mat()
         val filledRgba = Mat()
         var patch: Bitmap? = null
@@ -1207,7 +1217,7 @@ object ImageProcessor {
             patch = createBitmap(sw, sh).also { Utils.matToBitmap(filledRgba, it) }
             patchFull = if (scale < 1f) patch.scale(roiW, roiH) else patch
             val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                shader = android.graphics.BitmapShader(patchFull, android.graphics.Shader.TileMode.CLAMP, android.graphics.Shader.TileMode.CLAMP)
+                shader = BitmapShader(patchFull, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
                     .apply { setLocalMatrix(Matrix().apply { setTranslate(left.toFloat(), top.toFloat()) }) }
             }
             copyBack(Canvas(output), paint)

@@ -48,6 +48,8 @@ import java.io.File
 import java.io.FileOutputStream
 import java.util.IdentityHashMap
 import java.util.UUID
+import com.tom_roush.pdfbox.cos.COSArray
+import java.security.MessageDigest
 
 /**
  * Four offline clean-up tools on one PDF, each writing a new copy (the original is never changed):
@@ -680,7 +682,7 @@ object PdfCleanupTools {
         val stem = "$base image ${number.toString().padStart(3, '0')}"
         val filters = image.cosObject.filters
         val onlyJpeg = filters == COSName.DCT_DECODE ||
-            (filters is com.tom_roush.pdfbox.cos.COSArray && filters.size() == 1 && filters.getObject(0) == COSName.DCT_DECODE)
+            (filters is COSArray && filters.size() == 1 && filters.getObject(0) == COSName.DCT_DECODE)
         val cmyk = runCatching { image.colorSpace.numberOfComponents == 4 }.getOrDefault(false)
         // A JPEG with a transparency mask (a logo, a signature) is decoded with its mask and saved as PNG: copied as
         // stored, its see-through parts came out as a black or white box (F211).
@@ -700,7 +702,7 @@ object PdfCleanupTools {
     }
 
     private fun digestOf(file: File): String {
-        val digest = java.security.MessageDigest.getInstance("SHA-1")
+        val digest = MessageDigest.getInstance("SHA-1")
         file.inputStream().buffered().use { input ->
             val buffer = ByteArray(64 * 1024)
             while (true) {

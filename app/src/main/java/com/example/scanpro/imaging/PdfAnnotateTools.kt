@@ -32,6 +32,7 @@ import kotlin.math.hypot
 import kotlin.math.sqrt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import com.tom_roush.pdfbox.pdmodel.PDResources
 
 /**
  * Annotate PDF (F297): highlights, underlines, strike-throughs, freehand ink, rectangles, arrows and sticky notes,
@@ -481,7 +482,7 @@ object PdfAnnotateTools {
         val rect = annotation.rectangle ?: return
         val stream = PDAppearanceStream(doc).apply {
             bBox = PDRectangle(rect.lowerLeftX, rect.lowerLeftY, rect.width, rect.height)
-            resources = com.tom_roush.pdfbox.pdmodel.PDResources()
+            resources = PDResources()
         }
         val (r, g, b) = rgb(item.colour).components.let { Triple(it[0], it[1], it[2]) }
         PDPageContentStream(doc, stream).use { cs ->

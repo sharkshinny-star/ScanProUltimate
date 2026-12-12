@@ -10,6 +10,10 @@ import com.tom_roush.pdfbox.text.TextPosition
 import java.io.InputStream
 import java.io.Writer
 import java.util.zip.ZipInputStream
+import android.graphics.Bitmap
+import com.tom_roush.pdfbox.cos.COSArray
+import java.io.ByteArrayOutputStream
+import kotlin.math.abs
 
 /*
  * The arithmetic and checks behind the convert and info tools (F211): what a tool will produce, worked out before it
@@ -179,7 +183,7 @@ class PdfImageSurvey(
 
         internal fun filterNames(image: PDImageXObject): List<String> = when (val filters = image.cosObject.filters) {
             is COSName -> listOf(filters.name)
-            is com.tom_roush.pdfbox.cos.COSArray -> (0 until filters.size()).mapNotNull { (filters.getObject(it) as? COSName)?.name }
+            is COSArray -> (0 until filters.size()).mapNotNull { (filters.getObject(it) as? COSName)?.name }
             else -> emptyList()
         }
 
@@ -198,7 +202,7 @@ class PdfImageSurvey(
             if (!image.cosObject.containsKey(COSName.SMASK)) return false
             val mask = runCatching { image.softMask?.image }.getOrNull() ?: return true
             try {
-                val alphaOnly = mask.config == android.graphics.Bitmap.Config.ALPHA_8
+                val alphaOnly = mask.config == Bitmap.Config.ALPHA_8
                 val row = IntArray(mask.width)
                 for (y in 0 until mask.height) {
                     mask.getPixels(row, 0, mask.width, 0, y, mask.width, 1)
@@ -360,7 +364,7 @@ object PaperSizes {
         val short = minOf(widthPt, heightPt)
         val long = maxOf(widthPt, heightPt)
         return KNOWN.firstOrNull { (_, size) ->
-            kotlin.math.abs(size.first - short) <= tolerance && kotlin.math.abs(size.second - long) <= tolerance
+            abs(size.first - short) <= tolerance && abs(size.second - long) <= tolerance
         }?.first
     }
 
@@ -370,8 +374,8 @@ object PaperSizes {
 }
 
 /** At most [limit] bytes of the current entry (readNBytes needs Java 11, not on every Android version). */
-private fun java.io.InputStream.readNBytesCompat(limit: Int): ByteArray {
-    val out = java.io.ByteArrayOutputStream()
+private fun InputStream.readNBytesCompat(limit: Int): ByteArray {
+    val out = ByteArrayOutputStream()
     val buffer = ByteArray(8192)
     while (out.size() < limit) {
         val n = read(buffer, 0, minOf(buffer.size, limit - out.size()))

@@ -20,6 +20,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
 import kotlinx.coroutines.withContext
+import android.annotation.SuppressLint
 
 /**
  * Fill scanned forms (N8): finds the places to write on a flat (scanned) form, and writes what the user types there
@@ -240,7 +241,7 @@ object PdfFillScanTools {
     /** The app's own Roboto, then any device fonts that cover other scripts (Devanagari, Tamil, Telugu and others). */
     class DeviceFonts(private val context: Context) : FontSource {
         // res/font files are plain TrueType files, read as raw resources (as CarriedFonts does).
-        @android.annotation.SuppressLint("ResourceType")
+        @SuppressLint("ResourceType")
         override fun fonts(doc: PDDocument): List<PDFont> {
             val out = ArrayList<PDFont>()
             runCatching { context.resources.openRawResource(R.font.roboto_regular).use { out += PDType0Font.load(doc, it, true) } }

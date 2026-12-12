@@ -18,6 +18,15 @@ import com.example.scanpro.core.concurrent.BackgroundWork
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+import android.graphics.PathMeasure
+import android.graphics.Typeface
+import android.os.Build
+import com.tom_roush.pdfbox.pdmodel.font.PDFont
+import com.tom_roush.pdfbox.pdmodel.font.PDType0Font
+import java.io.ByteArrayOutputStream
+import java.io.FileOutputStream
+import kotlin.math.sqrt
+import kotlinx.coroutines.sync.Mutex
 
 /**
  * Edit PDF text (F193) on the phone: the editor's working session and the final save. The engine is [PdfTextEditor].
@@ -36,7 +45,7 @@ internal class PdfTextEditSession private constructor(private val source: File, 
      * cannot be cancelled once started: without this, quick edits (the Move arrows) left many of them running at once.
      * A caller waiting here can still be cancelled, so only the newest request goes on to run.
      */
-    val renderLock = kotlinx.coroutines.sync.Mutex()
+    val renderLock = Mutex()
 
     /** The text runs on [page] (0-based), read once. */
     @Synchronized
@@ -111,7 +120,7 @@ internal class PdfTextEditSession private constructor(private val source: File, 
                 imported.mediaBox = original.mediaBox
                 imported.cropBox = original.cropBox
                 imported.rotation = original.rotation
-                java.io.ByteArrayOutputStream().also { single.save(it) }.toByteArray()
+                ByteArrayOutputStream().also { single.save(it) }.toByteArray()
             }
         }
         synchronized(pageCopies) { pageCopies[page] = bytes }
@@ -170,7 +179,7 @@ private const val MAX_PREVIEW_SIDE = 8192.0
 internal fun previewSize(pageWidth: Int, pageHeight: Int, width: Int): Pair<Int, Int> {
     val wide = width.coerceAtLeast(1).toDouble()
     val high = (wide * pageHeight.coerceAtLeast(1) / pageWidth.coerceAtLeast(1)).coerceAtLeast(1.0)
-    val shrink = minOf(1.0, kotlin.math.sqrt(MAX_PREVIEW_PIXELS / (wide * high)), MAX_PREVIEW_SIDE / maxOf(wide, high))
+    val shrink = minOf(1.0, sqrt(MAX_PREVIEW_PIXELS / (wide * high)), MAX_PREVIEW_SIDE / maxOf(wide, high))
     return (wide * shrink).toInt().coerceAtLeast(1) to (high * shrink).toInt().coerceAtLeast(1)
 }
 
@@ -199,17 +208,17 @@ internal object PhoneTextShaper : PdfTextEditor.Shaper {
     private fun paint(family: PdfTextEditor.Family, bold: Boolean, italic: Boolean) = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
         textSize = EM
         val base = when (family) {
-            PdfTextEditor.Family.SERIF, PdfTextEditor.Family.GELASIO -> android.graphics.Typeface.SERIF
-            PdfTextEditor.Family.MONO -> android.graphics.Typeface.MONOSPACE
-            else -> android.graphics.Typeface.SANS_SERIF
+            PdfTextEditor.Family.SERIF, PdfTextEditor.Family.GELASIO -> Typeface.SERIF
+            PdfTextEditor.Family.MONO -> Typeface.MONOSPACE
+            else -> Typeface.SANS_SERIF
         }
         val style = when {
-            bold && italic -> android.graphics.Typeface.BOLD_ITALIC
-            bold -> android.graphics.Typeface.BOLD
-            italic -> android.graphics.Typeface.ITALIC
-            else -> android.graphics.Typeface.NORMAL
+            bold && italic -> Typeface.BOLD_ITALIC
+            bold -> Typeface.BOLD
+            italic -> Typeface.ITALIC
+            else -> Typeface.NORMAL
         }
-        typeface = android.graphics.Typeface.create(base, style)
+        typeface = Typeface.create(base, style)
     }
 
     override fun width(text: String, family: PdfTextEditor.Family, bold: Boolean, italic: Boolean): Float =
@@ -219,12 +228,12 @@ internal object PhoneTextShaper : PdfTextEditor.Shaper {
         val path = android.graphics.Path()
         paint(family, bold, italic).getTextPath(text, 0, text.length, 0f, 0f, path)
         val contours = ArrayList<FloatArray>()
-        val measure = android.graphics.PathMeasure(path, false)
+        val measure = PathMeasure(path, false)
         val point = FloatArray(2)
         do {
             val length = measure.length
             if (length <= 0f) continue
-            val points = if (android.os.Build.VERSION.SDK_INT >= 26) {
+            val points = if (Build.VERSION.SDK_INT >= 26) {
                 // The contour on its own, as straight pieces that stay within a quarter of a unit of the curve.
                 val contour = android.graphics.Path()
                 measure.getSegment(0f, length, contour, true)
@@ -255,9 +264,9 @@ internal object PhoneTextShaper : PdfTextEditor.Shaper {
  * to a standard font. PDFBox embeds just the letters used.
  */
 internal class CarriedFonts(private val context: Context) : PdfTextEditor.FontSource {
-    override fun load(doc: PDDocument, family: PdfTextEditor.Family, bold: Boolean, italic: Boolean): com.tom_roush.pdfbox.pdmodel.font.PDFont? {
+    override fun load(doc: PDDocument, family: PdfTextEditor.Family, bold: Boolean, italic: Boolean): PDFont? {
         val resource = resourceOf(family, bold, italic) ?: return null
-        return context.resources.openRawResource(resource).use { com.tom_roush.pdfbox.pdmodel.font.PDType0Font.load(doc, it, true) }
+        return context.resources.openRawResource(resource).use { PDType0Font.load(doc, it, true) }
     }
 
     companion object {
@@ -291,7 +300,7 @@ internal object PdfTextEditTool {
                 val (pages, outcome) = PDDocument.load(temp, MemoryUsageSetting.setupTempFileOnly()).use { document ->
                     if (document.isEncrypted) document.isAllSecurityToBeRemoved = true
                     val outcome = PdfTextEditor.apply(document, edits, ::phoneUnicodeFont, PhoneTextShaper, CarriedFonts(context))
-                    java.io.FileOutputStream(staging).use { fos ->
+                    FileOutputStream(staging).use { fos ->
                         document.save(fos)
                         fos.flush()
                         runCatching { fos.fd.sync() }

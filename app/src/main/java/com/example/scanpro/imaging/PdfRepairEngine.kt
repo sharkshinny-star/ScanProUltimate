@@ -20,6 +20,7 @@ import java.util.UUID
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.CancellationException
 
 /**
  * Repair PDF: gets a damaged PDF that will not open, or opens with missing pages, into a clean file again.
@@ -70,7 +71,7 @@ object PdfRepairEngine {
                     try {
                         val rebuilt = try {
                             rebuildAsPictures(context, tempFile, staged, onProgress)
-                        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                        } catch (cancelled: CancellationException) {
                             throw cancelled
                         } catch (cancelled: InterruptedException) {
                             throw cancelled

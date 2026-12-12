@@ -18,6 +18,7 @@ import java.io.File
 import java.util.Locale
 import kotlin.math.cos
 import kotlin.math.sin
+import com.tom_roush.pdfbox.cos.COSInteger
 
 /** A point in PDF user space (origin bottom-left, y up). */
 internal data class PagePoint(val x: Float, val y: Float)
@@ -100,7 +101,7 @@ internal class UnicodeTextFont {
             setItem(COSName.getPDFName("FontName"), base)
             // Symbolic: its characters are not in any standard encoding.
             setInt(COSName.getPDFName("Flags"), 4)
-            setItem(COSName.getPDFName("FontBBox"), COSArray().apply { listOf(0, -200, 1000, 900).forEach { add(com.tom_roush.pdfbox.cos.COSInteger.get(it.toLong())) } })
+            setItem(COSName.getPDFName("FontBBox"), COSArray().apply { listOf(0, -200, 1000, 900).forEach { add(COSInteger.get(it.toLong())) } })
             setInt(COSName.getPDFName("ItalicAngle"), 0)
             setInt(COSName.getPDFName("Ascent"), 800)
             setInt(COSName.getPDFName("Descent"), -200)

@@ -377,7 +377,7 @@ internal object PdfTextEditor {
         // A letter of another span is never this span's copy: a footnote "1" right after "Total" (no space, a
         // smaller size) sits within a quarter em of the "l" and was cut out with it, never to be drawn back (F290).
         // Fake-bold copies belong to no span (extraction drops them), so they still go.
-        val others = java.util.Collections.newSetFromMap(IdentityHashMap<Glyph, Boolean>())
+        val others = Collections.newSetFromMap(IdentityHashMap<Glyph, Boolean>())
         for (other in analysis.spans) if (other !== data) other.positions.forEach { p -> analysis.glyphOf[p]?.let(others::add) }
         return (analysis.glyphs.filter { it !in others && data.covers(it) } + data.positions.mapNotNull { analysis.glyphOf[it] }).distinct()
     }

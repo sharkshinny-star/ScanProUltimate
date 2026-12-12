@@ -10,6 +10,7 @@ import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.io.File
 import java.util.zip.Deflater
+import kotlin.math.abs
 
 /**
  * A black-and-white page as a 1-bit, losslessly compressed picture for the PDF (F604), the way office scanners store
@@ -55,7 +56,7 @@ internal object BilevelPdfImage {
                     val red = p shr 16 and 0xFF
                     val green = p shr 8 and 0xFF
                     val blue = p and 0xFF
-                    if (kotlin.math.abs(red - green) > MAX_CHROMA || kotlin.math.abs(green - blue) > MAX_CHROMA) return null
+                    if (abs(red - green) > MAX_CHROMA || abs(green - blue) > MAX_CHROMA) return null
                     if (green in DARK..LIGHT) midtones++
                     if (green >= 128) bits[base + (x shr 3)] = (bits[base + (x shr 3)].toInt() or (0x80 shr (x and 7))).toByte()
                 }

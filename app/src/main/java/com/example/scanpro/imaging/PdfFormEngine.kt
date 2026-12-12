@@ -17,6 +17,7 @@ import java.util.UUID
 import com.example.scanpro.R
 import com.example.scanpro.core.text.userError
 import com.example.scanpro.core.text.AppStrings
+import java.io.IOException
 
 enum class FormFieldKind { TEXT, CHECKBOX, RADIO, CHOICE, MULTI_CHOICE }
 
@@ -235,7 +236,7 @@ object PdfFormEngine {
     private inline fun withFallback(field: PDField, value: String, set: () -> Unit): Boolean = try {
         set()
         true
-    } catch (error: java.io.IOException) {
+    } catch (error: IOException) {
         keepValue(field, value)
         false
     } catch (error: IllegalArgumentException) {

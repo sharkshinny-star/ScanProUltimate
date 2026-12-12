@@ -13,6 +13,13 @@ import org.w3c.dom.Element
 import org.xml.sax.Attributes
 import org.xml.sax.InputSource
 import org.xml.sax.helpers.DefaultHandler
+import java.math.MathContext
+import java.text.DateFormat
+import java.util.Calendar
+import java.util.Locale
+import java.util.TimeZone
+import java.util.TreeMap
+import kotlin.math.floor
 
 /** The single error type [OfficeToHtml.convert] throws for corrupt, unsupported or unexpected input. */
 class OfficeConversionException(message: String, cause: Throwable? = null) : Exception(message, cause)
@@ -887,7 +894,7 @@ object OfficeToHtml {
                 truncated = truncated || sheet.truncated || used.second
             }
             if (truncated) {
-                val cells = String.format(java.util.Locale.ROOT, "%,d", MAX_CELLS)
+                val cells = String.format(Locale.ROOT, "%,d", MAX_CELLS)
                 sb.append(NOTE_OPEN).append(note(currentNotes().workbookTruncated(cells))).append("$NOTE_CLOSE\n")
             }
             if (sb.isEmpty()) sb.append(NOTE_OPEN).append(note(currentNotes().workbookEmpty)).append(NOTE_CLOSE)
@@ -938,7 +945,7 @@ object OfficeToHtml {
         private fun rowIndex(ref: String): Int = ref.dropWhile { it.isLetter() }.toIntOrNull()?.minus(1) ?: -1
 
         private fun readSheet(bytes: ByteArray, shared: List<String>, budget: Int, dates: Map<Int, DateKind>, date1904: Boolean): Sheet {
-            val cells = java.util.TreeMap<Int, java.util.TreeMap<Int, String>>()
+            val cells = TreeMap<Int, TreeMap<Int, String>>()
             val merges = ArrayList<IntArray>()
             var count = 0
             var truncated = false
@@ -993,7 +1000,7 @@ object OfficeToHtml {
                             }
                             if (!shown.isNullOrEmpty() && row >= 0 && col >= 0) {
                                 if (count >= budget) { truncated = true; throw StopParsing() }
-                                cells.getOrPut(row) { java.util.TreeMap() }[col] = shown
+                                cells.getOrPut(row) { TreeMap() }[col] = shown
                                 count++
                             }
                         }
@@ -1013,7 +1020,7 @@ object OfficeToHtml {
         internal fun plainNumber(raw: String): String {
             val number = raw.toBigDecimalOrNull() ?: return raw
             return runCatching {
-                number.round(java.math.MathContext(15)).stripTrailingZeros().toPlainString().let { if (it == "-0") "0" else it }
+                number.round(MathContext(15)).stripTrailingZeros().toPlainString().let { if (it == "-0") "0" else it }
             }.getOrDefault(raw)
         }
 
@@ -1067,23 +1074,23 @@ object OfficeToHtml {
         internal fun excelDate(raw: String, kind: DateKind, date1904: Boolean): String? {
             val serial = raw.toDoubleOrNull() ?: return null
             if (serial < 0 || serial > 2_958_465) return null // after 9999-12-31
-            var days = kotlin.math.floor(serial).toLong()
+            var days = floor(serial).toLong()
             var seconds = Math.round((serial - days) * 86_400.0)
             if (seconds >= 86_400) { days++; seconds -= 86_400 }
-            val cal = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"), java.util.Locale.ROOT)
+            val cal = Calendar.getInstance(TimeZone.getTimeZone("UTC"), Locale.ROOT)
             cal.clear()
             // 1900 system: day 1 is 1900-01-01 and Excel counts a 29 February 1900 that never was, so counting from
             // 1899-12-30 gives the right date from March 1900 on. 1904 system: day 0 is 1904-01-01.
-            if (date1904) cal.set(1904, java.util.Calendar.JANUARY, 1) else cal.set(1899, java.util.Calendar.DECEMBER, 30)
-            cal.add(java.util.Calendar.DAY_OF_MONTH, days.toInt())
-            cal.add(java.util.Calendar.SECOND, seconds.toInt())
-            val locale = java.util.Locale.getDefault()
+            if (date1904) cal.set(1904, Calendar.JANUARY, 1) else cal.set(1899, Calendar.DECEMBER, 30)
+            cal.add(Calendar.DAY_OF_MONTH, days.toInt())
+            cal.add(Calendar.SECOND, seconds.toInt())
+            val locale = Locale.getDefault()
             val format = when (kind) {
-                DateKind.DATE -> java.text.DateFormat.getDateInstance(java.text.DateFormat.SHORT, locale)
-                DateKind.TIME -> java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT, locale)
-                DateKind.DATE_TIME -> java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT, locale)
+                DateKind.DATE -> DateFormat.getDateInstance(DateFormat.SHORT, locale)
+                DateKind.TIME -> DateFormat.getTimeInstance(DateFormat.SHORT, locale)
+                DateKind.DATE_TIME -> DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT, locale)
             }
-            format.timeZone = java.util.TimeZone.getTimeZone("UTC")
+            format.timeZone = TimeZone.getTimeZone("UTC")
             return format.format(cal.time)
         }
 
@@ -1214,7 +1221,7 @@ object OfficeToHtml {
             sb.append(HTML_TABLE_CLOSE)
         }
         if (capped || more) {
-            val cells = String.format(java.util.Locale.ROOT, "%,d", MAX_CELLS)
+            val cells = String.format(Locale.ROOT, "%,d", MAX_CELLS)
             sb.append(NOTE_OPEN).append(note(currentNotes().fileTruncated(cells))).append(NOTE_CLOSE)
         }
         return page(title, sb)

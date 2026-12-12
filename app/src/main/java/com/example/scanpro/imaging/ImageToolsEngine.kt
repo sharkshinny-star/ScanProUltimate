@@ -30,6 +30,10 @@ import java.io.OutputStream
 import java.util.UUID
 import kotlin.math.max
 import kotlin.math.roundToInt
+import android.graphics.PorterDuff
+import android.provider.OpenableColumns
+import com.example.scanpro.model.OcrScript
+import kotlin.math.ceil
 
 object ImageToolsEngine {
 
@@ -280,7 +284,7 @@ object ImageToolsEngine {
     suspend fun imageToText(
         context: Context,
         inputUri: Uri,
-        script: com.example.scanpro.model.OcrScript,
+        script: OcrScript,
         ocr: OcrEngine,
         outputDir: File,
         onProgress: (current: Int, total: Int, label: String) -> Unit = { _, _, _ -> },
@@ -352,7 +356,7 @@ object ImageToolsEngine {
             localFile.length()
         } else {
             val contentSize = runCatching {
-                resolver.query(uri, arrayOf(android.provider.OpenableColumns.SIZE), null, null, null)?.use { cursor ->
+                resolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { cursor ->
                     if (cursor.moveToFirst()) cursor.getLong(0) else 0L
                 }
             }.getOrNull() ?: 0L
@@ -689,7 +693,7 @@ object ImageToolsEngine {
                 ImageResizeFit.FIT -> minOf(targetWidth.toFloat() / srcW, targetHeight.toFloat() / srcH)
                 ImageResizeFit.FILL, ImageResizeFit.STRETCH -> maxOf(targetWidth.toFloat() / srcW, targetHeight.toFloat() / srcH)
             }
-            val decodeSide = kotlin.math.ceil(max(srcW, srcH) * wantScale.toDouble()).toInt().coerceIn(1, max(srcW, srcH))
+            val decodeSide = ceil(max(srcW, srcH) * wantScale.toDouble()).toInt().coerceIn(1, max(srcW, srcH))
             val bitmap = ImageProcessor.decodeOrientedScaled(tempFile.absolutePath, decodeSide)
                 ?: userError(R.string.tools_err_image_undecodable, 1)
             ensureActive()
@@ -755,7 +759,7 @@ object ImageToolsEngine {
         if (format == ImageExportFormat.JPEG && source.hasAlpha()) {
             // A bitmap we may draw on is flattened where it is: a second copy beside a very large one is what ran out of memory.
             if (inPlace && source.isMutable) {
-                Canvas(source).drawColor(Color.WHITE, android.graphics.PorterDuff.Mode.DST_OVER)
+                Canvas(source).drawColor(Color.WHITE, PorterDuff.Mode.DST_OVER)
                 source.setHasAlpha(false)
                 return source
             }

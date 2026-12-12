@@ -18,6 +18,9 @@ import java.io.File
 import java.io.FileOutputStream
 import kotlin.math.min
 import androidx.core.graphics.createBitmap
+import android.util.Log
+import java.util.UUID
+import kotlin.math.sqrt
 
 object SpecialExporters {
     /**
@@ -28,12 +31,12 @@ object SpecialExporters {
     fun exportIdCopy(pages: List<ScanPage>, destination: File, quality: PdfQuality) {
         userRequire(pages.isNotEmpty(), R.string.export_err_id_copy_no_pages)
         val selected = pages.sortedBy { it.position }.take(2)
-        val scratch = File(destination.parentFile ?: File("."), ".id_jpeg_${java.util.UUID.randomUUID()}")
+        val scratch = File(destination.parentFile ?: File("."), ".id_jpeg_${UUID.randomUUID()}")
         try {
             scratch.mkdirs()
             val images = writeIdCopy(selected, destination, quality, scratch)
             runCatching { PdfExporter.embedJpegs(destination, images) }.getOrElse { failure ->
-                android.util.Log.w("SpecialExporters", "JPEG embedding failed; wrote the larger lossless ID copy instead", failure)
+                Log.w("SpecialExporters", "JPEG embedding failed; wrote the larger lossless ID copy instead", failure)
                 writeIdCopy(selected, destination, quality, null)
             }
         } finally {
@@ -112,7 +115,7 @@ object SpecialExporters {
         var heights = heightsAt(targetWidth)
         var totalHeight = heights.sum() + gap * (heights.size - 1)
         if (targetWidth.toLong() * totalHeight > MAX_LONG_IMAGE_PIXELS) {
-            val shrink = kotlin.math.sqrt(MAX_LONG_IMAGE_PIXELS.toDouble() / (targetWidth.toLong() * totalHeight))
+            val shrink = sqrt(MAX_LONG_IMAGE_PIXELS.toDouble() / (targetWidth.toLong() * totalHeight))
             targetWidth = (targetWidth * shrink).toInt().coerceAtLeast(1)
             heights = heightsAt(targetWidth)
             totalHeight = heights.sum() + gap * (heights.size - 1)

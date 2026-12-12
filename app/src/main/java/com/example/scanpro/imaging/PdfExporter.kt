@@ -25,6 +25,8 @@ import com.example.scanpro.core.text.isOutOfSpace
 import com.example.scanpro.core.text.userError
 import com.example.scanpro.core.text.userRequire
 import com.example.scanpro.core.util.COPY_BUFFER
+import android.util.Log
+import com.example.scanpro.model.PageFilter
 
 object PdfExporter {
     private const val AUTO_MIN_SIDE = 36
@@ -118,7 +120,7 @@ object PdfExporter {
             runCatching { embedJpegs(work, images, saveStep) }.getOrElse { failure ->
                 // A full disk will not get better with a larger retry: stop and let the caller report it.
                 if (isOutOfSpace(failure)) throw failure
-                android.util.Log.w("PdfExporter", "JPEG embedding failed; wrote the larger lossless PDF instead", failure)
+                Log.w("PdfExporter", "JPEG embedding failed; wrote the larger lossless PDF instead", failure)
                 val lossless = writeStep(
                     pages,
                     work,
@@ -214,7 +216,7 @@ object PdfExporter {
                 // not to be two-tone (a coloured signature on it, say) it is read again at the quality's own size.
                 var bilevel: ByteArray? = null
                 var atFullSize: Bitmap? = null
-                if (jpegDir != null && pageModel.filter == com.example.scanpro.model.PageFilter.BW) {
+                if (jpegDir != null && pageModel.filter == PageFilter.BW) {
                     val full = decode(pageModel.imagePath, max(quality.maxImageDimension, BILEVEL_DIMENSION))
                     bilevel = full?.let { runCatching { BilevelPdfImage.pack(it) }.getOrNull() }
                     if (bilevel != null || quality.maxImageDimension >= BILEVEL_DIMENSION) atFullSize = full else full?.recycle()

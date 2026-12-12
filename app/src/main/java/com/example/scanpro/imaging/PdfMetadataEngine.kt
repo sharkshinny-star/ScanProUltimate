@@ -13,6 +13,9 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.Calendar
 import java.util.UUID
+import com.tom_roush.pdfbox.pdmodel.PDPage
+import com.tom_roush.pdfbox.pdmodel.interactive.form.PDTerminalField
+import java.util.Locale
 
 /** What a PDF says about itself: the document information dictionary, plus facts read from the file. */
 data class PdfInfo(
@@ -65,7 +68,7 @@ object PdfMetadataEngine {
             created = runCatching { info.creationDate?.timeInMillis }.getOrNull(),
             modified = runCatching { info.modificationDate?.timeInMillis }.getOrNull(),
             pageCount = doc.numberOfPages,
-            version = String.format(java.util.Locale.US, "%.1f", doc.version),
+            version = String.format(Locale.US, "%.1f", doc.version),
             sizeBytes = sizeBytes,
             hasXmp = doc.documentCatalog.metadata != null,
             pageWidthPt = first?.first ?: 0f,
@@ -75,14 +78,14 @@ object PdfMetadataEngine {
                 abs(size.first - first.first) > 1f || abs(size.second - first.second) > 1f
             },
             formFields = runCatching {
-                doc.documentCatalog.acroForm?.fieldTree?.count { it is com.tom_roush.pdfbox.pdmodel.interactive.form.PDTerminalField } ?: 0
+                doc.documentCatalog.acroForm?.fieldTree?.count { it is PDTerminalField } ?: 0
             }.getOrDefault(0),
             encrypted = doc.isEncrypted
         )
     }
 
     /** A page's size as a viewer shows it: the crop box, with width and height swapped for a quarter turn. */
-    internal fun shownSize(page: com.tom_roush.pdfbox.pdmodel.PDPage): Pair<Float, Float> {
+    internal fun shownSize(page: PDPage): Pair<Float, Float> {
         val box = page.cropBox
         val turned = ((page.rotation % 360) + 360) % 180 == 90
         return if (turned) box.height to box.width else box.width to box.height

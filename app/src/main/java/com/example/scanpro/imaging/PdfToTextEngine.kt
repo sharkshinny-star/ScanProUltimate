@@ -21,6 +21,7 @@ import kotlinx.coroutines.withContext
 import java.io.Closeable
 import java.io.File
 import java.util.UUID
+import kotlinx.coroutines.CancellationException
 
 /** What "PDF to text" writes. */
 enum class TextExportFormat(val extension: String) {
@@ -97,7 +98,7 @@ object PdfToTextEngine {
                 // as the sparse-page path below already does.
                 val read = try {
                     ocrPage(index)
-                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (_: Exception) {
                     null
@@ -112,7 +113,7 @@ object PdfToTextEngine {
                 // The OCR result is used only when it reads more than the layer holds; if OCR fails, the layer stays.
                 val read = try {
                     ocrPage(index)
-                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (_: Exception) {
                     null

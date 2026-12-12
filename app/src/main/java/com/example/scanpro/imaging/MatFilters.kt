@@ -11,6 +11,9 @@ import org.opencv.core.Mat
 import org.opencv.core.Scalar
 import org.opencv.core.Size
 import org.opencv.imgproc.Imgproc
+import kotlin.math.ceil
+import kotlin.math.ln
+import org.opencv.photo.Photo
 
 /**
  * The page "look" (clean-up, filters, tonal adjustments) on 3-channel RGB OpenCV images. It uses no Android
@@ -351,7 +354,7 @@ internal object MatFilters {
             // Underexposed shots get a midtone lift (gamma), so a dim room reads like the eye saw it.
             val mean = luma.average()
             val stretchedMean = ((mean - black) / (white - black)).coerceIn(0.05, 0.95)
-            val gamma = if (stretchedMean < 0.42) (kotlin.math.ln(0.46) / kotlin.math.ln(stretchedMean)).coerceIn(0.6, 1.0) else 1.0
+            val gamma = if (stretchedMean < 0.42) (ln(0.46) / ln(stretchedMean)).coerceIn(0.6, 1.0) else 1.0
             val lut = levelsLut(black, white, gains, gamma)
             try {
                 Core.LUT(rgb, lut, rgb)
@@ -373,7 +376,7 @@ internal object MatFilters {
             val x = ((v * gains[c] - black) / span).coerceIn(0.0, 1.0)
             table[v * 3 + c] = (x.pow(gamma) * 255.0 + 0.5).toInt().coerceIn(0, 255).toByte()
         }
-        return Mat(1, 256, org.opencv.core.CvType.CV_8UC3).also { it.put(0, 0, table) }
+        return Mat(1, 256, CvType.CV_8UC3).also { it.put(0, 0, table) }
     }
 
     /**
@@ -474,7 +477,7 @@ internal object MatFilters {
             Imgproc.GaussianBlur(gray, blurred, Size(0.0, 0.0), sigma)
             Core.addWeighted(gray, 1.0 + amount, blurred, -amount, 0.0, sharp)
             if (guard) {
-                val size = (2 * kotlin.math.ceil(sigma).toInt() + 1).toDouble()
+                val size = (2 * ceil(sigma).toInt() + 1).toDouble()
                 val kernel = Imgproc.getStructuringElement(Imgproc.MORPH_RECT, Size(size, size))
                 try {
                     Imgproc.erode(gray, blurred, kernel)
@@ -595,23 +598,23 @@ internal object MatFilters {
             Imgproc.cvtColor(paper, hsv, Imgproc.COLOR_RGB2HSV)
             Core.extractChannel(hsv, saturation, 1)
             Imgproc.threshold(saturation, mask, PAPER_MAX_SATURATION, 1.0, Imgproc.THRESH_BINARY_INV)
-            mask.convertTo(maskF, org.opencv.core.CvType.CV_32F)
-            paper.convertTo(paperF, org.opencv.core.CvType.CV_32FC3)
+            mask.convertTo(maskF, CvType.CV_32F)
+            paper.convertTo(paperF, CvType.CV_32FC3)
             Core.merge(listOf(maskF, maskF, maskF), den3)
             Core.multiply(paperF, den3, masked)
             // Normalised convolution: the average paper colour nearby, ignoring coloured (masked-out) pixels.
             Imgproc.GaussianBlur(masked, masked, Size(0.0, 0.0), SHADOW_SIGMA)
             Imgproc.GaussianBlur(maskF, den, Size(0.0, 0.0), SHADOW_SIGMA)
-            Core.max(den, org.opencv.core.Scalar(1e-3), den)
+            Core.max(den, Scalar(1e-3), den)
             Core.merge(listOf(den, den, den), den3)
             Core.divide(masked, den3, bgF)
             // Large coloured areas with no paper nearby fall back to a plain local median.
             Imgproc.medianBlur(paper, fallback, 21)
-            fallback.convertTo(fallbackF, org.opencv.core.CvType.CV_32FC3)
-            Core.compare(den, org.opencv.core.Scalar(0.02), sparse, Core.CMP_LE)
+            fallback.convertTo(fallbackF, CvType.CV_32FC3)
+            Core.compare(den, Scalar(0.02), sparse, Core.CMP_LE)
             fallbackF.copyTo(bgF, sparse)
-            bgF.convertTo(background, org.opencv.core.CvType.CV_8UC3)
-            Core.max(background, org.opencv.core.Scalar(1.0, 1.0, 1.0), background)
+            bgF.convertTo(background, CvType.CV_8UC3)
+            Core.max(background, Scalar(1.0, 1.0, 1.0), background)
             // The small estimate's buffers go before the full-size map is made (T87).
             listOf(small, dilated, paper, hsv, saturation, mask, maskF, paperF, masked, den, den3, bgF, fallback, fallbackF, sparse).forEach(Mat::release)
             Imgproc.resize(background, full, rgb.size(), 0.0, 0.0, Imgproc.INTER_LINEAR)
@@ -643,14 +646,14 @@ internal object MatFilters {
             val scale = min(1.0, FINGER_ESTIMATE_SIZE / max(rgb.cols(), rgb.rows()).toDouble())
             Imgproc.resize(rgb, small, Size(), scale, scale, Imgproc.INTER_AREA)
             Imgproc.cvtColor(small, ycc, Imgproc.COLOR_RGB2YCrCb)
-            Core.inRange(ycc, org.opencv.core.Scalar(0.0, 138.0, 77.0), org.opencv.core.Scalar(255.0, 178.0, 127.0), skin)
+            Core.inRange(ycc, Scalar(0.0, 138.0, 77.0), Scalar(255.0, 178.0, 127.0), skin)
             Imgproc.morphologyEx(skin, skin, Imgproc.MORPH_OPEN, open)
             Imgproc.morphologyEx(skin, skin, Imgproc.MORPH_CLOSE, close)
 
             val w = small.cols(); val h = small.rows()
             val count = Imgproc.connectedComponentsWithStats(skin, labels, stats, centroids)
-            keep.create(skin.size(), org.opencv.core.CvType.CV_8UC1)
-            keep.setTo(org.opencv.core.Scalar(0.0))
+            keep.create(skin.size(), CvType.CV_8UC1)
+            keep.setTo(Scalar(0.0))
             var found = false
             for (label in 1 until count) {
                 val x = stats.get(label, Imgproc.CC_STAT_LEFT)[0].toInt()
@@ -661,7 +664,7 @@ internal object MatFilters {
                 val touchesBorder = x == 0 || y == 0 || x + cw == w || y + ch == h
                 val fingerSized = area > 0.001 * w * h && area < 0.12 * w * h && cw < 0.4 * w && ch < 0.4 * h
                 if (touchesBorder && fingerSized) {
-                    Core.compare(labels, org.opencv.core.Scalar(label.toDouble()), part, Core.CMP_EQ)
+                    Core.compare(labels, Scalar(label.toDouble()), part, Core.CMP_EQ)
                     Core.bitwise_or(keep, part, keep)
                     found = true
                 }
@@ -705,7 +708,7 @@ internal object MatFilters {
                     return true
                 }
             }
-            org.opencv.photo.Photo.inpaint(image, mask, out, radius, org.opencv.photo.Photo.INPAINT_TELEA)
+            Photo.inpaint(image, mask, out, radius, Photo.INPAINT_TELEA)
             return false
         } finally {
             listOf(ring, grown, gray, kernel).forEach(Mat::release)
@@ -770,7 +773,7 @@ internal object MatFilters {
         val inv = 1f - saturation
         val r = 0.213f * inv; val g = 0.715f * inv; val b = 0.072f * inv
         val t = 128f * (1f - contrast) + brightness
-        val transform = Mat(3, 4, org.opencv.core.CvType.CV_32F)
+        val transform = Mat(3, 4, CvType.CV_32F)
         val out = Mat()
         try {
             transform.put(
@@ -796,7 +799,7 @@ internal object MatFilters {
         val inv = 1f - saturation
         val r = 0.213f * inv; val g = 0.715f * inv; val b = 0.072f * inv
         val t = 128f * (1f - contrast) + brightness
-        val transform = Mat(3, 4, org.opencv.core.CvType.CV_32F)
+        val transform = Mat(3, 4, CvType.CV_32F)
         val strip = Mat()
         try {
             transform.put(

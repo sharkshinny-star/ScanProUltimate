@@ -13,6 +13,7 @@ import com.tom_roush.pdfbox.pdmodel.common.PDStream
 import java.io.ByteArrayInputStream
 import java.math.BigDecimal
 import kotlin.math.sqrt
+import kotlin.math.abs
 
 /**
  * The invisible text of a searchable PDF page (F418). Every word is shown with text render mode 3 (neither filled nor
@@ -122,7 +123,7 @@ internal object InvisiblePdfTextLayer {
         val rotation = PdfTextLayerMath.normalized(page.rotation)
         val box = page.cropBox
         val (shownWidth, shownHeight) = PdfTextLayerMath.shownSize(box.width, box.height, rotation)
-        require(kotlin.math.abs(shownWidth - image.pageWidth) < 1f && kotlin.math.abs(shownHeight - image.pageHeight) < 1f) {
+        require(abs(shownWidth - image.pageWidth) < 1f && abs(shownHeight - image.pageHeight) < 1f) {
             "Picture placement does not match the page size"
         }
         val tokens = text.safeTokens()

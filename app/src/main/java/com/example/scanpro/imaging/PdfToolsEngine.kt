@@ -38,6 +38,25 @@ import java.io.File
 import java.io.FileOutputStream
 import java.util.UUID
 import com.example.scanpro.R
+import android.os.Build
+import android.provider.OpenableColumns
+import com.example.scanpro.data.fileSafeName
+import com.tom_roush.pdfbox.cos.COSArray
+import com.tom_roush.pdfbox.cos.COSBase
+import com.tom_roush.pdfbox.cos.COSDictionary
+import com.tom_roush.pdfbox.cos.COSName
+import com.tom_roush.pdfbox.cos.COSNull
+import com.tom_roush.pdfbox.cos.COSObject
+import com.tom_roush.pdfbox.io.MemoryUsageSetting
+import com.tom_roush.pdfbox.pdmodel.font.PDFont
+import com.tom_roush.pdfbox.pdmodel.interactive.action.PDActionGoTo
+import com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.destination.PDPageDestination
+import java.io.IOException
+import java.io.InputStream
+import java.io.OutputStream
+import java.util.Collections
+import java.util.IdentityHashMap
+import java.util.zip.Deflater
 
 private const val ERR_SPLIT_CANCELLED = "Split operation cancelled"
 
@@ -112,12 +131,12 @@ object PdfToolsEngine {
     /** The picked file's own name without its extension, safe for a file name, or [fallback]. */
     fun sourceBaseName(context: Context, uri: Uri, fallback: String = "PDF"): String {
         val shown = runCatching {
-            context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+            context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
                 if (cursor.moveToFirst()) cursor.getString(0) else null
             }
         }.getOrNull() ?: uri.lastPathSegment
         val base = shown.orEmpty().substringAfterLast('/').substringBeforeLast('.').trim()
-        return com.example.scanpro.data.fileSafeName(base.ifBlank { fallback })
+        return fileSafeName(base.ifBlank { fallback })
     }
 
     /**
@@ -260,7 +279,7 @@ object PdfToolsEngine {
                         parts.forEachIndexed { idx, part ->
                             if (!coroutineContext.isActive) throw InterruptedException("Split operation cancelled")
                             onProgress(idx + 1, parts.size, AppStrings.get(R.string.tools_progress_extracting_range, idx + 1, parts.size))
-                            val title = part.title?.let { com.example.scanpro.data.fileSafeName(it).take(60).trim() }
+                            val title = part.title?.let { fileSafeName(it).take(60).trim() }
                             val number = (idx + 1).toString().padStart(digits, '0')
                             val outFile = File(outputDir, if (title != null) "$base $number $title.pdf" else AppStrings.get(R.string.tools_split_name_chapter, base, number, part.pages.first, part.pages.last) + ".pdf")
                             outputFiles.add(outFile) // listed before it is written, so a failed or cancelled run removes it
@@ -622,7 +641,7 @@ object PdfToolsEngine {
                                     } else if (format == ImageExportFormat.PNG) {
                                         canvas.compress(Bitmap.CompressFormat.PNG, 100, out)
                                     } else {
-                                        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+                                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                                             canvas.compress(Bitmap.CompressFormat.WEBP_LOSSY, PdfToImagesMath.WEBP_QUALITY, out)
                                         } else {
                                             @Suppress("DEPRECATION")
@@ -630,7 +649,7 @@ object PdfToolsEngine {
                                         }
                                     }
                                 }
-                                if (!encoded) throw java.io.IOException("Could not write page ${i + 1}")
+                                if (!encoded) throw IOException("Could not write page ${i + 1}")
                             }
                         }
                 }
@@ -722,22 +741,22 @@ object PdfToolsEngine {
      * Splitter does; links between pages that are both kept still work.
      */
     internal fun PDDocument.dropLinksToMissingPages() {
-        val kept = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<com.tom_roush.pdfbox.cos.COSBase, Boolean>())
+        val kept = Collections.newSetFromMap(IdentityHashMap<COSBase, Boolean>())
         pages.forEach { kept.add(it.cosObject) }
         pages.forEach { page ->
             val annotations = runCatching { page.annotations }.getOrNull() ?: return@forEach
             annotations.forEach { annotation ->
-                if (annotation is com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationLink) {
+                if (annotation is PDAnnotationLink) {
                     val destination = runCatching { annotation.destination }.getOrNull()
-                        ?: (runCatching { annotation.action }.getOrNull() as? com.tom_roush.pdfbox.pdmodel.interactive.action.PDActionGoTo)
+                        ?: (runCatching { annotation.action }.getOrNull() as? PDActionGoTo)
                             ?.let { runCatching { it.destination }.getOrNull() }
-                    if (destination is com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.destination.PDPageDestination) {
+                    if (destination is PDPageDestination) {
                         val target = destination.cosObject.getObject(0)
-                        if (target is com.tom_roush.pdfbox.cos.COSDictionary && target !in kept) destination.setPage(null)
+                        if (target is COSDictionary && target !in kept) destination.setPage(null)
                     }
                 }
-                val owner = annotation.cosObject.getDictionaryObject(com.tom_roush.pdfbox.cos.COSName.P)
-                if (owner != null && owner !in kept) annotation.cosObject.removeItem(com.tom_roush.pdfbox.cos.COSName.P)
+                val owner = annotation.cosObject.getDictionaryObject(COSName.P)
+                if (owner != null && owner !in kept) annotation.cosObject.removeItem(COSName.P)
             }
         }
         sweepForeignPages(kept)
@@ -751,39 +770,39 @@ object PdfToolsEngine {
      * null, as above), an annotation that belongs to such a page is dropped, and a widget's field is cut when the
      * output has no form (a new document from Split, Extract or Organise) so its appearance is what shows.
      */
-    private fun PDDocument.sweepForeignPages(kept: Set<com.tom_roush.pdfbox.cos.COSBase>) {
-        val n = com.tom_roush.pdfbox.cos.COSName.P
-        val noForm = documentCatalog.cosObject.getDictionaryObject(com.tom_roush.pdfbox.cos.COSName.ACRO_FORM) == null
-        fun deref(v: com.tom_roush.pdfbox.cos.COSBase?) = if (v is com.tom_roush.pdfbox.cos.COSObject) v.getObject() else v
-        fun foreignPage(v: com.tom_roush.pdfbox.cos.COSBase?) =
-            v is com.tom_roush.pdfbox.cos.COSDictionary && v.getCOSName(com.tom_roush.pdfbox.cos.COSName.TYPE) == com.tom_roush.pdfbox.cos.COSName.PAGE && v !in kept
-        fun foreign(v: com.tom_roush.pdfbox.cos.COSBase?) =
-            foreignPage(v) || (v is com.tom_roush.pdfbox.cos.COSDictionary && v.containsKey(com.tom_roush.pdfbox.cos.COSName.SUBTYPE) && foreignPage(deref(v.getItem(n))))
-        val seen = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<com.tom_roush.pdfbox.cos.COSBase, Boolean>())
-        val stack = ArrayDeque<com.tom_roush.pdfbox.cos.COSBase>()
+    private fun PDDocument.sweepForeignPages(kept: Set<COSBase>) {
+        val n = COSName.P
+        val noForm = documentCatalog.cosObject.getDictionaryObject(COSName.ACRO_FORM) == null
+        fun deref(v: COSBase?) = if (v is COSObject) v.getObject() else v
+        fun foreignPage(v: COSBase?) =
+            v is COSDictionary && v.getCOSName(COSName.TYPE) == COSName.PAGE && v !in kept
+        fun foreign(v: COSBase?) =
+            foreignPage(v) || (v is COSDictionary && v.containsKey(COSName.SUBTYPE) && foreignPage(deref(v.getItem(n))))
+        val seen = Collections.newSetFromMap(IdentityHashMap<COSBase, Boolean>())
+        val stack = ArrayDeque<COSBase>()
         stack.addLast(document.trailer)
         while (stack.isNotEmpty()) {
             val node = stack.removeLast()
             if (!seen.add(node)) continue
             when (node) {
-                is com.tom_roush.pdfbox.cos.COSDictionary -> {
-                    val widget = node.getCOSName(com.tom_roush.pdfbox.cos.COSName.SUBTYPE)?.name == "Widget"
+                is COSDictionary -> {
+                    val widget = node.getCOSName(COSName.SUBTYPE)?.name == "Widget"
                     for (key in ArrayList(node.keySet())) {
                         val value = deref(node.getItem(key)) ?: continue
                         when {
                             foreign(value) -> node.removeItem(key)
-                            widget && noForm && key == com.tom_roush.pdfbox.cos.COSName.PARENT -> node.removeItem(key)
-                            value is com.tom_roush.pdfbox.cos.COSDictionary || value is com.tom_roush.pdfbox.cos.COSArray -> stack.addLast(value)
+                            widget && noForm && key == COSName.PARENT -> node.removeItem(key)
+                            value is COSDictionary || value is COSArray -> stack.addLast(value)
                         }
                     }
                 }
-                is com.tom_roush.pdfbox.cos.COSArray -> for (k in node.size() - 1 downTo 0) {
+                is COSArray -> for (k in node.size() - 1 downTo 0) {
                     val value = deref(node.get(k)) ?: continue
                     when {
                         // A destination is [page /XYZ ...]: its page slot is emptied, not removed, so it stays well formed.
-                        foreignPage(value) && k == 0 -> node.set(0, com.tom_roush.pdfbox.cos.COSNull.NULL)
+                        foreignPage(value) && k == 0 -> node.set(0, COSNull.NULL)
                         foreign(value) -> node.remove(k)
-                        value is com.tom_roush.pdfbox.cos.COSDictionary || value is com.tom_roush.pdfbox.cos.COSArray -> stack.addLast(value)
+                        value is COSDictionary || value is COSArray -> stack.addLast(value)
                     }
                 }
                 else -> Unit
@@ -814,7 +833,7 @@ object PdfToolsEngine {
         zip.deleteIfFails { ZipOutputStream(FileOutputStream(zip).buffered()).use { out ->
             // JPEG, PNG, WebP and PDF are compressed already: deflating them again cost time at the very end of a
             // long run (the progress sat at 100%) and saved almost nothing.
-            out.setLevel(java.util.zip.Deflater.NO_COMPRESSION)
+            out.setLevel(Deflater.NO_COMPRESSION)
             files.forEach { file ->
                 currentCoroutineContext().ensureActive()
                 out.putNextEntry(ZipEntry(file.name))
@@ -1004,7 +1023,7 @@ object PdfToolsEngine {
      * The font page numbers are written in (F242): a standard PDF font for Sans (Helvetica), Serif (Times) and Mono
      * (Courier), or one the app carries, embedded (only the letters used). Helvetica if a carried font cannot be read.
      */
-    private fun pageNumberFont(context: Context, doc: PDDocument, config: PageNumbersConfig): com.tom_roush.pdfbox.pdmodel.font.PDFont {
+    private fun pageNumberFont(context: Context, doc: PDDocument, config: PageNumbersConfig): PDFont {
         val b = config.bold
         val i = config.italic
         fun standard(regular: PDType1Font, bold: PDType1Font, italic: PDType1Font, boldItalic: PDType1Font) =
@@ -1175,7 +1194,7 @@ object PdfToolsEngine {
         // Streams go to a scratch file rather than the heap, so a 200-page scan doesn't take 200 pages of memory.
         // The scratch file is capped (F215): a small file built to inflate without end (a "decompression bomb") now
         // fails with an error at the cap instead of filling the phone's storage.
-        PDDocument.load(file, password, com.tom_roush.pdfbox.io.MemoryUsageSetting.setupTempFileOnly(scratchLimit(file.length()))).editable()
+        PDDocument.load(file, password, MemoryUsageSetting.setupTempFileOnly(scratchLimit(file.length()))).editable()
 
     /**
      * The most scratch storage a PDF of [fileBytes] may use while a tool works on it: eight times its own size, and
@@ -1234,7 +1253,7 @@ object PdfToolsEngine {
     }
 
     /** Copies [input] to [output], stopping with the "too large" message once more than [maxBytes] have been read. */
-    internal fun copyCapped(input: java.io.InputStream, output: java.io.OutputStream, maxBytes: Long) {
+    internal fun copyCapped(input: InputStream, output: OutputStream, maxBytes: Long) {
         val buffer = ByteArray(COPY_BUFFER)
         var total = 0L
         while (true) {

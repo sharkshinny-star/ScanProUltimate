@@ -35,6 +35,8 @@ import java.util.UUID
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+import java.io.InputStream
+import java.io.RandomAccessFile
 
 /**
  * Remove hidden data (N7): finds what a PDF carries besides its visible pages (document details and XMP metadata,
@@ -179,7 +181,7 @@ object PdfSanitiseTools {
                 System.arraycopy(window, carryFrom, window, 0, kept)
             }
         }
-        val head = java.io.RandomAccessFile(file, "r").use { raf ->
+        val head = RandomAccessFile(file, "r").use { raf ->
             val bytes = ByteArray(minOf(raf.length(), 1024L).toInt())
             raf.readFully(bytes)
             String(bytes, Charsets.ISO_8859_1)
@@ -467,7 +469,7 @@ object PdfSanitiseTools {
         }
 
     /** The first 256 KB of [input]: every segment before the picture data is in there; a scan need not read it all. */
-    private fun readHead(input: java.io.InputStream): ByteArray {
+    private fun readHead(input: InputStream): ByteArray {
         val buffer = ByteArray(256 * 1024)
         var filled = 0
         while (filled < buffer.size) {
