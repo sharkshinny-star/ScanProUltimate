@@ -26,6 +26,9 @@ class ToolUiPrefs(context: Context) {
 
     fun contains(key: String): Boolean = prefs.contains(key)
 
+    /** Several values written together, in one asynchronous commit (the Tools page saves its lists this way). */
+    fun edit(block: SharedPreferences.Editor.() -> Unit) = prefs.edit(action = block)
+
     companion object {
         const val FILE = "tools_ui"
     }

@@ -2,6 +2,7 @@ package com.example.scanpro.feature.tools
 
 import com.example.scanpro.feature.tools.edit.flat
 import android.content.Context
+import com.example.scanpro.data.prefs.ToolUiPrefs
 import androidx.compose.animation.animateContentSize
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -118,7 +119,8 @@ internal class ToolsMemory(private val context: Context, private val scope: Coro
     /** Reads the saved lists off the main thread (the first preferences read is a disk read). */
     suspend fun load() {
         val read = withContext(Dispatchers.IO) {
-            val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            // Through the store for `tools_ui` (C6), same file and keys as before.
+            val prefs = ToolUiPrefs(context)
             // Rotate, Extract and PDF to Excel lost their tiles but stay in the catalogue as search-only tools, so an
             // existing pin or recent use of them still resolves.
             // The Image tools tile (`image_tools`) went in F430; a pin or recent use of it moves to its closest
@@ -175,12 +177,12 @@ internal class ToolsMemory(private val context: Context, private val scope: Coro
         val now = Saved(pinned, recent, tab, advancedOpen)
         cached = now
         scope.launch(Dispatchers.IO) {
-            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-                .putString(KEY_PINNED, now.pinned.joinToString(","))
-                .putString(KEY_RECENT, now.recent.joinToString(","))
-                .putString(KEY_TAB, now.tab.key)
-                .putBoolean(KEY_ADVANCED_OPEN, now.advancedOpen)
-                .apply()
+            ToolUiPrefs(context).edit {
+                putString(KEY_PINNED, now.pinned.joinToString(","))
+                putString(KEY_RECENT, now.recent.joinToString(","))
+                putString(KEY_TAB, now.tab.key)
+                putBoolean(KEY_ADVANCED_OPEN, now.advancedOpen)
+            }
         }
     }
 
@@ -191,7 +193,6 @@ internal class ToolsMemory(private val context: Context, private val scope: Coro
         @VisibleForTesting
         internal fun forgetForTests() { cached = null }
 
-        private const val PREFS = "tools_ui"
         private const val KEY_PINNED = "pinned"
         private const val KEY_RECENT = "recent"
         private const val KEY_TAB = "tab"
