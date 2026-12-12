@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.Canvas
 import com.example.scanpro.imaging.PdfPreviewSession
+import com.example.scanpro.core.ui.rememberPdfPreviewSession
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.isActive
@@ -450,23 +451,7 @@ private fun MatchedPagesStrip(uri: Uri, search: PdfRedactTools.RedactSearch) {
     val pages = search.matchedPages
     if (pages.isEmpty()) return
     val context = LocalContext.current
-    val session by produceState<PdfPreviewSession?>(null, uri) {
-        val opened = withContext(NonCancellable + Dispatchers.IO) {
-            try {
-                PdfPreviewSession.open(context, uri)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Throwable) {
-                null
-            }
-        } ?: return@produceState
-        if (!isActive) {
-            Thread { opened.close() }.start()
-            return@produceState
-        }
-        value = opened
-        awaitDispose { Thread { opened.close() }.start() }
-    }
+    val session by rememberPdfPreviewSession(uri)
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
             pluralStringResource(R.plurals.tools_redact_matched_pages, pages.size, pages.size),

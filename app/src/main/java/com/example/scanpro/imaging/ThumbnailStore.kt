@@ -30,17 +30,32 @@ object ThumbnailStore {
         val source = File(path)
         val length = source.length()
         if (length <= 0L) return null
-        if (!isPermanent(context, source)) return ImageProcessor.decodeScaled(path, maxDimension)
+        if (!isPermanent(context, source)) return ImageProcessor.decodeScaled(path, maxDimension)?.let { compact(path, it) }
 
         val folder = folderFor(context, path)
         val target = File(folder, "$maxDimension-${source.lastModified()}-$length.jpg")
         if (target.isFile) {
-            BitmapFactory.decodeFile(target.path)?.let { return it }
+            // Previews on disk are JPEG, so always opaque: RGB_565 keeps them at half the memory (P8).
+            BitmapFactory.decodeFile(target.path, BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.RGB_565 })?.let { return it }
             target.delete() // A half-written or corrupt preview: make it again below.
         }
         val bitmap = ImageProcessor.decodeScaled(path, maxDimension) ?: return null
         runCatching { write(folder, target, bitmap, maxDimension) }
-        return bitmap
+        return compact(path, bitmap)
+    }
+
+    /**
+     * P8: a thumbnail only gets drawn, never read back, so a page that cannot have transparency (a JPEG) is held as
+     * RGB_565, half the memory of ARGB_8888, which doubles what the thumbnail cache's byte budget holds. Any other
+     * source (a PNG may carry alpha) keeps its config so transparent pixels are not turned black.
+     */
+    internal fun compact(path: String, bitmap: Bitmap): Bitmap {
+        if (bitmap.config != Bitmap.Config.ARGB_8888) return bitmap
+        val mime = BitmapFactory.Options().apply { inJustDecodeBounds = true }.also { BitmapFactory.decodeFile(path, it) }.outMimeType
+        if (mime != "image/jpeg") return bitmap
+        val small = runCatching { bitmap.copy(Bitmap.Config.RGB_565, false) }.getOrNull() ?: return bitmap
+        if (small !== bitmap) bitmap.recycle()
+        return small
     }
 
     /** Drops every cached preview of [path], for when the page's own files are deleted. */

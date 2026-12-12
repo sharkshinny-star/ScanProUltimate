@@ -69,6 +69,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.example.scanpro.R
 import com.example.scanpro.core.concurrent.BackgroundWork
 import com.example.scanpro.imaging.PdfPreviewSession
+import com.example.scanpro.core.ui.rememberPdfPreviewSession
 import com.example.scanpro.imaging.PdfStraightenTools
 import com.example.scanpro.imaging.PdfStraightenTools.PageSkew
 import kotlin.math.abs
@@ -108,21 +109,8 @@ internal fun StraightenPagesEditor(
     val context = LocalContext.current
     var failed by remember(uri) { mutableStateOf(false) }
     val pageImages: AnnotatePageImages? = images ?: run {
-        val session by produceState<PdfPreviewSession?>(null, uri) {
-            // open() copies on the IO threads and closes what it built when cancelled; wrapped in a second withContext,
-            // a cancel landing as it returned lost the open session.
-            val ready = try {
-                PdfPreviewSession.open(context, uri)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Throwable) {
-                null
-            }
-            // A file the renderer cannot open says so, instead of measuring for ever.
-            if (ready == null) failed = true
-            value = ready
-            awaitDispose { ready?.close() }
-        }
+        // A file the renderer cannot open says so, instead of measuring for ever.
+        val session by rememberPdfPreviewSession(uri, onFailed = { failed = true })
         // On the low-priority thumbnail threads: rows draw their pictures as they scroll into view, and a request whose
         // row has already scrolled away is dropped before it starts.
         session?.let { open -> remember(open) { AnnotatePageImages { page, width -> withContext(BackgroundWork.thumbnails) { open.render(page, width) } } } }

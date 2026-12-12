@@ -42,6 +42,16 @@ object BackgroundWork {
      */
     val previews: CoroutineDispatcher by lazy { pool("scanpro-preview", threads = 1) }
 
+    private val closer: ExecutorCoroutineDispatcher by lazy { pool("scanpro-close", threads = 1) }
+
+    /**
+     * Closes [closeable] on a background thread. Closing a PDF preview waits for a page being drawn, and a raw
+     * `Thread {}` per close started a new thread each time; one queue serves them all and never blocks the caller.
+     */
+    fun closeInBackground(closeable: java.io.Closeable) {
+        closer.executor.execute { runCatching { closeable.close() } }
+    }
+
     /** Nice 9: below the UI thread (nice 0 or less), one step above Android's background group (nice 10). */
     internal const val WORKER_PRIORITY = Process.THREAD_PRIORITY_BACKGROUND + Process.THREAD_PRIORITY_MORE_FAVORABLE
 

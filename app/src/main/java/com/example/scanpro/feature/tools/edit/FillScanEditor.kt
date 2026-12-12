@@ -91,6 +91,7 @@ import com.example.scanpro.imaging.PdfFillScanTools
 import com.example.scanpro.imaging.PdfFillScanTools.FieldKind
 import com.example.scanpro.imaging.PdfFillScanTools.FillEntry
 import com.example.scanpro.imaging.PdfPreviewSession
+import com.example.scanpro.core.ui.rememberPdfPreviewSession
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.example.scanpro.core.designsystem.scenes.ScanProLoading
@@ -134,11 +135,7 @@ internal fun FillScanEditor(
     val uri = state.uri ?: return
     val context = LocalContext.current
     val pageImages: AnnotatePageImages? = images ?: run {
-        val session by produceState<PdfPreviewSession?>(null, uri) {
-            val ready = withContext(Dispatchers.IO) { runCatching { PdfPreviewSession.open(context, uri) }.getOrNull() }
-            value = ready
-            awaitDispose { ready?.close() }
-        }
+        val session by rememberPdfPreviewSession(uri)
         session?.let { open -> remember(open) { AnnotatePageImages { page, width -> withContext(Dispatchers.IO) { open.render(page, width) } } } }
     }
     val page = state.page

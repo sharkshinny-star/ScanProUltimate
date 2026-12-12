@@ -77,6 +77,7 @@ import com.example.scanpro.imaging.CropFraction
 import com.example.scanpro.imaging.CropPlan
 import com.example.scanpro.imaging.PdfCropTools
 import com.example.scanpro.imaging.PdfPreviewSession
+import com.example.scanpro.core.ui.rememberPdfPreviewSession
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -111,23 +112,7 @@ internal fun ManualCropSection(
 ) {
     val context = LocalContext.current
     // One copy of the file for the editor and the strip, closed with them.
-    val session by produceState<PdfPreviewSession?>(null, uri) {
-        val opened = withContext(NonCancellable + Dispatchers.IO) {
-            try {
-                PdfPreviewSession.open(context, uri)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Throwable) {
-                null
-            }
-        } ?: return@produceState
-        if (!isActive) {
-            Thread { opened.close() }.start()
-            return@produceState
-        }
-        value = opened
-        awaitDispose { Thread { opened.close() }.start() }
-    }
+    val session by rememberPdfPreviewSession(uri)
     val index = pageIndex.coerceIn(0, (pageCount - 1).coerceAtLeast(0))
     // Each picture and size is kept with the page it belongs to and used only while that page is shown: the previous
     // page's image under the new page's crop frame let a quick drag work from the wrong page's shape and size.

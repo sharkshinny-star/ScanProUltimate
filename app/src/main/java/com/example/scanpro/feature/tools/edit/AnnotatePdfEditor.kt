@@ -111,6 +111,7 @@ import com.example.scanpro.imaging.PdfAnnotateTools
 import com.example.scanpro.imaging.PdfAnnotateTools.Kind
 import com.example.scanpro.imaging.PdfAnnotateTools.PageAnnotation
 import com.example.scanpro.imaging.PdfPreviewSession
+import com.example.scanpro.core.ui.rememberPdfPreviewSession
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -211,11 +212,7 @@ internal fun AnnotatePdfEditor(
     val uri = state.uri ?: return
     val context = LocalContext.current
     val pageImages: AnnotatePageImages? = images ?: run {
-        val session by produceState<PdfPreviewSession?>(null, uri) {
-            val ready = withContext(Dispatchers.IO) { runCatching { PdfPreviewSession.open(context, uri) }.getOrNull() }
-            value = ready
-            awaitDispose { ready?.close() }
-        }
+        val session by rememberPdfPreviewSession(uri)
         session?.let { open -> remember(open) { AnnotatePageImages { page, width -> withContext(Dispatchers.IO) { open.render(page, width) } } } }
     }
     val page = state.page

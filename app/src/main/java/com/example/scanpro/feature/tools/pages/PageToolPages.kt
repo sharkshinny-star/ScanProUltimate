@@ -125,6 +125,7 @@ import com.example.scanpro.imaging.PageNumbersConfig
 import com.example.scanpro.imaging.PageRanges
 import com.example.scanpro.imaging.PdfNupTools
 import com.example.scanpro.imaging.PdfPreviewSession
+import com.example.scanpro.core.ui.rememberPdfPreviewSession
 import com.example.scanpro.imaging.SplitMode
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
@@ -1037,23 +1038,7 @@ internal fun BlankPagesDialog(found: BlankPagesFound, onDismiss: () -> Unit, onR
             restore = { mutableStateListOf(*it.toTypedArray()) }
         )
     ) { mutableStateListOf(*found.blankPages.toTypedArray()) }
-    val session by produceState<PdfPreviewSession?>(null, found.uri) {
-        val opened = withContext(NonCancellable + Dispatchers.IO) {
-            try {
-                PdfPreviewSession.open(context, found.uri)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Throwable) {
-                null
-            }
-        }
-        if (!isActive) {
-            if (opened != null) Thread { opened.close() }.start()
-            return@produceState
-        }
-        value = opened
-        awaitDispose { if (opened != null) Thread { opened.close() }.start() }
-    }
+    val session by rememberPdfPreviewSession(found.uri)
     val count = found.blankPages.size
     val removing = found.blankPages.filter { it in ticked }
     val everyPage = count >= found.pageCount
