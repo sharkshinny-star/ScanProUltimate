@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-163 open items: 1 P0, 23 P1, 86 P2, 53 P3.
+164 open items: 1 P0, 23 P1, 87 P2, 53 P3.
 
 ### P0
 
@@ -100,6 +100,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P2
 
+- **R313** (Device check (F612: camera and document screen state holders); `scanner/ui/CameraScannerState.kt`, `scanner/ui/CameraScannerScreen.kt`, …). Characterisation and state tests only; the camera screen is not rendered in tests (CameraX).
+  - Next: On the phone: (a) camera smoke pass: each mode (Document, ID card front/back and passport, Book one and two pages, QR), flash cycle, grid, level, HD, zoom, exposure, auto/manual, retake a page, open the review and back, explainers shown once; then turn the phone and send the app to the background (Developer options: Don't keep activities) in the review and in ID card back: same mode, page and name after; (b) document screen: open each dialog (rename, tags, folder, details, PDF settings, export, password, split, merge, delete, page options, crop, pen, markup) and turn the phone: the same one is open after; Highlight and Redact open the right mode.
 - **R312** (Device check (F611: corruption during a session keeps the library); `data/SafeOpenHelperFactory.kt`, `data/LibraryGuard.kt`). Robolectric tests only.
   - Next: Debug build on a phone, with a library worth losing only: make a library copy (Settings, Backup), then damage `databases/scanpro-room.db` while the app runs (e.g. `adb shell run-as com.scanpro.android.debug dd if=/dev/urandom of=databases/scanpro-room.db bs=4096 seek=2 count=1 conv=notrunc`), open a few documents: the app may show errors but the file is still there (`run-as ... ls databases`), a `scanpro-room.db.corruption-seen` file appears; restart: the "restored from copy" message, documents back; `scanpro-room.db.corrupt-<time>` kept.
 - **R309** (Device check (F609: structure step 8 splits, settings stores); `feature/tools/ToolsLanding*.kt`, `feature/tools/pages/*Dialog.kt`, …). Compile, full suite and lint only; the plan asks for a phone check of the header animation smoothness and the Tools landing scroll on a release build.
