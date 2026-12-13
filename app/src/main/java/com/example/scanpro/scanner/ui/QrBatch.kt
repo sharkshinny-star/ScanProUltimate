@@ -61,7 +61,7 @@ internal class CodeBeeper {
 
 /** The text of collected codes for Copy all and Share all: one per line, Wi-Fi passwords left out. */
 internal fun batchText(codes: List<ScannedCode>): String =
-    codes.joinToString("\n") { ScanHistoryCsv.withoutWifiPassword(it.raw).replace("\r\n", " ").replace('\n', ' ') }
+    codes.joinToString("\n") { ScanHistoryCsv.withoutWifiPassword(it.raw).replace(Regex("[\\r\\n]+"), " ") }
 
 /** The codes collected by batch scan: tap one to open it, or copy, share or clear them all. */
 @OptIn(ExperimentalMaterial3Api::class)

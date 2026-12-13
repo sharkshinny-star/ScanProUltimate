@@ -1,6 +1,5 @@
 package com.example.scanpro.core
 
-import android.util.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -15,6 +14,6 @@ fun CoroutineScope.launchPreferenceWrite(block: suspend () -> Unit): Job = launc
     try {
         block()
     } catch (failed: IOException) {
-        Log.w("ScanPro", "Preference not saved", failed)
+        com.example.scanpro.core.diagnostics.SafeLog.w("ScanPro", "Preference not saved", failed)
     }
 }

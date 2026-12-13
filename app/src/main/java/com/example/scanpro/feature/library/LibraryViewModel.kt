@@ -201,7 +201,9 @@ class LibraryViewModel @Inject constructor(
         } catch (cancelled: CancellationException) {
             // A newer query superseded this one; don't emit an empty result for it.
             throw cancelled
-        } catch (_: Exception) {
+        } catch (failed: Exception) {
+            // Still shown as no results, but the failure is no longer invisible in a diagnostic report.
+            com.example.scanpro.core.diagnostics.SafeLog.w("LibraryViewModel", "Search failed", failed)
             emptyList()
         }
         return found.filteredAndSorted(f.folder, f.favoritesOnly, f.sort, f.ascending, f.tag)

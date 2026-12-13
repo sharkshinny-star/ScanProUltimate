@@ -1062,8 +1062,9 @@ class PdfToolsViewModel @Inject constructor(
                 // NonCancellable: after Cancel, withContext would throw on entry and leave the ordered copies behind.
                 withContext(NonCancellable + Dispatchers.IO) {
                     uris.asSequence()
-                        .mapNotNull { it.path?.let(::File)?.parentFile }
-                        .filter { it.name.startsWith("img2pdf_order_") }
+                        .mapNotNull { uri -> if (uri.scheme == "file") uri.path?.let(::File)?.parentFile else null }
+                        // Only the staging folder directly under the cache: this is a recursive delete.
+                        .filter { it.name.startsWith("img2pdf_order_") && runCatching { it.canonicalFile.parentFile?.canonicalPath == context.cacheDir.canonicalPath }.getOrDefault(false) }
                         .distinct()
                         .forEach { it.deleteRecursively() }
                 }

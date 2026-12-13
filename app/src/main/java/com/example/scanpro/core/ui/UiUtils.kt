@@ -307,7 +307,11 @@ fun shareFile(context: Context, path: String, mimeType: String, chooserTitle: St
         }
     }
     intent.grantReadTo(uris)
-    context.startActivity(Intent.createChooser(intent, chooserTitle))
+    try {
+        context.startActivity(Intent.createChooser(intent, chooserTitle))
+    } catch (_: android.content.ActivityNotFoundException) {
+        Toast.makeText(context, context.getString(R.string.core_no_app_can_share), Toast.LENGTH_SHORT).show()
+    }
 }
 
 /**
