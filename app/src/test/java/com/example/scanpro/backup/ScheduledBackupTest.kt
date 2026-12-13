@@ -73,4 +73,28 @@ class ScheduledBackupTest {
         assertFalse(store.state().enabled)
         assertNull(store.password())
     }
+
+    @Test fun aStoppedRunIsRememberedForADayAndForgottenAfter() {
+        val ctx = ApplicationProvider.getApplicationContext<Application>()
+        val store = ScheduledBackupStore(ctx, FakeBox())
+        val folder = Uri.parse("content://tree/x/document/run")
+        val first = store.run(now = 1_000L)
+        assertNull(first.folder)
+        first.started(folder)
+        first.finished("a")
+        first.finished("b")
+        // The same run an hour later: its folder, its documents and its start time.
+        val later = store.run(now = 1_000L + 60 * 60 * 1000L)
+        assertEquals(folder, later.folder)
+        assertEquals(setOf("a", "b"), later.done)
+        assertEquals(1_000L, later.startedAt)
+        // More than a day later it is a new run.
+        val next = store.run(now = 1_000L + 25 * 60 * 60 * 1000L)
+        assertNull(next.folder)
+        assertTrue(next.done.isEmpty())
+        // Choosing the folder again also forgets a run in progress.
+        next.started(folder)
+        store.enable(Uri.parse("content://tree/y"), "correct horse")
+        assertNull(store.run(now = 2_000L).folder)
+    }
 }

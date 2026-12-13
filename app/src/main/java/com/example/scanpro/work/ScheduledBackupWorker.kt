@@ -49,8 +49,12 @@ class ScheduledBackupWorker @AssistedInject constructor(
             )
         }
         return try {
-            val now = System.currentTimeMillis()
-            val outcome = repository.backupAll(folder, password, subfolder = ScheduledBackupFolders.nameFor(now))
+            // F632: a run the system stopped goes on in its folder; the folder and the time recorded are those of the
+            // run's start, so the name kept as "last complete" matches the folder.
+            val run = store.run()
+            val now = run.startedAt
+            val outcome = repository.backupAll(folder, password, subfolder = ScheduledBackupFolders.nameFor(now), resume = run)
+            store.clearRun()
             if (ScheduledBackupFolders.shouldPrune(outcome)) {
                 runCatching { prune(folder, protect = null) }
                 store.record(ScheduledBackupStatus.OK, now)
@@ -68,6 +72,8 @@ class ScheduledBackupWorker @AssistedInject constructor(
             store.record(ScheduledBackupStatus.FAILED)
             throw cancelled
         } catch (error: Exception) {
+            // A failed run is not gone on with: the next one starts in a new folder.
+            store.clearRun()
             store.record(ScheduledBackupStatus.FAILED)
             // A full folder or a revoked grant will not fix itself within minutes: wait for the next period.
             Result.success()

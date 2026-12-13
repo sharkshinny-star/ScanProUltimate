@@ -93,12 +93,14 @@ class ScheduledBackupStore(context: Context, private val box: SecretBox = Keysto
     )
 
     fun enable(folder: Uri, password: String, everyDays: Int = state().everyDays) {
+        clearRun() // a run in progress belongs to the old folder or password
         prefs.edit()
             .putBoolean(KEY_ENABLED, true).putString(KEY_FOLDER, folder.toString()).putString(KEY_PASSWORD, box.seal(password))
             .putInt(KEY_DAYS, everyDays).putString(KEY_STATUS, ScheduledBackupStatus.NEVER.name).apply()
     }
 
     fun disable() {
+        clearRun()
         prefs.edit().putBoolean(KEY_ENABLED, false).remove(KEY_PASSWORD).apply()
         (box as? KeystoreSecretBox)?.forget()
     }
@@ -111,7 +113,35 @@ class ScheduledBackupStore(context: Context, private val box: SecretBox = Keysto
         prefs.edit().putString(KEY_STATUS, status.name).apply { if (status == ScheduledBackupStatus.OK) putLong(KEY_LAST_AT, now) }.apply()
     }
 
+    /**
+     * F632: the run in progress, if one began less than [RESUME_WINDOW_MS] ago; an older one is forgotten, so a backup
+     * never mixes documents as they were days apart. [startedAt] is when the run (not this attempt) began.
+     */
+    fun run(now: Long = System.currentTimeMillis()): RunProgress {
+        val began = prefs.getLong(KEY_RUN_AT, 0L)
+        if (began > 0L && (now - began > RESUME_WINDOW_MS || now < began)) clearRun()
+        return RunProgress(now)
+    }
+
+    fun clearRun() { prefs.edit().remove(KEY_RUN_FOLDER).remove(KEY_RUN_DONE).remove(KEY_RUN_AT).apply() }
+
+    inner class RunProgress(private val now: Long) : com.example.scanpro.data.BackupResume {
+        override val folder: Uri? get() = prefs.getString(KEY_RUN_FOLDER, null)?.let(Uri::parse)
+        override val done: Set<String> get() = prefs.getStringSet(KEY_RUN_DONE, null).orEmpty().toSet()
+        /** When this run began: now for a new run, the saved time for one that goes on. */
+        val startedAt: Long get() = prefs.getLong(KEY_RUN_AT, 0L).takeIf { it > 0L } ?: now
+        override fun started(folder: Uri) {
+            prefs.edit().putString(KEY_RUN_FOLDER, folder.toString()).remove(KEY_RUN_DONE).putLong(KEY_RUN_AT, now).apply()
+        }
+        override fun finished(id: String) {
+            // A new set each time: the one SharedPreferences hands out must not be changed.
+            prefs.edit().putStringSet(KEY_RUN_DONE, done + id).apply()
+        }
+    }
+
     private companion object {
+        const val KEY_RUN_FOLDER = "run_folder"; const val KEY_RUN_DONE = "run_done"; const val KEY_RUN_AT = "run_at"
+        const val RESUME_WINDOW_MS = 24L * 60 * 60 * 1000
         const val KEY_ENABLED = "enabled"; const val KEY_FOLDER = "folder"; const val KEY_PASSWORD = "sealed_password"
         const val KEY_DAYS = "every_days"; const val KEY_LAST_AT = "last_at"; const val KEY_STATUS = "status"
     }
