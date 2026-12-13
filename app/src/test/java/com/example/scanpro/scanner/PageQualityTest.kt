@@ -1,9 +1,10 @@
 package com.example.scanpro.scanner
 
-import com.example.scanpro.data.CropQuad
+import com.example.scanpro.model.CropQuad
 import com.example.scanpro.imaging.NativeOpenCv
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -37,6 +38,66 @@ class PageQualityTest {
         val share = PageQuality.glareShare(m, whole)
         assertTrue("share $share", PageQuality.isGlare(share))
         m.release()
+    }
+
+    @Test
+    fun aReflectionShortOfFullWhiteOnADimmerPageIsGlare() {
+        // T71: the camera metered on the page (paper 180), so the ceiling light's reflection peaks at 244, not 255.
+        // Before T71 only 250 and up counted, and this page had no glare hint.
+        val m = page(level = 180.0)
+        Imgproc.ellipse(m, Point(380.0, 300.0), Size(90.0, 55.0), 20.0, 0.0, 360.0, Scalar(244.0), -1)
+        assertTrue(PageQuality.isGlare(PageQuality.glareShare(m, whole)))
+        m.release()
+    }
+
+    @Test
+    fun brightPaperStillNeedsFullWhite() {
+        assertEquals(250.0, PageQuality.glareLimit(235.0), 1e-9)
+        assertEquals(240.0, PageQuality.glareLimit(120.0), 1e-9)
+        assertEquals(245.0, PageQuality.glareLimit(205.0), 1e-9)
+        // A white page at 238 with a lighter but unclipped band (246): paper, not a reflection.
+        val m = page(level = 238.0)
+        Imgproc.rectangle(m, Point(300.0, 0.0), Point(600.0, 800.0), Scalar(246.0), -1)
+        assertFalse(PageQuality.isGlare(PageQuality.glareShare(m, whole)))
+        m.release()
+    }
+
+    @Test
+    fun aBlurredPhotoScoresUnderTheLiveLimitAndASharpOneOver() {
+        // A 1800 × 2400 photo of a page of thin text, as the burst scores it: shrunk to 900 px like the live frames.
+        val sharp = Mat(2400, 1800, CvType.CV_8UC1, Scalar(215.0))
+        for (row in 0 until 70) for (word in 0 until 9) {
+            val x = 140.0 + word * 170; val y = 160.0 + row * 30
+            Imgproc.rectangle(sharp, Point(x, y), Point(x + 120 - (row * 13 + word * 7) % 50, y + 10), Scalar(35.0), -1)
+        }
+        val shaken = Mat()
+        Imgproc.GaussianBlur(sharp, shaken, Size(0.0, 0.0), 5.0)
+        val page = com.example.scanpro.model.CropQuad(
+            com.example.scanpro.model.NormalizedPoint(0.05f, 0.05f), com.example.scanpro.model.NormalizedPoint(0.95f, 0.05f),
+            com.example.scanpro.model.NormalizedPoint(0.95f, 0.95f), com.example.scanpro.model.NormalizedPoint(0.05f, 0.95f)
+        )
+        val sharpScore = PageQuality.photoSharpness(sharp, page)
+        val shakenScore = PageQuality.photoSharpness(shaken, page)
+        assertTrue("sharp $sharpScore", sharpScore > PageQuality.BLUR_LIMIT)
+        assertTrue("shaken $shakenScore", shakenScore < PageQuality.BLUR_LIMIT)
+        assertTrue(PageQuality.photoSharpness(shaken, null) < PageQuality.photoSharpness(sharp, null))
+        sharp.release(); shaken.release()
+    }
+
+    @Test
+    fun brightDeskOutsideTheDetectedPageDoesNotCountAsGlare() {
+        // A skewed, medium-grey page on a pure white table; the bounding rectangle includes table pixels.
+        val m = Mat(800, 800, CvType.CV_8UC1, Scalar(255.0))
+        val polygon = listOf(Point(180.0, 80.0), Point(700.0, 180.0), Point(620.0, 710.0), Point(100.0, 610.0))
+        val outline = org.opencv.core.MatOfPoint(*polygon.toTypedArray())
+        try {
+            Imgproc.fillConvexPoly(m, outline, Scalar(205.0))
+            val share = PageQuality.glareShare(m, Rect(100, 80, 601, 631), polygon)
+            assertEquals("Bright table is not glare on the page", 0.0, share, 1e-9)
+        } finally {
+            outline.release()
+            m.release()
+        }
     }
 
     @Test
@@ -83,6 +144,37 @@ class PageQualityTest {
     fun withoutAPageOnlyDarknessIsJudged() {
         // Sharpness and glare over the whole frame would be about the table, not the page.
         assertEquals(setOf(PageIssue.DARK), PageQuality.issues(detection(null, blur = 10.0, brightness = 20.0, glare = 0.05)))
+    }
+
+    @Test
+    fun repeatedPageAndEmptyFramesStayStable() {
+        // The page path measures sharpness on the page; the empty path falls back to the whole frame. Both run
+        // repeatedly, as the live analyser does, and every per-frame Mat is released in the detector's finally.
+        val frame = Mat(1200, 900, CvType.CV_8UC1, Scalar(45.0))
+        val sheet = page()
+        val pageRegion = frame.submat(Rect(150, 200, 600, 800))
+        try {
+            sheet.copyTo(pageRegion)
+        } finally {
+            pageRegion.release()
+        }
+        val emptyFrame = Mat(1200, 900, CvType.CV_8UC1, Scalar(45.0))
+        try {
+            repeat(8) {
+                val result = DocumentEdgeDetector.detect(frame)
+                assertNotNull("page found on pass $it", result.quad)
+                assertTrue("finite page sharpness on pass $it", result.blurScore.isFinite())
+            }
+            repeat(8) {
+                val result = DocumentEdgeDetector.detect(emptyFrame)
+                assertTrue("empty frame is not capture-ready on pass $it", result.guidance != Guidance.READY)
+                assertTrue("finite whole-frame sharpness on pass $it", result.blurScore.isFinite())
+            }
+        } finally {
+            frame.release()
+            sheet.release()
+            emptyFrame.release()
+        }
     }
 
     @Test

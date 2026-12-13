@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="doc_read_aloud">ज़ोर से पढ़ें</string>
+    <string name="doc_read_aloud_stop">पढ़ना रोकें</string>
+    <string name="doc_read_aloud_unavailable">इस फ़ोन पर ज़ोर से पढ़ना उपलब्ध नहीं है। फ़ोन की टेक्स्ट-टू-स्पीच सेटिंग जाँचें।</string>
+    <string name="doc_read_aloud_language">इस फ़ोन में आपकी भाषा की आवाज़ इंस्टॉल नहीं है। फ़ोन की टेक्स्ट-टू-स्पीच सेटिंग में इंस्टॉल करें।</string>
+</resources>

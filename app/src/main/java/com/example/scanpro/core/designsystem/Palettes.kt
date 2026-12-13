@@ -336,24 +336,25 @@ internal val OceanBrandLight = ScanProColors(
     gradientStart = Color(0xFF1556C9),
     gradientEnd = Color(0xFF0A78AB),
     onGradient = Color(0xFFFFFFFF),
-    onGradientMuted = Color(0xFFD6E6FF),
+    onGradientMuted = Color(0xFFF5F9FC),
     scanLine = MintLine,
     paper = Color(0xFFFFFFFF),
     ink = Color(0xFFB0C6FF)
 )
 internal val OceanBrandDark = OceanBrandLight.copy(
-    gradientStart = Color(0xFF1F63D6),
-    gradientEnd = Color(0xFF0B7FB0),
+    gradientStart = Color(0xFF1E61D2),
+    gradientEnd = Color(0xFF0B7CAC),
     scanLine = MintLineDark,
     paper = Color(0xFFF3F5FA),
-    ink = Color(0xFF7FA6F0)
+    ink = Color(0xFF7FA6F0),
+    onGradientMuted = Color(0xFFFDFEFE)
 )
 
 internal val EmeraldBrandLight = ScanProColors(
     gradientStart = Color(0xFF04785B),
     gradientEnd = Color(0xFF0B7285),
     onGradient = Color(0xFFFFFFFF),
-    onGradientMuted = Color(0xFFCFF3E6),
+    onGradientMuted = Color(0xFFE4F0EF),
     scanLine = MintLine,
     paper = Color(0xFFFFFFFF),
     ink = Color(0xFF8FD9BE)
@@ -363,24 +364,26 @@ internal val EmeraldBrandDark = EmeraldBrandLight.copy(
     gradientEnd = Color(0xFF0F7D91),
     scanLine = MintLineDark,
     paper = Color(0xFFF2F7F4),
-    ink = Color(0xFF5FBF9E)
+    ink = Color(0xFF5FBF9E),
+    onGradientMuted = Color(0xFFFDFEFE)
 )
 
 internal val SunsetBrandLight = ScanProColors(
     gradientStart = Color(0xFFC2410C),
     gradientEnd = Color(0xFFBE185D),
     onGradient = Color(0xFFFFFFFF),
-    onGradientMuted = Color(0xFFFFE0D6),
+    onGradientMuted = Color(0xFFFBF0F1),
     scanLine = MintLine,
     paper = Color(0xFFFFFFFF),
     ink = Color(0xFFFFB59F)
 )
 internal val SunsetBrandDark = SunsetBrandLight.copy(
-    gradientStart = Color(0xFFCF4A12),
-    gradientEnd = Color(0xFFC81E66),
+    gradientStart = Color(0xFFCD4912),
+    gradientEnd = Color(0xFFC61E65),
     scanLine = MintLineDark,
     paper = Color(0xFFFAF4F2),
-    ink = Color(0xFFF0907A)
+    ink = Color(0xFFF0907A),
+    onGradientMuted = Color(0xFFFFFFFF)
 )
 
 internal val BerryBrandLight = ScanProColors(
@@ -397,5 +400,6 @@ internal val BerryBrandDark = BerryBrandLight.copy(
     gradientEnd = Color(0xFF8536DB),
     scanLine = MintLineDark,
     paper = Color(0xFFF9F3F7),
-    ink = Color(0xFFE58CBF)
+    ink = Color(0xFFE58CBF),
+    onGradientMuted = Color(0xFFF9F1F9)
 )

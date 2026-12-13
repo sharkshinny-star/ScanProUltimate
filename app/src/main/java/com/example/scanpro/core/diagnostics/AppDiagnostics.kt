@@ -13,6 +13,8 @@ import java.util.ArrayDeque
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
+import android.util.Log
+import com.example.scanpro.core.util.DeviceMemory
 
 /**
  * Diagnostic logger and system info collector for support issue reports.
@@ -22,6 +24,7 @@ import java.util.TimeZone
 object AppDiagnostics {
 
     private const val MAX_IN_MEMORY_LOGS = 100
+    private const val SECTION_DIVIDER = "================================================================"
     private val inMemoryLogs = ArrayDeque<String>(MAX_IN_MEMORY_LOGS)
 
     /**
@@ -33,7 +36,8 @@ object AppDiagnostics {
         var out = text
         appPaths.filter { it.isNotBlank() }.distinct().sortedByDescending { it.length }.forEach { out = out.replace(it, "<app>") }
         out = out.replace(Regex("/data/(?:user/\\d+|data)/" + Regex.escape(packageName)), "<app>")
-        out = out.replace(Regex("(exports/)[^\\s\"')\\]]+"), "$1<file>")
+        // A title can hold spaces ("Passport scan.pdf"): up to a known extension on the same line, or else to the next space.
+        out = out.replace(Regex("(exports/)(?:[^\\n\"')\\]]*?\\.(?:pdf|docx|xlsx|pptx|txt|jpe?g|png|webp|zip|scanpro|csv|html?)\\b|[^\\s\"')\\]]+)", RegexOption.IGNORE_CASE), "$1<file>")
         out = out.replace(Regex("content://[^\\s\"')\\]]+"), "<content-uri>")
         return out
     }
@@ -55,7 +59,7 @@ object AppDiagnostics {
             inMemoryLogs.removeFirst()
         }
         inMemoryLogs.addLast(entry)
-        android.util.Log.d(tag, message)
+        Log.d(tag, message)
     }
 
     @Synchronized
@@ -66,11 +70,18 @@ object AppDiagnostics {
      */
     fun collectLogcat(maxLines: Int = 150): String = runCatching {
         fun dump(vararg args: String): List<String> {
-            val process = Runtime.getRuntime().exec(arrayOf("logcat", "-d", "-v", "time", "-t", maxLines.toString()) + args)
-            // "-d" dumps and exits, but never leave the process behind if reading fails or it stalls.
+            val process = ProcessBuilder(listOf("logcat", "-d", "-v", "time", "-t", maxLines.toString()) + args)
+                .redirectErrorStream(true) // an undrained stderr pipe could block the process
+                .start()
+            // "-d" dumps and exits, but a hung logcat must not hang the report: a watchdog destroys it after 10 s,
+            // which ends the blocking read below.
+            val watchdog = Thread {
+                try { Thread.sleep(10_000); process.destroy() } catch (_: InterruptedException) { }
+            }.apply { isDaemon = true; start() }
             return try {
                 process.inputStream.bufferedReader().use { it.readLines() }
             } finally {
+                watchdog.interrupt()
                 process.destroy()
             }
         }
@@ -143,6 +154,7 @@ object AppDiagnostics {
 
         appendLine("[MEMORY & STORAGE]")
         appendLine("Heap Memory: ${usedMemMb}MB used / ${maxMemMb}MB max")
+        appendLine("Low-memory limits: ${DeviceMemory.isLow} (RAM ${DeviceMemory.totalRamMb}MB, heap class ${actManager?.memoryClass ?: 0}MB)")
         appendLine("System Low RAM: ${memInfo.lowMemory} (Avail: ${memInfo.availMem / (1024 * 1024)}MB / Threshold: ${memInfo.threshold / (1024 * 1024)}MB)")
         appendLine("Internal Storage: ${freeSpaceMb}MB free of ${totalSpaceMb}MB")
         appendLine("App Cache: ~${cacheSizeMb}MB")
@@ -154,17 +166,17 @@ object AppDiagnostics {
      */
     fun buildFullReport(context: Context): String = buildString {
         val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss z", Locale.US).format(Date())
-        appendLine("================================================================")
+        appendLine(SECTION_DIVIDER)
         appendLine("SCANPRO SYSTEM & DIAGNOSTIC REPORT")
         appendLine("Generated: $stamp")
-        appendLine("================================================================")
+        appendLine(SECTION_DIVIDER)
         appendLine()
 
         appendLine(buildSystemInfo(context))
 
-        appendLine("================================================================")
+        appendLine(SECTION_DIVIDER)
         appendLine("RECENT CRASH / UNCAUGHT EXCEPTION")
-        appendLine("================================================================")
+        appendLine(SECTION_DIVIDER)
         val crash = getRecentCrashReport(context)
         if (!crash.isNullOrBlank()) {
             appendLine(crash.trim())
@@ -175,16 +187,16 @@ object AppDiagnostics {
 
         val inMemory = getInMemoryLogs()
         if (inMemory.isNotEmpty()) {
-            appendLine("================================================================")
+            appendLine(SECTION_DIVIDER)
             appendLine("IN-APP EVENT TRAIL (${inMemory.size} events)")
-            appendLine("================================================================")
+            appendLine(SECTION_DIVIDER)
             inMemory.forEach { appendLine(redact(context, it)) }
             appendLine()
         }
 
-        appendLine("================================================================")
+        appendLine(SECTION_DIVIDER)
         appendLine("SYSTEM LOGCAT (RECENT)")
-        appendLine("================================================================")
+        appendLine(SECTION_DIVIDER)
         val logcat = redact(context, collectLogcat(150))
         if (logcat.isNotBlank()) {
             appendLine(logcat.trim())
@@ -192,9 +204,9 @@ object AppDiagnostics {
             appendLine("Logcat output unavailable or empty.")
         }
         appendLine()
-        appendLine("================================================================")
+        appendLine(SECTION_DIVIDER)
         appendLine("END OF REPORT")
-        appendLine("================================================================")
+        appendLine(SECTION_DIVIDER)
     }
 
     /**

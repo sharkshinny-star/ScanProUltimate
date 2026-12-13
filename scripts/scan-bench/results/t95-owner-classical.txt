@@ -1,0 +1,32 @@
+Scored on tip 5b8d9de (detector incl. F415); labels: T95, by eye on the 2000 px photos, each corner checked on an overlay
+Owner photos owner-test split (14 photos, 14 sheets), classical detector, document mode, no learned finder
+source owner's own photos (uploaded 2026-12-05); licence: owner's own; owner consent 2026-12-05: may be used for bench and training; no privacy issues per owner
+desktop JVM, not a device claim (accuracy does not depend on the machine; ms does)
+err% = mean corner distance / image diagonal, over photos with an outline; IoU(all) counts a missed page as 0
+
+group                        |     n |     found | err% med | err% mean |  <2% err |  IoU all | IoU>.9
+all                          |    14 |   13/14   |     2.71 |     6.39 |    5/14  |    0.705 |   5/14 
+category brochure            |     4 |    4/4    |     0.45 |     1.24 |    3/4   |    0.946 |   3/4  
+category curved_page         |     2 |    2/2    |     5.67 |     5.67 |    1/2   |    0.775 |   1/2  
+category handwritten         |     2 |    1/2    |     4.02 |     4.02 |    0/2   |    0.387 |   0/2  
+category multi_page_stack    |     3 |    3/3    |    12.09 |    13.99 |    0/3   |    0.546 |   0/3  
+category poster_notice       |     2 |    2/2    |     1.46 |     1.46 |    1/2   |    0.895 |   1/2  
+category printed_a4          |     1 |    1/1    |    17.92 |    17.92 |    0/1   |    0.342 |   0/1  
+
+per photo: id | found | err% | IoU | ms
+owner-01 | true | 12.09 | 0.485 | 30.3
+owner-02 | true | 11.05 | 0.569 | 33.8
+owner-03 | true | 0.30 | 0.985 | 49.6
+owner-04 | true | 0.36 | 0.968 | 40.6
+owner-05 | true | 3.74 | 0.862 | 35.5
+owner-06 | true | 27.72 | 0.274 | 25.1
+owner-07 | true | 2.71 | 0.816 | 26.6
+owner-08 | false | - | 0.000 | 32.5
+owner-09 | true | 17.92 | 0.342 | 12.3
+owner-10 | true | 4.02 | 0.774 | 19.2
+owner-11 | true | 0.21 | 0.974 | 13.1
+owner-12 | true | 0.55 | 0.967 | 34.4
+owner-13 | true | 2.18 | 0.879 | 30.5
+owner-15 | true | 0.29 | 0.981 | 28.5
+
+detect time (second call per photo, 1280 px long side): median 30.5 ms, max 49.6 ms; desktop JVM, not a device claim

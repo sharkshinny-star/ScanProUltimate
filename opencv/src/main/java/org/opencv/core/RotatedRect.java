@@ -1,6 +1,7 @@
 package org.opencv.core;
 
 //javadoc:RotatedRect_
+@SuppressWarnings({"java:S1104", "checkstyle:visibilitymodifier", "PMD.ClassVariableVisibility"})
 public class RotatedRect {
 
     public Point center;

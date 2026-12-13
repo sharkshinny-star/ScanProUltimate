@@ -1,5 +1,8 @@
 package com.example.scanpro
 
+import com.example.scanpro.core.util.queryDisplayName
+import com.example.scanpro.core.launchPreferenceWrite
+import com.example.scanpro.model.defaultFilter
 import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
@@ -7,20 +10,22 @@ import androidx.lifecycle.viewModelScope
 import com.example.scanpro.core.operations.ExportArtifact
 import com.example.scanpro.core.operations.OperationRunner
 import com.example.scanpro.core.operations.UiMessage
-import com.example.scanpro.data.CropQuad
+import com.example.scanpro.model.CropQuad
 import com.example.scanpro.data.DocumentLibrary
 import com.example.scanpro.data.DocumentRepository
-import com.example.scanpro.data.PageAdjustments
-import com.example.scanpro.data.PageFilter
+import com.example.scanpro.model.PageAdjustments
+import com.example.scanpro.model.PageFilter
 import com.example.scanpro.data.PdfPasswordRequiredException
-import com.example.scanpro.data.ScanMode
+import com.example.scanpro.model.ScanMode
 import com.example.scanpro.data.SettingsStore
-import com.example.scanpro.data.AccentPalette
-import com.example.scanpro.data.ThemeMode
+import com.example.scanpro.model.AccentPalette
+import com.example.scanpro.model.ThemeMode
 import com.example.scanpro.data.WHATS_NEW_VERSION
 import com.example.scanpro.navigation.RetakeTarget
 import com.example.scanpro.scanner.SESSION_ROOT
+import com.example.scanpro.core.ui.PromptQueue
 import com.example.scanpro.work.ImportScanWorker
+import kotlinx.coroutines.CancellationException
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
@@ -34,6 +39,14 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import com.example.scanpro.core.security.FolderLock
+import com.example.scanpro.data.FeedbackPrompts
+import com.example.scanpro.data.FirstRunHints
+import com.example.scanpro.model.ReviewMode
+import com.example.scanpro.model.ScannerEngine
+import com.example.scanpro.scanner.DownloadNoticeRunner
+import kotlinx.coroutines.Dispatchers
 
 /**
  * Activity-level state: theme, app lock, app-wide messages and exports, and the import entry
@@ -41,7 +54,7 @@ import kotlinx.coroutines.launch
  */
 @HiltViewModel
 class AppViewModel @Inject constructor(
-    private val folderLock: com.example.scanpro.core.security.FolderLock,
+    private val folderLock: FolderLock,
     @ApplicationContext private val context: Context,
     private val repository: DocumentRepository,
     private val settings: SettingsStore,
@@ -52,22 +65,23 @@ class AppViewModel @Inject constructor(
     val themeMode: StateFlow<ThemeMode?> = settings.themeMode
         .map<ThemeMode, ThemeMode?> { it }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
-    /**
-     * The Play in-app review flow is due once, after the third saved scan, when the app is in a calm place
-     * (the document screen). Google decides whether a card is shown; nothing in the app promises one.
-     */
-    /** The one-time rating sheet, due after the first saved scan (the owner's "New Look" design). */
-    val ratingDue: StateFlow<Boolean> = combine(settings.completedScans, settings.feedbackPromptShown) { scans, shown ->
-        scans >= RATING_AFTER_SCANS && !shown
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+    /** "Rate your experience" is waiting for a calm moment (see [com.example.scanpro.data.FeedbackSchedule]). */
+    val feedbackPrompt: StateFlow<Boolean> get() = operations.feedbackPrompt
+    /** A "Scan saved" sheet is waiting or open; the rating sheet never shows over it. */
+    val scanSavedPending: StateFlow<String?> get() = operations.scanSaved
 
-    fun markRatingShown() { viewModelScope.launch { settings.setFeedbackPromptShown() } }
+    /** The rating sheet is on screen: it counts as shown whatever the user does with it. */
+    fun onFeedbackPromptShown() {
+        FeedbackPrompts.markShown(context)
+        operations.clearFeedbackPrompt()
+    }
 
     /** Wallpaper-derived colours (Android 12+); applied as soon as it is known, false until then. */
     /** Camera defaults from Settings: the mode it opens in and the filter new scans start with. */
     val defaultScanMode: StateFlow<String> = settings.defaultScanMode.stateIn(viewModelScope, SharingStarted.Eagerly, ScanMode.DOCUMENT.name)
     val defaultFilter: StateFlow<PageFilter?> = settings.defaultFilter.stateIn(viewModelScope, SharingStarted.Eagerly, null)
-    val reviewMode: StateFlow<com.example.scanpro.data.ReviewMode> = settings.reviewMode.stateIn(viewModelScope, SharingStarted.Eagerly, com.example.scanpro.data.ReviewMode.WHEN_NEEDED)
+    val reviewMode: StateFlow<ReviewMode> = settings.reviewMode.stateIn(viewModelScope, SharingStarted.Eagerly, ReviewMode.WHEN_NEEDED)
+    val scannerEngine: StateFlow<ScannerEngine> = settings.scannerEngine.stateIn(viewModelScope, SharingStarted.Eagerly, ScannerEngine.SCANPRO_NATIVE)
 
     val dynamicColor: StateFlow<Boolean> = settings.dynamicColor
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
@@ -78,7 +92,7 @@ class AppViewModel @Inject constructor(
 
     /** Folders a new scan can be saved into: every folder except locked ones not opened this session. */
     val saveFolders: StateFlow<List<String>> = combine(library.overview, folderLock.hidden) { overview, hidden ->
-        overview.folders.filterNot { com.example.scanpro.core.security.FolderLock.hides(hidden, it) }
+        overview.folders.filterNot { FolderLock.hides(hidden, it) }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     /** Null until known; false shows the first-run welcome once. */
@@ -93,8 +107,17 @@ class AppViewModel @Inject constructor(
     val launchStateReady: Boolean
         get() = themeMode.value != null && accentPalette.value != null && appLockEnabled.value != null
 
-    /** Closing the welcome also counts as having seen the current "What's new": it covers the same ground. */
+    /**
+     * Closing the welcome also counts as having seen the current "What's new": it covers the same ground. It also arms
+     * the first-time introductions (F146), before the welcome is marked seen, so the Home tour finds them armed.
+     */
+    /** Called when the intro pages are shown: the flow always ends with the "Scan your first page" welcome. */
+    fun replayWelcome() {
+        viewModelScope.launch { settings.setWelcomeUnseen() }
+    }
+
     fun markWelcomeSeen() {
+        FirstRunHints.arm(context)
         viewModelScope.launch {
             settings.setWhatsNewSeen(WHATS_NEW_VERSION)
             settings.setWelcomeSeen()
@@ -114,12 +137,12 @@ class AppViewModel @Inject constructor(
         welcome && seen < WHATS_NEW_VERSION
     }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
-    fun markWhatsNewSeen() { viewModelScope.launch { settings.setWhatsNewSeen(WHATS_NEW_VERSION) } }
+    fun markWhatsNewSeen() { viewModelScope.launchPreferenceWrite { settings.setWhatsNewSeen(WHATS_NEW_VERSION) } }
 
     // Lives in the ViewModel so rotating the screen doesn't lock the app again.
     private val _sessionUnlocked = MutableStateFlow(false)
     val sessionUnlocked: StateFlow<Boolean> = _sessionUnlocked.asStateFlow()
-    private var stoppedAt = 0L
+    private val relockClock = RelockClock()
 
     // Imports that arrive from other apps while the library is locked wait here until it is unlocked.
     private val pendingExternalImports = mutableListOf<() -> Unit>()
@@ -151,9 +174,12 @@ class AppViewModel @Inject constructor(
         )
     }
 
-    fun setAppLock(value: Boolean) { viewModelScope.launch { settings.setAppLock(value) } }
+    fun setAppLock(value: Boolean) { viewModelScope.launchPreferenceWrite { settings.setAppLock(value) } }
 
     init {
+        viewModelScope.launch {
+            repository.takeLibraryRecoveryMessageRes()?.let { operations.showMessage(context.getString(it)) }
+        }
         viewModelScope.launch {
             combine(appLockEnabled, _sessionUnlocked) { lock, unlocked -> lock == false || unlocked }
                 .collect { open -> if (open) flushExternalImports() }
@@ -162,13 +188,13 @@ class AppViewModel @Inject constructor(
 
     private fun isLibraryOpen() = appLockEnabled.value == false || _sessionUnlocked.value
 
-    fun markUnlocked() { _sessionUnlocked.value = true }
+    fun markUnlocked() { _sessionUnlocked.value = true; relockClock.unlocked() }
 
-    fun onAppStopped(nowMs: Long) { stoppedAt = nowMs }
+    fun onAppStopped(nowMs: Long) = relockClock.stopped(nowMs)
 
     /** Re-locks after a real absence, but not for quick trips to the photo picker, camera or share sheet. */
     fun onAppStarted(nowMs: Long, timeoutMs: Long) {
-        if (stoppedAt != 0L && nowMs - stoppedAt > timeoutMs) {
+        if (relockClock.started(nowMs, timeoutMs)) {
             _sessionUnlocked.value = false
             folderLock.relockAll()
         }
@@ -177,7 +203,15 @@ class AppViewModel @Inject constructor(
     /** The camera mode a scan request asked for (a ScanMode name), blank for the default (R33). */
     private val _scanRequestMode = MutableStateFlow("")
     val scanRequestMode: StateFlow<String> = _scanRequestMode.asStateFlow()
-    fun requestScan(mode: String = "") { _scanRequestMode.value = mode; _scanRequested.value = true }
+    /**
+     * Only a real scan mode (or "QR") is passed on: the value comes from an intent any app can send, and went into the
+     * camera route as it was, so "x&append=<id>" opened the camera adding pages to someone's document (F293).
+     */
+    fun requestScan(mode: String = "") {
+        val known = mode == "QR" || ScanMode.entries.any { it.name == mode }
+        _scanRequestMode.value = if (known) mode else ""
+        _scanRequested.value = true
+    }
     fun clearScanRequest() { _scanRequested.value = false }
 
     private val _destinationRequest = MutableStateFlow<String?>(null)
@@ -187,6 +221,82 @@ class AppViewModel @Inject constructor(
     fun clearDestinationRequest() { _destinationRequest.value = null }
     /** A notification asked to open this document; it opens below the lock gate like a finished scan does. */
     fun requestOpenDocument(id: String) = operations.requestOpenDocument(id)
+
+    /** An external PDF (ACTION_VIEW) to show in the viewer: its address and display name, if the sender gave one. */
+    data class ExternalPdfViewRequest(val uri: Uri, val title: String)
+    private val externalPdfViewQueue = IncomingQueue<ExternalPdfViewRequest>()
+    val externalPdfViewRequest: StateFlow<ExternalPdfViewRequest?> = externalPdfViewQueue.flow
+
+    /** Opens a PDF from another app in the viewer, without copying it into the library. */
+    fun requestExternalPdfView(uri: Uri) {
+        viewModelScope.launch {
+            // An empty title lets the viewer use its own default.
+            externalPdfViewQueue.add(ExternalPdfViewRequest(uri, displayName(uri).orEmpty()))
+        }
+    }
+
+    /** The sender's name for [uri], read off the main thread: a provider can be slow. */
+    private suspend fun displayName(uri: Uri): String? = withContext(Dispatchers.IO) { queryDisplayName(context, uri) }
+
+    /**
+     * A PDF that started the app by itself (another app's "Open with" or share, F481): only the viewer is shown, as in
+     * other PDF apps, and Home is never built behind it; Back closes ScanPro and returns to that app. Behind the lock
+     * screen like everything else. Null when the app is shown normally.
+     */
+    private val _standalonePdf = MutableStateFlow<ExternalPdfViewRequest?>(null)
+    val standalonePdf: StateFlow<ExternalPdfViewRequest?> = _standalonePdf.asStateFlow()
+
+    /** Photos another app sent, waiting for the camera's review to take them (F482); null when there are none. */
+    private val _photosToReview = MutableStateFlow<List<Uri>?>(null)
+    val photosToReview: StateFlow<List<Uri>?> = _photosToReview.asStateFlow()
+
+    /**
+     * Photos from another app (share, "Open with"). They open in the scan review first, as in other scanner apps, to be
+     * cropped, filtered, put in order and named before they are saved; with "Review after scan" set to Never they are
+     * saved straight away, as scans are. Call through [submitExternalImport], so nothing shows before unlock.
+     */
+    fun reviewExternalPhotos(uris: List<Uri>) {
+        if (uris.isEmpty()) return
+        if (reviewMode.value == ReviewMode.NEVER) {
+            importImages(uris)
+            return
+        }
+        // The viewer-only screen gives way: the newest thing the person sent is what they want to see.
+        if (_standalonePdf.value != null) leaveStandalonePdf()
+        // Photos that arrived before the review took the earlier batch are joined to it, not dropped (audit R287).
+        _photosToReview.value = mergePhotoBatches(_photosToReview.value?.map { it.toString() }, uris.map { it.toString() }).map { Uri.parse(it) }
+    }
+
+    /** Hands the photos to the camera's review once; later calls get nothing. */
+    fun takePhotosToReview(): List<Uri> = _photosToReview.value.orEmpty().also { _photosToReview.value = null }
+
+    /** Leaves the viewer-only screen for the full app (after "Add to library"). */
+    fun leaveStandalonePdf() {
+        _standalonePdf.value = null
+        pendingExternalPdfView = null
+    }
+    fun clearExternalPdfViewRequest() { externalPdfViewQueue.pop() }
+
+    /**
+     * An external PDF waiting for the library to be unlocked. MainActivity saves it with its state, so it still opens
+     * after Android closes the app in the background before the unlock (the queue itself lives only in memory).
+     */
+    @Volatile var pendingExternalPdfView: Uri? = null
+        private set
+    fun queueExternalPdfView(uri: Uri, closeAppOnBack: Boolean = false) {
+        pendingExternalPdfView = uri
+        // A second PDF sent while the viewer-only screen is up replaces the one shown, in the same screen.
+        if (closeAppOnBack || _standalonePdf.value != null) {
+            // Set at once (MainActivity calls this before its first frame), so the first frame is already the viewer.
+            _standalonePdf.value = ExternalPdfViewRequest(uri, "")
+            viewModelScope.launch {
+                val name = displayName(uri) ?: return@launch
+                if (_standalonePdf.value?.uri == uri) _standalonePdf.value = ExternalPdfViewRequest(uri, name)
+            }
+            return
+        }
+        submitExternalImport { pendingExternalPdfView = null; requestExternalPdfView(uri) }
+    }
 
     /** Runs an import that came from another app now, or after unlock if the library is locked. */
     fun submitExternalImport(import: () -> Unit) {
@@ -200,9 +310,26 @@ class AppViewModel @Inject constructor(
         ready.forEach { it() }
     }
 
+    /**
+     * A persistent progress notice with a Stop button (the foreground service's notification) that lasts until the returned
+     * function is called, the user stops it ([onStopped]) or two minutes pass ([onTimeout]). It does not hold the operation
+     * queue, so edits, Undo, imports and saves go on meanwhile (T54-05, T55-02).
+     */
+    fun beginProgressNotice(label: String, onStopped: () -> Unit, onTimeout: () -> Unit): () -> Unit =
+        DownloadNoticeRunner(viewModelScope, { text, block -> operations.keepAlive(text, block) })
+            .begin(label, onStopped, onTimeout)
+
     fun importScan(pdfUri: Uri?, imageUris: List<Uri>) {
         operations.enqueue(context.getString(R.string.msg_import_scan_progress), null) {
-            val document = repository.importScan(pdfUri, imageUris, settings.pdfQuality.first(), settings.autoTitle.first())
+            // The same starting look as camera pages get (the chosen default, else the mode's own), not Original (T51).
+            val look = settings.defaultFilter.first() ?: ScanMode.DOCUMENT.defaultFilter
+            val document = repository.importScan(
+                pdfUri, imageUris, settings.pdfQuality.first(), settings.autoTitle.first(),
+                filters = List(imageUris.size) { look },
+                // Settings > Scanning > Enhance photos automatically, as for camera pages (T51b).
+                adjustments = settings.newPageAdjustments().let { start -> List(imageUris.size) { start } }
+            )
+            FeedbackPrompts.recordCompletedScan(context)
             operations.offerScanSaved(document.id)
             operations.requestOpenDocument(document.id)
         }
@@ -215,25 +342,30 @@ class AppViewModel @Inject constructor(
             return
         }
         operations.enqueue(context.getString(R.string.msg_import_images_progress), context.getString(R.string.msg_document_saved)) {
-            repository.importImages(imageUris, settings.pdfQuality.first(), settings.autoTitle.first())
+            val doc = repository.importImages(imageUris, settings.pdfQuality.first(), settings.autoTitle.first())
+            operations.offerScanSaved(doc.id)
+            operations.requestOpenDocument(doc.id)
         }
     }
 
     /** A protected PDF waiting for its password; the shell shows a prompt for it. */
     data class PdfPasswordRequest(val uri: Uri, val wrongPassword: Boolean)
 
-    private val _pdfPasswordRequest = MutableStateFlow<PdfPasswordRequest?>(null)
-    val pdfPasswordRequest: StateFlow<PdfPasswordRequest?> = _pdfPasswordRequest.asStateFlow()
-    fun cancelPdfPassword() { _pdfPasswordRequest.value = null }
+    // A queue, not one slot: several protected PDFs shared at once each get their own prompt, one after another.
+    private val pdfPasswordRequests = PromptQueue<PdfPasswordRequest> { a, b -> a.uri == b.uri }
+    val pdfPasswordRequest: StateFlow<PdfPasswordRequest?> = pdfPasswordRequests.head
+    fun cancelPdfPassword() = pdfPasswordRequests.dropHead()
 
     fun importPdf(uri: Uri, password: String? = null) {
-        _pdfPasswordRequest.value = null
+        pdfPasswordRequests.remove { it.uri == uri }
         operations.enqueue(context.getString(R.string.msg_import_pdf_progress), null) {
             try {
-                repository.importPdf(uri, settings.pdfQuality.first(), settings.autoTitle.first(), password)
+                val doc = repository.importPdf(uri, settings.pdfQuality.first(), settings.autoTitle.first(), password)
                 operations.showMessage(context.getString(R.string.msg_pdf_imported))
+                operations.offerScanSaved(doc.id)
+                operations.requestOpenDocument(doc.id)
             } catch (needsPassword: PdfPasswordRequiredException) {
-                _pdfPasswordRequest.value = PdfPasswordRequest(uri, needsPassword.wrongPassword)
+                pdfPasswordRequests.offer(PdfPasswordRequest(uri, needsPassword.wrongPassword))
             }
         }
     }
@@ -266,10 +398,15 @@ class AppViewModel @Inject constructor(
         operations.enqueue(context.getString(R.string.msg_adding_pages), context.getString(R.string.msg_pages_added)) {
             try {
                 repository.appendImages(documentId, imageUris, crops, filters, adjustments)
-            } finally {
-                imageUris.firstOrNull()?.takeIf { it.scheme == "file" }?.path?.let { File(it).parentFile }
-                    ?.takeIf { it.parentFile?.name == SESSION_ROOT }?.deleteRecursively()
+            } catch (error: Throwable) {
+                // The photos exist nowhere else: keep them under "Unsaved scans" rather than deleting them.
+                ImportScanWorker.keepUnsaved(
+                    ImportScanWorker.inputFor(imageUris, ScanMode.DOCUMENT, crops, filters, adjustments),
+                    error.takeUnless { it is CancellationException }
+                )
+                throw error
             }
+            deleteCameraSession(imageUris.first())
         }
     }
 
@@ -285,17 +422,23 @@ class AppViewModel @Inject constructor(
         operations.enqueue(context.getString(R.string.msg_replacing_page, number), context.getString(R.string.msg_page_retaken, number)) {
             try {
                 repository.replacePage(target.documentId, target.pageId, imageUri, crop, filter, adjustments)
-            } finally {
-                if (imageUri.scheme == "file") imageUri.path?.let { File(it).parentFile }
-                    ?.takeIf { it.parentFile?.name == SESSION_ROOT }?.deleteRecursively()
+            } catch (error: Throwable) {
+                ImportScanWorker.keepUnsaved(
+                    ImportScanWorker.inputFor(listOf(imageUri), ScanMode.DOCUMENT, listOf(crop), listOf(filter), listOf(adjustments)),
+                    error.takeUnless { it is CancellationException }
+                )
+                throw error
             }
+            deleteCameraSession(imageUri)
         }
+    }
+
+    /** Drops a scanner session folder once its photos have been copied into a document. */
+    private fun deleteCameraSession(photo: Uri) {
+        if (photo.scheme == "file") photo.path?.let { File(it).parentFile }
+            ?.takeIf { it.parentFile?.name == SESSION_ROOT }?.deleteRecursively()
     }
 
 }
 
 private const val MAX_IMPORT_IMAGES = 100
-
-
-/** Saved camera scans before the rating sheet appears (once). */
-const val RATING_AFTER_SCANS = 1

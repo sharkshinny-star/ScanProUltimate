@@ -7,6 +7,7 @@
     <string name="greeting_morning">സുപ്രഭാതം</string>
     <string name="greeting_afternoon">ശുഭദിനം</string>
     <string name="greeting_evening">ശുഭസായാഹ്നം</string>
+    <string name="greeting_night">ശുഭരാത്രി</string>
     <string name="lib_title_files">എന്റെ ഫയലുകൾ</string>
     <string name="lib_cd_clear_selection">തിരഞ്ഞെടുപ്പ് മാറ്റുക</string>
     <string name="lib_cd_share_selected">തിരഞ്ഞെടുത്തവ പങ്കിടുക</string>
@@ -38,20 +39,20 @@
     <string name="lib_filter_all_tags">എല്ലാ ടാഗുകളും</string>
     <string name="lib_filter_favorites">പ്രിയപ്പെട്ടവ</string>
     <string name="lib_empty_no_matching">യോജിക്കുന്ന ഡോക്യുമെന്റുകളൊന്നുമില്ല</string>
+    <string name="lib_empty_clear_filters">ഫിൽട്ടറുകൾ നീക്കുക</string>
     <string name="lib_empty_hint">ഒരു പേജ് സ്കാൻ ചെയ്യൂ, അല്ലെങ്കിൽ നിങ്ങളുടെ കൈയിലുള്ള ഫോട്ടോകളോ PDF-ഓ ചേർക്കൂ.</string>
     <string name="lib_photos">ഫോട്ടോകൾ</string>
     <string name="lib_pdf">PDF</string>
     <string name="lib_search_hint">പേരുകൾ, ടാഗുകൾ, സ്കാനുകളിൽ തിരിച്ചറിഞ്ഞ ഓരോ വാക്കും തിരയലിൽ ഉൾപ്പെടും.</string>
     <string name="lib_rename_folder_label">ഫോൾഡറിന്റെ പേര്</string>
     <string name="lib_quick_id_card">ഐഡി കാർഡ്</string>
-    <string name="lib_quick_book">പുസ്തകം</string>
     <string name="lib_quick_pdf_tools">PDF ടൂളുകൾ</string>
     <string name="lib_see_all">എല്ലാം കാണുക</string>
-    <string name="lib_privacy_line">പൂർണ്ണമായും സ്വകാര്യം: അക്കൗണ്ട് ഇല്ല, ഒന്നും അപ്‌ലോഡ് ചെയ്യുന്നില്ല</string>
+    <string name="lib_privacy_line">പൂർണ്ണമായും സ്വകാര്യം: അക്കൗണ്ട് ഇല്ല, നിങ്ങളുടെ ഡോക്യുമെന്റുകൾ നിങ്ങളുടെ ഫോണിൽ തന്നെ തുടരും</string>
     <string name="lib_hero_eyebrow">സ്മാർട്ട് സ്കാൻ</string>
     <string name="lib_hero_title">ഓരോ വിശദാംശവും.\nകൃത്യമായി പകർത്തുന്നു.</string>
-    <string name="lib_hero_body">ഓട്ടോ ക്രോപ്പ്. വൃത്തിയാക്കൽ. തിരയാവുന്നതാക്കൽ.</string>
     <string name="lib_hero_start_scanning">സ്കാൻ ചെയ്യാൻ തുടങ്ങുക</string>
+    <string name="lib_scan_with_google">Google ഉപയോഗിച്ച് സ്കാൻ ചെയ്യുക</string>
     <string name="lib_card_open">തുറക്കുക</string>
     <string name="lib_card_select">തിരഞ്ഞെടുക്കുക</string>
     <string name="lib_card_deselect">തിരഞ്ഞെടുപ്പ് മാറ്റുക</string>
@@ -59,7 +60,7 @@
     <string name="lib_card_meta_three">%1$s · %2$s · %3$s</string>
     <string name="lib_card_meta_two">%1$s · %2$s</string>
     <string name="trash_title">റീസൈക്കിൾ ബിൻ</string>
-    <string name="trash_empty_action">ശൂന്യമാക്കുക</string>
+    <string name="trash_empty_action">ബിൻ ശൂന്യമാക്കുക</string>
     <string name="trash_sort_expiry">ആദ്യം കാലാവധി തീരുന്നവ</string>
     <string name="trash_sort_date">ഡിലീറ്റ് ചെയ്ത തീയതി</string>
     <string name="trash_sort_name">ഫയലിന്റെ പേര്</string>
@@ -73,9 +74,13 @@
     <string name="trash_restore">പുനഃസ്ഥാപിക്കുക</string>
     <string name="trash_delete_permanently">എന്നേക്കുമായി ഡിലീറ്റ് ചെയ്യുക</string>
     <string name="trash_delete_dialog_title">എന്നേക്കുമായി ഡിലീറ്റ് ചെയ്യണോ?</string>
-    <string name="trash_delete_dialog_message">ഈ ഫയൽ എന്നേക്കുമായി ഡിലീറ്റ് ആകും, വീണ്ടെടുക്കാനാവില്ല. ഉറപ്പാണോ?</string>
+    <string name="trash_delete_dialog_message">ഈ ഡോക്യുമെന്റ് എന്നേക്കുമായി ഡിലീറ്റ് ആകും. ഇത് പഴയപടിയാക്കാനാവില്ല.</string>
+    <string name="trash_delete_dialog_named">“%1$s” എന്നേക്കുമായി ഡിലീറ്റ് ആകും. ഇത് പഴയപടിയാക്കാനാവില്ല.</string>
     <string name="trash_empty_dialog_title">റീസൈക്കിൾ ബിൻ ശൂന്യമാക്കണോ?</string>
-    <string name="trash_empty_dialog_message">റീസൈക്കിൾ ബിന്നിലെ എല്ലാ ഫയലുകളും എന്നേക്കുമായി ഡിലീറ്റ് ആകും. ഇത് പഴയപടിയാക്കാനാവില്ല.</string>
+    <plurals name="trash_empty_dialog_message">
+        <item quantity="one">റീസൈക്കിൾ ബിന്നിലെ %d ഡോക്യുമെന്റ് എന്നേക്കുമായി ഡിലീറ്റ് ആകും. ഇത് പഴയപടിയാക്കാനാവില്ല.</item>
+        <item quantity="other">റീസൈക്കിൾ ബിന്നിലെ %d ഡോക്യുമെന്റുകൾ എന്നേക്കുമായി ഡിലീറ്റ് ആകും. ഇത് പഴയപടിയാക്കാനാവില്ല.</item>
+    </plurals>
     <string name="settings_feedback">അഭിപ്രായം അറിയിക്കുക</string>
     <string name="settings_request_features">ഒരു ഫീച്ചർ നിർദ്ദേശിക്കുക</string>
     <string name="settings_pdf_quality_title">ഡിഫോൾട്ട് PDF ഗുണനിലവാരം</string>
@@ -104,6 +109,10 @@
     <plurals name="settings_backup_done">
         <item quantity="one">%1$d ഡോക്യുമെന്റ് ബാക്കപ്പ് ചെയ്തു</item>
         <item quantity="other">%1$d ഡോക്യുമെന്റുകൾ ബാക്കപ്പ് ചെയ്തു</item>
+    </plurals>
+    <plurals name="settings_backup_skipped">
+        <item quantity="one">%1$d ഡോക്യുമെന്റ് ബാക്കപ്പ് ചെയ്യാനായില്ല: അതിന്റെ പേജുകൾ കാണാനില്ല അല്ലെങ്കിൽ കേടായി.</item>
+        <item quantity="other">%1$d ഡോക്യുമെന്റുകൾ ബാക്കപ്പ് ചെയ്യാനായില്ല: അവയുടെ പേജുകൾ കാണാനില്ല അല്ലെങ്കിൽ കേടായി.</item>
     </plurals>
     <string name="settings_restore_backup">ബാക്കപ്പിൽ നിന്ന് റീസ്റ്റോർ ചെയ്യുക</string>
     <string name="settings_restore_backup_subtitle">.scanpro ബാക്കപ്പ് ഫയലിൽ നിന്ന് ഒരു ഡോക്യുമെന്റ് തിരികെ ചേർക്കുക</string>
@@ -142,7 +151,7 @@
     <string name="lib_search_field_placeholder">പേരുകൾ, ടാഗുകൾ, ഫോൾഡറുകൾ, ടെക്സ്റ്റ്</string>
     <string name="lib_empty_no_favorites_yet">ഇതുവരെ പ്രിയപ്പെട്ടവ ഒന്നുമില്ല</string>
     <string name="lib_empty_folder_is_empty">ഈ ഫോൾഡർ ശൂന്യമാണ്</string>
-    <string name="lib_empty_library_is_empty">നിങ്ങളുടെ ലൈബ്രറി ശൂന്യമാണ്</string>
+    <string name="lib_empty_library_is_empty">ഇതുവരെ ഡോക്യുമെന്റുകളൊന്നുമില്ല</string>
     <string name="lib_empty_favorites_hint">ഒറ്റ ടാപ്പിൽ കിട്ടാൻ ഡോക്യുമെന്റിന് സ്റ്റാർ നൽകുക.</string>
     <string name="lib_empty_folder_hint">ഫയലുകൾ ടാബിൽ ഡോക്യുമെന്റുകൾ തിരഞ്ഞെടുത്ത് ഫോൾഡറിലേക്ക് നീക്കുക തിരഞ്ഞെടുക്കുക, അല്ലെങ്കിൽ ഡോക്യുമെന്റിന്റെ പേജിൽ ഫോൾഡർ സജ്ജമാക്കുക.</string>
     <string name="lib_home_search_launcher">പേരുകൾ, ടാഗുകൾ, ടെക്സ്റ്റ് എന്നിവ തിരയുക</string>
@@ -178,7 +187,6 @@
     <string name="trash_msg_restoring_all">എല്ലാം പുനഃസ്ഥാപിക്കുന്നു…</string>
     <string name="trash_msg_all_restored">എല്ലാ ഡോക്യുമെന്റുകളും പുനഃസ്ഥാപിച്ചു</string>
     <string name="lock_message">നിങ്ങളുടെ ഡോക്യുമെന്റുകൾ ഈ ഡിവൈസിൽ സ്വകാര്യമായി ഇരിക്കും. ഫിംഗർപ്രിന്റ്, ഫേസ് അല്ലെങ്കിൽ സ്ക്രീൻ ലോക്ക് ഉപയോഗിച്ച് അൺലോക്ക് ചെയ്യുക.</string>
-    <string name="lock_private_by_design">പൂർണ്ണമായും സ്വകാര്യം</string>
     <string name="settings_section_backup">ബാക്കപ്പ്</string>
     <string name="settings_section_appearance">രൂപം</string>
     <string name="settings_section_scanning">സ്കാനിംഗ്</string>
@@ -198,7 +206,7 @@
         <item quantity="other">%1$d ദിവസം</item>
     </plurals>
     <string name="settings_privacy_title">സ്വകാര്യത</string>
-    <string name="settings_privacy_subtitle">അക്കൗണ്ട് ഇല്ല, ഒന്നും അപ്‌ലോഡ് ചെയ്യുന്നില്ല</string>
+    <string name="settings_privacy_subtitle">അക്കൗണ്ട് ഇല്ല, നിങ്ങളുടെ ഡോക്യുമെന്റുകൾ നിങ്ങളുടെ ഫോണിൽ തന്നെ തുടരും</string>
     <string name="settings_rate_title">ScanPro റേറ്റ് ചെയ്യുക</string>
     <string name="settings_rate_subtitle">Google Play-ൽ റേറ്റിംഗ് നൽകുക</string>
     <string name="settings_feedback_subtitle">എന്ത് നന്നായി, എന്ത് ശരിയായില്ല എന്ന് പറയൂ</string>
@@ -206,18 +214,16 @@
     <string name="settings_report_issue_subtitle">ആപ്പ് ലോഗുകളും ഡിവൈസ് വിവരങ്ങളും സ്വയം ചേർക്കും</string>
     <string name="settings_share_subtitle">Play Store ലിങ്ക് ഒരു സുഹൃത്തിന് അയയ്ക്കുക</string>
     <string name="settings_library_title">നിങ്ങളുടെ ലൈബ്രറി</string>
-    <string name="settings_library_subtitle">ഈ ഡിവൈസിൽ മാത്രം സൂക്ഷിച്ചിരിക്കുന്നു</string>
-    <plurals name="settings_stat_documents">
-        <item quantity="one">ഡോക്യുമെന്റ്</item>
-        <item quantity="other">ഡോക്യുമെന്റുകൾ</item>
-    </plurals>
-    <string name="settings_stat_in_recycle_bin">റീസൈക്കിൾ ബിന്നിൽ</string>
-    <string name="settings_stat_used">ഉപയോഗിച്ചു</string>
-    <string name="settings_footer_privacy">പൂർണ്ണമായും സ്വകാര്യം. അക്കൗണ്ട് ഇല്ല, ഒന്നും അപ്‌ലോഡ് ചെയ്യുന്നില്ല.</string>
+    <string name="settings_free_space_title">സ്ഥലം ഒഴിവാക്കുക</string>
+    <string name="settings_free_space_subtitle">പഴയ സ്കാനുകൾ ആവശ്യത്തിലധികം വലിയ PDF-കളിലാണ് സേവ് ചെയ്തിരിക്കുന്നത്. അവ വീണ്ടും നിർമ്മിച്ചാൽ %1$s വരെ സ്ഥലം ഒഴിവാകും; ഓരോ പേജും തിരയാവുന്ന ടെക്സ്റ്റും അതുപോലെ തുടരും.</string>
+    <string name="settings_free_space_action">ഒഴിവാക്കുക</string>
+    <string name="settings_free_space_running">സ്ഥലം ഒഴിവാക്കുന്നു…</string>
+    <string name="settings_free_space_done">%1$s ഒഴിവായി</string>
+    <string name="settings_footer_privacy">നിങ്ങളുടെ ഡോക്യുമെന്റുകൾ നിങ്ങളുടെ ഫോണിൽ തന്നെ തുടരും. Google-ന്റെ ML Kit ഡയഗ്നോസ്റ്റിക് ഡാറ്റ അയച്ചേക്കാം, ഉപകരണ ഐഡന്റിഫയർ ഉൾപ്പെടെ, പക്ഷേ നിങ്ങളുടെ ചിത്രങ്ങളോ ടെക്സ്റ്റോ ഒരിക്കലും അല്ല.</string>
     <string name="settings_privacy_dialog_title">നിങ്ങളുടെ സ്കാനുകൾ ഈ ഫോണിൽ തന്നെ ഇരിക്കും</string>
-    <string name="settings_privacy_dialog_account">ScanPro-യ്ക്ക് അക്കൗണ്ട് വേണ്ട, ഒരു സെർവറിലേക്കും ഒന്നും അയയ്ക്കുന്നില്ല. ഡോക്യുമെന്റുകൾ, ടെക്സ്റ്റ് തിരിച്ചറിയൽ, PDF ടൂളുകൾ എല്ലാം ഡിവൈസിൽ തന്നെ പ്രവർത്തിക്കുന്നു.</string>
+    <string name="settings_privacy_dialog_account">ScanPro-യ്ക്ക് അക്കൗണ്ട് വേണ്ട, നിങ്ങളുടെ ഡോക്യുമെന്റുകൾ നിങ്ങളുടെ ഫോണിൽ തന്നെ തുടരും. ടെക്സ്റ്റ് തിരിച്ചറിയലും PDF ടൂളുകളും ഡിവൈസിൽ തന്നെ പ്രവർത്തിക്കുന്നു. Google-ന്റെ ML Kit (ടെക്സ്റ്റ് തിരിച്ചറിയൽ, QR, ബാർകോഡ് വായന, വിവർത്തനം, Google ML Kit AI സ്കാനർ) Google-ന് ഡയഗ്നോസ്റ്റിക് ഡാറ്റ അയയ്ക്കുന്നു, ഉപകരണ ഐഡന്റിഫയർ ഉൾപ്പെടെ, പക്ഷേ നിങ്ങളുടെ ചിത്രങ്ങളോ ടെക്സ്റ്റോ ഒരിക്കലും അല്ല.</string>
     <string name="settings_privacy_dialog_storage">ഫയലുകൾ ആപ്പിന്റെ സ്വകാര്യ സ്റ്റോറേജിൽ സൂക്ഷിക്കുന്നു. നിങ്ങൾ സ്വയം പങ്കിടുകയോ പ്രിന്റ് ചെയ്യുകയോ സേവ് ചെയ്യുകയോ ചെയ്യുമ്പോൾ മാത്രമേ മറ്റ് ആപ്പുകൾ ഡോക്യുമെന്റ് കാണൂ.</string>
-    <string name="settings_privacy_dialog_translation">വിവർത്തനത്തിന് ഭാഷാ പായ്ക്കുകൾ വേണം; നിങ്ങൾ ഒരു ഭാഷ തിരഞ്ഞെടുക്കുമ്പോൾ മാത്രമേ അവ Google-ൽ നിന്ന് ഡൗൺലോഡ് ചെയ്യൂ, നെറ്റ്‌വർക്ക് ഉപയോഗിക്കുന്ന ഒരേയൊരു കാര്യം അതാണ്.</string>
+    <string name="settings_privacy_dialog_translation">Google Play സേവനങ്ങൾ ടെക്സ്റ്റ് തിരിച്ചറിയലിന്റെയും സ്കാനറിന്റെയും ഘടകങ്ങൾ ഡൗൺലോഡ് ചെയ്തേക്കാം. വിവർത്തനത്തിനുള്ള ഭാഷാ പായ്ക്കുകൾ നിങ്ങൾ ഒരു ഭാഷ തിരഞ്ഞെടുക്കുമ്പോൾ മാത്രമേ Google-ൽ നിന്ന് ഡൗൺലോഡ് ചെയ്യൂ.</string>
     <string name="settings_privacy_dialog_camera">ക്യാമറ സ്കാൻ ചെയ്യാൻ മാത്രമേ ഉപയോഗിക്കൂ. ഫോട്ടോ ലൈബ്രറി അനുമതി ചോദിക്കുന്നില്ല; നിങ്ങൾ ഇംപോർട്ട് ചെയ്യുന്ന ചിത്രങ്ങൾ സിസ്റ്റം പിക്കർ വഴിയാണ് വരുന്നത്.</string>
     <string name="settings_privacy_dialog_ok">മനസ്സിലായി</string>
     <string name="lib_menu_lock_folder">ഫോൾഡർ ലോക്ക് ചെയ്യുക</string>
@@ -227,12 +233,24 @@
     <string name="settings_default_mode_title">ക്യാമറ ഇതിൽ തുറക്കും</string>
     <string name="settings_default_mode_subtitle">സ്കാനർ തുടങ്ങുന്ന മോഡ്</string>
     <string name="settings_default_filter_title">തുടക്ക ഫിൽട്ടർ</string>
+    <string name="settings_enhance_title">ഫോട്ടോകൾ സ്വയം മെച്ചപ്പെടുത്തുക</string>
+    <string name="settings_enhance_body">Original ഒഴികെ എല്ലാ ഫിൽട്ടറിലും വെളിച്ചവും നിഴലും സമമാക്കുകയും നിറഭേദം നീക്കുകയും ചെയ്യുന്നു. ഓരോ പേജിനും സ്വന്തം സ്വിച്ച് ഉണ്ട്.</string>
     <string name="settings_default_filter_subtitle">പുതിയ സ്കാനുകൾ ഈ രൂപത്തിൽ തുടങ്ങും; ഓരോ പേജിലും മാറ്റാം</string>
     <string name="settings_default_filter_automatic">ഓട്ടോമാറ്റിക്</string>
     <string name="settings_review_mode_title">സേവ് ചെയ്യുന്നതിന് മുമ്പ് പേജുകൾ പരിശോധിക്കുക</string>
     <string name="settings_review_mode_subtitle">ആവശ്യമെങ്കിൽ: ഒരു പേജിന്റെ അരിക് കണ്ടെത്താനാകാതെയോ, മങ്ങിയതോ, തിളക്കമുള്ളതോ, വളരെ ഇരുണ്ടതോ അല്ലെങ്കിൽ "പൂർത്തിയായി" ഉടൻ സേവ് ചെയ്യും. ഒരിക്കലും ഇല്ല: ഓട്ടോമാറ്റിക് ക്രോപ്പും ഫിൽട്ടറും ഉപയോഗിച്ച് എപ്പോഴും ഉടൻ സേവ് ചെയ്യും</string>
     <string name="lib_share_separate">വെവ്വേറെ PDF-കൾ (%1$d)</string>
     <string name="lib_share_one_pdf">ഒറ്റ PDF</string>
+    <string name="settings_search_placeholder">ക്രമീകരണങ്ങൾ തിരയുക</string>
+    <string name="settings_search_clear">തിരയൽ മായ്ക്കുക</string>
+    <string name="settings_search_no_match">“%1$s” ന് യോജിക്കുന്ന ക്രമീകരണം ഇല്ല</string>
+    <string name="settings_search_no_match_hint">backup, dark, PDF അല്ലെങ്കിൽ lock പോലുള്ള വാക്ക് പരീക്ഷിക്കുക.</string>
+    <string name="settings_backup_last">അവസാന ബാക്കപ്പ്: %1$s</string>
+    <string name="settings_backup_never">ഇതുവരെ ബാക്കപ്പ് ഇല്ല. ഫോൺ മാറ്റുന്നതിന് മുമ്പ് ബാക്കപ്പ് എടുക്കുക.</string>
+    <string name="settings_backup_intro_title">നിങ്ങളുടെ ലൈബ്രറി ബാക്കപ്പ് ചെയ്യുക</string>
+    <string name="settings_backup_intro_body">ഓരോ ഡോക്യുമെന്റും നിങ്ങൾ തിരഞ്ഞെടുത്ത ഫോൾഡറിൽ പ്രത്യേക എൻക്രിപ്റ്റ് ചെയ്ത ഫയലായി സേവ് ചെയ്യും; ക്ലൗഡ് ഡ്രൈവ് ഫോൾഡറും ഉപയോഗിക്കാം.\n\nഅടുത്ത ഘട്ടത്തിൽ പാസ്‌വേഡ് സജ്ജമാക്കും. അത് തിരിച്ചെടുക്കാനാവില്ല, അതിനാൽ സുരക്ഷിതമായി സൂക്ഷിക്കുക.</string>
+    <string name="settings_backup_choose_folder">ഫോൾഡർ തിരഞ്ഞെടുക്കുക</string>
+    <string name="settings_backup_nothing">ബാക്കപ്പ് ചെയ്യാൻ ഇതുവരെ ഡോക്യുമെന്റുകൾ ഇല്ല.</string>
     <string name="lib_restore_aside_title">മുമ്പത്തെ ലൈബ്രറി പുനഃസ്ഥാപിക്കണോ?</string>
     <string name="lib_restore_aside_body">ആപ്പിന്റെ പഴയ പതിപ്പ് ഇൻസ്റ്റാൾ ചെയ്തപ്പോൾ നിങ്ങളുടെ ലൈബ്രറി മാറ്റിവച്ചിരുന്നു. ഈ പതിപ്പിന് അത് വീണ്ടും വായിക്കാനാകും. അതിലെ രേഖകൾ പുനഃസ്ഥാപിക്കണോ? അതിനുശേഷം നിങ്ങൾ സ്കാൻ ചെയ്തവ അതുപോലെ തുടരും.</string>
     <string name="lib_restore_aside_confirm">പുനഃസ്ഥാപിക്കുക</string>
@@ -244,4 +262,26 @@
         <item quantity="one">%1$d രേഖ പുനഃസ്ഥാപിച്ചു</item>
         <item quantity="other">%1$d രേഖകൾ പുനഃസ്ഥാപിച്ചു</item>
     </plurals>
+    <string name="home_recent_opened">തുറന്നവ</string>
+    <string name="home_recent_scans">സ്കാനുകൾ</string>
+    <string name="settings_section_about">ScanPro-നെക്കുറിച്ച്</string>
+    <string name="settings_group_more">കൂടുതൽ</string>
+    <string name="settings_about_tagline">നിങ്ങളുടെ ഫോണിൽ ഓഫ്‌ലൈനായി പ്രവർത്തിക്കുന്ന ഡോക്യുമെന്റ് സ്കാനറും PDF ടൂൾകിറ്റും.</string>
+    <string name="settings_group_general">പൊതുവായവ</string>
+    <string name="settings_group_data">ഡാറ്റയും സ്വകാര്യതയും</string>
+    <string name="settings_stat_documents">ഡോക്യുമെന്റുകൾ</string>
+    <string name="settings_stat_storage">ഉപയോഗിച്ച സ്റ്റോറേജ്</string>
+    <string name="settings_stat_recycle_bin">റീസൈക്കിൾ ബിന്നിൽ</string>
+    <!-- F234-F243 (2026-11-19). Machine translation, not yet reviewed by a speaker. -->
+    <string name="name_pattern_add_tag">ഒരു ടാഗ് ചേർക്കുക</string>
+    <string name="name_pattern_example">അടുത്ത സ്കാൻ: %1$s</string>
+    <string name="name_pattern_sample_text">ഇൻവോയ്സ് Acme</string>
+    <string name="name_pattern_suggestions">നിർദേശങ്ങൾ</string>
+    <string name="name_pattern_tag_date">തീയതി</string>
+    <string name="name_pattern_tag_mode">സ്കാൻ തരം</string>
+    <string name="name_pattern_tag_text">പേജ് ടെക്സ്റ്റ്</string>
+    <string name="name_pattern_tag_time">സമയം</string>
+    <string name="name_pattern_unknown">ടാഗ് അല്ല, ടൈപ്പ് ചെയ്തതുപോലെ സൂക്ഷിച്ചു: %1$s</string>
+    <string name="phone_file_gone">ഈ ഫയൽ ഇപ്പോൾ ഇവിടെ ഇല്ല. അത് മാറ്റുകയോ ഇല്ലാതാക്കുകയോ ചെയ്തിരിക്കാം.</string>
+    <string name="files_pane_empty">ഇവിടെ കാണാൻ ഒരു ഡോക്യുമെന്റ് തിരഞ്ഞെടുക്കുക.</string>
 </resources>

@@ -19,6 +19,13 @@
         <item quantity="one">%1$d ಪುಟ ತೆಗೆಯಲಾಗಿದೆ</item>
         <item quantity="other">%1$d ಪುಟಗಳನ್ನು ತೆಗೆಯಲಾಗಿದೆ</item>
     </plurals>
+    <string name="msg_document_gone">ಆ ದಾಖಲೆ ಈಗ ನಿಮ್ಮ ಲೈಬ್ರರಿಯಲ್ಲಿ ಇಲ್ಲ.</string>
+    <plurals name="tools_result_pages_skipped">
+        <item quantity="one">ಆಯ್ಕೆ ಮಾಡಿದ %1$d ಪುಟ ಈ ಫೈಲ್‌ನಲ್ಲಿ ಇರಲಿಲ್ಲ, ಬಿಟ್ಟುಬಿಡಲಾಗಿದೆ.</item>
+        <item quantity="other">ಆಯ್ಕೆ ಮಾಡಿದ %1$d ಪುಟಗಳು ಈ ಫೈಲ್‌ನಲ್ಲಿ ಇರಲಿಲ್ಲ, ಬಿಟ್ಟುಬಿಡಲಾಗಿದೆ.</item>
+    </plurals>
+    <string name="msg_library_restored_from_copy">ನಿಮ್ಮ ಲೈಬ್ರರಿ ಫೈಲ್ ಹಾನಿಯಾಗಿತ್ತು. ಇತ್ತೀಚಿನ ಸ್ವಯಂಚಾಲಿತ ನಕಲಿನಿಂದ ಮರುಸ್ಥಾಪಿಸಲಾಗಿದೆ; ಕಳೆದ ದಿನದ ಬದಲಾವಣೆಗಳು ಕಾಣದಿರಬಹುದು.</string>
+    <string name="msg_library_started_empty">ನಿಮ್ಮ ಲೈಬ್ರರಿ ಫೈಲ್ ಹಾನಿಯಾಗಿತ್ತು ಮತ್ತು ಬಳಸಬಹುದಾದ ನಕಲು ಸಿಗಲಿಲ್ಲ, ಆದ್ದರಿಂದ ಲೈಬ್ರರಿ ಖಾಲಿಯಾಗಿ ಆರಂಭವಾಯಿತು. ನಿಮ್ಮ ದಾಖಲೆಗಳ ಫೈಲ್‌ಗಳು ಈ ಫೋನ್‌ನಲ್ಲಿವೆ: ಸೆಟ್ಟಿಂಗ್‌ಗಳು > ಕಾಣೆಯಾದ ಡಾಕ್ಯುಮೆಂಟ್‌ಗಳನ್ನು ಮರುಪಡೆಯಿರಿ.</string>
     <string name="tools_result_rotated">ಪುಟಗಳನ್ನು ತಿರುಗಿಸಲಾಗಿದೆ</string>
     <plurals name="tools_result_organized">
         <item quantity="one">%1$d ಪುಟದ ಕ್ರಮ ಬದಲಿಸಿ ಉಳಿಸಲಾಗಿದೆ</item>
@@ -36,6 +43,7 @@
     <string name="tools_err_file_unreadable">ಫೈಲ್ %1$d ಅನ್ನು PDF ಆಗಿ ಓದಲು ಆಗಲಿಲ್ಲ (ಅದು ಹಾಳಾಗಿರಬಹುದು ಅಥವಾ ಪಾಸ್‌ವರ್ಡ್ ರಕ್ಷಿತವಾಗಿರಬಹುದು)</string>
     <string name="tools_err_merge_no_pages">ಆಯ್ಕೆಮಾಡಿದ PDF ಗಳಲ್ಲಿ ಪುಟಗಳಿಲ್ಲ</string>
     <string name="tools_err_no_pages">PDF ನಲ್ಲಿ ಪುಟಗಳಿಲ್ಲ</string>
+    <string name="tools_err_rotate_quarter_turns">ಪುಟಗಳನ್ನು 90, 180 ಅಥವಾ 270 ಡಿಗ್ರಿ ಮಾತ್ರ ತಿರುಗಿಸಬಹುದು</string>
     <string name="tools_err_no_ranges">ಸರಿಯಾದ ಪುಟ ಶ್ರೇಣಿ ನೀಡಿಲ್ಲ</string>
     <string name="tools_err_extract_none">ತೆಗೆಯಲು ಕನಿಷ್ಠ ಒಂದು ಪುಟ ಆಯ್ಕೆಮಾಡಿ</string>
     <string name="tools_err_keep_one_page">PDF ನಲ್ಲಿ ಕನಿಷ್ಠ ಒಂದು ಪುಟ ಉಳಿಯಬೇಕು</string>

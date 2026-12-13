@@ -1,0 +1,108 @@
+segmentation model: scanpro_doc_seg_v2.tflite
+enhance bench (R183/T98): synthetic page, default look (Enhance on), desktop JVM
+true page: contrast 81.1 dE 0.0
+
+== clean
+filter     | contrast |     dC |    dE |  dEmax |  clip% | faint%
+ORIGINAL   |     81.1 |        |   0.0 |    0.0 |   0.00 |    100
+AUTO       |    100.0 |  +18.9 |   3.4 |    4.2 |  16.21 |    117
+COLOR      |     99.7 |  +18.6 |   3.4 |    4.2 |  15.72 |    111
+GRAY       |     99.7 |  +18.6 |  65.4 |   73.4 |  15.72 |     41
+BW         |    100.0 |  +18.9 |  76.5 |   85.5 | 100.00 |     51
+WHITEBOARD |    100.0 |  +18.9 |  32.4 |   51.3 |  16.95 |    126
+
+== warm_cast
+filter     | contrast |     dC |    dE |  dEmax |  clip% | faint%
+ORIGINAL   |     79.4 |        |   8.3 |   16.2 |   0.00 |     86
+AUTO       |    100.0 |  +20.6 |   3.5 |    4.4 |  16.20 |    116
+COLOR      |     99.7 |  +20.3 |   3.5 |    4.4 |  15.72 |    111
+GRAY       |     99.7 |  +20.3 |  65.4 |   73.4 |  15.72 |     40
+BW         |    100.0 |  +20.6 |  76.5 |   85.5 | 100.00 |     51
+WHITEBOARD |    100.0 |  +20.6 |  32.5 |   51.2 |  16.95 |    122
+
+== side_ramp
+filter     | contrast |     dC |    dE |  dEmax |  clip% | faint%
+ORIGINAL   |     63.3 |        |  18.1 |   28.2 |   0.00 |     60
+AUTO       |    100.0 |  +36.7 |   3.3 |    4.3 |  16.20 |    117
+COLOR      |     99.7 |  +36.4 |   3.3 |    4.3 |  15.72 |    111
+GRAY       |     99.7 |  +36.4 |  65.4 |   73.4 |  15.72 |     41
+BW         |    100.0 |  +36.7 |  76.5 |   85.5 | 100.00 |     51
+WHITEBOARD |    100.0 |  +36.7 |  32.3 |   50.4 |  16.95 |    125
+
+== corner_shadow
+filter     | contrast |     dC |    dE |  dEmax |  clip% | faint%
+ORIGINAL   |     73.2 |        |  15.7 |   26.5 |   0.00 |     90
+AUTO       |    100.0 |  +26.8 |   3.1 |    3.8 |  16.20 |    117
+COLOR      |     99.7 |  +26.5 |   3.1 |    3.8 |  15.71 |    111
+GRAY       |     99.7 |  +26.5 |  65.4 |   73.4 |  15.71 |     40
+BW         |    100.0 |  +26.8 |  76.5 |   85.5 | 100.00 |     51
+WHITEBOARD |    100.0 |  +26.8 |  32.2 |   50.3 |  16.95 |    122
+
+== dim_noisy
+filter     | contrast |     dC |    dE |  dEmax |  clip% | faint%
+ORIGINAL   |     29.5 |        |  43.9 |   52.8 |   0.00 |     46
+AUTO       |     98.0 |  +68.5 |   3.5 |    4.0 |   6.27 |    119
+COLOR      |     97.9 |  +68.4 |   3.5 |    4.0 |   9.48 |    116
+GRAY       |     97.9 |  +68.4 |  65.4 |   73.3 |   9.57 |     52
+BW         |    100.0 |  +70.5 |  76.5 |   85.5 | 100.00 |     61
+WHITEBOARD |     99.8 |  +70.3 |  30.7 |   46.5 |  15.96 |    124
+
+== glare_sheen
+filter     | contrast |     dC |    dE |  dEmax |  clip% | faint%
+ORIGINAL   |     80.9 |        |   0.0 |    0.0 |   0.00 |    103
+AUTO       |    100.0 |  +19.1 |   3.4 |    4.2 |  16.23 |    118
+COLOR      |     99.6 |  +18.7 |   3.4 |    4.2 |  15.72 |    111
+GRAY       |     99.6 |  +18.7 |  65.4 |   73.4 |  15.72 |     41
+BW         |    100.0 |  +19.1 |  76.5 |   85.5 | 100.00 |     51
+WHITEBOARD |    100.0 |  +19.1 |  32.3 |   50.5 |  16.95 |    126
+
+== dark_room
+filter     | contrast |     dC |    dE |  dEmax |  clip% | faint%
+ORIGINAL   |     28.8 |        |  54.6 |   62.1 |   0.00 |     29
+AUTO       |     98.7 |  +69.9 |   4.6 |    5.3 |   7.80 |    107
+COLOR      |     98.8 |  +70.1 |   4.6 |    5.3 |  13.16 |    102
+GRAY       |     98.9 |  +70.1 |  65.4 |   73.3 |  13.23 |     43
+BW         |    100.0 |  +71.2 |  76.4 |   85.5 | 100.00 |     51
+WHITEBOARD |     99.9 |  +71.1 |  30.5 |   46.2 |  17.10 |    108
+
+== hard_shadow
+filter     | contrast |     dC |    dE |  dEmax |  clip% | faint%
+ORIGINAL   |     66.2 |        |  17.6 |   43.5 |   0.00 |    115
+AUTO       |     99.7 |  +33.5 |   4.4 |   11.4 |  15.57 |    116
+COLOR      |     99.5 |  +33.3 |   4.4 |   11.4 |  15.21 |    111
+GRAY       |     99.5 |  +33.3 |  65.5 |   73.4 |  15.21 |     40
+BW         |     99.8 |  +33.5 |  76.5 |   85.5 | 100.00 |     52
+WHITEBOARD |    100.0 |  +33.8 |  30.4 |   45.1 |  16.92 |    122
+
+== colour_cast
+filter     | contrast |     dC |    dE |  dEmax |  clip% | faint%
+ORIGINAL   |     76.7 |        |  11.4 |   18.6 |   0.00 |     92
+AUTO       |    100.0 |  +23.3 |   3.5 |    4.3 |  16.20 |    117
+COLOR      |     99.7 |  +23.0 |   3.5 |    4.3 |  15.72 |    111
+GRAY       |     99.7 |  +23.0 |  65.4 |   73.4 |  15.72 |     41
+BW         |    100.0 |  +23.3 |  76.5 |   85.5 | 100.00 |     51
+WHITEBOARD |    100.0 |  +23.3 |  32.4 |   51.1 |  16.96 |    126
+
+== low_contrast
+filter     | contrast |     dC |    dE |  dEmax |  clip% | faint%
+ORIGINAL   |     30.2 |        |  35.4 |   41.2 |   0.00 |     50
+AUTO       |     99.5 |  +69.3 |   3.7 |    5.7 |  12.27 |    125
+COLOR      |     98.8 |  +68.6 |   3.7 |    5.7 |  11.92 |    122
+GRAY       |     98.8 |  +68.6 |  65.5 |   73.6 |  11.88 |     51
+BW         |    100.0 |  +69.8 |  76.5 |   85.5 | 100.00 |     61
+WHITEBOARD |     99.9 |  +69.7 |  32.7 |   53.0 |  16.70 |    145
+
+synthetic summary (10 scenes): filter | dE mean | dE worst (scene) | contrast mean | dC min | scenes with lower contrast
+AUTO       |   3.6 |   4.6 (dark_room) |  99.6 | +18.9 | 0/10
+COLOR      |   3.6 |   4.6 (dark_room) |  99.3 | +18.6 | 0/10
+GRAY       |  65.4 |  65.5 (hard_shadow) |  99.3 | +18.6 | 0/10
+BW         |  76.5 |  76.5 (clean) | 100.0 | +18.9 | 0/10
+WHITEBOARD |  31.8 |  32.7 (low_contrast) | 100.0 | +18.9 | 0/10
+
+DocScanner dev split (112 photos, 3 with coloured areas >= 0.5%), labelled corners, default look
+filter | local contrast median | dC median | dC min | photos with lower contrast (dC < -0.5) | approx dE median | approx dE p90
+AUTO       |  68.5 | +42.3 |  +5.9 | 0/112 |  14.5 |  23.8
+COLOR      |  60.0 | +33.9 |  +1.4 | 0/112 |  11.4 |  19.7
+GRAY       |  62.6 | +37.7 |  +1.4 | 0/112 |  33.3 |  37.9
+BW         |  95.6 | +69.0 | +24.5 | 0/112 |  43.0 |  49.4
+WHITEBOARD |  70.5 | +42.6 |  -0.4 | 0/112 |  22.8 |  34.4

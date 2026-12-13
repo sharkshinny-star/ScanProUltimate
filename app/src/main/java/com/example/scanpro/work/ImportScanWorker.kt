@@ -1,5 +1,6 @@
 package com.example.scanpro.work
 
+import com.example.scanpro.core.text.outOfSpaceMessageRes
 import com.example.scanpro.core.text.AppStrings
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -17,13 +18,13 @@ import com.example.scanpro.MainActivity
 import com.example.scanpro.R
 import com.example.scanpro.core.operations.OperationRunner
 import com.example.scanpro.core.operations.UiMessage
-import com.example.scanpro.data.CropQuad
+import com.example.scanpro.model.CropQuad
 import com.example.scanpro.data.DocumentRepository
 import com.example.scanpro.data.JsonCodec
-import com.example.scanpro.data.PageAdjustments
-import com.example.scanpro.data.PageFilter
-import com.example.scanpro.data.ScanDocument
-import com.example.scanpro.data.ScanMode
+import com.example.scanpro.model.PageAdjustments
+import com.example.scanpro.model.PageFilter
+import com.example.scanpro.model.ScanDocument
+import com.example.scanpro.model.ScanMode
 import com.example.scanpro.data.SettingsStore
 import com.example.scanpro.scanner.SESSION_IMPORT_FAILED
 import com.example.scanpro.scanner.SESSION_IMPORT_REQUEST
@@ -36,6 +37,11 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import androidx.core.net.toUri
 import com.example.scanpro.core.notifications.AppNotifications
+import android.content.ClipDescription
+import android.os.Build
+import android.os.PersistableBundle
+import com.example.scanpro.core.operations.OperationForegroundService
+import com.example.scanpro.data.FeedbackPrompts
 
 /**
  * Turns a finished camera session into a document. It runs as WorkManager work rather than in the app's
@@ -63,12 +69,32 @@ class ImportScanWorker @AssistedInject constructor(
         // One entry per photo; an empty entry means the review sliders were left alone for that page.
         val adjustments: List<PageAdjustments?> = inputData.getNullableStringArray(KEY_ADJUSTMENTS)
             ?.map { raw -> raw?.takeIf { it.isNotBlank() }?.let(JsonCodec::decodeAdjustments) }.orEmpty()
+        // The scan was already saved and the process ended before the clean-up: finish that instead of importing again.
+        val sessionDirs = uris.asSequence()
+            .filter { it.scheme == "file" }
+            .mapNotNull { uri -> uri.path?.let { File(it).parentFile } }
+            .filter { it.parentFile?.name == SESSION_ROOT }
+            .distinct()
+            .toList()
+        if (sessionDirs.any { ImportDoneMarker.read(it) != null }) {
+            sessionDirs.forEach { it.deleteRecursively() }
+            return Result.success()
+        }
         // Photos the scanner already discarded (for instance after a long time in the background) can't be imported.
         if (uris.any { it.scheme == "file" && !File(it.path.orEmpty()).isFile }) {
             operations.showMessage(applicationContext.getString(R.string.msg_scan_photos_unavailable))
             return Result.success()
         }
 
+        // A foreground job, so a long import (or one waiting behind a backup) is not stopped at the job time limit
+        // and restarted (R95). Refused when the system allows no foreground start now: it then runs as before.
+        runCatching {
+            setForeground(
+                OperationForegroundService.workerForeground(
+                    applicationContext, applicationContext.getString(R.string.msg_finishing_scan_progress, applicationContext.getString(mode.labelRes).lowercase())
+                )
+            )
+        }
         val document = try {
             operations.perform(applicationContext.getString(R.string.msg_finishing_scan_progress, applicationContext.getString(mode.labelRes).lowercase())) {
                 repository.importImages(
@@ -79,7 +105,8 @@ class ImportScanWorker @AssistedInject constructor(
             }
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (error: Exception) {
+        } catch (error: Throwable) {
+            // Out of memory too (T3): before, it ended the job with no message and no "Unsaved scans" reason.
             // Keep the photos: they exist nowhere else. A passing failure (low memory, a busy disk) gets
             // two more automatic tries; after that the message offers Retry, which runs the same work again.
             if (runAttemptCount < MAX_AUTOMATIC_ATTEMPTS - 1) return Result.retry()
@@ -92,7 +119,7 @@ class ImportScanWorker @AssistedInject constructor(
             notifications.taskFailed(context.getString(R.string.notify_scan_failed), MainActivity.ACTION_OPEN_KEPT_SCANS)
             operations.showMessage(
                 UiMessage(
-                    context.getString(R.string.msg_could_not_save_scan, error.message ?: context.getString(R.string.msg_unknown_error)),
+                    context.getString(R.string.msg_could_not_save_scan, outOfSpaceMessageRes(error)?.let { context.getString(it) } ?: error.message ?: context.getString(R.string.msg_unknown_error)),
                     actionLabel = context.getString(R.string.common_retry),
                     onAction = { enqueue(context, input) }
                 )
@@ -100,19 +127,17 @@ class ImportScanWorker @AssistedInject constructor(
             return Result.success()
         }
 
-        settings.recordCompletedScan()
+        sessionDirs.forEach { ImportDoneMarker.write(it, document.id) }
+        // The document now holds its own copies; drop the scanner session's temporary captures at once. Done after the
+        // notification, clipboard and messages, a failure or the process ending there left the saved scan also under
+        // Unsaved scans (or ran the import again), so it could be saved twice (F293).
+        sessionDirs.forEach { it.deleteRecursively() }
+        FeedbackPrompts.recordCompletedScan(applicationContext)
         // Text scans copy their text instead; every other scan offers share/save straight away.
         if (mode == ScanMode.TEXT) copyRecognizedText(document) else operations.offerScanSaved(document.id)
         // Opens the document only if the user is still on a top-level screen; see ScanProApp.
         operations.requestOpenWhenIdle(document.id)
         notifications.taskFinished(applicationContext.getString(R.string.notify_scan_saved), document.id)
-        // The document now holds its own copies; drop the scanner session's temporary captures.
-        uris.asSequence()
-            .filter { it.scheme == "file" }
-            .mapNotNull { uri -> uri.path?.let { File(it).parentFile } }
-            .filter { it.parentFile?.name == SESSION_ROOT }
-            .distinct()
-            .forEach { it.deleteRecursively() }
         return Result.success()
     }
 
@@ -126,9 +151,9 @@ class ImportScanWorker @AssistedInject constructor(
         val clipboard = applicationContext.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         val clip = ClipData.newPlainText(applicationContext.getString(R.string.msg_clip_extracted_text), text).apply {
             // Scans often hold IDs and account numbers; keep them out of the clipboard preview on Android 13+.
-            description.extras = android.os.PersistableBundle().apply {
+            description.extras = PersistableBundle().apply {
                 putBoolean(
-                    if (android.os.Build.VERSION.SDK_INT >= 33) android.content.ClipDescription.EXTRA_IS_SENSITIVE else "android.content.extra.IS_SENSITIVE",
+                    if (Build.VERSION.SDK_INT >= 33) ClipDescription.EXTRA_IS_SENSITIVE else "android.content.extra.IS_SENSITIVE",
                     true
                 )
             }
@@ -186,6 +211,21 @@ class ImportScanWorker @AssistedInject constructor(
             .apply { folder?.trim()?.takeIf { it.isNotEmpty() }?.let { putString(KEY_FOLDER, it) } }
             .build()
 
+        /**
+         * Keeps a camera session whose photos could not be added to an existing document (Add page, Retake) under
+         * "Unsaved scans", so they can still be saved as a scan, shared or discarded instead of being lost.
+         * [error] is the reason shown there; null when the user stopped the job.
+         */
+        fun keepUnsaved(input: ImportRequest, error: Throwable?) {
+            val sessionDir = sessionDirOf(input)?.takeIf { it.parentFile?.name == SESSION_ROOT && it.isDirectory } ?: return
+            runCatching {
+                File(sessionDir, SESSION_IMPORT_REQUEST).writeText(input.toJson())
+                if (error != null) File(sessionDir, SESSION_IMPORT_FAILED).writeText(AppStrings.storable(error))
+                // Last, so "Unsaved scans" never lists a session without its request.
+                File(sessionDir, SESSION_PENDING_IMPORT).createNewFile()
+            }
+        }
+
         /** One piece of work per session folder, so a repeated request for the same scan never imports it twice. */
         fun enqueue(context: Context, input: ImportRequest) {
             val sessionDir = sessionDirOf(input)
@@ -202,7 +242,7 @@ class ImportScanWorker @AssistedInject constructor(
             // WorkManager refuses input over 10 KB, which a batch of about 60 pages passes (a path, crop, filter and
             // sliders per page). Then the work gets only the path of the request saved above.
             val workInput = input.toWorkData()
-                ?: if (inSession) androidx.work.workDataOf(KEY_REQUEST_FILE to File(sessionDir, SESSION_IMPORT_REQUEST).absolutePath)
+                ?: if (inSession) workDataOf(KEY_REQUEST_FILE to File(sessionDir, SESSION_IMPORT_REQUEST).absolutePath)
                 else error("Scan import request too large and not in a scanner session")
             val request = OneTimeWorkRequestBuilder<ImportScanWorker>()
                 .setInputData(workInput)

@@ -22,6 +22,13 @@
         <item quantity="one">Extracted %1$d page</item>
         <item quantity="other">Extracted %1$d pages</item>
     </plurals>
+    <string name="msg_document_gone">That document is no longer in your library.</string>
+    <plurals name="tools_result_pages_skipped">
+        <item quantity="one">%1$d chosen page was not in this file and was skipped.</item>
+        <item quantity="other">%1$d chosen pages were not in this file and were skipped.</item>
+    </plurals>
+    <string name="msg_library_restored_from_copy">Your library file was damaged. It was restored from a recent automatic copy; the last day of changes may be missing.</string>
+    <string name="msg_library_started_empty">Your library file was damaged and no copy was usable, so the library started empty. The files of your documents are still on this phone: open Settings and use Recover missing documents.</string>
     <string name="tools_result_rotated">Pages rotated</string>
     <plurals name="tools_result_organized">
         <item quantity="one">Reordered and saved %1$d page</item>
@@ -41,6 +48,7 @@
     <string name="tools_err_file_unreadable" tools:ignore="PluralsCandidate">File %1$d couldn\'t be read as a PDF (it may be damaged or password protected)</string>
     <string name="tools_err_merge_no_pages">The selected PDFs contain no pages</string>
     <string name="tools_err_no_pages">The PDF contains no pages</string>
+    <string name="tools_err_rotate_quarter_turns">Pages can only be turned by 90, 180 or 270 degrees</string>
     <string name="tools_err_no_ranges">No valid page ranges given</string>
     <string name="tools_err_extract_none">Select at least one page to extract</string>
     <string name="tools_err_keep_one_page">At least one page must remain in the PDF</string>

@@ -1,0 +1,75 @@
+package com.example.scanpro.feature.tools.convert
+
+import com.example.scanpro.feature.tools.ToolHint
+import com.example.scanpro.feature.tools.ToolPage
+import com.example.scanpro.feature.tools.ToolSection
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Archive
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.example.scanpro.R
+
+/**
+ * PDF/A export (N6): says what the copy will change and that it is made for PDF/A-2b but not checked by a validator,
+ * then makes it.
+ */
+@Composable
+internal fun PdfAExportPage(fileName: String?, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+    ToolPage(
+        title = stringResource(R.string.tools_card_pdfa),
+        onClose = onDismiss,
+        actionLabel = stringResource(R.string.pdfa_action),
+        actionIcon = Icons.Default.Archive,
+        onAction = onConfirm,
+        demoToolId = "pdfa",
+        about = stringResource(R.string.hint_tool_pdfa)
+    ) {
+        if (!fileName.isNullOrBlank()) {
+            Text(fileName, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
+        }
+        ToolSection(stringResource(R.string.pdfa_changes_title)) {
+            Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    listOf(R.string.pdfa_change_fonts, R.string.pdfa_change_pictures, R.string.pdfa_change_removed, R.string.pdfa_change_colour)
+                        .forEach { PdfAPoint(stringResource(it)) }
+                }
+            }
+        }
+        Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f), modifier = Modifier.fillMaxWidth()) {
+            Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.Top) {
+                Icon(Icons.Default.Info, contentDescription = null, modifier = Modifier.requiredSize(20.dp), tint = MaterialTheme.colorScheme.onSecondaryContainer)
+                Spacer(Modifier.width(10.dp))
+                Text(stringResource(R.string.pdfa_not_validated), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
+            }
+        }
+        ToolHint(stringResource(R.string.pdfa_body))
+    }
+}
+
+@Composable
+private fun PdfAPoint(text: String) {
+    Row(verticalAlignment = Alignment.Top) {
+        Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.requiredSize(18.dp), tint = MaterialTheme.colorScheme.primary)
+        Spacer(Modifier.width(10.dp))
+        Text(text, style = MaterialTheme.typography.bodyMedium)
+    }
+}

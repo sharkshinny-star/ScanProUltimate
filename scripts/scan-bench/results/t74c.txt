@@ -1,0 +1,26 @@
+# T74c (F386): marks / t50 / t74 after the warm-hue limit on the stain step. marks: identical to t74b-after.txt. t50 and t74: only the dark_room and dim_noisy rows with enhance on move, back to their pre-T74b values (t74-t50-after.txt), e.g. dim_noisy ENHANCED paper sigma 1.08 -> 1.05, AUTO contrast 97.7 -> 97.1, WHITEBOARD 98.5 -> 97.8.
+
+== marks
+== marks: residual of each mark on the paper (lower is better), measured on the paper pixels inside the mark mask against the paper outside it
+   dL = lightness difference (L*), dC = chroma difference (a*b* distance), inkC = ink contrast (paper L - ink L) inside the mark, 'page' = paper L overall
+scene         filter   enh |     dL |     dC |   inkC |   page
+finger_edge   input        |  24.30 |  38.49 |   28.1 |   96.5
+finger_edge   AUTO     off |   0.00 |   0.00 |    0.2 |  100.0
+finger_edge   AUTO     on  |   0.00 |   0.00 |    0.2 |  100.0
+finger_edge   COLOR    off |   0.00 |   0.00 |    0.1 |  100.0
+finger_edge   COLOR    on  |   0.00 |   0.00 |    0.0 |  100.0
+coffee_stain  input        |  19.93 |  18.32 |   85.3 |   96.6
+coffee_stain  AUTO     off |  22.16 |  25.90 |   99.3 |   99.3
+coffee_stain  AUTO     on  |   0.03 |   0.49 |  100.0 |  100.0
+coffee_stain  COLOR    off |  18.26 |  25.44 |   99.4 |   99.5
+coffee_stain  COLOR    on  |   0.00 |   0.04 |   99.9 |  100.0
+glare_wash    input        |   1.11 |   1.51 |   44.7 |   97.3
+glare_wash    AUTO     off |   0.00 |   0.00 |   72.7 |  100.0
+glare_wash    AUTO     on  |   0.00 |   0.00 |   74.4 |  100.0
+glare_wash    COLOR    off |   0.00 |   0.00 |   62.2 |  100.0
+glare_wash    COLOR    on  |   0.00 |   0.00 |   62.5 |  100.0
+show_through  input        |   1.64 |   0.00 |   80.7 |   96.5
+show_through  AUTO     off |   1.73 |   0.00 |   99.5 |   99.5
+show_through  AUTO     on  |   1.64 |   0.00 |   99.5 |   99.5
+show_through  COLOR    off |   1.09 |   0.00 |   99.5 |   99.8
+show_through  COLOR    on  |   0.99 |   0.00 |   99.5 |   99.8

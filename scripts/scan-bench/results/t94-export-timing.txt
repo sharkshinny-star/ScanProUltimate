@@ -1,0 +1,6 @@
+R167a 10-page Balanced export path (desktop JVM, not a device claim)
+machine: Linux amd64, 4 cores, JVM 25.0.3, Robolectric native graphics, sdk 35
+fixture: 10 fixed 3000x4000 JPEG pages (seeds 100-109); Balanced = 2800 px, JPEG q85; no text layer
+timed: decodeScaled + onWhite + saveBitmapJpeg per page, then embedJpegs; not timed: Android PdfDocument layout (does not run on the JVM)
+warm-up 3, samples 30
+p50 662 ms, p95 724 ms, min 600 ms, max 753 ms; PDF 2.99 MB

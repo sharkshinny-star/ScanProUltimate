@@ -1,6 +1,7 @@
 package org.opencv.imgproc;
 
 //javadoc:Moments
+@SuppressWarnings({"java:S1104", "checkstyle:visibilitymodifier", "PMD.ClassVariableVisibility"})
 public class Moments {
 
     public double m00;

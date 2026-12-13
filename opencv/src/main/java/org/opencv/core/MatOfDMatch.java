@@ -18,7 +18,6 @@ public class MatOfDMatch extends Mat {
         super(addr);
         if( !empty() && checkVector(_channels, _depth) < 0 )
             throw new IllegalArgumentException("Incompatible Mat: " + toString());
-        //FIXME: do we need release() here?
     }
 
     public static MatOfDMatch fromNativeAddr(long addr) {
@@ -29,7 +28,6 @@ public class MatOfDMatch extends Mat {
         super(m, Range.all());
         if( !empty() && checkVector(_channels, _depth) < 0 )
             throw new IllegalArgumentException("Incompatible Mat: " + toString());
-        //FIXME: do we need release() here?
     }
 
     public MatOfDMatch(DMatch...ap) {

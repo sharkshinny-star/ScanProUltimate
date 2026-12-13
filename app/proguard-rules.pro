@@ -34,3 +34,41 @@
 
 # The on-demand translate module's entry point is created by name from TranslationFeature.
 -keep class com.example.scanpro.translate.MlKitTranslator { <init>(); }
+
+# Composition tracing: strip trace strings from release builds to minimize APK size overhead.
+-assumenosideeffects public class androidx.compose.runtime.ComposerKt {
+   boolean isTraceInProgress();
+   void traceEventStart(int,int,int,java.lang.String);
+   void traceEventStart(int,java.lang.String);
+   void traceEventEnd();
+}
+
+
+# Release builds drop verbose, debug and info logs (F210): they can carry file names, OCR text or QR contents, and
+# logcat is readable over adb. Warnings and errors stay for crash diagnosis.
+-assumenosideeffects class android.util.Log {
+    public static int v(...);
+    public static int d(...);
+    public static int i(...);
+}
+
+# File info and metadata (F243). metadata-extractor refers to desktop Java (AWT, ImageIO, Swing) that Android does not have;
+# those paths are never used here. (jaudiotagger was removed for R187.)
+-dontwarn java.awt.**
+-dontwarn javax.imageio.**
+-dontwarn javax.swing.**
+-dontwarn javax.sound.**
+# metadata-extractor: its XMP reader (Adobe xmpcore) is found by class name.
+-dontwarn com.adobe.internal.xmp.**
+-keep class com.adobe.internal.xmp.** { *; }
+
+# LiteRT 2.3.0 (F292): upstream consumer rules only preserve @UsedByReflection.
+# Native liblitert_jni.so / libLiteRt.so throw LiteRtException and inspect enums, tensor descriptors and
+# accelerator options over JNI, so keep the runtime wrapper classes unobfuscated in release builds.
+-keep class com.google.ai.edge.litert.* { *; }
+-keep class com.google.ai.edge.litert.impl.** { *; }
+-dontwarn com.google.ai.edge.litert.deployment.**
+-dontwarn com.google.android.play.core.ai.**
+
+# Play In-App Review ktx references a gms compile-time annotation that is not on the classpath (R8 reports it missing).
+-dontwarn com.google.android.gms.common.annotation.NoNullnessRewrite

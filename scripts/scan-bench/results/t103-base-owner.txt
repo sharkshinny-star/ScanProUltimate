@@ -1,0 +1,32 @@
+Owner photos owner-test split (14 photos, 14 sheets), classical detector, document mode, learned finder base.tflite (experiment build)
+source owner's own photos (uploaded 2026-12-05); licence: owner's own; owner consent 2026-12-05: may be used for bench and training; no privacy issues per owner
+desktop JVM, not a device claim (accuracy does not depend on the machine; ms does)
+err% = mean corner distance / image diagonal, over photos with an outline; IoU(all) counts a missed page as 0
+
+group                        |     n |     found | err% med | err% mean |  <2% err |  IoU all | IoU>.9
+all                          |    14 |   14/14   |     5.63 |     7.55 |    5/14  |    0.718 |   5/14 
+category brochure            |     4 |    4/4    |     2.89 |     4.01 |    2/4   |    0.795 |   2/4  
+category curved_page         |     2 |    2/2    |     3.40 |     3.40 |    1/2   |    0.864 |   1/2  
+category handwritten         |     2 |    2/2    |     6.91 |     6.91 |    1/2   |    0.660 |   1/2  
+category multi_page_stack    |     3 |    3/3    |    12.09 |    13.96 |    0/3   |    0.547 |   0/3  
+category poster_notice       |     2 |    2/2    |     4.75 |     4.75 |    1/2   |    0.832 |   1/2  
+category printed_a4          |     1 |    1/1    |    17.72 |    17.72 |    0/1   |    0.522 |   0/1  
+
+per photo: id | found | err% | IoU | ms
+owner-01 | true | 12.09 | 0.485 | 17.1
+owner-02 | true | 0.72 | 0.967 | 15.6
+owner-03 | true | 0.23 | 0.987 | 21.0
+owner-04 | true | 10.05 | 0.440 | 24.3
+owner-05 | true | 5.19 | 0.786 | 25.1
+owner-06 | true | 27.58 | 0.275 | 20.6
+owner-07 | true | 9.29 | 0.683 | 20.3
+owner-08 | true | 12.32 | 0.409 | 23.9
+owner-09 | true | 17.72 | 0.522 | 8.0
+owner-10 | true | 1.50 | 0.912 | 9.3
+owner-11 | true | 0.20 | 0.980 | 9.5
+owner-12 | true | 0.58 | 0.968 | 33.0
+owner-13 | true | 2.20 | 0.882 | 21.2
+owner-15 | true | 6.08 | 0.762 | 21.0
+
+detect time (second call per photo, 1280 px long side): median 21.0 ms, max 33.0 ms; desktop JVM, not a device claim
+finder time (MlPreprocess + bench interpreter, second call per photo): median 43.9 ms, p95 58.2 ms; desktop JVM, not a device claim

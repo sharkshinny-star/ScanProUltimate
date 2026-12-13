@@ -1,7 +1,7 @@
 package com.example.scanpro.imaging
 
-import com.example.scanpro.data.PageAdjustments
-import com.example.scanpro.data.PageFilter
+import com.example.scanpro.model.PageAdjustments
+import com.example.scanpro.model.PageFilter
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -66,19 +66,6 @@ class MatFiltersEquivalenceTest {
     }
 
     @Test
-    fun `whiteboard matches the old per-pixel boost`() {
-        val input = SyntheticPage.createBytes()
-        val expected = ReferenceFilters.whiteboard(input)
-        val actual = MatFilters.whiteboard(bytesToMat(input, w, h))
-        try {
-            val worst = maxDifference(expected, actual.toBytes())
-            assertTrue("whiteboard differs by $worst", worst <= 1)
-        } finally {
-            actual.release()
-        }
-    }
-
-    @Test
     fun `black and white agrees with the old integral-image threshold`() {
         val input = SyntheticPage.createBytes()
         val expected = ReferenceFilters.adaptiveBlackWhite(input, w, h)
@@ -104,11 +91,12 @@ class MatFiltersEquivalenceTest {
     }
 
     @Test
-    fun `a filter consumes its input and hands back a new image`() {
+    fun `a filter consumes its input and hands back the result`() {
         val input = SyntheticPage.create()
         val result = MatFilters.look(input, PageFilter.AUTO, PageAdjustments.DEFAULT)
         try {
-            assertTrue("the consumed input is released", input.empty())
+            // T87: a filter may work in the input's own memory and hand it back; otherwise the input is released.
+            assertTrue("the consumed input is the result or released", result === input || input.empty())
             assertFalse(result.empty())
             assertEquals(w, result.cols()); assertEquals(h, result.rows())
             assertEquals(CvType.CV_8UC3, result.type())

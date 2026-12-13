@@ -1,0 +1,1177 @@
+diff --git a/app/src/main/java/com/example/scanpro/imaging/OfficeCharts.kt b/app/src/main/java/com/example/scanpro/imaging/OfficeCharts.kt
+new file mode 100644
+index 0000000..4690062
+--- /dev/null
++++ b/app/src/main/java/com/example/scanpro/imaging/OfficeCharts.kt
+@@ -0,0 +1,454 @@
++package com.example.scanpro.imaging
++
++import com.example.scanpro.imaging.OfficeToHtml.attr
++import com.example.scanpro.imaging.OfficeToHtml.child
++import com.example.scanpro.imaging.OfficeToHtml.children
++import com.example.scanpro.imaging.OfficeToHtml.esc
++import com.example.scanpro.imaging.OfficeToHtml.firstDescendant
++import com.example.scanpro.imaging.OfficeToHtml.local
++import java.util.Locale
++import kotlin.math.abs
++import kotlin.math.ceil
++import kotlin.math.cos
++import kotlin.math.floor
++import kotlin.math.log10
++import kotlin.math.max
++import kotlin.math.min
++import kotlin.math.pow
++import kotlin.math.sin
++import org.w3c.dom.Element
++
++/**
++ * Office charts (E4) drawn as inline SVG from the values cached in the chart part (`c:chartSpace`): bar and column,
++ * line, area, pie (and doughnut) and scatter charts, with the title, axis titles, category labels, series names and a
++ * legend. Every element and attribute is written here from parsed numbers and escaped text; no markup is copied from
++ * the file. Other chart types give null, and the caller shows the chart's fallback picture or a placeholder.
++ */
++internal object OfficeCharts {
++    private const val W = 560.0
++    private const val H = 320.0
++    private const val MAX_POINTS = 2_000
++    private val PALETTE = listOf("#4472C4", "#ED7D31", "#A5A5A5", "#FFC000", "#5B9BD5", "#70AD47", "#264478", "#9E480E", "#636363", "#997300")
++
++    class Series(val name: String, val categories: List<String>, val values: List<Double?>, val xs: List<Double?>?, val colour: String?, val pointColours: Map<Int, String>, val noLine: Boolean = false)
++    class Plot(val type: String, val horizontal: Boolean, val grouping: String, val lines: Boolean, val series: List<Series>)
++    class Chart(val title: String?, val plots: List<Plot>, val catTitle: String?, val valTitle: String?, val legend: Boolean)
++
++    /** The rendered chart, or null for a chart type that is not drawn ([title] is kept for the placeholder). */
++    class Rendered(val svg: String?, val title: String?)
++
++    fun render(bytes: ByteArray): Rendered {
++        val chart = runCatching { parse(bytes) }.getOrNull() ?: return Rendered(null, null)
++        val svg = runCatching { svg(chart) }.getOrNull()
++        return Rendered(svg, chart.title)
++    }
++
++    private val SUPPORTED = mapOf(
++        "barChart" to "bar", "bar3DChart" to "bar", "lineChart" to "line", "line3DChart" to "line",
++        "areaChart" to "area", "area3DChart" to "area", "pieChart" to "pie", "pie3DChart" to "pie",
++        "doughnutChart" to "pie", "scatterChart" to "scatter",
++    )
++
++    internal fun parse(bytes: ByteArray): Chart? {
++        val root = OfficeToHtml.newDom(bytes).documentElement
++        val chart = root.child("chart") ?: return null
++        val plotArea = chart.child("plotArea") ?: return null
++        val plots = ArrayList<Plot>()
++        var unsupported = false
++        for (p in plotArea.children()) {
++            if (!p.local.endsWith("Chart")) continue
++            val type = SUPPORTED[p.local]
++            if (type == null) { unsupported = true; continue }
++            val series = p.children().filter { it.local == "ser" }.map { series(it, type == "scatter") }
++            val lines = when (type) {
++                "scatter" -> p.child("scatterStyle")?.attr("val").let { it == null || it.contains("line", true) || it.contains("smooth", true) }
++                else -> true
++            }
++            plots += Plot(
++                type,
++                horizontal = p.child("barDir")?.attr("val") == "bar",
++                grouping = p.child("grouping")?.attr("val") ?: if (type == "bar") "clustered" else "standard",
++                lines = lines,
++                series = series,
++            )
++        }
++        if (plots.isEmpty() || unsupported) return Chart(titleOf(chart), emptyList(), null, null, false)
++        val deleted = chart.child("autoTitleDeleted")?.attr("val").let { it == "1" || it == "true" }
++        var title = titleOf(chart)
++        if (title == null && !deleted && chart.child("title") != null && plots.sumOf { it.series.size } == 1) title = plots[0].series[0].name.ifBlank { null }
++        val axes = plotArea.children()
++        val catAx = axes.firstOrNull { it.local == "catAx" || it.local == "dateAx" } ?: axes.firstOrNull { it.local == "valAx" && plots.any { p -> p.type == "scatter" } }
++        val valAx = axes.lastOrNull { it.local == "valAx" }
++        return Chart(title, plots, catAx?.let { titleOf(it) }, valAx?.takeIf { it !== catAx }?.let { titleOf(it) }, chart.child("legend") != null)
++    }
++
++    private fun titleOf(holder: Element): String? {
++        val title = holder.child("title") ?: return null
++        val tx = title.child("tx") ?: return null
++        val rich = tx.child("rich")
++        val text = if (rich != null) {
++            rich.children().filter { it.local == "p" }.joinToString(" ") { p -> texts(p) }
++        } else cacheStrings(tx).firstOrNull().orEmpty()
++        return text.trim().ifEmpty { null }
++    }
++
++    private fun texts(e: Element): String = buildString {
++        fun walk(x: Element) { for (c in x.children()) if (c.local == "t") append(c.textContent) else walk(c) }
++        walk(e)
++    }
++
++    private fun series(ser: Element, scatter: Boolean): Series {
++        val name = ser.child("tx")?.let { tx -> tx.child("v")?.textContent ?: cacheStrings(tx).firstOrNull() }?.trim().orEmpty()
++        val cats = ser.child("cat")?.let { cacheStrings(it) }.orEmpty()
++        val vals = (if (scatter) ser.child("yVal") else ser.child("val"))?.let { cacheNumbers(it) }.orEmpty()
++        val xs = if (scatter) ser.child("xVal")?.let { x ->
++            val nums = cacheNumbers(x)
++            if (nums.any { it != null }) nums else cacheStrings(x).indices.map { (it + 1).toDouble() }
++        } else null
++        val colour = ser.child("spPr")?.let { fillOf(it) }
++        val points = HashMap<Int, String>()
++        for (d in ser.children()) if (d.local == "dPt") {
++            val idx = d.child("idx")?.attr("val")?.toIntOrNull() ?: continue
++            d.child("spPr")?.let { fillOf(it) }?.let { points[idx] = it }
++        }
++        val noLine = ser.child("spPr")?.child("ln")?.child("noFill") != null
++        return Series(name, cats, vals, xs, colour, points, noLine)
++    }
++
++    private fun fillOf(spPr: Element): String? {
++        val solid = spPr.child("solidFill") ?: return null
++        val hex = solid.child("srgbClr")?.attr("val") ?: return null
++        return if (hex.length == 6 && hex.all { Character.digit(it, 16) >= 0 }) "#${hex.uppercase(Locale.ROOT)}" else null
++    }
++
++    /** Text points of a reference's cache or a literal, by index (multi-level categories: the first level). */
++    private fun cacheStrings(holder: Element): List<String> {
++        val cache = holder.firstDescendant("strCache") ?: holder.firstDescendant("strLit")
++            ?: holder.firstDescendant("lvl") ?: holder.firstDescendant("numCache") ?: holder.firstDescendant("numLit") ?: return emptyList()
++        val count = cache.child("ptCount")?.attr("val")?.toIntOrNull()
++        val pts = cache.children().filter { it.local == "pt" }
++        val size = min(MAX_POINTS, max(count ?: 0, (pts.maxOfOrNull { it.attr("idx")?.toIntOrNull() ?: -1 } ?: -1) + 1))
++        val out = MutableList(size) { "" }
++        for (p in pts) {
++            val i = p.attr("idx")?.toIntOrNull() ?: continue
++            if (i in 0 until size) out[i] = p.child("v")?.textContent?.trim().orEmpty()
++        }
++        return out
++    }
++
++    private fun cacheNumbers(holder: Element): List<Double?> {
++        val cache = holder.firstDescendant("numCache") ?: holder.firstDescendant("numLit") ?: return emptyList()
++        val count = cache.child("ptCount")?.attr("val")?.toIntOrNull()
++        val pts = cache.children().filter { it.local == "pt" }
++        val size = min(MAX_POINTS, max(count ?: 0, (pts.maxOfOrNull { it.attr("idx")?.toIntOrNull() ?: -1 } ?: -1) + 1))
++        val out = MutableList<Double?>(size) { null }
++        for (p in pts) {
++            val i = p.attr("idx")?.toIntOrNull() ?: continue
++            if (i in 0 until size) out[i] = p.child("v")?.textContent?.trim()?.toDoubleOrNull()?.takeIf { it.isFinite() }
++        }
++        return out
++    }
++
++    // ---------------------------------------------------------------- drawing
++
++    private fun num(v: Double): String = String.format(Locale.ROOT, "%.1f", v)
++
++    /** A tick or value label: whole numbers without decimals, others with up to two. */
++    internal fun label(v: Double): String {
++        if (abs(v) < 1e-9) return "0"
++        if (abs(v - Math.round(v)) < 1e-9 && abs(v) < 1e15) return Math.round(v).toString()
++        return String.format(Locale.ROOT, "%.2f", v).trimEnd('0').trimEnd('.')
++    }
++
++    private fun short(s: String, n: Int = 16) = if (s.length <= n) s else s.take(n - 1) + "…"
++
++    private class Scale(val lo: Double, val hi: Double, val step: Double) {
++        fun ticks(): List<Double> {
++            val out = ArrayList<Double>()
++            var v = lo
++            var guard = 0
++            while (v <= hi + step * 1e-6 && guard++ < 50) { out += v; v += step }
++            return out
++        }
++    }
++
++    private fun scale(minV: Double, maxV: Double): Scale {
++        var lo = minV
++        var hi = maxV
++        if (hi - lo < 1e-12) { if (hi == 0.0) hi = 1.0 else if (hi > 0) lo = 0.0 else hi = 0.0 }
++        if (hi - lo < 1e-12) hi = lo + 1
++        val rough = (hi - lo) / 5
++        val mag = 10.0.pow(floor(log10(rough)))
++        val step = listOf(1.0, 2.0, 2.5, 5.0, 10.0).map { it * mag }.first { it >= rough * 0.999 }
++        return Scale(floor(lo / step) * step, ceil(hi / step) * step, step)
++    }
++
++    private fun colourOf(s: Series, i: Int) = s.colour ?: PALETTE[i % PALETTE.size]
++
++    internal fun svg(chart: Chart): String? {
++        if (chart.plots.isEmpty()) return null
++        val sb = StringBuilder()
++        sb.append("<svg class=\"chart\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 ${W.toInt()} ${H.toInt()}\" width=\"${W.toInt()}\" height=\"${H.toInt()}\" role=\"img\"")
++        chart.title?.let { sb.append(" aria-label=\"").append(esc(it)).append('"') }
++        sb.append(">\n<rect x=\"0\" y=\"0\" width=\"${W.toInt()}\" height=\"${H.toInt()}\" fill=\"#fff\" stroke=\"#ccc\"/>\n")
++        var top = 14.0
++        chart.title?.let {
++            sb.append(text(W / 2, 24.0, it, 14, "middle", bold = true, cls = "title"))
++            top = 36.0
++        }
++        val first = chart.plots[0]
++        val legendItems: List<Pair<String, String>> = if (first.type == "pie") {
++            val s = first.series.firstOrNull()
++            s?.values?.indices?.filter { (s.values[it] ?: 0.0) > 0 }?.map { i ->
++                (s.categories.getOrNull(i)?.ifBlank { null } ?: "${i + 1}") to (s.pointColours[i] ?: PALETTE[i % PALETTE.size])
++            }.orEmpty()
++        } else {
++            var k = 0
++            chart.plots.flatMap { p -> p.series.map { s -> (s.name.ifBlank { "Series ${k + 1}" }) to colourOf(s, k++) } }
++        }
++        var bottom = H - 10
++        val showLegend = chart.legend && legendItems.isNotEmpty()
++        if (showLegend) {
++            bottom -= 18
++            legend(sb, legendItems, bottom + 12)
++        }
++        when (first.type) {
++            "pie" -> pie(sb, first, top, bottom)
++            "scatter" -> scatter(sb, chart, first, top, bottom)
++            else -> categoryChart(sb, chart, top, bottom)
++        }
++        sb.append("</svg>")
++        return sb.toString()
++    }
++
++    private fun text(x: Double, y: Double, s: String, size: Int, anchor: String, bold: Boolean = false, cls: String? = null, rotate: Boolean = false): String {
++        val b = StringBuilder("<text")
++        if (cls != null) b.append(" class=\"").append(cls).append('"')
++        b.append(" x=\"").append(num(x)).append("\" y=\"").append(num(y)).append("\" font-size=\"").append(size)
++            .append("\" font-family=\"sans-serif\" text-anchor=\"").append(anchor).append('"')
++        if (bold) b.append(" font-weight=\"bold\"")
++        if (rotate) b.append(" transform=\"rotate(-90 ").append(num(x)).append(' ').append(num(y)).append(")\"")
++        b.append(" fill=\"#333\">").append(esc(s)).append("</text>\n")
++        return b.toString()
++    }
++
++    private fun legend(sb: StringBuilder, items: List<Pair<String, String>>, y: Double) {
++        val shown = items.take(12)
++        val widths = shown.map { 18 + min(it.first.length, 18) * 6.0 }
++        var x = max(8.0, (W - widths.sum()) / 2)
++        sb.append("<g class=\"legend\">\n")
++        shown.forEachIndexed { i, (name, colour) ->
++            if (x > W - 40) return@forEachIndexed
++            sb.append("<rect x=\"").append(num(x)).append("\" y=\"").append(num(y - 8)).append("\" width=\"9\" height=\"9\" fill=\"").append(colour).append("\"/>\n")
++            sb.append(text(x + 12, y, short(name, 18), 10, "start", cls = "legend-name"))
++            x += widths[i]
++        }
++        sb.append("</g>\n")
++    }
++
++    private fun pie(sb: StringBuilder, plot: Plot, top: Double, bottom: Double) {
++        val s = plot.series.firstOrNull() ?: return
++        val values = s.values.map { it?.takeIf { v -> v > 0 } ?: 0.0 }
++        val total = values.sum()
++        if (total <= 0) return
++        val r = min((bottom - top) / 2 - 6, W / 2 - 20)
++        val cx = W / 2
++        val cy = (top + bottom) / 2
++        var angle = -Math.PI / 2
++        values.forEachIndexed { i, v ->
++            if (v <= 0) return@forEachIndexed
++            val colour = s.pointColours[i] ?: PALETTE[i % PALETTE.size]
++            val sweep = v / total * 2 * Math.PI
++            if (sweep >= 2 * Math.PI - 1e-9) {
++                sb.append("<circle class=\"slice\" cx=\"").append(num(cx)).append("\" cy=\"").append(num(cy)).append("\" r=\"").append(num(r))
++                    .append("\" fill=\"").append(colour).append("\" stroke=\"#fff\"/>\n")
++            } else {
++                val x0 = cx + r * cos(angle); val y0 = cy + r * sin(angle)
++                val x1 = cx + r * cos(angle + sweep); val y1 = cy + r * sin(angle + sweep)
++                sb.append("<path class=\"slice\" d=\"M").append(num(cx)).append(' ').append(num(cy)).append(" L").append(num(x0)).append(' ').append(num(y0))
++                    .append(" A").append(num(r)).append(' ').append(num(r)).append(" 0 ").append(if (sweep > Math.PI) 1 else 0).append(" 1 ")
++                    .append(num(x1)).append(' ').append(num(y1)).append(" Z\" fill=\"").append(colour).append("\" stroke=\"#fff\"/>\n")
++            }
++            val mid = angle + sweep / 2
++            val pct = Math.round(v / total * 100).toString() + "%"
++            if (sweep > 0.25) sb.append(text(cx + r * 0.62 * cos(mid), cy + r * 0.62 * sin(mid) + 4, pct, 11, "middle", cls = "slice-label"))
++            angle += sweep
++        }
++    }
++
++    private fun axisFrame(sb: StringBuilder, left: Double, top: Double, right: Double, bottom: Double) {
++        sb.append("<line x1=\"").append(num(left)).append("\" y1=\"").append(num(bottom)).append("\" x2=\"").append(num(right)).append("\" y2=\"").append(num(bottom)).append("\" stroke=\"#666\"/>\n")
++        sb.append("<line x1=\"").append(num(left)).append("\" y1=\"").append(num(top)).append("\" x2=\"").append(num(left)).append("\" y2=\"").append(num(bottom)).append("\" stroke=\"#666\"/>\n")
++    }
++
++    /** Bar, column, line and area plots sharing one category axis (combination charts included). */
++    private fun categoryChart(sb: StringBuilder, chart: Chart, top: Double, bottomIn: Double) {
++        val plots = chart.plots.filter { it.type != "pie" && it.type != "scatter" }
++        val n = plots.flatMap { p -> p.series.map { max(it.values.size, it.categories.size) } }.maxOrNull() ?: 0
++        if (n == 0) return
++        val categories = (0 until n).map { i -> plots.firstNotNullOfOrNull { p -> p.series.firstNotNullOfOrNull { it.categories.getOrNull(i)?.ifBlank { null } } } ?: "${i + 1}" }
++        val horizontal = plots.any { it.type == "bar" && it.horizontal }
++
++        // The value range: stacked plots add up, percent-stacked plots run 0 to 100.
++        var lo = 0.0
++        var hi = 0.0
++        fun stacked(p: Plot) = p.grouping == "stacked" || p.grouping == "percentStacked"
++        for (p in plots) {
++            if (p.grouping == "percentStacked") { hi = max(hi, 100.0); continue }
++            for (i in 0 until n) {
++                if (stacked(p)) {
++                    var pos = 0.0; var neg = 0.0
++                    p.series.forEach { s -> val v = s.values.getOrNull(i) ?: 0.0; if (v >= 0) pos += v else neg += v }
++                    hi = max(hi, pos); lo = min(lo, neg)
++                } else p.series.forEach { s -> s.values.getOrNull(i)?.let { hi = max(hi, it); lo = min(lo, it) } }
++            }
++        }
++        val sc = scale(lo, hi)
++        var bottom = bottomIn - 22
++        if (chart.catTitle != null) bottom -= 14
++        val left = if (horizontal) 96.0 else if (chart.valTitle != null) 64.0 else 50.0
++        val right = W - 16
++        val plotTop = top + 4
++        if (chart.catTitle != null) {
++            if (horizontal) sb.append(text(14.0, (plotTop + bottom) / 2, chart.catTitle, 11, "middle", cls = "axis-title", rotate = true))
++            else sb.append(text((left + right) / 2, bottomIn - 4, chart.catTitle, 11, "middle", cls = "axis-title"))
++        }
++        if (chart.valTitle != null) {
++            if (horizontal) sb.append(text((left + right) / 2, bottomIn - 4, chart.valTitle, 11, "middle", cls = "axis-title"))
++            else sb.append(text(14.0, (plotTop + bottom) / 2, chart.valTitle, 11, "middle", cls = "axis-title", rotate = true))
++        }
++        // Value position along the value axis.
++        fun vpos(v: Double): Double = if (horizontal) left + (v - sc.lo) / (sc.hi - sc.lo) * (right - left)
++        else bottom - (v - sc.lo) / (sc.hi - sc.lo) * (bottom - plotTop)
++        val band = (if (horizontal) bottom - plotTop else right - left) / n
++        fun cstart(i: Int) = (if (horizontal) plotTop else left) + band * i
++
++        sb.append("<g class=\"grid\">\n")
++        for (t in sc.ticks()) {
++            val p = vpos(t)
++            if (horizontal) {
++                sb.append("<line x1=\"").append(num(p)).append("\" y1=\"").append(num(plotTop)).append("\" x2=\"").append(num(p)).append("\" y2=\"").append(num(bottom)).append("\" stroke=\"#e3e3e3\"/>\n")
++                sb.append(text(p, bottom + 14, label(t), 10, "middle", cls = "tick"))
++            } else {
++                sb.append("<line x1=\"").append(num(left)).append("\" y1=\"").append(num(p)).append("\" x2=\"").append(num(right)).append("\" y2=\"").append(num(p)).append("\" stroke=\"#e3e3e3\"/>\n")
++                sb.append(text(left - 5, p + 3.5, label(t), 10, "end", cls = "tick"))
++            }
++        }
++        sb.append("</g>\n")
++        axisFrame(sb, left, plotTop, right, bottom)
++        val labelEvery = max(1, ceil(n / (if (horizontal) 20.0 else 14.0)).toInt())
++        categories.forEachIndexed { i, c ->
++            if (i % labelEvery != 0) return@forEachIndexed
++            val mid = cstart(i) + band / 2
++            if (horizontal) sb.append(text(left - 5, mid + 3.5, short(c, 15), 10, "end", cls = "cat"))
++            else sb.append(text(mid, bottom + 14, short(c, max(4, (band * labelEvery / 6).toInt())), 10, "middle", cls = "cat"))
++        }
++
++        var seriesIndex = 0
++        for (p in plots) {
++            val first = seriesIndex
++            seriesIndex += p.series.size
++            val totals = DoubleArray(n) { i -> p.series.sumOf { abs(it.values.getOrNull(i) ?: 0.0) } }
++            fun value(s: Series, i: Int): Double? {
++                val v = s.values.getOrNull(i) ?: return null
++                return if (p.grouping == "percentStacked") (if (totals[i] == 0.0) 0.0 else v / totals[i] * 100) else v
++            }
++            when (p.type) {
++                "bar" -> {
++                    val stack = stacked(p)
++                    val slots = if (stack) 1 else p.series.size
++                    val gap = band * 0.2
++                    val w = (band - 2 * gap) / max(1, slots)
++                    val pos = DoubleArray(n); val neg = DoubleArray(n)
++                    p.series.forEachIndexed { si, s ->
++                        val colour = colourOf(s, first + si)
++                        for (i in 0 until n) {
++                            val v = value(s, i) ?: continue
++                            val base = if (!stack) 0.0 else if (v >= 0) pos[i] else neg[i]
++                            val end = base + v
++                            if (stack) { if (v >= 0) pos[i] = end else neg[i] = end }
++                            val a = vpos(max(sc.lo, min(base, end))); val b = vpos(min(sc.hi, max(base, end)))
++                            val c0 = cstart(i) + gap + (if (stack) 0 else si) * w
++                            val fill = s.pointColours[i] ?: colour
++                            sb.append("<rect class=\"bar\" ")
++                            if (horizontal) sb.append("x=\"").append(num(min(a, b))).append("\" y=\"").append(num(c0)).append("\" width=\"").append(num(abs(b - a))).append("\" height=\"").append(num(w))
++                            else sb.append("x=\"").append(num(c0)).append("\" y=\"").append(num(min(a, b))).append("\" width=\"").append(num(w)).append("\" height=\"").append(num(abs(b - a)))
++                            sb.append("\" fill=\"").append(fill).append("\"/>\n")
++                        }
++                    }
++                }
++                "line", "area" -> {
++                    val acc = DoubleArray(n)
++                    val stack = stacked(p)
++                    p.series.forEachIndexed { si, s ->
++                        val colour = colourOf(s, first + si)
++                        val pts = ArrayList<Pair<Double, Double>>()
++                        val bases = ArrayList<Double>()
++                        for (i in 0 until n) {
++                            val v = value(s, i) ?: continue
++                            val base = if (stack) acc[i] else 0.0
++                            if (stack) acc[i] += v
++                            val c = cstart(i) + band / 2
++                            pts += if (horizontal) vpos(base + v) to c else c to vpos(base + v)
++                            bases += base
++                        }
++                        if (pts.isEmpty()) return@forEachIndexed
++                        if (p.type == "area") {
++                            sb.append("<polygon class=\"area\" points=\"")
++                            pts.forEach { (x, y) -> sb.append(num(x)).append(',').append(num(y)).append(' ') }
++                            for (k in pts.indices.reversed()) {
++                                val (x, y) = pts[k]
++                                val b = vpos(max(sc.lo, bases[k]))
++                                if (horizontal) sb.append(num(b)).append(',').append(num(y)).append(' ') else sb.append(num(x)).append(',').append(num(b)).append(' ')
++                            }
++                            sb.append("\" fill=\"").append(colour).append("\" fill-opacity=\"0.75\"/>\n")
++                        } else {
++                            sb.append("<polyline class=\"line\" points=\"")
++                            pts.forEach { (x, y) -> sb.append(num(x)).append(',').append(num(y)).append(' ') }
++                            sb.append("\" fill=\"none\" stroke=\"").append(colour).append("\" stroke-width=\"2\"/>\n")
++                            pts.forEach { (x, y) ->
++                                sb.append("<circle class=\"pt\" cx=\"").append(num(x)).append("\" cy=\"").append(num(y)).append("\" r=\"2.8\" fill=\"").append(colour).append("\"/>\n")
++                            }
++                        }
++                    }
++                }
++            }
++        }
++    }
++
++    private fun scatter(sb: StringBuilder, chart: Chart, plot: Plot, top: Double, bottomIn: Double) {
++        val pts = plot.series.map { s -> s.values.indices.mapNotNull { i -> val y = s.values[i] ?: return@mapNotNull null; val x = s.xs?.getOrNull(i) ?: (i + 1.0); x to y } }
++        val all = pts.flatten()
++        if (all.isEmpty()) return
++        val sx = scale(all.minOf { it.first }.let { min(it, if (it > 0 && all.maxOf { p -> p.first } > it * 4) 0.0 else it) }, all.maxOf { it.first })
++        val sy = scale(min(0.0, all.minOf { it.second }), all.maxOf { it.second })
++        var bottom = bottomIn - 22
++        if (chart.catTitle != null) bottom -= 14
++        val left = if (chart.valTitle != null) 64.0 else 50.0
++        val right = W - 16
++        val plotTop = top + 4
++        fun px(x: Double) = left + (x - sx.lo) / (sx.hi - sx.lo) * (right - left)
++        fun py(y: Double) = bottom - (y - sy.lo) / (sy.hi - sy.lo) * (bottom - plotTop)
++        chart.catTitle?.let { sb.append(text((left + right) / 2, bottomIn - 4, it, 11, "middle", cls = "axis-title")) }
++        chart.valTitle?.let { sb.append(text(14.0, (plotTop + bottom) / 2, it, 11, "middle", cls = "axis-title", rotate = true)) }
++        sb.append("<g class=\"grid\">\n")
++        for (t in sy.ticks()) {
++            sb.append("<line x1=\"").append(num(left)).append("\" y1=\"").append(num(py(t))).append("\" x2=\"").append(num(right)).append("\" y2=\"").append(num(py(t))).append("\" stroke=\"#e3e3e3\"/>\n")
++            sb.append(text(left - 5, py(t) + 3.5, label(t), 10, "end", cls = "tick"))
++        }
++        for (t in sx.ticks()) sb.append(text(px(t), bottom + 14, label(t), 10, "middle", cls = "tick"))
++        sb.append("</g>\n")
++        axisFrame(sb, left, plotTop, right, bottom)
++        pts.forEachIndexed { si, list ->
++            val colour = colourOf(plot.series[si], si)
++            if (plot.lines && !plot.series[si].noLine && list.size > 1) {
++                sb.append("<polyline class=\"line\" points=\"")
++                list.forEach { (x, y) -> sb.append(num(px(x))).append(',').append(num(py(y))).append(' ') }
++                sb.append("\" fill=\"none\" stroke=\"").append(colour).append("\" stroke-width=\"1.5\"/>\n")
++            }
++            list.forEach { (x, y) ->
++                sb.append("<circle class=\"pt\" cx=\"").append(num(px(x))).append("\" cy=\"").append(num(py(y))).append("\" r=\"3\" fill=\"").append(colour).append("\"/>\n")
++            }
++        }
++    }
++}
+diff --git a/app/src/main/java/com/example/scanpro/imaging/OfficeFonts.kt b/app/src/main/java/com/example/scanpro/imaging/OfficeFonts.kt
+new file mode 100644
+index 0000000..d71c333
+--- /dev/null
++++ b/app/src/main/java/com/example/scanpro/imaging/OfficeFonts.kt
+@@ -0,0 +1,132 @@
++package com.example.scanpro.imaging
++
++/**
++ * Fonts for Office to PDF (E4): fonts embedded in a Word or PowerPoint file become @font-face rules (data: URLs, which
++ * the page's CSP already allows), and a font that is not embedded is mapped to the nearest family the phone has, by
++ * its kind (serif, sans-serif, monospace, condensed). Nothing is fetched: the page only names families.
++ */
++internal object OfficeFonts {
++    private const val MAX_FONT_BYTES = 30L * 1024 * 1024
++
++    /**
++     * Word's obfuscated fonts (.odttf, ECMA-376 Part 2 §15.2.13 / Part 1 §17.8.1): the first 32 bytes are XORed with
++     * the 16 bytes of the font key GUID, read from the last pair of hex digits to the first. Null for a bad key.
++     */
++    fun deobfuscate(data: ByteArray, fontKey: String): ByteArray? {
++        val hex = fontKey.filter { it.isLetterOrDigit() }
++        if (hex.length != 32 || hex.any { Character.digit(it, 16) < 0 } || data.size < 32) return null
++        val guid = ByteArray(16) { i -> hex.substring(i * 2, i * 2 + 2).toInt(16).toByte() }
++        val out = data.copyOf()
++        for (i in 0 until 32) out[i] = (out[i].toInt() xor guid[15 - i % 16].toInt()).toByte()
++        return out
++    }
++
++    /** TrueType or OpenType data ("\u0000\u0001\u0000\u0000", "true", "OTTO"); null for anything else. */
++    fun sfntMime(data: ByteArray): String? {
++        fun b(i: Int) = if (i < data.size) data[i].toInt() and 0xFF else -1
++        return when {
++            b(0) == 0 && b(1) == 1 && b(2) == 0 && b(3) == 0 -> "font/ttf"
++            b(0) == 't'.code && b(1) == 'r'.code && b(2) == 'u'.code && b(3) == 'e'.code -> "font/ttf"
++            b(0) == 'O'.code && b(1) == 'T'.code && b(2) == 'T'.code && b(3) == 'O'.code -> "font/otf"
++            else -> null
++        }
++    }
++
++    /**
++     * PowerPoint's .fntdata parts are Embedded OpenType: a header, then the font. The plain and XOR-scrambled kinds are
++     * unwrapped; the MicroType-compressed kind (flag 0x4) is not (no decoder on the phone), so null.
++     */
++    fun unwrapEot(data: ByteArray): ByteArray? {
++        sfntMime(data)?.let { return data }
++        if (data.size < 82) return null
++        fun u32(i: Int) = (data[i].toLong() and 0xFF) or ((data[i + 1].toLong() and 0xFF) shl 8) or
++            ((data[i + 2].toLong() and 0xFF) shl 16) or ((data[i + 3].toLong() and 0xFF) shl 24)
++        fun u16(i: Int) = (data[i].toInt() and 0xFF) or ((data[i + 1].toInt() and 0xFF) shl 8)
++        if (u16(34) != 0x504C) return null // MagicNumber
++        val eotSize = u32(0)
++        val fontSize = u32(4)
++        val flags = u32(12)
++        if (eotSize != data.size.toLong() || fontSize <= 0 || fontSize > eotSize) return null
++        if (flags and 0x4L != 0L) return null
++        val start = (eotSize - fontSize).toInt()
++        val font = data.copyOfRange(start, data.size)
++        if (flags and 0x10000000L != 0L) for (i in font.indices) font[i] = (font[i].toInt() xor 0x50).toByte()
++        return font.takeIf { sfntMime(it) != null }
++    }
++
++    /** A family name safe inside a CSS string: letters, digits, spaces, dots, hyphens and underscores only. */
++    fun safeName(name: String?): String? =
++        name?.filter { it.isLetterOrDigit() || it == ' ' || it == '-' || it == '_' || it == '.' }?.trim()?.take(64)?.takeIf { it.isNotEmpty() }
++
++    private val SERIF = setOf(
++        "times new roman", "times", "cambria", "cambria math", "georgia", "garamond", "book antiqua", "palatino linotype",
++        "palatino", "constantia", "baskerville old face", "bookman old style", "century", "century schoolbook",
++        "californian fb", "perpetua", "rockwell", "sylfaen", "ms mincho", "yu mincho", "simsun", "mingliu", "batang",
++        "liberation serif", "noto serif", "caladea", "tinos", "high tower text", "goudy old style", "big caslon",
++    )
++    private val MONO = setOf(
++        "courier new", "courier", "consolas", "lucida console", "lucida sans typewriter", "monaco", "menlo",
++        "source code pro", "cascadia code", "cascadia mono", "andale mono", "liberation mono", "cousine", "ocr a extended",
++    )
++    private val METRIC_TWIN = mapOf(
++        "calibri" to "Carlito", "cambria" to "Caladea", "arial" to "Liberation Sans", "helvetica" to "Liberation Sans",
++        "times new roman" to "Liberation Serif", "courier new" to "Liberation Mono",
++    )
++
++    /** Which generic family the phone should use when [name] itself is not there. */
++    fun generic(name: String): String {
++        val n = name.lowercase()
++        return when {
++            n in MONO || "mono" in n || "code" in n -> "monospace"
++            "narrow" in n || "condensed" in n -> "sans-serif-condensed"
++            n in SERIF || ("serif" in n && "sans" !in n) || "mincho" in n || n.startsWith("times") -> "serif"
++            else -> "sans-serif"
++        }
++    }
++
++    /** The CSS font-family value for a document font: the font itself, a metric twin, then the phone's family. */
++    fun stack(name: String): String {
++        val safe = safeName(name) ?: return "sans-serif"
++        val twin = METRIC_TWIN[safe.lowercase()]?.let { ", \"$it\"" }.orEmpty()
++        val generic = generic(safe)
++        val tail = if (generic.startsWith("sans-serif-condensed")) "\"sans-serif-condensed\", sans-serif" else generic
++        return "\"$safe\"$twin, $tail"
++    }
++
++    /** The @font-face rules and per-font classes of one converted document. */
++    class Sheet {
++        private val faces = StringBuilder()
++        private val classes = LinkedHashMap<String, Pair<String, String>>() // lower-case name → (class, stack)
++        private var faceBytes = 0L
++        private val embedded = HashSet<String>()
++
++        /** Adds an embedded face; false when the data is not a font or the budget is spent. */
++        fun addFace(family: String, bold: Boolean, italic: Boolean, data: ByteArray): Boolean {
++            val safe = safeName(family) ?: return false
++            val mime = sfntMime(data) ?: return false
++            if (faceBytes + data.size > MAX_FONT_BYTES) return false
++            faceBytes += data.size
++            embedded += safe.lowercase()
++            faces.append("@font-face{font-family:\"").append(safe).append("\";src:url(")
++                .append(OfficeToHtml.dataUri(mime, data)).append(");font-weight:").append(if (bold) 700 else 400)
++                .append(";font-style:").append(if (italic) "italic" else "normal").append("}\n")
++            return true
++        }
++
++        fun isEmbedded(family: String): Boolean = safeName(family)?.lowercase() in embedded
++
++        /** The class that sets [family] (null for no usable name). */
++        fun cls(family: String?): String? {
++            val safe = safeName(family) ?: return null
++            return classes.getOrPut(safe.lowercase()) { "ff${classes.size}" to stack(safe) }.first
++        }
++
++        /** Rules for the head: faces, classes, and the body's family when [bodyFamily] is known. */
++        fun css(bodyFamily: String?): String {
++            val sb = StringBuilder(faces)
++            for ((cls, stack) in classes.values) sb.append('.').append(cls).append("{font-family:").append(stack).append("}\n")
++            safeName(bodyFamily)?.let { sb.append("body{font-family:").append(stack(it)).append("}\n") }
++            return sb.toString()
++        }
++    }
++}
+diff --git a/app/src/main/java/com/example/scanpro/imaging/OfficeSmartArt.kt b/app/src/main/java/com/example/scanpro/imaging/OfficeSmartArt.kt
+new file mode 100644
+index 0000000..7ef7935
+--- /dev/null
++++ b/app/src/main/java/com/example/scanpro/imaging/OfficeSmartArt.kt
+@@ -0,0 +1,144 @@
++package com.example.scanpro.imaging
++
++import com.example.scanpro.imaging.OfficeToHtml.attr
++import com.example.scanpro.imaging.OfficeToHtml.child
++import com.example.scanpro.imaging.OfficeToHtml.children
++import com.example.scanpro.imaging.OfficeToHtml.esc
++import com.example.scanpro.imaging.OfficeToHtml.firstDescendant
++import com.example.scanpro.imaging.OfficeToHtml.local
++import org.w3c.dom.Element
++
++/**
++ * SmartArt (E4). Office saves a drawn copy of every diagram (`diagrams/drawing*.xml`, `dsp:drawing`): its shapes are
++ * placed as boxes with their text at their positions. A file without that copy has only the data model
++ * (`diagrams/data*.xml`): its text nodes become a nested list in the diagram's own order.
++ */
++internal object OfficeSmartArt {
++    private const val EMU_PER_PX = 9525.0
++    private const val MAX_WIDTH_PX = 640.0
++    private const val MAX_NODES = 2_000
++
++    /** Where a host part's diagram data sits, and where its drawn copy sits when the data names one. */
++    fun parts(graphicData: Element, rels: Map<String, Pair<String, Boolean>>, zip: Map<String, ByteArray>): Pair<ByteArray?, ByteArray?>? {
++        val relIds = graphicData.firstDescendant("relIds") ?: return null
++        val dataPart = relIds.attr("dm")?.let { rels[it] }?.takeIf { !it.second }?.first
++        val data = dataPart?.let { zip[it] }
++        val drawingRel = data?.let { runCatching { OfficeToHtml.newDom(it).documentElement.firstDescendant("dataModelExt")?.attr("relId") }.getOrNull() }
++        val drawing = drawingRel?.let { rels[it] }?.takeIf { !it.second }?.first?.let { zip[it] }
++        return data to drawing
++    }
++
++    fun html(data: ByteArray?, drawing: ByteArray?): String? {
++        drawing?.let { d -> runCatching { fromDrawing(d) }.getOrNull()?.let { return it } }
++        return data?.let { d -> runCatching { fromData(d) }.getOrNull() }
++    }
++
++    private class Shape(val x: Long, val y: Long, val w: Long, val h: Long, val text: List<String>, val fill: String?, val filled: Boolean, val round: String?)
++
++    internal fun fromDrawing(bytes: ByteArray): String? {
++        val tree = OfficeToHtml.newDom(bytes).documentElement.firstDescendant("spTree") ?: return null
++        val shapes = ArrayList<Shape>()
++        fun walk(parent: Element) {
++            for (c in parent.children()) when (c.local) {
++                "grpSp" -> walk(c)
++                "sp" -> {
++                    if (shapes.size >= MAX_NODES) return
++                    val spPr = c.child("spPr") ?: continue
++                    val xfrm = spPr.child("xfrm") ?: continue
++                    val off = xfrm.child("off"); val ext = xfrm.child("ext")
++                    val x = off?.attr("x")?.toLongOrNull() ?: continue
++                    val y = off.attr("y")?.toLongOrNull() ?: continue
++                    val w = ext?.attr("cx")?.toLongOrNull()?.takeIf { it > 0 } ?: continue
++                    val h = ext.attr("cy")?.toLongOrNull()?.takeIf { it > 0 } ?: continue
++                    val text = c.child("txBody")?.children().orEmpty().filter { it.local == "p" }.map { p ->
++                        buildString { fun t(e: Element) { for (k in e.children()) if (k.local == "t") append(k.textContent) else if (k.local == "br") append(' ') else t(k) }; t(p) }.trim()
++                    }.filter { it.isNotEmpty() }
++                    val noFill = spPr.child("noFill") != null
++                    val hex = spPr.child("solidFill")?.child("srgbClr")?.attr("val")?.takeIf { it.length == 6 && it.all { ch -> Character.digit(ch, 16) >= 0 } }
++                    val filled = !noFill && (spPr.child("solidFill") != null || spPr.child("gradFill") != null || c.child("style")?.child("fillRef") != null)
++                    if (text.isEmpty() && !filled) continue
++                    val prst = spPr.child("prstGeom")?.attr("prst")
++                    val round = when (prst) { "ellipse", "circle", "donut" -> "50%"; "roundRect", "round2SameRect", "snipRoundRect", "flowChartAlternateProcess" -> "10px"; else -> null }
++                    shapes += Shape(x, y, w, h, text, hex?.let { "#$it" }, filled, round)
++                }
++            }
++        }
++        walk(tree)
++        if (shapes.none { it.text.isNotEmpty() }) return null
++        val minX = shapes.minOf { it.x }; val minY = shapes.minOf { it.y }
++        val maxX = shapes.maxOf { it.x + it.w }; val maxY = shapes.maxOf { it.y + it.h }
++        val widthPx = (maxX - minX) / EMU_PER_PX
++        val k = if (widthPx > MAX_WIDTH_PX) MAX_WIDTH_PX / widthPx else 1.0
++        fun px(emu: Long) = Math.round(emu / EMU_PER_PX * k)
++        val sb = StringBuilder()
++        sb.append("<div class=\"smartart\" style=\"position:relative;width:").append(px(maxX - minX)).append("px;height:").append(px(maxY - minY)).append("px\">\n")
++        for (s in shapes) {
++            // Theme colours are not resolved: a filled shape without its own colour takes Office's default accent.
++            val bg = if (s.filled) s.fill ?: "#4472C4" else "transparent"
++            val fg = if (s.filled && isDark(bg)) "#fff" else "#000"
++            sb.append("<div style=\"position:absolute;left:").append(px(s.x - minX)).append("px;top:").append(px(s.y - minY))
++                .append("px;width:").append(px(s.w)).append("px;height:").append(px(s.h)).append("px;background:").append(bg)
++                .append(";color:").append(fg)
++            if (s.round != null) sb.append(";border-radius:").append(s.round)
++            sb.append(";display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;overflow:hidden;font-size:")
++                .append(if (k < 0.8) "8pt" else "10pt").append(";box-sizing:border-box;padding:2px\">")
++            s.text.forEachIndexed { i, t -> if (i > 0) sb.append("<br>"); sb.append(esc(t)) }
++            sb.append("</div>\n")
++        }
++        sb.append("</div>\n")
++        return sb.toString()
++    }
++
++    private fun isDark(hex: String): Boolean {
++        if (!hex.startsWith("#") || hex.length != 7) return false
++        val r = hex.substring(1, 3).toInt(16); val g = hex.substring(3, 5).toInt(16); val b = hex.substring(5, 7).toInt(16)
++        return 0.299 * r + 0.587 * g + 0.114 * b < 150
++    }
++
++    /** The data model's text nodes as a nested list (parent-of connections, in their order). */
++    internal fun fromData(bytes: ByteArray): String? {
++        val model = OfficeToHtml.newDom(bytes).documentElement
++        val text = LinkedHashMap<String, String>()
++        var root: String? = null
++        for (pt in model.child("ptLst")?.children().orEmpty()) {
++            if (pt.local != "pt") continue
++            val id = pt.attr("modelId") ?: continue
++            when (pt.attr("type") ?: "node") {
++                "doc" -> root = id
++                "node", "asst" -> text[id] = pt.child("t")?.children().orEmpty().filter { it.local == "p" }.joinToString(" ") { p ->
++                    buildString { fun t(e: Element) { for (k in e.children()) if (k.local == "t") append(k.textContent) else t(k) }; t(p) }.trim()
++                }.trim()
++            }
++            if (text.size > MAX_NODES) break
++        }
++        val kids = HashMap<String, MutableList<Pair<Int, String>>>()
++        for (cxn in model.child("cxnLst")?.children().orEmpty()) {
++            if (cxn.local != "cxn" || (cxn.attr("type") ?: "parOf") != "parOf") continue
++            val src = cxn.attr("srcId") ?: continue
++            val dst = cxn.attr("destId") ?: continue
++            kids.getOrPut(src) { ArrayList() } += (cxn.attr("srcOrd")?.toIntOrNull() ?: 0) to dst
++        }
++        val seen = HashSet<String>()
++        val sb = StringBuilder()
++        fun list(parent: String, depth: Int) {
++            val children = kids[parent].orEmpty().sortedBy { it.first }.map { it.second }.filter { it in text && seen.add(it) }
++            if (children.isEmpty() || depth > 20) return
++            sb.append("<ul class=\"smartart-list\">\n")
++            for (c in children) {
++                sb.append("<li>").append(esc(text[c].orEmpty()))
++                list(c, depth + 1)
++                sb.append("</li>\n")
++            }
++            sb.append("</ul>\n")
++        }
++        root?.let { list(it, 0) }
++        // Nodes no connection reaches (a damaged model) are still listed.
++        val rest = text.keys.filter { it !in seen && text[it]!!.isNotEmpty() }
++        if (rest.isNotEmpty()) {
++            sb.append("<ul class=\"smartart-list\">\n")
++            rest.forEach { sb.append("<li>").append(esc(text[it].orEmpty())).append("</li>\n") }
++            sb.append("</ul>\n")
++        }
++        return sb.toString().ifBlank { null }
++    }
++}
+diff --git a/app/src/main/java/com/example/scanpro/imaging/OfficeToHtml.kt b/app/src/main/java/com/example/scanpro/imaging/OfficeToHtml.kt
+index b71d6ec..fec6166 100644
+--- a/app/src/main/java/com/example/scanpro/imaging/OfficeToHtml.kt
++++ b/app/src/main/java/com/example/scanpro/imaging/OfficeToHtml.kt
+@@ -74,7 +74,9 @@ object OfficeToHtml {
+         val workbookTruncated: (cells: String) -> String,
+         val fileTruncated: (cells: String) -> String,
+         /** Takes the slide limit, for example "500". */
+-        val slidesTruncated: (slides: String) -> String = { "Only the first $it slides are shown; the rest were not converted." }
++        val slidesTruncated: (slides: String) -> String = { "Only the first $it slides are shown; the rest were not converted." },
++        /** Shown in place of a chart of a type that is not drawn and has no saved picture. */
++        val chartNotShown: String = "[Chart not shown]",
+     ) {
+         companion object {
+             val ENGLISH = Notes(
+@@ -98,7 +100,16 @@ object OfficeToHtml {
+     private fun note(text: String): String = esc(text)
+ 
+     /** A complete, self-contained HTML document (inline CSS, images as data: URIs, no scripts, no external links loaded). */
+-    fun convert(kind: Kind, input: InputStream, title: String, notes: Notes = Notes.ENGLISH): String {
++    fun convert(kind: Kind, input: InputStream, title: String, notes: Notes = Notes.ENGLISH): String =
++        convertDocument(kind, input, title, notes).html
++
++    /**
++     * The page, and a Word document's default header and footer, which [PdfHeaderFooter] draws on every printed page
++     * after the print engine has laid the page out (E4).
++     */
++    class Converted(val html: String, val header: List<PdfHeaderFooter.Line> = emptyList(), val footer: List<PdfHeaderFooter.Line> = emptyList())
++
++    fun convertDocument(kind: Kind, input: InputStream, title: String, notes: Notes = Notes.ENGLISH): Converted {
+         val previous = activeNotes.get()
+         activeNotes.set(notes)
+         try {
+@@ -108,14 +119,14 @@ object OfficeToHtml {
+         }
+     }
+ 
+-    private fun convertChecked(kind: Kind, input: InputStream, title: String): String = try {
++    private fun convertChecked(kind: Kind, input: InputStream, title: String): Converted = try {
+         when (kind) {
+             Kind.DOCX -> Docx.convert(input, title)
+-            Kind.XLSX -> Xlsx.convert(input, title)
+-            Kind.PPTX -> Pptx.convert(input, title)
+-            Kind.TEXT -> textToHtml(input, title)
+-            Kind.CSV -> csvToHtml(input, title)
+-            Kind.HTML -> Html.convert(input, title)
++            Kind.XLSX -> Converted(Xlsx.convert(input, title))
++            Kind.PPTX -> Converted(Pptx.convert(input, title))
++            Kind.TEXT -> Converted(textToHtml(input, title))
++            Kind.CSV -> Converted(csvToHtml(input, title))
++            Kind.HTML -> Converted(Html.convert(input, title))
+         }
+     } catch (e: OfficeConversionException) {
+         throw e
+@@ -149,15 +160,24 @@ object OfficeToHtml {
+         ".link { color: #1a4fa0; text-decoration: underline; }\n" +
+         ".note { color: #555; font-style: italic; margin-top: 12pt; }\n" +
+         ".slide-no { color: #777; font-size: 9pt; margin: 0 0 8pt; }\n" +
+-        "h2.slide-title { font-size: 18pt; margin: 0 0 10pt; }\n"
++        "h2.slide-title { font-size: 18pt; margin: 0 0 10pt; }\n" +
++        "svg.chart { display: block; max-width: 100%; height: auto; margin: 6pt 0; page-break-inside: avoid; }\n" +
++        ".chart-ph { border: 1px dashed #999; color: #555; padding: 18pt 8pt; margin: 6pt 0; text-align: center; }\n" +
++        ".smartart { margin: 6pt 0; max-width: 100%; page-break-inside: avoid; }\n" +
++        "sup.fnref { font-size: 0.7em; line-height: 0; }\n" +
++        ".notes { margin-top: 14pt; font-size: 9.5pt; }\n" +
++        ".notes hr { border: 0; border-top: 1px solid #888; width: 30%; margin: 0 0 6pt; }\n" +
++        ".fn { display: flex; gap: 4pt; }\n" +
++        ".fn > .fnno { min-width: 14pt; }\n"
+ 
+     private fun headTags(title: String): String =
+         "<meta charset=\"utf-8\">\n<meta http-equiv=\"Content-Security-Policy\" content=\"$CSP\">\n" +
+             "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n" +
+             "<title>${esc(title)}</title>\n<style>\n$CSS</style>\n"
+ 
+-    private fun page(title: String, body: CharSequence, media: MediaSheet? = null): String =
+-        "<!doctype html>\n<html><head>\n${headTags(title)}${media?.styleTag().orEmpty()}</head>\n<body>\n$body\n</body></html>\n"
++    private fun page(title: String, body: CharSequence, media: MediaSheet? = null, extraCss: String = ""): String =
++        "<!doctype html>\n<html><head>\n${headTags(title)}${media?.styleTag().orEmpty()}" +
++            (if (extraCss.isEmpty()) "" else "<style>\n$extraCss</style>\n") + "</head>\n<body>\n$body\n</body></html>\n"
+ 
+     /**
+      * Each picture's data once, as a style rule, however often it is used (R94): a deck with the same 2 MB logo on
+@@ -260,7 +280,7 @@ object OfficeToHtml {
+         return out.toByteArray()
+     }
+ 
+-    private fun imageMime(name: String, bytes: ByteArray): String? {
++    internal fun imageMime(name: String, bytes: ByteArray): String? {
+         fun b(i: Int) = if (i < bytes.size) bytes[i].toInt() and 0xFF else -1
+         return when {
+             b(0) == 0x89 && b(1) == 'P'.code && b(2) == 'N'.code -> "image/png"
+@@ -280,7 +300,7 @@ object OfficeToHtml {
+         }
+     }
+ 
+-    private fun dataUri(mime: String, bytes: ByteArray) = "data:$mime;base64,${base64(bytes)}"
++    internal fun dataUri(mime: String, bytes: ByteArray) = "data:$mime;base64,${base64(bytes)}"
+ 
+     // ---------------------------------------------------------------- ZIP + XML
+ 
+@@ -322,7 +342,7 @@ object OfficeToHtml {
+         }
+     }
+ 
+-    private fun newDom(bytes: ByteArray): org.w3c.dom.Document {
++    internal fun newDom(bytes: ByteArray): org.w3c.dom.Document {
+         refuseDoctype(bytes)
+         val f = DocumentBuilderFactory.newInstance()
+         f.isNamespaceAware = true
+@@ -355,19 +375,19 @@ object OfficeToHtml {
+         override fun fillInStackTrace(): Throwable = this
+     }
+ 
+-    private fun Element.children(): List<Element> {
++    internal fun Element.children(): List<Element> {
+         val out = ArrayList<Element>()
+         var n = firstChild
+         while (n != null) { if (n is Element) out.add(n); n = n.nextSibling }
+         return out
+     }
+ 
+-    private val Element.local: String get() = localName ?: tagName.substringAfter(':')
++    internal val Element.local: String get() = localName ?: tagName.substringAfter(':')
+ 
+-    private fun Element.child(name: String): Element? = children().firstOrNull { it.local == name }
++    internal fun Element.child(name: String): Element? = children().firstOrNull { it.local == name }
+ 
+     /** Attribute by local name, whatever its namespace prefix. */
+-    private fun Element.attr(name: String): String? {
++    internal fun Element.attr(name: String): String? {
+         val attrs = attributes
+         for (i in 0 until attrs.length) {
+             val a = attrs.item(i)
+@@ -376,7 +396,7 @@ object OfficeToHtml {
+         return null
+     }
+ 
+-    private fun Element.firstDescendant(name: String): Element? {
++    internal fun Element.firstDescendant(name: String): Element? {
+         for (c in children()) {
+             if (c.local == name) return c
+             c.firstDescendant(name)?.let { return it }
+@@ -390,7 +410,7 @@ object OfficeToHtml {
+     }
+ 
+     /** OPC relationships: Id → resolved part name (or raw target when external). */
+-    private fun readRels(bytes: ByteArray?, baseDir: String): Map<String, Pair<String, Boolean>> {
++    internal fun readRels(bytes: ByteArray?, baseDir: String): Map<String, Pair<String, Boolean>> {
+         if (bytes == null) return emptyMap()
+         val out = HashMap<String, Pair<String, Boolean>>()
+         for (r in newDom(bytes).documentElement.children()) {
+@@ -403,7 +423,7 @@ object OfficeToHtml {
+         return out
+     }
+ 
+-    private fun resolvePart(baseDir: String, target: String): String {
++    internal fun resolvePart(baseDir: String, target: String): String {
+         val raw = if (target.startsWith("/")) target.substring(1) else baseDir + target
+         val parts = ArrayList<String>()
+         for (p in raw.split('/')) when (p) {
+@@ -414,6 +434,41 @@ object OfficeToHtml {
+         return parts.joinToString("/")
+     }
+ 
++    // ---------------------------------------------------------------- charts, SmartArt and fonts (E4)
++
++    /** A chart or diagram in a drawing; [html] is null for a chart that is not drawn ([title] names it). */
++    private class Graphic(val html: String?, val title: String?)
++
++    /** The chart or SmartArt in [graphicData], or null when it holds neither (a picture, a table). */
++    private fun graphic(graphicData: Element, rels: Map<String, Pair<String, Boolean>>, zip: Map<String, ByteArray>): Graphic? {
++        val uri = graphicData.attr("uri").orEmpty()
++        return when {
++            uri.endsWith("/chart") -> {
++                val part = graphicData.firstDescendant("chart")?.attr("id")?.let { rels[it] }?.takeIf { !it.second }?.first
++                val bytes = part?.let { zip[it] } ?: return Graphic(null, null)
++                val rendered = OfficeCharts.render(bytes)
++                Graphic(rendered.svg, rendered.title)
++            }
++            uri.endsWith("/diagram") -> {
++                val (data, drawing) = OfficeSmartArt.parts(graphicData, rels, zip) ?: return null
++                OfficeSmartArt.html(data, drawing)?.let { Graphic(it, null) }
++            }
++            // Office 2016 charts (waterfall, treemap, funnel …): not drawn; their saved picture is used when there is one.
++            uri.contains("chartex") || uri.contains("/chart") -> Graphic(null, null)
++            else -> null
++        }
++    }
++
++    private fun chartPlaceholder(title: String?): String =
++        "<div class=\"chart-ph\">" + note(currentNotes().chartNotShown) + (title?.let { " " + esc(it) } ?: "") + "</div>\n"
++
++    private fun themeFonts(bytes: ByteArray?): Pair<String?, String?> {
++        if (bytes == null) return null to null
++        val scheme = runCatching { newDom(bytes).documentElement.firstDescendant("fontScheme") }.getOrNull() ?: return null to null
++        fun latin(name: String) = scheme.child(name)?.child("latin")?.attr("typeface")?.takeIf { it.isNotBlank() }
++        return latin("majorFont") to latin("minorFont")
++    }
++
+     // ---------------------------------------------------------------- PPTX
+ 
+     /**
+@@ -429,12 +484,18 @@ object OfficeToHtml {
+         fun convert(input: InputStream, title: String): String {
+             val zip = readZip(input, "PowerPoint") {
+                 it == "ppt/presentation.xml" || it == "ppt/_rels/presentation.xml.rels" ||
+-                    it.startsWith("ppt/slides/") || it.startsWith("ppt/media/")
++                    it.startsWith("ppt/slides/") || it.startsWith("ppt/media/") || it.startsWith("ppt/charts/") ||
++                    it.startsWith("ppt/diagrams/") || it.startsWith("ppt/fonts/") || it.startsWith("ppt/theme/")
+             }
+             val presentation = zip["ppt/presentation.xml"] ?: throw OfficeConversionException("This is not a valid PowerPoint file")
+             val rels = readRels(zip["ppt/_rels/presentation.xml.rels"], "ppt/")
++            val presentationRoot = newDom(presentation).documentElement
++            val fonts = OfficeFonts.Sheet()
++            embeddedFonts(presentationRoot, rels, zip, fonts)
++            val themePart = rels.values.firstOrNull { !it.second && it.first.startsWith("ppt/theme/") }?.first ?: "ppt/theme/theme1.xml"
++            val (major, minor) = themeFonts(zip[themePart])
+             // Slide order is the presentation's list, not the file names (a moved slide keeps its old name).
+-            val listed = newDom(presentation).documentElement.firstDescendant("sldIdLst")?.children().orEmpty()
++            val listed = presentationRoot.firstDescendant("sldIdLst")?.children().orEmpty()
+                 .mapNotNull { slideId -> slideId.getAttributeNS(REL_NS, "id").takeIf { it.isNotEmpty() }?.let { rels[it]?.first } }
+                 .filter { zip.containsKey(it) }
+             val all = listed.ifEmpty {
+@@ -452,12 +513,20 @@ object OfficeToHtml {
+                 sb.append("<section class=\"slide\">\n<p class=\"slide-no\">").append(index + 1).append(" / ").append(slides.size).append("</p>\n")
+                 val slideRels = readRels(zip["ppt/slides/_rels/${path.substringAfterLast('/')}.rels"], "ppt/slides/")
+                 val tree = zip[path]?.let { newDom(it).documentElement.firstDescendant("spTree") }
+-                if (tree != null) items(tree).sortedWith(compareBy({ it.y }, { it.x })).forEach { item ->
++                if (tree != null) items(tree, slideRels, zip).sortedWith(compareBy({ it.y }, { it.x })).forEach { item ->
+                     when (item) {
+-                        is Item.Text -> item.paragraphs.forEach { para ->
+-                            if (item.title) sb.append("<h2 class=\"slide-title\">").append(esc(para)).append("</h2>\n")
+-                            else sb.append("<p>").append(esc(para).replace("\n", "<br>")).append("</p>\n")
++                        is Item.Text -> item.paragraphs.forEach { (para, typeface) ->
++                            val face = when (typeface) {
++                                null -> if (item.title) major else null
++                                "+mj-lt" -> major
++                                "+mn-lt" -> minor
++                                else -> typeface.takeIf { !it.startsWith("+") }
++                            }
++                            val cls = face?.takeIf { it != minor }?.let { fonts.cls(it) }?.let { " class=\"$it\"" }.orEmpty()
++                            if (item.title) sb.append("<h2 class=\"slide-title\"><span").append(cls).append('>').append(esc(para)).append("</span></h2>\n")
++                            else sb.append("<p").append(cls).append('>').append(esc(para).replace("\n", "<br>")).append("</p>\n")
+                         }
++                        is Item.Graphic -> sb.append(item.html ?: chartPlaceholder(item.title))
+                         is Item.Picture -> {
+                             val part = slideRels[item.relId]?.takeIf { !it.second }?.first
+                             val bytes = part?.let { zip[it] }
+@@ -482,17 +551,31 @@ object OfficeToHtml {
+             if (all.size > slides.size) {
+                 sb.append("<p class=\"note\">").append(note(currentNotes().slidesTruncated(MAX_SLIDES.toString()))).append("</p>\n")
+             }
+-            return page(title, sb, media)
++            return page(title, sb, media, fonts.css(minor))
++        }
++
++        /** Fonts saved in the presentation (`p:embeddedFontLst`), as @font-face rules. */
++        private fun embeddedFonts(root: Element, rels: Map<String, Pair<String, Boolean>>, zip: Map<String, ByteArray>, fonts: OfficeFonts.Sheet) {
++            for (ef in root.firstDescendant("embeddedFontLst")?.children().orEmpty()) {
++                val family = ef.child("font")?.attr("typeface") ?: continue
++                for ((name, bold, italic) in listOf(Triple("regular", false, false), Triple("bold", true, false), Triple("italic", false, true), Triple("boldItalic", true, true))) {
++                    val part = ef.child(name)?.getAttributeNS(REL_NS, "id")?.let { rels[it] }?.takeIf { !it.second }?.first ?: continue
++                    val data = zip[part]?.let { OfficeFonts.unwrapEot(it) } ?: continue
++                    fonts.addFace(family, bold, italic, data)
++                }
++            }
+         }
+ 
+         private sealed class Item(val x: Long, val y: Long) {
+-            class Text(x: Long, y: Long, val title: Boolean, val paragraphs: List<String>) : Item(x, y)
++            /** Each paragraph with the typeface of its first run, when it names one. */
++            class Text(x: Long, y: Long, val title: Boolean, val paragraphs: List<Pair<String, String?>>) : Item(x, y)
++            class Graphic(x: Long, y: Long, val html: String?, val title: String?) : Item(x, y)
+             class Picture(x: Long, y: Long, val relId: String) : Item(x, y)
+             class Table(x: Long, y: Long, val rows: List<List<String>>) : Item(x, y)
+         }
+ 
+         /** Text boxes and pictures anywhere in the shape tree, groups included. */
+-        private fun items(tree: Element): List<Item> {
++        private fun items(tree: Element, rels: Map<String, Pair<String, Boolean>>, zip: Map<String, ByteArray>): List<Item> {
+             val out = ArrayList<Item>()
+             fun position(shape: Element): Pair<Long, Long> {
+                 val off = shape.firstDescendant("off")
+@@ -502,7 +585,9 @@ object OfficeToHtml {
+                 for (child in parent.children()) when (child.local) {
+                     "sp" -> {
+                         val body = child.child("txBody") ?: continue
+-                        val paragraphs = body.children().filter { it.local == "p" }.map { paragraph(it) }.filter { it.isNotBlank() }
++                        val paragraphs = body.children().filter { it.local == "p" }
++                            .map { p -> paragraph(p) to p.children().firstOrNull { it.local == "r" }?.child("rPr")?.child("latin")?.attr("typeface") }
++                            .filter { it.first.isNotBlank() }
+                         if (paragraphs.isEmpty()) continue
+                         val type = child.firstDescendant("ph")?.attr("type")
+                         val (x, y) = position(child)
+@@ -514,7 +599,27 @@ object OfficeToHtml {
+                         out += Item.Picture(x, y, rel)
+                     }
+                     "grpSp" -> walk(child)
++                    // A newer chart keeps a picture of itself as the fallback: used when the chart is not drawn.
++                    "AlternateContent" -> {
++                        val before = out.size
++                        child.child("Choice")?.let { walk(it) }
++                        val undrawn = (before until out.size).any { (out[it] as? Item.Graphic)?.html == null && out[it] is Item.Graphic }
++                        if (out.size == before || undrawn) {
++                            val fallback = ArrayList(out.subList(0, before))
++                            val kept = out.subList(before, out.size).toList()
++                            out.clear(); out.addAll(fallback)
++                            child.child("Fallback")?.let { walk(it) }
++                            if (out.size == before) out.addAll(kept)
++                        }
++                    }
+                     "graphicFrame" -> {
++                        val gd = child.firstDescendant("graphicData")
++                        if (gd != null && child.firstDescendant("tbl") == null) {
++                            val g = graphic(gd, rels, zip) ?: continue
++                            val (x, y) = position(child)
++                            out += Item.Graphic(x, y, g.html, g.title)
++                            continue
++                        }
+                         val tbl = child.firstDescendant("tbl") ?: continue
+                         val rows = tbl.children().filter { it.local == "tr" }.map { tr ->
+                             tr.children().filter { it.local == "tc" && it.attr("hMerge") != "1" && it.attr("vMerge") != "1" }.map { tc ->
+diff --git a/app/src/main/java/com/example/scanpro/imaging/PdfHeaderFooter.kt b/app/src/main/java/com/example/scanpro/imaging/PdfHeaderFooter.kt
+new file mode 100644
+index 0000000..5e77bf0
+--- /dev/null
++++ b/app/src/main/java/com/example/scanpro/imaging/PdfHeaderFooter.kt
+@@ -0,0 +1,101 @@
++package com.example.scanpro.imaging
++
++import com.tom_roush.pdfbox.pdmodel.PDDocument
++import com.tom_roush.pdfbox.pdmodel.PDPageContentStream
++import com.tom_roush.pdfbox.pdmodel.font.PDFont
++import com.tom_roush.pdfbox.pdmodel.font.PDType1Font
++import java.io.File
++
++/**
++ * Word's default header and footer on every printed page (E4). The phone's print engine (Chromium) has no CSS
++ * running headers, so the PDF is written first and the header and footer text is then drawn on each page with
++ * PDFBox, in small grey type inside the top and bottom margins that [OfficeToHtml] leaves free for them.
++ */
++object PdfHeaderFooter {
++    /** Stands for the page number in [Line] text (Word's PAGE field). */
++    const val PAGE = ''
++    /** Stands for the page count (NUMPAGES, SECTIONPAGES). */
++    const val PAGES = ''
++
++    /** One line of a header or footer, with Word's left, centre and right parts (alignment tabs or alignment). */
++    data class Line(val left: String, val centre: String = "", val right: String = "") {
++        val isBlank get() = left.isBlank() && centre.isBlank() && right.isBlank()
++    }
++
++    const val FONT_SIZE = 9f
++    const val LINE_GAP = 11f
++    private const val MM = 72f / 25.4f
++    /** Distance from the page edge to the header's first baseline and to the footer's last one. */
++    const val EDGE_MM = 9f
++    /** Side margin, the same as the page's (16 mm). */
++    private const val SIDE_MM = 16f
++
++    /** The page margin (mm) the HTML needs above or below its content for [lines] lines. */
++    fun marginMm(lines: Int): Float = if (lines <= 0) 16f else maxOf(16f, EDGE_MM + lines * LINE_GAP / MM + 4f)
++
++    /** Draws [header] and [footer] on every page of [file], replacing it. Does nothing when both are empty. */
++    fun stamp(file: File, header: List<Line>, footer: List<Line>, fonts: PdfFillScanTools.FontSource) {
++        if (header.all { it.isBlank } && footer.all { it.isBlank }) return
++        val temp = File(file.parentFile, file.name + ".hf.tmp")
++        try {
++            PDDocument.load(file).use { doc ->
++                stamp(doc, header, footer, fonts)
++                doc.save(temp)
++            }
++            if (!temp.renameTo(file)) { temp.copyTo(file, overwrite = true); temp.delete() }
++        } finally {
++            temp.delete()
++        }
++    }
++
++    internal fun stamp(doc: PDDocument, header: List<Line>, footer: List<Line>, source: PdfFillScanTools.FontSource) {
++        val available by lazy { source.fonts(doc) + PDType1Font.HELVETICA }
++        val total = doc.numberOfPages
++        for (index in 0 until total) {
++            val page = doc.getPage(index)
++            val box = page.cropBox
++            PDPageContentStream(doc, page, PDPageContentStream.AppendMode.APPEND, true, true).use { cs ->
++                cs.setNonStrokingColor(0.35f, 0.35f, 0.35f)
++                header.forEachIndexed { i, line ->
++                    draw(cs, line, index + 1, total, box.lowerLeftX, box.width, box.upperRightY - EDGE_MM * MM - i * LINE_GAP, available)
++                }
++                footer.forEachIndexed { i, line ->
++                    draw(cs, line, index + 1, total, box.lowerLeftX, box.width, box.lowerLeftY + EDGE_MM * MM + (footer.size - 1 - i) * LINE_GAP, available)
++                }
++            }
++        }
++    }
++
++    internal fun fill(text: String, page: Int, total: Int): String =
++        text.replace(PAGE.toString(), page.toString()).replace(PAGES.toString(), total.toString())
++
++    private fun draw(cs: PDPageContentStream, line: Line, page: Int, total: Int, x0: Float, width: Float, y: Float, fonts: List<PDFont>) {
++        val side = SIDE_MM * MM
++        val room = width - 2 * side
++        val parts = listOf(line.left to 0, line.centre to 1, line.right to 2).map { fill(it.first, page, total).trim() to it.second }.filter { it.first.isNotEmpty() }
++        for ((raw, align) in parts) {
++            val font = fonts.firstOrNull { f -> runCatching { f.encode(raw); true }.getOrDefault(false) } ?: fonts.last()
++            // Characters no font can write are left out rather than failing the page.
++            val text = raw.filter { c -> runCatching { font.encode(c.toString()); true }.getOrDefault(false) }
++            if (text.isEmpty()) continue
++            var size = FONT_SIZE
++            var w = font.getStringWidth(text) / 1000f * size
++            val limit = if (parts.size == 1) room else room / parts.size
++            if (w > limit) { size = maxOf(6f, size * limit / w); w = font.getStringWidth(text) / 1000f * size }
++            val shown = if (w <= limit) text else cut(font, text, size, limit)
++            w = font.getStringWidth(shown) / 1000f * size
++            val x = when (align) { 0 -> x0 + side; 1 -> x0 + (width - w) / 2; else -> x0 + width - side - w }
++            cs.beginText()
++            cs.setFont(font, size)
++            cs.newLineAtOffset(x, y)
++            cs.showText(shown)
++            cs.endText()
++        }
++    }
++
++    private fun cut(font: PDFont, text: String, size: Float, limit: Float): String {
++        var end = text.length
++        while (end > 1 && font.getStringWidth(text.substring(0, end) + "…".takeIf { runCatching { font.encode(it) }.isSuccess }.orEmpty()) / 1000f * size > limit) end--
++        return text.substring(0, end) + "…".takeIf { runCatching { font.encode(it) }.isSuccess }.orEmpty()
++    }
++}

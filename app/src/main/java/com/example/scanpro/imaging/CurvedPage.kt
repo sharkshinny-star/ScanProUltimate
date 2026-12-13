@@ -92,19 +92,29 @@ object CurvedPage {
     ) {
         val width = top.size
         val height = left.size
+        require(firstRow >= 0 && rows >= 0 && firstRow + rows <= height)
+        require(mapX.size >= rows * width && mapY.size >= rows * width)
         val tl = top.first(); val tr = top.last(); val bl = bottom.first(); val br = bottom.last()
         val uDenominator = max(1, width - 1).toFloat()
         val vDenominator = max(1, height - 1).toFloat()
+
+        val u = FloatArray(width) { it / uDenominator }
+        val iu = FloatArray(width) { 1f - (it / uDenominator) }
+
         for (r in 0 until rows) {
             val row = firstRow + r
             val v = row / vDenominator
+            val iv = 1f - v
             val l = left[row]
             val rr = right[row]
             val offset = r * width
             for (x in 0 until width) {
-                val p = coons(top[x], bottom[x], l, rr, tl, tr, bl, br, x / uDenominator, v)
-                mapX[offset + x] = p.x
-                mapY[offset + x] = p.y
+                val ux = u[x]
+                val iux = iu[x]
+                val t = top[x]
+                val b = bottom[x]
+                mapX[offset + x] = iv * t.x + v * b.x + iux * l.x + ux * rr.x - (iux * iv * tl.x + ux * iv * tr.x + iux * v * bl.x + ux * v * br.x)
+                mapY[offset + x] = iv * t.y + v * b.y + iux * l.y + ux * rr.y - (iux * iv * tl.y + ux * iv * tr.y + iux * v * bl.y + ux * v * br.y)
             }
         }
     }

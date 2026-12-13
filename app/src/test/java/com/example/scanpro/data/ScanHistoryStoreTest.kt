@@ -8,13 +8,15 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
+private const val SCAN_HISTORY_JSON = "scan_history.json"
+
 class ScanHistoryStoreTest {
     @get:Rule
     val folder = TemporaryFolder()
 
     private fun entry(raw: String, at: Long = 1L, favourite: Boolean = false) = ScanHistoryEntry(raw, 256, 7, at, favourite)
 
-    private fun newStore(file: File = File(folder.root, "scan_history.json")) = ScanHistoryStore(file)
+    private fun newStore(file: File = File(folder.root, SCAN_HISTORY_JSON)) = ScanHistoryStore(file)
 
     @Test
     fun `newest first and a repeat moves to the top with the new time`() {
@@ -70,7 +72,7 @@ class ScanHistoryStoreTest {
 
     @Test
     fun `the store saves to a file and a new store reads it back`() {
-        val file = File(folder.root, "scan_history.json")
+        val file = File(folder.root, SCAN_HISTORY_JSON)
         val store = newStore(file)
         store.add("first", 256, 8, now = 10)
         store.add("second", 256, 7, now = 20)
@@ -82,12 +84,12 @@ class ScanHistoryStoreTest {
         reopened.awaitIdle()
         assertEquals(store.entries.value, reopened.entries.value)
         assertTrue(reopened.entries.value.last().favourite)
-        assertFalse("no temporary file is left behind", File(folder.root, "scan_history.json.tmp").exists())
+        assertFalse("no temporary file is left behind", File(folder.root, "$SCAN_HISTORY_JSON.tmp").exists())
     }
 
     @Test
     fun `remove and clear are written too`() {
-        val file = File(folder.root, "scan_history.json")
+        val file = File(folder.root, SCAN_HISTORY_JSON)
         val store = newStore(file)
         store.add("a", 0, 7, now = 1)
         store.add("b", 0, 7, now = 2)
@@ -101,14 +103,14 @@ class ScanHistoryStoreTest {
 
     @Test
     fun `a corrupt file reads as empty and a missing folder does not crash`() {
-        val file = File(folder.root, "scan_history.json")
+        val file = File(folder.root, SCAN_HISTORY_JSON)
         file.writeText("{{{ broken")
         val store = newStore(file)
         store.awaitIdle()
         assertTrue(store.entries.value.isEmpty())
 
         // A write that cannot succeed is ignored; the list is still right in memory.
-        val orphan = newStore(File(File(folder.root, "missing-folder"), "scan_history.json"))
+        val orphan = newStore(File(File(folder.root, "missing-folder"), SCAN_HISTORY_JSON))
         orphan.add("kept in memory", 0, 7)
         orphan.awaitIdle()
         assertEquals(listOf("kept in memory"), orphan.entries.value.map { it.raw })

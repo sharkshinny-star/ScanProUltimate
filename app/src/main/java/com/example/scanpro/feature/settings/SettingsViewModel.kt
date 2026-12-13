@@ -1,21 +1,26 @@
 package com.example.scanpro.feature.settings
 
+import com.example.scanpro.core.launchPreferenceWrite
 import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.scanpro.R
 import com.example.scanpro.core.notifications.AppNotifications
+import com.example.scanpro.core.notifications.HydrationSchedule
 import com.example.scanpro.core.operations.OperationRunner
 import com.example.scanpro.core.operations.UiMessage
 import com.example.scanpro.data.DEFAULT_TRASH_RETENTION_DAYS
 import com.example.scanpro.data.DocumentLibrary
 import com.example.scanpro.data.DocumentRepository
-import com.example.scanpro.data.OcrScript
-import com.example.scanpro.data.PdfQuality
+import com.example.scanpro.model.OcrScript
+import com.example.scanpro.data.OversizedPdfs
+import com.example.scanpro.core.util.formatBytes
+import kotlinx.coroutines.flow.MutableStateFlow
+import com.example.scanpro.model.PdfQuality
 import com.example.scanpro.data.SettingsStore
-import com.example.scanpro.data.AccentPalette
-import com.example.scanpro.data.ThemeMode
+import com.example.scanpro.model.AccentPalette
+import com.example.scanpro.model.ThemeMode
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -24,6 +29,20 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import com.example.scanpro.model.PageFilter
+import com.example.scanpro.model.ReviewMode
+import com.example.scanpro.model.ScanMode
+import com.example.scanpro.model.ScannerEngine
+import com.example.scanpro.work.HydrationReminders
+import kotlinx.coroutines.flow.combine
+
+/**
+ * Whether the "Free up space" card is shown: there is something to free, and the user has not closed it, or has but a
+ * clearly larger amount (100 MB and half as much again) could be freed now than when they closed it.
+ * [dismissedAt] is the amount the card showed when closed, or negative if it never was.
+ */
+internal fun freeSpaceOffer(found: OversizedPdfs?, dismissedAt: Long): OversizedPdfs? =
+    found?.takeIf { dismissedAt < 0 || it.estimatedBytes > dismissedAt + dismissedAt / 2 + 100_000_000L }
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
@@ -32,16 +51,64 @@ class SettingsViewModel @Inject constructor(
     private val repository: DocumentRepository,
     private val operations: OperationRunner,
     private val notifications: AppNotifications,
+    private val hydration: HydrationReminders,
     library: DocumentLibrary
 ) : ViewModel() {
     val busy: StateFlow<Boolean> = operations.busy
 
+    // PDFs written by older versions are several times larger than needed; null while none are (or before the check ends).
+    private val _reclaimable = MutableStateFlow<OversizedPdfs?>(null)
+    val reclaimable: StateFlow<OversizedPdfs?> = _reclaimable
+
+    private suspend fun refreshReclaimable() {
+        _reclaimable.value = runCatching { repository.oversizedPdfs() }.getOrNull()?.takeIf { it.count > 0 }
+    }
+
+    init { viewModelScope.launch { refreshReclaimable() } }
+
+    /**
+     * What to offer: the reclaimable PDFs, unless the user closed the card and not much more has piled up since
+     * (it returns when at least 100 MB and half as much again could be freed).
+     */
+    val freeSpaceOffer: StateFlow<OversizedPdfs?> = combine(_reclaimable, settings.freeSpaceDismissedBytes, ::freeSpaceOffer)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** The user closed the card: stay quiet about the amount it showed. */
+    fun dismissFreeSpace() {
+        val shown = _reclaimable.value?.estimatedBytes ?: return
+        viewModelScope.launchPreferenceWrite { settings.setFreeSpaceDismissedBytes(shown) }
+    }
+
+    /** Rebuilds the oversized PDFs compactly. Every page and the searchable text stay; a PDF is only replaced by a smaller one. */
+    fun freeUpSpace() {
+        _freeingUp.value = true
+        operations.enqueue(context.getString(R.string.settings_free_space_running), null) {
+            try {
+                val freed = repository.compactPdfs()
+                refreshReclaimable()
+                operations.showMessage(context.getString(R.string.settings_free_space_done, formatBytes(context, freed)))
+            } finally {
+                _freeingUp.value = false
+            }
+        }
+    }
+
+    // True from the tap until the rebuild ends, so the button can say what it is doing (it can take a minute or two).
+    private val _freeingUp = MutableStateFlow(false)
+    val freeingUp: StateFlow<Boolean> = _freeingUp
+
     /** Writes every document as an encrypted package into the folder the user picked; see DocumentRepository.backupAll. */
     fun backupAll(folder: Uri, password: String) {
         operations.enqueue(context.getString(R.string.settings_backup_running), null) {
-            val count = repository.backupAll(folder, password)
-            settings.recordBackup()
-            operations.showMessage(context.resources.getQuantityString(R.plurals.settings_backup_done, count, count))
+            val outcome = repository.backupAll(folder, password)
+            val count = outcome.written
+            // An empty library writes nothing, so it must not show "backed up".
+            if (count > 0) settings.recordBackup()
+            val done = context.resources.getQuantityString(R.plurals.settings_backup_done, count, count)
+            operations.showMessage(
+                if (outcome.skipped == 0) done
+                else done + " " + context.resources.getQuantityString(R.plurals.settings_backup_skipped, outcome.skipped, outcome.skipped)
+            )
         }
     }
 
@@ -71,7 +138,9 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    val pdfQuality = settings.pdfQuality.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PdfQuality.BALANCED)
+    /** When the library was last backed up (0 if never), for the line at the top of Backup. */
+    val lastBackupAt: StateFlow<Long> = settings.lastBackupAt.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0L)
+    val pdfQuality = settings.pdfQuality.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PdfQuality.HIGH)
     val autoTitle = settings.autoTitle.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
     val appLock = settings.appLock.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
     val themeMode = settings.themeMode.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ThemeMode.LIGHT)
@@ -82,36 +151,43 @@ class SettingsViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), library.trash.value.size)
     val storageBytes: StateFlow<Long> = library.storageBytes
 
-    fun setPdfQuality(value: PdfQuality) { viewModelScope.launch { settings.setPdfQuality(value) } }
-    fun setAutoTitle(value: Boolean) { viewModelScope.launch { settings.setAutoTitle(value) } }
+    fun setPdfQuality(value: PdfQuality) { viewModelScope.launchPreferenceWrite { settings.setPdfQuality(value) } }
+    fun setAutoTitle(value: Boolean) { viewModelScope.launchPreferenceWrite { settings.setAutoTitle(value) } }
     val namePattern = settings.namePattern.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "")
-    fun setNamePattern(value: String) { viewModelScope.launch { settings.setNamePattern(value) } }
-    fun setThemeMode(value: ThemeMode) { viewModelScope.launch { settings.setThemeMode(value) } }
-    fun setDynamicColor(value: Boolean) { viewModelScope.launch { settings.setDynamicColor(value) } }
+    fun setNamePattern(value: String) { viewModelScope.launchPreferenceWrite { settings.setNamePattern(value) } }
+    fun setThemeMode(value: ThemeMode) { viewModelScope.launchPreferenceWrite { settings.setThemeMode(value) } }
+    fun setDynamicColor(value: Boolean) { viewModelScope.launchPreferenceWrite { settings.setDynamicColor(value) } }
     val accentPalette = settings.accentPalette.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AccentPalette.INDIGO)
-    fun setAccentPalette(value: AccentPalette) { viewModelScope.launch { settings.setAccentPalette(value) } }
+    fun setAccentPalette(value: AccentPalette) { viewModelScope.launchPreferenceWrite { settings.setAccentPalette(value) } }
     val homeTips = settings.homeTips.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
-    fun setHomeTips(value: Boolean) { viewModelScope.launch { settings.setHomeTips(value) } }
+    fun setHomeTips(value: Boolean) { viewModelScope.launchPreferenceWrite { settings.setHomeTips(value) } }
     val trashRetentionDays = settings.trashRetentionDays.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DEFAULT_TRASH_RETENTION_DAYS)
     val defaultOcrScript = settings.defaultOcrScript.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), OcrScript.LATIN)
-    fun setTrashRetentionDays(value: Int) { viewModelScope.launch { settings.setTrashRetentionDays(value) } }
-    fun setDefaultOcrScript(value: OcrScript) { viewModelScope.launch { settings.setDefaultOcrScript(value) } }
+    fun setTrashRetentionDays(value: Int) { viewModelScope.launchPreferenceWrite { settings.setTrashRetentionDays(value) } }
+    fun setDefaultOcrScript(value: OcrScript) { viewModelScope.launchPreferenceWrite { settings.setDefaultOcrScript(value) } }
 
-    val defaultScanMode = settings.defaultScanMode.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), com.example.scanpro.data.ScanMode.DOCUMENT.name)
-    fun setDefaultScanMode(value: String) { viewModelScope.launch { settings.setDefaultScanMode(value) } }
+    val defaultScanMode = settings.defaultScanMode.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ScanMode.DOCUMENT.name)
+    fun setDefaultScanMode(value: String) { viewModelScope.launchPreferenceWrite { settings.setDefaultScanMode(value) } }
     val defaultFilter = settings.defaultFilter.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
-    fun setDefaultFilter(value: com.example.scanpro.data.PageFilter?) { viewModelScope.launch { settings.setDefaultFilter(value) } }
-    val reviewMode = settings.reviewMode.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), com.example.scanpro.data.ReviewMode.WHEN_NEEDED)
-    fun setReviewMode(value: com.example.scanpro.data.ReviewMode) { viewModelScope.launch { settings.setReviewMode(value) } }
+    fun setDefaultFilter(value: PageFilter?) { viewModelScope.launchPreferenceWrite { settings.setDefaultFilter(value) } }
+    val scannerEngine = settings.scannerEngine.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ScannerEngine.SCANPRO_NATIVE)
+    fun setScannerEngine(value: ScannerEngine) { viewModelScope.launchPreferenceWrite { settings.setScannerEngine(value) } }
+    val reviewMode = settings.reviewMode.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ReviewMode.WHEN_NEEDED)
+    fun setReviewMode(value: ReviewMode) { viewModelScope.launchPreferenceWrite { settings.setReviewMode(value) } }
 
     val notifyFinished = settings.notifyFinished.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
     val notifyFailures = settings.notifyFailures.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
     val notifyTrash = settings.notifyTrash.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
     val notifyBackup = settings.notifyBackup.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
-    fun setNotifyFinished(value: Boolean) { viewModelScope.launch { settings.setNotifyFinished(value) } }
-    fun setNotifyFailures(value: Boolean) { viewModelScope.launch { settings.setNotifyFailures(value) } }
-    fun setNotifyTrash(value: Boolean) { viewModelScope.launch { settings.setNotifyTrash(value) } }
-    fun setNotifyBackup(value: Boolean) { viewModelScope.launch { settings.setNotifyBackup(value) } }
+    fun setNotifyFinished(value: Boolean) { viewModelScope.launchPreferenceWrite { settings.setNotifyFinished(value) } }
+    fun setNotifyFailures(value: Boolean) { viewModelScope.launchPreferenceWrite { settings.setNotifyFailures(value) } }
+    fun setNotifyTrash(value: Boolean) { viewModelScope.launchPreferenceWrite { settings.setNotifyTrash(value) } }
+    fun setNotifyBackup(value: Boolean) { viewModelScope.launchPreferenceWrite { settings.setNotifyBackup(value) } }
+    val notifyWater = settings.hydrationReminders.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+    /** Through [com.example.scanpro.work.HydrationReminders], so the queued reminder starts or stops with the switch. */
+    fun setNotifyWater(value: Boolean) { viewModelScope.launchPreferenceWrite { hydration.setEnabled(value) } }
+    val waterTiming = settings.hydrationTiming.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HydrationSchedule.Timing())
+    fun setWaterTiming(value: HydrationSchedule.Timing) { viewModelScope.launchPreferenceWrite { hydration.setTiming(value) } }
     /** Whether Android lets the app post notifications at all (permission and the app-wide switch). */
     fun canPostNotifications(): Boolean = notifications.canPost()
     fun notificationSettingsIntent() = notifications.systemSettingsIntent()

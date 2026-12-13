@@ -1,5 +1,11 @@
 package com.example.scanpro.data
 
+import com.example.scanpro.model.AnnotationType
+import com.example.scanpro.model.CropQuad
+import com.example.scanpro.model.NormalizedPoint
+import com.example.scanpro.model.OcrWord
+import com.example.scanpro.model.PageAdjustments
+import com.example.scanpro.model.PageAnnotation
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -67,19 +73,28 @@ object JsonCodec {
         put("saturation", value.saturation.toDouble())
         put("shadows", value.removeShadows)
         put("fingers", value.removeFingers)
+        put("enhance", value.enhance)
     }.toString()
 
+    /**
+     * A page saved before auto-enhance existed (T50) has no "enhance" key, or nothing at all: it reads as off, so pages
+     * already in the library keep exactly the look they had. New pages always write the key.
+     */
     fun decodeAdjustments(raw: String?): PageAdjustments = runCatching {
-        if (raw.isNullOrBlank()) return@runCatching PageAdjustments.DEFAULT
+        if (raw.isNullOrBlank()) return@runCatching LEGACY_ADJUSTMENTS
         val json = JSONObject(raw)
         PageAdjustments(
             brightness = json.optDouble("brightness", 0.0).toFloat(),
             contrast = json.optDouble("contrast", 1.0).toFloat(),
             saturation = json.optDouble("saturation", 1.0).toFloat(),
             removeShadows = json.optBoolean("shadows", false),
-            removeFingers = json.optBoolean("fingers", false)
+            removeFingers = json.optBoolean("fingers", false),
+            enhance = json.optBoolean("enhance", false)
         ).normalized()
-    }.getOrDefault(PageAdjustments.DEFAULT)
+    }.getOrDefault(LEGACY_ADJUSTMENTS)
+
+    /** What a page saved before auto-enhance (or with unreadable adjustments) gets: untouched, enhance off. */
+    private val LEGACY_ADJUSTMENTS = PageAdjustments.DEFAULT.copy(enhance = false)
 
     fun encodeAnnotations(items: List<PageAnnotation>): String = JSONArray().apply {
         items.forEach { annotation ->

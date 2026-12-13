@@ -1,6 +1,7 @@
 package org.opencv.core;
 
 //javadoc:Scalar_
+@SuppressWarnings({"java:S1104", "checkstyle:visibilitymodifier", "PMD.ClassVariableVisibility"})
 public class Scalar {
 
     public double val[];

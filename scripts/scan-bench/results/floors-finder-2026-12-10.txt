@@ -1,0 +1,14 @@
+check-floors.sh page-finder floors, first run 2026-12-10 on 191fbc4 plus this change (desktop JVM, about 35 s)
+Page-finder floors, extra noml hard: kept (6 gates).
+Page-finder floors, DocScanner val: kept (found 107/112, under 2% err 93/112).
+
+Source lines, extra noml hard:
+card cases (grey-only): mean IoU 0.958, under 2% err: 9/9
+hard cases (T72): mean IoU 0.982, under 2% err: 12/12, cropped 12/12
+post-capture gate (area >= 0.12, cards 0): pages cropped 50/50 (confidence only: 50), cards cropped 9/9 (9), no-page scenes cropped 0/12 (7)
+extra: mean IoU 0.987, under 2% err: 21/21
+
+Source line, DocScanner val:
+all                          |   112 |  107/112  |     0.39 |     1.66 |   93/112 |    0.896 |  95/112
+
+Note: the filter floors (enhance, stage2, marks) reported CHANGED in the same run; that drift predates this change.

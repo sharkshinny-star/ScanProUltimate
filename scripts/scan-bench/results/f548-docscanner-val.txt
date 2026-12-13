@@ -1,0 +1,44 @@
+F548 (R206) DocScanner dev split, 2026-12-10. Bench only; dataset CC BY-NC, never trained on.
+group                        |     n |     found | err% med | err% mean |  <2% err |  IoU all | IoU>.9
+all                          |   112 |  110/112  |     0.39 |     1.61 |   97/112 |    0.923 |  99/112
+category handwritten         |    28 |   28/28   |     0.33 |     0.43 |   28/28  |    0.975 |  28/28 
+category printed_a4          |    28 |   28/28   |     0.45 |     1.17 |   26/28  |    0.954 |  27/28 
+category receipts            |    28 |   26/28   |     0.34 |     2.63 |   24/28  |    0.849 |  24/28 
+category textbook_pages      |    28 |   28/28   |     1.23 |     2.28 |   19/28  |    0.914 |  20/28 
+level S1                     |    28 |   28/28   |     0.36 |     0.75 |   26/28  |    0.968 |  26/28 
+level S2                     |    28 |   28/28   |     0.56 |     1.39 |   24/28  |    0.950 |  26/28 
+level S3                     |    28 |   28/28   |     0.34 |     0.51 |   27/28  |    0.965 |  26/28 
+level S4                     |    28 |   26/28   |     0.58 |     3.96 |   20/28  |    0.808 |  21/28 
+
+per photo: id | found | err% | IoU | ms
+docscanner-D01-S1 | true | 0.17 | 0.990 | 56.9
+group                        |     n |    ok | missing | ranked wrong | lost after ranking
+all                          |   112 |    97 |       9 |            6 |                  0
+category handwritten         |    28 |    28 |       0 |            0 |                  0
+category printed_a4          |    28 |    26 |       2 |            0 |                  0
+category receipts            |    28 |    24 |       2 |            2 |                  0
+category textbook_pages      |    28 |    19 |       5 |            4 |                  0
+level S1                     |    28 |    26 |       1 |            1 |                  0
+level S2                     |    28 |    24 |       1 |            3 |                  0
+level S3                     |    28 |    27 |       1 |            0 |                  0
+level S4                     |    28 |    20 |       6 |            2 |                  0
+
+per photo: id | verdict | candidates | closest candidate err% | its rank | final err%
+docscanner-D01-S1 | ok | 8 | 0.15 | 2 | 0.17
+docscanner-D01-S2 | ok | 10 | 0.58 | 3 | 0.67
+group                        |     n |    ok | missing | ranked wrong | lost after ranking
+docscanner-D31-S3 | missing | 3 | 2.18 | 1 | 2.16
+docscanner-D39-S4 | missing | 5 | 7.07 | 5 | 12.08
+docscanner-D12-S4 | ranked wrong | 4 | 1.02 | 3 | -
+docscanner-D13-S4 | missing | 2 | 25.18 | 1 | 25.18
+docscanner-D15-S4 | ranked wrong | 11 | 1.84 | 5 | -
+docscanner-D16-S4 | missing | 2 | 34.11 | 2 | 34.52
+docscanner-D21-S1 | ranked wrong | 7 | 1.91 | 3 | 2.79
+docscanner-D21-S2 | ranked wrong | 33 | 1.42 | 9 | 2.18
+docscanner-D21-S4 | missing | 5 | 2.11 | 2 | 2.11
+docscanner-D22-S1 | missing | 7 | 2.30 | 6 | 2.61
+docscanner-D22-S2 | ranked wrong | 51 | 1.28 | 15 | 3.29
+docscanner-D22-S4 | missing | 4 | 3.42 | 2 | 3.42
+docscanner-D23-S2 | ranked wrong | 12 | 1.78 | 2 | 15.92
+docscanner-D23-S4 | missing | 10 | 14.80 | 4 | 14.92
+docscanner-D28-S2 | missing | 4 | 2.15 | 1 | 2.14

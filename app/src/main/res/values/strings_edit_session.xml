@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The one Edit PDF screen (P2-1, 2026-12-09). Translations in hi, kn, ml, ta, te await a native speaker's read. -->
+<resources>
+    <string name="edit_session_mode_edit_text">Edit text</string>
+    <string name="edit_session_mode_add_text">Add text</string>
+    <string name="edit_session_mode_mark_up">Mark up</string>
+    <string name="edit_session_mode_image">Image or stamp</string>
+    <string name="edit_session_applying">Applying your changes…</string>
+    <string name="edit_session_err_apply">These changes could not be applied. They are still here: try again, or save what you have.</string>
+    <string name="edit_session_close_title">Save your changes?</string>
+    <string name="edit_session_save_title">Save edited PDF</string>
+    <string name="edit_session_save_name">File name</string>
+    <string name="edit_session_save_copy">Save a copy</string>
+    <string name="edit_session_save_copy_note">A new PDF is saved in Your results. The original is not changed.</string>
+    <!-- P2-4 (B2): Home's second scan button; R95 (1): the viewer's action for a PDF opened from another app. -->
+    <string name="edit_session_err_restore">Your unsaved changes to this PDF could not be kept after the app was closed. Open the PDF again to start over (a protected PDF asks for its password again).</string>
+    <!-- PLAN-edit-3: Save to the original. -->
+    <string name="edit_session_save_original">Save to the original</string>
+    <string name="edit_session_save_original_note">Save to the original replaces the PDF you opened. The version before your edits is kept in Your results.</string>
+    <string name="edit_session_before_edit_name">%1$s before edits</string>
+    <string name="edit_session_signed_title">Signature will stop being valid</string>
+    <string name="edit_session_signed_body">This PDF has a digital signature. Saving your edits over it makes the signature invalid. The version before your edits is kept in Your results.</string>
+    <string name="edit_session_signed_confirm">Save anyway</string>
+    <string name="msg_edit_saved_original">Saved to the original. The version before your edits is in Your results as %1$s.</string>
+    <string name="msg_edit_original_unchanged">The original could not be changed, so it was left as it was. Your edits are saved as a copy in Your results.</string>
+    <string name="msg_edit_original_damaged">The original could not be saved and may be damaged. The version before your edits is in Your results as %1$s.</string>
+</resources>

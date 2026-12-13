@@ -1,9 +1,17 @@
 package com.example.scanpro.feature.document
 
+import com.example.scanpro.model.SignaturePlacement
 import kotlinx.coroutines.flow.combine
+import com.example.scanpro.feature.library.withoutHidden
 import android.content.Context
+import com.example.scanpro.core.util.findActivity
+import java.lang.ref.WeakReference
 import android.graphics.Bitmap
 import android.net.Uri
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.CancellationException
+import com.example.scanpro.core.ui.copyFileToUri
+import android.provider.DocumentsContract
 import androidx.annotation.StringRes
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -12,24 +20,25 @@ import com.example.scanpro.R
 import com.example.scanpro.core.operations.ExportArtifact
 import com.example.scanpro.core.operations.OperationRunner
 import com.example.scanpro.core.operations.UiMessage
-import com.example.scanpro.data.CropQuad
+import com.example.scanpro.core.util.MimeTypes
+import com.example.scanpro.model.CropQuad
 import com.example.scanpro.data.DocumentLibrary
 import com.example.scanpro.data.DocumentRepository
 import com.example.scanpro.data.DocumentStamp
 import com.example.scanpro.data.DocumentSummary
-import com.example.scanpro.data.NormalizedPoint
-import com.example.scanpro.data.OcrScript
-import com.example.scanpro.data.PageAdjustments
-import com.example.scanpro.data.PageAnnotation
-import com.example.scanpro.data.PageFilter
-import com.example.scanpro.data.PdfPageSize
-import com.example.scanpro.data.PdfQuality
-import com.example.scanpro.data.ScanDocument
-import com.example.scanpro.data.ScanMode
+import com.example.scanpro.model.NormalizedPoint
+import com.example.scanpro.model.OcrScript
+import com.example.scanpro.model.PageAdjustments
+import com.example.scanpro.model.PageAnnotation
+import com.example.scanpro.model.PageFilter
+import com.example.scanpro.model.PdfPageSize
+import com.example.scanpro.model.PdfQuality
+import com.example.scanpro.model.ScanDocument
+import com.example.scanpro.model.ScanMode
 import com.example.scanpro.data.SignatureLibrary
 import com.example.scanpro.data.UndoState
-import com.example.scanpro.data.WatermarkStyle
-import com.example.scanpro.data.hasCurrentPdf
+import com.example.scanpro.model.WatermarkStyle
+import com.example.scanpro.model.hasCurrentPdf
 import com.example.scanpro.imaging.ImageProcessor
 import com.example.scanpro.navigation.ScanProDestinations
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -40,13 +49,21 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.example.scanpro.core.security.FolderLock
+import com.example.scanpro.core.text.userError
+import com.example.scanpro.data.FeedbackPrompts
+import com.example.scanpro.imaging.DuplicatePages
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
 
 @HiltViewModel
 class DocumentViewModel @Inject constructor(
-    private val folderLock: com.example.scanpro.core.security.FolderLock,
+    private val folderLock: FolderLock,
     savedStateHandle: SavedStateHandle,
     @ApplicationContext private val context: Context,
     private val repository: DocumentRepository,
@@ -56,6 +73,11 @@ class DocumentViewModel @Inject constructor(
     private val editor: DocumentEditor
 ) : ViewModel() {
     private val id: String = checkNotNull(savedStateHandle[ScanProDestinations.DOCUMENT_ID_ARG])
+
+    init {
+        // Undo and redo steps saved by an earlier session (the app was closed or killed) show up when the document opens.
+        viewModelScope.launch { runCatching { repository.restoreUndoHistory(id) } }
+    }
 
     // Changes whenever the document is edited, saved or rebuilt, so the pages are reloaded only then.
     // UNKNOWN until the first lookup; null once the document is gone or in the recycle bin.
@@ -76,6 +98,22 @@ class DocumentViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /**
+     * R153: groups of page numbers that look the same (a page scanned twice), found in the background whenever the
+     * pages change. Only a warning; no page is ever removed by this.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val duplicatePages: StateFlow<List<List<Int>>> = document
+        .map { doc -> doc?.pages?.sortedBy { it.position }?.map { it.imagePath }.orEmpty() }
+        .distinctUntilChanged()
+        .mapLatest { paths ->
+            if (paths.size < 2) emptyList()
+            else withContext(Dispatchers.Default) {
+                DuplicatePages.groups(paths.map { DuplicatePages.hashFile(it) })
+            }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /**
      * The library's summary of this document when Home already holds it (its Recent list), so the screen can
      * show the title and cover the moment it opens, while the pages are still being read.
      */
@@ -86,7 +124,7 @@ class DocumentViewModel @Inject constructor(
 
     /** Documents offered for merging; those in closed locked folders are left out. */
     val otherDocuments: StateFlow<List<DocumentSummary>> = combine(library.overview, folderLock.hidden) { _, hidden -> hidden }
-        .map { hidden -> repository.loadOtherSummaries(id, OTHER_DOCUMENT_LIMIT).filterNot { com.example.scanpro.core.security.FolderLock.hides(hidden, it.folderName) } }
+        .map { hidden -> repository.loadOtherSummaries(id, OTHER_DOCUMENT_LIMIT).filterNot { FolderLock.hides(hidden, it.folderName) } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** True right after this document was scanned: its screen offers share, save and rename at once. */
@@ -94,7 +132,14 @@ class DocumentViewModel @Inject constructor(
         .map { it == id }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), operations.scanSaved.value == id)
 
-    fun dismissScanSaved() = operations.clearScanSaved(id)
+    /**
+     * The "Scan saved" sheet closed. If the feedback schedule is due, "Rate your experience" follows once the user is
+     * back on a calm screen (ScanProApp decides when; an action that opened the camera keeps it waiting).
+     */
+    fun dismissScanSaved() {
+        operations.clearScanSaved(id)
+        if (FeedbackPrompts.isDue(context)) operations.requestFeedbackPrompt()
+    }
 
     /** Whether this document has edits to undo or redo in this session. */
     val undoState: StateFlow<UndoState> = repository.undoState
@@ -106,6 +151,8 @@ class DocumentViewModel @Inject constructor(
 
     val busy: StateFlow<Boolean> = operations.busy
     val busyLabel: StateFlow<String?> = operations.busyLabel
+    /** False while a scan is being saved, which cannot be stopped; Stop is hidden then. */
+    val stoppable: StateFlow<Boolean> = operations.stoppable
 
     private fun run(@StringRes label: Int?, @StringRes successMessage: Int?, action: suspend () -> Unit) =
         operations.run(label?.let { context.getString(it) }, successMessage?.let { context.getString(it) }, action)
@@ -115,7 +162,10 @@ class DocumentViewModel @Inject constructor(
     fun stopCurrent() = operations.cancelCurrent()
     fun setTags(tags: String) = editor.submit(id, DocumentEdit.SetTags(tags))
     /** Every tag in use in the library, for the Tags sheet's chips (R35). */
-    val libraryTags: StateFlow<List<String>> = library.overview.map { it.tags }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), library.overview.value.tags)
+    /** Tags of closed locked folders are left out, as on Files: a tag such as "divorce" would give the folder away. */
+    val libraryTags: StateFlow<List<String>> = combine(library.overview, folderLock.hidden) { o, hidden ->
+        o.withoutHidden(hidden).tags
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), library.overview.value.withoutHidden(folderLock.hidden.value).tags)
     fun setFolder(folder: String) = editor.submit(id, DocumentEdit.SetFolder(folder))
     fun toggleFavorite() = editor.submit(id, DocumentEdit.ToggleFavorite)
 
@@ -130,6 +180,8 @@ class DocumentViewModel @Inject constructor(
     fun setScanMode(mode: ScanMode) = editor.submit(id, DocumentEdit.SetScanMode(mode))
 
     fun applyFilter(pageId: String, filter: PageFilter) = editor.submit(id, DocumentEdit.ApplyFilter(pageId, filter))
+
+    fun applyFilterToAll(filter: PageFilter) = editor.submit(id, DocumentEdit.ApplyFilterToAll(filter))
 
     fun rotatePage(pageId: String) = editor.submit(id, DocumentEdit.RotatePage(pageId))
 
@@ -175,7 +227,7 @@ class DocumentViewModel @Inject constructor(
 
     fun stampSavedSignature(pageId: String, file: java.io.File, placement: SignaturePlacement? = null) =
         run(R.string.msg_adding_signature, R.string.msg_signature_added) {
-            val bitmap = ImageProcessor.decodeScaled(file.absolutePath, 1600) ?: error(context.getString(R.string.msg_saved_signature_unreadable))
+            val bitmap = ImageProcessor.decodeScaled(file.absolutePath, 1600) ?: userError(R.string.msg_saved_signature_unreadable)
             try {
                 repository.stampSignature(id, pageId, bitmap, placement)
             } finally {
@@ -217,46 +269,58 @@ class DocumentViewModel @Inject constructor(
     fun splitDocument() = editor.submit(id, DocumentEdit.SplitDocument)
 
     // Share PDF card (R28): the page choice the estimates were made for, and the estimates.
-    private val _pdfSizeEstimates = kotlinx.coroutines.flow.MutableStateFlow<Pair<Set<String>, Map<PdfQuality, Long>>?>(null)
+    private val _pdfSizeEstimates = MutableStateFlow<Pair<Set<String>, Map<PdfQuality, Long>>?>(null)
     val pdfSizeEstimates: StateFlow<Pair<Set<String>, Map<PdfQuality, Long>>?> = _pdfSizeEstimates
 
     /** Works out the size per quality for [pageIds] in the background, once per page choice. */
+    private var estimateJob: Job? = null
+    private var estimateKey: Pair<Set<String>, Long>? = null
+
+    /**
+     * One estimate at a time, for the current choice and the document as it is now (F293): ticking pages quickly let an
+     * older estimate finish last and show its sizes for the new choice (and "Keep under" picked a quality from them),
+     * and estimates were never redone after the pages were edited.
+     */
     fun estimatePdfSizes(pageIds: Set<String>) {
-        if (_pdfSizeEstimates.value?.first == pageIds) return
-        viewModelScope.launch {
+        val key = pageIds to (document.value?.updatedAt ?: 0L)
+        if (key == estimateKey && _pdfSizeEstimates.value?.first == pageIds) return
+        estimateKey = key
+        estimateJob?.cancel()
+        _pdfSizeEstimates.value = null
+        estimateJob = viewModelScope.launch {
             val sizes = runCatching { repository.estimatePdfSizes(id, pageIds) }.getOrNull() ?: return@launch
-            _pdfSizeEstimates.value = pageIds to sizes
+            if (estimateKey == key) _pdfSizeEstimates.value = pageIds to sizes
         }
     }
 
     fun sharePdfSelection(pageIds: Set<String>, quality: PdfQuality, maxBytes: Long?) = run(R.string.msg_preparing_pdf, null) {
         val file = repository.exportPdfSelection(id, pageIds, quality, maxBytes)
-        operations.publishExport(ExportArtifact(file.absolutePath, "application/pdf", context.getString(R.string.core_share_pdf)))
+        operations.publishExport(ExportArtifact(file.absolutePath, MimeTypes.PDF, context.getString(R.string.core_share_pdf)))
     }
 
     fun exportIdCopy() = run(R.string.msg_creating_id_copy, null) {
         val file = repository.exportIdCopy(id)
-        operations.publishExport(ExportArtifact(file.absolutePath, "application/pdf", context.getString(R.string.msg_share_id_copy)))
+        operations.publishExport(ExportArtifact(file.absolutePath, MimeTypes.PDF, context.getString(R.string.msg_share_id_copy)))
     }
 
     fun exportLongImage() = run(R.string.msg_creating_long_image, null) {
         val file = repository.exportLongImage(id)
-        operations.publishExport(ExportArtifact(file.absolutePath, "image/jpeg", context.getString(R.string.msg_share_long_image)))
+        operations.publishExport(ExportArtifact(file.absolutePath, MimeTypes.JPEG, context.getString(R.string.msg_share_long_image)))
     }
 
     fun exportOcrTextFile() = run(R.string.msg_creating_text_export, null) {
         val file = repository.exportOcrText(id)
-        operations.publishExport(ExportArtifact(file.absolutePath, "text/plain", context.getString(R.string.msg_share_ocr_text_file)))
+        operations.publishExport(ExportArtifact(file.absolutePath, MimeTypes.PLAIN_TEXT, context.getString(R.string.msg_share_ocr_text_file)))
     }
 
     fun exportWordFile() = run(R.string.msg_creating_word_document, null) {
         val file = repository.exportWord(id)
-        operations.publishExport(ExportArtifact(file.absolutePath, DOCX_MIME, context.getString(R.string.msg_share_word_document)))
+        operations.publishExport(ExportArtifact(file.absolutePath, MimeTypes.DOCX, context.getString(R.string.msg_share_word_document)))
     }
 
     fun exportExcelFile() = run(R.string.msg_creating_excel_workbook, null) {
         val file = repository.exportExcel(id)
-        operations.publishExport(ExportArtifact(file.absolutePath, XLSX_MIME, context.getString(R.string.msg_share_excel_workbook)))
+        operations.publishExport(ExportArtifact(file.absolutePath, MimeTypes.XLSX, context.getString(R.string.msg_share_excel_workbook)))
     }
 
     fun replaceText(pageId: String, edit: TextEdit) = editor.submit(id, DocumentEdit.ReplaceText(pageId, edit))
@@ -265,7 +329,7 @@ class DocumentViewModel @Inject constructor(
 
     fun exportPasswordProtectedPdf(password: String) = run(R.string.msg_encrypting_pdf, null) {
         val file = repository.exportPasswordProtectedPdf(id, password)
-        operations.publishExport(ExportArtifact(file.absolutePath, "application/pdf", context.getString(R.string.msg_share_protected_pdf)))
+        operations.publishExport(ExportArtifact(file.absolutePath, MimeTypes.PDF, context.getString(R.string.msg_share_protected_pdf)))
     }
 
     fun exportEncryptedBackup(password: String) = run(R.string.msg_encrypting_backup, null) {
@@ -291,14 +355,14 @@ class DocumentViewModel @Inject constructor(
      * Runs [onReady] with a document whose PDF is current. Page edits defer the PDF rebuild, so share,
      * open, print and save go through here; when the PDF is already current this is immediate.
      */
-    fun withFreshPdf(onFailed: () -> Unit = {}, onReady: (ScanDocument) -> Unit) {
+    fun withFreshPdf(requester: Context, onFailed: () -> Unit = {}, onReady: (ScanDocument, Context) -> Unit) {
         val current = document.value
         if (current == null) {
             onFailed()
             return
         }
         if (current.hasCurrentPdf()) {
-            onReady(current)
+            onReady(current, requester)
             return
         }
         // Queued rather than rejected while busy: by now the user has already asked for the file
@@ -310,7 +374,39 @@ class DocumentViewModel @Inject constructor(
                 withContext(Dispatchers.Main) { onFailed() }
                 throw error
             }
-            withContext(Dispatchers.Main) { onReady(fresh) }
+            withContext(Dispatchers.Main) {
+                // R95 (5): the screen showing now; the one that asked may have been closed by a turn of the phone.
+                val target = readyTarget(host?.get(), requester)
+                if (target != null) onReady(fresh, target)
+            }
+        }
+    }
+
+    /** The document screen showing now, held weakly so the view model never keeps a closed screen alive. */
+    private var host: WeakReference<Context>? = null
+
+    fun attachHost(context: Context) {
+        host = WeakReference(context)
+    }
+
+    fun detachHost(context: Context) {
+        if (host?.get() === context) host = null
+    }
+
+    /**
+     * Saves the document's PDF to [destination], which the system picker has already created. Runs entirely in the
+     * operation queue, so leaving the screen or rotating while the PDF is rebuilt can't leave an empty file behind.
+     */
+    fun savePdfTo(destination: Uri) {
+        operations.enqueue(context.getString(R.string.msg_preparing_pdf), null) {
+            val saved = savePdfCopy(
+                ensurePdf = { repository.ensurePdf(id).pdfPath },
+                copy = { path -> withContext(Dispatchers.IO) { copyFileToUri(context, path, destination) } },
+                deleteDestination = {
+                    withContext(Dispatchers.IO) { runCatching { DocumentsContract.deleteDocument(context.contentResolver, destination) } }
+                }
+            )
+            if (!saved) userError(R.string.doc_could_not_save_pdf)
         }
     }
 
@@ -331,5 +427,32 @@ class DocumentViewModel @Inject constructor(
     }
 }
 
-private const val XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-private const val DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
+/**
+ * Rebuilds the PDF if needed ([ensurePdf] gives its path) and copies it out ([copy]). If that fails, or the job is
+ * stopped, [deleteDestination] removes the file the picker already created, so no empty "saved" PDF is left behind.
+ * Returns false when the PDF could not be saved.
+ */
+internal suspend fun savePdfCopy(
+    ensurePdf: suspend () -> String,
+    copy: suspend (pdfPath: String) -> Boolean,
+    deleteDestination: suspend () -> Unit
+): Boolean {
+    val saved = try {
+        copy(ensurePdf())
+    } catch (cancelled: CancellationException) {
+        withContext(NonCancellable) { deleteDestination() }
+        throw cancelled
+    } catch (error: Exception) {
+        false
+    }
+    if (!saved) deleteDestination()
+    return saved
+}
+
+/**
+ * R95 (5): where a PDF that finished rebuilding goes: the document screen showing now, else the screen that asked if it
+ * is still open; null when neither is (the user left), so nothing is printed or shared from a closed screen.
+ */
+internal fun readyTarget(showing: Context?, requester: Context): Context? =
+    showing ?: requester.takeIf { it.findActivity()?.isDestroyed == false }

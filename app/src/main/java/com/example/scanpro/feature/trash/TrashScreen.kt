@@ -1,6 +1,7 @@
 package com.example.scanpro.feature.trash
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -49,6 +50,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -56,6 +60,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.scanpro.R
@@ -64,12 +70,15 @@ import com.example.scanpro.core.designsystem.IconTile
 import com.example.scanpro.core.designsystem.PageThumbnail
 import com.example.scanpro.core.designsystem.THUMBNAIL_SMALL
 import com.example.scanpro.core.designsystem.TileTone
-import com.example.scanpro.core.ui.formatBytes
+import com.example.scanpro.core.util.formatBytes
 import com.example.scanpro.core.ui.formatTrashCountdown
 import com.example.scanpro.data.DEFAULT_TRASH_RETENTION_DAYS
 import com.example.scanpro.data.DocumentSummary
+import com.example.scanpro.core.designsystem.cappedFontScale
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.TopAppBarDefaults
 
 private enum class TrashSortOption(@StringRes val label: Int) {
     EXPIRY(R.string.trash_sort_expiry),
@@ -99,6 +108,9 @@ fun TrashRoute(
         onEmptyTrash = viewModel::emptyTrash
     )
 }
+
+/** Test tag prefix of a trashed document's row; the document id follows. */
+internal const val TRASH_ROW_TAG_PREFIX = "trash_row_"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -142,8 +154,8 @@ internal fun TrashScreen(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
-                title = { Text(stringResource(R.string.trash_title)) },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+                title = { Text(stringResource(R.string.trash_title), style = MaterialTheme.typography.titleLarge.cappedFontScale(), modifier = Modifier.semantics { heading() }) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
@@ -252,12 +264,12 @@ internal fun TrashScreen(
                             onClick = { sortOption = option },
                             label = { Text(stringResource(option.label)) },
                             shape = CircleShape,
-                            colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
+                            colors = FilterChipDefaults.filterChipColors(
                                 containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                                 selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
                                 selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer
                             ),
-                            border = androidx.compose.material3.FilterChipDefaults.filterChipBorder(
+                            border = FilterChipDefaults.filterChipBorder(
                                 enabled = true,
                                 selected = sortOption == option,
                                 borderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f),
@@ -274,8 +286,18 @@ internal fun TrashScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     items(sortedDocuments, key = { it.id }, contentType = { "trash_item" }) { doc ->
+                        val moreActionsLabel = stringResource(R.string.trash_cd_more_actions)
                         Surface(
-                            modifier = Modifier.fillMaxWidth(),
+                            // A restored or deleted document fades out while the others close the gap (F146).
+                            // Tapping the row opens the same Restore / Delete permanently menu as the three-dot button.
+                            modifier = Modifier
+                                .animateItem()
+                                .fillMaxWidth()
+                                .clip(MaterialTheme.shapes.medium)
+                                .clickable(enabled = !busy, onClickLabel = moreActionsLabel, role = Role.Button) {
+                                    activeMenuDocId = doc.id
+                                }
+                                .testTag(TRASH_ROW_TAG_PREFIX + doc.id),
                             shape = MaterialTheme.shapes.medium,
                             color = MaterialTheme.colorScheme.surfaceContainerLow
                         ) {
@@ -325,7 +347,7 @@ internal fun TrashScreen(
                                 }
                                 Box {
                                     IconButton(enabled = !busy, onClick = { activeMenuDocId = doc.id }) {
-                                        Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.trash_cd_more_actions))
+                                        Icon(Icons.Default.MoreVert, contentDescription = moreActionsLabel)
                                     }
                                     DropdownMenu(
                                         expanded = activeMenuDocId == doc.id,
@@ -360,8 +382,12 @@ internal fun TrashScreen(
     if (deleteSingleDocId != null) {
         ConfirmDialog(
             title = stringResource(R.string.trash_delete_dialog_title),
-            message = stringResource(R.string.trash_delete_dialog_message),
+            // Name the document: the action cannot be undone and the list may hold several similar scans.
+            message = documents.firstOrNull { it.id == deleteSingleDocId }?.title?.takeIf { it.isNotBlank() }
+                ?.let { stringResource(R.string.trash_delete_dialog_named, it) }
+                ?: stringResource(R.string.trash_delete_dialog_message),
             confirmLabel = stringResource(R.string.common_delete),
+            destructive = true,
             onDismiss = { deleteSingleDocId = null },
             onConfirm = {
                 val id = deleteSingleDocId
@@ -374,8 +400,10 @@ internal fun TrashScreen(
     if (showEmptyDialog) {
         ConfirmDialog(
             title = stringResource(R.string.trash_empty_dialog_title),
-            message = stringResource(R.string.trash_empty_dialog_message),
+            // How many documents go (R230): "Every document" alone did not say whether that was 2 or 200.
+            message = pluralStringResource(R.plurals.trash_empty_dialog_message, documents.size, documents.size),
             confirmLabel = stringResource(R.string.trash_empty_action),
+            destructive = true,
             onDismiss = { showEmptyDialog = false },
             onConfirm = {
                 showEmptyDialog = false

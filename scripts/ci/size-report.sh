@@ -7,7 +7,11 @@ BUNDLE_DIR=$2
 # Raise this deliberately, in the same change that adds the bytes, so growth is a decision rather than drift.
 ARM64_BUDGET_MB=40
 
-mb() { awk -v b="$(stat -c %s "$1")" 'BEGIN { printf "%.1f", b / 1048576 }'; }
+mb() {
+  local bytes
+  bytes=$(wc -c < "$1" | tr -d ' ')
+  awk -v b="$bytes" 'BEGIN { printf "%.1f", b / 1048576 }'
+}
 
 echo "### Release output sizes"
 echo

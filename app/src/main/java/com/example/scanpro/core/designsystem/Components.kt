@@ -1,5 +1,12 @@
 package com.example.scanpro.core.designsystem
 
+import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.ui.platform.testTag
+import com.example.scanpro.core.designsystem.scenes.LoadingShimmer
+import com.example.scanpro.core.designsystem.scenes.ScanBeamProgressBar
+import com.example.scanpro.core.designsystem.scenes.TaskRing
+import com.example.scanpro.core.designsystem.scenes.window
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.verticalScroll
@@ -9,7 +16,10 @@ import android.util.LruCache
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.ImeAction
@@ -19,14 +29,12 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -39,6 +47,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -53,18 +65,40 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
 import com.example.scanpro.imaging.ThumbnailStore
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.material.icons.Icons
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.ui.semantics.LiveRegionMode
+import com.example.scanpro.core.concurrent.BackgroundWork
+import com.example.scanpro.core.memory.MemoryTrim
+import kotlinx.coroutines.delay
 
 // Decoded thumbnails keyed by path, file version and decode size, so scrolling back
 // through the library reuses bitmaps instead of hitting the disk again.
-private val thumbnailCache = object : LruCache<String, Bitmap>(
+// Trimmed when Android runs short of memory or the app goes to the background (F308, MemoryTrim).
+private val thumbnailCache = MemoryTrim.track(object : LruCache<String, Bitmap>(
     (Runtime.getRuntime().maxMemory() / 8).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
 ) {
     override fun sizeOf(key: String, value: Bitmap): Int = value.allocationByteCount
-}
+})
 
 /** The full cache key last used for each thumbnail request, so a revisit can draw from the cache at once. */
 private val latestCacheKey = LruCache<String, String>(512)
@@ -104,18 +138,21 @@ fun PageThumbnail(
     // back to a tab shows its thumbnails instantly instead of blank placeholders.
     val requestKey = remember(path, version, maxDimension) { path?.let { "$it|${version.hashCode()}|$maxDimension" } }
     val appContext = LocalContext.current.applicationContext
+    // The request whose load has finished, found or not, so a page that cannot be read stops shimmering.
+    var settledKey by remember { mutableStateOf<String?>(null) }
     val bitmap by produceState(initialValue = requestKey?.let { latestCacheKey[it] }?.let { thumbnailCache[it] }, key1 = requestKey) {
         if (path == null || requestKey == null) {
             value = null
             return@produceState
         }
-        value = withContext(Dispatchers.IO) {
+        value = withContext(BackgroundWork.thumbnails) {
             val cacheKey = "$requestKey|${File(path).lastModified()}"
             // Misses fall through to the on-disk previews before the full-size page is decoded.
             (thumbnailCache.get(cacheKey) ?: ThumbnailStore.load(appContext, path, maxDimension)?.also {
                 thumbnailCache.put(cacheKey, it)
             })?.also { latestCacheKey.put(requestKey, cacheKey) }
         }
+        settledKey = requestKey
     }
 
     val placeholder = if (background == androidx.compose.ui.graphics.Color.Unspecified) MaterialTheme.colorScheme.surfaceContainerHigh else background
@@ -127,9 +164,10 @@ fun PageThumbnail(
     ) {
         val image = bitmap
         if (image == null) {
-            // Lists show only the placeholder tint while thumbnails load; a spinner per card flickers on scroll.
-            if (path != null && maxDimension >= THUMBNAIL_LARGE) {
-                CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+            // A band of light sweeps the placeholder while the page loads; every thumbnail shares one clock,
+            // so a scrolling grid sweeps together instead of flickering the way a spinner per card did.
+            if (path != null && settledKey != requestKey) {
+                LoadingShimmer(Modifier.matchParentSize())
             }
         } else {
             val imageBitmap = remember(image) { image.asImageBitmap() }
@@ -151,6 +189,8 @@ fun TextInputDialog(
     confirmLabel: String = stringResource(R.string.common_save),
     maxLines: Int = 1,
     allowBlank: Boolean = false,
+    /** An optional explanation above the field. */
+    message: String? = null,
     onDismiss: () -> Unit,
     onConfirm: (String) -> Unit
 ) {
@@ -168,7 +208,10 @@ fun TextInputDialog(
             // Inside the dialog's own window, where the field exists by the time the effect runs.
             LaunchedEffect(Unit) { runCatching { focusRequester.requestFocus() } }
             // Scrolls, so the field stays reachable with a big font, in landscape or above the keyboard.
-            androidx.compose.foundation.layout.Column(Modifier.verticalScroll(rememberScrollState())) {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                if (message != null) {
+                    Text(message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 12.dp))
+                }
                 OutlinedTextField(
                     value = value,
                     onValueChange = { value = it },
@@ -196,20 +239,60 @@ fun TextInputDialog(
     )
 }
 
+/**
+ * The shared sheet header (U9, F398): the title as a heading, an optional line under it, and Close at the end (a 48 dp
+ * target). Sheets in the core journey (Share PDF, Export) start with it, so every sheet reads and closes the same way.
+ * Dialogs keep Material's order through [ConfirmDialog] and its siblings: dismiss on the left, confirm on the right.
+ */
+@Composable
+fun SheetHeader(title: String, onClose: (() -> Unit)?, modifier: Modifier = Modifier, subtitle: String? = null) {
+    Row(
+        modifier.fillMaxWidth().heightIn(min = 48.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f).padding(end = 4.dp)) {
+            Text(
+                title,
+                style = MaterialTheme.typography.titleLarge,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.semantics { heading() }
+            )
+            if (subtitle != null) {
+                Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        if (onClose != null) {
+            IconButton(onClick = onClose, modifier = Modifier.requiredSize(48.dp)) {
+                androidx.compose.material3.Icon(
+                    Icons.Default.Close,
+                    contentDescription = stringResource(R.string.common_close)
+                )
+            }
+        }
+    }
+}
+
 @Composable
 fun ConfirmDialog(
     title: String,
     message: String,
     confirmLabel: String,
     onDismiss: () -> Unit,
+    // True when confirming deletes or discards something: the button is drawn in the error colour (F427).
+    destructive: Boolean = false,
     onConfirm: () -> Unit
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
-        text = { androidx.compose.foundation.layout.Column(Modifier.verticalScroll(rememberScrollState())) { Text(message) } },
+        text = { Column(Modifier.verticalScroll(rememberScrollState())) { Text(message) } },
         confirmButton = {
-            TextButton(onClick = onConfirm) { Text(confirmLabel) }
+            TextButton(
+                onClick = onConfirm,
+                colors = if (destructive) ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error) else ButtonDefaults.textButtonColors(),
+                modifier = Modifier.testTag(CONFIRM_DIALOG_BUTTON_TAG)
+            ) { Text(confirmLabel) }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) }
@@ -239,9 +322,9 @@ fun PasswordInputDialog(
     val mismatch = confirmTwice && again.isNotEmpty() && again != value
     val transformation = if (visible) VisualTransformation.None else PasswordVisualTransformation()
     val toggle: @Composable () -> Unit = {
-        androidx.compose.material3.IconButton(onClick = { visible = !visible }) {
+        IconButton(onClick = { visible = !visible }) {
             androidx.compose.material3.Icon(
-                if (visible) androidx.compose.material.icons.Icons.Rounded.VisibilityOff else androidx.compose.material.icons.Icons.Rounded.Visibility,
+                if (visible) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
                 contentDescription = stringResource(if (visible) R.string.ui_password_hide else R.string.ui_password_show)
             )
         }
@@ -250,13 +333,13 @@ fun PasswordInputDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
-            androidx.compose.foundation.layout.Column(Modifier.verticalScroll(rememberScrollState())) {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(message)
                 if (warning != null) {
-                    androidx.compose.foundation.layout.Spacer(Modifier.size(8.dp))
+                    Spacer(Modifier.size(8.dp))
                     Text(warning, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
                 }
-                androidx.compose.foundation.layout.Spacer(Modifier.size(8.dp))
+                Spacer(Modifier.size(8.dp))
                 OutlinedTextField(
                     value = value,
                     onValueChange = { value = it },
@@ -269,7 +352,7 @@ fun PasswordInputDialog(
                     supportingText = { Text(pluralStringResource(R.plurals.ui_password_minimum_chars, minimumLength, minimumLength)) }
                 )
                 if (confirmTwice) {
-                    androidx.compose.foundation.layout.Spacer(Modifier.size(8.dp))
+                    Spacer(Modifier.size(8.dp))
                     OutlinedTextField(
                         value = again,
                         onValueChange = { again = it },
@@ -299,19 +382,78 @@ fun PasswordInputDialog(
  * task never shifts the screen's content up or down.
  */
 @Composable
-fun TopBarWithProgress(busy: Boolean, onStop: (() -> Unit)? = null, topBar: @Composable () -> Unit) {
-    androidx.compose.foundation.layout.Column {
+fun TopBarWithProgress(busy: Boolean, onStop: (() -> Unit)? = null, status: String? = null, canStop: Boolean = true, topBar: @Composable () -> Unit) {
+    Column {
         topBar()
         Box(Modifier.fillMaxWidth().height(4.dp)) {
-            if (busy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            // The brand's scan line sweeping across while the task works.
+            if (busy) ScanBeamProgressBar(Modifier.matchParentSize())
         }
         // A long task (re-reading 300 pages, say) can be stopped from the screen that shows it running.
-        if (busy && onStop != null) {
-            androidx.compose.foundation.layout.Row(
-                Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.End
-            ) {
-                TextButton(onClick = onStop) { Text(stringResource(R.string.common_stop)) }
+        // The row slides open and closed (2026-11-18): it used to appear at once and push the whole list 48dp down,
+        // then snap it back when the task ended. With animations off it still appears at once.
+        // Only for a task still running after 0.7 s: rotating or filtering one page is quicker than that, so the row no
+        // longer opens and closes on every small edit in the document screen.
+        val motion = rememberMotionEnabled()
+        var longTask by remember { mutableStateOf(false) }
+        LaunchedEffect(busy) {
+            longTask = false
+            if (busy) {
+                delay(700)
+                longTask = true
+            }
+        }
+        AnimatedVisibility(
+            visible = busy && longTask && onStop != null,
+            enter = if (motion) expandVertically(tween(MotionTokens.MEDIUM_MS)) +
+                fadeIn(tween(MotionTokens.MEDIUM_MS)) else EnterTransition.None,
+            exit = if (motion) shrinkVertically(tween(MotionTokens.MEDIUM_MS)) +
+                fadeOut(tween(120)) else ExitTransition.None
+        ) {
+            // onStop can turn null while the banner is closing: keep the button but do nothing then.
+            TaskBanner(status = status, onStop = { onStop?.invoke() }, showStop = canStop)
+        }
+    }
+}
+
+/**
+ * What is running, and the way to stop it, in one place: a small circling ring, the task's own words ([status];
+ * "Working on your document…" when the screen has none to give) and a Stop button. It replaces a bare "Stop" at the
+ * right edge under the bar (2026-11-19): on Home, whose title is the greeting, nothing said what was being stopped.
+ */
+@Composable
+internal fun TaskBanner(status: String?, onStop: () -> Unit, modifier: Modifier = Modifier, showStop: Boolean = true) {
+    androidx.compose.material3.Surface(
+        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh
+    ) {
+        Row(
+            Modifier.padding(start = 14.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            TaskRing(size = 26.dp)
+            Spacer(Modifier.width(12.dp))
+            Text(
+                text = status?.takeIf { it.isNotBlank() } ?: stringResource(R.string.operation_notification_working),
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .weight(1f)
+                    .semantics { liveRegion = LiveRegionMode.Polite }
+            )
+            // Saving a scan cannot be stopped: Stop is left out rather than shown doing nothing.
+            if (showStop) {
+                Spacer(Modifier.width(8.dp))
+                FilledTonalButton(
+                    onClick = onStop,
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp)
+                ) {
+                    Text(stringResource(R.string.common_stop))
+                }
             }
         }
     }
@@ -320,17 +462,32 @@ fun TopBarWithProgress(busy: Boolean, onStop: (() -> Unit)? = null, topBar: @Com
 /** App bar title with an optional one-line status underneath, used to show what a running task is doing. */
 @Composable
 fun TitleWithStatus(title: String, status: String?) {
-    androidx.compose.foundation.layout.Column {
-        Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    // A top bar is a fixed height: at a 200 % font size the title filled it and the status line under it was cut off
+    // (200 % renders 2026-12-11). Both grow to 130 % at most, like the bottom bar's labels.
+    Column {
+        Text(title, style = LocalTextStyle.current.cappedFontScale(), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
         if (!status.isNullOrBlank()) {
             Text(
                 status,
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelSmall.cappedFontScale(),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.basicMarquee()
             )
         }
+    }
+}
+
+internal const val CONFIRM_DIALOG_BUTTON_TAG = "confirm-dialog-button"
+
+/** The show/hide eye of a password field: one icon, one label, wherever a password is typed (F427). */
+@Composable
+fun PasswordEye(visible: Boolean, onToggle: () -> Unit) {
+    IconButton(onClick = onToggle) {
+        androidx.compose.material3.Icon(
+            if (visible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+            contentDescription = stringResource(R.string.tools_password_toggle_visibility)
+        )
     }
 }

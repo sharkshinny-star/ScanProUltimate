@@ -4,7 +4,7 @@ import android.app.Application
 import android.content.Context
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
-import com.example.scanpro.data.OcrScript
+import com.example.scanpro.model.OcrScript
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.PDPage
@@ -117,6 +117,24 @@ class PdfToTextTest {
             // Markup in the text is escaped, and the pages are apart by a page break.
             assertTrue(xml.contains("Gamma &amp; &lt;delta&gt;"))
             assertTrue(xml.contains("w:type=\"page\""))
+        }
+    }
+
+    @Test
+    fun thePowerPointFileHoldsOneSlidePerPageAndANoteForAnEmptyPage() {
+        val pages = listOf(
+            PdfTextPage("Alpha line\nSecond line", PageTextSource.TEXT_LAYER),
+            PdfTextPage("", PageTextSource.NONE)
+        )
+        val output = File(dir, "out.pptx")
+
+        PdfToTextEngine.write("My title", pages, TextExportFormat.POWERPOINT, output)
+
+        ZipFile(output).use { zip ->
+            val first = zip.getInputStream(zip.getEntry("ppt/slides/slide1.xml")).bufferedReader().readText()
+            val second = zip.getInputStream(zip.getEntry("ppt/slides/slide2.xml")).bufferedReader().readText()
+            assertTrue(first.contains("Alpha line") && first.contains("Second line"))
+            assertTrue(second.contains(com.example.scanpro.core.text.AppStrings.get(com.example.scanpro.R.string.tools_text_page_empty)))
         }
     }
 

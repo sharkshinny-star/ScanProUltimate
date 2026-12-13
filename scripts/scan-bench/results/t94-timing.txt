@@ -1,0 +1,36 @@
+R167a desktop timing harness: desktop JVM, not a device claim
+machine: Intel(R) Xeon(R) Processor @ 2.30GHz, 4 cores visible, Linux amd64, JVM Ubuntu 21.0.13.1, max heap 4096 MB
+OpenCV 4.9.0 (desktop org.openpnp build; the app ships its own trimmed 4.14 build for ARM)
+warm-up 5 per item, samples 30 per item (per scene for frames), one calling thread (OpenCV may use its own worker threads), wall clock (System.nanoTime)
+
+== 1. Frame analysis (DocumentEdgeDetector.detect, document mode, 1280x960 grey + quarter-size colour maps, no learned finder)
+fixtures: 12 fixed bench scenes (clean_a4_desk strong_perspective rotated_20deg page_near_frame_edge receipt_dark_desk low_contrast_grey_desk white_page_white_table busy_patterned_mat hard_shadow_across_page noisy_and_soft book_spread dim_light), 1280x960
+all scenes: n=360, p50 13.65 ms, p95 16.10 ms, max 35.25 ms
+  clean_a4_desk            p50  13.75  p95  19.69
+  strong_perspective       p50  13.09  p95  14.87
+  rotated_20deg            p50  13.95  p95  16.21
+  page_near_frame_edge     p50  14.09  p95  14.56
+  receipt_dark_desk        p50  11.14  p95  13.61
+  low_contrast_grey_desk   p50  11.88  p95  12.98
+  white_page_white_table   p50  11.83  p95  12.84
+  busy_patterned_mat       p50  15.27  p95  19.08
+  hard_shadow_across_page  p50  13.10  p95  13.91
+  noisy_and_soft           p50  14.77  p95  17.50
+  book_spread              p50  14.41  p95  16.72
+  dim_light                p50  13.52  p95  14.89
+
+== 2. Page enhancement (MatFilters.look on one fixed 3000x4000 RGB page cut flat from scene `clean_a4_desk`; input copied outside the timed span)
+filter       | enhance |   n |    p50 ms |    p95 ms
+ORIGINAL     | off     |  30 |         0 |         0
+AUTO         | on      |  30 |       237 |       258
+AUTO         | off     |  30 |       185 |       207
+COLOR        | on      |  30 |       262 |       279
+COLOR        | off     |  30 |       202 |       228
+GRAY         | on      |  30 |       280 |       307
+GRAY         | off     |  30 |       207 |       216
+BW           | on      |  30 |       204 |       216
+BW           | off     |  30 |       149 |       161
+WHITEBOARD   | on      |  30 |       266 |       284
+WHITEBOARD   | off     |  30 |       223 |       239
+
+All numbers above: desktop JVM, not a device claim.

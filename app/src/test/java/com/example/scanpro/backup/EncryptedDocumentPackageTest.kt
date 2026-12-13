@@ -2,18 +2,19 @@ package com.example.scanpro.backup
 
 import com.example.scanpro.R
 import com.example.scanpro.core.text.UserFacingException
-import com.example.scanpro.data.AnnotationType
-import com.example.scanpro.data.CropQuad
-import com.example.scanpro.data.NormalizedPoint
-import com.example.scanpro.data.OcrScript
-import com.example.scanpro.data.PageAdjustments
-import com.example.scanpro.data.PageAnnotation
-import com.example.scanpro.data.PageFilter
-import com.example.scanpro.data.PdfPageSize
-import com.example.scanpro.data.PdfQuality
-import com.example.scanpro.data.ScanDocument
-import com.example.scanpro.data.ScanMode
-import com.example.scanpro.data.ScanPage
+import com.example.scanpro.model.AnnotationType
+import com.example.scanpro.model.CropQuad
+import com.example.scanpro.model.NormalizedPoint
+import com.example.scanpro.model.OcrWord
+import com.example.scanpro.model.OcrScript
+import com.example.scanpro.model.PageAdjustments
+import com.example.scanpro.model.PageAnnotation
+import com.example.scanpro.model.PageFilter
+import com.example.scanpro.model.PdfPageSize
+import com.example.scanpro.model.PdfQuality
+import com.example.scanpro.model.ScanDocument
+import com.example.scanpro.model.ScanMode
+import com.example.scanpro.model.ScanPage
 import java.io.BufferedOutputStream
 import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
@@ -37,6 +38,10 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
+private const val LEASE_AGREEMENT = "Lease agreement"
+private const val MANIFEST_JSON = "manifest.json"
+private const val PAGES_0000_JPG = "pages/0000.jpg"
+
 /** Backup and restore, end to end on the JVM: the format, the editable settings, and what a bad or hostile file does. */
 class EncryptedDocumentPackageTest {
     @get:Rule val tmp = TemporaryFolder()
@@ -59,6 +64,7 @@ class EncryptedDocumentPackageTest {
                 id = "p$i", documentId = "d", position = i,
                 sourcePath = source.absolutePath, imagePath = image.absolutePath,
                 ocrText = "text of page $i", filter = if (i == 1) PageFilter.BW else PageFilter.COLOR,
+                ocrEdited = i == 2, ocrWords = if (i == 2) emptyList() else listOf(OcrWord("page", 0.1f, 0.2f, 0.3f, 0.25f)),
                 rotationDegrees = 90 * i, crop = crop, adjustments = adjustments,
                 annotations = if (i != 0) emptyList() else listOf(
                     PageAnnotation(id = "t1", type = AnnotationType.TEXT, x = 0.1f, y = 0.2f, width = 0.3f, height = 0.1f, text = "Hello"),
@@ -67,7 +73,7 @@ class EncryptedDocumentPackageTest {
             )
         }
         return ScanDocument(
-            id = "d", title = "Lease agreement", createdAt = 1, updatedAt = 2, pdfPath = "", pages = pages, sizeBytes = 0,
+            id = "d", title = LEASE_AGREEMENT, createdAt = 1, updatedAt = 2, pdfPath = "", pages = pages, sizeBytes = 0,
             tags = listOf("home", "legal"), folderName = "Housing",
             pdfQuality = PdfQuality.entries.first { it != PdfQuality.BALANCED }, pdfPageSize = PdfPageSize.entries.last(),
             searchablePdf = false, pageNumbers = true, scanMode = ScanMode.RECEIPT, ocrScript = OcrScript.entries.last()
@@ -105,7 +111,7 @@ class EncryptedDocumentPackageTest {
         val original = document()
         val restored = restore(exported(original))
 
-        assertEquals("Lease agreement", restored.title)
+        assertEquals(LEASE_AGREEMENT, restored.title)
         assertEquals("Housing", restored.folderName)
         assertEquals(listOf("home", "legal"), restored.tags)
         assertEquals(original.pdfQuality, restored.quality)
@@ -125,6 +131,9 @@ class EncryptedDocumentPackageTest {
             assertEquals(90 * i, page.rotationDegrees)
             assertEquals(crop, page.crop)
             assertEquals(adjustments, page.adjustments)
+            // A hand correction must survive, or the next edit re-runs OCR over it.
+            assertEquals(source.ocrEdited, page.ocrEdited)
+            assertEquals(source.ocrWords, page.ocrWords)
         }
     }
 
@@ -150,9 +159,9 @@ class EncryptedDocumentPackageTest {
     fun `the backup does not contain the page text in the clear`() {
         val bytes = exported().readBytes()
         val haystack = String(bytes, Charsets.ISO_8859_1)
-        assertFalse(haystack.contains("Lease agreement"))
+        assertFalse(haystack.contains(LEASE_AGREEMENT))
         assertFalse(haystack.contains("text of page 0"))
-        assertFalse(haystack.contains("manifest.json"))
+        assertFalse(haystack.contains(MANIFEST_JSON))
     }
 
     @Test
@@ -237,8 +246,8 @@ class EncryptedDocumentPackageTest {
 
     @Test
     fun `a backup made with a six-character password and 210k rounds still restores`() {
-        val manifest = """{"title":"old","pages":[{"file":"pages/0000.jpg","ocr":"hi"}]}"""
-        val file = craft("123456", iterations = 210_000, entries = listOf("manifest.json" to manifest.toByteArray(), "pages/0000.jpg" to bytes(1, 10)))
+        val manifest = """{"title":"old","pages":[{"file":"$PAGES_0000_JPG","ocr":"hi"}]}"""
+        val file = craft("123456", iterations = 210_000, entries = listOf(MANIFEST_JSON to manifest.toByteArray(), PAGES_0000_JPG to bytes(1, 10)))
         val restored = restore(file, pass = "123456")
         assertEquals("old", restored.title)
         assertEquals("hi", restored.pages.single().ocrText)
@@ -246,7 +255,7 @@ class EncryptedDocumentPackageTest {
 
     @Test
     fun `a backup with too many entries is refused`() {
-        val entries = (0..20_000).map { "e/$it" to ByteArray(0) } + ("manifest.json" to "{}".toByteArray())
+        val entries = (0..20_000).map { "e/$it" to ByteArray(0) } + (MANIFEST_JSON to "{}".toByteArray())
         val file = craft(password, entries = entries)
         val outDir = File(tmp.root, "restore-many")
         try {
@@ -256,6 +265,82 @@ class EncryptedDocumentPackageTest {
             assertEquals(R.string.err_backup_too_large, (expected as UserFacingException).messageRes)
         }
         assertFalse("the half-restored files are removed", outDir.exists())
+    }
+
+    @Test
+    fun `an oversized version 1 backup is refused before it is decrypted`() {
+        // Version 1 is one GCM stream, which Android buffers whole before releasing any plaintext, so a huge
+        // one must be refused on its size alone. The limit follows this machine's heap, so the file is made one
+        // byte past whatever it is. The file is sparse: only the header is really written.
+        val file = File(tmp.root, "legacy-huge.scanpro")
+        FileOutputStream(file).use { raw ->
+            val header = DataOutputStream(BufferedOutputStream(raw))
+            header.write(byteArrayOf('S'.code.toByte(), 'P'.code.toByte(), 'K'.code.toByte(), '1'.code.toByte()))
+            header.writeInt(100_000)
+            header.write(ByteArray(16) { it.toByte() })
+            header.flush()
+        }
+        java.io.RandomAccessFile(file, "rw").use { it.setLength(EncryptedDocumentPackage.legacyPackageLimit() + 1) }
+        val outDir = File(tmp.root, "restore-legacy-huge")
+        try {
+            EncryptedDocumentPackage.read(file, outDir, password.toCharArray())
+            fail("a version 1 backup over the limit should be refused")
+        } catch (expected: UserFacingException) {
+            assertEquals(R.string.err_backup_too_large, expected.messageRes)
+        }
+        assertFalse("the restore folder is removed", outDir.exists())
+    }
+
+    @Test
+    fun `a wrong password on a version 1 backup says so`() {
+        // Version 1 is one GCM stream: a wrong key fails its tag check, which surfaces as an authentication error
+        // inside an IOException, not as the version 2 "wrong key" error, and used to read as a generic failure.
+        val salt = ByteArray(16) { (it + 1).toByte() }
+        val iv = ByteArray(12) { (it + 40).toByte() }
+        val iterations = 100_000
+        val sealingKey = SecretKeySpec(
+            SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
+                .generateSecret(PBEKeySpec("the right password".toCharArray(), salt, iterations, 256)).encoded,
+            "AES"
+        )
+        val cipher = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding").apply {
+            init(javax.crypto.Cipher.ENCRYPT_MODE, sealingKey, javax.crypto.spec.GCMParameterSpec(128, iv))
+        }
+        val file = File(tmp.root, "legacy-v1.scanpro")
+        FileOutputStream(file).use { raw ->
+            val header = DataOutputStream(BufferedOutputStream(raw))
+            header.write(byteArrayOf('S'.code.toByte(), 'P'.code.toByte(), 'K'.code.toByte(), '1'.code.toByte()))
+            header.writeInt(iterations)
+            header.write(salt)
+            header.write(iv)
+            header.write(cipher.doFinal(bytes(7, 4096)))
+            header.flush()
+        }
+        val outDir = File(tmp.root, "restore-legacy-wrong")
+        try {
+            EncryptedDocumentPackage.read(file, outDir, "not the password".toCharArray())
+            fail("a wrong password should be refused")
+        } catch (expected: UserFacingException) {
+            assertEquals(R.string.err_backup_wrong_password, expected.messageRes)
+        }
+        assertFalse("the restore folder is removed", outDir.exists())
+    }
+
+    @Test
+    fun `a full phone is reported as not enough space, not as a bad password or file`() {
+        val full = java.io.IOException("write failed: ENOSPC (No space left on device)")
+        assertTrue(EncryptedDocumentPackage.isOutOfSpace(full))
+        // Found anywhere in the chain of causes, whichever wrapper the unzip or the copy put around it.
+        assertTrue(EncryptedDocumentPackage.isOutOfSpace(java.io.IOException("copy failed", RuntimeException("x", full))))
+        val mapped = EncryptedDocumentPackage.asUserFacing(full)
+        assertTrue(mapped is UserFacingException)
+        assertEquals(R.string.err_backup_no_space, (mapped as UserFacingException).messageRes)
+        assertTrue("the original error stays as the cause", mapped.cause === full)
+
+        // Anything else is passed on untouched.
+        val damaged = java.io.IOException("Backup is damaged")
+        assertFalse(EncryptedDocumentPackage.isOutOfSpace(damaged))
+        assertTrue(EncryptedDocumentPackage.asUserFacing(damaged) === damaged)
     }
 
     @Test
@@ -271,35 +356,50 @@ class EncryptedDocumentPackageTest {
 
     @Test
     fun `a header asking for an absurd number of rounds is refused before any key is made`() {
-        val file = craft(password, iterations = 10, entries = listOf("manifest.json" to "{}".toByteArray()))
+        val file = craft(password, iterations = 10, entries = listOf(MANIFEST_JSON to "{}".toByteArray()))
         assertRestoreFails(file, expectedCause = "Invalid backup header")
     }
 
     @Test
     fun `an entry that tries to leave the restore folder is refused`() {
         val outside = File(tmp.root, "escape.txt")
-        val file = craft(password, entries = listOf("../escape.txt" to "pwned".toByteArray(), "manifest.json" to "{}".toByteArray()))
+        val file = craft(password, entries = listOf("../escape.txt" to "pwned".toByteArray(), MANIFEST_JSON to "{}".toByteArray()))
         assertRestoreFails(file, expectedCause = "Unsafe backup entry")
         assertFalse("nothing was written outside", outside.exists())
     }
 
     @Test
+    fun `a directory entry cannot escape into a sibling with the same prefix`() {
+        val outDir = File(tmp.root, "restore")
+        val sibling = File(tmp.root, "restore-sibling")
+        val file = craft(password, entries = listOf("../restore-sibling/" to byteArrayOf()))
+        try {
+            restore(file, outDir = outDir)
+            fail("unsafe directory entry accepted")
+        } catch (expected: UserFacingException) {
+            assertTrue(expected.cause?.message.orEmpty().contains("Unsafe backup entry"))
+        }
+        assertFalse(sibling.exists())
+        assertFalse(outDir.exists())
+    }
+
+    @Test
     fun `a manifest pointing outside the restore folder is refused`() {
         val manifest = """{"title":"x","pages":[{"file":"../../outside.jpg"}]}"""
-        val file = craft(password, entries = listOf("manifest.json" to manifest.toByteArray(), "pages/0000.jpg" to bytes(1, 10)))
+        val file = craft(password, entries = listOf(MANIFEST_JSON to manifest.toByteArray(), PAGES_0000_JPG to bytes(1, 10)))
         assertRestoreFails(file, expectedCause = "Unsafe backup path")
     }
 
     @Test
     fun `annotation file paths from a backup never point outside it`() {
         val annotations = JSONArray()
-            .put(JSONObject().put("type", "TEXT").put("text", "hi").put("asset", "/data/data/com.scanpro.app/databases/library.db"))
+            .put(JSONObject().put("type", "TEXT").put("text", "hi").put("asset", "/data/data/com.scanpro.android/databases/library.db"))
             .put(JSONObject().put("type", "SIGNATURE").put("asset", "../../outside.png"))
             .toString()
-        val page = JSONObject().put("file", "pages/0000.jpg").put("source", "sources/0000").put("annotations", annotations)
+        val page = JSONObject().put("file", PAGES_0000_JPG).put("source", "sources/0000").put("annotations", annotations)
         val manifest = JSONObject().put("title", "x").put("pages", JSONArray().put(page)).toString()
         val file = craft(password, entries = listOf(
-            "manifest.json" to manifest.toByteArray(), "pages/0000.jpg" to bytes(1, 10), "sources/0000" to bytes(2, 10)
+            MANIFEST_JSON to manifest.toByteArray(), PAGES_0000_JPG to bytes(1, 10), "sources/0000" to bytes(2, 10)
         ))
         val restored = restore(file).pages.single().annotations
         // The text annotation survives without its path; the signature pointing outside the backup is dropped.
@@ -309,7 +409,7 @@ class EncryptedDocumentPackageTest {
 
     @Test
     fun `a backup with no pages is refused`() {
-        val file = craft(password, entries = listOf("manifest.json" to """{"title":"empty","pages":[]}""".toByteArray()))
+        val file = craft(password, entries = listOf(MANIFEST_JSON to """{"title":"empty","pages":[]}""".toByteArray()))
         assertRestoreFails(file, expectedCause = "Backup contains no pages")
     }
 

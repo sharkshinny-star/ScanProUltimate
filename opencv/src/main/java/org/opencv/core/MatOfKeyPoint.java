@@ -18,7 +18,6 @@ public class MatOfKeyPoint extends Mat {
         super(addr);
         if( !empty() && checkVector(_channels, _depth) < 0 )
             throw new IllegalArgumentException("Incompatible Mat");
-        //FIXME: do we need release() here?
     }
 
     public static MatOfKeyPoint fromNativeAddr(long addr) {
@@ -29,7 +28,6 @@ public class MatOfKeyPoint extends Mat {
         super(m, Range.all());
         if( !empty() && checkVector(_channels, _depth) < 0 )
             throw new IllegalArgumentException("Incompatible Mat");
-        //FIXME: do we need release() here?
     }
 
     public MatOfKeyPoint(KeyPoint...a) {

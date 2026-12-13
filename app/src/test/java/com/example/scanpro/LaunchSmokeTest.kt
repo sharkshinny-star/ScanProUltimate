@@ -12,6 +12,8 @@ import com.example.scanpro.core.text.AppLocale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -27,6 +29,16 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37])
 class LaunchSmokeTest {
+
+    /**
+     * Animations off, as on a test device: since U1 (F379) a fresh start shows the welcome, whose picture otherwise
+     * loops forever, and Robolectric's recreate() waits for the app to go idle. With animations off it draws still.
+     */
+    @Before
+    fun animationsOff() {
+        val resolver = ApplicationProvider.getApplicationContext<Context>().contentResolver
+        android.provider.Settings.Global.putFloat(resolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
+    }
 
     @Test
     fun `the app starts and reaches its first screen`() {
@@ -64,6 +76,54 @@ class LaunchSmokeTest {
         launch(fromHistory).use { scenario ->
             settle()
             scenario.onActivity { activity -> assertNull(shadowOf(activity).nextStartedActivity) }
+        }
+    }
+
+    /**
+     * F481: "Open with ScanPro" on a PDF from a file manager starts the viewer alone (no Home behind it), and Back
+     * closes ScanPro so the person is back in the file manager. On the oldest and newest versions only: the rest is
+     * the same code.
+     */
+    @Test
+    @Config(sdk = [24, 37])
+    fun `a pdf opened from another app shows only the viewer and back returns to that app`() {
+        val open = Intent(Intent.ACTION_VIEW).setDataAndType(android.net.Uri.parse("content://com.other.files/docs/1"), "application/pdf")
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        launch(open).use { scenario ->
+            settle()
+            scenario.onActivity { activity ->
+                val viewModel = androidx.lifecycle.ViewModelProvider(activity)[AppViewModel::class.java]
+                assertEquals("content://com.other.files/docs/1", viewModel.standalonePdf.value?.uri?.toString())
+                assertNull("the full app is not asked to navigate", viewModel.externalPdfViewRequest.value)
+                activity.onBackPressedDispatcher.onBackPressed()
+                assertTrue("Back closes ScanPro, back to the other app", activity.isFinishing)
+            }
+        }
+    }
+
+    /**
+     * F482: a photo shared to ScanPro opens the camera screen's review (which takes the photos over) instead of being
+     * saved at once. The photo here cannot be read (no such provider), so the review closes again with a message; what
+     * is checked is that the camera route took the photos and the app is still open.
+     */
+    @Test
+    @Config(sdk = [24, 37])
+    fun `a shared photo is handed to the scan review`() {
+        // A language already chosen, so the first-run picker does not stand in front of the app's screens.
+        ApplicationProvider.getApplicationContext<Context>().getSharedPreferences("app_locale", Context.MODE_PRIVATE)
+            .edit().putString("tag", "en").putBoolean("chosen", true).commit()
+        val share = Intent(Intent.ACTION_SEND).setType("image/jpeg")
+            .putExtra(Intent.EXTRA_STREAM, android.net.Uri.parse("content://com.other.gallery/photos/1"))
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        launch(share).use { scenario ->
+            settle()
+            scenario.onActivity { activity ->
+                val viewModel = androidx.lifecycle.ViewModelProvider(activity)[AppViewModel::class.java]
+                assertNull("the camera's review took the photos", viewModel.photosToReview.value)
+                // The camera screen tried to copy it in and said why it could not: the review path really ran.
+                org.junit.Assert.assertNotNull(org.robolectric.shadows.ShadowToast.getLatestToast())
+                assertFalse(activity.isFinishing)
+            }
         }
     }
 

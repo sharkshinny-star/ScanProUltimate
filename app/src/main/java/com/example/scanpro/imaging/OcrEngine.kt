@@ -2,11 +2,10 @@ package com.example.scanpro.imaging
 
 import android.content.Context
 import android.net.Uri
-import android.util.Log
 import com.example.scanpro.BuildConfig
 import com.example.scanpro.R
-import com.example.scanpro.data.OcrScript
-import com.example.scanpro.data.OcrWord
+import com.example.scanpro.model.OcrScript
+import com.example.scanpro.model.OcrWord
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.TextRecognizer
@@ -27,6 +26,9 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import com.example.scanpro.core.diagnostics.SafeLog
+import com.example.scanpro.core.text.UserFacingException
+import kotlinx.coroutines.CancellationException
 
 data class OcrResult(val text: String, val words: List<OcrWord>)
 
@@ -68,7 +70,8 @@ open class OcrEngine @Inject constructor(@ApplicationContext private val context
                 if (requestedScripts.add(script)) {
                     runCatching { modules.installModules(ModuleInstallRequest.newBuilder().addApi(recognizer).build()) }
                 }
-                throw IllegalStateException(context.getString(R.string.msg_ocr_model_downloading, context.getString(script.labelRes)))
+                // A message for people, so tool failures show it rather than a generic line (E01).
+                throw UserFacingException(R.string.msg_ocr_model_downloading, context.getString(script.labelRes))
             }
             requestedScripts += script
             runCatching { modules.installModules(ModuleInstallRequest.newBuilder().addApi(recognizer).build()).await() }
@@ -87,8 +90,22 @@ open class OcrEngine @Inject constructor(@ApplicationContext private val context
         readyScripts += script
     }
 
+    /** Whether Google Play services can run here; the Play build's recognition models live in it. Open for tests. */
+    protected open fun playServicesReady(): Boolean = com.example.scanpro.core.util.googlePlayServicesAvailable(context)
+
+    /**
+     * Without Play services (Huawei, many China-market phones, some custom ROMs) the module check failed and was read
+     * as "available", so recognition then failed with a misleading "still downloading" message or never finished.
+     * Checked before any ML Kit object is made, so it answers at once (OEM row 1, F523).
+     */
+    private fun requirePlayServices() {
+        if (!BuildConfig.BUNDLED_ML && !playServicesReady()) {
+            throw UserFacingException(R.string.msg_ocr_needs_play_services)
+        }
+    }
+
     /** Makes sure [script]'s model is on the device, downloading it if needed; throws a readable error otherwise. */
-    open suspend fun prepare(script: OcrScript) = ensureModel(script, recognizerFor(script), waitForDownload = true)
+    open suspend fun prepare(script: OcrScript) = requirePlayServices().let { ensureModel(script, recognizerFor(script), waitForDownload = true) }
 
     /** Recognised text plus the position of every word, so a PDF text layer can sit under the printed words. */
     /**
@@ -97,17 +114,19 @@ open class OcrEngine @Inject constructor(@ApplicationContext private val context
      */
     open suspend fun recognizeDetailed(file: File, script: OcrScript = OcrScript.LATIN): OcrResult = try {
         recognizeOrThrow(file, script)
-    } catch (cancelled: kotlinx.coroutines.CancellationException) {
+    } catch (cancelled: CancellationException) {
         throw cancelled
     } catch (error: Throwable) {
-        Log.w(TAG, "Text recognition failed (${script.name}) for ${file.name}", error)
+        SafeLog.w(TAG, "Text recognition failed (${script.name})", error)
         throw error
     }
 
     private suspend fun recognizeOrThrow(file: File, script: OcrScript): OcrResult {
+        requirePlayServices()
         // Rendered pages are already upright. Decoding at a bounded size keeps body text well above
-        // ML Kit's minimum glyph height while avoiding a full 3400px decode per page.
-        val bitmap = ImageProcessor.decodeScaled(file.absolutePath, OCR_MAX_DIMENSION)
+        // ML Kit's minimum glyph height while avoiding a full 3400px decode per page. A long receipt (over 2:1) keeps
+        // its short side instead, within the pixels of a 4:3 page at this size (S4); other pages decode exactly as before.
+        val bitmap = ImageProcessor.decodePageScaled(file.absolutePath, OCR_MAX_DIMENSION)
         val image = bitmap?.let { InputImage.fromBitmap(it, 0) }
             ?: InputImage.fromFilePath(context, Uri.fromFile(file))
         val recognizer = recognizerFor(script)
@@ -117,13 +136,26 @@ open class OcrEngine @Inject constructor(@ApplicationContext private val context
             bitmap?.recycle()
             throw error
         }
-        val task = recognizer.process(image)
+        // Read before recognition starts: the bitmap is recycled when ML Kit is done, possibly before the size is used.
+        val decodedWidth = bitmap?.width
+        val decodedHeight = bitmap?.height
+        val task = try {
+            recognizer.process(image)
+        } catch (error: Throwable) {
+            // Refused at once (a closed recognizer): no completion listener will ever free the pixels (F269).
+            bitmap?.recycle()
+            throw error
+        }
         // Recycle when ML Kit is done, not when this coroutine ends: a cancelled await would otherwise
         // free the pixels while recognition is still reading them.
         if (bitmap != null) task.addOnCompleteListener { bitmap.recycle() }
-        val result = task.await()
-        val width = (bitmap?.width ?: 0).toFloat()
-        val height = (bitmap?.height ?: 0).toFloat()
+        // A recogniser that never answers (a broken or half-installed Play services) must not hold a tool forever.
+        val result = withTimeoutOrNull(RECOGNISE_TIMEOUT_MS.milliseconds) { task.await() }
+            ?: throw UserFacingException(R.string.msg_ocr_timed_out)
+        // Without a decoded bitmap (ML Kit read the file itself) the boxes are in the image's own pixels: without its
+        // size every word was dropped, and Make searchable counted a page with text as "no text found".
+        val width = (decodedWidth ?: image.width).toFloat()
+        val height = (decodedHeight ?: image.height).toFloat()
         val words = if (width <= 0f || height <= 0f) emptyList() else buildList {
             result.textBlocks.forEach { block ->
                 block.lines.forEach { line ->
@@ -150,5 +182,6 @@ open class OcrEngine @Inject constructor(@ApplicationContext private val context
         const val TAG = "ScanProOcr"
         const val OCR_MAX_DIMENSION = 2400
         const val MODEL_WAIT_MS = 60_000L
+        const val RECOGNISE_TIMEOUT_MS = 90_000L
     }
 }

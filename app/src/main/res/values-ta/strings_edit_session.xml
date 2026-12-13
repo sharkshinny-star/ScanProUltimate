@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="edit_session_mode_edit_text">உரையைத் திருத்து</string>
+    <string name="edit_session_mode_add_text">உரையைச் சேர்</string>
+    <string name="edit_session_mode_mark_up">குறியிடு</string>
+    <string name="edit_session_mode_image">படம் அல்லது முத்திரை</string>
+    <string name="edit_session_applying">உங்கள் மாற்றங்கள் பயன்படுத்தப்படுகின்றன…</string>
+    <string name="edit_session_err_apply">இந்த மாற்றங்களைப் பயன்படுத்த முடியவில்லை. அவை இன்னும் இங்கேயே உள்ளன: மீண்டும் முயலவும், அல்லது இருப்பதைச் சேமிக்கவும்.</string>
+    <string name="edit_session_close_title">உங்கள் மாற்றங்களைச் சேமிக்கவா?</string>
+    <string name="edit_session_save_title">திருத்திய PDF-ஐச் சேமி</string>
+    <string name="edit_session_save_name">கோப்பின் பெயர்</string>
+    <string name="edit_session_save_copy">நகலைச் சேமி</string>
+    <string name="edit_session_save_copy_note">புதிய PDF உங்கள் முடிவுகளில் சேமிக்கப்படும். மூலக் கோப்பு மாறாது.</string>
+    <!-- P2-4 (B2): Home's second scan button; R95 (1): the viewer's action for a PDF opened from another app. -->
+    <string name="edit_session_err_restore">பயன்பாடு மூடப்பட்ட பிறகு இந்த PDF-இன் சேமிக்காத மாற்றங்களை வைத்திருக்க முடியவில்லை. PDF-ஐ மீண்டும் திறந்து முதலிலிருந்து தொடங்குங்கள் (பாதுகாக்கப்பட்ட PDF மீண்டும் கடவுச்சொல் கேட்கும்).</string>
+    <!-- PLAN-edit-3: Save to the original. -->
+    <string name="edit_session_save_original">மூலக் கோப்பில் சேமி</string>
+    <string name="edit_session_save_original_note">மூலக் கோப்பில் சேமித்தால் நீங்கள் திறந்த PDF மாறும். திருத்தங்களுக்கு முந்தைய பதிப்பு உங்கள் முடிவுகளில் வைக்கப்படும்.</string>
+    <string name="edit_session_before_edit_name">%1$s திருத்தங்களுக்கு முன்</string>
+    <string name="edit_session_signed_title">கையொப்பம் செல்லாததாகும்</string>
+    <string name="edit_session_signed_body">இந்த PDF-இல் டிஜிட்டல் கையொப்பம் உள்ளது. இதன் மேல் திருத்தங்களைச் சேமித்தால் கையொப்பம் செல்லாது. திருத்தங்களுக்கு முந்தைய பதிப்பு உங்கள் முடிவுகளில் வைக்கப்படும்.</string>
+    <string name="edit_session_signed_confirm">இருந்தாலும் சேமி</string>
+    <string name="msg_edit_saved_original">மூலக் கோப்பில் சேமிக்கப்பட்டது. திருத்தங்களுக்கு முந்தைய பதிப்பு உங்கள் முடிவுகளில் %1$s என்ற பெயரில் உள்ளது.</string>
+    <string name="msg_edit_original_unchanged">மூலக் கோப்பை மாற்ற முடியவில்லை, அதனால் அது அப்படியே உள்ளது. உங்கள் திருத்தங்கள் முடிவுகளில் நகலாகச் சேமிக்கப்பட்டுள்ளன.</string>
+    <string name="msg_edit_original_damaged">மூலக் கோப்பைச் சேமிக்க முடியவில்லை, அது சேதமடைந்திருக்கலாம். திருத்தங்களுக்கு முந்தைய பதிப்பு உங்கள் முடிவுகளில் %1$s என்ற பெயரில் உள்ளது.</string>
+</resources>

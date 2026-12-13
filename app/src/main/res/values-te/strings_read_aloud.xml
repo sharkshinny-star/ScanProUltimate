@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="doc_read_aloud">బిగ్గరగా చదవండి</string>
+    <string name="doc_read_aloud_stop">చదవడం ఆపండి</string>
+    <string name="doc_read_aloud_unavailable">ఈ ఫోన్‌లో బిగ్గరగా చదవడం అందుబాటులో లేదు. ఫోన్ టెక్స్ట్-టు-స్పీచ్ సెట్టింగ్‌లను తనిఖీ చేయండి.</string>
+    <string name="doc_read_aloud_language">మీ భాషకు వాయిస్ ఈ ఫోన్‌లో ఇన్‌స్టాల్ కాలేదు. ఫోన్ టెక్స్ట్-టు-స్పీచ్ సెట్టింగ్‌లలో ఒకదాన్ని ఇన్‌స్టాల్ చేయండి.</string>
+</resources>

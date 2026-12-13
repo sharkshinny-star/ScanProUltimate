@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Undo for destructive actions (F433, 2026-12-06). -->
+<resources>
+    <string name="qrhist_cleared">ചരിത്രം മായ്ച്ചു</string>
+    <string name="tools_results_deleted">ഫയൽ ഇല്ലാതാക്കി</string>
+</resources>

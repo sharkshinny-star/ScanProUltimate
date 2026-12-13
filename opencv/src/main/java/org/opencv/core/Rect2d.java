@@ -1,6 +1,7 @@
 package org.opencv.core;
 
 //javadoc:Rect2d_
+@SuppressWarnings({"java:S1104", "checkstyle:visibilitymodifier", "PMD.ClassVariableVisibility"})
 public class Rect2d {
 
     public double x, y, width, height;

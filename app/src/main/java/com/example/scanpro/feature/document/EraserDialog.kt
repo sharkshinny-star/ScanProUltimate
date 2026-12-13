@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.document
 
+import com.example.scanpro.core.ui.DiscardEditsDialog
 import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -17,7 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
+import com.example.scanpro.core.designsystem.scenes.FileLoadingAnimation
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -36,6 +37,7 @@ import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.background
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -54,10 +56,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.scanpro.R
-import com.example.scanpro.data.NormalizedPoint
+import com.example.scanpro.model.NormalizedPoint
 import com.example.scanpro.imaging.ImageProcessor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.FilterChipDefaults
+import kotlin.math.hypot
 
 private enum class Brush(val labelRes: Int, val size: Float) {
     SMALL(R.string.doc_brush_fine, 0.015f),
@@ -69,6 +75,8 @@ private enum class Brush(val labelRes: Int, val size: Float) {
  * Eraser: brush over stains, pen marks or handwriting, and on Apply they are filled in from the paper around
  * them. Strokes are kept as fractions of the page, so they land in the same place on the full-size page.
  */
+internal const val ERASER_TOOLS_TAG = "eraser_tools"
+
 @Composable
 fun EraserDialog(
     imagePath: String,
@@ -120,7 +128,7 @@ fun EraserDialog(
                 ) {
                     val image = bitmap
                     if (image == null) {
-                        CircularProgressIndicator()
+                        FileLoadingAnimation()
                     } else {
                         Canvas(
                             Modifier
@@ -164,14 +172,20 @@ fun EraserDialog(
                         }
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                // A FlowRow: the label plus three chips is wider than a 360 dp phone at large text; it wraps instead of cutting (R147).
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth().testTag(ERASER_TOOLS_TAG),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    itemVerticalAlignment = Alignment.CenterVertically
+                ) {
                     Text(stringResource(R.string.doc_brush), style = MaterialTheme.typography.labelLarge)
                     Brush.entries.forEach { option ->
-                        FilterChip(selected = brush == option, onClick = { brush = option }, label = { Text(stringResource(option.labelRes)) }, colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
+                        FilterChip(selected = brush == option, onClick = { brush = option }, label = { Text(stringResource(option.labelRes)) }, colors = FilterChipDefaults.filterChipColors(
                             containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                             selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
                             selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer
-                        ), shape = androidx.compose.foundation.shape.CircleShape)
+                        ), shape = CircleShape)
                     }
                 }
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.End) {
@@ -212,7 +226,7 @@ private fun simplify(points: List<NormalizedPoint>): List<NormalizedPoint> {
     val out = mutableListOf(points.first())
     points.drop(1).forEach { p ->
         val last = out.last()
-        if (kotlin.math.hypot(p.x - last.x, p.y - last.y) >= 0.004f) out += p
+        if (hypot(p.x - last.x, p.y - last.y) >= 0.004f) out += p
     }
     if (out.last() != points.last()) out += points.last()
     return out

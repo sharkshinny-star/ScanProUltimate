@@ -19,6 +19,13 @@
         <item quantity="one">%1$d பக்கம் பிரித்தெடுக்கப்பட்டது</item>
         <item quantity="other">%1$d பக்கங்கள் பிரித்தெடுக்கப்பட்டன</item>
     </plurals>
+    <string name="msg_document_gone">அந்த ஆவணம் இப்போது உங்கள் நூலகத்தில் இல்லை.</string>
+    <plurals name="tools_result_pages_skipped">
+        <item quantity="one">தேர்ந்தெடுத்த %1$d பக்கம் இந்தக் கோப்பில் இல்லை, தவிர்க்கப்பட்டது.</item>
+        <item quantity="other">தேர்ந்தெடுத்த %1$d பக்கங்கள் இந்தக் கோப்பில் இல்லை, தவிர்க்கப்பட்டன.</item>
+    </plurals>
+    <string name="msg_library_restored_from_copy">உங்கள் நூலகக் கோப்பு சேதமடைந்திருந்தது. சமீபத்திய தானியங்கி நகலிலிருந்து மீட்டெடுக்கப்பட்டது; கடந்த நாளின் மாற்றங்கள் இல்லாமல் இருக்கலாம்.</string>
+    <string name="msg_library_started_empty">உங்கள் நூலகக் கோப்பு சேதமடைந்தது, பயன்படுத்தக்கூடிய நகல் கிடைக்கவில்லை, எனவே நூலகம் காலியாகத் தொடங்கியது. உங்கள் ஆவணங்களின் கோப்புகள் இந்த ஃபோனில் உள்ளன: அமைப்புகள் > காணாமல் போன ஆவணங்களை மீட்டெடு.</string>
     <string name="tools_result_rotated">பக்கங்கள் சுழற்றப்பட்டன</string>
     <plurals name="tools_result_organized">
         <item quantity="one">%1$d பக்கம் மறுவரிசைப்படுத்திச் சேமிக்கப்பட்டது</item>
@@ -36,6 +43,7 @@
     <string name="tools_err_file_unreadable">ஃபைல் %1$d-ஐ PDF ஆகப் படிக்க முடியவில்லை (சேதமடைந்திருக்கலாம் அல்லது பாஸ்வேர்டால் பாதுகாக்கப்பட்டிருக்கலாம்)</string>
     <string name="tools_err_merge_no_pages">தேர்ந்தெடுத்த PDF-களில் பக்கங்கள் இல்லை</string>
     <string name="tools_err_no_pages">PDF-இல் பக்கங்கள் இல்லை</string>
+    <string name="tools_err_rotate_quarter_turns">பக்கங்களை 90, 180 அல்லது 270 டிகிரி மட்டுமே சுழற்ற முடியும்</string>
     <string name="tools_err_no_ranges">சரியான பக்க வரம்புகள் கொடுக்கப்படவில்லை</string>
     <string name="tools_err_extract_none">பிரித்தெடுக்கக் குறைந்தது ஒரு பக்கத்தைத் தேர்ந்தெடுங்கள்</string>
     <string name="tools_err_keep_one_page">PDF-இல் குறைந்தது ஒரு பக்கமாவது இருக்க வேண்டும்</string>

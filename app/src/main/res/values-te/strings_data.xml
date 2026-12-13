@@ -44,4 +44,8 @@
     <string name="data_kind_letter">లేఖ</string>
     <string name="data_kind_notes">నోట్స్</string>
     <string name="data_kind_general">డాక్యుమెంట్</string>
+    <string name="ocr_tier_fully_supported">పూర్తి మద్దతు</string>
+    <string name="ocr_tier_experimental">ప్రయోగాత్మకం</string>
+    <string name="ocr_tier_unsupported">ఇంకా మద్దతు లేదు</string>
+    <string name="ocr_script_with_tier">%1$s · %2$s</string>
 </resources>

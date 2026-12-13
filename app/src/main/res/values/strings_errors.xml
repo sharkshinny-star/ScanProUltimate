@@ -4,6 +4,7 @@
 
     <!-- Documents and pages -->
     <string name="err_page_not_found">This page no longer exists</string>
+    <string name="err_page_changed">This page was changed by another edit. Your change was not saved; try again.</string>
     <string name="err_document_not_found">This document no longer exists</string>
     <string name="err_choose_different_document">Choose a different document</string>
     <string name="err_could_not_decode_page">The page image couldn\'t be read</string>
@@ -40,6 +41,8 @@
     <string name="err_could_not_decrypt_backup">Couldn\'t decrypt the backup. Check the password and the file.</string>
     <string name="err_backup_wrong_password">That password didn\'t open the backup. Try again, or the file may be damaged.</string>
     <string name="err_backup_too_large">This backup is too large to restore</string>
+    <string name="err_backup_no_space">Not enough free space on this phone for the backup. Free up some space and try again.</string>
+    <string name="err_no_space">Not enough free space on this phone. Free up some space and try again.</string>
 
     <!-- Images and PDFs -->
     <string name="err_could_not_decode_image">The image %1$s couldn\'t be read</string>
@@ -63,7 +66,6 @@
         <item quantity="one">Use a password with at least %1$d character</item>
         <item quantity="other">Use a password with at least %1$d characters</item>
     </plurals>
-    <string name="err_could_not_protect_pdf">Couldn\'t protect this PDF: %1$s</string>
     <string name="err_could_not_protect_pdf_unsupported">Couldn\'t protect this PDF: the file isn\'t supported</string>
 
     <!-- Translation -->
@@ -80,4 +82,9 @@
     <string name="err_translation_unknown_language">The language of the text couldn\'t be identified</string>
     <string name="err_translation_language_unsupported">Translation isn\'t available for the detected language (%1$s)</string>
     <string name="err_translation_target_unsupported">Translation into this language isn\'t available</string>
+    <string name="err_file_too_large_to_open">This file is too large to open (limit %1$d MB)</string>
+    <plurals name="err_share_too_many_files">
+        <item quantity="one">Only the first %1$d of %2$d shared files will be imported</item>
+        <item quantity="other">Only the first %1$d of %2$d shared files will be imported</item>
+    </plurals>
 </resources>

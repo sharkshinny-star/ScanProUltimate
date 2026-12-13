@@ -21,6 +21,9 @@ class AppDiagnosticsRedactTest {
         val out = AppDiagnostics.redactPaths("wrote /data/user/0/com.example.scanpro/cache/exports/Passport scan.pdf done", paths, pkg)
         assertTrue(out.contains("exports/<file>"))
         assertFalse(out.contains("Passport"))
+        // The whole name, not only up to its first space.
+        assertFalse(out.contains("scan.pdf"))
+        assertTrue(out.endsWith("exports/<file> done"))
     }
 
     @Test

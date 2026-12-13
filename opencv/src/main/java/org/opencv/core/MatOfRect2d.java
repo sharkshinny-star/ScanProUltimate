@@ -17,7 +17,6 @@ public class MatOfRect2d extends Mat {
         super(addr);
         if( !empty() && checkVector(_channels, _depth) < 0 )
             throw new IllegalArgumentException("Incompatible Mat");
-        //FIXME: do we need release() here?
     }
 
     public static MatOfRect2d fromNativeAddr(long addr) {
@@ -28,7 +27,6 @@ public class MatOfRect2d extends Mat {
         super(m, Range.all());
         if( !empty() && checkVector(_channels, _depth) < 0 )
             throw new IllegalArgumentException("Incompatible Mat");
-        //FIXME: do we need release() here?
     }
 
     public MatOfRect2d(Rect2d...a) {

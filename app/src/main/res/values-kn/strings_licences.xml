@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_licences_title">ಓಪನ್-ಸೋರ್ಸ್ ಪರವಾನಗಿಗಳು</string>
+    <string name="settings_licences_summary">ScanPro ಬಳಸುವ ಲೈಬ್ರರಿಗಳು ಮತ್ತು ಫಾಂಟ್‌ಗಳು, ಪೂರ್ಣ ಪರವಾನಗಿಗಳೊಂದಿಗೆ. ಆಫ್‌ಲೈನ್‌ನಲ್ಲೂ ತೆರೆಯುತ್ತದೆ.</string>
+    <string name="settings_licences_intro">ಈ ಆ್ಯಪ್‌ನ ಲೈಬ್ರರಿಗಳು, ಫಾಂಟ್‌ಗಳು ಮತ್ತು ನೇಟಿವ್ ಕೋಡ್‌ನ ಪರವಾನಗಿಗಳು ಮತ್ತು ಸೂಚನೆಗಳು. ಎಲ್ಲವೂ ಆ್ಯಪ್‌ನಲ್ಲೇ ಇವೆ; ಇಂಟರ್ನೆಟ್‌ನಿಂದ ಏನೂ ಲೋಡ್ ಆಗುವುದಿಲ್ಲ.</string>
+    <string name="settings_licences_loading">ಪರವಾನಗಿಗಳು ಲೋಡ್ ಆಗುತ್ತಿವೆ…</string>
+    <string name="settings_licences_error">ಪರವಾನಗಿ ಪಟ್ಟಿಯನ್ನು ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ.</string>
+    <string name="settings_licences_retry">ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ</string>
+    <string name="settings_licences_show">ಪರವಾನಗಿ ತೋರಿಸಿ</string>
+    <string name="settings_licences_hide">ಪರವಾನಗಿ ಮರೆಮಾಡಿ</string>
+</resources>

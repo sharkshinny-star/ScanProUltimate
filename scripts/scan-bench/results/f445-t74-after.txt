@@ -1,0 +1,251 @@
+== 1. Black and white: ink kept %, paper noise % (black specks on paper), fragmentation (components / truth components, 1.00 ideal), truth components 1413
+ink           scene        enh | inkKept | paperNoise |   frag
+normal        clean        off |   100.0 |      0.00 |   0.82
+normal        clean        on  |   100.0 |      0.00 |   0.82
+normal        dark_room    off |   100.0 |      0.00 |   0.83
+normal        dark_room    on  |   100.0 |      0.00 |   0.84
+normal        hard_shadow  off |   100.0 |      0.00 |   0.83
+normal        hard_shadow  on  |   100.0 |      0.22 |   0.84
+normal        low_contrast off |   100.0 |      0.00 |   0.85
+normal        low_contrast on  |   100.0 |      0.00 |   0.70
+normal        side_ramp    off |   100.0 |      0.00 |   0.82
+normal        side_ramp    on  |   100.0 |      0.00 |   0.82
+normal        dim_noisy    off |   100.0 |      0.00 |   0.77
+normal        dim_noisy    on  |   100.0 |      0.00 |   0.70
+pencil        clean        off |   100.0 |      0.00 |   0.93
+pencil        clean        on  |   100.0 |      0.00 |   0.81
+pencil        dark_room    off |    99.8 |      0.00 |   0.96
+pencil        dark_room    on  |   100.0 |      0.00 |   0.79
+pencil        hard_shadow  off |    99.9 |      0.01 |   0.91
+pencil        hard_shadow  on  |   100.0 |      0.53 |   0.80
+pencil        low_contrast off |    99.4 |      0.00 |   0.97
+pencil        low_contrast on  |   100.0 |      0.00 |   0.69
+pencil        side_ramp    off |   100.0 |      0.00 |   0.90
+pencil        side_ramp    on  |   100.0 |      0.00 |   0.81
+pencil        dim_noisy    off |   100.0 |      0.00 |   0.90
+pencil        dim_noisy    on  |   100.0 |      0.04 |   0.66
+pencil_light  clean        off |   100.0 |      0.00 |   1.02
+pencil_light  clean        on  |   100.0 |      0.00 |   0.78
+pencil_light  dark_room    off |    99.4 |      0.00 |   1.05
+pencil_light  dark_room    on  |   100.0 |      0.69 |   0.78
+pencil_light  hard_shadow  off |    96.8 |      0.01 |   1.04
+pencil_light  hard_shadow  on  |   100.0 |      1.07 |   0.76
+pencil_light  low_contrast off |    91.9 |      0.00 |   1.20
+pencil_light  low_contrast on  |   100.0 |      0.00 |   0.66
+pencil_light  side_ramp    off |   100.0 |      0.00 |   1.02
+pencil_light  side_ramp    on  |   100.0 |      0.00 |   0.78
+pencil_light  dim_noisy    off |    99.5 |      0.00 |   0.96
+pencil_light  dim_noisy    on  |   100.0 |      1.05 |   0.64
+weak_printer  clean        off |    99.9 |      0.00 |   0.88
+weak_printer  clean        on  |   100.0 |      0.00 |   0.75
+weak_printer  dark_room    off |    99.5 |      0.00 |   0.93
+weak_printer  dark_room    on  |   100.0 |      0.00 |   0.74
+weak_printer  hard_shadow  off |    99.7 |      0.00 |   0.90
+weak_printer  hard_shadow  on  |   100.0 |      0.47 |   0.75
+weak_printer  low_contrast off |    99.4 |      0.00 |   0.91
+weak_printer  low_contrast on  |   100.0 |      0.00 |   0.62
+weak_printer  side_ramp    off |    99.9 |      0.00 |   0.88
+weak_printer  side_ramp    on  |   100.0 |      0.00 |   0.75
+weak_printer  dim_noisy    off |    99.9 |      0.00 |   0.79
+weak_printer  dim_noisy    on  |   100.0 |      0.00 |   0.63
+weak_soft     clean        off |    99.3 |      0.00 |   0.73
+weak_soft     clean        on  |   100.0 |      0.00 |   0.48
+weak_soft     dark_room    off |    96.7 |      0.00 |   0.61
+weak_soft     dark_room    on  |    99.3 |      0.00 |   0.33
+weak_soft     hard_shadow  off |    97.0 |      0.01 |   0.76
+weak_soft     hard_shadow  on  |    99.9 |      0.47 |   0.48
+weak_soft     low_contrast off |    90.9 |      0.00 |   0.87
+weak_soft     low_contrast on  |   100.0 |      0.00 |   0.31
+weak_soft     side_ramp    off |    99.3 |      0.00 |   0.73
+weak_soft     side_ramp    on  |   100.0 |      0.00 |   0.48
+weak_soft     dim_noisy    off |    98.2 |      0.00 |   0.65
+weak_soft     dim_noisy    on  |    99.7 |      0.00 |   0.35
+
+== 2. Sharpening (enhance on, normal ink): halo = brightness overshoot above the paper beside strokes; sharp = Laplacian variance on the text; noise = paper high-pass sigma; paper?L
+scene        filter  |  halo |   sharp | noise | paper?L
+clean        AUTO    |   0.0 |   41615 |  0.00 |    0.00
+clean        COLOR   |   0.0 |   38770 |  0.00 |    0.00
+clean        GRAY    |   0.0 |   38770 |  0.00 |    0.00
+dark_room    AUTO    |   0.0 |   39398 |  1.53 |    1.07
+dark_room    COLOR   |   0.0 |   36454 |  0.26 |    0.30
+dark_room    GRAY    |   0.0 |   36454 |  0.26 |    0.28
+hard_shadow  AUTO    |   0.0 |   41131 |  0.29 |    2.24
+hard_shadow  COLOR   |   0.0 |   38480 |  0.23 |    1.66
+hard_shadow  GRAY    |   0.0 |   38480 |  0.23 |    1.66
+low_contrast AUTO    |   0.0 |   18712 |  0.00 |    0.00
+low_contrast COLOR   |   0.0 |   17490 |  0.00 |    0.00
+low_contrast GRAY    |   0.0 |   17490 |  0.00 |    0.00
+dim_noisy    AUTO    |   0.0 |   16395 |  1.32 |    1.08
+dim_noisy    COLOR   |   0.0 |   14955 |  0.62 |    0.45
+dim_noisy    GRAY    |   0.0 |   14955 |  0.62 |    0.39
+
+== 2b. Sharpen candidates on the enhanced base scaled to 80% (headroom, so nothing clips): overshoot = mean brightness above the paper beside strokes (halo); gain = Laplacian variance relative to the unsharpened base; noise = paper high-pass sigma
+scene        candidate              | overshoot |   gain | noise
+clean        none                   |      0.00 |   1.00 |  0.05
+clean        unsharp 0.35           |      2.03 |   1.62 |  0.05
+clean        unsharp 0.60           |      3.98 |   2.03 |  0.05
+clean        guarded 0.35           |      0.00 |   1.23 |  0.05
+clean        guarded 0.60           |      0.00 |   1.34 |  0.05
+clean        guarded 0.90           |      0.00 |   1.45 |  0.05
+dark_room    none                   |      0.00 |   1.00 |  1.38
+dark_room    unsharp 0.35           |      1.88 |   1.64 |  1.77
+dark_room    unsharp 0.60           |      3.68 |   2.09 |  2.21
+dark_room    guarded 0.35           |      0.83 |   1.31 |  1.50
+dark_room    guarded 0.60           |      1.38 |   1.43 |  1.76
+dark_room    guarded 0.90           |      1.78 |   1.54 |  1.79
+hard_shadow  none                   |      0.00 |   1.00 |  0.13
+hard_shadow  unsharp 0.35           |      1.75 |   1.63 |  0.14
+hard_shadow  unsharp 0.60           |      3.70 |   2.03 |  0.19
+hard_shadow  guarded 0.35           |      0.00 |   1.23 |  0.13
+hard_shadow  guarded 0.60           |      0.00 |   1.34 |  0.16
+hard_shadow  guarded 0.90           |      0.00 |   1.45 |  0.16
+low_contrast none                   |      0.00 |   1.00 |  0.04
+low_contrast unsharp 0.35           |      0.00 |   1.45 |  0.04
+low_contrast unsharp 0.60           |      2.80 |   1.81 |  0.06
+low_contrast guarded 0.35           |      0.00 |   1.38 |  0.04
+low_contrast guarded 0.60           |      0.00 |   1.67 |  0.04
+low_contrast guarded 0.90           |      0.00 |   2.02 |  0.04
+dim_noisy    none                   |      0.00 |   1.00 |  0.80
+dim_noisy    unsharp 0.35           |      0.00 |   1.45 |  0.91
+dim_noisy    unsharp 0.60           |      2.38 |   1.81 |  1.27
+dim_noisy    guarded 0.35           |      0.00 |   1.37 |  0.82
+dim_noisy    guarded 0.60           |      0.00 |   1.65 |  1.06
+dim_noisy    guarded 0.90           |      0.00 |   2.00 |  1.07
+
+== 3. Coloured paper: chroma kept = paper chroma in the output / paper chroma of the clean page (1.00 keeps the tint, 0.00 is white paper); hue shift in degrees; paper L
+paper    scene        filter     enh |  chroma |    hue | paperL
+yellow   clean        AUTO       on  |    0.78 |      2 |   96.1
+yellow   clean        COLOR      on  |    0.78 |      2 |   96.1
+yellow   clean        GRAY       on  |    0.00 |      0 |  100.0
+yellow   clean        WHITEBOARD on  |    0.00 |      0 |  100.0
+yellow   hard_shadow  AUTO       on  |    0.78 |      2 |   95.8
+yellow   hard_shadow  COLOR      on  |    0.78 |      2 |   95.9
+yellow   hard_shadow  GRAY       on  |    0.00 |      0 |   99.8
+yellow   hard_shadow  WHITEBOARD on  |    0.00 |      0 |  100.0
+yellow   dark_room    AUTO       on  |    0.10 |      5 |   98.7
+yellow   dark_room    COLOR      on  |    0.07 |      7 |   99.8
+yellow   dark_room    GRAY       on  |    0.00 |      0 |   99.7
+yellow   dark_room    WHITEBOARD on  |    0.00 |      0 |  100.0
+pink     clean        AUTO       on  |    1.00 |      0 |   90.6
+pink     clean        COLOR      on  |    1.00 |      0 |   90.6
+pink     clean        GRAY       on  |    0.00 |      0 |  100.0
+pink     clean        WHITEBOARD on  |    0.00 |      0 |  100.0
+pink     hard_shadow  AUTO       on  |    0.94 |     13 |   90.3
+pink     hard_shadow  COLOR      on  |    0.94 |     13 |   90.4
+pink     hard_shadow  GRAY       on  |    0.00 |      0 |   99.8
+pink     hard_shadow  WHITEBOARD on  |    0.00 |      0 |  100.0
+pink     dark_room    AUTO       on  |    0.07 |      0 |   98.7
+pink     dark_room    COLOR      on  |    0.03 |      0 |   99.8
+pink     dark_room    GRAY       on  |    0.00 |      0 |   99.8
+pink     dark_room    WHITEBOARD on  |    0.00 |      0 |  100.0
+blue     clean        AUTO       on  |    1.00 |      0 |   86.3
+blue     clean        COLOR      on  |    1.00 |      0 |   86.3
+blue     clean        GRAY       on  |    0.00 |      0 |  100.0
+blue     clean        WHITEBOARD on  |    0.00 |      0 |  100.0
+blue     hard_shadow  AUTO       on  |    0.86 |     -4 |   88.0
+blue     hard_shadow  COLOR      on  |    0.86 |     -4 |   88.1
+blue     hard_shadow  GRAY       on  |    0.00 |      0 |   99.8
+blue     hard_shadow  WHITEBOARD on  |    0.00 |      0 |  100.0
+blue     dark_room    AUTO       on  |    0.02 |      0 |   98.6
+blue     dark_room    COLOR      on  |    0.01 |      0 |   99.8
+blue     dark_room    GRAY       on  |    0.00 |      0 |   99.8
+blue     dark_room    WHITEBOARD on  |    0.00 |      0 |  100.0
+normal   warm_cast    AUTO       on  |    0.00 |      0 |  100.0
+normal   warm_cast    COLOR      on  |    0.00 |      0 |  100.0
+normal   warm_cast    GRAY       on  |    0.00 |      0 |  100.0
+normal   warm_cast    WHITEBOARD on  |    0.00 |      0 |  100.0
+normal   dark_room    AUTO       on  |    0.29 |      0 |   98.9
+normal   dark_room    COLOR      on  |    0.12 |      0 |   99.9
+normal   dark_room    GRAY       on  |    0.00 |      0 |   99.9
+normal   dark_room    WHITEBOARD on  |    0.00 |      0 |  100.0
+normal   colour_cast  AUTO       on  |    0.00 |      0 |  100.0
+normal   colour_cast  COLOR      on  |    0.00 |      0 |  100.0
+normal   colour_cast  GRAY       on  |    0.00 |      0 |  100.0
+normal   colour_cast  WHITEBOARD on  |    0.00 |      0 |  100.0
+
+== 5. Black and white on coloured paper, and weak ink on it (stage 2d, F446): as section 1
+ink               scene        enh | inkKept | paperNoise |   frag
+yellow            clean        off |   100.0 |      0.00 |   0.82
+yellow            clean        on  |   100.0 |      0.00 |   0.82
+yellow            dark_room    off |   100.0 |      0.00 |   0.83
+yellow            dark_room    on  |   100.0 |      0.00 |   0.83
+yellow            hard_shadow  off |   100.0 |      0.24 |   0.82
+yellow            hard_shadow  on  |   100.0 |      0.19 |   0.84
+yellow            low_contrast off |   100.0 |      0.00 |   0.87
+yellow            low_contrast on  |   100.0 |      0.00 |   0.70
+yellow            side_ramp    off |   100.0 |      0.00 |   0.82
+yellow            side_ramp    on  |   100.0 |      0.00 |   0.82
+yellow            dim_noisy    off |   100.0 |      0.00 |   0.77
+yellow            dim_noisy    on  |   100.0 |      0.00 |   0.70
+pink              clean        off |   100.0 |      0.00 |   0.82
+pink              clean        on  |   100.0 |      0.00 |   0.82
+pink              dark_room    off |   100.0 |      0.00 |   0.83
+pink              dark_room    on  |   100.0 |      0.00 |   0.84
+pink              hard_shadow  off |   100.0 |      0.01 |   0.82
+pink              hard_shadow  on  |   100.0 |      0.23 |   0.84
+pink              low_contrast off |   100.0 |      0.00 |   0.87
+pink              low_contrast on  |   100.0 |      0.00 |   0.70
+pink              side_ramp    off |   100.0 |      0.00 |   0.82
+pink              side_ramp    on  |   100.0 |      0.00 |   0.82
+pink              dim_noisy    off |   100.0 |      0.00 |   0.77
+pink              dim_noisy    on  |   100.0 |      0.00 |   0.70
+blue              clean        off |   100.0 |      0.00 |   0.82
+blue              clean        on  |   100.0 |      0.00 |   0.82
+blue              dark_room    off |   100.0 |      0.00 |   0.83
+blue              dark_room    on  |   100.0 |      0.00 |   0.84
+blue              hard_shadow  off |   100.0 |      0.00 |   0.85
+blue              hard_shadow  on  |   100.0 |      0.22 |   0.84
+blue              low_contrast off |   100.0 |      0.00 |   0.88
+blue              low_contrast on  |   100.0 |      0.00 |   0.69
+blue              side_ramp    off |   100.0 |      0.00 |   0.82
+blue              side_ramp    on  |   100.0 |      0.00 |   0.82
+blue              dim_noisy    off |   100.0 |      0.00 |   0.77
+blue              dim_noisy    on  |   100.0 |      0.00 |   0.70
+pencil+yellow     clean        off |    99.7 |      0.00 |   0.94
+pencil+yellow     clean        on  |   100.0 |      0.00 |   0.81
+pencil+yellow     dark_room    off |   100.0 |      0.00 |   0.93
+pencil+yellow     dark_room    on  |   100.0 |      0.00 |   0.81
+pencil+yellow     hard_shadow  off |    99.7 |      0.20 |   0.93
+pencil+yellow     hard_shadow  on  |   100.0 |      0.57 |   0.80
+pencil+yellow     low_contrast off |    99.3 |      0.00 |   0.97
+pencil+yellow     low_contrast on  |   100.0 |      0.00 |   0.69
+pencil+yellow     side_ramp    off |   100.0 |      0.00 |   0.89
+pencil+yellow     side_ramp    on  |   100.0 |      0.00 |   0.81
+pencil+yellow     dim_noisy    off |    99.2 |      0.00 |   0.89
+pencil+yellow     dim_noisy    on  |   100.0 |      0.05 |   0.67
+pencil_light+blue clean        off |    99.6 |      0.00 |   1.01
+pencil_light+blue clean        on  |   100.0 |      0.00 |   0.78
+pencil_light+blue dark_room    off |    98.9 |      0.00 |   1.04
+pencil_light+blue dark_room    on  |   100.0 |      1.57 |   0.78
+pencil_light+blue hard_shadow  off |    77.6 |      0.00 |   0.82
+pencil_light+blue hard_shadow  on  |   100.0 |      1.06 |   0.77
+pencil_light+blue low_contrast off |    85.8 |      0.00 |   1.25
+pencil_light+blue low_contrast on  |   100.0 |      0.00 |   0.67
+pencil_light+blue side_ramp    off |   100.0 |      0.00 |   1.02
+pencil_light+blue side_ramp    on  |   100.0 |      0.00 |   0.78
+pencil_light+blue dim_noisy    off |    99.4 |      0.00 |   0.97
+pencil_light+blue dim_noisy    on  |   100.0 |      2.27 |   0.64
+weak_printer+pink clean        off |    99.9 |      0.00 |   0.88
+weak_printer+pink clean        on  |   100.0 |      0.00 |   0.75
+weak_printer+pink dark_room    off |    99.5 |      0.00 |   0.92
+weak_printer+pink dark_room    on  |   100.0 |      0.00 |   0.73
+weak_printer+pink hard_shadow  off |    99.7 |      0.01 |   0.90
+weak_printer+pink hard_shadow  on  |   100.0 |      0.50 |   0.75
+weak_printer+pink low_contrast off |    99.3 |      0.00 |   0.91
+weak_printer+pink low_contrast on  |   100.0 |      0.00 |   0.63
+weak_printer+pink side_ramp    off |    99.9 |      0.00 |   0.88
+weak_printer+pink side_ramp    on  |   100.0 |      0.00 |   0.75
+weak_printer+pink dim_noisy    off |    99.9 |      0.00 |   0.79
+weak_printer+pink dim_noisy    on  |   100.0 |      0.00 |   0.64
+weak_soft+yellow  clean        off |    98.5 |      0.00 |   0.72
+weak_soft+yellow  clean        on  |   100.0 |      0.00 |   0.48
+weak_soft+yellow  dark_room    off |    97.3 |      0.00 |   0.62
+weak_soft+yellow  dark_room    on  |    99.2 |      0.00 |   0.33
+weak_soft+yellow  hard_shadow  off |    98.3 |      0.19 |   0.72
+weak_soft+yellow  hard_shadow  on  |    99.9 |      0.50 |   0.48
+weak_soft+yellow  low_contrast off |    89.9 |      0.00 |   0.89
+weak_soft+yellow  low_contrast on  |   100.0 |      0.00 |   0.32
+weak_soft+yellow  side_ramp    off |    98.6 |      0.00 |   0.72
+weak_soft+yellow  side_ramp    on  |   100.0 |      0.00 |   0.48
+weak_soft+yellow  dim_noisy    off |    97.3 |      0.00 |   0.64
+weak_soft+yellow  dim_noisy    on  |    99.7 |      0.00 |   0.34

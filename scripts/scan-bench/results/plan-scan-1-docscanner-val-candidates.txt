@@ -1,0 +1,594 @@
+  win  area 0.50 sides 1.00 1.00 1.00 1.00 | oracle area 0.50 sides 1.00 1.00 1.00 1.00
+  corners TL 0.11% (+2,+0) TR 0.07% (+0,-1) BR 0.34% (+2,+5) BL 0.17% (-3,+1)
+DIAG docscanner-D01-S1 | truthArea 0.50 | win conf 0.717 | n 8 | oracle err 0.15 score 0.704 rank 2 | win err 0.17
+  win  area 0.56 sides 0.39 1.00 B B | oracle area 0.29 sides 1.00 1.00 1.00 1.00
+  corners TL 0.92% (-14,-4) TR 0.21% (+3,+2) BR 0.42% (-2,+7) BL 1.13% (-14,+11)
+DIAG docscanner-D01-S2 | truthArea 0.28 | win conf 0.500 | n 10 | oracle err 0.58 score 0.441 rank 3 | win err 0.67
+  win  area 0.85 sides B B B B | oracle area 0.07 sides 1.00 1.00 1.00 1.00
+  corners TL 0.04% (+0,+0) TR 0.43% (+6,+3) BR 0.31% (+3,+4) BL 0.16% (+0,+3)
+DIAG docscanner-D01-S3 | truthArea 0.07 | win conf 0.624 | n 9 | oracle err 0.16 score 0.476 rank 2 | win err 0.23
+  win  area 0.36 sides 1.00 0.72 1.00 1.00 | oracle area 0.36 sides 1.00 0.72 1.00 1.00
+  corners TL 0.20% (-1,+3) TR 0.56% (+9,-2) BR 0.77% (+12,+4) BL 0.06% (-1,+1)
+DIAG docscanner-D01-S4 | truthArea 0.36 | win conf 0.633 | n 8 | oracle err 0.17 score 0.633 rank 1 | win err 0.40
+  win  area 0.83 sides B B B B | oracle area 0.43 sides 1.00 1.00 1.00 1.00
+  corners TL 0.11% (-1,+1) TR 0.51% (+8,+2) BR 0.39% (+1,+6) BL 0.39% (+3,+6)
+DIAG docscanner-D03-S1 | truthArea 0.42 | win conf 0.741 | n 8 | oracle err 0.25 score 0.688 rank 2 | win err 0.35
+  win  area 0.52 sides 1.00 0.25 0.92 0.53 | oracle area 0.51 sides 1.00 1.00 0.75 0.53
+  corners TL 0.27% (-4,+1) TR 0.26% (+4,+2) BR 0.74% (+4,+11) BL 2.08% (+32,+9)
+DIAG docscanner-D03-S2 | truthArea 0.52 | win conf 0.532 | n 3 | oracle err 0.73 score 0.523 rank 2 | win err 0.84
+  win  area 0.12 sides 1.00 1.00 1.00 1.00 | oracle area 0.12 sides 1.00 1.00 1.00 1.00
+  corners TL 0.06% (+0,-1) TR 0.23% (+3,+2) BR 0.15% (+2,+0) BL 0.03% (+0,+0)
+DIAG docscanner-D03-S3 | truthArea 0.12 | win conf 0.547 | n 17 | oracle err 0.10 score 0.547 rank 1 | win err 0.12
+  win  area 0.32 sides 1.00 1.00 1.00 1.00 | oracle area 0.32 sides 1.00 1.00 1.00 1.00
+  corners TL 0.38% (-6,+1) TR 0.19% (-0,-3) BR 0.61% (+9,-4) BL 0.25% (+1,+4)
+DIAG docscanner-D03-S4 | truthArea 0.32 | win conf 0.628 | n 7 | oracle err 0.32 score 0.628 rank 1 | win err 0.36
+  win  area 0.82 sides B 1.00 0.97 B | oracle area 0.45 sides 1.00 1.00 1.00 1.00
+  corners TL 0.38% (-1,-6) TR 0.32% (+3,-4) BR 0.27% (+4,-1) BL 0.24% (-2,+3)
+DIAG docscanner-D04-S1 | truthArea 0.45 | win conf 0.746 | n 8 | oracle err 0.16 score 0.671 rank 4 | win err 0.30
+  win  area 0.76 sides 0.92 B B 0.56 | oracle area 0.54 sides 1.00 1.00 0.97 0.94
+  corners TL 0.24% (-3,-2) TR 0.29% (+4,-2) BR 1.02% (+7,+15) BL 0.48% (-7,-2)
+DIAG docscanner-D04-S2 | truthArea 0.54 | win conf 0.609 | n 7 | oracle err 0.21 score 0.576 rank 2 | win err 0.51
+  win  area 0.10 sides 1.00 1.00 1.00 0.83 | oracle area 0.10 sides 1.00 1.00 1.00 0.83
+  corners TL 0.20% (-3,-1) TR 0.28% (+4,-1) BR 0.19% (+3,+0) BL 0.26% (-4,-2)
+DIAG docscanner-D04-S3 | truthArea 0.10 | win conf 0.538 | n 11 | oracle err 0.09 score 0.538 rank 1 | win err 0.23
+  win  area 0.57 sides 0.22 1.00 0.76 1.00 | oracle area 0.57 sides 0.22 1.00 0.76 1.00
+  corners TL 1.57% (-23,+10) TR 0.47% (+1,-7) BR 0.26% (+3,-3) BL 0.40% (+1,+6)
+DIAG docscanner-D04-S4 | truthArea 0.57 | win conf 0.728 | n 5 | oracle err 0.58 score 0.728 rank 1 | win err 0.67
+  win  area 0.89 sides B B B B | oracle area 0.44 sides 1.00 1.00 1.00 1.00
+  corners TL 0.18% (-1,+3) TR 0.30% (+1,+5) BR 0.20% (+3,+0) BL 0.37% (-1,+6)
+DIAG docscanner-D05-S1 | truthArea 0.44 | win conf 0.706 | n 8 | oracle err 0.18 score 0.698 rank 2 | win err 0.26
+  win  area 0.77 sides 0.78 0.94 B 0.94 | oracle area 0.47 sides 1.00 0.92 1.00 1.00
+  corners TL 0.43% (-5,+5) TR 0.35% (+5,+2) BR 0.43% (+1,+7) BL 0.67% (-7,+8)
+DIAG docscanner-D05-S2 | truthArea 0.47 | win conf 0.568 | n 8 | oracle err 0.38 score 0.549 rank 4 | win err 0.47
+  win  area 0.86 sides B B B B | oracle area 0.11 sides 1.00 1.00 1.00 1.00
+  corners TL 0.15% (+2,+1) TR 0.37% (+6,+2) BR 0.07% (-1,+1) BL 0.14% (-1,+2)
+DIAG docscanner-D05-S3 | truthArea 0.11 | win conf 0.610 | n 12 | oracle err 0.14 score 0.530 rank 3 | win err 0.18
+  win  area 0.84 sides B B 0.86 0.83 | oracle area 0.33 sides 1.00 1.00 1.00 1.00
+  corners TL 0.31% (+4,+3) TR 0.15% (-2,+2) BR 0.05% (-0,+1) BL 0.38% (+2,+6)
+DIAG docscanner-D05-S4 | truthArea 0.34 | win conf 0.615 | n 7 | oracle err 0.16 score 0.601 rank 3 | win err 0.23
+  win  area 0.44 sides 1.00 1.00 1.00 1.00 | oracle area 0.44 sides 1.00 1.00 1.00 1.00
+  corners TL 0.29% (-1,-4) TR 0.59% (+8,+4) BR 0.70% (+6,+10) BL 0.16% (+1,+2)
+DIAG docscanner-D06-S1 | truthArea 0.43 | win conf 0.661 | n 8 | oracle err 0.34 score 0.661 rank 1 | win err 0.43
+  win  area 0.85 sides B B B B | oracle area 0.43 sides 0.78 1.00 1.00 1.00
+  corners TL 0.57% (+9,+0) TR 0.11% (+1,-1) BR 0.13% (+2,+1) BL 0.36% (+5,+3)
+DIAG docscanner-D06-S2 | truthArea 0.43 | win conf 0.570 | n 6 | oracle err 0.20 score 0.485 rank 4 | win err 0.29
+  win  area 0.78 sides B B B B | oracle area 0.11 sides 1.00 1.00 1.00 1.00
+  corners TL 0.35% (-0,+6) TR 0.11% (+2,+0) BR 0.28% (+4,+1) BL 0.29% (+2,+4)
+DIAG docscanner-D06-S3 | truthArea 0.11 | win conf 0.660 | n 10 | oracle err 0.19 score 0.538 rank 2 | win err 0.26
+  win  area 0.63 sides 1.00 1.00 0.53 1.00 | oracle area 0.63 sides 1.00 1.00 0.78 1.00
+  corners TL 0.06% (-1,+0) TR 0.08% (+1,-0) BR 0.51% (+7,+4) BL 0.55% (+1,+9)
+DIAG docscanner-D06-S4 | truthArea 0.63 | win conf 0.746 | n 8 | oracle err 0.19 score 0.732 rank 2 | win err 0.30
+  win  area 0.46 sides 1.00 1.00 0.14 1.00 | oracle area 0.46 sides 1.00 1.00 0.14 1.00
+  corners TL 0.16% (-0,+3) TR 0.08% (+1,-1) BR 2.32% (+30,-22) BL 0.43% (-3,+6)
+DIAG docscanner-D08-S1 | truthArea 0.46 | win conf 0.669 | n 8 | oracle err 0.73 score 0.669 rank 1 | win err 0.75
+  win  area 0.90 sides B B B B | oracle area 0.48 sides 1.00 0.58 1.00 1.00
+  corners TL 0.42% (-7,-1) TR 0.74% (+11,+5) BR 0.40% (+3,+5) BL 0.75% (+10,+7)
+DIAG docscanner-D08-S2 | truthArea 0.48 | win conf 0.655 | n 3 | oracle err 0.42 score 0.542 rank 2 | win err 0.58
+  win  area 0.11 sides 1.00 0.44 1.00 1.00 | oracle area 0.11 sides 1.00 0.44 1.00 1.00
+  corners TL 0.45% (+7,-3) TR 0.16% (+2,+2) BR 1.21% (+19,+2) BL 0.24% (-2,+3)
+DIAG docscanner-D08-S3 | truthArea 0.11 | win conf 0.517 | n 17 | oracle err 0.10 score 0.517 rank 1 | win err 0.51
+  win  area 0.59 sides 1.00 0.89 0.14 1.00 | oracle area 0.59 sides 1.00 0.89 0.14 1.00
+  corners TL 0.26% (+1,+4) TR 0.31% (+3,-4) BR 4.44% (+48,-53) BL 0.39% (-2,+6)
+DIAG docscanner-D08-S4 | truthArea 0.59 | win conf 0.718 | n 8 | oracle err 1.31 score 0.718 rank 1 | win err 1.35
+  win  area 0.50 sides 1.00 1.00 1.00 1.00 | oracle area 0.50 sides 1.00 1.00 1.00 1.00
+  corners TL 0.19% (-3,+1) TR 0.04% (-0,+1) BR 0.27% (+4,+2) BL 0.28% (+2,+4)
+DIAG docscanner-D09-S1 | truthArea 0.50 | win conf 0.694 | n 8 | oracle err 0.15 score 0.694 rank 2 | win err 0.19
+  win  area 0.79 sides 0.91 0.64 0.92 B | oracle area 0.47 sides 1.00 1.00 1.00 1.00
+  corners TL 0.09% (-0,-1) TR 0.07% (+1,-1) BR 0.12% (+2,+1) BL 0.12% (-2,+1)
+DIAG docscanner-D09-S2 | truthArea 0.47 | win conf 0.596 | n 8 | oracle err 0.13 score 0.531 rank 3 | win err 0.10
+  win  area 0.83 sides B B B B | oracle area 0.16 sides 1.00 1.00 1.00 1.00
+  corners TL 0.16% (-2,+1) TR 0.24% (-2,-3) BR 0.36% (+6,-0) BL 0.12% (+0,+2)
+DIAG docscanner-D09-S3 | truthArea 0.16 | win conf 0.682 | n 10 | oracle err 0.15 score 0.550 rank 3 | win err 0.22
+  win  area 0.62 sides 1.00 1.00 0.22 1.00 | oracle area 0.63 sides 1.00 1.00 0.17 1.00
+  corners TL 1.20% (-18,+5) TR 0.21% (+1,+3) BR 2.68% (+38,-19) BL 0.59% (+0,+9)
+DIAG docscanner-D09-S4 | truthArea 0.63 | win conf 0.733 | n 8 | oracle err 0.97 score 0.716 rank 2 | win err 1.17
+  win  area 0.80 sides 1.00 0.94 1.00 0.47 | oracle area 0.80 sides 1.00 0.94 1.00 0.47
+  corners TL 0.58% (-9,+2) TR 0.28% (+0,-4) BR 0.38% (+3,-5) BL 0.24% (-3,-3)
+DIAG docscanner-D31-S1 | truthArea 0.80 | win conf 0.760 | n 4 | oracle err 0.22 score 0.760 rank 1 | win err 0.37
+  win  area 0.60 sides 1.00 1.00 0.22 B | oracle area 0.60 sides 1.00 1.00 0.22 B
+  corners TL 0.64% (-10,-3) TR 0.09% (-1,-1) BR 0.69% (-3,+11) BL 4.66% (-6,-74)
+DIAG docscanner-D31-S2 | truthArea 0.62 | win conf 0.607 | n 5 | oracle err 1.39 score 0.607 rank 1 | win err 1.52
+  win  area 0.72 sides 0.89 1.00 1.00 0.31 | oracle area 0.72 sides 0.89 1.00 1.00 0.31
+  corners TL 7.75% (-124,-0) TR 0.14% (-2,+1) BR 0.27% (-4,-1) BL 0.46% (+7,-1)
+DIAG docscanner-D31-S3 | truthArea 0.67 | win conf 0.647 | n 3 | oracle err 2.18 score 0.647 rank 1 | win err 2.16
+  win  area 0.15 sides 1.00 1.00 1.00 1.00 | oracle area 0.15 sides 1.00 1.00 1.00 1.00
+  corners TL 0.15% (-0,+2) TR 0.36% (-3,-5) BR 0.33% (+5,-1) BL 0.16% (+2,+2)
+DIAG docscanner-D31-S4 | truthArea 0.15 | win conf 0.541 | n 13 | oracle err 0.25 score 0.541 rank 1 | win err 0.25
+  win  area 0.70 sides 1.00 0.64 0.14 0.94 | oracle area 0.70 sides 1.00 0.64 0.14 0.94
+  corners TL 0.29% (-2,-4) TR 0.50% (+2,+8) BR 0.28% (-4,+1) BL 4.87% (-0,+78)
+DIAG docscanner-D32-S1 | truthArea 0.67 | win conf 0.699 | n 4 | oracle err 1.67 score 0.699 rank 1 | win err 1.49
+  win  area 0.46 sides 0.17 0.53 0.00 1.00 | oracle area 0.45 sides 0.64 0.58 0.00 1.00
+  corners TL 0.59% (-4,+9) TR 0.71% (-7,+9) BR 1.08% (+8,-15) BL 0.45% (+0,-7)
+DIAG docscanner-D32-S2 | truthArea 0.46 | win conf 0.563 | n 8 | oracle err 0.56 score 0.554 rank 2 | win err 0.71
+  win  area 0.88 sides B 0.14 0.31 B | oracle area 0.70 sides 1.00 0.69 1.00 1.00
+  corners TL 0.13% (-2,-1) TR 0.55% (+5,+8) BR 0.31% (-3,+4) BL 0.17% (-2,-1)
+DIAG docscanner-D32-S3 | truthArea 0.70 | win conf 0.567 | n 5 | oracle err 0.32 score 0.399 rank 4 | win err 0.29
+  win  area 0.13 sides 1.00 0.92 1.00 1.00 | oracle area 0.14 sides 1.00 0.89 1.00 1.00
+  corners TL 0.26% (+4,+1) TR 0.58% (+6,-7) BR 0.15% (+0,+2) BL 0.13% (+1,-2)
+DIAG docscanner-D32-S4 | truthArea 0.13 | win conf 0.521 | n 11 | oracle err 0.29 score 0.481 rank 2 | win err 0.28
+  win  area 0.62 sides 1.00 1.00 0.97 1.00 | oracle area 0.62 sides 1.00 1.00 0.97 1.00
+  corners TL 0.40% (+5,-3) TR 0.16% (+3,+1) BR 0.48% (+4,+6) BL 0.33% (+4,-3)
+DIAG docscanner-D33-S1 | truthArea 0.62 | win conf 0.736 | n 6 | oracle err 0.30 score 0.736 rank 1 | win err 0.34
+  win  area 0.47 sides 1.00 0.92 0.22 1.00 | oracle area 0.47 sides 1.00 0.94 0.33 0.69
+  corners TL 0.26% (+2,+3) TR 0.15% (+2,+1) BR 1.03% (-9,+14) BL 5.71% (-27,-87)
+DIAG docscanner-D33-S2 | truthArea 0.49 | win conf 0.552 | n 10 | oracle err 1.40 score 0.380 rank 2 | win err 1.79
+  win  area 0.16 sides 1.00 1.00 1.00 1.00 | oracle area 0.16 sides 1.00 1.00 1.00 1.00
+  corners TL 0.10% (-1,+1) TR 0.26% (+3,-2) BR 0.21% (-0,+3) BL 0.11% (-2,-1)
+DIAG docscanner-D33-S3 | truthArea 0.16 | win conf 0.536 | n 16 | oracle err 0.18 score 0.536 rank 1 | win err 0.17
+  win  area 0.66 sides 1.00 1.00 0.94 1.00 | oracle area 0.66 sides 1.00 1.00 0.97 1.00
+  corners TL 0.22% (+3,-2) TR 0.33% (+1,+5) BR 0.22% (-3,-2) BL 0.25% (+3,-3)
+DIAG docscanner-D33-S4 | truthArea 0.66 | win conf 0.727 | n 6 | oracle err 0.17 score 0.711 rank 2 | win err 0.26
+  win  area 0.56 sides 1.00 1.00 1.00 1.00 | oracle area 0.57 sides 1.00 1.00 1.00 1.00
+  corners TL 0.42% (+4,-5) TR 0.09% (+0,+1) BR 0.40% (-6,+1) BL 0.20% (-1,-3)
+DIAG docscanner-D34-S1 | truthArea 0.56 | win conf 0.723 | n 6 | oracle err 0.19 score 0.666 rank 3 | win err 0.28
+  win  area 0.39 sides 1.00 1.00 0.97 1.00 | oracle area 0.39 sides 1.00 1.00 0.97 1.00
+  corners TL 0.26% (+2,-4) TR 0.16% (-2,-2) BR 0.39% (-6,+2) BL 0.15% (+2,-1)
+DIAG docscanner-D34-S2 | truthArea 0.39 | win conf 0.562 | n 11 | oracle err 0.13 score 0.562 rank 1 | win err 0.24
+  win  area 0.73 sides 1.00 0.86 1.00 1.00 | oracle area 0.72 sides 1.00 1.00 1.00 0.94
+  corners TL 0.36% (+6,-1) TR 0.11% (-1,+1) BR 0.27% (-3,+3) BL 0.19% (+1,-3)
+DIAG docscanner-D34-S3 | truthArea 0.72 | win conf 0.782 | n 6 | oracle err 0.21 score 0.758 rank 3 | win err 0.23
+  win  area 0.21 sides 1.00 1.00 1.00 1.00 | oracle area 0.21 sides 1.00 1.00 1.00 1.00
+  corners TL 0.26% (+4,-1) TR 0.02% (-0,-0) BR 0.09% (-1,-0) BL 0.26% (-2,+4)
+DIAG docscanner-D34-S4 | truthArea 0.21 | win conf 0.561 | n 10 | oracle err 0.16 score 0.561 rank 1 | win err 0.16
+  win  area 0.76 sides 0.03 1.00 0.78 0.12 | oracle area 0.76 sides 0.03 1.00 0.78 0.12
+  corners TL 4.96% (-77,+19) TR 0.31% (+3,-4) BR 0.47% (-3,-7) BL 0.51% (+8,+1)
+DIAG docscanner-D36-S1 | truthArea 0.73 | win conf 0.734 | n 3 | oracle err 1.62 score 0.734 rank 1 | win err 1.56
+  win  area 0.88 sides B B B B | oracle area 0.41 sides 1.00 1.00 0.86 1.00
+  corners TL 0.20% (-1,+3) TR 0.45% (+1,+7) BR 0.79% (-13,-1) BL 0.74% (-7,-9)
+DIAG docscanner-D36-S2 | truthArea 0.41 | win conf 0.720 | n 7 | oracle err 0.36 score 0.544 rank 3 | win err 0.55
+  win  area 0.90 sides 0.08 0.14 B B | oracle area 0.75 sides 0.00 1.00 1.00 0.19
+  corners TL 6.27% (-99,+14) TR 0.39% (+5,-4) BR 0.46% (-6,-4) BL 0.53% (+8,-2)
+DIAG docscanner-D36-S3 | truthArea 0.71 | win conf 0.714 | n 3 | oracle err 1.91 score 0.636 rank 2 | win err 1.91
+  win  area 0.28 sides 1.00 1.00 1.00 1.00 | oracle area 0.28 sides 1.00 1.00 1.00 1.00
+  corners TL 0.10% (+0,-2) TR 0.05% (+1,-1) BR 0.33% (-5,-0) BL 0.33% (+5,-0)
+DIAG docscanner-D36-S4 | truthArea 0.29 | win conf 0.581 | n 11 | oracle err 0.19 score 0.581 rank 1 | win err 0.20
+  win  area 0.71 sides 0.08 1.00 0.86 0.22 | oracle area 0.71 sides 0.08 1.00 0.86 0.22
+  corners TL 4.68% (-71,+24) TR 0.48% (+3,-7) BR 0.34% (-2,-5) BL 0.51% (+7,-5)
+DIAG docscanner-D39-S1 | truthArea 0.69 | win conf 0.710 | n 3 | oracle err 1.45 score 0.710 rank 1 | win err 1.50
+  win  area 0.50 sides 1.00 0.53 0.42 1.00 | oracle area 0.50 sides 1.00 0.53 0.42 1.00
+  corners TL 0.40% (+6,-3) TR 0.20% (-3,+0) BR 0.77% (-8,+10) BL 3.24% (+3,-52)
+DIAG docscanner-D39-S2 | truthArea 0.51 | win conf 0.576 | n 7 | oracle err 1.13 score 0.576 rank 1 | win err 1.15
+  win  area 0.73 sides 1.00 0.86 0.64 0.92 | oracle area 0.72 sides 1.00 1.00 1.00 1.00
+  corners TL 0.48% (+5,-6) TR 0.41% (-5,-5) BR 0.38% (-4,-5) BL 0.53% (+6,-6)
+DIAG docscanner-D39-S3 | truthArea 0.72 | win conf 0.775 | n 8 | oracle err 0.25 score 0.753 rank 3 | win err 0.45
+  win  area 0.67 sides 0.03 1.00 0.14 B | oracle area 0.51 sides 0.14 0.92 0.00 0.22
+  corners TL 33.60% (-307,-441) TR 0.09% (+1,-1) BR 0.53% (+8,+2) BL 14.12% (-197,+110)
+DIAG docscanner-D39-S4 | truthArea 0.34 | win conf 0.564 | n 5 | oracle err 7.07 score 0.125 rank 5 | win err 12.08
+  win  area 0.74 sides 1.00 0.86 0.25 0.64 | oracle area 0.74 sides 1.00 0.86 0.25 0.64
+  corners TL 0.18% (-1,+3) TR 0.67% (-1,+11) BR 0.23% (+3,-3) BL 4.27% (+2,+68)
+DIAG docscanner-D40-S1 | truthArea 0.71 | win conf 0.706 | n 3 | oracle err 1.54 score 0.706 rank 1 | win err 1.34
+  win  area 0.57 sides 0.19 0.64 1.00 1.00 | oracle area 0.57 sides 0.72 0.72 1.00 1.00
+  corners TL 0.76% (-5,+11) TR 0.72% (+1,+12) BR 1.91% (-30,+5) BL 0.31% (+2,+5)
+DIAG docscanner-D40-S2 | truthArea 0.58 | win conf 0.570 | n 4 | oracle err 0.76 score 0.570 rank 2 | win err 0.93
+  win  area 0.76 sides 0.89 0.83 0.94 1.00 | oracle area 0.77 sides 0.72 1.00 1.00 1.00
+  corners TL 0.79% (-10,+8) TR 0.37% (-5,-3) BR 0.47% (+6,-4) BL 0.17% (+2,+1)
+DIAG docscanner-D40-S3 | truthArea 0.76 | win conf 0.783 | n 6 | oracle err 0.43 score 0.696 rank 2 | win err 0.45
+  win  area 0.58 sides 0.69 B B 0.06 | oracle area 0.19 sides 1.00 1.00 1.00 1.00
+  corners TL 0.10% (+1,-1) TR 0.08% (-0,+1) BR 0.10% (-0,+2) BL 0.08% (-1,-1)
+DIAG docscanner-D40-S4 | truthArea 0.19 | win conf 0.578 | n 7 | oracle err 0.12 score 0.553 rank 2 | win err 0.09
+  win  area 0.31 sides 1.00 1.00 1.00 1.00 | oracle area 0.30 sides 1.00 1.00 1.00 1.00
+  corners TL 0.34% (+2,+5) TR 0.21% (+1,+3) BR 0.42% (-6,-3) BL 0.31% (-1,+5)
+DIAG docscanner-D11-S1 | truthArea 0.31 | win conf 0.643 | n 6 | oracle err 0.26 score 0.609 rank 4 | win err 0.32
+  win  area 0.26 sides 1.00 1.00 1.00 1.00 | oracle area 0.25 sides 1.00 1.00 1.00 1.00
+  corners TL 0.42% (-4,+5) TR 0.13% (+2,+0) BR 0.50% (-3,+7) BL 0.11% (+2,-1)
+DIAG docscanner-D11-S2 | truthArea 0.25 | win conf 0.541 | n 9 | oracle err 0.22 score 0.524 rank 4 | win err 0.29
+  win  area 0.08 sides 1.00 1.00 1.00 1.00 | oracle area 0.08 sides 1.00 1.00 1.00 1.00
+  corners TL 0.17% (+3,-0) TR 0.37% (+3,+5) BR 0.44% (-2,+7) BL 0.42% (-5,-5)
+DIAG docscanner-D11-S3 | truthArea 0.08 | win conf 0.430 | n 10 | oracle err 0.23 score 0.422 rank 2 | win err 0.35
+  win  area 0.80 sides B B 0.00 0.00 | oracle area 0.22 sides 0.61 0.31 0.97 0.67
+  corners TL 0.56% (-3,+9) TR 0.21% (-3,+1) BR 1.34% (+21,+2) BL 0.08% (-0,+1)
+DIAG docscanner-D11-S4 | truthArea 0.21 | win conf 0.768 | n 3 | oracle err 0.73 score 0.119 rank 3 | win err 0.55
+  win  area 0.28 sides 0.83 1.00 0.53 0.92 | oracle area 0.28 sides 1.00 1.00 1.00 1.00
+  corners TL 0.65% (+2,+10) TR 0.46% (-0,-7) BR 0.33% (+5,-1) BL 1.23% (+14,+14)
+DIAG docscanner-D12-S1 | truthArea 0.28 | win conf 0.534 | n 175 | oracle err 0.29 score 0.503 rank 2 | win err 0.67
+  win  area 0.15 sides 1.00 1.00 0.83 0.94 | oracle area 0.17 sides 1.00 1.00 1.00 1.00
+  corners TL 0.52% (-3,+8) TR 0.45% (+2,+7) BR 0.33% (-5,-1) BL 0.19% (+3,+2)
+DIAG docscanner-D12-S2 | truthArea 0.17 | win conf 0.420 | n 178 | oracle err 0.30 score 0.417 rank 3 | win err 0.37
+  win  area 0.20 sides 1.00 1.00 1.00 1.00 | oracle area 0.20 sides 1.00 1.00 1.00 1.00
+  corners TL 0.57% (+4,+8) TR 0.15% (-1,+2) BR 0.47% (+5,+6) BL 0.29% (+4,+2)
+DIAG docscanner-D12-S3 | truthArea 0.20 | win conf 0.463 | n 101 | oracle err 0.31 score 0.445 rank 2 | win err 0.37
+  win  area 0.90 sides B B B B | oracle area 0.10 sides 0.97 0.86 0.31 0.61
+  corners TL 0.56% (+8,+4) TR 0.55% (-4,+8) BR 0.47% (+7,-1) BL 2.56% (+19,-36)
+DIAG docscanner-D12-S4 | truthArea 0.11 | win conf 0.735 | n 4 | oracle err 1.02 score 0.286 rank 3 | win err 1.04
+  win  area 0.24 sides 1.00 1.00 1.00 0.94 | oracle area 0.23 sides 1.00 1.00 1.00 1.00
+  corners TL 0.14% (+2,+1) TR 0.40% (+4,-5) BR 0.50% (-2,+8) BL 0.21% (+0,+3)
+DIAG docscanner-D13-S1 | truthArea 0.23 | win conf 0.572 | n 6 | oracle err 0.20 score 0.549 rank 3 | win err 0.31
+  win  area 0.61 sides 0.44 B B 0.00 | oracle area 0.22 sides 1.00 1.00 0.92 0.92
+  corners TL 0.39% (-5,+4) TR 0.32% (-5,-1) BR 0.38% (+1,+6) BL 0.37% (+2,+6)
+DIAG docscanner-D13-S2 | truthArea 0.22 | win conf 0.531 | n 9 | oracle err 0.25 score 0.495 rank 5 | win err 0.37
+  win  area 0.22 sides 1.00 0.97 1.00 0.97 | oracle area 0.22 sides 1.00 0.97 1.00 0.97
+  corners TL 0.16% (+1,+2) TR 0.32% (+4,+3) BR 0.42% (+1,+7) BL 0.46% (+3,+7)
+DIAG docscanner-D13-S3 | truthArea 0.22 | win conf 0.493 | n 6 | oracle err 0.22 score 0.493 rank 1 | win err 0.34
+  win  area 0.63 sides B B B B | oracle area 0.63 sides B B B B
+  corners TL 27.54% (-249,-364) TR 27.65% (+312,-313) BR 22.86% (+176,-320) BL 22.68% (-339,-128)
+DIAG docscanner-D13-S4 | truthArea 0.25 | win conf 0.632 | n 2 | oracle err 25.18 score 0.632 rank 1 | win err 25.18
+  win  area 0.88 sides B B B B | oracle area 0.25 sides 1.00 1.00 1.00 0.83
+  corners TL 0.17% (+1,-2) TR 14.41% (-230,+13) BR 4.07% (-64,+12) BL 6.56% (-5,-105)
+DIAG docscanner-D14-S1 | truthArea 0.25 | win conf 0.813 | n 3 | oracle err 0.24 score 0.180 rank 3 | win err 6.30
+  win  area 0.17 sides 0.89 1.00 1.00 0.97 | oracle area 0.17 sides 1.00 1.00 1.00 1.00
+  corners TL 0.36% (+1,+6) TR 0.22% (-4,+1) BR 0.20% (+3,+0) BL 0.22% (+2,-3)
+DIAG docscanner-D14-S2 | truthArea 0.17 | win conf 0.394 | n 16 | oracle err 0.19 score 0.335 rank 3 | win err 0.25
+  win  area 0.61 sides 0.00 B 0.00 0.00 | oracle area 0.06 sides 1.00 1.00 1.00 1.00
+  corners TL 0.23% (+4,+1) TR 0.39% (-3,+5) BR 0.23% (-1,+4) BL 0.37% (+6,-0)
+DIAG docscanner-D14-S3 | truthArea 0.06 | win conf 0.446 | n 6 | oracle err 0.19 score 0.308 rank 4 | win err 0.30
+  win  area 0.47 sides B B B B | oracle area 0.15 sides 0.36 0.53 1.00 1.00
+  corners TL 45.99% (-376,-633) TR 33.55% (+300,-445) BR 24.26% (+161,-353) BL 37.97% (-485,-366)
+DIAG docscanner-D14-S4 | truthArea 0.16 | win conf 0.634 | n 3 | oracle err 1.05 score 0.119 rank 3 | win err 35.44
+  win  area 0.30 sides 1.00 1.00 1.00 0.83 | oracle area 0.30 sides 1.00 1.00 1.00 0.89
+  corners TL 0.39% (-4,+5) TR 0.28% (+3,+3) BR 0.16% (+1,-2) BL 0.30% (+1,+5)
+DIAG docscanner-D15-S1 | truthArea 0.29 | win conf 0.599 | n 7 | oracle err 0.23 score 0.573 rank 4 | win err 0.28
+  win  area 0.55 sides 0.19 0.09 B B | oracle area 0.29 sides 1.00 1.00 1.00 0.94
+  corners TL 0.52% (+7,+5) TR 0.37% (+0,+6) BR 0.14% (+2,+1) BL 0.31% (-1,+5)
+DIAG docscanner-D15-S2 | truthArea 0.29 | win conf 0.588 | n 5 | oracle err 0.36 score 0.570 rank 4 | win err 0.33
+  win  area 0.46 sides 0.14 0.00 B B | oracle area 0.18 sides 1.00 1.00 1.00 0.86
+  corners TL 0.73% (+7,+10) TR 0.14% (+1,+2) BR 0.30% (+5,-1) BL 0.33% (-4,-4)
+DIAG docscanner-D15-S3 | truthArea 0.18 | win conf 0.611 | n 6 | oracle err 0.35 score 0.503 rank 4 | win err 0.38
+  win  area 0.61 sides B B B B | oracle area 0.22 sides 0.61 1.00 0.97 0.19
+  corners TL 2.23% (-35,-7) TR 0.28% (-2,+4) BR 1.22% (+1,-19) BL 4.82% (+72,-29)
+DIAG docscanner-D15-S4 | truthArea 0.23 | win conf 0.538 | n 11 | oracle err 1.84 score 0.317 rank 5 | win err 2.14
+  win  area 0.18 sides 1.00 1.00 0.56 0.97 | oracle area 0.20 sides 1.00 1.00 1.00 0.97
+  corners TL 0.21% (-1,-3) TR 0.19% (-1,+3) BR 0.28% (+4,-2) BL 0.42% (-2,+6)
+DIAG docscanner-D16-S1 | truthArea 0.20 | win conf 0.490 | n 6 | oracle err 0.30 score 0.469 rank 3 | win err 0.28
+  win  area 0.16 sides 1.00 1.00 1.00 1.00 | oracle area 0.16 sides 1.00 1.00 1.00 1.00
+  corners TL 0.11% (-0,-2) TR 0.08% (+1,-1) BR 0.19% (-0,+3) BL 0.06% (-1,-0)
+DIAG docscanner-D16-S2 | truthArea 0.15 | win conf 0.474 | n 12 | oracle err 0.15 score 0.474 rank 1 | win err 0.11
+  win  area 0.13 sides 1.00 1.00 1.00 0.50 | oracle area 0.13 sides 0.72 1.00 0.89 0.94
+  corners TL 0.57% (+7,+5) TR 0.17% (-3,-1) BR 0.44% (+3,-6) BL 0.48% (-3,+7)
+DIAG docscanner-D16-S3 | truthArea 0.13 | win conf 0.489 | n 23 | oracle err 0.37 score 0.362 rank 5 | win err 0.42
+  win  area 0.79 sides B B B B | oracle area 0.21 sides B B B B
+  corners TL 26.53% (-415,-87) TR 6.12% (+89,-40) BR 50.38% (-173,+787) BL 55.05% (-506,+721)
+DIAG docscanner-D16-S4 | truthArea 0.13 | win conf 0.786 | n 2 | oracle err 34.11 score 0.392 rank 2 | win err 34.52
+  win  area 0.32 sides 1.00 1.00 1.00 1.00 | oracle area 0.32 sides 1.00 1.00 1.00 1.00
+  corners TL 0.24% (+1,+4) TR 0.21% (-1,+3) BR 0.36% (+5,+3) BL 0.19% (+3,+1)
+DIAG docscanner-D19-S1 | truthArea 0.32 | win conf 0.623 | n 6 | oracle err 0.24 score 0.606 rank 2 | win err 0.25
+  win  area 0.26 sides 1.00 1.00 1.00 1.00 | oracle area 0.26 sides 1.00 1.00 1.00 1.00
+  corners TL 0.30% (+4,+3) TR 0.09% (-1,+1) BR 0.23% (-3,-2) BL 0.18% (+3,-0)
+DIAG docscanner-D19-S2 | truthArea 0.26 | win conf 0.507 | n 10 | oracle err 0.16 score 0.507 rank 1 | win err 0.20
+  win  area 0.28 sides 1.00 1.00 1.00 1.00 | oracle area 0.27 sides 1.00 1.00 1.00 1.00
+  corners TL 0.03% (-0,+0) TR 0.15% (+0,+2) BR 0.18% (-0,-3) BL 0.07% (-1,+1)
+DIAG docscanner-D19-S3 | truthArea 0.27 | win conf 0.588 | n 6 | oracle err 0.11 score 0.571 rank 2 | win err 0.11
+  win  area 0.60 sides B B B B | oracle area 0.24 sides 0.58 0.67 1.00 0.97
+  corners TL 0.41% (-4,+5) TR 0.94% (-15,-4) BR 0.74% (+12,+1) BL 0.34% (+2,-5)
+DIAG docscanner-D19-S4 | truthArea 0.24 | win conf 0.572 | n 3 | oracle err 0.65 score 0.474 rank 2 | win err 0.61
+  win  area 0.78 sides B 0.03 0.69 B | oracle area 0.50 sides 0.81 1.00 0.53 0.31
+  corners TL 4.29% (-69,-3) TR 0.73% (+5,+11) BR 0.32% (-5,-1) BL 5.82% (-92,+14)
+DIAG docscanner-D21-S1 | truthArea 0.54 | win conf 0.572 | n 7 | oracle err 1.91 score 0.514 rank 3 | win err 2.79
+  win  area 0.40 sides 0.78 1.00 0.50 B | oracle area 0.39 sides 0.92 1.00 0.50 1.00
+  corners TL 3.79% (-53,-29) TR 0.27% (+2,+4) BR 0.40% (+3,-5) BL 4.27% (+14,-67)
+DIAG docscanner-D21-S2 | truthArea 0.39 | win conf 0.487 | n 33 | oracle err 1.42 score 0.405 rank 9 | win err 2.18
+  win  area 0.15 sides 1.00 1.00 1.00 1.00 | oracle area 0.12 sides 1.00 1.00 0.56 1.00
+  corners TL 1.83% (-29,-5) TR 0.09% (+1,+1) BR 0.32% (-0,+5) BL 2.69% (-43,+6)
+DIAG docscanner-D21-S3 | truthArea 0.13 | win conf 0.517 | n 15 | oracle err 1.11 score 0.374 rank 8 | win err 1.23
+  win  area 0.76 sides B B B B | oracle area 0.71 sides 0.56 1.00 B B
+  corners TL 3.86% (-55,-28) TR 0.43% (-7,-2) BR 0.62% (-3,-10) BL 3.52% (-34,-45)
+DIAG docscanner-D21-S4 | truthArea 0.67 | win conf 0.627 | n 5 | oracle err 2.11 score 0.583 rank 2 | win err 2.11
+  win  area 0.76 sides 0.36 1.00 1.00 1.00 | oracle area 0.74 sides 0.36 1.00 0.97 1.00
+  corners TL 3.87% (-60,-17) TR 0.46% (+5,+5) BR 0.49% (-1,+8) BL 5.61% (-90,+3)
+DIAG docscanner-D22-S1 | truthArea 0.68 | win conf 0.754 | n 7 | oracle err 2.30 score 0.612 rank 6 | win err 2.61
+  win  area 0.45 sides 0.39 1.00 0.72 0.97 | oracle area 0.38 sides 0.97 0.97 0.47 1.00
+  corners TL 3.26% (-52,+6) TR 0.40% (-6,-1) BR 2.30% (+8,+36) BL 7.22% (-95,-66)
+DIAG docscanner-D22-S2 | truthArea 0.40 | win conf 0.524 | n 51 | oracle err 1.28 score 0.383 rank 15 | win err 3.29
+  win  area 0.83 sides 0.25 B B 0.19 | oracle area 0.17 sides 0.97 1.00 1.00 1.00
+  corners TL 2.30% (-37,-4) TR 0.44% (+6,-3) BR 0.24% (+2,+3) BL 2.56% (-41,+1)
+DIAG docscanner-D22-S3 | truthArea 0.18 | win conf 0.586 | n 8 | oracle err 0.70 score 0.453 rank 5 | win err 1.38
+  win  area 0.87 sides 0.00 0.44 B B | oracle area 0.82 sides 0.56 1.00 B 1.00
+  corners TL 4.75% (-69,-32) TR 0.36% (+4,+4) BR 0.45% (+6,+3) BL 8.13% (-94,-90)
+DIAG docscanner-D22-S4 | truthArea 0.73 | win conf 0.736 | n 4 | oracle err 3.42 score 0.673 rank 2 | win err 3.42
+  win  area 0.63 sides 0.78 1.00 0.75 0.89 | oracle area 0.63 sides 0.78 1.00 0.75 0.89
+  corners TL 0.08% (-0,+1) TR 0.44% (+7,+0) BR 0.59% (-9,-0) BL 0.22% (+1,-3)
+DIAG docscanner-D23-S1 | truthArea 0.64 | win conf 0.680 | n 8 | oracle err 0.33 score 0.680 rank 1 | win err 0.33
+  win  area 0.89 sides B B B B | oracle area 0.64 sides 0.75 B 0.72 0.31
+  corners TL 1.92% (+8,+30) TR 0.26% (+1,+4) BR 37.12% (-23,-594) BL 24.36% (+41,-388)
+DIAG docscanner-D23-S2 | truthArea 0.62 | win conf 0.541 | n 12 | oracle err 1.78 score 0.540 rank 2 | win err 15.92
+  win  area 0.80 sides B B B B | oracle area 0.23 sides 0.94 1.00 1.00 0.58
+  corners TL 1.05% (-16,-3) TR 0.38% (+3,+5) BR 0.43% (-1,+7) BL 1.01% (+16,-0)
+DIAG docscanner-D23-S3 | truthArea 0.23 | win conf 0.516 | n 24 | oracle err 0.48 score 0.448 rank 3 | win err 0.72
+  win  area 0.86 sides B B B B | oracle area 0.21 sides 1.00 1.00 0.92 1.00
+  corners TL 26.46% (-11,+423) TR 18.86% (+25,+301) BR 7.08% (-71,-88) BL 7.29% (+103,-56)
+DIAG docscanner-D23-S4 | truthArea 0.48 | win conf 0.539 | n 10 | oracle err 14.80 score 0.415 rank 4 | win err 14.92
+  win  area 0.87 sides B 0.14 0.86 0.06 | oracle area 0.72 sides 0.92 0.03 0.78 1.00
+  corners TL 0.35% (+1,+5) TR 0.34% (-4,-4) BR 3.10% (-22,+45) BL 1.11% (-16,+7)
+DIAG docscanner-D26-S1 | truthArea 0.71 | win conf 0.808 | n 3 | oracle err 1.26 score 0.676 rank 2 | win err 1.22
+  win  area 0.40 sides 0.33 1.00 0.61 1.00 | oracle area 0.91 sides 0.61 1.00 B 0.44
+  corners TL 1.04% (-5,+16) TR 0.42% (+1,-7) BR 2.18% (-29,+19) BL 3.09% (-38,-32)
+DIAG docscanner-D26-S2 | truthArea 0.90 | win conf 0.536 | n 6 | oracle err 1.59 score 0.386 rank 2 | win err 1.68
+  win  area 0.83 sides 0.94 0.92 0.86 1.00 | oracle area 0.82 sides 0.81 0.67 0.78 1.00
+  corners TL 7.04% (-112,-16) TR 0.32% (-5,+1) BR 0.86% (+14,+2) BL 4.06% (-61,-21)
+DIAG docscanner-D26-S3 | truthArea 0.81 | win conf 0.857 | n 8 | oracle err 0.28 score 0.839 rank 2 | win err 3.07
+  win  area 0.72 sides 1.00 0.94 0.56 0.83 | oracle area 0.72 sides 1.00 0.94 0.56 0.83
+  corners TL 0.11% (-2,-1) TR 0.06% (-0,+1) BR 1.11% (-5,-17) BL 0.15% (-1,+2)
+DIAG docscanner-D26-S4 | truthArea 0.73 | win conf 0.573 | n 27 | oracle err 0.38 score 0.573 rank 1 | win err 0.36
+  win  area 0.78 sides 0.78 0.25 0.86 1.00 | oracle area 0.78 sides 0.78 0.25 0.86 1.00
+  corners TL 0.04% (-1,-0) TR 0.21% (+3,+1) BR 2.23% (-36,+2) BL 0.51% (+5,+6)
+DIAG docscanner-D27-S1 | truthArea 0.79 | win conf 0.797 | n 8 | oracle err 0.83 score 0.797 rank 1 | win err 0.75
+  win  area 0.47 sides 0.94 1.00 0.83 1.00 | oracle area 0.47 sides 1.00 1.00 1.00 1.00
+  corners TL 0.25% (+3,-2) TR 0.59% (+3,+9) BR 0.51% (+6,-5) BL 0.28% (-3,+3)
+DIAG docscanner-D27-S2 | truthArea 0.47 | win conf 0.557 | n 12 | oracle err 0.43 score 0.532 rank 3 | win err 0.41
+  win  area 0.16 sides 1.00 1.00 1.00 1.00 | oracle area 0.15 sides 1.00 1.00 1.00 1.00
+  corners TL 0.11% (-1,-2) TR 0.13% (-1,-2) BR 0.28% (+4,+2) BL 0.15% (+1,+2)
+DIAG docscanner-D27-S3 | truthArea 0.15 | win conf 0.554 | n 16 | oracle err 0.12 score 0.503 rank 5 | win err 0.17
+  win  area 0.73 sides 1.00 1.00 0.89 1.00 | oracle area 0.72 sides 0.78 0.92 0.83 1.00
+  corners TL 0.13% (-1,-2) TR 0.44% (+7,-3) BR 0.44% (+1,+7) BL 0.22% (-0,+4)
+DIAG docscanner-D27-S4 | truthArea 0.72 | win conf 0.803 | n 7 | oracle err 0.23 score 0.786 rank 2 | win err 0.31
+  win  area 0.78 sides 1.00 0.61 0.89 1.00 | oracle area 0.76 sides 0.89 0.25 0.81 0.89
+  corners TL 0.47% (-6,-5) TR 0.65% (+10,+1) BR 2.84% (-13,+44) BL 1.36% (-5,+21)
+DIAG docscanner-D28-S1 | truthArea 0.76 | win conf 0.821 | n 7 | oracle err 1.12 score 0.781 rank 4 | win err 1.33
+  win  area 0.53 sides 1.00 0.61 0.14 1.00 | oracle area 0.53 sides 1.00 0.61 0.14 1.00
+  corners TL 0.30% (-5,-0) TR 0.31% (+1,+5) BR 3.70% (-11,+58) BL 4.25% (-4,-68)
+DIAG docscanner-D28-S2 | truthArea 0.54 | win conf 0.617 | n 4 | oracle err 2.15 score 0.617 rank 1 | win err 2.14
+  win  area 0.19 sides 1.00 1.00 1.00 0.97 | oracle area 0.18 sides 1.00 1.00 1.00 0.97
+  corners TL 0.14% (-2,+0) TR 0.03% (+1,-0) BR 0.46% (+3,+7) BL 0.21% (-3,-1)
+DIAG docscanner-D28-S3 | truthArea 0.18 | win conf 0.554 | n 7 | oracle err 0.21 score 0.547 rank 2 | win err 0.21
+  win  area 0.74 sides 0.89 0.28 0.86 0.81 | oracle area 0.74 sides 0.89 0.28 0.86 0.81
+  corners TL 0.29% (-1,-4) TR 0.35% (+5,+2) BR 3.05% (-17,+46) BL 1.54% (+9,+23)
+DIAG docscanner-D28-S4 | truthArea 0.74 | win conf 0.733 | n 3 | oracle err 1.36 score 0.733 rank 1 | win err 1.31
+  win  area 0.79 sides 0.92 1.00 0.81 1.00 | oracle area 0.78 sides 0.81 1.00 0.75 1.00
+  corners TL 0.17% (-2,-1) TR 0.46% (+6,+4) BR 0.49% (-6,+5) BL 0.45% (-7,+3)
+DIAG docscanner-D29-S1 | truthArea 0.78 | win conf 0.821 | n 8 | oracle err 0.39 score 0.797 rank 3 | win err 0.39
+  win  area 0.49 sides 1.00 0.83 0.56 1.00 | oracle area 0.49 sides 1.00 0.83 0.56 1.00
+  corners TL 0.02% (-0,-0) TR 0.60% (+10,-1) BR 1.28% (-14,+15) BL 1.78% (-2,-28)
+DIAG docscanner-D29-S2 | truthArea 0.50 | win conf 0.581 | n 5 | oracle err 0.95 score 0.581 rank 1 | win err 0.92
+  win  area 0.88 sides B B B B | oracle area 0.18 sides 1.00 0.97 1.00 1.00
+  corners TL 0.20% (-0,+3) TR 0.47% (+6,+4) BR 0.65% (-9,+5) BL 0.10% (-0,+2)
+DIAG docscanner-D29-S3 | truthArea 0.18 | win conf 0.621 | n 6 | oracle err 0.46 score 0.494 rank 3 | win err 0.36
+  win  area 0.77 sides 0.97 0.92 0.39 1.00 | oracle area 0.77 sides 0.97 0.92 0.39 1.00
+  corners TL 0.24% (-2,-3) TR 0.25% (+3,+2) BR 1.03% (-9,+14) BL 2.33% (-1,-37)
+DIAG docscanner-D29-S4 | truthArea 0.79 | win conf 0.750 | n 6 | oracle err 0.96 score 0.750 rank 1 | win err 0.96
+DocScanner val split (112 photos, 28 sheets), classical detector, document mode, no learned finder
+source huggingface:Prj2-DocScanner/DocScanner@7144ca19d790; licence: CC BY-NC 4.0; private permission per owner 2026-12-05; training pending written permission
+desktop JVM, not a device claim (accuracy does not depend on the machine; ms does)
+err% = mean corner distance / image diagonal, over photos with an outline; IoU(all) counts a missed page as 0
+
+group                        |     n |     found | err% med | err% mean |  <2% err |  IoU all | IoU>.9
+all                          |   112 |  107/112  |     0.39 |     1.66 |   93/112 |    0.896 |  95/112
+category handwritten         |    28 |   28/28   |     0.33 |     0.43 |   28/28  |    0.975 |  28/28 
+category printed_a4          |    28 |   28/28   |     0.45 |     1.17 |   26/28  |    0.954 |  27/28 
+category receipts            |    28 |   23/28   |     0.33 |     2.90 |   21/28  |    0.746 |  21/28 
+category textbook_pages      |    28 |   28/28   |     1.27 |     2.38 |   18/28  |    0.911 |  19/28 
+level S1                     |    28 |   27/28   |     0.37 |     0.77 |   25/28  |    0.933 |  25/28 
+level S2                     |    28 |   28/28   |     0.56 |     1.39 |   24/28  |    0.950 |  26/28 
+level S3                     |    28 |   28/28   |     0.34 |     0.60 |   26/28  |    0.962 |  25/28 
+level S4                     |    28 |   24/28   |     0.50 |     4.23 |   18/28  |    0.741 |  19/28 
+
+per photo: id | found | err% | IoU | ms
+docscanner-D01-S1 | true | 0.17 | 0.990 | 40.7
+docscanner-D01-S2 | true | 0.67 | 0.953 | 58.2
+docscanner-D01-S3 | true | 0.23 | 0.951 | 49.2
+docscanner-D01-S4 | true | 0.40 | 0.974 | 28.2
+docscanner-D03-S1 | true | 0.35 | 0.981 | 26.0
+docscanner-D03-S2 | true | 0.84 | 0.965 | 43.5
+docscanner-D03-S3 | true | 0.12 | 0.981 | 58.8
+docscanner-D03-S4 | true | 0.36 | 0.990 | 20.8
+docscanner-D04-S1 | true | 0.30 | 0.981 | 22.5
+docscanner-D04-S2 | true | 0.51 | 0.975 | 22.7
+docscanner-D04-S3 | true | 0.23 | 0.968 | 39.8
+docscanner-D04-S4 | true | 0.67 | 0.976 | 25.9
+docscanner-D05-S1 | true | 0.26 | 0.985 | 26.6
+docscanner-D05-S2 | true | 0.47 | 0.972 | 26.7
+docscanner-D05-S3 | true | 0.18 | 0.978 | 37.2
+docscanner-D05-S4 | true | 0.23 | 0.988 | 25.1
+docscanner-D06-S1 | true | 0.43 | 0.978 | 26.1
+docscanner-D06-S2 | true | 0.29 | 0.984 | 21.9
+docscanner-D06-S3 | true | 0.26 | 0.983 | 28.7
+docscanner-D06-S4 | true | 0.30 | 0.987 | 21.7
+docscanner-D08-S1 | true | 0.75 | 0.963 | 23.1
+docscanner-D08-S2 | true | 0.58 | 0.979 | 21.7
+docscanner-D08-S3 | true | 0.51 | 0.949 | 56.4
+docscanner-D08-S4 | true | 1.35 | 0.940 | 24.9
+docscanner-D09-S1 | true | 0.19 | 0.992 | 24.1
+docscanner-D09-S2 | true | 0.10 | 0.995 | 24.7
+docscanner-D09-S3 | true | 0.22 | 0.987 | 22.0
+docscanner-D09-S4 | true | 1.17 | 0.957 | 24.0
+docscanner-D31-S1 | true | 0.37 | 0.987 | 25.1
+docscanner-D31-S2 | true | 1.52 | 0.963 | 20.5
+docscanner-D31-S3 | true | 2.16 | 0.919 | 19.9
+docscanner-D31-S4 | true | 0.25 | 0.985 | 31.3
+docscanner-D32-S1 | true | 1.49 | 0.945 | 20.8
+docscanner-D32-S2 | true | 0.71 | 0.964 | 18.9
+docscanner-D32-S3 | true | 0.29 | 0.989 | 21.1
+docscanner-D32-S4 | true | 0.28 | 0.971 | 50.1
+docscanner-D33-S1 | true | 0.34 | 0.985 | 19.5
+docscanner-D33-S2 | true | 1.79 | 0.951 | 32.0
+docscanner-D33-S3 | true | 0.17 | 0.982 | 30.5
+docscanner-D33-S4 | true | 0.26 | 0.987 | 22.7
+docscanner-D34-S1 | true | 0.28 | 0.993 | 17.6
+docscanner-D34-S2 | true | 0.24 | 0.992 | 20.2
+docscanner-D34-S3 | true | 0.23 | 0.985 | 18.5
+docscanner-D34-S4 | true | 0.16 | 0.992 | 21.6
+docscanner-D36-S1 | true | 1.56 | 0.943 | 19.0
+docscanner-D36-S2 | true | 0.55 | 0.969 | 20.8
+docscanner-D36-S3 | true | 1.91 | 0.932 | 18.7
+docscanner-D36-S4 | true | 0.20 | 0.983 | 19.5
+docscanner-D39-S1 | true | 1.50 | 0.947 | 31.5
+docscanner-D39-S2 | true | 1.15 | 0.971 | 21.7
+docscanner-D39-S3 | true | 0.45 | 0.976 | 17.8
+docscanner-D39-S4 | true | 12.08 | 0.501 | 23.0
+docscanner-D40-S1 | true | 1.34 | 0.951 | 19.5
+docscanner-D40-S2 | true | 0.93 | 0.961 | 18.4
+docscanner-D40-S3 | true | 0.45 | 0.986 | 18.7
+docscanner-D40-S4 | true | 0.09 | 0.995 | 19.0
+docscanner-D11-S1 | true | 0.32 | 0.981 | 18.0
+docscanner-D11-S2 | true | 0.29 | 0.981 | 20.4
+docscanner-D11-S3 | true | 0.35 | 0.965 | 28.7
+docscanner-D11-S4 | false | - | 0.000 | 15.6
+docscanner-D12-S1 | true | 0.67 | 0.966 | 24.4
+docscanner-D12-S2 | true | 0.37 | 0.974 | 24.4
+docscanner-D12-S3 | true | 0.37 | 0.975 | 28.7
+docscanner-D12-S4 | false | - | 0.000 | 15.2
+docscanner-D13-S1 | true | 0.31 | 0.978 | 17.4
+docscanner-D13-S2 | true | 0.37 | 0.975 | 18.5
+docscanner-D13-S3 | true | 0.34 | 0.974 | 17.3
+docscanner-D13-S4 | true | 25.18 | 0.223 | 17.2
+docscanner-D14-S1 | false | - | 0.000 | 17.7
+docscanner-D14-S2 | true | 0.25 | 0.987 | 22.0
+docscanner-D14-S3 | true | 0.30 | 0.942 | 40.5
+docscanner-D14-S4 | false | - | 0.000 | 20.8
+docscanner-D15-S1 | true | 0.28 | 0.981 | 17.9
+docscanner-D15-S2 | true | 0.33 | 0.986 | 17.0
+docscanner-D15-S3 | true | 0.38 | 0.978 | 15.9
+docscanner-D15-S4 | false | - | 0.000 | 24.0
+docscanner-D16-S1 | true | 0.28 | 0.985 | 18.8
+docscanner-D16-S2 | true | 0.11 | 0.983 | 19.1
+docscanner-D16-S3 | true | 0.42 | 0.971 | 19.1
+docscanner-D16-S4 | true | 34.52 | 0.157 | 20.2
+docscanner-D19-S1 | true | 0.25 | 0.987 | 16.5
+docscanner-D19-S2 | true | 0.20 | 0.984 | 20.3
+docscanner-D19-S3 | true | 0.11 | 0.989 | 15.8
+docscanner-D19-S4 | true | 0.61 | 0.976 | 15.6
+docscanner-D21-S1 | true | 2.79 | 0.877 | 17.9
+docscanner-D21-S2 | true | 2.18 | 0.913 | 26.4
+docscanner-D21-S3 | true | 1.23 | 0.884 | 33.5
+docscanner-D21-S4 | true | 2.11 | 0.934 | 24.1
+docscanner-D22-S1 | true | 2.61 | 0.896 | 21.9
+docscanner-D22-S2 | true | 3.29 | 0.829 | 26.1
+docscanner-D22-S3 | true | 1.38 | 0.883 | 27.0
+docscanner-D22-S4 | true | 3.42 | 0.892 | 18.8
+docscanner-D23-S1 | true | 0.33 | 0.989 | 19.6
+docscanner-D23-S2 | true | 15.92 | 0.506 | 25.2
+docscanner-D23-S3 | true | 0.72 | 0.966 | 25.3
+docscanner-D23-S4 | true | 14.92 | 0.440 | 22.4
+docscanner-D26-S1 | true | 1.22 | 0.949 | 16.6
+docscanner-D26-S2 | true | 1.68 | 0.953 | 21.6
+docscanner-D26-S3 | true | 3.07 | 0.892 | 16.1
+docscanner-D26-S4 | true | 0.36 | 0.985 | 22.2
+docscanner-D27-S1 | true | 0.75 | 0.978 | 18.0
+docscanner-D27-S2 | true | 0.41 | 0.986 | 20.6
+docscanner-D27-S3 | true | 0.17 | 0.990 | 20.4
+docscanner-D27-S4 | true | 0.31 | 0.979 | 16.9
+docscanner-D28-S1 | true | 1.33 | 0.958 | 20.7
+docscanner-D28-S2 | true | 2.14 | 0.963 | 17.7
+docscanner-D28-S3 | true | 0.21 | 0.983 | 23.6
+docscanner-D28-S4 | true | 1.31 | 0.953 | 17.4
+docscanner-D29-S1 | true | 0.39 | 0.983 | 20.4
+docscanner-D29-S2 | true | 0.92 | 0.979 | 17.6
+docscanner-D29-S3 | true | 0.36 | 0.974 | 16.5
+docscanner-D29-S4 | true | 0.96 | 0.980 | 18.8
+
+detect time (second call per photo, 1280 px long side): median 21.6 ms, max 58.8 ms; desktop JVM, not a device claim
+
+candidates (2% err): missing = no candidate within 2%; ranked wrong = one within 2% but not ranked first;
+lost after ranking = the first-ranked candidate is within 2% but the final outline is not (later steps or the gate)
+group                        |     n |    ok | missing | ranked wrong | lost after ranking
+all                          |   112 |    93 |       9 |           10 |                  0
+category handwritten         |    28 |    28 |       0 |            0 |                  0
+category printed_a4          |    28 |    26 |       2 |            0 |                  0
+category receipts            |    28 |    21 |       2 |            5 |                  0
+category textbook_pages      |    28 |    18 |       5 |            5 |                  0
+level S1                     |    28 |    25 |       1 |            2 |                  0
+level S2                     |    28 |    24 |       1 |            3 |                  0
+level S3                     |    28 |    26 |       1 |            1 |                  0
+level S4                     |    28 |    18 |       6 |            4 |                  0
+
+per photo: id | verdict | candidates | closest candidate err% | its rank | final err%
+docscanner-D01-S1 | ok | 8 | 0.15 | 2 | 0.17
+docscanner-D01-S2 | ok | 10 | 0.58 | 3 | 0.67
+docscanner-D01-S3 | ok | 9 | 0.16 | 2 | 0.23
+docscanner-D01-S4 | ok | 8 | 0.17 | 1 | 0.40
+docscanner-D03-S1 | ok | 8 | 0.25 | 2 | 0.35
+docscanner-D03-S2 | ok | 3 | 0.73 | 2 | 0.84
+docscanner-D03-S3 | ok | 17 | 0.10 | 1 | 0.12
+docscanner-D03-S4 | ok | 7 | 0.32 | 1 | 0.36
+docscanner-D04-S1 | ok | 8 | 0.16 | 4 | 0.30
+docscanner-D04-S2 | ok | 7 | 0.21 | 2 | 0.51
+docscanner-D04-S3 | ok | 11 | 0.09 | 1 | 0.23
+docscanner-D04-S4 | ok | 5 | 0.58 | 1 | 0.67
+docscanner-D05-S1 | ok | 8 | 0.18 | 2 | 0.26
+docscanner-D05-S2 | ok | 8 | 0.38 | 4 | 0.47
+docscanner-D05-S3 | ok | 12 | 0.14 | 3 | 0.18
+docscanner-D05-S4 | ok | 7 | 0.16 | 3 | 0.23
+docscanner-D06-S1 | ok | 8 | 0.34 | 1 | 0.43
+docscanner-D06-S2 | ok | 6 | 0.20 | 4 | 0.29
+docscanner-D06-S3 | ok | 10 | 0.19 | 2 | 0.26
+docscanner-D06-S4 | ok | 8 | 0.19 | 2 | 0.30
+docscanner-D08-S1 | ok | 8 | 0.73 | 1 | 0.75
+docscanner-D08-S2 | ok | 3 | 0.42 | 2 | 0.58
+docscanner-D08-S3 | ok | 17 | 0.10 | 1 | 0.51
+docscanner-D08-S4 | ok | 8 | 1.31 | 1 | 1.35
+docscanner-D09-S1 | ok | 8 | 0.15 | 2 | 0.19
+docscanner-D09-S2 | ok | 8 | 0.13 | 3 | 0.10
+docscanner-D09-S3 | ok | 10 | 0.15 | 3 | 0.22
+docscanner-D09-S4 | ok | 8 | 0.97 | 2 | 1.17
+docscanner-D31-S1 | ok | 4 | 0.22 | 1 | 0.37
+docscanner-D31-S2 | ok | 5 | 1.39 | 1 | 1.52
+docscanner-D31-S3 | missing | 3 | 2.18 | 1 | 2.16
+docscanner-D31-S4 | ok | 13 | 0.25 | 1 | 0.25
+docscanner-D32-S1 | ok | 4 | 1.67 | 1 | 1.49
+docscanner-D32-S2 | ok | 8 | 0.56 | 2 | 0.71
+docscanner-D32-S3 | ok | 5 | 0.32 | 4 | 0.29
+docscanner-D32-S4 | ok | 11 | 0.29 | 2 | 0.28
+docscanner-D33-S1 | ok | 6 | 0.30 | 1 | 0.34
+docscanner-D33-S2 | ok | 10 | 1.40 | 2 | 1.79
+docscanner-D33-S3 | ok | 16 | 0.18 | 1 | 0.17
+docscanner-D33-S4 | ok | 6 | 0.17 | 2 | 0.26
+docscanner-D34-S1 | ok | 6 | 0.19 | 3 | 0.28
+docscanner-D34-S2 | ok | 11 | 0.13 | 1 | 0.24
+docscanner-D34-S3 | ok | 6 | 0.21 | 3 | 0.23
+docscanner-D34-S4 | ok | 10 | 0.16 | 1 | 0.16
+docscanner-D36-S1 | ok | 3 | 1.62 | 1 | 1.56
+docscanner-D36-S2 | ok | 7 | 0.36 | 3 | 0.55
+docscanner-D36-S3 | ok | 3 | 1.91 | 2 | 1.91
+docscanner-D36-S4 | ok | 11 | 0.19 | 1 | 0.20
+docscanner-D39-S1 | ok | 3 | 1.45 | 1 | 1.50
+docscanner-D39-S2 | ok | 7 | 1.13 | 1 | 1.15
+docscanner-D39-S3 | ok | 8 | 0.25 | 3 | 0.45
+docscanner-D39-S4 | missing | 5 | 7.07 | 5 | 12.08
+docscanner-D40-S1 | ok | 3 | 1.54 | 1 | 1.34
+docscanner-D40-S2 | ok | 4 | 0.76 | 2 | 0.93
+docscanner-D40-S3 | ok | 6 | 0.43 | 2 | 0.45
+docscanner-D40-S4 | ok | 7 | 0.12 | 2 | 0.09
+docscanner-D11-S1 | ok | 6 | 0.26 | 4 | 0.32
+docscanner-D11-S2 | ok | 9 | 0.22 | 4 | 0.29
+docscanner-D11-S3 | ok | 10 | 0.23 | 2 | 0.35
+docscanner-D11-S4 | ranked wrong | 3 | 0.73 | 3 | -
+docscanner-D12-S1 | ok | 175 | 0.29 | 2 | 0.67
+docscanner-D12-S2 | ok | 178 | 0.30 | 3 | 0.37
+docscanner-D12-S3 | ok | 101 | 0.31 | 2 | 0.37
+docscanner-D12-S4 | ranked wrong | 4 | 1.02 | 3 | -
+docscanner-D13-S1 | ok | 6 | 0.20 | 3 | 0.31
+docscanner-D13-S2 | ok | 9 | 0.25 | 5 | 0.37
+docscanner-D13-S3 | ok | 6 | 0.22 | 1 | 0.34
+docscanner-D13-S4 | missing | 2 | 25.18 | 1 | 25.18
+docscanner-D14-S1 | ranked wrong | 3 | 0.24 | 3 | -
+docscanner-D14-S2 | ok | 16 | 0.19 | 3 | 0.25
+docscanner-D14-S3 | ok | 6 | 0.19 | 4 | 0.30
+docscanner-D14-S4 | ranked wrong | 3 | 1.05 | 3 | -
+docscanner-D15-S1 | ok | 7 | 0.23 | 4 | 0.28
+docscanner-D15-S2 | ok | 5 | 0.36 | 4 | 0.33
+docscanner-D15-S3 | ok | 6 | 0.35 | 4 | 0.38
+docscanner-D15-S4 | ranked wrong | 11 | 1.84 | 5 | -
+docscanner-D16-S1 | ok | 6 | 0.30 | 3 | 0.28
+docscanner-D16-S2 | ok | 12 | 0.15 | 1 | 0.11
+docscanner-D16-S3 | ok | 23 | 0.37 | 5 | 0.42
+docscanner-D16-S4 | missing | 2 | 34.11 | 2 | 34.52
+docscanner-D19-S1 | ok | 6 | 0.24 | 2 | 0.25
+docscanner-D19-S2 | ok | 10 | 0.16 | 1 | 0.20
+docscanner-D19-S3 | ok | 6 | 0.11 | 2 | 0.11
+docscanner-D19-S4 | ok | 3 | 0.65 | 2 | 0.61
+docscanner-D21-S1 | ranked wrong | 7 | 1.91 | 3 | 2.79
+docscanner-D21-S2 | ranked wrong | 33 | 1.42 | 9 | 2.18
+docscanner-D21-S3 | ok | 15 | 1.11 | 8 | 1.23
+docscanner-D21-S4 | missing | 5 | 2.11 | 2 | 2.11
+docscanner-D22-S1 | missing | 7 | 2.30 | 6 | 2.61
+docscanner-D22-S2 | ranked wrong | 51 | 1.28 | 15 | 3.29
+docscanner-D22-S3 | ok | 8 | 0.70 | 5 | 1.38
+docscanner-D22-S4 | missing | 4 | 3.42 | 2 | 3.42
+docscanner-D23-S1 | ok | 8 | 0.33 | 1 | 0.33
+docscanner-D23-S2 | ranked wrong | 12 | 1.78 | 2 | 15.92
+docscanner-D23-S3 | ok | 24 | 0.48 | 3 | 0.72
+docscanner-D23-S4 | missing | 10 | 14.80 | 4 | 14.92
+docscanner-D26-S1 | ok | 3 | 1.26 | 2 | 1.22
+docscanner-D26-S2 | ok | 6 | 1.59 | 2 | 1.68
+docscanner-D26-S3 | ranked wrong | 8 | 0.28 | 2 | 3.07
+docscanner-D26-S4 | ok | 27 | 0.38 | 1 | 0.36
+docscanner-D27-S1 | ok | 8 | 0.83 | 1 | 0.75
+docscanner-D27-S2 | ok | 12 | 0.43 | 3 | 0.41
+docscanner-D27-S3 | ok | 16 | 0.12 | 5 | 0.17
+docscanner-D27-S4 | ok | 7 | 0.23 | 2 | 0.31
+docscanner-D28-S1 | ok | 7 | 1.12 | 4 | 1.33
+docscanner-D28-S2 | missing | 4 | 2.15 | 1 | 2.14
+docscanner-D28-S3 | ok | 7 | 0.21 | 2 | 0.21
+docscanner-D28-S4 | ok | 3 | 1.36 | 1 | 1.31
+docscanner-D29-S1 | ok | 8 | 0.39 | 3 | 0.39
+docscanner-D29-S2 | ok | 5 | 0.95 | 1 | 0.92
+docscanner-D29-S3 | ok | 6 | 0.46 | 3 | 0.36
+docscanner-D29-S4 | ok | 6 | 0.96 | 1 | 0.96

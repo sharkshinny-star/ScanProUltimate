@@ -1,0 +1,28 @@
+# T78 (F380): gradle -q run --args="t78", automatic curved-page flattening from text lines, 2026-12-04, Linux cloud container, desktop OpenCV 4.9. 'before' = today's straight perspective crop; 'after' = Coons flattening with CurveDetector's bows (only when CURVED).
+# T78 curved pages: straight = text-line RMS from a straight line (per mille of height), aspect = |w/h ÷ true − 1| %
+scene                 | verdict  | lines | bend top/bottom found (true)         | straight before → after | aspect before → after
+c_flat_page           | FLAT     |    38 | +0.0000/-0.0000 (+0.0000/+0.0000) |  0.10 →  0.10           |  0.03 →  0.03
+c_flat_two_columns    | FLAT     |    76 | +0.0002/+0.0001 (+0.0000/+0.0000) |  0.10 →  0.10           |  0.03 →  0.03
+c_flat_perspective    | FLAT     |    38 | +0.0000/+0.0000 (+0.0000/+0.0000) |  0.12 →  0.12           |  0.42 →  0.42
+c_book_page_bulge     | CURVED   |    38 | -0.0280/-0.0187 (-0.0281/-0.0188) |  4.80 →  0.15           |  0.29 →  0.91
+c_book_page_tilted    | CURVED   |    38 | -0.0311/-0.0224 (-0.0313/-0.0225) |  5.50 →  0.20           |  0.60 →  0.37
+c_book_spine_side     | CURVED   |    38 | -0.0161/-0.0125 (-0.0164/-0.0129) |  2.94 →  0.48           |  0.04 →  0.07
+c_bent_receipt        | CURVED   |    42 | +0.0155/+0.0155 (+0.0156/+0.0156) |  3.13 →  0.11           |  0.58 →  0.11
+c_mild_bend           | CURVED   |    38 | -0.0087/-0.0074 (-0.0088/-0.0075) |  1.65 →  0.08           |  0.06 →  0.21
+c_corner_curl         | FLAT     |    38 | -0.0057/+0.0027 (-0.0187/+0.0000) |  0.46 →  0.46           |  0.08 →  0.08
+flat pages changed: 0 (must be 0); curved pages straightened by 30 % or more: 5/6
+
+# Document bench: gradle -q run --args="extra noml hard" with T78 synced in: identical to results/t72-after.txt apart from timings.
+
+# Cost, gradle -q run --args="t78 time" (desktop): CurveDetector.detect on the app's 1,600 px copy, then the extra 12 MP decode
+  c_bent_receipt: detect 19 ms at 1263x1600 (median of 5)
+  c_book_page_bulge: detect 18 ms at 1263x1600 (median of 5)
+  c_book_page_bulge: detect 9 ms at 1263x1600 (median of 5)
+  c_book_page_tilted: detect 10 ms at 1263x1600 (median of 5)
+  c_book_spine_side: detect 11 ms at 1263x1600 (median of 5)
+  c_corner_curl: detect 10 ms at 1263x1600 (median of 5)
+  c_flat_page: detect 13 ms at 1263x1600 (median of 5)
+  c_flat_perspective: detect 14 ms at 1263x1600 (median of 5)
+  c_flat_two_columns: detect 9 ms at 1263x1600 (median of 5)
+  c_mild_bend: detect 14 ms at 1263x1600 (median of 5)
+  decode 12 MP JPEG to 1,600 px: 16 ms (median of 7)

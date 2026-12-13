@@ -7,7 +7,6 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -58,7 +57,7 @@ import kotlin.math.roundToInt
  * The launch animation, drawn from the Figma design "Launch v2" (file wlMBDKuD8B4ojE2RjQZWYi: frame 2:2 holds the
  * keyframes, 6:2 the written spec). The Figma timeline ran 1.6 s and read as a blink on a phone (owner, 2026-11-08), so
  * every keyframe below is that timeline stretched about 1.4x, with the wordmark held long enough to be read; times are
- * seconds. It starts from exactly what the system has just shown (res/drawable/ic_launch_icon.xml: the app-icon tile
+ * seconds. It starts from exactly what the system has just shown (res/drawable/ic_launcher_splash.xml: the app-icon tile
  * with a blank page, centred on the window colour):
  *   0.00-0.72  the icon dips and springs; the mint scan line sweeps down the page, the text lines write themselves in
  *   0.55-0.86  the brackets breathe out and snap tight; a white halo ripples out

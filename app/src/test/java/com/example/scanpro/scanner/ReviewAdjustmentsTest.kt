@@ -1,6 +1,6 @@
 package com.example.scanpro.scanner
 
-import com.example.scanpro.data.PageAdjustments
+import com.example.scanpro.model.PageAdjustments
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -43,5 +43,13 @@ class ReviewAdjustmentsTest {
         for (v in listOf(-50, -17, 0, 3, 50)) {
             assertEquals(Triple(v, v, v), reviewSliders(reviewAdjustments(v, v, v)))
         }
+    }
+
+    @Test
+    fun `clean-up switches are preserved alongside slider positions`() {
+        val cleaned = reviewAdjustments(10, -15, 5, removeShadows = true, removeFingers = true)
+        assertEquals(true, cleaned.removeShadows)
+        assertEquals(true, cleaned.removeFingers)
+        assertEquals(Triple(10, -15, 5), reviewSliders(cleaned))
     }
 }

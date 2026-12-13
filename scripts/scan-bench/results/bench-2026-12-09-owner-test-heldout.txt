@@ -1,0 +1,35 @@
+Owner photos owner-test split (14 photos, 14 sheets), classical detector, document mode, no learned finder
+source owner's own photos (uploaded 2026-12-05); licence: owner's own; owner consent 2026-12-05: may be used for bench and training; no privacy issues per owner
+desktop JVM, not a device claim (accuracy does not depend on the machine; ms does)
+err% = mean corner distance / image diagonal, over photos with an outline; IoU(all) counts a missed page as 0
+
+group                        |     n |     found | err% med | err% mean |  <2% err |  IoU all | IoU>.9
+all                          |    14 |   13/14   |     2.71 |     6.39 |    5/14  |    0.705 |   5/14 
+category brochure            |     4 |    4/4    |     0.45 |     1.24 |    3/4   |    0.946 |   3/4  
+category curved_page         |     2 |    2/2    |     5.67 |     5.67 |    1/2   |    0.775 |   1/2  
+category handwritten         |     2 |    1/2    |     4.02 |     4.02 |    0/2   |    0.387 |   0/2  
+category multi_page_stack    |     3 |    3/3    |    12.09 |    13.99 |    0/3   |    0.546 |   0/3  
+category poster_notice       |     2 |    2/2    |     1.46 |     1.46 |    1/2   |    0.895 |   1/2  
+category printed_a4          |     1 |    1/1    |    17.92 |    17.92 |    0/1   |    0.342 |   0/1  
+
+per photo: id | found | err% | IoU | ms
+owner-01 | true | 12.09 | 0.485 | 41.0
+owner-02 | true | 11.05 | 0.569 | 51.1
+owner-03 | true | 0.30 | 0.985 | 44.0
+owner-04 | true | 0.36 | 0.968 | 47.7
+owner-05 | true | 3.74 | 0.862 | 60.0
+owner-06 | true | 27.72 | 0.274 | 32.5
+owner-07 | true | 2.71 | 0.816 | 34.1
+owner-08 | false | - | 0.000 | 37.9
+owner-09 | true | 17.92 | 0.342 | 15.9
+owner-10 | true | 4.02 | 0.774 | 22.4
+owner-11 | true | 0.21 | 0.974 | 18.5
+owner-12 | true | 0.55 | 0.967 | 45.3
+owner-13 | true | 2.18 | 0.879 | 44.0
+owner-15 | true | 0.29 | 0.981 | 37.3
+
+detect time (second call per photo, 1280 px long side): median 41.0 ms, max 60.0 ms; desktop JVM, not a device claim
+
+curved-aware scores (2 curved pages): strict <2% err 1/2, curved-aware <2% err 1/2
+  owner-02 strict 11.05 curved-aware 11.05
+  owner-15 strict 0.29 curved-aware 0.29

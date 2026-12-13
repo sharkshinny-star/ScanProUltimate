@@ -69,4 +69,27 @@ class QrOverlayMathTest {
         assertEquals(300f, far.bottom, delta)
         assertTrue(far.width >= 48f - delta)
     }
+
+    @Test
+    fun aMirroredBoxLandsOnTheOppositeSideWithLeftBelowRight() {
+        val plain = mapToFitCenter(IntBox(40, 50, 140, 150), 400, 300, 800f, 600f)!!
+        val mirrored = mapToFitCenter(IntBox(40, 50, 140, 150), 400, 300, 800f, 600f, mirrored = true)!!
+        assertEquals(80f, plain.left, delta)
+        assertEquals(280f, plain.right, delta)
+        assertEquals(520f, mirrored.left, delta)
+        assertEquals(720f, mirrored.right, delta)
+        assertTrue(mirrored.left < mirrored.right)
+        assertEquals(plain.top, mirrored.top, delta)
+        assertEquals(plain.width, mirrored.width, delta)
+    }
+
+    @Test
+    fun bookGuidePointsChangeSidesWhenMirrored() {
+        // 400x300 frame in an 800x600 view (scale 2, no bars). Gutter midpoint, left and right half centres.
+        for ((x, expected) in listOf(0.5f to 400f, 0.25f to 200f, 0.75f to 600f)) {
+            assertEquals(expected, normalisedToFitCenter(x, 0.5f, 400f, 300f, 800f, 600f, false).first, delta)
+            assertEquals(800f - expected, normalisedToFitCenter(x, 0.5f, 400f, 300f, 800f, 600f, true).first, delta)
+        }
+        assertEquals(300f, normalisedToFitCenter(0.3f, 0.5f, 400f, 300f, 800f, 600f, true).second, delta)
+    }
 }

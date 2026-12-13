@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Undo for destructive actions (F433, 2026-12-06). -->
+<resources>
+    <string name="qrhist_cleared">History cleared</string>
+    <string name="tools_results_deleted">File deleted</string>
+</resources>

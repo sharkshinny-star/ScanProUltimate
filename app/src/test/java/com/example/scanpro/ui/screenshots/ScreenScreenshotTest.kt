@@ -11,22 +11,23 @@ import android.graphics.Typeface
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.captureToImage
 import androidx.paging.PagingData
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.example.scanpro.core.designsystem.ScanProTheme
-import com.example.scanpro.data.CropQuad
+import com.example.scanpro.model.CropQuad
 import com.example.scanpro.data.DocumentSummary
 import com.example.scanpro.data.LibraryOverview
 import com.example.scanpro.data.LibrarySort
-import com.example.scanpro.data.PdfQuality
-import com.example.scanpro.data.ScanMode
-import com.example.scanpro.data.PageFilter
-import com.example.scanpro.data.ScanDocument
-import com.example.scanpro.data.ScanPage
-import com.example.scanpro.data.ThemeMode
+import com.example.scanpro.model.PdfQuality
+import com.example.scanpro.model.ScanMode
+import com.example.scanpro.model.PageFilter
+import com.example.scanpro.model.ScanDocument
+import com.example.scanpro.model.ScanPage
+import com.example.scanpro.model.ThemeMode
+import com.example.scanpro.feature.document.DocumentActions
 import com.example.scanpro.feature.document.DocumentDetailScreen
 import com.example.scanpro.feature.kept.KeptScansScreen
 import com.example.scanpro.feature.library.LibraryScreen
@@ -34,7 +35,7 @@ import com.example.scanpro.feature.lock.LockScreen
 import com.example.scanpro.feature.settings.SettingsScreen
 import com.example.scanpro.feature.trash.TrashScreen
 import com.example.scanpro.navigation.ScanProDestinations
-import com.example.scanpro.scanner.ScanReviewScreen
+import com.example.scanpro.scanner.ui.ScanReviewScreen
 import com.example.scanpro.ui.WelcomeScreen
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -112,7 +113,7 @@ class ScreenScreenshotTest(private val dark: Boolean) {
     @Test
     fun emptyHome() = shoot("05-home-empty") {
         LibraryScreen(
-            mode = ScanProDestinations.HOME, overview = LibraryOverview(), items = null, folder = "",
+            mode = ScanProDestinations.HOME, overview = LibraryOverview(revision = 1), items = null, folder = "",
             favoritesOnly = false, sort = LibrarySort.UPDATED, onFolderChange = {}, onFavoritesOnlyChange = {},
             trashCount = 0, query = "", busy = false, busyLabel = null, snackbarHostState = SnackbarHostState(),
             onQueryChange = {}, onOpenDocument = {}, onStartScan = {}, onImportImages = {}, onImportPdf = {},
@@ -122,21 +123,61 @@ class ScreenScreenshotTest(private val dark: Boolean) {
     }
 
     @Test
-    fun document() = shoot("06-document") {
+    fun document() = shoot("06-document") { Document() }
+
+    @Composable
+    private fun Document() {
         val doc = samples.document
         DocumentDetailScreen(
-            document = doc, otherDocuments = samples.summaries.drop(1), busy = false, busyLabel = null,
-            snackbarHostState = SnackbarHostState(), onBack = {}, onRename = {}, onTags = {}, onFolder = {},
-            onToggleFavorite = {}, onPdfQuality = {}, onPdfPageSize = {}, onSearchablePdf = {}, onPageNumbers = {},
-            onScanMode = {}, onApplyFilter = { _, _ -> }, onRotate = {}, onCrop = { _, _ -> },
-            onAdjustments = { _, _, _ -> }, onResetPage = {}, onMove = { _, _ -> }, onDuplicatePage = {},
-            onExtractPage = {}, onSplitBook = { _, _ -> }, onDeletePage = {}, onSign = { _, _, _, _ -> },
-            onTextAnnotation = { _, _ -> }, onHighlight = {}, onRedact = {}, onUndoAnnotation = {}, onWatermark = {},
-            onLoadMarkupBase = { File(doc.pages.first().imagePath) }, onApplyMarkup = { _, _ -> },
-            onAppendImages = {}, onMergeWith = {}, onReOcr = {}, onUpdateOcrText = { _, _ -> }, onOcrScript = {},
-            onExportIdCopy = {}, onExportLongImage = {}, onExportOcrTextFile = {}, onSplitDocument = {},
-            onExportProtectedPdf = {}, onExportEncryptedBackup = {}, onWithFreshPdf = { _, _ -> },
-            onDeleteDocument = {}
+            document = doc,
+            otherDocuments = samples.summaries.drop(1),
+            busy = false,
+            busyLabel = null,
+            snackbarHostState = SnackbarHostState(),
+            actions = DocumentActions(
+                onBack = {},
+                onRename = {},
+                onTags = {},
+                onFolder = {},
+                onToggleFavorite = {},
+                onPdfQuality = {},
+                onPdfPageSize = {},
+                onSearchablePdf = {},
+                onPageNumbers = {},
+                onScanMode = {},
+                onApplyFilter = { _, _ -> },
+                onRotate = {},
+                onCrop = { _, _ -> },
+                onAdjustments = { _, _, _ -> },
+                onResetPage = {},
+                onMove = { _, _ -> },
+                onDuplicatePage = {},
+                onExtractPage = {},
+                onSplitBook = { _, _ -> },
+                onDeletePage = {},
+                onSign = { _, _, _, _ -> },
+                onTextAnnotation = { _, _ -> },
+                onHighlight = {},
+                onRedact = {},
+                onUndoAnnotation = {},
+                onWatermark = {},
+                onLoadMarkupBase = { File(doc.pages.first().imagePath) },
+                onApplyMarkup = { _, _ -> },
+                onAppendImages = {},
+                onMergeWith = {},
+                onReOcr = {},
+                onUpdateOcrText = { _, _ -> },
+                onOcrScript = {},
+                onExportIdCopy = {},
+                onExportLongImage = {},
+                onExportOcrTextFile = {},
+                onSplitDocument = {},
+                onExportProtectedPdf = {},
+                onExportEncryptedBackup = {},
+                onWithFreshPdf = { _, _ -> },
+                onSavePdfTo = {},
+                onDeleteDocument = {}
+            )
         )
     }
 
@@ -162,7 +203,10 @@ class ScreenScreenshotTest(private val dark: Boolean) {
     }
 
     @Test
-    fun settings() = shoot("08-settings") {
+    fun settings() = shoot("08-settings") { Settings() }
+
+    @Composable
+    private fun Settings() {
         SettingsScreen(
             pdfQuality = PdfQuality.BALANCED, autoTitle = true, appLock = true,
             themeMode = if (dark) ThemeMode.DARK else ThemeMode.LIGHT, dynamicColor = false,
@@ -194,6 +238,72 @@ class ScreenScreenshotTest(private val dark: Boolean) {
 
     @Test
     fun lock() = shoot("11-lock") { LockScreen(onUnlock = {}, snackbarHostState = SnackbarHostState()) }
+
+    // The Tools landing through its stateless overload (no view model): search, categories and the tool tiles.
+    @Test
+    fun tools() = shoot("12-tools") { Tools() }
+
+    @Composable
+    private fun Tools() {
+        com.example.scanpro.feature.tools.PdfToolsScreen(
+            recentPdfs = emptyList(),
+            bottomBar = { com.example.scanpro.navigation.ScanProBottomBar(ScanProDestinations.TOOLS, onTab = {}) }
+        )
+    }
+
+    // The same screens at 150 % text, on a small phone and in Tamil (long labels): the three ways a layout that looks
+    // right at 360 dp in English usually breaks.
+    @Test
+    fun homeLargeText() = shoot("02c-home-text150") { LargeText { Library(ScanProDestinations.HOME) } }
+
+    @Test
+    fun scanReviewLargeText() = shoot("07c-scan-review-text150") { LargeText { ScanReview() } }
+
+    // WCAG 2.2 SC 1.4.4: text resized to 200 % without loss of content or function (UI standards pass 2026-12-11).
+    // Android allows 200 % since version 14. One render per main screen; fixed chrome caps its labels at 130 %
+    // (cappedFontScale), body text grows the whole way.
+    @Test
+    fun homeText200() = shoot("13a-home-text200") { LargeText(2f) { Library(ScanProDestinations.HOME) } }
+
+    @Test
+    fun filesText200() = shoot("13b-files-text200") { LargeText(2f) { Library(ScanProDestinations.FILES) } }
+
+    @Test
+    fun documentText200() = shoot("13c-document-text200") { LargeText(2f) { Document() } }
+
+    @Test
+    fun scanReviewText200() = shoot("13d-scan-review-text200") { LargeText(2f) { ScanReview() } }
+
+    @Test
+    fun settingsText200() = shoot("13e-settings-text200") { LargeText(2f) { Settings() } }
+
+    @Test
+    fun toolsText200() = shoot("13f-tools-text200") { LargeText(2f) { Tools() } }
+
+    @Test
+    @Config(qualifiers = "w320dp-h568dp-xhdpi")
+    fun homeSmallPhone() = shoot("02d-home-small") { Library(ScanProDestinations.HOME) }
+
+    @Test
+    @Config(qualifiers = "w320dp-h568dp-xhdpi")
+    fun scanReviewSmallPhone() = shoot("07d-scan-review-small") { ScanReview() }
+
+    @Test
+    @Config(qualifiers = "ta-w360dp-h800dp-xxhdpi")
+    fun homeTamil() = shoot("02e-home-tamil") { Library(ScanProDestinations.HOME) }
+
+    @Test
+    @Config(qualifiers = "ta-w360dp-h800dp-xxhdpi")
+    fun scanReviewTamil() = shoot("07e-scan-review-tamil") { ScanReview() }
+
+    @Composable
+    private fun LargeText(scale: Float = 1.5f, content: @Composable () -> Unit) {
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        androidx.compose.runtime.CompositionLocalProvider(
+            androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(density.density, scale),
+            content = content
+        )
+    }
 
     @Composable
     private fun Library(mode: String, query: String = "", grid: Boolean = true) {

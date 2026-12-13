@@ -25,7 +25,7 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
+import com.example.scanpro.core.designsystem.scenes.FileLoadingAnimation
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -54,6 +54,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.scanpro.R
@@ -64,6 +66,7 @@ import com.example.scanpro.core.designsystem.THUMBNAIL_SMALL
 import com.example.scanpro.core.designsystem.TileTone
 import com.example.scanpro.core.ui.shareFile
 import com.example.scanpro.work.KeptScan
+import com.example.scanpro.core.designsystem.cappedFontScale
 
 @Composable
 fun KeptScansRoute(
@@ -105,7 +108,7 @@ internal fun KeptScansScreen(
         topBar = {
             TopAppBar(
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
-                title = { Text(stringResource(R.string.kept_title)) },
+                title = { Text(stringResource(R.string.kept_title), style = MaterialTheme.typography.titleLarge.cappedFontScale(), modifier = Modifier.semantics { heading() }) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
@@ -117,7 +120,7 @@ internal fun KeptScansScreen(
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
             when {
-                scans == null -> CircularProgressIndicator(Modifier.padding(top = 48.dp))
+                scans == null -> FileLoadingAnimation(Modifier.padding(top = 48.dp), size = 88.dp)
                 scans.isEmpty() -> EmptyState()
                 else -> LazyColumn(
                     modifier = Modifier.fillMaxSize().widthIn(max = 720.dp).padding(horizontal = 16.dp),
@@ -132,12 +135,15 @@ internal fun KeptScansScreen(
                         )
                     }
                     items(scans, key = { it.id }, contentType = { "kept_scan_card" }) { scan ->
-                        KeptScanCard(
-                            scan = scan,
-                            onRetry = { onRetry(scan.id) },
-                            onShare = { onShare(scan) },
-                            onDiscard = { discarding = scan }
-                        )
+                        // A retried or discarded scan fades out while the others close the gap (F146).
+                        Box(Modifier.animateItem()) {
+                            KeptScanCard(
+                                scan = scan,
+                                onRetry = { onRetry(scan.id) },
+                                onShare = { onShare(scan) },
+                                onDiscard = { discarding = scan }
+                            )
+                        }
                     }
                     item { Spacer(Modifier.height(16.dp)) }
                 }
@@ -150,6 +156,7 @@ internal fun KeptScansScreen(
             title = stringResource(R.string.kept_discard_dialog_title),
             message = pluralStringResource(R.plurals.kept_discard_dialog_message, scan.photos.size, scan.photos.size),
             confirmLabel = stringResource(R.string.kept_discard),
+            destructive = true,
             onDismiss = { discarding = null },
             onConfirm = {
                 discarding = null

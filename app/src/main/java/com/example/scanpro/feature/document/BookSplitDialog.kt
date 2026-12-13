@@ -17,6 +17,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -52,7 +53,7 @@ fun BookSplitDialog(
         if (value == null) decodeFailed = true
     }
     val splitPosition = stringResource(R.string.doc_split_position)
-    var fraction by rememberSaveable { mutableStateOf(0.5f) }
+    var fraction by rememberSaveable { mutableFloatStateOf(0.5f) }
     val pagePreview = stringResource(R.string.a11y_page_preview)
 
     AlertDialog(

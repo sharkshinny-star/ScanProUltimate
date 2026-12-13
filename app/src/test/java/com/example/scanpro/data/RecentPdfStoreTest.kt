@@ -8,6 +8,7 @@ import java.io.ByteArrayInputStream
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -25,9 +26,9 @@ class RecentPdfStoreTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val pdf = "%PDF-1.4 test".toByteArray()
 
-    private fun provider(path: String): Uri {
+    private fun provider(path: String, bytes: ByteArray = pdf): Uri {
         val uri = "content://com.example.provider/doc/$path".toUri()
-        shadowOf(context.contentResolver).registerInputStream(uri, ByteArrayInputStream(pdf))
+        shadowOf(context.contentResolver).registerInputStream(uri, ByteArrayInputStream(bytes))
         return uri
     }
 
@@ -40,6 +41,26 @@ class RecentPdfStoreTest {
         assertEquals("file", kept.uri.scheme)
         assertTrue(store.canRead(kept.uri))
         assertEquals(pdf.size.toLong(), File(kept.uri.path!!).length())
+    }
+
+    @Test
+    fun `distinct URIs with matching 32-bit hash codes keep separate private copies`() {
+        val firstBytes = "%PDF-1.4 first".toByteArray()
+        val secondBytes = "%PDF-1.4 second".toByteArray()
+        val first = provider("Aa", firstBytes)
+        val second = provider("BB", secondBytes)
+        assertEquals(first.toString().hashCode(), second.toString().hashCode())
+
+        val store = RecentPdfStore(context).apply { grantKept = { false } }
+        store.add(first, "first.pdf")
+        store.add(second, "second.pdf")
+
+        assertEquals(2, store.items.value.size)
+        val firstCopy = File(store.items.value.first { it.name == "first.pdf" }.uri.path!!)
+        val secondCopy = File(store.items.value.first { it.name == "second.pdf" }.uri.path!!)
+        assertNotEquals(firstCopy.path, secondCopy.path)
+        assertEquals(firstBytes.decodeToString(), firstCopy.readText())
+        assertEquals(secondBytes.decodeToString(), secondCopy.readText())
     }
 
     @Test

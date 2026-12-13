@@ -10,9 +10,10 @@
     <string name="doc_details">விவரங்கள்</string>
     <string name="doc_move_to_recycle_bin">குப்பைத் தொட்டிக்கு நகர்த்து</string>
     <string name="doc_crop">க்ராப்</string>
-    <string name="doc_clean_up">சுத்தம் செய்</string>
+    <string name="doc_clean_up">சரிசெய்</string>
     <string name="doc_sign">கையொப்பம்</string>
     <string name="doc_share_pdf">PDF பகிர்</string>
+    <string name="doc_share_pdf_options">பக்கங்களையும் தரத்தையும் தேர்வுசெய்…</string>
     <string name="doc_share_pdf_pages_all">அனைத்துப் பக்கங்களும்</string>
     <string name="doc_share_pdf_pages_some" tools:ignore="PluralsCandidate">%2$d இல் %1$d பக்கங்கள்</string>
     <string name="doc_share_pdf_select_all">அனைத்தும்</string>
@@ -46,6 +47,10 @@
     <string name="doc_suggested_tags">பரிந்துரைக்கப்பட்ட டேக்குகள்</string>
     <string name="doc_apply_suggested_tags">பரிந்துரைத்த டேக்குகளைச் சேர்</string>
     <string name="doc_ask_about_scan">இந்த ஆவணத்திடம் கேளுங்கள்</string>
+    <string name="doc_ask_chip_summary">சுருக்கம்</string>
+    <string name="doc_ask_chip_total">மொத்தம் &amp; செலுத்த வேண்டியது</string>
+    <string name="doc_ask_chip_dates">தேதிகள்</string>
+    <string name="doc_ask_chip_actions">செய்ய வேண்டியவை</string>
     <string name="doc_ask_placeholder">எ.கா. கடைசித் தேதி எப்போது?</string>
     <string name="doc_ask_supporting">பதில்கள் பொருந்தும் உரையை மேற்கோள் காட்டும். எதுவும் உருவாக்கப்படுவதோ எங்கும் அனுப்பப்படுவதோ இல்லை.</string>
     <string name="doc_find_answer">பதிலைக் கண்டுபிடி</string>
@@ -108,9 +113,9 @@
     <string name="doc_details_folder">ஃபோல்டர்: %1$s</string>
     <string name="doc_details_tags">டேக்குகள்: %1$s</string>
     <string name="doc_move_to_recycle_bin_question">குப்பைத் தொட்டிக்கு நகர்த்தவா?</string>
-    <string name="doc_move_to_recycle_bin_message">ஆவணத்தைப் பிறகு மீட்டெடுக்கலாம் அல்லது குப்பைத் தொட்டியிலிருந்து நிரந்தரமாக நீக்கலாம்.</string>
+    <string name="doc_move_to_recycle_bin_message">அமைப்புகளில் தேர்ந்தெடுத்த நாட்கள் வரை குப்பைத் தொட்டியிலிருந்து இதை மீட்டெடுக்கலாம்; அதன் பிறகு இது நிரந்தரமாக நீக்கப்படும்.</string>
     <string name="doc_move">நகர்த்து</string>
-    <string name="doc_adjustments_title">சுத்தம் &amp; நுணுக்கச் சரிசெய்தல்</string>
+    <string name="doc_adjustments_title">பக்கத்தைச் சரிசெய்</string>
     <string name="doc_adjustment_preview">சரிசெய்தல் முன்னோட்டம்</string>
     <string name="doc_remove_shadows">நிழல்களை நீக்கு</string>
     <string name="doc_remove_shadows_hint">காகிதத்திலுள்ள நிழல்களையும் சீரற்ற வெளிச்சத்தையும் சமன் செய்யும்</string>
@@ -215,11 +220,12 @@
     <string name="doc_translate_to_language">%1$s-க்கு மொழிபெயர்</string>
     <string name="doc_opening_document">ஆவணம் திறக்கப்படுகிறது</string>
     <string name="doc_tab_pages">பக்கங்கள்</string>
-    <string name="doc_edit_page">பக்கம் %1$d-ஐத் திருத்து</string>
+    <string name="doc_view_page">பக்கம் %1$d-ஐப் பார்க்க</string>
     <string name="doc_page_options">பக்க விருப்பங்கள்</string>
     <string name="doc_move_earlier">முன்னே நகர்த்து</string>
     <string name="doc_move_later">பின்னே நகர்த்து</string>
     <string name="doc_add_page">பக்கம் சேர்</string>
+    <string name="doc_more_tools">மேலும் கருவிகள்</string>
     <string name="doc_copy">நகலெடு</string>
     <string name="doc_export_txt">TXT ஏற்றுமதி</string>
     <string name="doc_text_editable_hint">உரையைத் திருத்தலாம். திருத்தங்கள் தேடலைப் புதுப்பிக்கும்.</string>
@@ -267,4 +273,18 @@
     <string name="doc_saved_more">சேமிக்க மேலும் வழிகள்</string>
     <string name="doc_saved_total">மொத்தம் %1$s</string>
     <string name="doc_saved_copy_total">மொத்தத்தை நகலெடு</string>
+    <string name="doc_share_as_word">Word ஆகப் பகிர்</string>
+    <string name="doc_share_as_word_hint">ScanPro கண்டறிந்த சொற்களிலிருந்து திருத்தக்கூடிய உரை</string>
+    <string name="doc_colour_hex">ஹெக்ஸ் குறியீடு</string>
+    <string name="doc_colour_palette">வண்ணத் தட்டு</string>
+    <string name="doc_colour_chosen">தேர்ந்தெடுத்த வண்ணம் %1$s</string>
+    <string name="doc_colour_next">அடுத்த வண்ணம்</string>
+    <string name="doc_colour_previous">முந்தைய வண்ணம்</string>
+    <string name="doc_colour_picker_title">ஒரு வண்ணத்தைத் தேர்வுசெய்</string>
+    <string name="doc_colour_use">இந்த வண்ணத்தைப் பயன்படுத்து</string>
+    <string name="doc_ink_custom">விருப்ப வண்ணம்</string>
+    <string name="doc_save_for_next_time_hint">அடுத்த முறை சேமித்த கையொப்பங்களிலிருந்து இதைத் தேர்வுசெய்யலாம்</string>
+    <string name="doc_translate_download_title">மொழிப் பொதியைப் பதிவிறக்கவா?</string>
+    <string name="doc_translate_download_body">%1$s மொழிக்கு முதல் முறை மொழிபெயர்க்கும்போது அதன் மொழிப் பொதி Google-இலிருந்து பதிவிறங்கும் (ஒவ்வொரு மொழிக்கும் சுமார் 30 MB), உங்கள் ஃபோன் இப்போது பயன்படுத்தும் இணைப்பின் வழியாக, மொபைல் டேட்டா உட்பட. அதன் பிறகு %1$s மொழிபெயர்ப்பு ஆஃப்லைனில் இயங்கும்.</string>
+    <string name="doc_translate_download_confirm">பதிவிறக்கி மொழிபெயர்</string>
 </resources>

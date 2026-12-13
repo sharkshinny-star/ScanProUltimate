@@ -3,6 +3,7 @@ package org.opencv.core;
 import org.opencv.core.Point;
 
 //javadoc: KeyPoint
+@SuppressWarnings({"java:S1104", "checkstyle:visibilitymodifier", "PMD.ClassVariableVisibility"})
 public class KeyPoint {
 
     /**

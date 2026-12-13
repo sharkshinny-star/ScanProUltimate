@@ -1,15 +1,25 @@
 package com.example.scanpro.imaging
 
+import android.app.Activity
 import android.content.Context
+import android.os.Bundle
+import android.os.CancellationSignal
+import android.os.Handler
+import android.os.Looper
+import android.os.ParcelFileDescriptor
+import android.print.PageRange
 import android.print.PrintAttributes
+import android.print.PrintDocumentAdapter
 import android.print.PrintManager
 import android.print.ScanProPdfPrinter
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import com.example.scanpro.core.util.findActivity
 import java.io.ByteArrayInputStream
 import java.io.File
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.resume
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -50,14 +60,62 @@ object HtmlToPdf {
     }
 
     /**
-     * Fallback: opens the system print dialogue for [html] (the user picks "Save as PDF"). [activityContext] must be
-     * an Activity, as the dialogue needs one.
+     * Fallback: opens the system print dialogue for [html] (the user picks "Save as PDF"). [context] is resolved
+     * to an Activity, as the dialogue needs one.
      */
-    suspend fun printWithDialog(activityContext: Context, html: String, jobName: String) {
-        val webView = withContext(Dispatchers.Main) { load(activityContext, html) }
+    suspend fun printWithDialog(context: Context, html: String, jobName: String) {
+        val activity = context.findActivity() ?: (context as? Activity) ?: return
+        val webView = withContext(Dispatchers.Main) { load(activity, html) }
         withContext(Dispatchers.Main) {
-            val manager = activityContext.getSystemService(PrintManager::class.java) ?: return@withContext
-            manager.print(jobName, webView.createPrintDocumentAdapter(jobName), A4)
+            val manager = activity.getSystemService(PrintManager::class.java)
+            if (manager == null) {
+                webView.destroy()
+                return@withContext
+            }
+            val destroyed = AtomicBoolean(false)
+            fun destroyOnce() {
+                if (!destroyed.compareAndSet(false, true)) return
+                if (Looper.myLooper() == Looper.getMainLooper()) {
+                    webView.destroy()
+                } else {
+                    Handler(Looper.getMainLooper()).post { webView.destroy() }
+                }
+            }
+            val delegate = webView.createPrintDocumentAdapter(jobName)
+            val adapter = object : PrintDocumentAdapter() {
+                override fun onStart() {
+                    delegate.onStart()
+                }
+
+                override fun onLayout(
+                    oldAttributes: PrintAttributes?,
+                    newAttributes: PrintAttributes?,
+                    cancellationSignal: CancellationSignal?,
+                    callback: LayoutResultCallback?,
+                    extras: Bundle?
+                ) {
+                    delegate.onLayout(oldAttributes, newAttributes, cancellationSignal, callback, extras)
+                }
+
+                override fun onWrite(
+                    pages: Array<out PageRange>?,
+                    destination: ParcelFileDescriptor?,
+                    cancellationSignal: CancellationSignal?,
+                    callback: WriteResultCallback?
+                ) {
+                    delegate.onWrite(pages, destination, cancellationSignal, callback)
+                }
+
+                override fun onFinish() {
+                    try {
+                        delegate.onFinish()
+                    } finally {
+                        destroyOnce()
+                    }
+                }
+            }
+            val started = runCatching { manager.print(jobName, adapter, A4) }.isSuccess
+            if (!started) destroyOnce()
         }
     }
 
@@ -84,7 +142,8 @@ object HtmlToPdf {
                 if (continuation.isActive) continuation.resume(view)
             }
         }
-        continuation.invokeOnCancellation { view.destroy() }
+        // The cancel can arrive on any thread, and a WebView may only be destroyed on the one that made it (main).
+        continuation.invokeOnCancellation { Handler(Looper.getMainLooper()).post { view.destroy() } }
         view.loadDataWithBaseURL(null, html, "text/html", "utf-8", null)
     }
 }

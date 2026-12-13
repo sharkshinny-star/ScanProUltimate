@@ -1,0 +1,40 @@
+DocScanner val split (20 photos, 5 sheets, ids from eval_ids.txt), classical detector, document mode, learned finder finder.tflite (experiment build)
+source huggingface:Prj2-DocScanner/DocScanner@7144ca19d790; licence: CC BY-NC 4.0; private permission per owner 2026-12-05; training pending written permission
+desktop JVM, not a device claim (accuracy does not depend on the machine; ms does)
+err% = mean corner distance / image diagonal, over photos with an outline; IoU(all) counts a missed page as 0
+
+group                        |     n |     found | err% med | err% mean |  <2% err |  IoU all | IoU>.9
+all                          |    20 |   18/20   |     0.42 |     1.50 |   15/20  |    0.849 |  16/20 
+category handwritten         |     4 |    3/4    |     0.34 |     4.70 |    2/4   |    0.632 |   2/4  
+category printed_a4          |     4 |    4/4    |     0.27 |     0.69 |    3/4   |    0.975 |   4/4  
+category receipts            |     8 |    7/8    |     0.42 |     0.46 |    7/8   |    0.846 |   7/8  
+category textbook_pages      |     4 |    4/4    |     1.68 |     1.72 |    3/4   |    0.947 |   3/4  
+level S1                     |     5 |    5/5    |     0.30 |     0.54 |    5/5   |    0.979 |   5/5  
+level S2                     |     5 |    5/5    |     1.89 |     3.66 |    3/5   |    0.873 |   4/5  
+level S3                     |     5 |    3/5    |     0.42 |     1.22 |    2/5   |    0.571 |   2/5  
+level S4                     |     5 |    5/5    |     0.43 |     0.46 |    5/5   |    0.973 |   5/5  
+
+per photo: id | found | err% | IoU | ms
+docscanner-D06-S1 | true | 0.34 | 0.989 | 25.9
+docscanner-D06-S2 | true | 13.53 | 0.545 | 21.3
+docscanner-D06-S3 | false | - | 0.000 | 19.9
+docscanner-D06-S4 | true | 0.22 | 0.994 | 16.9
+docscanner-D33-S1 | true | 0.30 | 0.986 | 14.8
+docscanner-D33-S2 | true | 2.05 | 0.934 | 20.1
+docscanner-D33-S3 | true | 0.18 | 0.991 | 28.0
+docscanner-D33-S4 | true | 0.23 | 0.988 | 14.9
+docscanner-D11-S1 | true | 0.28 | 0.986 | 10.8
+docscanner-D11-S2 | true | 0.42 | 0.971 | 13.7
+docscanner-D11-S3 | false | - | 0.000 | 11.9
+docscanner-D11-S4 | true | 0.63 | 0.956 | 13.0
+docscanner-D16-S1 | true | 0.28 | 0.985 | 16.8
+docscanner-D16-S2 | true | 0.39 | 0.959 | 18.8
+docscanner-D16-S3 | true | 0.42 | 0.971 | 19.2
+docscanner-D16-S4 | true | 0.79 | 0.943 | 11.6
+docscanner-D26-S1 | true | 1.48 | 0.951 | 13.2
+docscanner-D26-S2 | true | 1.89 | 0.958 | 14.3
+docscanner-D26-S3 | true | 3.07 | 0.892 | 16.6
+docscanner-D26-S4 | true | 0.43 | 0.985 | 17.0
+
+detect time (second call per photo, 1280 px long side): median 16.8 ms, max 28.0 ms; desktop JVM, not a device claim
+finder time (MlPreprocess + bench interpreter, second call per photo): median 36.8 ms, p95 54.2 ms; desktop JVM, not a device claim

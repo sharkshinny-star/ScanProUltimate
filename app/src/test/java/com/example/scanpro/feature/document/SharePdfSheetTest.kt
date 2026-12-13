@@ -10,7 +10,6 @@ import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.test.core.app.ApplicationProvider
 import android.text.format.Formatter
 import androidx.compose.ui.test.onFirst
@@ -18,9 +17,9 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.example.scanpro.core.designsystem.ScanProTheme
-import com.example.scanpro.data.PdfQuality
-import com.example.scanpro.data.ScanPage
-import com.example.scanpro.data.ThemeMode
+import com.example.scanpro.model.PdfQuality
+import com.example.scanpro.model.ScanPage
+import com.example.scanpro.model.ThemeMode
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test

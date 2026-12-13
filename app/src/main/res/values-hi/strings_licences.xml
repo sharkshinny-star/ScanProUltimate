@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_licences_title">ओपन-सोर्स लाइसेंस</string>
+    <string name="settings_licences_summary">ScanPro में इस्तेमाल हुई लाइब्रेरी और फ़ॉन्ट, पूरे लाइसेंस के साथ। ऑफ़लाइन भी खुलता है।</string>
+    <string name="settings_licences_intro">इस ऐप की लाइब्रेरी, फ़ॉन्ट और नेटिव कोड के लाइसेंस और नोटिस। सब कुछ ऐप में ही है; इंटरनेट से कुछ लोड नहीं होता।</string>
+    <string name="settings_licences_loading">लाइसेंस लोड हो रहे हैं…</string>
+    <string name="settings_licences_error">लाइसेंस सूची लोड नहीं हो सकी।</string>
+    <string name="settings_licences_retry">फिर कोशिश करें</string>
+    <string name="settings_licences_show">लाइसेंस दिखाएँ</string>
+    <string name="settings_licences_hide">लाइसेंस छिपाएँ</string>
+</resources>

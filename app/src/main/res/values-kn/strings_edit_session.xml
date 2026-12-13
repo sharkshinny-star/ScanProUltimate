@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="edit_session_mode_edit_text">ಪಠ್ಯ ಬದಲಿಸಿ</string>
+    <string name="edit_session_mode_add_text">ಪಠ್ಯ ಸೇರಿಸಿ</string>
+    <string name="edit_session_mode_mark_up">ಗುರುತು ಹಾಕಿ</string>
+    <string name="edit_session_mode_image">ಚಿತ್ರ ಅಥವಾ ಮುದ್ರೆ</string>
+    <string name="edit_session_applying">ನಿಮ್ಮ ಬದಲಾವಣೆಗಳನ್ನು ಅನ್ವಯಿಸಲಾಗುತ್ತಿದೆ…</string>
+    <string name="edit_session_err_apply">ಈ ಬದಲಾವಣೆಗಳನ್ನು ಅನ್ವಯಿಸಲಾಗಲಿಲ್ಲ. ಅವು ಇನ್ನೂ ಇಲ್ಲೇ ಇವೆ: ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ, ಅಥವಾ ಇರುವುದನ್ನು ಉಳಿಸಿ.</string>
+    <string name="edit_session_close_title">ನಿಮ್ಮ ಬದಲಾವಣೆಗಳನ್ನು ಉಳಿಸುವುದೇ?</string>
+    <string name="edit_session_save_title">ಬದಲಾಯಿಸಿದ PDF ಉಳಿಸಿ</string>
+    <string name="edit_session_save_name">ಫೈಲ್ ಹೆಸರು</string>
+    <string name="edit_session_save_copy">ಪ್ರತಿಯನ್ನು ಉಳಿಸಿ</string>
+    <string name="edit_session_save_copy_note">ಹೊಸ PDF ನಿಮ್ಮ ಫಲಿತಾಂಶಗಳಲ್ಲಿ ಉಳಿಯುತ್ತದೆ. ಮೂಲ ಫೈಲ್ ಬದಲಾಗುವುದಿಲ್ಲ.</string>
+    <!-- P2-4 (B2): Home's second scan button; R95 (1): the viewer's action for a PDF opened from another app. -->
+    <string name="edit_session_err_restore">ಅಪ್ಲಿಕೇಶನ್ ಮುಚ್ಚಿದ ನಂತರ ಈ PDF ನ ಉಳಿಸದ ಬದಲಾವಣೆಗಳನ್ನು ಇಟ್ಟುಕೊಳ್ಳಲಾಗಲಿಲ್ಲ. PDF ಅನ್ನು ಮತ್ತೆ ತೆರೆದು ಮೊದಲಿನಿಂದ ಆರಂಭಿಸಿ (ರಕ್ಷಿತ PDF ಮತ್ತೆ ಪಾಸ್‌ವರ್ಡ್ ಕೇಳುತ್ತದೆ).</string>
+    <!-- PLAN-edit-3: Save to the original. -->
+    <string name="edit_session_save_original">ಮೂಲ ಫೈಲ್‌ಗೆ ಉಳಿಸಿ</string>
+    <string name="edit_session_save_original_note">ಮೂಲ ಫೈಲ್‌ಗೆ ಉಳಿಸಿದರೆ ನೀವು ತೆರೆದ PDF ಬದಲಾಗುತ್ತದೆ. ಬದಲಾವಣೆಗಳ ಹಿಂದಿನ ಆವೃತ್ತಿ ನಿಮ್ಮ ಫಲಿತಾಂಶಗಳಲ್ಲಿ ಉಳಿಯುತ್ತದೆ.</string>
+    <string name="edit_session_before_edit_name">%1$s ಬದಲಾವಣೆಗಳ ಮೊದಲು</string>
+    <string name="edit_session_signed_title">ಸಹಿ ಮಾನ್ಯವಾಗಿರುವುದಿಲ್ಲ</string>
+    <string name="edit_session_signed_body">ಈ PDF ಡಿಜಿಟಲ್ ಸಹಿ ಹೊಂದಿದೆ. ಇದರ ಮೇಲೆ ಬದಲಾವಣೆಗಳನ್ನು ಉಳಿಸಿದರೆ ಸಹಿ ಅಮಾನ್ಯವಾಗುತ್ತದೆ. ಬದಲಾವಣೆಗಳ ಹಿಂದಿನ ಆವೃತ್ತಿ ನಿಮ್ಮ ಫಲಿತಾಂಶಗಳಲ್ಲಿ ಉಳಿಯುತ್ತದೆ.</string>
+    <string name="edit_session_signed_confirm">ಆದರೂ ಉಳಿಸಿ</string>
+    <string name="msg_edit_saved_original">ಮೂಲ ಫೈಲ್‌ಗೆ ಉಳಿಸಲಾಗಿದೆ. ಬದಲಾವಣೆಗಳ ಹಿಂದಿನ ಆವೃತ್ತಿ ನಿಮ್ಮ ಫಲಿತಾಂಶಗಳಲ್ಲಿ %1$s ಹೆಸರಿನಲ್ಲಿದೆ.</string>
+    <string name="msg_edit_original_unchanged">ಮೂಲ ಫೈಲ್ ಬದಲಾಯಿಸಲಾಗಲಿಲ್ಲ, ಹಾಗಾಗಿ ಅದು ಹಾಗೆಯೇ ಇದೆ. ನಿಮ್ಮ ಬದಲಾವಣೆಗಳು ನಿಮ್ಮ ಫಲಿತಾಂಶಗಳಲ್ಲಿ ಪ್ರತಿಯಾಗಿ ಉಳಿದಿವೆ.</string>
+    <string name="msg_edit_original_damaged">ಮೂಲ ಫೈಲ್ ಉಳಿಸಲಾಗಲಿಲ್ಲ ಮತ್ತು ಅದು ಹಾಳಾಗಿರಬಹುದು. ಬದಲಾವಣೆಗಳ ಹಿಂದಿನ ಆವೃತ್ತಿ ನಿಮ್ಮ ಫಲಿತಾಂಶಗಳಲ್ಲಿ %1$s ಹೆಸರಿನಲ್ಲಿದೆ.</string>
+</resources>

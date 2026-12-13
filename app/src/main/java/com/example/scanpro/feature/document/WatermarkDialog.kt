@@ -48,11 +48,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.Eyebrow
-import com.example.scanpro.data.PageAnnotation
-import com.example.scanpro.data.WatermarkPosition
-import com.example.scanpro.data.WatermarkSize
-import com.example.scanpro.data.WatermarkStyle
+import com.example.scanpro.model.PageAnnotation
+import com.example.scanpro.model.WatermarkPosition
+import com.example.scanpro.model.WatermarkSize
+import com.example.scanpro.model.WatermarkStyle
 import kotlin.math.roundToInt
+import androidx.compose.material3.FilterChipDefaults
 
 /** Colour name resource and ARGB value. */
 private val WatermarkColors = listOf(
@@ -93,21 +94,23 @@ fun WatermarkDialog(onDismiss: () -> Unit, onConfirm: (WatermarkStyle) -> Unit) 
                 Eyebrow(stringResource(R.string.doc_size), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     WatermarkSize.entries.forEach { option ->
-                        FilterChip(selected = size == option, onClick = { size = option }, label = { Text(stringResource(option.labelRes)) }, colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
+                        FilterChip(selected = size == option, onClick = { size = option }, label = { Text(stringResource(option.labelRes)) }, colors = FilterChipDefaults.filterChipColors(
                             containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                             selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
                             selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer
-                        ), shape = androidx.compose.foundation.shape.CircleShape)
+                        ), shape = CircleShape
+                        )
                     }
                 }
                 Eyebrow(stringResource(R.string.doc_position), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     WatermarkPosition.entries.forEach { option ->
-                        FilterChip(selected = position == option, onClick = { position = option }, label = { Text(stringResource(option.labelRes)) }, colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
+                        FilterChip(selected = position == option, onClick = { position = option }, label = { Text(stringResource(option.labelRes)) }, colors = FilterChipDefaults.filterChipColors(
                             containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                             selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
                             selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer
-                        ), shape = androidx.compose.foundation.shape.CircleShape)
+                        ), shape = CircleShape
+                        )
                     }
                 }
                 Eyebrow(stringResource(R.string.doc_colour), color = MaterialTheme.colorScheme.onSurfaceVariant)

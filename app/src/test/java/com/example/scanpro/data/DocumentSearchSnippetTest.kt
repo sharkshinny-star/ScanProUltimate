@@ -1,5 +1,7 @@
 package com.example.scanpro.data
 
+import com.example.scanpro.model.ScanDocument
+import com.example.scanpro.model.ScanPage
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
@@ -62,5 +64,14 @@ class DocumentSearchSnippetTest {
         assertEquals("a", hit.id)
         assertTrue(hit.matchSnippet!!.contains("${SNIPPET_MATCH_START}Priya$SNIPPET_MATCH_END"))
         assertTrue(search("lease coffee").isEmpty())
+    }
+
+    @Test
+    fun `words in other scripts are found whatever their capitals`() {
+        // F293: SQLite's LOWER, LIKE and the default FTS tokenizer folded ASCII only.
+        save("a", "Österreich Reise", "Kein Text")
+        save("b", "Contract", "ДОГОВОР аренды квартиры", updatedAt = 2L)
+        assertEquals("a", search("österreich").single().id)
+        assertEquals("b", search("договор").single().id)
     }
 }

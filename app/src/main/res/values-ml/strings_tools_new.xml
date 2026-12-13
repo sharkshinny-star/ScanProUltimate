@@ -1,0 +1,634 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tools_organizer_extract_short_title">പേജുകൾ എടുക്കുക</string>
+
+    <string name="tools_card_blank_pages">ശൂന്യ പേജുകൾ നീക്കുക</string>
+    <string name="tools_tile_blank_pages">ശൂന്യ പേജുകൾ</string>
+    <string name="tools_desc_blank_pages">ശൂന്യ പേജുകൾ കണ്ടെത്തി ഇല്ലാതാക്കുക</string>
+    <string name="tools_card_greyscale">ഗ്രേസ്കെയിൽ PDF</string>
+    <string name="tools_tile_greyscale">ഗ്രേസ്കെയിൽ</string>
+    <string name="tools_desc_greyscale">നിറമുള്ള പേജുകൾ ചാരനിറമാക്കുക</string>
+    <string name="tools_card_flatten">PDF ഫ്ലാറ്റൻ ചെയ്യുക</string>
+    <string name="tools_tile_flatten">ഫ്ലാറ്റൻ</string>
+    <string name="tools_desc_flatten">ഫോം ഉത്തരങ്ങളും കമന്റുകളും പേജിന്റെ ഭാഗമാക്കുക</string>
+    <string name="tools_card_extract_images">ചിത്രങ്ങൾ എടുക്കുക</string>
+    <string name="tools_desc_extract_images">PDF-നുള്ളിലെ ചിത്രങ്ങൾ സേവ് ചെയ്യുക</string>
+    <string name="tools_card_pdf_info">PDF വിവരവും മെറ്റാഡാറ്റയും</string>
+    <string name="tools_tile_pdf_info">വിവരവും മെറ്റാഡാറ്റയും</string>
+    <string name="tools_desc_pdf_info">മറഞ്ഞ വിവരങ്ങൾ കാണുക, മാറ്റുക, നീക്കുക</string>
+
+    <string name="tools_new_progress_page">പേജ് %1$d / %2$d</string>
+
+    <string name="tools_blank_progress_scanning">ശൂന്യ പേജുകൾ തിരയുന്നു…</string>
+    <string name="tools_blank_progress_removing">ശൂന്യ പേജുകൾ നീക്കുന്നു…</string>
+    <string name="tools_blank_err_failed">ഈ PDF-ൽ ശൂന്യ പേജുകൾ പരിശോധിക്കാനായില്ല.</string>
+    <string name="tools_blank_err_all">PDF-ൽ കുറഞ്ഞത് ഒരു പേജ് ഉണ്ടായിരിക്കണം.</string>
+    <string name="tools_blank_none_title">ശൂന്യ പേജുകളില്ല</string>
+    <string name="tools_blank_none_body">ഈ PDF-ലെ എല്ലാ പേജിലും എന്തെങ്കിലും ഉണ്ട്, അതിനാൽ നീക്കാൻ ഒന്നുമില്ല.</string>
+    <string name="tools_blank_found_title">ശൂന്യ പേജുകൾ കണ്ടെത്തി</string>
+    <string name="tools_blank_all_blank">എല്ലാ പേജുകളും ശൂന്യമായി തോന്നുന്നു. PDF-ന് കുറഞ്ഞത് ഒരു പേജ് വേണം, അതിനാൽ ഒന്നും നീക്കാനാവില്ല.</string>
+    <plurals name="tools_blank_remove_action">
+        <item quantity="one">%1$d പേജ് നീക്കുക</item>
+        <item quantity="other">%1$d പേജുകൾ നീക്കുക</item>
+    </plurals>
+    <plurals name="tools_blank_done">
+        <item quantity="one">%1$d ശൂന്യ പേജ് നീക്കി</item>
+        <item quantity="other">%1$d ശൂന്യ പേജുകൾ നീക്കി</item>
+    </plurals>
+
+    <string name="tools_grey_confirm_body">ഓരോ പേജും %1$d dpi-ൽ ചാരനിറങ്ങളിൽ വീണ്ടും വരയ്ക്കുന്നു. ടെക്സ്റ്റ് പേജ് ചിത്രത്തിന്റെ ഭാഗമാകും, അതിനാൽ അത് തിരയാനോ പകർത്താനോ പിന്നീട് \"തിരയാവുന്നതാക്കുക\" ഉപയോഗിക്കുക. ഒറിജിനൽ മാറില്ല.</string>
+    <string name="tools_grey_confirm_action">ഗ്രേസ്കെയിലാക്കുക</string>
+    <string name="tools_grey_progress">ഗ്രേസ്കെയിലിലേക്ക് മാറ്റുന്നു…</string>
+    <string name="tools_grey_err_failed">ഈ PDF ഗ്രേസ്കെയിലിലേക്ക് മാറ്റാനായില്ല.</string>
+    <plurals name="tools_grey_done">
+        <item quantity="one">%1$d പേജ് ഗ്രേസ്കെയിലിലേക്ക് മാറ്റി</item>
+        <item quantity="other">%1$d പേജുകൾ ഗ്രേസ്കെയിലിലേക്ക് മാറ്റി</item>
+    </plurals>
+
+    <string name="tools_flatten_confirm_action">ഫ്ലാറ്റൻ ചെയ്യുക</string>
+    <string name="tools_flatten_progress">ഫ്ലാറ്റൻ ചെയ്യുന്നു…</string>
+    <string name="tools_flatten_err_failed">ഈ PDF ഫ്ലാറ്റൻ ചെയ്യാനായില്ല.</string>
+    <string name="tools_flatten_nothing">ഈ PDF-ൽ ഫ്ലാറ്റൻ ചെയ്യാൻ ഫോം ഫീൽഡുകളോ കമന്റുകളോ ഇല്ല.</string>
+    <string name="tools_flatten_done">ഫ്ലാറ്റൻ ചെയ്തു. ഫോം ഫീൽഡുകൾ: %1$d, കമന്റുകളും സ്റ്റാമ്പുകളും: %2$d</string>
+
+    <string name="tools_ximg_progress">ചിത്രങ്ങൾ എടുക്കുന്നു…</string>
+    <string name="tools_ximg_err_failed">ഈ PDF-ൽ നിന്ന് ചിത്രങ്ങൾ എടുക്കാനായില്ല.</string>
+    <string name="tools_ximg_err_none">ഈ PDF-ൽ സേവ് ചെയ്യാവുന്ന ചിത്രങ്ങളില്ല. മുഴുവൻ പേജുകളും ചിത്രങ്ങളായി സേവ് ചെയ്യാൻ \"PDF-ൽ നിന്ന് ചിത്രങ്ങൾ\" ഉപയോഗിക്കുക.</string>
+    <plurals name="tools_ximg_done">
+        <item quantity="one">%1$d ചിത്രം എടുത്തു</item>
+        <item quantity="other">%1$d ചിത്രങ്ങൾ എടുത്തു</item>
+    </plurals>
+
+    <string name="tools_info_pages">പേജുകൾ</string>
+    <string name="tools_info_version">PDF പതിപ്പ്</string>
+    <string name="tools_info_size">ഫയൽ വലുപ്പം</string>
+    <string name="tools_info_created">സൃഷ്ടിച്ചത്</string>
+    <string name="tools_info_modified">മാറ്റിയത്</string>
+    <string name="tools_info_creator">സൃഷ്ടിച്ച ആപ്പ്</string>
+    <string name="tools_info_producer">നിർമ്മാതാവ്</string>
+    <string name="tools_info_not_set">സജ്ജമാക്കിയിട്ടില്ല</string>
+    <string name="tools_info_edit_heading">മാറ്റാവുന്ന വിവരങ്ങൾ</string>
+    <string name="tools_info_field_title">ശീർഷകം</string>
+    <string name="tools_info_field_author">രചയിതാവ്</string>
+    <string name="tools_info_field_subject">വിഷയം</string>
+    <string name="tools_info_field_keywords">കീവേഡുകൾ</string>
+    <string name="tools_info_remove_all">എല്ലാ മെറ്റാഡാറ്റയും നീക്കുക</string>
+    <string name="tools_info_remove_all_hint">സ്വകാര്യതയ്ക്കായി: ശീർഷകം, രചയിതാവ്, ആപ്പുകൾ, തീയതികൾ, മറ്റ് മറഞ്ഞ വിവരങ്ങൾ എന്നിവ പുതിയ പകർപ്പിൽ നീക്കുന്നു.</string>
+    <string name="tools_info_xmp_note">ഈ PDF-ൽ അതിന്റെ വിവരങ്ങളുടെ രണ്ടാമത്തെ (XMP) പകർപ്പും ഉണ്ട്. സേവ് ചെയ്യുമ്പോൾ അത് നീക്കും, അതിനാൽ എല്ലാ റീഡറുകളും ഒരേ വിവരങ്ങൾ കാണിക്കും.</string>
+    <string name="tools_info_saved">വിവരങ്ങൾ അപ്ഡേറ്റ് ചെയ്തു</string>
+    <string name="tools_info_removed">എല്ലാ മെറ്റാഡാറ്റയും നീക്കി</string>
+
+    <string name="hint_tool_blank_pages">സ്കാൻ ചെയ്ത PDF-ലെ ശൂന്യ പേജുകൾ കണ്ടെത്തി, പട്ടിക പരിശോധിച്ച ശേഷം നീക്കുക.</string>
+    <string name="hint_tool_greyscale">ചെലവ് കുറഞ്ഞ പ്രിന്റിനോ ചെറിയ ഫയലിനോ നിറമുള്ള PDF ചാരനിറങ്ങളിലേക്ക് മാറ്റുക.</string>
+    <string name="hint_tool_flatten">ഫോം ഉത്തരങ്ങളും കമന്റുകളും സ്റ്റാമ്പുകളും പേജുകളിൽ തന്നെ വരയ്ക്കുക; അവ ഇനി ഫീൽഡോ കമന്റോ ആയി മാറ്റാനാവില്ല. PDF എഡിറ്റർ ഉപയോഗിച്ച് പേജ് തന്നെ ഇപ്പോഴും മാറ്റാം.</string>
+    <string name="hint_tool_extract_images">PDF-നുള്ളിലെ ഓരോ ചിത്രവും പ്രത്യേക ചിത്ര ഫയലായി സേവ് ചെയ്യുക.</string>
+    <string name="hint_tool_pdf_info">PDF-ന്റെ മറഞ്ഞ വിവരങ്ങൾ കാണുക, ശീർഷകമോ രചയിതാവോ മാറ്റുക, അല്ലെങ്കിൽ സ്വകാര്യതയ്ക്കായി എല്ലാം നീക്കുക.</string>
+
+    <!-- Crop PDF pages and Redact text (F172): machine-written, not reviewed by a speaker (R19). -->
+    <string name="tools_card_crop_pdf">PDF പേജുകൾ ക്രോപ്പ് ചെയ്യുക</string>
+    <string name="tools_tile_crop_pdf">പേജ് ക്രോപ്പ്</string>
+    <string name="edit_crop_shape">പേജിന്റെ ആകൃതി</string>
+    <string name="tools_desc_crop_pdf">മാർജിനുകളോ വെള്ള സ്ഥലമോ നീക്കുക</string>
+    <string name="hint_tool_crop_pdf">ഓരോ പേജിന്റെയും മാർജിനുകൾ മുറിക്കുക: ഉള്ളടക്കത്തിന് ചുറ്റും സ്വയമേവ, അല്ലെങ്കിൽ മില്ലിമീറ്ററിൽ. ടെക്സ്റ്റ് ലെയർ നിലനിൽക്കും.</string>
+    <string name="tools_crop_pdf_body">ഓട്ടോ ഓരോ പേജും ഉള്ളടക്കത്തിന് ചുറ്റും അൽപ്പം ഇടം വിട്ട് മുറിക്കുന്നു; മാർജിനുകൾ നിങ്ങൾ നിശ്ചയിച്ച അളവ് ഓരോ പേജിൽ നിന്നും കാണിക്കുന്നതുപോലെ മുറിക്കുന്നു. ഒന്നും മായ്ക്കുന്നില്ല, അതിനാൽ പിന്നീട് റിപ്പയർ ഉപയോഗിച്ച് പേജുകൾ തിരികെ നൽകാം.</string>
+    <string name="tools_crop_pdf_mode_auto">ഓട്ടോ ട്രിം</string>
+    <string name="tools_crop_pdf_padding">ഉള്ളടക്കത്തിന് ചുറ്റുമുള്ള ഇടം</string>
+    <string name="tools_crop_pdf_mm">%1$d മിമീ</string>
+    <string name="tools_crop_pdf_action">പേജുകൾ ക്രോപ്പ് ചെയ്യുക</string>
+    <string name="tools_crop_pdf_progress">പേജുകൾ ക്രോപ്പ് ചെയ്യുന്നു…</string>
+    <string name="tools_crop_pdf_err_failed">ഈ PDF ക്രോപ്പ് ചെയ്യാനായില്ല.</string>
+    <string name="tools_crop_pdf_err_nothing">ക്രോപ്പ് ചെയ്യാൻ ഒന്നുമില്ല: ഓരോ പേജും ഇതിനകം കഴിയുന്നത്ര ഇറുകിയതാണ്, അല്ലെങ്കിൽ ക്രോപ്പ് ചെയ്താൽ വളരെ കുറച്ചേ ബാക്കിയാകൂ.</string>
+    <plurals name="tools_crop_pdf_done">
+        <item quantity="one">%1$d പേജ് ക്രോപ്പ് ചെയ്തു</item>
+        <item quantity="other">%1$d പേജുകൾ ക്രോപ്പ് ചെയ്തു</item>
+    </plurals>
+    <string name="tools_card_redact">ടെക്സ്റ്റ് മറയ്ക്കുക</string>
+    <string name="tools_tile_redact">മറയ്ക്കുക</string>
+    <string name="tools_desc_redact">വാക്കുകൾ എന്നേക്കുമായി കറുപ്പിക്കുക</string>
+    <string name="hint_tool_redact">പേരുകൾ, നമ്പറുകൾ അല്ലെങ്കിൽ ഏതു വാക്കുകളും എവിടെയായാലും കറുപ്പിക്കുക. പൊരുത്തമുള്ള പേജുകൾ ചിത്രങ്ങളാകുന്നു, അതിനാൽ വാക്കുകൾ ശരിക്കും പോകുന്നു, വെറുതെ മൂടുകയല്ല.</string>
+    <string name="tools_redact_body">ഓരോ പൊരുത്തവും കറുപ്പായി വരയ്ക്കുകയും പൊരുത്തമുള്ള ഓരോ പേജും ചിത്രമായി വീണ്ടും വരയ്ക്കുകയും ചെയ്യുന്നു, അതിനാൽ ടെക്സ്റ്റ് വീണ്ടെടുക്കാനാവില്ല. പൊരുത്തമില്ലാത്ത പേജുകൾ അവയുടെ ടെക്സ്റ്റ് നിലനിർത്തുന്നു. ടെക്സ്റ്റ് തിരികെ വേണമെങ്കിൽ പിന്നീട് “തിരയാവുന്നതാക്കുക” ഉപയോഗിക്കുക.</string>
+    <string name="tools_redact_terms_label">കറുപ്പിക്കേണ്ട വാക്കുകൾ</string>
+    <string name="tools_redact_terms_hint">വരിക്ക് ഒന്ന്, അല്ലെങ്കിൽ കോമയിട്ട് വേർതിരിച്ച്</string>
+    <string name="tools_redact_match_case">വലിയ, ചെറിയ അക്ഷരങ്ങൾ പൊരുത്തപ്പെടുത്തുക</string>
+    <string name="tools_redact_whole_words">മുഴുവൻ വാക്കുകൾ മാത്രം</string>
+    <string name="tools_redact_whole_words_off">ഓഫ്: നീണ്ട വാക്കുകൾക്കുള്ളിലും വാക്ക് കറുപ്പിക്കും (Annual-ൽ Ann).</string>
+    <plurals name="tools_redact_inside_longer_words">
+        <item quantity="one">നീണ്ട വാക്കിനുള്ളിലെ %1$d പൊരുത്തം കൂടി വായിക്കാനാകും. അതും കറുപ്പിക്കാൻ “മുഴുവൻ വാക്കുകൾ മാത്രം” ഓഫ് ചെയ്യുക.</item>
+        <item quantity="other">നീണ്ട വാക്കുകൾക്കുള്ളിലെ %1$d പൊരുത്തങ്ങൾ കൂടി വായിക്കാനാകും. അവയും കറുപ്പിക്കാൻ “മുഴുവൻ വാക്കുകൾ മാത്രം” ഓഫ് ചെയ്യുക.</item>
+    </plurals>
+    <plurals name="tools_redact_matched_pages">
+        <item quantity="one">പൊരുത്തമുള്ള %d പേജ്</item>
+        <item quantity="other">പൊരുത്തമുള്ള %d പേജുകൾ</item>
+    </plurals>
+    <string name="tools_redact_action">മറയ്ക്കുക</string>
+    <string name="tools_redact_progress">മറയ്ക്കുന്നു…</string>
+    <string name="tools_redact_progress_searching">വാക്കുകൾ തിരയുന്നു…</string>
+    <string name="tools_redact_err_failed">ഈ PDF മറയ്ക്കാനായില്ല.</string>
+    <string name="tools_redact_err_no_matches">ഈ വാക്കുകളൊന്നും ഈ PDF-ന്റെ ടെക്സ്റ്റിൽ കണ്ടെത്തിയില്ല. സ്കാൻ ചെയ്ത പേജിന് ആദ്യം “തിരയാവുന്നതാക്കുക” വേണം.</string>
+    <string name="tools_redact_done">%2$s %1$s കറുപ്പിച്ചു</string>
+    <plurals name="tools_redact_matches">
+        <item quantity="one">%d പൊരുത്തം</item>
+        <item quantity="other">%d പൊരുത്തങ്ങൾ</item>
+    </plurals>
+    <plurals name="tools_redact_pages">
+        <item quantity="one">%d പേജിൽ</item>
+        <item quantity="other">%d പേജുകളിൽ</item>
+    </plurals>
+
+    <!-- N-up and Header and footer (F173): machine-written, not reviewed by a speaker (R19). -->
+    <string name="tools_card_nup">ഒരു ഷീറ്റിൽ പല പേജുകൾ (N-up)</string>
+    <string name="tools_tile_nup">N-up</string>
+    <string name="tools_desc_nup">ഒരു ഷീറ്റിൽ 2 അല്ലെങ്കിൽ 4 പേജുകൾ</string>
+    <string name="hint_tool_nup">ഓരോ ഷീറ്റിലും രണ്ടോ നാലോ പേജുകൾ, വായനാക്രമത്തിൽ: ഡ്രാഫ്റ്റുകളോ സ്ലൈഡുകളോ ഹാൻഡ്ഔട്ടുകളോ അച്ചടിക്കാൻ.</string>
+    <string name="tools_nup_body">പേജുകൾ ചെറുതാക്കി വായനാക്രമത്തിൽ അടുത്തടുത്ത് വയ്ക്കുന്നു. ടെക്സ്റ്റും ചിത്രങ്ങളും വ്യക്തമായി നിലനിൽക്കും: ഒന്നും വീണ്ടും വരയ്ക്കുന്നില്ല, നീക്കി ചെറുതാക്കുക മാത്രം.</string>
+    <string name="tools_nup_action">ഷീറ്റുകൾ ഉണ്ടാക്കുക</string>
+    <string name="tools_nup_progress">ഷീറ്റുകൾ ക്രമീകരിക്കുന്നു…</string>
+    <string name="tools_nup_err_failed">ഈ PDF ക്രമീകരിക്കാനായില്ല.</string>
+    <string name="tools_nup_err_one_page">ഈ PDF-ൽ ഒരു പേജേ ഉള്ളൂ, അടുത്തടുത്ത് വയ്ക്കാൻ ഒന്നുമില്ല.</string>
+    <string name="tools_nup_done">%2$s %1$s വെച്ചു</string>
+    <plurals name="tools_nup_pages">
+        <item quantity="one">%d പേജ്</item>
+        <item quantity="other">%d പേജുകൾ</item>
+    </plurals>
+    <plurals name="tools_nup_sheets">
+        <item quantity="one">%d ഷീറ്റിൽ</item>
+        <item quantity="other">%d ഷീറ്റുകളിൽ</item>
+    </plurals>
+    <string name="tools_card_header_footer">ഹെഡറും ഫൂട്ടറും</string>
+    <string name="tools_tile_header_footer">ഹെഡർ/ഫൂട്ടർ</string>
+    <string name="tools_desc_header_footer">മുകളിലോ താഴെയോ ടെക്സ്റ്റ്</string>
+    <string name="hint_tool_header_footer">ഓരോ പേജിന്റെയും മുകളിലോ താഴെയോ ഒരു വരി: തലക്കെട്ട്, തീയതി അല്ലെങ്കിൽ ഫയൽ റഫറൻസ്.</string>
+    <string name="tools_hf_body">ടെക്സ്റ്റ് ഓരോ പേജിലും അതു കാണുന്നതുപോലെ ചേർക്കുന്നു; ബാക്കിയെല്ലാം അതേപടി നിൽക്കും. പേജ് നമ്പറിന് {page}, ആകെ പേജുകൾക്ക് {total} എഴുതുക.</string>
+    <string name="tools_hf_header_label">ഹെഡർ (പേജിന്റെ മുകളിൽ)</string>
+    <string name="tools_hf_footer_label">ഫൂട്ടർ (പേജിന്റെ താഴെ)</string>
+    <string name="tools_hf_placeholders_hint">{page} പേജ് നമ്പറാകും, {total} ആകെ പേജുകളുടെ എണ്ണം.</string>
+    <string name="tools_hf_align_left">ഇടത്</string>
+    <string name="tools_hf_align_centre">നടുവിൽ</string>
+    <string name="tools_hf_align_right">വലത്</string>
+    <string name="tools_hf_skip_first">ആദ്യ പേജ് ഒഴിവാക്കുക</string>
+    <string name="tools_hf_action">ടെക്സ്റ്റ് ചേർക്കുക</string>
+    <string name="tools_hf_progress">ടെക്സ്റ്റ് ചേർക്കുന്നു…</string>
+    <string name="tools_hf_err_failed">ഹെഡറോ ഫൂട്ടറോ ചേർക്കാനായില്ല.</string>
+    <plurals name="tools_hf_done">
+        <item quantity="one">%1$d പേജിൽ ടെക്സ്റ്റ് ചേർത്തു</item>
+        <item quantity="other">%1$d പേജുകളിൽ ടെക്സ്റ്റ് ചേർത്തു</item>
+    </plurals>
+    <plurals name="tools_hf_too_long">
+        <item quantity="one">%1$d പേജിൽ ടെക്സ്റ്റ് വളരെ നീളമുള്ളതിനാൽ അരികിനപ്പുറം പോകുന്നു: ചുരുക്കുക അല്ലെങ്കിൽ ചെറിയ വലുപ്പം തിരഞ്ഞെടുക്കുക.</item>
+        <item quantity="other">%1$d പേജുകളിൽ ടെക്സ്റ്റ് വളരെ നീളമുള്ളതിനാൽ അരികിനപ്പുറം പോകുന്നു: ചുരുക്കുക അല്ലെങ്കിൽ ചെറിയ വലുപ്പം തിരഞ്ഞെടുക്കുക.</item>
+    </plurals>
+
+    <!-- Redact by drawing boxes (F174): machine-written, not reviewed by a speaker (R19). -->
+    <string name="tools_card_redact_box">ഭാഗങ്ങൾ മറയ്ക്കുക</string>
+    <string name="tools_tile_redact_box">ഭാഗം മറയ്ക്കൽ</string>
+    <string name="tools_desc_redact_box">കറുപ്പിക്കാൻ ബോക്സുകൾ വരയ്ക്കുക</string>
+    <string name="hint_tool_redact_box">പേജിലെ എന്തിനുമേലും ബോക്സുകൾ വരയ്ക്കുക: ഫോട്ടോ, ഒപ്പ്, കൈയെഴുത്ത്. ബോക്സുകൾ എന്നേക്കുമായി കറുപ്പാകും.</string>
+    <string name="tools_redact_box_hint">പോകേണ്ടതിന് മുകളിൽ വലിച്ച് ബോക്സ് വരയ്ക്കുക. ബോക്സ് തിരഞ്ഞെടുക്കാൻ തൊടുക, പിന്നെ ചവറ്റുകുട്ട അതു നീക്കും.</string>
+    <string name="tools_redact_box_remove">ഈ ബോക്സ് നീക്കുക</string>
+    <string name="tools_redact_box_undo">അവസാന ബോക്സ് നീക്കുക</string>
+    <string name="tools_redact_box_discard_title">നിങ്ങൾ വരച്ച ബോക്സുകൾ ഉപേക്ഷിക്കണോ?</string>
+    <string name="tools_redact_box_discard_body">നിങ്ങൾ വരച്ച ബോക്സുകൾ ഇതുവരെ പ്രയോഗിച്ചിട്ടില്ല.</string>
+    <string name="tools_redact_box_previous">മുമ്പത്തെ പേജ്</string>
+    <string name="tools_redact_box_next">അടുത്ത പേജ്</string>
+    <string name="tools_redact_box_apply_empty">ആദ്യം ഒരു ബോക്സ് വരയ്ക്കുക</string>
+    <plurals name="tools_redact_box_apply">
+        <item quantity="one">%d ഭാഗം മറയ്ക്കുക</item>
+        <item quantity="other">%d ഭാഗങ്ങൾ മറയ്ക്കുക</item>
+    </plurals>
+    <string name="tools_redact_box_err_preview">ഈ പേജുകൾ കാണിക്കാനാവില്ല. PDF-ന് പാസ്‌വേഡ് വേണമെങ്കിൽ ആദ്യം അൺലോക്ക് ചെയ്യുക.</string>
+    <string name="tools_redact_box_err_none">ഈ PDF-ന്റെ പേജുകളിൽ ബോക്സുകളൊന്നും വരച്ചിട്ടില്ല.</string>
+    <string name="tools_redact_box_err_missing_pages">ചില ബോക്സുകൾ ഈ PDF-ൽ ഇല്ലാത്ത പേജുകളിലാണ് (പേജ് %1$s; ഇതിൽ %2$d പേജുകളുണ്ട്). ഒരു ഭാഗവും മറയ്ക്കാതെ ശേഷിക്കാതിരിക്കാൻ ഒന്നും സേവ് ചെയ്തിട്ടില്ല.</string>
+    <string name="tools_redact_box_done">%2$s %1$s കറുപ്പിച്ചു</string>
+    <plurals name="tools_redact_areas">
+        <item quantity="one">%d ഭാഗം</item>
+        <item quantity="other">%d ഭാഗങ്ങൾ</item>
+    </plurals>
+    <string name="tools_progress_removing_watermark">വാട്ടർമാർക്ക് നീക്കുന്നു…</string>
+    <string name="tools_watermark_none_found">ഈ PDF-ൽ വാട്ടർമാർക്ക് ഒന്നും കണ്ടെത്തിയില്ല.</string>
+    <plurals name="tools_watermark_removed">
+        <item quantity="one">%d പേജിൽ നിന്ന് വാട്ടർമാർക്ക് നീക്കി</item>
+        <item quantity="other">%d പേജുകളിൽ നിന്ന് വാട്ടർമാർക്ക് നീക്കി</item>
+    </plurals>
+    <string name="tools_page_numbers_none_found">ഈ PDF-ൽ പേജ് നമ്പറുകൾ കണ്ടെത്തിയില്ല.</string>
+    <plurals name="tools_page_numbers_removed">
+        <item quantity="one">%d പേജിൽ നിന്ന് പേജ് നമ്പറുകൾ നീക്കി</item>
+        <item quantity="other">%d പേജുകളിൽ നിന്ന് പേജ് നമ്പറുകൾ നീക്കി</item>
+    </plurals>
+    <string name="wm_mode_add">ചേർക്കുക</string>
+    <string name="wm_mode_remove">നീക്കുക</string>
+    <string name="wm_remove_searching">വാട്ടർമാർക്ക് തിരയുന്നു…</string>
+    <plurals name="wm_remove_found">
+        <item quantity="one">%1$d പേജിൽ വാട്ടർമാർക്ക് കണ്ടെത്തി: “%2$s”</item>
+        <item quantity="other">%1$d പേജുകളിൽ വാട്ടർമാർക്ക് കണ്ടെത്തി: “%2$s”</item>
+    </plurals>
+    <plurals name="wm_remove_found_unnamed">
+        <item quantity="one">%d പേജിൽ വാട്ടർമാർക്ക് കണ്ടെത്തി.</item>
+        <item quantity="other">%d പേജുകളിൽ വാട്ടർമാർക്ക് കണ്ടെത്തി.</item>
+    </plurals>
+    <string name="wm_remove_none">വാട്ടർമാർക്ക് കണ്ടെത്തിയില്ല. സ്കാൻ ചെയ്ത പേജിന്റെ ചിത്രത്തിന്റെ ഭാഗമായ വാട്ടർമാർക്ക് നീക്കാനാവില്ല; ഭാഗങ്ങൾ മറയ്ക്കുക ഉപയോഗിച്ച് അത് മൂടാം.</string>
+    <string name="wm_remove_action">വാട്ടർമാർക്ക് നീക്കുക</string>
+    <string name="wm_remove_note">ScanPro, Acrobat അല്ലെങ്കിൽ Word ചേർത്ത വാട്ടർമാർക്കുകളും, മിക്ക പേജുകളിലും ചരിഞ്ഞോ സുതാര്യമായോ ആവർത്തിക്കുന്ന ടെക്സ്റ്റും ചിത്രങ്ങളും നീക്കുന്നു. ഓരോ പേജിന്റെയും ബാക്കി ഭാഗം അതുപോലെ നിലനിൽക്കും.</string>
+    <string name="wm_replace_existing">ഈ PDF-ൽ ഇതിനകം ഉള്ള വാട്ടർമാർക്ക് മാറ്റുക</string>
+    <string name="pn_existing_title">ഈ PDF-ൽ ഇതിനകം പേജ് നമ്പറുകളുണ്ട്</string>
+    <plurals name="pn_existing_body">
+        <item quantity="one">ഉദാഹരണം “%2$s”, %1$d പേജിൽ. അവ എന്തു ചെയ്യണമെന്ന് തിരഞ്ഞെടുക്കുക.</item>
+        <item quantity="other">ഉദാഹരണം “%2$s”, %1$d പേജുകളിൽ. അവ എന്തു ചെയ്യണമെന്ന് തിരഞ്ഞെടുക്കുക.</item>
+    </plurals>
+    <string name="pn_existing_replace">മാറ്റുക</string>
+    <string name="pn_existing_add">കൂടെ ചേർക്കുക</string>
+    <string name="pn_existing_remove">നീക്കുക മാത്രം</string>
+    <string name="pn_existing_replace_hint">പഴയ നമ്പറുകൾ നീക്കി അവയുടെ സ്ഥാനത്ത് പുതിയവ എഴുതുന്നു, താഴെ കാണുന്ന പോലെ (പഴയവയിൽ നിന്ന് എടുത്തത്).</string>
+    <string name="pn_existing_add_hint">പഴയ നമ്പറുകൾ നിലനിൽക്കും; പുതിയവയും ചേർക്കും, അതിനാൽ ഒരു പേജിൽ രണ്ടെണ്ണം കാണാം.</string>
+    <string name="pn_existing_remove_hint">പേജ് നമ്പറുകൾ നീക്കുന്നു, ഒന്നും ചേർക്കുന്നില്ല.</string>
+    <string name="pn_action_replace">പേജ് നമ്പറുകൾ മാറ്റുക</string>
+    <string name="pn_action_remove">പേജ് നമ്പറുകൾ നീക്കുക</string>
+    <!-- F296 Compare PDFs -->
+    <string name="tools_card_compare">PDF താരതമ്യം ചെയ്യുക</string>
+    <string name="tools_tile_compare">താരതമ്യം</string>
+    <string name="tools_desc_compare">രണ്ട് പതിപ്പുകൾക്കിടയിൽ എന്ത് മാറി എന്ന് കാണിക്കുക</string>
+    <string name="hint_tool_compare">ഒരു PDF-ന്റെ പഴയതും പുതിയതുമായ പതിപ്പുകൾ തിരഞ്ഞെടുക്കുക. ചേർത്ത വാക്കുകൾ ഹൈലൈറ്റ് ചെയ്തും നീക്കിയ വാക്കുകൾ കുറിപ്പുകളിലാക്കിയും പുതിയത് തിരികെ ലഭിക്കും.</string>
+    <string name="tools_compare_body">ടെക്സ്റ്റ് മാത്രമാണ് താരതമ്യം ചെയ്യുന്നത്, ചിത്രങ്ങളോ ലേഔട്ടോ അല്ല; സ്പേസിലെ വ്യത്യാസങ്ങൾ കണക്കാക്കില്ല. ഫലം മുന്നിൽ ഒരു സംഗ്രഹമുള്ള മാറിയ PDF ആണ്: ചേർത്ത വാക്കുകൾ പച്ചയിൽ ഹൈലൈറ്റ്, നീക്കിയ വാക്കുകൾ ചുവന്ന കുറിപ്പുകളിൽ; ഏത് PDF റീഡറും ഇവ കാണിക്കും.</string>
+    <string name="tools_compare_original">യഥാർത്ഥം (പഴയത്)</string>
+    <string name="tools_compare_changed">മാറിയത് (പുതിയത്)</string>
+    <string name="tools_compare_choose">PDF തിരഞ്ഞെടുക്കുക</string>
+    <string name="tools_compare_pick_label">മറ്റൊരു PDF തിരഞ്ഞെടുക്കുക</string>
+    <string name="tools_compare_swap">പരസ്പരം മാറ്റുക</string>
+    <string name="tools_compare_files_title">രണ്ട് PDF-കൾ</string>
+    <string name="tools_compare_ignore_case">വലിയക്ഷരം-ചെറിയക്ഷരം അവഗണിക്കുക</string>
+    <string name="tools_compare_ignore_case_hint">“Total”, “total” എന്നിവ ഒരേ വാക്കായി കണക്കാക്കും.</string>
+    <string name="tools_compare_action">താരതമ്യം ചെയ്യുക</string>
+    <string name="tools_compare_need_two">താരതമ്യം ചെയ്യാൻ രണ്ട് PDF-കളും തിരഞ്ഞെടുക്കുക.</string>
+    <string name="tools_compare_progress">PDF-കൾ താരതമ്യം ചെയ്യുന്നു…</string>
+    <string name="tools_compare_err_failed">ഈ PDF-കൾ താരതമ്യം ചെയ്യാനായില്ല.</string>
+    <string name="tools_compare_err_no_text">“%1$s”-ൽ താരതമ്യം ചെയ്യാൻ ടെക്സ്റ്റ് ഇല്ല: ഇതൊരു സ്കാൻ പോലെ തോന്നുന്നു. ആദ്യം ഇതിൽ തിരയാവുന്നതാക്കുക പ്രവർത്തിപ്പിക്കുക, എന്നിട്ട് വീണ്ടും താരതമ്യം ചെയ്യുക.</string>
+    <string name="tools_compare_same">രണ്ട് PDF-കളിലും ഒരേ ടെക്സ്റ്റാണ്.</string>
+    <string name="tools_compare_locked_with_changed">ഈ താരതമ്യത്തിൽ രണ്ട് ഫയലുകളിലെയും ടെക്സ്റ്റ് ഉണ്ട്, ഇത് മാറ്റം വരുത്തിയ ഫയലിന്റെ പാസ്‌വേഡ് ഉപയോഗിച്ച് ലോക്ക് ചെയ്തിരിക്കുന്നു.</string>
+    <string name="tools_compare_done">%2$s-ൽ %1$s</string>
+    <plurals name="tools_compare_done_changes">
+        <item quantity="one">%d മാറ്റം</item>
+        <item quantity="other">%d മാറ്റങ്ങൾ</item>
+    </plurals>
+    <plurals name="tools_compare_done_pages">
+        <item quantity="one">%d പേജ്</item>
+        <item quantity="other">%d പേജുകൾ</item>
+    </plurals>
+    <string name="tools_compare_note_added">ചേർത്തു: “%1$s”</string>
+    <string name="tools_compare_note_removed">നീക്കി: “%1$s”</string>
+    <string name="tools_compare_report_title">രണ്ട് PDF-കളുടെ താരതമ്യം</string>
+    <string name="tools_compare_report_original">യഥാർത്ഥം: %1$s</string>
+    <string name="tools_compare_report_changed">മാറിയത്: %1$s</string>
+    <string name="tools_compare_report_added">ചേർത്ത വാക്കുകൾ: %1$d</string>
+    <string name="tools_compare_report_removed">നീക്കിയ വാക്കുകൾ: %1$d</string>
+    <string name="tools_compare_report_pages">മാറ്റങ്ങളുള്ള പേജുകൾ: %1$s</string>
+    <string name="tools_compare_report_coarse">വരി വരിയായി പൊരുത്തപ്പെടുത്താൻ കഴിയാത്തത്ര PDF-കൾ വ്യത്യസ്തമാണ്, അതിനാൽ ഓരോ പേജും മറ്റേ PDF-ന്റെ അതേ പേജുമായി താരതമ്യം ചെയ്തു.</string>
+    <string name="tools_compare_report_key">പേജ് നമ്പറുകൾ മാറിയ PDF-ന്റേതാണ്; അതിന്റെ പേജുകൾ ഈ സംഗ്രഹത്തിന് ശേഷം വരുന്നു. ചേർത്ത വാക്കുകൾ പച്ചയിൽ ഹൈലൈറ്റ് ചെയ്തിരിക്കുന്നു; നീക്കിയ വാക്കുകൾ ചുവന്ന കുറിപ്പുകളിലാണ്.</string>
+    <string name="tools_compare_report_changes">മാറ്റങ്ങൾ</string>
+    <string name="tools_compare_report_more">പേജുകളിൽ അടയാളപ്പെടുത്തിയെങ്കിലും ഇവിടെ പട്ടികപ്പെടുത്താത്ത കൂടുതൽ മാറ്റങ്ങൾ: %1$d</string>
+    <string name="tools_compare_summary_both">പേജ് %1$d: നീക്കിയത് “%2$s”, ചേർത്തത് “%3$s”</string>
+    <string name="tools_compare_summary_removed">പേജ് %1$d: നീക്കിയത് “%2$s”</string>
+    <string name="tools_compare_summary_added">പേജ് %1$d: ചേർത്തത് “%2$s”</string>
+    <!-- F298 Batch processing -->
+    <string name="tools_card_batch">ബാച്ച് പ്രോസസ്സിംഗ്</string>
+    <string name="tools_tile_batch">ബാച്ച്</string>
+    <string name="tools_desc_batch">പല PDF-കളിലും ഒരേ ഘട്ടങ്ങൾ ഒറ്റയടിക്ക് പ്രവർത്തിപ്പിക്കുക</string>
+    <string name="hint_tool_batch">50 വരെ PDF-കൾ തിരഞ്ഞെടുത്ത് ഓരോന്നിലും കംപ്രസ്, വാട്ടർമാർക്ക്, പേജ് നമ്പറുകൾ പോലുള്ള ഘട്ടങ്ങളുടെ ഒരു ശൃംഖല പ്രവർത്തിപ്പിക്കുക. വീണ്ടും ഉപയോഗിക്കാൻ ശൃംഖല സേവ് ചെയ്യുക.</string>
+    <string name="tools_batch_body">ഓരോ ഫയലും ക്രമത്തിൽ ഘട്ടങ്ങളിലൂടെ കടന്നുപോകുന്നു; ഓരോ ഘട്ടവും മുൻ ഘട്ടത്തിന്റെ ഫലത്തിൽ പ്രവർത്തിക്കുന്നു. പ്രോസസ്സ് ചെയ്യാനാകാത്ത ഫയൽ ഒഴിവാക്കി അവസാനം പട്ടികപ്പെടുത്തുന്നു; ബാക്കിയുള്ളവ പൂർത്തിയാകും. പല ഫലങ്ങളും ഒരു zip ആയി ലഭിക്കും.</string>
+    <string name="tools_batch_too_many">ബാച്ച് പ്രോസസ്സിംഗ് പരമാവധി %1$d ഫയലുകൾ എടുക്കും, അതിനാൽ ആദ്യത്തെ %1$d എണ്ണം മാത്രം നിലനിർത്തി.</string>
+    <string name="tools_batch_files_title">ഫയലുകൾ</string>
+    <string name="tools_batch_chains_title">തയ്യാറായതും സേവ് ചെയ്തതുമായ ശൃംഖലകൾ</string>
+    <string name="tools_batch_chain_shrink">ചെറുതാക്കി പേജുകൾക്ക് നമ്പർ ഇടുക</string>
+    <string name="tools_batch_chain_draft">ഡ്രാഫ്റ്റ് എന്ന് അടയാളപ്പെടുത്തുക</string>
+    <string name="tools_batch_chain_delete">%s ശൃംഖല ഇല്ലാതാക്കുക</string>
+    <string name="tools_batch_steps_title">ഘട്ടങ്ങൾ</string>
+    <string name="tools_batch_no_steps">കുറഞ്ഞത് ഒരു ഘട്ടമെങ്കിലും ചേർക്കുക.</string>
+    <string name="tools_batch_add_step">ഘട്ടം ചേർക്കുക</string>
+    <string name="tools_batch_step_rotate">എല്ലാ പേജുകളും തിരിക്കുക</string>
+    <string name="tools_batch_step_protect">പാസ്‌വേഡ് ഉപയോഗിച്ച് സംരക്ഷിക്കുക</string>
+    <string name="tools_batch_sum_watermark">“%s”, ചരിഞ്ഞ്, ചാരനിറം</string>
+    <string name="tools_batch_sum_remove_watermark">PDF-ൽ ഇതിനകം ഉള്ള വാട്ടർമാർക്ക് നീക്കം ചെയ്യുന്നു</string>
+    <string name="tools_batch_sum_page_numbers">%1$s · %2$s, %3$s</string>
+    <string name="tools_batch_sum_greyscale">ഓരോ പേജും ചാരനിറത്തിലുള്ള ചിത്രമാകുന്നു; ടെക്സ്റ്റ് തിരഞ്ഞെടുക്കാൻ കഴിയില്ല</string>
+    <string name="tools_batch_sum_flatten">ഫോം ഫീൽഡുകളും കമന്റുകളും പേജിന്റെ ഭാഗമാകുന്നു</string>
+    <string name="tools_batch_sum_rotate">%d° ഘടികാരദിശയിൽ</string>
+    <string name="tools_batch_sum_protect">പാസ്‌വേഡ് താഴെ ടൈപ്പ് ചെയ്യുക; അത് ഒരിക്കലും സേവ് ചെയ്യില്ല</string>
+    <string name="tools_batch_move_up">മുകളിലേക്ക് നീക്കുക</string>
+    <string name="tools_batch_move_down">താഴേക്ക് നീക്കുക</string>
+    <string name="tools_batch_edit_step">ഘട്ടം എഡിറ്റ് ചെയ്യുക</string>
+    <string name="tools_batch_remove_step">ഘട്ടം നീക്കം ചെയ്യുക</string>
+    <string name="tools_batch_protect_last">മറ്റ് ഘട്ടങ്ങൾക്ക് ഫയൽ തുറക്കാൻ കഴിയാൻ, സംരക്ഷണം എപ്പോഴും അവസാനം പ്രവർത്തിക്കുന്നു.</string>
+    <string name="tools_batch_password_label">പൂർത്തിയായ PDF-കൾക്കുള്ള പാസ്‌വേഡ്</string>
+    <string name="tools_batch_password_hint">കുറഞ്ഞത് %d പ്രതീകങ്ങൾ. ഇത് ഒരിക്കലും സേവ് ചെയ്യില്ല, സേവ് ചെയ്ത ശൃംഖലയോടൊപ്പം പോലും ഇല്ല.</string>
+    <string name="tools_batch_save_title">ഈ ശൃംഖല സേവ് ചെയ്യുക</string>
+    <string name="tools_batch_chain_name">ശൃംഖലയുടെ പേര്</string>
+    <string name="tools_batch_saved">“%s” ശൃംഖല സേവ് ചെയ്തു</string>
+    <string name="tools_batch_chains_full">പരമാവധി %d ശൃംഖലകൾ സേവ് ചെയ്യാം. ആദ്യം ഒന്ന് ഇല്ലാതാക്കുക.</string>
+    <string name="tools_batch_watermark_text">വാട്ടർമാർക്ക് ടെക്സ്റ്റ്</string>
+    <string name="tools_batch_rotate_by">ഓരോ പേജും ഇത്രയും തിരിക്കുക</string>
+    <string name="tools_batch_progress">ഫയലുകൾ പ്രോസസ്സ് ചെയ്യുന്നു…</string>
+    <string name="tools_batch_progress_step">ഫയൽ %1$d / %2$d · %3$s</string>
+    <string name="tools_batch_err_failed">ബാച്ച് പ്രോസസ്സിംഗ് പരാജയപ്പെട്ടു.</string>
+    <string name="tools_batch_err_none">ഒരു ഫയലും പ്രോസസ്സ് ചെയ്യാനായില്ല.</string>
+    <string name="tools_batch_skip_line">%1$s (%2$s ഘട്ടത്തിൽ): %3$s</string>
+    <string name="tools_batch_skip_line_open">%1$s: %2$s</string>
+    <string name="tools_batch_skip_protected">ഇത് തുറക്കാൻ പാസ്‌വേഡ് വേണം. ആദ്യം Unlock PDF ഉപയോഗിച്ച് അൺലോക്ക് ചെയ്ത്, പിന്നെ ബാച്ചിൽ ചേർക്കുക.</string>
+    <string name="tools_batch_skip_unreadable">ഇത് വായിക്കാനായില്ല; ഇത് കേടായതോ PDF അല്ലാത്തതോ ആകാം.</string>
+    <string name="tools_batch_skip_full">ചെയ്തിട്ടില്ല: ഫോണിലെ സ്ഥലം തീർന്നു.</string>
+    <string name="tools_batch_result_cancelled">%2$d എണ്ണത്തിൽ %1$d പൂർത്തിയായി, ബാക്കി റദ്ദാക്കി. ഇവ സൂക്ഷിച്ചു:</string>
+    <plurals name="tools_batch_files_count">
+        <item quantity="one">%d PDF തിരഞ്ഞെടുത്തു</item>
+        <item quantity="other">%d PDF-കൾ തിരഞ്ഞെടുത്തു</item>
+    </plurals>
+    <plurals name="tools_batch_files_more">
+        <item quantity="one">കൂടാതെ %d എണ്ണം കൂടി</item>
+        <item quantity="other">കൂടാതെ %d എണ്ണം കൂടി</item>
+    </plurals>
+    <plurals name="tools_batch_action_files">
+        <item quantity="one">%d ഫയൽ പ്രോസസ്സ് ചെയ്യുക</item>
+        <item quantity="other">%d ഫയലുകൾ പ്രോസസ്സ് ചെയ്യുക</item>
+    </plurals>
+    <plurals name="tools_batch_result">
+        <item quantity="one">%2$d-ൽ %1$d ഫയൽ പ്രോസസ്സ് ചെയ്തു.</item>
+        <item quantity="other">%2$d-ൽ %1$d ഫയലുകൾ പ്രോസസ്സ് ചെയ്തു.</item>
+    </plurals>
+    <plurals name="tools_batch_skipped">
+        <item quantity="one">%d ഫയൽ ഒഴിവാക്കി:</item>
+        <item quantity="other">%d ഫയലുകൾ ഒഴിവാക്കി:</item>
+    </plurals>
+
+    <!-- F297 Annotate PDF -->
+    <string name="tools_card_annotate">PDF-ൽ കുറിപ്പുകൾ ചേർക്കുക</string>
+    <string name="tools_tile_annotate">അടയാളപ്പെടുത്തുക</string>
+    <string name="tools_desc_annotate">ഹൈലൈറ്റ് ചെയ്യുക, വരയ്ക്കുക, കുറിപ്പുകൾ ചേർക്കുക</string>
+    <string name="hint_tool_annotate">ടെക്സ്റ്റ് ഹൈലൈറ്റ് ചെയ്യുക, അടിവരയിടുക അല്ലെങ്കിൽ വെട്ടുക, പേന കൊണ്ട് വരയ്ക്കുക, ബോക്സുകൾ, അമ്പുകൾ, സ്റ്റിക്കി നോട്ടുകൾ എന്നിവ ചേർക്കുക. ഇവ യഥാർത്ഥ PDF അനോട്ടേഷനുകളായി സേവ് ചെയ്യപ്പെടും; മറ്റ് റീഡറുകൾക്ക് അവ മാറ്റാനോ നീക്കാനോ കഴിയും.</string>
+    <string name="annotate_progress">അനോട്ടേഷനുകൾ ചേർക്കുന്നു…</string>
+    <string name="annotate_err_failed">ഈ PDF-ൽ അനോട്ടേഷൻ ചേർക്കാനായില്ല</string>
+    <string name="annotate_err_none">ആദ്യം ഒരു അനോട്ടേഷനെങ്കിലും ചേർക്കുക</string>
+    <string name="annotate_err_preview">ഈ PDF-ന്റെ പേജുകൾ കാണിക്കാനായില്ല</string>
+    <string name="annotate_tool_select">തിരഞ്ഞെടുക്കുക</string>
+    <string name="annotate_tool_highlight">ഹൈലൈറ്റ്</string>
+    <string name="annotate_tool_underline">അടിവര</string>
+    <string name="annotate_tool_strikeout">വെട്ടുക</string>
+    <string name="annotate_tool_pen">പേന</string>
+    <string name="annotate_tool_rectangle">ബോക്സ്</string>
+    <string name="annotate_tool_arrow">അമ്പ്</string>
+    <string name="annotate_tool_note">കുറിപ്പ്</string>
+    <string name="annotate_colour_yellow">മഞ്ഞ</string>
+    <string name="annotate_colour_green">പച്ച</string>
+    <string name="annotate_colour_blue">നീല</string>
+    <string name="annotate_colour_pink">പിങ്ക്</string>
+    <string name="annotate_colour_red">ചുവപ്പ്</string>
+    <string name="annotate_colour_black">കറുപ്പ്</string>
+    <string name="annotate_width_thin">നേർത്ത വര</string>
+    <string name="annotate_width_medium">ഇടത്തരം വര</string>
+    <string name="annotate_width_thick">കട്ടിയുള്ള വര</string>
+    <string name="annotate_hint_markup">വാക്കുകൾ അടയാളപ്പെടുത്താൻ അവയ്ക്ക് മുകളിലൂടെ വലിക്കുക</string>
+    <string name="annotate_hint_draw">വരയ്ക്കാൻ വലിക്കുക. സൂം ചെയ്യാൻ രണ്ട് വിരലുകൾ കൊണ്ട് പിഞ്ച് ചെയ്യുക</string>
+    <string name="annotate_hint_note">കുറിപ്പ് വേണ്ട സ്ഥലത്ത് ടാപ്പ് ചെയ്യുക</string>
+    <string name="annotate_hint_select">നിറം മാറ്റാനോ ഇല്ലാതാക്കാനോ ഒരു അനോട്ടേഷനിൽ ടാപ്പ് ചെയ്യുക. പേജ് മാറ്റാൻ സ്വൈപ്പ് ചെയ്യുക</string>
+    <string name="annotate_note_title">കുറിപ്പ്</string>
+    <string name="annotate_note_placeholder">നിങ്ങളുടെ കുറിപ്പ് ടൈപ്പ് ചെയ്യുക</string>
+    <string name="annotate_note_edit">കുറിപ്പ് തിരുത്തുക</string>
+    <string name="annotate_discard_title">നിങ്ങളുടെ അനോട്ടേഷനുകൾ ഉപേക്ഷിക്കണോ?</string>
+    <string name="annotate_discard_body">നിങ്ങൾ ചേർത്ത അനോട്ടേഷനുകൾ ഇതുവരെ സേവ് ചെയ്തിട്ടില്ല.</string>
+    <string name="annotate_discard">ഉപേക്ഷിക്കുക</string>
+    <string name="annotate_keep_editing">തിരുത്തൽ തുടരുക</string>
+    <string name="annotate_save">സേവ് ചെയ്യുക (%1$d)</string>
+    <plurals name="annotate_done">
+        <item quantity="one">%d അനോട്ടേഷൻ ചേർത്തു</item>
+        <item quantity="other">%d അനോട്ടേഷനുകൾ ചേർത്തു</item>
+    </plurals>
+    <plurals name="annotate_existing">
+        <item quantity="one">ഈ PDF-ൽ ഇതിനകം %d അനോട്ടേഷൻ ഉണ്ട്. അത് നിലനിർത്തും.</item>
+        <item quantity="other">ഈ PDF-ൽ ഇതിനകം %d അനോട്ടേഷനുകൾ ഉണ്ട്. അവ നിലനിർത്തും.</item>
+    </plurals>
+
+    <!-- N9 Straighten pages -->
+    <string name="tools_card_straighten">പേജുകൾ നേരെയാക്കുക</string>
+    <string name="tools_tile_straighten">നേരെയാക്കുക</string>
+    <string name="tools_desc_straighten">ചരിഞ്ഞ സ്കാൻ പേജുകൾ ശരിയാക്കുക</string>
+    <string name="hint_tool_straighten">ഓരോ സ്കാൻ ചെയ്ത പേജും എത്ര ചരിഞ്ഞിരിക്കുന്നു എന്ന് അളന്ന് അത് നേരെയാക്കുന്നു. യഥാർത്ഥ ടെക്സ്റ്റ് ഉള്ള പേജുകൾ ഇതിനകം നേരെയാണ്, അവ അതുപോലെ തുടരും. സ്കാൻ വീണ്ടും കംപ്രസ് ചെയ്യുന്നില്ല.</string>
+    <string name="straighten_discard_title">പേജുകളുടെ നിങ്ങളുടെ തിരഞ്ഞെടുപ്പുകൾ ഉപേക്ഷിക്കണോ?</string>
+    <string name="straighten_discard_body">നിങ്ങൾ തിരഞ്ഞെടുത്ത പേജുകൾ ഇതുവരെ നേരെയാക്കിയിട്ടില്ല.</string>
+    <string name="straighten_progress">പേജുകൾ നേരെയാക്കുന്നു…</string>
+    <string name="straighten_err_failed">ഈ PDF നേരെയാക്കാൻ കഴിഞ്ഞില്ല</string>
+    <string name="straighten_err_none">നേരെയാക്കാൻ കുറഞ്ഞത് ഒരു പേജ് തിരഞ്ഞെടുക്കുക</string>
+    <string name="straighten_auto">0.3°-ൽ കൂടുതൽ ചരിഞ്ഞ പേജുകൾ നേരെയാക്കുക</string>
+    <string name="straighten_measuring">പേജ് %1$d / %2$d അളക്കുന്നു…</string>
+    <string name="straighten_page">പേജ് %1$d</string>
+    <string name="straighten_tilt">%1$s° ചരിഞ്ഞത്</string>
+    <string name="straighten_straight">നേരെ</string>
+    <string name="straighten_has_text">ടെക്സ്റ്റ് ഉണ്ട്, ഇതിനകം നേരെ</string>
+    <string name="straighten_unmeasured">അളക്കാൻ പേജിൽ വളരെ കുറവേ ഉള്ളൂ</string>
+    <string name="straighten_note">പേജുകൾ അവയുടെ മധ്യത്തിൽ തിരിയുകയും വലുപ്പം മാറാതിരിക്കുകയും ചെയ്യുന്നു, അതിനാൽ തിരിച്ച സ്കാനിന്റെ മൂലകൾ അൽപ്പം മുറിയും.</string>
+    <string name="straighten_save">നേരെയാക്കുക (%1$d)</string>
+    <plurals name="straighten_done">
+        <item quantity="one">%d പേജ് നേരെയാക്കി</item>
+        <item quantity="other">%d പേജുകൾ നേരെയാക്കി</item>
+    </plurals>
+
+    <!-- N4 Add image or stamp -->
+    <string name="tools_card_add_image">ചിത്രമോ മുദ്രയോ ചേർക്കുക</string>
+    <string name="tools_tile_add_image">ചിത്രം ചേർക്കുക</string>
+    <string name="tools_desc_add_image">പേജുകളിൽ ലോഗോ, ഫോട്ടോ അല്ലെങ്കിൽ മുദ്ര വയ്ക്കുക</string>
+    <string name="hint_tool_add_image">തിരഞ്ഞെടുത്ത പേജുകളിൽ ഒരു ചിത്രം (ലോഗോ, ഫോട്ടോ അല്ലെങ്കിൽ ഒപ്പ്) അല്ലെങ്കിൽ PAID, APPROVED പോലുള്ള മുദ്ര വയ്ക്കുക. സ്ഥാനത്തിനായി പ്രിവ്യൂവിൽ വലിക്കുക; വലുപ്പത്തിനായി രണ്ട് വിരലുകൾ കൊണ്ട് പിഞ്ച് ചെയ്യുക അല്ലെങ്കിൽ സ്ലൈഡർ ഉപയോഗിക്കുക.</string>
+    <string name="add_image_progress">പേജുകളിൽ ചേർക്കുന്നു…</string>
+    <string name="add_image_err_failed">ഈ PDF-ൽ ചേർക്കാനായില്ല</string>
+    <string name="add_image_err_picture">ഈ ചിത്രം വായിക്കാനായില്ല</string>
+    <string name="add_image_err_no_text">ആദ്യം മുദ്രയുടെ വാചകം എഴുതുക</string>
+    <string name="add_image_err_no_pages">തിരഞ്ഞെടുത്ത പേജുകളൊന്നും ഈ PDF-ൽ ഇല്ല</string>
+    <string name="add_image_need_picture">ചേർക്കാൻ ഒരു ചിത്രം തിരഞ്ഞെടുക്കുക.</string>
+    <string name="add_image_action">PDF-ൽ ചേർക്കുക</string>
+    <string name="add_image_kind_stamp">മുദ്ര</string>
+    <string name="add_image_kind_picture">ചിത്രം</string>
+    <string name="add_image_section_stamp">മുദ്ര</string>
+    <string name="add_image_section_picture">ചിത്രം</string>
+    <string name="add_image_section_look">രൂപം</string>
+    <string name="add_image_section_pages">പേജുകൾ</string>
+    <string name="add_image_stamp_paid">പണം നൽകി</string>
+    <string name="add_image_stamp_approved">അംഗീകരിച്ചു</string>
+    <string name="add_image_stamp_draft">കരട്</string>
+    <string name="add_image_stamp_copy">പകർപ്പ്</string>
+    <string name="add_image_stamp_received">ലഭിച്ചു</string>
+    <string name="add_image_stamp_custom">സ്വന്തം</string>
+    <string name="add_image_custom_label">മുദ്രയുടെ വാചകം</string>
+    <string name="add_image_date">ഇന്നത്തെ തീയതി ചേർക്കുക</string>
+    <string name="add_image_outline">ഉരുണ്ട അരികുള്ള വര</string>
+    <string name="add_image_tilt">അൽപം ചരിച്ച്</string>
+    <string name="add_image_choose_picture">ചിത്രം തിരഞ്ഞെടുക്കുക</string>
+    <string name="add_image_change_picture">ചിത്രം മാറ്റുക</string>
+    <string name="add_image_size">വലുപ്പം</string>
+    <string name="add_image_opacity">അതാര്യത %1$d%%</string>
+    <string name="add_image_pages_all">എല്ലാ പേജുകളും</string>
+    <string name="add_image_pages_first">ആദ്യ പേജ്</string>
+    <string name="add_image_pages_choose">പേജുകൾ തിരഞ്ഞെടുക്കുക</string>
+    <string name="add_image_drag_hint">നീക്കാൻ വലിക്കുക. വലുപ്പം മാറ്റാൻ രണ്ട് വിരലുകൾ കൊണ്ട് പിഞ്ച് ചെയ്യുക.</string>
+    <string name="add_image_preview_label">ചിത്രമോ മുദ്രയോ ഉള്ള പേജ് പ്രിവ്യൂ</string>
+    <plurals name="add_image_done">
+        <item quantity="one">%d പേജിൽ ചേർത്തു</item>
+        <item quantity="other">%d പേജുകളിൽ ചേർത്തു</item>
+    </plurals>
+
+    <!-- N7 Remove hidden data -->
+    <plurals name="sanitise_signed">
+        <item quantity="one">ഈ PDF-ൽ %d ഡിജിറ്റൽ ഒപ്പ് ഉണ്ട്. വൃത്തിയാക്കിയ പകർപ്പ് സേവ് ചെയ്താൽ അത് സാധുവല്ലാതാകും; ഒപ്പ് വേണമെങ്കിൽ യഥാർത്ഥ ഫയൽ സൂക്ഷിക്കുക.</item>
+        <item quantity="other">ഈ PDF-ൽ %d ഡിജിറ്റൽ ഒപ്പുകൾ ഉണ്ട്. വൃത്തിയാക്കിയ പകർപ്പ് സേവ് ചെയ്താൽ അവ സാധുവല്ലാതാകും; ഒപ്പുകൾ വേണമെങ്കിൽ യഥാർത്ഥ ഫയൽ സൂക്ഷിക്കുക.</item>
+    </plurals>
+    <string name="tools_card_sanitise">മറഞ്ഞ ഡാറ്റ നീക്കുക</string>
+    <string name="tools_tile_sanitise">മറഞ്ഞ ഡാറ്റ</string>
+    <string name="tools_desc_sanitise">മെറ്റാഡാറ്റ, സ്ക്രിപ്റ്റുകൾ, അറ്റാച്ച്‌മെന്റുകൾ എന്നിവയും മറ്റും നീക്കുക</string>
+    <string name="hint_tool_sanitise">PDF-ൽ പേജുകൾക്ക് പുറമെ ഉള്ളവ കണ്ടെത്തി നീക്കുക: പ്രമാണ വിവരങ്ങൾ, അറ്റാച്ച് ചെയ്ത ഫയലുകൾ, സ്ക്രിപ്റ്റുകൾ, മറഞ്ഞ ലെയറുകൾ, കമന്റുകൾ, ഫോം ഉത്തരങ്ങൾ, പഴയ പതിപ്പുകൾ. എന്തെങ്കിലും നീക്കുന്നതിന് മുമ്പ് കണ്ടെത്തിയത് നിങ്ങൾ കാണും.</string>
+    <string name="sanitise_body">ഫലം ഒരു പുതിയ പകർപ്പാണ്; നിങ്ങളുടെ യഥാർത്ഥ ഫയൽ മാറുന്നില്ല. പാസ്‌വേഡ് സംരക്ഷിത PDF ആദ്യം അൺലോക്ക് ചെയ്യുകയും ഫലം അതേ പാസ്‌വേഡ് കൊണ്ട് വീണ്ടും ലോക്ക് ചെയ്യുകയും ചെയ്യും.</string>
+    <string name="sanitise_progress">മറഞ്ഞ ഡാറ്റ നീക്കുന്നു…</string>
+    <string name="sanitise_err_failed">ഈ PDF വൃത്തിയാക്കാനായില്ല</string>
+    <string name="sanitise_err_protected">ഈ PDF-ന് നിയന്ത്രണങ്ങൾ വയ്ക്കുന്ന ഉടമ പാസ്‌വേഡ് ഉണ്ട്. ആദ്യം Unlock PDF ഉപയോഗിച്ച് നിയന്ത്രണങ്ങൾ നീക്കുക, തുടർന്ന് മറഞ്ഞ ഡാറ്റ നീക്കുക.</string>
+    <string name="sanitise_scan_failed">ഈ PDF പരിശോധിക്കാനായില്ല</string>
+    <string name="sanitise_scanning">മറഞ്ഞ ഡാറ്റ തിരയുന്നു…</string>
+    <string name="sanitise_section_found">ഈ PDF-ൽ കണ്ടെത്തിയത്</string>
+    <string name="sanitise_section_versions">പഴയ പതിപ്പുകൾ</string>
+    <string name="sanitise_action">മറഞ്ഞ ഡാറ്റ നീക്കുക</string>
+    <string name="sanitise_nothing_ticked">കണ്ടെത്തിയ ഡാറ്റയിൽ കുറഞ്ഞത് ഒരു തരം തിരഞ്ഞെടുക്കുക.</string>
+    <string name="sanitise_none_found">ഒന്നും കണ്ടെത്തിയില്ല</string>
+    <string name="sanitise_versions_none">ഈ ഫയലിൽ പഴയ പതിപ്പുകളൊന്നും സംരക്ഷിച്ചിട്ടില്ല.</string>
+    <string name="sanitise_ocr_text_hint">തിരയാവുന്ന സ്കാനിലെ ടെക്സ്റ്റ് തിരിച്ചറിയലിന്റെ (OCR) അദൃശ്യ ടെക്സ്റ്റ് ഇവിടെ നീക്കം ചെയ്യില്ല. അത് നീക്കാൻ റെഡാക്റ്റ് ഉപയോഗിക്കുക.</string>
+    <string name="sanitise_removed_item">%1$s (%2$d)</string>
+    <string name="sanitise_done">നീക്കി: %1$s.</string>
+    <string name="sanitise_done_nothing">ഒന്നും നീക്കേണ്ടിയിരുന്നില്ല. PDF പുതുതായി സംരക്ഷിച്ചു.</string>
+    <string name="sanitise_cat_metadata">പ്രമാണ വിവരങ്ങളും മെറ്റാഡാറ്റയും</string>
+    <string name="sanitise_cat_attachments">അറ്റാച്ച് ചെയ്ത ഫയലുകൾ</string>
+    <string name="sanitise_cat_scripts">സ്ക്രിപ്റ്റുകളും പ്രോഗ്രാം തുറക്കുന്ന പ്രവർത്തനങ്ങളും</string>
+    <string name="sanitise_cat_links">വെബ്‌സൈറ്റുകളിലേക്കും മറ്റ് ഫയലുകളിലേക്കുമുള്ള ലിങ്കുകൾ</string>
+    <string name="sanitise_cat_layers">മറഞ്ഞ ലെയറുകൾ</string>
+    <string name="sanitise_cat_comments">കമന്റുകളും അടയാളങ്ങളും</string>
+    <string name="sanitise_cat_form">ഫോം ഉത്തരങ്ങൾ</string>
+    <string name="sanitise_cat_thumbnails">പേജ് ലഘുചിത്രങ്ങൾ</string>
+    <string name="sanitise_cat_piece_info">എഡിറ്റിംഗ് പ്രോഗ്രാം ഡാറ്റ</string>
+    <string name="sanitise_hint_metadata">ശീർഷകം, രചയിതാവ്, വിഷയം, കീവേഡുകൾ, ഉപയോഗിച്ച പ്രോഗ്രാം, തീയതികൾ</string>
+    <string name="sanitise_hint_attachments">PDF-ൽ ഉൾച്ചേർത്തതോ പേജുകളിൽ പതിച്ചതോ ആയ ഫയലുകൾ</string>
+    <string name="sanitise_hint_scripts">JavaScript-ഉം പ്രോഗ്രാമുകൾ തുറക്കുന്ന പ്രവർത്തനങ്ങളും</string>
+    <string name="sanitise_hint_links">വെബ് ലിങ്കുകളും മറ്റ് ഫയലുകളിലേക്കുള്ള ലിങ്കുകളും; വാചകം നിലനിൽക്കും</string>
+    <string name="sanitise_hint_layers">ഓഫ് ചെയ്ത, കാണാത്ത ലെയറുകളിലെ ഉള്ളടക്കം</string>
+    <string name="sanitise_hint_comments">നിരൂപകർ ചേർത്ത കുറിപ്പുകൾ, ഹൈലൈറ്റുകൾ, വരകൾ, മുദ്രകൾ</string>
+    <string name="sanitise_hint_form">ഫോം ഫീൽഡുകളിൽ എഴുതിയ വാചകവും ടിക്ക് ചെയ്ത ബോക്സുകളും</string>
+    <string name="sanitise_hint_thumbnails">ചില പ്രോഗ്രാമുകൾ സൂക്ഷിക്കുന്ന ചെറിയ പേജ് ചിത്രങ്ങൾ</string>
+    <string name="sanitise_hint_piece_info">എഡിറ്റിംഗ് പ്രോഗ്രാമുകൾ ബാക്കിവച്ച സ്വകാര്യ ഡാറ്റ</string>
+    <plurals name="sanitise_found_count">
+        <item quantity="one">%d കണ്ടെത്തി</item>
+        <item quantity="other">%d കണ്ടെത്തി</item>
+    </plurals>
+    <plurals name="sanitise_versions">
+        <item quantity="one">ഈ ഫയലിൽ %d പഴയ പതിപ്പ് സംരക്ഷിച്ചിട്ടുണ്ട്. ഫലം പൂർണ്ണമായി സംരക്ഷിക്കുന്നതിനാൽ അത് എപ്പോഴും ഒഴിവാകും.</item>
+        <item quantity="other">ഈ ഫയലിൽ %d പഴയ പതിപ്പുകൾ സംരക്ഷിച്ചിട്ടുണ്ട്. ഫലം പൂർണ്ണമായി സംരക്ഷിക്കുന്നതിനാൽ അവ എപ്പോഴും ഒഴിവാകും.</item>
+    </plurals>
+    <plurals name="sanitise_versions_dropped">
+        <item quantity="one">%d പഴയ പതിപ്പ് ഒഴിവാക്കി.</item>
+        <item quantity="other">%d പഴയ പതിപ്പുകൾ ഒഴിവാക്കി.</item>
+    </plurals>
+    <!-- N5 Bookmarks editor -->
+    <string name="tools_card_bookmarks">ബുക്ക്മാർക്കുകൾ എഡിറ്റ് ചെയ്യുക</string>
+    <string name="tools_tile_bookmarks">ബുക്ക്മാർക്കുകൾ</string>
+    <string name="tools_desc_bookmarks">ബുക്ക്മാർക്കുകൾ ചേർക്കുക, പേരുമാറ്റുക, ക്രമീകരിക്കുക, ഉള്ളിലാക്കുക, അല്ലെങ്കിൽ തലക്കെട്ടുകളിൽ നിന്ന് നിർമ്മിക്കുക</string>
+    <string name="hint_tool_bookmarks">PDF-ന്റെ ബുക്ക്മാർക്കുകൾ മാറ്റാവുന്ന ഒരു പട്ടികയായി കാണുക: ചേർക്കുക, പേരുമാറ്റുക, നീക്കുക, ഉള്ളിലാക്കുക, ഇല്ലാതാക്കുക, അല്ലെങ്കിൽ ടെക്സ്റ്റിലെ തലക്കെട്ടുകളിൽ നിന്ന് ഉള്ളടക്കപ്പട്ടിക നിർമ്മിക്കുക. പുതിയ ബുക്ക്മാർക്കുകളോടെ ഒരു പകർപ്പ് സേവ് ചെയ്യുന്നു; മറ്റൊന്നും മാറുന്നില്ല.</string>
+    <string name="bookmarks_save">ബുക്ക്മാർക്കുകൾ സേവ് ചെയ്യുക</string>
+    <string name="bookmarks_no_changes">പകർപ്പ് സേവ് ചെയ്യാൻ ബുക്ക്മാർക്കുകൾ മാറ്റുക.</string>
+    <string name="bookmarks_loading">ബുക്ക്മാർക്കുകൾ വായിക്കുന്നു…</string>
+    <string name="bookmarks_failed">ഈ PDF-ന്റെ ബുക്ക്മാർക്കുകൾ വായിക്കാനായില്ല.</string>
+    <string name="bookmarks_add">ബുക്ക്മാർക്ക് ചേർക്കുക</string>
+    <string name="bookmarks_from_headings">തലക്കെട്ടുകളിൽ നിന്ന് നിർമ്മിക്കുക</string>
+    <string name="bookmarks_finding">തലക്കെട്ടുകൾ തിരയുന്നു…</string>
+    <string name="bookmarks_empty">ഈ PDF-ൽ ഇതുവരെ ബുക്ക്മാർക്കുകളില്ല. ഒന്ന് ചേർക്കുക, അല്ലെങ്കിൽ ടെക്സ്റ്റിലെ തലക്കെട്ടുകളിൽ നിന്ന് നിർമ്മിക്കുക.</string>
+    <string name="bookmarks_list_title">ഈ PDF-ലെ ബുക്ക്മാർക്കുകൾ</string>
+    <string name="bookmarks_page">പേ. %1$d</string>
+    <string name="bookmarks_no_page">ലിങ്ക്</string>
+    <string name="bookmarks_edit">ബുക്ക്മാർക്ക് എഡിറ്റ് ചെയ്യുക</string>
+    <string name="bookmarks_move_up">മുകളിലേക്ക് നീക്കുക</string>
+    <string name="bookmarks_move_down">താഴേക്ക് നീക്കുക</string>
+    <string name="bookmarks_indent">മുകളിലെ ബുക്ക്മാർക്കിന് കീഴിലാക്കുക</string>
+    <string name="bookmarks_outdent">ഒരു തലം പുറത്തേക്ക് നീക്കുക</string>
+    <string name="bookmarks_delete">ബുക്ക്മാർക്ക് ഇല്ലാതാക്കുക</string>
+    <string name="bookmarks_new_title">പുതിയ ബുക്ക്മാർക്ക്</string>
+    <string name="bookmarks_edit_title">ബുക്ക്മാർക്ക് എഡിറ്റ് ചെയ്യുക</string>
+    <string name="bookmarks_title_label">തലക്കെട്ട്</string>
+    <string name="bookmarks_page_label">പേജ് (1 മുതൽ %1$d വരെ)</string>
+    <string name="bookmarks_page_invalid">1 മുതൽ %1$d വരെയുള്ള പേജ് നൽകുക.</string>
+    <string name="bookmarks_headings_title">കണ്ടെത്തിയ തലക്കെട്ടുകൾ</string>
+    <string name="bookmarks_headings_none">തലക്കെട്ടുകളൊന്നും കണ്ടെത്തിയില്ല. പ്രധാന ടെക്സ്റ്റിനേക്കാൾ വലുതോ കട്ടിയുള്ളതോ ആയ വരികൾ, അല്ലെങ്കിൽ “1.2 തലക്കെട്ട്” പോലെ നമ്പറിട്ടവയാണ് തലക്കെട്ടുകൾ. സ്കാൻ ചെയ്ത പേജുകൾക്ക് ആദ്യം OCR വേണം.</string>
+    <string name="bookmarks_headings_body">തലക്കെട്ടല്ലാത്ത വരിയുടെ ടിക്ക് മാറ്റുക. ബുക്ക്മാർക്കുകൾ സേവ് ചെയ്യുക ടാപ്പ് ചെയ്യുന്നതുവരെ ഒന്നും സേവ് ചെയ്യില്ല.</string>
+    <string name="bookmarks_headings_replace">നിലവിലെ ബുക്ക്മാർക്കുകൾ മാറ്റിസ്ഥാപിക്കുക</string>
+    <plurals name="bookmarks_headings_use">
+        <item quantity="one">%d തലക്കെട്ട് ഉപയോഗിക്കുക</item>
+        <item quantity="other">%d തലക്കെട്ടുകൾ ഉപയോഗിക്കുക</item>
+    </plurals>
+    <string name="bookmarks_body">എഡിറ്റ് ചെയ്യാനോ നീക്കാനോ ഉള്ളിലാക്കാനോ ഇല്ലാതാക്കാനോ ഒരു ബുക്ക്മാർക്ക് ടാപ്പ് ചെയ്യുക. മാറ്റങ്ങൾ ഒരു പകർപ്പിൽ സേവ് ചെയ്യുന്നു; യഥാർത്ഥ ഫയൽ നിലനിർത്തുന്നു.</string>
+    <string name="bookmarks_progress">ബുക്ക്മാർക്കുകൾ സേവ് ചെയ്യുന്നു…</string>
+    <plurals name="bookmarks_done">
+        <item quantity="one">%d ബുക്ക്മാർക്ക് സേവ് ചെയ്തു</item>
+        <item quantity="other">%d ബുക്ക്മാർക്കുകൾ സേവ് ചെയ്തു</item>
+    </plurals>
+    <string name="bookmarks_done_none">ബുക്ക്മാർക്കുകൾ നീക്കം ചെയ്തു</string>
+    <string name="bookmarks_err_failed">ബുക്ക്മാർക്കുകൾ സേവ് ചെയ്യാനായില്ല.</string>
+    <!-- N6 PDF/A export -->
+    <string name="tools_card_pdfa">ആർക്കൈവിംഗിനായി PDF/A</string>
+    <string name="tools_tile_pdfa">PDF/A</string>
+    <string name="tools_desc_pdfa">ദീർഘകാല ആർക്കൈവിംഗിനായി ഒരു പകർപ്പ് ഉണ്ടാക്കുക (PDF/A-2b-നായി നിർമ്മിച്ചത്)</string>
+    <string name="hint_tool_pdfa">വർഷങ്ങൾക്ക് ശേഷവും അതേപോലെ കാണുന്ന ഒരു പകർപ്പ് ഉണ്ടാക്കുന്നു: ഫോണ്ടുകൾ എംബെഡ് ചെയ്യുന്നു, കളർ പ്രൊഫൈലും ആർക്കൈവ് മെറ്റാഡാറ്റയും ചേർക്കുന്നു, സ്ക്രിപ്റ്റുകളും അറ്റാച്ച്മെന്റുകളും നീക്കുന്നു. ഇത് PDF/A-2b-നായി നിർമ്മിച്ചതാണ്, പക്ഷേ ഈ ആപ്പിന് ഇത് വാലിഡേറ്റർ ഉപയോഗിച്ച് പരിശോധിക്കാനാവില്ല.</string>
+    <string name="pdfa_action">PDF/A പകർപ്പ് ഉണ്ടാക്കുക</string>
+    <string name="pdfa_changes_title">പകർപ്പ് എന്ത് മാറ്റുന്നു</string>
+    <string name="pdfa_change_fonts">ഫോണ്ടുകൾ എംബെഡ് ചെയ്യുന്നു. എംബെഡ് ചെയ്യാത്ത Helvetica അല്ലെങ്കിൽ Arial-ന് പകരം അതേ അക്ഷരവീതിയുള്ള Liberation Sans വരുന്നു.</string>
+    <string name="pdfa_change_pictures">എംബെഡ് ചെയ്യാത്ത മറ്റൊരു ഫോണ്ടോ പ്രിന്റ് (CMYK) നിറങ്ങളോ ഉപയോഗിക്കുന്ന പേജ് 200 dpi-ൽ ചിത്രമാക്കുന്നു. അപ്പോൾ അതിലെ ടെക്സ്റ്റ് തിരഞ്ഞെടുക്കാനോ തിരയാനോ കഴിയില്ല.</string>
+    <string name="pdfa_change_removed">JavaScript, അറ്റാച്ച് ചെയ്ത ഫയലുകൾ, മറ്റ് പ്രോഗ്രാമുകൾ തുറക്കുന്ന പ്രവർത്തനങ്ങൾ, മറച്ചതോ പിന്തുണയില്ലാത്തതോ ആയ കമന്റുകൾ എന്നിവ നീക്കം ചെയ്യുന്നു.</string>
+    <string name="pdfa_change_colour">ഒരു sRGB കളർ പ്രൊഫൈൽ, ആർക്കൈവ് മെറ്റാഡാറ്റ, ഡോക്യുമെന്റ് ID എന്നിവ ചേർക്കുന്നു.</string>
+    <string name="pdfa_not_validated">PDF/A-2b-നായി നിർമ്മിച്ചത്, പരിശോധിച്ചിട്ടില്ല. veraPDF പോലുള്ള വാലിഡേറ്റർ ഉപയോഗിച്ച് ഫലം പരിശോധിക്കാൻ ഈ ആപ്പിനാവില്ല; ആർക്കൈവിന് തെളിവ് വേണമെങ്കിൽ അവിടെ പരിശോധിക്കുക.</string>
+    <string name="pdfa_body">സംരക്ഷിത PDF ആദ്യം അതിന്റെ പാസ്‌വേഡ് ചോദിക്കും. തുടർന്ന് PDF/A പകർപ്പ് പാസ്‌വേഡില്ലാതെ തുറക്കും, PDF/A അങ്ങനെ ആവശ്യപ്പെടുന്നു. യഥാർത്ഥ ഫയൽ നിലനിൽക്കും.</string>
+    <string name="pdfa_progress">PDF/A പകർപ്പ് ഉണ്ടാക്കുന്നു…</string>
+    <string name="pdfa_done">PDF/A-2b-നായി നിർമ്മിച്ചു (പരിശോധിച്ചിട്ടില്ല).</string>
+    <string name="pdfa_done_restrictions_removed">പ്രിന്റ്, പകർപ്പ് നിയന്ത്രണങ്ങൾ നീക്കം ചെയ്തു: PDF/A അവ അനുവദിക്കുന്നില്ല.</string>
+    <plurals name="pdfa_done_fonts">
+        <item quantity="one">%d ഫോണ്ട് എംബെഡ് ചെയ്തു.</item>
+        <item quantity="other">%d ഫോണ്ടുകൾ എംബെഡ് ചെയ്തു.</item>
+    </plurals>
+    <plurals name="pdfa_done_pages">
+        <item quantity="one">%d പേജ് ചിത്രമാക്കി.</item>
+        <item quantity="other">%d പേജുകൾ ചിത്രങ്ങളാക്കി.</item>
+    </plurals>
+    <plurals name="pdfa_done_removed">
+        <item quantity="one">%d ഇനം നീക്കം ചെയ്തു.</item>
+        <item quantity="other">%d ഇനങ്ങൾ നീക്കം ചെയ്തു.</item>
+    </plurals>
+    <string name="pdfa_err_encrypted">ഈ PDF സംരക്ഷിതമാണ്. PDF/A സംരക്ഷണം അനുവദിക്കുന്നില്ല: ആദ്യം PDF അൺലോക്ക് ചെയ്യുക ഉപയോഗിച്ച് അൺലോക്ക് ചെയ്യുക, തുടർന്ന് വീണ്ടും ശ്രമിക്കുക.</string>
+    <string name="pdfa_err_failed">PDF/A പകർപ്പ് ഉണ്ടാക്കാനായില്ല.</string>
+    <!-- N8 Fill scanned forms -->
+    <string name="tools_card_fill_scan">സ്കാൻ ചെയ്ത ഫോം പൂരിപ്പിക്കുക</string>
+    <string name="tools_tile_fill_scan">സ്കാൻ പൂരിപ്പിക്കൽ</string>
+    <string name="tools_desc_fill_scan">പേപ്പർ ഫോമിലെ വരകളിലും ബോക്സുകളിലും ടൈപ്പ് ചെയ്യുക</string>
+    <string name="hint_tool_fill_scan">സ്കാൻ ചെയ്തതോ പരന്ന രീതിയിൽ അച്ചടിച്ചതോ ആയ ഫോമുകൾക്ക്: ഓരോ പേജിലെയും വരകൾ, ബോക്സുകൾ, ടിക്ക് ബോക്സുകൾ കണ്ടെത്തുന്നു. ടൈപ്പ് ചെയ്യാനോ ടിക്ക് ചെയ്യാനോ അതിൽ ടാപ്പ് ചെയ്യുക, അല്ലെങ്കിൽ എവിടെയും ടാപ്പ് ചെയ്ത് ടെക്സ്റ്റ് ചേർക്കുക. ടെക്സ്റ്റ് പേജിൽ എഴുതുന്നു, തിരയാനും കഴിയും.</string>
+    <string name="fill_scan_progress">ഫോം പൂരിപ്പിക്കുന്നു…</string>
+    <string name="fill_scan_err_failed">ഈ PDF പൂരിപ്പിക്കാൻ കഴിഞ്ഞില്ല</string>
+    <string name="fill_scan_err_none">ആദ്യം എന്തെങ്കിലും ടൈപ്പ് ചെയ്യുകയോ ടിക്ക് ചെയ്യുകയോ ചെയ്യുക</string>
+    <string name="fill_scan_err_preview">ഈ PDF-ന്റെ പേജുകൾ കാണിക്കാൻ കഴിഞ്ഞില്ല</string>
+    <string name="fill_scan_finding">എഴുതാനുള്ള ഇടങ്ങൾ കണ്ടെത്തുന്നു…</string>
+    <string name="fill_scan_none_found">ഈ പേജിൽ വരകളോ ബോക്സുകളോ കണ്ടെത്തിയില്ല. ടെക്സ്റ്റ് ചേർക്കാൻ എവിടെയും ടാപ്പ് ചെയ്യുക.</string>
+    <string name="fill_scan_sign_hint">ഒപ്പിടാൻ, സേവ് ചെയ്യുക, തുടർന്ന് “ഈ ഫയലുമായി തുടരുക” എന്നതിൽ PDF ഒപ്പിടുക തിരഞ്ഞെടുക്കുക.</string>
+    <string name="fill_scan_text_placeholder">ഇവിടെ ടൈപ്പ് ചെയ്യുക</string>
+    <string name="fill_scan_mode_text">ടെക്സ്റ്റ്</string>
+    <string name="fill_scan_mode_tick">ടിക്ക്</string>
+    <string name="fill_scan_delete">ഇല്ലാതാക്കുക</string>
+    <string name="fill_scan_discard_title">ടൈപ്പ് ചെയ്തത് ഉപേക്ഷിക്കണോ?</string>
+    <string name="fill_scan_discard_body">നിങ്ങൾ ചേർത്ത ടെക്സ്റ്റും ടിക്കുകളും ഇതുവരെ സേവ് ചെയ്തിട്ടില്ല.</string>
+    <string name="fill_scan_save">സേവ് ചെയ്യുക (%1$d)</string>
+    <plurals name="fill_scan_found">
+        <item quantity="one">എഴുതാൻ %d ഇടം കണ്ടെത്തി. ടൈപ്പ് ചെയ്യാൻ അതിൽ ടാപ്പ് ചെയ്യുക, അല്ലെങ്കിൽ എവിടെയും ടാപ്പ് ചെയ്ത് ടെക്സ്റ്റ് ചേർക്കുക.</item>
+        <item quantity="other">എഴുതാൻ %d ഇടങ്ങൾ കണ്ടെത്തി. ടൈപ്പ് ചെയ്യാൻ ഒന്നിൽ ടാപ്പ് ചെയ്യുക, അല്ലെങ്കിൽ എവിടെയും ടാപ്പ് ചെയ്ത് ടെക്സ്റ്റ് ചേർക്കുക.</item>
+    </plurals>
+    <plurals name="fill_scan_done">
+        <item quantity="one">%d ഇടം പൂരിപ്പിച്ചു</item>
+        <item quantity="other">%d ഇടങ്ങൾ പൂരിപ്പിച്ചു</item>
+    </plurals>
+    <plurals name="fill_scan_note_overflow">
+        <item quantity="one">%d ഉത്തരം അതിന്റെ ബോക്സിന് പുറത്തേക്ക് പോകുന്നു, പകർപ്പിൽ പരിശോധിക്കുക.</item>
+        <item quantity="other">%d ഉത്തരങ്ങൾ അവയുടെ ബോക്സുകൾക്ക് പുറത്തേക്ക് പോകുന്നു, പകർപ്പിൽ പരിശോധിക്കുക.</item>
+    </plurals>
+    <plurals name="fill_scan_note_dropped">
+        <item quantity="one">%d അക്ഷരം ഈ ഫോണിലെ ഫോണ്ടുകൾ കൊണ്ട് എഴുതാനായില്ല, അത് ഒഴിവാക്കി.</item>
+        <item quantity="other">%d അക്ഷരങ്ങൾ ഈ ഫോണിലെ ഫോണ്ടുകൾ കൊണ്ട് എഴുതാനായില്ല, അവ ഒഴിവാക്കി.</item>
+    </plurals>
+</resources>

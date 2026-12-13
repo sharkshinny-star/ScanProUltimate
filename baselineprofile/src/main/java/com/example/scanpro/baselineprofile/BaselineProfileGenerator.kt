@@ -29,11 +29,21 @@ class BaselineProfileGenerator {
         device.wait(Until.hasObject(By.text("QR code")), TIMEOUT)
         tapIfShown("Got it")        // first-time camera tips
         device.pressBack()
-        listOf("Tools", "Files", "Settings", "Home").forEach(::tapIfShown)
+        tapIfShown("Tools")
+        // Files: scroll the list both ways so the thumbnail and row code is recorded (the grid and list share it).
+        tapIfShown("Files")
+        device.waitForIdle()
+        val width = device.displayWidth
+        val height = device.displayHeight
+        repeat(2) {
+            device.swipe(width / 2, height * 3 / 4, width / 2, height / 4, 20)
+            device.swipe(width / 2, height / 4, width / 2, height * 3 / 4, 20)
+        }
+        listOf("Settings", "Home").forEach(::tapIfShown)
     }
 }
 
-internal const val PACKAGE = "com.scanpro.app"
+internal const val PACKAGE = "com.scanpro.android"
 private const val TIMEOUT = 5_000L
 
 internal fun MacrobenchmarkScope.tapIfShown(text: String) {

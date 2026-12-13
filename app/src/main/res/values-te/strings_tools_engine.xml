@@ -19,6 +19,13 @@
         <item quantity="one">%1$d పేజీ తీశాం</item>
         <item quantity="other">%1$d పేజీలు తీశాం</item>
     </plurals>
+    <string name="msg_document_gone">ఆ పత్రం ఇప్పుడు మీ లైబ్రరీలో లేదు.</string>
+    <plurals name="tools_result_pages_skipped">
+        <item quantity="one">ఎంచుకున్న %1$d పేజీ ఈ ఫైల్‌లో లేదు, దాటవేయబడింది.</item>
+        <item quantity="other">ఎంచుకున్న %1$d పేజీలు ఈ ఫైల్‌లో లేవు, దాటవేయబడ్డాయి.</item>
+    </plurals>
+    <string name="msg_library_restored_from_copy">మీ లైబ్రరీ ఫైల్ దెబ్బతింది. ఇటీవలి ఆటోమేటిక్ కాపీ నుండి పునరుద్ధరించాం; గత రోజు మార్పులు కనిపించకపోవచ్చు.</string>
+    <string name="msg_library_started_empty">మీ లైబ్రరీ ఫైల్ దెబ్బతింది, వాడగల కాపీ దొరకలేదు, కాబట్టి లైబ్రరీ ఖాళీగా మొదలైంది. మీ పత్రాల ఫైళ్లు ఈ ఫోన్‌లో ఉన్నాయి: సెట్టింగ్‌లు > కనిపించని డాక్యుమెంట్లను రికవర్ చేయండి.</string>
     <string name="tools_result_rotated">పేజీలు తిప్పబడ్డాయి</string>
     <plurals name="tools_result_organized">
         <item quantity="one">%1$d పేజీని క్రమం మార్చి సేవ్ చేశాం</item>
@@ -36,6 +43,7 @@
     <string name="tools_err_file_unreadable">ఫైల్ %1$dని PDFగా చదవలేకపోయాం (అది పాడై ఉండవచ్చు లేదా పాస్‌వర్డ్ రక్షణలో ఉండవచ్చు)</string>
     <string name="tools_err_merge_no_pages">ఎంచుకున్న PDFలలో పేజీలు ఏవీ లేవు</string>
     <string name="tools_err_no_pages">PDFలో పేజీలు ఏవీ లేవు</string>
+    <string name="tools_err_rotate_quarter_turns">పేజీలను 90, 180 లేదా 270 డిగ్రీలు మాత్రమే తిప్పవచ్చు</string>
     <string name="tools_err_no_ranges">సరైన పేజీ పరిధులు ఇవ్వలేదు</string>
     <string name="tools_err_extract_none">తీయడానికి కనీసం ఒక పేజీ ఎంచుకోండి</string>
     <string name="tools_err_keep_one_page">PDFలో కనీసం ఒక పేజీ ఉండాలి</string>

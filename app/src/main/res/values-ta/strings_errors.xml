@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="err_page_not_found">இந்தப் பக்கம் இப்போது இல்லை</string>
+    <string name="err_page_changed">இந்தப் பக்கம் வேறொரு மாற்றத்தால் மாறிவிட்டது. உங்கள் மாற்றம் சேமிக்கப்படவில்லை; மீண்டும் முயலுங்கள்.</string>
     <string name="err_document_not_found">இந்த ஆவணம் இப்போது இல்லை</string>
     <string name="err_choose_different_document">வேறொரு ஆவணத்தைத் தேர்வுசெய்யுங்கள்</string>
     <string name="err_could_not_decode_page">பக்கப் படத்தைப் படிக்க முடியவில்லை</string>
@@ -35,6 +36,8 @@
     <string name="err_could_not_decrypt_backup">பேக்கப்பை டிகிரிப்ட் செய்ய முடியவில்லை. பாஸ்வேர்டையும் ஃபைலையும் சரிபாருங்கள்.</string>
     <string name="err_backup_wrong_password">இந்த பாஸ்வேர்டால் பேக்கப்பைத் திறக்க முடியவில்லை. மீண்டும் முயலுங்கள், அல்லது ஃபைல் சேதமடைந்திருக்கலாம்.</string>
     <string name="err_backup_too_large">இந்த பேக்கப் மீட்டெடுக்க மிகப் பெரியது</string>
+    <string name="err_backup_no_space">பேக்கப்புக்கு இந்த ஃபோனில் போதுமான காலி இடம் இல்லை. சிறிது இடத்தை விடுவித்து மீண்டும் முயலவும்.</string>
+    <string name="err_no_space">இந்த ஃபோனில் போதுமான காலி இடம் இல்லை. சிறிது இடத்தை விடுவித்து மீண்டும் முயலவும்.</string>
     <string name="err_could_not_decode_image">%1$s படத்தைப் படிக்க முடியவில்லை</string>
     <string name="err_could_not_decode_source">பக்கத்தின் அசல் படத்தைப் படிக்க முடியவில்லை</string>
     <string name="err_could_not_open_input_pdf">PDF-ஐத் திறக்க முடியவில்லை</string>
@@ -56,7 +59,6 @@
         <item quantity="one">குறைந்தது %1$d எழுத்து கொண்ட பாஸ்வேர்டைப் பயன்படுத்துங்கள்</item>
         <item quantity="other">குறைந்தது %1$d எழுத்துகள் கொண்ட பாஸ்வேர்டைப் பயன்படுத்துங்கள்</item>
     </plurals>
-    <string name="err_could_not_protect_pdf">இந்த PDF-ஐப் பாதுகாக்க முடியவில்லை: %1$s</string>
     <string name="err_could_not_protect_pdf_unsupported">இந்த PDF-ஐப் பாதுகாக்க முடியவில்லை: ஃபைல் ஆதரிக்கப்படவில்லை</string>
     <string name="err_translation_could_not_start">மொழிபெயர்ப்பு நிறுவப்பட்டது, ஆனால் தொடங்க முடியவில்லை. ஆப்பை மீண்டும் தொடங்குங்கள்.</string>
     <string name="err_translation_download_cancelled">மொழிபெயர்ப்பு டவுன்லோடு ரத்துசெய்யப்பட்டது</string>
@@ -71,4 +73,9 @@
     <string name="err_translation_unknown_language">உரையின் மொழியைக் கண்டறிய முடியவில்லை</string>
     <string name="err_translation_language_unsupported">கண்டறியப்பட்ட மொழிக்கு (%1$s) மொழிபெயர்ப்பு கிடைக்கவில்லை</string>
     <string name="err_translation_target_unsupported">இந்த மொழிக்கு மொழிபெயர்ப்பு கிடைக்கவில்லை</string>
+    <string name="err_file_too_large_to_open">இந்த ஃபைல் திறக்க மிகப் பெரியது (வரம்பு %1$d MB)</string>
+    <plurals name="err_share_too_many_files">
+        <item quantity="one">பகிரப்பட்ட %2$d ஃபைல்களில் முதல் %1$d மட்டுமே இறக்குமதி செய்யப்படும்</item>
+        <item quantity="other">பகிரப்பட்ட %2$d ஃபைல்களில் முதல் %1$d மட்டுமே இறக்குமதி செய்யப்படும்</item>
+    </plurals>
 </resources>

@@ -1,6 +1,7 @@
 package org.opencv.core;
 
 //javadoc:Range
+@SuppressWarnings({"java:S1104", "checkstyle:visibilitymodifier", "PMD.ClassVariableVisibility"})
 public class Range {
 
     public int start, end;

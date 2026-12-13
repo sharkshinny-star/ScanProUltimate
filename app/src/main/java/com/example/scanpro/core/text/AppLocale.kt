@@ -8,6 +8,7 @@ import android.os.Build
 import android.os.LocaleList
 import androidx.core.content.edit
 import java.util.Locale
+import android.view.ContextThemeWrapper
 
 /**
  * The app's own language, chosen in the app (first launch, or Settings > App language), on every Android version.
@@ -33,6 +34,13 @@ object AppLocale {
     // Android 12 and older), so fall back to the context given; shared preferences are per app either way.
     private fun prefs(context: Context) = (context.applicationContext ?: context).getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
+    /**
+     * Starts loading the language preferences without waiting for them: Android reads the file on its own thread, so
+     * calling this early in start-up (while Hilt builds the rest) means [isChosen] finds it loaded instead of blocking
+     * the main thread for the first read.
+     */
+    fun warmUp(context: Context) { prefs(context) }
+
     /** True once the user has picked a language (first-launch screen shown). */
     fun isChosen(context: Context): Boolean = prefs(context).getBoolean(KEY_CHOSEN, false)
 
@@ -44,6 +52,14 @@ object AppLocale {
         } else {
             prefs(context).getString(KEY_TAG, null)
         }
+
+    /**
+     * Whether first launch should show the language picker: whenever no choice has been made yet, whatever the phone's own
+     * language is and however the app was installed (the owner's request: an English phone, or a reinstall over an old copy,
+     * must not skip it; U1 had skipped it for the six supported phone languages). The phone's language is preselected, so
+     * keeping it is one tap; the language can still be changed in Settings > Appearance.
+     */
+    fun needsPicker(context: Context): Boolean = !isChosen(context)
 
     /** The supported language closest to the phone's, for preselecting on first launch. */
     fun suggested(): String {
@@ -98,6 +114,6 @@ object AppLocale {
         val locale = Locale.forLanguageTag(tag)
         Locale.setDefault(locale)
         val config = Configuration(base.resources.configuration).apply { setLocale(locale) }
-        return android.view.ContextThemeWrapper(base, 0).apply { applyOverrideConfiguration(config) }
+        return ContextThemeWrapper(base, 0).apply { applyOverrideConfiguration(config) }
     }
 }

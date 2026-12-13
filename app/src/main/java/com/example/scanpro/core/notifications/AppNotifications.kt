@@ -19,6 +19,10 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.first
 import javax.inject.Inject
 import javax.inject.Singleton
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
+import com.example.scanpro.work.HydrationActionReceiver
 
 /**
  * Local notifications: a finished or failed job while the app is out of sight, and the optional reminders.
@@ -51,7 +55,8 @@ class AppNotifications @Inject constructor(
             channel = CHANNEL_RESULTS,
             title = context.getString(R.string.notify_finished_title),
             detail = detail,
-            tap = documentId?.let { openDocumentIntent(it) } ?: openAppIntent()
+            tap = documentId?.let { openDocumentIntent(it) } ?: openAppIntent(),
+            onlyWhileHidden = true
         )
     }
 
@@ -66,7 +71,8 @@ class AppNotifications @Inject constructor(
             channel = CHANNEL_FAILURES,
             title = context.getString(R.string.notify_failed_title),
             detail = detail,
-            tap = openAppIntent(action)
+            tap = openAppIntent(action),
+            onlyWhileHidden = true
         )
     }
 
@@ -78,8 +84,7 @@ class AppNotifications @Inject constructor(
             channel = CHANNEL_REMINDERS,
             title = context.getString(R.string.notify_trash_title),
             detail = context.resources.getQuantityString(R.plurals.notify_trash_body, count, count),
-            tap = openAppIntent(MainActivity.ACTION_OPEN_TRASH),
-            neutralWhenLocked = false
+            tap = openAppIntent(MainActivity.ACTION_OPEN_TRASH)
         )
     }
 
@@ -96,6 +101,64 @@ class AppNotifications @Inject constructor(
         )
     }
 
+    /**
+     * One of the day's drink-water reminders ([HydrationSchedule]); [wording] picks the text and the photo of a glass of
+     * water for the time of day. Nothing private in it, so it reads the same on the lock screen. "I drank" and "Skip"
+     * both only put it away and neither answer is kept (a plain reminder, not a tracker: see `PLAY_STORE_CHECKLIST.md`
+     * section 3); "In 30 min" brings it back once, half an hour later.
+     */
+    suspend fun drinkWater(wording: HydrationSchedule.Wording) {
+        if (!settings.hydrationReminders.first()) return
+        val body = when (wording) {
+            HydrationSchedule.Wording.MORNING -> R.string.notify_water_body_morning
+            HydrationSchedule.Wording.MIDDAY -> R.string.notify_water_body_midday
+            HydrationSchedule.Wording.LATER -> R.string.notify_water_body_later
+            HydrationSchedule.Wording.LAST -> R.string.notify_water_body_last
+        }
+        val (icon, banner) = when (wording) {
+            HydrationSchedule.Wording.MORNING -> R.drawable.notify_water_morning to R.drawable.notify_water_banner_morning
+            HydrationSchedule.Wording.MIDDAY -> R.drawable.notify_water_midday to R.drawable.notify_water_banner_midday
+            HydrationSchedule.Wording.LATER -> R.drawable.notify_water_later to R.drawable.notify_water_banner_later
+            HydrationSchedule.Wording.LAST -> R.drawable.notify_water_last to R.drawable.notify_water_banner_last
+        }
+        post(
+            id = ID_WATER,
+            channel = CHANNEL_WATER,
+            title = context.getString(R.string.notify_water_title),
+            detail = context.getString(body),
+            tap = openAppIntent(),
+            neutralWhenLocked = false,
+            actions = listOf(
+                waterButton(R.string.notify_water_drank, HydrationActionReceiver.ACTION_DRANK),
+                waterButton(R.string.notify_water_snooze, HydrationActionReceiver.ACTION_SNOOZE),
+                waterButton(R.string.notify_water_skip, HydrationActionReceiver.ACTION_SKIP)
+            ),
+            timeoutMs = WATER_TIMEOUT_MS,
+            look = Look(largeIcon = icon, picture = banner)
+        )
+    }
+
+    private fun waterButton(label: Int, action: String) = NotificationCompat.Action(
+        0,
+        context.getString(label),
+        PendingIntent.getBroadcast(
+            context,
+            // One request code per button: with one shared code the system would hand every button the same intent.
+            ID_WATER + action.hashCode(),
+            Intent(context, HydrationActionReceiver::class.java).setAction(action),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+    )
+
+    /** Pictures on a notice (the drink-water ones); resources, decoded only when the notice is posted. */
+    private class Look(val largeIcon: Int?, val picture: Int?)
+
+    private fun bitmap(res: Int): Bitmap? = runCatching {
+        BitmapFactory.decodeResource(context.resources, res)
+    }.getOrNull()
+
+    fun clearDrinkWater() = NotificationManagerCompat.from(context).cancel(ID_WATER)
+
     /** Clears finished and failed notices once the user is back in the app, where the snackbar already said it. */
     fun clearTaskNotices() {
         val manager = NotificationManagerCompat.from(context)
@@ -108,7 +171,7 @@ class AppNotifications @Inject constructor(
         if (Build.VERSION.SDK_INT >= 26) {
             Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
         } else {
-            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", context.packageName, null))
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
         }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
     fun ensureChannels() {
@@ -126,6 +189,10 @@ class AppNotifications @Inject constructor(
                 NotificationChannel(CHANNEL_REMINDERS, context.getString(R.string.notify_channel_reminders), NotificationManager.IMPORTANCE_LOW).apply {
                     description = context.getString(R.string.notify_channel_reminders_description)
                     setShowBadge(false)
+                },
+                NotificationChannel(CHANNEL_WATER, context.getString(R.string.notify_channel_water), NotificationManager.IMPORTANCE_DEFAULT).apply {
+                    description = context.getString(R.string.notify_channel_water_description)
+                    setShowBadge(false)
                 }
             )
         )
@@ -137,13 +204,18 @@ class AppNotifications @Inject constructor(
         title: String,
         detail: String?,
         tap: PendingIntent,
-        neutralWhenLocked: Boolean = true
+        neutralWhenLocked: Boolean = true,
+        actions: List<NotificationCompat.Action> = emptyList(),
+        /** The notice removes itself after this long; 0 keeps it until dismissed. */
+        timeoutMs: Long = 0,
+        look: Look? = null,
+        /** Finished/failed notices: the settings reads above suspend, so the app may have come back to the front since. */
+        onlyWhileHidden: Boolean = false
     ) {
         if (!canPost()) return
         ensureChannels()
         // With app lock on, the notice itself must not say what the library holds or what was done to it.
-        val appLocked = neutralWhenLocked && settings.appLock.first()
-        val body = if (appLocked) context.getString(R.string.notify_open_to_see) else detail
+        val body = noticeBody(detail, context.getString(R.string.notify_open_to_see), neutralWhenLocked, settings.appLock.first())
         val publicVersion = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_launcher_monochrome)
             .setContentTitle(context.getString(R.string.app_name))
@@ -153,13 +225,33 @@ class AppNotifications @Inject constructor(
             .setSmallIcon(R.drawable.ic_launcher_monochrome)
             .setContentTitle(title)
             .apply { if (!body.isNullOrBlank()) setContentText(body).setStyle(NotificationCompat.BigTextStyle().bigText(body)) }
+            .apply {
+                if (look == null) return@apply
+                setColor(WATER_ACCENT)
+                val icon = look.largeIcon?.let(::bitmap)
+                icon?.let { setLargeIcon(it) }
+                // Expanded: the photo, with the text under it; the small picture is hidden then, as the photo shows it.
+                look.picture?.let(::bitmap)?.let { picture ->
+                    setStyle(
+                        NotificationCompat.BigPictureStyle()
+                            .bigPicture(picture)
+                            .bigLargeIcon(null as Bitmap?)
+                            .setSummaryText(body)
+                    )
+                }
+            }
             .setContentIntent(tap)
             .setAutoCancel(true)
             .setOnlyAlertOnce(true)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setPublicVersion(publicVersion)
-            .setCategory(if (channel == CHANNEL_REMINDERS) NotificationCompat.CATEGORY_REMINDER else NotificationCompat.CATEGORY_STATUS)
+            .setCategory(if (channel == CHANNEL_REMINDERS || channel == CHANNEL_WATER) NotificationCompat.CATEGORY_REMINDER else NotificationCompat.CATEGORY_STATUS)
+            .apply {
+                actions.forEach { addAction(it) }
+                if (timeoutMs > 0) setTimeoutAfter(timeoutMs)
+            }
             .build()
+        if (!mayPostTaskNotice(onlyWhileHidden, appVisible)) return
         try {
             NotificationManagerCompat.from(context).notify(id, notification)
         } catch (denied: SecurityException) {
@@ -195,5 +287,18 @@ class AppNotifications @Inject constructor(
         const val ID_FAILED = 0x5CB1
         const val ID_TRASH = 0x5CB2
         const val ID_BACKUP = 0x5CB3
+        const val CHANNEL_WATER = "drink_water"
+        const val ID_WATER = 0x5CB4
+        /** A reminder nobody looked at goes away after an hour, so the three never read as a backlog. */
+        const val WATER_TIMEOUT_MS = 60L * 60 * 1000
+        /** Water blue for the drink-water notices' accent (app name, buttons). */
+        private const val WATER_ACCENT = 0xFF0288D1.toInt()
     }
 }
+
+/** Last check before a finished/failed notice is posted: one for a task is stale once the app is visible again. */
+internal fun mayPostTaskNotice(onlyWhileHidden: Boolean, appVisible: Boolean): Boolean = !(onlyWhileHidden && appVisible)
+
+/** With app lock on, a notice that says what the library holds (a count of deleted documents, a name) shows [neutral] instead (G5). */
+internal fun noticeBody(detail: String?, neutral: String, neutralWhenLocked: Boolean, appLockOn: Boolean): String? =
+    if (neutralWhenLocked && appLockOn) neutral else detail

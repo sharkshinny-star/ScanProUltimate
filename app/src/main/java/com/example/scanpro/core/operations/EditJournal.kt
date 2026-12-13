@@ -3,6 +3,8 @@ package com.example.scanpro.core.operations
 import java.io.File
 import java.util.concurrent.atomic.AtomicLong
 import org.json.JSONObject
+import java.io.FileOutputStream
+import java.io.IOException
 
 /**
  * A write-ahead record of document edits waiting in [OperationRunner]'s queue, so an edit the user asked for is not
@@ -26,20 +28,21 @@ class EditJournal(private val dir: File) {
         dir.mkdirs()
         val tmp = File(dir, "$seq.tmp")
         // Synced before the rename, so a power cut can't leave a record whose name exists but whose content doesn't.
-        java.io.FileOutputStream(tmp).use { out ->
+        FileOutputStream(tmp).use { out ->
             out.write(payload.toString().toByteArray(Charsets.UTF_8))
             out.fd.sync()
         }
         if (!tmp.renameTo(File(dir, "$seq$QUEUED"))) {
             tmp.delete()
-            throw java.io.IOException("Could not record edit $seq")
+            throw IOException("Could not record edit $seq")
         }
         return seq
     }
 
     /** The edit is about to run: from now on it is reported, not replayed, if the app stops. */
     fun markStarted(seq: Long) {
-        File(dir, "$seq$QUEUED").renameTo(File(dir, "$seq$STARTED"))
+        // A failed rename would leave the record replayable although the edit is about to run: refuse to run it.
+        if (!File(dir, "$seq$QUEUED").renameTo(File(dir, "$seq$STARTED"))) throw IOException("Could not mark edit $seq as started")
     }
 
     /** The edit finished, failed or was stopped. */

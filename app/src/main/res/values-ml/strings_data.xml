@@ -44,4 +44,8 @@
     <string name="data_kind_letter">കത്ത്</string>
     <string name="data_kind_notes">കുറിപ്പുകൾ</string>
     <string name="data_kind_general">ഡോക്യുമെന്റ്</string>
+    <string name="ocr_tier_fully_supported">പൂർണ പിന്തുണ</string>
+    <string name="ocr_tier_experimental">പരീക്ഷണാത്മകം</string>
+    <string name="ocr_tier_unsupported">ഇതുവരെ പിന്തുണയില്ല</string>
+    <string name="ocr_script_with_tier">%1$s · %2$s</string>
 </resources>

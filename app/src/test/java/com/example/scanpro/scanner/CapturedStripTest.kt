@@ -1,5 +1,6 @@
 package com.example.scanpro.scanner
 
+import com.example.scanpro.scanner.ui.CapturedStrip
 import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.Color
@@ -15,10 +16,10 @@ import androidx.compose.ui.test.longClick
 import androidx.test.core.app.ApplicationProvider
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.ScanProTheme
-import com.example.scanpro.data.CropQuad
-import com.example.scanpro.data.NormalizedPoint
-import com.example.scanpro.data.PageFilter
-import com.example.scanpro.data.ThemeMode
+import com.example.scanpro.model.CropQuad
+import com.example.scanpro.model.NormalizedPoint
+import com.example.scanpro.model.PageFilter
+import com.example.scanpro.model.ThemeMode
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test

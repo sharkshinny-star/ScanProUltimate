@@ -1,5 +1,6 @@
 package com.example.scanpro.data
 
+import com.example.scanpro.model.ScanDocument
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -57,6 +58,29 @@ class MovedAsideLibraryTest : RepositoryTestBase() {
         // The restored file is renamed, not deleted, and no longer offered.
         assertNull(repository.movedAsideLibrary())
         assertTrue(file(mainName).parentFile!!.list().orEmpty().any { it.startsWith("$mainName.restored-v3") })
+    }
+
+    @Test fun anUneditedRecoveredCopyIsReplacedByTheMovedAsideRecord() = runBlocking {
+        val made = newDocument(2, title = "Real title")
+        // Rendered pictures named as the app writes them, which is what Library Recovery looks for.
+        val lost = made.copy(pages = made.pages.map { page ->
+            val named = File(File(page.imagePath).parentFile, "page_${page.position.toString().padStart(3, '0')}_${page.id}.jpg")
+            File(page.imagePath).renameTo(named)
+            page.copy(imagePath = named.absolutePath)
+        })
+        moveAside(5, lost)
+        forgetInCurrentLibrary(lost.id)
+        // Library Recovery rebuilds it from its files: a date for a title, no text.
+        assertEquals(1, repository.recoverOrphanedDocuments())
+        val recovered = load(lost.id)!!
+        assertEquals(recovered.createdAt, recovered.updatedAt)
+        val recoveryCopies = recovered.pages.map { File(it.sourcePath) }
+        assertTrue(recoveryCopies.all { it.name.startsWith("recovered_") && it.isFile })
+
+        assertEquals(1, repository.restoreMovedAsideLibrary(repository.movedAsideLibrary()!!))
+        assertEquals("Real title", load(lost.id)!!.title)
+        // The recovery's copies are no longer referenced by any record, so they are gone.
+        assertTrue(recoveryCopies.none { it.exists() })
     }
 
     @Test fun restoreNeverOverwritesOrDuplicatesAnExistingDocument() = runBlocking {

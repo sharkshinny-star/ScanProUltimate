@@ -10,9 +10,10 @@
     <string name="doc_details">जानकारी</string>
     <string name="doc_move_to_recycle_bin">रीसायकल बिन में भेजें</string>
     <string name="doc_crop">क्रॉप</string>
-    <string name="doc_clean_up">साफ़ करें</string>
+    <string name="doc_clean_up">समायोजित करें</string>
     <string name="doc_sign">साइन करें</string>
     <string name="doc_share_pdf">PDF शेयर करें</string>
+    <string name="doc_share_pdf_options">पेज और क्वालिटी चुनें…</string>
     <string name="doc_share_pdf_pages_all">सभी पेज</string>
     <string name="doc_share_pdf_pages_some" tools:ignore="PluralsCandidate">%2$d में से %1$d पेज</string>
     <string name="doc_share_pdf_select_all">सभी</string>
@@ -46,6 +47,10 @@
     <string name="doc_suggested_tags">सुझाए गए टैग</string>
     <string name="doc_apply_suggested_tags">सुझाए गए टैग लगाएं</string>
     <string name="doc_ask_about_scan">इस डॉक्यूमेंट से पूछें</string>
+    <string name="doc_ask_chip_summary">सारांश</string>
+    <string name="doc_ask_chip_total">कुल और देय</string>
+    <string name="doc_ask_chip_dates">तारीखें</string>
+    <string name="doc_ask_chip_actions">करने के काम</string>
     <string name="doc_ask_placeholder">जैसे, इसकी आखिरी तारीख कब है?</string>
     <string name="doc_ask_supporting">जवाब में मिलता-जुलता टेक्स्ट दिखाया जाता है। कुछ भी नया नहीं बनाया जाता या कहीं भेजा नहीं जाता।</string>
     <string name="doc_find_answer">जवाब खोजें</string>
@@ -108,9 +113,9 @@
     <string name="doc_details_folder">फ़ोल्डर: %1$s</string>
     <string name="doc_details_tags">टैग: %1$s</string>
     <string name="doc_move_to_recycle_bin_question">रीसायकल बिन में भेजें?</string>
-    <string name="doc_move_to_recycle_bin_message">आप बाद में रीसायकल बिन से डॉक्यूमेंट वापस ला सकते हैं या उसे हमेशा के लिए डिलीट कर सकते हैं।</string>
+    <string name="doc_move_to_recycle_bin_message">सेटिंग्स में चुने गए दिनों तक आप इसे रीसायकल बिन से वापस ला सकते हैं, उसके बाद यह हमेशा के लिए हट जाएगा।</string>
     <string name="doc_move">भेजें</string>
-    <string name="doc_adjustments_title">साफ़ करें और बारीकी से सुधारें</string>
+    <string name="doc_adjustments_title">पेज एडजस्ट करें</string>
     <string name="doc_adjustment_preview">एडजस्टमेंट प्रीव्यू</string>
     <string name="doc_remove_shadows">परछाई हटाएं</string>
     <string name="doc_remove_shadows_hint">कागज़ पर परछाई और कम-ज़्यादा रोशनी को एक जैसा करता है</string>
@@ -215,11 +220,12 @@
     <string name="doc_translate_to_language">%1$s में अनुवाद करें</string>
     <string name="doc_opening_document">डॉक्यूमेंट खुल रहा है</string>
     <string name="doc_tab_pages">पेज</string>
-    <string name="doc_edit_page">पेज %1$d एडिट करें</string>
+    <string name="doc_view_page">पेज %1$d देखें</string>
     <string name="doc_page_options">पेज के विकल्प</string>
     <string name="doc_move_earlier">पहले ले जाएं</string>
     <string name="doc_move_later">बाद में ले जाएं</string>
     <string name="doc_add_page">पेज जोड़ें</string>
+    <string name="doc_more_tools">और टूल</string>
     <string name="doc_copy">कॉपी करें</string>
     <string name="doc_export_txt">TXT एक्सपोर्ट करें</string>
     <string name="doc_text_editable_hint">टेक्स्ट एडिट किया जा सकता है। बदलाव खोज में भी दिखते हैं।</string>
@@ -267,4 +273,18 @@
     <string name="doc_saved_more">सेव करने के और तरीके</string>
     <string name="doc_saved_total">कुल %1$s</string>
     <string name="doc_saved_copy_total">कुल कॉपी करें</string>
+    <string name="doc_share_as_word">Word के रूप में साझा करें</string>
+    <string name="doc_share_as_word_hint">ScanPro को मिले शब्दों से संपादन योग्य टेक्स्ट</string>
+    <string name="doc_colour_hex">हेक्स कोड</string>
+    <string name="doc_colour_palette">रंग पैलेट</string>
+    <string name="doc_colour_chosen">चुना गया रंग %1$s</string>
+    <string name="doc_colour_next">अगला रंग</string>
+    <string name="doc_colour_previous">पिछला रंग</string>
+    <string name="doc_colour_picker_title">रंग चुनें</string>
+    <string name="doc_colour_use">यह रंग लगाएँ</string>
+    <string name="doc_ink_custom">अपना रंग</string>
+    <string name="doc_save_for_next_time_hint">अगली बार इसे सेव किए गए हस्ताक्षरों से चुनें</string>
+    <string name="doc_translate_download_title">भाषा पैक डाउनलोड करें?</string>
+    <string name="doc_translate_download_body">%1$s में पहली बार अनुवाद करने पर उसका भाषा पैक Google से डाउनलोड होता है (हर भाषा के लिए लगभग 30 MB), उसी कनेक्शन से जो आपका फ़ोन अभी इस्तेमाल कर रहा है, मोबाइल डेटा सहित। इसके बाद %1$s में अनुवाद ऑफ़लाइन चलता है।</string>
+    <string name="doc_translate_download_confirm">डाउनलोड करके अनुवाद करें</string>
 </resources>

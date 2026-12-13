@@ -35,4 +35,17 @@ class QuadGeometryTest {
         val same = List(4) { P(5.0, 5.0) }
         assertFalse(QuadGeometry.isPlausiblePage(same))
     }
+
+    @Test
+    fun `concave or self-intersecting quads are rejected`() {
+        // Self-intersecting bow-tie quad
+        val bowTie = listOf(P(0.0, 0.0), P(100.0, 100.0), P(100.0, 0.0), P(0.0, 100.0))
+        assertFalse(QuadGeometry.isConvex(bowTie))
+        assertFalse(QuadGeometry.isPlausiblePage(bowTie))
+
+        // Concave dart/arrowhead quad (interior point)
+        val dart = listOf(P(0.0, 0.0), P(100.0, 0.0), P(50.0, 30.0), P(0.0, 100.0))
+        assertFalse(QuadGeometry.isConvex(dart))
+        assertFalse(QuadGeometry.isPlausiblePage(dart))
+    }
 }

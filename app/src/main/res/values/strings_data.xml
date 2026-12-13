@@ -60,4 +60,9 @@
     <string name="data_kind_letter">Letter</string>
     <string name="data_kind_notes">Notes</string>
     <string name="data_kind_general">Document</string>
+    <!-- R168: measured OCR quality tier, shown after a language name in the OCR language picker. -->
+    <string name="ocr_tier_fully_supported">Fully supported</string>
+    <string name="ocr_tier_experimental">Experimental</string>
+    <string name="ocr_tier_unsupported">Not supported yet</string>
+    <string name="ocr_script_with_tier">%1$s · %2$s</string>
 </resources>

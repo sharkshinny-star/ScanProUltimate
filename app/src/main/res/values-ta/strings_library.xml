@@ -7,6 +7,7 @@
     <string name="greeting_morning">காலை வணக்கம்</string>
     <string name="greeting_afternoon">மதிய வணக்கம்</string>
     <string name="greeting_evening">மாலை வணக்கம்</string>
+    <string name="greeting_night">இனிய இரவு</string>
     <string name="lib_title_files">என் ஃபைல்கள்</string>
     <string name="lib_cd_clear_selection">தேர்வை அழி</string>
     <string name="lib_cd_share_selected">தேர்ந்தெடுத்தவற்றைப் பகிர்</string>
@@ -38,20 +39,20 @@
     <string name="lib_filter_all_tags">அனைத்து குறிச்சொற்கள்</string>
     <string name="lib_filter_favorites">பிடித்தவை</string>
     <string name="lib_empty_no_matching">பொருந்தும் ஆவணங்கள் இல்லை</string>
+    <string name="lib_empty_clear_filters">வடிகட்டிகளை அழி</string>
     <string name="lib_empty_hint">ஒரு பக்கத்தை ஸ்கேன் செய்யுங்கள், அல்லது ஏற்கெனவே உள்ள ஃபோட்டோக்கள் அல்லது PDF-ஐக் கொண்டு வாருங்கள்.</string>
     <string name="lib_photos">ஃபோட்டோக்கள்</string>
     <string name="lib_pdf">PDF</string>
     <string name="lib_search_hint">தலைப்புகள், டேக்குகள், உங்கள் ஸ்கேன்களில் அடையாளம் காணப்பட்ட ஒவ்வொரு சொல்லிலும் தேடல் நடக்கும்.</string>
     <string name="lib_rename_folder_label">ஃபோல்டர் பெயர்</string>
     <string name="lib_quick_id_card">அடையாள அட்டை</string>
-    <string name="lib_quick_book">புத்தகம்</string>
     <string name="lib_quick_pdf_tools">PDF கருவிகள்</string>
     <string name="lib_see_all">அனைத்தையும் பார்</string>
-    <string name="lib_privacy_line">முழுமையான தனியுரிமை: அக்கவுண்ட் இல்லை, எதுவும் அப்லோடு ஆகாது</string>
+    <string name="lib_privacy_line">முழுமையான தனியுரிமை: அக்கவுண்ட் இல்லை, உங்கள் ஆவணங்கள் உங்கள் ஃபோனிலேயே இருக்கும்</string>
     <string name="lib_hero_eyebrow">ஸ்மார்ட் ஸ்கேன்</string>
     <string name="lib_hero_title">ஒவ்வொரு விவரமும்.\nதுல்லியமாகப் பதிவு.</string>
-    <string name="lib_hero_body">தானாக க்ராப். சுத்தம். தேடக்கூடியதாக்கு.</string>
     <string name="lib_hero_start_scanning">ஸ்கேன் செய்யத் தொடங்கு</string>
+    <string name="lib_scan_with_google">Google மூலம் ஸ்கேன் செய்</string>
     <string name="lib_card_open">திற</string>
     <string name="lib_card_select">தேர்ந்தெடு</string>
     <string name="lib_card_deselect">தேர்வை நீக்கு</string>
@@ -59,7 +60,7 @@
     <string name="lib_card_meta_three">%1$s · %2$s · %3$s</string>
     <string name="lib_card_meta_two">%1$s · %2$s</string>
     <string name="trash_title">குப்பைத் தொட்டி</string>
-    <string name="trash_empty_action">காலி செய்</string>
+    <string name="trash_empty_action">தொட்டியைக் காலி செய்</string>
     <string name="trash_sort_expiry">விரைவில் காலாவதியாகுபவை</string>
     <string name="trash_sort_date">நீக்கிய தேதி</string>
     <string name="trash_sort_name">ஃபைல் பெயர்</string>
@@ -73,9 +74,13 @@
     <string name="trash_restore">மீட்டெடு</string>
     <string name="trash_delete_permanently">நிரந்தரமாக நீக்கு</string>
     <string name="trash_delete_dialog_title">நிரந்தரமாக நீக்கவா?</string>
-    <string name="trash_delete_dialog_message">இந்த ஃபைல் நிரந்தரமாக நீக்கப்படும், மீட்டெடுக்க முடியாது. உறுதியாகவா?</string>
+    <string name="trash_delete_dialog_message">இந்த ஆவணம் நிரந்தரமாக நீக்கப்படும். இதைத் திரும்பப் பெற முடியாது.</string>
+    <string name="trash_delete_dialog_named">“%1$s” நிரந்தரமாக நீக்கப்படும். இதைத் திரும்பப் பெற முடியாது.</string>
     <string name="trash_empty_dialog_title">குப்பைத் தொட்டியைக் காலி செய்யவா?</string>
-    <string name="trash_empty_dialog_message">குப்பைத் தொட்டியில் உள்ள எல்லா ஃபைல்களும் நிரந்தரமாக நீக்கப்படும். இதைத் திரும்பப் பெற முடியாது.</string>
+    <plurals name="trash_empty_dialog_message">
+        <item quantity="one">குப்பைத் தொட்டியில் உள்ள %d ஆவணம் நிரந்தரமாக நீக்கப்படும். இதைத் திரும்பப் பெற முடியாது.</item>
+        <item quantity="other">குப்பைத் தொட்டியில் உள்ள %d ஆவணங்கள் நிரந்தரமாக நீக்கப்படும். இதைத் திரும்பப் பெற முடியாது.</item>
+    </plurals>
     <string name="settings_feedback">கருத்து தெரிவி</string>
     <string name="settings_request_features">அம்சத்தைப் பரிந்துரை</string>
     <string name="settings_pdf_quality_title">இயல்புநிலை PDF தரம்</string>
@@ -104,6 +109,10 @@
     <plurals name="settings_backup_done">
         <item quantity="one">%1$d ஆவணம் பேக்கப் எடுக்கப்பட்டது</item>
         <item quantity="other">%1$d ஆவணங்கள் பேக்கப் எடுக்கப்பட்டன</item>
+    </plurals>
+    <plurals name="settings_backup_skipped">
+        <item quantity="one">%1$d ஆவணத்தை காப்புப் பிரதி எடுக்க முடியவில்லை: அதன் பக்கங்கள் காணவில்லை அல்லது சேதமடைந்துள்ளன.</item>
+        <item quantity="other">%1$d ஆவணங்களை காப்புப் பிரதி எடுக்க முடியவில்லை: அவற்றின் பக்கங்கள் காணவில்லை அல்லது சேதமடைந்துள்ளன.</item>
     </plurals>
     <string name="settings_restore_backup">பேக்கப்பிலிருந்து மீட்டெடு</string>
     <string name="settings_restore_backup_subtitle">.scanpro பேக்கப் ஃபைலிலிருந்து ஒரு ஆவணத்தை மீண்டும் சேர்க்கவும்</string>
@@ -142,7 +151,7 @@
     <string name="lib_search_field_placeholder">தலைப்புகள், டேக்குகள், ஃபோல்டர்கள், உரை</string>
     <string name="lib_empty_no_favorites_yet">இன்னும் பிடித்தவை இல்லை</string>
     <string name="lib_empty_folder_is_empty">இந்த ஃபோல்டர் காலியாக உள்ளது</string>
-    <string name="lib_empty_library_is_empty">உங்கள் லைப்ரரி காலியாக உள்ளது</string>
+    <string name="lib_empty_library_is_empty">இன்னும் ஆவணங்கள் எதுவும் இல்லை</string>
     <string name="lib_empty_favorites_hint">ஒரு தட்டலில் திறக்க, ஆவணத்துக்கு ஸ்டார் கொடுங்கள்.</string>
     <string name="lib_empty_folder_hint">ஃபைல்கள் பகுதியில் ஆவணங்களைத் தேர்ந்தெடுத்து ஃபோல்டருக்கு நகர்த்து என்பதைத் தேர்வுசெய்யுங்கள், அல்லது ஆவணத்தின் பக்கத்தில் ஃபோல்டரை அமையுங்கள்.</string>
     <string name="lib_home_search_launcher">தலைப்புகள், டேக்குகள், உரையில் தேடு</string>
@@ -178,7 +187,6 @@
     <string name="trash_msg_restoring_all">அனைத்தும் மீட்டெடுக்கப்படுகின்றன…</string>
     <string name="trash_msg_all_restored">எல்லா ஆவணங்களும் மீட்டெடுக்கப்பட்டன</string>
     <string name="lock_message">உங்கள் ஆவணங்கள் இந்தச் சாதனத்தில் தனிப்பட்டதாக இருக்கும். கைரேகை, முகம் அல்லது ஸ்கிரீன் லாக் மூலம் அன்லாக் செய்யுங்கள்.</string>
-    <string name="lock_private_by_design">முழுமையான தனியுரிமை</string>
     <string name="settings_section_backup">பேக்கப்</string>
     <string name="settings_section_appearance">தோற்றம்</string>
     <string name="settings_section_scanning">ஸ்கேனிங்</string>
@@ -198,7 +206,7 @@
         <item quantity="other">%1$d நாட்கள்</item>
     </plurals>
     <string name="settings_privacy_title">தனியுரிமை</string>
-    <string name="settings_privacy_subtitle">அக்கவுண்ட் இல்லை, எதுவும் அப்லோடு ஆகாது</string>
+    <string name="settings_privacy_subtitle">அக்கவுண்ட் இல்லை, உங்கள் ஆவணங்கள் உங்கள் ஃபோனிலேயே இருக்கும்</string>
     <string name="settings_rate_title">ScanPro-வை மதிப்பிடு</string>
     <string name="settings_rate_subtitle">Google Play-இல் மதிப்பீடு அளியுங்கள்</string>
     <string name="settings_feedback_subtitle">எது வேலை செய்கிறது, எது இல்லை என்று சொல்லுங்கள்</string>
@@ -206,18 +214,16 @@
     <string name="settings_report_issue_subtitle">ஆப் பதிவுகள் மற்றும் சாதன விவரங்கள் தானாக நிரப்பப்படும்</string>
     <string name="settings_share_subtitle">Play Store லிங்கை நண்பருக்கு அனுப்புங்கள்</string>
     <string name="settings_library_title">உங்கள் லைப்ரரி</string>
-    <string name="settings_library_subtitle">இந்தச் சாதனத்தில் மட்டுமே சேமிக்கப்படுகிறது</string>
-    <plurals name="settings_stat_documents">
-        <item quantity="one">ஆவணம்</item>
-        <item quantity="other">ஆவணங்கள்</item>
-    </plurals>
-    <string name="settings_stat_in_recycle_bin">குப்பைத் தொட்டியில்</string>
-    <string name="settings_stat_used">பயன்படுத்தப்பட்டது</string>
-    <string name="settings_footer_privacy">முழுமையான தனியுரிமை. அக்கவுண்ட் இல்லை, எதுவும் அப்லோடு ஆகாது.</string>
+    <string name="settings_free_space_title">இடத்தை விடுவிக்கவும்</string>
+    <string name="settings_free_space_subtitle">பழைய ஸ்கேன்கள் தேவைக்கு அதிகமான பெரிய PDF-களில் சேமிக்கப்பட்டுள்ளன. அவற்றை மீண்டும் உருவாக்கினால் %1$s வரை இடம் விடுவிக்கப்படும்; ஒவ்வொரு பக்கமும் தேடக்கூடிய உரையும் அப்படியே இருக்கும்.</string>
+    <string name="settings_free_space_action">விடுவி</string>
+    <string name="settings_free_space_running">இடம் விடுவிக்கப்படுகிறது…</string>
+    <string name="settings_free_space_done">%1$s விடுவிக்கப்பட்டது</string>
+    <string name="settings_footer_privacy">உங்கள் ஆவணங்கள் உங்கள் ஃபோனிலேயே இருக்கும். Google இன் ML Kit சாதன அடையாளங்காட்டி உட்பட கண்டறிதல் தரவை அனுப்பலாம்; ஆனால் உங்கள் படங்களையோ உரையையோ ஒருபோதும் அனுப்பாது.</string>
     <string name="settings_privacy_dialog_title">உங்கள் ஸ்கேன்கள் இந்த ஃபோனிலேயே இருக்கும்</string>
-    <string name="settings_privacy_dialog_account">ScanPro-க்கு அக்கவுண்ட் தேவையில்லை, எந்த சர்வருக்கும் எதையும் அனுப்பாது. ஆவணங்கள், உரை அறிதல், PDF கருவிகள் அனைத்தும் சாதனத்திலேயே இயங்கும்.</string>
+    <string name="settings_privacy_dialog_account">ScanPro-க்கு அக்கவுண்ட் தேவையில்லை, உங்கள் ஆவணங்கள் உங்கள் ஃபோனிலேயே இருக்கும். உரை அறிதல், PDF கருவிகள் சாதனத்திலேயே இயங்கும். Google இன் ML Kit (உரை அறிதல், QR மற்றும் பார்கோடு படித்தல், மொழிபெயர்ப்பு, Google ML Kit AI ஸ்கேனர்) சாதன அடையாளங்காட்டி உட்பட கண்டறிதல் தரவை Google க்கு அனுப்புகிறது; ஆனால் உங்கள் படங்களையோ உரையையோ ஒருபோதும் அனுப்பாது.</string>
     <string name="settings_privacy_dialog_storage">ஃபைல்கள் ஆப்பின் தனிப்பட்ட ஸ்டோரேஜில் வைக்கப்படும். நீங்களே பகிர்ந்தால், பிரிண்ட் செய்தால் அல்லது சேமித்தால் மட்டுமே மற்ற ஆப்கள் ஆவணத்தைப் பார்க்கும்.</string>
-    <string name="settings_privacy_dialog_translation">மொழிபெயர்ப்புக்கு மொழித் தொகுப்புகள் தேவை; நீங்கள் ஒரு மொழியைத் தேர்வுசெய்யும்போது மட்டுமே அவை Google-இலிருந்து டவுன்லோடு செய்யப்படும், நெட்வொர்க்கைப் பயன்படுத்துவது அது மட்டுமே.</string>
+    <string name="settings_privacy_dialog_translation">Google Play சேவைகள் உரை அறிதல் மற்றும் ஸ்கேனர் கூறுகளை டவுன்லோடு செய்யலாம். மொழிபெயர்ப்புக்கான மொழித் தொகுப்புகள் நீங்கள் ஒரு மொழியைத் தேர்வுசெய்யும்போது மட்டுமே Google-இலிருந்து டவுன்லோடு செய்யப்படும்.</string>
     <string name="settings_privacy_dialog_camera">கேமரா அணுகல் ஸ்கேனிங்குக்கு மட்டுமே. ஃபோட்டோ லைப்ரரி அனுமதி கேட்கப்படாது; நீங்கள் இறக்குமதி செய்யும் படங்கள் சிஸ்டம் பிக்கர் வழியாக வரும்.</string>
     <string name="settings_privacy_dialog_ok">சரி</string>
     <string name="lib_menu_lock_folder">ஃபோல்டரைப் பூட்டு</string>
@@ -227,12 +233,24 @@
     <string name="settings_default_mode_title">கேமரா இதில் திறக்கும்</string>
     <string name="settings_default_mode_subtitle">ஸ்கேனர் தொடங்கும் முறை</string>
     <string name="settings_default_filter_title">தொடக்க ஃபில்டர்</string>
+    <string name="settings_enhance_title">புகைப்படங்களைத் தானாக மேம்படுத்து</string>
+    <string name="settings_enhance_body">Original தவிர ஒவ்வொரு வடிகட்டியிலும் ஒளி மற்றும் நிழலைச் சமன்செய்து நிறச் சாயலை நீக்குகிறது. ஒவ்வொரு பக்கத்துக்கும் தனி சுவிட்ச் உள்ளது.</string>
     <string name="settings_default_filter_subtitle">புதிய ஸ்கேன்கள் இந்தத் தோற்றத்துடன் தொடங்கும்; ஒவ்வொரு பக்கத்திலும் மாற்றலாம்</string>
     <string name="settings_default_filter_automatic">தானியங்கி</string>
     <string name="settings_review_mode_title">சேமிக்கும் முன் பக்கங்களைச் சரிபார்</string>
     <string name="settings_review_mode_subtitle">தேவைப்பட்டால்: ஒரு பக்கத்தின் விளிம்பு கிடைக்காவிட்டால், மங்கலாக, பளபளப்பாக அல்லது மிகவும் இருளாக இருந்தால் தவிர "முடிந்தது" உடனே சேமிக்கும். ஒருபோதும் இல்லை: தானியங்கி வெட்டு மற்றும் வடிகட்டியுடன் எப்போதும் உடனே சேமிக்கும்</string>
     <string name="lib_share_separate">தனித்தனி PDF-கள் (%1$d)</string>
     <string name="lib_share_one_pdf">ஒரே PDF</string>
+    <string name="settings_search_placeholder">அமைப்புகளைத் தேடு</string>
+    <string name="settings_search_clear">தேடலை அழி</string>
+    <string name="settings_search_no_match">“%1$s” உடன் பொருந்தும் அமைப்பு இல்லை</string>
+    <string name="settings_search_no_match_hint">backup, dark, PDF அல்லது lock போன்ற சொல்லை முயலவும்.</string>
+    <string name="settings_backup_last">கடைசி காப்புப்பிரதி: %1$s</string>
+    <string name="settings_backup_never">இன்னும் காப்புப்பிரதி இல்லை. போன் மாற்றும் முன் காப்புப்பிரதி எடுங்கள்.</string>
+    <string name="settings_backup_intro_title">உங்கள் நூலகத்தைக் காப்புப்பிரதி எடுங்கள்</string>
+    <string name="settings_backup_intro_body">ஒவ்வொரு ஆவணமும் நீங்கள் தேர்ந்த கோப்புறையில் தனி மறைகுறியாக்கப்பட்ட கோப்பாகச் சேமிக்கப்படும்; கிளவுட் டிரைவ் கோப்புறையும் பயன்படுத்தலாம்.\n\nஅடுத்த படியில் கடவுச்சொல் அமைப்பீர்கள். அதை மீட்க முடியாது, எனவே பாதுகாப்பாக வைத்திருங்கள்.</string>
+    <string name="settings_backup_choose_folder">கோப்புறையைத் தேர்ந்தெடு</string>
+    <string name="settings_backup_nothing">காப்புப்பிரதி எடுக்க இன்னும் ஆவணங்கள் இல்லை.</string>
     <string name="lib_restore_aside_title">முந்தைய நூலகத்தை மீட்டெடுக்கவா?</string>
     <string name="lib_restore_aside_body">ஆப்பின் பழைய பதிப்பு நிறுவப்பட்டபோது உங்கள் நூலகம் ஒதுக்கி வைக்கப்பட்டது. இந்தப் பதிப்பு அதை மீண்டும் படிக்க முடியும். அதிலுள்ள ஆவணங்களை மீட்டெடுக்கவா? அதன் பிறகு நீங்கள் ஸ்கேன் செய்தவை அப்படியே இருக்கும்.</string>
     <string name="lib_restore_aside_confirm">மீட்டெடுக்கவும்</string>
@@ -244,4 +262,26 @@
         <item quantity="one">%1$d ஆவணம் மீட்டெடுக்கப்பட்டது</item>
         <item quantity="other">%1$d ஆவணங்கள் மீட்டெடுக்கப்பட்டன</item>
     </plurals>
+    <string name="home_recent_opened">திறந்தவை</string>
+    <string name="home_recent_scans">ஸ்கேன்கள்</string>
+    <string name="settings_section_about">ScanPro பற்றி</string>
+    <string name="settings_group_more">மேலும்</string>
+    <string name="settings_about_tagline">உங்கள் ஃபோனில் ஆஃப்லைனில் இயங்கும் ஆவண ஸ்கேனர் மற்றும் PDF கருவித்தொகுப்பு.</string>
+    <string name="settings_group_general">பொது</string>
+    <string name="settings_group_data">தரவு மற்றும் தனியுரிமை</string>
+    <string name="settings_stat_documents">ஆவணங்கள்</string>
+    <string name="settings_stat_storage">பயன்படுத்திய சேமிப்பகம்</string>
+    <string name="settings_stat_recycle_bin">மறுசுழற்சி தொட்டியில்</string>
+    <!-- F234-F243 (2026-11-19). Machine translation, not yet reviewed by a speaker. -->
+    <string name="name_pattern_add_tag">டேக் சேர்</string>
+    <string name="name_pattern_example">அடுத்த ஸ்கேன்: %1$s</string>
+    <string name="name_pattern_sample_text">இன்வாய்ஸ் Acme</string>
+    <string name="name_pattern_suggestions">பரிந்துரைகள்</string>
+    <string name="name_pattern_tag_date">தேதி</string>
+    <string name="name_pattern_tag_mode">ஸ்கேன் வகை</string>
+    <string name="name_pattern_tag_text">பக்க உரை</string>
+    <string name="name_pattern_tag_time">நேரம்</string>
+    <string name="name_pattern_unknown">டேக் அல்ல, தட்டச்சு செய்தபடியே வைக்கப்பட்டது: %1$s</string>
+    <string name="phone_file_gone">இந்தக் கோப்பு இப்போது இல்லை. அது நகர்த்தப்பட்டிருக்கலாம் அல்லது நீக்கப்பட்டிருக்கலாம்.</string>
+    <string name="files_pane_empty">இங்கே பார்க்க ஒரு ஆவணத்தைத் தேர்ந்தெடுக்கவும்.</string>
 </resources>

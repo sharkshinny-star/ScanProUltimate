@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_licences_title">ഓപ്പൺ-സോഴ്സ് ലൈസൻസുകൾ</string>
+    <string name="settings_licences_summary">ScanPro ഉപയോഗിക്കുന്ന ലൈബ്രറികളും ഫോണ്ടുകളും, പൂർണ്ണ ലൈസൻസുകളോടെ. ഓഫ്‌ലൈനിലും തുറക്കും.</string>
+    <string name="settings_licences_intro">ഈ ആപ്പിലെ ലൈബ്രറികൾ, ഫോണ്ടുകൾ, നേറ്റീവ് കോഡ് എന്നിവയുടെ ലൈസൻസുകളും അറിയിപ്പുകളും. എല്ലാം ആപ്പിൽ തന്നെയുണ്ട്; ഇന്റർനെറ്റിൽ നിന്ന് ഒന്നും ലോഡ് ചെയ്യില്ല.</string>
+    <string name="settings_licences_loading">ലൈസൻസുകൾ ലോഡ് ചെയ്യുന്നു…</string>
+    <string name="settings_licences_error">ലൈസൻസ് പട്ടിക ലോഡ് ചെയ്യാനായില്ല.</string>
+    <string name="settings_licences_retry">വീണ്ടും ശ്രമിക്കുക</string>
+    <string name="settings_licences_show">ലൈസൻസ് കാണിക്കുക</string>
+    <string name="settings_licences_hide">ലൈസൻസ് മറയ്ക്കുക</string>
+</resources>

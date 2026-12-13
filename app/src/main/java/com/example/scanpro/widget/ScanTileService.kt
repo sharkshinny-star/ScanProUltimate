@@ -5,6 +5,7 @@ import android.content.Intent
 import android.os.Build
 import android.service.quicksettings.TileService
 import com.example.scanpro.MainActivity
+import android.annotation.SuppressLint
 
 /**
  * The Quick Settings "Scan" tile (R33, as Google's scanner and Genius Scan offer): one tap from the shade opens the
@@ -12,7 +13,7 @@ import com.example.scanpro.MainActivity
  */
 class ScanTileService : TileService() {
     // Below Android 14 the Intent overload is the only one there is; lint flags it as deprecated regardless of the version check.
-    @android.annotation.SuppressLint("StartActivityAndCollapseDeprecated")
+    @SuppressLint("StartActivityAndCollapseDeprecated")
     override fun onClick() {
         val intent = Intent(this, MainActivity::class.java)
             .setAction(MainActivity.ACTION_SCAN_NOW)
