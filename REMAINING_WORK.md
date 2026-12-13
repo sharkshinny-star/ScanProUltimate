@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-168 open items: 1 P0, 23 P1, 91 P2, 53 P3.
+169 open items: 1 P0, 23 P1, 92 P2, 53 P3.
 
 ### P0
 
@@ -102,6 +102,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 - **R317** (Device check (F620: page finder, six gate values); `scanner/DocumentEdgeDetector.kt`, `scripts/scan-bench/check-floors.sh`). Tuned and held-out checked on the desktop bench only (SmartDoc test within 2 % 359 to 375, DocScanner test unchanged). Not on a phone, and the `:app` unit tests that rank real photos were not run.
   - Next: On a phone, scan pages on a desk, on a cluttered desk and on a stack, in the old and new build, and compare the crops; run the `:app` unit tests where the Android Gradle plugin resolves; revert the six values (listed in F620) if wrong crops appear.
+- **R318** (Device check (F621: page finder, two support gates); `scanner/DocumentEdgeDetector.kt`). Tuned on the desktop bench only (SmartDoc and DocScanner photos); not seen on a phone.
+  - Next: On a phone, release build: scan a page on a desk with other paper under it and a page held in the hand; check that the outline is not drawn on the wrong shape. Report any page that used to be found and is now missed.
 - **R316** (Device check (F619: live outline bar 0.44); `scanner/DocumentEdgeDetector.kt` (`LIVE_OUTLINE_CONFIDENCE`), `LiveOutlineGateTest.kt`). Bench-only evidence on single stills (about twice as many correct outlines drawn, same nine wrong). `LiveOutlineGateTest` not run.
   - Next: Point the camera at a page, at clutter and at a bed or a dark room: the outline should be steady and absent over non-pages; set the constant back to 0.48 if it flickers or shows over clutter.
 - **R315** (Device check (F614–F618); `scanner/ui/BookSplitGuide.kt`, `scanner/BookGutter.kt`, `scanner/ScanSession.kt`, …). Unit and Robolectric tests only.

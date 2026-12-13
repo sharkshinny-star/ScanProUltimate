@@ -210,7 +210,7 @@ object DocumentEdgeDetector {
      * no edge to check and counts [BORDER_SIDE_SUPPORT] (a page cut off by the frame keeps three real sides).
      */
     private const val SUPPORT_FLOOR = 0.15
-    private const val BORDER_SIDE_SUPPORT = 0.3
+    private const val BORDER_SIDE_SUPPORT = 0.2
     private const val SUPPORT_REACH = 4
     private const val SUPPORT_SAMPLES = 32
     /**
@@ -265,7 +265,7 @@ object DocumentEdgeDetector {
     private const val WEAK_SIDE_MIN_SUPPORT = 0.3
     private const val ALL_SIDES_LIGHTER_MIN = 4.0
     private const val ONE_EDGE_WHOLE_MIN_AREA = 0.6
-    private const val ONE_EDGE_REAL_SUPPORT = 0.5
+    private const val ONE_EDGE_REAL_SUPPORT = 0.6
     private const val SIDE_LIGHTER_MIN = 15.0
     private const val PAIR_LIGHTER_MIN = 30.0
     /** F414: the least mean side support of an outline found inside a frame-clipped winner, and the least share of a block's score an enclosing page needs. */
