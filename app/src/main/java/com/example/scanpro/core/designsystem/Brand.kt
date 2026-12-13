@@ -16,6 +16,8 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -126,7 +128,11 @@ fun BrandMark(
         val s = this.size.minDimension
         val line = sweepProgress.value
         // The scan line shows only while sweeping; at rest the icon is the plain artwork.
-        drawBrandIcon(s, background = !bare, scanLine = if (line < 1f) brandSweepY(line) else null, scanAlpha = sin(line * PI.toFloat()).coerceIn(0f, 1f))
+        // Rounded like a launcher tile (the artwork itself is a full square).
+        val tile = Path().apply { addRoundRect(RoundRect(0f, 0f, s, s, CornerRadius(s * 0.24f))) }
+        clipPath(tile) {
+            drawBrandIcon(s, background = !bare, scanLine = if (line < 1f) brandSweepY(line) else null, scanAlpha = sin(line * PI.toFloat()).coerceIn(0f, 1f))
+        }
     }
 }
 
