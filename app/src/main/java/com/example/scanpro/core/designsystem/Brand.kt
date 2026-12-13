@@ -294,7 +294,7 @@ fun BrandLockup(
         // The app's name is the heading of Home (R132): with no recent documents there is no other one.
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.semantics(mergeDescendants = true) { heading() }) {
             BrandMark(size = markSize, sweep = sweep, documentCount = documentCount)
-            Spacer(Modifier.width(10.dp))
+            Spacer(Modifier.width(4.dp))
             BrandWordmark(color = color)
         }
         if (!subtitle.isNullOrBlank()) {
