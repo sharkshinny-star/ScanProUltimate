@@ -174,9 +174,14 @@ class AnnotatePdfViewModel @Inject constructor(
                     if (!temp.renameTo(target)) { temp.copyTo(target, overwrite = true); temp.delete() }
                 }.isSuccess
             }
-            saved.remove<ArrayList<String>>(KEY_ITEMS)
-            saved.remove<ArrayList<String>>(KEY_TEXTS)
-            if (written) saved[KEY_IN_FILE] = true else saved.remove<Boolean>(KEY_IN_FILE)
+            if (written) {
+                saved.remove<ArrayList<String>>(KEY_ITEMS)
+                saved.remove<ArrayList<String>>(KEY_TEXTS)
+                saved[KEY_IN_FILE] = true
+            } else {
+                // The file was not written (full cache): keep the last copy held in the saved state rather than nothing.
+                saved.remove<Boolean>(KEY_IN_FILE)
+            }
         }
     }
 

@@ -261,7 +261,8 @@ class LibraryViewModel @Inject constructor(
     /** Takes every document out of the folder; the folder is gone once it holds nothing. */
     fun deleteFolder(name: String) = operations.run(context.getString(R.string.lib_msg_removing_folder), null) {
         if (FolderLock.hides(folderLock.hidden.value, name)) {
-            return@run
+            // Said, not silently ignored.
+            throw com.example.scanpro.core.operations.OperationSkipped(context.getString(R.string.doc_locked_folder_title, name))
         }
         val wasLocked = folderLock.isLocked(name)
         val ids = repository.deleteFolder(name)

@@ -12,7 +12,6 @@ import com.example.scanpro.imaging.PdfAnnotateTools
 import com.example.scanpro.imaging.PdfTextEditTool
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -120,7 +119,9 @@ class EditPdfSessionViewModel @Inject constructor(
         val folder = dir ?: return
         if (_state.value?.locked != true) return
         dir = null
-        CoroutineScope(Dispatchers.IO).launch { folder.deleteRecursively() }
+        // Deleted here and now (a handful of small files): a background task could be cut off with the process and
+        // leave the unlocked copy in the cache until the sweep.
+        runCatching { folder.deleteRecursively() }
     }
 
     /**

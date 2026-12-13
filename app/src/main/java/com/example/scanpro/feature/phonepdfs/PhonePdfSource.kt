@@ -171,6 +171,8 @@ object PhonePdfSource {
         var seen = 0
         val pending = ArrayDeque<File>().apply { add(root) }
         val rootPath = root.absolutePath
+        // The root itself may be reached through a link (/sdcard): children are compared with its real path.
+        val rootCanonical = runCatching { root.canonicalPath }.getOrDefault(rootPath)
         val cap = PhoneFiles.DOCUMENT_CAP + PhoneFiles.IMAGE_CAP
         while (pending.isNotEmpty() && seen < PhoneFiles.WALK_FILE_CAP && result.size < cap) {
             coroutineContext.ensureActive()
@@ -180,7 +182,8 @@ object PhonePdfSource {
                 if (++seen > PhoneFiles.WALK_FILE_CAP) break
                 val relative = child.absolutePath.removePrefix(rootPath).trimStart('/')
                 if (child.isDirectory) {
-                    if (PhoneFiles.shouldEnterDir(relative)) pending.add(child)
+                    // A linked folder is not entered: a link can loop or point outside the walked storage.
+                    if (PhoneFiles.shouldEnterDir(relative) && runCatching { child.canonicalPath == File(rootCanonical, relative).path }.getOrDefault(false)) pending.add(child)
                 } else if (PhoneFiles.isListedName(child.name) && child.isFile) {
                     result += PhoneFile(
                         uri = Uri.fromFile(child),

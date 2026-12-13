@@ -407,7 +407,8 @@ fun copyFileToUri(context: Context, sourcePath: String, destination: Uri): Boole
         source.inputStream().use { input -> input.copyTo(output) }
     }
     true
-}.getOrDefault(false)
+}.onFailure { com.example.scanpro.core.diagnostics.SafeLog.w("UiUtils", "Copy to the chosen file failed; it may be incomplete", it) }
+    .getOrDefault(false)
 
 private class PdfFilePrintAdapter(
     private val file: File

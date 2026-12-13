@@ -41,7 +41,10 @@ object PdfSignatureCheck {
     /** Every signature in [file], in the order the document lists them; empty for an unsigned PDF. */
     fun check(file: File, password: String = ""): List<Result> =
         PdfToolsEngine.openPdf(file, password).use { doc ->
-            doc.signatureDictionaries.map { sig -> runCatching { checkOne(file, sig) }.getOrElse { Result(null, sig.signDate?.time, Integrity.BROKEN) } }
+            doc.signatureDictionaries.map { sig -> runCatching { checkOne(file, sig) }.getOrElse { error ->
+                // Out of memory on a very large signed file is "could not check", not "tampered".
+                Result(null, sig.signDate?.time, if (error is OutOfMemoryError) Integrity.UNSUPPORTED else Integrity.BROKEN)
+            } }
         }
 
     private fun checkOne(file: File, sig: PDSignature): Result {
