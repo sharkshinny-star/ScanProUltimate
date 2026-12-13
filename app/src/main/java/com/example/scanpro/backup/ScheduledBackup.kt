@@ -84,14 +84,21 @@ data class ScheduledBackupState(
 class ScheduledBackupStore(context: Context, private val box: SecretBox = KeystoreSecretBox()) {
     private val prefs = context.applicationContext.getSharedPreferences("scheduled_backup", Context.MODE_PRIVATE)
 
-    fun state(): ScheduledBackupState = ScheduledBackupState(
+    fun state(now: Long = System.currentTimeMillis()): ScheduledBackupState = ScheduledBackupState(
         enabled = prefs.getBoolean(KEY_ENABLED, false),
         folder = prefs.getString(KEY_FOLDER, null)?.let(Uri::parse),
         everyDays = prefs.getInt(KEY_DAYS, ScheduledBackupState.DEFAULT_DAYS),
         lastRunAt = prefs.getLong(KEY_LAST_AT, 0L),
         status = runCatching { ScheduledBackupStatus.valueOf(prefs.getString(KEY_STATUS, null) ?: "NEVER") }
             .getOrDefault(ScheduledBackupStatus.NEVER)
+            // F634: "paused, will carry on" is only true while the run can still be taken up; after that it did not finish.
+            .let { if (it == ScheduledBackupStatus.PAUSED && !runCanGoOn(now)) ScheduledBackupStatus.FAILED else it }
     )
+
+    private fun runCanGoOn(now: Long): Boolean {
+        val began = prefs.getLong(KEY_RUN_AT, 0L)
+        return prefs.getString(KEY_RUN_FOLDER, null) != null && began > 0L && now >= began && now - began <= RESUME_WINDOW_MS
+    }
 
     fun enable(folder: Uri, password: String, everyDays: Int = state().everyDays) {
         clearRun() // a run in progress belongs to the old folder or password

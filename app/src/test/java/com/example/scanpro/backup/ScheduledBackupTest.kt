@@ -94,6 +94,10 @@ class ScheduledBackupTest {
         assertEquals(folder, later.folder)
         assertEquals(setOf("a", "b", "c"), later.done)
         assertEquals(1_000L, later.startedAt)
+        // Paused reads as paused while the run can go on, and as not finished once it no longer can.
+        store.record(ScheduledBackupStatus.PAUSED)
+        assertEquals(ScheduledBackupStatus.PAUSED, store.state(now = 1_000L + 60 * 60 * 1000L).status)
+        assertEquals(ScheduledBackupStatus.FAILED, store.state(now = 1_000L + 25 * 60 * 60 * 1000L).status)
         // More than a day later it is a new run.
         val next = store.run(now = 1_000L + 25 * 60 * 60 * 1000L)
         assertNull(next.folder)

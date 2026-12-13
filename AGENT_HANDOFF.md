@@ -16,6 +16,7 @@ Read this first when you pick up the project in a new session or with a differen
 | `docs/planning/ROADMAP.md` | Plan to make ScanPro the best scanning and PDF app: practices, phases, benchmarks, enhancements |
 
 Last updated: 2026-12-13 (PR #18 merged into `main` by the owner, merge commit `aeecfe8a`, "Create a merge commit"; `main` and the working branch hold identical files; the working branch was fast-forwarded to `main` so the next pull request starts clean. Next release: open a new pull request from `claude/awesome-clarke-ussjo3` into `main`)
+F634: a paused backup reads as not finished once it can no longer go on (24 hours). NOT compiled (no SDK); checks in R320.
 F633: backup status PAUSED while a stopped run waits; a cut-off package file is removed on resume. NOT compiled (no SDK); checks in R320.
 F632: scheduled backup goes on where it stopped (run record in ScheduledBackupStore, resume in backupAll). NOT compiled (no SDK); checks in R320.
 F631: support search is one lookup per sample (bench unchanged, floors pass); scheduled backup asks for foreground (not compiled, may be refused in the background on Android 12+).
