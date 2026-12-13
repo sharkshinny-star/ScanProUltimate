@@ -38,7 +38,9 @@ object RealBench {
     @JvmField var live = false
     /** `ready`: found only if [DocumentDetection.isConvincingPage] (auto-capture); `crop`: found only if usable and at least CropConfidence.CONFIDENT, which is DocumentDetection.READY_CONFIDENCE (the photo is cut to it). */
     @JvmField var scoring = ""
-    fun scoringFrom(args: Array<String>) { live = "live" in args; scoring = if ("ready" in args) "ready" else if ("crop" in args) "crop" else "" }
+    fun scoringFrom(args: Array<String>) {
+        require(listOf("live" in args, "ready" in args, "crop" in args).count { it } <= 1) { "bench switches live, ready and crop are exclusive: give at most one" }
+        live = "live" in args; scoring = if ("ready" in args) "ready" else if ("crop" in args) "crop" else "" }
     fun counts(det: DocumentDetection, minArea: Float): Boolean = when {
         live -> det.showsLiveOutline(minArea)
         scoring == "ready" -> det.isConvincingPage && det.isUsableOutline(minArea)
