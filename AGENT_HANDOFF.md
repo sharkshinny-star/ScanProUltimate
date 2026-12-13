@@ -15,6 +15,7 @@ Read this first when you pick up the project in a new session or with a differen
 | `PHONE_PASS.md` | The ordered phone-pass runbook for the Mac agent with the OnePlus |
 | `docs/planning/ROADMAP.md` | Plan to make ScanPro the best scanning and PDF app: practices, phases, benchmarks, enhancements |
 
+Last updated: 2026-12-13 (GitHub tidy: the owner deleted `ui/polished-document-card-motion`; the Dependabot Robolectric branch is gone too; only `main` and `claude/awesome-clarke-ussjo3` remain)
 Last updated: 2026-12-13 (the other session's F624 review fixes compiled and tested here for the first time: a committed merge-marker block in LibraryGuard.kt removed; full suite 2,738/0; R320 is now a device check only)
 Last updated: 2026-12-13 (owner checked the Mac checkout `~/AndroidStudioProjects/ScanProUltimate`: no change to `widget_scan.xml`, so the stray widget rotation item is closed)
 Last updated: 2026-12-13 (F626–F627: R236 (a)(c), R240 (2) and duplicates, R259 (1)(8) fixed; R230 closed)
