@@ -69,7 +69,8 @@ class ScheduledBackupWorker @AssistedInject constructor(
             Result.success()
         } catch (cancelled: CancellationException) {
             // The system stopped the run (a long library can pass the ten-minute limit): do not keep showing the old OK.
-            store.record(ScheduledBackupStatus.FAILED)
+            // F633: with a run on record it will go on where it stopped, and the status says so.
+            store.record(if (store.run().folder != null) ScheduledBackupStatus.PAUSED else ScheduledBackupStatus.FAILED)
             throw cancelled
         } catch (error: Exception) {
             // A failed run is not gone on with: the next one starts in a new folder.

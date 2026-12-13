@@ -174,6 +174,12 @@ internal class DocumentExporter(
             DocumentsContract.createDocument(context.contentResolver, root, DocumentsContract.Document.MIME_TYPE_DIR, subfolder)
                 ?: userError(R.string.err_could_not_create_file_in_folder)
         if (resume != null && resumed == null) resume.started(parent)
+        // F633: the file that was being written when the run was stopped (a kill leaves it cut off) is removed; its
+        // document is not marked done, so it is written again below.
+        if (resumed != null) resume?.writing?.let { cutOff ->
+            runCatching { DocumentsContract.deleteDocument(context.contentResolver, cutOff) }
+            resume?.writing(null)
+        }
         val alreadyDone: Set<String> = if (resumed != null) resume?.done.orEmpty() else emptySet()
         // Only the ids up front: loading every document first would hold all pages with their recognised text and word
         // positions in memory at once. Each one is read when its turn comes and released after it is written.
@@ -214,12 +220,13 @@ internal class DocumentExporter(
                 val name = "${safeName(doc.title)}_$stamp.scanpro"
                 val target = DocumentsContract.createDocument(context.contentResolver, parent, "application/octet-stream", name)
                     ?: userError(R.string.err_could_not_create_file_in_folder)
+                resume?.writing(target)
                 try {
                     context.contentResolver.openOutputStream(target, "wt")?.use { out -> temp.inputStream().use { it.copyTo(out) } }
                         ?: userError(R.string.err_could_not_write_to_folder)
                 } catch (error: Throwable) {
                     // Don't leave an empty or partial package in the user's folder.
-                    runCatching { DocumentsContract.deleteDocument(context.contentResolver, target) }
+                    runCatching { DocumentsContract.deleteDocument(context.contentResolver, target) }.onSuccess { resume?.writing(null) }
                     throw EncryptedDocumentPackage.asUserFacing(error)
                 }
                 written++
@@ -261,6 +268,10 @@ internal class DocumentExporter(
 interface BackupResume {
     val folder: Uri?
     val done: Set<String>
+    /** F633: the package file being written when the run stopped, if any: it may be cut off and is removed before going on. */
+    val writing: Uri?
+    /** [file] is about to be written (null: no longer). */
+    fun writing(file: Uri?)
     /** A new run began in [folder]: forget the last run's record. */
     fun started(folder: Uri)
     /** The document [id] is written. */
