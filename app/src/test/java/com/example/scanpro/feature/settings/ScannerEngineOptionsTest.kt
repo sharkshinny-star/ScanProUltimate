@@ -15,7 +15,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** T54-02: Settings shows Google ML Kit AI Scanner greyed out, with the reason, when the phone has no Google Play services. */
+/** T54-02: Settings shows Google AI Scanner greyed out, with the reason, when the phone has no Google Play services. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w360dp-h800dp-xxhdpi", application = Application::class)
 class ScannerEngineOptionsTest {
@@ -28,16 +28,16 @@ class ScannerEngineOptionsTest {
         compose.setContent {
             ScanProTheme(themeMode = ThemeMode.LIGHT) {
                 SettingsChoiceDialogRow(
-                    title = "Scanner engine", icon = null, options = listOf("Google ML Kit AI Scanner", "ScanAnyTime Native Camera"),
+                    title = "Scanner engine", icon = null, options = listOf("Google AI Scanner", "ScanAnyTime Native Camera"),
                     selected = "ScanAnyTime Native Camera", onSelect = { picked += it },
-                    disabledOptions = setOf("Google ML Kit AI Scanner"), disabledReason = "Needs Google Play services, which this phone doesn't have."
+                    disabledOptions = setOf("Google AI Scanner"), disabledReason = "Needs Google Play services, which this phone doesn't have."
                 ) { it }
             }
         }
         compose.onNodeWithText("ScanAnyTime Native Camera").performClick() // the row's summary opens the dialog
         compose.onNodeWithText("Needs Google Play services, which this phone doesn't have.").assertExists()
-        compose.onNode(hasText("Google ML Kit AI Scanner")).assertIsNotEnabled()
-        compose.onNode(hasText("Google ML Kit AI Scanner")).performClick()
+        compose.onNode(hasText("Google AI Scanner")).assertIsNotEnabled()
+        compose.onNode(hasText("Google AI Scanner")).performClick()
         assertEquals("a disabled option cannot be chosen", emptyList<String>(), picked)
     }
 
