@@ -255,13 +255,13 @@ fun BrandWordmark(modifier: Modifier = Modifier, color: Color = MaterialTheme.co
     Text(
         stringResource(R.string.brand_wordmark),
         modifier = modifier,
-        style = MaterialTheme.typography.titleLarge.copy(lineHeight = 28.sp * factor),
+        style = MaterialTheme.typography.titleLarge.copy(lineHeight = 24.sp * factor),
         fontWeight = FontWeight.ExtraBold,
         letterSpacing = (-0.6).sp,
         color = color,
         maxLines = 1,
         softWrap = false,
-        autoSize = TextAutoSize.StepBased(minFontSize = 12.sp * factor, maxFontSize = 22.sp * factor)
+        autoSize = TextAutoSize.StepBased(minFontSize = 12.sp * factor, maxFontSize = 18.sp * factor)
     )
 }
 
