@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="settings_backup_auto_title">Automatic backup</string>
-    <string name="settings_backup_auto_off">Off. Saves an encrypted copy to a folder you choose. Document Scanner-PDF Converter removes its own older backup folders beyond the newest 3.</string>
+    <string name="settings_backup_auto_off">Off. Saves an encrypted copy to a folder you choose. ScanAnyTime removes its own older backup folders beyond the newest 3.</string>
     <string name="settings_backup_auto_on">On: %1$s</string>
     <string name="settings_backup_auto_every">How often</string>
     <string name="settings_backup_auto_day">Every day</string>
@@ -15,6 +15,6 @@
     <string name="settings_backup_auto_status_failed">The last automatic backup did not finish. It will try again next time.</string>
     <string name="settings_backup_auto_status_paused">An automatic backup was interrupted part-way. It will carry on from where it stopped.</string>
     <string name="settings_backup_auto_status_partial">Last backup missed some documents that could not be read. Older backups were kept.</string>
-    <string name="settings_backup_auto_password_message">Document Scanner-PDF Converter keeps this password sealed on this phone so backups can run without you. It cannot be shown again, so keep a note of it. The newest 3 backup folders are kept; older ones that Document Scanner-PDF Converter made are removed.</string>
+    <string name="settings_backup_auto_password_message">ScanAnyTime keeps this password sealed on this phone so backups can run without you. It cannot be shown again, so keep a note of it. The newest 3 backup folders are kept; older ones that ScanAnyTime made are removed.</string>
     <string name="settings_backup_auto_start">Turn on</string>
 </resources>

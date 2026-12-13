@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="support_subject_feedback">Document Scanner-PDF Converter అభిప్రాయం</string>
-    <string name="support_subject_issue">Document Scanner-PDF Converter సమస్య రిపోర్ట్</string>
-    <string name="support_subject_feature">Document Scanner-PDF Converter ఫీచర్ సూచన</string>
+    <string name="support_subject_feedback">ScanAnyTime అభిప్రాయం</string>
+    <string name="support_subject_issue">ScanAnyTime సమస్య రిపోర్ట్</string>
+    <string name="support_subject_feature">ScanAnyTime ఫీచర్ సూచన</string>
     <string name="support_prompt_feedback">ఏది బాగా పనిచేస్తోంది, ఏది పనిచేయట్లేదు?</string>
     <string name="support_prompt_issue">ఏం జరిగింది, బదులుగా మీరు ఏం ఆశించారు?\nమళ్లీ జరిగేలా చేసే దశలు:\n1.\n2.\n3.</string>
-    <string name="support_prompt_feature">Document Scanner-PDF Converter ఏం చేయాలని మీరు కోరుకుంటున్నారు?</string>
+    <string name="support_prompt_feature">ScanAnyTime ఏం చేయాలని మీరు కోరుకుంటున్నారు?</string>
     <string name="support_to_line">వీరికి: %1$s</string>
     <string name="support_subject_line">విషయం: %1$s</string>
     <string name="support_delivery_email">వివరాలు నింపి మీ ఈమెయిల్ యాప్ తెరుచుకుంది</string>
     <string name="support_delivery_share">ఈమెయిల్ యాప్ కనిపించలేదు; మెసేజ్ పంపడానికి ఒక యాప్ ఎంచుకోండి</string>
     <string name="support_delivery_clipboard">మెసేజ్ కాపీ అయింది; %1$sకి పంపే ఏదైనా ఈమెయిల్‌లో పేస్ట్ చేయండి</string>
-    <string name="export_id_copy_footer">Document Scanner-PDF Converter ద్వారా తయారైన ID కాపీ</string>
+    <string name="export_id_copy_footer">ScanAnyTime ద్వారా తయారైన ID కాపీ</string>
     <string name="export_err_page_unreadable">పేజీ %1$dని చదవలేకపోయాం</string>
     <string name="export_err_id_copy_no_pages">ID కాపీకి కనీసం ఒక పేజీ కావాలి</string>
     <string name="export_err_no_pages">డాక్యుమెంట్‌లో పేజీలు ఏవీ లేవు</string>

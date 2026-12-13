@@ -7,7 +7,6 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalInspectionMode
-import androidx.compose.ui.platform.LocalDensity
 import kotlin.math.PI
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -16,9 +15,10 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.geometry.RoundRect
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -245,23 +245,23 @@ internal fun DrawScope.drawScanGlyph(s: Float, paper: Color, ink: Color, line: C
 }
 
 /**
- * The app name set in the brand weight, on two lines ("Document Scanner-" over "PDF Converter"): the name is long, so
- * it is broken after the hyphen and shrinks to fit the room beside the mark instead of being clipped.
+ * The app name set in the brand weight, on one line. Beside the mark and the bar's buttons on a small phone, or with a
+ * large system font size, there is little room, so the size shrinks to fit (a large font size is capped first) instead
+ * of the name being clipped.
  */
 @Composable
 fun BrandWordmark(modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.onSurface) {
-    val name = stringResource(R.string.brand_wordmark)
-    // A large system font size is capped here: at the full size the first line cannot fit beside the mark.
     val factor = minOf(1f, 1.3f / LocalDensity.current.fontScale)
     Text(
-        stringResource(R.string.brand_wordmark_stacked),
-        modifier = modifier.semantics { contentDescription = name },
-        style = MaterialTheme.typography.titleMedium.copy(lineHeight = 17.sp * factor),
+        stringResource(R.string.brand_wordmark),
+        modifier = modifier,
+        style = MaterialTheme.typography.titleLarge.copy(lineHeight = 28.sp * factor),
         fontWeight = FontWeight.ExtraBold,
-        letterSpacing = (-0.4).sp,
+        letterSpacing = (-0.6).sp,
         color = color,
-        maxLines = 2,
-        autoSize = TextAutoSize.StepBased(minFontSize = 10.sp * factor, maxFontSize = 15.sp * factor)
+        maxLines = 1,
+        softWrap = false,
+        autoSize = TextAutoSize.StepBased(minFontSize = 12.sp * factor, maxFontSize = 22.sp * factor)
     )
 }
 

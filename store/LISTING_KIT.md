@@ -5,16 +5,16 @@
 > The English (en-GB) text is the source. Nothing here has been uploaded anywhere.
 
 Files: `store/listing/<locale>/{title,short,full}.txt` for en-GB, hi-IN, kn-IN, ml-IN, ta-IN, te-IN.
-Limits (Play): title 30, short 80, full 4,000 characters. Re-checked by script on 2026-12-13 after the rebrand to Document Scanner-PDF Converter (title "Document Scanner-PDF Converter", short description from the owner's brief; the hi, kn, ml, ta and te titles keep the same Latin text, their short descriptions are new AI-drafted translations and their full texts only had the name swapped, so they all need the native read):
+Limits (Play): title 30, short 80, full 4,000 characters. Re-checked by script on 2026-12-13 after the rebrand to ScanAnyTime (title "Document Scanner - ScanAnyTime", short description from the owner's brief; the hi, kn, ml, ta and te titles keep the same Latin text, their short descriptions are new AI-drafted translations and their full texts only had the name swapped, so they all need the native read):
 
 | Locale | Title | Short | Full |
 |---|---|---|---|
-| en-GB | 24 | 71 | 1677 |
-| hi-IN | 24 | 80 | 1309 |
-| kn-IN | 24 | 69 | 1416 |
-| ml-IN | 24 | 79 | 1487 |
-| ta-IN | 24 | 69 | 1542 |
-| te-IN | 24 | 77 | 1338 |
+| en-GB | 30 | 71 | 1677 |
+| hi-IN | 30 | 80 | 1309 |
+| kn-IN | 30 | 69 | 1416 |
+| ml-IN | 30 | 79 | 1487 |
+| ta-IN | 30 | 69 | 1542 |
+| te-IN | 30 | 77 | 1338 |
 
 The old titles said "Offline PDF Scanner"; the new title does not, so "offline" and "no account, no ads" now live in the full
 descriptions. Hindi's short description is exactly 80 characters (at the limit).

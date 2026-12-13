@@ -127,7 +127,7 @@
     <!-- Viewer: document body and states -->
     <string name="viewer_could_not_open_file">Could not open the file. It may have been moved or deleted.</string>
     <string name="viewer_load_failed">Could not open this document</string>
-    <string name="viewer_access_lost">Document Scanner-PDF Converter can no longer open this file. It may have been moved or deleted, or access to it has expired. Choose the file again.</string>
+    <string name="viewer_access_lost">ScanAnyTime can no longer open this file. It may have been moved or deleted, or access to it has expired. Choose the file again.</string>
     <string name="tools_recent_unavailable">This file can\'t be opened any more. It may have been moved or deleted, so it was removed from Recent.</string>
     <string name="tools_img2pdf_crop_failed_title">Couldn\'t crop this page</string>
     <string name="tools_img2pdf_crop_failed">The photo could not be cropped, so it keeps its original shape. Try again, or remove it from the list.</string>
@@ -319,7 +319,7 @@
     <string name="tools_resize_img_unchanged">Pick a size different from the original.</string>
     <string name="tools_fill_no_fields_title">No fillable fields</string>
     <string name="tools_fill_no_fields_action">Type on the PDF</string>
-    <string name="tools_fill_no_fields_body_scan">This PDF has no form fields to fill. If it is a scanned or printed form, Document Scanner-PDF Converter can find its lines and boxes so you can type and tick there. You can also type or sign anywhere on its pages.</string>
+    <string name="tools_fill_no_fields_body_scan">This PDF has no form fields to fill. If it is a scanned or printed form, ScanAnyTime can find its lines and boxes so you can type and tick there. You can also type or sign anywhere on its pages.</string>
     <string name="tools_fill_no_fields_scan_action">Fill as a scanned form</string>
     <string name="tools_resize_img_success">Resized to %1$d × %2$d px (%3$s)</string>
 
@@ -489,7 +489,7 @@
     <string name="tools_results_save">Save to device</string>
     <string name="tools_results_delete">Delete</string>
     <string name="tools_results_delete_title">Delete this file?</string>
-    <string name="tools_results_delete_body">%1$s will be removed from Document Scanner-PDF Converter. Copies you saved or shared are not affected.</string>
+    <string name="tools_results_delete_body">%1$s will be removed from ScanAnyTime. Copies you saved or shared are not affected.</string>
     <string name="tools_result_kept_note">Kept in Tools › Your results until you delete it</string>
     <!-- F140: one line under each tool on the Tools page -->
     <string name="tools_desc_merge">Combine PDFs into one</string>

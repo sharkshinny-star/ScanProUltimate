@@ -102,16 +102,16 @@ class QrGeneratorViewModel @Inject constructor(
     }
 
     /**
-     * Android 10+: adds [bitmap] to the gallery as Pictures/Document Scanner-PDF Converter/<name>.png through MediaStore, which needs no
+     * Android 10+: adds [bitmap] to the gallery as Pictures/ScanAnyTime/<name>.png through MediaStore, which needs no
      * storage permission. False when it fails (or on older Android, where the screen offers Share instead).
      */
     suspend fun saveToGallery(bitmap: Bitmap): Boolean = withContext(Dispatchers.IO) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return@withContext false
         val resolver = context.contentResolver
         val values = ContentValues().apply {
-            put(MediaStore.Images.Media.DISPLAY_NAME, "DocumentScannerPDFConverter-code-" + System.currentTimeMillis() + ".png")
+            put(MediaStore.Images.Media.DISPLAY_NAME, "ScanAnyTime-code-" + System.currentTimeMillis() + ".png")
             put(MediaStore.Images.Media.MIME_TYPE, "image/png")
-            put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Document Scanner-PDF Converter")
+            put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/ScanAnyTime")
             put(MediaStore.Images.Media.IS_PENDING, 1)
         }
         val uri = runCatching { resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) }.getOrNull() ?: return@withContext false

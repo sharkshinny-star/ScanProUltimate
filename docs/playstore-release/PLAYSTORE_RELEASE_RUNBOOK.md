@@ -1,4 +1,4 @@
-# Document Scanner-PDF Converter: Play Console release runbook
+# ScanAnyTime: Play Console release runbook
 
 Date: 2026-11-18 · Branch: `claude/awesome-clarke-ussjo3` (code reviewed at `3692fbf`; later commits are docs only)
 Evidence: official Google documentation (see the [policy changelog](PLAYSTORE_POLICY_CHANGELOG.md)) and the repository,
@@ -16,7 +16,7 @@ Related: [Manual actions](PLAYSTORE_MANUAL_ACTIONS.md) · [Declarations](PLAYSTO
 
 ## 2. Create the app
 
-1. Play Console > **Create app**: name `Document Scanner-PDF Converter: Scanner & PDF Tools` (or `Document Scanner-PDF Converter`), default language English (United
+1. Play Console > **Create app**: name `ScanAnyTime: Scanner & PDF Tools` (or `ScanAnyTime`), default language English (United
    Kingdom or as chosen), App, Free, accept the declarations.
 2. Confirm on Console Home that `com.scanpro.android` is registered (developer verification) once the first bundle is uploaded.
 3. Complete account-level items if prompted: trader status, contact details.

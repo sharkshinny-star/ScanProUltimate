@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Document Scanner-PDF Converter</string>
+    <string name="app_name">ScanAnyTime</string>
     <!-- Name Google Play shows for the on-demand translation module. -->
     <string name="translate_module_title">Translation</string>
     <string name="shortcut_scan_short">Scan now</string>
@@ -17,13 +17,13 @@
     <string name="operation_notification_working">Working on your document…</string>
 
     <!-- Offered on the next launch after a crash. Nothing is sent unless the user chooses Share. -->
-    <string name="crash_prompt_title">Document Scanner-PDF Converter closed unexpectedly</string>
+    <string name="crash_prompt_title">ScanAnyTime closed unexpectedly</string>
     <string name="crash_prompt_body">Last time, the app stopped because of an error. Sharing the report with the developers helps fix it. The report contains the error details and your device model, not your documents.</string>
     <string name="crash_prompt_share">Share report</string>
     <string name="crash_prompt_dismiss">Not now</string>
-    <string name="crash_share_subject">Document Scanner-PDF Converter crash report</string>
+    <string name="crash_share_subject">ScanAnyTime crash report</string>
     <!-- One-time "What's new" sheet for people updating (ui/WhatsNewSheet.kt) -->
-    <string name="whats_new_title">What\'s new in Document Scanner-PDF Converter</string>
+    <string name="whats_new_title">What\'s new in ScanAnyTime</string>
     <string name="whats_new_images_to_pdf_title">Images to PDF reorder &amp; crop</string>
     <string name="whats_new_images_to_pdf_body">Reorder selected photos, rotate pages, and fine-tune perspective corners before creating your PDF.</string>
     <string name="whats_new_pdf_tools_title">Organise, Merge &amp; Split PDF</string>
@@ -34,8 +34,8 @@
     <string name="whats_new_tips_body">A short tip about a feature you may not have tried. You can turn them off in Settings.</string>
     <string name="whats_new_pick_colours">Choose your colours</string>
     <string name="whats_new_got_it">Got it</string>
-    <string name="settings_whats_new_title">What\'s new in Document Scanner-PDF Converter</string>
+    <string name="settings_whats_new_title">What\'s new in ScanAnyTime</string>
     <string name="settings_whats_new_subtitle">Explore the latest features and improvements</string>
     <!-- Under the wordmark in the launch animation (ui/LaunchIntro.kt) -->
-    <string name="launch_tagline">Scan Anything. Convert with Ease.</string>
+    <string name="launch_tagline">Scan anything. Anytime.</string>
 </resources>

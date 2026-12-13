@@ -101,7 +101,7 @@
     <string name="viewer_print_save_as_pdf">പ്രിന്റ് / PDF ആയി സേവ് ചെയ്യുക</string>
     <string name="viewer_could_not_open_file">ഫയൽ തുറക്കാനായില്ല. അത് മാറ്റുകയോ ഡിലീറ്റ് ചെയ്യുകയോ ചെയ്തിരിക്കാം.</string>
     <string name="viewer_load_failed">ഡോക്യുമെന്റ് ലോഡ് ചെയ്യാനായില്ല</string>
-    <string name="viewer_access_lost">ഈ ഫയൽ Document Scanner-PDF Converter-യ്ക്ക് ഇനി തുറക്കാനാകില്ല. അത് മാറ്റുകയോ ഇല്ലാതാക്കുകയോ ചെയ്തിരിക്കാം, അല്ലെങ്കിൽ അതിനുള്ള ആക്സസ് കാലഹരണപ്പെട്ടിരിക്കാം. ഫയൽ വീണ്ടും തിരഞ്ഞെടുക്കുക.</string>
+    <string name="viewer_access_lost">ഈ ഫയൽ ScanAnyTime-യ്ക്ക് ഇനി തുറക്കാനാകില്ല. അത് മാറ്റുകയോ ഇല്ലാതാക്കുകയോ ചെയ്തിരിക്കാം, അല്ലെങ്കിൽ അതിനുള്ള ആക്സസ് കാലഹരണപ്പെട്ടിരിക്കാം. ഫയൽ വീണ്ടും തിരഞ്ഞെടുക്കുക.</string>
     <string name="tools_recent_unavailable">ഈ ഫയൽ ഇനി തുറക്കാനാകില്ല. അത് മാറ്റുകയോ ഇല്ലാതാക്കുകയോ ചെയ്തിരിക്കാം, അതിനാൽ സമീപകാല പട്ടികയിൽ നിന്ന് നീക്കം ചെയ്തു.</string>
     <string name="tools_img2pdf_crop_failed_title">പേജ് ക്രോപ്പ് ചെയ്യാനായില്ല</string>
     <string name="tools_img2pdf_crop_failed">ഫോട്ടോ ക്രോപ്പ് ചെയ്യാനായില്ല, അതിനാൽ അത് പഴയതുപോലെ തന്നെ തുടരും. വീണ്ടും ശ്രമിക്കുക അല്ലെങ്കിൽ പട്ടികയിൽ നിന്ന് നീക്കം ചെയ്യുക.</string>
@@ -285,7 +285,7 @@
     <string name="tools_resize_img_unchanged">യഥാർത്ഥത്തിൽ നിന്ന് വ്യത്യസ്തമായ വലുപ്പം തിരഞ്ഞെടുക്കുക.</string>
     <string name="tools_fill_no_fields_title">പൂരിപ്പിക്കാവുന്ന ഫീൽഡുകളില്ല</string>
     <string name="tools_fill_no_fields_action">PDF-ൽ ടൈപ്പ് ചെയ്യുക</string>
-    <string name="tools_fill_no_fields_body_scan">ഈ PDF-ൽ പൂരിപ്പിക്കാൻ ഫോം ഫീൽഡുകളൊന്നുമില്ല. ഇത് സ്കാൻ ചെയ്തതോ അച്ചടിച്ചതോ ആയ ഫോം ആണെങ്കിൽ, Document Scanner-PDF Converter അതിലെ വരകളും കള്ളികളും കണ്ടെത്തും, അവിടെ നിങ്ങൾക്ക് എഴുതാനും ടിക്ക് ചെയ്യാനും കഴിയും. അതിന്റെ പേജുകളിൽ എവിടെയും എഴുതാനോ ഒപ്പിടാനോ കഴിയും.</string>
+    <string name="tools_fill_no_fields_body_scan">ഈ PDF-ൽ പൂരിപ്പിക്കാൻ ഫോം ഫീൽഡുകളൊന്നുമില്ല. ഇത് സ്കാൻ ചെയ്തതോ അച്ചടിച്ചതോ ആയ ഫോം ആണെങ്കിൽ, ScanAnyTime അതിലെ വരകളും കള്ളികളും കണ്ടെത്തും, അവിടെ നിങ്ങൾക്ക് എഴുതാനും ടിക്ക് ചെയ്യാനും കഴിയും. അതിന്റെ പേജുകളിൽ എവിടെയും എഴുതാനോ ഒപ്പിടാനോ കഴിയും.</string>
     <string name="tools_fill_no_fields_scan_action">സ്കാൻ ചെയ്ത ഫോം ആയി പൂരിപ്പിക്കുക</string>
     <string name="tools_resize_img_success">%1$d × %2$d px ലേക്ക് റീസൈസ് ചെയ്തു (%3$s)</string>
 
@@ -449,7 +449,7 @@
     <string name="tools_results_save">ഉപകരണത്തിൽ സേവ് ചെയ്യുക</string>
     <string name="tools_results_delete">ഇല്ലാതാക്കുക</string>
     <string name="tools_results_delete_title">ഈ ഫയൽ ഇല്ലാതാക്കണോ?</string>
-    <string name="tools_results_delete_body">%1$s Document Scanner-PDF Converter-യിൽ നിന്ന് നീക്കം ചെയ്യും. നിങ്ങൾ സേവ് ചെയ്തതോ പങ്കിട്ടതോ ആയ പകർപ്പുകളെ ഇത് ബാധിക്കില്ല.</string>
+    <string name="tools_results_delete_body">%1$s ScanAnyTime-യിൽ നിന്ന് നീക്കം ചെയ്യും. നിങ്ങൾ സേവ് ചെയ്തതോ പങ്കിട്ടതോ ആയ പകർപ്പുകളെ ഇത് ബാധിക്കില്ല.</string>
     <string name="tools_result_kept_note">നിങ്ങൾ ഇല്ലാതാക്കുന്നത് വരെ ടൂളുകൾ › നിങ്ങളുടെ ഫലങ്ങൾ എന്നതിൽ സൂക്ഷിക്കും</string>
     <!-- F140: one line under each tool on the Tools page -->
     <string name="tools_desc_merge">PDF-കൾ ഒന്നാക്കി ചേർക്കുക</string>

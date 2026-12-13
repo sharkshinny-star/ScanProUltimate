@@ -46,7 +46,7 @@ class LockScreenLayoutTest {
     fun noFooterAndTheUnlockButtonIsOnScreen() {
         show(1f)
         compose.onNodeWithText("Private by design").assertDoesNotExist()
-        compose.onNodeWithText("Document Scanner-PDF Converter is locked").assertIsDisplayed()
+        compose.onNodeWithText("ScanAnyTime is locked").assertIsDisplayed()
         val button = compose.onNodeWithText("Unlock", useUnmergedTree = true).getBoundsInRoot()
         val root = compose.onRoot().getBoundsInRoot()
         assertTrue("Unlock button below the screen: $button", button.bottom <= root.bottom)
@@ -56,7 +56,7 @@ class LockScreenLayoutTest {
     fun atTheLargestTextTheScreenStillHasNoFooter() {
         show(2f)
         compose.onNodeWithText("Private by design").assertDoesNotExist()
-        compose.onNodeWithText("Document Scanner-PDF Converter is locked").assertExists()
+        compose.onNodeWithText("ScanAnyTime is locked").assertExists()
         compose.onNodeWithText("Unlock", useUnmergedTree = true).assertExists()
     }
 }

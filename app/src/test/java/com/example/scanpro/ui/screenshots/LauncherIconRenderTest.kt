@@ -71,7 +71,24 @@ class LauncherIconRenderTest {
         val (far, n) = reach(layer(mono!!))
         assertTrue("themed layer is drawn ($n px)", n > 2_000)
         assertTrue("themed layer stays on its canvas ($far dp from the centre)", far <= 77f)
-        assertEquals("Document Scanner-PDF Converter", ctx.getString(R.string.app_name))
+        assertEquals("ScanAnyTime", ctx.getString(R.string.app_name))
+    }
+
+    /** The SCANNER label sits in the strip, outside the safe zone, so it must clear a circular mask (radius 36 dp). */
+    @Test fun theStripLabelClearsACircularMask() {
+        val bg = layer(adaptive().background)
+        var far = 0f
+        var n = 0
+        for (y in 74 * px until 90 * px) for (x in 18 * px until 90 * px) {
+            val c = bg.getPixel(x, y)
+            // The label's dark ink on the bright turquoise strip.
+            if (Color.green(c) < 110) {
+                n++
+                far = maxOf(far, hypot(x + 0.5f - size / 2f, y + 0.5f - size / 2f) / px)
+            }
+        }
+        assertTrue("the label is drawn ($n px)", n > 300)
+        assertTrue("the label reaches $far dp from the centre; a circular mask cuts at 36 dp", far <= 34.5f)
     }
 
     @Test fun rendersUnderEachMask() {

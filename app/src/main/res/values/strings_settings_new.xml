@@ -4,9 +4,9 @@
     <string name="settings_section_shortcuts">Shortcuts &amp; default app</string>
     <string name="settings_shortcuts_summary">Default PDF app · Widget · Scan shortcut</string>
 
-    <string name="settings_open_by_default_title">Open PDFs with Document Scanner-PDF Converter by default</string>
-    <string name="settings_open_by_default_subtitle">Choose Document Scanner-PDF Converter for PDF files in Android settings</string>
-    <string name="settings_open_by_default_body">Android decides which app opens PDF files. The next time you open a PDF, choose Document Scanner-PDF Converter and tap Always.\n\nIf another app already opens PDFs straight away, clear that app\'s defaults in Android settings first. The button below opens Document Scanner-PDF Converter\'s own page there.</string>
+    <string name="settings_open_by_default_title">Open PDFs with ScanAnyTime by default</string>
+    <string name="settings_open_by_default_subtitle">Choose ScanAnyTime for PDF files in Android settings</string>
+    <string name="settings_open_by_default_body">Android decides which app opens PDF files. The next time you open a PDF, choose ScanAnyTime and tap Always.\n\nIf another app already opens PDFs straight away, clear that app\'s defaults in Android settings first. The button below opens ScanAnyTime\'s own page there.</string>
     <string name="settings_open_android_settings">Open Android settings</string>
     <string name="settings_android_settings_unavailable">Couldn\'t open Android settings on this phone</string>
 

@@ -3,9 +3,9 @@
     <string name="settings_section_shortcuts">షార్ట్‌కట్‌లు &amp; డిఫాల్ట్ యాప్</string>
     <string name="settings_shortcuts_summary">డిఫాల్ట్ PDF యాప్ · విడ్జెట్ · స్కాన్ షార్ట్‌కట్</string>
 
-    <string name="settings_open_by_default_title">PDFలను ఎల్లప్పుడూ Document Scanner-PDF Converterలో తెరవండి</string>
-    <string name="settings_open_by_default_subtitle">Android సెట్టింగ్‌లలో PDF ఫైల్‌ల కోసం Document Scanner-PDF Converterను ఎంచుకోండి</string>
-    <string name="settings_open_by_default_body">PDF ఫైల్‌లను ఏ యాప్ తెరవాలో Android నిర్ణయిస్తుంది. తదుపరిసారి PDF తెరిచేటప్పుడు Document Scanner-PDF Converterను ఎంచుకుని ఎల్లప్పుడూ నొక్కండి.\n\nవేరే యాప్ నేరుగా PDFలను తెరుస్తుంటే, ముందుగా Android సెట్టింగ్‌లలో ఆ యాప్ డిఫాల్ట్‌లను క్లియర్ చేయండి. కింది బటన్ అక్కడ Document Scanner-PDF Converter సొంత పేజీని తెరుస్తుంది.</string>
+    <string name="settings_open_by_default_title">PDFలను ఎల్లప్పుడూ ScanAnyTimeలో తెరవండి</string>
+    <string name="settings_open_by_default_subtitle">Android సెట్టింగ్‌లలో PDF ఫైల్‌ల కోసం ScanAnyTimeను ఎంచుకోండి</string>
+    <string name="settings_open_by_default_body">PDF ఫైల్‌లను ఏ యాప్ తెరవాలో Android నిర్ణయిస్తుంది. తదుపరిసారి PDF తెరిచేటప్పుడు ScanAnyTimeను ఎంచుకుని ఎల్లప్పుడూ నొక్కండి.\n\nవేరే యాప్ నేరుగా PDFలను తెరుస్తుంటే, ముందుగా Android సెట్టింగ్‌లలో ఆ యాప్ డిఫాల్ట్‌లను క్లియర్ చేయండి. కింది బటన్ అక్కడ ScanAnyTime సొంత పేజీని తెరుస్తుంది.</string>
     <string name="settings_open_android_settings">Android సెట్టింగ్‌లను తెరవండి</string>
     <string name="settings_android_settings_unavailable">ఈ ఫోన్‌లో Android సెట్టింగ్‌లను తెరవలేకపోయాము</string>
 

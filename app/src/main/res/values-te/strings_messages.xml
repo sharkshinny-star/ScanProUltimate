@@ -117,7 +117,7 @@
     <string name="msg_erased">చెరిపేశాం</string>
     <string name="msg_share_protected_pdf">రక్షిత PDF షేర్ చేయండి</string>
     <string name="msg_encrypting_backup">డాక్యుమెంట్ బ్యాకప్‌ను ఎన్‌క్రిప్ట్ చేస్తోంది…</string>
-    <string name="msg_share_encrypted_backup">ఎన్‌క్రిప్ట్ చేసిన Document Scanner-PDF Converter బ్యాకప్ షేర్ చేయండి</string>
+    <string name="msg_share_encrypted_backup">ఎన్‌క్రిప్ట్ చేసిన ScanAnyTime బ్యాకప్ షేర్ చేయండి</string>
     <string name="msg_tools_still_working">మునుపటి పని ఇంకా జరుగుతోంది</string>
     <string name="msg_tools_operation_cancelled">పని రద్దు చేయబడింది</string>
     <string name="msg_tools_compressing">PDFని కంప్రెస్ చేస్తోంది…</string>

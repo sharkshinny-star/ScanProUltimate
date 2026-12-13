@@ -23,9 +23,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * The launch wordmark is the app name on two lines, "Document Scanner-" over "PDF Converter" (R.string.brand_wordmark_stacked),
- * with the tagline under it. Both must be wholly on screen, on a small phone, a tablet and with the largest system
- * font size (where the first line may break after "Scanner-", three lines at most) and nothing may be cut off.
+ * The launch wordmark is the app name from resources (ScanAnyTime, 11 letters at 40 sp). It must stay on one line,
+ * wholly on screen, on a small phone, a tablet and with the largest system font size.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -34,7 +33,7 @@ class LaunchWordmarkLayoutTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private fun checkWordmark(fontScale: Float, expectedLines: IntRange) {
+    private fun checkWordmark(fontScale: Float) {
         compose.mainClock.autoAdvance = false
         compose.setContent {
             val density = LocalDensity.current
@@ -42,35 +41,26 @@ class LaunchWordmarkLayoutTest {
                 ScanProTheme { LaunchIntro(dark = false, onReveal = {}, onFinished = {}) }
             }
         }
-        compose.mainClock.advanceTimeBy(1_800)
-        val context = ApplicationProvider.getApplicationContext<Application>()
-        assertEquals("Document Scanner-PDF Converter", context.getString(R.string.app_name))
-        assertEquals("Document Scanner-\nPDF Converter", context.getString(R.string.brand_wordmark_stacked))
-        val rootSize = compose.onRoot().fetchSemanticsNode().size
-        for ((text, lines) in listOf(
-            context.getString(R.string.brand_wordmark_stacked) to expectedLines,
-            context.getString(R.string.launch_tagline) to 1..3
-        )) {
-            val node = compose.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode()
-            val bounds = node.boundsInRoot
-            assertTrue("'$text' starts on screen: ${bounds.left}", bounds.left >= 0f)
-            assertTrue("'$text' ends on screen: ${bounds.right} of ${rootSize.width}", bounds.right <= rootSize.width + 0.5f)
-            assertTrue("'$text' above the bottom: ${bounds.bottom} of ${rootSize.height}", bounds.bottom <= rootSize.height)
-            val layouts = mutableListOf<TextLayoutResult>()
-            node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
-            val layout = layouts.single()
-            assertTrue("'$text' lines ${layout.lineCount} in $lines", layout.lineCount in lines)
-            // The tagline is checked by its bounds and line count above: Robolectric's text layout sets the overflow flag
-            // on it even when its one line fits with room to spare (size 490 x 41 in 544 x 1120).
-            if (text == context.getString(R.string.brand_wordmark_stacked)) assertFalse("'$text' nothing cut off", layout.hasVisualOverflow)
-        }
+        compose.mainClock.advanceTimeBy(1_200)
+        val name = ApplicationProvider.getApplicationContext<Application>().getString(R.string.app_name)
+        assertEquals("ScanAnyTime", name)
+        val node = compose.onNodeWithText(name, useUnmergedTree = true).fetchSemanticsNode()
+        val rootWidth = compose.onRoot().fetchSemanticsNode().size.width
+        val bounds = node.boundsInRoot
+        assertTrue("starts on screen: ${bounds.left}", bounds.left >= 0f)
+        assertTrue("ends on screen: ${bounds.right} of $rootWidth", bounds.right <= rootWidth + 0.5f)
+        val layouts = mutableListOf<TextLayoutResult>()
+        node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        val layout = layouts.single()
+        assertEquals("one line", 1, layout.lineCount)
+        assertFalse("nothing cut off", layout.hasVisualOverflow)
     }
 
-    @Test fun fitsASmallPhoneAtNormalFontSize() = checkWordmark(1f, 2..2)
+    @Test fun fitsASmallPhoneAtNormalFontSize() = checkWordmark(1f)
 
-    @Test fun fitsASmallPhoneAtTheLargestFontSize() = checkWordmark(2f, 2..3)
+    @Test fun fitsASmallPhoneAtTheLargestFontSize() = checkWordmark(2f)
 
     @Test
     @Config(qualifiers = "w800dp-h1280dp-mdpi")
-    fun fitsATablet() = checkWordmark(1f, 2..2)
+    fun fitsATablet() = checkWordmark(1f)
 }

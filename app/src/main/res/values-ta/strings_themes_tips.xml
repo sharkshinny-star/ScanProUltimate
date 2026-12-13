@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Colour themes, Home tips and the What's new sheet -->
-    <string name="whats_new_title">Document Scanner-PDF Converter இல் புதியவை</string>
+    <string name="whats_new_title">ScanAnyTime இல் புதியவை</string>
     <string name="whats_new_images_to_pdf_title">படங்களை PDF ஆக்குக: மறுவரிசைப்படுத்து &amp; க்ராப் செய்க</string>
     <string name="whats_new_images_to_pdf_body">PDF உருவாக்கும் முன் தேர்ந்தெடுக்கப்பட்ட புகைப்படங்களை மறுவரிசைப்படுத்தவும், சுழற்றவும் மற்றும் மூலைகளை சரிசெய்யவும்.</string>
     <string name="whats_new_pdf_tools_title">PDF ஒழுங்குபடுத்து, இணை &amp; பிரி</string>
@@ -12,7 +12,7 @@
     <string name="whats_new_tips_body">நீங்கள் இன்னும் முயற்சிக்காத அம்சம் பற்றிய சிறு குறிப்பு. அமைப்புகளில் இவற்றை அணைக்கலாம்.</string>
     <string name="whats_new_pick_colours">உங்கள் நிறங்களைத் தேர்ந்தெடு</string>
     <string name="whats_new_got_it">சரி</string>
-    <string name="settings_whats_new_title">Document Scanner-PDF Converter இல் புதியவை</string>
+    <string name="settings_whats_new_title">ScanAnyTime இல் புதியவை</string>
     <string name="settings_whats_new_subtitle">சமீபத்திய அம்சங்கள் மற்றும் மேம்பாடுகளை ஆராயுங்கள்</string>
     <string name="data_palette_indigo">இண்டிகோ</string>
     <string name="data_palette_ocean">ஓஷன்</string>
@@ -20,7 +20,7 @@
     <string name="data_palette_sunset">சன்செட்</string>
     <string name="data_palette_berry">பெர்ரி</string>
     <string name="settings_palette_title">வண்ணத் தீம்</string>
-    <string name="settings_palette_subtitle">Document Scanner-PDF Converter நிறங்களைத் தேர்ந்தெடு</string>
+    <string name="settings_palette_subtitle">ScanAnyTime நிறங்களைத் தேர்ந்தெடு</string>
     <string name="settings_palette_subtitle_wallpaper">வால்பேப்பர் நிறங்கள் இயக்கத்தில் உள்ளன. அதற்குப் பதில் தீமைப் பயன்படுத்த அதைத் தேர்ந்தெடு.</string>
     <string name="settings_home_tips_title">முகப்பில் குறிப்புகள்</string>
     <string name="settings_home_tips_subtitle">நீங்கள் இன்னும் முயற்சிக்காத அம்சம் பற்றிய சிறு குறிப்பு</string>
@@ -49,7 +49,7 @@
     <string name="tip_backup_body">ஒவ்வொரு ஆவணத்தையும் கடவுச்சொல்லுடன், நீங்கள் தேர்ந்தெடுக்கும் ஃபோல்டர் அல்லது கிளவுட் டிரைவில் பேக்கப் எடு.</string>
     <string name="tip_backup_action">அமைப்புகளைத் திற</string>
     <string name="tip_theme_title">ஐந்து வண்ணத் தீம்கள்</string>
-    <string name="tip_theme_body">Document Scanner-PDF Converter க்கு ஓஷன், எமரால்டு, சன்செட் அல்லது பெர்ரி நிறம், லைட் அல்லது டார்க்கில்.</string>
+    <string name="tip_theme_body">ScanAnyTime க்கு ஓஷன், எமரால்டு, சன்செட் அல்லது பெர்ரி நிறம், லைட் அல்லது டார்க்கில்.</string>
     <string name="tip_theme_action">நிறங்களைத் தேர்ந்தெடு</string>
-    <string name="launch_tagline">எதையும் ஸ்கேன் செய்யுங்கள். எளிதாக மாற்றுங்கள்.</string>
+    <string name="launch_tagline">எதையும் ஸ்கேன் செய்யுங்கள். எப்போது வேண்டுமானாலும்.</string>
 </resources>

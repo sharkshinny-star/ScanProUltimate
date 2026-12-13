@@ -11,7 +11,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
-/** PDF to images and Extract images results go to the gallery as Pictures/Document Scanner-PDF Converter, published (not left pending). */
+/** PDF to images and Extract images results go to the gallery as Pictures/ScanAnyTime, published (not left pending). */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
 class GallerySaverTest {
@@ -28,7 +28,7 @@ class GallerySaverTest {
         assertEquals(listOf("image/jpeg", "image/png", "image/webp"), inserts.map { it.contentValues.getAsString(MediaStore.Images.Media.MIME_TYPE) })
         assertEquals(listOf("page_1.jpg", "page_2.png", "page_3.webp"), inserts.map { it.contentValues.getAsString(MediaStore.Images.Media.DISPLAY_NAME) })
         inserts.forEach {
-            assertEquals("Pictures/Document Scanner-PDF Converter", it.contentValues.getAsString(MediaStore.Images.Media.RELATIVE_PATH))
+            assertEquals("Pictures/ScanAnyTime", it.contentValues.getAsString(MediaStore.Images.Media.RELATIVE_PATH))
             assertEquals(1, it.contentValues.getAsInteger(MediaStore.Images.Media.IS_PENDING))
         }
         val updates = resolver.updateStatements

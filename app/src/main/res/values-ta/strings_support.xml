@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="support_subject_feedback">Document Scanner-PDF Converter கருத்து</string>
-    <string name="support_subject_issue">Document Scanner-PDF Converter பிரச்சனை அறிக்கை</string>
-    <string name="support_subject_feature">Document Scanner-PDF Converter அம்சப் பரிந்துரை</string>
+    <string name="support_subject_feedback">ScanAnyTime கருத்து</string>
+    <string name="support_subject_issue">ScanAnyTime பிரச்சனை அறிக்கை</string>
+    <string name="support_subject_feature">ScanAnyTime அம்சப் பரிந்துரை</string>
     <string name="support_prompt_feedback">எது நன்றாக வேலை செய்கிறது, எது இல்லை?</string>
     <string name="support_prompt_issue">என்ன நடந்தது, நீங்கள் என்ன எதிர்பார்த்தீர்கள்?\nமீண்டும் நிகழ்த்துவதற்கான படிகள்:\n1.\n2.\n3.</string>
-    <string name="support_prompt_feature">Document Scanner-PDF Converter என்ன செய்ய வேண்டும் என்று விரும்புகிறீர்கள்?</string>
+    <string name="support_prompt_feature">ScanAnyTime என்ன செய்ய வேண்டும் என்று விரும்புகிறீர்கள்?</string>
     <string name="support_to_line">பெறுநர்: %1$s</string>
     <string name="support_subject_line">பொருள்: %1$s</string>
     <string name="support_delivery_email">விவரங்கள் நிரப்பப்பட்டு உங்கள் ஈமெயில் ஆப் திறக்கப்பட்டது</string>
     <string name="support_delivery_share">ஈமெயில் ஆப் இல்லை; செய்தியை அனுப்ப ஒரு ஆப்பைத் தேர்ந்தெடுங்கள்</string>
     <string name="support_delivery_clipboard">செய்தி நகலெடுக்கப்பட்டது; %1$s-க்கு அனுப்பும் எந்த ஈமெயிலிலும் பேஸ்ட் செய்யுங்கள்</string>
-    <string name="export_id_copy_footer">Document Scanner-PDF Converter உருவாக்கிய ID நகல்</string>
+    <string name="export_id_copy_footer">ScanAnyTime உருவாக்கிய ID நகல்</string>
     <string name="export_err_page_unreadable">பக்கம் %1$d-ஐப் படிக்க முடியவில்லை</string>
     <string name="export_err_id_copy_no_pages">ID நகலுக்குக் குறைந்தது ஒரு பக்கம் தேவை</string>
     <string name="export_err_no_pages">ஆவணத்தில் பக்கங்கள் இல்லை</string>

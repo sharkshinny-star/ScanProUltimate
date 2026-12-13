@@ -847,8 +847,8 @@ object PdfAExportTools {
             curve.putShort((linear * 65535.0).roundToInt().coerceIn(0, 65535).toShort())
         }
         val tags = listOf(
-            "desc" to desc("sRGB IEC61966-2.1 (Document Scanner-PDF Converter)"),
-            "cprt" to text("No copyright claimed. Made by Document Scanner-PDF Converter from the sRGB definition (IEC 61966-2-1)."),
+            "desc" to desc("sRGB IEC61966-2.1 (ScanAnyTime)"),
+            "cprt" to text("No copyright claimed. Made by ScanAnyTime from the sRGB definition (IEC 61966-2-1)."),
             "wtpt" to xyz(0.9642, 1.0, 0.8249),
             "rXYZ" to xyz(0.4360747, 0.2225045, 0.0139322),
             "gXYZ" to xyz(0.3850649, 0.7168786, 0.0971045),

@@ -36,7 +36,7 @@ class AppDiagnosticsTest {
     fun buildSystemInfoIncludesAppAndHardwareDetails() {
         val info = AppDiagnostics.buildSystemInfo(app)
         assertNotNull(info)
-        assertTrue(info.contains("Document Scanner-PDF Converter ${BuildConfig.VERSION_NAME}"))
+        assertTrue(info.contains("ScanAnyTime ${BuildConfig.VERSION_NAME}"))
         assertTrue(info.contains("[APPLICATION]"))
         assertTrue(info.contains("[DEVICE & PLATFORM]"))
         assertTrue(info.contains("[DISPLAY & ENVIRONMENT]"))
@@ -48,7 +48,7 @@ class AppDiagnosticsTest {
         AppDiagnostics.recordEvent("ReportTest", "Triggering full report")
         val report = AppDiagnostics.buildFullReport(app)
         assertNotNull(report)
-        assertTrue(report.contains("DOCUMENT SCANNER-PDF CONVERTER SYSTEM & DIAGNOSTIC REPORT"))
+        assertTrue(report.contains("SCANANYTIME SYSTEM & DIAGNOSTIC REPORT"))
         assertTrue(report.contains("RECENT CRASH / UNCAUGHT EXCEPTION"))
         assertTrue(report.contains("IN-APP EVENT TRAIL"))
         assertTrue(report.contains("END OF REPORT"))
@@ -61,7 +61,7 @@ class AppDiagnosticsTest {
         assertTrue("Report file must have content", file.length() > 0)
         assertEquals("scanpro_issue_report.txt", file.name)
         val text = file.readText()
-        assertTrue(text.contains("DOCUMENT SCANNER-PDF CONVERTER SYSTEM & DIAGNOSTIC REPORT"))
+        assertTrue(text.contains("SCANANYTIME SYSTEM & DIAGNOSTIC REPORT"))
     }
 
     @Test
@@ -71,7 +71,7 @@ class AppDiagnosticsTest {
         val exportFile = File(app.cacheDir, "exports/scanpro_issue_report.txt")
         assertTrue("Exported diagnostic report file must exist after reporting an issue", exportFile.exists())
         val content = exportFile.readText()
-        assertTrue(content.contains("Document Scanner-PDF Converter ${BuildConfig.VERSION_NAME}"))
+        assertTrue(content.contains("ScanAnyTime ${BuildConfig.VERSION_NAME}"))
     }
 
     @Test

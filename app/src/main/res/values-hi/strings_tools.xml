@@ -101,7 +101,7 @@
     <string name="viewer_print_save_as_pdf">प्रिंट करें / PDF के रूप में सेव करें</string>
     <string name="viewer_could_not_open_file">फ़ाइल खुल नहीं सकी। हो सकता है वह हटा दी गई हो या कहीं और ले जाई गई हो।</string>
     <string name="viewer_load_failed">डॉक्यूमेंट लोड नहीं हो सका</string>
-    <string name="viewer_access_lost">Document Scanner-PDF Converter अब यह फ़ाइल नहीं खोल सकता। हो सकता है इसे हटा दिया गया हो या इसकी पहुंच की अवधि खत्म हो गई हो। फ़ाइल दोबारा चुनें।</string>
+    <string name="viewer_access_lost">ScanAnyTime अब यह फ़ाइल नहीं खोल सकता। हो सकता है इसे हटा दिया गया हो या इसकी पहुंच की अवधि खत्म हो गई हो। फ़ाइल दोबारा चुनें।</string>
     <string name="tools_recent_unavailable">यह फ़ाइल अब नहीं खुल सकती। हो सकता है इसे हटा दिया गया हो या दूसरी जगह ले जाया गया हो, इसलिए इसे हाल की सूची से हटा दिया गया।</string>
     <string name="tools_img2pdf_crop_failed_title">पेज क्रॉप नहीं हो सका</string>
     <string name="tools_img2pdf_crop_failed">फ़ोटो क्रॉप नहीं हो सकी, इसलिए वह पहले जैसी ही रहेगी। दोबारा कोशिश करें या उसे सूची से हटा दें।</string>
@@ -285,7 +285,7 @@
     <string name="tools_resize_img_unchanged">मूल से अलग आकार चुनें।</string>
     <string name="tools_fill_no_fields_title">भरने योग्य फ़ील्ड नहीं</string>
     <string name="tools_fill_no_fields_action">PDF पर लिखें</string>
-    <string name="tools_fill_no_fields_body_scan">इस PDF में भरने के लिए कोई फ़ॉर्म फ़ील्ड नहीं है। यदि यह स्कैन किया हुआ या छपा हुआ फ़ॉर्म है, तो Document Scanner-PDF Converter इसकी रेखाएँ और बॉक्स ढूँढ सकता है ताकि आप वहाँ लिख सकें और टिक कर सकें। आप इसके पन्नों पर कहीं भी लिख या हस्ताक्षर भी कर सकते हैं।</string>
+    <string name="tools_fill_no_fields_body_scan">इस PDF में भरने के लिए कोई फ़ॉर्म फ़ील्ड नहीं है। यदि यह स्कैन किया हुआ या छपा हुआ फ़ॉर्म है, तो ScanAnyTime इसकी रेखाएँ और बॉक्स ढूँढ सकता है ताकि आप वहाँ लिख सकें और टिक कर सकें। आप इसके पन्नों पर कहीं भी लिख या हस्ताक्षर भी कर सकते हैं।</string>
     <string name="tools_fill_no_fields_scan_action">स्कैन किए फ़ॉर्म की तरह भरें</string>
     <string name="tools_resize_img_success">%1$d × %2$d px पर रीसाइज़ किया गया (%3$s)</string>
 
@@ -449,7 +449,7 @@
     <string name="tools_results_save">डिवाइस में सहेजें</string>
     <string name="tools_results_delete">हटाएँ</string>
     <string name="tools_results_delete_title">यह फ़ाइल हटाएँ?</string>
-    <string name="tools_results_delete_body">%1$s को Document Scanner-PDF Converter से हटा दिया जाएगा। आपने जो प्रतियाँ सहेजी या साझा की हैं, उन पर कोई असर नहीं होगा।</string>
+    <string name="tools_results_delete_body">%1$s को ScanAnyTime से हटा दिया जाएगा। आपने जो प्रतियाँ सहेजी या साझा की हैं, उन पर कोई असर नहीं होगा।</string>
     <string name="tools_result_kept_note">टूल्स › आपके परिणाम में तब तक रखा जाएगा जब तक आप इसे न हटाएँ</string>
     <!-- F140: one line under each tool on the Tools page -->
     <string name="tools_desc_merge">PDF को एक में जोड़ें</string>

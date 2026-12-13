@@ -52,7 +52,7 @@
     <string name="qrgen_size_option">%1$d px</string>
     <string name="qrgen_barcode_preview">బార్‌కోడ్ ప్రివ్యూ</string>
     <string name="qrgen_save_gallery">గ్యాలరీలో సేవ్ చేయండి</string>
-    <string name="qrgen_saved_gallery">Pictures/Document Scanner-PDF Converter లో సేవ్ అయింది</string>
+    <string name="qrgen_saved_gallery">Pictures/ScanAnyTime లో సేవ్ అయింది</string>
     <string name="qrgen_copy_text">టెక్స్ట్ కాపీ చేయండి</string>
     <string name="qrgen_copied">కాపీ అయింది</string>
     <string name="qrgen_clip_label">కోడ్ టెక్స్ట్</string>

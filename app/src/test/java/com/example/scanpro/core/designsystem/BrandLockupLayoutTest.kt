@@ -33,7 +33,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * Home's title is the app name beside the mark ("Document Scanner-" over "PDF Converter") with the greeting under it,
+ * Home's title is the app name beside the mark with the greeting under it,
  * in a top bar with two action buttons. On a 320 dp phone, at normal and double font size, the name must stay inside
  * the bar's width and height and nothing may be cut off.
  */
@@ -62,7 +62,7 @@ class BrandLockupLayoutTest {
             }
         }
         compose.mainClock.advanceTimeBy(300)
-        val stacked = ApplicationProvider.getApplicationContext<Application>().getString(R.string.brand_wordmark_stacked)
+        val stacked = ApplicationProvider.getApplicationContext<Application>().getString(R.string.brand_wordmark)
         val node = compose.onNodeWithText(stacked, useUnmergedTree = true).fetchSemanticsNode()
         val root = compose.onRoot().fetchSemanticsNode().boundsInRoot
         val b = node.boundsInRoot
@@ -74,8 +74,8 @@ class BrandLockupLayoutTest {
         val layouts = mutableListOf<TextLayoutResult>()
         node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
         val layout = layouts.single()
-        assertTrue("two lines at most: ${layout.lineCount}", layout.lineCount <= 2)
-        assertFalse("nothing cut off", layout.hasVisualOverflow)
+        assertTrue("one line: ${layout.lineCount}", layout.lineCount == 1)
+        assertFalse("nothing cut off: size ${layout.size} constraints ${layout.layoutInput.constraints} lines ${layout.lineCount} bounds $b root $root", layout.hasVisualOverflow)
     }
 
     @Test fun fitsHomeBarOnASmallPhone() = check(1f)

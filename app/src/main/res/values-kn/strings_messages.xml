@@ -117,7 +117,7 @@
     <string name="msg_erased">ಅಳಿಸಲಾಗಿದೆ</string>
     <string name="msg_share_protected_pdf">ರಕ್ಷಿತ PDF ಹಂಚಿಕೊಳ್ಳಿ</string>
     <string name="msg_encrypting_backup">ಡಾಕ್ಯುಮೆಂಟ್ ಬ್ಯಾಕಪ್ ಎನ್‌ಕ್ರಿಪ್ಟ್ ಮಾಡಲಾಗುತ್ತಿದೆ…</string>
-    <string name="msg_share_encrypted_backup">ಎನ್‌ಕ್ರಿಪ್ಟ್ ಮಾಡಿದ Document Scanner-PDF Converter ಬ್ಯಾಕಪ್ ಹಂಚಿಕೊಳ್ಳಿ</string>
+    <string name="msg_share_encrypted_backup">ಎನ್‌ಕ್ರಿಪ್ಟ್ ಮಾಡಿದ ScanAnyTime ಬ್ಯಾಕಪ್ ಹಂಚಿಕೊಳ್ಳಿ</string>
     <string name="msg_tools_still_working">ಹಿಂದಿನ ಕೆಲಸ ಇನ್ನೂ ನಡೆಯುತ್ತಿದೆ</string>
     <string name="msg_tools_operation_cancelled">ಕಾರ್ಯ ರದ್ದಾಗಿದೆ</string>
     <string name="msg_tools_compressing">PDF ಕಂಪ್ರೆಸ್ ಮಾಡಲಾಗುತ್ತಿದೆ…</string>

@@ -130,7 +130,7 @@ object AppDiagnostics {
         val updateDate = packageInfo?.lastUpdateTime?.let { SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date(it)) } ?: "unknown"
 
         appendLine("[APPLICATION]")
-        appendLine("App: Document Scanner-PDF Converter ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) [${BuildConfig.BUILD_TYPE}]")
+        appendLine("App: ScanAnyTime ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) [${BuildConfig.BUILD_TYPE}]")
         appendLine("Package: ${context.packageName}")
         appendLine("Installed: $installDate | Updated: $updateDate")
         appendLine()
@@ -167,7 +167,7 @@ object AppDiagnostics {
     fun buildFullReport(context: Context): String = buildString {
         val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss z", Locale.US).format(Date())
         appendLine(SECTION_DIVIDER)
-        appendLine("DOCUMENT SCANNER-PDF CONVERTER SYSTEM & DIAGNOSTIC REPORT")
+        appendLine("SCANANYTIME SYSTEM & DIAGNOSTIC REPORT")
         appendLine("Generated: $stamp")
         appendLine(SECTION_DIVIDER)
         appendLine()

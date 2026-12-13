@@ -94,7 +94,7 @@
     <string name="settings_pdf_quality_title">Default PDF quality</string>
     <string name="settings_pdf_quality_body">High keeps every detail. Small makes lighter files.</string>
     <string name="settings_app_language">App language</string>
-    <string name="settings_app_language_subtitle">Choose the language Document Scanner-PDF Converter uses</string>
+    <string name="settings_app_language_subtitle">Choose the language ScanAnyTime uses</string>
     <string name="settings_link_unavailable">No app can open this link</string>
     <string name="settings_smart_titles_title">Smart titles</string>
     <string name="settings_smart_titles_body">Name new scans from the text they contain</string>
@@ -113,13 +113,13 @@
     <string name="name_pattern_sample_text">Invoice Acme</string>
     <string name="settings_app_lock_title">App lock</string>
     <string name="settings_app_lock_body">Unlock with fingerprint, face or your screen lock</string>
-    <string name="settings_share_with_friends">Share Document Scanner-PDF Converter</string>
+    <string name="settings_share_with_friends">Share ScanAnyTime</string>
     <string name="settings_privacy_policy">Privacy policy</string>
     <string name="settings_terms_of_use">Terms of use</string>
     <string name="settings_version">Version %1$s</string>
 
     <!-- Lock screen -->
-    <string name="lock_title">Document Scanner-PDF Converter is locked</string>
+    <string name="lock_title">ScanAnyTime is locked</string>
     <string name="lock_unlock">Unlock</string>
 
     <!-- Settings: backup and restore -->
@@ -221,7 +221,7 @@
     <string name="settings_dynamic_color_title">Wallpaper colours</string>
     <string name="settings_dynamic_color_subtitle">Tint the app with your wallpaper\'s palette</string>
     <string name="settings_palette_title">Colour theme</string>
-    <string name="settings_palette_subtitle">Pick the colours Document Scanner-PDF Converter is dressed in</string>
+    <string name="settings_palette_subtitle">Pick the colours ScanAnyTime is dressed in</string>
     <string name="settings_palette_subtitle_wallpaper">Wallpaper colours are on. Pick a theme to use it instead.</string>
     <string name="settings_home_tips_title">Tips on Home</string>
     <string name="settings_home_tips_subtitle">A short tip about a feature you may not have tried</string>
@@ -235,7 +235,7 @@
     </plurals>
     <string name="settings_privacy_title">Privacy</string>
     <string name="settings_privacy_subtitle">No account, documents stay on your phone</string>
-    <string name="settings_rate_title">Rate Document Scanner-PDF Converter</string>
+    <string name="settings_rate_title">Rate ScanAnyTime</string>
     <string name="settings_rate_subtitle">Leave a rating on Google Play</string>
     <string name="settings_feedback_subtitle">Tell us what works and what doesn\'t</string>
     <string name="settings_report_issue_title">Report an issue</string>
@@ -249,7 +249,7 @@
     <string name="settings_free_space_done">Freed %1$s</string>
     <string name="settings_footer_privacy">Private by design. No account, and your documents stay on your phone. Google\'s ML Kit may send diagnostic data, including a device identifier, but never your images or text.</string>
     <string name="settings_privacy_dialog_title">Your scans stay on this phone</string>
-    <string name="settings_privacy_dialog_account">Document Scanner-PDF Converter needs no account, has no ads or analytics, and sends nothing to its developer. Your documents and recognised text stay on this phone; text recognition and the PDF tools run on the device. Google\'s ML Kit (text recognition, QR and barcode reading, translation and Google ML Kit AI Scanner) sends Google diagnostic data, including a device identifier, but never your images or text, and the app has no switch for it.</string>
+    <string name="settings_privacy_dialog_account">ScanAnyTime needs no account, has no ads or analytics, and sends nothing to its developer. Your documents and recognised text stay on this phone; text recognition and the PDF tools run on the device. Google\'s ML Kit (text recognition, QR and barcode reading, translation and Google ML Kit AI Scanner) sends Google diagnostic data, including a device identifier, but never your images or text, and the app has no switch for it.</string>
     <string name="settings_privacy_dialog_storage">Files are kept in the app\'s private storage and leave the phone only when you share, print, export or back them up yourself. Deleted documents stay in the Recycle bin until it expires or you empty it. To erase everything, uninstall the app or use Android\'s Clear data.</string>
     <string name="settings_privacy_dialog_translation">The internet permission is used only so Google can download text-recognition models, the scanner component and translation language packs, and for Google Play\'s rating card. Translation itself runs on the phone.</string>
     <string name="settings_privacy_dialog_camera">Camera access is used for scanning only. Imported pictures and files come through the system picker. The full privacy policy, with every permission and your rights, is under Legal.</string>
@@ -258,7 +258,7 @@
     <string name="lib_menu_lock_folder">Lock folder</string>
     <string name="lib_menu_unlock_folder">Remove lock</string>
     <string name="lib_lock_folder_title">Lock “%1$s”?</string>
-    <string name="lib_lock_folder_message">Its documents will be hidden from All, Recent and search, and opening the folder will ask for your fingerprint, face or screen lock. This hides the folder inside Document Scanner-PDF Converter; it does not encrypt the files, and backups still include them.</string>
+    <string name="lib_lock_folder_message">Its documents will be hidden from All, Recent and search, and opening the folder will ask for your fingerprint, face or screen lock. This hides the folder inside ScanAnyTime; it does not encrypt the files, and backups still include them.</string>
     <!-- Scanning defaults -->
     <string name="settings_default_mode_title">Camera opens in</string>
     <string name="settings_default_mode_subtitle">The mode the scanner starts in</string>
@@ -296,7 +296,7 @@
     <string name="tip_backup_body">Back up every document with a password, to a folder or cloud drive you choose.</string>
     <string name="tip_backup_action">Open Settings</string>
     <string name="tip_theme_title">Five colour themes</string>
-    <string name="tip_theme_body">Dress Document Scanner-PDF Converter in Ocean, Emerald, Sunset or Berry, in light or dark.</string>
+    <string name="tip_theme_body">Dress ScanAnyTime in Ocean, Emerald, Sunset or Berry, in light or dark.</string>
     <string name="tip_theme_action">Pick colours</string>
     <string name="lib_share_separate">Separate PDFs (%1$d)</string>
     <string name="lib_share_one_pdf">One PDF</string>
@@ -323,7 +323,7 @@
     </plurals>
     <string name="home_recent_opened">Opened</string>
     <string name="home_recent_scans">Scans</string>
-    <string name="settings_section_about">About Document Scanner-PDF Converter</string>
+    <string name="settings_section_about">About ScanAnyTime</string>
     <string name="settings_group_more">More</string>
     <string name="settings_about_tagline">A document scanner and PDF toolkit that works offline, on your phone.</string>
     <string name="settings_group_general">General</string>

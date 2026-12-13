@@ -23,9 +23,9 @@ class AppSmokeTest {
         val intent = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         ActivityScenario.launch<MainActivity>(intent).use {
             compose.waitUntil(timeoutMillis = 15_000) {
-                compose.hasAnyNodeWithText("Document Scanner-PDF Converter")
+                compose.hasAnyNodeWithText("ScanAnyTime")
             }
-            assertTrue(compose.hasAnyNodeWithText("Document Scanner-PDF Converter"))
+            assertTrue(compose.hasAnyNodeWithText("ScanAnyTime"))
         }
     }
 }

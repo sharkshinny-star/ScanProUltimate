@@ -86,7 +86,7 @@
     <string name="settings_pdf_quality_title">డిఫాల్ట్ PDF క్వాలిటీ</string>
     <string name="settings_pdf_quality_body">ఎక్కువ ప్రతి వివరాన్ని ఉంచుతుంది. చిన్నది తేలికైన ఫైల్‌లను చేస్తుంది.</string>
     <string name="settings_app_language">యాప్ భాష</string>
-    <string name="settings_app_language_subtitle">Document Scanner-PDF Converter ఉపయోగించే భాషను ఎంచుకోండి</string>
+    <string name="settings_app_language_subtitle">ScanAnyTime ఉపయోగించే భాషను ఎంచుకోండి</string>
     <string name="settings_link_unavailable">ఈ లింక్‌ను తెరవగల యాప్ ఏదీ లేదు</string>
     <string name="settings_smart_titles_title">స్మార్ట్ టైటిల్‌లు</string>
     <string name="settings_smart_titles_body">కొత్త స్కాన్‌లకు వాటిలోని టెక్స్ట్ నుండి పేరు పెట్టండి</string>
@@ -95,11 +95,11 @@
     <string name="settings_name_pattern_label">నమూనా</string>
     <string name="settings_app_lock_title">యాప్ లాక్</string>
     <string name="settings_app_lock_body">వేలిముద్ర, ఫేస్ లేదా మీ స్క్రీన్ లాక్‌తో అన్‌లాక్ చేయండి</string>
-    <string name="settings_share_with_friends">Document Scanner-PDF Converter షేర్ చేయండి</string>
+    <string name="settings_share_with_friends">ScanAnyTime షేర్ చేయండి</string>
     <string name="settings_privacy_policy">ప్రైవసీ పాలసీ</string>
     <string name="settings_terms_of_use">వినియోగ నిబంధనలు</string>
     <string name="settings_version">వెర్షన్ %1$s</string>
-    <string name="lock_title">Document Scanner-PDF Converter లాక్ అయింది</string>
+    <string name="lock_title">ScanAnyTime లాక్ అయింది</string>
     <string name="lock_unlock">అన్‌లాక్ చేయండి</string>
     <string name="settings_backup_all">అన్ని డాక్యుమెంట్‌లను బ్యాకప్ చేయండి</string>
     <string name="settings_backup_all_subtitle">మీరు ఎంచుకున్న ఫోల్డర్‌లో ఎన్‌క్రిప్ట్ చేసిన కాపీలు, ఒక్కో డాక్యుమెంట్‌కు ఒక ఫైల్</string>
@@ -207,7 +207,7 @@
     </plurals>
     <string name="settings_privacy_title">ప్రైవసీ</string>
     <string name="settings_privacy_subtitle">అకౌంట్ లేదు, మీ డాక్యుమెంట్‌లు మీ ఫోన్‌లోనే ఉంటాయి</string>
-    <string name="settings_rate_title">Document Scanner-PDF Converterని రేట్ చేయండి</string>
+    <string name="settings_rate_title">ScanAnyTimeని రేట్ చేయండి</string>
     <string name="settings_rate_subtitle">Google Playలో రేటింగ్ ఇవ్వండి</string>
     <string name="settings_feedback_subtitle">ఏది పనిచేస్తోంది, ఏది పనిచేయట్లేదో మాకు చెప్పండి</string>
     <string name="settings_report_issue_title">సమస్యను రిపోర్ట్ చేయండి</string>
@@ -221,7 +221,7 @@
     <string name="settings_free_space_done">%1$s ఖాళీ అయింది</string>
     <string name="settings_footer_privacy">మీ డాక్యుమెంట్‌లు మీ ఫోన్‌లోనే ఉంటాయి. Google ML Kit పరికర ఐడెంటిఫైయర్‌తో సహా డయాగ్నస్టిక్ డేటాను పంపవచ్చు, కానీ మీ చిత్రాలు లేదా టెక్స్ట్ ఎప్పుడూ కాదు.</string>
     <string name="settings_privacy_dialog_title">మీ స్కాన్‌లు ఈ ఫోన్‌లోనే ఉంటాయి</string>
-    <string name="settings_privacy_dialog_account">Document Scanner-PDF Converterకి అకౌంట్ అవసరం లేదు, మీ డాక్యుమెంట్‌లు మీ ఫోన్‌లోనే ఉంటాయి. టెక్స్ట్ గుర్తింపు, PDF టూల్స్ డివైజ్‌లోనే పనిచేస్తాయి. Google ML Kit (టెక్స్ట్ గుర్తింపు, QR మరియు బార్‌కోడ్ చదవడం, అనువాదం, Google ML Kit AI స్కానర్) పరికర ఐడెంటిఫైయర్‌తో సహా డయాగ్నస్టిక్ డేటాను Google కి పంపుతుంది, కానీ మీ చిత్రాలు లేదా టెక్స్ట్ ఎప్పుడూ కాదు.</string>
+    <string name="settings_privacy_dialog_account">ScanAnyTimeకి అకౌంట్ అవసరం లేదు, మీ డాక్యుమెంట్‌లు మీ ఫోన్‌లోనే ఉంటాయి. టెక్స్ట్ గుర్తింపు, PDF టూల్స్ డివైజ్‌లోనే పనిచేస్తాయి. Google ML Kit (టెక్స్ట్ గుర్తింపు, QR మరియు బార్‌కోడ్ చదవడం, అనువాదం, Google ML Kit AI స్కానర్) పరికర ఐడెంటిఫైయర్‌తో సహా డయాగ్నస్టిక్ డేటాను Google కి పంపుతుంది, కానీ మీ చిత్రాలు లేదా టెక్స్ట్ ఎప్పుడూ కాదు.</string>
     <string name="settings_privacy_dialog_storage">ఫైల్‌లు యాప్ ప్రైవేట్ స్టోరేజ్‌లో ఉంటాయి. మీరు స్వయంగా షేర్, ప్రింట్ లేదా సేవ్ చేసినప్పుడు మాత్రమే ఇతర యాప్‌లు డాక్యుమెంట్‌ను చూస్తాయి.</string>
     <string name="settings_privacy_dialog_translation">Google Play సేవలు టెక్స్ట్ గుర్తింపు మరియు స్కానర్ భాగాలను డౌన్‌లోడ్ చేయవచ్చు. అనువాద భాషా ప్యాక్‌లు మీరు భాష ఎంచుకున్నప్పుడు మాత్రమే Google నుండి డౌన్‌లోడ్ అవుతాయి.</string>
     <string name="settings_privacy_dialog_camera">కెమెరా యాక్సెస్ స్కానింగ్ కోసం మాత్రమే. ఫోటో లైబ్రరీ అనుమతి అడగబడదు; మీరు ఇంపోర్ట్ చేసే చిత్రాలు సిస్టమ్ పికర్ ద్వారా వస్తాయి.</string>
@@ -229,7 +229,7 @@
     <string name="lib_menu_lock_folder">ఫోల్డర్‌ను లాక్ చేయండి</string>
     <string name="lib_menu_unlock_folder">లాక్ తీసివేయండి</string>
     <string name="lib_lock_folder_title">“%1$s” లాక్ చేయాలా?</string>
-    <string name="lib_lock_folder_message">దీని డాక్యుమెంట్‌లు అన్నీ, ఇటీవలివి, శోధనలో కనిపించవు; ఫోల్డర్ తెరవడానికి మీ వేలిముద్ర, ముఖం లేదా స్క్రీన్ లాక్ అడుగుతుంది. ఇది Document Scanner-PDF Converter లోపల మాత్రమే ఫోల్డర్‌ను దాచుతుంది; ఫైల్‌లు ఎన్‌క్రిప్ట్ కావు, బ్యాకప్‌లో అవి ఉంటాయి.</string>
+    <string name="lib_lock_folder_message">దీని డాక్యుమెంట్‌లు అన్నీ, ఇటీవలివి, శోధనలో కనిపించవు; ఫోల్డర్ తెరవడానికి మీ వేలిముద్ర, ముఖం లేదా స్క్రీన్ లాక్ అడుగుతుంది. ఇది ScanAnyTime లోపల మాత్రమే ఫోల్డర్‌ను దాచుతుంది; ఫైల్‌లు ఎన్‌క్రిప్ట్ కావు, బ్యాకప్‌లో అవి ఉంటాయి.</string>
     <string name="settings_default_mode_title">కెమెరా దీనిలో తెరుచుకుంటుంది</string>
     <string name="settings_default_mode_subtitle">స్కానర్ మొదలయ్యే మోడ్</string>
     <string name="settings_default_filter_title">మొదటి ఫిల్టర్</string>
@@ -264,7 +264,7 @@
     </plurals>
     <string name="home_recent_opened">తెరిచినవి</string>
     <string name="home_recent_scans">స్కాన్‌లు</string>
-    <string name="settings_section_about">Document Scanner-PDF Converter గురించి</string>
+    <string name="settings_section_about">ScanAnyTime గురించి</string>
     <string name="settings_group_more">మరిన్ని</string>
     <string name="settings_about_tagline">మీ ఫోన్‌లో ఆఫ్‌లైన్‌లో పనిచేసే డాక్యుమెంట్ స్కానర్ మరియు PDF టూల్‌కిట్.</string>
     <string name="settings_group_general">సాధారణం</string>

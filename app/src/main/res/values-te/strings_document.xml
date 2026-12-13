@@ -95,7 +95,7 @@
     <string name="doc_protect_pdf_copy">PDF కాపీని రక్షించండి</string>
     <string name="doc_protect_pdf_message">షేర్ చేయడానికి పాస్‌వర్డ్‌తో రక్షించిన PDF తయారు చేయండి.</string>
     <string name="doc_create">తయారు చేయండి</string>
-    <string name="doc_encrypted_backup_title">ఎన్‌క్రిప్ట్ చేసిన Document Scanner-PDF Converter బ్యాకప్</string>
+    <string name="doc_encrypted_backup_title">ఎన్‌క్రిప్ట్ చేసిన ScanAnyTime బ్యాకప్</string>
     <string name="doc_encrypted_backup_message">పేజీ చిత్రాలు, OCR, డాక్యుమెంట్ సెట్టింగ్‌లను AES-GCM ఎన్‌క్రిప్ట్ చేసిన పోర్టబుల్ ప్యాకేజీలో బ్యాకప్ చేస్తుంది.</string>
     <string name="doc_create_backup">బ్యాకప్ తయారు చేయండి</string>
     <string name="doc_add_text_to_page">పేజీకి టెక్స్ట్ జోడించండి</string>
@@ -274,7 +274,7 @@
     <string name="doc_saved_total">మొత్తం %1$s</string>
     <string name="doc_saved_copy_total">మొత్తం కాపీ చేయండి</string>
     <string name="doc_share_as_word">Word గా షేర్ చేయండి</string>
-    <string name="doc_share_as_word_hint">Document Scanner-PDF Converter కనుగొన్న పదాల నుండి సవరించగల టెక్స్ట్</string>
+    <string name="doc_share_as_word_hint">ScanAnyTime కనుగొన్న పదాల నుండి సవరించగల టెక్స్ట్</string>
     <string name="doc_colour_hex">హెక్స్ కోడ్</string>
     <string name="doc_colour_palette">రంగుల పాలెట్</string>
     <string name="doc_colour_chosen">ఎంచుకున్న రంగు %1$s</string>

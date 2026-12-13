@@ -1,6 +1,6 @@
 PDF scanner and PDF tools in one app. Scan documents, edit, merge, convert, compress and sign PDFs with ease. No account, no ads, and your documents stay on your phone.
 
-Document Scanner-PDF Converter finds the edges of a page, straightens it, cleans it up and saves it as a PDF. Scan anything, convert with ease: one app for all your PDF needs. Scanning, text recognition and the PDF tools run on the phone itself.
+ScanAnyTime finds the edges of a page, straightens it, cleans it up and saves it as a PDF. Scan anything, anytime: one app for all your PDF needs. Scanning, text recognition and the PDF tools run on the phone itself.
 
 WHAT YOU GET, ALL FREE
 • Document scanner with a live page outline and automatic capture when the page is steady, or crop by hand

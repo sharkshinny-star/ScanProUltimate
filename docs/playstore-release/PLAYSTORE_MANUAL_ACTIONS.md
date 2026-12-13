@@ -1,4 +1,4 @@
-# Document Scanner-PDF Converter: actions only the owner can take
+# ScanAnyTime: actions only the owner can take
 
 Date: 2026-11-18 · Branch: `claude/awesome-clarke-ussjo3` (code reviewed at `3692fbf`; later commits are docs only)
 Evidence: source review, CI results and official Google documentation, not devices. None of these actions has been done

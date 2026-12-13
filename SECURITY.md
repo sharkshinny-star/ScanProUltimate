@@ -5,7 +5,7 @@ changing the code. The full analysis is `docs/security/THREAT_MODEL.md`; Play-sp
 (`PLAYSTORE_SECURITY_REPORT.md`, `PLAYSTORE_PRIVACY_AUDIT.md`, `PLAYSTORE_PERMISSIONS_AUDIT.md`). If this file and
 those disagree, they win; then correct this file.
 
-## What Document Scanner-PDF Converter protects
+## What ScanAnyTime protects
 
 Users' scans, the text recognised in them, PDF passwords they type, and their backups. All of it stays on the phone.
 

@@ -117,7 +117,7 @@
     <string name="msg_erased">அழிக்கப்பட்டது</string>
     <string name="msg_share_protected_pdf">பாதுகாக்கப்பட்ட PDF-ஐப் பகிர்</string>
     <string name="msg_encrypting_backup">ஆவண பேக்கப் என்கிரிப்ட் செய்யப்படுகிறது…</string>
-    <string name="msg_share_encrypted_backup">என்கிரிப்ட் செய்த Document Scanner-PDF Converter பேக்கப்பைப் பகிர்</string>
+    <string name="msg_share_encrypted_backup">என்கிரிப்ட் செய்த ScanAnyTime பேக்கப்பைப் பகிர்</string>
     <string name="msg_tools_still_working">முந்தைய வேலை இன்னும் நடக்கிறது</string>
     <string name="msg_tools_operation_cancelled">செயல் ரத்துசெய்யப்பட்டது</string>
     <string name="msg_tools_compressing">PDF சுருக்கப்படுகிறது…</string>

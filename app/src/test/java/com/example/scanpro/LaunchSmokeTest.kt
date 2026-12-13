@@ -96,7 +96,7 @@ class LaunchSmokeTest {
                 assertEquals("content://com.other.files/docs/1", viewModel.standalonePdf.value?.uri?.toString())
                 assertNull("the full app is not asked to navigate", viewModel.externalPdfViewRequest.value)
                 activity.onBackPressedDispatcher.onBackPressed()
-                assertTrue("Back closes Document Scanner-PDF Converter, back to the other app", activity.isFinishing)
+                assertTrue("Back closes ScanAnyTime, back to the other app", activity.isFinishing)
             }
         }
     }

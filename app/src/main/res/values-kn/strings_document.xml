@@ -95,7 +95,7 @@
     <string name="doc_protect_pdf_copy">PDF ಪ್ರತಿ ರಕ್ಷಿಸಿ</string>
     <string name="doc_protect_pdf_message">ಹಂಚಿಕೊಳ್ಳಲು ಪಾಸ್‌ವರ್ಡ್ ರಕ್ಷಿತ PDF ರಚಿಸಿ.</string>
     <string name="doc_create">ರಚಿಸಿ</string>
-    <string name="doc_encrypted_backup_title">ಎನ್‌ಕ್ರಿಪ್ಟ್ ಮಾಡಿದ Document Scanner-PDF Converter ಬ್ಯಾಕಪ್</string>
+    <string name="doc_encrypted_backup_title">ಎನ್‌ಕ್ರಿಪ್ಟ್ ಮಾಡಿದ ScanAnyTime ಬ್ಯಾಕಪ್</string>
     <string name="doc_encrypted_backup_message">ಪುಟದ ಚಿತ್ರಗಳು, OCR ಮತ್ತು ಡಾಕ್ಯುಮೆಂಟ್ ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು AES-GCM ಎನ್‌ಕ್ರಿಪ್ಟ್ ಮಾಡಿದ ಪೋರ್ಟಬಲ್ ಪ್ಯಾಕೇಜ್‌ನಲ್ಲಿ ಬ್ಯಾಕಪ್ ಮಾಡುತ್ತದೆ.</string>
     <string name="doc_create_backup">ಬ್ಯಾಕಪ್ ರಚಿಸಿ</string>
     <string name="doc_add_text_to_page">ಪುಟಕ್ಕೆ ಪಠ್ಯ ಸೇರಿಸಿ</string>
@@ -274,7 +274,7 @@
     <string name="doc_saved_total">ಒಟ್ಟು %1$s</string>
     <string name="doc_saved_copy_total">ಒಟ್ಟು ಕಾಪಿ ಮಾಡಿ</string>
     <string name="doc_share_as_word">Word ಆಗಿ ಹಂಚಿಕೊಳ್ಳಿ</string>
-    <string name="doc_share_as_word_hint">Document Scanner-PDF Converter ಕಂಡುಕೊಂಡ ಪದಗಳಿಂದ ಸಂಪಾದಿಸಬಹುದಾದ ಪಠ್ಯ</string>
+    <string name="doc_share_as_word_hint">ScanAnyTime ಕಂಡುಕೊಂಡ ಪದಗಳಿಂದ ಸಂಪಾದಿಸಬಹುದಾದ ಪಠ್ಯ</string>
     <string name="doc_colour_hex">ಹೆಕ್ಸ್ ಕೋಡ್</string>
     <string name="doc_colour_palette">ಬಣ್ಣದ ಪ್ಯಾಲೆಟ್</string>
     <string name="doc_colour_chosen">ಆಯ್ಕೆ ಮಾಡಿದ ಬಣ್ಣ %1$s</string>

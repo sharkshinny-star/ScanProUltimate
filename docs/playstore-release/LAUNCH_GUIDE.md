@@ -1,4 +1,4 @@
-# Document Scanner-PDF Converter launch guide
+# ScanAnyTime launch guide
 
 27 November 2026 (updated at F294). Written for the owner: every step left before the Play release, with the text to paste.
 
@@ -53,7 +53,7 @@ Steps (skip any already done):
 
 Run these on your Mac, in the project folder. Never share the key file or its password, and never paste them into a chat.
 
-If Document Scanner-PDF Converter was ever uploaded to Play before, do not make a new key: pass the old key file's path to the script instead.
+If ScanAnyTime was ever uploaded to Play before, do not make a new key: pass the old key file's path to the script instead.
 
 Get the latest project files:
 
@@ -95,7 +95,7 @@ The bundle to upload is `app/build/outputs/bundle/release/app-release.aab`.
 
 Internal testing has no Google review, so the build is on your phone within minutes. Menu names may differ slightly in Play Console.
 
-1. Open play.google.com/console and select Document Scanner-PDF Converter. If it is not there, choose Create app: name it, pick App and Free. The package name is `com.scanpro.android`.
+1. Open play.google.com/console and select ScanAnyTime. If it is not there, choose Create app: name it, pick App and Free. The package name is `com.scanpro.android`.
 2. Go to Testing > Internal testing.
 3. On the Testers tab, create an email list with the Google account on your phone, tick it and save.
 4. On the Releases tab, choose Create new release.
@@ -133,11 +133,11 @@ one phone with 3–4 GB of RAM, one on Android 10 or 11, one on Android 16 or la
 
 Message for testers (fill in the link):
 
-> Hi, I am testing my document scanner app, Document Scanner-PDF Converter, before it goes on Google Play, and Google asks for 12 testers
+> Hi, I am testing my document scanner app, ScanAnyTime, before it goes on Google Play, and Google asks for 12 testers
 > for 14 days. Could you help?
 >
 > 1. Open this link on your Android phone, signed in with the Google account I added: [link]
-> 2. Tap "Become a tester", then install Document Scanner-PDF Converter from the Play Store.
+> 2. Tap "Become a tester", then install ScanAnyTime from the Play Store.
 > 3. Please keep it installed and stay in the test for at least 14 days: leaving early means your test does not count.
 > 4. In the first two days, scan a letter or a receipt, save it as a PDF and share it, then try one PDF tool
 >    (merge, compress or sign).
@@ -238,7 +238,7 @@ Use case: Data sync > Local processing > Other.
 Description:
 
 ```text
-When the user starts a long task on their own document (for example compressing or merging PDFs, recognising the text of a multi-page scan, or exporting), Document Scanner-PDF Converter keeps it running if they switch to another app and shows a notification with the task's progress. The work is done on the phone; nothing is uploaded.
+When the user starts a long task on their own document (for example compressing or merging PDFs, recognising the text of a multi-page scan, or exporting), ScanAnyTime keeps it running if they switch to another app and shows a notification with the task's progress. The work is done on the phone; nothing is uploaded.
 ```
 
 Impact if deferred:
@@ -264,7 +264,7 @@ translation); none has been confirmed on a device.
 App name (28 of 30 characters):
 
 ```text
-Document Scanner-PDF Converter: Scanner & PDF Tools
+ScanAnyTime: Scanner & PDF Tools
 ```
 
 Short description (71 of 80 characters):
@@ -276,7 +276,7 @@ Scan documents to PDF, recognise text and work with PDFs on your phone.
 Full description (2,705 of 4,000 characters):
 
 ```text
-Document Scanner-PDF Converter turns your phone into a document scanner and PDF toolkit. Your scans, recognised text and documents are kept in the app's private storage on your phone. There is no account and no advertising.
+ScanAnyTime turns your phone into a document scanner and PDF toolkit. Your scans, recognised text and documents are kept in the app's private storage on your phone. There is no account and no advertising.
 
 SCAN
 • Camera scanning with automatic page-edge detection, perspective correction and crop you can adjust by hand
@@ -302,7 +302,7 @@ PDF TOOLS
 
 QR AND BARCODES
 • Scan QR codes and barcodes, with a preview before a web link opens
-• Create QR codes, including a UPI payment code for your own UPI ID. Document Scanner-PDF Converter does not make payments: paying opens the UPI app you choose
+• Create QR codes, including a UPI payment code for your own UPI ID. ScanAnyTime does not make payments: paying opens the UPI app you choose
 • Keep a scan history, stored encrypted on your phone, or turn it off
 
 PRIVACY AND SECURITY
@@ -368,14 +368,14 @@ so the task runs for at least 10 seconds. Clear your notifications and turn on D
 
 | Time | What you do | What the reviewer sees |
 | --- | --- | --- |
-| 0:00 | Open Document Scanner-PDF Converter from the home screen | The app launching |
+| 0:00 | Open ScanAnyTime from the home screen | The app launching |
 | 0:05 | Tap Tools, then Compress PDF | The feature that needs the background service |
 | 0:10 | Pick the large PDF | The file name and page count |
 | 0:15 | Tap Compress | The progress indicator starting |
 | 0:18 | Press Home straight away | The app leaving the screen while the task runs |
-| 0:20 | Pull down the notification shade, pause 3 seconds | Document Scanner-PDF Converter's notification with the task's progress |
+| 0:20 | Pull down the notification shade, pause 3 seconds | ScanAnyTime's notification with the task's progress |
 | 0:28 | Wait until the progress moves or completes | The work continuing in the background |
-| 0:40 | Tap the notification or reopen Document Scanner-PDF Converter | The result screen with size before and after |
+| 0:40 | Tap the notification or reopen ScanAnyTime | The result screen with size before and after |
 | 0:50 | Stop recording | |
 
 Then trim anything personal, upload to YouTube as **Unlisted** (not Private), and paste the link into the foreground

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Colour themes, Home tips and the What's new sheet -->
-    <string name="whats_new_title">Document Scanner-PDF Converter-യിൽ പുതിയത്</string>
+    <string name="whats_new_title">ScanAnyTime-യിൽ പുതിയത്</string>
     <string name="whats_new_images_to_pdf_title">ചിത്രങ്ങളിൽ നിന്ന് PDF: പുനഃക്രമീകരിക്കുക &amp; ക്രോപ്പ് ചെയ്യുക</string>
     <string name="whats_new_images_to_pdf_body">PDF സൃഷ്ടിക്കുന്നതിന് മുമ്പ് തിരഞ്ഞെടുത്ത ഫോട്ടോകൾ പുനഃക്രമീകരിക്കുക, പേജുകൾ തിരിക്കുക, പെർസ്പെക്റ്റീവ് കോണുകൾ ക്രമീകരിക്കുക.</string>
     <string name="whats_new_pdf_tools_title">PDF ക്രമീകരിക്കുക, ലയിപ്പിക്കുക, വിഭജിക്കുക</string>
@@ -12,7 +12,7 @@
     <string name="whats_new_tips_body">നിങ്ങൾ ഇതുവരെ പരീക്ഷിക്കാത്ത ഒരു സവിശേഷതയെക്കുറിച്ചുള്ള ചെറിയ നുറുങ്ങ്. ക്രമീകരണങ്ങളിൽ ഇവ ഓഫാക്കാം.</string>
     <string name="whats_new_pick_colours">നിങ്ങളുടെ നിറങ്ങൾ തിരഞ്ഞെടുക്കുക</string>
     <string name="whats_new_got_it">ശരി</string>
-    <string name="settings_whats_new_title">Document Scanner-PDF Converter-യിൽ പുതിയത്</string>
+    <string name="settings_whats_new_title">ScanAnyTime-യിൽ പുതിയത്</string>
     <string name="settings_whats_new_subtitle">ഏറ്റവും പുതിയ സവിശേഷതകളും മെച്ചപ്പെടുത്തലുകളും പര്യവേക്ഷണം ചെയ്യുക</string>
     <string name="data_palette_indigo">ഇൻഡിഗോ</string>
     <string name="data_palette_ocean">ഓഷ്യൻ</string>
@@ -20,7 +20,7 @@
     <string name="data_palette_sunset">സൺസെറ്റ്</string>
     <string name="data_palette_berry">ബെറി</string>
     <string name="settings_palette_title">കളർ തീം</string>
-    <string name="settings_palette_subtitle">Document Scanner-PDF Converter-യുടെ നിറങ്ങൾ തിരഞ്ഞെടുക്കുക</string>
+    <string name="settings_palette_subtitle">ScanAnyTime-യുടെ നിറങ്ങൾ തിരഞ്ഞെടുക്കുക</string>
     <string name="settings_palette_subtitle_wallpaper">വാൾപേപ്പർ നിറങ്ങൾ ഓണാണ്. പകരം തീം ഉപയോഗിക്കാൻ അത് തിരഞ്ഞെടുക്കുക.</string>
     <string name="settings_home_tips_title">ഹോമിൽ നുറുങ്ങുകൾ</string>
     <string name="settings_home_tips_subtitle">നിങ്ങൾ ഇതുവരെ പരീക്ഷിക്കാത്ത ഒരു സവിശേഷതയെക്കുറിച്ചുള്ള ചെറിയ നുറുങ്ങ്</string>
@@ -49,7 +49,7 @@
     <string name="tip_backup_body">ഓരോ ഡോക്യുമെന്റും പാസ്‌വേഡോടെ, നിങ്ങൾ തിരഞ്ഞെടുക്കുന്ന ഫോൾഡറിലോ ക്ലൗഡ് ഡ്രൈവിലോ ബാക്കപ്പ് ചെയ്യുക.</string>
     <string name="tip_backup_action">ക്രമീകരണങ്ങൾ തുറക്കുക</string>
     <string name="tip_theme_title">അഞ്ച് കളർ തീമുകൾ</string>
-    <string name="tip_theme_body">Document Scanner-PDF Converter-യ്ക്ക് ഓഷ്യൻ, എമറാൾഡ്, സൺസെറ്റ് അല്ലെങ്കിൽ ബെറി നിറം, ലൈറ്റിലോ ഡാർക്കിലോ.</string>
+    <string name="tip_theme_body">ScanAnyTime-യ്ക്ക് ഓഷ്യൻ, എമറാൾഡ്, സൺസെറ്റ് അല്ലെങ്കിൽ ബെറി നിറം, ലൈറ്റിലോ ഡാർക്കിലോ.</string>
     <string name="tip_theme_action">നിറങ്ങൾ തിരഞ്ഞെടുക്കുക</string>
-    <string name="launch_tagline">എന്തും സ്കാൻ ചെയ്യൂ. എളുപ്പത്തിൽ പരിവർത്തനം ചെയ്യൂ.</string>
+    <string name="launch_tagline">എന്തും സ്കാൻ ചെയ്യൂ. എപ്പോൾ വേണമെങ്കിലും.</string>
 </resources>

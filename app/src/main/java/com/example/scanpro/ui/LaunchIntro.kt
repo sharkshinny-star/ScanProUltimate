@@ -6,7 +6,6 @@ import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -215,15 +214,14 @@ fun LaunchIntro(dark: Boolean, onReveal: () -> Unit, onFinished: () -> Unit, mod
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                stringResource(R.string.brand_wordmark_stacked),
-                style = TextStyle(fontFamily = ManropeFamily, fontWeight = FontWeight.ExtraBold, fontSize = 36.sp, lineHeight = 40.sp, letterSpacing = (-1).sp),
+                stringResource(R.string.app_name),
+                style = TextStyle(fontFamily = ManropeFamily, fontWeight = FontWeight.ExtraBold, fontSize = 40.sp, letterSpacing = (-1).sp),
                 color = Color.White,
-                textAlign = TextAlign.Center,
-                // The name is long, so it is set on two lines ("Document Scanner-" over "PDF Converter") and shrinks from
-                // 36 sp to fit a small phone. With a large system font size the first line may break after "Scanner-"
-                // (three lines) rather than shrink without limit.
-                maxLines = if (LocalDensity.current.fontScale > 1.3f) 3 else 2,
-                autoSize = TextAutoSize.StepBased(minFontSize = 18.sp, maxFontSize = 36.sp),
+                // The name is long (ScanAnyTime): one line that shrinks from 40 sp to fit a small phone or a large
+                // system font size, with a margin, instead of wrapping or running off the screen.
+                maxLines = 1,
+                softWrap = false,
+                autoSize = TextAutoSize.StepBased(minFontSize = 16.sp, maxFontSize = 40.sp),
                 modifier = Modifier.padding(horizontal = 24.dp).graphicsLayer {
                     val t = clock.value
                     alpha = WordAlpha.at(t)
@@ -235,7 +233,7 @@ fun LaunchIntro(dark: Boolean, onReveal: () -> Unit, onFinished: () -> Unit, mod
                 style = TextStyle(fontFamily = ManropeFamily, fontWeight = FontWeight.SemiBold, fontSize = 15.sp),
                 color = Color.White.copy(alpha = 0.85f),
                 textAlign = TextAlign.Center,
-                modifier = Modifier.padding(horizontal = 24.dp).graphicsLayer {
+                modifier = Modifier.graphicsLayer {
                     val t = clock.value
                     alpha = TagAlpha.at(t)
                     // The tagline sits 56dp below the wordmark's top in the design; the column already stacks them.

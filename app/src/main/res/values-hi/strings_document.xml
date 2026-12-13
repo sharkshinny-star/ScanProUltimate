@@ -95,7 +95,7 @@
     <string name="doc_protect_pdf_copy">PDF की सुरक्षित कॉपी</string>
     <string name="doc_protect_pdf_message">शेयर करने के लिए पासवर्ड से सुरक्षित PDF बनाएं।</string>
     <string name="doc_create">बनाएं</string>
-    <string name="doc_encrypted_backup_title">एन्क्रिप्टेड Document Scanner-PDF Converter बैकअप</string>
+    <string name="doc_encrypted_backup_title">एन्क्रिप्टेड ScanAnyTime बैकअप</string>
     <string name="doc_encrypted_backup_message">पेज इमेज, OCR और डॉक्यूमेंट सेटिंग्स का बैकअप AES-GCM से एन्क्रिप्ट किए गए एक पोर्टेबल पैकेज में लेता है।</string>
     <string name="doc_create_backup">बैकअप बनाएं</string>
     <string name="doc_add_text_to_page">पेज पर टेक्स्ट जोड़ें</string>
@@ -274,7 +274,7 @@
     <string name="doc_saved_total">कुल %1$s</string>
     <string name="doc_saved_copy_total">कुल कॉपी करें</string>
     <string name="doc_share_as_word">Word के रूप में साझा करें</string>
-    <string name="doc_share_as_word_hint">Document Scanner-PDF Converter को मिले शब्दों से संपादन योग्य टेक्स्ट</string>
+    <string name="doc_share_as_word_hint">ScanAnyTime को मिले शब्दों से संपादन योग्य टेक्स्ट</string>
     <string name="doc_colour_hex">हेक्स कोड</string>
     <string name="doc_colour_palette">रंग पैलेट</string>
     <string name="doc_colour_chosen">चुना गया रंग %1$s</string>

@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="support_subject_feedback">Document Scanner-PDF Converter അഭിപ്രായം</string>
-    <string name="support_subject_issue">Document Scanner-PDF Converter പ്രശ്ന റിപ്പോർട്ട്</string>
-    <string name="support_subject_feature">Document Scanner-PDF Converter ഫീച്ചർ നിർദ്ദേശം</string>
+    <string name="support_subject_feedback">ScanAnyTime അഭിപ്രായം</string>
+    <string name="support_subject_issue">ScanAnyTime പ്രശ്ന റിപ്പോർട്ട്</string>
+    <string name="support_subject_feature">ScanAnyTime ഫീച്ചർ നിർദ്ദേശം</string>
     <string name="support_prompt_feedback">എന്താണ് നന്നായി പ്രവർത്തിക്കുന്നത്, എന്താണ് ഇല്ലാത്തത്?</string>
     <string name="support_prompt_issue">എന്താണ് സംഭവിച്ചത്, പകരം നിങ്ങൾ എന്താണ് പ്രതീക്ഷിച്ചത്?\nപ്രശ്നം ആവർത്തിക്കാനുള്ള ഘട്ടങ്ങൾ:\n1.\n2.\n3.</string>
-    <string name="support_prompt_feature">Document Scanner-PDF Converter എന്ത് ചെയ്യണമെന്നാണ് നിങ്ങൾ ആഗ്രഹിക്കുന്നത്?</string>
+    <string name="support_prompt_feature">ScanAnyTime എന്ത് ചെയ്യണമെന്നാണ് നിങ്ങൾ ആഗ്രഹിക്കുന്നത്?</string>
     <string name="support_to_line">സ്വീകർത്താവ്: %1$s</string>
     <string name="support_subject_line">വിഷയം: %1$s</string>
     <string name="support_delivery_email">വിവരങ്ങൾ പൂരിപ്പിച്ച് നിങ്ങളുടെ ഇമെയിൽ ആപ്പ് തുറന്നു</string>
     <string name="support_delivery_share">ഇമെയിൽ ആപ്പ് കണ്ടെത്തിയില്ല; സന്ദേശം അയയ്ക്കാൻ ഒരു ആപ്പ് തിരഞ്ഞെടുക്കുക</string>
     <string name="support_delivery_clipboard">സന്ദേശം കോപ്പി ചെയ്തു; %1$s-ലേക്കുള്ള ഏതെങ്കിലും ഇമെയിലിൽ പേസ്റ്റ് ചെയ്യുക</string>
-    <string name="export_id_copy_footer">Document Scanner-PDF Converter ഉണ്ടാക്കിയ ഐഡി കോപ്പി</string>
+    <string name="export_id_copy_footer">ScanAnyTime ഉണ്ടാക്കിയ ഐഡി കോപ്പി</string>
     <string name="export_err_page_unreadable">പേജ് %1$d വായിക്കാനായില്ല</string>
     <string name="export_err_id_copy_no_pages">ഐഡി കോപ്പിക്ക് കുറഞ്ഞത് ഒരു പേജ് വേണം</string>
     <string name="export_err_no_pages">ഡോക്യുമെന്റിൽ പേജുകളൊന്നുമില്ല</string>

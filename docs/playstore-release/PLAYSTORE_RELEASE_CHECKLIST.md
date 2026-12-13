@@ -1,4 +1,4 @@
-# Document Scanner-PDF Converter: Play release checklist (Gates A–O)
+# ScanAnyTime: Play release checklist (Gates A–O)
 
 Date: 2026-11-18 · Branch: `claude/awesome-clarke-ussjo3` (code reviewed at `3692fbf`; later commits are docs only)
 Scope: **Release-gate tracker (Gates A–O)** with commit-level evidence. For the overarching Play Console & product QA checklist, see [`docs/release/PLAY_STORE_CHECKLIST.md`](../release/PLAY_STORE_CHECKLIST.md).

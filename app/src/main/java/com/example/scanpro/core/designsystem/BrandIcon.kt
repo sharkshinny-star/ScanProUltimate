@@ -26,6 +26,7 @@ private val ArtPaper = artPath(BrandIconArt.PAPER)
 private val ArtFold = artPath(BrandIconArt.FOLD)
 private val ArtPdf = artPath(BrandIconArt.PDF)
 private val ArtLines = artPath(BrandIconArt.LINES)
+private val ArtLabel = artPath(BrandIconArt.LABEL)
 
 private val CharcoalTop = Color(0xFF233E49)
 private val CharcoalBottom = Color(0xFF0C222D)
@@ -37,6 +38,7 @@ private val FoldStart = Color(0xFFA2D8CF)
 private val FoldEnd = Color(0xFFD7F4EC)
 private val PdfInk = Color(0xFF13333D)
 private val LineInk = Color(0xFF618A90)
+private val LabelInk = Color(0xFF10343A)
 private val ShadowInk = Color(0xFF081820)
 
 /**
@@ -62,6 +64,7 @@ internal fun DrawScope.drawBrandIcon(s: Float, background: Boolean = true, scanL
                 Brush.linearGradient(listOf(IconMintLight, IconMintDeep), Offset(lo, BrandIconArt.STRIP_TOP), Offset(hi, BrandIconArt.STRIP_TOP + 14f)),
                 topLeft = Offset(lo, BrandIconArt.STRIP_TOP), size = Size(span, hi - BrandIconArt.STRIP_TOP)
             )
+            drawPath(ArtLabel, LabelInk)
         }
         drawPath(
             ArtFrame,

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="intro_welcome_scan_title">ದಾಖಲೆಗಳನ್ನು ಬೇಗನೆ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ</string>
-    <string name="intro_welcome_scan_body">ಯಾವುದೇ ಪುಟದತ್ತ ಕ್ಯಾಮೆರಾ ತೋರಿಸಿ: Document Scanner-PDF Converter %1$s, ಅದನ್ನು ನೇರಗೊಳಿಸಿ ಸ್ವಚ್ಛಗೊಳಿಸುತ್ತದೆ.</string>
+    <string name="intro_welcome_scan_body">ಯಾವುದೇ ಪುಟದತ್ತ ಕ್ಯಾಮೆರಾ ತೋರಿಸಿ: ScanAnyTime %1$s, ಅದನ್ನು ನೇರಗೊಳಿಸಿ ಸ್ವಚ್ಛಗೊಳಿಸುತ್ತದೆ.</string>
     <string name="intro_welcome_scan_keyword">ಅಂಚುಗಳನ್ನು ಹುಡುಕುತ್ತದೆ</string>
     <string name="intro_welcome_files_title">ಫೈಲ್‌ಗಳನ್ನು ಸುಲಭವಾಗಿ ನಿರ್ವಹಿಸಿ</string>
     <string name="intro_welcome_files_body">ಪ್ರತಿ ಸ್ಕ್ಯಾನ್ ಅನ್ನು %1$s ಇರಿಸಿ ಮತ್ತು ಪುಟದಲ್ಲಿನ ಪದಗಳಿಂದ ಮತ್ತೆ ಹುಡುಕಿ.</string>
@@ -19,7 +19,7 @@
     <string name="intro_book_order_left_first">ಎಡ ಪುಟ ಮೊದಲು ಉಳಿಸಲಾಗುತ್ತದೆ (A | B). ಬದಲಿಸಲು ಟ್ಯಾಪ್ ಮಾಡಿ.</string>
     <string name="intro_book_order_right_first">ಬಲ ಪುಟ ಮೊದಲು ಉಳಿಸಲಾಗುತ್ತದೆ (B | A). ಬದಲಿಸಲು ಟ್ಯಾಪ್ ಮಾಡಿ.</string>
     <string name="intro_book_two_pages">ಎರಡು ಪುಟಗಳು</string>
-    <string name="intro_idcard_body">ಕಾರ್ಡ್ ಅನ್ನು ಸರಳ ಮೇಲ್ಮೈಯಲ್ಲಿ ಸಮತಟ್ಟಾಗಿ ಇರಿಸಿ ಚೌಕಟ್ಟನ್ನು ತುಂಬಿಸಿ. ಮೊದಲು ಮುಂಭಾಗ, ನಂತರ ಹಿಂಭಾಗ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ; Document Scanner-PDF Converter ಎರಡೂ ಬದಿಗಳನ್ನು ಒಂದೇ ಪುಟದಲ್ಲಿ ಇರಿಸುತ್ತದೆ.</string>
+    <string name="intro_idcard_body">ಕಾರ್ಡ್ ಅನ್ನು ಸರಳ ಮೇಲ್ಮೈಯಲ್ಲಿ ಸಮತಟ್ಟಾಗಿ ಇರಿಸಿ ಚೌಕಟ್ಟನ್ನು ತುಂಬಿಸಿ. ಮೊದಲು ಮುಂಭಾಗ, ನಂತರ ಹಿಂಭಾಗ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ; ScanAnyTime ಎರಡೂ ಬದಿಗಳನ್ನು ಒಂದೇ ಪುಟದಲ್ಲಿ ಇರಿಸುತ್ತದೆ.</string>
     <string name="scan_passport_intro_title">ಪಾಸ್‌ಪೋರ್ಟ್ ಸ್ಕ್ಯಾನ್ ಮಾಡುವುದು</string>
     <string name="intro_passport_body">ಪಾಸ್‌ಪೋರ್ಟ್ ಅನ್ನು ಫೋಟೋ ಪುಟದಲ್ಲಿ ತೆರೆದು ಸಮತಟ್ಟಾಗಿ ಇಡಿ. ಪುಟವನ್ನು ಗಡಿಗಳ ಒಳಗೆ ಇಡಿ, ಕೆಳಗಿನ ಅಕ್ಷರಗಳ ಎರಡು ಸಾಲುಗಳು ಕಾಣುವಂತೆ.</string>
 </resources>

@@ -65,4 +65,4 @@ Small, compress, import, remove).
 
 ## 2026-12-13 rebrand (F635, R321)
 
-Machine-drafted, need a native read: `launch_tagline` and the new Play short descriptions (`store/listing/*/short.txt`) in hi, kn, ml, ta, te. The brand name itself is kept in Latin script in every language.
+Machine-drafted, need a native read: `launch_tagline` ("Scan anything. Anytime.", the same wording as before the long-name interlude) and the new Play short descriptions (`store/listing/*/short.txt`) in hi, kn, ml, ta, te. The brand name itself is kept in Latin script in every language.

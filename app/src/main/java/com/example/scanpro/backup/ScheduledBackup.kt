@@ -164,12 +164,12 @@ class ScheduledBackupStore(context: Context, private val box: SecretBox = Keysto
 /** Naming and tidy-up of the dated folders the scheduled backup creates. Only folders matching this name are ever pruned. */
 object ScheduledBackupFolders {
     const val KEEP = 3
-    // Folders made before the rename of the app are called "ScanPro backup ..."; they are still this app's own and are
-    // still pruned. New ones are "Document Scanner-PDF Converter backup ...".
-    private val pattern = Regex("""^(?:Document Scanner-PDF Converter|ScanAnytime|ScanPro) backup \d{4}-\d{2}-\d{2}( \(\d+\))?$""")
+    // Folders made before the rename of the app are called "ScanPro backup ..." (or, from a test build, "Document Scanner-PDF Converter backup ..."); they are still this app's own and are
+    // still pruned. New ones are "ScanAnyTime backup ...".
+    private val pattern = Regex("""^(?:ScanAnyTime|ScanAnytime|Document Scanner-PDF Converter|ScanPro) backup \d{4}-\d{2}-\d{2}( \(\d+\))?$""")
 
     fun nameFor(now: Long): String =
-        "Document Scanner-PDF Converter backup " + SimpleDateFormat("yyyy-MM-dd", Locale.US).format(java.util.Date(now))
+        "ScanAnyTime backup " + SimpleDateFormat("yyyy-MM-dd", Locale.US).format(java.util.Date(now))
 
     /** The part of a name that orders it in time (the date and any " (n)"), so the two prefixes sort together. */
     private fun ageKey(name: String): String = name.substringAfter(" backup ")

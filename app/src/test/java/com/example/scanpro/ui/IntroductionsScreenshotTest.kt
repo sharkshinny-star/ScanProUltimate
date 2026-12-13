@@ -107,8 +107,8 @@ class IntroductionsScreenshotTest {
     @Test
     fun firstSentenceEndsAtTheFirstFullStopInEveryScript() {
         val first = { text: String -> com.example.scanpro.core.designsystem.firstSentence(text) }
-        assertEquals("Lay the page flat.", first("Lay the page flat. Document Scanner-PDF Converter finds the edges."))
-        assertEquals("पेज को समतल रखें।", first("पेज को समतल रखें। Document Scanner-PDF Converter किनारे ढूँढता है।"))
+        assertEquals("Lay the page flat.", first("Lay the page flat. ScanAnyTime finds the edges."))
+        assertEquals("पेज को समतल रखें।", first("पेज को समतल रखें। ScanAnyTime किनारे ढूँढता है।"))
         assertEquals("Version 4.2 is here.", first("Version 4.2 is here. More below."))
         assertEquals("No full stop", first("No full stop"))
         assertEquals("One sentence.", first("One sentence."))

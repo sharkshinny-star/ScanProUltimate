@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="support_subject_feedback">Document Scanner-PDF Converter फ़ीडबैक</string>
-    <string name="support_subject_issue">Document Scanner-PDF Converter समस्या रिपोर्ट</string>
-    <string name="support_subject_feature">Document Scanner-PDF Converter फ़ीचर सुझाव</string>
+    <string name="support_subject_feedback">ScanAnyTime फ़ीडबैक</string>
+    <string name="support_subject_issue">ScanAnyTime समस्या रिपोर्ट</string>
+    <string name="support_subject_feature">ScanAnyTime फ़ीचर सुझाव</string>
     <string name="support_prompt_feedback">क्या अच्छा चल रहा है, और क्या नहीं?</string>
     <string name="support_prompt_issue">क्या हुआ, और आप क्या होने की उम्मीद कर रहे थे?\nदोबारा ऐसा करने के स्टेप:\n1.\n2.\n3.</string>
-    <string name="support_prompt_feature">आप Document Scanner-PDF Converter में क्या चाहते हैं?</string>
+    <string name="support_prompt_feature">आप ScanAnyTime में क्या चाहते हैं?</string>
     <string name="support_to_line">प्रति: %1$s</string>
     <string name="support_subject_line">विषय: %1$s</string>
     <string name="support_delivery_email">आपका ईमेल ऐप जानकारी भरकर खुल गया है</string>
     <string name="support_delivery_share">कोई ईमेल ऐप नहीं मिला; मैसेज भेजने के लिए कोई ऐप चुनें</string>
     <string name="support_delivery_clipboard">मैसेज कॉपी हो गया; इसे किसी भी ईमेल में पेस्ट करके %1$s पर भेजें</string>
-    <string name="export_id_copy_footer">ID कॉपी Document Scanner-PDF Converter से बनाई गई</string>
+    <string name="export_id_copy_footer">ID कॉपी ScanAnyTime से बनाई गई</string>
     <string name="export_err_page_unreadable">पेज %1$d पढ़ा नहीं जा सका</string>
     <string name="export_err_id_copy_no_pages">ID कॉपी के लिए कम से कम एक पेज चाहिए</string>
     <string name="export_err_no_pages">डॉक्यूमेंट में कोई पेज नहीं है</string>

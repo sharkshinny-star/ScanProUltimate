@@ -29,7 +29,7 @@
     <string name="hint_tool_convert_img">ചിത്രങ്ങൾ PNG, JPG, WebP അല്ലെങ്കിൽ PDF ആക്കി മാറ്റുക.</string>
     <string name="hint_tool_resize_img">ചിത്രത്തിന്റെ വീതിയും ഉയരവും മാറ്റുക, അല്ലെങ്കിൽ പാസ്‌പോർട്ട് വലിപ്പം പോലുള്ള ഒരു പ്രീസെറ്റ് തിരഞ്ഞെടുക്കുക.</string>
     <string name="hint_tour_scan_title">നിമിഷങ്ങൾക്കുള്ളിൽ സ്കാൻ ചെയ്യുക</string>
-    <string name="hint_tour_scan_body">സ്ക്രീനിന്റെ താഴെയുള്ള %1$s ടാപ്പ് ചെയ്യുക. Document Scanner-PDF Converter അരികുകൾ കണ്ടെത്തി, ഓരോ പേജും നേരെയാക്കി വൃത്തിയാക്കുന്നു.</string>
+    <string name="hint_tour_scan_body">സ്ക്രീനിന്റെ താഴെയുള്ള %1$s ടാപ്പ് ചെയ്യുക. ScanAnyTime അരികുകൾ കണ്ടെത്തി, ഓരോ പേജും നേരെയാക്കി വൃത്തിയാക്കുന്നു.</string>
     <string name="hint_tour_files_title">എല്ലാം ഒരിടത്ത്</string>
     <string name="hint_tour_files_body">നിങ്ങളുടെ സ്കാനുകൾ ഈ ഫോണിൽ തന്നെ, %1$s എന്നതിൽ സേവ് ചെയ്യപ്പെടുന്നു. അവ ഫോൾഡറുകളിലാക്കി ക്രമീകരിക്കുക, തിരയൽ ഉപയോഗിച്ച് ഏതും കണ്ടെത്തുക.</string>
     <string name="hint_tour_tools_title">PDF ടൂളുകൾ കൈയെത്തും ദൂരത്ത്</string>

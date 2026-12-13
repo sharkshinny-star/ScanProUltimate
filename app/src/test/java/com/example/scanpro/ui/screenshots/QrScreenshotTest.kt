@@ -92,7 +92,7 @@ class QrScreenshotTest(private val dark: Boolean) {
     fun generatorStyle() = shoot("qr-03-generator-style") {
         Generator(
             QrKind.TEXT,
-            mapOf(QrForm.TEXT to "Hello from Document Scanner-PDF Converter"),
+            mapOf(QrForm.TEXT to "Hello from ScanAnyTime"),
             styleOpen = true,
             style = CodeStyle(foreground = 0xFFFFD54A.toInt(), background = -1)
         )

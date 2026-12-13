@@ -1,4 +1,4 @@
-# Document Scanner-PDF Converter: Google Play store listing
+# ScanAnyTime: Google Play store listing
 
 Date: 2026-11-22 · Branch: `claude/awesome-clarke-ussjo3`
 Evidence: features checked against the source (string resources, tool list, manifest), listing rules from official Google
@@ -12,13 +12,14 @@ Limits ([Store listing](https://support.google.com/googleplay/android-developer/
 80, full description 4,000 characters; no emojis, no ranking or price claims ("#1", "best", "free"), no testimonials, no
 keyword stuffing. Counts below were made with Python `len()` on the exact text (Unicode characters; "•" counts as one).
 
-## 1. App name (30 / 30)
+## 1. Play title (30 / 30) and app name
 
 ```
-Document Scanner-PDF Converter
+Document Scanner - ScanAnyTime
 ```
 
-Owner's final title (2026-12-13, the rebrand from ScanPro): exactly 30 characters, with a plain hyphen and no spaces around it. The launcher label is the same text (`app_name`). Tagline: "Scan Anything. Convert with Ease." Headline: "One App. All Your PDF Needs." Category: Productivity. Not confirmed: trademark clearance, and whether a keyword-heavy title ranks or converts better (run a Store Listing Experiment, `store/LISTING_KIT.md`). The application ID stays `com.scanpro.android` (not verified: whether that package is already registered on Play; it is kept either way).
+The **app name** inside the app, the launcher label (`app_name`) and every screen is `ScanAnyTime`; only the Play title carries the keywords "Document Scanner".
+Owner's decision (2026-12-13): the Play title is exactly `Document Scanner - ScanAnyTime` (30 characters, checked with `len()`), while the app itself, its launcher label and its UI say `ScanAnyTime`. Tagline: "Scan anything. Anytime." Headline: "One App. All Your PDF Needs." Category: Productivity. Not confirmed: trademark clearance, and whether a keyword title ranks or converts better (run a Store Listing Experiment, `store/LISTING_KIT.md`). The application ID stays `com.scanpro.android` (not verified: whether that package is already registered on Play; it is kept either way).
 
 ## 2. Short description (71 / 80)
 
@@ -34,12 +35,12 @@ not in the Play build and so is not described.
 
 Owner decision 2026-11-19 (F225): the Play build has **no** All files access (`-Pscanpro.allFilesAccess=false`), so the
 "FILES ON YOUR PHONE" section and the matching release-note line are removed below. If the declaration is ever filed and
-approved, put this back after the scan-history line: `FILES ON YOUR PHONE / • With your permission, list and open the PDFs, images, Word, Excel and other documents already on your phone, and send them to the PDF tools. Document Scanner-PDF Converter only reads these files; everything else works without this permission`
+approved, put this back after the scan-history line: `FILES ON YOUR PHONE / • With your permission, list and open the PDFs, images, Word, Excel and other documents already on your phone, and send them to the PDF tools. ScanAnyTime only reads these files; everything else works without this permission`
 
 ```
 PDF scanner and PDF tools in one app: scan documents, edit, merge, convert, compress and sign PDFs with ease. One app for all your PDF needs.
 
-Document Scanner-PDF Converter turns your phone into a document scanner and PDF toolkit. Scan anything, convert with ease. Your scans, recognised text and documents are kept in the app's private storage on your phone. There is no account and no advertising.
+ScanAnyTime turns your phone into a document scanner and PDF toolkit. Scan anything, anytime. Your scans, recognised text and documents are kept in the app's private storage on your phone. There is no account and no advertising.
 
 SCAN
 • Camera scanning with automatic page-edge detection, perspective correction and crop you can adjust by hand
@@ -67,7 +68,7 @@ PDF TOOLS
 
 QR AND BARCODES
 • Scan QR codes and barcodes, with a preview before a web link opens
-• Create QR codes, including a UPI payment code for your own UPI ID. Document Scanner-PDF Converter does not make payments: paying opens the UPI app you choose
+• Create QR codes, including a UPI payment code for your own UPI ID. ScanAnyTime does not make payments: paying opens the UPI app you choose
 • Keep a scan history, stored encrypted on your phone, or turn it off
 
 PRIVACY AND SECURITY
@@ -100,7 +101,7 @@ translation download and OCR language packs arrive through Play as described.
 | Asset | Spec ([Preview assets](https://support.google.com/googleplay/android-developer/answer/9866151)) | Status |
 |---|---|---|
 | App icon | 512 × 512 px, 32-bit PNG with alpha, ≤ 1024 KB | Made 2026-12-13 from the owner's icon artwork: `store/brand/document-scanner-pdf-converter-icon-512.png` (copy: `assets/play-icon-512.png`, 121 KB, full square, RGBA, no transparency); editable source `store/brand/document-scanner-pdf-converter-icon.svg`; `store/brand/build_icon.py` builds the launcher layers from the same SVG. Not yet approved by the owner for upload. |
-| Feature graphic | 1024 × 500 px, JPEG or 24-bit PNG, no alpha | Redrawn 2026-12-13: `assets/play-feature-graphic-1024x500.png` (built by `store/brand/build_feature_graphic.py`: the new icon, the name "Document Scanner-PDF Converter", "Scan Anything. Convert with Ease." and "One App. All Your PDF Needs."). Not yet approved by the owner for upload. |
+| Feature graphic | 1024 × 500 px, JPEG or 24-bit PNG, no alpha | Redrawn 2026-12-13: `assets/play-feature-graphic-1024x500.png` (built by `store/brand/build_feature_graphic.py`: the new icon, the name "ScanAnyTime", "Scan anything. Anytime." and "One App. All Your PDF Needs."). Not yet approved by the owner for upload. |
 | Phone screenshots | 2–8, JPEG or 24-bit PNG, no alpha, shortest side 320–3840 px, long side ≤ 2 × short side | Seven made 2026-11-19 in `assets/screenshots/` (1080 × 1920, RGB): captioned renders of the app's own screens from the Robolectric screenshot tests with sample documents (library, search, PDF tools, organise pages, document, QR, app lock). Not phone captures: no camera shot, no status bar; `07-app-lock.png` re-rendered 2026-12-13 with the new name and icon (the other six do not show the name); the owner should add a real camera capture as the first image and has not approved these yet |
 | 7" and 10" tablet screenshots | Same rules; needed for tablet visibility | Not captured |
 | Promo video | Optional public or unlisted YouTube URL, ads off | Optional |

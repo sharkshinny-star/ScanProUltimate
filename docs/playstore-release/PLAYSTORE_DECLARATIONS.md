@@ -1,4 +1,4 @@
-# Document Scanner-PDF Converter: Play Console declarations (draft answers)
+# ScanAnyTime: Play Console declarations (draft answers)
 
 Date: 2026-11-18 · Branch: `claude/awesome-clarke-ussjo3` (code reviewed at `3692fbf`; later commits are docs only)
 Evidence: source review, the official pages in the [policy changelog](PLAYSTORE_POLICY_CHANGELOG.md), not devices and not
@@ -13,7 +13,7 @@ All are under **Play Console > (app) > Policy and programmes > App content** unl
 
 ## 1. Data safety
 
-Basis: Document Scanner-PDF Converter's own code sends nothing; Google ML Kit (bundled in the app) sends diagnostics
+Basis: ScanAnyTime's own code sends nothing; Google ML Kit (bundled in the app) sends diagnostics
 ([ML Kit data disclosure](https://developers.google.com/ml-kit/android-data-disclosure)); Play's form must include SDK
 collection ([Data safety](https://support.google.com/googleplay/android-developer/answer/10787469)).
 
@@ -58,16 +58,16 @@ Source: [FGS requirements](https://support.google.com/googleplay/android-develop
 - **Use case:** Data sync → **Local processing: Other** (user-initiated work on files on the device: PDF compression,
   merging, OCR of a document, exports). Alternative: "Local processing: Import or export" for exports.
 - **Description:** "When the user starts a long task on their own document (for example compressing or merging PDFs,
-  recognising the text of a multi-page scan, or exporting), Document Scanner-PDF Converter keeps it running if they switch to another app and
+  recognising the text of a multi-page scan, or exporting), ScanAnyTime keeps it running if they switch to another app and
   shows a notification with the task's progress. The work is done on the phone; nothing is uploaded."
 - **Impact if deferred:** "The task the user just started would not finish until they come back; a half-written output
   file could be lost."
 - **Impact if interrupted:** "The output file would be incomplete and the user would have to start again; queued edits
   are journalled and reported, not lost silently."
 - **Demo video script (30–60 s, release build, screen recording):** (1) open Tools > Compress PDF; (2) pick a large PDF;
-  (3) tap Compress; (4) press Home; (5) pull down the shade: the Document Scanner-PDF Converter progress notification; (6) return: the result
+  (3) tap Compress; (4) press Home; (5) pull down the shade: the ScanAnyTime progress notification; (6) return: the result
   screen with size before/after. Upload as an unlisted YouTube video. Status: **not recorded**.
-- Google recommends user-initiated data transfer jobs only for **network** transfers; Document Scanner-PDF Converter's work is local, so dataSync
+- Google recommends user-initiated data transfer jobs only for **network** transfers; ScanAnyTime's work is local, so dataSync
   fits Google's listed uses (VERIFIED from the page). Long-term option: WorkManager or `mediaProcessing`.
 
 ## 6. All files access (`MANAGE_EXTERNAL_STORAGE`) — NOT NEEDED for the Play build
@@ -81,13 +81,13 @@ Source: [Use of All files access](https://support.google.com/googleplay/android-
 upload the build without the permission ([Permissions §3](PLAYSTORE_PERMISSIONS_AUDIT.md)).
 
 - **Permitted use:** Document management apps.
-- **Core functionality:** "Document Scanner-PDF Converter is a document scanner and PDF toolkit. Its Files on this phone section finds every PDF,
+- **Core functionality:** "ScanAnyTime is a document scanner and PDF toolkit. Its Files on this phone section finds every PDF,
   Word, Excel, PowerPoint, text file and image on the phone, wherever it was saved (Downloads, chat apps' document
   folders, other apps' export folders), so the user can open it in the built-in viewer and run the PDF tools on it
   (merge, compress, sign, convert, organise pages)."
 - **Why SAF / MediaStore are not enough:** "On Android 11 and later, `ACTION_OPEN_DOCUMENT_TREE` cannot grant the storage
   root or the Download folder, and MediaStore does not return other apps' PDF and Office files. A picker shows one file at a
-  time and cannot keep a library of every document up to date. Document Scanner-PDF Converter uses the picker for everything else (import, share,
+  time and cannot keep a library of every document up to date. ScanAnyTime uses the picker for everything else (import, share,
   Open with)."
 - **Data handling:** "Files are only read, on the device. No file name, path or content leaves the phone. The app has no
   account and no server; Google ML Kit diagnostics contain no file data."
@@ -100,7 +100,7 @@ upload the build without the permission ([Permissions §3](PLAYSTORE_PERMISSIONS
 ## 7. Financial features
 
 Source: [Financial features declaration](https://support.google.com/googleplay/android-developer/answer/13849271) (all apps must complete it).
-**Draft: "My app doesn't provide any financial features."** Document Scanner-PDF Converter creates QR codes for the user's own UPI ID and hands a
+**Draft: "My app doesn't provide any financial features."** ScanAnyTime creates QR codes for the user's own UPI ID and hands a
 scanned `upi://` code to a UPI app the user chooses; it holds no funds, starts no payment and stores no payment
 credentials. **NOT VERIFIED interpretation; LEGAL/OWNER confirm.** If a reviewer disagrees, the nearest category is
 "Mobile payments and digital wallets".

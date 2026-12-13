@@ -3,9 +3,9 @@
     <string name="settings_section_shortcuts">ஷார்ட்கட்கள் &amp; இயல்பு ஆப்ஸ்</string>
     <string name="settings_shortcuts_summary">இயல்பு PDF ஆப்ஸ் · விட்ஜெட் · ஸ்கேன் ஷார்ட்கட்</string>
 
-    <string name="settings_open_by_default_title">PDFகளை எப்போதும் Document Scanner-PDF Converter-வில் திற</string>
-    <string name="settings_open_by_default_subtitle">Android அமைப்புகளில் PDF கோப்புகளுக்கு Document Scanner-PDF Converter-வைத் தேர்ந்தெடுக்கவும்</string>
-    <string name="settings_open_by_default_body">PDF கோப்புகளை எந்த ஆப்ஸ் திறக்க வேண்டும் என்பதை Android முடிவு செய்கிறது. அடுத்த முறை PDF திறக்கும்போது Document Scanner-PDF Converter-வைத் தேர்ந்தெடுத்து எப்போதும் என்பதைத் தட்டவும்.\n\nவேறு ஆப்ஸ் நேரடியாக PDF திறந்தால், முதலில் Android அமைப்புகளில் அந்த ஆப்ஸின் இயல்புகளை அழிக்கவும். கீழே உள்ள பொத்தான் அங்கு Document Scanner-PDF Converter-வின் சொந்தப் பக்கத்தைத் திறக்கும்.</string>
+    <string name="settings_open_by_default_title">PDFகளை எப்போதும் ScanAnyTime-வில் திற</string>
+    <string name="settings_open_by_default_subtitle">Android அமைப்புகளில் PDF கோப்புகளுக்கு ScanAnyTime-வைத் தேர்ந்தெடுக்கவும்</string>
+    <string name="settings_open_by_default_body">PDF கோப்புகளை எந்த ஆப்ஸ் திறக்க வேண்டும் என்பதை Android முடிவு செய்கிறது. அடுத்த முறை PDF திறக்கும்போது ScanAnyTime-வைத் தேர்ந்தெடுத்து எப்போதும் என்பதைத் தட்டவும்.\n\nவேறு ஆப்ஸ் நேரடியாக PDF திறந்தால், முதலில் Android அமைப்புகளில் அந்த ஆப்ஸின் இயல்புகளை அழிக்கவும். கீழே உள்ள பொத்தான் அங்கு ScanAnyTime-வின் சொந்தப் பக்கத்தைத் திறக்கும்.</string>
     <string name="settings_open_android_settings">Android அமைப்புகளைத் திற</string>
     <string name="settings_android_settings_unavailable">இந்த ஃபோனில் Android அமைப்புகளைத் திறக்க முடியவில்லை</string>
 
