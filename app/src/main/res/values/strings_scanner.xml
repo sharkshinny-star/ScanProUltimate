@@ -2,14 +2,14 @@
     <!-- MainActivity: app lock, compatibility scanner -->
     <string name="main_compat_scanner_no_pages">Google AI Scanner did not return any pages</string>
     <string name="main_screen_lock_removed">This device no longer has a screen lock, so app lock was turned off</string>
-    <string name="main_compat_scanner_unavailable">Google AI Scanner is unavailable on this device. Use ScanAnyTime Native Camera instead.</string>
+    <string name="main_compat_scanner_unavailable">Google AI Scanner is unavailable on this device. Use ScanAnyTime Scanner instead.</string>
     <string name="settings_scanner_engine_mlkit_unavailable">Needs Google Play services, which this phone doesn\'t have.</string>
-    <string name="scan_native_used_no_play">This phone has no Google Play services, so ScanAnyTime Native Camera is used.</string>
+    <string name="scan_native_used_no_play">This phone has no Google Play services, so ScanAnyTime Scanner is used.</string>
     <string name="main_compat_scanner_progress_label">Getting Google AI Scanner…</string>
     <string name="main_compat_scanner_download_pending">Google AI Scanner is still downloading. It opens when it is ready.</string>
-    <string name="main_compat_scanner_no_play_services">This phone has no Google Play services, so Google AI Scanner can\'t run. Use ScanAnyTime Native Camera, or import photos.</string>
+    <string name="main_compat_scanner_no_play_services">This phone has no Google Play services, so Google AI Scanner can\'t run. Use ScanAnyTime Scanner, or import photos.</string>
     <string name="main_compat_scanner_downloading">Getting Google AI Scanner. This needs internet and can take a minute.</string>
-    <string name="main_compat_scanner_download_failed">Could not download Google AI Scanner. Check your connection and try again, or use ScanAnyTime Native Camera.</string>
+    <string name="main_compat_scanner_download_failed">Could not download Google AI Scanner. Check your connection and try again, or use ScanAnyTime Scanner.</string>
     <string name="main_set_up_screen_lock">Set up a screen lock on this device to use app lock</string>
     <string name="main_device_auth_unavailable">Device authentication is unavailable right now. Try again shortly.</string>
     <string name="main_unlock_title">Unlock ScanAnyTime</string>
@@ -192,7 +192,7 @@
     <string name="settings_scanner_engine_subtitle">AI-powered scanner or native pro camera</string>
     <string name="settings_scanner_engine_mlkit">Google AI Scanner</string>
     <string name="settings_scanner_engine_mlkit_desc">Google deep-learning model with automatic page detection, auto-deskew, and shadow cleanup</string>
-    <string name="settings_scanner_engine_native">ScanAnyTime Native Camera</string>
+    <string name="settings_scanner_engine_native">ScanAnyTime Scanner</string>
     <string name="settings_scanner_engine_native_desc">CameraX &amp; OpenCV with live edge HUD, level indicator, and ID card / Book modes</string>
     <string name="scan_ev">EV</string>
     <string name="doc_split_position">Split position</string>

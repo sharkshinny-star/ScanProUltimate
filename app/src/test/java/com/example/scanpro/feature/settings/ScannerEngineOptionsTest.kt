@@ -28,13 +28,13 @@ class ScannerEngineOptionsTest {
         compose.setContent {
             ScanProTheme(themeMode = ThemeMode.LIGHT) {
                 SettingsChoiceDialogRow(
-                    title = "Scanner engine", icon = null, options = listOf("Google AI Scanner", "ScanAnyTime Native Camera"),
-                    selected = "ScanAnyTime Native Camera", onSelect = { picked += it },
+                    title = "Scanner engine", icon = null, options = listOf("Google AI Scanner", "ScanAnyTime Scanner"),
+                    selected = "ScanAnyTime Scanner", onSelect = { picked += it },
                     disabledOptions = setOf("Google AI Scanner"), disabledReason = "Needs Google Play services, which this phone doesn't have."
                 ) { it }
             }
         }
-        compose.onNodeWithText("ScanAnyTime Native Camera").performClick() // the row's summary opens the dialog
+        compose.onNodeWithText("ScanAnyTime Scanner").performClick() // the row's summary opens the dialog
         compose.onNodeWithText("Needs Google Play services, which this phone doesn't have.").assertExists()
         compose.onNode(hasText("Google AI Scanner")).assertIsNotEnabled()
         compose.onNode(hasText("Google AI Scanner")).performClick()

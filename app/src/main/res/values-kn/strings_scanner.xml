@@ -2,14 +2,14 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="main_compat_scanner_no_pages">Google AI ಸ್ಕ್ಯಾನರ್ ಯಾವುದೇ ಪುಟಗಳನ್ನು ಹಿಂತಿರುಗಿಸಲಿಲ್ಲ</string>
     <string name="main_screen_lock_removed">ಈ ಸಾಧನದಲ್ಲಿ ಈಗ ಸ್ಕ್ರೀನ್ ಲಾಕ್ ಇಲ್ಲ, ಹಾಗಾಗಿ ಆ್ಯಪ್ ಲಾಕ್ ಆಫ್ ಮಾಡಲಾಗಿದೆ</string>
-    <string name="main_compat_scanner_unavailable">ಈ ಸಾಧನದಲ್ಲಿ Google AI ಸ್ಕ್ಯಾನರ್ ಲಭ್ಯವಿಲ್ಲ. ಬದಲಿಗೆ ScanAnyTime ನೇಟಿವ್ ಕ್ಯಾಮೆರಾ ಬಳಸಿ.</string>
+    <string name="main_compat_scanner_unavailable">ಈ ಸಾಧನದಲ್ಲಿ Google AI ಸ್ಕ್ಯಾನರ್ ಲಭ್ಯವಿಲ್ಲ. ಬದಲಿಗೆ ScanAnyTime ಸ್ಕ್ಯಾನರ್ ಬಳಸಿ.</string>
     <string name="settings_scanner_engine_mlkit_unavailable">Google Play services ಬೇಕು, ಅದು ಈ ಫೋನ್‌ನಲ್ಲಿ ಇಲ್ಲ.</string>
-    <string name="scan_native_used_no_play">ಈ ಫೋನ್‌ನಲ್ಲಿ Google Play services ಇಲ್ಲ, ಆದ್ದರಿಂದ ScanAnyTime ನೇಟಿವ್ ಕ್ಯಾಮೆರಾ ಬಳಸಲಾಗುತ್ತಿದೆ.</string>
+    <string name="scan_native_used_no_play">ಈ ಫೋನ್‌ನಲ್ಲಿ Google Play services ಇಲ್ಲ, ಆದ್ದರಿಂದ ScanAnyTime ಸ್ಕ್ಯಾನರ್ ಬಳಸಲಾಗುತ್ತಿದೆ.</string>
     <string name="main_compat_scanner_progress_label">Google AI ಸ್ಕ್ಯಾನರ್ ಪಡೆಯಲಾಗುತ್ತಿದೆ…</string>
     <string name="main_compat_scanner_download_pending">Google AI ಸ್ಕ್ಯಾನರ್ ಇನ್ನೂ ಡೌನ್‌ಲೋಡ್ ಆಗುತ್ತಿದೆ. ಸಿದ್ಧವಾದಾಗ ತೆರೆಯುತ್ತದೆ.</string>
-    <string name="main_compat_scanner_no_play_services">ಈ ಫೋನ್‌ನಲ್ಲಿ Google Play services ಇಲ್ಲ, ಆದ್ದರಿಂದ Google AI ಸ್ಕ್ಯಾನರ್ ಕೆಲಸ ಮಾಡುವುದಿಲ್ಲ. ScanAnyTime ನೇಟಿವ್ ಕ್ಯಾಮೆರಾ ಬಳಸಿ ಅಥವಾ ಫೋಟೋಗಳನ್ನು ಆಮದು ಮಾಡಿ.</string>
+    <string name="main_compat_scanner_no_play_services">ಈ ಫೋನ್‌ನಲ್ಲಿ Google Play services ಇಲ್ಲ, ಆದ್ದರಿಂದ Google AI ಸ್ಕ್ಯಾನರ್ ಕೆಲಸ ಮಾಡುವುದಿಲ್ಲ. ScanAnyTime ಸ್ಕ್ಯಾನರ್ ಬಳಸಿ ಅಥವಾ ಫೋಟೋಗಳನ್ನು ಆಮದು ಮಾಡಿ.</string>
     <string name="main_compat_scanner_downloading">Google AI ಸ್ಕ್ಯಾನರ್ ಪಡೆಯಲಾಗುತ್ತಿದೆ. ಇದಕ್ಕೆ ಇಂಟರ್ನೆಟ್ ಬೇಕು ಮತ್ತು ಒಂದು ನಿಮಿಷ ಹಿಡಿಯಬಹುದು.</string>
-    <string name="main_compat_scanner_download_failed">Google AI ಸ್ಕ್ಯಾನರ್ ಡೌನ್‌ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ. ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ, ಅಥವಾ ScanAnyTime ನೇಟಿವ್ ಕ್ಯಾಮೆರಾ ಬಳಸಿ.</string>
+    <string name="main_compat_scanner_download_failed">Google AI ಸ್ಕ್ಯಾನರ್ ಡೌನ್‌ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ. ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ, ಅಥವಾ ScanAnyTime ಸ್ಕ್ಯಾನರ್ ಬಳಸಿ.</string>
     <string name="main_set_up_screen_lock">ಆ್ಯಪ್ ಲಾಕ್ ಬಳಸಲು ಈ ಸಾಧನದಲ್ಲಿ ಸ್ಕ್ರೀನ್ ಲಾಕ್ ಹೊಂದಿಸಿ</string>
     <string name="main_device_auth_unavailable">ಸಾಧನದ ದೃಢೀಕರಣ ಈಗ ಲಭ್ಯವಿಲ್ಲ. ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಪ್ರಯತ್ನಿಸಿ.</string>
     <string name="main_unlock_title">ScanAnyTime ಅನ್‌ಲಾಕ್ ಮಾಡಿ</string>
@@ -170,7 +170,7 @@
     <string name="settings_scanner_engine_subtitle">AI-ಚಾಲಿತ ಸ್ಕ್ಯಾನರ್ ಅಥವಾ ನೇಟಿವ್ ಕ್ಯಾಮೆರಾ</string>
     <string name="settings_scanner_engine_mlkit">Google AI ಸ್ಕ್ಯಾನರ್</string>
     <string name="settings_scanner_engine_mlkit_desc">ಸ್ವಯಂಚಾಲಿತ ಪುಟ ಗುರುತಿಸುವಿಕೆ, ನೇರಗೊಳಿಸುವಿಕೆ ಮತ್ತು ನೆರಳು ತೆಗೆಯುವಿಕೆಗಾಗಿ Google ಡೀಪ್-ಲರ್ನಿಂಗ್ ಮಾಡೆಲ್</string>
-    <string name="settings_scanner_engine_native">ScanAnyTime ನೇಟಿವ್ ಕ್ಯಾಮೆರಾ</string>
+    <string name="settings_scanner_engine_native">ScanAnyTime ಸ್ಕ್ಯಾನರ್</string>
     <string name="settings_scanner_engine_native_desc">ಲೈವ್ ಎಡ್ಜ್ HUD, ಸ್ಪಿರಿಟ್ ಲೆವೆಲ್ ಮತ್ತು ಐಡಿ ಕಾರ್ಡ್ / ಬುಕ್ ಮೋಡ್‌ಗಳೊಂದಿಗೆ CameraX ಮತ್ತು OpenCV</string>
     <string name="scan_ev">EV</string>
     <string name="doc_split_position">ವಿಭಜನೆ ಸ್ಥಾನ</string>

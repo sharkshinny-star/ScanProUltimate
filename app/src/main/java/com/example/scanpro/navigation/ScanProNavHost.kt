@@ -177,10 +177,6 @@ fun ScanProNavHost(
                         scanWith { navController.navigate(ScanProDestinations.cameraInFolder(folder)) }
                     },
                     onQuickScan = { mode -> navController.navigate(ScanProDestinations.camera(mode)) },
-                    // Only when "Start scanning" would not already open it: with ML Kit chosen the two buttons would be the same.
-                    showGoogleScanner = route == ScanProDestinations.HOME && playServicesAvailable() &&
-                        scannerEngine != ScannerEngine.GOOGLE_ML_KIT,
-                    onScanWithGoogle = onFallbackScanner,
                     onOpenTools = { onTab(ScanProDestinations.TOOLS) },
                     onOpenPdfViewer = onOpenPdfViewer,
                     onImportImages = onImportImages,

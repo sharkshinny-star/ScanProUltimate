@@ -10,12 +10,10 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import com.example.scanpro.R
-import com.example.scanpro.a11y.A11yChecks
 import com.example.scanpro.core.designsystem.ScanProTheme
 import com.example.scanpro.data.DocumentSummary
 import com.example.scanpro.data.LibraryOverview
@@ -32,9 +30,10 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * P2-4 (B2): verifies the real Home [LibraryScreen] renders the secondary "Scan with Google" button alongside
- * "Start scanning" when Play services are available (portrait & landscape, bounded size, >= 48dp touch target),
- * hides it when Play services are unavailable, and passes accessibility checks.
+ * Home offers one scan button, "Start scanning", with the ID card, Book and QR code pills below it. The separate
+ * "Scan with Google" button was removed (owner's request, 2026-12-13); the Google AI Scanner is still chosen in
+ * Settings. This renders the real Home [LibraryScreen] and checks the button is gone and the primary one is still
+ * a bounded, tappable target, in portrait, at double font size and in dark theme.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -65,10 +64,8 @@ class HomeGoogleScanLayoutTest {
     )
 
     private fun showHome(
-        showGoogleScanner: Boolean,
         dark: Boolean = false,
-        fontScale: Float = 1f,
-        onScanWithGoogle: () -> Unit = {}
+        fontScale: Float = 1f
     ) {
         compose.setContent {
             val baseDensity = LocalDensity.current
@@ -91,8 +88,6 @@ class HomeGoogleScanLayoutTest {
                         onQueryChange = {},
                         onOpenDocument = {},
                         onStartScan = {},
-                        showGoogleScanner = showGoogleScanner,
-                        onScanWithGoogle = onScanWithGoogle,
                         onImportImages = {},
                         onImportPdf = {},
                         onTrash = {},
@@ -108,76 +103,23 @@ class HomeGoogleScanLayoutTest {
         }
     }
 
-    @Test
-    fun portraitShowsScanWithGoogleAlongsideStartScanningWithBoundedSizeAndTarget() {
-        var googleClicks = 0
-        showHome(showGoogleScanner = true, onScanWithGoogle = { googleClicks++ })
-
-        val primary = compose.onNode(hasText(app.getString(R.string.lib_hero_start_scanning)) and hasClickAction())
-        val secondary = compose.onNode(hasText(app.getString(R.string.lib_scan_with_google)) and hasClickAction())
-        primary.assertExists()
-        secondary.assertExists()
-
-        val bounds = secondary.getUnclippedBoundsInRoot()
+    private fun check(dark: Boolean, fontScale: Float) {
+        showHome(dark = dark, fontScale = fontScale)
+        compose.waitForIdle()
+        val start = compose.onNode(hasText(app.getString(R.string.lib_hero_start_scanning)) and hasClickAction())
+        start.assertExists()
+        val bounds = start.getUnclippedBoundsInRoot()
         val height = bounds.bottom - bounds.top
-        assertTrue("portrait width=${bounds.right - bounds.left}, bounds=$bounds", bounds.left >= 0.dp && bounds.right <= 411.dp)
-        assertTrue("portrait height=$height", height in 36.dp..64.dp)
-
-        val touch = secondary.fetchSemanticsNode().touchBoundsInRoot
+        assertTrue("Start scanning is bounded: $height", height in 36.dp..96.dp)
+        val touch = start.fetchSemanticsNode().touchBoundsInRoot
         val density = compose.density.density
-        assertTrue(
-            "touch target ${touch.width / density}x${touch.height / density}dp must be >= 48dp",
-            touch.width >= 48f * density - 1f && touch.height >= 48f * density - 1f
-        )
-
-        val a11yFindings = A11yChecks.findings(compose, checkText = true, requireHeading = true)
-        val buttonCutoff = a11yFindings.filter {
-            it.rule == "text cut off" &&
-                (it.where.contains("\"${app.getString(R.string.lib_scan_with_google)}\"") ||
-                    it.where.contains("\"${app.getString(R.string.lib_hero_start_scanning)}\""))
-        }
-        assertTrue("Hero button text cut off: $buttonCutoff", buttonCutoff.isEmpty())
-        val nonCutoff = a11yFindings.filterNot { it.rule == "text cut off" }
-        assertTrue("A11y findings: $nonCutoff", nonCutoff.isEmpty())
-
-        secondary.performClick()
-        assertEquals(1, googleClicks)
+        assertTrue("touch target ${touch.height / density} dp must be >= 48 dp", touch.height >= 48f * density - 1f)
+        assertEquals("no Scan with Google button", 0, compose.onAllNodesWithText("Scan with Google").fetchSemanticsNodes().size)
     }
 
-    @Test
-    @Config(qualifiers = "w891dp-h411dp-xxhdpi")
-    fun landscapeShowsScanWithGoogleWithinViewportAndPassesA11y() {
-        var googleClicks = 0
-        showHome(showGoogleScanner = true, dark = true, fontScale = 2f, onScanWithGoogle = { googleClicks++ })
+    @Test fun portraitShowsOnlyStartScanning() = check(dark = false, fontScale = 1f)
 
-        val primary = compose.onNode(hasText(app.getString(R.string.lib_hero_start_scanning)) and hasClickAction())
-        val secondary = compose.onNode(hasText(app.getString(R.string.lib_scan_with_google)) and hasClickAction())
-        primary.assertExists()
-        secondary.assertExists()
+    @Test fun doubleFontSizeShowsOnlyStartScanning() = check(dark = false, fontScale = 2f)
 
-        val bounds = secondary.getUnclippedBoundsInRoot()
-        assertTrue("landscape bounds=$bounds", bounds.left >= 0.dp && bounds.right <= 891.dp && (bounds.bottom - bounds.top) >= 36.dp)
-
-        val a11yFindings = A11yChecks.findings(compose, checkText = true, requireHeading = true)
-        val buttonCutoff = a11yFindings.filter {
-            it.rule == "text cut off" &&
-                (it.where.contains("\"${app.getString(R.string.lib_scan_with_google)}\"") ||
-                    it.where.contains("\"${app.getString(R.string.lib_hero_start_scanning)}\""))
-        }
-        assertTrue("Hero button text cut off in landscape 200% dark: $buttonCutoff", buttonCutoff.isEmpty())
-        val nonCutoff = a11yFindings.filterNot { it.rule == "text cut off" }
-        assertTrue("A11y findings in landscape 200% dark: $nonCutoff", nonCutoff.isEmpty())
-
-        secondary.performClick()
-        assertEquals(1, googleClicks)
-    }
-
-    @Test
-    fun hiddenWhenPlayServicesAreUnavailable() {
-        showHome(showGoogleScanner = false)
-        compose.onNode(hasText(app.getString(R.string.lib_hero_start_scanning)) and hasClickAction()).assertExists()
-        compose.onAllNodesWithText(app.getString(R.string.lib_scan_with_google)).fetchSemanticsNodes().let { nodes ->
-            assertTrue("Scan with Google should be hidden when Play services unavailable", nodes.isEmpty())
-        }
-    }
+    @Test fun darkThemeShowsOnlyStartScanning() = check(dark = true, fontScale = 1f)
 }
