@@ -62,3 +62,7 @@ Small, compress, import, remove).
 | `tools_redact_done`, `tools_redact_box_done`, `tools_nup_done` (now `%1$s`/`%2$s` templates) with plurals `tools_redact_matches`, `tools_redact_areas`, `tools_redact_pages`, `tools_nup_pages`, `tools_nup_sheets`, and `tools_redact_box_apply` (now a plural): "Blacked out 1 match on 1 page", "Redact 1 area", "Placed 1 page on 1 sheet" | hi, kn, ml, ta, te | tools-convert-security-2 | Page and sheet counts carry their postposition (hi पेज पर/पेजों पर, kn ಪುಟದಲ್ಲಿ/ಪುಟಗಳಲ್ಲಿ, ml പേജിൽ/പേജുകളിൽ, ta பக்கத்தில்/பக்கங்களில், te పేజీలో/పేజీలలో); the verb stays plural for one in ta/te and needs a native read |
 | `tools_pdf2excel_one_sheet` ("All pages on one sheet", PDF to Excel switch) | hi, kn, ml, ta, te | tools-convert-security-4 | hi सभी पेज एक शीट पर; kn ಎಲ್ಲಾ ಪುಟಗಳು ಒಂದೇ ಶೀಟ್‌ನಲ್ಲಿ; ml എല്ലാ പേജുകളും ഒരു ഷീറ്റിൽ; ta எல்லாப் பக்கங்களும் ஒரே ஷீட்டில்; te అన్ని పేజీలు ఒకే షీట్‌లో |
 | `meta_field_*` (33 names of the details File info names itself: Name, Pages, Created, Dimensions, Camera make...) and `meta_value_owner_password`, `meta_value_xmp_present` | hi, kn, ml, ta, te | tools-convert-security-5 | Short labels in `strings_metadata.xml`; e.g. Pages hi पेज, kn ಪುಟಗಳು, ml പേജുകൾ, ta பக்கங்கள், te పేజీలు; "Turned" and "Created with" need a native read in every language |
+
+## 2026-12-13 rebrand (F628, R321)
+
+Machine-drafted, need a native read: `launch_tagline` and the new Play short descriptions (`store/listing/*/short.txt`) in hi, kn, ml, ta, te. The brand name itself is kept in Latin script in every language.

@@ -29,7 +29,7 @@
     <string name="hint_tool_convert_img">படங்களை PNG, JPG, WebP அல்லது PDF-ஆக மாற்றுங்கள்.</string>
     <string name="hint_tool_resize_img">படத்தின் அகலம் மற்றும் உயரத்தை மாற்றுங்கள், அல்லது பாஸ்போர்ட் அளவு போன்ற முன்னமைவைத் தேர்ந்தெடுங்கள்.</string>
     <string name="hint_tour_scan_title">நொடிகளில் ஸ்கேன் செய்யுங்கள்</string>
-    <string name="hint_tour_scan_body">திரையின் கீழே உள்ள %1$s-ஐத் தட்டுங்கள். ScanPro ஓரங்களைக் கண்டறிந்து, ஒவ்வொரு பக்கத்தையும் நேராக்கிச் சுத்தம் செய்கிறது.</string>
+    <string name="hint_tour_scan_body">திரையின் கீழே உள்ள %1$s-ஐத் தட்டுங்கள். Document Scanner-PDF Converter ஓரங்களைக் கண்டறிந்து, ஒவ்வொரு பக்கத்தையும் நேராக்கிச் சுத்தம் செய்கிறது.</string>
     <string name="hint_tour_files_title">எல்லாம் ஒரே இடத்தில்</string>
     <string name="hint_tour_files_body">உங்கள் ஸ்கேன்கள் இந்த ஃபோனிலேயே, %1$s பகுதியில் சேமிக்கப்படும். அவற்றைக் கோப்புறைகளில் வரிசைப்படுத்தி, தேடல் மூலம் எதையும் கண்டுபிடியுங்கள்.</string>
     <string name="hint_tour_tools_title">PDF கருவிகள் கைவசம்</string>

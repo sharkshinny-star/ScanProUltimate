@@ -52,7 +52,7 @@
     <string name="qrgen_size_option">%1$d px</string>
     <string name="qrgen_barcode_preview">ಬಾರ್‌ಕೋಡ್ ಪೂರ್ವವೀಕ್ಷಣೆ</string>
     <string name="qrgen_save_gallery">ಗ್ಯಾಲರಿಗೆ ಉಳಿಸಿ</string>
-    <string name="qrgen_saved_gallery">Pictures/ScanPro ಗೆ ಉಳಿಸಲಾಗಿದೆ</string>
+    <string name="qrgen_saved_gallery">Pictures/Document Scanner-PDF Converter ಗೆ ಉಳಿಸಲಾಗಿದೆ</string>
     <string name="qrgen_copy_text">ಪಠ್ಯ ನಕಲಿಸಿ</string>
     <string name="qrgen_copied">ನಕಲಿಸಲಾಗಿದೆ</string>
     <string name="qrgen_clip_label">ಕೋಡ್ ಪಠ್ಯ</string>

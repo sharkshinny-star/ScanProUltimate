@@ -2,8 +2,8 @@
 <resources>
     <!-- Shown after a restart when edits had started but not finished when the app was stopped. -->
     <plurals name="edits_msg_interrupted">
-        <item quantity="one">An edit was interrupted when ScanPro closed. Check the document and redo it if needed.</item>
-        <item quantity="other">%1$d edits were interrupted when ScanPro closed. Check your documents and redo them if needed.</item>
+        <item quantity="one">An edit was interrupted when Document Scanner-PDF Converter closed. Check the document and redo it if needed.</item>
+        <item quantity="other">%1$d edits were interrupted when Document Scanner-PDF Converter closed. Check your documents and redo them if needed.</item>
     </plurals>
     <!-- Shown instead of the edit's success message when its document was deleted before the edit's turn came. -->
     <string name="edits_msg_document_gone">An edit was skipped because its document was deleted.</string>

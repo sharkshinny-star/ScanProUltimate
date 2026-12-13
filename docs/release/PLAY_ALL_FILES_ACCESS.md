@@ -16,7 +16,7 @@ declaration that appears when a bundle with `MANAGE_EXTERNAL_STORAGE` is uploade
   the camera and notifications, or by a one-time prompt for people past the welcome; each leads to Android's "All files
   access" page. A card in Files explains it too. The app works without it; the user can say Not now or revoke it in
   system settings.
-- Google's permitted use for "document management" reads "locate, access, and edit compatible file types"; ScanPro's
+- Google's permitted use for "document management" reads "locate, access, and edit compatible file types"; Document Scanner-PDF Converter's
   use is read only (the tools write new files through the picker or app storage). That is the main rejection risk.
   Fallback: a Play build without the permission, `-Pscanpro.allFilesAccess=false` (F210), removes it from the manifest
   and every prompt for it. See docs/playstore-release/PLAYSTORE_PERMISSIONS_AUDIT.md.
@@ -26,7 +26,7 @@ declaration that appears when a bundle with `MANAGE_EXTERNAL_STORAGE` is uploade
 ## Suggested answers
 **Permission use case (pick from Play's list):** Document management apps.
 
-**What core functionality needs it?** ScanPro is a document scanner and PDF toolkit. Users keep PDFs, scans and Office
+**What core functionality needs it?** Document Scanner-PDF Converter is a document scanner and PDF toolkit. Users keep PDFs, scans and Office
 files in many folders (Downloads, chat apps' document folders, cloud-sync folders, other apps' export folders). Document
 management is the point of the Files tab: find any document on the phone, open it in the built-in viewer, and run the
 tools on it (merge, compress, sign, convert to or from PDF, organise pages).
@@ -43,10 +43,10 @@ folders, needs to enumerate them. The app still uses the picker everywhere else 
 ## Video (Play asks for one; 30 to 60 seconds, screen recording on a phone)
 1. Fresh install, open the app, go through the welcome to its permission page, which explains "Files on your phone".
 2. Open Files or Home: the card "See every file on your phone" explaining why.
-3. Tap Allow access: Android's "All files access" page, switch ScanPro on, go back.
+3. Tap Allow access: Android's "All files access" page, switch Document Scanner-PDF Converter on, go back.
 4. Files on this phone lists PDFs, images and Office files; use the filter chips and search.
 5. Open a PDF in the viewer; long-press two PDFs and choose Merge.
-6. Settings > Apps > ScanPro > All files access: switch off, and show the app still works.
+6. Settings > Apps > Document Scanner-PDF Converter > All files access: switch off, and show the app still works.
 
 ## Risks to know before filing
 - Play can refuse "document management" when the Storage Access Framework would do. Be specific about the list view.

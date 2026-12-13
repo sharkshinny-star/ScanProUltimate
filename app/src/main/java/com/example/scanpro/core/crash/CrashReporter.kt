@@ -44,7 +44,7 @@ object CrashReporter {
 
     private fun write(context: Context, thread: Thread, error: Throwable) {
         val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
-        val header = "ScanPro ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) ${BuildConfig.BUILD_TYPE}\n" +
+        val header = "Document Scanner-PDF Converter ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) ${BuildConfig.BUILD_TYPE}\n" +
             "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}) ${Build.MANUFACTURER} ${Build.MODEL}\n" +
             "Thread: ${thread.name}\n" +
             "Time: $stamp\n\n"

@@ -1,6 +1,8 @@
-# ScanPro Ultimate 4.0
+# Document Scanner-PDF Converter
 
-**ScanPro Ultimate** is an original, native Android document-scanner project built in Kotlin + Jetpack Compose. It is designed as a serious CamScanner-class product foundation without using CamScanner source code, branding, assets, or proprietary implementation details.
+*Scan Anything. Convert with Ease.* One App. All Your PDF Needs. (Formerly ScanPro; this repository is still called ScanProUltimate until the owner renames it.)
+
+**Document Scanner-PDF Converter** is an original, native Android document-scanner project built in Kotlin + Jetpack Compose. It is designed as a serious CamScanner-class product foundation without using CamScanner source code, branding, assets, or proprietary implementation details.
 
 The core product is **offline-first**: camera analysis, perspective correction, enhancement, OCR, full-text indexing, PDF creation, local document intelligence, and library management can run on device. Google Play services document scanning remains available only as a compatibility fallback.
 
@@ -249,7 +251,7 @@ release work `docs/release/` and `docs/playstore-release/`; code layout rules `d
 4. If your checkout does not contain a Gradle wrapper JAR/scripts, generate them with a locally installed Gradle 9.6.x (`gradle wrapper --gradle-version 9.6.0`) or let Android Studio configure Gradle.
 5. Sync Gradle.
 6. Replace `com.example.scanpro` with a package ID you own.
-7. Replace the `ScanPro Studio` app name and supplied placeholder vector icon with your final brand identity.
+7. The app name is Document Scanner-PDF Converter (`app_name`, one string for every screen); the launcher icon is the supplied vector icon.
 8. Run `testDebugUnitTest`.
 9. Run the instrumentation tests on an emulator/physical device.
 10. Test the camera pipeline on several physical Android devices before release.
@@ -299,7 +301,7 @@ See `BUILD_AND_TEST.md` and `docs/PROJECT_STATUS.md` for the current build, test
 
 ## Product direction derived from current market research
 
-CamScanner's current Play listing still centres on scanning/enhancement, OCR, sync, ID/book modes, e-signatures, collaboration, and cloud features. Recent public reviews also repeatedly criticise aggressive ads, subscription friction, and previously free features moving behind paywalls. ScanPro is therefore designed around a simpler privacy-first core with no forced account and no ad dependency in the codebase.
+CamScanner's current Play listing still centres on scanning/enhancement, OCR, sync, ID/book modes, e-signatures, collaboration, and cloud features. Recent public reviews also repeatedly criticise aggressive ads, subscription friction, and previously free features moving behind paywalls. Document Scanner-PDF Converter is therefore designed around a simpler privacy-first core with no forced account and no ad dependency in the codebase.
 
 ## Intellectual property
 

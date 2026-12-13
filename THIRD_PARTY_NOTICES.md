@@ -1,6 +1,6 @@
 # Third-party dependency notes
 
-This file is an engineering record, not legal advice. The first table is the hand-written summary of what ScanPro uses; the generated section at the end lists every resolved release dependency (base app and `:translate`) and bundled component, and the app shows the same data with the full licence texts under Settings > About > Open-source licences. jaudiotagger (LGPL) was removed in F417 (R187); no GPL, LGPL, AGPL or non-commercial licence is in the release graph.
+This file is an engineering record, not legal advice. The first table is the hand-written summary of what Document Scanner-PDF Converter uses; the generated section at the end lists every resolved release dependency (base app and `:translate`) and bundled component, and the app shows the same data with the full licence texts under Settings > About > Open-source licences. jaudiotagger (LGPL) was removed in F417 (R187); no GPL, LGPL, AGPL or non-commercial licence is in the release graph.
 
 ## Major components intentionally used
 

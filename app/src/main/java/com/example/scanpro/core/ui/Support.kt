@@ -34,7 +34,7 @@ enum class SupportTopic(@param:StringRes val subjectRes: Int, @param:StringRes v
 
 /** App and device details appended to support emails, so a report can be reproduced without a follow-up. */
 fun supportDetails(): String =
-    "ScanPro ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})\n" +
+    "Document Scanner-PDF Converter ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})\n" +
         "${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})"
 
 /**

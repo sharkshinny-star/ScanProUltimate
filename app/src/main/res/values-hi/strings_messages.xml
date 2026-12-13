@@ -117,7 +117,7 @@
     <string name="msg_erased">मिटा दिया गया</string>
     <string name="msg_share_protected_pdf">सुरक्षित PDF शेयर करें</string>
     <string name="msg_encrypting_backup">डॉक्यूमेंट बैकअप एन्क्रिप्ट हो रहा है…</string>
-    <string name="msg_share_encrypted_backup">एन्क्रिप्टेड ScanPro बैकअप शेयर करें</string>
+    <string name="msg_share_encrypted_backup">एन्क्रिप्टेड Document Scanner-PDF Converter बैकअप शेयर करें</string>
     <string name="msg_tools_still_working">पिछला काम अभी चल रहा है</string>
     <string name="msg_tools_operation_cancelled">काम रद्द किया गया</string>
     <string name="msg_tools_compressing">PDF कंप्रेस हो रही है…</string>

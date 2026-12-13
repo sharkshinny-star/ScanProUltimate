@@ -95,7 +95,7 @@
     <string name="doc_protect_pdf_copy">PDF நகலைப் பாதுகா</string>
     <string name="doc_protect_pdf_message">பகிர்வதற்காக பாஸ்வேர்டால் பாதுகாக்கப்பட்ட PDF-ஐ உருவாக்குங்கள்.</string>
     <string name="doc_create">உருவாக்கு</string>
-    <string name="doc_encrypted_backup_title">என்கிரிப்ட் செய்த ScanPro பேக்கப்</string>
+    <string name="doc_encrypted_backup_title">என்கிரிப்ட் செய்த Document Scanner-PDF Converter பேக்கப்</string>
     <string name="doc_encrypted_backup_message">பக்கப் படங்கள், OCR, ஆவண அமைப்புகளை AES-GCM என்கிரிப்ட் செய்த கையடக்கத் தொகுப்பில் பேக்கப் எடுக்கும்.</string>
     <string name="doc_create_backup">பேக்கப் உருவாக்கு</string>
     <string name="doc_add_text_to_page">பக்கத்தில் உரை சேர்</string>
@@ -274,7 +274,7 @@
     <string name="doc_saved_total">மொத்தம் %1$s</string>
     <string name="doc_saved_copy_total">மொத்தத்தை நகலெடு</string>
     <string name="doc_share_as_word">Word ஆகப் பகிர்</string>
-    <string name="doc_share_as_word_hint">ScanPro கண்டறிந்த சொற்களிலிருந்து திருத்தக்கூடிய உரை</string>
+    <string name="doc_share_as_word_hint">Document Scanner-PDF Converter கண்டறிந்த சொற்களிலிருந்து திருத்தக்கூடிய உரை</string>
     <string name="doc_colour_hex">ஹெக்ஸ் குறியீடு</string>
     <string name="doc_colour_palette">வண்ணத் தட்டு</string>
     <string name="doc_colour_chosen">தேர்ந்தெடுத்த வண்ணம் %1$s</string>

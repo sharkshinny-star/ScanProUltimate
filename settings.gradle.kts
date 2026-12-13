@@ -29,7 +29,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "ScanProUltimate"
+rootProject.name = "DocumentScannerPDFConverter"
 include(":app")
 include(":baselineprofile")
 include(":macrobenchmark")

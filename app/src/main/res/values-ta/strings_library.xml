@@ -86,7 +86,7 @@
     <string name="settings_pdf_quality_title">இயல்புநிலை PDF தரம்</string>
     <string name="settings_pdf_quality_body">உயர் தரம் எல்லா விவரங்களையும் வைத்திருக்கும். சிறியது லேசான ஃபைல்களைத் தரும்.</string>
     <string name="settings_app_language">ஆப் மொழி</string>
-    <string name="settings_app_language_subtitle">ScanPro பயன்படுத்தும் மொழியைத் தேர்வுசெய்யுங்கள்</string>
+    <string name="settings_app_language_subtitle">Document Scanner-PDF Converter பயன்படுத்தும் மொழியைத் தேர்வுசெய்யுங்கள்</string>
     <string name="settings_link_unavailable">இந்த லிங்கைத் திறக்க எந்த ஆப்பும் இல்லை</string>
     <string name="settings_smart_titles_title">ஸ்மார்ட் தலைப்புகள்</string>
     <string name="settings_smart_titles_body">புதிய ஸ்கேன்களுக்கு அவற்றிலுள்ள உரையிலிருந்து பெயரிடு</string>
@@ -95,11 +95,11 @@
     <string name="settings_name_pattern_label">வடிவம்</string>
     <string name="settings_app_lock_title">ஆப் லாக்</string>
     <string name="settings_app_lock_body">கைரேகை, முகம் அல்லது ஸ்கிரீன் லாக் மூலம் அன்லாக் செய்யுங்கள்</string>
-    <string name="settings_share_with_friends">ScanPro-வைப் பகிர்</string>
+    <string name="settings_share_with_friends">Document Scanner-PDF Converter-வைப் பகிர்</string>
     <string name="settings_privacy_policy">தனியுரிமைக் கொள்கை</string>
     <string name="settings_terms_of_use">பயன்பாட்டு விதிமுறைகள்</string>
     <string name="settings_version">பதிப்பு %1$s</string>
-    <string name="lock_title">ScanPro லாக் செய்யப்பட்டுள்ளது</string>
+    <string name="lock_title">Document Scanner-PDF Converter லாக் செய்யப்பட்டுள்ளது</string>
     <string name="lock_unlock">அன்லாக்</string>
     <string name="settings_backup_all">எல்லா ஆவணங்களையும் பேக்கப் எடு</string>
     <string name="settings_backup_all_subtitle">நீங்கள் தேர்வுசெய்யும் ஃபோல்டரில் என்கிரிப்ட் செய்த நகல்கள், ஒவ்வொரு ஆவணத்துக்கும் ஒரு ஃபைல்</string>
@@ -207,7 +207,7 @@
     </plurals>
     <string name="settings_privacy_title">தனியுரிமை</string>
     <string name="settings_privacy_subtitle">அக்கவுண்ட் இல்லை, உங்கள் ஆவணங்கள் உங்கள் ஃபோனிலேயே இருக்கும்</string>
-    <string name="settings_rate_title">ScanPro-வை மதிப்பிடு</string>
+    <string name="settings_rate_title">Document Scanner-PDF Converter-வை மதிப்பிடு</string>
     <string name="settings_rate_subtitle">Google Play-இல் மதிப்பீடு அளியுங்கள்</string>
     <string name="settings_feedback_subtitle">எது வேலை செய்கிறது, எது இல்லை என்று சொல்லுங்கள்</string>
     <string name="settings_report_issue_title">பிரச்சனையைப் புகாரளி</string>
@@ -221,7 +221,7 @@
     <string name="settings_free_space_done">%1$s விடுவிக்கப்பட்டது</string>
     <string name="settings_footer_privacy">உங்கள் ஆவணங்கள் உங்கள் ஃபோனிலேயே இருக்கும். Google இன் ML Kit சாதன அடையாளங்காட்டி உட்பட கண்டறிதல் தரவை அனுப்பலாம்; ஆனால் உங்கள் படங்களையோ உரையையோ ஒருபோதும் அனுப்பாது.</string>
     <string name="settings_privacy_dialog_title">உங்கள் ஸ்கேன்கள் இந்த ஃபோனிலேயே இருக்கும்</string>
-    <string name="settings_privacy_dialog_account">ScanPro-க்கு அக்கவுண்ட் தேவையில்லை, உங்கள் ஆவணங்கள் உங்கள் ஃபோனிலேயே இருக்கும். உரை அறிதல், PDF கருவிகள் சாதனத்திலேயே இயங்கும். Google இன் ML Kit (உரை அறிதல், QR மற்றும் பார்கோடு படித்தல், மொழிபெயர்ப்பு, Google ML Kit AI ஸ்கேனர்) சாதன அடையாளங்காட்டி உட்பட கண்டறிதல் தரவை Google க்கு அனுப்புகிறது; ஆனால் உங்கள் படங்களையோ உரையையோ ஒருபோதும் அனுப்பாது.</string>
+    <string name="settings_privacy_dialog_account">Document Scanner-PDF Converter-க்கு அக்கவுண்ட் தேவையில்லை, உங்கள் ஆவணங்கள் உங்கள் ஃபோனிலேயே இருக்கும். உரை அறிதல், PDF கருவிகள் சாதனத்திலேயே இயங்கும். Google இன் ML Kit (உரை அறிதல், QR மற்றும் பார்கோடு படித்தல், மொழிபெயர்ப்பு, Google ML Kit AI ஸ்கேனர்) சாதன அடையாளங்காட்டி உட்பட கண்டறிதல் தரவை Google க்கு அனுப்புகிறது; ஆனால் உங்கள் படங்களையோ உரையையோ ஒருபோதும் அனுப்பாது.</string>
     <string name="settings_privacy_dialog_storage">ஃபைல்கள் ஆப்பின் தனிப்பட்ட ஸ்டோரேஜில் வைக்கப்படும். நீங்களே பகிர்ந்தால், பிரிண்ட் செய்தால் அல்லது சேமித்தால் மட்டுமே மற்ற ஆப்கள் ஆவணத்தைப் பார்க்கும்.</string>
     <string name="settings_privacy_dialog_translation">Google Play சேவைகள் உரை அறிதல் மற்றும் ஸ்கேனர் கூறுகளை டவுன்லோடு செய்யலாம். மொழிபெயர்ப்புக்கான மொழித் தொகுப்புகள் நீங்கள் ஒரு மொழியைத் தேர்வுசெய்யும்போது மட்டுமே Google-இலிருந்து டவுன்லோடு செய்யப்படும்.</string>
     <string name="settings_privacy_dialog_camera">கேமரா அணுகல் ஸ்கேனிங்குக்கு மட்டுமே. ஃபோட்டோ லைப்ரரி அனுமதி கேட்கப்படாது; நீங்கள் இறக்குமதி செய்யும் படங்கள் சிஸ்டம் பிக்கர் வழியாக வரும்.</string>
@@ -229,7 +229,7 @@
     <string name="lib_menu_lock_folder">ஃபோல்டரைப் பூட்டு</string>
     <string name="lib_menu_unlock_folder">பூட்டை நீக்கு</string>
     <string name="lib_lock_folder_title">“%1$s” பூட்டவா?</string>
-    <string name="lib_lock_folder_message">இதன் ஆவணங்கள் அனைத்தும், சமீபத்தியவை, தேடல் ஆகியவற்றில் காட்டப்படாது; ஃபோல்டரைத் திறக்க உங்கள் கைரேகை, முகம் அல்லது திரைப் பூட்டு கேட்கப்படும். இது ScanPro-க்குள் மட்டும் ஃபோல்டரை மறைக்கிறது; ஃபைல்கள் என்க்ரிப்ட் செய்யப்படாது, பேக்அப்பில் அவை இருக்கும்.</string>
+    <string name="lib_lock_folder_message">இதன் ஆவணங்கள் அனைத்தும், சமீபத்தியவை, தேடல் ஆகியவற்றில் காட்டப்படாது; ஃபோல்டரைத் திறக்க உங்கள் கைரேகை, முகம் அல்லது திரைப் பூட்டு கேட்கப்படும். இது Document Scanner-PDF Converter-க்குள் மட்டும் ஃபோல்டரை மறைக்கிறது; ஃபைல்கள் என்க்ரிப்ட் செய்யப்படாது, பேக்அப்பில் அவை இருக்கும்.</string>
     <string name="settings_default_mode_title">கேமரா இதில் திறக்கும்</string>
     <string name="settings_default_mode_subtitle">ஸ்கேனர் தொடங்கும் முறை</string>
     <string name="settings_default_filter_title">தொடக்க ஃபில்டர்</string>
@@ -264,7 +264,7 @@
     </plurals>
     <string name="home_recent_opened">திறந்தவை</string>
     <string name="home_recent_scans">ஸ்கேன்கள்</string>
-    <string name="settings_section_about">ScanPro பற்றி</string>
+    <string name="settings_section_about">Document Scanner-PDF Converter பற்றி</string>
     <string name="settings_group_more">மேலும்</string>
     <string name="settings_about_tagline">உங்கள் ஃபோனில் ஆஃப்லைனில் இயங்கும் ஆவண ஸ்கேனர் மற்றும் PDF கருவித்தொகுப்பு.</string>
     <string name="settings_group_general">பொது</string>

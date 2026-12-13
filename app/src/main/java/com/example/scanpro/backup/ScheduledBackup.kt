@@ -120,10 +120,15 @@ class ScheduledBackupStore(context: Context, private val box: SecretBox = Keysto
 /** Naming and tidy-up of the dated folders the scheduled backup creates. Only folders matching this name are ever pruned. */
 object ScheduledBackupFolders {
     const val KEEP = 3
-    private val pattern = Regex("""^ScanPro backup \d{4}-\d{2}-\d{2}( \(\d+\))?$""")
+    // Folders made before the rename of the app are called "ScanPro backup ..."; they are still this app's own and are
+    // still pruned. New ones are "Document Scanner-PDF Converter backup ...".
+    private val pattern = Regex("""^(?:Document Scanner-PDF Converter|ScanAnytime|ScanPro) backup \d{4}-\d{2}-\d{2}( \(\d+\))?$""")
 
     fun nameFor(now: Long): String =
-        "ScanPro backup " + SimpleDateFormat("yyyy-MM-dd", Locale.US).format(java.util.Date(now))
+        "Document Scanner-PDF Converter backup " + SimpleDateFormat("yyyy-MM-dd", Locale.US).format(java.util.Date(now))
+
+    /** The part of a name that orders it in time (the date and any " (n)"), so the two prefixes sort together. */
+    private fun ageKey(name: String): String = name.substringAfter(" backup ")
 
     /**
      * BUG-data-1: a complete run prunes freely. If a document was skipped (unreadable pages) or nothing was written, the
@@ -138,7 +143,7 @@ object ScheduledBackupFolders {
      * Keeping [protect] after partial runs bounds the folder count at [keep] + 1 instead of letting it grow without limit.
      */
     fun toPrune(names: List<String>, keep: Int = KEEP, protect: String? = null): List<String> =
-        names.filter(pattern::matches).sortedDescending().drop(keep)
+        names.filter(pattern::matches).sortedByDescending(::ageKey).drop(keep)
             .filterNot { protect != null && (it == protect || it.startsWith("$protect (")) }
 }
 

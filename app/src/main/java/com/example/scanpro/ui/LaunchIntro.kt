@@ -6,11 +6,14 @@ import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -62,7 +65,7 @@ import kotlin.math.roundToInt
  *   0.00-0.72  the icon dips and springs; the mint scan line sweeps down the page, the text lines write themselves in
  *   0.55-0.86  the brackets breathe out and snap tight; a white halo ripples out
  *   0.66-1.24  an indigo-azure-teal flood grows out of the icon until it fills the screen; soft lights drift in
- *   0.92-1.52  "ScanPro" and the tagline rise into place and hold
+ *   0.92-1.52  the app name and the tagline rise into place and hold
  *   1.52-1.78  the icon zooms through and is gone before the app shows
  *   1.66-2.25  the colour crossfades into the app, which settles from 104 % (MainActivity, started by onReveal)
  * A tap skips to the zoom. One clock drives everything and is read only while drawing, so nothing recomposes per frame.
@@ -212,10 +215,16 @@ fun LaunchIntro(dark: Boolean, onReveal: () -> Unit, onFinished: () -> Unit, mod
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                "ScanPro",
-                style = TextStyle(fontFamily = ManropeFamily, fontWeight = FontWeight.ExtraBold, fontSize = 40.sp, letterSpacing = (-1).sp),
+                stringResource(R.string.brand_wordmark_stacked),
+                style = TextStyle(fontFamily = ManropeFamily, fontWeight = FontWeight.ExtraBold, fontSize = 36.sp, lineHeight = 40.sp, letterSpacing = (-1).sp),
                 color = Color.White,
-                modifier = Modifier.graphicsLayer {
+                textAlign = TextAlign.Center,
+                // The name is long, so it is set on two lines ("Document Scanner-" over "PDF Converter") and shrinks from
+                // 36 sp to fit a small phone. With a large system font size the first line may break after "Scanner-"
+                // (three lines) rather than shrink without limit.
+                maxLines = if (LocalDensity.current.fontScale > 1.3f) 3 else 2,
+                autoSize = TextAutoSize.StepBased(minFontSize = 18.sp, maxFontSize = 36.sp),
+                modifier = Modifier.padding(horizontal = 24.dp).graphicsLayer {
                     val t = clock.value
                     alpha = WordAlpha.at(t)
                     translationY = WordRise.at(t).dp.toPx()
@@ -226,7 +235,7 @@ fun LaunchIntro(dark: Boolean, onReveal: () -> Unit, onFinished: () -> Unit, mod
                 style = TextStyle(fontFamily = ManropeFamily, fontWeight = FontWeight.SemiBold, fontSize = 15.sp),
                 color = Color.White.copy(alpha = 0.85f),
                 textAlign = TextAlign.Center,
-                modifier = Modifier.graphicsLayer {
+                modifier = Modifier.padding(horizontal = 24.dp).graphicsLayer {
                     val t = clock.value
                     alpha = TagAlpha.at(t)
                     // The tagline sits 56dp below the wordmark's top in the design; the column already stacks them.

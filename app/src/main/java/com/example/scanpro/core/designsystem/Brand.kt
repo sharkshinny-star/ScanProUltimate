@@ -7,6 +7,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.platform.LocalDensity
 import kotlin.math.PI
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -15,6 +16,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -105,7 +107,6 @@ fun BrandMark(
     /** Documents in the library, or null while not known yet. A rise means a scan (or import) was just saved. */
     documentCount: Int? = null
 ) {
-    val brand = ScanProTheme.colors
     val name = stringResource(R.string.brand_wordmark)
     // 1 is at rest; 0 to 1 is one sweep. Read in the draw phase, so a sweep only redraws this canvas.
     val sweepProgress = remember { Animatable(1f) }
@@ -123,20 +124,9 @@ fun BrandMark(
             .semantics { contentDescription = name }
     ) {
         val s = this.size.minDimension
-        if (!bare) {
-            drawRoundRect(
-                brush = Brush.linearGradient(
-                    listOf(brand.gradientStart, brand.gradientEnd),
-                    start = Offset.Zero,
-                    end = Offset(s, s)
-                ),
-                cornerRadius = CornerRadius(s * 0.26f)
-            )
-        }
-        drawScanGlyph(
-            s, paper = Color.White, ink = brand.gradientStart.copy(alpha = 0.55f), line = brand.scanLine,
-            bracket = Color.White.copy(alpha = 0.9f), sweep = sweepProgress.value
-        )
+        val line = sweepProgress.value
+        // The scan line shows only while sweeping; at rest the icon is the plain artwork.
+        drawBrandIcon(s, background = !bare, scanLine = if (line < 1f) brandSweepY(line) else null, scanAlpha = sin(line * PI.toFloat()).coerceIn(0f, 1f))
     }
 }
 
@@ -248,18 +238,24 @@ internal fun DrawScope.drawScanGlyph(s: Float, paper: Color, ink: Color, line: C
     bracket(88f, 88f, -1f, -1f)
 }
 
-/** "ScanPro" set in the brand weight. */
+/**
+ * The app name set in the brand weight, on two lines ("Document Scanner-" over "PDF Converter"): the name is long, so
+ * it is broken after the hyphen and shrinks to fit the room beside the mark instead of being clipped.
+ */
 @Composable
 fun BrandWordmark(modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.onSurface) {
+    val name = stringResource(R.string.brand_wordmark)
+    // A large system font size is capped here: at the full size the first line cannot fit beside the mark.
+    val factor = minOf(1f, 1.3f / LocalDensity.current.fontScale)
     Text(
-        stringResource(R.string.brand_wordmark),
-        modifier = modifier,
-        style = MaterialTheme.typography.titleLarge,
+        stringResource(R.string.brand_wordmark_stacked),
+        modifier = modifier.semantics { contentDescription = name },
+        style = MaterialTheme.typography.titleMedium.copy(lineHeight = 17.sp * factor),
         fontWeight = FontWeight.ExtraBold,
-        letterSpacing = (-0.6).sp,
+        letterSpacing = (-0.4).sp,
         color = color,
-        maxLines = 1,
-        overflow = TextOverflow.Clip
+        maxLines = 2,
+        autoSize = TextAutoSize.StepBased(minFontSize = 10.sp * factor, maxFontSize = 15.sp * factor)
     )
 }
 

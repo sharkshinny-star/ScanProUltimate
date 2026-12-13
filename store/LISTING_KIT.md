@@ -5,19 +5,19 @@
 > The English (en-GB) text is the source. Nothing here has been uploaded anywhere.
 
 Files: `store/listing/<locale>/{title,short,full}.txt` for en-GB, hi-IN, kn-IN, ml-IN, ta-IN, te-IN.
-Limits (Play): title 30, short 80, full 4,000 characters. Checked by script on 2026-12-04:
+Limits (Play): title 30, short 80, full 4,000 characters. Re-checked by script on 2026-12-13 after the rebrand to Document Scanner-PDF Converter (title "Document Scanner-PDF Converter", short description from the owner's brief; the hi, kn, ml, ta and te titles keep the same Latin text, their short descriptions are new AI-drafted translations and their full texts only had the name swapped, so they all need the native read):
 
 | Locale | Title | Short | Full |
 |---|---|---|---|
-| en-GB | 28 | 62 | 1346 |
-| hi-IN | 27 | 70 | 1301 |
-| kn-IN | 22 | 76 | 1408 |
-| ml-IN | 27 | 76 | 1479 |
-| ta-IN | 29 | 80 (at the limit) | 1534 |
-| te-IN | 29 | 75 | 1330 |
+| en-GB | 24 | 71 | 1677 |
+| hi-IN | 24 | 80 | 1309 |
+| kn-IN | 24 | 69 | 1416 |
+| ml-IN | 24 | 79 | 1487 |
+| ta-IN | 24 | 69 | 1542 |
+| te-IN | 24 | 77 | 1338 |
 
-Kannada's title omits "offline" to fit; the short description carries it for the other five, and none of the Kannada
-text claims more than the English does.
+The old titles said "Offline PDF Scanner"; the new title does not, so "offline" and "no account, no ads" now live in the full
+descriptions. Hindi's short description is exactly 80 characters (at the limit).
 
 ## Policy check (Play metadata policy)
 - No "best", "#1", "top", award or ranking claims; no competitor names; no price or promotion words in the title.
@@ -29,7 +29,7 @@ text claims more than the English does.
 | Claim in the text | Evidence | Status |
 |---|---|---|
 | No account | `docs/planning/FEATURE_MATRIX.md` row "Account, cloud, ads, tracking"; strings `lib_privacy_line` (`strings_library.xml:52`) | True in code |
-| No ads, no tracking, no ScanPro server | same row; `build.gradle.kts` dependencies hold no ads or analytics SDK (checked 2026-12-04 with grep of the dependency block) | True |
+| No ads, no tracking, no server of ours | same row; `build.gradle.kts` dependencies hold no ads or analytics SDK (checked 2026-12-04 with grep of the dependency block) | True |
 | Documents stay on the phone | `strings_library.xml:232`, `docs/release/PRIVACY_POLICY_TEMPLATE.md:40`; INTERNET permission is for Play-services model downloads, translation packs and ML Kit diagnostics only (manifest comment, `AndroidManifest.xml:10-13`) | True, with the diagnostics disclosure kept |
 | ML Kit may send diagnostics, never images or text | R134 (`AUDIT_FINDINGS.md`), `settings_footer_privacy` | True |
 | Scanning, OCR and PDF tools run on the phone | `docs/planning/FEATURE_MATRIX.md` rows "Free, unlimited, offline OCR" and tools; first use of some ML Kit components may need a connection (Play services download) | **Owner device check: airplane-mode run after a fresh install.** The text says "run on the phone", not "no internet ever" |
@@ -45,6 +45,9 @@ text claims more than the English does.
 | Widget and quick tile | `docs/planning/FEATURE_MATRIX.md:33`; `ScanTileService` in the manifest | True |
 | No watermark, no page limit, no subscription | `docs/planning/FEATURE_MATRIX.md:47,84` | True |
 | App in English, Hindi, Kannada, Malayalam, Tamil, Telugu | `res/values`, `values-hi`, `-kn`, `-ml`, `-ta`, `-te` | True |
+| Edit, merge, split, convert, compress and sign PDFs (short description, rebrand 2026-12-13) | `ToolCatalogue.kt` tool ids `edit_pdf`, `merge`, `split`, `convert_img`/`office`, `compress`, `sign`; sign is a visual signature (the long description says so) | True in code; **confirm on a phone** |
+| Image to PDF | `ToolCatalogue.kt` tool id `img2pdf` | True in code |
+| PDF reader | `feature/viewer/PdfViewerScreen.kt`, in-viewer search | True in code |
 | Not claimed (not true or unverified) | Cloud sync, Excel or PowerPoint export (R156), stain removal (R147), launch speed or size numbers, ratings, "fastest" | Left out on purpose |
 
 ## Screenshot shot list (8, from the release build, one message each)

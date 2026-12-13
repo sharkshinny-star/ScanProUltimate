@@ -77,7 +77,7 @@ class CameraPermissionAskTest {
         for (tag in listOf("en", "hi", "kn", "ml", "ta", "te")) {
             val conf = android.content.res.Configuration(app.resources.configuration).apply { setLocale(Locale.forLanguageTag(tag)) }
             val body = app.createConfigurationContext(conf).getString(R.string.scan_permission_body)
-            assertTrue("$tag: $body", body.contains("ScanPro"))
+            assertTrue("$tag: $body", body.contains("Document Scanner-PDF Converter"))
             assertFalse("$tag: $body", body.contains("Pro scanner") || body.contains("Pro स्कैनर"))
         }
     }

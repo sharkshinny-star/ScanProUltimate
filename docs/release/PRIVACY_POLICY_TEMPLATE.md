@@ -1,4 +1,4 @@
-# Privacy Policy Template — ScanPro Ultimate
+# Privacy Policy Template — Document Scanner-PDF Converter
 
 > **The publishable page is `docs/privacy-policy/index.html`** (finished text; only the owner's details are left to fill). This file is the older template; if you change one, change the other.
 >
@@ -11,7 +11,7 @@
 
 ## 1. Overview
 
-ScanPro Ultimate is designed as an offline-first document scanner. By default, documents, page images, OCR text, document metadata, annotations, and generated files are stored locally in the app's private storage on your Android device. The app does not require an account for its core scanning workflow.
+Document Scanner-PDF Converter is designed as an offline-first document scanner. By default, documents, page images, OCR text, document metadata, annotations, and generated files are stored locally in the app's private storage on your Android device. The app does not require an account for its core scanning workflow.
 
 ## 2. Camera and imported files
 
@@ -53,7 +53,7 @@ When requested, the app can create a password-protected PDF. Security depends on
 
 ## 9. Sharing, printing, and saving copies
 
-When you choose Share, Print, or Save a copy, the app provides the selected file to Android or to the destination app/service you choose. Once a file leaves ScanPro Ultimate, the receiving app/service's privacy practices apply.
+When you choose Share, Print, or Save a copy, the app provides the selected file to Android or to the destination app/service you choose. Once a file leaves Document Scanner-PDF Converter, the receiving app/service's privacy practices apply.
 
 ## 10. Trash and deletion
 

@@ -1,4 +1,4 @@
-# ScanPro: Google Play store listing
+# Document Scanner-PDF Converter: Google Play store listing
 
 Date: 2026-11-22 · Branch: `claude/awesome-clarke-ussjo3`
 Evidence: features checked against the source (string resources, tool list, manifest), listing rules from official Google
@@ -12,21 +12,21 @@ Limits ([Store listing](https://support.google.com/googleplay/android-developer/
 80, full description 4,000 characters; no emojis, no ranking or price claims ("#1", "best", "free"), no testimonials, no
 keyword stuffing. Counts below were made with Python `len()` on the exact text (Unicode characters; "•" counts as one).
 
-## 1. App name (28 / 30)
+## 1. App name (30 / 30)
 
 ```
-ScanPro: Scanner & PDF Tools
+Document Scanner-PDF Converter
 ```
 
-Alternative: `ScanPro` (7). The launcher label stays `ScanPro` (`app_name`).
+Owner's final title (2026-12-13, the rebrand from ScanPro): exactly 30 characters, with a plain hyphen and no spaces around it. The launcher label is the same text (`app_name`). Tagline: "Scan Anything. Convert with Ease." Headline: "One App. All Your PDF Needs." Category: Productivity. Not confirmed: trademark clearance, and whether a keyword-heavy title ranks or converts better (run a Store Listing Experiment, `store/LISTING_KIT.md`). The application ID stays `com.scanpro.android` (not verified: whether that package is already registered on Play; it is kept either way).
 
 ## 2. Short description (71 / 80)
 
 ```
-Scan documents to PDF, recognise text and work with PDFs on your phone.
+Scan documents, edit, merge, convert, compress and sign PDFs with ease.
 ```
 
-## 3. Full description (2844 / 4,000)
+## 3. Full description (3105 / 4,000)
 
 Rules followed: no superlatives; OCR described as imperfect; Sign PDF described as a visual signature; UPI described as a
 QR generator and hand-off (no payments); ML Kit diagnostics and downloads disclosed; the All files access feature is
@@ -34,10 +34,12 @@ not in the Play build and so is not described.
 
 Owner decision 2026-11-19 (F225): the Play build has **no** All files access (`-Pscanpro.allFilesAccess=false`), so the
 "FILES ON YOUR PHONE" section and the matching release-note line are removed below. If the declaration is ever filed and
-approved, put this back after the scan-history line: `FILES ON YOUR PHONE / • With your permission, list and open the PDFs, images, Word, Excel and other documents already on your phone, and send them to the PDF tools. ScanPro only reads these files; everything else works without this permission`
+approved, put this back after the scan-history line: `FILES ON YOUR PHONE / • With your permission, list and open the PDFs, images, Word, Excel and other documents already on your phone, and send them to the PDF tools. Document Scanner-PDF Converter only reads these files; everything else works without this permission`
 
 ```
-ScanPro turns your phone into a document scanner and PDF toolkit. Your scans, recognised text and documents are kept in the app's private storage on your phone. There is no account and no advertising.
+PDF scanner and PDF tools in one app: scan documents, edit, merge, convert, compress and sign PDFs with ease. One app for all your PDF needs.
+
+Document Scanner-PDF Converter turns your phone into a document scanner and PDF toolkit. Scan anything, convert with ease. Your scans, recognised text and documents are kept in the app's private storage on your phone. There is no account and no advertising.
 
 SCAN
 • Camera scanning with automatic page-edge detection, perspective correction and crop you can adjust by hand
@@ -46,7 +48,7 @@ SCAN
 • Page filters (such as Original, Magic Colour and black and white), plus rotate, reorder and retake
 • Import photos with Android's photo picker, or PDFs and images shared from other apps
 
-RECOGNISE TEXT (OCR)
+RECOGNISE TEXT (OCR SCANNER)
 • Recognises Latin, Devanagari, Chinese, Japanese and Korean text on the phone using Google ML Kit
 • Search your library by the words in your scans, then copy, correct or export the text
 • Make an existing PDF searchable
@@ -55,7 +57,8 @@ RECOGNISE TEXT (OCR)
 PDF TOOLS
 • Merge, split, extract, insert, rotate and organise pages; remove blank pages
 • Compress PDFs and images; resize, crop and convert images
-• Convert images and Office files to PDF, and PDF to images, Word, Excel or text
+• Image to PDF and Office to PDF: convert images and Office files to PDF, and PDF to images, Word, Excel or text
+• PDF reader: open, read and search your PDFs
 • Add page numbers, headers and footers, watermarks and several pages per sheet
 • Fill PDF forms, flatten forms and comments, crop pages, convert to greyscale, invert colours
 • Edit the text of a PDF, and redact words or areas: redacted pages are redrawn as pictures and the saved copy is checked before it is kept
@@ -64,7 +67,7 @@ PDF TOOLS
 
 QR AND BARCODES
 • Scan QR codes and barcodes, with a preview before a web link opens
-• Create QR codes, including a UPI payment code for your own UPI ID. ScanPro does not make payments: paying opens the UPI app you choose
+• Create QR codes, including a UPI payment code for your own UPI ID. Document Scanner-PDF Converter does not make payments: paying opens the UPI app you choose
 • Keep a scan history, stored encrypted on your phone, or turn it off
 
 PRIVACY AND SECURITY
@@ -89,15 +92,15 @@ translation download and OCR language packs arrive through Play as described.
 | Category | Productivity (alternative: Business) | Owner decision |
 | Tags | Choose from Play's list: document scanner, PDF, productivity (only tags Play offers) | Owner |
 | Contact e-mail (required) | `sharkshinny@gmail.com` (confirmed; matches `SupportLinks.EMAIL` and privacy policy) | Ready |
-| Website | Optional; e.g. `https://sharkshinny-star.github.io/scanpro-privacy/` | Owner |
+| Website | Optional; e.g. `https://sharkshinny-star.github.io/scanpro-privacy/`. `a matching domain` (alternative `a matching domain`) is only proposed: domain ownership, hosting and HTTPS are not verified, so nothing points there | Owner |
 | Privacy policy URL | `https://sharkshinny-star.github.io/scanpro-privacy/` (from `docs/privacy-policy/index.html`) | Live, verified 2026-12-04 |
 
 ## 5. Graphic assets
 
 | Asset | Spec ([Preview assets](https://support.google.com/googleplay/android-developer/answer/9866151)) | Status |
 |---|---|---|
-| App icon | 512 × 512 px, 32-bit PNG with alpha, ≤ 1024 KB | Made 2026-11-19: `assets/play-icon-512.png` (rendered from the launcher icon's vector paths and gradients, full square, 175 KB; the owner has not approved it yet) |
-| Feature graphic | 1024 × 500 px, JPEG or 24-bit PNG, no alpha | Made 2026-11-19: `assets/play-feature-graphic-1024x500.png` (icon glyph, name, "Scan, sign and organise documents on your phone", brand gradient, RGB without alpha; the owner has not approved it yet) |
+| App icon | 512 × 512 px, 32-bit PNG with alpha, ≤ 1024 KB | Made 2026-12-13 from the owner's icon artwork: `store/brand/document-scanner-pdf-converter-icon-512.png` (copy: `assets/play-icon-512.png`, 121 KB, full square, RGBA, no transparency); editable source `store/brand/document-scanner-pdf-converter-icon.svg`; `store/brand/build_icon.py` builds the launcher layers from the same SVG. Not yet approved by the owner for upload. |
+| Feature graphic | 1024 × 500 px, JPEG or 24-bit PNG, no alpha | Redrawn 2026-12-13: `assets/play-feature-graphic-1024x500.png` (built by `store/brand/build_feature_graphic.py`: the new icon, the name "Document Scanner-PDF Converter", "Scan Anything. Convert with Ease." and "One App. All Your PDF Needs."). Not yet approved by the owner for upload. |
 | Phone screenshots | 2–8, JPEG or 24-bit PNG, no alpha, shortest side 320–3840 px, long side ≤ 2 × short side | Seven made 2026-11-19 in `assets/screenshots/` (1080 × 1920, RGB): captioned renders of the app's own screens from the Robolectric screenshot tests with sample documents (library, search, PDF tools, organise pages, document, QR, app lock). Not phone captures: no camera shot, no status bar; the owner should add a real camera capture as the first image and has not approved these yet |
 | 7" and 10" tablet screenshots | Same rules; needed for tablet visibility | Not captured |
 | Promo video | Optional public or unlisted YouTube URL, ads off | Optional |

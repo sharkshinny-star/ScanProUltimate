@@ -95,7 +95,7 @@
     <string name="doc_protect_pdf_copy">PDF കോപ്പി സംരക്ഷിക്കുക</string>
     <string name="doc_protect_pdf_message">പങ്കിടാൻ പാസ്‌വേഡ് സംരക്ഷിത PDF ഉണ്ടാക്കുക.</string>
     <string name="doc_create">ഉണ്ടാക്കുക</string>
-    <string name="doc_encrypted_backup_title">എൻക്രിപ്റ്റ് ചെയ്ത ScanPro ബാക്കപ്പ്</string>
+    <string name="doc_encrypted_backup_title">എൻക്രിപ്റ്റ് ചെയ്ത Document Scanner-PDF Converter ബാക്കപ്പ്</string>
     <string name="doc_encrypted_backup_message">പേജ് ചിത്രങ്ങൾ, OCR, ഡോക്യുമെന്റ് ക്രമീകരണങ്ങൾ എന്നിവ AES-GCM എൻക്രിപ്റ്റ് ചെയ്ത, എവിടെയും കൊണ്ടുപോകാവുന്ന പാക്കേജിൽ ബാക്കപ്പ് ചെയ്യുന്നു.</string>
     <string name="doc_create_backup">ബാക്കപ്പ് ഉണ്ടാക്കുക</string>
     <string name="doc_add_text_to_page">പേജിൽ ടെക്സ്റ്റ് ചേർക്കുക</string>
@@ -274,7 +274,7 @@
     <string name="doc_saved_total">ആകെ %1$s</string>
     <string name="doc_saved_copy_total">ആകെ പകർത്തുക</string>
     <string name="doc_share_as_word">Word ആയി പങ്കിടുക</string>
-    <string name="doc_share_as_word_hint">ScanPro കണ്ടെത്തിയ വാക്കുകളിൽ നിന്നുള്ള എഡിറ്റ് ചെയ്യാവുന്ന ടെക്സ്റ്റ്</string>
+    <string name="doc_share_as_word_hint">Document Scanner-PDF Converter കണ്ടെത്തിയ വാക്കുകളിൽ നിന്നുള്ള എഡിറ്റ് ചെയ്യാവുന്ന ടെക്സ്റ്റ്</string>
     <string name="doc_colour_hex">ഹെക്സ് കോഡ്</string>
     <string name="doc_colour_palette">നിറങ്ങളുടെ പാലറ്റ്</string>
     <string name="doc_colour_chosen">തിരഞ്ഞെടുത്ത നിറം %1$s</string>

@@ -27,7 +27,7 @@ Malayalam, Tamil and Telugu at least twice; one 3-4 GB phone. Testers need a Goo
 list; do not collect anything else.
 
 ## One-page tester guide (send as text; translate with a native reader)
-**Thank you for testing ScanPro.** It scans paper to PDF on your phone. No account, no ads. About 15 minutes, then use it
+**Thank you for testing Document Scanner-PDF Converter.** It scans paper to PDF on your phone. No account, no ads. About 15 minutes, then use it
 normally for 14 days.
 1. Accept the invitation, install from the Play link, and **stay opted in for 14 days**. Please do not leave early.
 2. Open the app. Use your own language in the phone's settings or in the app.
@@ -38,7 +38,7 @@ normally for 14 days.
 7. Send feedback by email (template below). One email after day 3 and one after day 14 is plenty.
 
 ## Feedback email template (plain email; no tracking, no form, no analytics)
-> Subject: ScanPro test feedback
+> Subject: Document Scanner-PDF Converter test feedback
 > Phone (maker and model): ... Android version: ... Language used: ...
 > What I did: ...
 > What worked well: ...
@@ -50,7 +50,7 @@ normally for 14 days.
 ## Tester photos for the real set (optional, with written consent)
 The 60 tester photos in the exit test grow the real photo set (`docs/testing/REAL_PHOTO_SET.md`). Rules:
 - Only if the tester says yes in writing (an email reply is enough) to: which photos, that the photos are used only to
-  tune ScanPro's page detection and filters, that they may be deleted on request, and that no name is kept.
+  tune Document Scanner-PDF Converter's page detection and filters, that they may be deleted on request, and that no name is kept.
 - Photos must be of pages the tester owns, with no personal data visible (no ID numbers, faces, addresses, bank details).
   Testers should use sample or blanked pages.
 - Photos arrive by email or a private link they choose; the owner moves them to `~/ScanProRealPhotos` (as the real-set

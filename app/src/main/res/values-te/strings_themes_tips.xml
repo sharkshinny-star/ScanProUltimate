@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Colour themes, Home tips and the What's new sheet -->
-    <string name="whats_new_title">ScanPro‌లో కొత్తవి</string>
+    <string name="whats_new_title">Document Scanner-PDF Converter‌లో కొత్తవి</string>
     <string name="whats_new_images_to_pdf_title">చిత్రాల నుండి PDF: క్రమాన్ని మార్చండి &amp; క్రాప్ చేయండి</string>
     <string name="whats_new_images_to_pdf_body">PDF రూపొందించడానికి ముందు ఎంచుకున్న ఫోటోల క్రమాన్ని మార్చండి, పేజీలను తిప్పండి మరియు పెర్స్పెక్టివ్ మూలలను సరిచేయండి.</string>
     <string name="whats_new_pdf_tools_title">PDF క్రమపరచండి, కలపండి &amp; విభజించండి</string>
@@ -12,7 +12,7 @@
     <string name="whats_new_tips_body">మీరు ఇంకా ప్రయత్నించని ఫీచర్ గురించి చిన్న చిట్కా. సెట్టింగ్‌లలో వీటిని ఆఫ్ చేయవచ్చు.</string>
     <string name="whats_new_pick_colours">మీ రంగులు ఎంచుకోండి</string>
     <string name="whats_new_got_it">సరే</string>
-    <string name="settings_whats_new_title">ScanPro‌లో కొత్తవి</string>
+    <string name="settings_whats_new_title">Document Scanner-PDF Converter‌లో కొత్తవి</string>
     <string name="settings_whats_new_subtitle">తాజా ఫీచర్లు మరియు మెరుగుదలలను అన్వేషించండి</string>
     <string name="data_palette_indigo">ఇండిగో</string>
     <string name="data_palette_ocean">ఓషన్</string>
@@ -20,7 +20,7 @@
     <string name="data_palette_sunset">సన్‌సెట్</string>
     <string name="data_palette_berry">బెర్రీ</string>
     <string name="settings_palette_title">కలర్ థీమ్</string>
-    <string name="settings_palette_subtitle">ScanPro రంగులు ఎంచుకోండి</string>
+    <string name="settings_palette_subtitle">Document Scanner-PDF Converter రంగులు ఎంచుకోండి</string>
     <string name="settings_palette_subtitle_wallpaper">వాల్‌పేపర్ రంగులు ఆన్‌లో ఉన్నాయి. బదులుగా థీమ్ వాడాలంటే దాన్ని ఎంచుకోండి.</string>
     <string name="settings_home_tips_title">హోమ్‌లో చిట్కాలు</string>
     <string name="settings_home_tips_subtitle">మీరు ఇంకా ప్రయత్నించని ఫీచర్ గురించి చిన్న చిట్కా</string>
@@ -49,7 +49,7 @@
     <string name="tip_backup_body">ప్రతి డాక్యుమెంట్‌ను పాస్‌వర్డ్‌తో, మీరు ఎంచుకున్న ఫోల్డర్ లేదా క్లౌడ్ డ్రైవ్‌లో బ్యాకప్ చేయండి.</string>
     <string name="tip_backup_action">సెట్టింగ్‌లు తెరవండి</string>
     <string name="tip_theme_title">ఐదు కలర్ థీమ్‌లు</string>
-    <string name="tip_theme_body">ScanPro‌కు ఓషన్, ఎమరాల్డ్, సన్‌సెట్ లేదా బెర్రీ రంగులు, లైట్ లేదా డార్క్‌లో.</string>
+    <string name="tip_theme_body">Document Scanner-PDF Converter‌కు ఓషన్, ఎమరాల్డ్, సన్‌సెట్ లేదా బెర్రీ రంగులు, లైట్ లేదా డార్క్‌లో.</string>
     <string name="tip_theme_action">రంగులు ఎంచుకోండి</string>
-    <string name="launch_tagline">స్కాన్ చేయండి. వెతకండి. షేర్ చేయండి.</string>
+    <string name="launch_tagline">ఏదైనా స్కాన్ చేయండి. సులభంగా మార్చండి.</string>
 </resources>

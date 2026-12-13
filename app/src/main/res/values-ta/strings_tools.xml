@@ -101,7 +101,7 @@
     <string name="viewer_print_save_as_pdf">பிரிண்ட் / PDF-ஆகச் சேமி</string>
     <string name="viewer_could_not_open_file">ஃபைலைத் திறக்க முடியவில்லை. அது நகர்த்தப்பட்டிருக்கலாம் அல்லது நீக்கப்பட்டிருக்கலாம்.</string>
     <string name="viewer_load_failed">ஆவணத்தை ஏற்ற முடியவில்லை</string>
-    <string name="viewer_access_lost">இந்த ஃபைலை ScanPro-வால் இனித் திறக்க முடியவில்லை. அது நகர்த்தப்பட்டிருக்கலாம், நீக்கப்பட்டிருக்கலாம் அல்லது அதற்கான அணுகல் காலாவதியாகியிருக்கலாம். ஃபைலை மீண்டும் தேர்ந்தெடுக்கவும்.</string>
+    <string name="viewer_access_lost">இந்த ஃபைலை Document Scanner-PDF Converter-வால் இனித் திறக்க முடியவில்லை. அது நகர்த்தப்பட்டிருக்கலாம், நீக்கப்பட்டிருக்கலாம் அல்லது அதற்கான அணுகல் காலாவதியாகியிருக்கலாம். ஃபைலை மீண்டும் தேர்ந்தெடுக்கவும்.</string>
     <string name="tools_recent_unavailable">இந்த ஃபைலை இனித் திறக்க முடியாது. அது நகர்த்தப்பட்டிருக்கலாம் அல்லது நீக்கப்பட்டிருக்கலாம், அதனால் சமீபத்தியவை பட்டியலிலிருந்து நீக்கப்பட்டது.</string>
     <string name="tools_img2pdf_crop_failed_title">பக்கத்தை க்ராப் செய்ய முடியவில்லை</string>
     <string name="tools_img2pdf_crop_failed">புகைப்படத்தை க்ராப் செய்ய முடியவில்லை, அதனால் அது முன்பு போலவே இருக்கும். மீண்டும் முயலவும் அல்லது பட்டியலிலிருந்து நீக்கவும்.</string>
@@ -285,7 +285,7 @@
     <string name="tools_resize_img_unchanged">அசலிலிருந்து வேறுபட்ட அளவைத் தேர்ந்தெடுக்கவும்.</string>
     <string name="tools_fill_no_fields_title">நிரப்பக்கூடிய புலங்கள் இல்லை</string>
     <string name="tools_fill_no_fields_action">PDF-இல் தட்டச்சு செய்</string>
-    <string name="tools_fill_no_fields_body_scan">இந்த PDF-இல் நிரப்ப படிவப் புலங்கள் இல்லை. இது ஸ்கேன் செய்த அல்லது அச்சிட்ட படிவம் என்றால், ScanPro அதன் கோடுகளையும் பெட்டிகளையும் கண்டறியும், அங்கே நீங்கள் எழுதலாம், டிக் செய்யலாம். அதன் பக்கங்களில் எங்கும் எழுதலாம் அல்லது கையொப்பமிடலாம்.</string>
+    <string name="tools_fill_no_fields_body_scan">இந்த PDF-இல் நிரப்ப படிவப் புலங்கள் இல்லை. இது ஸ்கேன் செய்த அல்லது அச்சிட்ட படிவம் என்றால், Document Scanner-PDF Converter அதன் கோடுகளையும் பெட்டிகளையும் கண்டறியும், அங்கே நீங்கள் எழுதலாம், டிக் செய்யலாம். அதன் பக்கங்களில் எங்கும் எழுதலாம் அல்லது கையொப்பமிடலாம்.</string>
     <string name="tools_fill_no_fields_scan_action">ஸ்கேன் செய்த படிவமாக நிரப்பு</string>
     <string name="tools_resize_img_success">%1$d × %2$d px அளவுக்கு மாற்றப்பட்டது (%3$s)</string>
 
@@ -449,7 +449,7 @@
     <string name="tools_results_save">சாதனத்தில் சேமி</string>
     <string name="tools_results_delete">நீக்கு</string>
     <string name="tools_results_delete_title">இந்தக் கோப்பை நீக்கவா?</string>
-    <string name="tools_results_delete_body">%1$s ScanPro-இலிருந்து அகற்றப்படும். நீங்கள் சேமித்த அல்லது பகிர்ந்த நகல்களுக்கு எதுவும் ஆகாது.</string>
+    <string name="tools_results_delete_body">%1$s Document Scanner-PDF Converter-இலிருந்து அகற்றப்படும். நீங்கள் சேமித்த அல்லது பகிர்ந்த நகல்களுக்கு எதுவும் ஆகாது.</string>
     <string name="tools_result_kept_note">நீங்கள் நீக்கும் வரை கருவிகள் › உங்கள் முடிவுகள் பகுதியில் வைக்கப்படும்</string>
     <!-- F140: one line under each tool on the Tools page -->
     <string name="tools_desc_merge">PDF-களை ஒன்றாக இணைக்கவும்</string>

@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="support_subject_feedback">ScanPro ಪ್ರತಿಕ್ರಿಯೆ</string>
-    <string name="support_subject_issue">ScanPro ಸಮಸ್ಯೆ ವರದಿ</string>
-    <string name="support_subject_feature">ScanPro ಫೀಚರ್ ಸಲಹೆ</string>
+    <string name="support_subject_feedback">Document Scanner-PDF Converter ಪ್ರತಿಕ್ರಿಯೆ</string>
+    <string name="support_subject_issue">Document Scanner-PDF Converter ಸಮಸ್ಯೆ ವರದಿ</string>
+    <string name="support_subject_feature">Document Scanner-PDF Converter ಫೀಚರ್ ಸಲಹೆ</string>
     <string name="support_prompt_feedback">ಯಾವುದು ಚೆನ್ನಾಗಿ ಕೆಲಸ ಮಾಡುತ್ತಿದೆ, ಯಾವುದು ಇಲ್ಲ?</string>
     <string name="support_prompt_issue">ಏನಾಯಿತು, ಮತ್ತು ನೀವು ಏನನ್ನು ನಿರೀಕ್ಷಿಸಿದ್ದಿರಿ?\nಮತ್ತೆ ಹಾಗೆ ಆಗುವ ಹಂತಗಳು:\n1.\n2.\n3.</string>
-    <string name="support_prompt_feature">ScanPro ಏನು ಮಾಡಬೇಕೆಂದು ನೀವು ಬಯಸುತ್ತೀರಿ?</string>
+    <string name="support_prompt_feature">Document Scanner-PDF Converter ಏನು ಮಾಡಬೇಕೆಂದು ನೀವು ಬಯಸುತ್ತೀರಿ?</string>
     <string name="support_to_line">ಗೆ: %1$s</string>
     <string name="support_subject_line">ವಿಷಯ: %1$s</string>
     <string name="support_delivery_email">ವಿವರಗಳು ತುಂಬಿದ ನಿಮ್ಮ ಇಮೇಲ್ ಆ್ಯಪ್ ತೆರೆಯಿತು</string>
     <string name="support_delivery_share">ಯಾವುದೇ ಇಮೇಲ್ ಆ್ಯಪ್ ಸಿಗಲಿಲ್ಲ; ಸಂದೇಶ ಕಳುಹಿಸಲು ಒಂದು ಆ್ಯಪ್ ಆಯ್ಕೆಮಾಡಿ</string>
     <string name="support_delivery_clipboard">ಸಂದೇಶವನ್ನು ಕಾಪಿ ಮಾಡಲಾಗಿದೆ; %1$s ಗೆ ಯಾವುದೇ ಇಮೇಲ್‌ನಲ್ಲಿ ಪೇಸ್ಟ್ ಮಾಡಿ</string>
-    <string name="export_id_copy_footer">ScanPro Studio ರಚಿಸಿದ ID ಪ್ರತಿ</string>
+    <string name="export_id_copy_footer">Document Scanner-PDF Converter ರಚಿಸಿದ ID ಪ್ರತಿ</string>
     <string name="export_err_page_unreadable">ಪುಟ %1$d ಓದಲು ಆಗಲಿಲ್ಲ</string>
     <string name="export_err_id_copy_no_pages">ID ಪ್ರತಿಗೆ ಕನಿಷ್ಠ ಒಂದು ಪುಟ ಬೇಕು</string>
     <string name="export_err_no_pages">ಡಾಕ್ಯುಮೆಂಟ್‌ನಲ್ಲಿ ಪುಟಗಳಿಲ್ಲ</string>

@@ -54,7 +54,7 @@
     <string name="qrgen_size_option">%1$d px</string>
     <string name="qrgen_barcode_preview">Barcode preview</string>
     <string name="qrgen_save_gallery">Save to gallery</string>
-    <string name="qrgen_saved_gallery">Saved to Pictures/ScanPro</string>
+    <string name="qrgen_saved_gallery">Saved to Pictures/Document Scanner-PDF Converter</string>
     <string name="qrgen_copy_text">Copy text</string>
     <string name="qrgen_copied">Copied</string>
     <string name="qrgen_clip_label">Code text</string>

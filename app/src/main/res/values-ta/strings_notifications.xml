@@ -9,9 +9,9 @@
     <string name="notify_finished_title">முடிந்தது</string>
     <string name="notify_failed_title">முடிக்க முடியவில்லை</string>
     <string name="notify_scan_saved">உங்கள் ஸ்கேன் சேமிக்கப்பட்டது. திறக்கத் தட்டவும்.</string>
-    <string name="notify_scan_failed">உங்கள் ஸ்கேன் இன்னும் சேமிக்கப்படவில்லை. மீண்டும் முயல ScanPro-வைத் திறக்கவும்; ஃபோட்டோக்கள் வைக்கப்பட்டுள்ளன.</string>
-    <string name="notify_open_to_see">விவரங்களைப் பார்க்க ScanPro-வைத் திறக்கவும்</string>
-    <string name="notify_public_text">விவரங்களுக்கு ScanPro-வைத் திறக்கவும்</string>
+    <string name="notify_scan_failed">உங்கள் ஸ்கேன் இன்னும் சேமிக்கப்படவில்லை. மீண்டும் முயல Document Scanner-PDF Converter-வைத் திறக்கவும்; ஃபோட்டோக்கள் வைக்கப்பட்டுள்ளன.</string>
+    <string name="notify_open_to_see">விவரங்களைப் பார்க்க Document Scanner-PDF Converter-வைத் திறக்கவும்</string>
+    <string name="notify_public_text">விவரங்களுக்கு Document Scanner-PDF Converter-வைத் திறக்கவும்</string>
     <string name="notify_trash_title">குப்பைத் தொட்டி</string>
     <plurals name="notify_trash_body">
         <item quantity="one">%1$d ஆவணம் ஒரு நாளுக்குள் நிரந்தரமாக நீக்கப்படும்</item>
@@ -21,7 +21,7 @@
     <string name="notify_backup_body">ஒரு மாதமாக உங்கள் ஆவணங்களை பேக்கப் எடுக்கவில்லை</string>
     <string name="settings_section_notifications">அறிவிப்புகள்</string>
     <string name="settings_notifications_off_title">அறிவிப்புகள் ஆஃப் செய்யப்பட்டுள்ளன</string>
-    <string name="settings_notifications_off_body">வேலை முடிந்ததும் ScanPro உங்களுக்குத் தெரிவிக்க, அவற்றை அனுமதிக்கத் தட்டவும்</string>
+    <string name="settings_notifications_off_body">வேலை முடிந்ததும் Document Scanner-PDF Converter உங்களுக்குத் தெரிவிக்க, அவற்றை அனுமதிக்கத் தட்டவும்</string>
     <string name="settings_notify_finished_title">முடிந்த வேலைகள்</string>
     <string name="settings_notify_finished_body">நீங்கள் வேறு ஆப்பில் இருக்கும்போது ஸ்கேன், ஏற்றுமதி அல்லது PDF கருவி முடிந்தால்</string>
     <string name="settings_notify_failures_title">தோல்வியடைந்த வேலைகள்</string>

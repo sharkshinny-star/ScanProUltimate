@@ -101,7 +101,7 @@
     <string name="viewer_print_save_as_pdf">ప్రింట్ / PDFగా సేవ్ చేయండి</string>
     <string name="viewer_could_not_open_file">ఫైల్‌ను తెరవలేకపోయాం. అది వేరే చోటికి తరలించబడి ఉండవచ్చు లేదా తొలగించబడి ఉండవచ్చు.</string>
     <string name="viewer_load_failed">డాక్యుమెంట్‌ను లోడ్ చేయలేకపోయాం</string>
-    <string name="viewer_access_lost">ఈ ఫైల్‌ను ScanPro ఇకపై తెరవలేదు. అది వేరే చోటికి మార్చబడి ఉండవచ్చు, తొలగించబడి ఉండవచ్చు లేదా దానికి ఉన్న యాక్సెస్ గడువు ముగిసి ఉండవచ్చు. ఫైల్‌ను మళ్లీ ఎంచుకోండి.</string>
+    <string name="viewer_access_lost">ఈ ఫైల్‌ను Document Scanner-PDF Converter ఇకపై తెరవలేదు. అది వేరే చోటికి మార్చబడి ఉండవచ్చు, తొలగించబడి ఉండవచ్చు లేదా దానికి ఉన్న యాక్సెస్ గడువు ముగిసి ఉండవచ్చు. ఫైల్‌ను మళ్లీ ఎంచుకోండి.</string>
     <string name="tools_recent_unavailable">ఈ ఫైల్ ఇకపై తెరవడం సాధ్యం కాదు. అది మార్చబడి లేదా తొలగించబడి ఉండవచ్చు, అందుకే ఇటీవలి జాబితా నుండి తీసివేశాం.</string>
     <string name="tools_img2pdf_crop_failed_title">పేజీని క్రాప్ చేయలేకపోయాం</string>
     <string name="tools_img2pdf_crop_failed">ఫోటోను క్రాప్ చేయలేకపోయాం, కాబట్టి అది మునుపటిలాగే ఉంటుంది. మళ్లీ ప్రయత్నించండి లేదా జాబితా నుండి తీసివేయండి.</string>
@@ -285,7 +285,7 @@
     <string name="tools_resize_img_unchanged">అసలు కంటే వేరే పరిమాణాన్ని ఎంచుకోండి.</string>
     <string name="tools_fill_no_fields_title">పూరించదగిన ఫీల్డ్‌లు లేవు</string>
     <string name="tools_fill_no_fields_action">PDFపై టైప్ చేయండి</string>
-    <string name="tools_fill_no_fields_body_scan">ఈ PDFలో నింపడానికి ఫారమ్ ఫీల్డ్‌లు లేవు. ఇది స్కాన్ చేసిన లేదా ముద్రించిన ఫారమ్ అయితే, ScanPro దాని గీతలు మరియు పెట్టెలను కనుగొంటుంది, అక్కడ మీరు రాయవచ్చు, టిక్ చేయవచ్చు. దాని పేజీలలో ఎక్కడైనా రాయవచ్చు లేదా సంతకం చేయవచ్చు.</string>
+    <string name="tools_fill_no_fields_body_scan">ఈ PDFలో నింపడానికి ఫారమ్ ఫీల్డ్‌లు లేవు. ఇది స్కాన్ చేసిన లేదా ముద్రించిన ఫారమ్ అయితే, Document Scanner-PDF Converter దాని గీతలు మరియు పెట్టెలను కనుగొంటుంది, అక్కడ మీరు రాయవచ్చు, టిక్ చేయవచ్చు. దాని పేజీలలో ఎక్కడైనా రాయవచ్చు లేదా సంతకం చేయవచ్చు.</string>
     <string name="tools_fill_no_fields_scan_action">స్కాన్ చేసిన ఫారమ్‌గా నింపండి</string>
     <string name="tools_resize_img_success">%1$d × %2$d pxకి మార్చబడింది (%3$s)</string>
 
@@ -449,7 +449,7 @@
     <string name="tools_results_save">పరికరంలో సేవ్ చేయండి</string>
     <string name="tools_results_delete">తొలగించు</string>
     <string name="tools_results_delete_title">ఈ ఫైల్‌ను తొలగించాలా?</string>
-    <string name="tools_results_delete_body">%1$s ScanPro నుండి తీసివేయబడుతుంది. మీరు సేవ్ చేసిన లేదా షేర్ చేసిన కాపీలకు ఏమీ కాదు.</string>
+    <string name="tools_results_delete_body">%1$s Document Scanner-PDF Converter నుండి తీసివేయబడుతుంది. మీరు సేవ్ చేసిన లేదా షేర్ చేసిన కాపీలకు ఏమీ కాదు.</string>
     <string name="tools_result_kept_note">మీరు తొలగించే వరకు టూల్స్ › మీ ఫలితాలు లో ఉంచబడుతుంది</string>
     <!-- F140: one line under each tool on the Tools page -->
     <string name="tools_desc_merge">PDFలను ఒకటిగా కలపండి</string>

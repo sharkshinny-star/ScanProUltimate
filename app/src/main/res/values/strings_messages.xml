@@ -128,7 +128,7 @@
     <string name="msg_erased">Erased</string>
     <string name="msg_share_protected_pdf">Share protected PDF</string>
     <string name="msg_encrypting_backup">Encrypting document backup…</string>
-    <string name="msg_share_encrypted_backup">Share encrypted ScanPro backup</string>
+    <string name="msg_share_encrypted_backup">Share encrypted Document Scanner-PDF Converter backup</string>
 
     <!-- PdfToolsViewModel -->
     <string name="msg_tools_still_working">Still working on the previous task</string>

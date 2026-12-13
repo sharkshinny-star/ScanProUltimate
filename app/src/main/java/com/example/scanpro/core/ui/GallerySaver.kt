@@ -8,7 +8,7 @@ import android.provider.MediaStore
 import java.io.File
 
 /**
- * Adds finished pictures (PDF to images, Extract images) to the phone's gallery as Pictures/ScanPro/<name> through
+ * Adds finished pictures (PDF to images, Extract images) to the phone's gallery as Pictures/Document Scanner-PDF Converter/<name> through
  * MediaStore. Android 10 and later only, where this needs no storage permission; on older Android it saves nothing and
  * the result card offers Share and Save to device instead.
  */
@@ -38,7 +38,7 @@ object GallerySaver {
             val values = ContentValues().apply {
                 put(MediaStore.Images.Media.DISPLAY_NAME, file.name)
                 put(MediaStore.Images.Media.MIME_TYPE, mime)
-                put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/ScanPro")
+                put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Document Scanner-PDF Converter")
                 put(MediaStore.Images.Media.IS_PENDING, 1)
             }
             val uri = runCatching { resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) }.getOrNull() ?: continue

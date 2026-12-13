@@ -20,6 +20,16 @@ class ScheduledBackupTest {
         override fun open(sealed: String) = if (broken) null else sealed.removePrefix("sealed:").reversed()
     }
 
+    /** The rename: folders made as "ScanPro backup ..." are still pruned, and sort by date beside the new "Document Scanner-PDF Converter backup ...". */
+    @Test fun foldersFromBeforeTheRenameAreStillPrunedByDate() {
+        val names = listOf(
+            "ScanPro backup 2026-12-01", "ScanPro backup 2026-12-08", "Document Scanner-PDF Converter backup 2026-12-15",
+            "Document Scanner-PDF Converter backup 2026-12-22", "ScanPro backup 2026-11-30", "ScanAnytime holiday"
+        )
+        val pruned = ScheduledBackupFolders.toPrune(names)
+        assertEquals("the newest three by date stay, whatever the prefix", listOf("ScanPro backup 2026-12-01", "ScanPro backup 2026-11-30"), pruned)
+    }
+
     @Test fun onlyTheAppsOwnOldFoldersArePruned() {
         val names = listOf(
             "ScanPro backup 2026-12-01", "ScanPro backup 2026-12-08", "ScanPro backup 2026-12-15", "ScanPro backup 2026-12-22",
@@ -51,7 +61,7 @@ class ScheduledBackupTest {
     }
 
     @Test fun folderNameIsDated() {
-        assertTrue(Regex("""ScanPro backup \d{4}-\d{2}-\d{2}""").matches(ScheduledBackupFolders.nameFor(0L)))
+        assertTrue(Regex("""Document Scanner-PDF Converter backup \d{4}-\d{2}-\d{2}""").matches(ScheduledBackupFolders.nameFor(0L)))
     }
 
     @Test fun passwordIsStoredSealedAndLostGracefully() {

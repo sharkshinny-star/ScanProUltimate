@@ -52,7 +52,7 @@
     <string name="qrgen_size_option">%1$d px</string>
     <string name="qrgen_barcode_preview">பார்கோடு முன்னோட்டம்</string>
     <string name="qrgen_save_gallery">கேலரியில் சேமி</string>
-    <string name="qrgen_saved_gallery">Pictures/ScanPro-இல் சேமிக்கப்பட்டது</string>
+    <string name="qrgen_saved_gallery">Pictures/Document Scanner-PDF Converter-இல் சேமிக்கப்பட்டது</string>
     <string name="qrgen_copy_text">உரையை நகலெடு</string>
     <string name="qrgen_copied">நகலெடுக்கப்பட்டது</string>
     <string name="qrgen_clip_label">குறியீட்டு உரை</string>

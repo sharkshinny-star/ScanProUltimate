@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="intro_welcome_scan_title">ஆவணங்களை விரைவாக ஸ்கேன் செய்யுங்கள்</string>
-    <string name="intro_welcome_scan_body">எந்தப் பக்கத்தை நோக்கியும் கேமராவைக் காட்டுங்கள்: ScanPro %1$s, அதை நேராக்கி சுத்தம் செய்கிறது.</string>
+    <string name="intro_welcome_scan_body">எந்தப் பக்கத்தை நோக்கியும் கேமராவைக் காட்டுங்கள்: Document Scanner-PDF Converter %1$s, அதை நேராக்கி சுத்தம் செய்கிறது.</string>
     <string name="intro_welcome_scan_keyword">ஓரங்களைக் கண்டறிகிறது</string>
     <string name="intro_welcome_files_title">கோப்புகளை எளிதாக நிர்வகியுங்கள்</string>
     <string name="intro_welcome_files_body">ஒவ்வொரு ஸ்கேனையும் %1$s வைத்திருங்கள், பக்கத்திலுள்ள சொற்களைக் கொண்டு மீண்டும் கண்டறியுங்கள்.</string>
@@ -19,7 +19,7 @@
     <string name="intro_book_order_left_first">இடது பக்கம் முதலில் சேமிக்கப்படும் (A | B). மாற்ற தட்டவும்.</string>
     <string name="intro_book_order_right_first">வலது பக்கம் முதலில் சேமிக்கப்படும் (B | A). மாற்ற தட்டவும்.</string>
     <string name="intro_book_two_pages">இரண்டு பக்கங்கள்</string>
-    <string name="intro_idcard_body">அட்டையை சமதளப் பரப்பில் தட்டையாக வைத்து சட்டகத்தை நிரப்புங்கள். முதலில் முன்பக்கம், பின் பின்பக்கம் ஸ்கேன் செய்யுங்கள்; ScanPro இரு பக்கங்களையும் ஒரே பக்கத்தில் வைக்கும்.</string>
+    <string name="intro_idcard_body">அட்டையை சமதளப் பரப்பில் தட்டையாக வைத்து சட்டகத்தை நிரப்புங்கள். முதலில் முன்பக்கம், பின் பின்பக்கம் ஸ்கேன் செய்யுங்கள்; Document Scanner-PDF Converter இரு பக்கங்களையும் ஒரே பக்கத்தில் வைக்கும்.</string>
     <string name="scan_passport_intro_title">பாஸ்போர்ட்டை ஸ்கேன் செய்தல்</string>
     <string name="intro_passport_body">பாஸ்போர்ட்டை புகைப்படப் பக்கத்தில் திறந்து சமமாக வைக்கவும். கீழே உள்ள இரண்டு எழுத்து வரிகள் தெரியும்படி பக்கத்தை எல்லைகளுக்குள் வைக்கவும்.</string>
 </resources>

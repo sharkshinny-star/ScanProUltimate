@@ -2,17 +2,17 @@
     <!-- MainActivity: app lock, compatibility scanner -->
     <string name="main_compat_scanner_no_pages">Google ML Kit AI Scanner did not return any pages</string>
     <string name="main_screen_lock_removed">This device no longer has a screen lock, so app lock was turned off</string>
-    <string name="main_compat_scanner_unavailable">Google ML Kit AI Scanner is unavailable on this device. Use ScanPro Native Camera instead.</string>
+    <string name="main_compat_scanner_unavailable">Google ML Kit AI Scanner is unavailable on this device. Use Document Scanner-PDF Converter Native Camera instead.</string>
     <string name="settings_scanner_engine_mlkit_unavailable">Needs Google Play services, which this phone doesn\'t have.</string>
-    <string name="scan_native_used_no_play">This phone has no Google Play services, so ScanPro Native Camera is used.</string>
+    <string name="scan_native_used_no_play">This phone has no Google Play services, so Document Scanner-PDF Converter Native Camera is used.</string>
     <string name="main_compat_scanner_progress_label">Getting Google ML Kit AI Scanner…</string>
     <string name="main_compat_scanner_download_pending">Google ML Kit AI Scanner is still downloading. It opens when it is ready.</string>
-    <string name="main_compat_scanner_no_play_services">This phone has no Google Play services, so Google ML Kit AI Scanner can\'t run. Use ScanPro Native Camera, or import photos.</string>
+    <string name="main_compat_scanner_no_play_services">This phone has no Google Play services, so Google ML Kit AI Scanner can\'t run. Use Document Scanner-PDF Converter Native Camera, or import photos.</string>
     <string name="main_compat_scanner_downloading">Getting Google ML Kit AI Scanner. This needs internet and can take a minute.</string>
-    <string name="main_compat_scanner_download_failed">Could not download Google ML Kit AI Scanner. Check your connection and try again, or use ScanPro Native Camera.</string>
+    <string name="main_compat_scanner_download_failed">Could not download Google ML Kit AI Scanner. Check your connection and try again, or use Document Scanner-PDF Converter Native Camera.</string>
     <string name="main_set_up_screen_lock">Set up a screen lock on this device to use app lock</string>
     <string name="main_device_auth_unavailable">Device authentication is unavailable right now. Try again shortly.</string>
-    <string name="main_unlock_title">Unlock ScanPro</string>
+    <string name="main_unlock_title">Unlock Document Scanner-PDF Converter</string>
     <string name="main_unlock_subtitle">Authenticate to access your private document library</string>
 
     <!-- App shell: protected PDF import dialog -->
@@ -25,7 +25,7 @@
     <string name="ui_welcome_get_started">Get started</string>
     <string name="welcome_scan_first">Scan your first page</string>
     <string name="ui_permissions_title">Allow access</string>
-    <string name="ui_permissions_body">ScanPro asks only for what it needs, and your documents stay on your phone. You can change this at any time in your phone\'s settings.</string>
+    <string name="ui_permissions_body">Document Scanner-PDF Converter asks only for what it needs, and your documents stay on your phone. You can change this at any time in your phone\'s settings.</string>
     <string name="ui_permission_camera_title">Camera</string>
     <string name="ui_permission_camera_body">To scan documents, ID cards and QR codes</string>
     <string name="ui_permission_notifications_title">Notifications</string>
@@ -192,7 +192,7 @@
     <string name="settings_scanner_engine_subtitle">AI-powered scanner or native pro camera</string>
     <string name="settings_scanner_engine_mlkit">Google ML Kit AI Scanner</string>
     <string name="settings_scanner_engine_mlkit_desc">Google deep-learning model with automatic page detection, auto-deskew, and shadow cleanup</string>
-    <string name="settings_scanner_engine_native">ScanPro Native Camera</string>
+    <string name="settings_scanner_engine_native">Document Scanner-PDF Converter Native Camera</string>
     <string name="settings_scanner_engine_native_desc">CameraX &amp; OpenCV with live edge HUD, level indicator, and ID card / Book modes</string>
     <string name="scan_ev">EV</string>
     <string name="doc_split_position">Split position</string>
@@ -210,7 +210,7 @@
     <string name="scan_take_photo">Take photo</string>
     <string name="scan_import_photos">Import photos</string>
     <string name="scan_permission_title">Allow the camera to scan</string>
-    <string name="scan_permission_body">ScanPro uses the camera only while you scan. Your documents stay on your phone.</string>
+    <string name="scan_permission_body">Document Scanner-PDF Converter uses the camera only while you scan. Your documents stay on your phone.</string>
     <string name="scan_permission_allow">Allow camera</string>
     <string name="scan_permission_open_settings">Open app settings</string>
     <string name="scan_permission_use_compat">Use Google ML Kit AI Scanner</string>
@@ -264,10 +264,10 @@
     <string name="scan_flash_auto">auto</string>
     <string name="scan_flash_on">on</string>
     <string name="scan_flash_torch">torch</string>
-    <string name="scan_permission_denied_body">Camera access was turned off for ScanPro. Turn it on under Permissions in the app\'s settings, then come back.</string>
-    <string name="core_recommend_app_subject">ScanPro</string>
-    <string name="core_recommend_app_text">Scan documents to PDF with ScanPro: %1$s</string>
-    <string name="core_share_app">Share ScanPro</string>
+    <string name="scan_permission_denied_body">Camera access was turned off for Document Scanner-PDF Converter. Turn it on under Permissions in the app\'s settings, then come back.</string>
+    <string name="core_recommend_app_subject">Document Scanner-PDF Converter</string>
+    <string name="core_recommend_app_text">Scan documents to PDF with Document Scanner-PDF Converter: %1$s</string>
+    <string name="core_share_app">Share Document Scanner-PDF Converter</string>
     <!-- Photos picked from the gallery that were left out; shown together, one per line. -->
     <plurals name="scan_pick_skipped_heic">
         <item quantity="one">%1$d HEIC photo was left out: it needs Android 9 or newer. Choose a JPG or PNG instead.</item>

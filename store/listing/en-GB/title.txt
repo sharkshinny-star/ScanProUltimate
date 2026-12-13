@@ -1,1 +1,1 @@
-ScanPro: Offline PDF Scanner
+Document Scanner-PDF Converter

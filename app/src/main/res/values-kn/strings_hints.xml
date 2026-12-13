@@ -29,7 +29,7 @@
     <string name="hint_tool_convert_img">ಚಿತ್ರಗಳನ್ನು PNG, JPG, WebP ಅಥವಾ PDF ಗೆ ಬದಲಾಯಿಸಿ.</string>
     <string name="hint_tool_resize_img">ಚಿತ್ರದ ಅಗಲ ಮತ್ತು ಎತ್ತರವನ್ನು ಬದಲಾಯಿಸಿ, ಅಥವಾ ಪಾಸ್‌ಪೋರ್ಟ್ ಗಾತ್ರದಂತಹ ಪೂರ್ವನಿಗದಿಯನ್ನು ಆರಿಸಿ.</string>
     <string name="hint_tour_scan_title">ಕ್ಷಣಗಳಲ್ಲಿ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ</string>
-    <string name="hint_tour_scan_body">ಪರದೆಯ ಕೆಳಭಾಗದಲ್ಲಿರುವ %1$s ಟ್ಯಾಪ್ ಮಾಡಿ. ScanPro ಅಂಚುಗಳನ್ನು ಕಂಡುಹಿಡಿದು, ಪ್ರತಿ ಪುಟವನ್ನು ನೇರಗೊಳಿಸಿ ಸ್ವಚ್ಛಗೊಳಿಸುತ್ತದೆ.</string>
+    <string name="hint_tour_scan_body">ಪರದೆಯ ಕೆಳಭಾಗದಲ್ಲಿರುವ %1$s ಟ್ಯಾಪ್ ಮಾಡಿ. Document Scanner-PDF Converter ಅಂಚುಗಳನ್ನು ಕಂಡುಹಿಡಿದು, ಪ್ರತಿ ಪುಟವನ್ನು ನೇರಗೊಳಿಸಿ ಸ್ವಚ್ಛಗೊಳಿಸುತ್ತದೆ.</string>
     <string name="hint_tour_files_title">ಎಲ್ಲವೂ ಒಂದೇ ಕಡೆ</string>
     <string name="hint_tour_files_body">ನಿಮ್ಮ ಸ್ಕ್ಯಾನ್‌ಗಳು ಈ ಫೋನ್‌ನಲ್ಲೇ, %1$s ನಲ್ಲಿ ಉಳಿಯುತ್ತವೆ. ಅವುಗಳನ್ನು ಫೋಲ್ಡರ್‌ಗಳಲ್ಲಿ ಜೋಡಿಸಿ ಮತ್ತು ಹುಡುಕಾಟದಿಂದ ಯಾವುದನ್ನಾದರೂ ಹುಡುಕಿ.</string>
     <string name="hint_tour_tools_title">PDF ಪರಿಕರಗಳು ಕೈಯಲ್ಲೇ</string>

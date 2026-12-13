@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<title>Document Scanner-PDF Converter - icon</title>
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#233E49"/><stop offset="1" stop-color="#0C222D"/></linearGradient>
+ <radialGradient id="halo" cx="50%" cy="44%" r="62%"><stop stop-color="#3F6970" stop-opacity=".37"/><stop offset="1" stop-color="#18323D" stop-opacity="0"/></radialGradient>
+ <linearGradient id="paper" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#FFFFFF"/><stop offset="1" stop-color="#E6F3F1"/></linearGradient>
+ <linearGradient id="mint" x1="0" y1="0" x2="1" y2=".7"><stop stop-color="#48F4D0"/><stop offset="1" stop-color="#13CFA6"/></linearGradient>
+ <linearGradient id="fold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#A2D8CF"/><stop offset="1" stop-color="#D7F4EC"/></linearGradient>
+</defs>
+<path fill="url(#bg)" d="M0 0H512V512H0z"/><path fill="url(#halo)" d="M0 0H512V410H0z"/>
+<!-- Large scanning frame with generous spacing -->
+<path d="M90 151V113Q90 91 112 91H127 M385 91H400Q422 91 422 113V151 M422 269V307Q422 329 400 329H385 M127 329H112Q90 329 90 307V269" stroke="url(#mint)" stroke-width="17" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<!-- Document silhouette and folded corner -->
+<path d="M172 77H283L367 161V325Q367 351 341 351H172Q146 351 146 325V103Q146 77 172 77Z" fill="#081820" opacity=".46" transform="translate(0 8)"/>
+<path d="M172 70H283L366 153V317Q366 343 340 343H172Q146 343 146 317V96Q146 70 172 70Z" fill="url(#paper)"/>
+<path d="M283 70L366 153H305Q283 153 283 131Z" fill="url(#fold)"/>
+<g fill="#13333D" transform="translate(162.4960 247.9526) scale(0.046916 -0.046916)"><path d="M96 0H456V482H704C1049 482 1267 677 1267 986C1267 1295 1051 1490 706 1490H96ZM456 781V1192H681C825 1192 916 1113 916 986C916 860 825 781 681 781Z" transform="translate(0 0)"/><path d="M649 0C1107 0 1393 290 1393 745C1393 1200 1103 1490 649 1490H96V0ZM456 300V1190H627C901 1190 1031 1039 1031 745C1031 452 904 300 631 300Z" transform="translate(1291 0)"/><path d="M96 0H456V571H1127V867H456V1184H1172V1490H96Z" transform="translate(2718 0)"/></g>
+<path d="M194 281H318M194 303H275" stroke="#618A90" stroke-width="8" stroke-linecap="round"/>
+<!-- Bottom brand strip -->
+<path d="M0 402H512V512H0Z" fill="url(#mint)"/>
+<path d="M0 402H512" stroke="#9AFFE7" stroke-width="2" opacity=".7"/>
+<g fill="#10343A" transform="translate(91.1268 475.2198) scale(0.032510 -0.032510)"><path d="M675 -24C1042 -24 1266 153 1266 440C1266 664 1125 795 807 862L664 893C481 933 407 984 407 1076C407 1185 514 1261 666 1261C826 1261 931 1174 942 1033H1230C1221 1333 1008 1514 665 1514C326 1514 99 1332 99 1061C99 848 242 711 537 647L694 613C883 572 961 516 961 420C961 304 848 229 677 229C486 229 371 325 367 489H70C70 165 293 -24 675 -24Z" transform="translate(0 0)"/><path d="M771 -24C1120 -24 1380 191 1427 523H1117C1079 348 951 248 775 248C521 248 373 441 373 744C373 1049 522 1242 775 1242C952 1242 1081 1141 1116 965H1427C1380 1298 1120 1514 771 1514C361 1514 63 1220 63 744C63 271 362 -24 771 -24Z" transform="translate(1384 0)"/><path d="M9 0H341L449 325H1006L1110 0H1451L928 1490H532ZM532 571 583 725C631 877 677 1029 731 1214C784 1029 830 877 876 725L926 571Z" transform="translate(2919 0)"/><path d="M111 0H419V691C419 755 418 882 412 1038C496 887 572 758 615 690L1049 0H1374V1490H1067V753C1067 690 1068 567 1072 452C1013 559 949 672 914 728L435 1490H111Z" transform="translate(4428 0)"/><path d="M111 0H419V691C419 755 418 882 412 1038C496 887 572 758 615 690L1049 0H1374V1490H1067V753C1067 690 1068 567 1072 452C1013 559 949 672 914 728L435 1490H111Z" transform="translate(5961 0)"/><path d="M111 0H1180V264H419V624H1123V881H419V1226H1180V1490H111Z" transform="translate(7494 0)"/><path d="M111 0H419V521H689C690 521 691 521 692 521L956 0H1286L987 579C1154 656 1253 804 1253 1001C1253 1301 1043 1490 707 1490H111ZM419 768V1234H688C851 1234 952 1143 952 1001C952 859 851 768 689 768Z" transform="translate(8787 0)"/></g>
+</svg>

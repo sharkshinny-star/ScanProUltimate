@@ -1,4 +1,4 @@
-# ScanPro Ultimate — Google Play Submission Checklist
+# Document Scanner-PDF Converter — Google Play Submission Checklist
 
 This is the top-level **Play Console submission & product checklist** (identity, privacy, declarations, functional QA, store listing). For the gated release-readiness tracker (Gates A–O and per-commit audit evidence), see [`docs/playstore-release/PLAYSTORE_RELEASE_CHECKLIST.md`](../playstore-release/PLAYSTORE_RELEASE_CHECKLIST.md).
 
@@ -41,7 +41,7 @@ Current intended permissions are deliberately narrow. Re-check the merged releas
 
 ### Data safety form: draft answers (2026-11-08, from Google's ML Kit data-disclosure page; re-check that page on the day)
 
-ScanPro itself sends nothing: no analytics, accounts or crash upload (crash reports stay on the phone; the issue report
+Document Scanner-PDF Converter itself sends nothing: no analytics, accounts or crash upload (crash reports stay on the phone; the issue report
 is an email the user sends). What leaves the device comes from Google's SDKs in the build: ML Kit text recognition
 (Latin, Devanagari, Chinese, Japanese, Korean), barcode scanning, language ID and translation (`com.google.mlkit:*`),
 and the Play services document scanner and text recognition fallbacks (`com.google.android.gms:play-services-mlkit-*`).
