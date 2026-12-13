@@ -15,6 +15,7 @@ Read this first when you pick up the project in a new session or with a differen
 | `PHONE_PASS.md` | The ordered phone-pass runbook for the Mac agent with the OnePlus |
 | `docs/planning/ROADMAP.md` | Plan to make ScanPro the best scanning and PDF app: practices, phases, benchmarks, enhancements |
 
+Last updated: 2026-12-13 (PR #18 merged into `main` by the owner, merge commit `aeecfe8a`, "Create a merge commit"; `main` and the working branch hold identical files; the working branch was fast-forwarded to `main` so the next pull request starts clean. Next release: open a new pull request from `claude/awesome-clarke-ussjo3` into `main`)
 Last updated: 2026-12-13 (GitHub tidy: the owner deleted `ui/polished-document-card-motion`; the Dependabot Robolectric branch is gone too; only `main` and `claude/awesome-clarke-ussjo3` remain)
 Last updated: 2026-12-13 (the other session's F624 review fixes compiled and tested here for the first time: a committed merge-marker block in LibraryGuard.kt removed; full suite 2,738/0; R320 is now a device check only)
 Last updated: 2026-12-13 (owner checked the Mac checkout `~/AndroidStudioProjects/ScanProUltimate`: no change to `widget_scan.xml`, so the stray widget rotation item is closed)
