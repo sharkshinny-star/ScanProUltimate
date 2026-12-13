@@ -52,15 +52,18 @@ internal fun ScannerQualityIndicators(detection: DocumentDetection, modifier: Mo
     val glareLabel = stringResource(if (glareFree) R.string.scan_check_clear else R.string.scan_check_glare)
     val levelLabel = stringResource(if (level) R.string.scan_check_level else R.string.scan_check_tilt)
     val description = stringResource(R.string.scan_check_summary, sharpLabel, glareLabel, levelLabel)
+    // Only what needs attention is shown (owner, 2026-12-14): with "Sharp, No glare, Aligned" all passing the row took room
+    // from the viewfinder for nothing, and the "Ready" line already says the page is good.
+    if (sharp && glareFree && level) return
     Row(
         modifier = modifier
             .animateContentSize(spring(dampingRatio = 0.82f, stiffness = Spring.StiffnessMedium))
             .semantics(mergeDescendants = true) { contentDescription = description },
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        QualityIndicator(sharpLabel, sharp)
-        QualityIndicator(glareLabel, glareFree)
-        QualityIndicator(levelLabel, level)
+        if (!sharp) QualityIndicator(sharpLabel, false)
+        if (!glareFree) QualityIndicator(glareLabel, false)
+        if (!level) QualityIndicator(levelLabel, false)
     }
 }
 

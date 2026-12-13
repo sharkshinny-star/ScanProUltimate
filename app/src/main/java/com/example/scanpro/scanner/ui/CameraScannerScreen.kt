@@ -1754,19 +1754,15 @@ fun CameraScannerScreen(
         // The viewfinder shows the whole 4:3 frame, and the page outline is drawn over that same frame, so both live in
         // one box that stops above the control panel. Before, the panel was drawn over the bottom of the frame and hid
         // the bottom edge and corners of the outline. The top of the frame stays where it was and the frame shrinks a
-        // little to end above the panel (FIT_CENTER keeps the whole frame, so nothing is cropped).
+        // little to end above the panel (FIT_CENTER keeps the whole frame, so nothing is cropped). So that this leaves no
+        // black bars at the sides, the box may rise a little under the hint chips ([portraitPreviewInsets]).
         // Landscape: the panel is on the right, and the box ends where it starts.
         val density = LocalDensity.current
         val previewInsets: Pair<Dp, Dp> =
             if (landscape || screenSize.width == 0 || panelHeightPx == 0) 0.dp to 0.dp else {
                 // The hint chip is not in the portrait panel (it sits above the viewfinder), so the panel's height is steady.
-                val reserved = panelHeightPx
-                val frameHeight = screenSize.width * 4f / 3f
-                val limit = screenSize.height - reserved
-                val naturalTop = (screenSize.height - frameHeight) / 2f
-                if (naturalTop + frameHeight <= limit) 0.dp to 0.dp else {
-                    with(density) { naturalTop.coerceAtLeast(0f).toDp() to reserved.toDp() }
-                }
+                val (top, bottom) = portraitPreviewInsets(screenSize.width, screenSize.height, panelHeightPx, with(density) { PREVIEW_MAX_RISE.toPx() })
+                with(density) { top.toDp() to bottom.toDp() }
             }
         val previewTop by androidx.compose.animation.core.animateDpAsState(previewInsets.first, tween(MotionTokens.SMALL_MS), label = "previewTop")
         val previewBottom by androidx.compose.animation.core.animateDpAsState(previewInsets.second, tween(MotionTokens.SMALL_MS), label = "previewBottom")
@@ -1986,7 +1982,8 @@ fun CameraScannerScreen(
                         else -> Icons.Default.DocumentScanner
                     }
                     GuidancePillRow(hintIcon, guidance)
-                    state?.takeIf { it.quad != null }?.let { page ->
+                    // The checks appear only when one fails (ScannerQualityIndicators): no spacer when there are none.
+                    state?.takeIf { it.quad != null && it.isConvincingPage && (it.isBlurry || PageQuality.isGlare(it.glareShare) || it.isSkewed) }?.let { page ->
                         Spacer(Modifier.height(6.dp))
                         ScannerQualityIndicators(page)
                     }
@@ -2575,3 +2572,22 @@ internal fun shutterEnabled(
     pageLimit: Int,
     imageCaptureBound: Boolean
 ): Boolean = imageCaptureBound && !barcodeMode && !capturing && (retaking || pageCount < pageLimit)
+
+/** How far the portrait viewfinder may rise under the hint chips so its 4:3 frame fills the width (no black side bars). */
+internal val PREVIEW_MAX_RISE = 56.dp
+
+/**
+ * The top and bottom space, in px, around the portrait viewfinder: it ends above the control panel ([panelHeight] px),
+ * and where the 4:3 frame is shrunk to fit (FIT_CENTER keeps the whole frame) it would leave black bars at the sides,
+ * so the box rises, by at most [maxRise] px, until it is as tall as the full-width frame, and the frame then fills the
+ * width. The page outline is drawn in the same box, so it follows. Where the screen is too short the box rises as far
+ * as it may and the bars that remain are narrower. (0, 0) where the frame fits as it is.
+ */
+internal fun portraitPreviewInsets(width: Int, height: Int, panelHeight: Int, maxRise: Float): Pair<Float, Float> {
+    val frameHeight = width * 4f / 3f
+    val limit = height - panelHeight.toFloat()
+    val naturalTop = (height - frameHeight) / 2f
+    if (naturalTop + frameHeight <= limit) return 0f to 0f
+    val top = maxOf(limit - frameHeight, naturalTop - maxRise).coerceAtLeast(0f)
+    return top to panelHeight.toFloat()
+}

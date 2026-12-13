@@ -1,0 +1,39 @@
+package com.example.scanpro.scanner.ui
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * The portrait viewfinder: a 4:3 frame that fills the width wherever it can (no black side bars), ends above the control
+ * panel, and rises at most [maxRise] px under the hint chips. The owner's phone (896 x 2000 px, panel 498 px) showed
+ * about 36 px bars on each side before.
+ */
+class PortraitPreviewInsetsTest {
+    private val maxRise = 56f * 2.2f
+
+    @Test fun theOwnersPhoneGetsAFullWidthFrame() {
+        val (top, bottom) = portraitPreviewInsets(896, 2000, 498, maxRise)
+        // The box is exactly as tall as the full-width frame, so FIT_CENTER leaves no bars.
+        assertEquals("box height", 896 * 4f / 3f, 2000 - top - bottom, 0.5f)
+        assertEquals(498f, bottom, 0f)
+        assertTrue("rises by at most the limit: ${402 - top}", 402f - top <= maxRise + 0.5f)
+    }
+
+    @Test fun aShortScreenRisesAsFarAsItMayAndNoFurther() {
+        val (top, bottom) = portraitPreviewInsets(900, 1800, 700, maxRise)
+        val natural = (1800 - 1200f) / 2f
+        assertEquals(natural - maxRise, top, 0.5f)
+        assertEquals(700f, bottom, 0f)
+        assertTrue("some bars remain but narrower: box ${1800 - top - bottom} < frame 1200", 1800 - top - bottom < 1200f)
+    }
+
+    @Test fun aTallScreenWhereTheFrameAlreadyFitsIsUntouched() {
+        assertEquals(0f to 0f, portraitPreviewInsets(900, 2600, 500, maxRise))
+    }
+
+    @Test fun neverAboveTheScreen() {
+        val (top, _) = portraitPreviewInsets(1000, 1400, 600, 5000f)
+        assertTrue(top >= 0f)
+    }
+}
