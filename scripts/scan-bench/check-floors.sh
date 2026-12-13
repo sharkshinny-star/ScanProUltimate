@@ -58,7 +58,7 @@ if [ -n "$(ls -A datasets/docscanner/dev 2>/dev/null)" ]; then
 else
   echo "Page-finder floors, DocScanner val: skipped (dataset not downloaded; python3 -I fetch-docscanner.py fetches it)."
 fi
-# F549: SmartDoc 2015 dev split (639 frames, CC BY 4.0, bench only; python3 -I fetch-smartdoc.py). Floors are the 2026-12-11 result (F574).
+# F549: SmartDoc 2015 dev split (639 frames, CC BY 4.0, bench only; python3 -I fetch-smartdoc.py). Floors are the 2026-12-13 result (F621: found 584, within 2 % 565).
 SMARTDOC_FOUND_MIN=584
 SMARTDOC_UNDER2_MIN=565
 if [ -f datasets/smartdoc2015/truth.csv ]; then

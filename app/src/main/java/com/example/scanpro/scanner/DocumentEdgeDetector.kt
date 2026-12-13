@@ -108,7 +108,7 @@ data class DocumentDetection(
          */
         const val MIN_FAR_PAGE_AREA = 0.05f
         const val MIN_OUTLINE_CONFIDENCE = 0.34f
-        /** F5xx: a far page with a clean edge on every side (see [clearPageOutline]) is usable from a slightly lower confidence. */
+        /** F591: a far page with a clean edge on every side (see [clearPageOutline]) is usable from a slightly lower confidence. */
         const val MIN_CLEAR_PAGE_CONFIDENCE = 0.30f
         /** F510: the live outline is drawn from this confidence. F619: 0.44, a little below the 0.48 at which the hint stops asking to move closer (bench `live`: about twice as many correct outlines drawn, same nine wrong; not checked on a device). */
         const val LIVE_OUTLINE_CONFIDENCE = 0.44f
@@ -1050,9 +1050,9 @@ object DocumentEdgeDetector {
             val clearPage = candidate != null && mode != com.example.scanpro.model.ScanMode.ID_CARD && framed <= 1 &&
                 quad != null && QuadGeometry.area(quad) < DocumentDetection.MIN_PAGE_AREA &&
                 (clearSupports(sideSupports(candidate.points)) || textRichHalfEdged(candidate.points, working, sideSupports(candidate.points), lighterThanSurround(candidate.points))) &&
-                // F5xx: one framed side (a dark rim along one edge) is allowed when the strong sides are lighter than what is round them.
+                // F591: one framed side (a dark rim along one edge) is allowed when the strong sides are lighter than what is round them.
                 (framed == 0 || strongSidesLighter(candidate.points)) &&
-                // F5xx: a page no lighter than its desk (white page on cream) is told from the desk by its text: ink over most of its cells.
+                // F591: a page no lighter than its desk (white page on cream) is told from the desk by its text: ink over most of its cells.
                 (lighterThanSurround(candidate.points) || strongSidesLighter(candidate.points) || inkOverMost(candidate.points, working)) &&
                 farPageLike(candidate.points, working, sideSupports(candidate.points)) &&
                 // T96 review of F414: the general object check is Document-only, so the far-page gate carries its own in every
@@ -1596,7 +1596,7 @@ object DocumentEdgeDetector {
      * handwriting there too faint to count as text) or text over most of it ([PageLikeness.Measure.texty] with ink in at
      * least [FAR_PAGE_INK_SPREAD] of its cells: the far receipts 0.83 to 0.88, a business card's few lines 0.63).
      */
-    /** F5xx: text over most of the outline (a smooth desk has none). */
+    /** F591: text over most of the outline (a smooth desk has none). */
     private fun inkOverMost(points: List<Point>, gray: Mat): Boolean {
         val m = PageLikeness.measure(points, gray) ?: return false
         return m.texty && m.inkSpread >= INK_OVER_MOST
@@ -1604,7 +1604,7 @@ object DocumentEdgeDetector {
     private const val INK_OVER_MOST = 0.75
 
     /**
-     * F5xx: two sides weak (a page against a pale desk, a cable or a hand over an edge) but two clean, the outline lighter than
+     * F591: two sides weak (a page against a pale desk, a cable or a hand over an edge) but two clean, the outline lighter than
      * its surround and text over nearly all of it: a page, not a desk. Every side must still have some edge, or three be clean.
      */
     private fun textRichHalfEdged(points: List<Point>, gray: Mat, supports: DoubleArray, lighter: Boolean): Boolean {
