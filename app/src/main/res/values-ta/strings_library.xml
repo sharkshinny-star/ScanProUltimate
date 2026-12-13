@@ -219,7 +219,7 @@
     <string name="settings_free_space_action">விடுவி</string>
     <string name="settings_free_space_running">இடம் விடுவிக்கப்படுகிறது…</string>
     <string name="settings_free_space_done">%1$s விடுவிக்கப்பட்டது</string>
-    <string name="settings_footer_privacy">உங்கள் ஆவணங்கள் உங்கள் ஃபோனிலேயே இருக்கும். Google இன் ML Kit சாதன அடையாளங்காட்டி உட்பட கண்டறிதல் தரவை அனுப்பலாம்; ஆனால் உங்கள் படங்களையோ உரையையோ ஒருபோதும் அனுப்பாது.</string>
+    <string name="settings_footer_privacy">உங்கள் ஆவணங்கள் உங்கள் ஃபோனிலேயே இருக்கும்.</string>
     <string name="settings_privacy_dialog_title">உங்கள் ஸ்கேன்கள் இந்த ஃபோனிலேயே இருக்கும்</string>
     <string name="settings_privacy_dialog_account">ScanAnyTime-க்கு அக்கவுண்ட் தேவையில்லை, உங்கள் ஆவணங்கள் உங்கள் ஃபோனிலேயே இருக்கும். உரை அறிதல், PDF கருவிகள் சாதனத்திலேயே இயங்கும். Google இன் ML Kit (உரை அறிதல், QR மற்றும் பார்கோடு படித்தல், மொழிபெயர்ப்பு, Google ML Kit AI ஸ்கேனர்) சாதன அடையாளங்காட்டி உட்பட கண்டறிதல் தரவை Google க்கு அனுப்புகிறது; ஆனால் உங்கள் படங்களையோ உரையையோ ஒருபோதும் அனுப்பாது.</string>
     <string name="settings_privacy_dialog_storage">ஃபைல்கள் ஆப்பின் தனிப்பட்ட ஸ்டோரேஜில் வைக்கப்படும். நீங்களே பகிர்ந்தால், பிரிண்ட் செய்தால் அல்லது சேமித்தால் மட்டுமே மற்ற ஆப்கள் ஆவணத்தைப் பார்க்கும்.</string>

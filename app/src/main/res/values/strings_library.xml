@@ -247,7 +247,7 @@
     <string name="settings_free_space_action">Free up</string>
     <string name="settings_free_space_running">Freeing up space…</string>
     <string name="settings_free_space_done">Freed %1$s</string>
-    <string name="settings_footer_privacy">Private by design. No account, and your documents stay on your phone. Google\'s ML Kit may send diagnostic data, including a device identifier, but never your images or text.</string>
+    <string name="settings_footer_privacy">Private by design. No account, and your documents stay on your phone.</string>
     <string name="settings_privacy_dialog_title">Your scans stay on this phone</string>
     <string name="settings_privacy_dialog_account">ScanAnyTime needs no account, has no ads or analytics, and sends nothing to its developer. Your documents and recognised text stay on this phone; text recognition and the PDF tools run on the device. Google\'s ML Kit (text recognition, QR and barcode reading, translation and Google ML Kit AI Scanner) sends Google diagnostic data, including a device identifier, but never your images or text, and the app has no switch for it.</string>
     <string name="settings_privacy_dialog_storage">Files are kept in the app\'s private storage and leave the phone only when you share, print, export or back them up yourself. Deleted documents stay in the Recycle bin until it expires or you empty it. To erase everything, uninstall the app or use Android\'s Clear data.</string>
