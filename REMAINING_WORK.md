@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-170 open items: 1 P0, 24 P1, 92 P2, 53 P3.
+170 open items: 1 P0, 23 P1, 93 P2, 53 P3.
 
 ### P0
 
@@ -51,8 +51,6 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P1
 
-- **R320** (Compile, test and device check (F624: whole-codebase review fixes); `imaging/`, `core/`, `scanner/`, `data/`, `work/`, `feature/viewer/`). 12 fixes written without an Android SDK: not compiled, `:app` tests not run, nothing seen on a phone.
-  - Next: On a machine with the SDK run `:app:testDebugUnitTest` and lint; on a phone check the PDF password dialog, a Stop in the middle of an edit, Read aloud, scanning a link with a backslash, auto-capture after a dropped shot, and Office to PDF. Then decide the scheduled-backup foreground work and the nit list in F622.
 - **R168** (OCR quality measurement (owner brief §13); `ocr/OcrEngine.kt`, new instrumented test). IMPLEMENTED — UNVERIFIED (F410): the benchmark, scorer, tier rules and picker plumbing exist, but there are no measured numbers: every CER, WER, reading-order and latency figure is BLOCKED (phone), and no photographed pages exist yet.
   - Next: Owner's phone agent: run `OcrAccuracyBenchmarkTest` twice (`BUILD_AND_TEST.md`, "OCR benchmark (R168)"), paste the second run's `summary.md` into the benchmark doc's OCR table, then fill `OcrLanguageTiers.measured`. Add the owner's photographed pages with transcripts as a second fixture set. T86 scores Tesseract on the saved Indic fixtures with the same scorer.
 - **R167** (Performance baseline (owner brief §10, §18); `baselineprofile/`, `macrobenchmark/`, `BUILD_AND_TEST.md`). The brief's scorecard has no measured baseline: cold start, camera ready, frame analysis p95, page enhancement, OCR and 10-page export are all "not run".
@@ -106,6 +104,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
   - Next: On a phone, scan pages on a desk, on a cluttered desk and on a stack, in the old and new build, and compare the crops; run the `:app` unit tests where the Android Gradle plugin resolves; revert the six values (listed in F620) if wrong crops appear.
 - **R318** (Device check (F621: page finder, two support gates); `scanner/DocumentEdgeDetector.kt`). Tuned on the desktop bench only (SmartDoc and DocScanner photos); not seen on a phone.
   - Next: On a phone, release build: scan a page on a desk with other paper under it and a page held in the hand; check that the outline is not drawn on the wrong shape. Report any page that used to be found and is now missed.
+- **R320** (Device check (F624: whole-codebase review fixes); `imaging/`, `core/`, `scanner/`, `data/`, `work/`, `feature/viewer/`). 12 fixes written without an Android SDK. Compiled and tested on 2026-12-13 after merging (one committed merge-marker block in `LibraryGuard.kt` removed, keeping the tested F622 `checkHealth`): full suite 2,738 tests, 177 skipped, 0 failures; `:app:lintDebug` 0 errors.
+  - Next: On a phone check the PDF password dialog, a Stop in the middle of an edit, Read aloud, scanning a link with a backslash, auto-capture after a dropped shot, and Office to PDF. Then decide the scheduled-backup foreground work and the nit list in F622.
 - **R316** (Device check (F619: live outline bar 0.44); `scanner/DocumentEdgeDetector.kt` (`LIVE_OUTLINE_CONFIDENCE`), `LiveOutlineGateTest.kt`). Bench-only evidence on single stills (about twice as many correct outlines drawn, same nine wrong). `LiveOutlineGateTest` not run.
   - Next: Point the camera at a page, at clutter and at a bed or a dark room: the outline should be steady and absent over non-pages; set the constant back to 0.48 if it flickers or shows over clutter.
 - **R315** (Device check (F614–F618); `scanner/ui/BookSplitGuide.kt`, `scanner/BookGutter.kt`, `scanner/ScanSession.kt`, …). Unit and Robolectric tests only.
