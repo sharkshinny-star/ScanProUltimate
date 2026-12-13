@@ -42,6 +42,9 @@ object LinkSafety {
         // java.net.URI refuses non-ASCII hosts, so the authority is also read by hand.
         val authority = uri?.rawAuthority ?: text.substringAfter("://").substringBefore('/').substringBefore('?').substringBefore('#')
         if (authority.isEmpty()) return null
+        // Browsers read a backslash as a slash (https://evil.com\@bank.com opens evil.com), so the host shown here would
+        // be wrong: such an address, or one with spaces or control characters, is not treated as a link.
+        if (authority.any { it == '\\' || it.isWhitespace() || it.isISOControl() }) return null
         val hostPart = authority.substringAfterLast('@').let { host ->
             if (host.startsWith("[")) host.substringBefore(']') + "]" else host.substringBeforeLast(':').takeIf { host.contains(':') } ?: host
         }
@@ -59,6 +62,9 @@ object LinkSafety {
     private fun isIpAddress(host: String): Boolean {
         if (host.startsWith("[")) return true // IPv6 literal
         val parts = host.split('.')
-        return parts.size == 4 && parts.all { part -> part.isNotEmpty() && part.length <= 3 && part.all { it.isDigit() } && part.toInt() <= 255 }
+        if (parts.size == 4 && parts.all { part -> part.isNotEmpty() && part.length <= 3 && part.all { it.isDigit() } && part.toInt() <= 255 }) return true
+        // Browsers also accept a whole address as one number or with hex or octal parts (http://2130706433/, http://0x7f.1/).
+        fun number(p: String) = p.isNotEmpty() && (p.all { it.isDigit() } || (p.startsWith("0x") && p.length > 2 && p.drop(2).all { it.isDigit() || it in 'a'..'f' }))
+        return parts.size in 1..4 && parts.all(::number)
     }
 }

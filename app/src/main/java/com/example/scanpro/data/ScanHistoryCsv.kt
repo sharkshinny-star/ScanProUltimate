@@ -29,11 +29,14 @@ object ScanHistoryCsv {
         return out.toString()
     }
 
-    private val WIFI_PASSWORD = Regex("(?i)(?<=^WIFI:|;)P:(?:\\\\.|[^;\\\\])*;")
+    private val WIFI_PASSWORD = Regex("(?i)(?<=^WIFI:|;)P:(?:\"(?:\\\\.|[^\"\\\\])*\"|(?:\\\\.|[^;\\\\])*);")
 
     /** A Wi-Fi code with its `P:` field removed; any other text unchanged. */
-    fun withoutWifiPassword(raw: String): String =
-        if (raw.startsWith("WIFI:", ignoreCase = true)) WIFI_PASSWORD.replace(raw, "") else raw
+    fun withoutWifiPassword(raw: String): String {
+        // The scan parser trims before it recognises a Wi-Fi code, so the check must too (leading spaces hid the password).
+        val text = raw.trim()
+        return if (text.startsWith("WIFI:", ignoreCase = true)) WIFI_PASSWORD.replace(text, "") else raw
+    }
 
     /** One CSV cell: quoted when it holds a comma, quote or line break; formula-looking text neutralised. */
     fun cell(value: String): String {

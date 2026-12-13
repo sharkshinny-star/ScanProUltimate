@@ -76,7 +76,7 @@ class DocumentEditor @Inject constructor(
             // here must not leave the record unmarked or, in finally, undeleted (it would be reported as interrupted).
             var number: Long? = null
             try {
-                withContext(NonCancellable + journalThread) { number = seq()?.also { runCatching { journal.markStarted(it) } } }
+                withContext(NonCancellable + journalThread) { number = seq()?.also { journal.markStarted(it) } }
                 // A document removed meanwhile (or before a restart) has nothing left to edit.
                 if (repository.loadDocument(documentId) == null) {
                     throw OperationSkipped(context.getString(R.string.edits_msg_document_gone))

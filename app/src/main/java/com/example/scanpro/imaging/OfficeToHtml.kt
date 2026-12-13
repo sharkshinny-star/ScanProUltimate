@@ -351,7 +351,13 @@ object OfficeToHtml {
      * entities until the phone runs out of memory (F290): such a part is refused before parsing.
      */
     private fun refuseDoctype(bytes: ByteArray) {
-        val head = String(bytes, 0, minOf(bytes.size, 64 * 1024), Charsets.ISO_8859_1)
+        // A UTF-16 or UTF-32 part hides the ASCII markers below, so only UTF-8 (or plain ASCII) parts are accepted.
+        val b = bytes
+        val wide = b.size >= 2 && ((b[0] == 0xFE.toByte() && b[1] == 0xFF.toByte()) || (b[0] == 0xFF.toByte() && b[1] == 0xFE.toByte()) ||
+            (b[0] == 0.toByte() && b[1] == '<'.code.toByte()) || (b[0] == '<'.code.toByte() && b[1] == 0.toByte()))
+        if (wide) throw OfficeConversionException("This file has an unsupported structure")
+        // The whole part is scanned (the reader already caps its size), not only its first 64 KB.
+        val head = String(bytes, Charsets.ISO_8859_1)
         if (head.contains("<!DOCTYPE", ignoreCase = true) || head.contains("<!ENTITY", ignoreCase = true)) {
             throw OfficeConversionException("This file has an unsupported structure")
         }

@@ -70,11 +70,18 @@ object AppDiagnostics {
      */
     fun collectLogcat(maxLines: Int = 150): String = runCatching {
         fun dump(vararg args: String): List<String> {
-            val process = Runtime.getRuntime().exec(arrayOf("logcat", "-d", "-v", "time", "-t", maxLines.toString()) + args)
-            // "-d" dumps and exits, but never leave the process behind if reading fails or it stalls.
+            val process = ProcessBuilder(listOf("logcat", "-d", "-v", "time", "-t", maxLines.toString()) + args)
+                .redirectErrorStream(true) // an undrained stderr pipe could block the process
+                .start()
+            // "-d" dumps and exits, but a hung logcat must not hang the report: a watchdog destroys it after 10 s,
+            // which ends the blocking read below.
+            val watchdog = Thread {
+                try { Thread.sleep(10_000); process.destroy() } catch (_: InterruptedException) { }
+            }.apply { isDaemon = true; start() }
             return try {
                 process.inputStream.bufferedReader().use { it.readLines() }
             } finally {
+                watchdog.interrupt()
                 process.destroy()
             }
         }

@@ -61,4 +61,10 @@ class ScanHistoryCsvTest {
         // Older files have no "made" key: read as scanned.
         assertFalse(ScanHistory.fromJson("[{\"raw\":\"z\",\"format\":256,\"type\":7,\"at\":1}]").single().created)
     }
+
+    @Test
+    fun `the Wi-Fi password is removed even after leading spaces or from a quoted password`() {
+        assertFalse(ScanHistoryCsv.withoutWifiPassword("  WIFI:T:WPA;S:x;P:secret;;").contains("secret"))
+        assertFalse(ScanHistoryCsv.withoutWifiPassword("WIFI:T:WPA;S:x;P:\"se;cret\";;").contains("cret"))
+    }
 }

@@ -88,6 +88,8 @@ class ReadAloudController(context: Context, private val onState: (ReadAloudState
     private var tts: TextToSpeech? = null
     private var pending: List<String>? = null
     private var remaining = 0
+    /** Bumped by every speak and stop, so the late init callback of an engine that was already stopped does nothing. */
+    private var generation = 0
 
     fun speak(text: String, locale: Locale = Locale.getDefault()) {
         val chosen = ReadAloudLocale.forText(text, locale)
@@ -96,7 +98,9 @@ class ReadAloudController(context: Context, private val onState: (ReadAloudState
         stop()
         onState(ReadAloudState.STARTING)
         pending = chunks
+        val mine = ++generation
         tts = TextToSpeech(app) { status ->
+            if (mine != generation) return@TextToSpeech
             val engine = tts
             if (status != TextToSpeech.SUCCESS || engine == null) { onState(ReadAloudState.UNAVAILABLE); return@TextToSpeech }
             fun missing(code: Int) = code == TextToSpeech.LANG_MISSING_DATA || code == TextToSpeech.LANG_NOT_SUPPORTED
@@ -127,7 +131,7 @@ class ReadAloudController(context: Context, private val onState: (ReadAloudState
         }
     }
 
-    fun stop() { if (tts != null) { shutdown(); onState(ReadAloudState.IDLE) } }
+    fun stop() { generation++; if (tts != null) { shutdown(); onState(ReadAloudState.IDLE) } }
 
     fun shutdown() {
         pending = null

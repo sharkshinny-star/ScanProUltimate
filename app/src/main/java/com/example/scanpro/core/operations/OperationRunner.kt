@@ -184,7 +184,7 @@ class OperationRunner @Inject constructor(
                     action()
                 } finally {
                     _stoppable.value = true
-                    runCatching { library.refresh() }
+                    runCatching { withContext(kotlinx.coroutines.NonCancellable) { library.refresh() } } // a Stop must still reload what was committed
                 }
             }
         } finally {
@@ -262,7 +262,7 @@ class OperationRunner @Inject constructor(
                     } finally {
                         current = null
                     }
-                    runCatching { library.refresh() }
+                    runCatching { withContext(kotlinx.coroutines.NonCancellable) { library.refresh() } } // a Stop must still reload what was committed
                 } }
             } finally {
                 synchronized(stateLock) {

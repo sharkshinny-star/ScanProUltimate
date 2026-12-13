@@ -1317,8 +1317,19 @@ object ImageProcessor {
 
     private fun saveJpeg(bitmap: Bitmap, file: File, quality: Int) {
         file.parentFile?.mkdirs()
-        FileOutputStream(file).buffered(COPY_BUFFER).use { output ->
-            userRequire(bitmap.compress(Bitmap.CompressFormat.JPEG, quality, output), R.string.err_could_not_save_image, file.name)
+        // Written beside the target and renamed over it, so a failed write cannot leave a truncated picture behind.
+        val tmp = File(file.parentFile, "${file.name}.tmp_${UUID.randomUUID()}")
+        try {
+            FileOutputStream(tmp).buffered(COPY_BUFFER).use { output ->
+                userRequire(bitmap.compress(Bitmap.CompressFormat.JPEG, quality, output), R.string.err_could_not_save_image, file.name)
+            }
+            if (!tmp.renameTo(file)) {
+                tmp.copyTo(file, overwrite = true)
+                tmp.delete()
+            }
+        } catch (error: Throwable) {
+            tmp.delete()
+            throw error
         }
     }
 }
