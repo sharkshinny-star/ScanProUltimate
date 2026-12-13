@@ -475,6 +475,11 @@ object DocumentEdgeDetector {
             // T97: the edge maps as bytes, for [sideSupport]; read once per frame, and only when a candidate is scored.
             val supportEdges by lazy {
                 Core.bitwise_or(edgesCanny, faintEdges, supportMap)
+                // F631: grown once by SUPPORT_REACH (a square of 2 x reach + 1), so "an edge within reach" below is one
+                // lookup per sample instead of a scan of 81 pixels. The result is the same; pixels off the frame count as no edge.
+                val reach = Imgproc.getStructuringElement(Imgproc.MORPH_RECT, Size(2.0 * SUPPORT_REACH + 1, 2.0 * SUPPORT_REACH + 1))
+                Imgproc.dilate(supportMap, supportMap, reach)
+                reach.release()
                 ByteArray(supportMap.cols() * supportMap.rows()).also { supportMap.get(0, 0, it) }
             }
             /** T97: share of each of the four sides of [ordered] with an edge nearby; a side along the frame border counts [BORDER_SIDE_SUPPORT]. */
@@ -484,12 +489,8 @@ object DocumentEdgeDetector {
                 val margin = 0.012 * max(frameWidth, frameHeight)
                 fun edgeNear(x: Double, y: Double): Boolean {
                     val xi = x.toInt(); val yi = y.toInt()
-                    for (dy in -SUPPORT_REACH..SUPPORT_REACH) for (dx in -SUPPORT_REACH..SUPPORT_REACH) {
-                        val px = xi + dx; val py = yi + dy
-                        if (px < 0 || py < 0 || px >= cols || py >= rows) continue
-                        if (edges[py * cols + px].toInt() != 0) return true
-                    }
-                    return false
+                    if (xi < 0 || yi < 0 || xi >= cols || yi >= rows) return false
+                    return edges[yi * cols + xi].toInt() != 0
                 }
                 return DoubleArray(4) { i ->
                     val a = ordered[i]; val b = ordered[(i + 1) % 4]

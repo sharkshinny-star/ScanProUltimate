@@ -38,6 +38,16 @@ class ScheduledBackupWorker @AssistedInject constructor(
         val password = store.password()
         if (password == null) { store.record(ScheduledBackupStatus.PASSWORD_LOST); return Result.success() }
         if (repository.activeDocumentCount() == 0) return Result.success()
+        // A foreground job (as ImportScanWorker, R95), so a large library is not stopped at the ten-minute job limit.
+        // Refused when the system allows no foreground start now (Android 12 and later, app in the background): it then
+        // runs as ordinary background work, as before, and a stopped run is recorded as failed below.
+        runCatching {
+            setForeground(
+                com.example.scanpro.core.operations.OperationForegroundService.workerForeground(
+                    applicationContext, applicationContext.getString(com.example.scanpro.R.string.settings_backup_running)
+                )
+            )
+        }
         return try {
             val now = System.currentTimeMillis()
             val outcome = repository.backupAll(folder, password, subfolder = ScheduledBackupFolders.nameFor(now))
