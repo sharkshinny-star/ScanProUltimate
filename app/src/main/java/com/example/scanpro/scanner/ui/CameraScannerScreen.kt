@@ -1252,6 +1252,10 @@ fun CameraScannerScreen(
             // auto = true (F602): an automatic shot already waited for a steady, sharp frame; it used to take the
             // manual shutter's extra steady wait as well.
             capturePage(auto = true)
+        } else if (autoCaptureSignal > 0) {
+            // The gate disarmed when it signalled; this shot was dropped (already capturing, reviewing, page limit), so
+            // arm it again, or it would refuse the same page as "already taken" and no page would be saved.
+            analyzer.rearm()
         }
     }
 

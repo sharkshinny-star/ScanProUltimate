@@ -937,8 +937,12 @@ fun PdfViewerScreen(
                             acceptedPassword = password
                             passwordError = null
                             needsPassword = false
-                        } catch (_: Exception) {
+                        } catch (error: InvalidPasswordException) {
                             passwordError = resources.getString(R.string.viewer_wrong_password)
+                        } catch (error: kotlinx.coroutines.CancellationException) {
+                            throw error
+                        } catch (_: Exception) {
+                            passwordError = resources.getString(R.string.viewer_could_not_open_file)
                         } finally {
                             unlocking = false
                         }

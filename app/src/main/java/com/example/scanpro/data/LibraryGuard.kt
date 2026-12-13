@@ -108,6 +108,7 @@ internal object LibraryGuard {
                 any && !bad
             }
         }
+<<<<<<< HEAD
     } catch (e: SQLiteDatabaseCorruptException) {
         false
     } catch (e: Exception) {
@@ -124,6 +125,14 @@ internal object LibraryGuard {
         }
         runCatching { from.delete() }
         return true
+=======
+    } catch (e: android.database.sqlite.SQLiteDatabaseCorruptException) {
+        false
+    } catch (e: Exception) {
+        // A full disk, a lock or a transient read error is not corruption: leave the library alone rather than
+        // moving a healthy database aside and restoring an older copy.
+        true
+>>>>>>> 48d1f293 (F622: fix 12 important findings from the whole-codebase review (not compiled: no Android SDK))
     }
 
     private fun newestCopies(context: Context, name: String): List<File> =

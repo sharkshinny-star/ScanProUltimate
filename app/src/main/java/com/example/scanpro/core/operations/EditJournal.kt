@@ -41,7 +41,8 @@ class EditJournal(private val dir: File) {
 
     /** The edit is about to run: from now on it is reported, not replayed, if the app stops. */
     fun markStarted(seq: Long) {
-        File(dir, "$seq$QUEUED").renameTo(File(dir, "$seq$STARTED"))
+        // A failed rename would leave the record replayable although the edit is about to run: refuse to run it.
+        if (!File(dir, "$seq$QUEUED").renameTo(File(dir, "$seq$STARTED"))) throw IOException("Could not mark edit $seq as started")
     }
 
     /** The edit finished, failed or was stopped. */

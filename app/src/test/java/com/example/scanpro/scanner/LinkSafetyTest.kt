@@ -33,4 +33,11 @@ class LinkSafetyTest {
         assertNull(LinkSafety.check("intent://x#Intent;end"))
         assertNull(LinkSafety.check("https://"))
     }
+
+    @Test
+    fun `a backslash in the authority is refused and other IP forms are flagged`() {
+        assertNull(LinkSafety.check("https://evil.com\\@bank.com/"))
+        assertTrue(LinkSafety.check("http://2130706433/")!!.warnings.contains(LinkWarning.IP_ADDRESS))
+        assertTrue(LinkSafety.check("http://0x7f.1/")!!.warnings.contains(LinkWarning.IP_ADDRESS))
+    }
 }

@@ -270,6 +270,7 @@ class OfficeSurvey(
     }
 
     companion object {
+        private const val MAX_SURVEY_ENTRIES = 20_000
         private val SLIDE = Regex("ppt/slides/slide\\d+\\.xml")
         private val MEDIA = Regex("(word|ppt|xl)/media/[^/]+")
         private val SHEET_TAG = Regex("<(?:\\w+:)?sheet\\b[^>]*>")
@@ -315,6 +316,8 @@ class OfficeSurvey(
                 while (true) {
                     val entry = zip.nextEntry ?: break
                     entries++
+                    // Skipping an entry inflates it: stop counting after a sane number of parts (a real file has far fewer).
+                    if (entries > MAX_SURVEY_ENTRIES) break
                     val name = entry.name.trimStart('/')
                     when {
                         SLIDE.matches(name) -> slides++
@@ -324,7 +327,7 @@ class OfficeSurvey(
                         name == "xl/workbook.xml" -> workbook = zip.readNBytesCompat(4 * 1024 * 1024).toString(Charsets.UTF_8)
                     }
                 }
-            }
+            }.onFailure { if (it is OutOfMemoryError) throw it }
             if (entries == 0) return OfficeSurvey(kind, problem = Problem.UNREADABLE)
             return when (kind) {
                 OfficeToHtml.Kind.PPTX -> OfficeSurvey(kind, slides = slides, pictures = pictures)

@@ -54,6 +54,8 @@ class ScheduledBackupWorker @AssistedInject constructor(
             if (outcome.written > 0) settings.recordBackup(now)
             Result.success()
         } catch (cancelled: CancellationException) {
+            // The system stopped the run (a long library can pass the ten-minute limit): do not keep showing the old OK.
+            store.record(ScheduledBackupStatus.FAILED)
             throw cancelled
         } catch (error: Exception) {
             store.record(ScheduledBackupStatus.FAILED)

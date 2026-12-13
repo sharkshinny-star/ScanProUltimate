@@ -522,7 +522,7 @@ object PdfToolsEngine {
                 onProgress(index + 1, imageUris.size, AppStrings.get(R.string.tools_progress_loading_image, index + 1, imageUris.size))
                 // If the URI is already a local file (e.g. from the ordering staging folder), use it directly
                 // to avoid duplicating hundreds of megabytes of image bytes on disk.
-                val localFile = if (uri.scheme == "file") uri.path?.let(::File)?.takeIf { it.exists() && it.isFile } else null
+                val localFile = if (uri.scheme == "file") uri.path?.let(::File)?.takeIf { it.exists() && it.isFile && isOrderStagingFile(it, context) } else null
                 val imgFile = localFile ?: File(tempDir, "img_$index").also { target ->
                     context.contentResolver.openInputStream(uri)?.use { input ->
                         FileOutputStream(target).buffered(COPY_BUFFER).use { output -> copyCapped(input, output, MAX_TOOL_INPUT_BYTES) }
@@ -1230,6 +1230,12 @@ object PdfToolsEngine {
         }
         throw refused
     }
+
+    /** A `file:` picture is read in place only from the ordering staging folder (`img2pdf_order_*`) directly under the cache. */
+    private fun isOrderStagingFile(file: File, context: Context): Boolean = runCatching {
+        val parent = file.canonicalFile.parentFile ?: return@runCatching false
+        parent.name.startsWith("img2pdf_order_") && parent.parentFile?.canonicalPath == context.cacheDir.canonicalPath
+    }.getOrDefault(false)
 
     /** Larger than the 8 KB default: picked PDFs are often tens of megabytes from a cloud provider. */
     private const val COPY_BUFFER = 64 * 1024
