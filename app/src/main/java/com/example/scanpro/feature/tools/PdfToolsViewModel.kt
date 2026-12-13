@@ -344,6 +344,8 @@ class PdfToolsViewModel @Inject constructor(
         endedWithQuestion = false
         job = viewModelScope.launch {
             var kept = false
+            // Set once an [afterProtection] step (Edit PDF's Save to the original) has finished and its result is kept.
+            var committed: PdfToolResult? = null
             try {
                 // Held alive by the foreground service: a long merge or compression must survive the user switching apps.
                 // Off the main thread: tools resolve file names and touch disk before their engines switch dispatchers.
@@ -351,9 +353,14 @@ class PdfToolsViewModel @Inject constructor(
                 // being copied after the progress reaches 100%, and that copy must survive the user switching apps too.
                 val result = operations.keepAlive(label) {
                     withContext(BackgroundWork.tools) {
-                        work()?.let { restoreProtection(it) }
-                            ?.let { afterProtection?.invoke(it) ?: it }
-                            ?.let { it.copy(outputFile = results.keep(it.outputFile)) }
+                        val done = work()?.let { restoreProtection(it) } ?: return@withContext null
+                        val after = afterProtection
+                            ?: return@withContext done.copy(outputFile = results.keep(done.outputFile))
+                        // R236: once this step starts it may overwrite the original file, so a Cancel must not stop it
+                        // half-way or report a cancel over a file that was already replaced.
+                        commitUncancellable(done, onCommitted = { committed = it }) { finished ->
+                            after(finished).let { it.copy(outputFile = results.keep(it.outputFile)) }
+                        }
                     }
                 }
                 kept = result != null
@@ -364,7 +371,16 @@ class PdfToolsViewModel @Inject constructor(
                 if (result != null) releaseWorkingCopy()
                 if (!endedWithQuestion) notifications.taskFinished(result?.message)
             } catch (cancelled: CancellationException) {
-                _message.value = context.getString(R.string.msg_tools_operation_cancelled)
+                val done = committed
+                if (done != null) {
+                    // Cancelled after the uncancellable step finished: its file and note are real, so report them.
+                    kept = true
+                    _result.value = done
+                    releaseWorkingCopy()
+                    if (!endedWithQuestion) notifications.taskFinished(done.message)
+                } else {
+                    _message.value = context.getString(R.string.msg_tools_operation_cancelled)
+                }
                 throw cancelled
             } catch (error: Exception) {
                 // The engines stop with an InterruptedException when cancelled mid-way; report that as a cancel.
@@ -1523,7 +1539,9 @@ class PdfToolsViewModel @Inject constructor(
      * version before the edits goes to Your results first and stays there; on any failure the original is left as it
      * was (or put back from that copy) and the edits are still kept as a copy, so nothing is lost either way.
      */
-    private suspend fun saveOverOriginal(original: Uri, result: PdfToolResult, locked: Boolean): PdfToolResult = withContext(Dispatchers.IO) {
+    private suspend fun saveOverOriginal(original: Uri, result: PdfToolResult, locked: Boolean): PdfToolResult =
+        // NonCancellable (R236): a Cancel while the original is being written must not leave it half-replaced.
+        withContext(NonCancellable + Dispatchers.IO) {
         val base = PdfToolsEngine.sourceBaseName(context, original)
         val safety = PdfToolsEngine.outputLocation(context, context.getString(R.string.edit_session_before_edit_name, base) + ".pdf")
         val outcome = OriginalPdfReplace.replace(
@@ -1666,4 +1684,15 @@ class PdfToolsViewModel @Inject constructor(
             FileMetadataEngine.export(session.meta, json, named(session.uri, "details", if (json) "json" else "csv"))
         }
     }
+}
+
+/**
+ * Runs [commit] on [value] so that a Cancel cannot stop it once it has started (R236: Edit PDF's Save to the original
+ * may already have overwritten the file). A Cancel before it starts still cancels: [commit] then never runs.
+ * [onCommitted] receives the finished result before this returns, so a caller whose coroutine was cancelled meanwhile
+ * (and so gets a CancellationException from its own withContext) can still report what was done.
+ */
+internal suspend fun <T> commitUncancellable(value: T, onCommitted: (T) -> Unit, commit: suspend (T) -> T): T {
+    currentCoroutineContext().ensureActive()
+    return withContext(NonCancellable) { commit(value).also(onCommitted) }
 }

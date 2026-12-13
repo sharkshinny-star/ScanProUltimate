@@ -537,7 +537,7 @@
     <string name="tools_card_edit_pdf">Edit PDF text</string>
     <string name="tools_tile_edit_pdf">Edit PDF</string>
     <string name="tools_desc_edit_pdf">Change words, font, bold and size</string>
-    <string name="hint_tool_edit_pdf">Tap any line of text to change its words, font, bold, italic, size or colour, or use Add text to write new words anywhere on the page. The PDF\'s own font is kept whenever it has the letters you type. A new PDF is saved; the original is not changed.</string>
+    <string name="hint_tool_edit_pdf">Tap any line of text to change its words, font, bold, italic, size or colour, or use Add text to write new words anywhere on the page. The PDF\'s own font is kept whenever it has the letters you type. Save a copy, or replace the original (the version before your edits is kept in Your results).</string>
     <string name="tools_edit_save">Save PDF</string>
     <string name="tools_edit_no_text">No text on this page. A scanned page is a picture: use Make searchable first.</string>
     <string name="tools_edit_hidden_text">This text is the hidden OCR layer of a scanned page. The words you see are part of the photo, so they can\'t be edited here. Cover them with Redact areas, then use Add text.</string>

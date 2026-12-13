@@ -62,16 +62,24 @@ internal fun NotificationsPage(state: NotificationSettings) = SettingsPageColumn
     // Only a tap on the "Notifications are off" row, refused with no dialog left to show (a permanent refusal),
     // goes on to System Settings: otherwise that row, which says "Tap to allow them", would do nothing.
     var fromRow by remember { mutableStateOf(false) }
+    // R259: read before the request too. A second "Don't allow" in a dialog that was shown also leaves no rationale,
+    // so only "no rationale before and after" means Android refused without showing a dialog.
+    var rationaleBefore by remember { mutableStateOf(false) }
+    val rationaleNow: () -> Boolean = {
+        val activity = context.findActivity()
+        Build.VERSION.SDK_INT < 33 || activity == null ||
+            ActivityCompat.shouldShowRequestPermissionRationale(activity, Manifest.permission.POST_NOTIFICATIONS)
+    }
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         state.onPermissionResult()
-        val activity = context.findActivity()
-        val rationale = Build.VERSION.SDK_INT < 33 || activity == null ||
-            ActivityCompat.shouldShowRequestPermissionRationale(activity, Manifest.permission.POST_NOTIFICATIONS)
-        if (notificationsAfterRefusal(granted, rationale, fromRow)) openSystemSettings()
+        if (fromRow && shouldOpenSettingsAfterDenial(rationaleBefore, rationaleNow(), granted)) openSystemSettings()
         fromRow = false
     }
     val requestRuntimePermission: () -> Unit = {
-        if (Build.VERSION.SDK_INT >= 33) permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        if (Build.VERSION.SDK_INT >= 33) {
+            rationaleBefore = rationaleNow()
+            permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
     }
     // Turning a notice on asks for the runtime notification permission on Android 13+ when needed,
     // never automatically launching Android Settings.
@@ -151,12 +159,14 @@ internal fun NotificationsPage(state: NotificationSettings) = SettingsPageColumn
 }
 
 /**
- * Whether the notification permission answer should go on to Android System Settings: only after a tap on the
- * "Notifications are off" row ([fromRow]) that was refused with no rationale, which is how Android reports a
- * permanent refusal that showed no dialog. A switch never opens System Settings by itself.
+ * Whether a refused notification permission request should go on to Android System Settings (the caller also
+ * requires a tap on the "Notifications are off" row; a switch never opens System Settings by itself). Only when
+ * there was no rationale before the request and none after it: Android refused without showing a dialog (a permanent
+ * refusal). Rationale true before and false after means the user has just said "Don't allow" a second time in a
+ * dialog that was shown, so the app stays where it is (R259).
  */
-internal fun notificationsAfterRefusal(granted: Boolean, rationale: Boolean, fromRow: Boolean): Boolean =
-    fromRow && !granted && !rationale
+internal fun shouldOpenSettingsAfterDenial(rationaleBefore: Boolean, rationaleAfter: Boolean, granted: Boolean): Boolean =
+    !granted && !rationaleBefore && !rationaleAfter
 
 // Whole hours only: a reminder is a nudge, not an alarm, and WorkManager may run it a few minutes late anyway.
 private val FIRST_REMINDER_HOURS = (5..12).toList()
