@@ -33,8 +33,8 @@ the two trees merged is recorded.
    last updated on 2026-11-11). Two branches are left for the owner to delete: `ccr-d3174e53-3zuive` (its tip `6f383c8`
    is in the working branch) and `dependabot/gradle/gradle-wrapper-9.9.0`. A cloud session cannot: GitHub answers a
    branch delete from it with HTTP 403. Dependabot removed its ZXing branch itself.
-10. **On the Mac only (a cloud session cannot see them):** the R50 stash, and an uncommitted 3° rotation in
-    `res/layout/widget_scan.xml` that looks like an accidental drag.
+10. **On the Mac only (a cloud session cannot see them):** the R50 stash. (The 3° rotation in `res/layout/widget_scan.xml` is gone: the owner's
+    `~/AndroidStudioProjects/ScanProUltimate` showed no change to that file on 2026-12-13.)
 
 ## 2. Open items by priority
 
