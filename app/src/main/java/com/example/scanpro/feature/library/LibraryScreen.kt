@@ -517,7 +517,9 @@ internal fun LibraryScreen(
                                     sweep = true,
                                     documentCount = overview.documentCount.takeIf { overview.revision > 0L }
                                 )
-                                HeaderSceneStrip(Modifier.weight(1f).padding(start = 8.dp).height(52.dp))
+                                // Fixed height, the whole of the 64 dp bar (was 52 dp: the scenes are drawn in proportion to their height, so
+                                // this makes them about 23% bigger); it takes the width the name and the menu leave.
+                                HeaderSceneStrip(Modifier.weight(1f).padding(start = 2.dp).height(HOME_SCENE_STRIP_HEIGHT).testTag(HOME_SCENE_STRIP_TAG))
                             }
                             isSearch -> Text(stringResource(R.string.common_search), style = MaterialTheme.typography.titleLarge.cappedFontScale(), modifier = Modifier.semantics { heading() })
                             // Never taller than the bar (F294): the On this phone search beside the title once stretched it to
@@ -1009,3 +1011,7 @@ internal fun LibraryScreen(
         )
     }
 }
+
+/** The height of the sky and scene strip beside Home's name: the full height of the bar. */
+internal val HOME_SCENE_STRIP_HEIGHT = 64.dp
+internal const val HOME_SCENE_STRIP_TAG = "home-scene-strip"

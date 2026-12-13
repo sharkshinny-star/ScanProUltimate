@@ -351,7 +351,7 @@ fun HeaderSceneStrip(
         }
         // Soft left and right edges: things slide in and out of view instead of being cut off beside the name.
         drawRect(
-            Brush.horizontalGradient(0f to Color.Transparent, 0.07f to Color.Black, 0.93f to Color.Black, 1f to Color.Transparent),
+            Brush.horizontalGradient(0f to Color.Transparent, 0.04f to Color.Black, 0.96f to Color.Black, 1f to Color.Transparent),
             blendMode = BlendMode.DstIn
         )
     }
