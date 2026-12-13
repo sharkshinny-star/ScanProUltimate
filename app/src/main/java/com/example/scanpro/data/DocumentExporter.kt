@@ -217,7 +217,8 @@ internal class DocumentExporter(
     private fun freshExportFile(base: String, extension: String): File {
         // "Clear cache" or the system can remove the folder while the app runs; the text export writes straight into it.
         exportDir.mkdirs()
-        exportDir.listFiles()?.filter { it.lastModified() < now() - 24 * 60 * 60 * 1000L }?.forEach { it.delete() }
+        // Day-old exports are removed by CacheCleaner alone (same rule): sweeping here as well could take an export
+        // away while another app was still reading it, in the middle of a new export.
         val plain = File(exportDir, "$base.$extension")
         if (!plain.exists()) return plain
         var n = 2

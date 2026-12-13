@@ -7,12 +7,13 @@ import org.bouncycastle.asn1.cms.Time
 import org.bouncycastle.asn1.x500.style.BCStyle
 import org.bouncycastle.asn1.x500.style.IETFUtils
 import org.bouncycastle.cert.X509CertificateHolder
-import org.bouncycastle.cms.CMSProcessableByteArray
+import org.bouncycastle.cms.CMSProcessable
 import org.bouncycastle.cms.CMSSignedData
 import org.bouncycastle.cms.SignerInformation
 import org.bouncycastle.cms.jcajce.JcaSimpleSignerInfoVerifierBuilder
 import org.bouncycastle.jce.provider.BouncyCastleProvider
 import java.io.File
+import java.io.OutputStream
 import java.io.RandomAccessFile
 import java.security.MessageDigest
 import java.util.Date
@@ -52,13 +53,16 @@ object PdfSignatureCheck {
         val range = sig.byteRange ?: return Result(null, fallbackDate, Integrity.BROKEN)
         val length = file.length()
         if (!rangeIsSane(range, length)) return Result(null, fallbackDate, Integrity.BROKEN)
-        val (signedBytes, slot) = RandomAccessFile(file, "r").use { raf ->
-            val signed = ByteArray(range[1] + range[3])
-            raf.seek(range[0].toLong()); raf.readFully(signed, 0, range[1])
-            raf.seek(range[2].toLong()); raf.readFully(signed, range[1], range[3])
+        // Only the signature's slot is held in memory. The signed bytes (nearly the whole file) are streamed from the
+        // file into the digest: holding them ran a phone out of memory on a large signed PDF.
+        val slot = RandomAccessFile(file, "r").use { raf ->
             val hole = ByteArray(range[2] - (range[0] + range[1]))
             raf.seek((range[0] + range[1]).toLong()); raf.readFully(hole)
-            signed to hole
+            hole
+        }
+        val signedContent = object : CMSProcessable {
+            override fun write(out: OutputStream) = signedRanges(file, range) { buffer, count -> out.write(buffer, 0, count) }
+            override fun getContent(): Any = file
         }
         // The signature as it sits in the file's slot, not as the parsed dictionary says: a later update can redefine the
         // dictionary, never the signed bytes.
@@ -66,7 +70,7 @@ object PdfSignatureCheck {
         val subFilter = sig.subFilter
         val data = when (subFilter) {
             PDSignature.SUBFILTER_ADBE_PKCS7_DETACHED.name, PDSignature.SUBFILTER_ETSI_CADES_DETACHED.name ->
-                CMSSignedData(CMSProcessableByteArray(signedBytes), cms)
+                CMSSignedData(signedContent, cms)
             PDSignature.SUBFILTER_ADBE_PKCS7_SHA1.name -> CMSSignedData(cms)
             else -> return Result(null, fallbackDate, Integrity.UNSUPPORTED)
         }
@@ -82,7 +86,9 @@ object PdfSignatureCheck {
         // adbe.pkcs7.sha1: the signed content is the SHA-1 of the byte ranges, carried inside the signature.
         val contentMatches = if (subFilter == PDSignature.SUBFILTER_ADBE_PKCS7_SHA1.name) {
             val inner = (data.signedContent?.content as? ByteArray)
-            inner != null && MessageDigest.isEqual(inner, MessageDigest.getInstance("SHA-1").digest(signedBytes))
+            val sha1 = MessageDigest.getInstance("SHA-1")
+            signedRanges(file, range) { buffer, count -> sha1.update(buffer, 0, count) }
+            inner != null && MessageDigest.isEqual(inner, sha1.digest())
         } else true
         val integrity = when {
             !verified || !contentMatches -> Integrity.BROKEN
@@ -90,6 +96,23 @@ object PdfSignatureCheck {
             else -> Integrity.CHANGED_AFTER
         }
         return Result(name, date, integrity)
+    }
+
+    /** The two signed parts of [file] ([range] is offset, length, offset, length), handed on in 64 KB pieces. */
+    private fun signedRanges(file: File, range: IntArray, sink: (ByteArray, Int) -> Unit) {
+        RandomAccessFile(file, "r").use { raf ->
+            val buffer = ByteArray(64 * 1024)
+            for (part in 0..1) {
+                raf.seek(range[part * 2].toLong())
+                var left = range[part * 2 + 1].toLong()
+                while (left > 0) {
+                    val count = raf.read(buffer, 0, minOf(buffer.size.toLong(), left).toInt())
+                    if (count < 0) throw java.io.EOFException("The signed range ends after the file")
+                    sink(buffer, count)
+                    left -= count
+                }
+            }
+        }
     }
 
     /** Starts at 0, two parts in order with the signature's slot between them, all inside the file. */

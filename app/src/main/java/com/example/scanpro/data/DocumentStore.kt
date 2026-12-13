@@ -80,7 +80,7 @@ internal class DocumentStore(
 
     /** One page edit per document at a time, so two edits never draw the same image at once (R185). */
     private val editLocks = ConcurrentHashMap<String, Mutex>()
-    private val metadataLock = Mutex()
+    internal val metadataLock = Mutex()
     internal fun editLock(documentId: String): Mutex = editLocks.computeIfAbsent(documentId) { Mutex() }
 
     /** Steps are saved to `undo.json` in the document's folder (UndoStore), except in locked folders, the bin or after a redaction. */
