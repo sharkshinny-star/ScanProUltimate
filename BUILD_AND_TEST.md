@@ -50,6 +50,8 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 
 ## Latest results (2026-12-12, confidence gate 0.42, dev only, no code change)
 
+- **2026-12-13, F631 (cloud, working tree before its commit):** scan bench only. `check-floors.sh` passed: SmartDoc dev found 584/639, within 2 % 565/639; DocScanner val 112/112 and 101/112; `extra noml hard` 6 gates kept; marks and stage2 unchanged. `extra noml smallobj`: 0/7, 50/50, 9/9, 0/12. NOT run: `:app` compile, unit tests, lint, release build, phone (no Android SDK); F624 to F631 app changes are uncompiled.
+
 - Scan-bench (desktop JVM): gate 0.42: SmartDoc dev 538 found / 529 within 2 % (0.34: 587 / 555); DocScanner dev 102 / 95 (111 / 101); synthetic pages 49/50, cards 8/9; reverted, held-out not run (see R206). Code is as in F591. App unit tests, lint, release build and phone not run.
 
 ## Latest results (2026-12-12, confidence gate 0.41, dev only, no code change)

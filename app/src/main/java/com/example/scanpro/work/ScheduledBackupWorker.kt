@@ -38,9 +38,23 @@ class ScheduledBackupWorker @AssistedInject constructor(
         val password = store.password()
         if (password == null) { store.record(ScheduledBackupStatus.PASSWORD_LOST); return Result.success() }
         if (repository.activeDocumentCount() == 0) return Result.success()
+        // A foreground job (as ImportScanWorker, R95), so a large library is not stopped at the ten-minute job limit.
+        // Refused when the system allows no foreground start now (Android 12 and later, app in the background): it then
+        // runs as ordinary background work, as before, and a stopped run is recorded as failed below.
+        runCatching {
+            setForeground(
+                com.example.scanpro.core.operations.OperationForegroundService.workerForeground(
+                    applicationContext, applicationContext.getString(com.example.scanpro.R.string.settings_backup_running)
+                )
+            )
+        }
         return try {
-            val now = System.currentTimeMillis()
-            val outcome = repository.backupAll(folder, password, subfolder = ScheduledBackupFolders.nameFor(now))
+            // F632: a run the system stopped goes on in its folder; the folder and the time recorded are those of the
+            // run's start, so the name kept as "last complete" matches the folder.
+            val run = store.run()
+            val now = run.startedAt
+            val outcome = repository.backupAll(folder, password, subfolder = ScheduledBackupFolders.nameFor(now), resume = run)
+            store.clearRun()
             if (ScheduledBackupFolders.shouldPrune(outcome)) {
                 runCatching { prune(folder, protect = null) }
                 store.record(ScheduledBackupStatus.OK, now)
@@ -55,9 +69,12 @@ class ScheduledBackupWorker @AssistedInject constructor(
             Result.success()
         } catch (cancelled: CancellationException) {
             // The system stopped the run (a long library can pass the ten-minute limit): do not keep showing the old OK.
-            store.record(ScheduledBackupStatus.FAILED)
+            // F633: with a run on record it will go on where it stopped, and the status says so.
+            store.record(if (store.run().folder != null) ScheduledBackupStatus.PAUSED else ScheduledBackupStatus.FAILED)
             throw cancelled
         } catch (error: Exception) {
+            // A failed run is not gone on with: the next one starts in a new folder.
+            store.clearRun()
             store.record(ScheduledBackupStatus.FAILED)
             // A full folder or a revoked grant will not fix itself within minutes: wait for the next period.
             Result.success()
@@ -75,7 +92,19 @@ class ScheduledBackupWorker @AssistedInject constructor(
             }
         }
         ScheduledBackupFolders.toPrune(found.keys.toList(), protect = protect).forEach { name ->
-            runCatching { DocumentsContract.deleteDocument(resolver, DocumentsContract.buildDocumentUriUsingTree(tree, found.getValue(name))) }
+            // The name alone is not proof the folder is ours: one that holds anything but backup files is the
+            // person's own and is left alone. If it cannot be read, it is left alone too.
+            val id = found.getValue(name)
+            val ours = runCatching {
+                var onlyBackups = true
+                resolver.query(DocumentsContract.buildChildDocumentsUriUsingTree(tree, id), arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME, DocumentsContract.Document.COLUMN_MIME_TYPE), null, null, null)?.use { c ->
+                    while (c.moveToNext()) {
+                        if (c.getString(1) == DocumentsContract.Document.MIME_TYPE_DIR || !c.getString(0).orEmpty().contains(".scanpro")) onlyBackups = false
+                    }
+                } ?: run { onlyBackups = false }
+                onlyBackups
+            }.getOrDefault(false)
+            if (ours) runCatching { DocumentsContract.deleteDocument(resolver, DocumentsContract.buildDocumentUriUsingTree(tree, id)) }
         }
     }
 }

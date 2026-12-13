@@ -214,9 +214,10 @@ fun FilterStrip(
  */
 object FilterPreviewMemory {
     private const val MAX_BYTES = 12 * 1024 * 1024
-    private val cache = object : LruCache<Any, Map<PageFilter, Bitmap>>(MAX_BYTES) {
+    // Tracked, so the previews are released when the system asks for memory (as every other bitmap cache is).
+    private val cache = com.example.scanpro.core.memory.MemoryTrim.track(object : LruCache<Any, Map<PageFilter, Bitmap>>(MAX_BYTES) {
         override fun sizeOf(key: Any, value: Map<PageFilter, Bitmap>): Int = value.values.sumOf { it.allocationByteCount }.coerceAtLeast(1)
-    }
+    })
 
     fun get(key: Any): Map<PageFilter, Bitmap>? = cache.get(key)?.takeIf { previews -> previews.values.none(Bitmap::isRecycled) }
 

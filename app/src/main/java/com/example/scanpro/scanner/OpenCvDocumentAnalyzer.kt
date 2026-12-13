@@ -165,7 +165,9 @@ class OpenCvDocumentAnalyzer(
             }
             // Only the part of the frame the preview and the saved photo show is analysed, so the corners that
             // are found describe exactly the pixels the user sees and the capture keeps.
-            val gray = toRotatedGrayMat(image).croppedToViewport(image)
+            val rotated = toRotatedGrayMat(image)
+            // Released here if the crop throws: the try below only starts once `gray` exists.
+            val gray = try { rotated.croppedToViewport(image) } catch (t: Throwable) { rotated.release(); throw t }
             // The colour-strength map from the same frame (R57); without it the detector works on brightness alone, as before.
             // Its two colour-difference planes add colour edges (2026-11-19): a card's coloured band or a coloured page
             // against a surface of the same brightness has no brightness edge at all.

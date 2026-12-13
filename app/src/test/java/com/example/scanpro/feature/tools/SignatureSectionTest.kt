@@ -63,6 +63,12 @@ class SignatureSectionTest {
     }
 
     @Test
+    fun aCheckThatFailedIsSaidNotShownAsUnsigned() {
+        show(FileInfoSession(Uri.EMPTY, meta, null, signaturesUnchecked = true))
+        compose.onNodeWithText(s(R.string.meta_sig_not_checked)).assertIsDisplayed()
+    }
+
+    @Test
     fun anUnsignedPdfShowsNoSection() {
         show(FileInfoSession(Uri.EMPTY, meta, emptyList()))
         assertEquals(0, compose.onAllNodesWithText(s(R.string.meta_section_signatures)).fetchSemanticsNodes().size)

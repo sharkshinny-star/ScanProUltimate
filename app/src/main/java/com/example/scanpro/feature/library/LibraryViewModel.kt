@@ -201,7 +201,9 @@ class LibraryViewModel @Inject constructor(
         } catch (cancelled: CancellationException) {
             // A newer query superseded this one; don't emit an empty result for it.
             throw cancelled
-        } catch (_: Exception) {
+        } catch (failed: Exception) {
+            // Still shown as no results, but the failure is no longer invisible in a diagnostic report.
+            com.example.scanpro.core.diagnostics.SafeLog.w("LibraryViewModel", "Search failed", failed)
             emptyList()
         }
         return found.filteredAndSorted(f.folder, f.favoritesOnly, f.sort, f.ascending, f.tag)
@@ -259,7 +261,8 @@ class LibraryViewModel @Inject constructor(
     /** Takes every document out of the folder; the folder is gone once it holds nothing. */
     fun deleteFolder(name: String) = operations.run(context.getString(R.string.lib_msg_removing_folder), null) {
         if (FolderLock.hides(folderLock.hidden.value, name)) {
-            return@run
+            // Said, not silently ignored.
+            throw com.example.scanpro.core.operations.OperationSkipped(context.getString(R.string.doc_locked_folder_title, name))
         }
         val wasLocked = folderLock.isLocked(name)
         val ids = repository.deleteFolder(name)

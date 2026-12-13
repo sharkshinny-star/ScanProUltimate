@@ -298,10 +298,26 @@ internal sealed interface PickResult {
  * Copies a pick into the session folder: the picker's read grant ends with the process, so pages restored after
  * process death would otherwise be unreadable. A photo that can't be decoded is removed again and reported.
  */
+/** Largest picked photo copied into a session (a real photo is far smaller). */
+private const val MAX_PICK_BYTES = 200L * 1024 * 1024
+
 internal fun copyPick(context: Context, uri: Uri, sessionDir: File): PickResult {
     val target = File(sessionDir, "pick_${UUID.randomUUID()}.jpg")
     val opened = runCatching {
-        context.contentResolver.openInputStream(uri)?.use { input -> target.outputStream().use { input.copyTo(it) } }
+        context.contentResolver.openInputStream(uri)?.use { input ->
+            target.outputStream().use { output ->
+                // Capped: a provider that returns a huge or endless stream must not fill the phone.
+                val buffer = ByteArray(64 * 1024)
+                var total = 0L
+                while (true) {
+                    val n = input.read(buffer)
+                    if (n < 0) break
+                    total += n
+                    if (total > MAX_PICK_BYTES) throw java.io.IOException("Picked file is too large")
+                    output.write(buffer, 0, n)
+                }
+            }
+        }
     }.getOrNull()
     if (opened == null) {
         target.delete()

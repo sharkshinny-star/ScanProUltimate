@@ -29,6 +29,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.runBlocking
@@ -79,6 +80,7 @@ internal class DocumentStore(
 
     /** One page edit per document at a time, so two edits never draw the same image at once (R185). */
     private val editLocks = ConcurrentHashMap<String, Mutex>()
+    internal val metadataLock = Mutex()
     internal fun editLock(documentId: String): Mutex = editLocks.computeIfAbsent(documentId) { Mutex() }
 
     /** Steps are saved to `undo.json` in the document's folder (UndoStore), except in locked folders, the bin or after a redaction. */
@@ -305,7 +307,9 @@ internal class DocumentStore(
     internal suspend fun mutateDocument(id: String, block: suspend (ScanDocument) -> ScanDocument) =
         withContext(Dispatchers.IO) {
             // Metadata-only change: update the document row without rewriting every page and search row.
-            db.saveDocumentMetadata(block(requireDocument(id)))
+            // One at a time: the row is read, changed and written whole, so two of these at once (a rename and a move
+            // to the bin) would have the later write undo the earlier change.
+            metadataLock.withLock { db.saveDocumentMetadata(block(requireDocument(id))) }
         }
 
     /**

@@ -42,6 +42,7 @@ object FileMetadataEngine {
     private const val MAX_VALUE_CHARS = 600
     /** Text files are counted up to this size. */
     private const val MAX_TEXT_BYTES = 20L * 1024 * 1024
+    private const val MAX_IMAGE_BYTES = 200L * 1024 * 1024
     /** Files up to this size get a SHA-256 checksum. */
     private const val MAX_HASH_BYTES = 512L * 1024 * 1024
     private val EXIF_WRITABLE = setOf("JPEG", "PNG", "WebP")
@@ -488,6 +489,8 @@ object FileMetadataEngine {
     }
 
     private fun writeImage(source: File, output: File, format: DetectedFormat, edit: MetadataEdit) {
+        // The whole picture is held in memory below: refuse one no phone could hold.
+        userRequire(source.length() <= MAX_IMAGE_BYTES, R.string.err_file_too_large_to_open, (MAX_IMAGE_BYTES / (1024 * 1024)).toInt())
         val original = source.readBytes()
         val orientation = runCatching { ExifInterface(source).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL) }
             .getOrDefault(ExifInterface.ORIENTATION_NORMAL)

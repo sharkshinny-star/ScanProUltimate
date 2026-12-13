@@ -302,15 +302,21 @@ internal class PageOrganiser(private val store: DocumentStore, private val trash
 
     /** Puts the most recently removed page back where it was; false when there is nothing to restore. */
     suspend fun restoreRemovedPage(documentId: String): Boolean = withContext(Dispatchers.IO) {
-        val removed = removedPages.remove(documentId) ?: return@withContext false
-        RemovedPageMarker.clear(removed.page)
-        if (!File(removed.page.imagePath).isFile) return@withContext false
+        // The entry and its marker are cleared only after the commit: if it throws, Undo still works and the
+        // page's files stay known.
+        val removed = removedPages[documentId] ?: return@withContext false
+        if (!File(removed.page.imagePath).isFile) {
+            removedPages.remove(documentId, removed)
+            RemovedPageMarker.clear(removed.page)
+            return@withContext false
+        }
         val doc = requireDocument(documentId)
         val pages = doc.pages.sortedBy { it.position }.toMutableList()
         if (pages.none { it.id == removed.page.id }) {
             pages.add(removed.index.coerceIn(0, pages.size), removed.page)
             commit(doc, normalize(pages))
         }
+        RemovedPageMarker.clear(removed.page)
         history.clear(doc.id)
         removedPages.remove(documentId, removed)
         true

@@ -330,13 +330,15 @@ internal fun icalMillis(value: String?, tzid: String? = null): Long? {
         tzid != null && tzid in TimeZone.getAvailableIDs() -> TimeZone.getTimeZone(tzid)
         else -> TimeZone.getDefault()
     }
-    return Calendar.getInstance(zone).apply {
+    // Not lenient: month 13 or day 45 is refused rather than rolled over into a wrong date.
+    return runCatching { Calendar.getInstance(zone).apply {
+        isLenient = false
         clear()
         set(
             groups[1].toInt(), groups[2].toInt() - 1, groups[3].toInt(),
             groups[4].toIntOrNull() ?: 0, groups[5].toIntOrNull() ?: 0, groups[6].toIntOrNull() ?: 0
         )
-    }.timeInMillis
+    }.timeInMillis }.getOrNull()
 }
 
 private fun parseGeo(raw: String, format: Int): ScannedCode? {
@@ -344,7 +346,8 @@ private fun parseGeo(raw: String, format: Int): ScannedCode? {
     val numbers = body.substringBefore(';').split(',')
     val lat = numbers.getOrNull(0)?.trim()?.toDoubleOrNull() ?: return null
     val lng = numbers.getOrNull(1)?.trim()?.toDoubleOrNull() ?: return null
-    if (lat < -90.0 || lat > 90.0 || lng < -180.0 || lng > 180.0) return null
+    // "NaN" parses as a number and passes every comparison, so the ranges are tested with `in`.
+    if (lat !in -90.0..90.0 || lng !in -180.0..180.0) return null
     // "geo:0,0?q=34.99,-106.61(Label)" (Google Maps and many generators) puts the place in the query; 0,0 is only a stand-in.
     val place = if (lat == 0.0 && lng == 0.0) geoFromQuery(raw.trim().substring(4).substringAfter('?', "")) else null
     return ScannedCode(raw, format, Barcode.TYPE_GEO, geo = place ?: GeoCode(lat, lng))

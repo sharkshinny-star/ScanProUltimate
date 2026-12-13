@@ -73,7 +73,9 @@ class KeptScanStore @Inject constructor(@ApplicationContext private val context:
         val root = scannerSessionRoot(context)
         val session = File(root, id)
         // Never follow an id outside the session folder.
-        if (session.parentFile?.canonicalPath == root.canonicalPath) session.deleteRecursively()
+        // Canonical first: an id of ".." or "." would otherwise pass (its parent is the root) and delete far too much.
+        val real = session.canonicalFile
+        if (real.name == id && real.parentFile?.canonicalPath == root.canonicalPath) real.deleteRecursively()
         refresh.value++
     }
 

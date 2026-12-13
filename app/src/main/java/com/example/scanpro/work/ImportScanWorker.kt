@@ -62,7 +62,14 @@ class ImportScanWorker @AssistedInject constructor(
         // Large batches keep their page lists in the scan's folder (see enqueue); read them back from there.
         val inputData = expand(inputData)
         val uris = inputData.getNullableStringArray(KEY_URIS)?.filterNotNull()?.map(Uri::parse).orEmpty()
-        if (uris.isEmpty()) return Result.success()
+        if (uris.isEmpty()) {
+            // A request file that could not be read leaves nothing to import: say so (the photos are still in their
+            // session folder) instead of ending as if the scan had been saved.
+            if (inputData.getString(KEY_REQUEST_FILE) != null) {
+                runCatching { notifications.taskFailed(applicationContext.getString(R.string.notify_scan_failed), MainActivity.ACTION_OPEN_KEPT_SCANS) }
+            }
+            return Result.success()
+        }
         val mode = runCatching { ScanMode.valueOf(inputData.getString(KEY_MODE).orEmpty()) }.getOrDefault(ScanMode.DOCUMENT)
         val crops = inputData.getNullableStringArray(KEY_CROPS)?.filterNotNull()?.map(JsonCodec::decodeCrop).orEmpty()
         val filters = inputData.getNullableStringArray(KEY_FILTERS)?.filterNotNull()?.map { runCatching { PageFilter.valueOf(it) }.getOrDefault(PageFilter.ORIGINAL) }.orEmpty()

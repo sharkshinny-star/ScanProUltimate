@@ -18,6 +18,7 @@ object ShortcutToken {
     private const val KEY = "token"
 
     /** This install's token, made on first use. */
+    @Synchronized
     fun of(context: Context): String {
         val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         prefs.getString(KEY, null)?.takeIf { it.isNotEmpty() }?.let { return it }

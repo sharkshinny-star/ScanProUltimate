@@ -285,6 +285,7 @@ Security controls:
 - optional biometric app gate
 - PDF password protection
 - encrypted `.scanpro` backups using AES-GCM
+- scheduled backup run record (F632): `ScheduledBackupStore` keeps the dated folder and the ids already written for up to 24 hours, and `DocumentExporter.backupAll(resume = …)` goes on in that folder after the system stops a run
 - PBKDF2-HMAC-SHA256 password derivation, random salt and nonce prefix. New backups: 600k iterations and a password of
   at least 8 characters. Restore accepts 100k–1M iterations and 6 characters, so backups from earlier versions (210k,
   6 characters) still restore and older versions can read new backups.

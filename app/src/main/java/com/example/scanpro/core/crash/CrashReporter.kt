@@ -61,7 +61,10 @@ internal class CrashReportFiles(private val dir: File, private val keep: Int = 5
         dir.mkdirs()
         val trace = StringWriter().also { error.printStackTrace(PrintWriter(it)) }.toString()
             .let { raw -> runCatching { redact(raw) }.getOrDefault(raw) }
-        val file = File(dir, "crash-$stamp.txt")
+        // The stamp has one-second resolution: a second crash in the same second gets its own file.
+        var file = File(dir, "crash-$stamp.txt")
+        var n = 2
+        while (file.exists()) file = File(dir, "crash-$stamp-${n++}.txt")
         file.writeText(header + trace)
         newestFirst().drop(keep).forEach { it.delete() }
         return file

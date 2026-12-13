@@ -183,6 +183,8 @@ fun CropEditorDialog(
                             result = ImageProcessor.decodeOrientedScaled(path, dim)
                             if (result != null) break
                         } catch (t: Throwable) {
+                            // A closed dialog must stop the loop, not go on decoding at smaller sizes.
+                            if (t is kotlinx.coroutines.CancellationException) throw t
                             SafeLog.w("CropEditorDialog", "Failed decoding a page photo at $dim px", t)
                         }
                     }

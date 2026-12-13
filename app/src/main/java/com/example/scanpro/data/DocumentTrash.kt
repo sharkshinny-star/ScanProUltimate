@@ -3,6 +3,7 @@ package com.example.scanpro.data
 import com.example.scanpro.model.ScanDocument
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import android.content.Context
 import android.os.SystemClock
@@ -38,10 +39,13 @@ internal class DocumentTrash(private val store: DocumentStore) {
     private val trashLock = Any()
 
     suspend fun restore(id: String) = withContext(Dispatchers.IO) {
-        // Under the trash lock, so a purge that is running can't delete the document just after it was restored.
-        synchronized(trashLock) {
-            val doc = store.requireDocument(id)
-            db.saveDocumentMetadata(doc.copy(isTrashed = false, trashedAt = 0L, updatedAt = now()))
+        // The metadata lock first (F628: the row is read and written whole, so a rename at the same moment must not be
+        // undone), then the trash lock, so a purge that is running can't delete the document just after it was restored.
+        store.metadataLock.withLock {
+            synchronized(trashLock) {
+                val doc = store.requireDocument(id)
+                db.saveDocumentMetadata(doc.copy(isTrashed = false, trashedAt = 0L, updatedAt = now()))
+            }
         }
     }
 

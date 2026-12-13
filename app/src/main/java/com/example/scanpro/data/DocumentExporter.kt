@@ -153,16 +153,34 @@ internal class DocumentExporter(
      * user picked, one at a time, so a library larger than the free space on the device never has to be
      * staged whole. [onProgress] gets (done, total) after each document. Returns how many were written.
      */
-    suspend fun backupAll(treeUri: Uri, password: String, subfolder: String? = null, onProgress: (Int, Int) -> Unit = { _, _ -> }): BackupOutcome = withContext(Dispatchers.IO) {
+    suspend fun backupAll(
+        treeUri: Uri,
+        password: String,
+        subfolder: String? = null,
+        /** F632: the scheduled backup's record of a run in progress, so a run the system stopped goes on where it was. */
+        resume: BackupResume? = null,
+        onProgress: (Int, Int) -> Unit = { _, _ -> }
+    ): BackupOutcome = withContext(Dispatchers.IO) {
         userRequire(
             password.length >= EncryptedDocumentPackage.MIN_NEW_PASSWORD_LENGTH,
             R.string.err_backup_password_too_short, EncryptedDocumentPackage.MIN_NEW_PASSWORD_LENGTH
         )
         val root = DocumentsContract.buildDocumentUriUsingTree(treeUri, DocumentsContract.getTreeDocumentId(treeUri))
         // The scheduled backup (R152) writes each run into its own dated folder so a run never mixes with the last one.
-        val parent = if (subfolder == null) root else
+        // F632: a run that was stopped goes on in its own folder, if that folder is still there; else a new one is made
+        // and the record of finished documents starts again.
+        val resumed = resume?.folder?.takeIf { folderExists(it) }
+        val parent = resumed ?: if (subfolder == null) root else
             DocumentsContract.createDocument(context.contentResolver, root, DocumentsContract.Document.MIME_TYPE_DIR, subfolder)
                 ?: userError(R.string.err_could_not_create_file_in_folder)
+        if (resume != null && resumed == null) resume.started(parent)
+        // F633: the file that was being written when the run was stopped (a kill leaves it cut off) is removed; its
+        // document is not marked done, so it is written again below.
+        if (resumed != null) resume?.writing?.let { cutOff ->
+            runCatching { DocumentsContract.deleteDocument(context.contentResolver, cutOff) }
+            resume?.writing(null)
+        }
+        val alreadyDone: Set<String> = if (resumed != null) resume?.done.orEmpty() else emptySet()
         // Only the ids up front: loading every document first would hold all pages with their recognised text and word
         // positions in memory at once. Each one is read when its turn comes and released after it is written.
         val ids = db.loadSummaries().map { it.id }
@@ -171,9 +189,14 @@ internal class DocumentExporter(
             try { EncryptedDocumentPackage.prepareKey(chars) } finally { chars.fill('\u0000') }
         }
         val stamp = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(now()))
-        var written = 0
+        // Documents written before the stop count towards this run's total.
+        var written = ids.count { it in alreadyDone }
         var skipped = 0
         ids.forEachIndexed { index, id ->
+            if (id in alreadyDone) {
+                onProgress(index + 1, ids.size)
+                return@forEachIndexed
+            }
             // Deleted or moved to the recycle bin while the backup was running: nothing to write.
             val doc = db.loadDocument(id)?.takeIf { it.trashedAt == 0L }
             if (doc == null) {
@@ -197,15 +220,18 @@ internal class DocumentExporter(
                 val name = "${safeName(doc.title)}_$stamp.scanpro"
                 val target = DocumentsContract.createDocument(context.contentResolver, parent, "application/octet-stream", name)
                     ?: userError(R.string.err_could_not_create_file_in_folder)
+                resume?.writing(target)
                 try {
                     context.contentResolver.openOutputStream(target, "wt")?.use { out -> temp.inputStream().use { it.copyTo(out) } }
                         ?: userError(R.string.err_could_not_write_to_folder)
                 } catch (error: Throwable) {
                     // Don't leave an empty or partial package in the user's folder.
-                    runCatching { DocumentsContract.deleteDocument(context.contentResolver, target) }
+                    runCatching { DocumentsContract.deleteDocument(context.contentResolver, target) }.onSuccess { resume?.writing(null) }
                     throw EncryptedDocumentPackage.asUserFacing(error)
                 }
                 written++
+                // Only once the package is whole in the folder: a document that was being written at a stop is written again.
+                resume?.finished(id)
             } finally {
                 temp.delete()
             }
@@ -214,10 +240,15 @@ internal class DocumentExporter(
         BackupOutcome(written, skipped)
     }
 
+    private fun folderExists(folder: Uri): Boolean = runCatching {
+        context.contentResolver.query(folder, arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID), null, null, null)?.use { it.moveToFirst() } ?: false
+    }.getOrDefault(false)
+
     private fun freshExportFile(base: String, extension: String): File {
         // "Clear cache" or the system can remove the folder while the app runs; the text export writes straight into it.
         exportDir.mkdirs()
-        exportDir.listFiles()?.filter { it.lastModified() < now() - 24 * 60 * 60 * 1000L }?.forEach { it.delete() }
+        // Day-old exports are removed by CacheCleaner alone (same rule): sweeping here as well could take an export
+        // away while another app was still reading it, in the middle of a new export.
         val plain = File(exportDir, "$base.$extension")
         if (!plain.exists()) return plain
         var n = 2
@@ -227,6 +258,24 @@ internal class DocumentExporter(
 
     private fun requireDocument(id: String) = db.loadDocument(id) ?: userError(R.string.err_document_not_found)
     private fun safeName(value: String): String = fileSafeName(value)
+}
+
+/**
+ * F632: where a scheduled backup run keeps what it has done, so a run stopped by the system (the ten-minute limit on
+ * background work) goes on in the same folder instead of starting again. [folder] is the run's dated folder, null when
+ * no run is in progress; [done] the ids of the documents already written into it.
+ */
+interface BackupResume {
+    val folder: Uri?
+    val done: Set<String>
+    /** F633: the package file being written when the run stopped, if any: it may be cut off and is removed before going on. */
+    val writing: Uri?
+    /** [file] is about to be written (null: no longer). */
+    fun writing(file: Uri?)
+    /** A new run began in [folder]: forget the last run's record. */
+    fun started(folder: Uri)
+    /** The document [id] is written. */
+    fun finished(id: String)
 }
 
 /** Back up all: documents written, and those skipped because their pages could not be read. */
