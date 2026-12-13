@@ -6,7 +6,7 @@
 Source of truth: store/brand/document-scanner-pdf-converter-icon.svg (512 x 512, the owner's icon).
 Writes: app/src/main/res/drawable/ic_launcher_{background,foreground,monochrome}.xml, mipmap-anydpi/ic_launcher{,_round}.xml (Android 7.0/7.1) and
         app/src/main/java/com/example/scanpro/core/designsystem/BrandIconArt.kt
-The launch animation (ic_launcher_splash.xml, LaunchIntro.kt) is deliberately not generated: the owner asked to keep its colours.
+The launch animation (LaunchIntro.kt) keeps its own colours (owner's request) but draws this icon through BrandIcon.kt; the system splash uses @mipmap/ic_launcher.
 The 512 px Play icon is rendered from the same SVG (see store/brand/README.md).
 
 Launcher geometry: the 512 art is mapped onto the 108 dp adaptive canvas at SCALE, centred, so the frame stays

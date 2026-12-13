@@ -11,4 +11,5 @@ Render the PNG after editing the SVG (Chromium is enough): open the SVG at 512 x
 
 Launcher notes: the art is mapped onto the 108 dp adaptive canvas inside the 66 dp safe zone (checked by
 `LauncherIconRenderTest`); the "SCANNER" label of the strip is drawn at 86% of its size so a circular mask clears it. The launch animation
-(`ic_launcher_splash.xml`, `ui/LaunchIntro.kt`) keeps its original colours on the owner's request.
+(`ui/LaunchIntro.kt`) keeps its original colours and timing on the owner's request, but its tile now draws this icon; the system
+splash uses `@mipmap/ic_launcher`.

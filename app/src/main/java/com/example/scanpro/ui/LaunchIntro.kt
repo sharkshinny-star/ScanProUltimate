@@ -25,20 +25,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
@@ -50,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.ManropeFamily
+import com.example.scanpro.core.designsystem.drawBrandIcon
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlin.math.hypot
@@ -59,18 +59,18 @@ import kotlin.math.roundToInt
  * The launch animation, drawn from the Figma design "Launch v2" (file wlMBDKuD8B4ojE2RjQZWYi: frame 2:2 holds the
  * keyframes, 6:2 the written spec). The Figma timeline ran 1.6 s and read as a blink on a phone (owner, 2026-11-08), so
  * every keyframe below is that timeline stretched about 1.4x, with the wordmark held long enough to be read; times are
- * seconds. It starts from exactly what the system has just shown (res/drawable/ic_launcher_splash.xml: the app-icon tile
- * with a blank page, centred on the window colour):
- *   0.00-0.72  the icon dips and springs; the mint scan line sweeps down the page, the text lines write themselves in
- *   0.55-0.86  the brackets breathe out and snap tight; a white halo ripples out
+ * seconds. It starts from exactly what the system has just shown (the launcher icon, @mipmap/ic_launcher, centred on
+ * the window colour):
+ *   0.00-0.72  the icon dips and springs; the mint scan line sweeps down the page
+ *   0.78-1.12  a white halo ripples out
  *   0.66-1.24  an indigo-azure-teal flood grows out of the icon until it fills the screen; soft lights drift in
  *   0.92-1.52  the app name and the tagline rise into place and hold
  *   1.52-1.78  the icon zooms through and is gone before the app shows
  *   1.66-2.25  the colour crossfades into the app, which settles from 104 % (MainActivity, started by onReveal)
  * A tap skips to the zoom. One clock drives everything and is read only while drawing, so nothing recomposes per frame.
  *
- * Since the animated launch icon (res/drawable/ic_launcher_splash.xml) the system screen already builds the icon
- * (brackets, page, scan sweep) and keeps its scan line moving while the app loads. Playing 0.00-0.60 here as well
+ * The system launch screen shows the launcher icon
+ * (themes.xml, windowSplashScreenAnimatedIcon) and used to build the old icon up itself. Playing 0.00-0.60 here as well
  * showed the same build-up twice, after a wait, and the launch felt stuck (owner, 2026-11-08, after it was stretched
  * to 3 s). So the animation now starts at [START_AT], with the scan line on its way back up and the brackets about to
  * snap, and plays at 1x: 1.65 s from the app's first frame to the app, a tap still skipping to the zoom.
@@ -119,12 +119,6 @@ private val ShadowAlpha = arrayOf(K(0f, 0f), K(0.18f, 1f, EaseOut))
 /** Scan line and wake offset, in px of the 144 px icon. */
 private val Sweep = arrayOf(K(0f, -34f), K(0.08f, -34f), K(0.6f, 32.7f, EaseInOut), K(0.9f, 0f, EaseOutBack))
 private val ScanAlpha = arrayOf(K(0f, 0f), K(0.1f, 1f, EaseOut))
-private val WakeAlpha = arrayOf(K(0f, 0f), K(0.12f, 1f, EaseOut), K(0.6f, 1f), K(0.8f, 0f, EaseOut))
-private val Line1Alpha = arrayOf(K(0f, 0f), K(0.28f, 1f, Hold))
-private val Line1Width = arrayOf(K(0.28f, 1f), K(0.48f, 25.33f, EaseOut))
-private val Line2Alpha = arrayOf(K(0f, 0f), K(0.4f, 1f, Hold))
-private val Line2Width = arrayOf(K(0.4f, 1f), K(0.62f, 32f, EaseOut))
-private val BracketScale = arrayOf(K(0f, 1f), K(0.55f, 1.18f, EaseOut), K(0.86f, 1f, EaseOutBack))
 private val HaloAlpha = arrayOf(K(0f, 0f), K(0.78f, 0f), K(0.84f, 0.65f, EaseOut), K(1.12f, 0f, EaseOut))
 private val HaloScale = arrayOf(K(0.78f, 1f), K(1.12f, 1.9f, EaseOut))
 /** Flood growth: 0 = hidden behind the icon, 1 = covering the screen. */
@@ -138,19 +132,7 @@ private val TagAlpha = arrayOf(K(0f, 0f), K(1.04f, 0f), K(1.28f, 1f, EaseOut), K
 private val TagRise = arrayOf(K(1.04f, 12f), K(1.32f, 0f, EmphasizedDecelerate), K(1.54f, 0f), K(1.7f, -8f, EaseIn))
 private val BackgroundAlpha = arrayOf(K(1.72f, 1f), K(2.02f, 0f, EaseOut))
 
-// The launcher glyph, in its 108-unit grid (res/drawable/ic_launcher_foreground.xml), drawn over the whole tile.
-private fun path(d: String) = PathParser().parsePathString(d).toPath()
-private val SheetShadow = path("M37,29h26l12,12v38.5a5,5 0 0,1 -5,5h-33a5,5 0 0,1 -5,-5v-45.5a5,5 0 0,1 5,-5z")
-private val Sheet = path("M36,26h26l12,12v40a5,5 0 0,1 -5,5h-33a5,5 0 0,1 -5,-5v-47a5,5 0 0,1 5,-5z")
-private val Fold = path("M62,26v8a4,4 0 0,0 4,4h8z")
-private val Brackets = listOf("M32,20h-8a4,4 0 0,0 -4,4v8", "M76,20h8a4,4 0 0,1 4,4v8", "M32,88h-8a4,4 0 0,1 -4,-4v-8", "M76,88h8a4,4 0 0,0 4,-4v-8").map(::path)
-private val BracketStroke = Stroke(width = 4.5f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-
-private val Indigo = Color(0xFF3346D3)
-private val IconEnd = Color(0xFF6E5BE6)
 private val Mint = Color(0xFF2FD6A6)
-private val FoldTint = Color(0xFFC9CEFF)
-private val Ink = Indigo.copy(alpha = 0.55f)
 private val IconShadow = Color(0xFF1B2AA8)
 /** The flood: deep indigo through the brand indigo and azure to teal, with the mint of the scan line in it. */
 private val FloodStops = arrayOf(0f to Color(0xFF2B37B8), 0.4f to Color(0xFF4356E0), 0.72f to Color(0xFF3D7CF2), 1f to Color(0xFF2BC0B4))
@@ -307,57 +289,16 @@ private fun DrawScope.drawIntro(t: Float, background: Color) {
                 )
             }
         }
-        drawPath(tile, Brush.linearGradient(listOf(Indigo, IconEnd), topLeft, Offset(topLeft.x + icon, topLeft.y + icon)), alpha = iconAlpha)
+        // The tile is the app icon itself (dark charcoal, the PDF page in its scan frame, the mint SCANNER strip), drawn
+        // from the same art as the launcher icon; the mint scan line sweeps over the page as before.
         clipPath(tile) {
-            translate(topLeft.x, topLeft.y) { drawIconContents(t, icon, iconAlpha) }
+            translate(topLeft.x, topLeft.y) {
+                val layer = iconAlpha < 1f
+                if (layer) drawContext.canvas.saveLayer(Rect(0f, 0f, icon, icon), Paint().apply { alpha = iconAlpha })
+                // The sweep keyframes are in px of a 144 px tile, the icon grid is 108 units: 53 is where the old line sat.
+                drawBrandIcon(icon, scanLine = 55.5f + Sweep.at(t) * 0.75f, scanAlpha = ScanAlpha.at(t))
+                if (layer) drawContext.canvas.restore()
+            }
         }
-    }
-}
-
-/** Everything inside the tile, in tile coordinates ([icon] px square). */
-private fun DrawScope.drawIconContents(t: Float, icon: Float, alpha: Float) {
-    val u = icon / 108f
-    val px = icon / 144f
-    withTransform({ scale(u, u, Offset.Zero) }) {
-        drawPath(SheetShadow, Color.Black, alpha = 0.18f * alpha)
-        drawPath(Sheet, Color.White, alpha = alpha)
-        drawPath(Fold, FoldTint, alpha = alpha)
-    }
-    // Text lines, written in from the left as the scan line passes.
-    fun line(y: Float, width: Float, lineAlpha: Float) {
-        if (lineAlpha <= 0f) return
-        drawRoundRect(Ink, Offset(41f * u, y * u), Size(width * px, 4f * u), CornerRadius(2f * u), alpha = lineAlpha * alpha)
-    }
-    line(44f, Line1Width.at(t), Line1Alpha.at(t))
-    line(63f, Line2Width.at(t), Line2Alpha.at(t))
-
-    val dy = Sweep.at(t) * px
-    val wake = WakeAlpha.at(t)
-    if (wake > 0f) {
-        val top = 39.5f * u + dy
-        drawRect(
-            Brush.verticalGradient(listOf(Mint.copy(alpha = 0f), Mint.copy(alpha = 0.45f)), startY = top, endY = top + 16f * u),
-            topLeft = Offset(30f * u, top),
-            size = Size(44f * u, 16f * u),
-            alpha = wake * alpha
-        )
-    }
-    val scan = ScanAlpha.at(t) * alpha
-    if (scan > 0f) {
-        val top = 53f * u + dy
-        // A soft mint glow behind the line, then the line.
-        for (i in 1..3) {
-            val g = i * 1.6f * u
-            drawRoundRect(Mint, Offset(21.5f * u - g, top - g), Size(65f * u + 2 * g, 5f * u + 2 * g), CornerRadius(2.5f * u + g), alpha = 0.12f * scan)
-        }
-        drawRoundRect(Mint, Offset(21.5f * u, top), Size(65f * u, 5f * u), CornerRadius(2.5f * u), alpha = scan)
-    }
-    // Brackets: breathe out, then snap tight around the page.
-    val b = BracketScale.at(t)
-    withTransform({
-        scale(b, b, Offset(icon / 2f, icon / 2f))
-        scale(u, u, Offset.Zero)
-    }) {
-        Brackets.forEach { drawPath(it, Color.White, alpha = alpha, style = BracketStroke) }
     }
 }
