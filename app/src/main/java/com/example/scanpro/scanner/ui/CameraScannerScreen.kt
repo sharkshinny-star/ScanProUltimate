@@ -1982,11 +1982,6 @@ fun CameraScannerScreen(
                         else -> Icons.Default.DocumentScanner
                     }
                     GuidancePillRow(hintIcon, guidance)
-                    // The checks appear only when one fails (ScannerQualityIndicators): no spacer when there are none.
-                    state?.takeIf { it.quad != null && it.isConvincingPage && (it.isBlurry || PageQuality.isGlare(it.glareShare) || it.isSkewed) }?.let { page ->
-                        Spacer(Modifier.height(6.dp))
-                        ScannerQualityIndicators(page)
-                    }
                 }
             }
         }
