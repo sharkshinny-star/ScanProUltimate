@@ -16,7 +16,7 @@ Read this first when you pick up the project in a new session or with a differen
 | `docs/planning/ROADMAP.md` | Plan to make ScanPro the best scanning and PDF app: practices, phases, benchmarks, enhancements |
 
 Last updated: 2026-12-13 (PR #18 merged into `main` by the owner, merge commit `aeecfe8a`, "Create a merge commit"; `main` and the working branch hold identical files; the working branch was fast-forwarded to `main` so the next pull request starts clean. Next release: open a new pull request from `claude/awesome-clarke-ussjo3` into `main`)
-F626: 10 more review nits fixed, NOT compiled or tested (no SDK); what is still open is listed in F626, checks in R320.
+F628: 10 more review nits fixed, NOT compiled or tested (no SDK); what is still open is listed in F628, checks in R320.
 F625: 14 review nits fixed, NOT compiled or tested (no SDK); the open ones are listed in F625, checks in R320.
 Last updated: 2026-12-13 (GitHub tidy: the owner deleted `ui/polished-document-card-motion`; the Dependabot Robolectric branch is gone too; only `main` and `claude/awesome-clarke-ussjo3` remain)
 Last updated: 2026-12-13 (the other session's F624 review fixes compiled and tested here for the first time: a committed merge-marker block in LibraryGuard.kt removed; full suite 2,738/0; R320 is now a device check only)
