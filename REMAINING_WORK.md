@@ -42,7 +42,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-169 open items: 1 P0, 23 P1, 92 P2, 53 P3.
+170 open items: 1 P0, 23 P1, 92 P2, 54 P3.
 
 ### P0
 
@@ -287,6 +287,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P3
 
+- **R319** (Device check (F623: auto-capture); `scanner/AutoCaptureGate.kt`, `scanner/PageTurnDetector.kt`). Unit tests only.
+  - Next: On the phone with auto-capture on: take a sheet with the shutter and lift it off the stack straight away: the next sheet is auto-captured (no "same page" hint). In Book mode, hold still on a captured spread while the light changes slowly: no second capture of the same spread.
 - **R294** (Device check (F591b); `RelockClock.kt`, `AppViewModel.kt`, `core/notifications/AppNotifications.kt`). Unit tests only; nothing seen on a phone.
   - Next: With app lock on: (a) leave the app for 20 s, return for 2 s, leave for 20 s, return: the lock screen shows (it used to stay open); (b) a short trip (photo picker, share sheet) still does not relock; (c) the Recycle-bin expiry notice reads "Open to see" instead of a count.
 - **R236** (Left open from the quality-plan run review; `feature/tools/PdfToolsViewModel.kt`, `imaging/PdfTextEditor.kt`, `res/values*/strings_tools.xml`, …). Review nits not fixed in F485: (a) Cancel during Save to the original can report the job as cancelled after the original was already overwritten (blocking copies in `withContext(IO)`; the result note is dropped); (b) Replace all counts a match in a joined line of a paragraph block twice and leaves… (more in the row)

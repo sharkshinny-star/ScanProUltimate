@@ -55,6 +55,9 @@ class PageTurnDetector(
         if (fromCaptured < differentFrom) {
             // Back to the captured spread (a hand passed, a page was lifted and put down): not a turn.
             sawChange = false
+            // The hold counts only from when the new page is steady: a slow drift away from the captured spread must
+            // not inherit the time spent on it.
+            steadySince = -1L
             return false
         }
         if (sawChange && nowMs - steadySince >= holdMs) {

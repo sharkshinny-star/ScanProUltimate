@@ -59,6 +59,8 @@ internal object BookSpreadStore {
      * a record that cannot be written leaves the moved photo to be cleaned with the session.
      */
     fun keep(sessionDir: File, spread: File, leftHalf: File, rightHalf: File, fraction: Float, quad: CropQuad): Boolean {
+        // The scanner may have closed and deleted the session meanwhile: never bring its folder back for one photo.
+        if (!sessionDir.isDirectory) return false
         val folder = File(sessionDir, SESSION_BOOK_SPREADS)
         if (!folder.isDirectory && !folder.mkdirs()) return false
         val kept = File(folder, spread.name)

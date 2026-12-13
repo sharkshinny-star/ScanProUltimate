@@ -47,6 +47,15 @@ class BookSpreadStoreTest {
     }
 
     @Test
+    fun `a session already deleted is not brought back`() {
+        val root = temp.newFolder("sessions")
+        val gone = File(root, "closed")
+        val spread = File(root, "raw_a.jpg").apply { writeText("spread") }
+        assertFalse(BookSpreadStore.keep(gone, spread, File(gone, "l.jpg"), File(gone, "r.jpg"), 0.5f, quad))
+        assertFalse("the closed session's folder stays gone", gone.exists())
+    }
+
+    @Test
     fun `an old session without the record still reads as having none`() {
         val session = File(temp.newFolder("sessions"), "old").apply { mkdirs() }
         File(session, "raw_a.jpg").writeText("page")

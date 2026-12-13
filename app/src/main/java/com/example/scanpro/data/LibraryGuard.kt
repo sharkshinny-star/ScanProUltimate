@@ -2,6 +2,7 @@ package com.example.scanpro.data
 
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteDatabaseCorruptException
 import java.io.File
 import android.database.DatabaseErrorHandler
 
@@ -35,13 +36,24 @@ internal object LibraryGuard {
         val thorough = seen.isFile
         if (thorough) runCatching { seen.delete() }
         if (!db.isFile) return Outcome.NONE
-        if (isHealthy(db, thorough)) {
+        // Only a definite corruption sends the library aside. A check that could not run (disk full, a lock) leaves it
+        // for Room to open: rolling a healthy library back to a day-old copy would lose that day's scans.
+        if (checkHealth(db, thorough) != false) {
             runCatching { copyIfDue(context, name, db, now) }
             return Outcome.NONE
         }
+        // Set the damaged files aside before anything is restored. If one of them cannot be moved, the ones already
+        // moved go back and nothing is restored or deleted: the damaged library stays where it is, for the next start.
+        val moved = mutableListOf<Pair<File, File>>()
         for (suffix in SUFFIXES) {
             val part = File(db.path + suffix)
-            if (part.exists()) part.renameTo(File("${db.path}.corrupt-$now$suffix"))
+            if (!part.exists()) continue
+            val aside = File("${db.path}.corrupt-$now$suffix")
+            if (!moveAside(part, aside)) {
+                moved.asReversed().forEach { (from, to) -> moveAside(to, from) }
+                return Outcome.NONE
+            }
+            moved += part to aside
         }
         val restored = newestCopies(context, name).any { copy ->
             isHealthy(copy) && runCatching { copy.copyTo(db, overwrite = true) }.isSuccess && isHealthy(db)
@@ -74,7 +86,14 @@ internal object LibraryGuard {
      * library: that index only copies the pages' text and Room rebuilds what it needs, so it must not send a healthy
      * library aside. The check opens read-write because this SQLite validates the FTS index by writing to it.
      */
-    internal fun isHealthy(file: File, thorough: Boolean = false): Boolean = try {
+    internal fun isHealthy(file: File, thorough: Boolean = false): Boolean = checkHealth(file, thorough) == true
+
+    /**
+     * True when the check passes, false when SQLite reports the file corrupt or the check finds damage, null when the
+     * check could not run for another reason (disk full, a lock, a passing open failure): that is not evidence of
+     * corruption.
+     */
+    internal fun checkHealth(file: File, thorough: Boolean = false): Boolean? = try {
         SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE, KEEP_FILE).use { db ->
             // integrity_check also compares every index with its table; quick_check does not. Only after a corruption
             // error was seen, since it reads more of the file.
@@ -89,8 +108,22 @@ internal object LibraryGuard {
                 any && !bad
             }
         }
-    } catch (e: Exception) {
+    } catch (e: SQLiteDatabaseCorruptException) {
         false
+    } catch (e: Exception) {
+        null
+    }
+
+    /** Renames [from] to [to], or copies and then removes it where a rename is refused; true when [to] holds the file. */
+    private fun moveAside(from: File, to: File): Boolean {
+        if (from.renameTo(to)) return true
+        val copied = runCatching { from.copyTo(to, overwrite = true) }.isSuccess
+        if (!copied) {
+            runCatching { to.delete() }
+            return false
+        }
+        runCatching { from.delete() }
+        return true
     }
 
     private fun newestCopies(context: Context, name: String): List<File> =
@@ -103,8 +136,16 @@ internal object LibraryGuard {
         if (newest != null && now - newest < INTERVAL_MS) return
         // Fold the write-ahead log into the main file first, so the copy holds the latest records.
         SQLiteDatabase.openDatabase(db.path, null, SQLiteDatabase.OPEN_READWRITE, KEEP_FILE).use { it.rawQuery("PRAGMA wal_checkpoint(TRUNCATE)", null).use { c -> c.moveToFirst() } }
+        // A copy that failed part-way (a full disk) left a .part file that no later step would remove; clear them first.
+        folder.listFiles().orEmpty().filter { it.isFile && it.name.startsWith("$name.bak-") && it.name.endsWith(".part") }
+            .forEach { it.delete() }
         val part = File(folder, "$name.bak-${"%015d".format(now)}.part")
-        db.copyTo(part, overwrite = true)
+        try {
+            db.copyTo(part, overwrite = true)
+        } catch (e: Exception) {
+            part.delete()
+            throw e
+        }
         if (!part.renameTo(File(folder, "$name.bak-${"%015d".format(now)}"))) { part.delete(); return }
         newestCopies(context, name).drop(KEEP).forEach { it.delete() }
     }

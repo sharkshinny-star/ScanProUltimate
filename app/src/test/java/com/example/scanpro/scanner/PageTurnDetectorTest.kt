@@ -29,6 +29,20 @@ class PageTurnDetectorTest {
 
     private fun hold(content: Int, n: Int) = List(n) { Frame(content) }
 
+    /** A slow drift off the captured spread while steady must still wait the full hold from where it changed. */
+    @Test fun aSlowDriftDoesNotInheritTimeSpentOnTheCapturedSpread() {
+        val d = PageTurnDetector()
+        d.onCaptured(0)
+        var t = 0L
+        repeat(30) { t += frameMs; assertFalse(d.update(t, 0.10f, 0.01f)) }   // steady on the captured spread
+        t += frameMs
+        assertFalse("no fire the moment the distance crosses", d.update(t, 0.35f, 0.01f))
+        val changedAt = t
+        var firedAt = -1L
+        while (firedAt < 0 && t < changedAt + 3000) { t += frameMs; if (d.update(t, 0.35f, 0.01f)) firedAt = t }
+        assertTrue(firedAt - changedAt >= PageTurnDetector.HOLD_MS)
+    }
+
     @Test fun normalTurnFiresOnceAfterItSettles() {
         val frames = hold(0, 20) + List(4) { Frame(null) } + hold(1, 20)
         val fires = run(frames)

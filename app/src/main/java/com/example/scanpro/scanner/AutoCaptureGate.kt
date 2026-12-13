@@ -89,6 +89,8 @@ internal class AutoCaptureGate(private val pageTurn: PageTurnDetector = PageTurn
         }
 
         lostFrames = if (quad != null) 0 else lostFrames + 1
+        // A manual shot's page that left before a frame showed it: the next page in view is a new sheet, not that one.
+        if (lostFrames >= LOST_FRAMES) adoptNextFrame = false
         if (adoptNextFrame && quad != null) {
             adoptNextFrame = false
             capturedQuad = quad

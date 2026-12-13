@@ -34,6 +34,24 @@ class LibraryGuardTest {
     private fun corrupt() { file.writeBytes(ByteArray(8192) { 0x41 }) }
     private fun backups() = LibraryGuard.backupFolder(context, name).listFiles().orEmpty().filter { it.isFile }
 
+    @Test fun aHalfWrittenCopyFromAnEarlierStartIsCleared() {
+        writeHealthy("one")
+        val folder = LibraryGuard.backupFolder(context, name).apply { mkdirs() }
+        File(folder, "$name.bak-000000000000001.part").writeBytes(ByteArray(1024))
+        LibraryGuard.prepare(context, name, now = 10 * day)
+        assertFalse("no .part file is left behind", backups().any { it.name.endsWith(".part") })
+        assertEquals(1, backups().size)
+    }
+
+    @Test fun aCheckThatCannotRunIsNotCorruption() {
+        val notADatabaseFile = File(context.cacheDir, "guard-dir").apply { mkdirs() }
+        assertEquals("an open that fails for another reason is unknown, not corrupt", null, LibraryGuard.checkHealth(notADatabaseFile))
+        corrupt()
+        assertEquals(false, LibraryGuard.checkHealth(file))
+        writeHealthy("ok")
+        assertEquals(true, LibraryGuard.checkHealth(file))
+    }
+
     @Test fun healthyLibraryIsCopiedOncePerDayAndOnlyThreeCopiesStay() {
         writeHealthy("one")
         assertEquals(LibraryGuard.Outcome.NONE, LibraryGuard.prepare(context, name, now = 10 * day))

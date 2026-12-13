@@ -15,6 +15,7 @@ Read this first when you pick up the project in a new session or with a differen
 | `PHONE_PASS.md` | The ordered phone-pass runbook for the Mac agent with the OnePlus |
 | `docs/planning/ROADMAP.md` | Plan to make ScanPro the best scanning and PDF app: practices, phases, benchmarks, enhancements |
 
+Last updated: 2026-12-13 (F622–F623 bug hunt: LibraryGuard no longer leaks half-written copies, never overwrites or deletes a library it could not set aside, and treats only real corruption as corruption; auto-capture after a manual shot and the page-turn hold fixed; book spread never recreates a closed session; device check R319)
 Last updated: 2026-12-13 (GitHub, owner's request: closed #952 (Robolectric 4.18.1 already on the branch) and #953 (card selection spring already on the branch as selectedCardScale, which also covers grid cards); branch ui/polished-document-card-motion left for the owner to delete)
 Last updated: 2026-12-12 (R59 moved to the phone checks at the owner's request: three auto-capture cases to try on a phone; screens keep holding back until the owner decides)
 F621 (two support gates, R318) adopted on dev, held-out neutral; see AUDIT_FINDINGS.md.

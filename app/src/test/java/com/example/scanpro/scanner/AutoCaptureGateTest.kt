@@ -166,6 +166,16 @@ class AutoCaptureGateTest {
         assertEquals(listOf(0, 1), r.captured)
     }
 
+    /** A manual shot whose page left before any frame showed it: the next sheet is not taken for the shot page. */
+    @Test fun aManualShotsPageThatLeftUnseenDoesNotHideTheNextSheet() {
+        val r = Run()
+        r.gate.noteManualCapture(r.t)
+        r.hold(null, AutoCaptureGate.LOST_FRAMES + 2)
+        r.hold(5, 40)
+        assertEquals(listOf(5), r.captured)
+        assertEquals(0, r.duplicates)
+    }
+
     /** M2: a mode change forgets the turn being watched, so the old spread cannot re-arm the new mode. */
     @Test fun aModeChangeForgetsTheTurnBeingWatched() {
         val r = Run(ScanMode.BOOK)
