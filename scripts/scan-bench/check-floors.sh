@@ -40,6 +40,8 @@ FINDER_FLOORS=(
 DOCSCANNER_FOUND_MIN=112      # of 112 val photos with an outline (F552: 111 with the tint source; F549: 110 -> 109, D14-S4: a tighter correct outline of 10.6% of the frame is refused by the 12% area gate)
 DOCSCANNER_UNDER2_MIN=101     # of 112 with under 2% corner error
 gradle -q run --args="extra noml hard" >"$RAW" 2>&1 || { echo "FAILED: the page-finder bench did not run. Last lines:" >&2; tail -20 "$RAW" >&2; exit 1; }
+# True only for a non-empty run of digits, so an empty or garbled count is a floor breach, not a pass (R240).
+is_int() { case "${1:-}" in ''|*[!0-9]*) return 1 ;; *) return 0 ;; esac; }
 fbad=0
 for entry in "${FINDER_FLOORS[@]}"; do
   start="${entry%%|*}"; want="${entry#*|}"
@@ -52,6 +54,8 @@ if [ -n "$(ls -A datasets/docscanner/dev 2>/dev/null)" ]; then
   # The "all" row: all | n | found/n | err% med | err% mean | under 2%/n | ...
   read -r found under2 < <(awk -F'|' '$1 ~ /^all +$/ {split($3,a,"/"); split($6,b,"/"); gsub(/ /,"",a[1]); gsub(/ /,"",b[1]); print a[1], b[1]; exit}' "$RAW") || true
   if [ -z "${found:-}" ]; then echo "Page-finder floor broken: no \"all\" row in the DocScanner val output." >&2; bad=1
+  elif ! is_int "$found" || ! is_int "${under2:-}"; then
+    echo "Page-finder floor broken: could not read the DocScanner val counts (found \"$found\", under 2% err \"${under2:-}\"); expected whole numbers." >&2; bad=1
   elif [ "$found" -lt "$DOCSCANNER_FOUND_MIN" ] || [ "$under2" -lt "$DOCSCANNER_UNDER2_MIN" ]; then
     echo "Page-finder floor broken: DocScanner val found $found (floor $DOCSCANNER_FOUND_MIN), under 2% err $under2 (floor $DOCSCANNER_UNDER2_MIN)." >&2; bad=1
   else echo "Page-finder floors, DocScanner val: kept (found $found/112, under 2% err $under2/112)."; fi
@@ -65,6 +69,8 @@ if [ -f datasets/smartdoc2015/truth.csv ]; then
   gradle -q run --args="smartdoc split=dev" >"$RAW" 2>&1 || { echo "FAILED: the SmartDoc dev bench did not run. Last lines:" >&2; tail -20 "$RAW" >&2; exit 1; }
   read -r found under2 < <(awk -F'|' '$1 ~ /^all +$/ {split($3,a,"/"); split($6,b,"/"); gsub(/ /,"",a[1]); gsub(/ /,"",b[1]); print a[1], b[1]; exit}' "$RAW") || true
   if [ -z "${found:-}" ]; then echo "Page-finder floor broken: no \"all\" row in the SmartDoc dev output." >&2; bad=1
+  elif ! is_int "$found" || ! is_int "${under2:-}"; then
+    echo "Page-finder floor broken: could not read the SmartDoc dev counts (found \"$found\", under 2% err \"${under2:-}\"); expected whole numbers." >&2; bad=1
   elif [ "$found" -lt "$SMARTDOC_FOUND_MIN" ] || [ "$under2" -lt "$SMARTDOC_UNDER2_MIN" ]; then
     echo "Page-finder floor broken: SmartDoc dev found $found (floor $SMARTDOC_FOUND_MIN), under 2% err $under2 (floor $SMARTDOC_UNDER2_MIN)." >&2; bad=1
   else echo "Page-finder floors, SmartDoc dev: kept (found $found/639, under 2% err $under2/639)."; fi

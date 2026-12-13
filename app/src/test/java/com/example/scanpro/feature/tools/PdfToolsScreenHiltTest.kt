@@ -1,11 +1,13 @@
 package com.example.scanpro.feature.tools
 
 import android.content.ComponentName
+import android.net.Uri
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
 import androidx.test.core.app.ApplicationProvider
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.ScanProTheme
@@ -14,6 +16,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -23,6 +26,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import java.io.File
 
 /** A bare Hilt activity, registered with Robolectric's package manager only for these tests (no manifest entry). */
 @AndroidEntryPoint
@@ -58,5 +62,26 @@ class PdfToolsScreenHiltTest {
         val merge = compose.activity.getString(R.string.tools_card_merge)
         // Merge shows under Popular and again in its own section.
         assertTrue(compose.onAllNodesWithText(merge, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
+    }
+
+    /**
+     * R259 (8): a tool handed over from the viewer (its Protect menu item) opens on the handed-over file and the
+     * request is taken once. Protect is not in OPENS_PAGES, so it opens its password page straight away, without the
+     * view model's password check; the file need not exist (an unreadable file counts as not protected there).
+     */
+    @Test
+    fun handedOverToolOpensItsPageAndTheRequestIsTakenOnce() {
+        val file = File(compose.activity.cacheDir, "handed-over.pdf")
+        val request = ToolOpenRequest("protect", Uri.fromFile(file))
+        var taken = 0
+        compose.setContent {
+            ScanProTheme(themeMode = ThemeMode.LIGHT) {
+                PdfToolsScreen(onOpenPdfViewer = { _, _ -> }, openRequest = request, onOpenRequestTaken = { taken++ })
+            }
+        }
+        compose.waitForIdle()
+        assertEquals(1, taken)
+        compose.onNodeWithText(compose.activity.getString(R.string.tools_password_protect_title), useUnmergedTree = true)
+            .assertIsDisplayed()
     }
 }
