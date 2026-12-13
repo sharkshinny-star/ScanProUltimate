@@ -1613,23 +1613,26 @@ class PdfToolsViewModel @Inject constructor(
         val meta = FileMetadataEngine.read(context, uri)
         var signatures: List<PdfSignatureCheck.Result>? = null
         var locked = false
+        var unchecked = false
         if (meta.format.family == FileFamily.PDF) {
             // F537: checked on a byte-for-byte copy of the file as it is (never on an unlocked or re-saved copy, which would
             // no longer match its signatures); a check that fails leaves the section out rather than saying anything.
             val copy = runCatching { PdfToolsEngine.copyUriToTemp(context, uri, "signature_check.pdf") }.getOrNull()
             try {
-                if (copy != null) signatures = PdfSignatureCheck.check(copy)
+                if (copy != null) signatures = PdfSignatureCheck.check(copy) else unchecked = true
             } catch (_: InvalidPasswordException) {
                 locked = true
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
+                // A check that could not run must not look like an unsigned file: the section says so.
                 signatures = null
+                unchecked = true
             } finally {
                 copy?.delete()
             }
         }
-        _fileInfo.value = FileInfoSession(uri, meta, signatures, locked)
+        _fileInfo.value = FileInfoSession(uri, meta, signatures, locked, signaturesUnchecked = unchecked)
         endedWithQuestion = true
         null
     }
@@ -1644,14 +1647,16 @@ class PdfToolsViewModel @Inject constructor(
         try {
             if (copy != null) {
                 val results = PdfSignatureCheck.check(copy, password)
-                _fileInfo.value = session.copy(signatures = results, signaturesLocked = false, signaturesWrongPassword = false)
+                _fileInfo.value = session.copy(signatures = results, signaturesLocked = false, signaturesWrongPassword = false, signaturesUnchecked = false)
+            } else {
+                _fileInfo.value = session.copy(signaturesLocked = false, signatures = null, signaturesUnchecked = true)
             }
         } catch (_: InvalidPasswordException) {
             _fileInfo.value = session.copy(signaturesWrongPassword = true)
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
-            _fileInfo.value = session.copy(signaturesLocked = false, signatures = null)
+            _fileInfo.value = session.copy(signaturesLocked = false, signatures = null, signaturesUnchecked = true)
         } finally {
             copy?.delete()
         }

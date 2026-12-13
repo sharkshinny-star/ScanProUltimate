@@ -75,7 +75,19 @@ class ScheduledBackupWorker @AssistedInject constructor(
             }
         }
         ScheduledBackupFolders.toPrune(found.keys.toList(), protect = protect).forEach { name ->
-            runCatching { DocumentsContract.deleteDocument(resolver, DocumentsContract.buildDocumentUriUsingTree(tree, found.getValue(name))) }
+            // The name alone is not proof the folder is ours: one that holds anything but backup files is the
+            // person's own and is left alone. If it cannot be read, it is left alone too.
+            val id = found.getValue(name)
+            val ours = runCatching {
+                var onlyBackups = true
+                resolver.query(DocumentsContract.buildChildDocumentsUriUsingTree(tree, id), arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME, DocumentsContract.Document.COLUMN_MIME_TYPE), null, null, null)?.use { c ->
+                    while (c.moveToNext()) {
+                        if (c.getString(1) == DocumentsContract.Document.MIME_TYPE_DIR || !c.getString(0).orEmpty().contains(".scanpro")) onlyBackups = false
+                    }
+                } ?: run { onlyBackups = false }
+                onlyBackups
+            }.getOrDefault(false)
+            if (ours) runCatching { DocumentsContract.deleteDocument(resolver, DocumentsContract.buildDocumentUriUsingTree(tree, id)) }
         }
     }
 }

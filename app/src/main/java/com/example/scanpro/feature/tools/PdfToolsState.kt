@@ -69,6 +69,8 @@ data class FileInfoSession(
     val signaturesLocked: Boolean = false,
     /** R258: the password just tried did not open the PDF. */
     val signaturesWrongPassword: Boolean = false,
+    /** The check itself failed (unreadable copy, damaged file): said in the section, never shown as "no signatures". */
+    val signaturesUnchecked: Boolean = false,
 )
 
 /** Where unlocked working copies of protected PDFs live while a tool uses them; swept at start-up. */

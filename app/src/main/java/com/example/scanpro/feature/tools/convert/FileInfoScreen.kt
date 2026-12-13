@@ -352,7 +352,7 @@ private fun FieldRow(field: MetaField, pendingValue: String?, showLocks: Boolean
 @Composable
 internal fun SignatureSection(session: FileInfoSession, onCheck: ((String) -> Unit)? = null) {
     val results = session.signatures
-    if (!session.signaturesLocked && results.isNullOrEmpty()) return
+    if (!session.signaturesLocked && !session.signaturesUnchecked && results.isNullOrEmpty()) return
     ToolSection(stringResource(R.string.meta_section_signatures)) {
         if (session.signaturesLocked) {
             ToolHint(stringResource(R.string.meta_sig_locked))
@@ -378,6 +378,10 @@ internal fun SignatureSection(session: FileInfoSession, onCheck: ((String) -> Un
                     enabled = password.isNotEmpty()
                 ) { Text(stringResource(R.string.meta_sig_check_action)) }
             }
+            return@ToolSection
+        }
+        if (session.signaturesUnchecked) {
+            ToolHint(stringResource(R.string.meta_sig_not_checked))
             return@ToolSection
         }
         val dateFormat = remember { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT) }
