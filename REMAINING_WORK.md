@@ -41,7 +41,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-177 open items: 1 P0, 26 P1, 97 P2, 53 P3.
+178 open items: 1 P0, 26 P1, 98 P2, 53 P3.
 
 ### P0
 
@@ -105,6 +105,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P2
 
+- **R328** (Enhance washes out a poster's dark printed area; `imaging/AutoEnhance.kt` (`shadedPage`, `enhancePage`)). Owner photo 07 (a poster: dark blue picture with white lettering, 34 % paper) passes the shaded-page test, so Enhance divides out "the light" and the dark picture comes out pale and mottled; with Enhance off the Auto look is right.
+  - Next: Needs a cue that tells a printed dark area from a shadow (hue of the dim part against the paper, hard straight rim, or a learned page/picture classifier); until then the review's Enhance switch is the way out for such a page. Do not repeat the two rules above.
 - **R327** (Owner decision: High PDF pass-through; `imaging/PdfExporter.kt` (`reuseStoredJpegAtHigh`, off)). Embedding the stored page JPEG at High (no second JPEG generation) gains +3.7 dB PSNR (+4.4 dB on edges; 15 real photos 38.6 → 41.0 dB) but makes High PDFs about 36-39 % larger, and High is the default PDF quality.
   - Next: Owner: keep off, turn on for High, or add a "Best" PDF quality that uses it.
 - **R323** (Device check (F637: whole-app design review fixes); `feature/library/`, `feature/review/`, `feature/document/`, `feature/organizer/`, …). 28 fixes from the 2026-12-16 design review, checked on Robolectric renders and layout tests only.
