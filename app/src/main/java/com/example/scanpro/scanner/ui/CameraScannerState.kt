@@ -17,6 +17,8 @@ import com.example.scanpro.data.prefs.ScannerPrefs
 import com.example.scanpro.imaging.BookSpread
 import com.example.scanpro.model.ScanMode
 import com.example.scanpro.model.cameraMode
+import com.example.scanpro.model.MAX_SCAN_SESSION_PAGES
+import com.example.scanpro.navigation.ScanProDestinations
 
 /**
  * C3 (2026-12-12): the camera screen's UI state, moved out of [CameraScannerScreen] into a plain state holder
@@ -138,7 +140,7 @@ internal class CameraScannerState(
     var scanMode by mutableStateOf(ScanMode.entries.firstOrNull { it.name == initialMode }?.cameraMode ?: ScanMode.DOCUMENT)
 
     /** QR mode reads codes from the same camera frames instead of looking for a page. Saved. */
-    var barcodeMode by mutableStateOf(initialMode == "QR")
+    var barcodeMode by mutableStateOf(initialMode == ScanProDestinations.CAMERA_QR)
 
     /**
      * Both sides by default: the owner's ID cards are two-sided and both belong on one page (front above back). The
@@ -181,7 +183,7 @@ internal class CameraScannerState(
     fun pageLimit(retakeOfPage: Int?): Int = when {
         retakeOfPage != null -> 1
         scanMode == ScanMode.ID_CARD -> if (idKind == IdCardKind.BOTH_SIDES && idComposite == null) 2 else 1
-        else -> 100
+        else -> MAX_SCAN_SESSION_PAGES
     }
 
     /** A mode tab: leaves QR for [mode]. */

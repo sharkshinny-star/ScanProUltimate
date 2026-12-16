@@ -195,6 +195,7 @@
     <string name="msg_replacing_page">ಪುಟ %1$d ಬದಲಿಸಲಾಗುತ್ತಿದೆ…</string>
     <string name="msg_page_retaken">ಪುಟ %1$d ಮತ್ತೆ ತೆಗೆಯಲಾಗಿದೆ</string>
     <string name="msg_scan_photos_unavailable">ಮುಗಿಯದ ಸ್ಕ್ಯಾನ್‌ನ ಫೋಟೋಗಳು ಈಗ ಲಭ್ಯವಿಲ್ಲ</string>
+    <string name="msg_scan_request_unreadable">ಸ್ಕ್ಯಾನ್‌ನ ಪುಟ ವಿವರಗಳನ್ನು ಓದಲಾಗಲಿಲ್ಲ. ಮರುಪ್ರಯತ್ನಿಸಿದರೆ ಫೋಟೋಗಳನ್ನು ಬದಲಾವಣೆಗಳಿಲ್ಲದೆ ಉಳಿಸಲಾಗುತ್ತದೆ.</string>
     <string name="msg_tools_out_of_memory">ಈ PDF ಗೆ ಸಾಕಷ್ಟು ಮೆಮೊರಿ ಇಲ್ಲ. ಚಿಕ್ಕ ಫೈಲ್ ಅಥವಾ ಕಡಿಮೆ ಪುಟಗಳನ್ನು ಪ್ರಯತ್ನಿಸಿ.</string>
     <string name="msg_tools_form_nothing_changed">ಇನ್ನೂ ಏನೂ ಬದಲಾಗಿಲ್ಲ</string>
     <string name="msg_tools_repairing">PDF ದುರಸ್ತಿ ಮಾಡಲಾಗುತ್ತಿದೆ…</string>

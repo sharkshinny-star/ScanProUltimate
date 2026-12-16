@@ -3,6 +3,7 @@
     <string name="main_compat_scanner_no_pages">Google AI ஸ்கேனர் எந்தப் பக்கங்களையும் தரவில்லை</string>
     <string name="main_screen_lock_removed">இந்தச் சாதனத்தில் இப்போது ஸ்கிரீன் லாக் இல்லை, எனவே ஆப் லாக் ஆஃப் செய்யப்பட்டது</string>
     <string name="main_compat_scanner_unavailable">இந்தச் சாதனத்தில் Google AI ஸ்கேனர் கிடைக்கவில்லை. அதற்குப் பதிலாக ScanAnyTime ஸ்கேனர் பயன்படுத்தவும்.</string>
+    <string name="main_compat_scanner_open_native">ScanAnyTime ஸ்கேனரைத் திற</string>
     <string name="settings_scanner_engine_mlkit_unavailable">Google Play services தேவை, அது இந்த ஃபோனில் இல்லை.</string>
     <string name="scan_native_used_no_play">இந்த ஃபோனில் Google Play services இல்லை, அதனால் ScanAnyTime ஸ்கேனர் பயன்படுத்தப்படுகிறது.</string>
     <string name="main_compat_scanner_progress_label">Google AI ஸ்கேனர் பெறப்படுகிறது…</string>
@@ -169,7 +170,7 @@
     <string name="settings_scanner_engine_title">ஸ்கேனர் என்ஜின்</string>
     <string name="settings_scanner_engine_subtitle">AI-இயங்கும் ஸ்கேனர் அல்லது நேட்டிவ் கேமரா</string>
     <string name="settings_scanner_engine_mlkit">Google AI ஸ்கேனர்</string>
-    <string name="settings_scanner_engine_mlkit_desc">தானியங்கு பக்க கண்டறிதல், நேராக்குதல் மற்றும் நிழல் நீக்கத்திற்கான Google டீப்-லேர்னிங் மாதிரி</string>
+    <string name="settings_scanner_engine_mlkit_desc">தானியங்கு பக்க கண்டறிதல், செதுக்குதல் மற்றும் நேராக்குதலுக்கான Google டீப்-லேர்னிங் மாதிரி. ஸ்கேனுக்குப் பிறகு ScanAnyTime-இன் சொந்த வடிப்பான்கள் பயன்படுத்தப்படும்.</string>
     <string name="settings_scanner_engine_native">ScanAnyTime ஸ்கேனர்</string>
     <string name="settings_scanner_engine_native_desc">நேரலை விளிம்பு HUD, ஸ்பிரிட் லெவல் மற்றும் ஐடி கார்டு / புத்தக பயன்முறைகளுடன் CameraX &amp; OpenCV</string>
     <string name="scan_ev">EV</string>

@@ -1,6 +1,7 @@
 package com.example.scanpro.data
 
 import com.example.scanpro.core.util.StorageSpace
+import com.example.scanpro.model.MAX_PAGES
 import com.example.scanpro.model.AnnotationType
 import com.example.scanpro.model.CropQuad
 import com.example.scanpro.model.OcrScript
@@ -135,7 +136,7 @@ internal class DocumentImporter(private val store: DocumentStore) {
                     throw PdfPasswordRequiredException(wrongPassword = false)
                 }
                 opened.use { renderer ->
-                    userRequire(renderer.pageCount in (1..300), R.string.err_pdf_page_count_range, 1, 300)
+                    userRequire(renderer.pageCount in (1..MAX_PAGES), R.string.err_pdf_page_count_range, 1, MAX_PAGES)
                     for (index in 0 until renderer.pageCount) {
                         coroutineContext.ensureActive()
                         renderer.openPage(index).use { page ->

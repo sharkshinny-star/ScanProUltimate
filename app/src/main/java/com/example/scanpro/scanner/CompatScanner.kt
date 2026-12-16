@@ -109,7 +109,12 @@ internal class CompatScannerFlow(
         override fun end() = Unit
     },
     /** The process-wide [compatScannerSession] in the app; a fresh one by default, so tests do not share state. */
-    private val session: CompatScannerSession = CompatScannerSession()
+    private val session: CompatScannerSession = CompatScannerSession(),
+    /**
+     * Says that the scanner cannot open on this phone (too little memory, a launch that fails). The app shows it with an
+     * action that opens ScanAnyTime Scanner instead, so the message is not a dead end; [say] by default.
+     */
+    private val unavailable: (Int) -> Unit = say
 ) {
     /** A flow made while a download runs takes over from the one of the activity that was recreated. */
     init { session.receiver = this }
@@ -128,7 +133,7 @@ internal class CompatScannerFlow(
                 if (available == false) download() else open() // null: could not tell, so try to open it
             }
         }
-        if (asked.isFailure) say(R.string.main_compat_scanner_unavailable)
+        if (asked.isFailure) unavailable(R.string.main_compat_scanner_unavailable)
     }
 
     private fun download() {
@@ -155,12 +160,12 @@ internal class CompatScannerFlow(
     private fun open() {
         val asked = runCatching {
             backend.startIntent { sender ->
-                if (sender == null) { say(R.string.main_compat_scanner_unavailable); return@startIntent }
+                if (sender == null) { unavailable(R.string.main_compat_scanner_unavailable); return@startIntent }
                 // A launch can still fail (no activity for it, a stale intent): a message, not a crash.
-                if (runCatching { launch(sender) }.isFailure) say(R.string.main_compat_scanner_unavailable)
+                if (runCatching { launch(sender) }.isFailure) unavailable(R.string.main_compat_scanner_unavailable)
             }
         }
-        if (asked.isFailure) say(R.string.main_compat_scanner_unavailable)
+        if (asked.isFailure) unavailable(R.string.main_compat_scanner_unavailable)
     }
 }
 
@@ -170,6 +175,22 @@ internal enum class ScanDestination { NATIVE_CAMERA, ML_KIT }
 /** The chosen engine, unless it is ML Kit on a phone without Google Play services: then ScanPro Native Camera. */
 internal fun scanDestination(engine: ScannerEngine, playServicesAvailable: Boolean): ScanDestination =
     if (engine == ScannerEngine.GOOGLE_ML_KIT && playServicesAvailable) ScanDestination.ML_KIT else ScanDestination.NATIVE_CAMERA
+
+/**
+ * Where a scan request from outside the Scan button goes (launcher shortcut, widget, Quick Settings tile): a request
+ * without a mode is a plain Scan and follows the chosen engine like the Scan button; one that names a mode (ID card,
+ * Book, Text, QR) asks for a ScanAnyTime Scanner mode, which the Google AI Scanner does not have.
+ */
+internal fun scanRequestDestination(requestedMode: String, engine: ScannerEngine, playServicesAvailable: Boolean): ScanDestination =
+    if (requestedMode.isNotBlank()) ScanDestination.NATIVE_CAMERA else scanDestination(engine, playServicesAvailable)
+
+/**
+ * Whether the camera offers its "Google AI" buttons. Only for a plain new scan with no pages shot yet: opened for Add page,
+ * Retake, a tool or photos another app sent, the Google AI Scanner would save a separate new document instead (and drop
+ * the shared photos), and leaving the camera discards the pages it has already shot.
+ */
+internal fun cameraOffersGoogleScanner(playServicesReady: Boolean, scanHasTarget: Boolean, pagesShot: Int): Boolean =
+    playServicesReady && !scanHasTarget && pagesShot == 0
 
 /** The one "ScanPro Native Camera is used" notice per run of the app, shared by every Scan button. */
 internal val sharedNoPlayNotice = OnceNotice()
@@ -201,8 +222,8 @@ internal fun startScan(
     }
 }
 
-/** The camera scanner takes 100 pages too, so the two never disagree about what fits. */
-internal const val COMPAT_SCANNER_PAGE_LIMIT = 100
+/** The same limit as a camera session ([MAX_SCAN_SESSION_PAGES]), so the two never disagree about what fits. */
+internal const val COMPAT_SCANNER_PAGE_LIMIT = com.example.scanpro.model.MAX_SCAN_SESSION_PAGES
 
 /**
  * Only what the app uses (T51): the pages as JPEG, with the crop, rotate and reorder tools and gallery import but no
@@ -222,13 +243,12 @@ internal fun compatScannerOptions(): GmsDocumentScannerOptions = GmsDocumentScan
  * added to the library until it is unlocked; [submit] runs the import now or after unlock. Nothing came back: [noPages].
  */
 internal fun importScannerResult(
-    pdf: Uri?,
     pages: List<Uri>,
     noPages: () -> Unit,
     submit: (() -> Unit) -> Unit,
-    import: (Uri?, List<Uri>) -> Unit
+    import: (List<Uri>) -> Unit
 ) {
-    if (pdf == null && pages.isEmpty()) noPages() else submit { import(pdf, pages) }
+    if (pages.isEmpty()) noPages() else submit { import(pages) }
 }
 
 /**

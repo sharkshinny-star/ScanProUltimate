@@ -36,8 +36,6 @@ fun sharedStreams(intent: Intent): List<Uri> =
     runCatching { IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)?.filterNotNull() }
         .getOrNull().orEmpty()
 
-/** At most this many files from one share are imported; the rest are left out and the user is told (code-scanning #8). */
-const val MAX_SHARED_IMPORTS = 200
 
 /**
  * Whether [uri] is a content:// URI served by another app, so it may be imported. file:// URIs and URIs from ScanPro's

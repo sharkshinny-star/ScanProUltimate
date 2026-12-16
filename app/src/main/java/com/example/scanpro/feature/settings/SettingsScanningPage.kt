@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.settings
 
+import com.example.scanpro.navigation.ScanProDestinations
 import com.example.scanpro.core.launchPreferenceWrite
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
@@ -79,12 +80,12 @@ internal fun ScanningPage(
         SettingsMenuRow(
             title = stringResource(R.string.settings_default_mode_title),
             icon = Icons.Rounded.CameraAlt,
-            options = CAMERA_SCAN_MODES.map { it.name } + "QR",
+            options = CAMERA_SCAN_MODES.map { it.name } + ScanProDestinations.CAMERA_QR,
             // F513: a Receipt or Whiteboard default saved before reads as Document, the mode the camera opens in.
-            selected = if (defaultScanMode == "QR") "QR" else
+            selected = if (defaultScanMode == ScanProDestinations.CAMERA_QR) ScanProDestinations.CAMERA_QR else
                 (ScanMode.entries.firstOrNull { it.name == defaultScanMode }?.cameraMode ?: ScanMode.DOCUMENT).name,
             onSelect = onDefaultScanModeChange
-        ) { name -> if (name == "QR") qrLabel else stringResource(ScanMode.valueOf(name).labelRes) }
+        ) { name -> if (name == ScanProDestinations.CAMERA_QR) qrLabel else stringResource(ScanMode.valueOf(name).labelRes) }
         // Starting filter: "Automatic" keeps each mode's own (Auto Clean, Whiteboard, Original for ID cards).
         val automatic = stringResource(R.string.settings_default_filter_automatic)
         SettingsMenuRow(

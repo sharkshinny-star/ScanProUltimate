@@ -3,6 +3,7 @@ package com.example.scanpro.scanner.ui
 import com.example.scanpro.core.designsystem.MotionTokens
 import com.example.scanpro.data.prefs.ScannerPrefs
 
+import com.example.scanpro.scanner.cameraOffersGoogleScanner
 import com.example.scanpro.scanner.BarcodeFrameAnalyzer
 import com.example.scanpro.scanner.CameraErrorRecovery
 import com.example.scanpro.scanner.CameraSetup
@@ -316,6 +317,11 @@ fun CameraScannerScreen(
     /** QR mode's "Create a QR code" button; null hides it. */
     onOpenQrGenerator: (() -> Unit)? = null,
     onFallbackScanner: () -> Unit,
+    /**
+     * False when the camera was opened for Add page, Retake, a tool or photos another app sent: its Google AI buttons are
+     * left out then, since the Google AI Scanner can only save a new document (see [cameraOffersGoogleScanner]).
+     */
+    offerGoogleScanner: Boolean = true,
     qrScans: QrScanViewModel = hiltViewModel(),
     /** Tests: whether new pages are enhanced, instead of Settings › Scanning › Enhance photos automatically. */
     enhanceNewPages: Boolean? = null,
@@ -456,6 +462,8 @@ fun CameraScannerScreen(
     val pages = rememberSaveable(
         saver = listSaver(save = { list -> list.map(Uri::toString) }, restore = { saved -> mutableStateListOf(*saved.map(Uri::parse).toTypedArray()) })
     ) { mutableStateListOf<Uri>() }
+    // The Google AI buttons: only for a plain new scan with nothing shot yet, as leaving the camera discards its pages.
+    val offerCompat = cameraOffersGoogleScanner(showCompatScanner, scanHasTarget = !offerGoogleScanner, pagesShot = pages.size)
     // Each scanner session writes to its own folder, so closing one never deletes files another
     // session's import is still reading.
     val sessionId = rememberSaveable { UUID.randomUUID().toString() }
@@ -611,7 +619,7 @@ fun CameraScannerScreen(
         }
     }
 
-    val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(100)) { uris ->
+    val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(com.example.scanpro.model.MAX_IMPORT_IMAGES)) { uris ->
         scope.launch { addPicks(uris) }
     }
 
@@ -684,7 +692,7 @@ fun CameraScannerScreen(
                 }
             },
             onAutoCapture = { autoCaptureSignal++ },
-            onUnavailable = { cameraError = resources.getString(cameraErrorText(R.string.scan_error_detector_unavailable, showCompatScanner)) }
+            onUnavailable = { cameraError = resources.getString(cameraErrorText(R.string.scan_error_detector_unavailable, offerCompat)) }
         )
     }
     // The outline, the lock-on state and the ring belong to the page last seen. When the camera stops looking for one
@@ -1419,7 +1427,7 @@ fun CameraScannerScreen(
                         CameraState.ERROR_CAMERA_DISABLED -> resources.getString(R.string.scan_error_camera_disabled)
                         CameraState.ERROR_DO_NOT_DISTURB_MODE_ENABLED -> resources.getString(R.string.scan_error_camera_dnd)
                         CameraState.ERROR_STREAM_CONFIG -> resources.getString(R.string.scan_error_camera_stream)
-                        else -> if (error.type == CameraState.ErrorType.CRITICAL) resources.getString(cameraErrorText(R.string.scan_error_camera_stopped, showCompatScanner)) else null
+                        else -> if (error.type == CameraState.ErrorType.CRITICAL) resources.getString(cameraErrorText(R.string.scan_error_camera_stopped, offerCompat)) else null
                     }
                 }
                 camera.cameraInfo.zoomState.value?.let { scanState.maxZoomRatio = it.maxZoomRatio }
@@ -1447,7 +1455,7 @@ fun CameraScannerScreen(
                     Log.w("ScanProCamera", "Camera refused setup $setup, trying $smaller", failure)
                     cameraSetup = smaller
                 } else {
-                    cameraError = resources.getString(cameraErrorText(R.string.scan_error_camera_open, showCompatScanner))
+                    cameraError = resources.getString(cameraErrorText(R.string.scan_error_camera_open, offerCompat))
                 }
             }
         }, mainExecutor)
@@ -1619,7 +1627,7 @@ fun CameraScannerScreen(
         PermissionPanel(
             askable = askable,
             onRequest = { permissionLauncher.launch(Manifest.permission.CAMERA) },
-            onFallback = if (showCompatScanner) onFallbackScanner else null,
+            onFallback = if (offerCompat) onFallbackScanner else null,
             onClose = onClose
         )
         return
@@ -1997,7 +2005,7 @@ fun CameraScannerScreen(
                     Spacer(Modifier.height(12.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         TextButton(onClick = { cameraError = null; retryTrigger++ }) { Text(stringResource(R.string.common_retry), color = Color.White) }
-                        if (showCompatScanner) TextButton(onClick = onFallbackScanner) { Text(stringResource(R.string.scan_compat_scanner), color = scanLine) }
+                        if (offerCompat) TextButton(onClick = onFallbackScanner) { Text(stringResource(R.string.scan_compat_scanner), color = scanLine) }
                     }
                 }
             }
@@ -2048,7 +2056,7 @@ fun CameraScannerScreen(
                     }
                 }
                 // Google AI ML Kit Scanner quick-access switch
-                if (!scanState.barcodeMode && showCompatScanner) {
+                if (!scanState.barcodeMode && offerCompat) {
                     val aiScannerLabel = stringResource(R.string.scan_google_ai_button)
                     Surface(
                         shape = CircleShape,
@@ -2126,7 +2134,7 @@ fun CameraScannerScreen(
                         }
                         SwitchItem(R.string.scan_show_grid, scanState.showGrid) { scanState.toggleGrid() }
                         SwitchItem(R.string.scan_show_level, scanState.showLevel) { scanState.toggleLevel() }
-                        if (showCompatScanner) DropdownMenuItem(
+                        if (offerCompat) DropdownMenuItem(
                             text = { Text(stringResource(R.string.scan_compat_scanner)) },
                             leadingIcon = { Icon(Icons.Rounded.AutoAwesome, contentDescription = null) },
                             onClick = { scanState.overflowOpen = false; onFallbackScanner() }

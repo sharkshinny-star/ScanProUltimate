@@ -1,5 +1,6 @@
 package com.example.scanpro
 
+import com.example.scanpro.navigation.ScanProDestinations
 import com.example.scanpro.core.util.queryDisplayName
 import com.example.scanpro.core.launchPreferenceWrite
 import com.example.scanpro.model.defaultFilter
@@ -25,6 +26,10 @@ import com.example.scanpro.navigation.RetakeTarget
 import com.example.scanpro.scanner.SESSION_ROOT
 import com.example.scanpro.core.ui.PromptQueue
 import com.example.scanpro.work.ImportScanWorker
+import com.example.scanpro.work.GoogleScanStaging
+import com.example.scanpro.scanner.scannerSessionRoot
+import com.example.scanpro.data.copyStreamCapped
+import com.example.scanpro.core.text.outOfSpaceMessageRes
 import kotlinx.coroutines.CancellationException
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -44,6 +49,7 @@ import com.example.scanpro.core.security.FolderLock
 import com.example.scanpro.data.FeedbackPrompts
 import com.example.scanpro.data.FirstRunHints
 import com.example.scanpro.model.ReviewMode
+import com.example.scanpro.model.MAX_IMPORT_IMAGES
 import com.example.scanpro.model.ScannerEngine
 import com.example.scanpro.scanner.DownloadNoticeRunner
 import kotlinx.coroutines.Dispatchers
@@ -82,6 +88,8 @@ class AppViewModel @Inject constructor(
     val defaultFilter: StateFlow<PageFilter?> = settings.defaultFilter.stateIn(viewModelScope, SharingStarted.Eagerly, null)
     val reviewMode: StateFlow<ReviewMode> = settings.reviewMode.stateIn(viewModelScope, SharingStarted.Eagerly, ReviewMode.WHEN_NEEDED)
     val scannerEngine: StateFlow<ScannerEngine> = settings.scannerEngine.stateIn(viewModelScope, SharingStarted.Eagerly, ScannerEngine.SCANPRO_NATIVE)
+    /** The stored engine, waiting for Settings to load: a shortcut on a cold start must not act on the placeholder above. */
+    suspend fun currentScannerEngine(): ScannerEngine = settings.scannerEngine.first()
 
     val dynamicColor: StateFlow<Boolean> = settings.dynamicColor
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
@@ -162,6 +170,7 @@ class AppViewModel @Inject constructor(
     val openWhenIdleRequest: StateFlow<String?> = operations.openWhenIdleRequest
 
     fun showMessage(value: String) = operations.showMessage(value)
+    fun showMessage(value: UiMessage) = operations.showMessage(value)
     fun clearMessage(shown: UiMessage) = operations.clearMessage(shown)
     fun clearExportArtifact() = operations.clearExportArtifact()
     fun clearOpenDocumentRequest() = operations.clearOpenDocumentRequest()
@@ -208,7 +217,7 @@ class AppViewModel @Inject constructor(
      * camera route as it was, so "x&append=<id>" opened the camera adding pages to someone's document (F293).
      */
     fun requestScan(mode: String = "") {
-        val known = mode == "QR" || ScanMode.entries.any { it.name == mode }
+        val known = mode == ScanProDestinations.CAMERA_QR || ScanMode.entries.any { it.name == mode }
         _scanRequestMode.value = if (known) mode else ""
         _scanRequested.value = true
     }
@@ -319,19 +328,33 @@ class AppViewModel @Inject constructor(
         DownloadNoticeRunner(viewModelScope, { text, block -> operations.keepAlive(text, block) })
             .begin(label, onStopped, onTimeout)
 
-    fun importScan(pdfUri: Uri?, imageUris: List<Uri>) {
-        operations.enqueue(context.getString(R.string.msg_import_scan_progress), null) {
-            // The same starting look as camera pages get (the chosen default, else the mode's own), not Original (T51).
+    /**
+     * The Google AI Scanner's pages, saved into [folder] (the Files folder the scan was started from; null for none).
+     * They are copied into a scanner session of the app's own first and saved by [ImportScanWorker], as camera scans
+     * are, so a failed save keeps them under "Unsaved scans" with Retry: the scanner's own files may not last.
+     */
+    fun importScan(imageUris: List<Uri>, folder: String? = null) {
+        if (imageUris.isEmpty()) return
+        viewModelScope.launch {
+            // The same starting look as camera pages get (the chosen default, else the mode's own), not Original (T51);
+            // Settings > Scanning > Enhance photos automatically, as for camera pages (T51b).
             val look = settings.defaultFilter.first() ?: ScanMode.DOCUMENT.defaultFilter
-            val document = repository.importScan(
-                pdfUri, imageUris, settings.pdfQuality.first(), settings.autoTitle.first(),
-                filters = List(imageUris.size) { look },
-                // Settings > Scanning > Enhance photos automatically, as for camera pages (T51b).
-                adjustments = settings.newPageAdjustments().let { start -> List(imageUris.size) { start } }
+            val start = settings.newPageAdjustments()
+            val staged = withContext(Dispatchers.IO) {
+                GoogleScanStaging.stage(scannerSessionRoot(context), imageUris, look, start, folder) { uri, file ->
+                    copyStreamCapped(context.contentResolver.openInputStream(uri), file)
+                }
+            }
+            val kept = GoogleScanStaging.handOn(staged) { request -> ImportScanWorker.enqueue(context, request) }
+            val failure = staged.failure ?: return@launch
+            val reason = outOfSpaceMessageRes(failure)?.let { context.getString(it) }
+                ?: failure.message?.takeIf { it.isNotBlank() } ?: context.getString(R.string.msg_unknown_error)
+            val text = context.getString(R.string.msg_could_not_save_scan, reason)
+            operations.showMessage(
+                // The pages that came through wait under "Unsaved scans" (with Retry there); one tap opens it.
+                if (kept) UiMessage(text, actionLabel = context.getString(R.string.kept_title), onAction = { requestDestination(ScanProDestinations.KEPT_SCANS) }, isError = true)
+                else UiMessage(text, isError = true)
             )
-            FeedbackPrompts.recordCompletedScan(context)
-            operations.offerScanSaved(document.id)
-            operations.requestOpenDocument(document.id)
         }
     }
 
@@ -441,4 +464,3 @@ class AppViewModel @Inject constructor(
 
 }
 
-private const val MAX_IMPORT_IMAGES = 100

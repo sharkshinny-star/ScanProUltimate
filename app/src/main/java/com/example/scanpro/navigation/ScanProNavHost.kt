@@ -72,6 +72,7 @@ import com.example.scanpro.core.designsystem.MotionTokens
 import com.example.scanpro.data.FilesAccessPrompts
 import com.example.scanpro.feature.tools.ToolOpenRequest
 import com.example.scanpro.model.ReviewMode
+import com.example.scanpro.scanner.cameraOffersGoogleScanner
 import com.example.scanpro.scanner.startScan
 
 /** Back handlers use dropUnlessResumed so a double tap during the exit animation can't pop two screens. */
@@ -83,7 +84,8 @@ fun ScanProNavHost(
     onImportPdf: () -> Unit,
     onCameraScanComplete: (List<Uri>, ScanMode, List<CropQuad>, List<PageFilter>, List<PageAdjustments?>, String?, String?) -> Unit,
     onCameraRetakeComplete: (RetakeTarget, Uri, CropQuad, PageFilter, PageAdjustments?) -> Unit,
-    onFallbackScanner: () -> Unit,
+    /** Opens the Google AI Scanner; its pages are saved into the folder given (the Files folder scanned from; null: none). */
+    onFallbackScanner: (folder: String?) -> Unit,
     onAppLockChange: (Boolean) -> Unit,
     defaultScanMode: String = "",
     /** Pages shot from a document's Add page: document id, then the pages as for a new scan. */
@@ -110,9 +112,10 @@ fun ScanProNavHost(
     val onTab: (String) -> Unit = { route -> navController.navigateToTopLevel(route) }
     val noPlayNotice = com.example.scanpro.scanner.sharedNoPlayNotice
     // Without Google Play services the ML Kit engine cannot run: Scan opens the native camera instead (T54-02).
-    fun scanWith(openCamera: () -> Unit) = startScan(
+    // Every plain Scan (bottom bar, a folder's Scan, the saved sheet's Scan another) decides here, so all follow the engine.
+    fun scanWith(folder: String? = null, openCamera: () -> Unit) = startScan(
         engine = scannerEngine, playServicesAvailable = playServicesAvailable(), notice = noPlayNotice,
-        explainNativeUsed = onNativeCameraUsed, openCamera = openCamera, openMlKit = onFallbackScanner
+        explainNativeUsed = onNativeCameraUsed, openCamera = openCamera, openMlKit = { onFallbackScanner(folder) }
     )
     val onScan: () -> Unit = {
         scanWith { navController.navigate(ScanProDestinations.CAMERA) { launchSingleTop = true } }
@@ -174,7 +177,7 @@ fun ScanProNavHost(
                         }
                     },
                     onStartScan = { folder ->
-                        scanWith { navController.navigate(ScanProDestinations.cameraInFolder(folder)) }
+                        scanWith(folder) { navController.navigate(ScanProDestinations.cameraInFolder(folder)) }
                     },
                     onQuickScan = { mode -> navController.navigate(ScanProDestinations.camera(mode)) },
                     onOpenTools = { onTab(ScanProDestinations.TOOLS) },
@@ -204,7 +207,7 @@ fun ScanProNavHost(
                                 onAddPagesWithCamera = { documentId ->
                                     navController.navigate(ScanProDestinations.cameraAppend(documentId)) { launchSingleTop = true }
                                 },
-                                onScanAnother = { navController.navigate(ScanProDestinations.CAMERA) { launchSingleTop = true } },
+                                onScanAnother = onScan,
                                 onOpenTools = { onTab(ScanProDestinations.TOOLS) }
                             )
                         }
@@ -329,9 +332,9 @@ fun ScanProNavHost(
             // import twice or pop Home and leave an empty screen.
             fun resumed() = entry.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
             // Photos another app sent, taken over once by this screen (it keeps its pages through a screen turn itself).
-            val incoming = remember {
-                if (entry.arguments?.getString(ScanProDestinations.CAMERA_INCOMING_ARG) == "true") takeIncomingPhotos() else emptyList()
-            }
+            val forIncoming = entry.arguments?.getString(ScanProDestinations.CAMERA_INCOMING_ARG) == "true"
+            val incoming = remember { if (forIncoming) takeIncomingPhotos() else emptyList() }
+            val cameraFolder = entry.arguments?.getString(ScanProDestinations.CAMERA_FOLDER_ARG).orEmpty()
             CameraScannerScreen(
                 // A shortcut or quick action names its mode; otherwise the camera opens in the mode chosen in Settings.
                 initialMode = entry.arguments?.getString(ScanProDestinations.CAMERA_MODE_ARG).orEmpty().ifEmpty { defaultScanMode },
@@ -340,7 +343,7 @@ fun ScanProNavHost(
                 reviewMode = reviewMode,
                 retakeOfPage = retake?.position,
                 folders = saveFolders,
-                initialFolder = entry.arguments?.getString(ScanProDestinations.CAMERA_FOLDER_ARG).orEmpty(),
+                initialFolder = cameraFolder,
                 appending = appendTo != null || returnsToTools,
                 onOpenQrHistory = { if (resumed()) navController.navigate(ScanProDestinations.QR_HISTORY) { launchSingleTop = true } },
                 onOpenQrGenerator = { if (resumed()) navController.navigate(ScanProDestinations.QR_GENERATOR) { launchSingleTop = true } },
@@ -357,10 +360,18 @@ fun ScanProNavHost(
                         navController.popBackStack()
                     }
                 },
+                // Its Google AI buttons only for a new scan: the Google AI Scanner cannot add to a document, replace a page,
+                // hand pages to a tool or take photos another app sent (they would be dropped).
+                offerGoogleScanner = cameraOffersGoogleScanner(
+                    playServicesReady = true,
+                    scanHasTarget = retake != null || appendTo != null || returnsToTools || forIncoming,
+                    pagesShot = 0
+                ),
                 onFallbackScanner = {
                     if (resumed()) {
                         navController.popBackStack()
-                        onFallbackScanner()
+                        // A scan started in a Files folder is saved there by the Google AI Scanner too.
+                        onFallbackScanner(cameraFolder.ifBlank { null })
                     }
                 }
             )
@@ -397,7 +408,7 @@ fun ScanProNavHost(
                 onAddPagesWithCamera = { documentId ->
                     navController.navigate(ScanProDestinations.cameraAppend(documentId)) { launchSingleTop = true }
                 },
-                onScanAnother = { navController.navigate(ScanProDestinations.CAMERA) { launchSingleTop = true } },
+                onScanAnother = onScan,
                 onOpenTools = { onTab(ScanProDestinations.TOOLS) }
             )
             }

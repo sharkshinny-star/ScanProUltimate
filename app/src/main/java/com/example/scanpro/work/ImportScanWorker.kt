@@ -2,6 +2,7 @@ package com.example.scanpro.work
 
 import com.example.scanpro.core.text.outOfSpaceMessageRes
 import com.example.scanpro.core.text.AppStrings
+import com.example.scanpro.core.text.UserFacingException
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -65,7 +66,9 @@ class ImportScanWorker @AssistedInject constructor(
         if (uris.isEmpty()) {
             // A request file that could not be read leaves nothing to import: say so (the photos are still in their
             // session folder) instead of ending as if the scan had been saved.
-            if (inputData.getString(KEY_REQUEST_FILE) != null) {
+            inputData.getString(KEY_REQUEST_FILE)?.let { requestFile ->
+                // Listed under "Unsaved scans" with the reason, where Retry saves the photos as they were taken.
+                recordUnreadableRequest(File(requestFile))
                 runCatching { notifications.taskFailed(applicationContext.getString(R.string.notify_scan_failed), MainActivity.ACTION_OPEN_KEPT_SCANS) }
             }
             return Result.success()
@@ -90,6 +93,11 @@ class ImportScanWorker @AssistedInject constructor(
         // Photos the scanner already discarded (for instance after a long time in the background) can't be imported.
         if (uris.any { it.scheme == "file" && !File(it.path.orEmpty()).isFile }) {
             operations.showMessage(applicationContext.getString(R.string.msg_scan_photos_unavailable))
+            // The photos that are still there stay under "Unsaved scans" with this reason, instead of a folder left
+            // behind with no word about it.
+            if (recordMissingPhotos(sessionDirs)) {
+                runCatching { notifications.taskFailed(applicationContext.getString(R.string.notify_scan_failed), MainActivity.ACTION_OPEN_KEPT_SCANS) }
+            }
             return Result.success()
         }
 
@@ -230,6 +238,36 @@ class ImportScanWorker @AssistedInject constructor(
                 if (error != null) File(sessionDir, SESSION_IMPORT_FAILED).writeText(AppStrings.storable(error))
                 // Last, so "Unsaved scans" never lists a session without its request.
                 File(sessionDir, SESSION_PENDING_IMPORT).createNewFile()
+            }
+        }
+
+        /**
+         * The scan's saved request at [requestFile] could not be read: its session folder gets the reason, so "Unsaved
+         * scans" lists it with that reason (Retry there saves the photos as they were taken).
+         */
+        internal fun recordUnreadableRequest(requestFile: File) {
+            val session = requestFile.parentFile?.takeIf { it.parentFile?.name == SESSION_ROOT && it.isDirectory } ?: return
+            recordFailure(session, UserFacingException(R.string.msg_scan_request_unreadable))
+        }
+
+        /**
+         * Some of the scan's photos are gone: each of [sessionDirs] that still holds a photo gets the reason, so the rest
+         * show under "Unsaved scans" with it. True when any photo is left there.
+         */
+        internal fun recordMissingPhotos(sessionDirs: List<File>): Boolean {
+            var left = false
+            sessionDirs.filter { it.isDirectory }.forEach { session ->
+                recordFailure(session, UserFacingException(R.string.msg_scan_photos_unavailable))
+                if (session.listFiles().orEmpty().any { it.isFile && it.extension.equals("jpg", ignoreCase = true) }) left = true
+            }
+            return left
+        }
+
+        private fun recordFailure(session: File, reason: Throwable) {
+            runCatching {
+                File(session, SESSION_IMPORT_FAILED).writeText(AppStrings.storable(reason))
+                // Last, so "Unsaved scans" never lists a session without its reason.
+                File(session, SESSION_PENDING_IMPORT).createNewFile()
             }
         }
 

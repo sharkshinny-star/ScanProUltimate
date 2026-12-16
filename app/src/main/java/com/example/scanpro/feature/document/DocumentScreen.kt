@@ -543,7 +543,7 @@ internal fun DocumentDetailScreen(
     val signatureSaver = remember(signatureScratch) { pendingSignatureSaver(signatureScratch) }
     var pendingSignature by rememberSaveable(stateSaver = signatureSaver) { mutableStateOf<PendingSignature?>(null) }
 
-    val appendLauncher = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(100)) { uris ->
+    val appendLauncher = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(com.example.scanpro.model.MAX_IMPORT_IMAGES)) { uris ->
         if (uris.isNotEmpty()) onAppendImages(uris)
     }
     val savePdfLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
@@ -570,7 +570,8 @@ internal fun DocumentDetailScreen(
             busy = busy,
             onRename = onRename,
             onSharePdf = { title -> onWithFreshPdf({}) { fresh, host -> sharePdf(host, fresh.copy(title = title)) } },
-            onShareJpg = { shareImages(context, document) },
+            // The name typed in the sheet: the rename may not have reached [document] yet.
+            onShareJpg = { title -> shareImages(context, document, title) },
             onShareWord = { title ->
                 wordScope.launch {
                     // Caught here: an error escaping this screen's own scope (a full phone, say) closed the app.

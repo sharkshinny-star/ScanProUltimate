@@ -243,7 +243,6 @@
     <string name="doc_fact_label_address">చిరునామా</string>
     <string name="doc_insights_no_text">ఇంకా టెక్స్ట్ ఏదీ గుర్తించలేదు, కాబట్టి విశ్లేషించడానికి ఏమీ లేదు.</string>
     <string name="doc_export_title">“%1$s” ఎక్స్‌పోర్ట్ చేయండి</string>
-    <string name="doc_export_pdf">PDF</string>
     <string name="doc_export_pdf_hint_searchable">సెర్చ్ చేయగలదు · %1$s · %2$s</string>
     <string name="doc_export_pdf_hint">%1$s · %2$s</string>
     <string name="doc_protected_pdf">పాస్‌వర్డ్‌తో రక్షించిన PDF</string>

@@ -361,7 +361,6 @@
     <string name="tools_desc_annotate">హైలైట్ చేయండి, గీయండి, నోట్‌లు జోడించండి</string>
     <string name="hint_tool_annotate">టెక్స్ట్‌ను హైలైట్, అండర్‌లైన్ లేదా కొట్టివేయండి, పెన్‌తో గీయండి, బాక్స్‌లు, బాణాలు, స్టిక్కీ నోట్‌లు జోడించండి. ఇవి నిజమైన PDF వ్యాఖ్యలుగా సేవ్ అవుతాయి; ఇతర రీడర్‌లు వాటిని మార్చవచ్చు లేదా తీసివేయవచ్చు.</string>
     <string name="annotate_progress">వ్యాఖ్యలు జోడిస్తోంది…</string>
-    <string name="annotate_err_failed">ఈ PDF పై వ్యాఖ్యలు చేయలేకపోయాము</string>
     <string name="annotate_err_none">ముందుగా కనీసం ఒక వ్యాఖ్య జోడించండి</string>
     <string name="annotate_err_preview">ఈ PDF పేజీలను చూపించలేకపోయాము</string>
     <string name="annotate_tool_select">ఎంచుకోండి</string>

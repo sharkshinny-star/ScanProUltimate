@@ -149,7 +149,6 @@ fun LibraryRoute(
     onBack: () -> Unit,
     onTab: (String) -> Unit,
     onQuickScan: (String) -> Unit = {},
-    /** Home's secondary "Scan with Google" button: shown only when Google Play services can run the ML Kit scanner. */
     onOpenTools: () -> Unit = {},
     onKeptScans: () -> Unit = {},
     onOpenPdfViewer: (Uri, String) -> Unit = { _, _ -> },

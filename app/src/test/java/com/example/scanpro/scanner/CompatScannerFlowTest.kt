@@ -249,6 +249,20 @@ class CompatScannerFlowTest {
         assertTrue(out.launched.isEmpty())
     }
 
+    @Test fun unavailableGoesToItsOwnHandlerSoTheAppCanOfferTheCamera() {
+        for (launchFails in listOf(false, true)) {
+            val said = mutableListOf<Int>(); val unavailable = mutableListOf<Int>()
+            CompatScannerFlow(
+                Fake(intent = if (launchFails) sender else null),
+                say = { said += it },
+                launch = { error("no activity") },
+                unavailable = { unavailable += it }
+            ).start()
+            assertEquals("launch fails: $launchFails", listOf(R.string.main_compat_scanner_unavailable), unavailable)
+            assertTrue("not said twice", said.isEmpty())
+        }
+    }
+
     @Test fun aLaunchThatThrowsGivesTheUnavailableMessageNotACrash() {
         val out = run(Fake(intent = sender), launchFails = true)
         assertEquals(listOf(R.string.main_compat_scanner_unavailable), out.said)
@@ -298,17 +312,17 @@ class ScannerResultImportTest {
 
     @org.junit.Test fun theImportWaitsInTheQueueUntilTheLibraryIsUnlocked() {
         val queued = mutableListOf<() -> Unit>()
-        val imported = mutableListOf<Pair<android.net.Uri?, List<android.net.Uri>>>()
-        importScannerResult(null, listOf(page), noPages = { error("pages came") }, submit = { queued += it }, import = { pdf, pages -> imported += pdf to pages })
+        val imported = mutableListOf<List<android.net.Uri>>()
+        importScannerResult(listOf(page), noPages = { error("pages came") }, submit = { queued += it }, import = { pages -> imported += pages })
         assertTrue("nothing is imported while the library is locked", imported.isEmpty())
         assertEquals(1, queued.size)
         queued.single()() // unlocked
-        assertEquals(listOf(null to listOf(page)), imported)
+        assertEquals(listOf(listOf(page)), imported)
     }
 
     @org.junit.Test fun nothingReturnedSaysSoAndQueuesNothing() {
         var said = 0
-        importScannerResult(null, emptyList(), noPages = { said++ }, submit = { error("queued") }, import = { _, _ -> error("imported") })
+        importScannerResult(emptyList(), noPages = { said++ }, submit = { error("queued") }, import = { _ -> error("imported") })
         assertEquals(1, said)
     }
 }
@@ -332,6 +346,35 @@ class ScanRoutingTest {
         val taps = Taps()
         tap(com.example.scanpro.model.ScannerEngine.GOOGLE_ML_KIT, true, OnceNotice(), taps)
         assertEquals(1, taps.mlKit); assertEquals(0, taps.camera); assertEquals(0, taps.said)
+    }
+
+    @org.junit.Test fun aPlainScanRequestFollowsTheEngineLikeTheScanButton() {
+        val google = com.example.scanpro.model.ScannerEngine.GOOGLE_ML_KIT
+        val native = com.example.scanpro.model.ScannerEngine.SCANPRO_NATIVE
+        // Launcher shortcut, widget Scan and Quick Settings tile send no mode.
+        assertEquals(ScanDestination.ML_KIT, scanRequestDestination("", google, playServicesAvailable = true))
+        assertEquals(ScanDestination.NATIVE_CAMERA, scanRequestDestination("", google, playServicesAvailable = false))
+        assertEquals(ScanDestination.NATIVE_CAMERA, scanRequestDestination("", native, playServicesAvailable = true))
+        for (play in listOf(true, false)) for (engine in listOf(google, native)) {
+            assertEquals(scanDestination(engine, play), scanRequestDestination("", engine, play))
+        }
+    }
+
+    @org.junit.Test fun aRequestForAScannerModeStaysOnTheCamera() {
+        val google = com.example.scanpro.model.ScannerEngine.GOOGLE_ML_KIT
+        // The widget's ID card, and any Book, Text or QR request: ScanAnyTime Scanner modes the Google scanner lacks.
+        for (mode in listOf("ID_CARD", "BOOK", "TEXT", com.example.scanpro.navigation.ScanProDestinations.CAMERA_QR)) {
+            assertEquals(mode, ScanDestination.NATIVE_CAMERA, scanRequestDestination(mode, google, playServicesAvailable = true))
+        }
+    }
+
+    @org.junit.Test fun theCameraOffersGoogleAiOnlyForAPlainNewScanWithNothingShot() {
+        assertTrue(cameraOffersGoogleScanner(playServicesReady = true, scanHasTarget = false, pagesShot = 0))
+        // Add page, Retake, a tool or shared photos: the result would go to a new document instead.
+        org.junit.Assert.assertFalse(cameraOffersGoogleScanner(playServicesReady = true, scanHasTarget = true, pagesShot = 0))
+        // Leaving the camera discards the pages already shot.
+        org.junit.Assert.assertFalse(cameraOffersGoogleScanner(playServicesReady = true, scanHasTarget = false, pagesShot = 2))
+        org.junit.Assert.assertFalse(cameraOffersGoogleScanner(playServicesReady = false, scanHasTarget = false, pagesShot = 0))
     }
 
     @org.junit.Test fun theNativeEngineAlwaysOpensTheCameraWithoutAnyNotice() {

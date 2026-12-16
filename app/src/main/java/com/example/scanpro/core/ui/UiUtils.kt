@@ -103,21 +103,15 @@ fun sharePdfs(context: Context, documents: List<ScanDocument>) {
     }
 }
 
-fun shareImages(context: Context, document: ScanDocument) {
+/**
+ * Shares the document's pages as JPGs named [title]: the name the user just typed in the saved sheet, which may not have
+ * reached [document] yet (the rename is saved in the background), so the old name was used (after-scan audit, 2026-12-16).
+ */
+fun shareImages(context: Context, document: ScanDocument, title: String = document.title) {
     CoroutineScope(Dispatchers.Main.immediate).launch {
-        // Copies named after the document, in a folder of this share's own (F293): the live page files were shared,
-        // with names like page_000_<id>.jpg, and a later edit or page delete changed or removed what was being read.
         val uris = withContext(Dispatchers.IO) {
-            val folder = shareFolder(context)
-            val base = fileSafeName(document.title)
-            val pages = document.pages.sortedBy { it.position }.filter { File(it.imagePath).isFile }
-            ArrayList(pages.mapIndexedNotNull { index, page ->
-                runCatching {
-                    val name = if (pages.size == 1) "$base.jpg" else "$base - ${index + 1}.jpg"
-                    val copy = File(folder, name)
-                    File(page.imagePath).copyTo(copy, overwrite = true)
-                    FileProvider.getUriForFile(context, "${context.packageName}.files", copy)
-                }.getOrNull()
+            ArrayList(copyPagesForShare(context, document, title).mapNotNull { copy ->
+                runCatching { FileProvider.getUriForFile(context, "${context.packageName}.files", copy) }.getOrNull()
             })
         }
         if (uris.isEmpty()) {
@@ -132,6 +126,23 @@ fun shareImages(context: Context, document: ScanDocument) {
         }
         intent.grantReadTo(uris)
         context.startActivity(Intent.createChooser(intent, context.getString(if (single) R.string.core_share_jpg else R.string.core_share_jpg_pages)))
+    }
+}
+
+/**
+ * Copies of the document's page pictures named after [title], in a folder of this share's own (F293): the live page files
+ * were shared, with names like page_000_<id>.jpg, and a later edit or page delete changed or removed what was being read.
+ * A blank [title] uses the document's own. Pages whose picture is missing or cannot be copied are left out.
+ */
+internal fun copyPagesForShare(context: Context, document: ScanDocument, title: String): List<File> {
+    val folder = shareFolder(context)
+    val base = fileSafeName(title.ifBlank { document.title })
+    val pages = document.pages.sortedBy { it.position }.filter { File(it.imagePath).isFile }
+    return pages.mapIndexedNotNull { index, page ->
+        runCatching {
+            val name = if (pages.size == 1) "$base.jpg" else "$base - ${index + 1}.jpg"
+            File(folder, name).also { File(page.imagePath).copyTo(it, overwrite = true) }
+        }.getOrNull()
     }
 }
 

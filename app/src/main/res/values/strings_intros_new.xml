@@ -12,7 +12,6 @@
     <string name="intro_welcome_tools_title">PDF tools, fully private</string>
     <string name="intro_welcome_tools_body">Merge, sign, compress and protect PDFs. %1$s: no account, nothing is uploaded.</string>
     <string name="intro_welcome_tools_keyword">Documents stay on your phone</string>
-    <string name="intro_welcome_page">Page %1$d of %2$d</string>
     <string name="intro_doc_title">How to scan</string>
     <string name="intro_doc_body">Don\'t have a document at hand? Try smart scanning with our sample doc!</string>
     <string name="intro_doc_try">Try now</string>

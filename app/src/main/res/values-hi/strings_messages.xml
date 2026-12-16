@@ -195,6 +195,7 @@
     <string name="msg_replacing_page">पेज %1$d बदला जा रहा है…</string>
     <string name="msg_page_retaken">पेज %1$d फिर से स्कैन हो गया</string>
     <string name="msg_scan_photos_unavailable">अधूरे स्कैन की फ़ोटो अब उपलब्ध नहीं हैं</string>
+    <string name="msg_scan_request_unreadable">स्कैन के पेज विवरण पढ़े नहीं जा सके। फिर से कोशिश करने पर फ़ोटो बिना बदलावों के सहेजी जाएँगी।</string>
     <string name="msg_tools_out_of_memory">इस PDF के लिए मेमोरी कम है। छोटी फ़ाइल या कम पेज आज़माएं।</string>
     <string name="msg_tools_form_nothing_changed">अभी तक कुछ नहीं बदला गया</string>
     <string name="msg_tools_repairing">PDF ठीक की जा रही है…</string>

@@ -291,7 +291,6 @@
     <string name="doc_fact_label_address">Address</string>
     <string name="doc_insights_no_text">No text has been recognised yet, so there is nothing to analyse.</string>
     <string name="doc_export_title">Export “%1$s”</string>
-    <string name="doc_export_pdf">PDF</string>
     <string name="doc_export_pdf_hint_searchable">Searchable · %1$s · %2$s</string>
     <string name="doc_export_pdf_hint">%1$s · %2$s</string>
     <string name="doc_protected_pdf">Password-protected PDF</string>

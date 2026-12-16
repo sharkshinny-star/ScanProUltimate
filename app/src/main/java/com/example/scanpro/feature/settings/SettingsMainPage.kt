@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.settings
 
+import com.example.scanpro.navigation.ScanProDestinations
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -157,7 +158,7 @@ private fun pageSummary(page: SettingsPage, overview: SettingsOverview): String?
 @Composable
 private fun scanningSummary(scanMode: String, quality: PdfQuality, script: OcrScript): String {
     val mode = ScanMode.entries.firstOrNull { it.name == scanMode }?.let { stringResource(it.cameraMode.labelRes) }
-        ?: if (scanMode == "QR") stringResource(R.string.scan_qr_code) else stringResource(ScanMode.DOCUMENT.labelRes)
+        ?: if (scanMode == ScanProDestinations.CAMERA_QR) stringResource(R.string.scan_qr_code) else stringResource(ScanMode.DOCUMENT.labelRes)
     return listOf(mode, stringResource(quality.labelRes), stringResource(script.labelRes)).joinToString(" · ")
 }
 

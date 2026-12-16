@@ -3,6 +3,7 @@
     <string name="main_compat_scanner_no_pages">Google AI స్కానర్ ఏ పేజీలను ఇవ్వలేదు</string>
     <string name="main_screen_lock_removed">ఈ డివైజ్‌లో ఇప్పుడు స్క్రీన్ లాక్ లేదు, కాబట్టి యాప్ లాక్ ఆఫ్ చేయబడింది</string>
     <string name="main_compat_scanner_unavailable">ఈ పరికరంలో Google AI స్కానర్ అందుబాటులో లేదు. బదులుగా ScanAnyTime స్కానర్ వాడండి.</string>
+    <string name="main_compat_scanner_open_native">ScanAnyTime స్కానర్ తెరవండి</string>
     <string name="settings_scanner_engine_mlkit_unavailable">Google Play services కావాలి, అది ఈ ఫోన్‌లో లేదు.</string>
     <string name="scan_native_used_no_play">ఈ ఫోన్‌లో Google Play services లేదు, కాబట్టి ScanAnyTime స్కానర్ వాడుతున్నాం.</string>
     <string name="main_compat_scanner_progress_label">Google AI స్కానర్ తెచ్చుకుంటోంది…</string>
@@ -169,7 +170,7 @@
     <string name="settings_scanner_engine_title">స్కానర్ ఇంజిన్</string>
     <string name="settings_scanner_engine_subtitle">AI-ఆధారిత స్కానర్ లేదా స్థానిక కెమెరా</string>
     <string name="settings_scanner_engine_mlkit">Google AI స్కానర్</string>
-    <string name="settings_scanner_engine_mlkit_desc">ఆటోమేటిక్ పేజీ గుర్తింపు, నిఠారుగా చేయడం మరియు నీడను తొలగించడం కోసం Google డీప్-లెర్నింగ్ మోడల్</string>
+    <string name="settings_scanner_engine_mlkit_desc">ఆటోమేటిక్ పేజీ గుర్తింపు, క్రాప్ మరియు నిఠారుగా చేయడం కోసం Google డీప్-లెర్నింగ్ మోడల్. స్కాన్ తర్వాత ScanAnyTime సొంత ఫిల్టర్‌లు వర్తిస్తాయి.</string>
     <string name="settings_scanner_engine_native">ScanAnyTime స్కానర్</string>
     <string name="settings_scanner_engine_native_desc">లైవ్ ఎడ్జ్ HUD, స్పిరిట్ లెవెల్ మరియు ఐడీ కార్డ్ / బుక్ మోడ్‌లతో CameraX &amp; OpenCV</string>
     <string name="scan_ev">EV</string>

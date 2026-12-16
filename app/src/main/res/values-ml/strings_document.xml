@@ -243,7 +243,6 @@
     <string name="doc_fact_label_address">വിലാസം</string>
     <string name="doc_insights_no_text">ഇതുവരെ ടെക്സ്റ്റ് ഒന്നും തിരിച്ചറിഞ്ഞിട്ടില്ല, അതിനാൽ വിശകലനം ചെയ്യാൻ ഒന്നുമില്ല.</string>
     <string name="doc_export_title">“%1$s” എക്സ്പോർട്ട് ചെയ്യുക</string>
-    <string name="doc_export_pdf">PDF</string>
     <string name="doc_export_pdf_hint_searchable">തിരയാവുന്നത് · %1$s · %2$s</string>
     <string name="doc_export_pdf_hint">%1$s · %2$s</string>
     <string name="doc_protected_pdf">പാസ്‌വേഡ് സംരക്ഷിത PDF</string>

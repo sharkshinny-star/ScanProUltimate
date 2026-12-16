@@ -3,6 +3,7 @@
     <string name="main_compat_scanner_no_pages">Google AI Scanner did not return any pages</string>
     <string name="main_screen_lock_removed">This device no longer has a screen lock, so app lock was turned off</string>
     <string name="main_compat_scanner_unavailable">Google AI Scanner is unavailable on this device. Use ScanAnyTime Scanner instead.</string>
+    <string name="main_compat_scanner_open_native">Open ScanAnyTime Scanner</string>
     <string name="settings_scanner_engine_mlkit_unavailable">Needs Google Play services, which this phone doesn\'t have.</string>
     <string name="scan_native_used_no_play">This phone has no Google Play services, so ScanAnyTime Scanner is used.</string>
     <string name="main_compat_scanner_progress_label">Getting Google AI Scanner…</string>
@@ -191,7 +192,7 @@
     <string name="settings_scanner_engine_title">Scanner engine</string>
     <string name="settings_scanner_engine_subtitle">AI-powered scanner or native pro camera</string>
     <string name="settings_scanner_engine_mlkit">Google AI Scanner</string>
-    <string name="settings_scanner_engine_mlkit_desc">Google deep-learning model with automatic page detection, auto-deskew, and shadow cleanup</string>
+    <string name="settings_scanner_engine_mlkit_desc">Google deep-learning model with automatic page detection, crop and auto-deskew. ScanAnyTime\'s own filters are applied after the scan.</string>
     <string name="settings_scanner_engine_native">ScanAnyTime Scanner</string>
     <string name="settings_scanner_engine_native_desc">CameraX &amp; OpenCV with live edge HUD, level indicator, and ID card / Book modes</string>
     <string name="scan_ev">EV</string>

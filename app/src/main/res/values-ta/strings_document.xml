@@ -243,7 +243,6 @@
     <string name="doc_fact_label_address">முகவரி</string>
     <string name="doc_insights_no_text">இன்னும் உரை எதுவும் அடையாளம் காணப்படவில்லை, எனவே பகுப்பாய்வு செய்ய எதுவுமில்லை.</string>
     <string name="doc_export_title">“%1$s” ஏற்றுமதி</string>
-    <string name="doc_export_pdf">PDF</string>
     <string name="doc_export_pdf_hint_searchable">தேடக்கூடியது · %1$s · %2$s</string>
     <string name="doc_export_pdf_hint">%1$s · %2$s</string>
     <string name="doc_protected_pdf">பாஸ்வேர்டால் பாதுகாக்கப்பட்ட PDF</string>

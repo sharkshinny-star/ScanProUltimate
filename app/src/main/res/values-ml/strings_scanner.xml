@@ -3,6 +3,7 @@
     <string name="main_compat_scanner_no_pages">Google AI സ്കാനർ പേജുകളൊന്നും തിരികെ നൽകിയില്ല</string>
     <string name="main_screen_lock_removed">ഈ ഡിവൈസിൽ ഇപ്പോൾ സ്ക്രീൻ ലോക്ക് ഇല്ലാത്തതിനാൽ ആപ്പ് ലോക്ക് ഓഫാക്കി</string>
     <string name="main_compat_scanner_unavailable">ഈ ഡിവൈസിൽ Google AI സ്കാനർ ലഭ്യമല്ല. പകരം ScanAnyTime സ്കാനർ ഉപയോഗിക്കുക.</string>
+    <string name="main_compat_scanner_open_native">ScanAnyTime സ്കാനർ തുറക്കുക</string>
     <string name="settings_scanner_engine_mlkit_unavailable">Google Play services വേണം, ഈ ഫോണിൽ അത് ഇല്ല.</string>
     <string name="scan_native_used_no_play">ഈ ഫോണിൽ Google Play services ഇല്ല, അതിനാൽ ScanAnyTime സ്കാനർ ഉപയോഗിക്കുന്നു.</string>
     <string name="main_compat_scanner_progress_label">Google AI സ്കാനർ എടുക്കുന്നു…</string>
@@ -169,7 +170,7 @@
     <string name="settings_scanner_engine_title">സ്കാനർ എഞ്ചിൻ</string>
     <string name="settings_scanner_engine_subtitle">AI-പവർ സ്കാനർ അല്ലെങ്കിൽ നേറ്റീവ് ക്യാമറ</string>
     <string name="settings_scanner_engine_mlkit">Google AI സ്കാനർ</string>
-    <string name="settings_scanner_engine_mlkit_desc">ഓട്ടോമാറ്റിക് പേജ് ഡിറ്റക്ഷൻ, സ്ട്രെയിറ്റനിംഗ്, ഷാഡോ റിമൂവൽ എന്നിവയ്ക്കുള്ള Google ഡീപ്-ലേണിംഗ് മോഡൽ</string>
+    <string name="settings_scanner_engine_mlkit_desc">ഓട്ടോമാറ്റിക് പേജ് ഡിറ്റക്ഷൻ, ക്രോപ്പ്, സ്ട്രെയിറ്റനിംഗ് എന്നിവയ്ക്കുള്ള Google ഡീപ്-ലേണിംഗ് മോഡൽ. സ്കാനിന് ശേഷം ScanAnyTime-ന്റെ സ്വന്തം ഫിൽട്ടറുകൾ പ്രയോഗിക്കുന്നു.</string>
     <string name="settings_scanner_engine_native">ScanAnyTime സ്കാനർ</string>
     <string name="settings_scanner_engine_native_desc">ലൈവ് എഡ്ജ് HUD, സ്പിരിറ്റ് ലെവൽ, ഐഡി കാർഡ് / ബുക്ക് മോഡുകൾ ഉള്ള CameraX &amp; OpenCV</string>
     <string name="scan_ev">EV</string>

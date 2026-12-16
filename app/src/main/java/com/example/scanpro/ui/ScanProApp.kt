@@ -86,6 +86,8 @@ import com.example.scanpro.feature.settings.HomeScreenPins
 import com.example.scanpro.navigation.isWideWindow
 import com.example.scanpro.core.util.googlePlayServicesAvailable
 import com.example.scanpro.scanner.startScan
+import com.example.scanpro.scanner.ScanDestination
+import com.example.scanpro.scanner.scanRequestDestination
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -94,7 +96,8 @@ import kotlinx.coroutines.withContext
 fun ScanProApp(
     viewModel: AppViewModel,
     sessionUnlocked: Boolean,
-    onFallbackScanner: () -> Unit,
+    /** Opens the Google AI Scanner; its pages are saved into the folder given (null: none). */
+    onFallbackScanner: (folder: String?) -> Unit,
     onImportImages: () -> Unit,
     onUnlock: () -> Unit,
     onAppLockChange: (Boolean) -> Unit,
@@ -121,6 +124,19 @@ fun ScanProApp(
     val whatsNewDue by viewModel.whatsNewDue.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val navController = rememberNavController()
+    val shellResources = LocalResources.current
+    /**
+     * A plain Scan that starts outside the screens' own Scan buttons (shortcut, widget, tile, the welcome's "Scan first",
+     * camera first after the Home tour): the same engine decision as the Scan button, so the chosen engine is honoured.
+     */
+    fun scanFromShell(engine: ScannerEngine) = startScan(
+        engine = engine,
+        playServicesAvailable = googlePlayServicesAvailable(context),
+        notice = com.example.scanpro.scanner.sharedNoPlayNotice,
+        explainNativeUsed = { viewModel.showMessage(shellResources.getString(R.string.scan_native_used_no_play)) },
+        openCamera = { navController.navigate(ScanProDestinations.CAMERA) { launchSingleTop = true } },
+        openMlKit = { onFallbackScanner(null) }
+    )
     // Several PDFs may be picked at once (long-press in the picker); each becomes its own document, as when shared.
     val pdfImportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         uris.forEach(viewModel::importPdf)
@@ -219,12 +235,20 @@ fun ScanProApp(
                     context.findActivity()?.let { AppLocale.apply(it, tag) }
                 }
             } else {
-                // Launcher "Scan" shortcut: open the camera once the library is unlocked.
+                // Launcher "Scan" shortcut, widget and Quick Settings tile, once the library is unlocked: a plain Scan follows the
+                // chosen engine like the Scan button; a named mode (the widget's ID card) is a ScanAnyTime Scanner mode.
                 LaunchedEffect(scanRequested) {
                     if (scanRequested) {
                         val mode = viewModel.scanRequestMode.value
-                        navController.navigate(if (mode.isBlank()) ScanProDestinations.CAMERA else ScanProDestinations.camera(mode)) { launchSingleTop = true }
                         viewModel.clearScanRequest()
+                        val engine = viewModel.currentScannerEngine()
+                        when (scanRequestDestination(mode, engine, googlePlayServicesAvailable(context))) {
+                            ScanDestination.ML_KIT -> onFallbackScanner(null)
+                            ScanDestination.NATIVE_CAMERA -> {
+                                if (mode.isBlank()) scanFromShell(engine)
+                                else navController.navigate(ScanProDestinations.camera(mode)) { launchSingleTop = true }
+                            }
+                        }
                     }
                 }
 
@@ -332,7 +356,7 @@ fun ScanProApp(
                                         notice = railNoPlayNotice,
                                         explainNativeUsed = { viewModel.showMessage(appResources.getString(R.string.scan_native_used_no_play)) },
                                         openCamera = { navController.navigate(ScanProDestinations.CAMERA) { launchSingleTop = true } },
-                                        openMlKit = onFallbackScanner
+                                        openMlKit = { onFallbackScanner(null) }
                                     )
                                 }
                             )
@@ -493,9 +517,7 @@ fun ScanProApp(
                             tourDue = false
                             // Camera-first first run: once, after the tour or Skip. The camera screen asks for its own
                             // permission and explains a refusal, so a denial leaves a normal screen and cannot loop.
-                            if (FirstRunHints.takeCameraFirst(context)) {
-                                navController.navigate(ScanProDestinations.CAMERA) { launchSingleTop = true }
-                            }
+                            if (FirstRunHints.takeCameraFirst(context)) scanFromShell(viewModel.scannerEngine.value)
                         })
                     }
 
@@ -579,7 +601,7 @@ fun ScanProApp(
                             onScanFirst = {
                                 viewModel.markWelcomeSeen()
                                 FirstRunHints.markSeen(context, FirstRunHints.CAMERA_FIRST) // already going there
-                                navController.navigate(ScanProDestinations.CAMERA) { launchSingleTop = true }
+                                scanFromShell(viewModel.scannerEngine.value)
                             }
                         )
                     }

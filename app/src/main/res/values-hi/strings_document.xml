@@ -243,7 +243,6 @@
     <string name="doc_fact_label_address">पता</string>
     <string name="doc_insights_no_text">अभी तक कोई टेक्स्ट नहीं पहचाना गया, इसलिए जांचने को कुछ नहीं है।</string>
     <string name="doc_export_title">“%1$s” एक्सपोर्ट करें</string>
-    <string name="doc_export_pdf">PDF</string>
     <string name="doc_export_pdf_hint_searchable">खोजने लायक · %1$s · %2$s</string>
     <string name="doc_export_pdf_hint">%1$s · %2$s</string>
     <string name="doc_protected_pdf">पासवर्ड से सुरक्षित PDF</string>

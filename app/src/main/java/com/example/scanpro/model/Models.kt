@@ -27,8 +27,9 @@ enum class ReviewMode(@StringRes val labelRes: Int) {
 
 /**
  * The longest side of a page picture in an exported PDF. For A4 (11.7 in): High about 290 dpi, Balanced about 240 and
- * Small about 120. Raised 2026-11-18 from 3200 and 2200 (about 270 and 190 dpi): Balanced, the default, was softer than
- * other scanner apps' default PDFs (owner's report).
+ * Small about 120. Raised 2026-11-18 from 3200 and 2200 (about 270 and 190 dpi): Balanced was softer than other scanner
+ * apps' default PDFs (owner's report). The stored setting (Settings › PDF quality) defaults to High (`SettingsStore.pdfQuality`);
+ * the PDF tools, a document row without a value and a backup without one still fall back to Balanced.
  */
 enum class PdfQuality(@StringRes val labelRes: Int, val maxImageDimension: Int) {
     HIGH(R.string.data_pdf_quality_high, 3400),

@@ -61,6 +61,7 @@ import com.example.scanpro.core.ui.openPlayStoreListing
 import com.example.scanpro.model.AccentPalette
 import com.example.scanpro.model.ThemeMode
 import com.example.scanpro.navigation.ScanProDestinations
+import com.example.scanpro.core.operations.UiMessage
 import com.example.scanpro.scanner.HardwareShutter
 import com.example.scanpro.ui.ScanProApp
 import com.example.scanpro.scanner.CompatScannerBackend
@@ -93,7 +94,8 @@ import com.example.scanpro.core.designsystem.rememberLiveMotionEnabled
 import com.example.scanpro.core.security.FolderLock
 import com.example.scanpro.core.security.LocalDeviceUnlock
 import com.example.scanpro.core.text.AppLocale
-import com.example.scanpro.core.ui.MAX_SHARED_IMPORTS
+import com.example.scanpro.model.MAX_SHARED_IMPORTS
+import com.example.scanpro.model.MAX_IMPORT_IMAGES
 import com.example.scanpro.core.ui.isForeignContentUri
 import com.example.scanpro.core.ui.sharedStream
 import com.example.scanpro.core.ui.sharedStreams
@@ -117,24 +119,27 @@ class MainActivity : FragmentActivity() {
 
     private val compatibilityScanner by lazy { GmsDocumentScanning.getClient(compatScannerOptions()) }
 
+    /** The Files folder the Google AI scan was started from, for its pages (null: none); kept with the activity's state. */
+    private var googleScanFolder: String? = null
+
     private val scannerLauncher = registerForActivityResult(
         ActivityResultContracts.StartIntentSenderForResult()
     ) { activityResult ->
+        val folder = googleScanFolder.also { googleScanFolder = null }
         if (activityResult.resultCode != RESULT_OK) return@registerForActivityResult
         val scan = GmsDocumentScanningResult.fromActivityResultIntent(activityResult.data)
-        val pdfUri = scan?.pdf?.uri
         val pageUris = scan?.pages?.map { it.imageUri }.orEmpty()
         // Through the same queue as every other outside import: with the app lock on, nothing is added until it is unlocked (T55-08).
         importScannerResult(
-            pdf = pdfUri, pages = pageUris,
+            pages = pageUris,
             noPages = { viewModel.showMessage(getString(R.string.main_compat_scanner_no_pages)) },
             submit = viewModel::submitExternalImport,
-            import = viewModel::importScan
+            import = { pages -> viewModel.importScan(pages, folder) }
         )
     }
 
     private val imageImportLauncher = registerForActivityResult(
-        ActivityResultContracts.PickMultipleVisualMedia(100)
+        ActivityResultContracts.PickMultipleVisualMedia(MAX_IMPORT_IMAGES)
     ) { uris ->
         // Through the same queue as every other outside import, so with app lock on nothing is added to the library
         // until it is unlocked (F293: the widget's Import saved photos straight in).
@@ -173,6 +178,8 @@ class MainActivity : FragmentActivity() {
         // shortcut); every action here is one-shot, so it is not replayed then.
         if (savedInstanceState == null && !launchedFromHistory(intent)) handleIntent(intent, freshStart = true)
         // A PDF from another app still waiting for unlock when Android closed the process: queue it again.
+        // The folder a Google AI scan was started from, when Android closed the app while the scanner was open.
+        savedInstanceState?.getString(STATE_GOOGLE_SCAN_FOLDER)?.let { googleScanFolder = it }
         if (savedInstanceState != null && viewModel.pendingExternalPdfView == null) {
             BundleCompat.getParcelable(savedInstanceState, STATE_PENDING_PDF_VIEW, Uri::class.java)
                 ?.takeIf(::isAllowedExternalUri)?.let { viewModel.queueExternalPdfView(it, closeAppOnBack = true) }
@@ -436,6 +443,7 @@ class MainActivity : FragmentActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         viewModel.pendingExternalPdfView?.let { outState.putParcelable(STATE_PENDING_PDF_VIEW, it) }
+        googleScanFolder?.let { outState.putString(STATE_GOOGLE_SCAN_FOLDER, it) }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -652,6 +660,18 @@ class MainActivity : FragmentActivity() {
                 }
             },
             say = { viewModel.showMessage(getString(it)) },
+            // "Unavailable… Use ScanAnyTime Scanner" with the way there: the camera, in the folder the scan started from.
+            // The engine setting is left as it is.
+            unavailable = { message ->
+                val folder = googleScanFolder.orEmpty().also { googleScanFolder = null }
+                viewModel.showMessage(
+                    UiMessage(
+                        getString(message),
+                        actionLabel = getString(R.string.main_compat_scanner_open_native),
+                        onAction = { viewModel.requestDestination(ScanProDestinations.cameraInFolder(folder)) }
+                    )
+                )
+            },
             launch = { scannerLauncher.launch(IntentSenderRequest.Builder(it).build()) },
             session = compatScannerSession,
             notice = object : DownloadNotice {
@@ -664,7 +684,10 @@ class MainActivity : FragmentActivity() {
         )
     }
 
-    private fun startCompatibilityScanner() = compatibilityFlow.start()
+    private fun startCompatibilityScanner(folder: String?) {
+        googleScanFolder = folder?.takeIf { it.isNotBlank() }
+        compatibilityFlow.start()
+    }
 
     /**
      * Shows the system prompt. The device PIN, pattern or password is always allowed as a fallback, so
@@ -722,6 +745,7 @@ class MainActivity : FragmentActivity() {
 
     companion object {
         private const val STATE_PENDING_PDF_VIEW = "pending_external_pdf_view"
+        private const val STATE_GOOGLE_SCAN_FOLDER = "google_scan_folder"
         private const val LOCK_TIMEOUT_MS = 30_000L
         private const val LAUNCH_SCREEN_MAX_HOLD_MS = 600L
         /** After the hold above: how much longer the launch screen's picture may wait for the settings (F140). */
