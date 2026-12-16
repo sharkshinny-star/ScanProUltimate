@@ -34,6 +34,8 @@
     <string name="msg_pdf_imported">PDF ఇంపోర్ట్ అయింది</string>
     <string name="msg_finishing_scan_progress">%1$s స్కాన్ పూర్తి చేస్తోంది, పేజీలను మెరుగుపరుస్తోంది, OCR చేస్తోంది…</string>
     <string name="msg_could_not_save_scan">స్కాన్‌ను సేవ్ చేయలేకపోయాం: %1$s</string>
+    <string name="msg_saving_scan_page">స్కాన్ సేవ్ అవుతోంది: %2$dలో %1$dవ పేజీ…</string>
+    <string name="msg_scan_save_retrying">స్కాన్‌ను ఇంకా సేవ్ చేయలేకపోయాం. మళ్లీ ప్రయత్నిస్తోంది…</string>
     <string name="msg_unknown_error">తెలియని లోపం</string>
     <string name="msg_no_text_found_in_scan">ఈ స్కాన్‌లో టెక్స్ట్ ఏదీ కనిపించలేదు</string>
     <string name="msg_clip_extracted_text">తీసిన టెక్స్ట్</string>

@@ -178,6 +178,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.scanpro.R
+import com.example.scanpro.core.ui.FolderPickerDialog
 import com.example.scanpro.backup.EncryptedDocumentPackage
 import com.example.scanpro.core.designsystem.ConfirmDialog
 import com.example.scanpro.core.designsystem.favouriteStarColour
@@ -397,6 +398,7 @@ fun DocumentRoute(
         canStop = viewModel.stoppable.collectAsStateWithLifecycle().value,
         scanSaved = scanSaved,
         undoState = undoState,
+        folders = viewModel.saveFolders.collectAsStateWithLifecycle().value,
         duplicatePages = duplicatePages
     )
     }
@@ -421,6 +423,8 @@ internal fun DocumentDetailScreen(
     /** True right after this document was scanned: offer share, save and rename straight away. */
     scanSaved: Boolean = false,
     undoState: UndoState = UndoState(),
+    /** Folders the document can be moved into from the "Scan saved" sheet (closed locked folders left out). */
+    folders: List<String> = emptyList(),
     actions: DocumentActions
 ) {
     val onBack = actions.onBack
@@ -564,6 +568,7 @@ internal fun DocumentDetailScreen(
     val sharePdfNow: () -> Unit = { onWithFreshPdf({}) { fresh, host -> sharePdf(host, fresh) } }
 
     val wordScope = rememberCoroutineScope()
+    var savedFolderOpen by rememberSaveable(document.id) { mutableStateOf(false) }
     if (scanSaved) {
         ScanSavedSheet(
             document = document,
@@ -600,8 +605,22 @@ internal fun DocumentDetailScreen(
             onAddContact = { businessCard?.let(addContact) },
             onCopy = { copyText(context, it) },
             onAddPages = onAddPagesWithCamera,
-            onScanAnother = onScanAnother
+            onScanAnother = onScanAnother,
+            onChooseFolder = { savedFolderOpen = true },
+            // The page under the sheet is the one signed; without a page there is nothing to sign.
+            onSign = if (currentPage != null) ({ dialogs.signatureOpen = true }) else null
         )
+        // Over the sheet, which stays: the same picker the scan review uses before saving.
+        if (savedFolderOpen) {
+            FolderPickerDialog(
+                title = stringResource(R.string.doc_move_to_folder),
+                confirmLabel = stringResource(R.string.common_done),
+                folders = folders,
+                initial = document.folderName,
+                onDismiss = { savedFolderOpen = false },
+                onConfirm = { chosen -> savedFolderOpen = false; if (chosen.trim() != document.folderName) onFolder(chosen.trim()) }
+            )
+        }
     }
 
     // When the selected page disappears (deleted, or split into two new pages), stay at the same

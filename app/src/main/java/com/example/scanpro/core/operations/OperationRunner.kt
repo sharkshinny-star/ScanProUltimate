@@ -111,6 +111,14 @@ class OperationRunner @Inject constructor(
     @Volatile private var current: Job? = null
 
     /**
+     * Says where the running work has got to ("Saving page 3 of 12…") in place of the label it started with, so a long
+     * save does not look stuck. Ignored when nothing is running: a late call must not leave a label behind.
+     */
+    fun updateBusyLabel(label: String) {
+        synchronized(stateLock) { if (pending > 0) _busyLabel.value = label }
+    }
+
+    /**
      * Stops the operation that is running now. Operations that loop over pages check for cancellation
      * between pages; the document is left as it was before the operation.
      */

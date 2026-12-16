@@ -34,6 +34,8 @@
     <string name="msg_pdf_imported">PDF இறக்குமதி செய்யப்பட்டது</string>
     <string name="msg_finishing_scan_progress">%1$s ஸ்கேன் முடிக்கப்பட்டு, பக்கங்கள் மேம்படுத்தப்பட்டு, OCR இயக்கப்படுகிறது…</string>
     <string name="msg_could_not_save_scan">ஸ்கேனைச் சேமிக்க முடியவில்லை: %1$s</string>
+    <string name="msg_saving_scan_page">ஸ்கேன் சேமிக்கப்படுகிறது: %2$d-இல் %1$d பக்கம்…</string>
+    <string name="msg_scan_save_retrying">ஸ்கேனை இன்னும் சேமிக்க முடியவில்லை. மீண்டும் முயல்கிறது…</string>
     <string name="msg_unknown_error">தெரியாத பிழை</string>
     <string name="msg_no_text_found_in_scan">இந்த ஸ்கேனில் உரை எதுவும் இல்லை</string>
     <string name="msg_clip_extracted_text">பிரித்தெடுத்த உரை</string>

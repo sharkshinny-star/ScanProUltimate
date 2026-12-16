@@ -136,9 +136,20 @@ class DocumentRepository @Inject constructor(
         filters: List<PageFilter> = emptyList(),
         adjustments: List<PageAdjustments?> = emptyList(),
         title: String? = null,
-        folder: String? = null
+        folder: String? = null,
+        /** Called before each page is drawn and read, with its number (from 1) and the page count. */
+        onPage: (suspend (page: Int, of: Int) -> Unit)? = null
     ): ScanDocument =
-        importer.importImages(imageUris, quality, autoTitle, mode, crops, filters, adjustments, title, folder)
+        importer.importImages(imageUris, quality, autoTitle, mode, crops, filters, adjustments, title, folder, onPage)
+
+    /** The name a new scan would get if it were saved now, read from its first page; see [DocumentImporter.suggestScanTitle]. */
+    suspend fun suggestScanTitle(firstPage: File?, crop: CropQuad, mode: ScanMode, autoTitle: Boolean): String =
+        importer.suggestScanTitle(firstPage, crop, mode, autoTitle)
+
+    /** Tests: stands in for the native page cut-out the name preview reads. */
+    internal var titlePreviewRenderer: ((source: File, crop: CropQuad, destination: File) -> Unit)?
+        get() = importer.titlePreviewRenderer
+        set(value) { importer.titlePreviewRenderer = value }
     suspend fun importPdf(
         pdfUri: Uri,
         quality: PdfQuality,

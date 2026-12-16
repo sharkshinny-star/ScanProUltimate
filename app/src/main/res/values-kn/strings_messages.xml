@@ -34,6 +34,8 @@
     <string name="msg_pdf_imported">PDF ಇಂಪೋರ್ಟ್ ಆಗಿದೆ</string>
     <string name="msg_finishing_scan_progress">%1$s ಸ್ಕ್ಯಾನ್ ಮುಗಿಸಿ, ಪುಟಗಳನ್ನು ಸುಧಾರಿಸಿ, OCR ಮಾಡಲಾಗುತ್ತಿದೆ…</string>
     <string name="msg_could_not_save_scan">ಸ್ಕ್ಯಾನ್ ಉಳಿಸಲು ಆಗಲಿಲ್ಲ: %1$s</string>
+    <string name="msg_saving_scan_page">ಸ್ಕ್ಯಾನ್ ಉಳಿಸಲಾಗುತ್ತಿದೆ: %2$d ರಲ್ಲಿ %1$d ನೇ ಪುಟ…</string>
+    <string name="msg_scan_save_retrying">ಸ್ಕ್ಯಾನ್ ಇನ್ನೂ ಉಳಿಸಲು ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಲಾಗುತ್ತಿದೆ…</string>
     <string name="msg_unknown_error">ಗೊತ್ತಿಲ್ಲದ ದೋಷ</string>
     <string name="msg_no_text_found_in_scan">ಈ ಸ್ಕ್ಯಾನ್‌ನಲ್ಲಿ ಪಠ್ಯ ಸಿಗಲಿಲ್ಲ</string>
     <string name="msg_clip_extracted_text">ತೆಗೆದ ಪಠ್ಯ</string>

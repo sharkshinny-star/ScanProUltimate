@@ -426,6 +426,18 @@ class AppViewModel @Inject constructor(
         }
     }
 
+    /**
+     * The name a scan in the review would get if it were saved now (the automatic naming rule, read from its first page),
+     * for the review's Name row; null when it cannot be worked out, and the row then says Automatic as before.
+     */
+    suspend fun suggestScanName(firstPage: Uri, crop: CropQuad, mode: ScanMode): String? = try {
+        repository.suggestScanTitle(firstPage.path?.let(::File), crop, mode, settings.autoTitle.first()).takeIf { it.isNotBlank() }
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Throwable) {
+        null
+    }
+
     fun importCameraSession(
         imageUris: List<Uri>,
         mode: ScanMode,

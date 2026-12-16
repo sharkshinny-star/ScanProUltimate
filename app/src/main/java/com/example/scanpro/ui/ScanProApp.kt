@@ -390,7 +390,8 @@ fun ScanProApp(
                                 playServicesAvailable = { googlePlayServicesAvailable(context) },
                                 onNativeCameraUsed = { viewModel.showMessage(appResources.getString(R.string.scan_native_used_no_play)) },
                                 takeIncomingPhotos = viewModel::takePhotosToReview,
-                                takeGooglePages = viewModel::takeGooglePagesToReview
+                                takeGooglePages = viewModel::takeGooglePagesToReview,
+                                suggestScanName = viewModel::suggestScanName
                             )
                         }
                     }

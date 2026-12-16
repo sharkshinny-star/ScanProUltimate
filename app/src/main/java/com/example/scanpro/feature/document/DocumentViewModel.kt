@@ -127,6 +127,11 @@ class DocumentViewModel @Inject constructor(
         .map { hidden -> repository.loadOtherSummaries(id, OTHER_DOCUMENT_LIMIT).filterNot { FolderLock.hides(hidden, it.folderName) } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    /** Folders this document can be moved into from the "Scan saved" sheet: every folder except locked ones not opened this session. */
+    val saveFolders: StateFlow<List<String>> = combine(library.overview, folderLock.hidden) { overview, hidden ->
+        overview.folders.filterNot { FolderLock.hides(hidden, it) }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
     /** True right after this document was scanned: its screen offers share, save and rename at once. */
     val scanSaved: StateFlow<Boolean> = operations.scanSaved
         .map { it == id }

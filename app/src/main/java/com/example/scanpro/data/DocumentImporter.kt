@@ -33,13 +33,22 @@ import java.util.Date
 import java.util.Locale
 import java.util.UUID
 import kotlin.coroutines.coroutineContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ensureActive
+import com.example.scanpro.core.concurrent.BackgroundWork
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import com.example.scanpro.imaging.ScanTitle
 
 private const val PDF_FILE_NAME = "document.pdf"
+
+/** The long side of the first page as the name preview reads it: enough for ML Kit to read body text, far below a full page. */
+private const val TITLE_PREVIEW_MAX_SIDE = 1600
+
+/** Whether the naming rule looks at the page text at all: automatic titles on, and no pattern or one with `{text}`. */
+internal fun titleReadsPageText(autoTitle: Boolean, pattern: String): Boolean =
+    autoTitle && (pattern.isBlank() || pattern.contains("{text}", ignoreCase = true))
 
 /** Creating documents from scans, photos, PDFs and encrypted backups (R9). */
 internal class DocumentImporter(private val store: DocumentStore) {
@@ -86,10 +95,63 @@ internal class DocumentImporter(private val store: DocumentStore) {
         title: String? = null,
         /** The folder chosen before saving; null or blank leaves the document outside any folder. */
         folder: String? = null,
+        /** Called before each page is drawn and read, with its number (from 1) and the page count, so the wait can say where it is. */
+        onPage: (suspend (page: Int, of: Int) -> Unit)? = null,
     ): ScanDocument = withContext(Dispatchers.IO) {
         userRequire(imageUris.isNotEmpty(), R.string.err_choose_at_least_one_image)
         // Camera scans arrive with the outline the user confirmed; gallery and shared photos preserve the full image.
-        createDocument(null, imageUris, quality, autoTitle, mode, crops, filters, adjustments, detectCrops = false, userTitle = title, userFolder = folder)
+        createDocument(null, imageUris, quality, autoTitle, mode, crops, filters, adjustments, detectCrops = false, userTitle = title, userFolder = folder, onPage = onPage)
+    }
+
+    /** Test seam: cuts the page out of [source] at preview size into [destination] for the name preview; null uses [ImageProcessor]. */
+    internal var titlePreviewRenderer: ((source: File, crop: CropQuad, destination: File) -> Unit)? = null
+
+    /**
+     * The name a new scan would get if it were saved now, for the review's Name row (shown before saving, as Adobe Scan,
+     * Google Drive and Genius Scan show theirs). The rule is [newScanTitle], the one saving uses, so an ID document is
+     * still named by its type only. Where the rule reads the page, the text comes from [firstPage] alone, cut out with
+     * [crop] at preview size: one small picture, drawn on the previews' single thread, never a full-size page.
+     */
+    suspend fun suggestScanTitle(firstPage: File?, crop: CropQuad, mode: ScanMode, autoTitle: Boolean): String = withContext(Dispatchers.IO) {
+        val pattern = settings.namePattern.first()
+        val text = if (firstPage != null && firstPage.isFile && titleReadsPageText(autoTitle, pattern)) titlePreviewText(firstPage, crop) else ""
+        newScanTitle(pattern, autoTitle, text, mode, now())
+    }
+
+    /** The words on the cut-out first page, or nothing when it cannot be drawn or read (the name then falls back to mode and date). */
+    private suspend fun titlePreviewText(photo: File, crop: CropQuad): String {
+        val scratch = File(File(context.cacheDir, "name-preview").apply { mkdirs() }, "${UUID.randomUUID()}.jpg")
+        return try {
+            withContext(BackgroundWork.previews) {
+                (titlePreviewRenderer ?: { source, quad, destination ->
+                    val page = ImageProcessor.preparePreviewBase(source, 0, quad, maxDimension = TITLE_PREVIEW_MAX_SIDE)
+                    try { ImageProcessor.saveBitmapJpeg(page, destination, 90) } finally { page.recycle() }
+                })(photo, crop, scratch)
+            }
+            store.ocr.recognizeDetailed(scratch, settings.defaultOcrScript.first()).text
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Throwable) {
+            ""
+        } finally {
+            scratch.delete()
+        }
+    }
+
+    /**
+     * The one naming rule for a new scan, used when it is saved and for the name shown before saving: the smart title
+     * from the page text (when automatic titles are on) through the name pattern (R34), else the mode and date.
+     */
+    private fun newScanTitle(pattern: String, autoTitle: Boolean, allText: String, mode: ScanMode, created: Long): String {
+        // Named after the mode when it says something ("Receipt 2026-11-05 10-31", "ID card …"), as Adobe Scan does;
+        // used only when no title comes from the page text.
+        val stamp = SimpleDateFormat("yyyy-MM-dd HH-mm", Locale.getDefault()).format(Date(created))
+        val fallbackTitle = when (mode) {
+            ScanMode.DOCUMENT, ScanMode.TEXT -> context.getString(R.string.doc_title_scan, stamp)
+            else -> "${context.getString(mode.labelRes)} $stamp"
+        }
+        val smart = if (autoTitle) SmartTitle.fromOcr(allText, "").takeIf { it.isNotBlank() } else null
+        return ScanTitle.build(pattern, smart, context.getString(mode.labelRes), created, fallbackTitle)
     }
 
     suspend fun importPdf(
@@ -291,7 +353,9 @@ internal class DocumentImporter(private val store: DocumentStore) {
         /** Typed by the user; wins over the automatic title when it has any text. */
         userTitle: String? = null,
         /** Chosen by the user; the document is filed there (blank: no folder). */
-        userFolder: String? = null
+        userFolder: String? = null,
+        /** See [importImages]. */
+        onPage: (suspend (page: Int, of: Int) -> Unit)? = null
     ): ScanDocument {
         val defaultScript = settings.defaultOcrScript.first()
         val created = now()
@@ -303,8 +367,11 @@ internal class DocumentImporter(private val store: DocumentStore) {
         val pdf = File(folder, PDF_FILE_NAME)
 
         try {
+            // Read once, not once per page.
+            val startingAdjustments = settings.newPageAdjustments()
             val pages = imageUris.mapIndexed { index, uri ->
                 coroutineContext.ensureActive()
+                onPage?.invoke(index + 1, imageUris.size)
                 val pageId = UUID.randomUUID().toString()
                 val source = File(sourceDir, "source_${index.toString().padStart(3, '0')}_$pageId.jpg")
                 val rendered = File(renderedDir, "page_${index.toString().padStart(3, '0')}_$pageId.jpg")
@@ -325,7 +392,7 @@ internal class DocumentImporter(private val store: DocumentStore) {
                         // The original stays untouched; the crop is an instruction that can be widened later.
                         crop = crop,
                         filter = filters.getOrNull(index) ?: PageFilter.ORIGINAL,
-                        adjustments = adjustments.getOrNull(index)?.normalized() ?: settings.newPageAdjustments()
+                        adjustments = adjustments.getOrNull(index)?.normalized() ?: startingAdjustments
                     )
                 )
             }
@@ -339,19 +406,10 @@ internal class DocumentImporter(private val store: DocumentStore) {
             }
             (pdfWriter ?: { p, d, q -> PdfExporter.export(p, d, q, PdfPageSize.A4, searchable = true, pageNumbers = false) })(pages, pdf, quality)
 
-            // Named after the mode when it says something ("Receipt 2026-11-05 10-31", "ID card …"), as Adobe Scan does;
-            // used only when no title comes from the page text.
-            val stamp = SimpleDateFormat("yyyy-MM-dd HH-mm", Locale.getDefault()).format(Date(created))
-            val fallbackTitle = when (mode) {
-                ScanMode.DOCUMENT, ScanMode.TEXT -> context.getString(R.string.doc_title_scan, stamp)
-                else -> "${context.getString(mode.labelRes)} $stamp"
-            }
             val allText = pages.joinToString("\n", transform = ScanPage::ocrText)
-            // The typed name wins; otherwise the smart title (when on) goes through the name pattern (R34), which
-            // with no pattern set gives the smart title or the mode-and-date fallback as before.
-            val smart = if (autoTitle) SmartTitle.fromOcr(allText, "").takeIf { it.isNotBlank() } else null
+            // The typed name (or the one the review showed) wins; otherwise the naming rule, from every page's text.
             val title = userTitle?.trim()?.takeIf { it.isNotEmpty() }?.take(MAX_TITLE_LENGTH)
-                ?: ScanTitle.build(settings.namePattern.first(), smart, context.getString(mode.labelRes), created, fallbackTitle)
+                ?: newScanTitle(settings.namePattern.first(), autoTitle, allText, mode, created)
             val doc = ScanDocument(
                 id = id,
                 title = title,

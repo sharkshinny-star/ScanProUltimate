@@ -51,13 +51,15 @@ class ShareInThreeTapsTest {
 
     private var shares = 0
 
-    private fun show(dark: Boolean = false) = rule.setContent {
+    private fun show(dark: Boolean = false, scanSaved: Boolean = false) = rule.setContent {
         ScanProTheme(themeMode = if (dark) ThemeMode.DARK else ThemeMode.LIGHT) {
             DocumentDetailScreen(
                 document = document,
                 otherDocuments = emptyList(),
                 busy = false,
                 busyLabel = null,
+                scanSaved = scanSaved,
+                folders = listOf("Tax", "Work"),
                 snackbarHostState = remember { SnackbarHostState() },
                 actions = DocumentActions(
                     onLoadMarkupBase = { File("unused") },
@@ -119,6 +121,23 @@ class ShareInThreeTapsTest {
         assertEquals("Share PDF shares at once", 1, shares)
         assertEquals("taps inside the app before Android's share sheet", 2, taps)
         assertTrue("3 taps with the app to share to", taps + 1 <= 3)
+    }
+
+    /**
+     * Right after a scan (either scanner): the "Scan saved" sheet is up over the document, and its Share as PDF shares
+     * at once. One tap in the app, then the app to share to. The folder row and Sign are there without getting in the way.
+     */
+    @Test
+    fun aJustSavedScanIsSharedInOneTapPlusTheApp() {
+        show(scanSaved = true)
+        rule.waitForIdle()
+        rule.onNodeWithText(text(R.string.scan_review_folder_label)).assertExists()
+        rule.onNodeWithText(text(R.string.lib_no_folder)).assertExists()
+        var taps = 0
+        rule.onNodeWithText(text(R.string.doc_share_as_pdf)).performClick().also { taps++ }
+        rule.waitForIdle()
+        assertEquals("Share as PDF shares at once", 1, shares)
+        assertEquals("taps inside the app before Android's share sheet", 1, taps)
     }
 
     @Test

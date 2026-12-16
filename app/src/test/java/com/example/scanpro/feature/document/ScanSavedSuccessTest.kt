@@ -101,7 +101,7 @@ class ScanSavedSuccessTest {
         assertTrue("Share at least as wide as the three below", share.width >= (add.right - copy.left) - 1f)
         assertTrue("Share is a full-size target", share.height >= 56f)
         // Save to device is one tap now, not repeated under More.
-        compose.onNodeWithText(app.getString(R.string.doc_saved_more)).performClick()
+        compose.onNodeWithText(app.getString(R.string.doc_more_options)).performClick()
         compose.onAllNodesWithText(app.getString(R.string.doc_save_to_device)).let { assertEquals(1, it.fetchSemanticsNodes().size) }
         compose.onNodeWithText(app.getString(R.string.doc_share_as_pdf)).performClick()
         assertEquals(1, shared)

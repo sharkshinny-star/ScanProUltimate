@@ -8,6 +8,8 @@ import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.hasSetTextAction
@@ -59,20 +61,27 @@ class ScanSavedSheetTest {
     private var scannedAnother = 0
     private var dismissed = 0
     private val renamed = mutableListOf<String>()
+    private var sharedPdf = 0
+    private var folderAsked = 0
+    private var signed = 0
 
-    private fun show(document: ScanDocument, highlight: ScanHighlight?) = compose.setContent {
+    private fun show(document: ScanDocument, highlight: ScanHighlight?, folderAndSign: Boolean = true) = compose.setContent {
         ScanProTheme(themeMode = ThemeMode.LIGHT) {
             ScanSavedSheet(
                 document = document, busy = false, onRename = { renamed += it },
-                onSharePdf = {}, onShareJpg = {}, onSaveToDevice = {}, onSaveToDrive = {}, onPrint = {},
+                onSharePdf = { sharedPdf++ }, onShareJpg = {}, onSaveToDevice = {}, onSaveToDrive = {}, onPrint = {},
                 onDismiss = { dismissed++ },
                 highlight = highlight,
                 onCopy = { copied += it },
                 onAddPages = { addedPages++ },
-                onScanAnother = { scannedAnother++ }
+                onScanAnother = { scannedAnother++ },
+                onChooseFolder = if (folderAndSign) ({ folderAsked++ }) else null,
+                onSign = if (folderAndSign) ({ signed++ }) else null
             )
         }
     }
+
+    private fun bounds(text: String) = compose.onNodeWithText(text).fetchSemanticsNode().boundsInRoot
 
     private fun capture(name: String) {
         compose.waitForIdle()
@@ -157,6 +166,90 @@ class ScanSavedSheetTest {
         compose.waitForIdle()
         assertEquals(emptyList<String>(), renamed)
         assertEquals(1, dismissed)
+    }
+
+    /** The folder is shown with the name and changed from the sheet, which stays open for it. */
+    @Test
+    fun theFolderRowShowsWhereTheScanIsAndOpensThePickerWithoutClosingTheSheet() {
+        show(document(""), null)
+        compose.onNodeWithText(app.getString(R.string.scan_review_folder_label)).assertExists()
+        compose.onNodeWithText(app.getString(R.string.lib_no_folder)).assertExists()
+        compose.onNodeWithTag(SCAN_SAVED_FOLDER_TAG).performClick()
+        assertEquals(1, folderAsked)
+        assertEquals("choosing a folder keeps the sheet open", 0, dismissed)
+    }
+
+    @Test
+    fun aScanSavedIntoAFolderShowsThatFolder() {
+        show(document("").copy(folderName = "Tax 2026"), null)
+        compose.onNodeWithText("Tax 2026").assertExists()
+        compose.onAllNodesWithText(app.getString(R.string.lib_no_folder)).assertCountEquals(0)
+        capture("scan_saved_folder_row")
+    }
+
+    /** Sign sits with the other follow-ups and opens the signing tool once the sheet has closed. */
+    @Test
+    fun signIsOfferedUnderMoreOptionsAndLeavesTheSheet() {
+        show(document(""), null)
+        compose.onAllNodesWithText(app.getString(R.string.doc_sign)).assertCountEquals(0)
+        compose.onNodeWithText(app.getString(R.string.doc_more_options)).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText(app.getString(R.string.doc_sign)).performScrollTo().performClick()
+        assertEquals(1, signed)
+        assertEquals(1, dismissed)
+    }
+
+    @Test
+    fun withoutAFolderPickerOrSigningToolNeitherIsOffered() {
+        show(document(""), null, folderAndSign = false)
+        compose.onAllNodesWithText(app.getString(R.string.scan_review_folder_label)).assertCountEquals(0)
+        compose.onNodeWithText(app.getString(R.string.doc_more_options)).performClick()
+        compose.waitForIdle()
+        compose.onAllNodesWithText(app.getString(R.string.doc_sign)).assertCountEquals(0)
+    }
+
+    /** Sharing the PDF stays one tap, with the folder row and Sign added. */
+    @Test
+    fun shareAsPdfIsStillOneTap() {
+        show(document("Some letter text"), null)
+        compose.onNodeWithText(app.getString(R.string.doc_share_as_pdf)).performClick()
+        assertEquals(1, sharedPdf)
+        assertEquals(1, dismissed)
+    }
+
+    /**
+     * The smallest phone at twice the text size, with a long folder name: every row stays inside the 320 dp width, the
+     * folder row keeps a bounded height (two lines of name at most), the options scroll down to Sign, and Done stays
+     * pinned on screen under them.
+     */
+    @Test
+    @Config(qualifiers = "w320dp-h640dp-xhdpi", fontScale = 2.0f)
+    fun fitsAt320dpWithDoubleTextAndScrollsToSign() {
+        show(document("Some letter text").copy(folderName = "Household bills and insurance papers for the flat in Bengaluru 2026"), null)
+        compose.waitForIdle()
+        val density = app.resources.displayMetrics.density
+        val width = 320f * density
+        val height = 640f * density
+        val folder = compose.onNodeWithTag(SCAN_SAVED_FOLDER_TAG).fetchSemanticsNode().boundsInRoot
+        assertTrue("folder row inside the screen: $folder", folder.left >= 0f && folder.right <= width)
+        assertTrue("folder row at least 48 dp tall: $folder", folder.height >= 48f * density - 1f)
+        // A label line and two lines of name at 200 %: far less than this; an unbounded name would be many lines.
+        assertTrue("folder row height is bounded: $folder", folder.height <= 160f * density)
+        val share = bounds(app.getString(R.string.doc_share_as_pdf))
+        assertTrue("Share as PDF inside the screen: $share", share.left >= 0f && share.right <= width)
+        val done = bounds(app.getString(R.string.common_done))
+        assertTrue("Done is pinned on screen: $done", done.left >= 0f && done.right <= width && done.bottom <= height)
+        compose.onNodeWithText(app.getString(R.string.doc_more_options)).performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText(app.getString(R.string.doc_sign)).performScrollTo()
+        compose.waitForIdle()
+        val sign = bounds(app.getString(R.string.doc_sign))
+        assertTrue("Sign inside the screen after scrolling: $sign", sign.left >= 0f && sign.right <= width && sign.bottom <= done.top + 1f)
+        val doneAfter = bounds(app.getString(R.string.common_done))
+        assertEquals("Done does not move when the options scroll", done.top, doneAfter.top, 1f)
+        capture("scan_saved_320dp_2x_folder_sign")
+        compose.onNodeWithText(app.getString(R.string.doc_share_as_pdf)).performScrollTo().performClick()
+        assertEquals("still one tap to share", 1, sharedPdf)
     }
 
     @Test

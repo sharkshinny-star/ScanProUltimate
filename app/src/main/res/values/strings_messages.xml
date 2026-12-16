@@ -43,6 +43,8 @@
     <string name="msg_pdf_imported">PDF imported</string>
     <string name="msg_finishing_scan_progress">Finishing %1$s scan, enhancing pages, and running OCR…</string>
     <string name="msg_could_not_save_scan">Could not save the scan: %1$s</string>
+    <string name="msg_saving_scan_page" tools:ignore="PluralsCandidate">Saving scan: page %1$d of %2$d…</string>
+    <string name="msg_scan_save_retrying">Could not save the scan yet. Trying again…</string>
     <string name="msg_unknown_error">unknown error</string>
     <string name="msg_no_text_found_in_scan">No text found in this scan</string>
     <string name="msg_clip_extracted_text">Extracted text</string>

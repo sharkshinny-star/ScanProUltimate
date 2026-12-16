@@ -46,3 +46,17 @@ object FastSave {
     fun reviewWithoutChecking(mode: ReviewMode, retaking: Boolean, returnToReview: Boolean): Boolean =
         mode == ReviewMode.ALWAYS || retaking || returnToReview
 }
+
+/**
+ * The name saved with a reviewed scan: what was [typed] on the review, else the automatic name its Name row showed
+ * ([suggested]), so what was seen is what is saved. Null when there is neither: the scan is then named when it is saved.
+ */
+internal fun reviewedScanName(typed: String, suggested: String?): String? =
+    typed.trim().ifBlank { suggested?.trim().orEmpty() }.ifBlank { null }
+
+/**
+ * Whether the Google AI Scanner's pages are between "copied in" and "shown in the review or handed on to be saved":
+ * a progress screen shows then instead of the ScanAnyTime camera, which those pages never came from.
+ */
+internal fun googlePagesSettling(fromGoogle: Boolean, settling: Boolean, reviewing: Boolean): Boolean =
+    fromGoogle && settling && !reviewing

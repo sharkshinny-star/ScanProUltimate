@@ -50,6 +50,17 @@ class GoogleScanRoutingTest {
         assertEquals(listOf(0, 1), FastSave.pagesNeedingReview(whole, issues))
         assertEquals(listOf(1), FastSave.pagesNeedingReview(whole, issues, outlineGiven = setOf(0, 1)))
     }
+
+    /**
+     * Between "copied in" and "review shown or handed on", the Google scanner's pages show a progress screen, not the
+     * ScanAnyTime camera; once the review has opened, leaving it for Add page shows the camera as usual.
+     */
+    @Test fun theGoogleScannersPagesShowProgressNotTheCameraWhileTheyAreChecked() {
+        assertTrue(googlePagesSettling(fromGoogle = true, settling = true, reviewing = false))
+        assertFalse("the review has opened", googlePagesSettling(fromGoogle = true, settling = true, reviewing = true))
+        assertFalse("left the review to add a page", googlePagesSettling(fromGoogle = true, settling = false, reviewing = false))
+        assertFalse("camera pages", googlePagesSettling(fromGoogle = false, settling = true, reviewing = false))
+    }
 }
 
 @RunWith(RobolectricTestRunner::class)

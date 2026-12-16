@@ -108,6 +108,8 @@ fun ScanProNavHost(
     takeIncomingPhotos: () -> List<Uri> = { emptyList() },
     /** Hands over (and forgets) the pages the Google AI Scanner returned, for the camera's review. */
     takeGooglePages: () -> List<Uri> = { emptyList() },
+    /** The automatic name a scan in the review would get (first page, its outline, the mode); null: the row says Automatic. */
+    suggestScanName: (suspend (Uri, CropQuad, ScanMode) -> String?)? = null,
 ) {
     val context = LocalContext.current
     val pdfDocumentTitle = stringResource(R.string.nav_pdf_document)
@@ -354,6 +356,7 @@ fun ScanProNavHost(
                 reviewMode = reviewMode,
                 retakeOfPage = retake?.position,
                 folders = saveFolders,
+                suggestName = suggestScanName,
                 initialFolder = cameraFolder,
                 appending = appendTo != null || returnsToTools,
                 onOpenQrHistory = { if (resumed()) navController.navigate(ScanProDestinations.QR_HISTORY) { launchSingleTop = true } },

@@ -34,6 +34,8 @@
     <string name="msg_pdf_imported">PDF ഇംപോർട്ട് ചെയ്തു</string>
     <string name="msg_finishing_scan_progress">%1$s സ്കാൻ പൂർത്തിയാക്കി, പേജുകൾ മെച്ചപ്പെടുത്തി, OCR ചെയ്യുന്നു…</string>
     <string name="msg_could_not_save_scan">സ്കാൻ സേവ് ചെയ്യാനായില്ല: %1$s</string>
+    <string name="msg_saving_scan_page">സ്കാൻ സേവ് ചെയ്യുന്നു: %2$d-ൽ %1$d-ാമത്തെ പേജ്…</string>
+    <string name="msg_scan_save_retrying">സ്കാൻ ഇതുവരെ സേവ് ചെയ്യാനായില്ല. വീണ്ടും ശ്രമിക്കുന്നു…</string>
     <string name="msg_unknown_error">അജ്ഞാത പിശക്</string>
     <string name="msg_no_text_found_in_scan">ഈ സ്കാനിൽ ടെക്സ്റ്റ് ഒന്നും കണ്ടെത്തിയില്ല</string>
     <string name="msg_clip_extracted_text">എടുത്ത ടെക്സ്റ്റ്</string>

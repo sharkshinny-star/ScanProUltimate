@@ -240,6 +240,11 @@ fun ScanReviewScreen(
     onCropEdited: ((String) -> Unit)? = null,
     /** The name typed for the new document; blank leaves it to the automatic title. */
     name: String = "",
+    /**
+     * The automatic name the document gets if none is typed, once it has been worked out (null until then, and the row
+     * says "Automatic"): shown in the Name row and offered in its dialog, so it can be seen and changed before saving.
+     */
+    suggestedName: String? = null,
     /** Shows the Name row when set; null where a name means nothing (a page shot again for a saved document). */
     onNameChange: ((String) -> Unit)? = null,
     /** The folder the new document goes into; blank for none. */
@@ -536,7 +541,8 @@ fun ScanReviewScreen(
     if (naming && onNameChange != null) {
         TextInputDialog(
             title = stringResource(R.string.scan_review_name_dialog_title),
-            initial = name,
+            // The automatic name is there to edit, not only to replace.
+            initial = name.ifBlank { suggestedName.orEmpty() },
             label = stringResource(R.string.scan_review_name_label),
             confirmLabel = stringResource(R.string.common_done),
             // Clearing the name hands it back to the automatic title.
@@ -1130,7 +1136,7 @@ fun ScanReviewScreen(
                     if (onNameChange != null) {
                         SaveOptionCell(
                             label = stringResource(R.string.scan_review_name_label),
-                            value = name.ifBlank { stringResource(R.string.scan_review_name_auto) },
+                            value = reviewNameShown(name, suggestedName, stringResource(R.string.scan_review_name_auto)),
                             chosen = name.isNotBlank(),
                             icon = Icons.Default.Edit,
                             enabled = !blocked,
@@ -1316,3 +1322,7 @@ private fun SaveArea(content: @Composable ColumnScope.() -> Unit) {
         Column(Modifier.fillMaxWidth().padding(top = 6.dp), content = content)
     }
 }
+
+/** What the review's Name row reads: the typed name, else the automatic name once it is known, else "Automatic". */
+internal fun reviewNameShown(typed: String, suggested: String?, automatic: String): String =
+    typed.ifBlank { suggested?.takeIf { it.isNotBlank() } ?: automatic }

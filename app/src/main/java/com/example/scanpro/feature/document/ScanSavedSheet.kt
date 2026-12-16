@@ -31,6 +31,9 @@ import androidx.compose.material.icons.automirrored.filled.ManageSearch
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Draw
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.material.icons.filled.ExpandMore
@@ -137,7 +140,14 @@ fun ScanSavedSheet(
     /** Back to the camera to add pages to this document. */
     onAddPages: (() -> Unit)? = null,
     /** Straight to the camera for the next document. */
-    onScanAnother: (() -> Unit)? = null
+    onScanAnother: (() -> Unit)? = null,
+    /**
+     * Opens the folder picker for this document, as the scan review's Folder row does before saving; the sheet stays
+     * open and its Folder row shows the new place. Null hides the row.
+     */
+    onChooseFolder: (() -> Unit)? = null,
+    /** Opens the signing tool on this document (the sheet closes first); null hides Sign. */
+    onSign: (() -> Unit)? = null
 ) {
     var name by rememberSaveable(document.id) { mutableStateOf(document.title) }
     // At this font size and above the action tiles and the bottom buttons are stacked instead of side by side.
@@ -234,6 +244,12 @@ fun ScanSavedSheet(
                 keyboardActions = KeyboardActions(onDone = { focus.clearFocus(); commitName() }),
                 modifier = Modifier.fillMaxWidth()
             )
+            // Where it is kept, next to what it is called: one tap opens the folder picker (Adobe Scan, Google Drive and
+            // Genius Scan all offer the destination with the name).
+            if (onChooseFolder != null) {
+                Spacer(Modifier.height(6.dp))
+                FolderRow(document.folderName, enabled = !busy) { focus.clearFocus(); onChooseFolder() }
+            }
 
             when (highlight) {
                 is ScanHighlight.Contact -> HighlightCard(
@@ -296,7 +312,7 @@ fun ScanSavedSheet(
             ) {
                 Row(Modifier.padding(start = 4.dp, top = 6.dp, bottom = 6.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        stringResource(R.string.doc_saved_more),
+                        stringResource(R.string.doc_more_options),
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.weight(1f)
@@ -330,6 +346,11 @@ fun ScanSavedSheet(
                     SheetAction(Icons.Default.AddToDrive, TileTone.Amber, stringResource(R.string.doc_save_to_google_drive), stringResource(R.string.doc_save_to_google_drive_hint), !busy, then(onSaveToDrive))
                     InsetDivider()
                     SheetAction(Icons.Default.Print, TileTone.Slate, stringResource(R.string.doc_print), null, !busy, then(onPrint))
+                    if (onSign != null) {
+                        InsetDivider()
+                        // The document's own signing tool, on the page that is open under this sheet.
+                        SheetAction(Icons.Default.Draw, TileTone.Violet, stringResource(R.string.doc_sign), stringResource(R.string.tools_desc_sign), !busy, then { onSign() })
+                    }
                 }
             }
             }
@@ -353,6 +374,43 @@ fun ScanSavedSheet(
             }
             Spacer(Modifier.height(16.dp))
         }
+    }
+}
+
+internal const val SCAN_SAVED_FOLDER_TAG = "scanSavedFolder"
+
+/**
+ * The folder the saved scan is in ("No folder" for none), as a full-width row at least 48 dp tall that opens the folder
+ * picker. The folder name wraps to two lines at most, so a long name or a large font size never pushes past the sheet.
+ */
+@Composable
+private fun FolderRow(folder: String, enabled: Boolean, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(14.dp)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clip(shape)
+            .clickable(enabled = enabled, role = Role.Button, onClickLabel = stringResource(R.string.doc_move_to_folder), onClick = onClick)
+            .graphicsLayer { alpha = if (enabled) 1f else 0.45f }
+            .padding(horizontal = 4.dp, vertical = 4.dp)
+            .testTag(SCAN_SAVED_FOLDER_TAG),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(Icons.Default.Folder, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.scan_review_folder_label), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                folder.ifBlank { stringResource(R.string.lib_no_folder) },
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        Spacer(Modifier.width(8.dp))
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
     }
 }
 

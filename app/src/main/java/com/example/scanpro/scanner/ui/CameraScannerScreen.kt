@@ -4,6 +4,8 @@ import com.example.scanpro.core.designsystem.MotionTokens
 import com.example.scanpro.data.prefs.ScannerPrefs
 
 import com.example.scanpro.scanner.cameraOffersGoogleScanner
+import com.example.scanpro.scanner.googlePagesSettling
+import com.example.scanpro.scanner.reviewedScanName
 import com.example.scanpro.scanner.BarcodeFrameAnalyzer
 import com.example.scanpro.scanner.CameraErrorRecovery
 import com.example.scanpro.scanner.CameraSetup
@@ -319,6 +321,12 @@ fun CameraScannerScreen(
     onComplete: (List<Uri>, ScanMode, List<CropQuad>, List<PageFilter>, List<PageAdjustments?>, String?, String?) -> Unit,
     /** Existing folders a new scan can be saved into (locked ones left out). */
     folders: List<String> = emptyList(),
+    /**
+     * The automatic name the scan would get if it were saved now, read from its first page (the photo, its outline, the
+     * mode); the review's Name row shows it so it can be seen and changed before saving. Null, or a null answer, leaves
+     * the row on "Automatic".
+     */
+    suggestName: (suspend (Uri, CropQuad, ScanMode) -> String?)? = null,
     /** The folder Files was showing when the scan started (Genius Scan scans into the open folder); blank for none. */
     initialFolder: String = "",
     /** Adding pages to a saved document: no Name or Folder, the pages join that document. */
@@ -547,6 +555,27 @@ fun CameraScannerScreen(
             if (board && pages.contains(page) && filters[key] == null && sessionFilter == null) filters[key] = PageFilter.WHITEBOARD
         }
     }
+    // The name the scan would get if it were saved now, for the review's Name row (visible before saving, as in Adobe Scan,
+    // Google Drive and Genius Scan). Worked out once the review is up, from the first page, and again only when another
+    // page becomes the first. The name shown is the name saved (see saveReviewed).
+    var suggestedName by rememberSaveable { mutableStateOf<String?>(null) }
+    var suggestedNameFor by rememberSaveable { mutableStateOf<String?>(null) }
+    val namingOffered = retakeOfPage == null && !appending
+    val firstPage = pages.firstOrNull()
+    val reviewShowing = (scanState.reviewing || !permissionGranted) && pages.isNotEmpty()
+    LaunchedEffect(reviewShowing, firstPage, scanState.scanMode) {
+        val suggest = suggestName ?: return@LaunchedEffect
+        val first = firstPage ?: return@LaunchedEffect
+        if (!reviewShowing || !namingOffered) return@LaunchedEffect
+        val wanted = "$first|${scanState.scanMode.name}"
+        if (suggestedNameFor == wanted && suggestedName != null) return@LaunchedEffect
+        // The outline the page is cut out with: the one in the review, else the one found for the photo (joined, not run again).
+        val quad = quads[first.toString()] ?: inspector.of(File(first.path.orEmpty()))?.first ?: CropQuad.DEFAULT
+        suggest(first, quad, scanState.scanMode)?.let { found ->
+            suggestedName = found
+            suggestedNameFor = wanted
+        }
+    }
     // Bumped when the user asks to retry camera opening after an error.
     var retryTrigger by remember { mutableIntStateOf(0) }
     // Steps down when this phone's camera refuses everything at once (F308, CameraSetup); starts where it last worked.
@@ -641,6 +670,10 @@ fun CameraScannerScreen(
     var googlePageKeys by rememberSaveable { mutableStateOf(emptyList<String>()) }
     // Set once they are in with "When needed": the same check as the camera's Done runs (below, where it is defined).
     var googleCheckDue by rememberSaveable { mutableStateOf(false) }
+    // From that moment until the review opens or the scan is handed on: a progress screen stands in, as while the pages
+    // are copied. Before, the ScanAnyTime camera showed for that while, although the pages came from the Google scanner.
+    var googleSettling by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(scanState.reviewing) { if (scanState.reviewing) googleSettling = false }
     var importingIncoming by remember { mutableStateOf(incomingPhotos.isNotEmpty() && !incomingTaken) }
     if (incomingPhotos.isNotEmpty()) {
         LaunchedEffect(Unit) {
@@ -655,7 +688,7 @@ fun CameraScannerScreen(
                 // The scanner's crop is the starting crop: the whole of each returned picture, not found again here.
                 pages.forEach { quads[it.toString()] = CropQuad.DEFAULT }
                 googlePageKeys = pages.map { it.toString() }
-                if (reviewMode == ReviewMode.ALWAYS) scanState.openReviewAt(0) else googleCheckDue = true
+                if (reviewMode == ReviewMode.ALWAYS) scanState.openReviewAt(0) else { googleSettling = true; googleCheckDue = true }
             } else if (pages.isNotEmpty()) {
                 scanState.openReviewAt(0)
             } else {
@@ -845,7 +878,8 @@ fun CameraScannerScreen(
                 scanState.processing = false
                 onComplete(
                     inputs.map { it.first }, scanState.scanMode, crops, chosen, inputs.map { (uri, _) -> adjustments[uri.toString()] ?: newPageAdjustments },
-                    scanState.documentName.trim().ifBlank { null },
+                    // The typed name, else the automatic one the Name row showed, so what was seen is what is saved.
+                    reviewedScanName(scanState.documentName, suggestedName.takeIf { namingOffered }),
                     scanState.documentFolder.trim().ifBlank { null }
                 )
             }
@@ -1645,6 +1679,13 @@ fun CameraScannerScreen(
         IncomingImportProgress()
         return
     }
+    // The Google AI Scanner's pages being checked ("If needed"), then saved or shown in the review: the same progress
+    // screen, not the camera. Back still asks whether to discard them.
+    if (googlePagesSettling(incomingFromGoogle, googleSettling, scanState.reviewing)) {
+        IncomingImportProgress(stringResource(R.string.scan_status_checking_pages))
+        quitDialog()
+        return
+    }
 
     // Pages already taken (restored after the system closed the app, which also takes back a one-time camera
     // permission) go to the review, which needs no camera: the permission panel used to hide them, Back did nothing
@@ -1702,6 +1743,7 @@ fun CameraScannerScreen(
                 scanState.reviewing = false
             },
             name = scanState.documentName,
+            suggestedName = suggestedName.takeIf { namingOffered },
             // A page shot again for a saved document keeps that document's name.
             onNameChange = if (retakeOfPage == null && !appending) ({ scanState.documentName = it }) else null,
             folder = scanState.documentFolder,
@@ -2582,7 +2624,7 @@ fun CameraScannerScreen(
  * screen after sharing says what is happening instead of showing a bare spinner (e2e-ux-4).
  */
 @Composable
-internal fun IncomingImportProgress() {
+internal fun IncomingImportProgress(label: String = stringResource(R.string.scan_importing_photos)) {
     Box(
         Modifier.fillMaxSize().background(Color.Black).safeDrawingPadding(),
         contentAlignment = Alignment.Center
@@ -2591,7 +2633,7 @@ internal fun IncomingImportProgress() {
             loading = true,
             kind = LoadingKind.Task,
             modifier = Modifier.testTag("incoming_import_loading"),
-            label = stringResource(R.string.scan_importing_photos),
+            label = label,
             onDark = true
         )
     }

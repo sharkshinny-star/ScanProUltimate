@@ -8,11 +8,15 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.net.Uri
 import androidx.hilt.work.HiltWorker
+import androidx.work.BackoffPolicy
 import androidx.work.CoroutineWorker
 import androidx.work.Data
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
+import androidx.work.WorkRequest
+import java.util.concurrent.TimeUnit
+import com.example.scanpro.core.text.isOutOfSpace
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import com.example.scanpro.MainActivity
@@ -103,19 +107,22 @@ class ImportScanWorker @AssistedInject constructor(
 
         // A foreground job, so a long import (or one waiting behind a backup) is not stopped at the job time limit
         // and restarted (R95). Refused when the system allows no foreground start now: it then runs as before.
-        runCatching {
-            setForeground(
-                OperationForegroundService.workerForeground(
-                    applicationContext, applicationContext.getString(R.string.msg_finishing_scan_progress, applicationContext.getString(mode.labelRes).lowercase())
-                )
-            )
-        }
+        val startLabel = applicationContext.getString(R.string.msg_finishing_scan_progress, applicationContext.getString(mode.labelRes).lowercase())
+        runCatching { setForeground(OperationForegroundService.workerForeground(applicationContext, startLabel)) }
         val document = try {
-            operations.perform(applicationContext.getString(R.string.msg_finishing_scan_progress, applicationContext.getString(mode.labelRes).lowercase())) {
+            operations.perform(startLabel) {
                 repository.importImages(
                     uris, settings.pdfQuality.first(), settings.autoTitle.first(), mode, crops, filters, adjustments,
                     title = inputData.getString(KEY_TITLE),
-                    folder = inputData.getString(KEY_FOLDER)
+                    folder = inputData.getString(KEY_FOLDER),
+                    // A long scan says which page it is on, on the screen and in the notification, instead of one line
+                    // that never changes; a single page keeps the opening line.
+                    onPage = { page, of ->
+                        savingPageLabel(page, of) { id, a, b -> applicationContext.getString(id, a, b) }?.let { label ->
+                            operations.updateBusyLabel(label)
+                            runCatching { setForeground(OperationForegroundService.workerForeground(applicationContext, label)) }
+                        }
+                    }
                 )
             }
         } catch (cancelled: CancellationException) {
@@ -123,8 +130,12 @@ class ImportScanWorker @AssistedInject constructor(
         } catch (error: Throwable) {
             // Out of memory too (T3): before, it ended the job with no message and no "Unsaved scans" reason.
             // Keep the photos: they exist nowhere else. A passing failure (low memory, a busy disk) gets
-            // two more automatic tries; after that the message offers Retry, which runs the same work again.
-            if (runAttemptCount < MAX_AUTOMATIC_ATTEMPTS - 1) return Result.retry()
+            // two more automatic tries, and says so while it waits; after that the message offers Retry, which runs
+            // the same work again. A full phone does not pass by itself: that is said at once.
+            if (retriesAutomatically(error, runAttemptCount)) {
+                operations.showMessage(applicationContext.getString(R.string.msg_scan_save_retrying))
+                return Result.retry()
+            }
             val context = applicationContext
             val input = inputData
             // The scan now shows under "Unsaved scans", with this reason, until it is saved or discarded.
@@ -189,6 +200,27 @@ class ImportScanWorker @AssistedInject constructor(
         /** The folder chosen on the review screen; absent for none. */
         internal const val KEY_FOLDER = "folder"
         private const val MAX_AUTOMATIC_ATTEMPTS = 3
+        /** The wait before an automatic retry, growing by the same amount each time (10 s, then 20 s): WorkManager's shortest. */
+        internal const val RETRY_BACKOFF_MS = WorkRequest.MIN_BACKOFF_MILLIS
+
+        /**
+         * Whether a failed save is tried again by itself: up to [MAX_AUTOMATIC_ATTEMPTS] runs in all, and never for a
+         * full phone, which the same work would only hit again after the wait ([attempt] counts from 0).
+         */
+        internal fun retriesAutomatically(error: Throwable, attempt: Int): Boolean =
+            attempt < MAX_AUTOMATIC_ATTEMPTS - 1 && !isOutOfSpace(error)
+
+        /** "Saving scan: page 3 of 12…" for a scan of several pages; null for a single page, which keeps the opening line. */
+        internal fun savingPageLabel(page: Int, of: Int, text: (Int, Int, Int) -> String): String? =
+            if (of > 1 && page in 1..of) text(R.string.msg_saving_scan_page, page, of) else null
+
+        /** The work for one scan. The retry wait is short and even: the default (30 s, then 60 s) left a failing save silent for a minute and a half. */
+        internal fun workRequest(workInput: Data, sessionKey: String) = OneTimeWorkRequestBuilder<ImportScanWorker>()
+            .setInputData(workInput)
+            .setBackoffCriteria(BackoffPolicy.LINEAR, RETRY_BACKOFF_MS, TimeUnit.MILLISECONDS)
+            .addTag(TAG)
+            .addTag(SESSION_TAG_PREFIX + sessionKey)
+            .build()
         /** Every import carries this tag, plus [SESSION_TAG_PREFIX] and its session folder's name. */
         const val TAG = "import-scan"
         const val SESSION_TAG_PREFIX = "import-scan-session:"
@@ -289,11 +321,7 @@ class ImportScanWorker @AssistedInject constructor(
             val workInput = input.toWorkData()
                 ?: if (inSession) workDataOf(KEY_REQUEST_FILE to File(sessionDir, SESSION_IMPORT_REQUEST).absolutePath)
                 else error("Scan import request too large and not in a scanner session")
-            val request = OneTimeWorkRequestBuilder<ImportScanWorker>()
-                .setInputData(workInput)
-                .addTag(TAG)
-                .addTag(SESSION_TAG_PREFIX + sessionKey)
-                .build()
+            val request = workRequest(workInput, sessionKey)
             WorkManager.getInstance(context).enqueueUniqueWork("import-scan-$sessionKey", ExistingWorkPolicy.KEEP, request)
         }
     }
