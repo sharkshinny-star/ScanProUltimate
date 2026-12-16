@@ -61,6 +61,98 @@ object PdfExporter {
     /** The largest stored size of a black-and-white page ([ImageProcessor.renderLimit] for an HD photo). */
     private const val BILEVEL_DIMENSION = 3200
 
+    /**
+     * Single JPEG generation at High (2026-12-16): a stored scan page is already a JPEG (quality 96), and decoding it and
+     * saving it again at 92 cost 2.4-3.7 dB PSNR (4.4 dB on edges) for a smaller file. At High an untouched stored JPEG
+     * that needs no scaling now goes into the PDF byte for byte ([reusableJpegSize]); the trade-off is a larger file,
+     * about +36-39 % at High (measured on a synthetic dense text page and 15 real photos). False goes back to re-encoding.
+     */
+    internal const val REUSE_STORED_JPEG_AT_HIGH = true
+
+    /**
+     * Reads a scan page's stored picture for the PDF, at most `maxDimension` long ([ImageProcessor.decodePageScaled]: a
+     * receipt over 2:1 keeps its short side), or at most [fixedSide] long, whatever it is asked for, when that is set (a
+     * Share PDF shrink step). It only ever scales the stored picture down, so a page it would read at its own size can be
+     * put in the PDF as the stored JPEG itself ([keepsFullSize]).
+     */
+    internal class StoredPageReader(private val fixedSide: Int = 0) : (String, Int) -> Bitmap? {
+        private fun side(maxDimension: Int) = if (fixedSide > 0) fixedSide else maxDimension
+        private fun budget(side: Int) = if (fixedSide > 0) 0L else ImageProcessor.stripPixelBudget(side)
+
+        /** True when a stored picture of [width] x [height] is read at its own size for [maxDimension], not scaled. */
+        fun keepsFullSize(width: Int, height: Int, maxDimension: Int): Boolean {
+            val side = side(maxDimension)
+            return width.toLong() * height <= ImageProcessor.MAX_DECODE_PIXELS &&
+                max(width, height) <= ImageProcessor.longestSideAllowed(width, height, side, budget(side))
+        }
+
+        override fun invoke(path: String, maxDimension: Int): Bitmap? {
+            val side = side(maxDimension)
+            return ImageProcessor.decodeScaled(path, side, budget(side))
+        }
+
+        companion object {
+            val DEFAULT = StoredPageReader()
+        }
+    }
+
+    /**
+     * The width and height of [jpeg] when it can go into a PDF exactly as it is, or null when it must be decoded and saved
+     * again: a complete baseline or progressive 8-bit JPEG with three colour components (PDFBox declares every JPEG as
+     * DeviceRGB), and no EXIF or XMP (which can turn or locate the picture), Photoshop, comment or Adobe colour-transform
+     * segment. A page the app saved itself is such a JPEG; a picture from elsewhere often is not, and is re-encoded.
+     */
+    internal fun reusableJpegSize(jpeg: ByteArray): Pair<Int, Int>? {
+        fun u(i: Int) = jpeg[i].toInt() and 0xFF
+        val n = jpeg.size
+        if (n < 8 || u(0) != 0xFF || u(1) != 0xD8 || u(n - 2) != 0xFF || u(n - 1) != 0xD9) return null
+        var size: Pair<Int, Int>? = null
+        var i = 2
+        while (i + 4 <= n) {
+            if (u(i) != 0xFF) return null
+            val marker = u(i + 1)
+            if (marker == 0xFF) { i++; continue }
+            if (marker == 0xDA) return size
+            val length = (u(i + 2) shl 8) or u(i + 3)
+            if (length < 2 || i + 2 + length > n) return null
+            when (marker) {
+                0xC0, 0xC1, 0xC2 -> {
+                    if (length < 8) return null
+                    val height = (u(i + 5) shl 8) or u(i + 6)
+                    val width = (u(i + 7) shl 8) or u(i + 8)
+                    if (u(i + 4) != 8 || u(i + 9) != 3 || width <= 0 || height <= 0 || size != null) return null
+                    size = width to height
+                }
+                // Lossless, hierarchical and arithmetic-coded JPEGs; EXIF/XMP, Photoshop, comments; Adobe colour transform.
+                0xC3, 0xC5, 0xC6, 0xC7, 0xC9, 0xCA, 0xCB, 0xCC, 0xCD, 0xCE, 0xCF, 0xE1, 0xED, 0xFE, 0xEE -> return null
+            }
+            i += 2 + length
+        }
+        return null
+    }
+
+    /**
+     * The stored JPEG of [page] copied to [target] when it can stand in the PDF for the page's picture unchanged (High
+     * quality, read by a [StoredPageReader] at its own size, no annotations, [reusableJpegSize]); its width and height, or
+     * null when the page must be decoded and saved again. Any doubt (an unreadable file, a failed copy) means null.
+     */
+    internal fun storedJpegFor(
+        page: ScanPage, quality: PdfQuality, decode: (String, Int) -> Bitmap?, target: File,
+    ): Pair<Int, Int>? {
+        if (!REUSE_STORED_JPEG_AT_HIGH || quality != PdfQuality.HIGH) return null
+        // Marks are baked into the stored picture, but a page carrying them always takes the re-render path (owner rule:
+        // only an untouched page is passed through).
+        if (page.annotations.isNotEmpty()) return null
+        val reader = decode as? StoredPageReader ?: return null
+        return runCatching {
+            val bytes = File(page.imagePath).readBytes()
+            val size = reusableJpegSize(bytes) ?: return@runCatching null
+            if (!reader.keepsFullSize(size.first, size.second, quality.maxImageDimension)) return@runCatching null
+            target.writeBytes(bytes)
+            size
+        }.getOrNull()
+    }
+
     internal fun jpegQualityFor(quality: PdfQuality): Int = when (quality) {
         // Raised 2026-11-18 from 90 and 80 with the page sizes (see PdfQuality): at 80 the edges of small print showed
         // JPEG ringing.
@@ -84,7 +176,7 @@ object PdfExporter {
         pageSize: PdfPageSize,
         searchable: Boolean,
         pageNumbers: Boolean,
-        decode: (path: String, maxDimension: Int) -> Bitmap? = ImageProcessor::decodePageScaled,
+        decode: (path: String, maxDimension: Int) -> Bitmap? = StoredPageReader.DEFAULT,
         beforePage: (number: Int, total: Int) -> Unit = { _, _ -> },
         pointSizes: List<Pair<Int, Int>>? = null,
         /** The white border around each picture, in points (Images to PDF lets the person choose it). */
@@ -190,6 +282,61 @@ object PdfExporter {
     }
 
     /**
+     * A page's picture for the PDF, [width] x [height] pixels: with a picture folder, [file] in it (the stored JPEG itself,
+     * a 1-bit picture or a newly saved JPEG); without one, the decoded [bitmap] to draw (the caller recycles it).
+     */
+    internal class PagePicture(val width: Int, val height: Int, val file: File?, val bitmap: Bitmap?)
+
+    /**
+     * Reads [pageModel]'s stored picture and, with [jpegDir], saves what goes into the PDF there as `page_[index]`. Fails
+     * loudly when the page cannot be read: silently skipping a page would make a short PDF with wrong page numbers.
+     */
+    internal fun pagePicture(
+        pageModel: ScanPage, index: Int, quality: PdfQuality, decode: (path: String, maxDimension: Int) -> Bitmap?, jpegDir: File?,
+    ): PagePicture {
+        // A black-and-white page is tried at its full size first (F604): as a 1-bit picture it is smaller at
+        // full size than a JPEG at any quality's size, so Small no longer costs it resolution. If it turns out
+        // not to be two-tone (a coloured signature on it, say) it is read again at the quality's own size.
+        var bilevel: ByteArray? = null
+        var atFullSize: Bitmap? = null
+        if (jpegDir != null && pageModel.filter == PageFilter.BW) {
+            val full = decode(pageModel.imagePath, max(quality.maxImageDimension, BILEVEL_DIMENSION))
+            bilevel = full?.let { runCatching { BilevelPdfImage.pack(it) }.getOrNull() }
+            if (bilevel != null || quality.maxImageDimension >= BILEVEL_DIMENSION) atFullSize = full else full?.recycle()
+        }
+        // At High an untouched stored JPEG goes in as it is: one JPEG generation instead of two.
+        if (jpegDir != null && bilevel == null) {
+            val file = File(jpegDir, "page_$index.jpg")
+            storedJpegFor(pageModel, quality, decode, file)?.let { (width, height) ->
+                atFullSize?.recycle()
+                return PagePicture(width, height, file, null)
+            }
+        }
+        val bitmap: Bitmap = atFullSize
+            ?: decode(pageModel.imagePath, quality.maxImageDimension)
+            ?: userError(R.string.err_could_not_read_pdf_page, index + 1)
+        val width = bitmap.width
+        val height = bitmap.height
+        return when {
+            jpegDir == null -> PagePicture(width, height, null, bitmap)
+            bilevel != null -> {
+                val file = File(jpegDir, "page_$index.${BilevelPdfImage.EXTENSION}")
+                BilevelPdfImage.save(file, width, height, bilevel)
+                bitmap.recycle()
+                PagePicture(width, height, file, null)
+            }
+            else -> {
+                // JPEG has no alpha: anything transparent is laid on white first, as the drawn page would show it.
+                val flat = onWhite(bitmap)
+                val file = File(jpegDir, "page_$index.jpg")
+                ImageProcessor.saveBitmapJpeg(flat, file, jpegQualityFor(quality))
+                flat.recycle()
+                PagePicture(width, height, file, null)
+            }
+        }
+    }
+
+    /**
      * Lays out every page. With [jpegDir] the page pictures are saved there as JPEG and returned for [embedJpegs]; without
      * it they are drawn straight into the PDF (lossless and large) and the result is empty.
      */
@@ -210,21 +357,8 @@ object PdfExporter {
         try {
             pages.sortedBy(ScanPage::position).forEachIndexed { index, pageModel ->
                 beforePage(index + 1, pages.size)
-                // Fail loudly: silently skipping a page would produce a short PDF with wrong page numbers.
-                // A black-and-white page is tried at its full size first (F604): as a 1-bit picture it is smaller at
-                // full size than a JPEG at any quality's size, so Small no longer costs it resolution. If it turns out
-                // not to be two-tone (a coloured signature on it, say) it is read again at the quality's own size.
-                var bilevel: ByteArray? = null
-                var atFullSize: Bitmap? = null
-                if (jpegDir != null && pageModel.filter == PageFilter.BW) {
-                    val full = decode(pageModel.imagePath, max(quality.maxImageDimension, BILEVEL_DIMENSION))
-                    bilevel = full?.let { runCatching { BilevelPdfImage.pack(it) }.getOrNull() }
-                    if (bilevel != null || quality.maxImageDimension >= BILEVEL_DIMENSION) atFullSize = full else full?.recycle()
-                }
-                val bitmap: Bitmap = atFullSize
-                    ?: decode(pageModel.imagePath, quality.maxImageDimension)
-                    ?: userError(R.string.err_could_not_read_pdf_page, index + 1)
-                val layout = layoutPage(pageSize, pointSizes?.getOrNull(index), bitmap.width, bitmap.height, pageNumbers, margin)
+                val picture = pagePicture(pageModel, index, quality, decode, jpegDir)
+                val layout = layoutPage(pageSize, pointSizes?.getOrNull(index), picture.width, picture.height, pageNumbers, margin)
                 val pageWidth = layout.pageWidth
                 val pageHeight = layout.pageHeight
                 val info = PdfDocument.PageInfo.Builder(pageWidth, pageHeight, index + 1).create()
@@ -240,7 +374,8 @@ object PdfExporter {
                 val left = layout.left
                 val top = layout.top
 
-                if (jpegDir == null) {
+                val bitmap = picture.bitmap
+                if (bitmap != null) {
                     canvas.drawBitmap(
                         bitmap,
                         null,
@@ -250,18 +385,8 @@ object PdfExporter {
                     // The page is drawn; free the decoded bitmap now instead of holding every page until GC.
                     bitmap.recycle()
                     text?.let { add(PageImage(index, null, left, top, drawWidth, drawHeight, pageHeight, it, pageWidth.toFloat())) }
-                } else if (bilevel != null) {
-                    val file = File(jpegDir, "page_$index.${BilevelPdfImage.EXTENSION}")
-                    BilevelPdfImage.save(file, bitmap.width, bitmap.height, bilevel)
-                    bitmap.recycle()
-                    add(PageImage(index, file, left, top, drawWidth, drawHeight, pageHeight, text, pageWidth.toFloat()))
                 } else {
-                    // JPEG has no alpha: anything transparent is laid on white first, as the drawn page would show it.
-                    val flat = onWhite(bitmap)
-                    val file = File(jpegDir, "page_$index.jpg")
-                    ImageProcessor.saveBitmapJpeg(flat, file, jpegQualityFor(quality))
-                    flat.recycle()
-                    add(PageImage(index, file, left, top, drawWidth, drawHeight, pageHeight, text, pageWidth.toFloat()))
+                    add(PageImage(index, picture.file, left, top, drawWidth, drawHeight, pageHeight, text, pageWidth.toFloat()))
                 }
 
                 if (pageNumbers) {

@@ -50,7 +50,7 @@ import org.opencv.core.Scalar
 object ImageProcessor {
     init { OpenCvRuntime.ensureLoaded() }
 
-    private const val MAX_DECODE_PIXELS = 24_000_000L
+    internal const val MAX_DECODE_PIXELS = 24_000_000L
     private const val MAX_LONG_SIDE = 16_000
 
     /** A photo longer than this on its long side is an HD capture: a 12 MP page is about 4000 px, a 48 or 50 MP one about 8000. */

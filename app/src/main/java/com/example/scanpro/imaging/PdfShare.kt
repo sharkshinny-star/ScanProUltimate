@@ -75,7 +75,9 @@ object PdfShare {
         for (step in shrinkPlan(quality, maxBytes != null)) {
             PdfExporter.export(
                 pages, destination, step.quality, pageSize, searchable, pageNumbers,
-                decode = { path, _ -> ImageProcessor.decodeScaled(path, step.maxDimension) }
+                // Read at the step's own side whatever the exporter asks; as a stored-page reader, so that at High an
+                // untouched page goes in as its stored JPEG, as in the estimate.
+                decode = PdfExporter.StoredPageReader(fixedSide = step.maxDimension)
             )
             last = Built(destination, step, destination.length())
             if (maxBytes == null || last.bytes <= maxBytes) return last
