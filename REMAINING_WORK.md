@@ -41,7 +41,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-171 open items: 1 P0, 23 P1, 94 P2, 53 P3.
+174 open items: 1 P0, 24 P1, 96 P2, 53 P3.
 
 ### P0
 
@@ -50,6 +50,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P1
 
+- **R322** (Device check (F636: Auto enhance no longer crushes ink); `imaging/MatFilters.kt` (`cleanPage`, `ENHANCED_INK_CAP`), `imaging/ImageProcessor.kt` (`eachLook`)). Desktop evidence only: 38 DocScanner dev photos and the synthetic bench (`scan-bench enhance`, `marks`). Not seen on a phone and no OCR run.
+  - Next: On the phone with Enhance on (the default), scan a handwritten blue-pen page, a printed page, a receipt and a page under a ceiling light, and compare Auto with Enhance on and off: strokes should no longer look bold or blotchy, blue pen should stay blue, printed text near black. If glare-washed text is too faint, look at the F445 glare step rather than bringing back the second ink stretch.
 - **R168** (OCR quality measurement (owner brief §13); `ocr/OcrEngine.kt`, new instrumented test). IMPLEMENTED — UNVERIFIED (F410): the benchmark, scorer, tier rules and picker plumbing exist, but there are no measured numbers: every CER, WER, reading-order and latency figure is BLOCKED (phone), and no photographed pages exist yet.
   - Next: Owner's phone agent: run `OcrAccuracyBenchmarkTest` twice (`BUILD_AND_TEST.md`, "OCR benchmark (R168)"), paste the second run's `summary.md` into the benchmark doc's OCR table, then fill `OcrLanguageTiers.measured`. Add the owner's photographed pages with transcripts as a second fixture set. T86 scores Tesseract on the saved Indic fixtures with the same scorer.
 - **R167** (Performance baseline (owner brief §10, §18); `baselineprofile/`, `macrobenchmark/`, `BUILD_AND_TEST.md`). The brief's scorecard has no measured baseline: cold start, camera ready, frame analysis p95, page enhancement, OCR and 10-page export are all "not run".
@@ -99,6 +101,10 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P2
 
+- **R323** (Device check (F637: whole-app design review fixes); `feature/library/`, `feature/review/`, `feature/document/`, `feature/organizer/`, …). 28 fixes from the 2026-12-16 design review, checked on Robolectric renders and layout tests only.
+  - Next: On a phone: Tamil Home (tiles, pills, bottom bar labels), Settings at 200 % text (library figures stacked), Tools at 200 % (names only), scan review Save on a small phone and in Tamil, landscape review scrolling, Enhance caption at 200 %, document bar at 200 %, the Rotate hint, the Home tip button colour in each palette, the lock badge, Edit PDF swatches and the unsaved-scan banner's Open with TalkBack.
+- **R324** (Device check (camera viewfinder width, chips removed, Home header); `scanner/ui/CameraScannerScreen.kt` (`portraitPreviewInsets`, `PreviewInsets`, `previewArea`), …). Unit and layout tests only. The viewfinder may rise up to 56 dp under the hint chips; on a short screen narrower bars remain (FIT_CENTER keeps the whole frame so the outline maths stays right; cropping with FILL_CENTER would hide the page edges).
+  - Next: On a phone: the portrait viewfinder fills the width with no black side bars and the page outline and QR outlines line up; the quality chips are gone and the hint pill still says Hold steady, Glare or Align; the Home header strip is larger, sits close to the name, animates with Battery Saver off and shows one scene standing still with Battery Saver on.
 - **R317** (Device check (F620: page finder, six gate values); `scanner/DocumentEdgeDetector.kt`, `scripts/scan-bench/check-floors.sh`). Tuned and held-out checked on the desktop bench only (SmartDoc test within 2 % 359 to 375, DocScanner test unchanged). Not on a phone, and the `:app` unit tests that rank real photos were not run.
   - Next: On a phone, scan pages on a desk, on a cluttered desk and on a stack, in the old and new build, and compare the crops; run the `:app` unit tests where the Android Gradle plugin resolves; revert the six values (listed in F620) if wrong crops appear.
 - **R318** (Device check (F621: page finder, two support gates); `scanner/DocumentEdgeDetector.kt`). Tuned on the desktop bench only (SmartDoc and DocScanner photos); not seen on a phone.

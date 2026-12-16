@@ -202,6 +202,10 @@ table; final algorithm, F360):
    Above 2.2, a 5×5 blur is blended in on flat areas only, so thin strokes keep their edges (a median lightened them).
    The blend runs in strips of 128 rows (T55-01, F365), so its extra memory is about 30 MB at 4600 × 3450, not 380 MB.
 6. *Clarity.* None in the step itself: the named filters already sharpen, and doing it twice made halos.
+7. *One ink stretch (F636, 2026-12-16).* `MatFilters.style` tells the named filter the page was enhanced
+   (`applyNamedFilter(..., enhanced)`, and `eachLook` passes `alreadyEnhanced` for the shared enhanced base); `cleanPage`
+   then caps its black point at `ENHANCED_INK_CAP` (20). Before, Enhance's ink stretch was followed by the filter's own
+   full stretch, which crushed strokes to black, thickened handwriting and lost pen colour.
 
 **Evidence.** `scripts/scan-bench` mode `t50` (`gradle -q run --args="t50 time"`) measures, per scene and filter, with
 the switch off and on: paper σL*, ink-to-paper contrast (L*), clipping of tones that should survive (colour patches,
