@@ -13,6 +13,7 @@ import com.example.scanpro.scanner.DocumentDetection
 import com.example.scanpro.scanner.DocumentMlRuntime
 import com.example.scanpro.scanner.FastSave
 import com.example.scanpro.scanner.FrameCodes
+import com.example.scanpro.scanner.Guidance
 import com.example.scanpro.scanner.GuidanceHold
 import com.example.scanpro.scanner.HardwareShutter
 import com.example.scanpro.scanner.IdCardComposer
@@ -115,7 +116,6 @@ import androidx.compose.material.icons.filled.QrCode
 import androidx.compose.material.icons.filled.DocumentScanner
 import androidx.compose.material.icons.filled.Rotate90DegreesCw
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.PanTool
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.TaskAlt
 import androidx.compose.material.icons.filled.WbSunny
@@ -274,6 +274,12 @@ internal fun autoGuidanceRes(found: Boolean, autoCaptureActive: Boolean, firstTi
     firstTimeHint -> R.string.scan_guidance_auto_first
     else -> R.string.scan_guidance_hold_capturing
 }
+
+/**
+ * Whether the live hint shows [guidance] (F644): every hint but the blur one. The owner asked for the "image is blurry"
+ * message to go while scanning (2026-12-16). Blur still holds auto-capture back and is still checked on the captured page.
+ */
+internal fun showsLiveGuidance(guidance: Guidance): Boolean = guidance != Guidance.HOLD_STEADY
 
 /** Installed and never updated since: the first install time is the last update time. */
 internal fun isFreshInstall(context: Context): Boolean = runCatching {
@@ -701,8 +707,12 @@ fun CameraScannerScreen(
                     result.quad?.takeIf { result.showsLiveOutline(pageMinArea) }, SystemClock.uptimeMillis()
                 )
                 // "Hold… capturing" is chosen where it is shown, which knows whether auto-capture is on.
-                guidanceHold.update(result.guidance.labelRes, SystemClock.uptimeMillis())?.let { label ->
-                    liveGuidance = resources.getString(FlashSupport.guidanceRes(label, scanState.hasFlash))
+                // F644 (owner, 2026-12-16): no "the image is blurry" message while scanning. A blurry frame leaves the hint as
+                // it was; auto-capture still waits for a sharp frame and the captured page is still checked for blur.
+                if (showsLiveGuidance(result.guidance)) {
+                    guidanceHold.update(result.guidance.labelRes, SystemClock.uptimeMillis())?.let { label ->
+                        liveGuidance = resources.getString(FlashSupport.guidanceRes(label, scanState.hasFlash))
+                    }
                 }
             },
             onAutoCapture = { autoCaptureSignal++ },
@@ -2005,7 +2015,6 @@ fun CameraScannerScreen(
                     val hintIcon = when {
                         ready -> Icons.Default.TaskAlt
                         state?.isDark == true -> Icons.Default.Bolt
-                        state?.quad != null && state.isBlurry -> Icons.Default.PanTool
                         state?.quad != null && PageQuality.isGlare(state.glareShare) -> Icons.Default.WbSunny
                         state?.isSkewed == true -> Icons.Default.Rotate90DegreesCw
                         state?.quad != null -> Icons.Default.CenterFocusWeak

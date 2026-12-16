@@ -43,6 +43,8 @@ internal object MatFilters {
     /** Sauvola (T74): the long side the window statistics are read at, the weight k of the spread (0.07: a paper pixel must be 7 % darker than its flat surroundings to count as ink, about 18 grey levels, far above sensor noise after the light is divided out), and its range R. */
     private const val SAUVOLA_SIDE = 1000.0
     private const val SAUVOLA_K = 0.07
+    /** Sauvola's k for a page Auto-enhance has already worked on (F643). */
+    private const val SAUVOLA_K_ENHANCED = 0.22
     private const val SAUVOLA_R = 128.0
     /** Radius (on the statistics copy) of the closing that finds the paper around a stroke, and how much darker than it ink must be. */
     private const val CLOSE_RADIUS = 2
@@ -268,7 +270,7 @@ internal object MatFilters {
         val solid = Mat()
         try {
             Imgproc.cvtColor(flat, gray, Imgproc.COLOR_RGB2GRAY)
-            sauvola(gray, strokes)
+            sauvola(gray, strokes, enhanced = prep != Prep.PLAIN)
             Imgproc.threshold(gray, solid, SOLID_INK_LEVEL, 255.0, Imgproc.THRESH_BINARY)
             // A block right at the level would come out speckled; the median makes each neighbourhood one or the other.
             Imgproc.medianBlur(solid, solid, 5)
@@ -287,7 +289,11 @@ internal object MatFilters {
      * threshold map is enlarged in 8 bits, so the full-size work is one comparison: the cost does not grow with the
      * photo's size. [bw] gets 255 for paper and 0 for ink, the size of [gray].
      */
-    internal fun sauvola(gray: Mat, bw: Mat) {
+    internal fun sauvola(gray: Mat, bw: Mat, enhanced: Boolean = false) {
+        // F643: after Enhance the ink is already stretched, so the low k that keeps faint strokes on a plain page lets
+        // paper grain through as black specks and thickens strokes until letters touch; a stricter k fixes both and
+        // loses no ink (`scan-bench t74`: specks on light pencil 0.43 % -> 0.01 %, ink kept 99.4-100 %).
+        val k = if (enhanced) SAUVOLA_K_ENHANCED else SAUVOLA_K
         val scale = min(1.0, SAUVOLA_SIDE / max(gray.cols(), gray.rows()))
         val small = Mat(); val f = Mat(); val mean = Mat(); val sq = Mat(); val meanSq = Mat(); val variance = Mat()
         val threshold = Mat(); val threshold8 = Mat(); val full = Mat()
@@ -304,8 +310,8 @@ internal object MatFilters {
             Core.max(variance, Scalar(0.0), variance)
             Core.sqrt(variance, variance)
             // T = mean · (1 − k) + mean · k · σ / R
-            Core.multiply(variance, Scalar(SAUVOLA_K / SAUVOLA_R), variance)
-            Core.add(variance, Scalar(1.0 - SAUVOLA_K), variance)
+            Core.multiply(variance, Scalar(k / SAUVOLA_R), variance)
+            Core.add(variance, Scalar(1.0 - k), variance)
             Core.multiply(mean, variance, threshold)
             threshold.convertTo(threshold8, CvType.CV_8U)
             // A stroke is also darker than the paper just around it: a closing fills strokes narrower than the window with

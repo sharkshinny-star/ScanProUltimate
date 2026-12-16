@@ -14,6 +14,9 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 MODES=(enhance stage2 marks)   # the page filters, the glare and show-through scenes, marks on the page (about 1.5 minutes together)
+# Naturalness on real photos (2026-12-16: ink level, stroke weight, grain, clipping, edge hardness, ink colour, Enhance off
+# and on): only where the DocScanner photos are downloaded, as its numbers come from them (about a minute more).
+[ -d datasets/docscanner/dev ] && MODES+=(natural)
 RAW="$(mktemp)"; NOW="$(mktemp)"; trap 'rm -f "$RAW" "$NOW"' EXIT
 bad=0
 for mode in "${MODES[@]}"; do

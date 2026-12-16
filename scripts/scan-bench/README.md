@@ -45,6 +45,13 @@ Reading the filter table: lower paperσL, cast and noise are better, higher cont
 
 Needs a JDK 17+ and Gradle 8; the first run downloads about 100 MB of OpenCV.
 
+`gradle -q run --args="natural"` scores how natural the default looks are on real photos (`src/NaturalBench.kt`): Auto and
+Colour with Enhance off and on, per photo group, means of the darkest 1 % of tones (0 is ink crushed to black), stroke
+weight (share of dark pixels), grain on bright paper, pixels at pure white or black, edge hardness and the saturation
+coloured ink keeps. The `enhance` mode scores contrast, which rewards harsher output; this mode shows what that costs.
+Photos: `datasets/docscanner/dev` and `datasets/owner` when present (`photos=`, `n=`). Baseline in
+`results/floors-natural.txt`, compared by `check-floors.sh` where the photos exist.
+
 `gradle -q run --args="t74 time"` measures the T74 filter work on the page filters: black and white on weak ink (normal, pencil, a very light pencil, a nearly empty toner cartridge, the same blurred) in six lighting scenes and with the enhance step on and off (ink kept, black specks on paper, fragmentation); text-edge sharpening candidates on a copy with headroom (overshoot, gain, noise); coloured paper (yellow, pink, blue) under Auto, Colour, Grey and Whiteboard (share of the paper's chroma kept, hue shift, paper lightness); and the time per 12 MP page. `only=` filters scenes by name (`only=none` runs just the timing). Results before and after T74 are in `results/t74-baseline.txt` and `results/t74-after.txt`; the T50 table before and after is in `results/t74-t50-baseline.txt` and `results/t74-t50-after.txt`.
 
 `gradle -q run --args="look photos=<folder> dir=<out>"` writes ScanPro's default look of every labelled photo (detector outline, perspective cut, the scene's default filter, Enhance on) as `<out>/<name>.jpg` plus `look.json`; `scripts/ab-kit/ab_kit.py` uses it for the blind A/B sheet (T88). `look selftest` checks it.

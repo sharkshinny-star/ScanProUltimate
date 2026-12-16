@@ -1,0 +1,23 @@
+== natural: default looks on real photos, Enhance off and on (lower grain and clip are better; ink 0 is crushed)
+photos: 43
+group          filter enh |  ink | weight | grain |  clip |  edges | colour |  n
+handwritten    AUTO  off |   33 |    4.5 | 12.24 |  67.8 |   5479 |    135 |  7
+handwritten    AUTO  on  |    9 |    5.3 | 13.40 |  62.3 |   6220 |    171 |  7
+handwritten    COLOR off |   92 |    2.7 |  8.98 |  87.2 |   2992 |     98 |  7
+handwritten    COLOR on  |    9 |    5.2 | 13.22 |  62.3 |   6047 |    170 |  7
+owner          AUTO  off |   52 |   22.7 |  5.43 |  30.7 |    656 |    142 | 15
+owner          AUTO  on  |   15 |   21.3 |  5.82 |  23.6 |    659 |    145 | 15
+owner          COLOR off |   63 |   22.4 |  4.97 |  43.2 |    564 |    147 | 15
+owner          COLOR on  |   14 |   20.9 |  5.83 |  25.6 |    647 |    148 | 15
+printed_a4     AUTO  off |    1 |    4.4 | 13.84 |  66.3 |   5777 |      - |  7
+printed_a4     AUTO  on  |    0 |    4.2 | 13.91 |  59.7 |   5734 |      - |  7
+printed_a4     COLOR off |   38 |    3.3 | 10.90 |  82.4 |   3838 |     84 |  7
+printed_a4     COLOR on  |    0 |    4.2 | 13.78 |  59.6 |   5601 |      - |  7
+receipts       AUTO  off |    3 |    8.2 |  8.44 |   9.0 |   1946 |     94 |  7
+receipts       AUTO  on  |    6 |    7.5 |  7.37 |   9.9 |   1445 |    104 |  7
+receipts       COLOR off |   37 |    5.8 |  6.61 |  11.0 |   1083 |     84 |  7
+receipts       COLOR on  |    7 |    7.5 |  7.21 |   9.9 |   1386 |    103 |  7
+textbook_pages AUTO  off |    1 |    8.6 | 14.31 |  60.9 |   5701 |      - |  7
+textbook_pages AUTO  on  |    1 |    7.6 | 13.53 |  58.8 |   5069 |      - |  7
+textbook_pages COLOR off |   45 |    5.7 | 10.84 |  75.5 |   3510 |     64 |  7
+textbook_pages COLOR on  |    1 |    7.6 | 13.34 |  58.7 |   4913 |      - |  7

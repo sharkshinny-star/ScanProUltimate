@@ -417,6 +417,7 @@ fun main(args: Array<String>) {
     benchModelPath = args.firstOrNull { it.startsWith("model=") }?.removePrefix("model=")
     if ("modelcheck" in args) { modelCheck(args); return }
     if ("look" in args) { AbLook.run(args); return }
+    if ("natural" in args) { NaturalBench.run(args); return }
     if ("real" in args) { RealBench.run(args); return }
     if ("dataset" in args) { DatasetManifest.run(args); return }
     if ("docscanner" in args) { DocScannerBench.run(args); return }
