@@ -163,7 +163,8 @@ fun ScanSavedSheet(
     }
     val focus = LocalFocusManager.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val text = document.ocrText
+    // Joined once per page list, not at every keystroke in the name field: a long scan's text is large.
+    val text = remember(document.pages) { document.ocrText }
 
     /** The name to use from now on: the edited one if it is valid, else the current title. */
     fun commitName(): String {

@@ -4,8 +4,10 @@ import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.net.Uri
+import android.os.Looper
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import com.example.scanpro.R
 import com.example.scanpro.data.ScanHistoryStore
@@ -28,6 +30,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -84,9 +87,9 @@ class GoogleScanReviewTest {
         }
     }
 
-    private class Saved(val uris: List<Uri>, val crops: List<CropQuad>, val folder: String?)
+    private class Saved(val uris: List<Uri>, val crops: List<CropQuad>, val folder: String?, val name: String? = null)
 
-    private fun render(mode: ReviewMode, onSaved: (Saved) -> Unit = {}) {
+    private fun render(mode: ReviewMode, suggestedName: String? = null, onSaved: (Saved) -> Unit = {}) {
         val pages = scannerPages()
         // Made outside the composition: the camera's QR history is not part of what is tested here.
         val qrScans = QrScanViewModel(ScanHistoryStore(File(temp.root, "history.bin")), SettingsStore(app))
@@ -99,7 +102,8 @@ class GoogleScanReviewTest {
                     reviewMode = mode,
                     initialFolder = "Bills",
                     onClose = {},
-                    onComplete = { uris, _, crops, _, _, _, folder -> onSaved(Saved(uris, crops, folder)) },
+                    onComplete = { uris, _, crops, _, _, name, folder -> onSaved(Saved(uris, crops, folder, name)) },
+                    suggestName = suggestedName?.let { name -> { _, _, _ -> name } },
                     onFallbackScanner = { error("no Google button in this review") },
                     offerGoogleScanner = false,
                     qrScans = qrScans,
@@ -116,6 +120,9 @@ class GoogleScanReviewTest {
         while (!condition()) {
             check(System.currentTimeMillis() < deadline) { "timed out waiting for $what" }
             compose.mainClock.advanceTimeBy(200)
+            // The save comes back from a background thread through the main looper, which Robolectric runs only when
+            // asked: without this the hand-over could sit there until the test gave up.
+            shadowOf(Looper.getMainLooper()).idle()
             Thread.sleep(50)
         }
     }
@@ -125,6 +132,26 @@ class GoogleScanReviewTest {
         val saveAll = app.getString(R.string.scan_review_save_all, 2)
         waitFor("the review") { compose.onAllNodesWithTextCount(saveAll) > 0 }
         compose.onNodeWithText(saveAll).assertExists()
+    }
+
+    /** The Google AI Scanner's pages get the same Name row as camera pages: the automatic name is shown, and saved as shown. */
+    @Test fun theReviewShowsTheAutomaticNameAndSavesItAsShown() {
+        var saved: Saved? = null
+        render(ReviewMode.ALWAYS, suggestedName = "Invoice – Acme Traders") { saved = it }
+        waitFor("the automatic name in the Name row") { compose.onAllNodesWithTextCount("Invoice – Acme Traders") > 0 }
+        compose.onNodeWithText(app.getString(R.string.scan_review_name_auto)).assertDoesNotExist()
+        compose.onNodeWithText(app.getString(R.string.scan_review_save_all, 2)).performClick()
+        waitFor("the save") { saved != null }
+        assertEquals("Invoice – Acme Traders", saved!!.name)
+        assertEquals("Bills", saved!!.folder)
+    }
+
+    /** Saved without the review (nothing shown): no name travels, and the scan is named from every page when it is saved. */
+    @Test fun aScanSavedWithoutTheReviewCarriesNoPreviewName() {
+        var saved: Saved? = null
+        render(ReviewMode.NEVER, suggestedName = "Invoice – Acme Traders") { saved = it }
+        waitFor("the save") { saved != null }
+        assertEquals(null, saved!!.name)
     }
 
     @Test fun savedPagesKeepTheScannersCropAndTheFolderAndGoToTheScanSave() {

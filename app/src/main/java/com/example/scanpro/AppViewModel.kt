@@ -328,6 +328,14 @@ class AppViewModel @Inject constructor(
         DownloadNoticeRunner(viewModelScope, { text, block -> operations.keepAlive(text, block) })
             .begin(label, onStopped, onTimeout)
 
+    private val _scanSaveStarted = MutableStateFlow(false)
+    /**
+     * Set when a new scan (camera or Google AI Scanner) has just been handed to the saving work. The shell takes it once
+     * and makes sure the wait is visible: Tools and Settings show no progress of their own, so it moves to Home.
+     */
+    val scanSaveStarted: StateFlow<Boolean> = _scanSaveStarted.asStateFlow()
+    fun clearScanSaveStarted() { _scanSaveStarted.value = false }
+
     /** Pages the Google AI Scanner returned, waiting for the camera's review to take them, and the folder they go into. */
     data class GooglePagesReview(val pages: List<Uri>, val folder: String?)
     private val _googlePagesToReview = MutableStateFlow<GooglePagesReview?>(null)
@@ -372,7 +380,10 @@ class AppViewModel @Inject constructor(
                 }
             }
             val kept = GoogleScanStaging.handOn(staged) { request -> ImportScanWorker.enqueue(context, request) }
-            val failure = staged.failure ?: return@launch
+            val failure = staged.failure ?: run {
+                if (kept) _scanSaveStarted.value = true
+                return@launch
+            }
             val reason = outOfSpaceMessageRes(failure)?.let { context.getString(it) }
                 ?: failure.message?.takeIf { it.isNotBlank() } ?: context.getString(R.string.msg_unknown_error)
             val text = context.getString(R.string.msg_could_not_save_scan, reason)
@@ -452,6 +463,7 @@ class AppViewModel @Inject constructor(
         if (imageUris.isEmpty()) return
         // As WorkManager work, so the scan is finished even if the app is swiped away meanwhile.
         ImportScanWorker.enqueue(context, ImportScanWorker.inputFor(imageUris, mode, crops, filters, adjustments, title, folder))
+        _scanSaveStarted.value = true
     }
 
     /** Pages shot from a document's Add page, added at its end with the review screen's outlines, filters and sliders. */

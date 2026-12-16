@@ -312,6 +312,15 @@ fun ScanProApp(
                     viewModel.clearExternalPdfViewRequest()
                 }
 
+                // A scan has just gone to be saved (either scanner). Home and Files show that work in their top bar; Tools
+                // and Settings show nothing, so the wait there was silent until the document opened: Home takes over.
+                val scanSaveStarted by viewModel.scanSaveStarted.collectAsStateWithLifecycle()
+                LaunchedEffect(scanSaveStarted) {
+                    if (!scanSaveStarted) return@LaunchedEffect
+                    viewModel.clearScanSaveStarted()
+                    tabShowingScanSave(navController.currentBackStackEntry?.destination?.route)?.let { navController.navigateToTopLevel(it) }
+                }
+
                 // A scan that finished in the background opens by itself only if the user is on a top-level screen. Anywhere else
                 // (editing a document, scanning again) it would pull them away from what they are doing, so it is announced with
                 // an Open button instead.
@@ -624,3 +633,11 @@ fun ScanProApp(
 /** Undoable messages and failures stay up long enough to react to or read; plain notices go quickly (e2e-ux-3). */
 internal fun snackbarDurationFor(message: UiMessage): SnackbarDuration =
     if (message.actionLabel != null || message.isError) SnackbarDuration.Long else SnackbarDuration.Short
+
+/**
+ * Where to go when a scan starts being saved while [route] is on screen: Home for Tools and Settings, which show no
+ * progress for it; null (stay) anywhere else. Home and Files show the work in their top bar, and a document or the
+ * camera is something the person is in the middle of.
+ */
+internal fun tabShowingScanSave(route: String?): String? =
+    if (route == ScanProDestinations.TOOLS || route == ScanProDestinations.SETTINGS) ScanProDestinations.HOME else null

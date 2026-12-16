@@ -555,27 +555,6 @@ fun CameraScannerScreen(
             if (board && pages.contains(page) && filters[key] == null && sessionFilter == null) filters[key] = PageFilter.WHITEBOARD
         }
     }
-    // The name the scan would get if it were saved now, for the review's Name row (visible before saving, as in Adobe Scan,
-    // Google Drive and Genius Scan). Worked out once the review is up, from the first page, and again only when another
-    // page becomes the first. The name shown is the name saved (see saveReviewed).
-    var suggestedName by rememberSaveable { mutableStateOf<String?>(null) }
-    var suggestedNameFor by rememberSaveable { mutableStateOf<String?>(null) }
-    val namingOffered = retakeOfPage == null && !appending
-    val firstPage = pages.firstOrNull()
-    val reviewShowing = (scanState.reviewing || !permissionGranted) && pages.isNotEmpty()
-    LaunchedEffect(reviewShowing, firstPage, scanState.scanMode) {
-        val suggest = suggestName ?: return@LaunchedEffect
-        val first = firstPage ?: return@LaunchedEffect
-        if (!reviewShowing || !namingOffered) return@LaunchedEffect
-        val wanted = "$first|${scanState.scanMode.name}"
-        if (suggestedNameFor == wanted && suggestedName != null) return@LaunchedEffect
-        // The outline the page is cut out with: the one in the review, else the one found for the photo (joined, not run again).
-        val quad = quads[first.toString()] ?: inspector.of(File(first.path.orEmpty()))?.first ?: CropQuad.DEFAULT
-        suggest(first, quad, scanState.scanMode)?.let { found ->
-            suggestedName = found
-            suggestedNameFor = wanted
-        }
-    }
     // Bumped when the user asks to retry camera opening after an error.
     var retryTrigger by remember { mutableIntStateOf(0) }
     // Steps down when this phone's camera refuses everything at once (F308, CameraSetup); starts where it last worked.
@@ -695,6 +674,31 @@ fun CameraScannerScreen(
                 // Nothing readable came (all HEIC or unreadable; the toast said why): nothing to review.
                 onClose()
             }
+        }
+    }
+
+    // The name the scan would get if it were saved now, for the review's Name row (visible before saving, as in Adobe Scan,
+    // Google Drive and Genius Scan). Worked out once the review is up, from the first page, and again only when another
+    // page becomes the first. The name shown is the name saved (see saveReviewed).
+    var suggestedName by rememberSaveable { mutableStateOf<String?>(null) }
+    var suggestedNameFor by rememberSaveable { mutableStateOf<String?>(null) }
+    val namingOffered = retakeOfPage == null && !appending
+    val firstPage = pages.firstOrNull()
+    // Only while the review is really on screen: a scan saved without it (fast save) is named when it is saved, from
+    // every page, as before.
+    val reviewShowing = (scanState.reviewing || !permissionGranted) && pages.isNotEmpty() &&
+        !importingIncoming && !googlePagesSettling(incomingFromGoogle, googleSettling, scanState.reviewing)
+    LaunchedEffect(reviewShowing, firstPage, scanState.scanMode) {
+        val suggest = suggestName ?: return@LaunchedEffect
+        val first = firstPage ?: return@LaunchedEffect
+        if (!reviewShowing || !namingOffered) return@LaunchedEffect
+        val wanted = "$first|${scanState.scanMode.name}"
+        if (suggestedNameFor == wanted && suggestedName != null) return@LaunchedEffect
+        // The outline the page is cut out with: the one in the review, else the one found for the photo (joined, not run again).
+        val quad = quads[first.toString()] ?: inspector.of(File(first.path.orEmpty()))?.first ?: CropQuad.DEFAULT
+        suggest(first, quad, scanState.scanMode)?.let { found ->
+            suggestedName = found
+            suggestedNameFor = wanted
         }
     }
 

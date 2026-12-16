@@ -122,11 +122,12 @@ internal class DocumentImporter(private val store: DocumentStore) {
     private suspend fun titlePreviewText(photo: File, crop: CropQuad): String {
         val scratch = File(File(context.cacheDir, "name-preview").apply { mkdirs() }, "${UUID.randomUUID()}.jpg")
         return try {
-            withContext(BackgroundWork.previews) {
-                (titlePreviewRenderer ?: { source, quad, destination ->
-                    val page = ImageProcessor.preparePreviewBase(source, 0, quad, maxDimension = TITLE_PREVIEW_MAX_SIDE)
-                    try { ImageProcessor.saveBitmapJpeg(page, destination, 90) } finally { page.recycle() }
-                })(photo, crop, scratch)
+            val standIn = titlePreviewRenderer
+            if (standIn != null) standIn(photo, crop, scratch)
+            // On the previews' one thread: it waits its turn behind the review's own previews instead of running beside them.
+            else withContext(BackgroundWork.previews) {
+                val page = ImageProcessor.preparePreviewBase(photo, 0, crop, maxDimension = TITLE_PREVIEW_MAX_SIDE)
+                try { ImageProcessor.saveBitmapJpeg(page, scratch, 90) } finally { page.recycle() }
             }
             store.ocr.recognizeDetailed(scratch, settings.defaultOcrScript.first()).text
         } catch (cancelled: CancellationException) {
