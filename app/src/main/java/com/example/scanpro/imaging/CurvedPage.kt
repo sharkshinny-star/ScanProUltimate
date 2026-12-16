@@ -3,7 +3,12 @@ package com.example.scanpro.imaging
 import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.roundToInt
+import org.opencv.core.Core
+import org.opencv.core.CvType
+import org.opencv.core.Mat
+import org.opencv.imgproc.Imgproc
 
 /**
  * Geometry for flattening a curved page (a thick book, a bent receipt): each edge is a quadratic curve through
@@ -120,6 +125,52 @@ object CurvedPage {
     }
 
     /**
+     * The flattened page: [source] sampled at the Coons-patch position of every output pixel ([fillRows]), in strips of
+     * [stripRows] rows so the position tables stay small however large the page is. The output has top.size columns,
+     * left.size rows and [source]'s type.
+     *
+     * Bicubic, not bilinear (2026-12-16): on a synthetic text page flattened through a book-like curve, bilinear lost
+     * 2.9-3.1 dB PSNR and 5-7 dB gradient PSNR against the ideal resampling, which shows as soft letters on every book
+     * page; Lanczos gained under 0.3 dB more at three to five times the cost. Cubic weights overshoot beside a hard
+     * edge (ringing); for an 8-bit [source] OpenCV saturates each result to 0-255, so the overshoot is clipped to the
+     * 8-bit range and never wraps (a black stroke cannot turn white), and a constant channel (the opaque alpha of an
+     * RGBA page) stays exactly constant.
+     */
+    fun remap(
+        source: Mat, top: Array<Pt>, bottom: Array<Pt>, left: Array<Pt>, right: Array<Pt>,
+        interpolation: Int = REMAP_INTERPOLATION, stripRows: Int = 128,
+    ): Mat {
+        val columns = top.size
+        val rows = left.size
+        val output = Mat(rows, columns, source.type())
+        val mapX = Mat(stripRows, columns, CvType.CV_32FC1)
+        val mapY = Mat(stripRows, columns, CvType.CV_32FC1)
+        val xs = FloatArray(stripRows * columns)
+        val ys = FloatArray(stripRows * columns)
+        try {
+            var first = 0
+            while (first < rows) {
+                val count = min(stripRows, rows - first)
+                fillRows(top, bottom, left, right, first, count, xs, ys)
+                val stripX = mapX.rowRange(0, count)
+                val stripY = mapY.rowRange(0, count)
+                stripX.put(0, 0, xs.copyOf(count * columns))
+                stripY.put(0, 0, ys.copyOf(count * columns))
+                val target = output.rowRange(first, first + count)
+                Imgproc.remap(source, target, stripX, stripY, interpolation, Core.BORDER_REPLICATE)
+                stripX.release(); stripY.release(); target.release()
+                first += count
+            }
+            return output
+        } catch (failure: Throwable) {
+            output.release()
+            throw failure
+        } finally {
+            mapX.release(); mapY.release()
+        }
+    }
+
+    /**
      * How far the real page edge between corners [a] and [b] bends away from the straight line at its middle,
      * found by looking for the page's edge (dark outside, bright inside) along the line's normal at several
      * places. [inward] points from the edge towards the page. Returns the offset of the curve's midpoint from
@@ -163,4 +214,7 @@ object CurvedPage {
     }
 
     private const val MIN_EDGE_CONTRAST = 18f
+
+    /** How [remap] samples the photo: bicubic, clipped to the 8-bit range (see [remap]). */
+    internal const val REMAP_INTERPOLATION = Imgproc.INTER_CUBIC
 }

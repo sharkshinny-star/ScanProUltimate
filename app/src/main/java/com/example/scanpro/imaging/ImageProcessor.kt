@@ -750,32 +750,16 @@ object ImageProcessor {
         val right = CurvedPage.evenlySpaced(tr, rightControl, br, rows)
 
         val sourceMat = Mat()
-        val outputMat = Mat(rows, columns, CvType.CV_8UC4)
-        val stripRows = 128
-        val mapX = Mat(stripRows, columns, CvType.CV_32FC1)
-        val mapY = Mat(stripRows, columns, CvType.CV_32FC1)
-        val xs = FloatArray(stripRows * columns)
-        val ys = FloatArray(stripRows * columns)
+        var outputMat: Mat? = null
         try {
             Utils.bitmapToMat(source, sourceMat)
-            var first = 0
-            while (first < rows) {
-                val count = min(stripRows, rows - first)
-                CurvedPage.fillRows(top, bottom, left, right, first, count, xs, ys)
-                val stripX = mapX.rowRange(0, count)
-                val stripY = mapY.rowRange(0, count)
-                stripX.put(0, 0, xs.copyOf(count * columns))
-                stripY.put(0, 0, ys.copyOf(count * columns))
-                val target = outputMat.rowRange(first, first + count)
-                Imgproc.remap(sourceMat, target, stripX, stripY, Imgproc.INTER_LINEAR, Core.BORDER_REPLICATE)
-                stripX.release(); stripY.release(); target.release()
-                first += count
-            }
+            val flattened = CurvedPage.remap(sourceMat, top, bottom, left, right)
+            outputMat = flattened
             val output = createBitmap(columns, rows)
-            Utils.matToBitmap(outputMat, output)
+            Utils.matToBitmap(flattened, output)
             return output
         } finally {
-            sourceMat.release(); outputMat.release(); mapX.release(); mapY.release()
+            sourceMat.release(); outputMat?.release()
         }
     }
 
