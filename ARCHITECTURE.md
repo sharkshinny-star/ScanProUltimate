@@ -206,6 +206,17 @@ table; final algorithm, F360):
    (`applyNamedFilter(..., enhanced)`, and `eachLook` passes `alreadyEnhanced` for the shared enhanced base); `cleanPage`
    then caps its black point at `ENHANCED_INK_CAP` (20). Before, Enhance's ink stretch was followed by the filter's own
    full stretch, which crushed strokes to black, thickened handwriting and lost pen colour.
+8. *One light division (F639).* The filter is told how the page arrived (`MatFilters.Prep`: PLAIN, ENHANCED, FLATTENED).
+   FLATTENED (Enhance divided out the light of a page with at most 6 % strongly coloured pixels,
+   `AutoEnhance.flattensCleanly`, judged on the page before Enhance) makes Auto, Colour, Whiteboard and B&W skip their own
+   `removeShadows` (white point 242); Grey always divides (coloured paper must come out white). After Enhance the text
+   sharpen is 0.6 of the filter's amount.
+
+**Google AI Scanner path (F641).** ML Kit (BASE mode, JPEG pages) hands its pages to `MainActivity`, which copies them into
+a scanner session folder; with "Check pages before saving" Always (or If needed and a page is flagged) they open in the
+camera's review from ML Kit's crop, otherwise they are saved at once. Either way the save is `ImportScanWorker`'s, as for
+camera scans, so a failure keeps the pages under Unsaved scans. Every generic Scan entry point decides the engine in one
+place (`startScan`); named modes, Add page and Retake stay on the native camera. Page limits live in `model/Limits.kt`.
 
 **Evidence.** `scripts/scan-bench` mode `t50` (`gradle -q run --args="t50 time"`) measures, per scene and filter, with
 the switch off and on: paper σL*, ink-to-paper contrast (L*), clipping of tones that should survive (colour patches,

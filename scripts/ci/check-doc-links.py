@@ -7,7 +7,8 @@
   python3 -I scripts/ci/check-doc-links.py --list           # print every problem as "source -> target" (to make a baseline)
   python3 -I scripts/ci/check-doc-links.py --include-archive  # also check docs/archive (historical, skipped by default)
 
-Skipped: docs/archive (historical) and .agents/ (vendored third-party skills).
+Skipped: docs/archive (historical), .agents/ (vendored third-party skills), and research_notes/ and reports/ (deep-research output,
+whose titles have spaces and whose notes cite bench files relative to scripts/scan-bench).
 Checked sources: tracked *.md and *.txt, plus scripts and config that name documents (*.sh, *.py, *.kts, *.yml, *.toml).
 Two kinds of reference are checked:
   1. Markdown links `[text](relative/path.md#anchor)`: the target must exist (relative to the file; http(s), mailto and
@@ -66,7 +67,7 @@ def main(argv):
     names = {os.path.basename(p) for p in paths}
     problems = set()
     for p in paths:
-        if not p.endswith(SOURCE_EXT) or (not archive and p.startswith("docs/archive/")) or p.startswith(".agents/") or p in SELF or "/results/" in p:
+        if not p.endswith(SOURCE_EXT) or (not archive and p.startswith("docs/archive/")) or p.startswith(".agents/") or p.startswith(("research_notes/", "reports/")) or p in SELF or "/results/" in p:
             continue
         try:
             text = open(os.path.join(ROOT, p), encoding="utf-8", errors="replace").read()

@@ -41,7 +41,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-174 open items: 1 P0, 24 P1, 96 P2, 53 P3.
+177 open items: 1 P0, 26 P1, 97 P2, 53 P3.
 
 ### P0
 
@@ -50,6 +50,10 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P1
 
+- **R325** (Device check (F639: filters after Enhance, single light division, lighter sharpen); `imaging/MatFilters.kt` (`Prep`, `cleanPage`, `blackWhiteDocument`), …). Desktop evidence only (synthetic bench and 41 real photos); not seen on a phone.
+  - Next: On the phone with Enhance on: a printed page, handwriting, a receipt, a brochure with photos, coloured paper under Grey, and faint pencil under B&W. Paper should stay white, photos on the page should no longer be washed out, grain lower; on a colourful page no dark rings round the text.
+- **R326** (Device check (F641: after-scan and settings wiring); `MainActivity.kt`, `AppViewModel.kt`, `navigation/ScanProNavHost.kt`, `ui/ScanProApp.kt`, …). Unit and Robolectric tests only.
+  - Next: On the phone with the Google AI Scanner engine: scan with each "Check pages before saving" setting (Always opens the review, If needed only on a flagged page, Never saves at once); scan from inside a folder; launcher shortcut, Quick Settings tile and widget open the Google scanner; ID card/Book/QR stay on the ScanAnyTime camera; the camera's Google button is hidden for Add page, Retake, Tools, shared photos and once a page is shot; force a save failure and see the pages under Unsaved scans; "Open ScanAnyTime Scanner" on a low-memory phone; Share as JPG right after a rename; gallery imports get the default filter.
 - **R322** (Device check (F636: Auto enhance no longer crushes ink); `imaging/MatFilters.kt` (`cleanPage`, `ENHANCED_INK_CAP`), `imaging/ImageProcessor.kt` (`eachLook`)). Desktop evidence only: 38 DocScanner dev photos and the synthetic bench (`scan-bench enhance`, `marks`). Not seen on a phone and no OCR run.
   - Next: On the phone with Enhance on (the default), scan a handwritten blue-pen page, a printed page, a receipt and a page under a ceiling light, and compare Auto with Enhance on and off: strokes should no longer look bold or blotchy, blue pen should stay blue, printed text near black. If glare-washed text is too faint, look at the F445 glare step rather than bringing back the second ink stretch.
 - **R168** (OCR quality measurement (owner brief §13); `ocr/OcrEngine.kt`, new instrumented test). IMPLEMENTED — UNVERIFIED (F410): the benchmark, scorer, tier rules and picker plumbing exist, but there are no measured numbers: every CER, WER, reading-order and latency figure is BLOCKED (phone), and no photographed pages exist yet.
@@ -101,6 +105,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P2
 
+- **R327** (Owner decision: High PDF pass-through; `imaging/PdfExporter.kt` (`reuseStoredJpegAtHigh`, off)). Embedding the stored page JPEG at High (no second JPEG generation) gains +3.7 dB PSNR (+4.4 dB on edges; 15 real photos 38.6 → 41.0 dB) but makes High PDFs about 36-39 % larger, and High is the default PDF quality.
+  - Next: Owner: keep off, turn on for High, or add a "Best" PDF quality that uses it.
 - **R323** (Device check (F637: whole-app design review fixes); `feature/library/`, `feature/review/`, `feature/document/`, `feature/organizer/`, …). 28 fixes from the 2026-12-16 design review, checked on Robolectric renders and layout tests only.
   - Next: On a phone: Tamil Home (tiles, pills, bottom bar labels), Settings at 200 % text (library figures stacked), Tools at 200 % (names only), scan review Save on a small phone and in Tamil, landscape review scrolling, Enhance caption at 200 %, document bar at 200 %, the Rotate hint, the Home tip button colour in each palette, the lock badge, Edit PDF swatches and the unsaved-scan banner's Open with TalkBack.
 - **R324** (Device check (camera viewfinder width, chips removed, Home header); `scanner/ui/CameraScannerScreen.kt` (`portraitPreviewInsets`, `PreviewInsets`, `previewArea`), …). Unit and layout tests only. The viewfinder may rise up to 56 dp under the hint chips; on a short screen narrower bars remain (FIT_CENTER keeps the whole frame so the outline maths stays right; cropping with FILL_CENTER would hide the page edges).
