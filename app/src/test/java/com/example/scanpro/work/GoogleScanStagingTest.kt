@@ -118,8 +118,10 @@ class ImportScanEarlyExitTest {
 
         val kept = KeptScanStore.collect(root, activeSessions = emptySet()).single()
         assertEquals(2, kept.photos.size)
-        // Without the app's AppStrings set up, a message reads as its resource id (see AppStrings).
-        assertTrue("reason recorded: ${kept.failure}", kept.failure.orEmpty().contains(R.string.msg_scan_request_unreadable.toString()))
+        // Without the app's AppStrings set up, a message reads as its resource id (see AppStrings); in the full suite another
+        // test has set them up, and it reads as the English text.
+        val failure = kept.failure.orEmpty()
+        assertTrue("reason recorded: $failure", failure.contains(R.string.msg_scan_request_unreadable.toString()) || failure.contains("could not be read"))
     }
 
     @Test

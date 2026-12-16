@@ -12,7 +12,6 @@ import com.example.scanpro.data.ScanHistoryStore
 import com.example.scanpro.data.SettingsStore
 import com.example.scanpro.feature.qr.QrScanViewModel
 import com.example.scanpro.googleScanOpensReview
-import com.example.scanpro.imaging.NativeOpenCv
 import com.example.scanpro.model.CropQuad
 import com.example.scanpro.model.ReviewMode
 import com.example.scanpro.model.ThemeMode
@@ -61,7 +60,7 @@ class GoogleScanReviewTest {
     @get:Rule val temp = TemporaryFolder()
     private val app get() = ApplicationProvider.getApplicationContext<Application>()
 
-    @Before fun opencv() = NativeOpenCv.require()
+    // No OpenCV here: it is loaded by the plain imaging tests in the same JVM, and a Robolectric sandbox cannot load it again.
 
     /** Two JPEGs as the scanner returns them, already cut out to the page. */
     private fun scannerPages(): List<Uri> {
