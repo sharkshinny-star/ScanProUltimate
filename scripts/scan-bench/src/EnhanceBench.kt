@@ -435,7 +435,7 @@ private fun docScannerFilters() {
                 com.example.scanpro.imaging.AutoEnhance.apply(page.clone(), true, false, pr).release()
                 val cs = listOf(false to false, true to false, false to true).map { (g, t) ->
                     val e = com.example.scanpro.imaging.AutoEnhance.apply(page.clone(), glare = g, showThrough = t)
-                    val o = MatFilters.applyNamedFilter(e, PageFilter.AUTO)
+                    val o = MatFilters.applyNamedFilter(e, PageFilter.AUTO, prep = if (com.example.scanpro.imaging.AutoEnhance.flattensCleanly(page)) MatFilters.Prep.FLATTENED else MatFilters.Prep.ENHANCED)
                     localContrast(o, ink).also { o.release() }
                 }
                 java.io.File(path).appendText("%s,%.2f,%.2f,%.2f,%d,%.3f,%.0f\n".format(java.util.Locale.ROOT, row.id, cs[0], cs[1], cs[2], pr.glareCells, pr.glareLift, pr.usualPaper))
@@ -971,7 +971,11 @@ private fun stage2Score(image: Mat, truth: PageTruth, truthLab: Mat, faintTruth:
 
 /** The default look (enhance on, as `MatFilters.look` with default adjustments) with the stage 2c steps on or off. */
 private fun lookWith(input: Mat, filter: PageFilter, steps: Boolean): Mat =
-    MatFilters.applyNamedFilter(com.example.scanpro.imaging.AutoEnhance.apply(input.clone(), glare = steps, showThrough = steps), filter)
+    MatFilters.applyNamedFilter(
+        com.example.scanpro.imaging.AutoEnhance.apply(input.clone(), glare = steps, showThrough = steps), filter,
+        // As the app's style does (F636, F639): the filter is told Enhance ran, and whether it flattened the page cleanly.
+        prep = if (com.example.scanpro.imaging.AutoEnhance.flattensCleanly(input)) MatFilters.Prep.FLATTENED else MatFilters.Prep.ENHANCED
+    )
 
 private fun probeOf(input: Mat): com.example.scanpro.imaging.AutoEnhance.Probe {
     val p = com.example.scanpro.imaging.AutoEnhance.Probe()

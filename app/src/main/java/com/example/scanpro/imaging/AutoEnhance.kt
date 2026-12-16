@@ -192,6 +192,27 @@ internal object AutoEnhance {
     private const val COLOURFUL_MIN_VALUE = 64.0
     private const val SHADED_COLOURFUL_MAX = 0.20
 
+    /**
+     * F639: whether Enhance flattens [rgb] (the photo before Enhance, full size) as a page and the page has little strong
+     * colour, so a named filter may skip its own second light division. On colourful pages (posters, brochures) the
+     * second division is kept: skipping it left dark rings round the text there (pipeline audit, 2026-12-16).
+     */
+    internal fun flattensCleanly(rgb: Mat): Boolean {
+        if (rgb.empty() || rgb.channels() != 3 || rgb.depth() != CvType.CV_8U) return false
+        val small = downscaled(rgb)
+        val probe = balanced(small)
+        try {
+            val page = MatFilters.paperFraction(probe) >= MatFilters.DOCUMENT_PAPER_FRACTION || shadedPage(probe)
+            return page && colourfulFraction(probe) <= SKIP_FLATTEN_COLOURFUL_MAX
+        } finally {
+            small.release()
+            probe.release()
+        }
+    }
+
+    /** F639: the most strongly coloured share a page may have for the named filter to skip its second light division. */
+    internal const val SKIP_FLATTEN_COLOURFUL_MAX = 0.06
+
     /** Share of [rgb] that is strongly coloured: highlighter and a small logo stay far below [SHADED_COLOURFUL_MAX]. */
     internal fun colourfulFraction(rgb: Mat): Double {
         val hsv = Mat()

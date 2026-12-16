@@ -69,14 +69,21 @@ internal object MatFilters {
      * The named filter followed by the user's tonal adjustments. Every named filter except Original starts from the
      * auto-enhanced page when the page's [PageAdjustments.enhance] is on (T50); Original stays the photo as taken.
      */
-    fun style(rgb: Mat, filter: PageFilter, adjustments: PageAdjustments, picture: Boolean? = null, alreadyEnhanced: Boolean = false): Mat {
+    fun style(rgb: Mat, filter: PageFilter, adjustments: PageAdjustments, picture: Boolean? = null, prepared: Prep = Prep.PLAIN): Mat {
         // F514: with Enhance on, Auto Clean keeps the verdict made on the photo as taken (page or picture). A picture is
         // not enhanced first: Auto Clean's photo look already balances, levels and lifts it, and the two lifts stacked
         // doubled the grain of a dim photo.
         val isPicture = picture ?: (adjustments.enhance && filter == PageFilter.AUTO && AutoEnhance.looksLikePicture(rgb))
         val enhance = adjustments.enhance && filter != PageFilter.ORIGINAL && !(filter == PageFilter.AUTO && isPicture)
+        // F639: judged on the page before Enhance, whether Enhance flattens it cleanly (then the filter skips its own pass).
+        val prep = when {
+            prepared != Prep.PLAIN -> prepared
+            !enhance -> Prep.PLAIN
+            filter != PageFilter.ORIGINAL && AutoEnhance.flattensCleanly(rgb) -> Prep.FLATTENED
+            else -> Prep.ENHANCED
+        }
         var page = if (enhance) rgb.then { AutoEnhance.apply(it) } else rgb
-        page = page.then { applyNamedFilter(it, filter, isPicture, enhanced = enhance || alreadyEnhanced) }
+        page = page.then { applyNamedFilter(it, filter, isPicture, prep) }
         if (!adjustments.isTonallyNeutral()) page = page.then { applyUserAdjustments(it, adjustments.normalized()) }
         return page
     }
@@ -86,13 +93,13 @@ internal object MatFilters {
         style(cleanUp(rgb, adjustments), filter, adjustments)
 
     /** Applies [filter] to a 3-channel RGB image; returns [source] itself for the original look. */
-    internal fun applyNamedFilter(source: Mat, filter: PageFilter, picture: Boolean = false, enhanced: Boolean = false): Mat = when (filter) {
+    internal fun applyNamedFilter(source: Mat, filter: PageFilter, picture: Boolean = false, prep: Prep = Prep.PLAIN): Mat = when (filter) {
         PageFilter.ORIGINAL -> source
-        PageFilter.AUTO -> if (picture) autoPhoto(source) else smartAuto(source, enhanced)
-        PageFilter.COLOR -> colourDocument(source, enhanced = enhanced)
-        PageFilter.GRAY -> greyDocument(source, enhanced)
-        PageFilter.BW -> blackWhiteDocument(source)
-        PageFilter.WHITEBOARD -> boardBase(source, enhanced).then { whiteboard(it) }
+        PageFilter.AUTO -> if (picture) autoPhoto(source) else smartAuto(source, prep)
+        PageFilter.COLOR -> colourDocument(source, prep = prep)
+        PageFilter.GRAY -> greyDocument(source, prep)
+        PageFilter.BW -> blackWhiteDocument(source, prep)
+        PageFilter.WHITEBOARD -> boardBase(source, prep).then { whiteboard(it) }
     }
 
     /** The user's tonal adjustments, in place on [source] (T87: no second full-size copy); returns [source]. */
@@ -107,9 +114,9 @@ internal object MatFilters {
      * is not flattened, which washed such pictures out: it gets white balance, automatic levels, a lift if it is
      * underexposed and a light sharpen, like a camera app's auto-enhance.
      */
-    internal fun smartAuto(rgb: Mat, enhanced: Boolean = false): Mat {
+    internal fun smartAuto(rgb: Mat, prep: Prep = Prep.PLAIN): Mat {
         val paper = paperStats(rgb)
-        return if (paper.fraction >= DOCUMENT_PAPER_FRACTION) autoDocument(rgb, paper, enhanced) else autoPhoto(rgb)
+        return if (paper.fraction >= DOCUMENT_PAPER_FRACTION) autoDocument(rgb, paper, prep) else autoPhoto(rgb)
     }
 
     /** The tint of the page's paper that [AutoEnhance.paperTint] says to keep, or null. */
@@ -178,8 +185,8 @@ internal object MatFilters {
     }
 
     // Ink: pull the darkest few percent to black so faint print reads clearly; paper is already white.
-    private fun autoDocument(rgb: Mat, paper: PaperStats, enhanced: Boolean = false): Mat =
-        cleanPage(rgb, paper.gains, inkQuantile = 0.02, inkCap = 110.0, white = 250.0, saturation = 1f, sharpen = 0.80, tint = paperTintOf(paper), enhanced = enhanced)
+    private fun autoDocument(rgb: Mat, paper: PaperStats, prep: Prep = Prep.PLAIN): Mat =
+        cleanPage(rgb, paper.gains, inkQuantile = 0.02, inkCap = 110.0, white = 250.0, saturation = 1f, sharpen = 0.80, tint = paperTintOf(paper), prep = prep)
 
     /**
      * A page of paper with its shadows and colour cast divided out (the paper turns white), the darkest
@@ -190,21 +197,27 @@ internal object MatFilters {
      */
     private fun cleanPage(
         rgb: Mat, gains: DoubleArray?, inkQuantile: Double, inkCap: Double, white: Double, saturation: Float, sharpen: Double,
-        tint: DoubleArray? = null, enhanced: Boolean = false
+        tint: DoubleArray? = null, prep: Prep = Prep.PLAIN
     ): Mat {
-        if (gains != null) Core.multiply(rgb, Scalar(gains[0], gains[1], gains[2]), rgb)
-        val flat = removeShadows(rgb, inPlace = true)
+        val enhanced = prep != Prep.PLAIN
+        // F639: when Enhance has already divided out the light (and the page is not colourful) a second division only adds
+        // noise and clipping, so it is skipped; the light's tint is gone too, and the paper Enhance left at
+        // [AutoEnhance.PAPER_TARGET] is brought to white by the white point below. A tint Enhance kept stays as it is.
+        val flattened = prep == Prep.FLATTENED
+        if (gains != null && !flattened) Core.multiply(rgb, Scalar(gains[0], gains[1], gains[2]), rgb)
+        val flat = if (flattened) rgb else removeShadows(rgb, inPlace = true)
         // F636: after Auto-enhance the ink has already been stretched (to about 28 when it was faint), so a second full
         // stretch crushed it: the darkest 1 % went to 0, strokes thickened and pen colour turned black (research note
         // docs/planning/SCAN_QUALITY_RESEARCH_2026-12-15.md). After Enhance the black point is therefore capped at
         // [ENHANCED_INK_CAP]: on 38 DocScanner photos handwriting edges are 23 % less harsh and the darkest tones stay
         // near black (5-12) instead of 0-3; the synthetic page keeps text contrast above the unfiltered page.
         val ink = min(percentileOfInk(flat, inkQuantile), if (enhanced) min(inkCap, ENHANCED_INK_CAP) else inkCap)
-        documentLevels(flat, black = ink, white = white)
+        documentLevels(flat, black = ink, white = if (flattened) min(white, FLATTENED_WHITE) else white)
         if (saturation != 1f) colorMatrixInPlace(flat, saturation = saturation, contrast = 1f, brightness = 0f)
-        val sharpened = sharpenText(flat, sharpen)
+        // F639: lighter sharpening after Enhance, whose contrast gain already makes edges harder (less grain on flat paper).
+        val sharpened = sharpenText(flat, if (enhanced) sharpen * ENHANCED_SHARPEN_SCALE else sharpen)
         // Coloured paper (T74): the tint the page had, kept by [AutoEnhance.paperTint]'s rule, goes back on the white paper.
-        if (tint != null) Core.multiply(sharpened, Scalar(tint[0], tint[1], tint[2]), sharpened)
+        if (tint != null && !flattened) Core.multiply(sharpened, Scalar(tint[0], tint[1], tint[2]), sharpened)
         return sharpened
     }
 
@@ -216,17 +229,18 @@ internal object MatFilters {
      * (seen in `scripts/scan-bench` `enhance dump=`). A picture that is not a page (see [paperFraction]) gets the
      * photo treatment, as in Auto Clean.
      */
-    internal fun colourDocument(rgb: Mat, keepTint: Boolean = true, enhanced: Boolean = false): Mat {
+    internal fun colourDocument(rgb: Mat, keepTint: Boolean = true, prep: Prep = Prep.PLAIN): Mat {
         val paper = paperStats(rgb)
         return if (paper.fraction >= DOCUMENT_PAPER_FRACTION) {
-            cleanPage(rgb, paper.gains, inkQuantile = 0.01, inkCap = 56.0, white = 246.0, saturation = 1.0f, sharpen = 0.70, tint = if (keepTint) paperTintOf(paper) else null, enhanced = enhanced)
+            cleanPage(rgb, paper.gains, inkQuantile = 0.01, inkCap = 56.0, white = 246.0, saturation = 1.0f, sharpen = 0.70, tint = if (keepTint) paperTintOf(paper) else null, prep = prep)
         } else autoPhoto(rgb)
     }
 
     /** Greyscale: [colourDocument] with the colour taken out, so the paper is white and even here too. */
-    internal fun greyDocument(rgb: Mat, enhanced: Boolean = false): Mat {
-        // Grey keeps no tint: its paper is white, as the filter's note says.
-        val colour = colourDocument(rgb, keepTint = false, enhanced = enhanced)
+    internal fun greyDocument(rgb: Mat, prep: Prep = Prep.PLAIN): Mat {
+        // Grey keeps no tint: its paper is white, as the filter's note says. So it always divides out the light itself, even
+        // after Enhance flattened the page (F639): Enhance keeps a coloured paper's tint, which would come out grey here.
+        val colour = colourDocument(rgb, keepTint = false, prep = if (prep == Prep.FLATTENED) Prep.ENHANCED else prep)
         val gray = Mat()
         try {
             Imgproc.cvtColor(colour, gray, Imgproc.COLOR_RGB2GRAY)
@@ -246,8 +260,9 @@ internal object MatFilters {
      * of 2026-11-18 stays: the inside of a filled block (a logo, a table header, a stamp) matches its surroundings
      * and would come out white with only an outline left.
      */
-    internal fun blackWhiteDocument(rgb: Mat): Mat {
-        val flat = removeShadows(rgb, inPlace = true)
+    internal fun blackWhiteDocument(rgb: Mat, prep: Prep = Prep.PLAIN): Mat {
+        // F639: no second light division when Enhance already flattened the page (it merged faint pencil strokes).
+        val flat = if (prep == Prep.FLATTENED) rgb else removeShadows(rgb, inPlace = true)
         val gray = Mat()
         val strokes = Mat()
         val solid = Mat()
@@ -324,10 +339,10 @@ internal object MatFilters {
     }
 
     /** What [whiteboard] works on: a clean page with stronger colours, or the photo treatment for anything else. */
-    private fun boardBase(rgb: Mat, enhanced: Boolean = false): Mat {
+    private fun boardBase(rgb: Mat, prep: Prep = Prep.PLAIN): Mat {
         val paper = paperStats(rgb)
         return if (paper.fraction >= DOCUMENT_PAPER_FRACTION) {
-            cleanPage(rgb, paper.gains, inkQuantile = 0.02, inkCap = 80.0, white = 244.0, saturation = 1.25f, sharpen = 0.60, enhanced = enhanced)
+            cleanPage(rgb, paper.gains, inkQuantile = 0.02, inkCap = 80.0, white = 244.0, saturation = 1.25f, sharpen = 0.60, prep = prep)
         } else autoPhoto(rgb)
     }
 
@@ -912,6 +927,20 @@ internal object MatFilters {
     internal const val DOCUMENT_PAPER_FRACTION = 0.45
     /** F636: after Auto-enhance, the most a named filter's black point may be (Enhance has already stretched the ink). */
     internal const val ENHANCED_INK_CAP = 20.0
+    /** F639: the white point after Enhance flattened the page (its paper sits at [AutoEnhance.PAPER_TARGET], 245). */
+    internal const val FLATTENED_WHITE = 242.0
+    /** F639: share of a filter's text sharpening kept after Enhance. */
+    internal const val ENHANCED_SHARPEN_SCALE = 0.6
+
+    /** What happened to a page before its named filter (F636, F639). */
+    internal enum class Prep {
+        /** Enhance off. */
+        PLAIN,
+        /** Enhance ran but did not flatten the light as a page, or the page is colourful: the filter flattens it itself. */
+        ENHANCED,
+        /** Enhance divided out the light of a page with little strong colour: the filter skips its own division. */
+        FLATTENED
+    }
 
     private inline fun Mat.then(step: (Mat) -> Mat): Mat {
         val result = step(this)
