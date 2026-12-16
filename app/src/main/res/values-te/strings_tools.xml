@@ -390,6 +390,7 @@
     <string name="tools_page_turned_state">%1$d డిగ్రీలు తిప్పబడింది</string>
     <string name="tools_page_position">స్థానం %1$d / %2$d</string>
     <string name="tools_organizer_drag_hint">పేజీని నొక్కి పట్టి లాగి క్రమం మార్చండి. మరిన్ని ఎంపికల కోసం పేజీని తట్టండి.</string>
+    <string name="tools_organizer_rotate_hint">పేజీని 90° తిప్పడానికి దానిపై నొక్కండి.</string>
     <string name="tools_extract_all_selected">ఇది మొత్తం డాక్యుమెంట్. సంగ్రహించడానికి తక్కువ పేజీలను ఎంచుకోండి.</string>
     <string name="tools_img2pdf_drag_hint">పేజీని నొక్కి పట్టి లాగి క్రమం మార్చండి. కత్తిరించడానికి, తిప్పడానికి లేదా తొలగించడానికి పేజీని తట్టండి.</string>
     <string name="tools_img2pdf_pages_count">పేజీలు: %1$d</string>

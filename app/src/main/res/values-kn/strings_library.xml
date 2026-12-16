@@ -68,7 +68,7 @@
         <item quantity="one">%1$d ಪುಟ</item>
         <item quantity="other">%1$d ಪುಟಗಳು</item>
     </plurals>
-    <string name="trash_doc_meta">%1$s • %2$s</string>
+    <string name="trash_doc_meta">%1$s · %2$s</string>
     <string name="trash_cd_more_actions">ಇನ್ನಷ್ಟು ಆಯ್ಕೆಗಳು</string>
     <string name="trash_restore">ಮರುಸ್ಥಾಪಿಸಿ</string>
     <string name="trash_delete_permanently">ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಿ</string>

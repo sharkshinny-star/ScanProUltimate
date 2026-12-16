@@ -4,6 +4,7 @@ import android.app.Application
 import android.graphics.Bitmap
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -17,6 +18,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.core.designsystem.ScanProTheme
 import com.example.scanpro.model.ThemeMode
+import com.example.scanpro.feature.tools.pages.OrganizerHint
 import com.example.scanpro.feature.tools.pages.OrganizerPageCard
 import com.example.scanpro.feature.tools.pages.OrganizerTopBar
 import com.example.scanpro.feature.tools.PdfToolsScreen
@@ -104,9 +106,13 @@ class ToolsScreenshotTest(private val dark: Boolean) {
                     onMenuOpenChange = {}, menu = {}, saveLabel = save, saveEnabled = true, onSave = {}
                 )
             }) { pad ->
-                ReorderablePageGrid(items = pages, key = { it.index }, onMove = { _, _ -> }, modifier = Modifier.fillMaxSize().padding(pad)) { item, index, dragging ->
-                    OrganizerPageCard(item = item, position = index + 1, thumbnail = page(item.index), mode = mode, isDragging = dragging,
-                        onClick = {}, onPreview = {}, onMore = {})
+                androidx.compose.foundation.layout.Column(Modifier.fillMaxSize().padding(pad)) {
+                    // The real organiser's line over the pages (Rotate pages had none before 2026-12-16).
+                    OrganizerHint(mode, extractsEverything = false)
+                    ReorderablePageGrid(items = pages, key = { it.index }, onMove = { _, _ -> }, modifier = Modifier.weight(1f).fillMaxWidth()) { item, index, dragging ->
+                        OrganizerPageCard(item = item, position = index + 1, thumbnail = page(item.index), mode = mode, isDragging = dragging,
+                            onClick = {}, onPreview = {}, onMore = {})
+                    }
                 }
             }
         })

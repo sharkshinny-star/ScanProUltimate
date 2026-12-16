@@ -68,7 +68,7 @@
         <item quantity="one">%1$d पेज</item>
         <item quantity="other">%1$d पेज</item>
     </plurals>
-    <string name="trash_doc_meta">%1$s • %2$s</string>
+    <string name="trash_doc_meta">%1$s · %2$s</string>
     <string name="trash_cd_more_actions">और विकल्प</string>
     <string name="trash_restore">वापस लाएं</string>
     <string name="trash_delete_permanently">हमेशा के लिए डिलीट करें</string>

@@ -68,7 +68,7 @@
         <item quantity="one">%1$d పేజీ</item>
         <item quantity="other">%1$d పేజీలు</item>
     </plurals>
-    <string name="trash_doc_meta">%1$s • %2$s</string>
+    <string name="trash_doc_meta">%1$s · %2$s</string>
     <string name="trash_cd_more_actions">మరిన్ని చర్యలు</string>
     <string name="trash_restore">రీస్టోర్ చేయండి</string>
     <string name="trash_delete_permanently">శాశ్వతంగా తొలగించండి</string>

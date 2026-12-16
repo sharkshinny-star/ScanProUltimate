@@ -43,6 +43,10 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -1188,8 +1192,8 @@ fun ScanReviewScreen(
         val saveButton: @Composable (Modifier) -> Unit = { buttonModifier ->
             Button(
                 enabled = !blocked,
-                modifier = buttonModifier.heightIn(min = 48.dp),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
+                modifier = buttonModifier.heightIn(min = 48.dp).testTag(REVIEW_SAVE_BUTTON_TAG),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = primary, contentColor = MaterialTheme.colorScheme.onPrimary),
                 // Always saves the whole scan, from any page; the thumbnails and swiping move between pages.
                 onClick = onDone
@@ -1197,17 +1201,7 @@ fun ScanReviewScreen(
                 if (processing) {
                     ProcessingDots(MaterialTheme.colorScheme.onPrimary)
                 } else {
-                    Icon(Icons.Default.Check, contentDescription = null)
-                    Spacer(Modifier.width(8.dp))
-                    // Grows to 130 % at most: at a 200 % font size "Save all (3)" lost its page count to an ellipsis.
-                    val saveStyle = MaterialTheme.typography.labelLarge.cappedFontScale()
-                    Text(
-                        if (pages.size > 1) stringResource(R.string.scan_review_save_all, pages.size) else stringResource(R.string.scan_review_save_page),
-                        style = saveStyle,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        autoSize = TextAutoSize.StepBased(minFontSize = saveStyle.fontSize * 0.7f, maxFontSize = saveStyle.fontSize)
-                    )
+                    SaveLabel(if (pages.size > 1) stringResource(R.string.scan_review_save_all, pages.size) else stringResource(R.string.scan_review_save_page))
                 }
             }
         }
@@ -1216,8 +1210,10 @@ fun ScanReviewScreen(
             Row(Modifier.weight(1f).fillMaxWidth()) {
                 stage(Modifier.weight(1f).fillMaxHeight().padding(horizontal = 12.dp))
                 Column(Modifier.width(320.dp).fillMaxHeight()) {
-                    // Rotate scrolls with the other controls here; only the name and Save stay fixed.
-                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                    // The column scrolls as one, Name and Folder included; only Save stays fixed. With Name and
+                    // Folder pinned too, a 360 dp high phone had about 50 dp left for the tools, and the save panel
+                    // cut the filter tiles in half (design review 2026-12-16).
+                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).testTag(REVIEW_LANDSCAPE_TOOLS_TAG)) {
                         lowerControls()
                         Row(
                             Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 6.dp),
@@ -1228,10 +1224,12 @@ fun ScanReviewScreen(
                             deleteButton()
                             rotateButton()
                         }
+                        Spacer(Modifier.height(6.dp))
+                        nameRow()
+                        Spacer(Modifier.height(4.dp))
                     }
                     SaveArea {
-                        nameRow()
-                        saveButton(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp))
+                        saveButton(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 8.dp))
                     }
                 }
             }
@@ -1258,6 +1256,48 @@ fun ScanReviewScreen(
         reviewSnackbar,
         Modifier.align(Alignment.BottomCenter).systemBarsPadding().padding(bottom = 132.dp)
     )
+    }
+}
+
+internal const val REVIEW_SAVE_BUTTON_TAG = "review_save_button"
+internal const val REVIEW_LANDSCAPE_TOOLS_TAG = "review_landscape_tools"
+
+/**
+ * Save's label, always whole (design review 2026-12-16: "Save all (…" on a 320 dp phone and in Tamil). The check
+ * mark shows only when the label fits beside it at full size; without room it goes, and a label that still does not
+ * fit on one line (even 15 % smaller) takes two centred lines instead of an ellipsis. Grows to 130 % at most: at a
+ * 200 % font size "Save all (3)" lost its page count.
+ */
+@Composable
+private fun SaveLabel(label: String) {
+    val style = MaterialTheme.typography.labelLarge.cappedFontScale()
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints(contentAlignment = Alignment.Center) {
+        val density = LocalDensity.current
+        val room = constraints.maxWidth
+        val width = remember(label, style, density) {
+            measurer.measure(label, style, maxLines = 1, softWrap = false, density = density).size.width
+        }
+        val iconRoom = with(density) { (24.dp + 8.dp).roundToPx() }
+        val withIcon = width + iconRoom <= room
+        val oneLine = width * 0.85f <= room
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (withIcon) {
+                Icon(Icons.Default.Check, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+            }
+            Text(
+                label,
+                style = style,
+                textAlign = TextAlign.Center,
+                maxLines = if (oneLine) 1 else 2,
+                overflow = TextOverflow.Ellipsis,
+                autoSize = TextAutoSize.StepBased(
+                    minFontSize = style.fontSize * (if (oneLine) 0.85f else 0.7f),
+                    maxFontSize = style.fontSize
+                )
+            )
+        }
     }
 }
 

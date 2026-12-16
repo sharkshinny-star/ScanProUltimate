@@ -20,6 +20,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import com.example.scanpro.core.designsystem.cappedFontScale
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -85,6 +86,7 @@ internal fun OrganizerTopBar(
     saveEnabled: Boolean,
     onSave: () -> Unit
 ) {
+    val titleStyle = MaterialTheme.typography.titleLarge.cappedFontScale()
     TopAppBar(
         windowInsets = WindowInsets(0, 0, 0, 0),
         title = {
@@ -92,11 +94,10 @@ internal fun OrganizerTopBar(
                 title,
                 maxLines = 1,
                 softWrap = false,
-                style = MaterialTheme.typography.titleMedium,
-                autoSize = TextAutoSize.StepBased(
-                    minFontSize = 12.sp,
-                    maxFontSize = MaterialTheme.typography.titleMedium.fontSize
-                ),
+                // The same title type as the other screens' bars (Recycle bin, Unsaved scans), grown to 130 % at most
+                // (design review 2026-12-16: it was titleMedium, a size smaller).
+                style = titleStyle,
+                autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = titleStyle.fontSize),
                 modifier = Modifier.semantics { heading() }
             )
         },

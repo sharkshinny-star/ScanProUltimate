@@ -430,6 +430,7 @@
     <string name="tools_page_turned_state">Turned %1$d degrees</string>
     <string name="tools_page_position">Position %1$d of %2$d</string>
     <string name="tools_organizer_drag_hint">Hold a page and drag it to reorder. Tap a page for more options.</string>
+    <string name="tools_organizer_rotate_hint">Tap a page to turn it 90°.</string>
     <string name="tools_extract_all_selected">That is the whole document. Select fewer pages to extract.</string>
     <string name="tools_img2pdf_drag_hint">Hold a page and drag it to reorder. Tap a page to crop, rotate or remove it.</string>
     <string name="tools_img2pdf_pages_count">Pages: %1$d</string>

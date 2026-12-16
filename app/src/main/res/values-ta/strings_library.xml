@@ -68,7 +68,7 @@
         <item quantity="one">%1$d பக்கம்</item>
         <item quantity="other">%1$d பக்கங்கள்</item>
     </plurals>
-    <string name="trash_doc_meta">%1$s • %2$s</string>
+    <string name="trash_doc_meta">%1$s · %2$s</string>
     <string name="trash_cd_more_actions">மேலும் செயல்கள்</string>
     <string name="trash_restore">மீட்டெடு</string>
     <string name="trash_delete_permanently">நிரந்தரமாக நீக்கு</string>

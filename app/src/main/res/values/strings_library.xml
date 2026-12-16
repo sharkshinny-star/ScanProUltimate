@@ -74,7 +74,7 @@
         <item quantity="one">%1$d page</item>
         <item quantity="other">%1$d pages</item>
     </plurals>
-    <string name="trash_doc_meta">%1$s • %2$s</string>
+    <string name="trash_doc_meta">%1$s · %2$s</string>
     <string name="trash_cd_more_actions">More actions</string>
     <string name="trash_restore">Restore</string>
     <string name="trash_delete_permanently">Delete permanently</string>

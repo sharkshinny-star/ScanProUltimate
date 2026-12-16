@@ -470,12 +470,7 @@ internal fun PdfPageOrganizerSheet(
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                         )
                     }
-                    when {
-                        extractsEverything -> OrganizerBanner(stringResource(R.string.tools_extract_all_selected), warning = true)
-                        mode == "organize" -> ReorderHintBanner(stringResource(R.string.tools_organizer_drag_hint), DragHintLayout.Grid)
-                        mode == "extract" -> OrganizerBanner(stringResource(R.string.tools_organizer_extract_title), warning = false)
-                        mode == "delete" -> OrganizerBanner(stringResource(R.string.tools_delete_pages_hint), warning = false)
-                    }
+                    OrganizerHint(mode, extractsEverything)
                     OrganizerOutcome(
                         mode = mode,
                         totalPages = totalPages,
@@ -665,4 +660,17 @@ private fun OrganizerOutcome(mode: String, totalPages: Int, keptCount: Int, turn
             .padding(horizontal = 16.dp, vertical = 2.dp)
             .semantics { liveRegion = LiveRegionMode.Polite }
     )
+}
+
+/** The line over the pages that says how this mode works, or that Extract has every page ticked. */
+@Composable
+internal fun OrganizerHint(mode: String, extractsEverything: Boolean) {
+    when {
+        extractsEverything -> OrganizerBanner(stringResource(R.string.tools_extract_all_selected), warning = true)
+        mode == "organize" -> ReorderHintBanner(stringResource(R.string.tools_organizer_drag_hint), DragHintLayout.Grid)
+        mode == "extract" -> OrganizerBanner(stringResource(R.string.tools_organizer_extract_title), warning = false)
+        mode == "delete" -> OrganizerBanner(stringResource(R.string.tools_delete_pages_hint), warning = false)
+        // Rotate pages said nothing about how to use it (design review 2026-12-16).
+        mode == "rotate" -> OrganizerBanner(stringResource(R.string.tools_organizer_rotate_hint), warning = false)
+    }
 }

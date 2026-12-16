@@ -14,7 +14,11 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.captureToImage
+import androidx.paging.LoadState
+import androidx.paging.LoadStates
 import androidx.paging.PagingData
+import androidx.compose.ui.test.onAllNodesWithTag
+import com.example.scanpro.feature.library.LIBRARY_FIRST_LOAD_TAG
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.example.scanpro.core.designsystem.ScanProTheme
 import com.example.scanpro.model.CropQuad
@@ -319,7 +323,9 @@ class ScreenScreenshotTest(private val dark: Boolean) {
             }
         }
         // Remembered: a new flow on every recomposition restarts paging, and the list never leaves "loading".
-        val flow = remember(list) { flowOf(PagingData.from(list)) }
+        // Explicit "not loading" states: the whole list is the only page, so nothing is left to load.
+        val done = LoadStates(LoadState.NotLoading(true), LoadState.NotLoading(true), LoadState.NotLoading(true))
+        val flow = remember(list) { flowOf(PagingData.from(list, sourceLoadStates = done)) }
         val items = if (mode == ScanProDestinations.HOME) null else flow.collectAsLazyPagingItems()
         LibraryScreen(
             mode = mode, overview = samples.overview, items = items, folder = "", favoritesOnly = false,
@@ -338,6 +344,17 @@ class ScreenScreenshotTest(private val dark: Boolean) {
         // Thumbnails decode on the IO dispatcher and entrance animations run on the clock; let both finish.
         // Paging also hands its first page over through the test dispatcher, so give it several rounds.
         repeat(12) {
+            compose.mainClock.advanceTimeBy(500)
+            compose.waitForIdle()
+            Thread.sleep(200)
+        }
+        // On a busy machine the first page sometimes arrived after the rounds above, and Files and search were
+        // captured as the first-load spinner. Wait until the list has replaced it (fails with a timeout instead
+        // of writing a misleading picture). Screens without a paged list never show this tag.
+        compose.waitUntil(timeoutMillis = 30_000) {
+            compose.onAllNodesWithTag(LIBRARY_FIRST_LOAD_TAG).fetchSemanticsNodes().isEmpty()
+        }
+        repeat(3) { // and give the cards' thumbnails time to decode
             compose.mainClock.advanceTimeBy(500)
             compose.waitForIdle()
             Thread.sleep(200)

@@ -131,6 +131,18 @@ class DocumentToolsAndGridLayoutTest {
         assertEquals(2, columns())
     }
 
+    // Design review 2026-12-16: at 2x text "Page options" and "Add page" wrap onto two lines and "Share" does not; the
+    // icons were centred with their labels, so they sat at different heights. They now share one top line.
+    @Test
+    @Config(fontScale = 2.0f)
+    fun barIconsSitInOneLineWhenLabelsWrap() {
+        show { }
+        val icons = rule.onAllNodesWithTag(DOC_BAR_ICON_TAG, useUnmergedTree = true).fetchSemanticsNodes()
+        assertEquals(4, icons.size)
+        val tops = icons.map { it.boundsInRoot.top / rule.density.density }
+        assertTrue("icon tops in dp: $tops", tops.max() - tops.min() < 0.5f)
+    }
+
     @Test
     fun moreToolsHiddenWithoutACallback() {
         show(onOpenTools = null)

@@ -390,6 +390,7 @@
     <string name="tools_page_turned_state">%1$d ಡಿಗ್ರಿ ತಿರುಗಿಸಲಾಗಿದೆ</string>
     <string name="tools_page_position">ಸ್ಥಾನ %1$d / %2$d</string>
     <string name="tools_organizer_drag_hint">ಪುಟವನ್ನು ಒತ್ತಿ ಹಿಡಿದು ಎಳೆದು ಕ್ರಮ ಬದಲಿಸಿ. ಇನ್ನಷ್ಟು ಆಯ್ಕೆಗಳಿಗೆ ಪುಟವನ್ನು ಟ್ಯಾಪ್ ಮಾಡಿ.</string>
+    <string name="tools_organizer_rotate_hint">ಪುಟವನ್ನು 90° ತಿರುಗಿಸಲು ಅದರ ಮೇಲೆ ಟ್ಯಾಪ್ ಮಾಡಿ.</string>
     <string name="tools_extract_all_selected">ಇದು ಇಡೀ ದಾಖಲೆ. ಹೊರತೆಗೆಯಲು ಕಡಿಮೆ ಪುಟಗಳನ್ನು ಆಯ್ಕೆಮಾಡಿ.</string>
     <string name="tools_img2pdf_drag_hint">ಪುಟವನ್ನು ಒತ್ತಿ ಹಿಡಿದು ಎಳೆದು ಕ್ರಮ ಬದಲಿಸಿ. ಕ್ರಾಪ್, ತಿರುಗಿಸಲು ಅಥವಾ ತೆಗೆಯಲು ಪುಟವನ್ನು ಟ್ಯಾಪ್ ಮಾಡಿ.</string>
     <string name="tools_img2pdf_pages_count">ಪುಟಗಳು: %1$d</string>

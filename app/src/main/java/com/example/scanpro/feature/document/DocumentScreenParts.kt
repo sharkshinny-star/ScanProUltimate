@@ -324,7 +324,9 @@ internal fun DocumentActionBar(
                 .padding(horizontal = 8.dp, vertical = 6.dp)
                 .testTag(DOC_ACTION_BAR_TAG),
             horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically
+            // Top, with each action's content from the top too: when a large font wraps one label onto two lines,
+            // the icons still sit in one line (design review 2026-12-16).
+            verticalAlignment = Alignment.Top
         ) {
             BarAction(Icons.Default.IosShare, stringResource(R.string.common_share), enabled, Modifier.weight(1f), onShare)
             BarAction(Icons.Default.Edit, stringResource(R.string.doc_page_options), enabled && canEditPage, Modifier.weight(1f), onEditPage)
@@ -356,6 +358,9 @@ internal fun DocumentActionBar(
 
 internal const val DOC_ACTION_BAR_TAG = "docActionBar"
 
+/** Each action's icon in the bottom bar (the icons sit in one line at any font size). */
+internal const val DOC_BAR_ICON_TAG = "docBarIcon"
+
 /** Each page cell in the Pages grid (audit row 10 layout test counts columns by it). */
 internal const val DOC_PAGE_CELL_TAG = "docPageCell"
 
@@ -369,9 +374,9 @@ private fun BarAction(icon: ImageVector, label: String, enabled: Boolean, modifi
             .alpha(if (enabled) 1f else 0.38f)
             .padding(horizontal = 4.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        verticalArrangement = Arrangement.Top
     ) {
-        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp).testTag(DOC_BAR_ICON_TAG))
         Spacer(Modifier.height(2.dp))
         Text(label, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }

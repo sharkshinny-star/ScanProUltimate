@@ -390,6 +390,7 @@
     <string name="tools_page_turned_state">%1$d டிகிரி திருப்பப்பட்டது</string>
     <string name="tools_page_position">நிலை %1$d / %2$d</string>
     <string name="tools_organizer_drag_hint">ஒரு பக்கத்தை அழுத்திப் பிடித்து இழுத்து வரிசையை மாற்றுங்கள். மேலும் விருப்பங்களுக்கு பக்கத்தைத் தட்டவும்.</string>
+    <string name="tools_organizer_rotate_hint">பக்கத்தை 90° சுழற்ற அதைத் தட்டுங்கள்.</string>
     <string name="tools_extract_all_selected">இது முழு ஆவணம். பிரித்தெடுக்க குறைவான பக்கங்களைத் தேர்ந்தெடுங்கள்.</string>
     <string name="tools_img2pdf_drag_hint">ஒரு பக்கத்தை அழுத்திப் பிடித்து இழுத்து வரிசையை மாற்றுங்கள். வெட்ட, சுழற்ற அல்லது நீக்க பக்கத்தைத் தட்டவும்.</string>
     <string name="tools_img2pdf_pages_count">பக்கங்கள்: %1$d</string>

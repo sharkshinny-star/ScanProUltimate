@@ -19,6 +19,9 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.platform.LocalDensity
+import com.example.scanpro.core.designsystem.cappedFontScale
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
@@ -97,6 +100,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.ui.semantics.liveRegion
@@ -324,13 +328,22 @@ internal fun QualityNotice(issues: Set<PageIssue>, onRetake: (() -> Unit)?, modi
         Row(Modifier.padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Default.Warning, contentDescription = null, tint = QualityAmber, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(10.dp))
-            Text(
-                qualityMessages(issues).map { stringResource(it) }.let { lines ->
-                    if (lines.size == 1) lines.single() else lines.joinToString("\n") { "\u2022 $it" }
-                },
-                style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.weight(1f, fill = false).padding(vertical = 6.dp)
-            )
+            val lines = qualityMessages(issues).map { stringResource(it) }
+            if (lines.size == 1) {
+                Text(lines.single(), style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f, fill = false).padding(vertical = 6.dp))
+            } else {
+                // A hanging indent: the bullets in a column of their own, so a wrapped line starts under its text, not
+                // under the bullet (design review 2026-12-16).
+                Column(Modifier.weight(1f, fill = false).padding(vertical = 6.dp)) {
+                    lines.forEach { line ->
+                        Row {
+                            Text("\u2022", style = MaterialTheme.typography.bodySmall, modifier = Modifier.clearAndSetSemantics { })
+                            Spacer(Modifier.width(6.dp))
+                            Text(line, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f, fill = false))
+                        }
+                    }
+                }
+            }
             if (onAdjustCrop != null && PageIssue.CHECK_EDGES in issues) {
                 TextButton(
                     onClick = onAdjustCrop,
@@ -411,8 +424,28 @@ internal class ReviewTool(val panel: Int, val icon: ImageVector, val label: Stri
 @Composable
 internal fun ReviewToolTabs(tools: List<ReviewTool>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
+    // One size for every label (design review 2026-12-16: at a 200 % font size "Reorder" alone shrank to fit and read
+    // smaller than Crop, Filters and Adjust). Grown to 130 % at most, then shrunk together until the longest label
+    // fits its tab, measured bold as the selected tab draws it.
+    val baseStyle = MaterialTheme.typography.labelSmall.cappedFontScale()
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints(modifier) {
+    val density = LocalDensity.current
+    val labels = tools.map { it.label }
+    val tabWidth = with(density) {
+        // Row padding 2 dp a side, 3 dp gaps, 4 dp padding a side in each tab.
+        ((constraints.maxWidth - (4 + 3 * (tools.size - 1)).dp.roundToPx()) / tools.size.coerceAtLeast(1) - 8.dp.roundToPx()).coerceAtLeast(1)
+    }
+    val labelStyle = remember(labels, baseStyle, tabWidth, density) {
+        val widest = labels.maxOfOrNull {
+            measurer.measure(it, baseStyle.copy(fontWeight = FontWeight.Bold), maxLines = 1, softWrap = false, density = density).size.width
+        } ?: 0
+        val scale = if (widest <= tabWidth) 1f else (tabWidth.toFloat() / widest).coerceAtLeast(0.6f) * 0.98f
+        baseStyle.copy(fontSize = baseStyle.fontSize * scale)
+    }
     Row(
-        modifier
+        Modifier
+            .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
             .background(scheme.surfaceContainerHigh)
             .padding(2.dp),
@@ -446,12 +479,13 @@ internal fun ReviewToolTabs(tools: List<ReviewTool>, selected: Int, onSelect: (I
                 Spacer(Modifier.height(1.dp))
                 FitText(
                     tool.label,
-                    style = MaterialTheme.typography.labelSmall,
+                    style = labelStyle,
                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                     color = content
                 )
             }
         }
+    }
     }
 }
 
@@ -772,46 +806,74 @@ internal fun detectQuad(image: Bitmap): CropQuad {
 /** Memory the review filmstrip may spend on page thumbnails. */
 private const val THUMBNAIL_CACHE_BYTES = 8 * 1024 * 1024
 
-/** The review's per-page "Enhance" switch (T52), one row under the filter strip, at least 48 dp high. */
+/**
+ * The review's per-page "Enhance" switch (T52), one row under the filter strip, at least 48 dp high. On Original its
+ * caption sits beside the label; when that leaves it too narrow (more than two lines, as at a 200 % font size, where
+ * it ended "photo as t…"), the caption takes its own full-width line under the row (design review 2026-12-16).
+ */
 @Composable
 internal fun ReviewEnhanceRow(enhance: Boolean, original: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            // At least one touch-target high, and taller when large text wraps the hint (T54-06).
-            .heightIn(min = 48.dp)
-            .padding(horizontal = 16.dp)
-            // Enhance does nothing to Original (the photo as taken): the switch is shown greyed there, its setting
-            // kept for the other filters (T54-07).
-            .toggleable(value = enhance, enabled = enabled && !original, role = Role.Switch, onValueChange = onChange)
-            .testTag("review_enhance"),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
-        Spacer(Modifier.width(8.dp))
-        Text(stringResource(R.string.scan_review_enhance), style = MaterialTheme.typography.labelLarge, maxLines = 1)
-        if (original) {
-            Spacer(Modifier.width(8.dp))
-            Text(
-                stringResource(R.string.scan_review_enhance_original),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                // Four lines: at a 200 % font size two cut it to "Original always sh…".
-                maxLines = 4,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
-            )
-        } else {
-            Spacer(Modifier.weight(1f))
+    val label = stringResource(R.string.scan_review_enhance)
+    val caption = if (original) stringResource(R.string.scan_review_enhance_original) else null
+    val labelStyle = MaterialTheme.typography.labelLarge
+    val captionStyle = MaterialTheme.typography.bodySmall
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val density = LocalDensity.current
+        val width = constraints.maxWidth
+        val stacked = caption != null && remember(label, caption, labelStyle, captionStyle, width, density) {
+            val labelWidth = measurer.measure(label, labelStyle, maxLines = 1, softWrap = false, density = density).size.width
+            // Padding, icon, the gaps and the 52 dp switch around the caption.
+            val fixed = with(density) { (16.dp + 18.dp + 8.dp + 8.dp + 8.dp + 52.dp + 16.dp).roundToPx() }
+            val room = width - fixed - labelWidth
+            room < with(density) { 96.dp.roundToPx() } ||
+                measurer.measure(caption, captionStyle, constraints = Constraints(maxWidth = room), density = density).lineCount > 2
         }
-        // The disabled switch drew its thumb in the page colour in dark, so it read as a hole (audit 2026-12-11, D5).
-        Switch(
-            checked = enhance, onCheckedChange = null, enabled = enabled && !original,
-            colors = SwitchDefaults.colors(
-                disabledUncheckedThumbColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
-                disabledUncheckedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.6f),
+        val captionText: @Composable (Modifier) -> Unit = { modifier ->
+            Text(
+                caption.orEmpty(),
+                style = captionStyle,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                // Four lines beside the label; on its own line it has the full width.
+                maxLines = if (stacked) Int.MAX_VALUE else 4,
+                overflow = TextOverflow.Ellipsis,
+                modifier = modifier
             )
-        )
+        }
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+                // Enhance does nothing to Original (the photo as taken): the switch is shown greyed there, its setting
+                // kept for the other filters (T54-07).
+                .toggleable(value = enhance, enabled = enabled && !original, role = Role.Switch, onValueChange = onChange)
+                .testTag("review_enhance")
+        ) {
+            Row(
+                // At least one touch-target high, and taller when large text wraps the hint (T54-06).
+                Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(label, style = labelStyle, maxLines = 1)
+                if (caption != null && !stacked) {
+                    Spacer(Modifier.width(8.dp))
+                    captionText(Modifier.weight(1f))
+                } else {
+                    Spacer(Modifier.weight(1f))
+                }
+                // The disabled switch drew its thumb in the page colour in dark, so it read as a hole (audit 2026-12-11, D5).
+                Switch(
+                    checked = enhance, onCheckedChange = null, enabled = enabled && !original,
+                    colors = SwitchDefaults.colors(
+                        disabledUncheckedThumbColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
+                        disabledUncheckedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.6f),
+                    )
+                )
+            }
+            if (stacked) captionText(Modifier.fillMaxWidth().padding(bottom = 8.dp))
+        }
     }
 }
 

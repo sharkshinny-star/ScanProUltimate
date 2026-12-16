@@ -390,6 +390,7 @@
     <string name="tools_page_turned_state">%1$d डिग्री घुमाया गया</string>
     <string name="tools_page_position">स्थिति %1$d / %2$d</string>
     <string name="tools_organizer_drag_hint">किसी पेज को दबाकर रखें और खींचकर क्रम बदलें। और विकल्पों के लिए पेज पर टैप करें।</string>
+    <string name="tools_organizer_rotate_hint">पेज को 90° घुमाने के लिए उस पर टैप करें।</string>
     <string name="tools_extract_all_selected">यह पूरा दस्तावेज़ है। निकालने के लिए कम पेज चुनें।</string>
     <string name="tools_img2pdf_drag_hint">किसी पेज को दबाकर रखें और खींचकर क्रम बदलें। क्रॉप, घुमाने या हटाने के लिए पेज पर टैप करें।</string>
     <string name="tools_img2pdf_pages_count">पेज: %1$d</string>
