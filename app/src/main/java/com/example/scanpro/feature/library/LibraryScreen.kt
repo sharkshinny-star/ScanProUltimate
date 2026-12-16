@@ -18,6 +18,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -615,7 +618,9 @@ internal fun LibraryScreen(
                                 }
                             }
                             if (!isHome && !onPhoneTab) Box {
-                                IconButton(onClick = { sortMenuOpen = true }) {
+                                // The icon alone does not say which order is on: TalkBack reads it as the button's state.
+                                val sortState = stringResource(sort.label) + ", " + stringResource(if (sortAscending) sort.ascendingLabel else sort.descendingLabel)
+                                IconButton(onClick = { sortMenuOpen = true }, modifier = Modifier.semantics { stateDescription = sortState }) {
                                     Icon(Icons.AutoMirrored.Rounded.Sort, contentDescription = stringResource(R.string.lib_cd_sort))
                                 }
                                 DropdownMenu(expanded = sortMenuOpen, onDismissRequest = { sortMenuOpen = false }) {
@@ -869,24 +874,30 @@ internal fun LibraryScreen(
                             onImportPdf = onImportPdf,
                             onClearFilters = { onQueryChange(""); onFavoritesOnlyChange(false); onTagChange("") }
                         )
-                        gridMode -> LazyVerticalGrid(
-                            columns = GridCells.Adaptive(156.dp),
-                            modifier = Modifier.weight(1f),
-                            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 32.dp),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            items(count = list.itemCount, key = list.itemKey { it.id }, contentType = { "document_grid_card" }) { index ->
-                                val doc = list[index] ?: return@items
-                                // New, deleted and re-sorted documents fade and glide into place (F146).
-                                Box(Modifier.animateItem()) {
-                                    DocumentGridCard(
-                                        document = doc,
-                                        selected = doc.id in selected,
-                                        onClick = { if (selecting) toggleSelection(doc.id) else onOpenDocument(doc.id) },
-                                        onLongClick = { toggleSelection(doc.id) },
-                                        menu = if (selecting) null else cardMenu(doc)
-                                    )
+                        // As many columns as fit cards wide enough for a name at this text size (fewer at a large one):
+                        // counted here, so a card knows when it is alone in its row. The box has the list's bounded slot.
+                        gridMode -> BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                            val columns = documentGridColumns(maxWidth - 32.dp, LocalDensity.current.fontScale)
+                            LazyVerticalGrid(
+                                columns = GridCells.Fixed(columns),
+                                modifier = Modifier.fillMaxSize(),
+                                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 32.dp),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                items(count = list.itemCount, key = list.itemKey { it.id }, contentType = { "document_grid_card" }) { index ->
+                                    val doc = list[index] ?: return@items
+                                    // New, deleted and re-sorted documents fade and glide into place (F146).
+                                    Box(Modifier.animateItem()) {
+                                        DocumentGridCard(
+                                            document = doc,
+                                            selected = doc.id in selected,
+                                            onClick = { if (selecting) toggleSelection(doc.id) else onOpenDocument(doc.id) },
+                                            onLongClick = { toggleSelection(doc.id) },
+                                            menu = if (selecting) null else cardMenu(doc),
+                                            singleColumn = columns == 1
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -903,7 +914,8 @@ internal fun LibraryScreen(
                                         selected = doc.id in selected,
                                         onClick = { if (selecting) toggleSelection(doc.id) else onOpenDocument(doc.id) },
                                         onLongClick = { toggleSelection(doc.id) },
-                                        menu = if (selecting) null else cardMenu(doc)
+                                        menu = if (selecting) null else cardMenu(doc),
+                                        reserveMenuSpace = selecting
                                     )
                                 }
                             }

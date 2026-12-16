@@ -81,6 +81,9 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.material3.ripple
 import androidx.compose.ui.semantics.Role
 import com.example.scanpro.core.ui.cardTitleLines
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 
 /*
  * Document cards for the library. Three shapes share one look: a paper-like thumbnail with a soft shadow on
@@ -182,6 +185,47 @@ private fun cardColors(selected: Boolean): Pair<Color, Color> {
     return container to border
 }
 
+/** The page preview of a grid card (layout tests measure it). */
+internal const val DOCUMENT_GRID_PREVIEW_TAG = "document_grid_preview"
+
+/** The narrowest grid card at the normal text size: two columns on a 360 dp phone. */
+private val GRID_CELL_MIN = 156.dp
+
+/** A page preview in a one-column grid is no taller than this (the card is as wide as the screen there). */
+private val GRID_SINGLE_COLUMN_THUMBNAIL_MAX = 200.dp
+
+/**
+ * The narrowest a grid card may be at [fontScale]: wide enough for about eleven bold characters of a name on a line.
+ * Up to 150 % text that is the usual 156 dp; above it the card must be wider, so a phone's grid drops to one column
+ * (at 200 % two columns fitted eight characters and broke "agreement," in the middle: "agreemen / t, flat 3B").
+ */
+internal fun documentGridMinCell(fontScale: Float): Dp = maxOf(GRID_CELL_MIN, (20f + 90f * fontScale).dp)
+
+/** Columns of the Files grid in [available] width (the grid's own, without its 16 dp sides), 12 dp apart. */
+internal fun documentGridColumns(available: Dp, fontScale: Float): Int =
+    ((available + 12.dp) / (documentGridMinCell(fontScale) + 12.dp)).toInt().coerceAtLeast(1)
+
+/**
+ * Lines a name may take in a list row: as on a grid card, and one more from 175 % text, where the row fits about ten
+ * characters a line beside the thumbnail, the star and ⋮ (two lines ended at "Acme Supplies in…").
+ */
+@Composable
+@ReadOnlyComposable
+private fun listTitleLines(): Int = cardTitleLines() + if (LocalDensity.current.fontScale >= 1.75f) 1 else 0
+
+/**
+ * A search snippet cut to begin at most [maxLead] characters before its first matched word, on a word, with "…"
+ * where it was cut. FTS puts up to a dozen words before the match; at a large text size the two lines of the card
+ * ended before the matched word, so the card did not show why the document was found.
+ */
+internal fun snippetFromMatch(snippet: String, maxLead: Int = 14): String {
+    val match = snippet.indexOf(SNIPPET_MATCH_START)
+    if (match <= maxLead) return snippet
+    val space = snippet.indexOf(' ', match - maxLead)
+    val start = if (space < 0 || space >= match) match else space + 1
+    return "…" + snippet.substring(start)
+}
+
 /** Full-width row: thumbnail, title and metadata. Used by Files in list mode and by the Home recents. */
 @Composable
 internal fun DocumentListCard(
@@ -190,7 +234,13 @@ internal fun DocumentListCard(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     /** The card's ⋮ quick menu; null hides it (while selecting). */
-    menu: DocumentCardMenu? = null
+    menu: DocumentCardMenu? = null,
+    /**
+     * Keeps the ⋮ button's 48 dp free while [menu] is null. Files passes it while selecting: without it the name
+     * gained that width, a two-line name became one line and the list moved under the finger that had just
+     * long-pressed (seen in the 2026-12-16 review renders).
+     */
+    reserveMenuSpace: Boolean = false
 ) {
     val updatedText = rememberUpdatedText(document.updatedAt)
     val (container, border) = cardColors(selected)
@@ -227,8 +277,8 @@ internal fun DocumentListCard(
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
                 // Two lines, like the grid card (audit 2026-12-11, U10): one line cut "Acme Supplies invoice 4471" before
-                // the number that tells two invoices apart.
-                maxLines = 2,
+                // the number that tells two invoices apart. More at a large text size, as on the grid card.
+                maxLines = listTitleLines(),
                 overflow = TextOverflow.Ellipsis,
                 // Travels to the document screen's title bar when opened (U7, F397).
                 modifier = Modifier.sharedDocumentTitle(document.id)
@@ -238,14 +288,16 @@ internal fun DocumentListCard(
                 stringResource(R.string.lib_card_meta_three, pagesLabel(LocalContext.current, document.pageCount), formatBytes(LocalContext.current, document.sizeBytes), updatedText),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
+                // More lines at a large text size, in step with the name: one line ended at "2 pages · 412 …", without
+                // the size or the date.
+                maxLines = listTitleLines() - 1,
                 overflow = TextOverflow.Ellipsis
             )
             // Search: the page text around a word that matched only there, so it is clear why the document is listed.
             document.matchSnippet?.let { snippet ->
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    highlightedSnippet(snippet, MaterialTheme.colorScheme.primary),
+                    highlightedSnippet(remember(snippet) { snippetFromMatch(snippet) }, MaterialTheme.colorScheme.primary),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
@@ -268,6 +320,7 @@ internal fun DocumentListCard(
             Icon(Icons.Rounded.Star, contentDescription = stringResource(R.string.lib_cd_favorite), tint = favouriteStarColour(), modifier = Modifier.size(18.dp))
         }
         if (menu != null) DocumentCardMenuButton(document, menu)
+        else if (reserveMenuSpace) Spacer(Modifier.size(48.dp))
     }
 }
 
@@ -336,7 +389,12 @@ internal fun DocumentGridCard(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     /** The card's ⋮ quick menu; null hides it (while selecting). */
-    menu: DocumentCardMenu? = null
+    menu: DocumentCardMenu? = null,
+    /**
+     * The grid has one column (a narrow phone, or a large text size): the card is as wide as the screen, so the page
+     * preview is kept to 200 dp tall and the name takes only the lines it needs (no neighbour to line up with).
+     */
+    singleColumn: Boolean = false
 ) {
     val (container, border) = cardColors(selected)
     val cardScale = selectedCardScale(selected)
@@ -368,10 +426,13 @@ internal fun DocumentGridCard(
     ) {
         // The page fills most of a page-shaped panel: at 78% of a squarer one the scan itself was small (UI pass 2026-11-16).
         // No grey panel behind it any more (UI pass 2026-12-11, item 3): a page in a frame in a card read as three boxes.
+        // As wide as the card when it has neighbours (the width decides); centred and at most 200 dp tall when alone.
         Box(
             Modifier
-                .fillMaxWidth()
-                .aspectRatio(0.78f),
+                .heightIn(max = if (singleColumn) GRID_SINGLE_COLUMN_THUMBNAIL_MAX else Dp.Unspecified)
+                .aspectRatio(0.78f)
+                .align(Alignment.CenterHorizontally)
+                .testTag(DOCUMENT_GRID_PREVIEW_TAG),
             contentAlignment = Alignment.Center
         ) {
             PaperThumbnail(
@@ -394,7 +455,7 @@ internal fun DocumentGridCard(
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.Bold,
             maxLines = cardTitleLines(),
-            minLines = cardTitleLines(),
+            minLines = if (singleColumn) 1 else cardTitleLines(),
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.fillMaxWidth().sharedDocumentTitle(document.id)
         )
@@ -406,7 +467,8 @@ internal fun DocumentGridCard(
                 // Two lines: at a 200 % font size one line showed only "2 pag…" beside the ⋮ button.
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
+                // Clear of the card's edge when it does take two lines (they filled the row to the border).
+                modifier = Modifier.weight(1f).padding(vertical = 4.dp)
             )
             // 48 dp: the smallest touch target Android recommends (it was 32 dp).
             if (menu != null) DocumentCardMenuButton(document, menu, Modifier.size(48.dp))

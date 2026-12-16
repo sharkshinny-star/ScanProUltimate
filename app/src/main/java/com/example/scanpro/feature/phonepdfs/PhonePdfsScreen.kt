@@ -953,11 +953,13 @@ private fun KindTile(file: PhoneFile, size: Dp) {
 private fun details(file: PhoneFile, withFolder: Boolean = true): String {
     val context = LocalContext.current
     return buildList {
-        if (withFolder && file.folder.isNotBlank()) add(file.folder)
         if (file.size > 0) add(Formatter.formatShortFileSize(context, file.size))
         if (file.modified > 0) add(
             DateUtils.formatDateTime(context, file.modified, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH or DateUtils.FORMAT_SHOW_YEAR)
         )
+        // The folder last: a long path ("Download/WhatsApp Documents") used to take the whole line and cut off the
+        // size and the date the list is sorted by; now the end of the path is what the line cuts.
+        if (withFolder && file.folder.isNotBlank()) add(file.folder)
     }.joinToString(" · ")
 }
 

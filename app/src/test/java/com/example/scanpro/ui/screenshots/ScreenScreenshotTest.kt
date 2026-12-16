@@ -13,6 +13,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.captureToImage
 import androidx.paging.LoadState
 import androidx.paging.LoadStates
@@ -113,6 +117,34 @@ class ScreenScreenshotTest(private val dark: Boolean) {
     // A word found only in a page's text: the result shows that text with the word highlighted.
     @Test
     fun searchText() = shoot("04b-search-text") { Library(ScanProDestinations.SEARCH, query = "northwind") }
+
+    // The states the first Files and search review had no picture of: selecting, an empty search field with recent
+    // searches, a search that finds nothing, and the list and search at 200 % text.
+    @Test
+    fun filesSelection() = shoot("03c-files-selection", act = ::selectTwo) { Library(ScanProDestinations.FILES) }
+
+    @Test
+    fun filesListSelection() = shoot("03d-files-list-selection", act = ::selectTwo) { Library(ScanProDestinations.FILES, grid = false) }
+
+    @Test
+    fun searchEmpty() = shoot("04c-search-empty") { Library(ScanProDestinations.SEARCH, recent = listOf("invoice", "passport", "lease agreement")) }
+
+    @Test
+    fun searchNoResults() = shoot("04d-search-none") { Library(ScanProDestinations.SEARCH, query = "zebra") }
+
+    @Test
+    fun filesListText200() = shoot("13g-files-list-text200") { LargeText(2f) { Library(ScanProDestinations.FILES, grid = false) } }
+
+    @Test
+    fun searchText200() = shoot("13h-search-text200") { LargeText(2f) { Library(ScanProDestinations.SEARCH, query = "northwind") } }
+
+    @Test
+    fun filesSelectionText200() = shoot("13i-files-selection-text200", act = ::selectTwo) { LargeText(2f) { Library(ScanProDestinations.FILES) } }
+
+    private fun selectTwo() {
+        compose.onNodeWithText("Acme Supplies invoice 4471").performTouchInput { longClick() }
+        compose.onNodeWithText("Lease agreement, flat 3B").performClick()
+    }
 
     @Test
     fun emptyHome() = shoot("05-home-empty") {
@@ -310,7 +342,7 @@ class ScreenScreenshotTest(private val dark: Boolean) {
     }
 
     @Composable
-    private fun Library(mode: String, query: String = "", grid: Boolean = true) {
+    private fun Library(mode: String, query: String = "", grid: Boolean = true, recent: List<String> = emptyList()) {
         val list = if (query.isEmpty()) samples.summaries else samples.summaries.mapNotNull { summary ->
             when {
                 summary.title.contains(query, true) -> summary
@@ -333,11 +365,12 @@ class ScreenScreenshotTest(private val dark: Boolean) {
             query = query, busy = false, busyLabel = null, snackbarHostState = SnackbarHostState(),
             onQueryChange = {}, onOpenDocument = {}, onStartScan = {}, onImportImages = {}, onImportPdf = {},
             onTrash = {}, onSearch = {}, onBack = {}, onBulkDelete = { false }, onShareSelected = {},
-            onRenameFolder = { _, _ -> }, onTab = {}, savedGrid = grid, keptScanCount = if (mode == ScanProDestinations.HOME) 1 else 0
+            onRenameFolder = { _, _ -> }, onTab = {}, savedGrid = grid, keptScanCount = if (mode == ScanProDestinations.HOME) 1 else 0,
+            recentSearches = recent
         )
     }
 
-    private fun shoot(name: String, content: @Composable () -> Unit) {
+    private fun shoot(name: String, act: (() -> Unit)? = null, content: @Composable () -> Unit) {
         compose.setContent {
             ScanProTheme(themeMode = if (dark) ThemeMode.DARK else ThemeMode.LIGHT) { content() }
         }
@@ -358,6 +391,11 @@ class ScreenScreenshotTest(private val dark: Boolean) {
             compose.mainClock.advanceTimeBy(500)
             compose.waitForIdle()
             Thread.sleep(200)
+        }
+        // A gesture on the settled screen (selecting documents), then its animations.
+        act?.let {
+            it()
+            repeat(3) { compose.mainClock.advanceTimeBy(500); compose.waitForIdle() }
         }
         val image = compose.onRoot().captureToImage().asAndroidBitmap()
         File(outDir, "$name-${if (dark) "dark" else "light"}.png").outputStream().use {

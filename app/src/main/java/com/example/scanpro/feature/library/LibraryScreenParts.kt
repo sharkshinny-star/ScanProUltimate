@@ -303,7 +303,9 @@ internal fun EmptyLibrary(
             if (query.isNotBlank() || favoritesOnly || tag.isNotBlank()) {
                 Spacer(Modifier.height(16.dp))
                 OutlinedButton(onClick = onClearFilters, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text(stringResource(R.string.lib_empty_clear_filters), textAlign = TextAlign.Center)
+                    // Named for what it does: with only a search typed there is no filter to clear (design review 2026-12-16).
+                    val onlySearch = !favoritesOnly && tag.isBlank()
+                    Text(stringResource(if (onlySearch) R.string.lib_cd_clear_search else R.string.lib_empty_clear_filters), textAlign = TextAlign.Center)
                 }
             }
         }
