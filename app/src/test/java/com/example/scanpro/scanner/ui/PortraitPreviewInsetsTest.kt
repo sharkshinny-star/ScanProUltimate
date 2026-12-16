@@ -29,7 +29,7 @@ class PortraitPreviewInsetsTest {
     }
 
     @Test fun aTallScreenWhereTheFrameAlreadyFitsIsUntouched() {
-        assertEquals(0f to 0f, portraitPreviewInsets(900, 2600, 500, maxRise))
+        assertEquals(PreviewInsets.NONE, portraitPreviewInsets(900, 2600, 500, maxRise))
     }
 
     @Test fun neverAboveTheScreen() {

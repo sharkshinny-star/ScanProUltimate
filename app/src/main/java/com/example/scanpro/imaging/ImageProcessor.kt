@@ -320,7 +320,7 @@ object ImageProcessor {
         try {
             return PageFilter.entries.associateWith { filter ->
                 val start = if (filter == PageFilter.ORIGINAL || enhanced == null || (picture && filter == PageFilter.AUTO)) base else enhanced
-                val styled = MatFilters.style(start.clone(), filter, plain, picture = picture && filter == PageFilter.AUTO)
+                val styled = MatFilters.style(start.clone(), filter, plain, picture = picture && filter == PageFilter.AUTO, alreadyEnhanced = start === enhanced)
                 try {
                     convert(styled)
                 } finally {

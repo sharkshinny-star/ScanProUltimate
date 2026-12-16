@@ -138,6 +138,8 @@ enum class HeaderScene(val millis: Int) {
 private const val REST_MILLIS = 5000
 /** While resting, the wait before the sky's next frame: with the wait for the display, about 30 frames a second. */
 private const val SKY_REST_FRAME_GAP_MILLIS = 24L
+/** Where in its pass the scene stands when nothing may move (Battery Saver or animations off): the middle, fully shown. */
+internal const val STILL_SCENE_POINT = 0.5f
 
 private const val SCENE_PREFS = "header_scenes"
 private const val KEY_BAG = "bag"
@@ -175,7 +177,8 @@ internal object HeaderSceneBag {
  *
  * Each scene fades in and out at the ends of its pass, so nothing pops into view beside the name. After
  * [MAX_SCENES_PER_VISIT] scenes only the still sky stays (no more frames) until a tap. With animations turned off in
- * the phone's settings, or with Battery Saver on, only the still sky is drawn.
+ * the phone's settings, or with Battery Saver on, one scene is drawn standing still in the middle of its pass (design
+ * review 2026-12-16: the bare sky looked like a broken or empty strip; the owner's phone was in Battery Saver).
  *
  * [still] draws one scene at a fixed point of its pass (0 to 1), for screenshots.
  */
@@ -201,8 +204,8 @@ fun HeaderSceneStrip(
     // A new number each pass, so a scene varies a little each time it comes round (how many birds, their heights).
     val seed = remember { mutableIntStateOf(Random.nextInt()) }
     if (still == null) {
-        // Battery Saver turned on mid-scene: the scene goes and the still sky stays.
-        LaunchedEffect(animated) { if (!animated) { progress.floatValue = -1f; exit.floatValue = 0f } }
+        // Battery Saver (or no animations): one scene stands still mid-pass, fully faded in; nothing moves.
+        LaunchedEffect(animated) { if (!animated) { progress.floatValue = STILL_SCENE_POINT; exit.floatValue = 0f } }
     }
     if (animated) {
         val context = LocalContext.current.applicationContext

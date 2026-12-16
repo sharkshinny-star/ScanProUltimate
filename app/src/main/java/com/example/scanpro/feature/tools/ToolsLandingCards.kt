@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools
 
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.material3.ripple
@@ -136,8 +137,9 @@ private fun ToolCard(
             maxLines = 2,
             overflow = TextOverflow.Ellipsis
         )
-        if (description != null) {
-            // One line at most; the whole line is still read out (see the semantics above).
+        // One line at most; the whole line is still read out (see the semantics above). From 150 % text the line held
+        // only a word or two ("Combine …"), so it is left out there and the tool's name stands alone (design review).
+        if (description != null && LocalDensity.current.fontScale < TILE_DESCRIPTION_MAX_FONT_SCALE) {
             Text(
                 description,
                 style = MaterialTheme.typography.bodySmall,
@@ -290,3 +292,6 @@ internal fun SearchResultRow(hit: SearchHit, onClick: () -> Unit) {
         }
     }
 }
+
+/** Font scale from which a tool tile shows its name only (its description is still read out). */
+internal const val TILE_DESCRIPTION_MAX_FONT_SCALE = 1.5f

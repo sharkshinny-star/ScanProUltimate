@@ -226,7 +226,6 @@ import androidx.camera.core.UseCase
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
 import androidx.core.app.ActivityCompat
 import androidx.exifinterface.media.ExifInterface
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -1758,15 +1757,17 @@ fun CameraScannerScreen(
         // black bars at the sides, the box may rise a little under the hint chips ([portraitPreviewInsets]).
         // Landscape: the panel is on the right, and the box ends where it starts.
         val density = LocalDensity.current
-        val previewInsets: Pair<Dp, Dp> =
-            if (landscape || screenSize.width == 0 || panelHeightPx == 0) 0.dp to 0.dp else {
+        val previewInsets: PreviewInsets =
+            if (landscape || screenSize.width == 0 || panelHeightPx == 0) PreviewInsets.NONE else {
                 // The hint chip is not in the portrait panel (it sits above the viewfinder), so the panel's height is steady.
-                val (top, bottom) = portraitPreviewInsets(screenSize.width, screenSize.height, panelHeightPx, with(density) { PREVIEW_MAX_RISE.toPx() })
-                with(density) { top.toDp() to bottom.toDp() }
+                portraitPreviewInsets(screenSize.width, screenSize.height, panelHeightPx, with(density) { PREVIEW_MAX_RISE.toPx() })
             }
-        val previewTop by androidx.compose.animation.core.animateDpAsState(previewInsets.first, tween(MotionTokens.SMALL_MS), label = "previewTop")
-        val previewBottom by androidx.compose.animation.core.animateDpAsState(previewInsets.second, tween(MotionTokens.SMALL_MS), label = "previewBottom")
-        Box(Modifier.fillMaxSize().padding(top = previewTop, bottom = previewBottom, end = panelClearance)) {
+        val previewTop by androidx.compose.animation.core.animateDpAsState(with(density) { previewInsets.top.toDp() }, tween(MotionTokens.SMALL_MS), label = "previewTop")
+        val previewBottom by androidx.compose.animation.core.animateDpAsState(with(density) { previewInsets.bottom.toDp() }, tween(MotionTokens.SMALL_MS), label = "previewBottom")
+        // One box for the camera image and everything drawn in its coordinates (page outline, QR outlines): both use this
+        // same modifier, so the outlines can never drift from the image (code review 2026-12-16).
+        val previewArea = Modifier.fillMaxSize().padding(top = previewTop, bottom = previewBottom, end = panelClearance)
+        Box(previewArea) {
             AndroidView(
                 factory = { previewView },
                 modifier = Modifier.fillMaxSize().graphicsLayer { alpha = previewAlpha },
@@ -1859,7 +1860,7 @@ fun CameraScannerScreen(
         // QR viewfinder and tappable code outlines (2026-11-18): in the same padded box as the camera image, so the
         // outlines land on the codes when the preview is inset (landscape panel, short phones), and before the zoom pill
         // and status chip so the dimming layer is no longer drawn over them.
-        Box(Modifier.fillMaxSize().padding(top = previewTop, bottom = previewBottom, end = panelClearance)) {
+        Box(previewArea) {
             if (scanState.barcodeMode && foundCode == null) {
                 QrViewfinder(
                     hint = stringResource(
@@ -2578,11 +2579,18 @@ internal val PREVIEW_MAX_RISE = 56.dp
  * width. The page outline is drawn in the same box, so it follows. Where the screen is too short the box rises as far
  * as it may and the bars that remain are narrower. (0, 0) where the frame fits as it is.
  */
-internal fun portraitPreviewInsets(width: Int, height: Int, panelHeight: Int, maxRise: Float): Pair<Float, Float> {
+internal fun portraitPreviewInsets(width: Int, height: Int, panelHeight: Int, maxRise: Float): PreviewInsets {
     val frameHeight = width * 4f / 3f
     val limit = height - panelHeight.toFloat()
     val naturalTop = (height - frameHeight) / 2f
-    if (naturalTop + frameHeight <= limit) return 0f to 0f
+    if (naturalTop + frameHeight <= limit) return PreviewInsets.NONE
     val top = maxOf(limit - frameHeight, naturalTop - maxRise).coerceAtLeast(0f)
-    return top to panelHeight.toFloat()
+    return PreviewInsets(top = top, bottom = panelHeight.toFloat())
+}
+
+/** Space in px above and below the viewfinder box ([portraitPreviewInsets]). */
+internal data class PreviewInsets(val top: Float, val bottom: Float) {
+    companion object {
+        val NONE = PreviewInsets(0f, 0f)
+    }
 }

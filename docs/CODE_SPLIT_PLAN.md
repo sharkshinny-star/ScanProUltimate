@@ -50,7 +50,7 @@ Do not split the app into more Gradle modules: at this size it adds build comple
 ### 1. `CameraScannerScreen.kt` (the hard one)
 
 It is a single function of about 2,400 lines, so this is not "move functions to files". It is extraction from one
-function. Parts already live beside it (`CameraScannerParts.kt`, `ScannerQualityIndicators.kt`, `BookSplitOverlay.kt`,
+function. Parts already live beside it (`CameraScannerParts.kt`, `BookSplitOverlay.kt`,
 `QrOverlay.kt`, `ScanReviewParts.kt`): follow that pattern.
 
 Steps, each its own commit, tests after each:

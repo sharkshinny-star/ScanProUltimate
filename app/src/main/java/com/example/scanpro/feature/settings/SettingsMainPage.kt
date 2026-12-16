@@ -36,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
@@ -172,17 +173,31 @@ private fun LibraryCard(overview: SettingsOverview, onOpenFiles: () -> Unit, onF
             trailing = { Chevron() },
             onClick = onOpenFiles
         )
-        // The library in three figures (2026-11-19); it was one line of small text under the title.
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .height(IntrinsicSize.Max)
-                .padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            LibraryStat(overview.documentCount.toString(), stringResource(R.string.settings_stat_documents), Modifier.weight(1f).fillMaxHeight())
-            LibraryStat(formatBytes(context, overview.storageBytes), stringResource(R.string.settings_stat_storage), Modifier.weight(1f).fillMaxHeight())
-            LibraryStat(overview.trashCount.toString(), stringResource(R.string.settings_stat_recycle_bin), Modifier.weight(1f).fillMaxHeight())
+        // The library in three figures (2026-11-19); it was one line of small text under the title. With very large text
+        // (150 % and up) the three cards no longer fit side by side ("48" lost its "MB", labels broke mid-word), so they
+        // are stacked, each one line wide (design review 2026-12-16).
+        val stats = listOf(
+            overview.documentCount.toString() to stringResource(R.string.settings_stat_documents),
+            formatBytes(context, overview.storageBytes) to stringResource(R.string.settings_stat_storage),
+            overview.trashCount.toString() to stringResource(R.string.settings_stat_recycle_bin)
+        )
+        if (LocalDensity.current.fontScale >= STACKED_STATS_FONT_SCALE) {
+            Column(
+                Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                stats.forEach { (value, label) -> LibraryStat(value, label, Modifier.fillMaxWidth(), stacked = true) }
+            }
+        } else {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Max)
+                    .padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                stats.forEach { (value, label) -> LibraryStat(value, label, Modifier.weight(1f).fillMaxHeight()) }
+            }
         }
         val reclaimable = overview.reclaimable
         // Scans from older versions were saved as lossless PDFs, many times larger than they need to be.
@@ -227,14 +242,26 @@ private fun LibraryCard(overview: SettingsOverview, onOpenFiles: () -> Unit, onF
     }
 }
 
+/** Font scale from which the three library figures are stacked instead of side by side. */
+internal const val STACKED_STATS_FONT_SCALE = 1.5f
+
 /** One figure about the library and what it counts. The pair is read out as one phrase. */
 @Composable
-private fun LibraryStat(value: String, label: String, modifier: Modifier = Modifier) {
+private fun LibraryStat(value: String, label: String, modifier: Modifier = Modifier, stacked: Boolean = false) {
     Surface(
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = modifier.semantics(mergeDescendants = true) {}
     ) {
+        if (stacked) {
+            // Figure and label on one line, wrapping as a whole rather than cutting the unit off the figure.
+            Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.width(10.dp))
+                Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            return@Surface
+        }
         Column(
             Modifier
                 .fillMaxHeight()

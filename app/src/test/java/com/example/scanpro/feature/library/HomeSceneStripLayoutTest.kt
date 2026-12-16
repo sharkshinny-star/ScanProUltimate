@@ -114,6 +114,8 @@ class HomeSceneStripLayoutTest {
         val name = compose.onNode(hasText("ScanAnyTime"), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         assertTrue("strip starts after the name: ${bounds.left.value * compose.density.density} vs ${name.right}", bounds.left.value * compose.density.density >= name.right - 1f)
         if (expectWide) assertTrue("strip is wider than tall on a normal phone: ${bounds.right - bounds.left}", (bounds.right - bounds.left).value >= 100f)
+        // Never squeezed to nothing (code review 2026-12-16): even at 200 % text or on a 320 dp phone a scene still fits.
+        assertTrue("strip keeps room for a scene: ${bounds.right - bounds.left}", (bounds.right - bounds.left).value >= 48f)
     }
 
     @Test fun normalPhone() = check(fontScale = 1f, expectWide = true)

@@ -21,7 +21,7 @@ Still lost after two `grep`s? Read the feature's row again, then ask; do not sta
 
 | Feature | Screen (UI) | Logic and engine | Strings | Shared with (your change can reach these) |
 |---|---|---|---|---|
-| **Scanner camera** | `scanner/ui/CameraScannerScreen.kt` (2,507 lines: `grep` for the control, never read it whole), `CameraScannerParts`, `ScannerQualityIndicators`, `BookSplitOverlay` | `scanner/CameraSetup`, `CaptureSizes`, `AutoCaptureGate`, `CaptureAssist`, `GuidanceHold`, `HardwareShutter`, `FastSave` | `strings_scanner.xml` | Page finding; scan review; Settings › Scanning |
+| **Scanner camera** | `scanner/ui/CameraScannerScreen.kt` (2,507 lines: `grep` for the control, never read it whole), `CameraScannerParts`, `BookSplitOverlay` | `scanner/CameraSetup`, `CaptureSizes`, `AutoCaptureGate`, `CaptureAssist`, `GuidanceHold`, `HardwareShutter`, `FastSave` | `strings_scanner.xml` | Page finding; scan review; Settings › Scanning |
 | **Page finding** | none | `scanner/DocumentEdgeDetector`, `LineQuadFinder`, `GutterFinder`, `PageLikeness`, `PageQuality`, `CropConfidence`, `OutlineTracker`, `DocumentSegmenter` (AI finder, off) | none | Camera, review, Book mode. **Benchmark gates apply** (`scripts/scan-bench`) |
 | **Scan review and crop** | `scanner/ui/ScanReviewScreen`, `ScanReviewParts` | `scanner/ReviewAdjustments`, `CornerClamp`, `QuadGeometry`, `OpenCvScanProcessor` | `strings_scanner.xml` | Filters; document saving |
 | **Filters and image quality** | `feature/document/AdjustmentsDialog` | `imaging/AutoEnhance`, `MatFilters`, `ImageProcessor`, `PaperColors` | `strings_edits.xml` | Review, document pages, image tools. **EnhanceBench applies** |
