@@ -134,7 +134,7 @@ class MainActivity : FragmentActivity() {
             pages = pageUris,
             noPages = { viewModel.showMessage(getString(R.string.main_compat_scanner_no_pages)) },
             submit = viewModel::submitExternalImport,
-            import = { pages -> viewModel.importScan(pages, folder) }
+            import = { pages -> viewModel.receiveGoogleScan(pages, folder) }
         )
     }
 

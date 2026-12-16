@@ -111,6 +111,12 @@ class SettingsStore @Inject constructor(@ApplicationContext private val context:
     /** The adjustments a new page starts with: untouched, with auto-enhance as Settings › Scanning says. */
     suspend fun newPageAdjustments(): PageAdjustments = PageAdjustments(enhance = enhanceNewPages.first())
 
+    /**
+     * The look a new page starts with when nobody picked one: the default filter, else the Document mode's own, as for
+     * camera pages. Used by the Google AI Scanner, gallery imports and shared photos saved without the review.
+     */
+    suspend fun newPageFilter(): PageFilter = defaultFilter.first() ?: ScanMode.DOCUMENT.defaultFilter
+
     val autoTitle: Flow<Boolean> = preferences.map { preferences ->
         preferences[keyAutoTitle] ?: true
     }

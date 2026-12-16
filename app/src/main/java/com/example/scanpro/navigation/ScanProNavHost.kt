@@ -106,6 +106,8 @@ fun ScanProNavHost(
     onNativeCameraUsed: () -> Unit = {},
     /** Hands over (and forgets) the photos another app sent, for the camera's review (F482). */
     takeIncomingPhotos: () -> List<Uri> = { emptyList() },
+    /** Hands over (and forgets) the pages the Google AI Scanner returned, for the camera's review. */
+    takeGooglePages: () -> List<Uri> = { emptyList() },
 ) {
     val context = LocalContext.current
     val pdfDocumentTitle = stringResource(R.string.nav_pdf_document)
@@ -332,13 +334,22 @@ fun ScanProNavHost(
             // import twice or pop Home and leave an empty screen.
             fun resumed() = entry.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
             // Photos another app sent, taken over once by this screen (it keeps its pages through a screen turn itself).
-            val forIncoming = entry.arguments?.getString(ScanProDestinations.CAMERA_INCOMING_ARG) == "true"
-            val incoming = remember { if (forIncoming) takeIncomingPhotos() else emptyList() }
+            val incomingArg = entry.arguments?.getString(ScanProDestinations.CAMERA_INCOMING_ARG)
+            val fromGoogle = incomingArg == ScanProDestinations.CAMERA_INCOMING_GOOGLE
+            val forIncoming = incomingArg == "true" || fromGoogle
+            val incoming = remember {
+                when {
+                    fromGoogle -> takeGooglePages()
+                    forIncoming -> takeIncomingPhotos()
+                    else -> emptyList()
+                }
+            }
             val cameraFolder = entry.arguments?.getString(ScanProDestinations.CAMERA_FOLDER_ARG).orEmpty()
             CameraScannerScreen(
                 // A shortcut or quick action names its mode; otherwise the camera opens in the mode chosen in Settings.
                 initialMode = entry.arguments?.getString(ScanProDestinations.CAMERA_MODE_ARG).orEmpty().ifEmpty { defaultScanMode },
                 incomingPhotos = incoming,
+                incomingFromGoogle = fromGoogle,
                 defaultFilter = defaultFilter,
                 reviewMode = reviewMode,
                 retakeOfPage = retake?.position,

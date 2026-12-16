@@ -1,0 +1,141 @@
+package com.example.scanpro.scanner
+
+import android.app.Application
+import android.graphics.Bitmap
+import android.graphics.Color
+import android.net.Uri
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.test.core.app.ApplicationProvider
+import com.example.scanpro.R
+import com.example.scanpro.data.ScanHistoryStore
+import com.example.scanpro.data.SettingsStore
+import com.example.scanpro.feature.qr.QrScanViewModel
+import com.example.scanpro.googleScanOpensReview
+import com.example.scanpro.imaging.NativeOpenCv
+import com.example.scanpro.model.CropQuad
+import com.example.scanpro.model.ReviewMode
+import com.example.scanpro.model.ThemeMode
+import com.example.scanpro.navigation.ScanProDestinations
+import com.example.scanpro.scanner.ui.CameraScannerScreen
+import com.example.scanpro.core.designsystem.ScanProTheme
+import java.io.File
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/**
+ * Owner's decision (2026-12-16): the Google AI Scanner's pages follow "Check pages before saving" like camera pages.
+ * Always and When needed open them in the camera's review (with the scanner's crop as the starting crop), Never saves
+ * them at once.
+ */
+class GoogleScanRoutingTest {
+    @Test fun alwaysAndWhenNeededGoToTheReviewNeverSavesAtOnce() {
+        assertTrue(googleScanOpensReview(ReviewMode.ALWAYS))
+        assertTrue(googleScanOpensReview(ReviewMode.WHEN_NEEDED))
+        assertFalse(googleScanOpensReview(ReviewMode.NEVER))
+    }
+
+    @Test fun theScannersCropCountsAsAnOutlineSoOnlyTheQualityCheckAsksForALook() {
+        val whole = listOf(CropQuad.DEFAULT, CropQuad.DEFAULT)
+        val issues = listOf(emptySet<PageIssue>(), setOf(PageIssue.NOT_CHECKED))
+        // A camera photo with no outline found needs a look; a page the Google scanner cut out does not.
+        assertEquals(listOf(0, 1), FastSave.pagesNeedingReview(whole, issues))
+        assertEquals(listOf(1), FastSave.pagesNeedingReview(whole, issues, outlineGiven = setOf(0, 1)))
+    }
+}
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = "w360dp-h740dp-xxhdpi", application = Application::class)
+class GoogleScanReviewTest {
+    @get:Rule val compose = createComposeRule()
+    @get:Rule val temp = TemporaryFolder()
+    private val app get() = ApplicationProvider.getApplicationContext<Application>()
+
+    @Before fun opencv() = NativeOpenCv.require()
+
+    /** Two JPEGs as the scanner returns them, already cut out to the page. */
+    private fun scannerPages(): List<Uri> {
+        val folder = temp.newFolder("mlkit_docscan")
+        return (0 until 2).map { i ->
+            val bitmap = Bitmap.createBitmap(600, 800, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.WHITE) }
+            val file = File(folder, "scan_$i.jpg")
+            file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 90, it) }
+            Uri.fromFile(file)
+        }
+    }
+
+    private class Saved(val uris: List<Uri>, val crops: List<CropQuad>, val folder: String?)
+
+    private fun render(mode: ReviewMode, onSaved: (Saved) -> Unit = {}) {
+        val pages = scannerPages()
+        // Made outside the composition: the camera's QR history is not part of what is tested here.
+        val qrScans = QrScanViewModel(ScanHistoryStore(File(temp.root, "history.bin")), SettingsStore(app))
+        compose.setContent {
+            ScanProTheme(themeMode = ThemeMode.LIGHT) {
+                CameraScannerScreen(
+                    initialMode = "DOCUMENT",
+                    incomingPhotos = pages,
+                    incomingFromGoogle = true,
+                    reviewMode = mode,
+                    initialFolder = "Bills",
+                    onClose = {},
+                    onComplete = { uris, _, crops, _, _, _, folder -> onSaved(Saved(uris, crops, folder)) },
+                    onFallbackScanner = { error("no Google button in this review") },
+                    offerGoogleScanner = false,
+                    qrScans = qrScans,
+                    enhanceNewPages = true,
+                    compatScannerAvailable = false
+                )
+            }
+        }
+    }
+
+    private fun waitFor(what: String, condition: () -> Boolean) {
+        // Generous: the page check runs OpenCV, slow on a busy test machine.
+        val deadline = System.currentTimeMillis() + 60_000
+        while (!condition()) {
+            check(System.currentTimeMillis() < deadline) { "timed out waiting for $what" }
+            compose.mainClock.advanceTimeBy(200)
+            Thread.sleep(50)
+        }
+    }
+
+    @Test fun withAlwaysTheReturnedPagesOpenInTheReview() {
+        render(ReviewMode.ALWAYS)
+        val saveAll = app.getString(R.string.scan_review_save_all, 2)
+        waitFor("the review") { compose.onAllNodesWithTextCount(saveAll) > 0 }
+        compose.onNodeWithText(saveAll).assertExists()
+    }
+
+    @Test fun savedPagesKeepTheScannersCropAndTheFolderAndGoToTheScanSave() {
+        // Never in the camera (the app saves such scans without it): the check is skipped and the pages are handed on.
+        var saved: Saved? = null
+        render(ReviewMode.NEVER) { saved = it }
+        waitFor("the save") { saved != null }
+        val result = saved!!
+        assertEquals(2, result.uris.size)
+        assertTrue("copied into the camera's own session", result.uris.all { it.path!!.contains(SESSION_ROOT) })
+        assertEquals(List(2) { CropQuad.DEFAULT }, result.crops)
+        assertEquals("Bills", result.folder)
+    }
+
+    private fun androidx.compose.ui.test.junit4.ComposeContentTestRule.onAllNodesWithTextCount(text: String) =
+        onAllNodes(androidx.compose.ui.test.hasText(text)).fetchSemanticsNodes().size
+
+    @Test fun theGoogleReviewRouteCarriesTheFolder() {
+        val route = ScanProDestinations.cameraGoogleReview("Bills & tax")
+        assertTrue(route, route.contains("${ScanProDestinations.CAMERA_INCOMING_ARG}=${ScanProDestinations.CAMERA_INCOMING_GOOGLE}"))
+        assertTrue(route, route.contains("${ScanProDestinations.CAMERA_FOLDER_ARG}=${Uri.encode("Bills & tax")}"))
+        assertFalse(ScanProDestinations.cameraGoogleReview(null).contains(ScanProDestinations.CAMERA_FOLDER_ARG))
+    }
+}

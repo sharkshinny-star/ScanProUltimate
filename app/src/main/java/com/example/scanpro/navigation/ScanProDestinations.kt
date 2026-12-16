@@ -37,6 +37,11 @@ object ScanProDestinations {
     fun cameraAppend(documentId: String) = "camera?$CAMERA_APPEND_ARG=$documentId"
     /** The review for photos another app sent, in Document mode whatever the default mode is (ID card keeps one or two). */
     fun cameraIncoming() = "camera?$CAMERA_MODE_ARG=${ScanMode.DOCUMENT.name}&$CAMERA_INCOMING_ARG=true"
+    /** [CAMERA_INCOMING_ARG] for pages the Google AI Scanner returned: reviewed as "Check pages before saving" says. */
+    const val CAMERA_INCOMING_GOOGLE = "google"
+    /** The review for the Google AI Scanner's pages, saved into [folder] (null or blank: none). */
+    fun cameraGoogleReview(folder: String?) = "camera?$CAMERA_MODE_ARG=${ScanMode.DOCUMENT.name}&$CAMERA_INCOMING_ARG=$CAMERA_INCOMING_GOOGLE" +
+        (folder?.takeIf { it.isNotBlank() }?.let { "&$CAMERA_FOLDER_ARG=${Uri.encode(it)}" } ?: "")
     /** The camera in Document mode for a tool: its pages come back to the Tools screen rather than being saved. */
     fun cameraForTools() = "camera?$CAMERA_MODE_ARG=${ScanMode.DOCUMENT.name}&$CAMERA_RETURN_ARG=$CAMERA_RETURN_TOOLS"
     /** Whether a [CAMERA_RETURN_ARG] value asks for the pages to go back to the Tools screen. */

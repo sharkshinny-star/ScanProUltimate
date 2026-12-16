@@ -296,6 +296,14 @@ fun ScanProApp(
                     navController.navigate(ScanProDestinations.cameraIncoming())
                 }
 
+                // The Google AI Scanner's pages, with "Check pages before saving" on Always or When needed: the camera's review.
+                val googlePagesToReview by viewModel.googlePagesToReview.collectAsStateWithLifecycle()
+                LaunchedEffect(googlePagesToReview) {
+                    val review = googlePagesToReview ?: return@LaunchedEffect
+                    // Not launchSingleTop: an open camera would be reused without the pages.
+                    navController.navigate(ScanProDestinations.cameraGoogleReview(review.folder))
+                }
+
                 // A PDF another app asked to view opens in the viewer, not copied into the library (R95 (1)).
                 LaunchedEffect(externalPdfViewRequest) {
                     val request = externalPdfViewRequest ?: return@LaunchedEffect
@@ -381,7 +389,8 @@ fun ScanProApp(
                                 scannerEngine = scannerEngine,
                                 playServicesAvailable = { googlePlayServicesAvailable(context) },
                                 onNativeCameraUsed = { viewModel.showMessage(appResources.getString(R.string.scan_native_used_no_play)) },
-                                takeIncomingPhotos = viewModel::takePhotosToReview
+                                takeIncomingPhotos = viewModel::takePhotosToReview,
+                                takeGooglePages = viewModel::takeGooglePagesToReview
                             )
                         }
                     }

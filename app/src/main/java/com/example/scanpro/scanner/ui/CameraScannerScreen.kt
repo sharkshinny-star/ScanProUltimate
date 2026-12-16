@@ -294,6 +294,11 @@ fun CameraScannerScreen(
      * review at once, so they can be cropped, filtered, reordered and named before they are saved. Empty for a scan.
      */
     incomingPhotos: List<Uri> = emptyList(),
+    /**
+     * [incomingPhotos] are pages the Google AI Scanner returned (owner's decision, 2026-12-16): they keep its crop and
+     * follow "Check pages before saving" like camera pages (Always opens the review; When needed checks them first).
+     */
+    incomingFromGoogle: Boolean = false,
     /** Filter new scans start with, from Settings; null keeps each mode's own. */
     defaultFilter: PageFilter? = null,
     /** Check pages before saving (Settings, R26): ALWAYS opens the review on Done; the others save at once when nothing needs a look. */
@@ -626,6 +631,10 @@ fun CameraScannerScreen(
     // Photos another app sent: copied in once (a screen turn keeps the pages, not the job), then straight to the review.
     // Until they are in, a plain progress screen stands in for the camera and its permission panel.
     var incomingTaken by rememberSaveable { mutableStateOf(false) }
+    // The Google AI Scanner's pages in this session: cut out there already, so no outline is looked for in them.
+    var googlePageKeys by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    // Set once they are in with "When needed": the same check as the camera's Done runs (below, where it is defined).
+    var googleCheckDue by rememberSaveable { mutableStateOf(false) }
     var importingIncoming by remember { mutableStateOf(incomingPhotos.isNotEmpty() && !incomingTaken) }
     if (incomingPhotos.isNotEmpty()) {
         LaunchedEffect(Unit) {
@@ -636,7 +645,12 @@ fun CameraScannerScreen(
             } finally {
                 importingIncoming = false
             }
-            if (pages.isNotEmpty()) {
+            if (pages.isNotEmpty() && incomingFromGoogle) {
+                // The scanner's crop is the starting crop: the whole of each returned picture, not found again here.
+                pages.forEach { quads[it.toString()] = CropQuad.DEFAULT }
+                googlePageKeys = pages.map { it.toString() }
+                if (reviewMode == ReviewMode.ALWAYS) scanState.openReviewAt(0) else googleCheckDue = true
+            } else if (pages.isNotEmpty()) {
                 scanState.openReviewAt(0)
             } else {
                 // Nothing readable came (all HEIC or unreadable; the toast said why): nothing to review.
@@ -872,7 +886,8 @@ fun CameraScannerScreen(
                     if (quality[key] == null) quality[key] = issues[i]
                 }
             }
-            val needing = FastSave.pagesNeedingReview(crops, issues, trusted)
+            val outlined = snapshot.indices.filter { snapshot[it].toString() in googlePageKeys }.toSet()
+            val needing = FastSave.pagesNeedingReview(crops, issues, trusted, outlineGiven = outlined)
             scanState.processing = false
             if (snapshot != pages.toList()) {
                 // Pages changed while checking (a retake landed): just show the review.
@@ -885,6 +900,12 @@ fun CameraScannerScreen(
                 saveReviewed()
             }
         }
+    }
+
+    LaunchedEffect(googleCheckDue) {
+        if (!googleCheckDue) return@LaunchedEffect
+        googleCheckDue = false
+        reviewOrSave()
     }
 
     // A removed page's file goes after six seconds without Undo; Done settles it at once.

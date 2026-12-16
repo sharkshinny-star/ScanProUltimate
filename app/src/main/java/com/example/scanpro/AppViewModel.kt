@@ -328,6 +328,32 @@ class AppViewModel @Inject constructor(
         DownloadNoticeRunner(viewModelScope, { text, block -> operations.keepAlive(text, block) })
             .begin(label, onStopped, onTimeout)
 
+    /** Pages the Google AI Scanner returned, waiting for the camera's review to take them, and the folder they go into. */
+    data class GooglePagesReview(val pages: List<Uri>, val folder: String?)
+    private val _googlePagesToReview = MutableStateFlow<GooglePagesReview?>(null)
+    val googlePagesToReview: StateFlow<GooglePagesReview?> = _googlePagesToReview.asStateFlow()
+
+    /** Hands the Google AI Scanner's pages to the camera's review once; later calls get nothing. */
+    fun takeGooglePagesToReview(): List<Uri> = _googlePagesToReview.value?.pages.orEmpty().also { _googlePagesToReview.value = null }
+
+    /**
+     * The Google AI Scanner returned [pages] (owner's decision, 2026-12-16): they follow "Check pages before saving" like
+     * camera pages. Always and When needed open them in the camera's review (which checks them and saves at once when
+     * nothing needs a look); Never saves them straight away. Call through [submitExternalImport], as before.
+     */
+    fun receiveGoogleScan(pages: List<Uri>, folder: String?) {
+        if (pages.isEmpty()) return
+        viewModelScope.launch {
+            if (googleScanOpensReview(settings.reviewMode.first())) {
+                // Pages from an earlier scan still waiting are joined, not dropped.
+                val waiting = _googlePagesToReview.value
+                _googlePagesToReview.value = GooglePagesReview(waiting?.pages.orEmpty() + pages, waiting?.folder ?: folder)
+            } else {
+                importScan(pages, folder)
+            }
+        }
+    }
+
     /**
      * The Google AI Scanner's pages, saved into [folder] (the Files folder the scan was started from; null for none).
      * They are copied into a scanner session of the app's own first and saved by [ImportScanWorker], as camera scans
@@ -338,7 +364,7 @@ class AppViewModel @Inject constructor(
         viewModelScope.launch {
             // The same starting look as camera pages get (the chosen default, else the mode's own), not Original (T51);
             // Settings > Scanning > Enhance photos automatically, as for camera pages (T51b).
-            val look = settings.defaultFilter.first() ?: ScanMode.DOCUMENT.defaultFilter
+            val look = settings.newPageFilter()
             val start = settings.newPageAdjustments()
             val staged = withContext(Dispatchers.IO) {
                 GoogleScanStaging.stage(scannerSessionRoot(context), imageUris, look, start, folder) { uri, file ->
@@ -365,7 +391,14 @@ class AppViewModel @Inject constructor(
             return
         }
         operations.enqueue(context.getString(R.string.msg_import_images_progress), context.getString(R.string.msg_document_saved)) {
-            val doc = repository.importImages(imageUris, settings.pdfQuality.first(), settings.autoTitle.first())
+            // The look and Enhance camera pages start with (the default filter, else Document's own), not Original;
+            // each page can still be changed afterwards (owner's decision, 2026-12-16).
+            val look = settings.newPageFilter()
+            val start = settings.newPageAdjustments()
+            val doc = repository.importImages(
+                imageUris, settings.pdfQuality.first(), settings.autoTitle.first(),
+                filters = List(imageUris.size) { look }, adjustments = List(imageUris.size) { start }
+            )
             operations.offerScanSaved(doc.id)
             operations.requestOpenDocument(doc.id)
         }
@@ -464,3 +497,5 @@ class AppViewModel @Inject constructor(
 
 }
 
+/** Whether the Google AI Scanner's pages go to the camera's review (Always, When needed) or are saved at once (Never). */
+internal fun googleScanOpensReview(mode: ReviewMode): Boolean = mode != ReviewMode.NEVER
