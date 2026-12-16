@@ -233,6 +233,8 @@ fun ScanReviewScreen(
     /** Returns to the camera for another page; offered in the overflow menu, the scanner's own counter is the main way. */
     onAdd: () -> Unit,
     onBack: () -> Unit,
+    /** False when [onBack] does not return to the camera (it asks whether to discard the pages): the arrow then reads "Back". */
+    backToCamera: Boolean = true,
     onDone: () -> Unit,
     /** Returns to the camera to shoot this page again; the next capture replaces it in place. */
     onRetake: (() -> Unit)? = null,
@@ -590,7 +592,7 @@ fun ScanReviewScreen(
         var menu by remember { mutableStateOf(false) }
         Row(Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(enabled = !blocked, onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.scan_review_back_to_camera))
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(if (backToCamera) R.string.scan_review_back_to_camera else R.string.common_back))
             }
             // Seven controls share this bar, so a visible title only ever showed as "Adj". The strip below already marks
             // the page; the title stays for screen readers as a heading.

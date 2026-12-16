@@ -22,6 +22,7 @@ is from `git log` on 2026-12-06. When you add, retire or rename a document, chan
 | `docs/OWNER_DECISIONS.md` | Dated log of settled owner decisions (do not reopen without asking) |
 | `docs/GLOSSARY.md` | Plain-English definitions of ScanPro IDs, benchmark sets, and terms |
 | `docs/TESTING_GUIDE.md` | Short reference for running unit, layout, a11y, lint, scan-bench, and release checks |
+| `docs/AFTER_SCAN_JOURNEY.md` | Button-by-button map of the after-scan journey for both scanners (camera or Google hand-back, review, saving, "Scan saved" sheet, Unsaved scans), the remaining differences and the problems found; **current** (2026-12-16) |
 | `DOCS_INDEX.md` | This file |
 | `README.md` | Short project introduction (last touched 2026-11-05; may lag) |
 

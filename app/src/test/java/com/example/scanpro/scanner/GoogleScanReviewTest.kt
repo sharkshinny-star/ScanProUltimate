@@ -6,6 +6,7 @@ import android.graphics.Color
 import android.net.Uri
 import android.os.Looper
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
@@ -52,6 +53,21 @@ class GoogleScanRoutingTest {
         // A camera photo with no outline found needs a look; a page the Google scanner cut out does not.
         assertEquals(listOf(0, 1), FastSave.pagesNeedingReview(whole, issues))
         assertEquals(listOf(1), FastSave.pagesNeedingReview(whole, issues, outlineGiven = setOf(0, 1)))
+    }
+
+    /** Back on the review of Google pages asks before discarding; it opens the camera only once a page was shot there. */
+    @Test fun backOnTheGoogleReviewDoesNotOpenACameraThatWasNeverUsed() {
+        assertFalse(reviewBackOpensCamera(cameraAllowed = true, fromGoogle = true, onlyGooglePages = true))
+        assertTrue("a page was added with the camera", reviewBackOpensCamera(cameraAllowed = true, fromGoogle = true, onlyGooglePages = false))
+        assertTrue("camera pages, as before", reviewBackOpensCamera(cameraAllowed = true, fromGoogle = false, onlyGooglePages = false))
+        assertFalse("no camera to go back to, as before", reviewBackOpensCamera(cameraAllowed = false, fromGoogle = false, onlyGooglePages = false))
+    }
+
+    /** The Google scanner's pages exist nowhere else in the app: Back waits for their copy instead of dropping them. */
+    @Test fun backWaitsWhileTheGoogleScannersPagesAreCopiedIn() {
+        assertTrue(backWaitsForIncomingCopy(copying = true, fromGoogle = true))
+        assertFalse("copied: Back asks before discarding", backWaitsForIncomingCopy(copying = false, fromGoogle = true))
+        assertFalse("shared photos are still in the app that sent them", backWaitsForIncomingCopy(copying = true, fromGoogle = false))
     }
 
     /**
@@ -131,6 +147,14 @@ class GoogleScanReviewTest {
         render(ReviewMode.ALWAYS)
         val saveAll = app.getString(R.string.scan_review_save_all, 2)
         waitFor("the review") { compose.onAllNodesWithTextCount(saveAll) > 0 }
+        compose.onNodeWithText(saveAll).assertExists()
+        // Its arrow is a plain Back (it asks before discarding), not "Back to camera": no camera was used for these pages.
+        compose.onNodeWithContentDescription(app.getString(R.string.common_back)).assertExists()
+        compose.onNodeWithContentDescription(app.getString(R.string.scan_review_back_to_camera)).assertDoesNotExist()
+        compose.onNodeWithContentDescription(app.getString(R.string.common_back)).performClick()
+        waitFor("the discard question") { compose.onAllNodesWithTextCount(app.getString(R.string.scan_quit_title)) > 0 }
+        compose.onNodeWithText(app.getString(R.string.common_cancel)).performClick()
+        waitFor("the review again, pages kept") { compose.onAllNodesWithTextCount(app.getString(R.string.scan_quit_title)) == 0 }
         compose.onNodeWithText(saveAll).assertExists()
     }
 

@@ -4,7 +4,9 @@ import com.example.scanpro.core.designsystem.MotionTokens
 import com.example.scanpro.data.prefs.ScannerPrefs
 
 import com.example.scanpro.scanner.cameraOffersGoogleScanner
+import com.example.scanpro.scanner.backWaitsForIncomingCopy
 import com.example.scanpro.scanner.googlePagesSettling
+import com.example.scanpro.scanner.reviewBackOpensCamera
 import com.example.scanpro.scanner.reviewedScanName
 import com.example.scanpro.scanner.BarcodeFrameAnalyzer
 import com.example.scanpro.scanner.CameraErrorRecovery
@@ -654,6 +656,8 @@ fun CameraScannerScreen(
     var googleSettling by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(scanState.reviewing) { if (scanState.reviewing) googleSettling = false }
     var importingIncoming by remember { mutableStateOf(incomingPhotos.isNotEmpty() && !incomingTaken) }
+    // The copy takes a moment and then the review (or the check) shows, where Back asks before discarding.
+    BackHandler(enabled = backWaitsForIncomingCopy(importingIncoming, incomingFromGoogle)) { }
     if (incomingPhotos.isNotEmpty()) {
         LaunchedEffect(Unit) {
             if (incomingTaken) return@LaunchedEffect
@@ -1710,6 +1714,11 @@ fun CameraScannerScreen(
     }
 
     if ((scanState.reviewing || !permissionGranted) && pages.isNotEmpty()) {
+        val reviewBackToCamera = reviewBackOpensCamera(
+            cameraAllowed = permissionGranted,
+            fromGoogle = incomingFromGoogle,
+            onlyGooglePages = pages.all { it.toString() in googlePageKeys }
+        )
         // Macrobenchmark only: marks the review as shown (a trace section, no behaviour).
         LaunchedEffect(Unit) { ShutterTrace.end(ShutterTrace.TO_REVIEW) }
         ScanReviewScreen(
@@ -1728,7 +1737,10 @@ fun CameraScannerScreen(
             onAdd = { scanState.leaveReviewForCamera() },
             // Without the camera there is nothing to go back to (Back did nothing here): it asks to discard instead, as
             // closing the camera does. Photos from another app are often reviewed this way, with the camera never allowed.
-            onBack = { if (!permissionGranted) requestClose() else { scanState.leaveReviewForCamera() } },
+            // The same for the Google AI Scanner's pages while none was shot here: Back asks, it does not open a camera
+            // the person never used.
+            onBack = { if (reviewBackToCamera) scanState.leaveReviewForCamera() else requestClose() },
+            backToCamera = reviewBackToCamera,
             onDone = ::saveReviewed,
             onRetake = {
                 if (scanState.idComposite != null && pages.getOrNull(scanState.reviewIndex)?.toString() == scanState.idComposite) {

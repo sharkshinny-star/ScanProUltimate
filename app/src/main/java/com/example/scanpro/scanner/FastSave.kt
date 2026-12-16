@@ -60,3 +60,18 @@ internal fun reviewedScanName(typed: String, suggested: String?): String? =
  */
 internal fun googlePagesSettling(fromGoogle: Boolean, settling: Boolean, reviewing: Boolean): Boolean =
     fromGoogle && settling && !reviewing
+
+/**
+ * Whether Back on the review returns to the ScanAnyTime camera. It does not when there is no camera to go back to (no
+ * permission) or when every page came from the Google AI Scanner and none was shot here: that camera was never open, so
+ * landing in it read as a different scanner taking over. Back then asks whether to discard the pages instead.
+ */
+internal fun reviewBackOpensCamera(cameraAllowed: Boolean, fromGoogle: Boolean, onlyGooglePages: Boolean): Boolean =
+    cameraAllowed && !(fromGoogle && onlyGooglePages)
+
+/**
+ * Whether Back is held while pages are being copied in. The Google AI Scanner's pages exist only in that scanner's
+ * own files, which the app keeps no other reference to: leaving mid-copy dropped the scan without a word. Photos
+ * another app shared are still in that app, so Back may leave as before.
+ */
+internal fun backWaitsForIncomingCopy(copying: Boolean, fromGoogle: Boolean): Boolean = copying && fromGoogle
