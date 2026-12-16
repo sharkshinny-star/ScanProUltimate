@@ -65,9 +65,10 @@ object PdfExporter {
      * Single JPEG generation at High (2026-12-16): a stored scan page is already a JPEG (quality 96), and decoding it and
      * saving it again at 92 cost 2.4-3.7 dB PSNR (4.4 dB on edges) for a smaller file. At High an untouched stored JPEG
      * that needs no scaling now goes into the PDF byte for byte ([reusableJpegSize]); the trade-off is a larger file,
-     * about +36-39 % at High (measured on a synthetic dense text page and 15 real photos). False goes back to re-encoding.
+     * about +36-39 % at High (measured on a synthetic dense text page and 15 real photos). Off until the owner decides
+     * whether High PDFs may grow that much (High is the default PDF quality); tests turn it on.
      */
-    internal const val REUSE_STORED_JPEG_AT_HIGH = true
+    @Volatile internal var reuseStoredJpegAtHigh = false
 
     /**
      * Reads a scan page's stored picture for the PDF, at most `maxDimension` long ([ImageProcessor.decodePageScaled]: a
@@ -139,7 +140,7 @@ object PdfExporter {
     internal fun storedJpegFor(
         page: ScanPage, quality: PdfQuality, decode: (String, Int) -> Bitmap?, target: File,
     ): Pair<Int, Int>? {
-        if (!REUSE_STORED_JPEG_AT_HIGH || quality != PdfQuality.HIGH) return null
+        if (!reuseStoredJpegAtHigh || quality != PdfQuality.HIGH) return null
         // Marks are baked into the stored picture, but a page carrying them always takes the re-render path (owner rule:
         // only an untouched page is passed through).
         if (page.annotations.isNotEmpty()) return null

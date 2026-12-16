@@ -27,6 +27,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -53,6 +54,13 @@ class PdfStoredJpegPassThroughTest {
         PDFBoxResourceLoader.init(context)
         dir = File(context.cacheDir, "pdf-pass-through-test").apply { deleteRecursively(); mkdirs() }
         out = File(dir, "pictures").apply { mkdirs() }
+        // The pass-through is off in the app until the owner decides on the larger High PDFs; these tests check it works.
+        PdfExporter.reuseStoredJpegAtHigh = true
+    }
+
+    @After
+    fun tearDown() {
+        PdfExporter.reuseStoredJpegAtHigh = false
     }
 
     /** A stored page as the app saves it: a filtered page with text lines and a little paper noise, JPEG 96. */
