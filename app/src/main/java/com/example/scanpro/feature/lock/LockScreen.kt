@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -82,10 +83,12 @@ fun LockScreen(onUnlock: () -> Unit, snackbarHostState: SnackbarHostState) {
                         shape = RoundedCornerShape(12.dp),
                         color = MaterialTheme.colorScheme.surfaceContainerLowest,
                         shadowElevation = 4.dp,
-                        modifier = Modifier.offset(x = 6.dp, y = 6.dp).size(34.dp)
+                        // Smaller and further out (design review 2026-12-16): at 34 dp and 6 dp out it covered the end of
+                        // "SCANNER" on the logo; its left edge now sits at 80 dp of the 96 dp mark, past the word.
+                        modifier = Modifier.offset(x = 12.dp, y = 8.dp).requiredSize(28.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
-                            Icon(Icons.Rounded.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Rounded.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
                         }
                     }
                 }

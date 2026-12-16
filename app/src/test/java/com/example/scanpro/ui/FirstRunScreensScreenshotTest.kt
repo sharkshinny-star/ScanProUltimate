@@ -119,6 +119,9 @@ class FirstRunScreensScreenshotTest {
         }
         compose.onNodeWithText(text(R.string.ui_permission_camera_title)).assertExists()
         compose.onNodeWithText(text(R.string.ui_permissions_allow)).assertHeightIsAtLeast(48.dp)
+        // The two rows glide in after a short delay, which waitForIdle does not wait for: without this the picture
+        // showed the screen with no Camera and Notifications rows (design review 2026-12-16).
+        compose.mainClock.advanceTimeBy(1_500)
         save("1b-permissions-${if (dark) "dark" else "light"}", dialog = false)
         compose.onNodeWithText(text(R.string.ui_permissions_not_now)).assertHeightIsAtLeast(48.dp).performClick()
         assertEquals(1, done)

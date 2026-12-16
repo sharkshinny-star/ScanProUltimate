@@ -44,9 +44,12 @@ import kotlinx.coroutines.launch
 import com.example.scanpro.core.designsystem.firstSentence
 import com.example.scanpro.core.designsystem.isDarkTheme
 
-/** One page of the tour: its title, its text (which names a tab, [tab]) and its picture. */
+/**
+ * One page of the tour: its title, its text (which names a tab, [tab]) and its picture. The Scan page has no [tab] (0):
+ * its text names the bar's centre camera button, which has no label.
+ */
 private enum class TourPage(@StringRes val title: Int, @StringRes val body: Int, @StringRes val tab: Int) {
-    Scan(R.string.hint_tour_scan_title, R.string.hint_tour_scan_body, R.string.lib_scan),
+    Scan(R.string.hint_tour_scan_title, R.string.hint_tour_scan_body, 0),
     Files(R.string.hint_tour_files_title, R.string.hint_tour_files_body, R.string.nav_tab_files),
     Tools(R.string.hint_tour_tools_title, R.string.hint_tour_tools_body, R.string.nav_tab_tools)
 }
@@ -84,7 +87,9 @@ internal fun HomeTourDialog(onDone: () -> Unit) {
                     Spacer(Modifier.height(8.dp))
                     // Room for three lines on every page, so the card doesn't change height as the pages are swiped.
                     Text(
-                        firstSentence(stringResource(page.body, stringResource(page.tab))),
+                        firstSentence(
+                            if (page.tab == 0) stringResource(page.body) else stringResource(page.body, stringResource(page.tab))
+                        ),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         minLines = 2
@@ -129,7 +134,7 @@ private fun PagerDots(count: Int, current: Int, modifier: Modifier = Modifier) {
             val selected = index == current
             val width by animateDpAsState(if (selected) 22.dp else 8.dp, label = "tourDot$index")
             val colour by animateColorAsState(
-                if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, // at least 3:1, like the intro dots
                 label = "tourDotColour$index"
             )
             Box(

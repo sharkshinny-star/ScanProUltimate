@@ -79,7 +79,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
 import com.example.scanpro.imaging.PdfTextEditor
-import java.util.Locale
 
 // ---- the sheets -----------------------------------------------------------------------------------------------
 
@@ -417,7 +416,7 @@ private fun StylesSheet(current: PdfTextEditor.Edit, originalColour: Int, onClos
                     draft.highlight == colour,
                     Modifier.weight(1f),
                     RoundedCornerShape(10.dp),
-                    description = String.format(Locale.ROOT, "#%06X", colour and 0xFFFFFF)
+                    description = colourName(colour, HIGHLIGHT_COLOURS, HIGHLIGHT_COLOUR_NAMES)
                 ) { draft = draft.copy(highlight = colour) }
             }
             val none = stringResource(R.string.tools_edit_none)

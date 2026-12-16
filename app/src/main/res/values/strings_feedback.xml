@@ -35,7 +35,7 @@
     <string name="feedback_cat_filter">Poor filter effect</string>
     <string name="feedback_cat_save_share">Save or share issue</string>
     <string name="feedback_cat_crash">App crashes &amp; bugs</string>
-    <string name="feedback_cat_others">Others</string>
+    <string name="feedback_cat_others">Other</string>
     <string name="feedback_form_issue_hint">Please describe the issue in detail (at least 6 characters)</string>
     <string name="feedback_form_feature_hint">Describe the feature and how you would use it (at least 6 characters)</string>
     <string name="feedback_attach">Attach screenshots</string>

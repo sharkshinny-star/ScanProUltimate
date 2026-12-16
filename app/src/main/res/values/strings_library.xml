@@ -267,7 +267,7 @@
     <string name="settings_default_filter_subtitle">The look new scans start with; you can change it per page</string>
     <string name="settings_default_filter_automatic">Automatic</string>
     <string name="settings_review_mode_title">Check pages before saving</string>
-    <string name="settings_review_mode_subtitle">If needed: Done saves straight away unless a page has no outline, is blurred, has glare or is too dark. Never: always saves at once with the automatic crop and filter</string>
+    <string name="settings_review_mode_subtitle">Always: you check the pages of every scan before it is saved. If needed: Done saves straight away unless a page has no outline, is blurred, has glare or is too dark. Never: always saves at once with the automatic crop and filter</string>
 
     <!-- Home: "Did you know?" tips (feature/library/HomeTips.kt) -->
     <string name="tip_eyebrow">Did you know?</string>
@@ -293,7 +293,7 @@
     <string name="tip_search_action">Search</string>
     <string name="tip_backup_title">Encrypted backups</string>
     <string name="tip_backup_body">Back up every document with a password, to a folder or cloud drive you choose.</string>
-    <string name="tip_backup_action">Open Settings</string>
+    <string name="tip_backup_action">Open settings</string>
     <string name="tip_theme_title">Five colour themes</string>
     <string name="tip_theme_body">Dress ScanAnyTime in Ocean, Emerald, Sunset or Berry, in light or dark.</string>
     <string name="tip_theme_action">Pick colours</string>

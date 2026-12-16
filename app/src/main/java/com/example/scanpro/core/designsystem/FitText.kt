@@ -52,4 +52,53 @@ fun FitText(
     )
 }
 
+/**
+ * Text on up to [maxLines] lines that shrinks, in steps down to [minScale], while it would be cut: ended in an ellipsis,
+ * or broken inside a word because one word is wider than the space (long Tamil labels on the Home shortcut tiles). A
+ * label still too long at [minScale] keeps the smallest size and ends in an ellipsis.
+ */
+@Composable
+fun FitTextLines(
+    text: String,
+    modifier: Modifier = Modifier,
+    style: TextStyle = LocalTextStyle.current,
+    color: Color = Color.Unspecified,
+    textAlign: TextAlign? = null,
+    maxLines: Int = 2,
+    minScale: Float = 0.7f
+) {
+    var scale by remember(text, style.fontSize) { mutableFloatStateOf(1f) }
+    val fitted = if (style.fontSize.isSpecified) {
+        style.copy(
+            fontSize = style.fontSize * scale,
+            lineHeight = if (style.lineHeight.isSpecified) style.lineHeight * scale else style.lineHeight
+        )
+    } else {
+        style
+    }
+    Text(
+        text = text,
+        modifier = modifier,
+        style = fitted,
+        color = color,
+        textAlign = textAlign,
+        maxLines = maxLines,
+        overflow = TextOverflow.Ellipsis,
+        onTextLayout = { result ->
+            val last = result.lineCount - 1
+            val cut = result.hasVisualOverflow || (last >= 0 && result.isLineEllipsized(last)) ||
+                (0 until last).any { breaksWord(text, result.getLineEnd(it)) }
+            if (cut && scale > minScale) scale = (scale * 0.92f).coerceAtLeast(minScale)
+        }
+    )
+}
+
+/** Whether a line that ends at [end] splits a word: letters (or marks) on both sides, no space or hyphen between. */
+internal fun breaksWord(text: String, end: Int): Boolean {
+    if (end <= 0 || end >= text.length) return false
+    val before = text[end - 1]
+    val after = text[end]
+    return !before.isWhitespace() && !after.isWhitespace() && before != '-' && before != '/'
+}
+
 private val androidx.compose.ui.unit.TextUnit.isSpecified get() = this != androidx.compose.ui.unit.TextUnit.Unspecified

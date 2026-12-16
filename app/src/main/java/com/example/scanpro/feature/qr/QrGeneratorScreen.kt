@@ -225,7 +225,8 @@ internal fun QrGeneratorScreen(
         topBar = {
             TopAppBar(
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
-                title = { Text(stringResource(R.string.qr_generator_title)) },
+                // "Create barcode" on the EAN-13 tab: "Create QR code" was wrong there (design review 2026-12-16).
+                title = { Text(stringResource(if (format.isLinear) R.string.qr_generator_title_barcode else R.string.qr_generator_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))

@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ColorLens
 import androidx.compose.material.icons.rounded.Language
-import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Contrast
 import androidx.compose.material.icons.rounded.TipsAndUpdates
 import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.runtime.Composable
@@ -42,7 +42,8 @@ internal fun AppearancePage(
     val supportsDynamicColor = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     val wallpaperColoursOn = dynamicColor && supportsDynamicColor
     SettingsGroup {
-        SettingsRow(title = stringResource(R.string.settings_theme_title), icon = Icons.Rounded.Palette)
+        // Light/dark gets its own icon; the palette and colour-lens icons looked alike (design review 2026-12-16).
+        SettingsRow(title = stringResource(R.string.settings_theme_title), icon = Icons.Rounded.Contrast)
         SettingsSegmentedChoice(options = ThemeMode.entries, selected = themeMode, onSelect = onThemeModeChange) { stringResource(it.labelRes) }
         SettingsRow(
             title = stringResource(R.string.settings_palette_title),

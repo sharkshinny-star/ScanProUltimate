@@ -22,6 +22,7 @@
 
     <string name="qr_create_code">Create a QR code</string>
     <string name="qr_generator_title">Create QR code</string>
+    <string name="qr_generator_title_barcode">Create barcode</string>
     <string name="qr_type_text">Text</string>
     <string name="qr_type_link">Link</string>
     <string name="qr_type_wifi">Wi-Fi</string>

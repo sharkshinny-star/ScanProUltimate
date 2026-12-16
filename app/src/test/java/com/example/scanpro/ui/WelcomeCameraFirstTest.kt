@@ -114,7 +114,7 @@ class WelcomeCameraFirstTest {
         val button = compose.onNodeWithText(text(R.string.welcome_scan_first)).getBoundsInRoot()
         assertTrue("button height ${button.bottom - button.top}", button.bottom - button.top >= 48.dp)
         assertTrue("button width ${button.right - button.left}", button.right - button.left >= 280.dp)
-        compose.onNodeWithText(text(R.string.intro_welcome_scan_title)).assertExists()
+        compose.onNodeWithText(text(R.string.welcome_ready_title)).assertExists()
     }
 
     /** F551: a fresh install on an English phone sees the picker first, with English selected, and one tap goes on to the welcome. */

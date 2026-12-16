@@ -3,6 +3,8 @@
     <string name="intro_welcome_scan_title">పత్రాలను త్వరగా స్కాన్ చేయండి</string>
     <string name="intro_welcome_scan_body">ఏ పేజీ వైపైనా కెమెరా చూపండి: ScanAnyTime %1$s, దాన్ని నిటారుగా చేసి శుభ్రపరుస్తుంది.</string>
     <string name="intro_welcome_scan_keyword">అంచులను కనుగొంటుంది</string>
+    <string name="welcome_ready_title">మీరు స్కాన్ చేయడానికి సిద్ధంగా ఉన్నారు</string>
+    <string name="welcome_ready_body">ఒక పేజీని టేబుల్‌పై ఉంచి, ఫోన్‌ను దాని పైన పట్టుకుని, కింద ఉన్న బటన్ నొక్కండి. మీ మొదటి స్కాన్‌కు కొన్ని క్షణాలే పడుతుంది.</string>
     <string name="intro_welcome_files_title">ఫైళ్లను సులభంగా నిర్వహించండి</string>
     <string name="intro_welcome_files_body">ప్రతి స్కాన్‌ను %1$s ఉంచండి, పేజీలోని పదాలతో మళ్లీ కనుగొనండి.</string>
     <string name="intro_welcome_files_keyword">ఫోల్డర్లలో అమర్చి</string>

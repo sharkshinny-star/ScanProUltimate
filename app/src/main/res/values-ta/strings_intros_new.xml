@@ -3,6 +3,8 @@
     <string name="intro_welcome_scan_title">ஆவணங்களை விரைவாக ஸ்கேன் செய்யுங்கள்</string>
     <string name="intro_welcome_scan_body">எந்தப் பக்கத்தை நோக்கியும் கேமராவைக் காட்டுங்கள்: ScanAnyTime %1$s, அதை நேராக்கி சுத்தம் செய்கிறது.</string>
     <string name="intro_welcome_scan_keyword">ஓரங்களைக் கண்டறிகிறது</string>
+    <string name="welcome_ready_title">ஸ்கேன் செய்ய நீங்கள் தயார்</string>
+    <string name="welcome_ready_body">ஒரு பக்கத்தை மேசையில் வைத்து, ஃபோனை அதன் மேலே பிடித்து, கீழே உள்ள பொத்தானைத் தட்டுங்கள். உங்கள் முதல் ஸ்கேன் சில நொடிகளில் முடியும்.</string>
     <string name="intro_welcome_files_title">கோப்புகளை எளிதாக நிர்வகியுங்கள்</string>
     <string name="intro_welcome_files_body">ஒவ்வொரு ஸ்கேனையும் %1$s வைத்திருங்கள், பக்கத்திலுள்ள சொற்களைக் கொண்டு மீண்டும் கண்டறியுங்கள்.</string>
     <string name="intro_welcome_files_keyword">கோப்புறைகளில் ஒழுங்காக</string>

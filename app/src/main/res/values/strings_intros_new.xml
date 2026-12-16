@@ -4,6 +4,8 @@
     <string name="intro_welcome_scan_title">Quickly scan documents</string>
     <string name="intro_welcome_scan_body">Point the camera at any page: ScanAnyTime %1$s, straightens it and cleans it up.</string>
     <string name="intro_welcome_scan_keyword">finds the edges</string>
+    <string name="welcome_ready_title">You\'re ready to scan</string>
+    <string name="welcome_ready_body">Put a page on a table, hold your phone above it and tap the button below. Your first scan takes a few seconds.</string>
     <string name="intro_welcome_files_title">Simply manage files</string>
     <string name="intro_welcome_files_body">Keep every scan %1$s and find it again by the words on the page.</string>
     <string name="intro_welcome_files_keyword">sorted in folders</string>

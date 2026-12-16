@@ -106,6 +106,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.scanpro.R
@@ -123,6 +124,22 @@ internal val THEME_COLOURS = listOf(
 
 /** The marker colours offered behind text, 0xRRGGBB. */
 internal val HIGHLIGHT_COLOURS = listOf(0xFFF176, 0xB9F0D0, 0xC9D8FF, 0xFFC9D2, 0xE3CFF7)
+
+/** The spoken name of each [THEME_COLOURS] entry, in the same order, so TalkBack says "Navy" rather than "#1E2A4A". */
+internal val THEME_COLOUR_NAMES = listOf(
+    R.string.tools_edit_colour_name_black, R.string.tools_edit_colour_name_navy, R.string.tools_edit_colour_name_slate,
+    R.string.tools_edit_colour_name_white, R.string.tools_edit_colour_name_indigo, R.string.tools_edit_colour_name_blue,
+    R.string.tools_edit_colour_name_teal, R.string.tools_edit_colour_name_green, R.string.tools_edit_colour_name_gold,
+    R.string.tools_edit_colour_name_red, R.string.tools_edit_colour_name_orange, R.string.tools_edit_colour_name_purple,
+    R.string.tools_edit_colour_name_pink, R.string.tools_edit_colour_name_soft_blue, R.string.tools_edit_colour_name_lime,
+    R.string.tools_edit_colour_name_sky
+)
+
+/** The spoken name of each [HIGHLIGHT_COLOURS] entry, in the same order. */
+internal val HIGHLIGHT_COLOUR_NAMES = listOf(
+    R.string.tools_edit_colour_name_hl_yellow, R.string.tools_edit_colour_name_hl_mint, R.string.tools_edit_colour_name_hl_blue,
+    R.string.tools_edit_colour_name_hl_pink, R.string.tools_edit_colour_name_hl_lavender
+)
 
 /** The fonts offered, in the order shown: the PDF's own, the four the app carries, then the standard PDF fonts. */
 internal val FAMILIES = listOf(
@@ -222,10 +239,12 @@ internal fun FormatPanel(state: EditorState, calls: EditorCalls, initialTab: Int
             Box(Modifier.padding(top = 8.dp, bottom = 6.dp).size(40.dp, 4.dp).clip(CircleShape).background(MaterialTheme.colorScheme.outlineVariant).align(Alignment.CenterHorizontally))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.tools_edit_panel_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                if (edit != null) Surface(shape = RoundedCornerShape(10.dp), color = MaterialTheme.colorScheme.primaryContainer) {
+                // "Text selected", not "Aa Active" (design review 2026-12-16); bounded so a long translation leaves room for the title.
+                if (edit != null) Surface(shape = RoundedCornerShape(10.dp), color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.widthIn(max = 180.dp)) {
                     Text(
-                        "Aa " + stringResource(R.string.tools_edit_active), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                        stringResource(R.string.tools_edit_active), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                     )
                 }
             }

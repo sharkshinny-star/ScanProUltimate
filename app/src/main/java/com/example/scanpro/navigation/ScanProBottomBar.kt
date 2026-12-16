@@ -231,7 +231,9 @@ private fun BarItem(tab: Tab, isSelected: Boolean, highlighted: Boolean, modifie
             label,
             style = MaterialTheme.typography.labelMedium.cappedFontScale(),
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-            color = tint
+            color = tint,
+            // A gap at each side, so two long neighbouring labels (Tamil "Tools" and "Settings") don't run together.
+            modifier = Modifier.padding(horizontal = 4.dp)
         )
     }
 }

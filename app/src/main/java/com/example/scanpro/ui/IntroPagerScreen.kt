@@ -138,7 +138,8 @@ fun IntroPagerScreen(onDone: () -> Unit) {
                     repeat(3) { i ->
                         val selected = pager.currentPage == i
                         val w = animateDpAsState(if (selected) 28.dp else 10.dp, label = "dotWidth").value
-                        val colour = animateColorAsState(if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, label = "dotColour").value
+                        // Inactive dots in the outline colour, at least 3:1 on the page (outlineVariant was about 1.4:1).
+                        val colour = animateColorAsState(if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, label = "dotColour").value
                         Box(Modifier.width(w).height(10.dp).clip(CircleShape).background(colour))
                     }
                 }

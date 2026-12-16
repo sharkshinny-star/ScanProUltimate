@@ -10,7 +10,6 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.border
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.compositeOver
@@ -88,6 +87,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -122,6 +122,7 @@ import androidx.compose.material3.ripple
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.input.ImeAction
 import com.example.scanpro.core.designsystem.FitText
+import com.example.scanpro.core.designsystem.FitTextLines
 import com.example.scanpro.core.designsystem.THUMBNAIL_MEDIUM
 import com.example.scanpro.core.designsystem.rememberMotionEnabled
 import com.example.scanpro.core.ui.openFile
@@ -539,6 +540,8 @@ private fun KeptScansBanner(count: Int, onClick: () -> Unit, modifier: Modifier 
     // safe to deal with later (the photos are kept). Screen readers still hear the whole message, body included.
     val title = pluralStringResource(R.plurals.kept_banner_title, count, count)
     val body = stringResource(R.string.kept_banner_body)
+    // A visible action word (design review 2026-12-16): a lone chevron did not say the pill could be tapped.
+    val action = stringResource(R.string.lib_card_open)
     Surface(
         onClick = onClick,
         // Rounded, not a full pill: at a 200 % font size the title takes two lines (WCAG 1.4.4, 200 % renders 2026-12-11).
@@ -551,7 +554,12 @@ private fun KeptScansBanner(count: Int, onClick: () -> Unit, modifier: Modifier 
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
-            .clearAndSetSemantics { contentDescription = "$title. $body"; role = Role.Button }
+            .clearAndSetSemantics {
+                contentDescription = "$title. $body"
+                role = Role.Button
+                // TalkBack says "double-tap to open"; clearing the semantics also dropped the Surface's own click action.
+                onClick(label = action) { onClick(); true }
+            }
     ) {
         Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Rounded.ErrorOutline, contentDescription = null, tint = MaterialTheme.colorScheme.onErrorContainer, modifier = Modifier.size(20.dp))
@@ -564,6 +572,13 @@ private fun KeptScansBanner(count: Int, onClick: () -> Unit, modifier: Modifier 
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                action,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onErrorContainer,
+                maxLines = 1
             )
             Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onErrorContainer, modifier = Modifier.size(20.dp))
         }
@@ -786,13 +801,14 @@ private fun ScanHeroCard(
         }
         if (onQuickScan != null) {
             Spacer(Modifier.height(10.dp))
-            // Every other way to scan, as frosted pills on the gradient.
-            Row(
+            // Every other way to scan, as frosted pills on the gradient. They wrap onto a second row when they do not fit
+            // (design review 2026-12-16): a sideways-scrolling row cut the last pill mid-word in Tamil and at 200 % text.
+            FlowRow(
                 Modifier
                     .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
                     .padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 val modes = listOf(
                     ScanMode.ID_CARD.name to stringResource(ScanMode.ID_CARD.labelRes),
@@ -805,6 +821,7 @@ private fun ScanHeroCard(
                         style = MaterialTheme.typography.labelMedium,
                         color = if (isDark) MaterialTheme.colorScheme.onSurface else brand.onGradient,
                         maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier
                             .clip(CircleShape)
                             .background(
@@ -855,7 +872,8 @@ private fun QuickActions(enabled: Boolean, actions: List<QuickAction>, modifier:
                     val shape = RoundedCornerShape(18.dp)
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
+                        // Top, not centre: icons stay on one line when the labels of a row take one and two lines.
+                        verticalArrangement = Arrangement.Top,
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
@@ -880,13 +898,13 @@ private fun QuickActions(enabled: Boolean, actions: List<QuickAction>, modifier:
                     ) {
                         IconTile(action.icon, action.tone, size = 40.dp, corner = 12.dp)
                         Spacer(Modifier.height(7.dp))
-                        Text(
+                        // Up to three lines, shrinking a little rather than cutting a word in two or ending in "…"
+                        // (long Tamil labels, design review 2026-12-16).
+                        FitTextLines(
                             action.label,
                             style = MaterialTheme.typography.labelMedium,
                             textAlign = TextAlign.Center,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                            lineHeight = MaterialTheme.typography.labelMedium.lineHeight
+                            maxLines = 3
                         )
                     }
                 }

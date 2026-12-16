@@ -150,7 +150,8 @@ internal fun PdfOutcomeRow(before: PdfFacts, after: PdfOutcome?) {
             OutcomeColumn(
                 label = stringResource(R.string.img_tool_now),
                 size = before.pageCount?.let { pluralStringResource(R.plurals.pdf_outcome_pages, it, it) } ?: "—",
-                detail = formatBytes(context, before.sizeBytes),
+                // Nothing rather than "0 B" when the size could not be read.
+                detail = if (before.sizeBytes > 0) formatBytes(context, before.sizeBytes) else "",
                 modifier = Modifier.weight(1f)
             )
             Icon(

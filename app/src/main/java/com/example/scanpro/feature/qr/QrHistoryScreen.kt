@@ -1,5 +1,7 @@
 package com.example.scanpro.feature.qr
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.TextButton
 import android.text.format.DateUtils
 import android.widget.Toast
 import androidx.compose.foundation.clickable
@@ -35,7 +37,6 @@ import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -162,8 +163,11 @@ internal fun QrHistoryScreen(
                 },
                 actions = {
                     if (onExport != null) {
+                        // The note on what is exported is part of the button's description: as a line under the filter
+                        // chips it sat far from the button it explains (design review 2026-12-16).
+                        val exportLabel = stringResource(R.string.qrhist_export) + ". " + stringResource(R.string.qrhist_export_note)
                         IconButton(onClick = { onExport(shown) }, enabled = shown.isNotEmpty()) {
-                            Icon(Icons.Default.FileDownload, contentDescription = stringResource(R.string.qrhist_export))
+                            Icon(Icons.Default.FileDownload, contentDescription = exportLabel)
                         }
                     }
                 }
@@ -209,21 +213,20 @@ internal fun QrHistoryScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(12.dp))
-                Button(
+                // A text button in the error colour, not a full-width red slab (design review 2026-12-16): it is rarely
+                // needed and still asks first.
+                TextButton(
                     onClick = { confirmClear = true },
                     // Also when the history cannot be opened: clearing is the only way to start recording again.
                     enabled = entries.isNotEmpty() || !storageAvailable,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError
-                    ),
-                    modifier = Modifier.fillMaxWidth()
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                    modifier = Modifier.heightIn(min = 48.dp)
                 ) {
                     Icon(Icons.Default.DeleteForever, contentDescription = null)
                     Spacer(Modifier.padding(horizontal = 4.dp))
                     Text(stringResource(R.string.qr_history_clear_all))
                 }
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(4.dp))
                 val searchKeyboard = LocalSoftwareKeyboardController.current
                 OutlinedTextField(
                     value = query,
@@ -246,14 +249,6 @@ internal fun QrHistoryScreen(
                     ).forEach { (option, label) ->
                         FilterChip(selected = filter == option, onClick = { filter = option }, label = { Text(stringResource(label)) })
                     }
-                }
-                if (onExport != null && shown.isNotEmpty()) {
-                    Text(
-                        stringResource(R.string.qrhist_export_note),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 4.dp)
-                    )
                 }
                 Spacer(Modifier.height(4.dp))
             }

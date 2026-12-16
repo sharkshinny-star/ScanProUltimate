@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools.edit
 
+import androidx.compose.material.icons.filled.FormatColorReset
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -261,7 +262,7 @@ internal fun Swatch(
     selected: Boolean,
     modifier: Modifier,
     shape: androidx.compose.ui.graphics.Shape = CircleShape,
-    mark: String? = null,
+    mark: ImageVector? = null,
     description: String? = null,
     onClick: () -> Unit
 ) {
@@ -279,7 +280,7 @@ internal fun Swatch(
             contentAlignment = Alignment.Center
         ) {
             if (selected) Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp), tint = if (light) Color.Black else Color.White)
-            else if (mark != null) Text(mark, color = if (light) Color.Black else Color.White, style = MaterialTheme.typography.labelLarge)
+            else if (mark != null) Icon(mark, contentDescription = null, modifier = Modifier.size(18.dp), tint = if (light) Color.Black else Color.White)
         }
     }
 }
@@ -293,18 +294,26 @@ internal fun ColourGrid(chosen: Int?, originalColour: Int, onPick: (Int?) -> Uni
         all.chunked(4).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { colour ->
-                    val label = if (colour == null) same else String.format(Locale.ROOT, "#%06X", colour and 0xFFFFFF)
+                    val label = if (colour == null) same else colourName(colour, THEME_COLOURS, THEME_COLOUR_NAMES)
                     Swatch(
                         Color(0xFF000000.toInt() or (colour ?: originalColour)),
                         chosen == colour,
                         Modifier.weight(1f),
-                        mark = if (colour == null) "=" else null,
+                        // A "colour as it was" icon for the PDF's own colour (design review 2026-12-16: "=" said nothing).
+                        mark = if (colour == null) Icons.Default.FormatColorReset else null,
                         description = label
                     ) { onPick(colour) }
                 }
             }
         }
     }
+}
+
+/** The spoken name of [colour] from [names] (same order as [colours]), or its hex code if it has none. */
+@Composable
+internal fun colourName(colour: Int, colours: List<Int>, names: List<Int>): String {
+    val at = colours.indexOf(colour)
+    return if (at in names.indices) stringResource(names[at]) else String.format(Locale.ROOT, "#%06X", colour and 0xFFFFFF)
 }
 
 /** A colour typed as six hex digits, with a patch showing it. */

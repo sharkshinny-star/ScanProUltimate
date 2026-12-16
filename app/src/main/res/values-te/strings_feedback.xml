@@ -27,7 +27,7 @@
     <string name="feedback_cat_filter">ఫిల్టర్ ప్రభావం బాగాలేదు</string>
     <string name="feedback_cat_save_share">సేవ్ లేదా షేర్ సమస్య</string>
     <string name="feedback_cat_crash">యాప్ క్రాష్‌లు మరియు బగ్‌లు</string>
-    <string name="feedback_cat_others">ఇతరాలు</string>
+    <string name="feedback_cat_others">ఇతరం</string>
     <string name="feedback_form_issue_hint">దయచేసి సమస్యను వివరంగా వివరించండి (కనీసం 6 అక్షరాలు)</string>
     <string name="feedback_form_feature_hint">ఫీచర్‌ను, మీరు దాన్ని ఎలా ఉపయోగిస్తారో వివరించండి (కనీసం 6 అక్షరాలు)</string>
     <string name="feedback_attach">స్క్రీన్‌షాట్‌లను జోడించండి</string>

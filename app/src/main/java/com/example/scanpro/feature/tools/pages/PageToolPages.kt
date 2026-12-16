@@ -310,7 +310,9 @@ internal fun BlankPagesDialog(found: BlankPagesFound, onDismiss: () -> Unit, onR
         if (loaded != null) {
             val kept = found.pageCount - removing.size
             PdfOutcomeRow(
-                loaded,
+                // The check already counted the pages, so "Now" never shows "—" when the facts could not count them.
+                if (loaded.pageCount != null) loaded
+                else PdfFacts(found.pageCount, loaded.sizeBytes, loaded.firstPage, loaded.pageWidthPt, loaded.pageHeightPt),
                 if (count == 0 || everyPage) PdfOutcome(pages = found.pageCount, bytes = loaded.sizeBytes.takeIf { it > 0 })
                 else PdfOutcome(pages = kept, bytes = shareOf(loaded.sizeBytes, kept, found.pageCount))
             )

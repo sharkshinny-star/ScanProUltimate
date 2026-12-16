@@ -3,6 +3,8 @@
     <string name="intro_welcome_scan_title">ದಾಖಲೆಗಳನ್ನು ಬೇಗನೆ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ</string>
     <string name="intro_welcome_scan_body">ಯಾವುದೇ ಪುಟದತ್ತ ಕ್ಯಾಮೆರಾ ತೋರಿಸಿ: ScanAnyTime %1$s, ಅದನ್ನು ನೇರಗೊಳಿಸಿ ಸ್ವಚ್ಛಗೊಳಿಸುತ್ತದೆ.</string>
     <string name="intro_welcome_scan_keyword">ಅಂಚುಗಳನ್ನು ಹುಡುಕುತ್ತದೆ</string>
+    <string name="welcome_ready_title">ನೀವು ಸ್ಕ್ಯಾನ್ ಮಾಡಲು ಸಿದ್ಧರಿದ್ದೀರಿ</string>
+    <string name="welcome_ready_body">ಒಂದು ಪುಟವನ್ನು ಮೇಜಿನ ಮೇಲೆ ಇಟ್ಟು, ಫೋನ್ ಅನ್ನು ಅದರ ಮೇಲೆ ಹಿಡಿದು, ಕೆಳಗಿನ ಬಟನ್ ಟ್ಯಾಪ್ ಮಾಡಿ. ನಿಮ್ಮ ಮೊದಲ ಸ್ಕ್ಯಾನ್‌ಗೆ ಕೆಲವೇ ಕ್ಷಣಗಳು ಸಾಕು.</string>
     <string name="intro_welcome_files_title">ಫೈಲ್‌ಗಳನ್ನು ಸುಲಭವಾಗಿ ನಿರ್ವಹಿಸಿ</string>
     <string name="intro_welcome_files_body">ಪ್ರತಿ ಸ್ಕ್ಯಾನ್ ಅನ್ನು %1$s ಇರಿಸಿ ಮತ್ತು ಪುಟದಲ್ಲಿನ ಪದಗಳಿಂದ ಮತ್ತೆ ಹುಡುಕಿ.</string>
     <string name="intro_welcome_files_keyword">ಫೋಲ್ಡರ್‌ಗಳಲ್ಲಿ ಜೋಡಿಸಿ</string>

@@ -37,6 +37,7 @@ import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.material.icons.rounded.TipsAndUpdates
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -151,6 +152,9 @@ internal fun HomeTipCard(onAction: (TipAction) -> Unit, onHide: () -> Unit, modi
                         ) {
                             FilledTonalButton(
                                 onClick = { onAction(tip.target) },
+                                // The theme's onSecondaryContainer read faded on the tonal fill in some palettes (about
+                                // 4.5:1, design review 2026-12-16); the page's text colour is the strongest the fill allows.
+                                colors = ButtonDefaults.filledTonalButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
                                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
                                 modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                             ) {

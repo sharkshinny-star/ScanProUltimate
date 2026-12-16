@@ -191,7 +191,7 @@ class IntroductionsScreenshotTest {
         }
         val suffix = if (dark) "dark" else "light"
         // One page (U1, camera first): no pager, Next or Skip.
-        compose.onNodeWithText(text(R.string.intro_welcome_scan_title)).assertExists()
+        compose.onNodeWithText(text(R.string.welcome_ready_title)).assertExists()
         compose.onNodeWithText(text(R.string.hint_next)).assertDoesNotExist()
         compose.onNodeWithText(text(R.string.hint_skip)).assertDoesNotExist()
         captureRoot("intro_welcome_$suffix")

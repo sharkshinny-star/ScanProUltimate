@@ -38,8 +38,6 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
@@ -93,22 +91,17 @@ fun WelcomeScreen(onGetStarted: () -> Unit, onScanFirst: () -> Unit = onGetStart
                     .padding(horizontal = 28.dp)
             ) {
                 Spacer(Modifier.height(12.dp))
+                // Its own words, a call to make the first scan (design review 2026-12-16): it repeated the first intro
+                // page's title and text word for word.
                 Text(
-                    stringResource(R.string.intro_welcome_scan_title),
+                    stringResource(R.string.welcome_ready_title),
                     style = MaterialTheme.typography.headlineLarge,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.semantics { heading() }
                 )
                 Spacer(Modifier.height(14.dp))
-                val keyword = stringResource(R.string.intro_welcome_scan_keyword)
-                val body = stringResource(R.string.intro_welcome_scan_body, keyword)
-                val onSurface = MaterialTheme.colorScheme.onSurface
                 Text(
-                    buildAnnotatedString {
-                        append(body)
-                        val at = body.indexOf(keyword)
-                        if (at >= 0) addStyle(SpanStyle(fontWeight = FontWeight.Bold, color = onSurface), at, at + keyword.length)
-                    },
+                    stringResource(R.string.welcome_ready_body),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Normal,
                     color = MaterialTheme.colorScheme.onSurfaceVariant

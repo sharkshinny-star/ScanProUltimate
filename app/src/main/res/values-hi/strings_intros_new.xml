@@ -3,6 +3,8 @@
     <string name="intro_welcome_scan_title">दस्तावेज़ जल्दी स्कैन करें</string>
     <string name="intro_welcome_scan_body">कैमरे को किसी भी पेज की ओर करें: ScanAnyTime %1$s, उसे सीधा करता है और साफ़ करता है।</string>
     <string name="intro_welcome_scan_keyword">किनारे ढूँढता है</string>
+    <string name="welcome_ready_title">आप स्कैन करने के लिए तैयार हैं</string>
+    <string name="welcome_ready_body">किसी पेज को मेज़ पर रखें, फ़ोन को उसके ऊपर पकड़ें और नीचे वाले बटन पर टैप करें। आपका पहला स्कैन कुछ ही सेकंड लेता है।</string>
     <string name="intro_welcome_files_title">फ़ाइलें आसानी से संभालें</string>
     <string name="intro_welcome_files_body">हर स्कैन को %1$s रखें और पेज के शब्दों से उसे फिर से ढूँढें।</string>
     <string name="intro_welcome_files_keyword">फ़ोल्डरों में व्यवस्थित</string>

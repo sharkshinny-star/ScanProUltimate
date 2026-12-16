@@ -19,6 +19,7 @@
 
     <string name="qr_create_code">QR कोड बनाएँ</string>
     <string name="qr_generator_title">QR कोड बनाएँ</string>
+    <string name="qr_generator_title_barcode">बारकोड बनाएँ</string>
     <string name="qr_type_text">टेक्स्ट</string>
     <string name="qr_type_link">लिंक</string>
     <string name="qr_type_wifi">Wi-Fi</string>
