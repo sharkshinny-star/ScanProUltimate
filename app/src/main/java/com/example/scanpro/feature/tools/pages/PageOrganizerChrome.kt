@@ -1,6 +1,17 @@
 package com.example.scanpro.feature.tools.pages
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.requiredHeightIn
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
@@ -23,6 +34,7 @@ import androidx.compose.material3.TopAppBar
 import com.example.scanpro.core.designsystem.cappedFontScale
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -67,9 +79,28 @@ internal fun OrganizerOtherToolItems(onOpenTool: (tool: String) -> Unit) {
     }
 }
 
+/** The bar's fixed parts beside the title, as Material's TopAppBar lays them out. */
+private val ORGANIZER_BAR_NAV = 52.dp // 4 dp edge + the 48 dp close button
+private val ORGANIZER_BAR_ICONS = 96.dp // Undo and the menu
+private val ORGANIZER_SAVE_PADDING = 28.dp // 14 dp each side of the Save label
+private val ORGANIZER_SAVE_MIN = 58.dp // Material's smallest button
+private val ORGANIZER_SAVE_MARGINS = 16.dp // 2 dp before Save, 10 dp after, 4 dp bar edge
+private val ORGANIZER_TITLE_MARGINS = 10.dp // 4 dp each side of the title, and 2 dp to spare
+
 /**
- * The organiser's bar: close, the title on one line (it shrinks a little before it is cut short), Undo, the menu and
- * a compact Save button, so the actions leave the title room on a narrow phone.
+ * Whether the organiser's title goes on a line of its own under the bar: when, at its full size, it does not fit
+ * between the close button and Undo, the menu and Save. On a 360 dp phone those leave about 100 dp, and the title
+ * used to shrink to about 16 sp to fit there ("Organise PDF", and far longer in Tamil or Malayalam).
+ */
+internal fun organizerTitleNeedsOwnLine(barWidth: Dp, titleWidth: Dp, saveLabelWidth: Dp): Boolean {
+    val save = maxOf(ORGANIZER_SAVE_MIN, saveLabelWidth + ORGANIZER_SAVE_PADDING) + ORGANIZER_SAVE_MARGINS
+    return titleWidth > barWidth - ORGANIZER_BAR_NAV - ORGANIZER_BAR_ICONS - save - ORGANIZER_TITLE_MARGINS
+}
+
+/**
+ * The organiser's bar: close, the title, Undo, the menu and a compact Save button. The title is on one line at the
+ * size of the other screens' titles; where the actions leave it too little room (a narrow phone, a long translation,
+ * large text) it moves to a line of its own under them, so no action has to go and the title is not shrunk.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -86,45 +117,77 @@ internal fun OrganizerTopBar(
     saveEnabled: Boolean,
     onSave: () -> Unit
 ) {
+    // The same title type as the other screens' bars (Recycle bin, Unsaved scans), grown to 130 % at most
+    // (design review 2026-12-16: it was titleMedium, a size smaller).
     val titleStyle = MaterialTheme.typography.titleLarge.cappedFontScale()
-    TopAppBar(
-        windowInsets = WindowInsets(0, 0, 0, 0),
-        title = {
-            Text(
-                title,
-                maxLines = 1,
-                softWrap = false,
-                // The same title type as the other screens' bars (Recycle bin, Unsaved scans), grown to 130 % at most
-                // (design review 2026-12-16: it was titleMedium, a size smaller).
-                style = titleStyle,
-                autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = titleStyle.fontSize),
-                modifier = Modifier.semantics { heading() }
-            )
-        },
-        navigationIcon = {
-            IconButton(onClick = onClose) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_close))
-            }
-        },
-        actions = {
-            IconButton(onClick = onUndo, enabled = canUndo) {
-                Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = stringResource(R.string.common_undo))
-            }
-            Box {
-                IconButton(onClick = { onMenuOpenChange(true) }, enabled = menuEnabled) {
-                    Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.common_more))
-                }
-                DropdownMenu(expanded = menuOpen, onDismissRequest = { onMenuOpenChange(false) }, content = menu)
-            }
-            Button(
-                onClick = onSave,
-                enabled = saveEnabled,
-                contentPadding = PaddingValues(horizontal = 14.dp),
-                modifier = Modifier.heightIn(min = 36.dp).padding(start = 2.dp, end = 10.dp)
-            ) {
-                Text(saveLabel, maxLines = 1)
+    val saveStyle = MaterialTheme.typography.labelLarge
+    val measurer = rememberTextMeasurer()
+    val colours = TopAppBarDefaults.topAppBarColors()
+    val titleText: @Composable (Modifier) -> Unit = { modifier ->
+        Text(
+            title,
+            maxLines = 1,
+            softWrap = false,
+            style = titleStyle,
+            // Only a last resort now (a title wider than the whole screen): it steps down before it is cut short.
+            autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = titleStyle.fontSize),
+            modifier = modifier.semantics { heading() }
+        )
+    }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val density = LocalDensity.current
+        val barWidth = maxWidth
+        val ownLine = remember(title, saveLabel, titleStyle, saveStyle, barWidth, density) {
+            with(density) {
+                organizerTitleNeedsOwnLine(
+                    barWidth = barWidth,
+                    titleWidth = measurer.measure(title, titleStyle, maxLines = 1, softWrap = false).size.width.toDp(),
+                    saveLabelWidth = measurer.measure(saveLabel, saveStyle, maxLines = 1, softWrap = false).size.width.toDp()
+                )
             }
         }
-    )
+        Column(Modifier.fillMaxWidth().background(colours.containerColor)) {
+            TopAppBar(
+                windowInsets = WindowInsets(0, 0, 0, 0),
+                colors = colours,
+                // With the title under it the bar is only a row of buttons: 56 dp, so the two lines stay compact.
+                expandedHeight = if (ownLine) 56.dp else TopAppBarDefaults.TopAppBarExpandedHeight,
+                title = { if (!ownLine) titleText(Modifier) },
+                navigationIcon = {
+                    IconButton(onClick = onClose) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_close))
+                    }
+                },
+                actions = {
+                    IconButton(onClick = onUndo, enabled = canUndo) {
+                        Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = stringResource(R.string.common_undo))
+                    }
+                    Box {
+                        IconButton(onClick = { onMenuOpenChange(true) }, enabled = menuEnabled) {
+                            Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.common_more))
+                        }
+                        DropdownMenu(expanded = menuOpen, onDismissRequest = { onMenuOpenChange(false) }, content = menu)
+                    }
+                    Button(
+                        onClick = onSave,
+                        enabled = saveEnabled,
+                        contentPadding = PaddingValues(horizontal = 14.dp),
+                        modifier = Modifier.heightIn(min = 36.dp).padding(start = 2.dp, end = 10.dp)
+                    ) {
+                        Text(saveLabel, maxLines = 1)
+                    }
+                }
+            )
+            // Its own line, level with the close arrow: one line of title type and never taller than 48 dp.
+            if (ownLine) {
+                Box(
+                    Modifier.fillMaxWidth().requiredHeightIn(max = 48.dp).padding(start = 16.dp, end = 16.dp, bottom = 6.dp).testTag(ORGANIZER_TITLE_LINE_TAG),
+                    contentAlignment = Alignment.CenterStart
+                ) { titleText(Modifier) }
+            }
+        }
+    }
 }
 
+/** The line under the organiser's bar that carries the title when it does not fit beside the actions. */
+internal const val ORGANIZER_TITLE_LINE_TAG = "organizer_title_line"
