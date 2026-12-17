@@ -363,6 +363,8 @@ object PdfCleanupTools {
                 if (total == 0) return null
                 val perPage = ArrayList<List<String>>(total)
                 for (page in doc.pages) perPage += pictureOnlyPage(page) ?: return null
+                // Nothing to recolour in place (blank pages only): the redraw path handles it, as before.
+                if (perPage.all { it.isEmpty() }) return null
                 val replacement = IdentityHashMap<COSBase, PDImageXObject>()
                 val finished = Collections.newSetFromMap(IdentityHashMap<COSBase, Boolean>())
                 for ((index, page) in doc.pages.withIndex()) {
