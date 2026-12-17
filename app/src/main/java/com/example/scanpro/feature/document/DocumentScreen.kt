@@ -948,7 +948,7 @@ internal fun DocumentDetailScreen(
                                     } catch (error: Exception) {
                                         // A failure is a message, not a "translation" the user could copy or share.
                                         // The specific cause (no text, unknown language, no space, offline...), not one generic line.
-                                        Toast.makeText(context, toolFailureText(error, context.getString(R.string.doc_translation_failed)), Toast.LENGTH_LONG).show()
+                                        Toast.makeText(context, toolFailureText(error, resources.getString(R.string.doc_translation_failed)), Toast.LENGTH_LONG).show()
                                         ""
                                     } finally {
                                         translating = false

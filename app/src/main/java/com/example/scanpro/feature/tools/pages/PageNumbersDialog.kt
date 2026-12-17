@@ -87,7 +87,6 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -186,8 +185,8 @@ internal fun PageNumbersPdfDialog(
     val batesFirst = batesStart.toIntOrNull()?.takeIf { it >= 0 }
     val bates = if (batesOn) BatesConfig(batesPrefix, batesFirst ?: 1, batesDigits) else null
     // "Page N of M" in the app's language (#31); the engine runs off the UI thread, so the words are passed in.
-    val configuration = LocalConfiguration.current
-    val pageOf: (Int, Int) -> String = remember(context, configuration) { { page, total -> context.getString(R.string.pn_page_of, page, total) } }
+    val resources = androidx.compose.ui.platform.LocalResources.current
+    val pageOf: (Int, Int) -> String = remember(resources) { { page, total -> resources.getString(R.string.pn_page_of, page, total) } }
     val config = PageNumbersConfig(
         pageOf = pageOf,
         position = position, format = format, skipFirstPage = skipCover, countCover = countCover, fontSizePt = sizePt,

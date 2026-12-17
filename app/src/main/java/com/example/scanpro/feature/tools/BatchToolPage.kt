@@ -451,7 +451,6 @@ private fun StepSettingsDialog(step: BatchStep, onDismiss: () -> Unit, onDone: (
 /** The "Page N of M" words in the app's language, for the previews of the batch page's page-number step (#31). */
 @androidx.compose.runtime.Composable
 private fun localisedPageOf(): (Int, Int) -> String {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val configuration = androidx.compose.ui.platform.LocalConfiguration.current
-    return androidx.compose.runtime.remember(context, configuration) { { page: Int, total: Int -> context.getString(R.string.pn_page_of, page, total) } }
+    val resources = androidx.compose.ui.platform.LocalResources.current
+    return androidx.compose.runtime.remember(resources) { { page: Int, total: Int -> resources.getString(R.string.pn_page_of, page, total) } }
 }
