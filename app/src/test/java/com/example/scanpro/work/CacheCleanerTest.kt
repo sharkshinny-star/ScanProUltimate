@@ -166,4 +166,28 @@ class CacheCleanerTest {
         assertEquals(13, many.count { it.exists() })
         assertFalse(old.exists())
     }
+
+    @Test
+    fun `write leftovers inside document folders go after a day, page and PDF files never`() {
+        val files = temp.newFolder("files")
+        val folder = File(files, "documents/doc1").apply { mkdirs() }
+        File(folder, "rendered").mkdirs(); File(folder, "source").mkdirs()
+        val uuid = "123e4567-e89b-12d3-a456-426614174000"
+        fun file(path: String, ageMs: Long) = File(folder, path).apply { writeText("x"); setLastModified(now - ageMs) }
+        val old = listOf(
+            file(".Scan.pdf.$uuid.part", 2 * day), file("document.pdf.partial", 2 * day), file("document.pdf.staged", 2 * day),
+            file("rendered/page_001_a.jpg.tmp_$uuid", 2 * day),
+        )
+        val scratch = File(folder, ".pdf_jpeg_$uuid").apply { mkdirs(); File(this, "1.jpg").writeText("x"); setLastModified(now - 2 * day) }
+        val young = file(".Young.pdf.$uuid.part", day / 2)
+        val keep = listOf(
+            file("document.pdf", 40 * day), file("rendered/page_001_a.jpg", 40 * day), file("source/page_001_a.jpg", 40 * day),
+            file(".importing", 40 * day), file("undo.json", 40 * day),
+        )
+        CacheCleaner.purgeFolders(temp.newFolder("cache"), files, now)
+        assertTrue(old.none { it.exists() })
+        assertFalse(scratch.exists())
+        assertTrue(young.exists())
+        assertTrue(keep.all { it.exists() })
+    }
 }

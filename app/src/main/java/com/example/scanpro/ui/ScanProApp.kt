@@ -84,6 +84,8 @@ import com.example.scanpro.feature.feedback.requestPlayReview
 import com.example.scanpro.feature.phonepdfs.PhonePdfSource
 import com.example.scanpro.feature.phonepdfs.rememberPhoneFilesAccessRequest
 import com.example.scanpro.feature.settings.HomeScreenPins
+import com.example.scanpro.feature.settings.SettingsDeepLink
+import com.example.scanpro.feature.settings.SettingsPage
 import com.example.scanpro.navigation.isWideWindow
 import com.example.scanpro.core.util.googlePlayServicesAvailable
 import com.example.scanpro.scanner.startScan
@@ -261,6 +263,10 @@ fun ScanProApp(
                     // A tab (the widget's Tools and Files) is switched to like a tap on the bottom bar, not stacked on top.
                     if (route == ScanProDestinations.TOOLS || route == ScanProDestinations.FILES || route == ScanProDestinations.HOME) {
                         navController.navigateToTopLevel(route)
+                    } else if (route == ScanProDestinations.SETTINGS_BACKUP) {
+                        // Settings, on its Backup page: the page is asked for first, so the screen finds the request when it appears.
+                        SettingsDeepLink.open(SettingsPage.BACKUP)
+                        navController.navigateToTopLevel(ScanProDestinations.SETTINGS)
                     } else {
                         navController.navigate(route) { launchSingleTop = true }
                     }

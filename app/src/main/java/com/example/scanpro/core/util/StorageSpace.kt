@@ -47,6 +47,12 @@ object StorageSpace {
     fun exportNeed(pages: List<ScanPage>): Long =
         pages.sumOf { File(it.imagePath).length() + PER_PAGE_OVERHEAD } * 3
 
+    /**
+     * What restoring a `.scanpro` package of [sourceBytes] needs at its peak (S11): the copy of the package, its unpacked
+     * pages, the pages copied into the library and the rebuilt PDF, about four times the package.
+     */
+    fun restoreNeed(sourceBytes: Long): Long = if (sourceBytes < 0) 0L else sourceBytes * 4
+
     /** What importing a file of [sourceBytes] needs: the copy, and about as much again for the pages drawn from it. */
     fun importNeed(sourceBytes: Long): Long = if (sourceBytes < 0) 0L else sourceBytes * 2
 }

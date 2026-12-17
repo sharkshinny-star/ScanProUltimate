@@ -88,6 +88,30 @@ class AppNotifications @Inject constructor(
         )
     }
 
+    /** Why a scheduled backup did not run, from the status the worker recorded. */
+    enum class BackupProblem { FAILED, FOLDER_LOST, PASSWORD_LOST }
+
+    /**
+     * A scheduled backup could not run (S7). It said so only in Settings before, and the 30-day reminder is the next
+     * word otherwise. Follows the Failed tasks switch and channel; a tap opens Settings on the Backup page. The text
+     * names no document, so it stays as it is on the lock screen too.
+     */
+    suspend fun scheduledBackupProblem(problem: BackupProblem) {
+        if (!settings.notifyFailures.first()) return
+        post(
+            id = ID_BACKUP_FAILED,
+            channel = CHANNEL_FAILURES,
+            title = context.getString(R.string.notify_backup_failed_title),
+            detail = context.getString(backupProblemText(problem)),
+            tap = openAppIntent(MainActivity.ACTION_OPEN_BACKUP),
+            neutralWhenLocked = false,
+            onlyWhileHidden = true
+        )
+    }
+
+    /** The scheduled backup works again: the notice about a problem is out of date. */
+    fun clearScheduledBackupProblem() = NotificationManagerCompat.from(context).cancel(ID_BACKUP_FAILED)
+
     /** No backup was made for a long time. */
     suspend fun backupDue() {
         if (!settings.notifyBackup.first()) return
@@ -287,6 +311,7 @@ class AppNotifications @Inject constructor(
         const val ID_FAILED = 0x5CB1
         const val ID_TRASH = 0x5CB2
         const val ID_BACKUP = 0x5CB3
+        const val ID_BACKUP_FAILED = 0x5CB5
         const val CHANNEL_WATER = "drink_water"
         const val ID_WATER = 0x5CB4
         /** A reminder nobody looked at goes away after an hour, so the three never read as a backlog. */
@@ -294,6 +319,12 @@ class AppNotifications @Inject constructor(
         /** Water blue for the drink-water notices' accent (app name, buttons). */
         private const val WATER_ACCENT = 0xFF0288D1.toInt()
     }
+}
+
+internal fun backupProblemText(problem: AppNotifications.BackupProblem): Int = when (problem) {
+    AppNotifications.BackupProblem.FAILED -> R.string.notify_backup_failed_body
+    AppNotifications.BackupProblem.FOLDER_LOST -> R.string.notify_backup_folder_lost_body
+    AppNotifications.BackupProblem.PASSWORD_LOST -> R.string.notify_backup_password_lost_body
 }
 
 /** Last check before a finished/failed notice is posted: one for a task is stale once the app is visible again. */

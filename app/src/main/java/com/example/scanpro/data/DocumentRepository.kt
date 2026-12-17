@@ -142,9 +142,11 @@ class DocumentRepository @Inject constructor(
         /** Save once the pages and PDF are on disk and read the text later with [finishScanText]; see [DocumentImporter.importImages]. */
         deferText: Boolean = false,
         /** Find each page's outline where [crops] has none (Save now of a scan kept with no record); false keeps the whole photo. */
-        detectCrops: Boolean = false
+        detectCrops: Boolean = false,
+        /** Told how many photos could not be read and were left out of the saved scan; see [DocumentImporter.importImages]. */
+        onPagesSkipped: ((Int) -> Unit)? = null
     ): ScanDocument =
-        importer.importImages(imageUris, quality, autoTitle, mode, crops, filters, adjustments, title, folder, onPage, deferText, detectCrops)
+        importer.importImages(imageUris, quality, autoTitle, mode, crops, filters, adjustments, title, folder, onPage, deferText, detectCrops, onPagesSkipped)
 
     /** Whether the document was saved before its text was read and still waits for [finishScanText]. */
     fun hasPendingText(documentId: String): Boolean = importer.hasPendingText(documentId)

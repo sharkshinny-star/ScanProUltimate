@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Whole-app debate fixes (2026-12-17): a scheduled backup that could not run, and photos left out of a saved scan. -->
+    <string name="notify_backup_failed_title">షెడ్యూల్ చేసిన బ్యాకప్ జరగలేదు</string>
+    <string name="notify_backup_failed_body">చివరి షెడ్యూల్ బ్యాకప్ పూర్తి కాలేదు. బ్యాకప్ తెరిచి చూడటానికి ట్యాప్ చేయండి.</string>
+    <string name="notify_backup_folder_lost_body">ScanAnyTime ఇకపై మీ బ్యాకప్ ఫోల్డర్‌ను చేరుకోలేకపోతోంది. ఫోల్డర్‌ను మళ్లీ ఎంచుకోవడానికి ట్యాప్ చేయండి.</string>
+    <string name="notify_backup_password_lost_body">బ్యాకప్ పాస్‌వర్డ్ పోయింది, కాబట్టి బ్యాకప్ తీసుకోలేదు. దాన్ని మళ్లీ సెట్ చేయడానికి ట్యాప్ చేయండి.</string>
+    <plurals name="msg_scan_pages_skipped">
+        <item quantity="one">సేవ్ అయింది. %1$d పేజీని చదవడం కుదరలేదు, దాన్ని వదిలేశాం.</item>
+        <item quantity="other">సేవ్ అయింది. %1$d పేజీలను చదవడం కుదరలేదు, వాటిని వదిలేశాం.</item>
+    </plurals>
+</resources>

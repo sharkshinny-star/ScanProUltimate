@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Whole-app debate fixes (2026-12-17): a scheduled backup that could not run, and photos left out of a saved scan. -->
+    <string name="notify_backup_failed_title">शेड्यूल किया गया बैकअप नहीं चला</string>
+    <string name="notify_backup_failed_body">पिछला शेड्यूल किया गया बैकअप पूरा नहीं हो सका। बैकअप खोलकर जाँचने के लिए टैप करें।</string>
+    <string name="notify_backup_folder_lost_body">ScanAnyTime अब आपके बैकअप फ़ोल्डर तक नहीं पहुँच पा रहा है। फ़ोल्डर फिर से चुनने के लिए टैप करें।</string>
+    <string name="notify_backup_password_lost_body">बैकअप का पासवर्ड खो गया, इसलिए कोई बैकअप नहीं बना। उसे फिर से सेट करने के लिए टैप करें।</string>
+    <plurals name="msg_scan_pages_skipped">
+        <item quantity="one">सेव हो गया। %1$d पेज पढ़ा नहीं जा सका और छोड़ दिया गया।</item>
+        <item quantity="other">सेव हो गया। %1$d पेज पढ़े नहीं जा सके और छोड़ दिए गए।</item>
+    </plurals>
+</resources>

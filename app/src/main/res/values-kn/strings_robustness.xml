@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Whole-app debate fixes (2026-12-17): a scheduled backup that could not run, and photos left out of a saved scan. -->
+    <string name="notify_backup_failed_title">ನಿಗದಿತ ಬ್ಯಾಕಪ್ ನಡೆಯಲಿಲ್ಲ</string>
+    <string name="notify_backup_failed_body">ಕೊನೆಯ ನಿಗದಿತ ಬ್ಯಾಕಪ್ ಮುಗಿಯಲಿಲ್ಲ. ಬ್ಯಾಕಪ್ ತೆರೆದು ಪರಿಶೀಲಿಸಲು ಟ್ಯಾಪ್ ಮಾಡಿ.</string>
+    <string name="notify_backup_folder_lost_body">ScanAnyTime ಇನ್ನು ನಿಮ್ಮ ಬ್ಯಾಕಪ್ ಫೋಲ್ಡರ್ ತಲುಪಲು ಆಗುತ್ತಿಲ್ಲ. ಫೋಲ್ಡರ್ ಅನ್ನು ಮತ್ತೆ ಆರಿಸಲು ಟ್ಯಾಪ್ ಮಾಡಿ.</string>
+    <string name="notify_backup_password_lost_body">ಬ್ಯಾಕಪ್ ಪಾಸ್‌ವರ್ಡ್ ಕಳೆದುಹೋಗಿದೆ, ಆದ್ದರಿಂದ ಬ್ಯಾಕಪ್ ಮಾಡಲಿಲ್ಲ. ಅದನ್ನು ಮತ್ತೆ ಹೊಂದಿಸಲು ಟ್ಯಾಪ್ ಮಾಡಿ.</string>
+    <plurals name="msg_scan_pages_skipped">
+        <item quantity="one">ಉಳಿಸಲಾಗಿದೆ. %1$d ಪುಟವನ್ನು ಓದಲು ಆಗಲಿಲ್ಲ, ಅದನ್ನು ಬಿಡಲಾಗಿದೆ.</item>
+        <item quantity="other">ಉಳಿಸಲಾಗಿದೆ. %1$d ಪುಟಗಳನ್ನು ಓದಲು ಆಗಲಿಲ್ಲ, ಅವುಗಳನ್ನು ಬಿಡಲಾಗಿದೆ.</item>
+    </plurals>
+</resources>

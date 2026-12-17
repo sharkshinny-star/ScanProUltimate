@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Whole-app debate fixes (2026-12-17): a scheduled backup that could not run, and photos left out of a saved scan. -->
+    <string name="notify_backup_failed_title">Scheduled backup did not run</string>
+    <string name="notify_backup_failed_body">The last scheduled backup could not finish. Tap to open Backup and check it.</string>
+    <string name="notify_backup_folder_lost_body">ScanAnyTime can no longer reach your backup folder. Tap to choose a folder again.</string>
+    <string name="notify_backup_password_lost_body">The backup password was lost, so no backup was made. Tap to set it again.</string>
+    <plurals name="msg_scan_pages_skipped">
+        <item quantity="one">Saved. %1$d page could not be read and was left out.</item>
+        <item quantity="other">Saved. %1$d pages could not be read and were left out.</item>
+    </plurals>
+</resources>

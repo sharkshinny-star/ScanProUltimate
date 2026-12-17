@@ -26,6 +26,17 @@ internal object ImportMarker {
 }
 
 /**
+ * A hidden file written in a document's folder just before the document is deleted for good, while its record still
+ * exists. A folder that still has it and no record is a delete that was cut short: recovery finishes it instead of
+ * bringing the scan back.
+ */
+internal object DeletingMarker {
+    const val NAME = ".deleting"
+    fun start(folder: File) { runCatching { if (folder.isDirectory) File(folder, NAME).createNewFile() } }
+    fun isMarked(folder: File) = File(folder, NAME).exists()
+}
+
+/**
  * Brings back documents whose files are still on the device but whose records are gone, for example after the
  * database was moved aside because an older build opened a newer one (see [setAsideNewerDatabase]) or was cleared.
  *
@@ -49,6 +60,11 @@ internal class LibraryRecovery(private val store: DocumentStore) {
             coroutineContext.ensureActive()
             // Documents in the recycle bin have a record too, so they are not touched.
             if (store.db.hasDocument(folder.name)) continue
+            // A permanently deleted scan whose files were not yet removed when the app was killed: finish the delete.
+            if (DeletingMarker.isMarked(folder)) {
+                folder.deleteRecursively()
+                continue
+            }
             val document = rebuild(folder) ?: continue
             try {
                 // Both times stay alike: restoring a moved-aside library recognises an unedited recovered copy by

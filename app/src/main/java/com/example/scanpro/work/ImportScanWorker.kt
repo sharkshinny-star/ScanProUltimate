@@ -111,6 +111,7 @@ class ImportScanWorker @AssistedInject constructor(
         // and restarted (R95). Refused when the system allows no foreground start now: it then runs as before.
         val startLabel = applicationContext.getString(R.string.msg_finishing_scan_progress, applicationContext.getString(mode.labelRes).lowercase())
         runCatching { setForeground(OperationForegroundService.workerForeground(applicationContext, startLabel)) }
+        var skippedPhotos = 0
         val document = try {
             operations.perform(startLabel) {
                 repository.importImages(
@@ -118,6 +119,7 @@ class ImportScanWorker @AssistedInject constructor(
                     title = inputData.getString(KEY_TITLE),
                     folder = inputData.getString(KEY_FOLDER),
                     detectCrops = inputData.getString(KEY_DETECT_CROPS) == "1",
+                    onPagesSkipped = { skippedPhotos = it },
                     // The sheet comes as soon as the pages and PDF are on disk; the text is read afterwards by [ScanTextWorker].
                     // Text scans need the words at once (they go to the clipboard), so those read first, as before.
                     deferText = mode != ScanMode.TEXT,
@@ -171,6 +173,8 @@ class ImportScanWorker @AssistedInject constructor(
         if (mode == ScanMode.TEXT) copyRecognizedText(document) else operations.offerScanSaved(document.id)
         // Opens the document only if the user is still on a top-level screen; see ScanProApp.
         operations.requestOpenWhenIdle(document.id)
+        // Photos that could not be read were left out: say how many, so a shorter scan is never a surprise (S2).
+        if (skippedPhotos > 0) operations.showMessage(skippedPhotosMessage(applicationContext, skippedPhotos))
         notifications.taskFinished(applicationContext.getString(R.string.notify_scan_saved), document.id)
         return Result.success()
     }
@@ -222,6 +226,10 @@ class ImportScanWorker @AssistedInject constructor(
          */
         internal fun retriesAutomatically(error: Throwable, attempt: Int): Boolean =
             attempt < MAX_AUTOMATIC_ATTEMPTS - 1 && !isOutOfSpace(error)
+
+        /** "Saved. 2 pages could not be read and were left out." */
+        internal fun skippedPhotosMessage(context: Context, count: Int): String =
+            context.resources.getQuantityString(R.plurals.msg_scan_pages_skipped, count, count)
 
         /** "Saving scan: page 3 of 12…" for a scan of several pages; null for a single page, which keeps the opening line. */
         internal fun savingPageLabel(page: Int, of: Int, text: (Int, Int, Int) -> String): String? =

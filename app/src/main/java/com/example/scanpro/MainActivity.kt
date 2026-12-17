@@ -520,6 +520,7 @@ class MainActivity : FragmentActivity() {
             ACTION_OPEN_DOCUMENT -> intent.getStringExtra(EXTRA_DOCUMENT_ID)?.let(viewModel::requestOpenDocument)
             ACTION_OPEN_TRASH -> viewModel.requestDestination(ScanProDestinations.TRASH)
             ACTION_OPEN_SETTINGS -> viewModel.requestDestination(ScanProDestinations.SETTINGS)
+            ACTION_OPEN_BACKUP -> viewModel.requestDestination(ScanProDestinations.SETTINGS_BACKUP)
             ACTION_OPEN_KEPT_SCANS -> viewModel.requestDestination(ScanProDestinations.KEPT_SCANS)
             ACTION_OPEN_TOOLS -> viewModel.requestDestination(ScanProDestinations.TOOLS)
             ACTION_OPEN_FILES -> viewModel.requestDestination(ScanProDestinations.FILES)
@@ -799,6 +800,8 @@ class MainActivity : FragmentActivity() {
         const val ACTION_OPEN_DOCUMENT = "com.example.scanpro.action.OPEN_DOCUMENT"
         const val ACTION_OPEN_TRASH = "com.example.scanpro.action.OPEN_TRASH"
         const val ACTION_OPEN_SETTINGS = "com.example.scanpro.action.OPEN_SETTINGS"
+        /** A scheduled backup that could not run: Settings, on the Backup page. */
+        const val ACTION_OPEN_BACKUP = "com.example.scanpro.action.OPEN_BACKUP"
         const val ACTION_OPEN_KEPT_SCANS = "com.example.scanpro.action.OPEN_KEPT_SCANS"
         /** The widget's Tools and Files buttons (F197). */
         const val ACTION_OPEN_TOOLS = "com.example.scanpro.action.OPEN_TOOLS"

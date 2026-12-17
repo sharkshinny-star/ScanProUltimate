@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Whole-app debate fixes (2026-12-17): a scheduled backup that could not run, and photos left out of a saved scan. -->
+    <string name="notify_backup_failed_title">திட்டமிட்ட பேக்கப் நடக்கவில்லை</string>
+    <string name="notify_backup_failed_body">கடைசி திட்டமிட்ட பேக்கப் முடியவில்லை. பேக்கப்பைத் திறந்து சரிபார்க்க தட்டவும்.</string>
+    <string name="notify_backup_folder_lost_body">ScanAnyTime-ஆல் உங்கள் பேக்கப் கோப்புறையை இனி அணுக முடியவில்லை. கோப்புறையை மீண்டும் தேர்ந்தெடுக்க தட்டவும்.</string>
+    <string name="notify_backup_password_lost_body">பேக்கப் கடவுச்சொல் தொலைந்துவிட்டது, அதனால் பேக்கப் எடுக்கப்படவில்லை. அதை மீண்டும் அமைக்க தட்டவும்.</string>
+    <plurals name="msg_scan_pages_skipped">
+        <item quantity="one">சேமிக்கப்பட்டது. %1$d பக்கத்தைப் படிக்க முடியவில்லை, அது விடப்பட்டது.</item>
+        <item quantity="other">சேமிக்கப்பட்டது. %1$d பக்கங்களைப் படிக்க முடியவில்லை, அவை விடப்பட்டன.</item>
+    </plurals>
+</resources>

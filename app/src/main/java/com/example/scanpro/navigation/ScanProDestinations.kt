@@ -10,6 +10,8 @@ object ScanProDestinations {
     const val TOOLS = "tools"
     const val SEARCH = "search"
     const val SETTINGS = "settings"
+    /** Not a route of its own: opens [SETTINGS] on its Backup page (the scheduled backup notice). */
+    const val SETTINGS_BACKUP = "settings_backup"
     const val CAMERA = "camera"
     /** Camera opened straight into one mode: a [com.example.scanpro.model.ScanMode] name, or [CAMERA_QR]. */
     const val CAMERA_MODE_ARG = "mode"

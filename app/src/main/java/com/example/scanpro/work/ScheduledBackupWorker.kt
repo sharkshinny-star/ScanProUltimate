@@ -8,6 +8,7 @@ import androidx.work.WorkerParameters
 import com.example.scanpro.backup.ScheduledBackupFolders
 import com.example.scanpro.backup.ScheduledBackupStatus
 import com.example.scanpro.backup.ScheduledBackupStore
+import com.example.scanpro.core.notifications.AppNotifications
 import com.example.scanpro.data.DocumentRepository
 import com.example.scanpro.data.SettingsStore
 import dagger.assisted.Assisted
@@ -25,7 +26,8 @@ class ScheduledBackupWorker @AssistedInject constructor(
     @Assisted appContext: Context,
     @Assisted params: WorkerParameters,
     private val repository: DocumentRepository,
-    private val settings: SettingsStore
+    private val settings: SettingsStore,
+    private val notifications: AppNotifications
 ) : CoroutineWorker(appContext, params) {
 
     override suspend fun doWork(): Result {
@@ -34,9 +36,9 @@ class ScheduledBackupWorker @AssistedInject constructor(
         val folder = state.folder
         if (!state.enabled || folder == null) return Result.success()
         val granted = applicationContext.contentResolver.persistedUriPermissions.any { it.uri == folder && it.isWritePermission }
-        if (!granted) { store.record(ScheduledBackupStatus.FOLDER_LOST); return Result.success() }
+        if (!granted) { store.record(ScheduledBackupStatus.FOLDER_LOST); tell(AppNotifications.BackupProblem.FOLDER_LOST); return Result.success() }
         val password = store.password()
-        if (password == null) { store.record(ScheduledBackupStatus.PASSWORD_LOST); return Result.success() }
+        if (password == null) { store.record(ScheduledBackupStatus.PASSWORD_LOST); tell(AppNotifications.BackupProblem.PASSWORD_LOST); return Result.success() }
         if (repository.activeDocumentCount() == 0) return Result.success()
         // A foreground job (as ImportScanWorker, R95), so a large library is not stopped at the ten-minute job limit.
         // Refused when the system allows no foreground start now (Android 12 and later, app in the background): it then
@@ -58,6 +60,7 @@ class ScheduledBackupWorker @AssistedInject constructor(
             if (ScheduledBackupFolders.shouldPrune(outcome)) {
                 runCatching { prune(folder, protect = null) }
                 store.record(ScheduledBackupStatus.OK, now)
+                notifications.clearScheduledBackupProblem()
             } else {
                 // Skipped documents: keep the last complete run's folder, it may hold the only good copy (BUG-data-1),
                 // but still prune the rest so a document that never reads does not grow the folder without limit.
@@ -76,8 +79,19 @@ class ScheduledBackupWorker @AssistedInject constructor(
             // A failed run is not gone on with: the next one starts in a new folder.
             store.clearRun()
             store.record(ScheduledBackupStatus.FAILED)
+            tell(AppNotifications.BackupProblem.FAILED)
             // A full folder or a revoked grant will not fix itself within minutes: wait for the next period.
             Result.success()
+        }
+    }
+
+    /** Says so outside the app too (S7); a notice that cannot be posted never changes the run's result. */
+    private suspend fun tell(problem: AppNotifications.BackupProblem) {
+        try {
+            notifications.scheduledBackupProblem(problem)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
         }
     }
 

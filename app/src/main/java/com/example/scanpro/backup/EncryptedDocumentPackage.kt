@@ -39,6 +39,7 @@ import javax.crypto.spec.SecretKeySpec
 import org.json.JSONArray
 import org.json.JSONObject
 import com.example.scanpro.R
+import com.example.scanpro.core.util.StorageSpace
 import com.example.scanpro.core.text.UserFacingException
 import com.example.scanpro.core.text.userError
 import com.example.scanpro.core.text.userRequire
@@ -110,10 +111,16 @@ class EncryptedDocumentPackage(private val context: Context) {
         userRequire(password.size >= MIN_RESTORE_PASSWORD_LENGTH, R.string.err_backup_password_too_short, MIN_RESTORE_PASSWORD_LENGTH)
         val encrypted = File(context.cacheDir, "import_${UUID.randomUUID()}.scanpro")
         try {
+            // Refused up front when the package cannot fit (S11): the copy, the unpacked pages and the rebuilt PDF peak at
+            // several times its size, and a full phone otherwise fails only after minutes of work.
+            val declared = runCatching { context.contentResolver.openAssetFileDescriptor(source, "r")?.use { it.length } }.getOrNull() ?: -1L
+            if (declared > 0) requireRoom(StorageSpace.restoreNeed(declared))
             context.contentResolver.openInputStream(source).use { input ->
                 if (input == null) userError(R.string.err_could_not_open_backup)
                 FileOutputStream(encrypted).buffered(64 * 1024).use { output -> copyCapped(input, output, MAX_PACKAGE_BYTES) }
             }
+            // The size was not declared, or the copy is bigger than said: the rest of the work still has to fit.
+            requireRoom(StorageSpace.restoreNeed(encrypted.length()) - encrypted.length())
         } catch (error: Throwable) {
             encrypted.delete()
             // read() wipes the password on every path of its own; this one never reaches it.
@@ -122,6 +129,15 @@ class EncryptedDocumentPackage(private val context: Context) {
         }
         val outDir = File(context.cacheDir, "restore_${UUID.randomUUID()}")
         return read(encrypted, outDir, password)
+    }
+
+    /** Refuses with the backup's own "not enough free space" message when [needed] bytes do not fit on the phone (S11). */
+    private fun requireRoom(needed: Long) {
+        try {
+            StorageSpace.requireFree(context.cacheDir, needed)
+        } catch (full: UserFacingException) {
+            throw UserFacingException(R.string.err_backup_no_space, cause = full)
+        }
     }
 
     /** A backup key derived from the password with [salt]; see [prepareKey]. */

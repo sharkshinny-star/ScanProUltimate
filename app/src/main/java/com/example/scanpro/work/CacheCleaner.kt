@@ -47,6 +47,20 @@ object CacheCleaner {
     private const val RESTORABLE_PREFIX = "img2pdf_order_"
     private const val RESTORABLE_MAX_AGE_MS = 24L * 60 * 60 * 1000
     private const val EXPORT_MAX_AGE_MS = 24L * 60 * 60 * 1000
+    private const val DOCUMENT_TEMP_MAX_AGE_MS = 24L * 60 * 60 * 1000
+
+    /**
+     * Leftovers of writes that were killed part-way, which sit inside document folders (`documents/<id>/` and its
+     * `rendered/` and `source/` folders) where their own clean-up never ran: the PDF export's `.<name>.<uuid>.part` and
+     * `.pdf_jpeg_<uuid>`, a PDF rebuild's `document.pdf.partial` and `.staged`, and a page picture's `<name>.jpg.tmp_<uuid>`.
+     * Only these shapes, never a page picture or the PDF itself.
+     */
+    private val DOCUMENT_TEMP_NAMES = listOf(
+        Regex("""\..+\.[0-9a-fA-F-]{36}\.part"""),
+        Regex("""\.pdf_jpeg_.+"""),
+        Regex(""".+\.pdf\.(partial|staged)"""),
+        Regex(""".+\.(jpg|jpeg|png|webp)\.tmp_[0-9a-fA-F-]{36}"""),
+    )
 
     /**
      * Sweeps one folder of scanner sessions. A session held by a screen or a hand-over right now is never touched. One
@@ -69,6 +83,21 @@ object CacheCleaner {
         ThumbnailStore.trim(context)
     }
 
+    /** Removes write leftovers older than a day from every document folder under [documents] (see [DOCUMENT_TEMP_NAMES]). */
+    internal fun sweepDocumentTemps(documents: File, now: Long) {
+        fun isLeftover(file: File) =
+            DOCUMENT_TEMP_NAMES.any { it.matches(file.name) } && now - file.lastModified() > DOCUMENT_TEMP_MAX_AGE_MS
+        documents.listFiles { it.isDirectory }.orEmpty().forEach { folder ->
+            folder.listFiles().orEmpty().forEach { entry ->
+                if (isLeftover(entry)) {
+                    entry.deleteRecursively()
+                } else if (entry.isDirectory && !entry.name.startsWith(".")) {
+                    entry.listFiles().orEmpty().filter(::isLeftover).forEach { it.deleteRecursively() }
+                }
+            }
+        }
+    }
+
     /** The sweep itself, on plain folders so it can be tested without a device. */
     internal fun purgeFolders(cache: File, files: File, now: Long) {
         cache.listFiles()?.forEach { file ->
@@ -84,6 +113,7 @@ object CacheCleaner {
             }
             if (ximgDir.listFiles().isNullOrEmpty()) ximgDir.delete()
         }
+        sweepDocumentTemps(File(files, "documents"), now)
         // Scanner sessions nobody came back to (the scanner itself cleans them only when it is opened again).
         // Sessions moved from the cache to the app's files; the cache folder only holds ones from older versions.
         listOf(File(cache, SESSION_ROOT), File(files, SESSION_ROOT)).forEach { root -> sweepSessions(root, now) }

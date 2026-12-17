@@ -248,6 +248,14 @@ fun SettingsScreen(
     // opens its page and lights the row up there.
     var page by rememberSaveable { mutableStateOf<SettingsPage?>(null) }
     BackHandler(enabled = page != null) { page = null }
+    // A page another screen asked for (the scheduled backup notice opens Backup): taken once, then cleared.
+    val requestedPage by SettingsDeepLink.pending.collectAsStateWithLifecycle()
+    LaunchedEffect(requestedPage) {
+        requestedPage?.let { wanted ->
+            page = wanted
+            SettingsDeepLink.clear(wanted)
+        }
+    }
     // e2e-ux-5: on the main page, Back clears a typed search first, as Library's selection and the viewer search do.
     BackHandler(enabled = page == null && query.isNotBlank()) { query = "" }
     val resources = LocalResources.current

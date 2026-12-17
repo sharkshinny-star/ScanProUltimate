@@ -181,6 +181,13 @@ internal class DocumentStore(
         }
     }
 
+    /** Writes the stale-PDF marker of an existing document before one of its page images is replaced (S15). */
+    internal fun markPdfStaleBeforeRedraw(documentId: String) {
+        val folder = File(rootDir, documentId)
+        if (!folder.isDirectory || !db.hasDocument(documentId)) return
+        runCatching { File(folder, "document.pdf.stale").createNewFile() }
+    }
+
     /**
      * Renders the page and, when [runOcr], reads its text again. [wordsMoved] is false for an edit that leaves every
      * word where it was (filter, adjustments, a signature), so earlier word boxes stay valid. [redactionChanged] means a redaction was added,
@@ -189,6 +196,10 @@ internal class DocumentStore(
      */
     internal suspend fun renderAndOcr(page: ScanPage, runOcr: Boolean = true, redactionChanged: Boolean = false, script: OcrScript? = null, wordsMoved: Boolean = true): ScanPage {
         ThumbnailStore.forget(context, page.imagePath)
+        // Marker first (S15): a kill between the new picture landing and the record being saved must not leave the PDF
+        // looking current while a page image has changed. A needless rebuild is the worst a stray marker costs. A
+        // document still being created has no record and no PDF yet, so it needs none.
+        markPdfStaleBeforeRedraw(page.documentId)
         pageRenderer.render(
             source = File(page.sourcePath),
             destination = File(page.imagePath),
@@ -253,7 +264,7 @@ internal class DocumentStore(
      * page the step changed was redrawn meanwhile, nothing is saved and [PageSetChangedException] says so.
      */
     internal fun commitStructure(snapshot: ScanDocument, newPages: List<ScanPage>, transform: (ScanDocument) -> ScanDocument = { it }): ScanDocument =
-        synchronized(pdfLock(snapshot.id)) {
+        underMetadataLock { synchronized(pdfLock(snapshot.id)) {
             val current = requireDocument(snapshot.id)
             fun order(d: ScanDocument) = d.pages.sortedBy { it.position }.map { it.id }
             if (order(snapshot) != order(current)) throw PageSetChangedException(current.pages)
@@ -269,10 +280,10 @@ internal class DocumentStore(
                 if (sameRendering(np, sp)) np else np.copy(imageRevision = cp.imageRevision + 1)
             }
             saveWithStalePdf(transform(current).copy(pages = merged, updatedAt = now()))
-        }
+        } }
 
     internal fun commitPages(documentId: String, changes: List<PageChange>, transform: (ScanDocument) -> ScanDocument = { it }): Commit =
-        synchronized(pdfLock(documentId)) {
+        underMetadataLock { synchronized(pdfLock(documentId)) {
             val current = requireDocument(documentId)
             val byId = changes.associateBy { it.snapshot.id }
             val dropped = mutableListOf<String>()
@@ -302,7 +313,14 @@ internal class DocumentStore(
                 next.copy(position = page.position)
             }
             Commit(current, saveWithStalePdf(transform(current).copy(pages = pages, updatedAt = now())), dropped)
-        }
+        } }
+
+    /**
+     * Runs [block] holding [metadataLock], the lock a rename, favourite, move or bin change writes under. A commit saves
+     * the whole document row, so without it a rename landing between the commit's read and its write was written back
+     * as the old title (B10). Always taken before the document's PDF lock, never after it.
+     */
+    private fun <T> underMetadataLock(block: () -> T): T = runBlocking { metadataLock.withLock { block() } }
 
     internal suspend fun mutateDocument(id: String, block: suspend (ScanDocument) -> ScanDocument) =
         withContext(Dispatchers.IO) {
@@ -451,10 +469,13 @@ internal class DocumentStore(
     internal fun requireDocument(id: String) = db.loadDocument(id) ?: userError(R.string.err_document_not_found)
 
     internal fun deleteDocumentFilesAndRecord(doc: ScanDocument) {
-        // The record goes first: a kill in between leaves unreachable files (the recovery tool can find them), not a
-        // record whose pages are gone, which opens broken (audit E1).
+        // The record goes first: a kill in between leaves unreachable files, not a record whose pages are gone, which
+        // opens broken (audit E1). The folder is marked deleted before that, so the recovery tool never brings a
+        // permanently deleted scan back from those files (S5): it finishes the delete instead.
+        val folder = File(doc.pdfPath).parentFile
+        folder?.let { DeletingMarker.start(it) }
         db.deleteDocument(doc.id)
-        File(doc.pdfPath).parentFile?.deleteRecursively()
+        folder?.deleteRecursively()
         doc.pages.forEach { ThumbnailStore.forget(context, it.imagePath) }
     }
 

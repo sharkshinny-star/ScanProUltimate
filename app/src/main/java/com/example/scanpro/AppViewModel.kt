@@ -29,6 +29,7 @@ import com.example.scanpro.scanner.isSessionId
 import com.example.scanpro.scanner.scannerSessionRoot
 import com.example.scanpro.core.ui.PromptQueue
 import com.example.scanpro.work.ImportScanWorker
+import com.example.scanpro.scanner.DiscardUndoHold
 import com.example.scanpro.work.GoogleScanStaging
 import com.example.scanpro.scanner.scannerSessionRoot
 import com.example.scanpro.data.copyStreamCapped
@@ -206,30 +207,30 @@ class AppViewModel @Inject constructor(
 
     /**
      * "Discard" in the quit dialog of the camera or review: the pages stay on disk, held, while an Undo message shows for
-     * [DISCARD_UNDO_MS]. Undo opens the scan again where it was; when the message ends (or a newer one replaces it) the
-     * pages are deleted. If the app is closed meanwhile the pages are still there, listed under "Unsaved scans".
+     * [DISCARD_UNDO_MS]. Undo opens the scan again where it was; when that time is over, whatever happened to the message, the
+     * pages are deleted ([DiscardUndoHold]). If the app is closed meanwhile the pages are still there, listed under "Unsaved scans".
      */
     fun discardScanWithUndo(sessionId: String, pages: Int) {
         val root = scannerSessionRoot(context)
         if (!isSessionId(root, sessionId)) return
-        ScanSessionClaims.claim(sessionId, ScanSessionClaims.UNDO)
+        // The pages are kept by a timer of their own (S36), not by the message: a newer message replacing this one no
+        // longer deletes them early (it only takes the Undo button away).
+        discardHold.hold(sessionId)
         operations.showMessage(
             UiMessage(
                 context.resources.getQuantityString(R.plurals.scan_discarded_pages, pages, pages),
                 actionLabel = context.getString(R.string.common_undo),
                 onAction = {
                     requestDestination(ScanProDestinations.cameraResume(sessionId))
-                    ScanSessionClaims.release(sessionId, ScanSessionClaims.UNDO)
-                },
-                onDismiss = {
-                    viewModelScope.launch(Dispatchers.IO) {
-                        File(root, sessionId).deleteRecursively()
-                        ScanSessionClaims.release(sessionId, ScanSessionClaims.UNDO)
-                    }
+                    discardHold.undo(sessionId)
                 },
                 durationMs = DISCARD_UNDO_MS
             )
         )
+    }
+
+    private val discardHold = DiscardUndoHold(viewModelScope, DISCARD_UNDO_MS) { sessionId ->
+        withContext(Dispatchers.IO) { File(scannerSessionRoot(context), sessionId).deleteRecursively() }
     }
 
     fun setAppLock(value: Boolean) { viewModelScope.launchPreferenceWrite { settings.setAppLock(value) } }
@@ -463,14 +464,20 @@ class AppViewModel @Inject constructor(
             operations.showMessage(context.resources.getQuantityString(R.plurals.msg_import_images_limit, MAX_IMPORT_IMAGES, MAX_IMPORT_IMAGES))
             return
         }
-        operations.enqueue(context.getString(R.string.msg_import_images_progress), context.getString(R.string.msg_document_saved)) {
+        // The finishing message is chosen inside: "Document saved", or how many photos could not be read (S2).
+        operations.enqueue(context.getString(R.string.msg_import_images_progress), null) {
             // The look and Enhance camera pages start with (the default filter, else Document's own), not Original;
             // each page can still be changed afterwards (owner's decision, 2026-12-16).
             val look = settings.newPageFilter()
             val start = settings.newPageAdjustments()
+            var skipped = 0
             val doc = repository.importImages(
                 imageUris, settings.pdfQuality.first(), settings.autoTitle.first(),
-                filters = List(imageUris.size) { look }, adjustments = List(imageUris.size) { start }
+                filters = List(imageUris.size) { look }, adjustments = List(imageUris.size) { start },
+                onPagesSkipped = { skipped = it }
+            )
+            operations.showMessage(
+                if (skipped > 0) ImportScanWorker.skippedPhotosMessage(context, skipped) else context.getString(R.string.msg_document_saved)
             )
             operations.offerScanSaved(doc.id)
             operations.requestOpenDocument(doc.id)

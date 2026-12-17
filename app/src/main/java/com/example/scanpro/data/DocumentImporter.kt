@@ -22,6 +22,9 @@ import com.example.scanpro.R
 import com.example.scanpro.backup.EncryptedDocumentPackage
 import com.example.scanpro.core.text.userError
 import com.example.scanpro.core.text.userRequire
+import com.example.scanpro.core.text.UserFacingException
+import com.example.scanpro.core.text.isOutOfSpace
+import com.example.scanpro.core.diagnostics.SafeLog
 import com.example.scanpro.imaging.ImageProcessor
 import com.example.scanpro.imaging.PdfExporter
 import com.example.scanpro.imaging.PdfProtection
@@ -106,10 +109,15 @@ internal class DocumentImporter(private val store: DocumentStore) {
         deferText: Boolean = false,
         /** Outline pages that have no entry in [crops]: a kept scan saved with no record of its outlines. Gallery imports leave it false. */
         detectCrops: Boolean = false,
+        /**
+         * Told how many photos could not be read and were left out, when the others were saved (S2). When none can be
+         * read the save fails instead, and the photos stay where they are.
+         */
+        onPagesSkipped: ((Int) -> Unit)? = null,
     ): ScanDocument = withContext(Dispatchers.IO) {
         userRequire(imageUris.isNotEmpty(), R.string.err_choose_at_least_one_image)
         // Camera scans arrive with the outline the user confirmed; gallery and shared photos preserve the full image.
-        createDocument(null, imageUris, quality, autoTitle, mode, crops, filters, adjustments, detectCrops = detectCrops, userTitle = title, userFolder = folder, onPage = onPage, deferText = deferText)
+        createDocument(null, imageUris, quality, autoTitle, mode, crops, filters, adjustments, detectCrops = detectCrops, userTitle = title, userFolder = folder, onPage = onPage, deferText = deferText, onPagesSkipped = onPagesSkipped)
     }
 
     /** Test seam: cuts the page out of [source] at preview size into [destination] for the name preview; null uses [ImageProcessor]. */
@@ -368,7 +376,9 @@ internal class DocumentImporter(private val store: DocumentStore) {
         /** See [importImages]. */
         onPage: (suspend (page: Int, of: Int) -> Unit)? = null,
         /** See [importImages]. */
-        deferText: Boolean = false
+        deferText: Boolean = false,
+        /** See [importImages]. */
+        onPagesSkipped: ((Int) -> Unit)? = null
     ): ScanDocument {
         val defaultScript = settings.defaultOcrScript.first()
         val created = now()
@@ -382,35 +392,52 @@ internal class DocumentImporter(private val store: DocumentStore) {
         try {
             // Read once, not once per page.
             val startingAdjustments = settings.newPageAdjustments()
-            val pages = imageUris.mapIndexed { index, uri ->
+            val pages = mutableListOf<ScanPage>()
+            var skipped = 0
+            var firstFailure: Throwable? = null
+            imageUris.forEachIndexed { index, uri ->
                 coroutineContext.ensureActive()
                 onPage?.invoke(index + 1, imageUris.size)
                 val pageId = UUID.randomUUID().toString()
                 val source = File(sourceDir, "source_${index.toString().padStart(3, '0')}_$pageId.jpg")
                 val rendered = File(renderedDir, "page_${index.toString().padStart(3, '0')}_$pageId.jpg")
-                copyUri(uri, source)
-                // Mirrored orientations (2, 4, 5, 7) are baked into the pixels: the page pipeline only reads the turn.
-                ImageProcessor.bakeMirroredOrientation(source)
-                val crop = crops.getOrNull(index)
-                    ?: if (detectCrops) runCatching { OpenCvScanProcessor.detectCrop(source, OpenCvScanProcessor.minAreaFor(mode), mode) }.getOrDefault(CropQuad.DEFAULT)
-                    else CropQuad.DEFAULT
-                renderAndOcr(
-                    script = defaultScript,
-                    // Deferred: the page is drawn now and read later, so the document exists as soon as the PDF does.
-                    runOcr = !deferText,
-                    page = ScanPage(
-                        id = pageId,
-                        documentId = id,
-                        position = index,
-                        sourcePath = source.absolutePath,
-                        imagePath = rendered.absolutePath,
-                        // The original stays untouched; the crop is an instruction that can be widened later.
-                        crop = crop,
-                        filter = filters.getOrNull(index) ?: PageFilter.ORIGINAL,
-                        adjustments = adjustments.getOrNull(index)?.normalized() ?: startingAdjustments
+                try {
+                    copyUri(uri, source)
+                    // Mirrored orientations (2, 4, 5, 7) are baked into the pixels: the page pipeline only reads the turn.
+                    ImageProcessor.bakeMirroredOrientation(source)
+                    val crop = crops.getOrNull(index)
+                        ?: if (detectCrops) runCatching { OpenCvScanProcessor.detectCrop(source, OpenCvScanProcessor.minAreaFor(mode), mode) }.getOrDefault(CropQuad.DEFAULT)
+                        else CropQuad.DEFAULT
+                    pages += renderAndOcr(
+                        script = defaultScript,
+                        // Deferred: the page is drawn now and read later, so the document exists as soon as the PDF does.
+                        runOcr = !deferText,
+                        page = ScanPage(
+                            id = pageId,
+                            documentId = id,
+                            // Counted over the pages kept, so a skipped photo leaves no gap in the order.
+                            position = pages.size,
+                            sourcePath = source.absolutePath,
+                            imagePath = rendered.absolutePath,
+                            // The original stays untouched; the crop is an instruction that can be widened later.
+                            crop = crop,
+                            filter = filters.getOrNull(index) ?: PageFilter.ORIGINAL,
+                            adjustments = adjustments.getOrNull(index)?.normalized() ?: startingAdjustments
+                        )
                     )
-                )
+                } catch (error: Throwable) {
+                    // One photo that cannot be read (S2) must not fail the whole scan, for ever on Retry. A stop, a full
+                    // phone and the like still fail it. The bytes copied into source/ stay in the document's folder.
+                    if (!isUnreadablePhoto(error)) throw error
+                    SafeLog.w("ScanProImport", "Skipped an unreadable photo", error)
+                    rendered.delete()
+                    skipped++
+                    if (firstFailure == null) firstFailure = error
+                }
             }
+            // Every photo failed: nothing to save, so the scan fails as before and stays under "Unsaved scans".
+            if (pages.isEmpty() && skipped > 0) throw firstFailure ?: IllegalStateException("no readable photo")
+            if (skipped > 0) onPagesSkipped?.invoke(skipped)
 
             if (pages.isEmpty()) {
                 // A document without pages can't be opened or edited. When the fallback scanner returned only a
@@ -450,6 +477,17 @@ internal class DocumentImporter(private val store: DocumentStore) {
             folder.deleteRecursively()
             throw error
         }
+    }
+
+    /**
+     * Whether a failure on one photo of a scan means that photo cannot be read (a damaged or unsupported file, one too
+     * large to decode) rather than something that would stop every page: a stop, a full phone.
+     */
+    internal fun isUnreadablePhoto(error: Throwable): Boolean = when {
+        error is CancellationException -> false
+        isOutOfSpace(error) -> false
+        error is UserFacingException && error.messageRes == R.string.err_no_space -> false
+        else -> error is Exception || error is OutOfMemoryError
     }
 
     /** Whether [documentId] was saved before its text was read and is still waiting for [finishScanText]. */
