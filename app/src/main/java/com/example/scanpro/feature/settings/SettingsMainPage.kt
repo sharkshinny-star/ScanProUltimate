@@ -269,20 +269,30 @@ private fun LibraryStat(value: String, label: String, modifier: Modifier = Modif
             }
             return@Surface
         }
+        // Figure over label, centred in the card both ways (owner, 2026-12-17): the pair used to sit in the top-left
+        // corner with a reserved second label line leaving an empty band under it. The cards still share one height
+        // (the row's IntrinsicSize.Max), so a label that wraps keeps the three in line.
         Column(
             Modifier
                 .fillMaxHeight()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.SpaceBetween
+                .padding(horizontal = 8.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1)
-            Spacer(Modifier.height(4.dp))
+            Text(
+                value,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                textAlign = TextAlign.Center
+            )
+            Spacer(Modifier.height(2.dp))
             Text(
                 label,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 2,
-                minLines = 2
+                textAlign = TextAlign.Center
             )
         }
     }
