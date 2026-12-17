@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Round 4, W4-A: folders as places in Files > Scans. -->
+    <string name="r4f_folders_heading">ఫోల్డర్‌లు</string>
+    <string name="r4f_folders_all">అన్ని ఫోల్డర్‌లు (%1$d)</string>
+    <string name="r4f_folders_fewer">తక్కువ ఫోల్డర్‌లు చూపండి</string>
+    <string name="r4f_folder_new">కొత్త ఫోల్డర్</string>
+    <string name="r4f_folder_locked">లాక్ చేయబడింది</string>
+    <string name="r4f_folder_tile_cd">%1$s ఫోల్డర్, %2$s</string>
+    <string name="r4f_new_folder_confirm">సృష్టించండి</string>
+    <string name="r4f_in_folder_scans_go_here">కొత్త స్కాన్‌లు %1$sకి వెళ్తాయి</string>
+    <string name="r4f_folder_back_cd">అన్ని డాక్యుమెంట్‌లకు వెనక్కి</string>
+    <string name="r4f_empty_scan_into">%1$sలోకి స్కాన్ చేయండి</string>
+    <string name="r4f_empty_move_here">డాక్యుమెంట్‌లను ఇక్కడికి తరలించండి</string>
+    <string name="r4f_empty_folder_hint">డాక్యుమెంట్‌ను నేరుగా ఈ ఫోల్డర్‌లోకి స్కాన్ చేయండి, లేదా ఇప్పటికే ఉన్నవాటిని తరలించండి.</string>
+    <string name="r4f_move_here_title">డాక్యుమెంట్‌లను %1$sకి తరలించండి</string>
+    <string name="r4f_move_here_none">తరలించడానికి ఇతర డాక్యుమెంట్‌లు లేవు.</string>
+    <plurals name="r4f_move_here_confirm">
+        <item quantity="one">డాక్యుమెంట్‌ను ఇక్కడికి తరలించండి</item>
+        <item quantity="other">%1$d డాక్యుమెంట్‌లను ఇక్కడికి తరలించండి</item>
+    </plurals>
+</resources>

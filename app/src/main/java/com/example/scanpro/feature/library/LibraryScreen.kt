@@ -215,6 +215,7 @@ fun LibraryRoute(
     val savedGrid by viewModel.libraryGrid.collectAsStateWithLifecycle()
     val lockedFolders by viewModel.lockedFolders.collectAsStateWithLifecycle()
     val hiddenFolders by viewModel.hiddenFolders.collectAsStateWithLifecycle()
+    val listedFolders by viewModel.listedFolders.collectAsStateWithLifecycle()
     val homeTips by viewModel.homeTips.collectAsStateWithLifecycle()
     val lastBackupAt by viewModel.lastBackupAt.collectAsStateWithLifecycle()
     val homeBackupCard = if (mode == ScanProDestinations.HOME) {
@@ -291,6 +292,9 @@ fun LibraryRoute(
             viewModel.combinePdfs(ids) { file -> shareFile(context, file.absolutePath, "application/pdf", file.name) }
         },
         onRenameFolder = viewModel::renameFolder,
+        listedFolders = listedFolders,
+        onCreateFolder = viewModel::createFolder,
+        documentsToMove = viewModel::documentsToMove,
         onRenameDocument = viewModel::renameDocument,
         onTab = onTab,
         onQuickScan = onQuickScan,
@@ -410,7 +414,12 @@ internal fun LibraryScreen(
     /** Files > Made with tools: the tools' results, given the top bar search text and how many times the Opened list was asked for. Null leaves the segment out. */
     madeWithToolsPane: (@Composable (query: String, openedRequest: Int) -> Unit)? = null,
     /** The phone's own picker, for a file in Google Drive, Dropbox or any other storage app: the ⋮ menu's "Cloud drives and other apps". */
-    onOpenCloud: (() -> Unit)? = null
+    onOpenCloud: (() -> Unit)? = null,
+    /** Folders made with "New folder" that may hold no document yet (W4-A); shown beside the folders the documents carry. */
+    listedFolders: List<String> = emptyList(),
+    onCreateFolder: (String) -> Unit = {},
+    /** The documents "Move documents here" offers for the folder given (read off the main thread by the caller). */
+    documentsToMove: suspend (folder: String) -> List<DocumentSummary> = { emptyList() }
 ) {
     val isHome = mode == ScanProDestinations.HOME
     val isSearch = mode == ScanProDestinations.SEARCH
@@ -462,8 +471,16 @@ internal fun LibraryScreen(
             }
         }
     }
-    // One chip per folder whatever the case of its name.
-    val folders = overview.folders
+    // One entry per folder whatever the case of its name: the folders the documents carry, the ones made empty with "New
+    // folder" (stored list), and the ones just made on this screen (the stored list catches up a moment later).
+    var justCreated by rememberSaveable { mutableStateOf(listOf<String>()) }
+    LaunchedEffect(listedFolders) {
+        if (justCreated.isNotEmpty()) justCreated = justCreated.filterNot { c -> listedFolders.any { it.equals(c, ignoreCase = true) } }
+    }
+    val folders = remember(overview.folders, listedFolders, justCreated) { mergeFolderNames(overview.folders, listedFolders, justCreated) }
+    var newFolderOpen by rememberSaveable { mutableStateOf(false) }
+    var moveHereOpen by rememberSaveable { mutableStateOf(false) }
+    val inFolder = mode == ScanProDestinations.FILES && segment == FilesSegment.SCANS && folder.isNotBlank()
 
     // A folder filter whose folder no longer exists (renamed, or its documents trashed) would hide
     // everything with no chip left to clear it.
@@ -522,6 +539,8 @@ internal fun LibraryScreen(
 
     // Standard selection mode: system back leaves selection before leaving the screen.
     BackHandler(enabled = selected.isNotEmpty()) { selected.clear() }
+    // Inside a folder, back goes up to all the documents before it leaves Files (the selection above ends first).
+    BackHandler(enabled = inFolder && selected.isEmpty()) { onFolderChange("") }
 
     val searchFocus = remember { FocusRequester() }
     if (isSearch) {
@@ -573,7 +592,8 @@ internal fun LibraryScreen(
                             // the whole screen on a phone.
                             else -> Row(Modifier.requiredHeightIn(max = 56.dp), verticalAlignment = Alignment.CenterVertically) {
                                 TitleWithStatus(
-                                    stringResource(R.string.lib_title_files),
+                                    // Inside a folder the bar names it (W4-A).
+                                    if (inFolder) folder else stringResource(R.string.lib_title_files),
                                     // The count moved to the control row under the segments (UX round 3).
                                     if (busy) busyLabel else null
                                 )
@@ -592,6 +612,10 @@ internal fun LibraryScreen(
                         if (selecting) {
                             IconButton(onClick = { selected.clear() }) {
                                 Icon(Icons.Rounded.Clear, contentDescription = stringResource(R.string.lib_cd_clear_selection))
+                            }
+                        } else if (inFolder) {
+                            IconButton(onClick = { onFolderChange("") }) {
+                                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.r4f_folder_back_cd))
                             }
                         } else if (isSearch) {
                             IconButton(onClick = onBack) {
@@ -862,7 +886,7 @@ internal fun LibraryScreen(
 
                     // Folder/favourite filters only earn their space once there is something to filter.
                     var tagSheetOpen by rememberSaveable { mutableStateOf(false) }
-                    if (overview.documentCount > 0 && (folders.isNotEmpty() || overview.favoriteCount > 0 || favoritesOnly || overview.tags.isNotEmpty() || tag.isNotBlank())) {
+                    if (overview.documentCount > 0 && (overview.favoriteCount > 0 || favoritesOnly || overview.tags.isNotEmpty() || tag.isNotBlank())) {
                         LazyRow(
                             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -885,24 +909,6 @@ internal fun LibraryScreen(
                                     icon = if (favoritesOnly) Icons.Rounded.Star else Icons.Outlined.StarOutline
                                 ) { onFavoritesOnlyChange(!favoritesOnly) }
                             }
-                            folders.forEach { name ->
-                                item(key = "folder_$name") {
-                                    val key = FolderLock.key(name)
-                                    val locked = key in lockedFolders
-                                    LibraryChip(
-                                        selected = folder.equals(name, ignoreCase = true),
-                                        label = name,
-                                        icon = if (locked) Icons.Rounded.Lock else Icons.Rounded.Folder
-                                    ) {
-                                        when {
-                                            folder.equals(name, ignoreCase = true) -> onFolderChange("")
-                                            // A closed locked folder opens only after the phone's own unlock.
-                                            FolderLock.hides(hiddenFolders, name) -> deviceUnlock { onUnlockFolder(name); onFolderChange(name) }
-                                            else -> onFolderChange(name)
-                                        }
-                                    }
-                                }
-                            }
                         }
                     }
 
@@ -917,6 +923,19 @@ internal fun LibraryScreen(
 
                     val list = items
                     val loading = list == null || list.loadState.refresh is LoadState.Loading
+                    // The folders block heads the Scans list while nothing filters it (W4-A); a closed locked folder keeps its lock.
+                    val folderTilesShown = mode == ScanProDestinations.FILES && segment == FilesSegment.SCANS && folder.isBlank() &&
+                        query.isBlank() && !favoritesOnly && tag.isBlank() && overview.documentCount > 0
+                    val folderTiles = if (folderTilesShown) remember(folders, overview.facets, lockedFolders, hiddenFolders) {
+                        buildFolderTiles(folders, overview.facets, lockedFolders, hiddenFolders)
+                    } else emptyList()
+                    val openFolderTile: (FolderTile) -> Unit = { tile ->
+                        // A closed locked folder opens only after the phone's own unlock.
+                        if (tile.closed) deviceUnlock { onUnlockFolder(tile.name); onFolderChange(tile.name) } else onFolderChange(tile.name)
+                    }
+                    if (inFolder) {
+                        InFolderLine(folder, locked = FolderLock.key(folder) in lockedFolders, modifier = Modifier.padding(start = 20.dp, end = 16.dp, top = 4.dp, bottom = 2.dp))
+                    }
                     // The one control row (count, sort, list/grid), the same in every Files segment.
                     if (mode == ScanProDestinations.FILES && overview.documentCount > 0) {
                         val shownCount = when {
@@ -958,7 +977,8 @@ internal fun LibraryScreen(
                             onStartScan = onStartScan,
                             onImportImages = onImportImages,
                             onImportPdf = onImportPdf,
-                            onClearFilters = { onQueryChange(""); onFavoritesOnlyChange(false); onTagChange("") }
+                            onClearFilters = { onQueryChange(""); onFavoritesOnlyChange(false); onTagChange("") },
+                            onMoveHere = if (inFolder) { { moveHereOpen = true } } else null
                         )
                         // As many columns as fit cards wide enough for a name at this text size (fewer at a large one):
                         // counted here, so a card knows when it is alone in its row. The box has the list's bounded slot.
@@ -971,6 +991,9 @@ internal fun LibraryScreen(
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                                 verticalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
+                                if (folderTilesShown) item(key = "folder_tiles", span = { GridItemSpan(maxLineSpan) }, contentType = "folder_tiles") {
+                                    FolderTilesSection(folderTiles, onOpen = openFolderTile, onNewFolder = { newFolderOpen = true })
+                                }
                                 gridItems(
                                     entries,
                                     key = { entry -> if (entry is DatedEntry.Item) list.peek(entry.index)?.id ?: "slot_${entry.index}" else "header_" + (entry as DatedEntry.Header).bucket.key },
@@ -1002,6 +1025,9 @@ internal fun LibraryScreen(
                             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 32.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
+                            if (folderTilesShown) item(key = "folder_tiles", contentType = "folder_tiles") {
+                                FolderTilesSection(folderTiles, onOpen = openFolderTile, onNewFolder = { newFolderOpen = true })
+                            }
                             items(
                                 entries,
                                 key = { entry -> if (entry is DatedEntry.Item) list.peek(entry.index)?.id ?: "slot_${entry.index}" else "header_" + (entry as DatedEntry.Header).bucket.key },
@@ -1031,6 +1057,36 @@ internal fun LibraryScreen(
         }
     }
 
+    if (newFolderOpen) {
+        NewFolderDialog(
+            onDismiss = { newFolderOpen = false },
+            onCreate = { typed ->
+                newFolderOpen = false
+                // A name that is already a folder (any case) opens it instead of making a second one.
+                val target = when (val outcome = newFolderOutcome(typed, folders)) {
+                    NewFolderOutcome.Nothing -> null
+                    is NewFolderOutcome.OpenExisting -> outcome.name
+                    is NewFolderOutcome.Create -> {
+                        justCreated = justCreated + outcome.name
+                        onCreateFolder(outcome.name)
+                        outcome.name
+                    }
+                }
+                if (target != null) {
+                    if (FolderLock.hides(hiddenFolders, target)) deviceUnlock { onUnlockFolder(target); onFolderChange(target) } else onFolderChange(target)
+                }
+            }
+        )
+    }
+    if (moveHereOpen && inFolder) {
+        val target = folder
+        MoveHereSheet(
+            folder = target,
+            load = { documentsToMove(target) },
+            onDismiss = { moveHereOpen = false },
+            onMove = { ids -> moveHereOpen = false; onMoveToFolder(ids, target) }
+        )
+    }
     lockFolderOpen?.let { name ->
         // Said plainly before locking: this hides the folder inside the app; it does not encrypt the files.
         ConfirmDialog(

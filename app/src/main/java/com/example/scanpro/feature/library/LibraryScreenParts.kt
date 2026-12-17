@@ -227,8 +227,12 @@ internal fun EmptyLibrary(
     onImportImages: () -> Unit,
     onImportPdf: () -> Unit,
     /** Clears the search, Favourites and the tag (not the folder, which is a place, not a filter). */
-    onClearFilters: () -> Unit = {}
+    onClearFilters: () -> Unit = {},
+    /** An empty folder (W4-A): "Move documents here" opens the picker; null leaves the old text-only state. */
+    onMoveHere: (() -> Unit)? = null
 ) {
+    // An empty folder offers its two ways in: scan straight into it, or move documents here.
+    val emptyFolder = onMoveHere != null && folder.isNotBlank() && query.isBlank() && !favoritesOnly && tag.isBlank()
     // A tag is a filter like the others: with one chosen, "nothing here" means nothing matches, not an empty library.
     val fresh = query.isBlank() && !favoritesOnly && folder.isBlank() && tag.isBlank()
     Box(Modifier.fillMaxSize().padding(horizontal = 32.dp), contentAlignment = Alignment.Center) {
@@ -267,6 +271,7 @@ internal fun EmptyLibrary(
             val hint = when {
                 query.isNotBlank() -> stringResource(R.string.lib_search_hint)
                 favoritesOnly -> stringResource(R.string.lib_empty_favorites_hint)
+                emptyFolder -> stringResource(R.string.r4f_empty_folder_hint)
                 folder.isNotBlank() -> stringResource(R.string.lib_empty_folder_hint)
                 tag.isNotBlank() -> null
                 else -> stringResource(R.string.lib_empty_hint)
@@ -295,6 +300,22 @@ internal fun EmptyLibrary(
                     FilledTonalButton(onClick = onImportPdf, enabled = !busy) { Text(stringResource(R.string.lib_pdf)) }
                 }
                 PrivacyLine(Modifier.padding(top = 20.dp))
+            }
+            if (emptyFolder) {
+                Spacer(Modifier.height(20.dp))
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Button(onClick = onStartScan, enabled = !busy, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Icon(Icons.Rounded.CameraAlt, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.r4f_empty_scan_into, folder), textAlign = TextAlign.Center)
+                    }
+                    FilledTonalButton(onClick = onMoveHere!!, enabled = !busy, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.r4f_empty_move_here), textAlign = TextAlign.Center)
+                    }
+                }
             }
             // A search or filter that matches nothing gets a way out (U8, F393), not just a message.
             if (query.isNotBlank() || favoritesOnly || tag.isNotBlank()) {

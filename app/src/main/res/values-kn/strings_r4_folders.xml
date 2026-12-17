@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Round 4, W4-A: folders as places in Files > Scans. -->
+    <string name="r4f_folders_heading">ಫೋಲ್ಡರ್‌ಗಳು</string>
+    <string name="r4f_folders_all">ಎಲ್ಲಾ ಫೋಲ್ಡರ್‌ಗಳು (%1$d)</string>
+    <string name="r4f_folders_fewer">ಕಡಿಮೆ ಫೋಲ್ಡರ್‌ಗಳನ್ನು ತೋರಿಸಿ</string>
+    <string name="r4f_folder_new">ಹೊಸ ಫೋಲ್ಡರ್</string>
+    <string name="r4f_folder_locked">ಲಾಕ್ ಆಗಿದೆ</string>
+    <string name="r4f_folder_tile_cd">%1$s ಫೋಲ್ಡರ್, %2$s</string>
+    <string name="r4f_new_folder_confirm">ರಚಿಸಿ</string>
+    <string name="r4f_in_folder_scans_go_here">ಹೊಸ ಸ್ಕ್ಯಾನ್‌ಗಳು %1$s ಗೆ ಹೋಗುತ್ತವೆ</string>
+    <string name="r4f_folder_back_cd">ಎಲ್ಲಾ ಡಾಕ್ಯುಮೆಂಟ್‌ಗಳಿಗೆ ಹಿಂತಿರುಗಿ</string>
+    <string name="r4f_empty_scan_into">%1$s ಗೆ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ</string>
+    <string name="r4f_empty_move_here">ಡಾಕ್ಯುಮೆಂಟ್‌ಗಳನ್ನು ಇಲ್ಲಿಗೆ ಸರಿಸಿ</string>
+    <string name="r4f_empty_folder_hint">ಈ ಫೋಲ್ಡರ್‌ಗೇ ನೇರವಾಗಿ ಡಾಕ್ಯುಮೆಂಟ್ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ, ಅಥವಾ ಈಗಾಗಲೇ ಇರುವವನ್ನು ಸರಿಸಿ.</string>
+    <string name="r4f_move_here_title">ಡಾಕ್ಯುಮೆಂಟ್‌ಗಳನ್ನು %1$s ಗೆ ಸರಿಸಿ</string>
+    <string name="r4f_move_here_none">ಸರಿಸಲು ಬೇರೆ ಡಾಕ್ಯುಮೆಂಟ್‌ಗಳಿಲ್ಲ.</string>
+    <plurals name="r4f_move_here_confirm">
+        <item quantity="one">%1$d ಡಾಕ್ಯುಮೆಂಟ್‌ಗಳನ್ನು ಇಲ್ಲಿಗೆ ಸರಿಸಿ</item>
+        <item quantity="other">%1$d ಡಾಕ್ಯುಮೆಂಟ್‌ಗಳನ್ನು ಇಲ್ಲಿಗೆ ಸರಿಸಿ</item>
+    </plurals>
+</resources>

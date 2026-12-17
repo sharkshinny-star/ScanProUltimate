@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Round 4, W4-A: folders as places in Files > Scans. -->
+    <string name="r4f_folders_heading">फ़ोल्डर</string>
+    <string name="r4f_folders_all">सभी फ़ोल्डर (%1$d)</string>
+    <string name="r4f_folders_fewer">कम फ़ोल्डर दिखाएं</string>
+    <string name="r4f_folder_new">नया फ़ोल्डर</string>
+    <string name="r4f_folder_locked">लॉक है</string>
+    <string name="r4f_folder_tile_cd">%1$s फ़ोल्डर, %2$s</string>
+    <string name="r4f_new_folder_confirm">बनाएं</string>
+    <string name="r4f_in_folder_scans_go_here">नए स्कैन %1$s में जाएंगे</string>
+    <string name="r4f_folder_back_cd">सभी डॉक्यूमेंट पर वापस जाएं</string>
+    <string name="r4f_empty_scan_into">%1$s में स्कैन करें</string>
+    <string name="r4f_empty_move_here">डॉक्यूमेंट यहां ले जाएं</string>
+    <string name="r4f_empty_folder_hint">सीधे इस फ़ोल्डर में डॉक्यूमेंट स्कैन करें, या पहले से मौजूद डॉक्यूमेंट यहां ले जाएं।</string>
+    <string name="r4f_move_here_title">डॉक्यूमेंट %1$s में ले जाएं</string>
+    <string name="r4f_move_here_none">ले जाने के लिए और कोई डॉक्यूमेंट नहीं है।</string>
+    <plurals name="r4f_move_here_confirm">
+        <item quantity="one">%1$d डॉक्यूमेंट यहां ले जाएं</item>
+        <item quantity="other">%1$d डॉक्यूमेंट यहां ले जाएं</item>
+    </plurals>
+</resources>

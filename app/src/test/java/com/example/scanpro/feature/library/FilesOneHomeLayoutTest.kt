@@ -18,6 +18,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.performTextInput
@@ -192,8 +193,11 @@ abstract class FilesOneHomeLayoutBase {
     @Test fun dateHeadersAlsoInTheGrid() {
         show(grid = true)
         snap("files-scans-grid")
-        rule.onNodeWithText(text(R.string.files_hdr_today)).assertExists()
-        rule.onNodeWithText(text(R.string.files_hdr_yesterday)).assertExists()
+        // The folders block heads the list, so the headers are scrolled into view.
+        for (header in listOf(R.string.files_hdr_today, R.string.files_hdr_yesterday)) {
+            rule.onNode(androidx.compose.ui.test.hasScrollAction()).performScrollToNode(androidx.compose.ui.test.hasText(text(header)))
+            rule.onNodeWithText(text(header)).assertExists()
+        }
     }
 
     // R3-m8: a later request switches Files to Made with tools and to its Opened list, even while that pane is showing.

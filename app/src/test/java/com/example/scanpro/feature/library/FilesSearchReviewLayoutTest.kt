@@ -134,10 +134,17 @@ class FilesSearchReviewLayoutTest {
     @Test
     fun gridNamesBreakOnlyBetweenWordsAtTwiceTheTextSize() {
         show(ScanProDestinations.FILES, grid = true, fontScale = 2f)
-        // The first row of cards is on screen; the others are checked as far as the lazy grid has laid them out.
+        // The folders block heads the list now, so the first cards are scrolled into view; the others are checked as far as the lazy grid has laid them out.
+        scrollToTitle(titles[1])
         val shown = titles.filter { rule.onAllNodes(hasText(it), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
         assertTrue("cards on screen: $shown", titles[0] in shown && titles[1] in shown)
         shown.forEach(::assertBreaksOnlyBetweenWords)
+    }
+
+    /** Scrolls the list until [title] is laid out (the folders block above the documents takes the first screenful). */
+    private fun scrollToTitle(title: String) {
+        rule.onNode(androidx.compose.ui.test.hasScrollAction() and !androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(SemanticsProperties.HorizontalScrollAxisRange)).performScrollToNode(hasText(title))
+        rule.waitForIdle()
     }
 
     private fun top(text: String) = rule.onNode(hasText(text), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.top
@@ -272,6 +279,7 @@ class FilesSearchReviewLayoutTest {
     @Test
     fun gridNamesBreakOnlyBetweenWordsAtOneAndAHalfTimesTheTextSize() {
         show(ScanProDestinations.FILES, grid = true, fontScale = 1.5f)
+        scrollToTitle(titles[1])
         titles.filter { rule.onAllNodes(hasText(it), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
             .also { assertTrue("cards on screen: $it", it.size >= 2) }
             .forEach(::assertBreaksOnlyBetweenWords)
@@ -280,6 +288,7 @@ class FilesSearchReviewLayoutTest {
     @Test
     fun listNamesBreakOnlyBetweenWordsAtTwiceTheTextSize() {
         show(ScanProDestinations.FILES, grid = false, fontScale = 2f)
+        scrollToTitle(titles[1])
         titles.filter { rule.onAllNodes(hasText(it), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
             .also { assertTrue("cards on screen: $it", it.size >= 2) }
             .forEach(::assertBreaksOnlyBetweenWords)

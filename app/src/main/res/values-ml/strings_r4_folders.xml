@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Round 4, W4-A: folders as places in Files > Scans. -->
+    <string name="r4f_folders_heading">ഫോൾഡറുകൾ</string>
+    <string name="r4f_folders_all">എല്ലാ ഫോൾഡറുകളും (%1$d)</string>
+    <string name="r4f_folders_fewer">കുറച്ച് ഫോൾഡറുകൾ കാണിക്കുക</string>
+    <string name="r4f_folder_new">പുതിയ ഫോൾഡർ</string>
+    <string name="r4f_folder_locked">ലോക്ക് ചെയ്തിരിക്കുന്നു</string>
+    <string name="r4f_folder_tile_cd">%1$s ഫോൾഡർ, %2$s</string>
+    <string name="r4f_new_folder_confirm">ഉണ്ടാക്കുക</string>
+    <string name="r4f_in_folder_scans_go_here">പുതിയ സ്കാനുകൾ %1$s-ലേക്ക് പോകും</string>
+    <string name="r4f_folder_back_cd">എല്ലാ ഡോക്യുമെന്റുകളിലേക്കും മടങ്ങുക</string>
+    <string name="r4f_empty_scan_into">%1$s-ലേക്ക് സ്കാൻ ചെയ്യുക</string>
+    <string name="r4f_empty_move_here">ഡോക്യുമെന്റുകൾ ഇവിടേക്ക് നീക്കുക</string>
+    <string name="r4f_empty_folder_hint">ഒരു ഡോക്യുമെന്റ് നേരിട്ട് ഈ ഫോൾഡറിലേക്ക് സ്കാൻ ചെയ്യുക, അല്ലെങ്കിൽ നിലവിലുള്ളവ നീക്കുക.</string>
+    <string name="r4f_move_here_title">ഡോക്യുമെന്റുകൾ %1$s-ലേക്ക് നീക്കുക</string>
+    <string name="r4f_move_here_none">നീക്കാൻ മറ്റ് ഡോക്യുമെന്റുകളൊന്നുമില്ല.</string>
+    <plurals name="r4f_move_here_confirm">
+        <item quantity="one">%1$d ഡോക്യുമെന്റുകൾ ഇവിടേക്ക് നീക്കുക</item>
+        <item quantity="other">%1$d ഡോക്യുമെന്റുകൾ ഇവിടേക്ക് നീക്കുക</item>
+    </plurals>
+</resources>

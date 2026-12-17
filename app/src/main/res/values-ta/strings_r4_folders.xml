@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Round 4, W4-A: folders as places in Files > Scans. -->
+    <string name="r4f_folders_heading">ஃபோல்டர்கள்</string>
+    <string name="r4f_folders_all">அனைத்து ஃபோல்டர்கள் (%1$d)</string>
+    <string name="r4f_folders_fewer">குறைவான ஃபோல்டர்களைக் காட்டு</string>
+    <string name="r4f_folder_new">புதிய ஃபோல்டர்</string>
+    <string name="r4f_folder_locked">பூட்டப்பட்டது</string>
+    <string name="r4f_folder_tile_cd">%1$s ஃபோல்டர், %2$s</string>
+    <string name="r4f_new_folder_confirm">உருவாக்கு</string>
+    <string name="r4f_in_folder_scans_go_here">புதிய ஸ்கேன்கள் %1$s இல் சேமிக்கப்படும்</string>
+    <string name="r4f_folder_back_cd">அனைத்து ஆவணங்களுக்கும் திரும்பு</string>
+    <string name="r4f_empty_scan_into">%1$s இல் ஸ்கேன் செய்</string>
+    <string name="r4f_empty_move_here">ஆவணங்களை இங்கே நகர்த்து</string>
+    <string name="r4f_empty_folder_hint">ஆவணத்தை நேரடியாக இந்த ஃபோல்டரில் ஸ்கேன் செய்யுங்கள், அல்லது ஏற்கனவே உள்ளவற்றை நகர்த்துங்கள்.</string>
+    <string name="r4f_move_here_title">ஆவணங்களை %1$s க்கு நகர்த்து</string>
+    <string name="r4f_move_here_none">நகர்த்த வேறு ஆவணங்கள் இல்லை.</string>
+    <plurals name="r4f_move_here_confirm">
+        <item quantity="one">ஆவணத்தை இங்கே நகர்த்து</item>
+        <item quantity="other">%1$d ஆவணங்களை இங்கே நகர்த்து</item>
+    </plurals>
+</resources>

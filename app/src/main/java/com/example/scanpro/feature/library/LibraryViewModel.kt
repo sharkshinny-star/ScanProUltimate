@@ -36,6 +36,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -168,6 +169,27 @@ class LibraryViewModel @Inject constructor(
 
     fun setFolderLocked(name: String, locked: Boolean) = folderLock.setLocked(name, locked)
 
+    /** Folders made with "New folder" that may hold no document yet (a stored list of names; see SettingsStore.listedFolders). */
+    val listedFolders: StateFlow<List<String>> = settings.listedFolders
+        .map { names -> names.sortedBy { it.lowercase() } }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /** "New folder": the name joins the stored list, so the folder shows even with no document in it. */
+    fun createFolder(name: String) {
+        val clean = name.trim().take(MAX_FOLDER_NAME)
+        if (clean.isNotBlank()) savePreference { settings.addListedFolder(clean) }
+    }
+
+    /**
+     * The documents that could be moved into [folder]: the newest [MOVE_HERE_LIMIT], without those already there and
+     * without those in a closed locked folder. Read off the main thread.
+     */
+    suspend fun documentsToMove(folder: String): List<DocumentSummary> {
+        val hidden = folderLock.hidden.value
+        return repository.loadOtherSummaries("", MOVE_HERE_LIMIT)
+            .filterNot { it.folderName.equals(folder, ignoreCase = true) || it.inHidden(hidden) }
+    }
+
     init {
         // Leaving the app re-locks folders: a locked folder left selected in Files goes back to All.
         viewModelScope.launch {
@@ -281,21 +303,26 @@ class LibraryViewModel @Inject constructor(
             throw com.example.scanpro.core.operations.OperationSkipped(context.getString(R.string.doc_locked_folder_title, name))
         }
         val wasLocked = folderLock.isLocked(name)
+        val wasListed = settings.listedFolders.first().any { it.equals(name.trim(), ignoreCase = true) }
         val ids = repository.deleteFolder(name)
+        settings.removeListedFolder(name)
         folderLock.setLocked(name, lock = false)
-        // Undo (F433): the documents go back into the folder, and it is locked again if it was.
+        // Undo (F433): the documents go back into the folder, and it is locked again if it was. The documents are only
+        // taken out of the folder, never deleted; an empty folder made with "New folder" comes back too.
+        val undoable = ids.isNotEmpty() || wasListed
         operations.showMessage(
             UiMessage(
                 context.getString(R.string.lib_msg_folder_removed),
-                actionLabel = if (ids.isEmpty()) null else context.getString(R.string.common_undo),
-                onAction = if (ids.isEmpty()) null else { -> restoreFolder(name, ids, wasLocked) }
+                actionLabel = if (undoable) context.getString(R.string.common_undo) else null,
+                onAction = if (undoable) { -> restoreFolder(name, ids, wasLocked, wasListed) } else null
             )
         )
     }
 
-    private fun restoreFolder(name: String, ids: List<String>, lock: Boolean) = operations.enqueue(null, null) {
+    private fun restoreFolder(name: String, ids: List<String>, lock: Boolean, listed: Boolean = false) = operations.enqueue(null, null) {
         // Skips a document deleted for ever or moved to another folder in the meantime (R213).
         repository.returnToFolder(ids, name)
+        if (listed) settings.addListedFolder(name)
         if (lock) folderLock.setLocked(name, lock = true)
     }
 
@@ -372,12 +399,16 @@ class LibraryViewModel @Inject constructor(
             // The lock moves before the documents do, so no moment shows them under an unlocked name.
             folderLock.rename(oldName, newName)
             repository.renameFolder(oldName, newName)
+            settings.renameListedFolder(oldName, newName)
         }
 
     private companion object {
         const val KEY_FOLDER = "folder"
         const val KEY_FAVORITES = "favoritesOnly"
         const val KEY_TAG = "tag"
+        const val MAX_FOLDER_NAME = 80
+        /** Most documents "Move documents here" offers (newest first); a library of this size is far beyond what phones hold. */
+        const val MOVE_HERE_LIMIT = 500
     }
 }
 

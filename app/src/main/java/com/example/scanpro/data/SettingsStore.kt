@@ -321,6 +321,44 @@ class SettingsStore @Inject constructor(@ApplicationContext private val context:
     suspend fun setTrashRetentionDays(value: Int) { context.scanProSettings.edit { it[keyTrashRetentionDays] = value.coerceIn(1, 365) } }
     suspend fun setDefaultOcrScript(value: OcrScript) { context.scanProSettings.edit { it[keyDefaultOcrScript] = value.name } }
 
+    private val keyEmptyFolders = stringSetPreferencesKey("listed_folders")
+
+    /**
+     * Names of folders made with "New folder" before any document is in them (W4-A). A folder is otherwise only a field
+     * on its documents, so an empty one would vanish; these names keep it listed. Nothing in the database changes.
+     * Matched ignoring case, like every folder name in the app.
+     */
+    val listedFolders: Flow<Set<String>> = preferences.map { it[keyEmptyFolders] ?: emptySet() }.distinctUntilChanged()
+
+    /** Lists [name] as a folder; a name already listed (in any case) is kept as it is. */
+    suspend fun addListedFolder(name: String) {
+        val clean = name.trim()
+        if (clean.isBlank()) return
+        context.scanProSettings.edit {
+            val now = it[keyEmptyFolders] ?: emptySet()
+            if (now.none { n -> n.equals(clean, ignoreCase = true) }) it[keyEmptyFolders] = now + clean
+        }
+    }
+
+    /** Takes [name] (any case) off the list; the documents in a folder of that name are not touched. */
+    suspend fun removeListedFolder(name: String) {
+        context.scanProSettings.edit {
+            val now = it[keyEmptyFolders] ?: return@edit
+            val next = now.filterNot { n -> n.equals(name.trim(), ignoreCase = true) }.toSet()
+            if (next.size != now.size) it[keyEmptyFolders] = next
+        }
+    }
+
+    /** A renamed folder keeps its place on the list under its new name. */
+    suspend fun renameListedFolder(oldName: String, newName: String) {
+        context.scanProSettings.edit {
+            val now = it[keyEmptyFolders] ?: return@edit
+            if (now.none { n -> n.equals(oldName.trim(), ignoreCase = true) }) return@edit
+            val kept = now.filterNot { n -> n.equals(oldName.trim(), ignoreCase = true) || n.equals(newName.trim(), ignoreCase = true) }
+            it[keyEmptyFolders] = (kept + newName.trim()).toSet()
+        }
+    }
+
     private val keyLockedFolders = stringSetPreferencesKey("locked_folders")
     /** Folder names (lower-cased) whose documents need the phone's unlock; see FolderLock. */
     val lockedFolders: Flow<Set<String>> = preferences.map { it[keyLockedFolders] ?: emptySet() }
