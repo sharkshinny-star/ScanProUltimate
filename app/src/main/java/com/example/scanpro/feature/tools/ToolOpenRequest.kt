@@ -26,3 +26,12 @@ data class ToolOpenRequest(val toolId: String, val uri: Uri) {
         }
     }
 }
+
+/**
+ * One-shot: set by Home or Files > Processed ("Use with a tool") just before switching to the Tools tab, taken by the
+ * Tools screen, which opens the tool on the file as it does for a file picked there. Kept in memory only, like
+ * PhoneFilesToTools.
+ */
+object ToolUseRequest {
+    val pending = kotlinx.coroutines.flow.MutableStateFlow<ToolOpenRequest?>(null)
+}

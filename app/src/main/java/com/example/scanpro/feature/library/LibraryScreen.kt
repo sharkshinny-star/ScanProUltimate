@@ -130,6 +130,11 @@ import com.example.scanpro.data.FilesAccessPrompts
 import com.example.scanpro.data.RecentPdf
 import com.example.scanpro.data.ToolResultFile
 import com.example.scanpro.feature.phonepdfs.PhoneFileActions
+import com.example.scanpro.feature.phonepdfs.ProcessedKind
+import com.example.scanpro.feature.tools.HomeFileActions
+import com.example.scanpro.feature.tools.ToolOpenRequest
+import com.example.scanpro.feature.tools.ToolUseRequest
+import com.example.scanpro.feature.tools.rememberToolResultActions
 import com.example.scanpro.feature.phonepdfs.PhoneFilesHomeSection
 import com.example.scanpro.feature.phonepdfs.PhoneFilesPane
 import com.example.scanpro.feature.phonepdfs.PhoneFilesSearchField
@@ -157,6 +162,8 @@ fun LibraryRoute(
     onOpenPdfViewer: (Uri, String) -> Unit = { _, _ -> },
     /** The full "Files on this phone" list (Home's See all, the Files menu). */
     onPhonePdfs: () -> Unit = {},
+    /** The full list of tool results or opened PDFs in Files (Home's See all for those chips). */
+    onOpenProcessed: (ProcessedKind) -> Unit = {},
     /** Copies a PDF from the phone into the library. */
     onImportPdfUri: (Uri) -> Unit = {},
     viewModel: LibraryViewModel = hiltViewModel()
@@ -165,7 +172,26 @@ fun LibraryRoute(
     var phonePdfsCardDismissed by remember { mutableStateOf(FilesAccessPrompts.phonePdfsCardDismissed(promptContext)) }
     var homeFilesCardDismissed by remember { mutableStateOf(FilesAccessPrompts.homeFilesCardDismissed(promptContext)) }
     val phoneFileActions = remember(onOpenPdfViewer, onImportPdfUri, onOpenTools) {
-        PhoneFileActions(onOpenPdf = onOpenPdfViewer, onAddToScanPro = onImportPdfUri, onOpenTools = onOpenTools)
+        PhoneFileActions(
+            onOpenPdf = onOpenPdfViewer,
+            onAddToScanPro = onImportPdfUri,
+            onOpenTools = onOpenTools,
+            onOpenProcessed = { onOpenProcessed(ProcessedKind.RESULTS) }
+        )
+    }
+    // Home's file cards (long-press): what the lists on the Tools tab used to offer, now here and in Files > Processed.
+    val toolResultActions = rememberToolResultActions(snackbarHostState, onOpenPdfViewer, onOpenTools)
+    val homeFileActions = remember(toolResultActions, viewModel, onOpenTools, onOpenProcessed) {
+        HomeFileActions(
+            results = toolResultActions,
+            onUseRecentWithTool = { pdf, tool ->
+                ToolUseRequest.pending.value = ToolOpenRequest(tool, pdf.uri)
+                onOpenTools()
+            },
+            onForgetRecent = { pdf -> viewModel.forgetRecentPdf(pdf.uri) },
+            onClearRecent = viewModel::clearRecentPdfs,
+            onSeeAllResults = { onOpenProcessed(ProcessedKind.RESULTS) }
+        )
     }
     val homeRecentPdfs by viewModel.recentPdfs.collectAsStateWithLifecycle()
     val homeToolResults by viewModel.toolResults.collectAsStateWithLifecycle()
@@ -209,6 +235,8 @@ fun LibraryRoute(
         recentPdfs = homeRecentPdfs,
         toolResults = homeToolResults,
         onOpenPdfViewer = onOpenPdfViewer,
+        homeFileActions = homeFileActions,
+        onSeeAllOpened = { onOpenProcessed(ProcessedKind.OPENED) },
         items = items,
         folder = folder,
         favoritesOnly = favoritesOnly,
@@ -376,6 +404,10 @@ internal fun LibraryScreen(
     recentPdfs: List<RecentPdf> = emptyList(),
     toolResults: List<ToolResultFile> = emptyList(),
     onOpenPdfViewer: (Uri, String) -> Unit = { _, _ -> },
+    /** Home's file cards: their long-press menus and where See all for results goes; null leaves the cards as plain links. */
+    homeFileActions: HomeFileActions? = null,
+    /** Where "See all" for opened PDFs goes (Files > Processed, Opened). */
+    onSeeAllOpened: () -> Unit = {},
     /** Files > Files on this phone: the full list, from the Files menu and Home's See all. */
     onPhonePdfs: () -> Unit = {},
     /** Home: Files on this phone (access card or newest files). */
@@ -746,6 +778,8 @@ internal fun LibraryScreen(
                     recentPdfs = recentPdfs,
                     toolResults = toolResults,
                     onOpenPdfViewer = onOpenPdfViewer,
+                    fileActions = homeFileActions,
+                    onSeeAllOpened = onSeeAllOpened,
                     phoneFiles = homePhoneFiles
                 )
             } else {

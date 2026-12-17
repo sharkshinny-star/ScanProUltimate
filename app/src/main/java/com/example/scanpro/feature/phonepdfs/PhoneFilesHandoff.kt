@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 /**
  * One-shot: set by Files on this phone just before switching to the Tools tab, taken by the Tools screen, which then
  * runs its usual flow on these files ("merge": the order editor; "img2pdf": the Images to PDF editor; "office": Office
- * to PDF on the first file). Like ToolsFocusRequest, kept in memory only.
+ * to PDF on the first file). Kept in memory only, like ToolUseRequest.
  */
 object PhoneFilesToTools {
     data class Request(val tool: String, val uris: List<Uri>)

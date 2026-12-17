@@ -57,7 +57,7 @@ class ToolsLandingScreenshotTest(private val dark: Boolean) {
 
     private fun render(name: String) {
         compose.setContent {
-            ScanProTheme(themeMode = if (dark) ThemeMode.DARK else ThemeMode.LIGHT) { PdfToolsScreen(recentPdfs = emptyList()) }
+            ScanProTheme(themeMode = if (dark) ThemeMode.DARK else ThemeMode.LIGHT) { PdfToolsScreen() }
         }
         repeat(6) {
             compose.mainClock.advanceTimeBy(500)

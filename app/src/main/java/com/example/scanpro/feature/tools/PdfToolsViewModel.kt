@@ -54,7 +54,6 @@ import com.example.scanpro.imaging.SignPlacement
 import com.example.scanpro.imaging.SplitMode
 import com.example.scanpro.model.PdfPageSize
 import com.example.scanpro.model.PdfQuality
-import com.example.scanpro.data.RecentPdf
 import com.example.scanpro.data.RecentPdfStore
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -69,7 +68,9 @@ import com.example.scanpro.work.ImportScanWorker
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -84,11 +85,8 @@ import android.os.SystemClock
 import android.provider.OpenableColumns
 import android.provider.Settings
 import android.text.format.Formatter
-import com.example.scanpro.core.di.ApplicationScope
 import com.example.scanpro.core.diagnostics.SafeLog
 import com.example.scanpro.core.text.UserFacingException
-import com.example.scanpro.data.PendingResultDelete
-import com.example.scanpro.data.ToolResultFile
 import com.example.scanpro.data.ToolResultsStore
 import com.example.scanpro.core.util.fileSafeName
 import com.example.scanpro.feature.tools.edit.PendingEdits
@@ -131,7 +129,6 @@ import com.tom_roush.pdfbox.pdmodel.encryption.InvalidPasswordException
 import java.text.SimpleDateFormat
 import java.util.Locale
 import java.util.UUID
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 
 private const val REPORT_INTERVAL_MS = 66L
@@ -148,20 +145,14 @@ class PdfToolsViewModel @Inject constructor(
     private val ocr: OcrEngine,
     private val operations: OperationRunner,
     private val notifications: AppNotifications,
-    @ApplicationScope private val appScope: CoroutineScope,
 ) : ViewModel() {
-    /** PDFs picked from the device or a cloud app, newest first, to reopen with one tap. */
-    val recentPdfs: StateFlow<List<RecentPdf>> = recents.items
-
-    /** Everything the tools have made, newest first, kept until the user deletes it. */
-    val toolResults: StateFlow<List<ToolResultFile>> = results.items
-
-    /** Deleting a result with Undo (F433, R214); see [com.example.scanpro.data.PendingResultDelete]. */
-    private val resultDelete = PendingResultDelete(results, appScope, Dispatchers.IO.limitedParallelism(1))
-    val pendingResultDelete: StateFlow<File?> = resultDelete.pending
-    fun deleteResultWithUndo(file: File) = resultDelete.start(file)
-    fun undoResultDelete(file: File) = resultDelete.undo(file)
-    fun settleResultDelete(file: File? = null) = resultDelete.settle(file)
+    /**
+     * The files a tool's pick step offers before the system picker: PDFs the tools made and PDFs opened recently, merged
+     * (see [mergePickFiles]). The full lists are on Home and in Files > Processed. Empty means the picker opens at once.
+     */
+    internal val pickFiles: StateFlow<List<PickFile>> = combine(recents.items, results.items) { opened, made -> mergePickFiles(opened, made) }
+        .flowOn(Dispatchers.IO)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     init {
         // A recent file may have been deleted, or its access revoked, since it was opened.
@@ -859,7 +850,6 @@ class PdfToolsViewModel @Inject constructor(
     }
 
     override fun onCleared() {
-        settleResultDelete()
         releaseWorkingCopy()
     }
 

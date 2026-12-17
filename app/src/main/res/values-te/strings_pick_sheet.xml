@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The pick step before a tool's file picker, and the lists moved off the Tools tab (Files > Processed). -->
+<resources>
+    <string name="tools_pick_title">ఫైల్‌ను ఎంచుకోండి</string>
+    <string name="tools_pick_browse">ఫైళ్లను బ్రౌజ్ చేయండి</string>
+    <string name="tools_pick_recent">ఇటీవలి ఫైళ్లు</string>
+    <plurals name="tools_pick_use_count">
+        <item quantity="one">%1$d ఫైల్‌ను ఉపయోగించండి</item>
+        <item quantity="other">%1$d ఫైళ్లను ఉపయోగించండి</item>
+    </plurals>
+    <string name="tools_pick_clear_recent">ఇటీవలి PDFలను క్లియర్ చేయండి</string>
+    <string name="home_recent_more_actions">మరిన్ని చర్యలు</string>
+    <string name="processed_empty_results">టూల్స్ రూపొందించిన ఫైళ్లు ఇక్కడ కనిపిస్తాయి.</string>
+    <string name="processed_empty_opened">ScanAnyTime‌లో మీరు తెరిచిన PDFలు ఇక్కడ కనిపిస్తాయి.</string>
+</resources>

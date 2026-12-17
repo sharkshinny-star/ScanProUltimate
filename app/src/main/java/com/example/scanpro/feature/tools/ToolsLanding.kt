@@ -93,9 +93,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.runtime.withFrameNanos
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
  * What the Tools landing remembers between visits: the tools the user pinned (in the order they pinned them) and the
@@ -296,33 +294,6 @@ internal fun ToolsTabs(selected: ToolsTab, onSelect: (ToolsTab) -> Unit, modifie
                 )
             }
         }
-    }
-}
-
-/** A list on the Tools tab that Home's "See all" can open it at (F140). */
-enum class ToolsFocus(internal val key: String) { RESULTS("results-header"), RECENT_PDFS("recent-header") }
-
-/** One-shot: set by Home just before switching to the Tools tab, taken by the Tools list once it can show it. */
-object ToolsFocusRequest {
-    val pending = MutableStateFlow<ToolsFocus?>(null)
-}
-
-/**
- * Scrolls so the row with [key] is at the top. The list lays its rows out lazily, so the key's position is only known once
- * its row has been laid out: start at the end (where Your results and Recent PDFs are) and step back until it shows.
- */
-internal suspend fun androidx.compose.foundation.lazy.LazyListState.scrollToKey(key: Any) {
-    withFrameNanos { }
-    scrollToItem((layoutInfo.totalItemsCount - 1).coerceAtLeast(0))
-    repeat(40) {
-        withFrameNanos { }
-        layoutInfo.visibleItemsInfo.firstOrNull { it.key == key }?.let { found ->
-            scrollToItem(found.index)
-            return
-        }
-        val first = firstVisibleItemIndex
-        if (first == 0) return
-        scrollToItem((first - 4).coerceAtLeast(0))
     }
 }
 

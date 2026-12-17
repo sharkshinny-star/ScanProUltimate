@@ -22,6 +22,12 @@ import com.example.scanpro.feature.tools.pages.OrganizerHint
 import com.example.scanpro.feature.tools.pages.OrganizerPageCard
 import com.example.scanpro.feature.tools.pages.OrganizerTopBar
 import com.example.scanpro.feature.tools.PdfToolsScreen
+import com.example.scanpro.feature.tools.PickFile
+import com.example.scanpro.feature.tools.ToolPickSheetContent
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import com.example.scanpro.feature.tools.ReorderablePageGrid
 import com.example.scanpro.feature.tools.pages.ThumbnailPageModel
 import org.junit.Assume.assumeTrue
@@ -65,7 +71,32 @@ class ToolsScreenshotTest(private val dark: Boolean) {
     fun organiserRotate() = shoot("22-organiser-rotate") { Organiser("rotate", "Rotate pages", "Save PDF") }
 
     @Test
-    fun landing() = shoot("23-tools-landing") { PdfToolsScreen(recentPdfs = emptyList()) }
+    fun landing() = shoot("23-tools-landing") { PdfToolsScreen() }
+
+    /** The foot of the Tools tab with the Advanced group open: tools only, no "Your results" or "Recent PDFs" below them. */
+    @Test
+    fun landingBottom() = shoot("27-tools-bottom", beforeCapture = {
+        compose.onNodeWithTag("tools-list").performScrollToNode(hasTestTag("tools-advanced-toggle"))
+        compose.onNodeWithTag("tools-advanced-toggle").performClick()
+        compose.onNodeWithTag("tools-list").performScrollToNode(hasTestTag("advanced-batch"))
+    }) { PdfToolsScreen() }
+
+    /** The step before a tool's file picker: Browse files on top, then up to six recent files. */
+    @Test
+    fun pickSheet() = shoot("26-tools-pick-sheet") {
+        val now = System.currentTimeMillis()
+        val files = listOf(
+            "Invoice_2026_03.pdf" to 3L * 60_000, "Merged document.pdf" to 3L * 3_600_000, "Project specification draft.pdf" to 26L * 3_600_000,
+            "Passport scan.pdf" to 3L * 86_400_000, "Lease agreement.pdf" to 9L * 86_400_000, "Tax return 2025.pdf" to 40L * 86_400_000
+        ).mapIndexed { i, (name, ago) ->
+            PickFile(android.net.Uri.parse("content://docs/$i"), name, now - ago, (180_000L * (i + 2)), null)
+        }
+        Surface(Modifier.fillMaxSize(), color = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerLow) {
+            androidx.compose.foundation.layout.Box(Modifier.padding(top = 120.dp)) {
+                ToolPickSheetContent(files, several = false, maxPick = 6, onBrowse = {}, onUse = {}, onRemoveRecent = {}, onClearRecent = {})
+            }
+        }
+    }
 
     @Test
     fun pdfInfo() = shoot("24-tools-pdf-info") {
@@ -86,7 +117,7 @@ class ToolsScreenshotTest(private val dark: Boolean) {
 
     @Test
     fun blankPages() = shoot("25-tools-blank-pages") {
-        PdfToolsScreen(recentPdfs = emptyList(), overlayContent = {
+        PdfToolsScreen(overlayContent = {
             com.example.scanpro.feature.tools.pages.BlankPagesDialog(
                 found = com.example.scanpro.feature.tools.BlankPagesFound(android.net.Uri.EMPTY, 12, listOf(2, 6, 11)),
                 onDismiss = {}, onRemove = {}
@@ -99,7 +130,7 @@ class ToolsScreenshotTest(private val dark: Boolean) {
     private fun Organiser(mode: String, title: String, save: String) {
         val pages = (0 until 7).map { ThumbnailPageModel(it, rotation = if (mode == "rotate" && it == 1) 90 else 0, selected = mode != "extract" || it in setOf(0, 3)) }
             .map { if (mode == "organize" && it.index == 2) it.copy(selected = false) else it }
-        PdfToolsScreen(recentPdfs = emptyList(), editorOpen = true, bottomBar = { Text("BOTTOM BAR SHOULD NOT SHOW") }, overlayContent = {
+        PdfToolsScreen(editorOpen = true, bottomBar = { Text("BOTTOM BAR SHOULD NOT SHOW") }, overlayContent = {
             Scaffold(contentWindowInsets = WindowInsets(0, 0, 0, 0), topBar = {
                 OrganizerTopBar(
                     title = title, onClose = {}, canUndo = true, onUndo = {}, menuEnabled = true, menuOpen = false,
@@ -131,13 +162,15 @@ class ToolsScreenshotTest(private val dark: Boolean) {
         return bmp
     }
 
-    private fun shoot(name: String, content: @Composable () -> Unit) {
+    private fun shoot(name: String, beforeCapture: () -> Unit = {}, content: @Composable () -> Unit) {
         compose.setContent { ScanProTheme(themeMode = if (dark) ThemeMode.DARK else ThemeMode.LIGHT) { content() } }
         repeat(6) {
             compose.mainClock.advanceTimeBy(500)
             compose.waitForIdle()
             Thread.sleep(150)
         }
+        beforeCapture()
+        repeat(3) { compose.mainClock.advanceTimeBy(500); compose.waitForIdle() }
         val image: Bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
         File(outDir, "$name-${if (dark) "dark" else "light"}.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }

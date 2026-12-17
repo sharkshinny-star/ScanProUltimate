@@ -134,8 +134,7 @@ import com.example.scanpro.feature.tools.HomeRecentItem
 import com.example.scanpro.feature.tools.HomeRecentKind
 import com.example.scanpro.feature.tools.HomeRecentKindChips
 import com.example.scanpro.feature.tools.HomeRecentRow
-import com.example.scanpro.feature.tools.ToolsFocus
-import com.example.scanpro.feature.tools.ToolsFocusRequest
+import com.example.scanpro.feature.tools.HomeFileActions
 import com.example.scanpro.feature.tools.fileRecentItems
 import com.example.scanpro.feature.tools.mimeFor
 import com.example.scanpro.feature.tools.recentTime
@@ -342,6 +341,8 @@ internal fun HomeDashboard(
     recentPdfs: List<RecentPdf> = emptyList(),
     toolResults: List<ToolResultFile> = emptyList(),
     onOpenPdfViewer: (Uri, String) -> Unit = { _, _ -> },
+    fileActions: HomeFileActions? = null,
+    onSeeAllOpened: () -> Unit = {},
     phoneFiles: (@Composable () -> Unit)? = null
 ) {
     val recent = overview.recent
@@ -448,20 +449,11 @@ internal fun HomeDashboard(
                     stringResource(R.string.lib_sort_recent),
                     modifier = Modifier.padding(horizontal = 20.dp),
                     actionLabel = stringResource(R.string.lib_see_all),
+                    // Opened and Results open their full list in Files > Processed (they were on the Tools tab).
                     onAction = when (recentKind) {
                         HomeRecentKind.SCANS -> onSeeAll
-                        HomeRecentKind.OPENED -> {
-                            {
-                                ToolsFocusRequest.pending.value = ToolsFocus.RECENT_PDFS
-                                onOpenTools()
-                            }
-                        }
-                        HomeRecentKind.RESULTS -> {
-                            {
-                                ToolsFocusRequest.pending.value = ToolsFocus.RESULTS
-                                onOpenTools()
-                            }
-                        }
+                        HomeRecentKind.OPENED -> onSeeAllOpened
+                        HomeRecentKind.RESULTS -> fileActions?.onSeeAllResults
                     }
                 )
             }
@@ -514,7 +506,8 @@ internal fun HomeDashboard(
                                 context, file.absolutePath, mimeFor(file), file.name
                             )
                         },
-                        now = now
+                        now = now,
+                        actions = fileActions
                     )
                 }
                 // A fresh row per chip, so a new list starts at its beginning rather than at the old one's scroll.

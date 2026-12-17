@@ -45,7 +45,7 @@ class ToolsLandingLayoutTest {
     }
 
     private fun show() = rule.setContent {
-        MaterialTheme { PdfToolsScreen(recentPdfs = emptyList(), onLaunchTool = { launched += it.id }) }
+        MaterialTheme { PdfToolsScreen(onLaunchTool = { launched += it.id }) }
     }
 
     private fun scrollTo(tag: String) = rule.onNodeWithTag("tools-list").performScrollToNode(hasTestTag(tag))

@@ -34,7 +34,6 @@ class SnackbarClearsScanButtonLayoutTest {
         rule.setContent {
             LaunchedEffect(Unit) { state.showSnackbar("Saved to Downloads") }
             PdfToolsScreen(
-                recentPdfs = emptyList(),
                 bottomBar = { ScanProBottomBar(ScanProDestinations.TOOLS, {}, {}) },
                 snackbarHostState = state
             )

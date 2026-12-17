@@ -32,7 +32,6 @@ import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PictureAsPdf
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -41,7 +40,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -204,21 +202,6 @@ internal fun sizeOf(context: Context, uri: Uri): Long = runCatching {
     } ?: 0L
 }.getOrDefault(0L)
 
-/** The heading of a file section on the Tools screen, with an optional action on the right. */
-@Composable
-internal fun FileSectionHeader(title: String, action: String?, onAction: () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            title,
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(1f)
-        )
-        if (action != null) TextButton(onClick = onAction) { Text(action) }
-    }
-}
-
 /** The shared row layout: thumbnail, name over details, and the overflow button with its menu. */
 @Composable
 internal fun FileRow(
@@ -308,17 +291,5 @@ internal fun ToolResultRow(
             }
         }
     }
-    if (deleting) {
-        AlertDialog(
-            onDismissRequest = { deleting = false },
-            title = { Text(stringResource(R.string.tools_results_delete_title)) },
-            text = { Text(stringResource(R.string.tools_results_delete_body, item.name)) },
-            confirmButton = {
-                TextButton(onClick = { deleting = false; onDelete() }) {
-                    Text(stringResource(R.string.tools_results_delete), color = MaterialTheme.colorScheme.error)
-                }
-            },
-            dismissButton = { TextButton(onClick = { deleting = false }) { Text(stringResource(R.string.common_cancel)) } }
-        )
-    }
+    if (deleting) DeleteResultDialog(item.name, onConfirm = { deleting = false; onDelete() }, onDismiss = { deleting = false })
 }

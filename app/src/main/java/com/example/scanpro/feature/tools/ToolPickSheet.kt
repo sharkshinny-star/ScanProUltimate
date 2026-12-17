@@ -1,0 +1,277 @@
+package com.example.scanpro.feature.tools
+
+import android.net.Uri
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.example.scanpro.R
+import com.example.scanpro.core.designsystem.GradientButton
+import com.example.scanpro.core.util.formatBytes
+import com.example.scanpro.data.RecentPdf
+import com.example.scanpro.data.ToolResultFile
+import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/**
+ * One file offered by a tool's pick step: a PDF a tool made, or one opened recently. [recent] is the Recent entry it
+ * came from (so it can be removed from that list); null for a tool result, which is deleted from Files > Processed.
+ */
+internal data class PickFile(val uri: Uri, val name: String, val time: Long, val sizeBytes: Long, val recent: RecentPdf?)
+
+/** How many recent files the pick step shows. */
+internal const val PICK_RECENT_MAX = 6
+
+/**
+ * The files the pick step offers: tool results that are PDFs and recently opened PDFs, merged, newest first, each file
+ * once (a result that is also in Recent shows once) and only those still on disk. A Recent entry from another app cannot
+ * be checked here without reading it; it is checked when tapped (see PdfToolsViewModel.checkRecent), and the Recent
+ * store drops dead ones when the screen opens.
+ */
+internal fun mergePickFiles(recents: List<RecentPdf>, results: List<ToolResultFile>, limit: Int = PICK_RECENT_MAX): List<PickFile> {
+    val fromResults = results.asSequence()
+        .filter { it.file.extension.equals("pdf", ignoreCase = true) && it.file.isFile }
+        .map { PickFile(Uri.fromFile(it.file), it.name, it.modifiedAt, it.sizeBytes, null) }
+    val fromRecent = recents.asSequence()
+        .filter { it.uri.scheme != "file" || it.uri.path?.let { path -> File(path).isFile } == true }
+        .map { PickFile(it.uri, it.name, it.openedAt, 0L, it) }
+    return (fromResults + fromRecent)
+        .sortedByDescending { it.time }
+        .distinctBy { it.uri.toString() }
+        .take(limit)
+        .toList()
+}
+
+/** What a tool's pick step takes. */
+internal enum class PickKind { ONE, ONE_ANY_FILE, SEVERAL }
+
+/**
+ * Whether the tool starts from a PDF (or from any file, which includes PDFs) and so can offer recent files before the
+ * system picker; null for a tool that takes pictures or Office files, or that has no file to pick.
+ */
+internal fun pickKindFor(toolId: String): PickKind? = when (toolId) {
+    "merge", "compare", "batch" -> PickKind.SEVERAL
+    "pdf_info" -> PickKind.ONE_ANY_FILE
+    "img2pdf", "office", CONVERT_TO_PDF_ID, QR_GENERATOR_ID,
+    "crop_img", "compress_img", "resize_img", "enhance_img", "img2text", "convert_img" -> null
+    else -> PickKind.ONE
+}
+
+/** How many files the tool can take from the sheet: Compare works on two, the others on as many as the list shows. */
+internal fun pickLimitFor(toolId: String): Int = if (toolId == "compare") 2 else PICK_RECENT_MAX
+
+/**
+ * The step before the system picker (market practice: Smallpdf, iLovePDF and Adobe offer recent files first): Browse
+ * files on top, then the recent files. A tool for several files lets several be ticked and used together.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun ToolPickSheet(
+    files: List<PickFile>,
+    several: Boolean,
+    maxPick: Int,
+    onBrowse: () -> Unit,
+    onUse: (List<PickFile>) -> Unit,
+    onRemoveRecent: (RecentPdf) -> Unit,
+    onClearRecent: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        ToolPickSheetContent(files, several, maxPick, onBrowse, onUse, onRemoveRecent, onClearRecent)
+    }
+}
+
+/** The sheet's contents, apart from its window so a test can lay them out in a box of a known size. */
+@Composable
+internal fun ToolPickSheetContent(
+    files: List<PickFile>,
+    several: Boolean,
+    maxPick: Int,
+    onBrowse: () -> Unit,
+    onUse: (List<PickFile>) -> Unit,
+    onRemoveRecent: (RecentPdf) -> Unit,
+    onClearRecent: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    // Ticked files by address: kept through a turn of the phone, dropped from the tick list when the file leaves the list.
+    var ticked by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    val chosen = files.filter { it.uri.toString() in ticked }
+    val now = remember { System.currentTimeMillis() }
+    var removing by remember { mutableStateOf<RecentPdf?>(null) }
+    var clearing by remember { mutableStateOf(false) }
+    Column(modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp).testTag("tool-pick-sheet")) {
+        Text(
+            stringResource(R.string.tools_pick_title),
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.semantics { heading() }
+        )
+        Spacer(Modifier.height(12.dp))
+        // First and outside the scrolling list, so it is on screen however large the text is.
+        GradientButton(
+            text = stringResource(R.string.tools_pick_browse),
+            onClick = onBrowse,
+            icon = Icons.Rounded.FolderOpen,
+            modifier = Modifier.fillMaxWidth().testTag("tool-pick-browse")
+        )
+        if (files.isNotEmpty()) {
+            Spacer(Modifier.height(16.dp))
+            Text(
+                stringResource(R.string.tools_pick_recent),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.semantics { heading() }
+            )
+            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).testTag("tool-pick-list")) {
+                files.forEach { file ->
+                    val key = file.uri.toString()
+                    val isTicked = key in ticked
+                    PickFileRow(
+                        file = file,
+                        now = now,
+                        several = several,
+                        ticked = isTicked,
+                        enabled = !several || isTicked || chosen.size < maxPick,
+                        onClick = {
+                            if (several) ticked = if (isTicked) ticked - key else ticked + key
+                            else onUse(listOf(file))
+                        },
+                        onRemove = { removing = file.recent },
+                        onClear = { clearing = true }
+                    )
+                }
+            }
+            if (several) {
+                Spacer(Modifier.height(8.dp))
+                Button(
+                    onClick = { onUse(chosen) },
+                    enabled = chosen.isNotEmpty(),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("tool-pick-use")
+                ) {
+                    Text(pluralStringResource(R.plurals.tools_pick_use_count, chosen.size, chosen.size), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                }
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+    }
+    removing?.let { pdf ->
+        AlertDialog(
+            onDismissRequest = { removing = null },
+            title = { Text(stringResource(R.string.tools_recent_remove_title)) },
+            text = { Text(stringResource(R.string.tools_recent_remove_body, pdf.name)) },
+            confirmButton = { TextButton(onClick = { removing = null; onRemoveRecent(pdf) }) { Text(stringResource(R.string.tools_recent_remove)) } },
+            dismissButton = { TextButton(onClick = { removing = null }) { Text(stringResource(R.string.common_cancel)) } }
+        )
+    }
+    if (clearing) {
+        AlertDialog(
+            onDismissRequest = { clearing = false },
+            title = { Text(stringResource(R.string.tools_recent_clear_title)) },
+            text = { Text(stringResource(R.string.tools_recent_clear_body)) },
+            confirmButton = { TextButton(onClick = { clearing = false; onClearRecent() }) { Text(stringResource(R.string.tools_recent_clear)) } },
+            dismissButton = { TextButton(onClick = { clearing = false }) { Text(stringResource(R.string.common_cancel)) } }
+        )
+    }
+}
+
+/** One recent file: its first page, name over "size · when", and a tick (several) or a menu to forget it (one). */
+@Composable
+private fun PickFileRow(
+    file: PickFile,
+    now: Long,
+    several: Boolean,
+    ticked: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    onRemove: () -> Unit,
+    onClear: () -> Unit
+) {
+    val context = LocalContext.current
+    val size by produceState(file.sizeBytes, file.uri) {
+        if (value <= 0L) value = withContext(Dispatchers.IO) { sizeOf(context, file.uri) }
+    }
+    val details = listOfNotNull(size.takeIf { it > 0 }?.let { formatBytes(context, it) }, recentTime(file.time, now)).joinToString(" · ")
+    val rowModifier = Modifier
+        .fillMaxWidth()
+        .heightIn(min = 64.dp)
+        .alpha(if (enabled) 1f else 0.5f)
+        .then(
+            if (several) Modifier.toggleable(value = ticked, enabled = enabled, role = Role.Checkbox, onValueChange = { onClick() })
+            else Modifier.clickable(role = Role.Button, onClick = onClick)
+        )
+        .padding(vertical = 6.dp)
+        .testTag("tool-pick-row")
+    Row(rowModifier, verticalAlignment = Alignment.CenterVertically) {
+        FileThumbnail(file.uri, "pdf", "${file.uri}|${file.time}")
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(file.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
+            if (details.isNotBlank()) {
+                Text(details, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        if (several) {
+            Checkbox(checked = ticked, onCheckedChange = null, enabled = enabled)
+        } else if (file.recent != null) {
+            var menuOpen by remember { mutableStateOf(false) }
+            Box {
+                IconButton(onClick = { menuOpen = true }) {
+                    Icon(Icons.Default.MoreVert, contentDescription = "${stringResource(R.string.common_more)}: ${file.name}")
+                }
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    DropdownMenuItem(text = { Text(stringResource(R.string.tools_recent_remove_from_recent)) }, onClick = { menuOpen = false; onRemove() })
+                    HorizontalDivider()
+                    DropdownMenuItem(text = { Text(stringResource(R.string.tools_pick_clear_recent)) }, onClick = { menuOpen = false; onClear() })
+                }
+            }
+        }
+    }
+}

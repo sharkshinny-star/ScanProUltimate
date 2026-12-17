@@ -10,6 +10,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Alignment
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Icon
 import androidx.compose.material.icons.rounded.Check
@@ -88,7 +91,25 @@ class HomeRecentItem(
     val selected: Boolean = false,
     val onClick: () -> Unit,
     val onLongClick: (() -> Unit)? = null,
+    /**
+     * A menu opened by a long-press (an opened PDF's or a tool result's actions); drawn inside the card's own box so it
+     * opens beside it. When set, it takes the long-press from [onLongClick].
+     */
+    val menu: (@Composable (expanded: Boolean, onDismiss: () -> Unit) -> Unit)? = null,
     val thumbnail: @Composable (Modifier) -> Unit
+)
+
+/**
+ * What Home's file cards can do beyond opening: the menu of a tool result (Open, Share, Save to device, Use with a tool,
+ * Delete), of an opened PDF (Open, Use with a tool, Remove from recent, Clear recent PDFs), and where "See all" for results
+ * goes (Files > Processed). These lists used to be on the Tools tab.
+ */
+class HomeFileActions internal constructor(
+    internal val results: ToolResultActions,
+    val onUseRecentWithTool: (RecentPdf, String) -> Unit,
+    val onForgetRecent: (RecentPdf) -> Unit,
+    val onClearRecent: () -> Unit,
+    val onSeeAllResults: () -> Unit
 )
 
 /**
@@ -119,76 +140,84 @@ fun HomeRecentRow(items: List<HomeRecentItem>, modifier: Modifier = Modifier) {
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun HomeRecentCard(item: HomeRecentItem) {
+    var menuOpen by remember { mutableStateOf(false) }
     val outline by animateColorAsState(
         if (item.selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
         label = "recentOutline"
     )
-    val longClickLabel = item.onLongClick?.let {
-        stringResource(if (item.selected) R.string.lib_card_deselect else R.string.lib_card_select)
+    val hasMenu = item.menu != null
+    val longClickLabel = when {
+        hasMenu -> stringResource(R.string.home_recent_more_actions)
+        item.onLongClick != null -> stringResource(if (item.selected) R.string.lib_card_deselect else R.string.lib_card_select)
+        else -> null
     }
-    Column(
-        Modifier
-            .width(RecentCardWidth)
-            .clip(RecentOuterShape)
-            .combinedClickable(
-                role = Role.Button,
-                onClickLabel = stringResource(R.string.tools_recent_open),
-                onClick = item.onClick,
-                onLongClickLabel = longClickLabel,
-                onLongClick = item.onLongClick
-            )
-            // Only cards that can be selected (long-press) say whether they are; opened PDFs and results said "not selected".
-            .semantics { if (item.onLongClick != null) selected = item.selected }
-            .padding(bottom = 4.dp)
-    ) {
-        Box(
+    val onLongClick: (() -> Unit)? = if (hasMenu) ({ menuOpen = true }) else item.onLongClick
+    Box {
+        Column(
             Modifier
-                .size(width = RecentCardWidth, height = RecentThumbHeight)
-                .clip(RecentCardShape)
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                .border(if (item.selected) 2.5.dp else 1.dp, outline, RecentCardShape)
+                .width(RecentCardWidth)
+                .clip(RecentOuterShape)
+                .combinedClickable(
+                    role = Role.Button,
+                    onClickLabel = stringResource(R.string.tools_recent_open),
+                    onClick = item.onClick,
+                    onLongClickLabel = longClickLabel,
+                    onLongClick = onLongClick
+                )
+                // Only cards that can be selected (long-press) say whether they are; opened PDFs and results said "not selected".
+                .semantics { if (item.onLongClick != null) selected = item.selected }
+                .padding(bottom = 4.dp)
         ) {
-            item.thumbnail(Modifier.fillMaxSize())
-            item.badge?.let { TypeBadge(it, Modifier.align(Alignment.TopStart).padding(8.dp)) }
-            if (item.selected) {
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.primary,
-                    shadowElevation = 2.dp,
-                    modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).size(24.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            Icons.Rounded.Check,
-                            contentDescription = stringResource(R.string.lib_cd_selected),
-                            tint = MaterialTheme.colorScheme.onPrimary,
-                            modifier = Modifier.size(16.dp)
-                        )
+            Box(
+                Modifier
+                    .size(width = RecentCardWidth, height = RecentThumbHeight)
+                    .clip(RecentCardShape)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                    .border(if (item.selected) 2.5.dp else 1.dp, outline, RecentCardShape)
+            ) {
+                item.thumbnail(Modifier.fillMaxSize())
+                item.badge?.let { TypeBadge(it, Modifier.align(Alignment.TopStart).padding(8.dp)) }
+                if (item.selected) {
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.primary,
+                        shadowElevation = 2.dp,
+                        modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).size(24.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                Icons.Rounded.Check,
+                                contentDescription = stringResource(R.string.lib_cd_selected),
+                                tint = MaterialTheme.colorScheme.onPrimary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
                     }
                 }
             }
+            Spacer(Modifier.height(8.dp))
+            // The whole name on up to two lines: a middle ellipsis on a narrow card left only "ed.pdf" of every result.
+            Text(
+                item.title,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = cardTitleLines(),
+                // Every card the same height: the row is as tall as its tallest visible card, so it grew and shrank while
+                // scrolled sideways past one- and two-line titles, moving everything below it.
+                minLines = cardTitleLines(),
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = 2.dp)
+            )
+            Text(
+                item.caption,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(start = 2.dp, end = 2.dp, top = 1.dp)
+            )
         }
-        Spacer(Modifier.height(8.dp))
-        // The whole name on up to two lines: a middle ellipsis on a narrow card left only "ed.pdf" of every result.
-        Text(
-            item.title,
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = cardTitleLines(),
-            // Every card the same height: the row is as tall as its tallest visible card, so it grew and shrank while
-            // scrolled sideways past one- and two-line titles, moving everything below it.
-            minLines = cardTitleLines(),
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = 2.dp)
-        )
-        Text(
-            item.caption,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(start = 2.dp, end = 2.dp, top = 1.dp)
-        )
+        item.menu?.invoke(menuOpen) { menuOpen = false }
     }
 }
 
@@ -250,7 +279,8 @@ fun fileRecentItems(
     toolResults: List<ToolResultFile>,
     onOpenPdf: (Uri, String) -> Unit,
     onOpenResult: (ToolResultFile) -> Unit,
-    now: Long
+    now: Long,
+    actions: HomeFileActions? = null
 ): List<HomeRecentItem> {
     val context = LocalContext.current
     val opened = stringResource(R.string.home_recent_opened)
@@ -265,6 +295,7 @@ fun fileRecentItems(
                 ).joinToString(" · "),
                 badge = r.file.extension.uppercase().ifBlank { null },
                 onClick = { onOpenResult(r) },
+                menu = actions?.let { a -> { expanded, dismiss -> ToolResultMenu(r, a.results, expanded, dismiss) } },
                 thumbnail = { m ->
                     FileThumbnail(r.file, r.file.extension, "${r.file.path}|${r.modifiedAt}|card", m, renderHeight = RecentThumbHeight)
                 }
@@ -278,11 +309,24 @@ fun fileRecentItems(
                 caption = "$opened · ${recentTime(p.openedAt, now)}",
                 badge = "PDF",
                 onClick = { onOpenPdf(p.uri, p.name) },
+                menu = actions?.let { a ->
+                    { expanded, dismiss ->
+                        RecentPdfMenu(
+                            name = p.name,
+                            expanded = expanded,
+                            onDismiss = dismiss,
+                            onOpen = { onOpenPdf(p.uri, p.name) },
+                            onUseWithTool = { tool -> a.onUseRecentWithTool(p, tool) },
+                            onRemove = { a.onForgetRecent(p) },
+                            onClear = a.onClearRecent
+                        )
+                    }
+                },
                 thumbnail = { m -> FileThumbnail(p.uri, "pdf", "${p.uri}|${p.openedAt}|card", m, renderHeight = RecentThumbHeight) }
             )
         }
     }
 }
 
-/** More than this belongs on the Tools screen's lists, not on Home. */
+/** Home shows this many; Files > Processed lists every result. */
 private const val STRIP_MAX = 12

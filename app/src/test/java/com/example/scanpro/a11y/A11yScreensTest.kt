@@ -231,7 +231,6 @@ class A11yScreensTest(private val dark: Boolean, private val big: Boolean) {
     @Test
     fun tools() = shoot("12-tools") {
         com.example.scanpro.feature.tools.PdfToolsScreen(
-            recentPdfs = emptyList(),
             bottomBar = { com.example.scanpro.navigation.ScanProBottomBar(ScanProDestinations.TOOLS, onTab = {}) }
         )
     }

@@ -100,7 +100,7 @@ class EmptyStatesWayOutTest {
     @Test
     @Config(fontScale = 2.0f)
     fun toolsShowAllToolsEmptiesTheSearch() {
-        rule.setContent { ScanProTheme(themeMode = ThemeMode.DARK) { PdfToolsScreen(recentPdfs = emptyList()) } }
+        rule.setContent { ScanProTheme(themeMode = ThemeMode.DARK) { PdfToolsScreen() } }
         rule.onNode(hasSetTextAction()).performTextInput("qqqxyz")
         rule.waitForIdle()
         val button = rule.onNodeWithText(text(R.string.tools_no_match_show_all))

@@ -56,6 +56,8 @@ import com.example.scanpro.model.ScannerEngine
 import com.example.scanpro.feature.phonepdfs.PhoneFileKind
 import com.example.scanpro.feature.phonepdfs.PhonePdfSource
 import com.example.scanpro.feature.phonepdfs.PhonePdfsRoute
+import com.example.scanpro.feature.phonepdfs.ProcessedFilesRoute
+import com.example.scanpro.feature.phonepdfs.ProcessedKind
 import com.example.scanpro.scanner.ui.CameraScannerScreen
 import android.content.Context
 import android.net.Uri
@@ -198,6 +200,7 @@ fun ScanProNavHost(
                     onKeptScans = { navController.navigate(ScanProDestinations.KEPT_SCANS) { launchSingleTop = true } },
                     onSearch = { navController.navigate(ScanProDestinations.SEARCH) { launchSingleTop = true } },
                     onPhonePdfs = { navController.navigate(ScanProDestinations.PHONE_PDFS) { launchSingleTop = true } },
+                    onOpenProcessed = { kind -> navController.navigate(ScanProDestinations.processed(kind.name)) { launchSingleTop = true } },
                     onImportPdfUri = onImportPdfUri,
                     onBack = dropUnlessResumed { navController.popBackStack() },
                     onTab = onTab
@@ -281,6 +284,17 @@ fun ScanProNavHost(
                 onOpenTool = { toolId -> onOpenPdfInTool(pdfUri, toolId) }
             )
         }
+        composable(
+            route = ScanProDestinations.PROCESSED,
+            arguments = listOf(navArgument(ScanProDestinations.PROCESSED_KIND_ARG) { type = NavType.StringType; defaultValue = ProcessedKind.RESULTS.name })
+        ) { entry ->
+            ProcessedFilesRoute(
+                initialKind = ProcessedKind.fromArg(entry.arguments?.getString(ScanProDestinations.PROCESSED_KIND_ARG)),
+                onBack = dropUnlessResumed { navController.popBackStack() },
+                onOpenPdf = onOpenPdfViewer,
+                onOpenTools = { onTab(ScanProDestinations.TOOLS) }
+            )
+        }
         composable(ScanProDestinations.PHONE_PDFS) {
             // UI audit row 16: on a window 840 dp or wider a PDF opens beside the list; phones open it full screen.
             val twoPane = isListDetailWindow()
@@ -296,7 +310,8 @@ fun ScanProNavHost(
                     actions = PhoneFileActions(
                         onOpenPdf = if (twoPane) ({ uri, title -> openUri = uri.toString(); openTitle = title }) else onOpenPdfViewer,
                         onAddToScanPro = onImportPdfUri,
-                        onOpenTools = { onTab(ScanProDestinations.TOOLS) }
+                        onOpenTools = { onTab(ScanProDestinations.TOOLS) },
+                        onOpenProcessed = { navController.navigate(ScanProDestinations.processed(ProcessedKind.RESULTS.name)) { launchSingleTop = true } }
                     )
                 )
             }

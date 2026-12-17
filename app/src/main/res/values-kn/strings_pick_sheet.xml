@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The pick step before a tool's file picker, and the lists moved off the Tools tab (Files > Processed). -->
+<resources>
+    <string name="tools_pick_title">ಫೈಲ್ ಆಯ್ಕೆಮಾಡಿ</string>
+    <string name="tools_pick_browse">ಫೈಲ್‌ಗಳನ್ನು ಬ್ರೌಸ್ ಮಾಡಿ</string>
+    <string name="tools_pick_recent">ಇತ್ತೀಚಿನ ಫೈಲ್‌ಗಳು</string>
+    <plurals name="tools_pick_use_count">
+        <item quantity="one">%1$d ಫೈಲ್ ಬಳಸಿ</item>
+        <item quantity="other">%1$d ಫೈಲ್‌ಗಳನ್ನು ಬಳಸಿ</item>
+    </plurals>
+    <string name="tools_pick_clear_recent">ಇತ್ತೀಚಿನ PDF ಗಳನ್ನು ತೆರವುಗೊಳಿಸಿ</string>
+    <string name="home_recent_more_actions">ಹೆಚ್ಚಿನ ಕ್ರಿಯೆಗಳು</string>
+    <string name="processed_empty_results">ಟೂಲ್‌ಗಳು ರಚಿಸಿದ ಫೈಲ್‌ಗಳು ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ.</string>
+    <string name="processed_empty_opened">ScanAnyTime ನಲ್ಲಿ ನೀವು ತೆರೆದ PDF ಗಳು ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ.</string>
+</resources>

@@ -146,8 +146,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
-import com.example.scanpro.feature.tools.ToolsFocus
-import com.example.scanpro.feature.tools.ToolsFocusRequest
 
 /** What the screens around "Files on this phone" do with a file; all of them start from a user's tap. */
 class PhoneFileActions(
@@ -155,7 +153,9 @@ class PhoneFileActions(
     /** Copies a PDF into ScanPro's library, where every document tool works on it. */
     val onAddToScanPro: (Uri) -> Unit,
     /** Switches to the Tools tab, which takes the request left in [PhoneFilesToTools]. */
-    val onOpenTools: () -> Unit
+    val onOpenTools: () -> Unit,
+    /** Opens the full list of what the tools made (Files > Processed). */
+    val onOpenProcessed: () -> Unit = {}
 )
 
 /** Asks for the access the right way for this Android version, and reports a page that would not open. */
@@ -256,10 +256,7 @@ fun PhoneFilesPane(
     val cloudPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) pickScope.launch { openPicked(context, uri, actions, openWithTitle) }
     }
-    val openProcessed = {
-        ToolsFocusRequest.pending.value = ToolsFocus.RESULTS
-        actions.onOpenTools()
-    }
+    val openProcessed = actions.onOpenProcessed
     val openCloud = {
         runCatching { cloudPicker.launch(PhoneFiles.MIME_TYPES.values.flatten().distinct().toTypedArray()) }
             .onFailure { Toast.makeText(context, noPickerApp, Toast.LENGTH_SHORT).show() }

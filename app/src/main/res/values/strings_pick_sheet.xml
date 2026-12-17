@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The pick step before a tool's file picker, and the lists moved off the Tools tab (Files > Processed). -->
+<resources>
+    <string name="tools_pick_title">Choose a file</string>
+    <string name="tools_pick_browse">Browse files</string>
+    <string name="tools_pick_recent">Recent files</string>
+    <plurals name="tools_pick_use_count">
+        <item quantity="one">Use %1$d file</item>
+        <item quantity="other">Use %1$d files</item>
+    </plurals>
+    <string name="tools_pick_clear_recent">Clear recent PDFs</string>
+    <string name="home_recent_more_actions">More actions</string>
+    <string name="processed_empty_results">Files made by the tools appear here.</string>
+    <string name="processed_empty_opened">PDFs you open in ScanAnyTime appear here.</string>
+</resources>

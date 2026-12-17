@@ -282,7 +282,6 @@ class ScreenScreenshotTest(private val dark: Boolean) {
     @Composable
     private fun Tools() {
         com.example.scanpro.feature.tools.PdfToolsScreen(
-            recentPdfs = emptyList(),
             bottomBar = { com.example.scanpro.navigation.ScanProBottomBar(ScanProDestinations.TOOLS, onTab = {}) }
         )
     }

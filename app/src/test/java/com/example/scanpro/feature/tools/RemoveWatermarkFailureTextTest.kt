@@ -30,7 +30,7 @@ class RemoveWatermarkFailureTextTest : RepositoryTestBase() {
         val notifications = AppNotifications(context, SettingsStore(context))
         val viewModel = PdfToolsViewModel(
             context, RecentPdfStore(context), ToolResultsStore(context), ocr,
-            OperationRunner(context, DocumentLibrary(repository, scope), scope, notifications), notifications, scope,
+            OperationRunner(context, DocumentLibrary(repository, scope), scope, notifications), notifications,
         )
         val garbage = File(context.cacheDir, "not a pdf.pdf").apply { writeText("this is not a PDF at all") }
 

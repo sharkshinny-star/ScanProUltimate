@@ -50,7 +50,7 @@ class ProtectedSourceToolsTest : RepositoryTestBase() {
         val notifications = AppNotifications(context, SettingsStore(context))
         return PdfToolsViewModel(
             context, RecentPdfStore(context), ToolResultsStore(context), ocr,
-            OperationRunner(context, DocumentLibrary(repository, scope), scope, notifications), notifications, scope,
+            OperationRunner(context, DocumentLibrary(repository, scope), scope, notifications), notifications,
         )
     }
 

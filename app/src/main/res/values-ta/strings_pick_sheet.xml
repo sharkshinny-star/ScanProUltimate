@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The pick step before a tool's file picker, and the lists moved off the Tools tab (Files > Processed). -->
+<resources>
+    <string name="tools_pick_title">கோப்பைத் தேர்ந்தெடுக்கவும்</string>
+    <string name="tools_pick_browse">கோப்புகளை உலாவு</string>
+    <string name="tools_pick_recent">சமீபத்திய கோப்புகள்</string>
+    <plurals name="tools_pick_use_count">
+        <item quantity="one">%1$d கோப்பைப் பயன்படுத்து</item>
+        <item quantity="other">%1$d கோப்புகளைப் பயன்படுத்து</item>
+    </plurals>
+    <string name="tools_pick_clear_recent">சமீபத்திய PDF-களை அழி</string>
+    <string name="home_recent_more_actions">மேலும் செயல்கள்</string>
+    <string name="processed_empty_results">கருவிகள் உருவாக்கிய கோப்புகள் இங்கே தோன்றும்.</string>
+    <string name="processed_empty_opened">ScanAnyTime-இல் நீங்கள் திறந்த PDF-கள் இங்கே தோன்றும்.</string>
+</resources>

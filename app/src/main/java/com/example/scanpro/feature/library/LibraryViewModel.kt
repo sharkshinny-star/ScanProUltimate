@@ -61,13 +61,23 @@ class LibraryViewModel @Inject constructor(
     private val settings: SettingsStore,
     private val savedState: SavedStateHandle,
     private val folderLock: FolderLock,
-    recentPdfStore: RecentPdfStore,
+    private val recentPdfStore: RecentPdfStore,
     toolResultsStore: ToolResultsStore,
     keptScans: KeptScanStore,
 ) : ViewModel() {
     /** PDFs opened in ScanPro and files the tools made, for Home's "Recent files" strip. */
     val recentPdfs: StateFlow<List<RecentPdf>> = recentPdfStore.items
     val toolResults: StateFlow<List<ToolResultFile>> = toolResultsStore.items
+
+    /** Takes one PDF off the Opened list (the file itself is not touched). */
+    fun forgetRecentPdf(uri: Uri) {
+        viewModelScope.launch(Dispatchers.IO) { recentPdfStore.remove(uri) }
+    }
+
+    /** Empties the Opened list; the files stay where they are. */
+    fun clearRecentPdfs() {
+        viewModelScope.launch(Dispatchers.IO) { recentPdfStore.clear() }
+    }
 
     private val _movedAside = MutableStateFlow<MovedAsideLibrary?>(null)
 

@@ -38,7 +38,7 @@ class ToolsTopBarScrollColourTest {
             ScanProTheme(themeMode = ThemeMode.LIGHT) {
                 background = MaterialTheme.colorScheme.background
                 scrolled = MaterialTheme.colorScheme.surfaceContainer
-                PdfToolsScreen(recentPdfs = emptyList())
+                PdfToolsScreen()
             }
         }
         rule.waitForIdle()

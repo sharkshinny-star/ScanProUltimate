@@ -91,7 +91,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import com.example.scanpro.core.util.findActivity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.platform.testTag
@@ -102,13 +101,10 @@ import com.example.scanpro.core.ui.launchOrExplain
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.ScanProTheme
 import com.example.scanpro.core.ui.openFile
-import com.example.scanpro.core.ui.shareFile
 import com.example.scanpro.core.util.MimeTypes
 import com.example.scanpro.data.FirstRunHints
 import com.example.scanpro.model.PdfPageSize
 import com.example.scanpro.model.PdfQuality
-import com.example.scanpro.data.RecentPdf
-import com.example.scanpro.data.ToolResultFile
 import com.example.scanpro.model.ThemeMode
 import com.example.scanpro.imaging.ImageExportFormat
 import com.example.scanpro.imaging.ImageToolsEngine
@@ -124,10 +120,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import android.webkit.MimeTypeMap
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -202,24 +195,11 @@ fun PdfToolsScreen(
     val passwordNeeded by viewModel.passwordNeeded.collectAsStateWithLifecycle()
     val wrongPassword by viewModel.wrongPassword.collectAsStateWithLifecycle()
     val mergePassword by viewModel.mergePassword.collectAsStateWithLifecycle()
-    val recentPdfs by viewModel.recentPdfs.collectAsStateWithLifecycle()
-    val toolResults by viewModel.toolResults.collectAsStateWithLifecycle()
+    // The recent files a tool's pick step offers (tool results and opened PDFs, merged); the lists themselves live on
+    // Home and in Files > Processed, not on this tab. Which tool's sheet is open is saved with the screen.
+    val pickFiles by viewModel.pickFiles.collectAsStateWithLifecycle()
+    var pickSheetTool by rememberSaveable { mutableStateOf<String?>(null) }
     val recentScope = rememberCoroutineScope()
-    // Undo for a deleted result (F433, R214): the ViewModel holds the pending file, so the message comes back after the
-    // phone is turned; leaving the screen for good settles it (deleted), a rotation does not.
-    val pendingResultDelete by viewModel.pendingResultDelete.collectAsStateWithLifecycle()
-    val hostActivity = LocalContext.current.findActivity()
-    val resultDeletedLabel = stringResource(R.string.tools_results_deleted)
-    val undoLabel = stringResource(R.string.common_undo)
-    LaunchedEffect(pendingResultDelete) {
-        val file = pendingResultDelete ?: return@LaunchedEffect
-        snackbarHostState.currentSnackbarData?.dismiss()
-        val answer = snackbarHostState.showSnackbar(resultDeletedLabel, actionLabel = undoLabel, duration = SnackbarDuration.Long)
-        if (answer == SnackbarResult.ActionPerformed) viewModel.undoResultDelete(file) else viewModel.settleResultDelete(file)
-    }
-    DisposableEffect(viewModel) {
-        onDispose { if (hostActivity?.isChangingConfigurations != true) viewModel.settleResultDelete() }
-    }
     val formSession by viewModel.form.collectAsStateWithLifecycle()
     val formWithoutFields by viewModel.formWithoutFields.collectAsStateWithLifecycle()
     val signViewModel: SignPdfViewModel = hiltViewModel()
@@ -416,12 +396,6 @@ fun PdfToolsScreen(
         }
     }
 
-    /** Opens a kept result: PDFs in ScanPro's viewer, anything else in an app the user picks. */
-    fun openResultFile(file: File) {
-        if (file.extension.equals("pdf", ignoreCase = true)) onOpenPdfViewer(Uri.fromFile(file), file.name)
-        else openFile(context, file.absolutePath, mimeFor(file), file.name)
-    }
-
     /** Opens [tool]'s options on [uri], a file that opens without a password (or an unlocked copy of one). */
     fun openTool(tool: String, uri: Uri) {
         ui.select(tool, uri)
@@ -510,20 +484,29 @@ fun PdfToolsScreen(
         viewModel.rememberPdfs(listOf(uri))
         startTool(tool, uri)
     }
-    val multiPdfPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
-        if (uris.isNotEmpty() && ui.selectedTool == "merge") {
-            viewModel.rememberPdfs(uris)
-            ui.arrangeMerge(uris)
-        } else if (uris.isNotEmpty() && ui.selectedTool == "compare") {
-            // The first two picked, in the order the picker gave them; Swap on the page sets which is which.
-            viewModel.rememberPdfs(uris.take(2))
-            ui.compareFiles = listOf(uris[0], uris.getOrNull(1))
-        } else if (uris.isNotEmpty() && ui.selectedTool == "batch") {
-            val kept = uris.take(BatchTools.MAX_FILES)
-            viewModel.rememberPdfs(kept)
-            ui.batchTrimmed = uris.size > kept.size
-            ui.batchFiles = kept
+    /** The files chosen for Merge, Compare or Batch, from the system picker or the pick sheet: the tool's own next step. */
+    fun usePickedPdfs(tool: String?, uris: List<Uri>) {
+        if (uris.isEmpty()) return
+        when (tool) {
+            "merge" -> {
+                viewModel.rememberPdfs(uris)
+                ui.arrangeMerge(uris)
+            }
+            "compare" -> {
+                // The first two picked, in the order the picker gave them; Swap on the page sets which is which.
+                viewModel.rememberPdfs(uris.take(2))
+                ui.compareFiles = listOf(uris[0], uris.getOrNull(1))
+            }
+            "batch" -> {
+                val kept = uris.take(BatchTools.MAX_FILES)
+                viewModel.rememberPdfs(kept)
+                ui.batchTrimmed = uris.size > kept.size
+                ui.batchFiles = kept
+            }
         }
+    }
+    val multiPdfPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        usePickedPdfs(ui.selectedTool, uris)
     }
     val compareSlotPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null && ui.compareFiles != null) {
@@ -626,7 +609,8 @@ fun PdfToolsScreen(
         )
     }
 
-    val openTool: (PdfToolCard) -> Unit = { tool ->
+    /** The system's picker for [tool], exactly as before the pick sheet (also what its Browse files button opens). */
+    val browseFor: (PdfToolCard) -> Unit = { tool ->
         ui.selectedTool = tool.id
         when (tool.id) {
             QR_GENERATOR_ID -> { ui.selectedTool = null; onOpenQrGenerator() }
@@ -639,6 +623,12 @@ fun PdfToolsScreen(
             "convert_img" -> multiImagePicker.launchOrExplain(context, "image/*")
             else -> singlePdfPicker.launchOrExplain(context, arrayOf(MimeTypes.PDF))
         }
+    }
+    // Tools that start from a PDF offer the recent ones first when there are any (see ToolPickSheet); with none, the
+    // system picker opens at once, with no extra tap.
+    val openTool: (PdfToolCard) -> Unit = { tool ->
+        ui.selectedTool = tool.id
+        if (pickKindFor(tool.id) != null && pickFiles.isNotEmpty()) pickSheetTool = tool.id else browseFor(tool)
     }
     val launchTool: (PdfToolCard) -> Unit = { tool ->
         ui.repeatPending = null
@@ -675,34 +665,50 @@ fun PdfToolsScreen(
         }
     }
 
+    pickSheetTool?.let { id ->
+        val tool = ALL_TOOLS.firstOrNull { it.id == id }
+        val kind = pickKindFor(id)
+        if (tool == null || kind == null) {
+            pickSheetTool = null
+        } else {
+            ToolPickSheet(
+                files = pickFiles,
+                several = kind == PickKind.SEVERAL,
+                maxPick = pickLimitFor(id),
+                onBrowse = { pickSheetTool = null; browseFor(tool) },
+                onUse = { chosen ->
+                    pickSheetTool = null
+                    recentScope.launch {
+                        // A file gone since the list was made is dropped from Recent with a message, as from the old list.
+                        val readable = chosen.filter { viewModel.checkRecent(it.uri) }
+                        if (readable.isEmpty()) return@launch
+                        val uris = readable.map { it.uri }
+                        if (kind == PickKind.SEVERAL) {
+                            usePickedPdfs(id, uris)
+                        } else {
+                            val uri = uris.first()
+                            viewModel.rememberPdfs(listOf(uri))
+                            if (id == "pdf_info") { ui.pendingUri = uri; viewModel.forgetUnlockedSource(); viewModel.openFileInfo(uri) }
+                            else startTool(id, uri)
+                        }
+                    }
+                },
+                onRemoveRecent = { pdf -> viewModel.forgetPdf(pdf.uri) },
+                onClearRecent = viewModel::clearRecentPdfs,
+                onDismiss = { pickSheetTool = null; ui.repeatPending = null }
+            )
+        }
+    }
+    // "Use with a tool" from Home or Files > Processed: the file goes straight into the tool, as from the old lists here.
+    val useRequest by ToolUseRequest.pending.collectAsStateWithLifecycle()
+    LaunchedEffect(useRequest) {
+        val request = useRequest ?: return@LaunchedEffect
+        ToolUseRequest.pending.value = null
+        startTool(request.toolId, request.uri)
+    }
+
     PdfToolsScreen(
-        recentPdfs = recentPdfs,
-        onOpenPdfViewer = { uri, name ->
-            recentScope.launch { if (viewModel.checkRecent(uri)) onOpenPdfViewer(uri, name) }
-        },
         onLaunchTool = launchTool,
-        onClearRecentPdfs = viewModel::clearRecentPdfs,
-        onRemoveRecentPdf = { pdf -> viewModel.forgetPdf(pdf.uri) },
-        onUseRecentPdfWithTool = { pdf, tool ->
-            recentScope.launch { if (viewModel.checkRecent(pdf.uri)) startTool(tool, pdf.uri) }
-        },
-        toolResults = toolResults,
-        onOpenResult = { openResultFile(it.file) },
-        onShareResult = { item ->
-            val mime = mimeFor(item.file)
-            if (mime != MimeTypes.ZIP) {
-                shareFile(context, item.file.absolutePath, mime, item.name)
-            } else {
-                recentScope.launch {
-                    val parts = withContext(Dispatchers.IO) { unpackForSharing(context.cacheDir, item.file) }
-                    if (parts == null) shareFile(context, item.file.absolutePath, mime, item.name)
-                    else shareFile(context, parts.first().absolutePath, sharedMimeFor(parts), item.name, parts.drop(1).map { it.absolutePath })
-                }
-            }
-        },
-        onSaveResult = { saveCopy(it.file) },
-        onUseResultWithTool = { item, tool -> startTool(tool.id, Uri.fromFile(item.file)) },
-        onDeleteResult = { item -> viewModel.deleteResultWithUndo(item.file) },
         bottomBar = bottomBar,
         snackbarHostState = snackbarHostState,
         // The organiser and Sign PDF are drawn in this tab rather than in a window of their own, so while one is open
@@ -1385,18 +1391,7 @@ fun PdfToolsScreen(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PdfToolsScreen(
-    recentPdfs: List<RecentPdf>,
-    onOpenPdfViewer: (Uri, String) -> Unit = { _, _ -> },
     onLaunchTool: (PdfToolCard) -> Unit = {},
-    onClearRecentPdfs: () -> Unit = {},
-    onRemoveRecentPdf: (RecentPdf) -> Unit = {},
-    onUseRecentPdfWithTool: (RecentPdf, String) -> Unit = { _, _ -> },
-    toolResults: List<ToolResultFile> = emptyList(),
-    onOpenResult: (ToolResultFile) -> Unit = {},
-    onShareResult: (ToolResultFile) -> Unit = {},
-    onSaveResult: (ToolResultFile) -> Unit = {},
-    onUseResultWithTool: (ToolResultFile, PdfToolCard) -> Unit = { _, _ -> },
-    onDeleteResult: (ToolResultFile) -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     /** A full-screen editor drawn by [overlayContent] owns the screen: no title bar or bottom bar around it. */
@@ -1406,24 +1401,11 @@ fun PdfToolsScreen(
     var query by rememberSaveable { mutableStateOf("") }
     var category by rememberSaveable { mutableStateOf(ALL_CATEGORIES) }
     val toolsMemory = rememberToolsMemory()
-    var showAllResults by rememberSaveable { mutableStateOf(false) }
     val listState = rememberLazyListState()
-    // F140: Home's "See all" for opened PDFs or tool results opens this tab at that list. The request waits until the list
-    // it points at has loaded, then is taken once.
-    val focus by ToolsFocusRequest.pending.collectAsStateWithLifecycle()
-    LaunchedEffect(focus, toolResults.isNotEmpty(), recentPdfs.isNotEmpty()) {
-        val target = focus ?: return@LaunchedEffect
-        val ready = if (target == ToolsFocus.RESULTS) toolResults.isNotEmpty() else recentPdfs.isNotEmpty()
-        if (!ready) return@LaunchedEffect
-        ToolsFocusRequest.pending.value = null
-        query = ""
-        if (target == ToolsFocus.RESULTS) showAllResults = true
-        listState.scrollToKey(target.key)
-    }
     // R61: like Library and Settings, the bar takes the surfaceContainer tint once the list scrolls under it. The offset
     // is reset on a tab switch or a jump, where the list's own position changes without a scroll the bar saw.
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
-    LaunchedEffect(toolsMemory.tab, focus) { scrollBehavior.state.contentOffset = 0f }
+    LaunchedEffect(toolsMemory.tab) { scrollBehavior.state.contentOffset = 0f }
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = MaterialTheme.colorScheme.background,
@@ -1472,58 +1454,11 @@ fun PdfToolsScreen(
                     item(key = "categories") { Box(Modifier.padding(top = 12.dp)) { ToolCategoryChips(category, onSelect = { category = it }) } }
                 }
                 toolsLanding(query, category, toolsMemory, perRow = toolColumns, tab = toolsMemory.tab, onClearSearch = { query = "" }, onLaunch = onLaunchTool)
-                // Everything the tools made, kept until deleted (iLovePDF's "Processed files"); hidden while searching tools.
-                if (toolResults.isNotEmpty() && query.isBlank()) {
-                    item(key = "results-header") {
-                        val more = toolResults.size > RESULTS_SHOWN
-                        FileSectionHeader(
-                            title = stringResource(R.string.tools_results_title),
-                            action = when {
-                                !more -> null
-                                showAllResults -> stringResource(R.string.tools_results_show_less)
-                                else -> stringResource(R.string.tools_results_show_all, toolResults.size)
-                            },
-                            onAction = { showAllResults = !showAllResults }
-                        )
-                    }
-                    val shown = if (showAllResults) toolResults else toolResults.take(RESULTS_SHOWN)
-                    items(shown, key = { "result:" + it.file.path }, contentType = { "tool_result" }) { item ->
-                        // A new result fades in at the top and a deleted one fades out while the rest glide up (F146).
-                        Box(Modifier.animateItem()) {
-                            ToolResultRow(
-                                item = item,
-                                onOpen = { onOpenResult(item) },
-                                onShare = { onShareResult(item) },
-                                onSave = { onSaveResult(item) },
-                                onUseWith = { tool -> onUseResultWithTool(item, tool) },
-                                onDelete = { onDeleteResult(item) }
-                            )
-                        }
-                    }
-                }
-                if (recentPdfs.isNotEmpty()) {
-                    item(key = "recent-header") {
-                        RecentPdfsHeader(onClear = onClearRecentPdfs)
-                    }
-                    items(recentPdfs, key = { it.uri.toString() }, contentType = { "recent_pdf" }) { pdf ->
-                        Box(Modifier.animateItem()) {
-                            RecentPdfRow(
-                                pdf = pdf,
-                                onOpen = { onOpenPdfViewer(pdf.uri, pdf.name) },
-                                onUseWith = { tool -> onUseRecentPdfWithTool(pdf, tool) },
-                                onRemove = { onRemoveRecentPdf(pdf) }
-                            )
-                        }
-                    }
-                }
             }
             overlayContent()
         }
     }
 }
-
-/** How many results the Tools screen lists before "Show all". */
-private const val RESULTS_SHOWN = 5
 
 /** Tools that work on one picked file, so a failed run can be tried again with the same file. */
 private val RETRYABLE_TOOLS = setOf(
@@ -1597,12 +1532,7 @@ private fun provisionalName(uri: Uri, fallback: String): String =
 @Composable
 fun PdfToolsScreenPreview() {
     ScanProTheme(themeMode = ThemeMode.LIGHT) {
-        PdfToolsScreen(
-            recentPdfs = listOf(
-                RecentPdf(Uri.parse("content://media/external/file/1"), "Invoice_2025_03.pdf", System.currentTimeMillis()),
-                RecentPdf(Uri.parse("content://media/external/file/2"), "Project_Specification_Draft.pdf", System.currentTimeMillis() - 86400000L)
-            )
-        )
+        PdfToolsScreen()
     }
 }
 
@@ -1610,12 +1540,7 @@ fun PdfToolsScreenPreview() {
 @Composable
 fun PdfToolsScreenDarkPreview() {
     ScanProTheme(themeMode = ThemeMode.DARK) {
-        PdfToolsScreen(
-            recentPdfs = listOf(
-                RecentPdf(Uri.parse("content://media/external/file/1"), "Invoice_2025_03.pdf", System.currentTimeMillis()),
-                RecentPdf(Uri.parse("content://media/external/file/2"), "Project_Specification_Draft.pdf", System.currentTimeMillis() - 86400000L)
-            )
-        )
+        PdfToolsScreen()
     }
 }
 

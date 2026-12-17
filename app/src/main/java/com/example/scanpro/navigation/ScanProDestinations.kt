@@ -82,6 +82,10 @@ object ScanProDestinations {
 
     /** Files > Files on this phone (needs All files access, asked for on the screen itself). */
     const val PHONE_PDFS = "phone_pdfs"
+    /** Files > Processed: the full list of what the tools made, or of the PDFs opened (see ProcessedKind). */
+    const val PROCESSED_KIND_ARG = "kind"
+    const val PROCESSED = "processed?$PROCESSED_KIND_ARG={$PROCESSED_KIND_ARG}"
+    fun processed(kind: String) = "processed?$PROCESSED_KIND_ARG=${Uri.encode(kind)}"
 
     /** Tabs shown in the bottom bar. Search is opened from the top bar instead of being a tab. */
     val topLevel = listOf(HOME, FILES, TOOLS, SETTINGS)
