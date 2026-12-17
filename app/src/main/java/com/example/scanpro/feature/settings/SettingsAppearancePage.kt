@@ -3,9 +3,7 @@ package com.example.scanpro.feature.settings
 import android.os.Build
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ColorLens
 import androidx.compose.material.icons.rounded.Language
-import androidx.compose.material.icons.rounded.Contrast
 import androidx.compose.material.icons.rounded.TipsAndUpdates
 import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.runtime.Composable
@@ -17,9 +15,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.PalettePicker
+import com.example.scanpro.core.designsystem.Spacing
 import com.example.scanpro.core.text.AppLocale
 import com.example.scanpro.core.util.findActivity
 import com.example.scanpro.model.AccentPalette
@@ -41,27 +39,25 @@ internal fun AppearancePage(
     val context = LocalContext.current
     val supportsDynamicColor = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     val wallpaperColoursOn = dynamicColor && supportsDynamicColor
-    SettingsGroup {
-        // Light/dark gets its own icon; the palette and colour-lens icons looked alike (design review 2026-12-16).
-        SettingsRow(title = stringResource(R.string.settings_theme_title), icon = Icons.Rounded.Contrast)
+    // D11 (2026-12-17): Theme and Colour theme are the headings of their own cards, so each heading and its control
+    // share the card's 16 dp edge; as rows with icons their text sat on the 56 dp column and the controls did not.
+    // Five swatches need the card's full width, so indenting the controls to 56 dp was not an option.
+    SettingsGroup(header = stringResource(R.string.settings_theme_title)) {
         SettingsSegmentedChoice(options = ThemeMode.entries, selected = themeMode, onSelect = onThemeModeChange) { stringResource(it.labelRes) }
-        SettingsRow(
-            title = stringResource(R.string.settings_palette_title),
-            icon = Icons.Rounded.ColorLens,
-            // Only worth a line when the choice below has no effect.
-            summary = if (wallpaperColoursOn) stringResource(R.string.settings_palette_subtitle_wallpaper) else null
-        )
+    }
+    SettingsGroup(header = stringResource(R.string.settings_palette_title)) {
         PalettePicker(
             // With wallpaper colours on, no theme applies, so none is marked.
             selected = accentPalette.takeUnless { wallpaperColoursOn },
             onSelect = onAccentPaletteChange,
-            modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 8.dp)
+            modifier = Modifier.padding(start = Spacing.Small, end = Spacing.Small, top = Spacing.Small, bottom = Spacing.Small)
         )
         if (supportsDynamicColor) {
             SettingsSwitchRow(
                 title = stringResource(R.string.settings_dynamic_color_title),
                 icon = Icons.Rounded.Wallpaper,
-                summary = stringResource(R.string.settings_dynamic_color_subtitle),
+                // Says why no swatch is marked while it is on.
+                summary = stringResource(if (wallpaperColoursOn) R.string.settings_palette_subtitle_wallpaper else R.string.settings_dynamic_color_subtitle),
                 checked = dynamicColor,
                 onCheckedChange = onDynamicColorChange
             )
@@ -89,6 +85,10 @@ internal fun AppearancePage(
                 }
             )
         }
+    }
+
+    // Tips on Home in a group of its own (D11): it has nothing to do with the app's language.
+    SettingsGroup(header = stringResource(R.string.settings_ux3_group_home)) {
         SettingsSwitchRow(
             title = stringResource(R.string.settings_home_tips_title),
             icon = Icons.Rounded.TipsAndUpdates,

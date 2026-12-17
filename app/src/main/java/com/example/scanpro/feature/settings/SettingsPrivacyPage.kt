@@ -69,6 +69,7 @@ internal fun PrivacyPage(appLock: Boolean, onAppLockChange: (Boolean) -> Unit) =
                 SettingsRow(
                     title = stringResource(R.string.settings_privacy_policy),
                     icon = Icons.Rounded.Policy,
+                    trailing = { OpensOutside() },
                     onClick = { openLink(privacyPolicyUrl) }
                 )
             }
@@ -76,6 +77,7 @@ internal fun PrivacyPage(appLock: Boolean, onAppLockChange: (Boolean) -> Unit) =
                 SettingsRow(
                     title = stringResource(R.string.settings_terms_of_use),
                     icon = Icons.Rounded.Description,
+                    trailing = { OpensOutside() },
                     onClick = { openLink(termsUrl) }
                 )
             }

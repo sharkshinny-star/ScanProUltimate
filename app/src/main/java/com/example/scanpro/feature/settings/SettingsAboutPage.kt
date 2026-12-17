@@ -27,7 +27,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.BrandMark
-import com.example.scanpro.core.designsystem.TileTone
 import com.example.scanpro.core.ui.openPlayStoreListing
 import com.example.scanpro.core.ui.sharePlayStoreListing
 import com.example.scanpro.licences.LicencesContent
@@ -72,21 +71,19 @@ internal fun AboutPage() = SettingsPageColumn {
         SettingsRow(
             title = stringResource(R.string.settings_rate_title),
             icon = Icons.Rounded.Star,
-            tone = TileTone.Amber,
             summary = stringResource(R.string.settings_rate_subtitle),
+            trailing = { OpensOutside() },
             onClick = { openPlayStoreListing(context) }
         )
         SettingsRow(
             title = stringResource(R.string.settings_share_with_friends),
             icon = Icons.Rounded.Share,
-            tone = TileTone.Coral,
             summary = stringResource(R.string.settings_share_subtitle),
             onClick = { sharePlayStoreListing(context) }
         )
         SettingsRow(
             title = stringResource(R.string.settings_licences_title),
             icon = Icons.Rounded.Description,
-            tone = TileTone.Sky,
             summary = stringResource(R.string.settings_licences_summary),
             onClick = { showLicences = true }
         )

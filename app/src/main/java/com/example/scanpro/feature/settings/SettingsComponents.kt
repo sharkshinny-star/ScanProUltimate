@@ -62,6 +62,10 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.IconTile
+import com.example.scanpro.core.designsystem.Spacing
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.ui.platform.testTag
 import com.example.scanpro.core.designsystem.TileTone
 import androidx.compose.foundation.BorderStroke
 
@@ -69,18 +73,37 @@ import androidx.compose.foundation.BorderStroke
  * Settings row anatomy, the same on every page: an icon, the title, one line under it that says the current value (or
  * what the row does), and at most one trailing control. Rows sit on tonal cards, one card per group, with no dividers;
  * a group may have a small heading above its card. Long explanations live in the dialog a row opens, not under it.
+ *
+ * U7 (2026-12-17): on the pages every row's text starts on one column, [Spacing.RowTextStart] (56 dp) from the card's
+ * edge: 16 dp inset, a 24 dp icon, a 16 dp gap. Notes ([SettingsNote]) and status banners ([SettingsStatusBanner])
+ * sit on the same column. Only the main page's coloured 40 dp tiles push the text further in.
  */
+
+/** Test tags for the text column checks (SettingsTextColumnLayoutTest). */
+internal const val SETTINGS_ROW_TEXT_TAG = "settingsRowText"
+internal const val SETTINGS_NOTE_TAG = "settingsNote"
+internal const val SETTINGS_BANNER_TEXT_TAG = "settingsBannerText"
+internal const val SETTINGS_GROUP_TAG = "settingsGroup"
 
 /** One group of rows on a tonal card, with an optional heading above it (a heading for TalkBack). */
 @Composable
 internal fun SettingsGroup(header: String? = null, content: @Composable ColumnScope.() -> Unit) {
+    val locator = LocalSettingsLocator.current
     Column(Modifier.fillMaxWidth()) {
         if (header != null) {
             Text(
                 header,
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp).semantics { heading() }
+                modifier = Modifier
+                    .padding(start = Spacing.RowInset, end = Spacing.RowInset, bottom = Spacing.HeadingGap)
+                    .then(
+                        // A heading that names a setting (Theme, Colour theme) is a search target too.
+                        if (locator != null) {
+                            Modifier.onGloballyPositioned { coords -> locator.tops[header] = coords.positionInRoot().y - locator.viewportTop + locator.scroll.value }
+                        } else Modifier
+                    )
+                    .semantics { heading() }
             )
         }
         Surface(
@@ -90,9 +113,9 @@ internal fun SettingsGroup(header: String? = null, content: @Composable ColumnSc
             border = if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) {
                 BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
             } else null,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth().testTag(SETTINGS_GROUP_TAG)
         ) {
-            Column(Modifier.padding(vertical = 4.dp), content = content)
+            Column(Modifier.padding(vertical = Spacing.XSmall), content = content)
         }
     }
 }
@@ -135,19 +158,19 @@ internal fun SettingsRow(
             )
             .background(flash)
             .then(if (onClick != null) Modifier.clickable(enabled = enabled, role = role, onClick = onClick) else Modifier)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = Spacing.RowInset, vertical = Spacing.RowVertical),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (icon != null) {
             if (tone != null) {
                 IconTile(icon, tone, size = 40.dp, corner = 12.dp, iconSize = 20.dp)
-                Spacer(Modifier.width(16.dp))
+                Spacer(Modifier.width(Spacing.Large))
             } else {
-                Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = contentAlpha), modifier = Modifier.size(24.dp))
-                Spacer(Modifier.width(20.dp))
+                Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = contentAlpha), modifier = Modifier.size(Spacing.RowIcon))
+                Spacer(Modifier.width(Spacing.RowIconGap))
             }
         }
-        Column(Modifier.weight(1f)) {
+        Column(Modifier.weight(1f).testTag(SETTINGS_ROW_TEXT_TAG)) {
             Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface.copy(alpha = contentAlpha))
             if (summary != null) {
                 Text(
@@ -160,10 +183,68 @@ internal fun SettingsRow(
             }
         }
         if (trailing != null) {
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(Spacing.Medium))
             trailing()
         }
     }
+}
+
+/**
+ * A short note inside a card, under the row it explains: on the rows' text column, not at the card's edge (D5),
+ * so it reads as part of the row above rather than a stray caption.
+ */
+@Composable
+internal fun SettingsNote(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier
+            .padding(start = Spacing.RowTextStart, end = Spacing.RowInset, bottom = Spacing.Medium)
+            .testTag(SETTINGS_NOTE_TAG)
+    )
+}
+
+/**
+ * A status that blocks the settings under it ("Notifications are off"), as its own card above the groups, never a row
+ * inside one (D6): a plain icon, the text on the rows' column, and the fix as a text button under the text.
+ */
+@Composable
+internal fun SettingsStatusBanner(
+    icon: ImageVector,
+    title: String,
+    body: String,
+    actionLabel: String,
+    onAction: () -> Unit
+) {
+    Surface(
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.errorContainer,
+        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(Modifier.padding(start = Spacing.RowInset, end = Spacing.Small, top = Spacing.Medium, bottom = Spacing.XSmall)) {
+            Icon(icon, contentDescription = null, modifier = Modifier.padding(top = 2.dp).size(Spacing.RowIcon))
+            Spacer(Modifier.width(Spacing.RowIconGap))
+            Column(Modifier.weight(1f).testTag(SETTINGS_BANNER_TEXT_TAG)) {
+                // The text keeps the rows' 16 dp end margin; only the button reaches nearer the edge.
+                Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(end = Spacing.Small))
+                Text(body, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(end = Spacing.Small))
+                TextButton(
+                    onClick = onAction,
+                    // The label sits on the text column; only its touch area reaches past it.
+                    contentPadding = ButtonDefaults.TextButtonContentPadding,
+                    modifier = Modifier.align(Alignment.End).heightIn(min = 48.dp)
+                ) { Text(actionLabel) }
+            }
+        }
+    }
+}
+
+/** The trailing mark of a row that leaves the app (Android settings, the Play Store), where other rows have a chevron (D8). */
+@Composable
+internal fun OpensOutside() {
+    Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
 }
 
 /**
@@ -198,7 +279,7 @@ internal fun <T> SettingsMenuRow(
     var open by remember { mutableStateOf(false) }
     Box {
         SettingsRow(title = title, icon = icon, summary = summary ?: label(selected), role = Role.DropdownList, onClick = { open = true })
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }, offset = DpOffset(60.dp, 0.dp)) {
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }, offset = DpOffset(Spacing.RowTextStart, 0.dp)) {
             options.forEach { option ->
                 DropdownMenuItem(
                     text = { Text(label(option)) },
@@ -279,7 +360,7 @@ internal fun <T> SettingsChoiceDialogRow(
 @Composable
 internal fun <T> SettingsSegmentedChoice(options: List<T>, selected: T, onSelect: (T) -> Unit, label: @Composable (T) -> String) {
     if (LocalDensity.current.fontScale > 1.15f) {
-        Column(Modifier.fillMaxWidth().selectableGroup().padding(start = 16.dp, end = 16.dp, bottom = 12.dp)) {
+        Column(Modifier.fillMaxWidth().selectableGroup().padding(horizontal = Spacing.RowInset, vertical = Spacing.Small)) {
             options.forEach { option ->
                 Row(
                     Modifier
@@ -296,7 +377,7 @@ internal fun <T> SettingsSegmentedChoice(options: List<T>, selected: T, onSelect
             }
         }
     } else {
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(start = 16.dp, end = 16.dp, bottom = 12.dp)) {
+        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(horizontal = Spacing.RowInset, vertical = Spacing.Medium)) {
             options.forEachIndexed { index, option ->
                 SegmentedButton(
                     selected = option == selected,
@@ -318,7 +399,7 @@ internal fun <T> SettingsSegmentedChoice(options: List<T>, selected: T, onSelect
 /** The page's groups, evenly spaced. */
 @Composable
 internal fun SettingsPageColumn(content: @Composable ColumnScope.() -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(20.dp), content = content)
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.GroupGap), content = content)
 }
 
 @Composable

@@ -12,8 +12,6 @@ import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.SettingsBackupRestore
 import androidx.compose.material.icons.rounded.Notifications
-import androidx.compose.material.icons.rounded.NotificationsOff
-import com.example.scanpro.core.designsystem.TileTone
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -124,16 +122,9 @@ internal fun BackupPage(
 
     ScheduledBackupSection()
 
+    // Its own status card above the reminder's card, never a row inside it (D6).
+    if (!notifications.canPost) NotificationsOffBanner(asker)
     SettingsGroup {
-        if (!notifications.canPost) {
-            SettingsRow(
-                title = stringResource(R.string.settings_notifications_off_title),
-                icon = Icons.Rounded.NotificationsOff,
-                tone = TileTone.Rose,
-                summary = stringResource(R.string.settings_notifications_off_body),
-                onClick = asker.askFromRow
-            )
-        }
         SettingsSwitchRow(
             title = stringResource(R.string.settings_notify_backup_title),
             icon = Icons.Rounded.Notifications,

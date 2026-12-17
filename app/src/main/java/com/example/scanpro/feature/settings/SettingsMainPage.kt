@@ -54,30 +54,25 @@ import com.example.scanpro.model.cameraMode
 import com.example.scanpro.model.OcrScript
 import com.example.scanpro.model.PdfQuality
 import com.example.scanpro.model.ScanMode
+import com.example.scanpro.model.AccentPalette
+import com.example.scanpro.model.ThemeMode
+import com.example.scanpro.core.text.AppLocale
+import androidx.compose.runtime.remember
 
 /**
- * Settings pages (F140). The main page lists them in [group]s, each with a one-line summary: the current state where
- * there is one worth seeing (backup, recycle bin, notifications), otherwise the names of the settings inside.
+ * Settings pages (F140). The main page lists them in [group]s, each with a one-line summary of the page's current state
+ * (U6, 2026-12-17: "Light · Indigo · English", "App lock off"), not the names of the settings inside.
  */
-internal enum class SettingsPage(@StringRes val title: Int, val icon: ImageVector, val tone: TileTone, val group: Int, val summary: List<Int>) {
-    SCANNING(R.string.settings_section_scanning, Icons.Rounded.CameraAlt, TileTone.Indigo, 0,
-        listOf(R.string.settings_scanner_engine_title, R.string.settings_default_mode_title, R.string.settings_pdf_quality_title)),
-    APPEARANCE(R.string.settings_section_appearance, Icons.Rounded.Palette, TileTone.Violet, 0,
-        listOf(R.string.settings_theme_title, R.string.settings_palette_title, R.string.settings_app_language)),
-    NOTIFICATIONS(R.string.settings_section_notifications, Icons.Rounded.Notifications, TileTone.Amber, 0,
-        listOf(R.string.settings_notify_finished_title, R.string.settings_notify_failures_title)),
-    BACKUP(R.string.settings_section_backup, Icons.Rounded.Backup, TileTone.Teal, 1,
-        listOf(R.string.settings_backup_all, R.string.settings_restore_backup)),
-    RECYCLE_BIN(R.string.settings_section_recycle_bin, Icons.Rounded.Delete, TileTone.Slate, 1,
-        listOf(R.string.settings_trash_retention_title)),
-    PRIVACY(R.string.settings_section_privacy, Icons.Rounded.Fingerprint, TileTone.Rose, 1,
-        listOf(R.string.settings_app_lock_title, R.string.settings_privacy_title)),
-    SHORTCUTS(R.string.settings_section_shortcuts, Icons.Rounded.Widgets, TileTone.Sky, MORE_GROUP,
-        listOf(R.string.settings_shortcuts_summary)),
-    SUPPORT(R.string.settings_section_support, Icons.Rounded.Feedback, TileTone.Coral, MORE_GROUP,
-        listOf(R.string.settings_whats_new_title, R.string.settings_feedback, R.string.settings_report_issue_title)),
-    ABOUT(R.string.settings_section_about, Icons.Rounded.Info, TileTone.Slate, MORE_GROUP,
-        listOf(R.string.settings_rate_title, R.string.settings_share_with_friends))
+internal enum class SettingsPage(@StringRes val title: Int, val icon: ImageVector, val tone: TileTone, val group: Int) {
+    SCANNING(R.string.settings_section_scanning, Icons.Rounded.CameraAlt, TileTone.Indigo, 0),
+    APPEARANCE(R.string.settings_section_appearance, Icons.Rounded.Palette, TileTone.Violet, 0),
+    NOTIFICATIONS(R.string.settings_section_notifications, Icons.Rounded.Notifications, TileTone.Amber, 0),
+    BACKUP(R.string.settings_section_backup, Icons.Rounded.Backup, TileTone.Teal, 1),
+    RECYCLE_BIN(R.string.settings_section_recycle_bin, Icons.Rounded.Delete, TileTone.Slate, 1),
+    PRIVACY(R.string.settings_section_privacy, Icons.Rounded.Fingerprint, TileTone.Rose, 1),
+    SHORTCUTS(R.string.settings_section_shortcuts, Icons.Rounded.Widgets, TileTone.Sky, MORE_GROUP),
+    SUPPORT(R.string.settings_section_support, Icons.Rounded.Feedback, TileTone.Coral, MORE_GROUP),
+    ABOUT(R.string.settings_section_about, Icons.Rounded.Info, TileTone.Slate, MORE_GROUP)
 }
 
 /**
@@ -109,8 +104,27 @@ internal class SettingsOverview(
     /** What the Scanning page is set to, read back on its row. */
     val defaultScanMode: String = ScanMode.DOCUMENT.name,
     val pdfQuality: PdfQuality = PdfQuality.HIGH,
-    val defaultOcrScript: OcrScript = OcrScript.LATIN
+    val defaultOcrScript: OcrScript = OcrScript.LATIN,
+    /** What the Appearance page is set to. */
+    val themeMode: ThemeMode = ThemeMode.LIGHT,
+    val accentPalette: AccentPalette = AccentPalette.INDIGO,
+    /** Wallpaper colours in use (switched on and Android 12 or later): then no colour theme applies. */
+    val wallpaperColours: Boolean = false,
+    /** App lock, for the Privacy row. */
+    val appLock: Boolean = false,
+    /** How many notices on the Notifications page are switched on, of [notificationKinds]. */
+    val notificationsOn: Int = 0,
+    val notificationKinds: Int = 4,
+    /** The time used to judge whether the last backup is old; a parameter so tests can fix it. */
+    val now: Long = System.currentTimeMillis()
 )
+
+/** A backup older than this, with documents to lose, turns the Backup row amber; the same 30 days as the reminder (CleanupWorker). */
+internal const val BACKUP_STALE_AFTER_MS = 30L * 24 * 60 * 60 * 1000
+
+/** Whether the Backup row should warn (O8): documents and either no backup or one older than [BACKUP_STALE_AFTER_MS]. */
+internal fun backupIsStale(lastBackupAt: Long, documentCount: Int, now: Long): Boolean =
+    documentCount > 0 && (lastBackupAt <= 0L || now - lastBackupAt > BACKUP_STALE_AFTER_MS)
 
 /** The calm first page: the library on one row, then the pages in groups (the last, More, ends with Share ScanPro), then the version. */
 @Composable
@@ -125,13 +139,15 @@ internal fun SettingsMainPage(
     SettingsPage.entries.groupBy { it.group }.forEach { (group, pages) ->
         SettingsGroup(header = GROUP_HEADERS.getOrNull(group)?.let { stringResource(it) }) {
             pages.forEach { page ->
-                val state = pageSummary(page, overview)
+                // O8: an old (or missing) backup turns the Backup tile amber, an existing tone, no new colour.
+                val stale = page == SettingsPage.BACKUP && backupIsStale(overview.lastBackupAt, overview.documentCount, overview.now)
                 SettingsRow(
                     title = stringResource(page.title),
                     icon = page.icon,
-                    tone = page.tone,
-                    summary = state ?: page.summary.map { stringResource(it) }.joinToString(" · "),
-                    summaryMaxLines = 2,
+                    tone = if (stale) TileTone.Amber else page.tone,
+                    summary = pageSummary(page, overview),
+                    // One line on every row, so the rows are one height; a long state is cut with "…" (D3).
+                    summaryMaxLines = 1,
                     trailing = { Chevron() },
                     onClick = { onOpenPage(page) }
                 )
@@ -141,10 +157,12 @@ internal fun SettingsMainPage(
     AboutFooter()
 }
 
-/** A page's current state, when it has one worth reading from the main page; null to list its settings instead. */
+/** A page's current state in one short line (U6). The version is not here: it is in the footer, once (D4). */
 @Composable
-private fun pageSummary(page: SettingsPage, overview: SettingsOverview): String? = when (page) {
-    SettingsPage.BACKUP -> backupStatusText(overview.lastBackupAt)
+private fun pageSummary(page: SettingsPage, overview: SettingsOverview): String = when (page) {
+    SettingsPage.BACKUP -> if (overview.lastBackupAt > 0L) backupStatusText(overview.lastBackupAt)
+        else if (overview.documentCount > 0) stringResource(R.string.settings_ux3_backup_none_short)
+        else stringResource(R.string.settings_ux3_backup_nothing_yet)
     SettingsPage.RECYCLE_BIN -> stringResource(
         R.string.settings_recycle_bin_summary,
         recycleBinCountText(overview.trashCount),
@@ -152,21 +170,44 @@ private fun pageSummary(page: SettingsPage, overview: SettingsOverview): String?
     )
     SettingsPage.NOTIFICATIONS -> when {
         !overview.canPostNotifications -> stringResource(R.string.settings_notifications_off_title)
-        !overview.anyNotificationOn -> stringResource(R.string.settings_notifications_all_off)
-        else -> null
+        overview.notificationsOn == 0 -> stringResource(R.string.settings_notifications_all_off)
+        else -> stringResource(R.string.settings_ux3_notifications_on, overview.notificationsOn, overview.notificationKinds)
     }
-    SettingsPage.ABOUT -> stringResource(R.string.settings_version, DISPLAY_VERSION)
     SettingsPage.SCANNING -> scanningSummary(overview.defaultScanMode, overview.pdfQuality, overview.defaultOcrScript)
-    else -> null
+    SettingsPage.APPEARANCE -> appearanceSummary(overview)
+    SettingsPage.PRIVACY -> privacySummary(overview)
+    SettingsPage.SHORTCUTS -> stringResource(R.string.settings_ux3_shortcuts_summary)
+    SettingsPage.SUPPORT -> stringResource(R.string.settings_ux3_support_summary)
+    SettingsPage.ABOUT -> stringResource(R.string.settings_ux3_about_summary)
 }
 
-/** "Document · High · Latin": what the Scanning page is set to, which reads better than three cut-off setting names. */
+/**
+ * "Document · Balanced quality": what the Scanning page is set to. The text recognition script is added only when it is
+ * not the default, since "Latin" means little to most people (D2).
+ */
 @Composable
 private fun scanningSummary(scanMode: String, quality: PdfQuality, script: OcrScript): String {
     val mode = ScanMode.entries.firstOrNull { it.name == scanMode }?.let { stringResource(it.cameraMode.labelRes) }
         ?: if (scanMode == ScanProDestinations.CAMERA_QR) stringResource(R.string.scan_qr_code) else stringResource(ScanMode.DOCUMENT.labelRes)
-    return listOf(mode, stringResource(quality.labelRes), stringResource(script.labelRes)).joinToString(" · ")
+    val parts = listOf(mode, stringResource(R.string.settings_ux3_quality_summary, stringResource(quality.labelRes)))
+    return (if (script == OcrScript.LATIN) parts else parts + stringResource(script.labelRes)).joinToString(" · ")
 }
+
+/** "Light · Indigo · English": theme, colour theme (or wallpaper colours) and app language. */
+@Composable
+private fun appearanceSummary(overview: SettingsOverview): String {
+    val context = LocalContext.current
+    val language = remember(context) {
+        val tag = AppLocale.current(context) ?: AppLocale.suggested()
+        AppLocale.SUPPORTED.firstOrNull { it.first == tag }?.second
+    }
+    val colours = if (overview.wallpaperColours) stringResource(R.string.settings_dynamic_color_title) else stringResource(overview.accentPalette.labelRes)
+    return listOfNotNull(stringResource(overview.themeMode.labelRes), colours, language).joinToString(" · ")
+}
+
+@Composable
+internal fun privacySummary(overview: SettingsOverview): String =
+    stringResource(if (overview.appLock) R.string.settings_ux3_app_lock_on else R.string.settings_ux3_app_lock_off)
 
 /** The library on one row (it opens Files), with the "free up space" offer under it when there is one. */
 @Composable
@@ -306,12 +347,13 @@ private fun AboutFooter() {
         Spacer(Modifier.height(4.dp))
         Text(
             stringResource(R.string.core_recommend_app_subject) + " · " + stringResource(R.string.settings_version, DISPLAY_VERSION),
-            style = MaterialTheme.typography.labelMedium,
+            // Body type with its normal letter spacing (D4): the label style's wider tracking set it apart from every other line.
+            style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Text(
             stringResource(R.string.settings_footer_privacy),
-            style = MaterialTheme.typography.labelSmall,
+            style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(horizontal = 32.dp)

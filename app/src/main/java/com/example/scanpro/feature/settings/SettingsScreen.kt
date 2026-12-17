@@ -1,5 +1,7 @@
 package com.example.scanpro.feature.settings
 
+import android.os.Build
+
 import com.example.scanpro.core.designsystem.MotionTokens
 
 import android.net.Uri
@@ -372,7 +374,13 @@ fun SettingsScreen(
                                             freeingUp = freeingUp,
                                             defaultScanMode = defaultScanMode,
                                             pdfQuality = pdfQuality,
-                                            defaultOcrScript = defaultOcrScript
+                                            defaultOcrScript = defaultOcrScript,
+                                            themeMode = themeMode,
+                                            accentPalette = accentPalette,
+                                            wallpaperColours = dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
+                                            appLock = appLock,
+                                            notificationsOn = notifications.onCount,
+                                            notificationKinds = NotificationSettings.KINDS
                                         ),
                                         onOpenPage = { page = it },
                                         onOpenFiles = onOpenFiles,

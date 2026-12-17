@@ -25,7 +25,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.core.app.ActivityCompat
 import com.example.scanpro.R
-import com.example.scanpro.core.designsystem.TileTone
 import com.example.scanpro.core.notifications.HydrationSchedule
 import com.example.scanpro.core.util.findActivity
 import com.example.scanpro.data.DEFAULT_HYDRATION_REMINDERS
@@ -56,6 +55,13 @@ data class NotificationSettings(
 ) {
     /** Whether any notice on the Notifications page is switched on (the backup reminder is on the Backup page). */
     val anyOn: Boolean get() = finished || failures || trash || water
+
+    /** How many of those [KINDS] notices are switched on, for the main page's "3 of 4 on". */
+    val onCount: Int get() = listOf(finished, failures, trash, water).count { it }
+
+    companion object {
+        const val KINDS = 4
+    }
 }
 
 /** What the permission flow gives a page with a notification switch: [enabling] wraps a switch's change, [askFromRow] is the "off" row's tap. */
@@ -121,16 +127,9 @@ internal fun NotificationsPage(state: NotificationSettings) = SettingsPageColumn
     // switch reads "on" under the "Notifications are off" card (it used to show the stored choice).
     val live = state.canPost
     if (!state.canPost) {
-        // On its own card above the switches: tapping asks for permission on Android 13+, or opens System Settings on older versions.
-        SettingsGroup {
-            SettingsRow(
-                title = stringResource(R.string.settings_notifications_off_title),
-                icon = Icons.Rounded.NotificationsOff,
-                tone = TileTone.Rose,
-                summary = stringResource(R.string.settings_notifications_off_body),
-                onClick = asker.askFromRow
-            )
-        }
+        // Its own status card above the switches (D6): Allow asks for permission on Android 13+, or opens System Settings
+        // on older versions. A switch turned on while blocked asks too (the enabling wrapper below).
+        NotificationsOffBanner(asker)
     }
     SettingsGroup(header = stringResource(R.string.settings_group_notify_about)) {
         SettingsSwitchRow(
@@ -170,10 +169,23 @@ internal fun NotificationsPage(state: NotificationSettings) = SettingsPageColumn
                 title = stringResource(R.string.settings_notifications_system_title),
                 icon = Icons.Rounded.Notifications,
                 summary = stringResource(R.string.settings_notifications_system_body),
+                trailing = { OpensOutside() },
                 onClick = openSystemSettings
             )
         }
     }
+}
+
+/** "Notifications are off" as a status card with an Allow button; shared by the Notifications and Backup pages. */
+@Composable
+internal fun NotificationsOffBanner(asker: NotificationAsker) {
+    SettingsStatusBanner(
+        icon = Icons.Rounded.NotificationsOff,
+        title = stringResource(R.string.settings_notifications_off_title),
+        body = stringResource(R.string.settings_ux3_notifications_off_body),
+        actionLabel = stringResource(R.string.settings_ux3_allow),
+        onAction = asker.askFromRow
+    )
 }
 
 /**
