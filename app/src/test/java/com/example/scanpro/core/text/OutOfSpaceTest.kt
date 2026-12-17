@@ -20,6 +20,14 @@ class OutOfSpaceTest {
     }
 
     @Test
+    fun aFullDatabaseIsRecognisedToo() {
+        assertTrue(isOutOfSpace(android.database.sqlite.SQLiteFullException("database or disk is full")))
+        assertTrue(isOutOfSpace(RuntimeException("database or disk is full (code 13 SQLITE_FULL)")))
+        assertTrue(isOutOfSpace(IllegalStateException("save failed", android.database.sqlite.SQLiteFullException())))
+        assertEquals(R.string.err_no_space, outOfSpaceMessageRes(android.database.sqlite.SQLiteFullException()))
+    }
+
+    @Test
     fun otherErrorsAreNotMistakenForIt() {
         assertFalse(isOutOfSpace(IOException("Backup is damaged")))
         assertFalse(isOutOfSpace(IllegalStateException("Index 3 out of bounds for length 3")))

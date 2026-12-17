@@ -129,7 +129,51 @@ class RenderableCopyTest {
         assertTrue(body("PdfCleanupTools.kt", "invertColors").contains("renderableCopy("))
         assertTrue(body("PdfToolsEngine.kt", "pdfToImages").contains("renderableCopy("))
         assertTrue(body("PdfCropRedactTools.kt", "redactBoxes").contains("renderableCopy("))
+        assertTrue(body("PdfCropRedactTools.kt", "redact").contains("renderableCopy("))
         assertTrue(File("src/main/java/com/example/scanpro/imaging/PdfAExportTools.kt").readText().contains("renderableCopy("))
+    }
+
+    /**
+     * Redact (text) draws the pages it changes from the flattened copy, so a stamp or a filled field on such a page
+     * survives as part of its picture (it was dropped before). The word is still found and blacked out.
+     */
+    @Test
+    fun redactTextDrawsFromTheFlattenedCopyWhenThePdfHasFormsOrAnnotations() = runBlocking {
+        val source = formWithHighlight().also { file ->
+            PDDocument.load(file).use { doc ->
+                PDPageContentStream(doc, doc.getPage(0), PDPageContentStream.AppendMode.APPEND, true).use {
+                    it.beginText(); it.setFont(PDType1Font.HELVETICA, 12f); it.newLineAtOffset(50f, 500f)
+                    it.showText("Secret 12345"); it.endText()
+                }
+                doc.save(File(dir, "form_text.pdf"))
+            }
+        }.let { File(dir, "form_text.pdf") }
+        FakePdfRenderer.pageSizes = listOf(612 to 792)
+
+        PdfRedactTools.redact(context, Uri.fromFile(source), listOf("12345"), matchCase = false, outputFile = File(dir, "out.pdf"))
+
+        assertEquals("one renderer, on the flat copy", 1, FakePdfRenderer.openedFiles.size)
+        assertTrue(FakePdfRenderer.openedFiles.single(), FakePdfRenderer.openedFiles.single().contains("_flat_"))
+        assertTrue(context.cacheDir.walkTopDown().none { it.name.contains("_flat_") })
+    }
+
+    @Test
+    fun redactTextOnAPlainPdfStillDrawsTheOriginal() = runBlocking {
+        val source = File(dir, "plain.pdf")
+        PDDocument().use { doc ->
+            val page = PDPage(PDRectangle.LETTER).also { doc.addPage(it) }
+            PDPageContentStream(doc, page).use {
+                it.beginText(); it.setFont(PDType1Font.HELVETICA, 12f); it.newLineAtOffset(50f, 500f)
+                it.showText("Secret 12345"); it.endText()
+            }
+            doc.save(source)
+        }
+        FakePdfRenderer.pageSizes = listOf(612 to 792)
+
+        PdfRedactTools.redact(context, Uri.fromFile(source), listOf("12345"), matchCase = false, outputFile = File(dir, "out2.pdf"))
+
+        assertEquals(1, FakePdfRenderer.openedFiles.size)
+        assertFalse(FakePdfRenderer.openedFiles.single().contains("_flat_"))
     }
 
     private fun operators(page: PDPage): List<String> {

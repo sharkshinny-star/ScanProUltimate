@@ -30,6 +30,12 @@ class ImportScanRetryTest {
         assertFalse(ImportScanWorker.retriesAutomatically(RuntimeException("copy failed", full), attempt = 0))
     }
 
+    @Test fun aFullDatabaseIsReportedAtOnceToo() {
+        val full = RuntimeException("database or disk is full (code 13 SQLITE_FULL)")
+        assertFalse(ImportScanWorker.retriesAutomatically(full, attempt = 0))
+        assertFalse(ImportScanWorker.retriesAutomatically(android.database.sqlite.SQLiteFullException(), attempt = 0))
+    }
+
     @Test fun theRetryWaitIsShortAndEven() {
         val request = ImportScanWorker.workRequest(workDataOf(ImportScanWorker.KEY_MODE to "DOCUMENT"), "s1")
         assertEquals(BackoffPolicy.LINEAR, request.workSpec.backoffPolicy)

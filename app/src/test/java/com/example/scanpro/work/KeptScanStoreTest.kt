@@ -109,6 +109,16 @@ class KeptScanStoreTest {
         assertArrayEquals(photos.map(::uri).toTypedArray(), input.getNullableStringArray(ImportScanWorker.KEY_URIS))
         assertNull(input.getNullableStringArray(ImportScanWorker.KEY_CROPS))
         assertEquals(ScanMode.DOCUMENT.name, input.getString(ImportScanWorker.KEY_MODE))
+        // Save now of such a scan must outline the pages, not save whole photos.
+        assertEquals("1", input.getString(ImportScanWorker.KEY_DETECT_CROPS))
+    }
+
+    @Test
+    fun `with a recorded request the outlines are the recorded ones and nothing is detected`() {
+        val dir = session(temp.newFolder("sessions"), "s", photos = 1)
+        val photo = File(dir, "raw_0.jpg")
+        request(dir, listOf(photo), ScanMode.DOCUMENT, listOf("c0"), listOf("f0"))
+        assertNull(KeptScanStore.retryInput(dir, listOf(photo)).getString(ImportScanWorker.KEY_DETECT_CROPS))
     }
 
     @Test

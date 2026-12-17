@@ -9,8 +9,10 @@ import com.example.scanpro.R
  */
 fun isOutOfSpace(error: Throwable): Boolean = generateSequence(error) { it.cause }.any {
     it !is UserFacingException && it.message.orEmpty().let { text ->
-        text.contains("ENOSPC") || text.contains("No space left on device", ignoreCase = true)
-    }
+        text.contains("ENOSPC") || text.contains("No space left on device", ignoreCase = true) ||
+            // SQLite's own "disk is full" (the database write at the last step of a save): SQLITE_FULL, code 13.
+            text.contains("SQLITE_FULL") || text.contains("database or disk is full", ignoreCase = true)
+    } || it is android.database.sqlite.SQLiteFullException
 }
 
 /** True when [error], or anything it was caused by, is the app running out of memory (a huge page image, a large PDF). */

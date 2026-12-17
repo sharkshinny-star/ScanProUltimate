@@ -155,15 +155,15 @@ class CacheCleanerTest {
     }
 
     @Test
-    fun `a session a screen holds is never swept, and never-saved scans are capped so disk use stays bounded`() {
+    fun `a session a screen holds is never swept, and no count cap deletes never-saved scans silently`() {
         val files = temp.newFolder("files")
         val held = session(files, "held", ageMs = 40 * day)
-        val many = (1..CacheCleaner.MAX_UNFINISHED_SESSIONS + 3).map { session(files, "d$it", ageMs = it * day) }
+        val many = (1..13).map { session(files, "d$it", ageMs = it * day) }
+        val old = session(files, "old", ageMs = 31 * day)
         CacheCleaner.sweepSessions(File(files, SESSION_ROOT), now) { it == "held" }
         assertTrue(held.exists())
-        // The newest ones stay, the three oldest go.
-        assertEquals(CacheCleaner.MAX_UNFINISHED_SESSIONS, many.count { it.exists() })
-        assertTrue(many.first().exists())
-        assertFalse(many.last().exists())
+        // All 13 never-saved scans stay (the screen promises 30 days); only the 31-day-old one expires.
+        assertEquals(13, many.count { it.exists() })
+        assertFalse(old.exists())
     }
 }

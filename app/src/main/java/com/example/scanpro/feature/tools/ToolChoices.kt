@@ -128,5 +128,7 @@ internal fun OcrScriptChoices(selected: OcrScript, onSelect: (OcrScript) -> Unit
                 onClick = { onSelect(option) }
             )
         }
+        // The scripts ML Kit has no model for, said here as in Settings so nobody reads a Tamil page as Latin.
+        ToolHint(stringResource(R.string.settings_ocr_scripts_note))
     }
 }

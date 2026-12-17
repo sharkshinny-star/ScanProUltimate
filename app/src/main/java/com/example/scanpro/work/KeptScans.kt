@@ -138,6 +138,8 @@ class KeptScanStore @Inject constructor(@ApplicationContext private val context:
                     }
                     .putStringArray(ImportScanWorker.KEY_URIS, photos.map<File, String?> { "file://${it.absolutePath}" }.toTypedArray())
                     .putString(ImportScanWorker.KEY_MODE, request?.getString(ImportScanWorker.KEY_MODE) ?: ScanMode.DOCUMENT.name)
+                    // No outlines were recorded, so the importer outlines each page (the camera's own pages are not whole photos).
+                    .putString(ImportScanWorker.KEY_DETECT_CROPS, "1")
                     .build()
             }
             val crops = request.getNullableStringArray(ImportScanWorker.KEY_CROPS)?.toList().orEmpty()

@@ -44,10 +44,16 @@ enum class CompressionPreset(
     val label: String,
     val description: String,
     val targetScale: Float,
-    val jpegQuality: Int
+    val jpegQuality: Int,
+    /**
+     * Pixels per point (72 per inch) a PDF with no text layer (a scan) is redrawn at, never above the scan's own resolution.
+     * It was [targetScale] times 2, 65 to 122 dpi whatever the scan held, so a 300 dpi scan came out blurred even on High.
+     * High now keeps about 150 dpi, as iLovePDF and Acrobat's presets do.
+     */
+    val scanPxPerPt: Float = targetScale * 2f
 ) {
-    HIGH("High Quality", "Slight compression, preserves fine detail", 0.85f, 85),
-    BALANCED("Balanced", "Recommended for email & messaging", 0.65f, 72),
+    HIGH("High Quality", "Slight compression, preserves fine detail", 0.85f, 85, scanPxPerPt = 150f / 72f),
+    BALANCED("Balanced", "Recommended for email & messaging", 0.65f, 72, scanPxPerPt = 120f / 72f),
     MAXIMUM("Maximum Compression", "Smallest file size", 0.45f, 52)
 }
 
@@ -125,6 +131,8 @@ object CompressPdfEngine {
             // [rasterTextPages]: whether a PDF with text may be rebuilt from pictures of its pages when shrinking its
             // images did not help. Only for a custom target, which asks for a size above all else.
             suspend fun attempt(scale: Float, quality: Int, rasterTextPages: Boolean): CompressionResult {
+                // A preset keeps a scan's own resolution up to the preset's ceiling; a custom size is steered by [scale] alone.
+                val scanPxPerPt = if (customTargetBytes == null) preset.scanPxPerPt else scale * 2f
                 if (hasSearchableText) {
                     // Strategy A: Preserve vector text/OCR layers while recompressing embedded images
                     // Cancelling is not a failure to shrink: it was caught here and the original copied out as a
@@ -164,7 +172,7 @@ object CompressPdfEngine {
                 }
 
                 // Strategy B: Rasterise pages at downscaled target resolution & rebuild PDF
-                rasterCompressPdf(context, tempInput, outputFile, scale, quality, onProgress)
+                rasterCompressPdf(context, tempInput, outputFile, scanPxPerPt, quality, onProgress, capToNative = customTargetBytes == null)
 
                 // A scan that was already small can grow when rebuilt; keep the original rather than a bigger file.
                 // The original is untouched, so whatever text it had is still there.
@@ -331,10 +339,13 @@ object CompressPdfEngine {
         context: Context,
         inputPdf: File,
         outputPdf: File,
-        targetScale: Float,
+        pxPerPt: Float,
         jpegQuality: Int,
-        onProgress: (current: Int, total: Int, label: String) -> Unit = { _, _, _ -> }
+        onProgress: (current: Int, total: Int, label: String) -> Unit = { _, _, _ -> },
+        /** Never draw a page at more pixels than the scan it holds has (a preset's ceiling, not an upscale). */
+        capToNative: Boolean = false
     ) {
+        val native = if (capToNative) nativePxPerPt(inputPdf) else emptyList()
         val renderDir = File(context.cacheDir, "raster_${UUID.randomUUID()}").apply { mkdirs() }
         var raster: Bitmap? = null
         try {
@@ -350,7 +361,7 @@ object CompressPdfEngine {
                             val (widthPt, heightPt) = renderer.openPage(index).use { page ->
                                 // Capped (from the F142 bug hunt): a poster-sized page would otherwise ask for a bitmap of a
                                 // gigabyte or more and fail the whole job.
-                                val scale = minOf(targetScale * 2.0f, MAX_RASTER_DIMENSION / maxOf(page.width, page.height).coerceAtLeast(1).toFloat())
+                                val scale = minOf(rasterScaleFor(pxPerPt, native.getOrNull(index)), MAX_RASTER_DIMENSION / maxOf(page.width, page.height).coerceAtLeast(1).toFloat())
                                 val w = (page.width * scale).toInt().coerceAtLeast(1)
                                 val h = (page.height * scale).toInt().coerceAtLeast(1)
                                 // Pages of one file are mostly the same size: one bitmap is drawn over again, not a new
@@ -382,6 +393,37 @@ object CompressPdfEngine {
             renderDir.deleteRecursively()
         }
     }
+
+    /**
+     * The pixels per point a page is redrawn at: the preset's [target], but never more than the [native] resolution of
+     * the scan on the page (null when the page is not one picture, so nothing says what the scan had).
+     */
+    internal fun rasterScaleFor(target: Float, native: Float?): Float = if (native == null || native <= 0f) target else minOf(target, native)
+
+    /**
+     * For each page, the pixels per point of the picture that fills it (a scan), or null for a page that is not one picture:
+     * its biggest image must have the page's proportions (turned or not), so a small photo on a page of drawn text does
+     * not make the whole page be redrawn at the photo's resolution. Best effort: any trouble reads as "unknown".
+     */
+    internal fun nativePxPerPt(inputPdf: File): List<Float?> = runCatching {
+        PDDocument.load(inputPdf, MemoryUsageSetting.setupTempFileOnly()).use { doc ->
+            doc.pages.map { page ->
+                runCatching {
+                    val found = ArrayList<PDImageXObject>()
+                    PdfCleanupTools.pageImages(page, HashSet(), found)
+                    val biggest = found.filter { !it.isStencil && it.width > 0 && it.height > 0 }.maxByOrNull { it.width.toLong() * it.height }
+                    val box = page.mediaBox
+                    val longest = maxOf(box.width, box.height)
+                    val shortest = minOf(box.width, box.height)
+                    if (biggest == null || shortest <= 0f) return@runCatching null
+                    val imageLongest = maxOf(biggest.width, biggest.height).toFloat()
+                    val imageShortest = minOf(biggest.width, biggest.height).toFloat()
+                    val sameProportions = kotlin.math.abs(imageLongest / imageShortest - longest / shortest) <= 0.06f * (longest / shortest)
+                    if (sameProportions) imageLongest / longest else null
+                }.getOrNull()
+            }
+        }
+    }.getOrDefault(emptyList())
 
     /**
      * Copies the source's bookmarks and its title, author, subject and keywords into the page-picture rebuild, which
@@ -551,14 +593,15 @@ object CompressPdfEngine {
                             currentCoroutineContext().ensureActive()
                             renderer.openPage(index).use { page ->
                                 val longest = maxOf(page.width, page.height).coerceAtLeast(1).toFloat()
-                                val renderScale = minOf(CompressionPreset.HIGH.targetScale * 2f, SAMPLE_SIDE / longest)
+                                val renderScale = minOf(CompressionPreset.HIGH.scanPxPerPt, SAMPLE_SIDE / longest)
                                 val bitmap = createBitmap((page.width * renderScale).toInt().coerceAtLeast(1), (page.height * renderScale).toInt().coerceAtLeast(1))
                                 try {
                                     bitmap.eraseColor(android.graphics.Color.WHITE)
                                     page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
                                     for ((preset, setting) in settings) {
                                         // The size the real pass renders this page at.
-                                        val real = minOf(setting.first * 2f, MAX_RASTER_DIMENSION / longest)
+                                        // (A scan of a lower resolution than the preset's is drawn smaller still; that is not sampled.)
+                                        val real = minOf(preset?.scanPxPerPt ?: (setting.first * 2f), MAX_RASTER_DIMENSION / longest)
                                         val w = (page.width * real).toInt().coerceAtLeast(1)
                                         val h = (page.height * real).toInt().coerceAtLeast(1)
                                         rasterAverage[preset] = (rasterAverage[preset] ?: 0L) + sampleJpeg(bitmap, w, h, setting.second) / samples.size

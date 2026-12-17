@@ -1,0 +1,35 @@
+package com.example.scanpro.work
+
+import com.example.scanpro.data.TextReadResult
+import com.example.scanpro.work.ScanTextRetry.Action
+import com.example.scanpro.work.ScanTextRetry.Outcome
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+/** What the text-reading work does after a run: ordinary failures give up after a few tries, a model still downloading waits much longer. */
+class ScanTextRetryTest {
+    @Test fun aFinishedReadEnds() = assertEquals(Action.FINISH, ScanTextRetry.decide(Outcome.DONE, 0))
+
+    @Test fun ordinaryFailuresRetryThenGiveUp() {
+        assertEquals(Action.RETRY, ScanTextRetry.decide(Outcome.PAGES_FAILED, 0))
+        assertEquals(Action.RETRY, ScanTextRetry.decide(Outcome.PAGES_FAILED, ScanTextRetry.PAGE_ATTEMPTS - 2))
+        assertEquals(Action.GIVE_UP, ScanTextRetry.decide(Outcome.PAGES_FAILED, ScanTextRetry.PAGE_ATTEMPTS - 1))
+    }
+
+    @Test fun aModelStillDownloadingIsWaitedForLongerThanAnOrdinaryFailure() {
+        assertEquals(Action.GIVE_UP, ScanTextRetry.decide(Outcome.PAGES_FAILED, ScanTextRetry.PAGE_ATTEMPTS))
+        assertEquals(Action.RETRY, ScanTextRetry.decide(Outcome.MODEL_NOT_READY, ScanTextRetry.PAGE_ATTEMPTS))
+        assertEquals(Action.RETRY, ScanTextRetry.decide(Outcome.MODEL_NOT_READY, ScanTextRetry.MODEL_ATTEMPTS - 2))
+        assertEquals(Action.GIVE_UP, ScanTextRetry.decide(Outcome.MODEL_NOT_READY, ScanTextRetry.MODEL_ATTEMPTS - 1))
+        assertEquals(true, ScanTextRetry.MODEL_ATTEMPTS > ScanTextRetry.PAGE_ATTEMPTS)
+    }
+
+    @Test fun noPlayServicesStopsAtOnce() = assertEquals(Action.GIVE_UP, ScanTextRetry.decide(Outcome.NO_PLAY_SERVICES, 0))
+
+    @Test fun theResultOfARunMapsToItsOutcome() {
+        assertEquals(Outcome.DONE, ScanTextRetry.outcomeOf(TextReadResult(0)))
+        assertEquals(Outcome.PAGES_FAILED, ScanTextRetry.outcomeOf(TextReadResult(2)))
+        assertEquals(Outcome.MODEL_NOT_READY, ScanTextRetry.outcomeOf(TextReadResult(1, modelNotReady = true)))
+        assertEquals(Outcome.NO_PLAY_SERVICES, ScanTextRetry.outcomeOf(TextReadResult(1, needsPlayServices = true)))
+    }
+}

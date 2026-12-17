@@ -117,6 +117,72 @@ class ScanTextAfterSaveTest : RepositoryTestBase() {
         assertTrue(repository.loadDocument(doc.id)!!.pages.all { it.ocrText == invoice })
     }
 
+    @Test fun aStopKeepsThePagesReadSoFarAndTheNextRunCarriesOn() = runBlocking {
+        ocr.text = invoice
+        val doc = saveDeferred(null, *Array(25) { "p$it.jpg" })
+        // The work is stopped (job time limit, app killed) while reading page 13.
+        ocr.beforeRead = { call -> if (call == 13) throw kotlinx.coroutines.CancellationException("stopped") }
+        try {
+            repository.finishScanText(doc.id)
+            org.junit.Assert.fail("the stop must reach the caller")
+        } catch (_: kotlinx.coroutines.CancellationException) {
+        }
+        val kept = repository.loadDocument(doc.id)!!.pages.sortedBy { it.position }
+        assertEquals("pages 1 to 10 were saved as they were read", 10, kept.count { it.ocrText == invoice })
+        assertTrue(kept.take(10).all { it.ocrText == invoice })
+        assertTrue("still waiting for the rest", repository.hasPendingText(doc.id))
+        // The next run reads only the 15 pages without text.
+        ocr.beforeRead = {}
+        val callsBefore = ocr.calls
+        assertEquals(0, repository.finishScanText(doc.id))
+        assertEquals(15, ocr.calls - callsBefore)
+        assertTrue(repository.loadDocument(doc.id)!!.pages.all { it.ocrText == invoice })
+        assertFalse(repository.hasPendingText(doc.id))
+    }
+
+    @Test fun theAutomaticNameStillComesFromTheTextAfterAStoppedRun() = runBlocking {
+        ocr.text = invoice
+        val doc = saveDeferred(null, *Array(12) { "n$it.jpg" })
+        ocr.beforeRead = { call -> if (call == 11) throw kotlinx.coroutines.CancellationException("stopped") }
+        try { repository.finishScanText(doc.id) } catch (_: kotlinx.coroutines.CancellationException) {}
+        assertTrue("not renamed by a partial run", !repository.loadDocument(doc.id)!!.title.contains("Acme"))
+        ocr.beforeRead = {}
+        assertEquals(0, repository.finishScanText(doc.id))
+        assertTrue(repository.loadDocument(doc.id)!!.title.contains("Acme"))
+    }
+
+    @Test fun aNameTheUserTypedIsKeptEvenWhenTheRunIsResumed() = runBlocking {
+        ocr.text = invoice
+        val doc = saveDeferred("My title", *Array(12) { "t$it.jpg" })
+        ocr.beforeRead = { call -> if (call == 11) throw kotlinx.coroutines.CancellationException("stopped") }
+        try { repository.finishScanText(doc.id) } catch (_: kotlinx.coroutines.CancellationException) {}
+        ocr.beforeRead = {}
+        repository.finishScanText(doc.id)
+        assertEquals("My title", repository.loadDocument(doc.id)!!.title)
+    }
+
+    @Test fun aModelStillDownloadingStopsTheRunAtOnceAndKeepsTheWait() = runBlocking {
+        ocr.text = invoice
+        val doc = saveDeferred(null, "a.jpg", "b.jpg", "c.jpg")
+        ocr.readFailure = com.example.scanpro.core.text.UserFacingException(com.example.scanpro.R.string.msg_ocr_model_downloading, "Devanagari")
+        val result = repository.readScanText(doc.id)
+        assertTrue(result.modelNotReady)
+        assertFalse(result.needsPlayServices)
+        assertEquals("the other pages were not tried: they would fail the same way", 1, ocr.calls)
+        assertTrue(repository.hasPendingText(doc.id))
+        ocr.readFailure = null
+        assertEquals(0, repository.finishScanText(doc.id))
+    }
+
+    @Test fun missingPlayServicesIsToldApartFromADownload() = runBlocking {
+        val doc = saveDeferred(null, "a.jpg", "b.jpg")
+        ocr.readFailure = RuntimeException("recognition failed", com.example.scanpro.core.text.UserFacingException(com.example.scanpro.R.string.msg_ocr_needs_play_services))
+        val result = repository.readScanText(doc.id)
+        assertTrue(result.needsPlayServices)
+        assertFalse(result.modelNotReady)
+        assertEquals(1, ocr.calls)
+    }
+
     @Test fun givingUpKeepsTheDocumentAsSavedAndStopsWaiting() = runBlocking {
         ocr.failing = true
         val doc = saveDeferred()

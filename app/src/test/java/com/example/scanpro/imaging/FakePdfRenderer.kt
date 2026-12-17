@@ -8,6 +8,7 @@ import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
+import java.io.File
 import org.robolectric.annotation.Implementation
 import org.robolectric.annotation.Implements
 import org.robolectric.shadow.api.Shadow
@@ -21,7 +22,10 @@ import org.robolectric.shadow.api.Shadow
 @Implements(PdfRenderer::class)
 class FakePdfRenderer {
     @Implementation
-    protected fun __constructor__(input: ParcelFileDescriptor) = Unit
+    protected fun __constructor__(input: ParcelFileDescriptor) {
+        // Which file was opened (the descriptor's real path), so a test can tell the original from a flattened copy.
+        runCatching { File("/proc/self/fd/${input.fd}").canonicalFile.name }.getOrNull()?.let { openedFiles += it }
+    }
 
     @Implementation
     protected fun getPageCount(): Int = pageSizes.size
@@ -44,10 +48,14 @@ class FakePdfRenderer {
         /** 0-based pages drawn with ink; the rest come out as plain paper. */
         var inkedPages: Set<Int> = emptySet()
 
+        /** The file names renderers were opened on since [reset], in order. */
+        val openedFiles = mutableListOf<String>()
+
         /** [count] US Letter pages and no ink. */
         fun reset(count: Int = 0) {
             pageSizes = List(count) { 612 to 792 }
             inkedPages = emptySet()
+            openedFiles.clear()
         }
     }
 }

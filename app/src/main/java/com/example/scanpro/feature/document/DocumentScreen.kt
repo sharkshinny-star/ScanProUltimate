@@ -913,6 +913,13 @@ internal fun DocumentDetailScreen(
                                         modifier = Modifier.semantics { selected = isSelected }
                                     )
                                 }
+                                // The scripts ML Kit has no model for, said here so nobody reads a Tamil page as Latin.
+                                Text(
+                                    stringResource(R.string.settings_ocr_scripts_note),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.widthIn(max = 260.dp).padding(horizontal = 12.dp, vertical = 8.dp)
+                                )
                                 HorizontalDivider()
                                 MenuItem(stringResource(R.string.doc_rerun_ocr), Icons.Default.Replay, !busy) {
                                     scriptMenuOpen = false

@@ -140,15 +140,20 @@ class DocumentRepository @Inject constructor(
         /** Called before each page is drawn and read, with its number (from 1) and the page count. */
         onPage: (suspend (page: Int, of: Int) -> Unit)? = null,
         /** Save once the pages and PDF are on disk and read the text later with [finishScanText]; see [DocumentImporter.importImages]. */
-        deferText: Boolean = false
+        deferText: Boolean = false,
+        /** Find each page's outline where [crops] has none (Save now of a scan kept with no record); false keeps the whole photo. */
+        detectCrops: Boolean = false
     ): ScanDocument =
-        importer.importImages(imageUris, quality, autoTitle, mode, crops, filters, adjustments, title, folder, onPage, deferText)
+        importer.importImages(imageUris, quality, autoTitle, mode, crops, filters, adjustments, title, folder, onPage, deferText, detectCrops)
 
     /** Whether the document was saved before its text was read and still waits for [finishScanText]. */
     fun hasPendingText(documentId: String): Boolean = importer.hasPendingText(documentId)
 
     /** Reads the text of a scan saved with `deferText`; returns the pages that could not be read (0 when done). */
     suspend fun finishScanText(documentId: String): Int = importer.finishScanText(documentId)
+
+    /** [finishScanText] with the reason pages could not be read (model still downloading, no Play services). */
+    internal suspend fun readScanText(documentId: String): TextReadResult = importer.readScanText(documentId)
 
     /** Stops waiting for a scan's text after the last try failed; the pages stay as saved. */
     fun giveUpPendingText(documentId: String) = importer.giveUpPendingText(documentId)

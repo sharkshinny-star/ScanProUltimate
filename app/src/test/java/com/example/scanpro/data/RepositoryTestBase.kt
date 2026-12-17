@@ -63,8 +63,12 @@ class FakeOcr(context: Context) : OcrEngine(context) {
         prepareFailure?.let { throw it }
     }
 
+    /** Called at the start of every recognition with the number of the call (from 1); may throw to stop the run there. */
+    var beforeRead: (Int) -> Unit = {}
+
     override suspend fun recognizeDetailed(file: File, script: OcrScript): OcrResult {
         calls++
+        beforeRead(calls)
         gate?.let { started.complete(Unit); it.await() }
         readFailure?.let { throw it }
         if (failing || failFor(file)) throw IllegalStateException("recognition failed")

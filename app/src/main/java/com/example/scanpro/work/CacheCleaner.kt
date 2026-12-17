@@ -48,26 +48,20 @@ object CacheCleaner {
     private const val RESTORABLE_MAX_AGE_MS = 24L * 60 * 60 * 1000
     private const val EXPORT_MAX_AGE_MS = 24L * 60 * 60 * 1000
 
-    /** The most never-saved scans kept at once (problem 8): beyond it the oldest go, so disk use stays bounded. */
-    internal const val MAX_UNFINISHED_SESSIONS = 10
-
     /**
      * Sweeps one folder of scanner sessions. A session held by a screen or a hand-over right now is never touched. One
      * waiting for its import, or holding photos that were never saved (a killed app or a crash: listed under "Unsaved
-     * scans" as not finished), is kept [PENDING_SESSION_MAX_AGE_MS] (30 days), the never-saved ones at most
-     * [MAX_UNFINISHED_SESSIONS] (the oldest go first); a folder with no photo goes after a day.
+     * scans" as not finished), is kept [PENDING_SESSION_MAX_AGE_MS] (30 days) however many there are: the screen promises
+     * 30 days, so no count cap deletes one silently (R-debate item 7); a folder with no photo goes after a day.
      */
     internal fun sweepSessions(root: File, now: Long, held: (String) -> Boolean = ScanSessionClaims::isHeld) {
         val sessions = root.listFiles().orEmpty().filter { it.isDirectory && !held(it.name) }
-        val unfinished = ArrayList<File>()
         sessions.forEach { session ->
             val pending = File(session, SESSION_PENDING_IMPORT).exists()
             val hasPhotos = pending || sessionPhotos(session).isNotEmpty()
             val maxAge = if (hasPhotos) PENDING_SESSION_MAX_AGE_MS else SESSION_MAX_AGE_MS
             if (now - session.lastModified() > maxAge) session.deleteRecursively()
-            else if (!pending && hasPhotos) unfinished += session
         }
-        unfinished.sortedByDescending { it.lastModified() }.drop(MAX_UNFINISHED_SESSIONS).forEach { it.deleteRecursively() }
     }
 
     fun purge(context: Context, now: Long = System.currentTimeMillis()) {

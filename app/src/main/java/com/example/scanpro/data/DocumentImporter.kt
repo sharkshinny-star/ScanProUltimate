@@ -1,5 +1,6 @@
 package com.example.scanpro.data
 
+import com.tom_roush.pdfbox.pdmodel.encryption.InvalidPasswordException
 import com.example.scanpro.core.util.StorageSpace
 import com.example.scanpro.model.MAX_PAGES
 import com.example.scanpro.model.AnnotationType
@@ -103,10 +104,12 @@ internal class DocumentImporter(private val store: DocumentStore) {
          * called this then runs that second step. False reads the text page by page before the document exists.
          */
         deferText: Boolean = false,
+        /** Outline pages that have no entry in [crops]: a kept scan saved with no record of its outlines. Gallery imports leave it false. */
+        detectCrops: Boolean = false,
     ): ScanDocument = withContext(Dispatchers.IO) {
         userRequire(imageUris.isNotEmpty(), R.string.err_choose_at_least_one_image)
         // Camera scans arrive with the outline the user confirmed; gallery and shared photos preserve the full image.
-        createDocument(null, imageUris, quality, autoTitle, mode, crops, filters, adjustments, detectCrops = false, userTitle = title, userFolder = folder, onPage = onPage, deferText = deferText)
+        createDocument(null, imageUris, quality, autoTitle, mode, crops, filters, adjustments, detectCrops = detectCrops, userTitle = title, userFolder = folder, onPage = onPage, deferText = deferText)
     }
 
     /** Test seam: cuts the page out of [source] at preview size into [destination] for the name preview; null uses [ImageProcessor]. */
@@ -184,7 +187,8 @@ internal class DocumentImporter(private val store: DocumentStore) {
             val readable = if (password != null) {
                 try {
                     PdfSecurity.unlock(tempPdf, unlockedPdf, password)
-                } catch (error: Exception) {
+                } catch (error: InvalidPasswordException) {
+                    // Only a refused password is "wrong password"; a damaged file or a full phone keeps its own message.
                     throw PdfPasswordRequiredException(wrongPassword = true)
                 }
                 unlockedPdf
@@ -463,40 +467,36 @@ internal class DocumentImporter(private val store: DocumentStore) {
      * be read (0 when done); those are left for another try. One document at a time, so reading never adds to the memory
      * of another read.
      */
-    suspend fun finishScanText(documentId: String): Int = withContext(Dispatchers.IO) {
+    suspend fun finishScanText(documentId: String): Int = readScanText(documentId).failed
+
+    /**
+     * [finishScanText] with the reason pages could not be read, so the work can tell a model that is still downloading or
+     * missing Play services (waited for, or reported at once) from an ordinary failure. The text read so far is saved
+     * every [TEXT_CHECKPOINT_PAGES] pages, so a stop (the job time limit, the app killed) keeps those pages and the next
+     * run carries on from the first page without text. The name is replaced only by the last save of a run that read every page.
+     */
+    internal suspend fun readScanText(documentId: String): TextReadResult = withContext(Dispatchers.IO) {
         val folder = File(rootDir, documentId)
-        val pending = TextPending.read(folder) ?: return@withContext 0
+        val pending = TextPending.read(folder) ?: return@withContext TextReadResult(0)
         textReading.withLock {
             val doc = db.loadDocument(documentId)
             if (doc == null) {
                 TextPending.clear(folder)
-                return@withLock 0
+                return@withLock TextReadResult(0)
             }
-            val changes = mutableListOf<DocumentStore.PageChange>()
+            val pattern = settings.namePattern.first()
+            var changes = mutableListOf<DocumentStore.PageChange>()
             var failed = 0
-            for (page in doc.pages.sortedBy { it.position }) {
-                coroutineContext.ensureActive()
-                // Text already there (read by an edit meanwhile, or corrected by the user) is never replaced.
-                if (page.ocrEdited || page.ocrText.isNotBlank()) continue
-                val read = try {
-                    store.ocr.recognizeDetailed(File(page.imagePath), doc.ocrScript)
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (_: Exception) {
-                    null
-                }
-                when {
-                    read == null -> failed++
-                    read.text.isNotBlank() || read.words.isNotEmpty() ->
-                        changes += DocumentStore.PageChange(page, page.copy(ocrText = read.text, ocrWords = read.words), imageEdit = false)
-                }
-            }
-            if (changes.isNotEmpty()) {
-                val pattern = settings.namePattern.first()
+            var modelNotReady = false
+            var needsPlayServices = false
+            var saved = false
+
+            /** Saves [changes] into the document as it is now; [rename] also gives it the name the text suggests. Returns false if the document is gone. */
+            fun save(rename: Boolean): Boolean {
                 val byId = changes.associateBy { it.snapshot.id }
                 try {
                     store.commitPages(documentId, changes) { current ->
-                        if (!pending.rename || current.title != pending.title) return@commitPages current
+                        if (!rename || !pending.rename || current.title != pending.title) return@commitPages current
                         val allText = current.pages.sortedBy { it.position }.joinToString("\n") { byId[it.id]?.updated?.ocrText ?: it.ocrText }
                         current.copy(title = newScanTitle(pattern, pending.autoTitle, allText, current.scanMode, current.createdAt))
                     }
@@ -505,18 +505,74 @@ internal class DocumentImporter(private val store: DocumentStore) {
                 } catch (error: Exception) {
                     if (db.loadDocument(documentId) != null) throw error
                     TextPending.clear(folder)
-                    return@withLock 0
+                    return false
                 }
+                saved = true
+                changes = mutableListOf()
+                return true
+            }
+
+            for (page in doc.pages.sortedBy { it.position }) {
+                coroutineContext.ensureActive()
+                // Text already there (read by an edit meanwhile, corrected by the user, or saved by an earlier run) is never replaced.
+                if (page.ocrEdited || page.ocrText.isNotBlank()) continue
+                val read = try {
+                    store.ocr.recognizeDetailed(File(page.imagePath), doc.ocrScript)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    when (textFailureOf(error)) {
+                        TextFailure.MODEL_NOT_READY -> modelNotReady = true
+                        TextFailure.NO_PLAY_SERVICES -> needsPlayServices = true
+                        TextFailure.OTHER -> Unit
+                    }
+                    null
+                }
+                // The same model serves every page: when it is not there (or Play services is), the rest would fail too.
+                if (modelNotReady || needsPlayServices) { failed++; break }
+                when {
+                    read == null -> failed++
+                    read.text.isNotBlank() || read.words.isNotEmpty() -> {
+                        changes += DocumentStore.PageChange(page, page.copy(ocrText = read.text, ocrWords = read.words), imageEdit = false)
+                        if (changes.size >= TEXT_CHECKPOINT_PAGES && !save(rename = false)) return@withLock TextReadResult(0)
+                    }
+                }
+            }
+            // The last save also renames. It runs with nothing new to save when earlier saves (of this run, or of one that
+            // was stopped) took every page, so the name is still replaced by the one the text gives.
+            val nameStillToGive = pending.rename && failed == 0 && doc.title == pending.title && doc.pages.any { it.ocrText.isNotBlank() }
+            if (changes.isNotEmpty() || (saved && pending.rename) || nameStillToGive) {
+                if (!save(rename = true)) return@withLock TextReadResult(0)
+            }
+            if (saved) {
                 // The text layer: the commit marked the old PDF out of date; build the new one beside it and rename it into place.
                 runCatching { store.ensurePdfNow(documentId) }
             }
             if (failed == 0) TextPending.clear(folder)
-            failed
+            TextReadResult(failed, modelNotReady, needsPlayServices)
         }
     }
 
     private companion object {
         val textReading = kotlinx.coroutines.sync.Mutex()
+    }
+}
+
+/** Pages whose text is saved at once, then again every this many pages (see [DocumentImporter.readScanText]). */
+internal const val TEXT_CHECKPOINT_PAGES = 5
+
+/** How the text of a saved scan was read: [failed] pages could not be read, and whether the cause was the model or Play services. */
+internal class TextReadResult(val failed: Int, val modelNotReady: Boolean = false, val needsPlayServices: Boolean = false)
+
+internal enum class TextFailure { MODEL_NOT_READY, NO_PLAY_SERVICES, OTHER }
+
+/** What a failed read of one page says about the cause, looking through wrapped errors. */
+internal fun textFailureOf(error: Throwable): TextFailure {
+    val messages = generateSequence(error) { it.cause }.filterIsInstance<com.example.scanpro.core.text.UserFacingException>().map { it.messageRes }.toList()
+    return when {
+        R.string.msg_ocr_needs_play_services in messages -> TextFailure.NO_PLAY_SERVICES
+        R.string.msg_ocr_model_downloading in messages -> TextFailure.MODEL_NOT_READY
+        else -> TextFailure.OTHER
     }
 }
 

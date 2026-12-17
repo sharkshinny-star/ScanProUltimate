@@ -117,6 +117,7 @@ class ImportScanWorker @AssistedInject constructor(
                     uris, settings.pdfQuality.first(), settings.autoTitle.first(), mode, crops, filters, adjustments,
                     title = inputData.getString(KEY_TITLE),
                     folder = inputData.getString(KEY_FOLDER),
+                    detectCrops = inputData.getString(KEY_DETECT_CROPS) == "1",
                     // The sheet comes as soon as the pages and PDF are on disk; the text is read afterwards by [ScanTextWorker].
                     // Text scans need the words at once (they go to the clipboard), so those read first, as before.
                     deferText = mode != ScanMode.TEXT,
@@ -204,6 +205,11 @@ class ImportScanWorker @AssistedInject constructor(
         internal const val KEY_ADJUSTMENTS = "adjustments"
         /** The document name typed on the review screen; absent when it is left to the automatic title. */
         internal const val KEY_TITLE = "title"
+        /**
+         * "1" when no outline was recorded for the photos (Save now of a scan kept with no record): the importer then
+         * finds each page's outline itself, as the camera would have, instead of saving the whole photo.
+         */
+        internal const val KEY_DETECT_CROPS = "detect_crops"
         /** The folder chosen on the review screen; absent for none. */
         internal const val KEY_FOLDER = "folder"
         private const val MAX_AUTOMATIC_ATTEMPTS = 3

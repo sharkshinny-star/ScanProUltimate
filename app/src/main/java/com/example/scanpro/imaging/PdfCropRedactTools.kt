@@ -1061,6 +1061,7 @@ object PdfRedactTools {
         wholeWords: Boolean = true
     ): PdfToolResult = withContext(BackgroundWork.tools) {
         val temp = PdfToolsEngine.copyUriToTemp(context, inputUri, "redact_in_${UUID.randomUUID()}.pdf")
+        var flatCopy: File? = null
         try {
             PdfToolsEngine.loadPdf(temp).use { doc ->
                 val total = doc.numberOfPages
@@ -1069,8 +1070,13 @@ object PdfRedactTools {
                 val job = coroutineContext[Job]
                 val found = search(buildIndex(doc) { job?.ensureActive() }, terms, matchCase, wholeWords)
                 if (found.matches.isEmpty()) userError(R.string.tools_redact_err_no_matches)
-                val pages = ParcelFileDescriptor.open(temp, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
-                    PdfToolsEngine.openRenderer(pfd, temp).use { renderer ->
+                // Android's renderer draws no form values or annotations, so a changed page would lose its stamps,
+                // highlights and filled fields: its picture is drawn from a copy with them flattened in, as in
+                // [redactBoxes]. The words are still searched, and the matched ones blacked out, on the original.
+                flatCopy = if (PdfToolsEngine.needsFlatten(doc)) PdfToolsEngine.renderableCopy(temp) else null
+                val drawFrom = flatCopy ?: temp
+                val pages = ParcelFileDescriptor.open(drawFrom, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
+                    PdfToolsEngine.openRenderer(pfd, drawFrom).use { renderer ->
                         var open: PdfRenderer.Page? = null
                         fun page(i: Int): PdfRenderer.Page = open?.takeIf { it.index == i } ?: run { open?.close(); open = null; renderer.openPage(i).also { open = it } }
                         try {
@@ -1103,6 +1109,7 @@ object PdfRedactTools {
             }
         } finally {
             temp.delete()
+            flatCopy?.delete()
         }
     }
 }
