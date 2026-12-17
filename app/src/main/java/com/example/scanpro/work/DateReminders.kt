@@ -73,7 +73,9 @@ interface ReminderQueue {
 }
 
 internal class WorkReminderQueue(context: Context) : ReminderQueue {
-    private val work = WorkManager.getInstance(context.applicationContext)
+    // Looked up on first use, so a screen that only might show "Cancel reminder" doesn't need WorkManager to exist yet.
+    private val appContext = context.applicationContext
+    private val work by lazy { WorkManager.getInstance(appContext) }
 
     override fun enqueue(uniqueName: String, delayMs: Long, documentId: String, due: CalendarDate, lead: Int) {
         // Plain delayed work: no exact-alarm permission, and WorkManager keeps it across restarts. A reminder may come a

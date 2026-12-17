@@ -126,6 +126,7 @@ import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material.icons.filled.NotificationsOff
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
@@ -536,6 +537,10 @@ internal fun DocumentDetailScreen(
     var assistantQuestion by rememberSaveable(document.id) { mutableStateOf("") }
     var assistantAnswer by rememberSaveable(document.id) { mutableStateOf("") }
     val scope = rememberCoroutineScope()
+    // Date reminders (W8-D): read when the menu opens, so a reminder set a moment ago on the sheet shows up.
+    val reminders = remember(context) { com.example.scanpro.work.DateReminders(context) }
+    var hasReminder by remember(document.id) { mutableStateOf(false) }
+    LaunchedEffect(document.id, dialogs.menuOpen) { if (dialogs.menuOpen) hasReminder = runCatching { reminders.hasReminder(document.id) }.getOrDefault(false) }
     val detailScope = rememberCoroutineScope()
     // W8-C: a table on a page is shown as a grid before the Excel export; with none, the export runs as it always did.
     // A plain remember: the grids are not worth saving, and after a turn of the phone the question is simply asked again.
@@ -714,6 +719,14 @@ internal fun DocumentDetailScreen(
                                 // A wide window has no bottom bar, so More tools (audit row 24) lives here.
                                 if (wide && onOpenTools != null) {
                                     MenuItem(stringResource(R.string.doc_more_tools), Icons.Default.Apps) { dialogs.menuOpen = false; onOpenTools() }
+                                }
+                                // A reminder set from the Scan saved sheet (W8-D) can be cancelled here.
+                                if (hasReminder) {
+                                    MenuItem(stringResource(R.string.r4_remind_cancel_menu), Icons.Default.NotificationsOff) {
+                                        dialogs.menuOpen = false
+                                        reminders.cancelAll(document.id)
+                                        hasReminder = false
+                                    }
                                 }
                                 HorizontalDivider()
                                 MenuItem(stringResource(R.string.doc_move_to_recycle_bin), Icons.Default.Delete, !busy) { dialogs.menuOpen = false; dialogs.deleteDocumentOpen = true }
