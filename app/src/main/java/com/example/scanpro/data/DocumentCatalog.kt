@@ -10,7 +10,6 @@ import com.example.scanpro.core.text.userRequire
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /** Reads and light edits of the library: queries, names, folders, tags, favourites, per-document PDF settings (R9). */
@@ -19,7 +18,7 @@ internal class DocumentCatalog(private val store: DocumentStore) {
     private val settings get() = store.settings
     private val rootDir get() = store.rootDir
     private fun requireDocument(id: String) = store.requireDocument(id)
-    private suspend fun mutateDocument(id: String, block: suspend (ScanDocument) -> ScanDocument) = store.mutateDocument(id, block)
+    private suspend fun mutateDocument(id: String, block: (ScanDocument) -> ScanDocument) = store.mutateDocument(id, block)
     private fun saveWithStalePdf(document: ScanDocument) = store.saveWithStalePdf(document)
     private fun regenerateAndSave(document: ScanDocument, touch: Boolean = true) = store.regenerateAndSave(document, touch)
     private fun ensurePdfNow(id: String) = store.ensurePdfNow(id)

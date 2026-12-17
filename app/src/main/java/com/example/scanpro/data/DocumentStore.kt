@@ -27,12 +27,12 @@ import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentHashMap
-import kotlinx.coroutines.runBlocking
+import java.util.concurrent.locks.ReentrantLock
+import android.os.Looper
+import com.example.scanpro.BuildConfig
 
 internal const val MAX_TITLE_LENGTH = 120
 /** Folder names are cut to this wherever they are set (F293: restored backups too). */
@@ -80,19 +80,27 @@ internal class DocumentStore(
 
     /** One page edit per document at a time, so two edits never draw the same image at once (R185). */
     private val editLocks = ConcurrentHashMap<String, Mutex>()
-    internal val metadataLock = Mutex()
+    internal val metadataLock = MetadataLock()
     internal fun editLock(documentId: String): Mutex = editLocks.computeIfAbsent(documentId) { Mutex() }
 
     /** Steps are saved to `undo.json` in the document's folder (UndoStore), except in locked folders, the bin or after a redaction. */
     internal val history = EditHistory(
         persistence = UndoStore(
             documentOf = { id -> db.loadDocument(id) },
+            // The cached set (W6-B): no DataStore read per save. This runs on the undo writer's thread; until the first
+            // read has finished the folder counts as locked, so nothing from a locked folder is ever written.
             isLocked = { doc ->
                 doc.folderName.isNotBlank() &&
-                    runBlocking { settings.lockedFolders.first() }.any { it.trim().equals(doc.folderName.trim(), ignoreCase = true) }
+                    (settings.lockedFoldersNowOrWait(LOCKED_FOLDERS_WAIT_MS) ?: return@UndoStore true)
+                        .any { it.trim().equals(doc.folderName.trim(), ignoreCase = true) }
             }
         )
     )
+
+    init {
+        // Starts the locked-folder cache off the main thread, so it is filled before the first undo save.
+        settings.lockedFoldersNow
+    }
 
     /** Tests can set this to throw before saving, to check clean-up when a save fails. */
     internal var onBeforeSave: ((ScanDocument) -> Unit)? = null
@@ -320,10 +328,11 @@ internal class DocumentStore(
      * the whole document row, so without it a rename landing between the commit's read and its write was written back
      * as the old title (B10). Taken inside the document's PDF lock, so a commit waiting for a long PDF rebuild does not
      * hold up every rename in the library meanwhile (review batch 3, m1); no holder of [metadataLock] takes a PDF lock.
+     * Lock order: PDF lock, then metadata lock. A plain lock since W6-B, so no runBlocking here.
      */
-    private fun <T> underMetadataLock(block: () -> T): T = runBlocking { metadataLock.withLock { block() } }
+    private fun <T> underMetadataLock(block: () -> T): T = metadataLock.withLock(block)
 
-    internal suspend fun mutateDocument(id: String, block: suspend (ScanDocument) -> ScanDocument) =
+    internal suspend fun mutateDocument(id: String, block: (ScanDocument) -> ScanDocument) =
         withContext(Dispatchers.IO) {
             // Metadata-only change: update the document row without rewriting every page and search row.
             // One at a time: the row is read, changed and written whole, so two of these at once (a rename and a move
@@ -511,3 +520,42 @@ internal class DocumentStore(
 internal fun sameRendering(a: ScanPage, b: ScanPage) =
     a.sourcePath == b.sourcePath && a.filter == b.filter && a.rotationDegrees == b.rotationDegrees &&
         a.crop == b.crop && a.adjustments == b.adjustments && a.annotations == b.annotations
+
+/** How long an undo save waits, off the main thread, for the locked-folder setting's first read before counting it as locked. */
+private const val LOCKED_FOLDERS_WAIT_MS = 2_000L
+
+/**
+ * The lock every whole-row write of a document's record takes (W6-B, replacing a coroutine Mutex that the page commits
+ * could only take through runBlocking inside a `synchronized` PDF lock). A plain [ReentrantLock]: every holder runs
+ * only database and file work under it and never suspends (the block is not a suspend lambda, so a suspending call
+ * does not compile). Holders: [DocumentStore.commitPages], [DocumentStore.commitStructure],
+ * [DocumentStore.mutateDocument], DocumentCatalog's folder rename and delete, and DocumentTrash.restore. Lock order: a
+ * document's PDF lock, then this lock, then the bin's lock; nothing takes a PDF lock while holding this one.
+ * Debug builds check that it is never taken on the main thread, where waiting for it would freeze the screen.
+ */
+internal class MetadataLock {
+    private val lock = ReentrantLock()
+
+    fun <T> withLock(block: () -> T): T {
+        assertNotMainThread()
+        lock.lock()
+        try {
+            return block()
+        } finally {
+            lock.unlock()
+        }
+    }
+
+    internal val isHeldByCurrentThread: Boolean get() = lock.isHeldByCurrentThread
+
+    companion object {
+        /** True where the check applies: debug builds. Tests may switch it to check the check itself. */
+        @Volatile internal var checkMainThread: Boolean = BuildConfig.DEBUG
+
+        internal fun assertNotMainThread() {
+            if (checkMainThread && Looper.myLooper() == Looper.getMainLooper()) {
+                throw IllegalStateException("Document metadata lock taken on the main thread")
+            }
+        }
+    }
+}

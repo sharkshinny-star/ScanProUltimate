@@ -3,7 +3,6 @@ package com.example.scanpro.data
 import com.example.scanpro.model.ScanDocument
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import android.content.Context
 import android.os.SystemClock
@@ -13,7 +12,7 @@ import android.provider.Settings
 internal class DocumentTrash(private val store: DocumentStore) {
     private val db get() = store.db
     private val settings get() = store.settings
-    private suspend fun mutateDocument(id: String, block: suspend (ScanDocument) -> ScanDocument) = store.mutateDocument(id, block)
+    private suspend fun mutateDocument(id: String, block: (ScanDocument) -> ScanDocument) = store.mutateDocument(id, block)
     private fun deleteDocumentFilesAndRecord(doc: ScanDocument) = store.deleteDocumentFilesAndRecord(doc)
 
     /** How many recycle-bin documents are deleted for good within the next [withinMs], under the retention setting. */
