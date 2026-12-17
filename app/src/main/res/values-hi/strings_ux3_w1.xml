@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- U4: clear button in the Scan saved sheet's Name field -->
+    <string name="ux3_sheet_clear_name">नाम हटाएँ</string>
+    <!-- U2: shown for a moment while an ID card or passport finishes by itself after the last side -->
+    <string name="ux3_scan_id_both_sides_captured">आगे और पीछे दोनों हो गए</string>
+    <string name="ux3_scan_id_captured">ID हो गई</string>
+    <string name="ux3_scan_passport_captured">पासपोर्ट के पन्ने हो गए</string>
+</resources>

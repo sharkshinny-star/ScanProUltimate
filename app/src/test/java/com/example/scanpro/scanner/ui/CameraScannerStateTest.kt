@@ -213,12 +213,19 @@ class CameraScannerStateTest {
     }
 
     @Test
-    fun `the first detect mode is Manual and is saved once, a saved choice is kept`() {
-        assertEquals(DetectMode.MANUAL, firstDetectMode(prefs, freshInstall = true))
-        assertEquals("MANUAL", prefs.getString("detect", null))
-        prefs.edit { putString("detect", "AUTO") }
-        assertEquals(DetectMode.AUTO, firstDetectMode(prefs, freshInstall = false))
+    fun `a new install opens in Auto, saved once, and a later update cannot flip it`() {
+        assertEquals(DetectMode.AUTO, firstDetectMode(prefs, freshInstall = true))
         assertEquals("AUTO", prefs.getString("detect", null))
+        assertEquals(DetectMode.AUTO, firstDetectMode(prefs, freshInstall = false))
+    }
+
+    @Test
+    fun `an update with no saved choice keeps Manual, and a saved choice is kept`() {
+        assertEquals(DetectMode.MANUAL, firstDetectMode(prefs, freshInstall = false))
+        assertEquals("MANUAL", prefs.getString("detect", null))
+        prefs.edit { putString("detect", "NO_DETECT") }
+        assertEquals(DetectMode.NO_DETECT, firstDetectMode(prefs, freshInstall = true, touchExploration = true))
+        assertEquals("NO_DETECT", prefs.getString("detect", null))
     }
 
     @Test

@@ -61,4 +61,27 @@ class CaptureSessionPolicyTest {
         assertTrue(rearmAfterCaptureError(ImageCapture.ERROR_CAPTURE_FAILED))
         assertTrue(rearmAfterCaptureError(ImageCapture.ERROR_CAMERA_CLOSED))
     }
+
+    @Test
+    fun `an ID card finishes by itself after the last side (U2)`() {
+        // Both sides: the front alone waits, the back finishes.
+        assertFalse(idAutoFinish(isIdCard = true, pageCount = 1, pageLimit = 2))
+        assertTrue(idAutoFinish(isIdCard = true, pageCount = 2, pageLimit = 2))
+        // One side finishes after the one shot.
+        assertTrue(idAutoFinish(isIdCard = true, pageCount = 1, pageLimit = 1))
+        // A passport finishes only when all four pages are in; fewer wait for Done.
+        assertFalse(idAutoFinish(isIdCard = true, pageCount = 3, pageLimit = IdCardKind.PASSPORT_MAX_PAGES))
+        assertTrue(idAutoFinish(isIdCard = true, pageCount = IdCardKind.PASSPORT_MAX_PAGES, pageLimit = IdCardKind.PASSPORT_MAX_PAGES))
+        // Other modes never do.
+        assertFalse(idAutoFinish(isIdCard = false, pageCount = 2, pageLimit = 2))
+        assertFalse(idAutoFinish(isIdCard = false, pageCount = 1, pageLimit = 1))
+    }
+
+    @Test
+    fun `the confirmation names what was captured`() {
+        assertEquals(com.example.scanpro.R.string.ux3_scan_id_both_sides_captured, idAutoFinishStatusRes(IdCardKind.BOTH_SIDES))
+        assertEquals(com.example.scanpro.R.string.ux3_scan_id_captured, idAutoFinishStatusRes(IdCardKind.ONE_SIDE))
+        assertEquals(com.example.scanpro.R.string.ux3_scan_passport_captured, idAutoFinishStatusRes(IdCardKind.PASSPORT))
+        assertTrue("short enough to read at a glance", ID_AUTO_FINISH_DELAY_MS in 500L..1_000L)
+    }
 }

@@ -14,15 +14,24 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** Default capture mode is Manual and HD capture is enabled on fresh and updated installs; a saved choice wins. */
+/**
+ * U1: a new install, or a phone with a screen reader on, starts in Auto; an update with no saved choice keeps Manual, its
+ * earlier default; a saved choice always wins. HD capture is on by default.
+ */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class AutoCaptureDefaultTest {
     private val modes = listOf("AUTO", "MANUAL", "NO_DETECT")
 
     @Test
-    fun aNewInstallStartsInManual() {
-        assertEquals("MANUAL", initialDetectMode(saved = null, freshInstall = true, known = modes))
+    fun aNewInstallStartsInAuto() {
+        assertEquals("AUTO", initialDetectMode(saved = null, freshInstall = true, known = modes))
+    }
+
+    @Test
+    fun aScreenReaderPhoneStartsInAutoEvenWhenUpdated() {
+        assertEquals("AUTO", initialDetectMode(saved = null, freshInstall = false, known = modes, touchExploration = true))
+        assertEquals("MANUAL", initialDetectMode(saved = "MANUAL", freshInstall = false, known = modes, touchExploration = true))
     }
 
     @Test
@@ -36,8 +45,9 @@ class AutoCaptureDefaultTest {
             assertEquals(saved, initialDetectMode(saved, freshInstall = true, known = modes))
             assertEquals(saved, initialDetectMode(saved, freshInstall = false, known = modes))
         }
-        // A name from another version that no longer exists falls back to Manual.
-        assertEquals("MANUAL", initialDetectMode("SMART", freshInstall = true, known = modes))
+        // A name from another version that no longer exists counts as no choice: a new install gets Auto, an update Manual.
+        assertEquals("AUTO", initialDetectMode("SMART", freshInstall = true, known = modes))
+        assertEquals("MANUAL", initialDetectMode("SMART", freshInstall = false, known = modes))
     }
 
     @Test

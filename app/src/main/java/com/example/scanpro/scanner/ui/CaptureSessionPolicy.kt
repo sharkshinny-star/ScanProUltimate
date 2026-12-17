@@ -2,6 +2,7 @@ package com.example.scanpro.scanner.ui
 
 import androidx.camera.core.ImageCapture
 import androidx.lifecycle.Lifecycle
+import com.example.scanpro.R
 
 /**
  * Whether the camera screen's session folder (the pages shot so far) is deleted when the screen leaves composition.
@@ -43,6 +44,26 @@ internal fun releaseClaimOnDispose(completed: Boolean, changingConfigurations: B
 /** Both sides of an ID card are shot and still two pages: Done must put them on one page before saving or reviewing. */
 internal fun idCardNeedsComposing(isIdCard: Boolean, bothSides: Boolean, composed: Boolean, pageCount: Int, retaking: Boolean): Boolean =
     isIdCard && bothSides && !composed && pageCount == 2 && !retaking
+
+/** How long "Both sides captured" shows before the ID card goes on to the review by itself. */
+internal const val ID_AUTO_FINISH_DELAY_MS = 800L
+
+/**
+ * U2: whether the shot that was just taken finishes an ID card or passport scan by itself. True in ID mode once the
+ * session holds all the pages it takes ([pageLimit]: both sides, the single side, or a passport's four pages), so
+ * nobody has to find Done after the last side. A passport with fewer than four pages still waits for Done (it may have
+ * just the data page). A retake finishes on its own already and is not asked here. A side whose outline is still being
+ * found does not hold this back: finishing waits for it ([CameraScannerScreen]'s finishScan joins the crop jobs).
+ */
+internal fun idAutoFinish(isIdCard: Boolean, pageCount: Int, pageLimit: Int): Boolean =
+    isIdCard && pageLimit > 0 && pageCount >= pageLimit
+
+/** The confirmation under the viewfinder while an ID card or passport finishes by itself. */
+internal fun idAutoFinishStatusRes(kind: IdCardKind): Int = when (kind) {
+    IdCardKind.BOTH_SIDES -> R.string.ux3_scan_id_both_sides_captured
+    IdCardKind.ONE_SIDE -> R.string.ux3_scan_id_captured
+    IdCardKind.PASSPORT -> R.string.ux3_scan_passport_captured
+}
 
 /** How the quit dialog's "Save n pages" saves. */
 internal enum class QuitSaveRoute {

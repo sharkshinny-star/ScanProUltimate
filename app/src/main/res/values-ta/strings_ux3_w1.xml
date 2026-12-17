@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- U4: clear button in the Scan saved sheet's Name field -->
+    <string name="ux3_sheet_clear_name">பெயரை அழிக்கவும்</string>
+    <!-- U2: shown for a moment while an ID card or passport finishes by itself after the last side -->
+    <string name="ux3_scan_id_both_sides_captured">இரு பக்கங்களும் எடுக்கப்பட்டன</string>
+    <string name="ux3_scan_id_captured">ID எடுக்கப்பட்டது</string>
+    <string name="ux3_scan_passport_captured">பாஸ்போர்ட் பக்கங்கள் எடுக்கப்பட்டன</string>
+</resources>

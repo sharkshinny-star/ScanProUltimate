@@ -270,11 +270,13 @@ import kotlinx.coroutines.NonCancellable
 internal const val AUTO_HINT_SEEN = "auto_hint_seen"
 
 /**
- * The detect mode the camera opens in: a valid [saved] choice wins; with none, Manual is the default for
- * fresh and updated installs alike. [known] is every mode's name.
+ * The detect mode the camera opens in (U1): a valid [saved] choice always wins, so everyone who has already used the
+ * camera keeps theirs. With none, a new install opens in Auto (it captures by itself, which a first scan wants), and so
+ * does a phone with a screen reader on ([touchExploration]: finding the shutter by touch is the hard part). An update
+ * from a version that never saved a choice keeps Manual, its earlier default. [known] is every mode's name.
  */
-internal fun initialDetectMode(saved: String?, freshInstall: Boolean, known: List<String>): String =
-    saved?.takeIf { it in known } ?: "MANUAL"
+internal fun initialDetectMode(saved: String?, freshInstall: Boolean, known: List<String>, touchExploration: Boolean = false): String =
+    saved?.takeIf { it in known } ?: if (freshInstall || touchExploration) "AUTO" else "MANUAL"
 
 /** High-resolution (HD) capture is enabled by default unless the user has explicitly turned it off. */
 internal fun initialHdCapture(saved: Boolean?): Boolean = saved ?: true
@@ -315,6 +317,11 @@ internal fun showsLiveGuidance(guidance: Guidance): Boolean = guidance != Guidan
 internal fun isFreshInstall(context: Context): Boolean = runCatching {
     val info = context.packageManager.getPackageInfo(context.packageName, 0)
     info.firstInstallTime == info.lastUpdateTime
+}.getOrDefault(false)
+
+/** A screen reader (TalkBack) is on: the phone is explored by touch. */
+internal fun isTouchExplorationOn(context: Context): Boolean = runCatching {
+    (context.getSystemService(Context.ACCESSIBILITY_SERVICE) as? android.view.accessibility.AccessibilityManager)?.isTouchExplorationEnabled == true
 }.getOrDefault(false)
 
 internal enum class DetectMode(@StringRes val label: Int) { AUTO(R.string.scan_detect_auto), MANUAL(R.string.scan_detect_manual), NO_DETECT(R.string.scan_detect_no_detect) }
@@ -1111,6 +1118,8 @@ fun CameraScannerScreen(
 
     // Each ID card side's crop as it is worked out after the shot, by page; Done waits for both before composing.
     val idCropJobs = remember { HashMap<String, Job>() }
+    // U2: how long the "captured" confirmation shows before an ID card or passport finishes by itself (0 with animations off).
+    val idFinishDelayMs = if (rememberMotionEnabled()) ID_AUTO_FINISH_DELAY_MS else 0L
 
     fun finishScan(save: Boolean = false) {
         (earlierDeletes.drain() + listOfNotNull(pendingDelete)).forEach { deleteInBackground(File(it.uri.path.orEmpty())) }
@@ -1338,8 +1347,13 @@ fun CameraScannerScreen(
                         }
                     }
                     if (idMode) idCropJobs[captured.toString()] = cropJob
+                    // U2: the last side of an ID card (or the last page of a passport) finishes the scan by itself, after a
+                    // short confirmation: no "tap Done". Not for a retake, which already finishes on its own below.
+                    val idAutoFinishNow = !replacing && retakeOfPage == null &&
+                        idAutoFinish(scanState.scanMode == ScanMode.ID_CARD, pages.size, pageLimit)
                     status = when {
                         replacing -> resources.getString(R.string.scan_status_page_retaken, retakeAt + 1)
+                        idAutoFinishNow -> resources.getString(idAutoFinishStatusRes(scanState.idKind))
                         scanState.scanMode == ScanMode.ID_CARD && scanBothSides && pages.size == 1 -> resources.getString(R.string.scan_status_front_saved)
                         scanState.scanMode == ScanMode.ID_CARD && scanState.idKind == IdCardKind.PASSPORT && pages.size < pageLimit ->
                             resources.getString(R.string.scan_status_passport_saved, pageLimit)
@@ -1351,7 +1365,18 @@ fun CameraScannerScreen(
                         scanState.reviewIndex = retakeAt
                         scanState.retakeIndex = -1
                         scanState.reviewing = true
-                    } else if (retakeOfPage != null) finishScan() else flyIntoCounter(raw)
+                    } else if (retakeOfPage != null) finishScan() else {
+                        flyIntoCounter(raw)
+                        if (idAutoFinishNow) {
+                            scope.launch {
+                                delay(idFinishDelayMs)
+                                // Done, a quit or the review may have taken over meanwhile; only the same full set goes on.
+                                if (idAutoFinish(scanState.scanMode == ScanMode.ID_CARD, pages.size, pageLimit) &&
+                                    !scanState.completed && !scanState.processing && !scanState.reviewing && !scanState.capturing
+                                ) finishScan()
+                            }
+                        }
+                    }
                 }
 
         fun onPhotoFailed(exception: ImageCaptureException) {

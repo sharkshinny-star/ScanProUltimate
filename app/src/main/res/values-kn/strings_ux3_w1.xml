@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- U4: clear button in the Scan saved sheet's Name field -->
+    <string name="ux3_sheet_clear_name">ಹೆಸರನ್ನು ತೆರವುಗೊಳಿಸಿ</string>
+    <!-- U2: shown for a moment while an ID card or passport finishes by itself after the last side -->
+    <string name="ux3_scan_id_both_sides_captured">ಎರಡೂ ಬದಿಗಳು ತೆಗೆಯಲಾಗಿದೆ</string>
+    <string name="ux3_scan_id_captured">ID ತೆಗೆಯಲಾಗಿದೆ</string>
+    <string name="ux3_scan_passport_captured">ಪಾಸ್‌ಪೋರ್ಟ್ ಪುಟಗಳು ತೆಗೆಯಲಾಗಿದೆ</string>
+</resources>

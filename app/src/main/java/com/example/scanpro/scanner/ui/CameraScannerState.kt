@@ -428,13 +428,13 @@ internal class CameraScannerState(
 }
 
 /**
- * U2 (F395): the detect mode a new camera screen opens in. Anyone updating keeps their saved choice, or Manual (the
- * earlier default) if they never chose ([initialDetectMode]). The default is saved the first time, so a later update
- * cannot flip it.
+ * U2 (F395), U1 (UX3): the detect mode a new camera screen opens in. Anyone who has used the camera keeps their saved
+ * choice; a new install (or a screen-reader phone) with none starts in Auto, an update with none keeps Manual, the
+ * earlier default ([initialDetectMode]). The default is saved the first time, so a later update cannot flip it.
  */
-internal fun firstDetectMode(prefs: ScannerPrefs, freshInstall: Boolean): DetectMode {
+internal fun firstDetectMode(prefs: ScannerPrefs, freshInstall: Boolean, touchExploration: Boolean = false): DetectMode {
     val saved = prefs.getString("detect", null)
-    val name = initialDetectMode(saved, freshInstall = freshInstall, known = DetectMode.entries.map { it.name })
+    val name = initialDetectMode(saved, freshInstall = freshInstall, known = DetectMode.entries.map { it.name }, touchExploration = touchExploration)
     if (saved != name) prefs.edit { putString("detect", name) }
     return DetectMode.valueOf(name)
 }
@@ -458,7 +458,7 @@ internal fun rememberCameraScannerState(
             prefs,
             initialFolder = initialFolder,
             initialMode = initialMode,
-            startDetectMode = firstDetectMode(prefs, isFreshInstall(context)),
+            startDetectMode = firstDetectMode(prefs, isFreshInstall(context), isTouchExplorationOn(context)),
         )
     }
 }

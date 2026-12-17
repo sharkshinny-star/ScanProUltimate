@@ -44,9 +44,10 @@ class CameraScannerCharacterisationTest {
     }
 
     @Test
-    fun `detect mode defaults to Manual and keeps a valid saved choice`() {
+    fun `detect mode defaults to Auto on a new install, Manual on an update, and keeps a valid saved choice`() {
         val known = listOf("AUTO", "MANUAL", "NO_DETECT")
-        assertEquals("MANUAL", initialDetectMode(null, freshInstall = true, known = known))
+        assertEquals("AUTO", initialDetectMode(null, freshInstall = true, known = known))
+        assertEquals("MANUAL", initialDetectMode(null, freshInstall = false, known = known))
         assertEquals("AUTO", initialDetectMode("AUTO", freshInstall = false, known = known))
         assertEquals("NO_DETECT", initialDetectMode("NO_DETECT", freshInstall = true, known = known))
         assertEquals("MANUAL", initialDetectMode("SMART", freshInstall = false, known = known))
