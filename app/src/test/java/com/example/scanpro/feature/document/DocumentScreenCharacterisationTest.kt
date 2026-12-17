@@ -15,6 +15,10 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -222,7 +226,8 @@ class DocumentScreenCharacterisationTest {
         val pagesLine = app.getString(R.string.doc_details_pages, 2)
         compose.onNodeWithContentDescription(app.getString(R.string.doc_more_options)).performClick()
         compose.waitForIdle()
-        compose.onNodeWithText(app.getString(R.string.doc_details)).performClick()
+        // The Insights tab is now called Details too (U9): the menu item is the one that is not a tab.
+        compose.onAllNodes(hasText(app.getString(R.string.doc_details)) and !hasRole(Role.Tab)).onFirst().performClick()
         compose.waitForIdle()
         compose.onNodeWithText(pagesLine).assertExists()
         compose.onNodeWithText(app.getString(R.string.common_close)).performClick()
@@ -230,3 +235,5 @@ class DocumentScreenCharacterisationTest {
         compose.onNodeWithText(pagesLine).assertDoesNotExist()
     }
 }
+
+private fun hasRole(role: Role) = SemanticsMatcher("has role $role") { it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Role) == role }
