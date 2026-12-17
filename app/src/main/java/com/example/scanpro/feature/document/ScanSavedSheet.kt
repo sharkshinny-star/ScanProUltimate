@@ -28,6 +28,13 @@ import androidx.compose.material.icons.filled.AddAPhoto
 import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.IconButton
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.material.icons.automirrored.filled.ManageSearch
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Description
@@ -42,7 +49,6 @@ import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Print
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -255,15 +261,11 @@ fun ScanSavedSheet(
                 }
             }
             Spacer(Modifier.height(16.dp))
-            OutlinedTextField(
-                value = name,
-                onValueChange = { typedName = it.takeWhole(120) },
-                label = { Text(stringResource(R.string.doc_name)) },
-                singleLine = true,
-                enabled = !busy,
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { focus.clearFocus(); commitName() }),
-                modifier = Modifier.fillMaxWidth()
+            SheetNameField(
+                name = name,
+                busy = busy,
+                onNameChange = { typedName = it.takeWhole(120) },
+                onDone = { focus.clearFocus(); commitName() }
             )
             // The one thing most people do next: share the PDF. The name and folder were chosen on the review before saving.
             Spacer(Modifier.height(14.dp))
@@ -371,15 +373,77 @@ fun ScanSavedSheet(
           }
             Spacer(Modifier.height(10.dp))
             // Done is pinned under the scrolling options and is the only button there; the way on (Scan another, Add pages) is under More options.
-            Button(onClick = then { }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.common_done)) }
+            // Tonal, not filled: Share as PDF above is the one main action (U5).
+            FilledTonalButton(onClick = then { }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag(SCAN_SAVED_DONE_TAG)) { Text(stringResource(R.string.common_done)) }
             Spacer(Modifier.height(16.dp))
         }
     }
 }
 
+internal const val SCAN_SAVED_NAME_TAG = "scanSavedName"
+internal const val SCAN_SAVED_NAME_CLEAR_TAG = "scanSavedNameClear"
+internal const val SCAN_SAVED_DONE_TAG = "scanSavedDone"
 internal const val SCAN_SAVED_FOLDER_TAG = "scanSavedFolder"
 internal const val SCAN_SAVED_MORE_TAG = "scanSavedMore"
 internal const val SCAN_SAVED_READING_TAG = "scanSavedReading"
+
+/**
+ * The sheet's Name field (U4). The first time it is focused the old name is selected, so typing replaces it (a long
+ * generated name used to have to be deleted by hand), and a clear button (48 dp, inside the field) empties it in one
+ * tap. The caret/selection is held here so the select-all survives the tap that placed the cursor.
+ */
+@Composable
+internal fun SheetNameField(name: String, busy: Boolean, onNameChange: (String) -> Unit, onDone: () -> Unit, modifier: Modifier = Modifier) {
+    var field by remember { mutableStateOf(TextFieldValue(name)) }
+    // The field follows [name] (the title the text gave a moment after saving, a cut-short entry); the held value keeps
+    // the selection and the keyboard's composing region while they agree.
+    val shown = if (field.text == name) field else TextFieldValue(name)
+    var selectedOnce by remember { mutableStateOf(false) }
+    var selectAllNext by remember { mutableStateOf(false) }
+    val requester = remember { FocusRequester() }
+    OutlinedTextField(
+        value = shown,
+        onValueChange = { value ->
+            if (selectAllNext && value.text == shown.text) {
+                // The tap that focused the field is placing the caret: keep the whole name selected instead.
+                selectAllNext = false
+                field = TextFieldValue(shown.text, TextRange(0, shown.text.length))
+            } else {
+                selectAllNext = false
+                field = value
+                onNameChange(value.text)
+            }
+        },
+        label = { Text(stringResource(R.string.doc_name)) },
+        singleLine = true,
+        enabled = !busy,
+        trailingIcon = if (name.isEmpty() || busy) null else ({
+            IconButton(
+                onClick = {
+                    field = TextFieldValue("")
+                    onNameChange("")
+                    requester.requestFocus()
+                },
+                modifier = Modifier.requiredSize(48.dp).testTag(SCAN_SAVED_NAME_CLEAR_TAG)
+            ) {
+                Icon(Icons.Default.Close, contentDescription = stringResource(R.string.ux3_sheet_clear_name), modifier = Modifier.size(20.dp))
+            }
+        }),
+        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+        keyboardActions = KeyboardActions(onDone = { onDone() }),
+        modifier = modifier
+            .fillMaxWidth()
+            .focusRequester(requester)
+            .onFocusChanged { state ->
+                if (state.isFocused && !selectedOnce) {
+                    selectedOnce = true
+                    selectAllNext = true
+                    field = TextFieldValue(shown.text, TextRange(0, shown.text.length))
+                }
+            }
+            .testTag(SCAN_SAVED_NAME_TAG)
+    )
+}
 
 /**
  * The folder the saved scan is in ("No folder" for none), as a full-width row at least 48 dp tall that opens the folder

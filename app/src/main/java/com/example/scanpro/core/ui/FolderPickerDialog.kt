@@ -36,7 +36,8 @@ internal const val FOLDER_NAME_FIELD_TAG = "folder-name-field"
 
 /**
  * Picks an existing folder, types a new one, or chooses no folder (confirmed as ""). Used to move documents in Files
- * and to choose where a new scan is saved.
+ * and to choose where a new scan is saved. Tapping a folder in the list confirms it at once (U4); the field and the
+ * button are for a new name.
  */
 @Composable
 internal fun FolderPickerDialog(
@@ -53,7 +54,7 @@ internal fun FolderPickerDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
-            FolderPickerFields(name, { name = it }, folders, onDone = { if (name.isNotBlank()) onConfirm(name.trim()) })
+            FolderPickerFields(name, { name = it }, folders, onDone = { if (name.isNotBlank()) onConfirm(name.trim()) }, onPick = { onConfirm(it) })
         },
         confirmButton = {
             Button(onClick = { onConfirm(name.trim()) }, enabled = name.isNotBlank()) { Text(confirmLabel) }
@@ -69,7 +70,14 @@ internal fun FolderPickerDialog(
 
 /** The dialog's body, apart from its window, so a layout test can render the real field and folder list. */
 @Composable
-internal fun FolderPickerFields(name: String, onNameChange: (String) -> Unit, folders: List<String>, onDone: () -> Unit) {
+internal fun FolderPickerFields(
+    name: String,
+    onNameChange: (String) -> Unit,
+    folders: List<String>,
+    onDone: () -> Unit,
+    /** A tap on an existing folder. The dialog confirms it; by default it only fills the field. */
+    onPick: (String) -> Unit = onNameChange
+) {
     Column {
         OutlinedTextField(
             value = name,
@@ -86,7 +94,7 @@ internal fun FolderPickerFields(name: String, onNameChange: (String) -> Unit, fo
             Spacer(Modifier.height(8.dp))
             LazyColumn(Modifier.heightIn(max = 240.dp)) {
                 items(folders, key = { it }, contentType = { "folder_item" }) { existing ->
-                    TextButton(onClick = { onNameChange(existing) }, modifier = Modifier.fillMaxWidth()) {
+                    TextButton(onClick = { onPick(existing) }, modifier = Modifier.fillMaxWidth()) {
                         Icon(Icons.Rounded.Folder, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
                         Text(existing, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
