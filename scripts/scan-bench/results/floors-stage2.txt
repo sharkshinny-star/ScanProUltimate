@@ -3,70 +3,70 @@ stage 2c bench (R150, F445): default look, stage 2c steps off / on; zoneC and gh
 == glare_band   probe: page true  | glare cells 38 lift 0.47 paper 213 | ghost share 0.000 depth 0.000 step 4.0 paper 0.98 lifted false
 filter     2c  |  zoneC |  ghost | contrast | faint% |    dE
 input          |   52.3 | -14.03 |     65.0 |     69 |  14.4
-AUTO       off |   76.0 |  -0.24 |     93.6 |     81 |   8.7
-AUTO       on  |   95.2 |  -0.24 |     98.4 |     81 |   8.7
-COLOR      off |   75.8 |  -0.24 |     93.5 |     81 |   8.7
-COLOR      on  |   95.0 |  -0.24 |     98.4 |     81 |   8.7
-GRAY       off |   75.1 |  -0.03 |     93.5 |     37 |  67.4
-GRAY       on  |   94.7 |  -0.03 |     98.4 |     37 |  67.4
-BW         off |  100.0 |   0.00 |    100.0 |     50 |  79.4
-BW         on  |  100.0 |   0.00 |    100.0 |     50 |  79.4
-WHITEBOARD off |   82.7 |   0.00 |     95.6 |     65 |  33.0
-WHITEBOARD on  |   98.3 |   0.00 |     99.6 |     65 |  33.0
+AUTO       off |   75.9 |  -0.24 |     93.5 |     81 |   8.7
+AUTO       on  |   95.1 |  -0.24 |     98.4 |     81 |   8.7
+COLOR      off |   75.7 |  -0.24 |     93.5 |     81 |   8.7
+COLOR      on  |   94.9 |  -0.24 |     98.3 |     81 |   8.7
+GRAY       off |   75.7 |  -0.25 |     93.5 |     46 |  67.5
+GRAY       on  |   94.9 |  -0.25 |     98.3 |     46 |  67.5
+BW         off |  100.0 |   0.00 |    100.0 |     49 |  79.4
+BW         on  |  100.0 |   0.00 |    100.0 |     49 |  79.4
+WHITEBOARD off |   82.6 |   0.00 |     95.6 |     65 |  33.0
+WHITEBOARD on  |   98.2 |   0.00 |     99.5 |     65 |  33.0
 
 == glare_wash   probe: page true  | glare cells  0 lift 0.00 paper 247 | ghost share 0.000 depth 0.000 step 4.0 paper 0.97 lifted false
 filter     2c  |  zoneC |  ghost | contrast | faint% |    dE
 input          |   45.7 |  -1.07 |     77.5 |    100 |   0.0
-AUTO       off |   52.5 |   0.00 |     90.6 |    106 |   1.8
-AUTO       on  |   52.5 |   0.00 |     90.6 |    106 |   1.8
-COLOR      off |   52.3 |   0.00 |     90.4 |    106 |   1.8
-COLOR      on  |   52.3 |   0.00 |     90.4 |    106 |   1.8
-GRAY       off |   51.1 |   0.00 |     89.7 |     37 |  65.4
-GRAY       on  |   51.1 |   0.00 |     89.7 |     37 |  65.4
-BW         off |   99.3 |   0.00 |     99.9 |     47 |  76.5
-BW         on  |   99.3 |   0.00 |     99.9 |     47 |  76.5
-WHITEBOARD off |   51.3 |   0.00 |     95.2 |    131 |  31.1
-WHITEBOARD on  |   51.3 |   0.00 |     95.2 |    131 |  31.1
+AUTO       off |   52.4 |   0.00 |     90.5 |    106 |   1.8
+AUTO       on  |   52.4 |   0.00 |     90.5 |    106 |   1.8
+COLOR      off |   52.3 |   0.00 |     90.3 |    106 |   1.8
+COLOR      on  |   52.3 |   0.00 |     90.3 |    106 |   1.8
+GRAY       off |   52.2 |   0.00 |     90.1 |     54 |  66.0
+GRAY       on  |   52.2 |   0.00 |     90.1 |     54 |  66.0
+BW         off |   99.3 |   0.00 |     99.9 |     46 |  76.5
+BW         on  |   99.3 |   0.00 |     99.9 |     46 |  76.5
+WHITEBOARD off |   51.2 |   0.00 |     95.2 |    131 |  31.1
+WHITEBOARD on  |   51.2 |   0.00 |     95.2 |    131 |  31.1
 
 == show_through   probe: page true  | glare cells  0 lift 0.00 paper 247 | ghost share 0.120 depth 0.061 step 4.0 paper 0.97 lifted false
 filter     2c  |  zoneC |  ghost | contrast | faint% |    dE
 input          |   77.2 |   5.24 |     80.5 |     99 |   5.1
-AUTO       off |   91.4 |   4.73 |     94.3 |    104 |   4.3
-AUTO       on  |   91.4 |   4.73 |     94.3 |    104 |   4.3
-COLOR      off |   91.2 |   4.73 |     94.1 |    104 |   4.3
-COLOR      on  |   91.2 |   4.73 |     94.1 |    104 |   4.3
-GRAY       off |   92.6 |   2.98 |     93.8 |     36 |  65.5
-GRAY       on  |   92.6 |   2.98 |     93.8 |     36 |  65.5
-BW         off |  100.0 |   0.00 |    100.0 |     47 |  76.5
-BW         on  |  100.0 |   0.00 |    100.0 |     47 |  76.5
-WHITEBOARD off |   99.7 |   0.00 |     99.2 |    125 |  26.4
-WHITEBOARD on  |   99.7 |   0.00 |     99.2 |    125 |  26.4
+AUTO       off |   91.3 |   4.71 |     94.2 |    104 |   4.3
+AUTO       on  |   91.3 |   4.71 |     94.2 |    104 |   4.3
+COLOR      off |   91.1 |   4.71 |     94.0 |    104 |   4.3
+COLOR      on  |   91.1 |   4.71 |     94.0 |    104 |   4.3
+GRAY       off |   91.0 |   4.72 |     93.9 |     52 |  66.2
+GRAY       on  |   91.0 |   4.72 |     93.9 |     52 |  66.2
+BW         off |  100.0 |   0.00 |    100.0 |     46 |  76.5
+BW         on  |  100.0 |   0.00 |    100.0 |     46 |  76.5
+WHITEBOARD off |   99.7 |   0.00 |     99.1 |    125 |  26.4
+WHITEBOARD on  |   99.7 |   0.00 |     99.1 |    125 |  26.4
 
 == show_through_light   probe: page true  | glare cells  0 lift 0.00 paper 247 | ghost share 0.063 depth 0.037 step 4.0 paper 0.97 lifted false
 filter     2c  |  zoneC |  ghost | contrast | faint% |    dE
 input          |   79.2 |   2.80 |     80.8 |     99 |   2.7
-AUTO       off |   93.8 |   2.06 |     94.6 |    105 |   2.3
-AUTO       on  |   93.8 |   2.06 |     94.6 |    105 |   2.3
-COLOR      off |   93.5 |   2.06 |     94.4 |    105 |   2.3
-COLOR      on  |   93.5 |   2.06 |     94.4 |    105 |   2.3
-GRAY       off |   94.9 |   0.23 |     94.0 |     37 |  65.5
-GRAY       on  |   94.9 |   0.23 |     94.0 |     37 |  65.5
-BW         off |  100.0 |   0.00 |    100.0 |     47 |  76.5
-BW         on  |  100.0 |   0.00 |    100.0 |     47 |  76.5
-WHITEBOARD off |   99.6 |   0.00 |     99.2 |    127 |  28.9
-WHITEBOARD on  |   99.6 |   0.00 |     99.2 |    127 |  28.9
+AUTO       off |   93.7 |   2.06 |     94.5 |    105 |   2.3
+AUTO       on  |   93.7 |   2.06 |     94.5 |    105 |   2.3
+COLOR      off |   93.4 |   2.06 |     94.3 |    105 |   2.3
+COLOR      on  |   93.4 |   2.06 |     94.3 |    105 |   2.3
+GRAY       off |   93.3 |   2.07 |     94.1 |     53 |  66.1
+GRAY       on  |   93.3 |   2.07 |     94.1 |     53 |  66.1
+BW         off |  100.0 |   0.00 |    100.0 |     46 |  76.5
+BW         on  |  100.0 |   0.00 |    100.0 |     46 |  76.5
+WHITEBOARD off |   99.6 |   0.00 |     99.1 |    127 |  28.9
+WHITEBOARD on  |   99.6 |   0.00 |     99.1 |    127 |  28.9
 
 == show_through_pencil   probe: page true  | glare cells  0 lift 0.00 paper 0 | ghost share 0.158 depth 0.237 step 4.0 paper 0.99 lifted false
 filter     2c  |  zoneC |  ghost | contrast | faint% |    dE
 input          |    0.0 |  97.02 |     20.5 |     83 |  60.6
-AUTO       off |    0.0 | 100.00 |     99.6 |    187 |  78.6
-AUTO       on  |    0.0 | 100.00 |     99.6 |    187 |  78.6
+AUTO       off |    0.0 | 100.00 |     99.5 |    187 |  78.6
+AUTO       on  |    0.0 | 100.00 |     99.5 |    187 |  78.6
 COLOR      off |    0.0 | 100.00 |     99.5 |    187 |  78.6
 COLOR      on  |    0.0 | 100.00 |     99.5 |    187 |  78.6
-GRAY       off |    0.0 | 100.00 |     99.4 |     63 |  83.3
-GRAY       on  |    0.0 | 100.00 |     99.4 |     63 |  83.3
-BW         off |    0.0 | 100.00 |    100.0 |     56 |  84.7
-BW         on  |    0.0 | 100.00 |    100.0 |     56 |  84.7
+GRAY       off |    0.0 | 100.00 |     99.5 |     96 |  82.5
+GRAY       on  |    0.0 | 100.00 |     99.5 |     96 |  82.5
+BW         off |    0.0 | 100.00 |    100.0 |     54 |  84.7
+BW         on  |    0.0 | 100.00 |    100.0 |     54 |  84.7
 WHITEBOARD off |    0.0 | 100.00 |    100.0 |    195 |  84.6
 WHITEBOARD on  |    0.0 | 100.00 |    100.0 |    195 |  84.6
 

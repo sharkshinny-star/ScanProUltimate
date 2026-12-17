@@ -52,6 +52,16 @@ coloured ink keeps. The `enhance` mode scores contrast, which rewards harsher ou
 Photos: `datasets/docscanner/dev` and `datasets/owner` when present (`photos=`, `n=`). Baseline in
 `results/floors-natural.txt`, compared by `check-floors.sh` where the photos exist.
 
+`gradle -q run --args="fidelity"` (2026-12-17, `src/FidelityBench.kt`) measures what each named filter keeps of the photo
+against Original, Enhance on (`plain`: off), on the DocScanner dev and owner photos (`n=` per folder, default 40): fine
+detail in text areas and its correlation (after the photo's tones are mapped onto the filter's by one fitted curve, so
+cleaning is not counted as loss), colour error and chroma of clearly coloured pixels against the photo white-balanced onto
+the filter's paper, how far coloured marks stand from the paper, grey levels and clipping in smooth photo areas, overshoot
+(halo) beside strong edges, grain on paper, paper and ink L*. `preview` adds the preview check (each page enlarged to
+3,400 px and filtered there and at 1,280 px as a preview; mean grey difference after both are softened by σ 1 px), `jpeg`
+the storage check (B&W at 2,200 and 3,400 px as JPEG 96 and PNG; Colour JPEG 4:2:0 against 4:4:4), `pn=` pages for both,
+`dump=<dir>` the images. Results of 2026-12-17 before and after the filter-fidelity change: `results/fidelity-2026-12-17.txt`.
+
 `gradle -q run --args="t74 time"` measures the T74 filter work on the page filters: black and white on weak ink (normal, pencil, a very light pencil, a nearly empty toner cartridge, the same blurred) in six lighting scenes and with the enhance step on and off (ink kept, black specks on paper, fragmentation); text-edge sharpening candidates on a copy with headroom (overshoot, gain, noise); coloured paper (yellow, pink, blue) under Auto, Colour, Grey and Whiteboard (share of the paper's chroma kept, hue shift, paper lightness); and the time per 12 MP page. `only=` filters scenes by name (`only=none` runs just the timing). Results before and after T74 are in `results/t74-baseline.txt` and `results/t74-after.txt`; the T50 table before and after is in `results/t74-t50-baseline.txt` and `results/t74-t50-after.txt`.
 
 `gradle -q run --args="look photos=<folder> dir=<out>"` writes ScanPro's default look of every labelled photo (detector outline, perspective cut, the scene's default filter, Enhance on) as `<out>/<name>.jpg` plus `look.json`; `scripts/ab-kit/ab_kit.py` uses it for the blind A/B sheet (T88). `look selftest` checks it.

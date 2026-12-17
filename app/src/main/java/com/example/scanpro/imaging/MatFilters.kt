@@ -48,6 +48,20 @@ internal object MatFilters {
     private const val SAUVOLA_R = 128.0
     /** Radius (on the statistics copy) of the closing that finds the paper around a stroke, and how much darker than it ink must be. */
     private const val CLOSE_RADIUS = 2
+    /** B&W's solid-ink median is 5 px on a page this long (where it was tuned) and in proportion on other sizes. */
+    private const val SOLID_INK_MEDIAN_SIDE = 2200.0
+    /** [toGrey]: share of the channel spread taken from the luminance, above a dead zone that keeps sensor noise neutral. */
+    private const val GREY_COLOUR_WEIGHT = 0.25
+    private const val GREY_COLOUR_FROM = 16.0
+    /** [neutralisePaper]: a paper whose channels differ by less than this share is left as it is. */
+    private const val NEUTRAL_PAPER_SPREAD = 0.02
+    /** A B&W preview is thresholded at this many times its size, if that stays within [PREVIEW_SUPERSAMPLE_MAX_SIDE]. */
+    private const val PREVIEW_SUPERSAMPLE = 2.0
+    private const val PREVIEW_SUPERSAMPLE_MAX_SIDE = 3000.0
+    /** The unsharp mask's σ on the supersampled B&W preview (0.6 preview pixels). */
+    private const val PREVIEW_EDGE_SIGMA = 1.2
+    /** [sharpenSigma]'s floor. */
+    private const val MIN_SHARPEN_SIGMA = 0.5
     private const val INK_BELOW_PAPER = 0.03
     /** The closing check above applies only where the closed level is at least this bright, i.e. paper (T74 review). */
     private const val CLOSE_CHECK_MIN_PAPER = 140.0
@@ -71,7 +85,7 @@ internal object MatFilters {
      * The named filter followed by the user's tonal adjustments. Every named filter except Original starts from the
      * auto-enhanced page when the page's [PageAdjustments.enhance] is on (T50); Original stays the photo as taken.
      */
-    fun style(rgb: Mat, filter: PageFilter, adjustments: PageAdjustments, picture: Boolean? = null, prepared: Prep = Prep.PLAIN): Mat {
+    fun style(rgb: Mat, filter: PageFilter, adjustments: PageAdjustments, picture: Boolean? = null, prepared: Prep = Prep.PLAIN, preview: Boolean = false): Mat {
         // F514: with Enhance on, Auto Clean keeps the verdict made on the photo as taken (page or picture). A picture is
         // not enhanced first: Auto Clean's photo look already balances, levels and lifts it, and the two lifts stacked
         // doubled the grain of a dim photo.
@@ -85,22 +99,26 @@ internal object MatFilters {
             else -> Prep.ENHANCED
         }
         var page = if (enhance) rgb.then { AutoEnhance.apply(it) } else rgb
-        page = page.then { applyNamedFilter(it, filter, isPicture, prep) }
+        page = page.then { applyNamedFilter(it, filter, isPicture, prep, preview) }
         if (!adjustments.isTonallyNeutral()) page = page.then { applyUserAdjustments(it, adjustments.normalized()) }
         return page
     }
 
-    /** The whole look, in the order the page pipeline applies it. */
-    fun look(rgb: Mat, filter: PageFilter, adjustments: PageAdjustments): Mat =
-        style(cleanUp(rgb, adjustments), filter, adjustments)
+    /**
+     * The whole look, in the order the page pipeline applies it. [preview]: the picture stands for a larger saved page
+     * (the review, the adjustment dialog, the filter strip), so Black and white draws its edges as the saved page looks
+     * when shrunk to this size ([blackWhiteDocument]); every other step already follows the picture's size.
+     */
+    fun look(rgb: Mat, filter: PageFilter, adjustments: PageAdjustments, preview: Boolean = false): Mat =
+        style(cleanUp(rgb, adjustments), filter, adjustments, preview = preview)
 
     /** Applies [filter] to a 3-channel RGB image; returns [source] itself for the original look. */
-    internal fun applyNamedFilter(source: Mat, filter: PageFilter, picture: Boolean = false, prep: Prep = Prep.PLAIN): Mat = when (filter) {
+    internal fun applyNamedFilter(source: Mat, filter: PageFilter, picture: Boolean = false, prep: Prep = Prep.PLAIN, preview: Boolean = false): Mat = when (filter) {
         PageFilter.ORIGINAL -> source
         PageFilter.AUTO -> if (picture) autoPhoto(source) else smartAuto(source, prep)
         PageFilter.COLOR -> colourDocument(source, prep = prep)
         PageFilter.GRAY -> greyDocument(source, prep)
-        PageFilter.BW -> blackWhiteDocument(source, prep)
+        PageFilter.BW -> blackWhiteDocument(source, prep, preview)
         PageFilter.WHITEBOARD -> boardBase(source, prep).then { whiteboard(it) }
     }
 
@@ -238,19 +256,58 @@ internal object MatFilters {
         } else autoPhoto(rgb)
     }
 
-    /** Greyscale: [colourDocument] with the colour taken out, so the paper is white and even here too. */
+    /**
+     * Greyscale: [colourDocument] with the colour taken out, so the paper is white and even here too.
+     *
+     * 2026-12-17 (fidelity bench): after Enhance flattened the page, Grey divided out the light a second time, only to
+     * take off a coloured paper's tint Enhance keeps; on a page with a photo the second division read the photo's bright
+     * parts as paper and blew them out to white. The kept tint is one colour over the whole page, so it now comes off
+     * with three gains instead ([neutralisePaper]). And the grey keeps colour contrast ([toGrey]): a yellow highlighter
+     * or a light coloured mark no longer fades into the paper.
+     */
     internal fun greyDocument(rgb: Mat, prep: Prep = Prep.PLAIN): Mat {
-        // Grey keeps no tint: its paper is white, as the filter's note says. So it always divides out the light itself, even
-        // after Enhance flattened the page (F639): Enhance keeps a coloured paper's tint, which would come out grey here.
-        val colour = colourDocument(rgb, keepTint = false, prep = if (prep == Prep.FLATTENED) Prep.ENHANCED else prep)
-        val gray = Mat()
+        if (prep == Prep.FLATTENED) neutralisePaper(rgb)
+        val colour = colourDocument(rgb, keepTint = false, prep = prep)
+        toGrey(colour)
+        return colour
+    }
+
+    /** Takes the paper's tint (the median colour of the brightest tones) off [rgb] with one gain per channel, in place. */
+    private fun neutralisePaper(rgb: Mat) {
+        val tint = paperStats(rgb).tint ?: return
+        val top = tint.max()
+        if (top < 1.0 || (top - tint.min()) / top < NEUTRAL_PAPER_SPREAD) return
+        Core.multiply(rgb, Scalar(top / tint[0], top / tint[1], top / tint[2]), rgb)
+    }
+
+    /**
+     * [rgb] to grey in place (kept as three equal channels), keeping colour contrast: the luminance, made darker by
+     * [GREY_COLOUR_WEIGHT] of the channel spread above [GREY_COLOUR_FROM], in proportion to the luminance, so a light
+     * coloured mark keeps standing out from the paper. Plain luminance put a yellow highlighter (spread about 175) at 226
+     * on paper at 255, close to invisible; here it is about 191. A dark colour changes little (a navy block 63 -> 55), so
+     * it stays apart from black text. Neutral pixels (ink, paper, sensor noise under the dead zone) keep their luminance.
+     * Strip by strip: no second full-size image (T87). A simple form of colour-to-grey conversions that keep chromatic
+     * contrast (Gooch et al., "Color2Gray", SIGGRAPH 2005; Smith et al., "Apparent greyscale", Eurographics 2008).
+     */
+    internal fun toGrey(rgb: Mat) {
+        val gray = Mat(); val hi = Mat(); val lo = Mat(); val c = Mat()
         try {
-            Imgproc.cvtColor(colour, gray, Imgproc.COLOR_RGB2GRAY)
-            // Back into the colour page's own memory (T87): no second full-size image.
-            Imgproc.cvtColor(gray, colour, Imgproc.COLOR_GRAY2RGB)
-            return colour
+            forEachStrip(rgb.rows()) { from, to ->
+                val part = rgb.rowRange(from, to)
+                Imgproc.cvtColor(part, gray, Imgproc.COLOR_RGB2GRAY)
+                Core.extractChannel(part, hi, 0); hi.copyTo(lo)
+                for (k in 1..2) { Core.extractChannel(part, c, k); Core.max(hi, c, hi); Core.min(lo, c, lo) }
+                Core.subtract(hi, lo, hi)
+                // (spread − dead zone) · weight · luminance / 255, saturating at 0, taken from the luminance: a light colour
+                // (a highlighter) is darkened most, a dark one (a navy logo, blue ink) hardly, so it does not merge with black.
+                hi.convertTo(hi, CvType.CV_8U, GREY_COLOUR_WEIGHT, -GREY_COLOUR_FROM * GREY_COLOUR_WEIGHT)
+                Core.multiply(hi, gray, hi, 1.0 / 255.0)
+                Core.subtract(gray, hi, gray)
+                Imgproc.cvtColor(gray, part, Imgproc.COLOR_GRAY2RGB)
+                part.release()
+            }
         } finally {
-            gray.release()
+            listOf(gray, hi, lo, c).forEach(Mat::release)
         }
     }
 
@@ -262,25 +319,50 @@ internal object MatFilters {
      * of 2026-11-18 stays: the inside of a filled block (a logo, a table header, a stamp) matches its surroundings
      * and would come out white with only an outline left.
      */
-    internal fun blackWhiteDocument(rgb: Mat, prep: Prep = Prep.PLAIN): Mat {
+    internal fun blackWhiteDocument(rgb: Mat, prep: Prep = Prep.PLAIN, preview: Boolean = false): Mat {
         // F639: no second light division when Enhance already flattened the page (it merged faint pencil strokes).
         val flat = if (prep == Prep.FLATTENED) rgb else removeShadows(rgb, inPlace = true)
         val gray = Mat()
         val strokes = Mat()
         val solid = Mat()
+        val fine = Mat()
         try {
             Imgproc.cvtColor(flat, gray, Imgproc.COLOR_RGB2GRAY)
-            sauvola(gray, strokes, enhanced = prep != Prep.PLAIN)
-            Imgproc.threshold(gray, solid, SOLID_INK_LEVEL, 255.0, Imgproc.THRESH_BINARY)
-            // A block right at the level would come out speckled; the median makes each neighbourhood one or the other.
-            Imgproc.medianBlur(solid, solid, 5)
+            // A preview stands for a page two to three times its size, whose pure black edges, shrunk, are soft: a preview
+            // thresholded at its own size had stepped, heavier edges than the saved page (2026-12-17, fidelity bench). So a
+            // preview is thresholded at [PREVIEW_SUPERSAMPLE] times its size and averaged back down: the same strokes as
+            // the saved page, seen at preview size. A saved page stays pure black and white (the PDF's 1-bit path needs it).
+            val supersample = preview && max(gray.cols(), gray.rows()) * PREVIEW_SUPERSAMPLE <= PREVIEW_SUPERSAMPLE_MAX_SIDE
+            val work = if (supersample) fine.also {
+                Imgproc.resize(gray, it, Size(), PREVIEW_SUPERSAMPLE, PREVIEW_SUPERSAMPLE, Imgproc.INTER_CUBIC)
+                // Shrinking to preview size blurred each edge over about one more saved-page pixel; thresholded near the
+                // paper's level that blur read as ink and made strokes heavier than on the saved page. A light unsharp mask
+                // gives the edge its slope back (bench `fidelity preview`: 1.35 -> 0.99 grey levels from the saved page).
+                val blurred = Mat()
+                Imgproc.GaussianBlur(it, blurred, Size(0.0, 0.0), PREVIEW_EDGE_SIGMA)
+                Core.addWeighted(it, 2.0, blurred, -1.0, 0.0, it)
+                blurred.release()
+            } else gray
+            sauvola(work, strokes, enhanced = prep != Prep.PLAIN)
+            Imgproc.threshold(work, solid, SOLID_INK_LEVEL, 255.0, Imgproc.THRESH_BINARY)
+            // A block right at the level would come out speckled; the median makes each neighbourhood one or the other. Its
+            // size follows the page (5 px at 2,200 px, where it was tuned), so a 3,400 px page and a preview match it.
+            val median = solidInkMedian(max(work.cols(), work.rows()))
+            if (median >= 3) Imgproc.medianBlur(solid, solid, median)
             Core.min(strokes, solid, strokes)
+            if (supersample) Imgproc.resize(strokes, gray, gray.size(), 0.0, 0.0, Imgproc.INTER_AREA)
             // Into the page's own memory (T87).
-            Imgproc.cvtColor(strokes, flat, Imgproc.COLOR_GRAY2RGB)
+            Imgproc.cvtColor(if (supersample) gray else strokes, flat, Imgproc.COLOR_GRAY2RGB)
             return flat
         } finally {
-            gray.release(); strokes.release(); solid.release()
+            gray.release(); strokes.release(); solid.release(); fine.release()
         }
+    }
+
+    /** The odd median size for B&W's solid ink on a page [longSide] px long: 5 at [SOLID_INK_MEDIAN_SIDE] px, in proportion. */
+    internal fun solidInkMedian(longSide: Int): Int {
+        val size = 5.0 * longSide / SOLID_INK_MEDIAN_SIDE
+        return (2 * Math.round((size - 1) / 2).toInt() + 1).coerceAtLeast(1)
     }
 
     /**
@@ -300,6 +382,9 @@ internal object MatFilters {
         try {
             if (scale < 1.0) Imgproc.resize(gray, small, Size(), scale, scale, Imgproc.INTER_AREA) else gray.copyTo(small)
             small.convertTo(f, CvType.CV_32F)
+            // Read on the statistics copy, the window and the closing below are already the same share of the page at 1,280
+            // px (the review) as at 3,400 (the saved page). The floor only acts on thumbnails under 550 px: a smaller window
+            // there turned the far side of a mid-tone block white (FilterQualityT74Test).
             val radius = max(4, (max(10, min(gray.cols(), gray.rows()) / 55) * scale).toInt())
             val window = Size((2 * radius + 1).toDouble(), (2 * radius + 1).toDouble())
             Imgproc.boxFilter(f, mean, CvType.CV_32F, window)
@@ -474,11 +559,19 @@ internal object MatFilters {
         }
     }
 
+    /**
+     * The sharpening radius: in proportion to the page (2.3 px on a 3,400 px page), so a preview made at 1,280 px is
+     * sharpened like the saved page seen at that size (2026-12-17). It had a floor of 1 px, which sharpened a 1,280 px
+     * preview 18 % and a 360 px filter thumbnail four times coarser than the page it stands for; the floor is now half a
+     * pixel, under which a Gaussian has no width left to sharpen with.
+     */
+    internal fun sharpenSigma(rgb: Mat): Double = max(MIN_SHARPEN_SIGMA, max(rgb.cols(), rgb.rows()) / 1500.0)
+
     /** Unsharp mask scaled to the picture's size, in place on [rgb]; returns it. */
     private fun unsharp(rgb: Mat, amount: Double): Mat {
         val blurred = Mat()
         try {
-            val sigma = max(1.0, max(rgb.cols(), rgb.rows()) / 1500.0)
+            val sigma = sharpenSigma(rgb)
             Imgproc.GaussianBlur(rgb, blurred, Size(0.0, 0.0), sigma)
             Core.addWeighted(rgb, 1.0 + amount, blurred, -amount, 0.0, rgb)
             return rgb
@@ -499,7 +592,7 @@ internal object MatFilters {
         val gray = Mat(); val blurred = Mat(); val sharp = Mat(); val strip3 = Mat()
         try {
             Imgproc.cvtColor(rgb, gray, Imgproc.COLOR_RGB2GRAY)
-            val sigma = max(1.0, max(rgb.cols(), rgb.rows()) / 1500.0)
+            val sigma = sharpenSigma(rgb)
             Imgproc.GaussianBlur(gray, blurred, Size(0.0, 0.0), sigma)
             Core.addWeighted(gray, 1.0 + amount, blurred, -amount, 0.0, sharp)
             if (guard) {

@@ -58,15 +58,17 @@ object ImageProcessor {
 
     /**
      * The longest side, in pixels, a rendered page keeps (of the page itself since 2026-11-18, see processPage; it
-     * used to be of the whole photo the page was cut from). A standard photo keeps 3400 (2200 for black and white, which
-     * is already crisp at that size); an HD photo keeps more, so the extra detail the sensor captured is not thrown away
-     * on the way to the saved page. Taken from the photo itself, so HD photos imported from the gallery benefit too.
+     * used to be of the whole photo the page was cut from). A standard photo keeps 3400; an HD photo keeps more, so the
+     * extra detail the sensor captured is not thrown away on the way to the saved page. Black and white keeps the same
+     * size since 2026-12-17: at 2200 (HD 3200) its pure black edges were visibly stepped at 100 % and in the PDF's 1-bit
+     * picture (about 190 dpi on A4), and the page was shrunk before the cut-out, which costs sharpness. Its filter's
+     * sizes follow the page, so the look is the same at either size. Taken from the photo itself, so HD photos imported from the gallery benefit too.
      * On a low-memory phone ([DeviceMemory.isLow], OEM row 8) an HD photo keeps the standard size: a 4600 px page is
      * about 16 MP, 64 MB for each working copy, enough to get the app killed on a 2 or 3 GB phone.
      */
-    internal fun renderLimit(sourceLongSide: Int, filter: PageFilter): Int {
+    internal fun renderLimit(sourceLongSide: Int): Int {
         val hd = sourceLongSide > HD_SOURCE_LONG_SIDE && !DeviceMemory.isLow
-        return if (filter == PageFilter.BW) (if (hd) 3200 else 2200) else (if (hd) 4600 else 3400)
+        return if (hd) 4600 else 3400
     }
 
     /**
@@ -96,7 +98,7 @@ object ImageProcessor {
         adjustments: PageAdjustments = PageAdjustments.DEFAULT,
         annotations: List<PageAnnotation> = emptyList()
     ) {
-        val maxDimension = renderLimit(longSide(source.absolutePath), filter)
+        val maxDimension = renderLimit(longSide(source.absolutePath))
         try {
             renderPageAt(source, destination, filter, manualRotationDegrees, crop, adjustments, annotations, maxDimension)
         } catch (memory: Throwable) {
@@ -137,7 +139,7 @@ object ImageProcessor {
         adjustments: PageAdjustments = PageAdjustments.DEFAULT,
         annotations: List<PageAnnotation> = emptyList(),
         maxDimension: Int = 960
-    ): Bitmap = processPage(source, filter, manualRotationDegrees, crop, adjustments, annotations, maxDimension)
+    ): Bitmap = processPage(source, filter, manualRotationDegrees, crop, adjustments, annotations, maxDimension, preview = true)
 
     /**
      * Decodes, turns upright, and cuts out the page once without applying filters or adjustments.
@@ -196,7 +198,7 @@ object ImageProcessor {
         annotations: List<PageAnnotation> = emptyList()
     ): Bitmap {
         var bitmap = warpedBase.copy(Bitmap.Config.ARGB_8888, true)
-        bitmap = applyLook(bitmap, filter, adjustments)
+        bitmap = applyLook(bitmap, filter, adjustments, preview = true)
         if (annotations.isNotEmpty()) bitmap = bitmap.then { applyAnnotations(it, annotations) }
         return bitmap
     }
@@ -233,7 +235,8 @@ object ImageProcessor {
         crop: CropQuad,
         adjustments: PageAdjustments,
         annotations: List<PageAnnotation>,
-        maxDimension: Int
+        maxDimension: Int,
+        preview: Boolean = false
     ): Bitmap {
         val exifRotation = runCatching { ExifInterface(source.absolutePath).rotationDegrees }.getOrDefault(0)
         // Only the page's own area is read from a photo larger than the limit (2026-11-18), so the limit is spent on
@@ -256,17 +259,17 @@ object ImageProcessor {
         if (!pageCrop.isIdentity()) bitmap = bitmap.then { cropPage(it, pageCrop) }
         val totalRotation = ((manualRotationDegrees % 360) + 360) % 360
         if (totalRotation != 0) bitmap = bitmap.then { rotate(it, totalRotation) }
-        bitmap = applyLook(bitmap, filter, adjustments)
+        bitmap = applyLook(bitmap, filter, adjustments, preview)
         if (annotations.isNotEmpty()) bitmap = bitmap.then { applyAnnotations(it, annotations) }
         return bitmap
     }
 
     /** Clean-up, filter and tonal adjustments on one OpenCV image; returns [page] itself when there is nothing to do. */
-    private fun applyLook(page: Bitmap, filter: PageFilter, adjustments: PageAdjustments): Bitmap {
+    private fun applyLook(page: Bitmap, filter: PageFilter, adjustments: PageAdjustments, preview: Boolean = false): Bitmap {
         if (!MatFilters.changesPixels(filter, adjustments)) return page
         val rgb = page.toRgb()
         page.recycle()
-        val styled = MatFilters.look(rgb, filter, adjustments)
+        val styled = MatFilters.look(rgb, filter, adjustments, preview)
         try {
             return styled.toBitmap()
         } finally {
@@ -301,7 +304,7 @@ object ImageProcessor {
         page.recycle()
         try {
             base = MatFilters.cleanUp(base, adjustments)
-            return eachLook(base, adjustments) { it.toBitmap() }
+            return eachLook(base, adjustments, preview = true) { it.toBitmap() }
         } finally {
             base.release()
         }
@@ -312,7 +315,7 @@ object ImageProcessor {
      * auto-enhanced base is made once and shared by the named filters (T50), Original uses the plain page: the same
      * pixels as [MatFilters.style] per filter, without running the step five times.
      */
-    internal fun <T> eachLook(base: Mat, adjustments: PageAdjustments, convert: (Mat) -> T): Map<PageFilter, T> {
+    internal fun <T> eachLook(base: Mat, adjustments: PageAdjustments, preview: Boolean = false, convert: (Mat) -> T): Map<PageFilter, T> {
         // F514: judged on the page before Enhance, so Auto Clean treats a photo as a photo after Enhance brightened it.
         val picture = adjustments.enhance && AutoEnhance.looksLikePicture(base)
         // F639: whether Enhance flattens this page cleanly, judged once on the page before Enhance (as [MatFilters.style] does).
@@ -322,7 +325,7 @@ object ImageProcessor {
         try {
             return PageFilter.entries.associateWith { filter ->
                 val start = if (filter == PageFilter.ORIGINAL || enhanced == null || (picture && filter == PageFilter.AUTO)) base else enhanced
-                val styled = MatFilters.style(start.clone(), filter, plain, picture = picture && filter == PageFilter.AUTO, prepared = if (start !== enhanced) MatFilters.Prep.PLAIN else if (flattens) MatFilters.Prep.FLATTENED else MatFilters.Prep.ENHANCED)
+                val styled = MatFilters.style(start.clone(), filter, plain, picture = picture && filter == PageFilter.AUTO, prepared = if (start !== enhanced) MatFilters.Prep.PLAIN else if (flattens) MatFilters.Prep.FLATTENED else MatFilters.Prep.ENHANCED, preview = preview)
                 try {
                     convert(styled)
                 } finally {

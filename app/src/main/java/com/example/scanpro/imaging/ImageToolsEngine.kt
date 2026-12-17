@@ -213,7 +213,7 @@ object ImageToolsEngine {
                     Canvas(it).apply { drawColor(Color.WHITE); drawBitmap(source, 0f, 0f, null) }
                 }
             } else source
-            val limit = lookMaxSide ?: ImageProcessor.renderLimit(max(source.width, source.height), config.look.filter)
+            val limit = lookMaxSide ?: ImageProcessor.renderLimit(max(source.width, source.height))
             val adjustments = PageAdjustments(removeShadows = config.removeShadows, enhance = config.look != ImageLook.ORIGINAL)
             look(flat, config.look.filter, adjustments, limit).also { if (flat !== source && flat !== it) flat.recycle() }
         } else source
@@ -243,7 +243,7 @@ object ImageToolsEngine {
             val lookSide = if (!config.changesLook) null else {
                 val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                 BitmapFactory.decodeFile(tempFile.absolutePath, bounds)
-                ImageProcessor.renderLimit(max(bounds.outWidth, bounds.outHeight), config.look.filter).coerceAtMost(MAX_IMAGE_SIDE)
+                ImageProcessor.renderLimit(max(bounds.outWidth, bounds.outHeight)).coerceAtMost(MAX_IMAGE_SIDE)
             }
             val bitmap = ImageProcessor.decodeOrientedScaled(tempFile.absolutePath, lookSide ?: MAX_IMAGE_SIDE)
                 ?: userError(R.string.tools_err_image_undecodable, 1)

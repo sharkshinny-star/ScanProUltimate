@@ -1,0 +1,87 @@
+# scan-bench fidelity, 2026-12-17 (desktop JVM, OpenCV 4.9; not a device claim). Command: gradle -q run --args="fidelity n=40 preview pn=8"
+# Before: filters at 7a67b076.
+== fidelity: each filter against Original on real photos, Enhance on (detail/dcorr/chroma/levels near 1 keep the photo; dEab, halo low)
+pages: 70 (medians over pages)
+filter      | detail | dcorr |  dEab | chroma |  vis | levels | pclip |  halo | halo99 | noise | paper |  ink
+AUTO        |   1.01 |  0.95 |  11.6 |   1.13 | 1.34 |   1.44 |   8.4 |  0.31 |    5.7 |  1.40 | 100.0 |  0.1  n=68
+COLOR       |   1.01 |  0.95 |  10.7 |   1.13 | 1.38 |   1.44 |   8.4 |  0.29 |    5.7 |  1.39 | 100.0 |  0.1  n=68
+GRAY        |   1.01 |  0.94 |  43.1 |   0.00 | 0.55 |   1.30 |  39.5 |  0.21 |    5.6 |  1.02 | 100.0 |  0.3  n=68
+BW          |   0.99 |  0.53 |  43.1 |   0.00 | 0.36 |   0.06 | 100.0 |  0.12 |    0.0 |  0.10 | 100.0 |  0.0  n=68
+WHITEBOARD  |   1.02 |  0.94 |  21.4 |   1.18 | 1.38 |   0.59 |  75.7 |  0.08 |    1.3 |  0.04 | 100.0 |  0.0  n=68
+by group: group filter | detail | dcorr |  dEab | chroma |  vis | levels | pclip |  halo | halo99 | noise | paper |  ink
+handwritten    AUTO       |   1.01 |  0.99 |     - |      - |    - |      - |     - |  0.08 |    2.1 |  2.20 | 100.0 |  0.8  n=13
+handwritten    BW         |   0.97 |  0.86 |     - |      - |    - |      - |     - |  0.00 |    0.0 |  0.90 | 100.0 |  0.0  n=13
+handwritten    COLOR      |   1.01 |  0.99 |     - |      - |    - |      - |     - |  0.08 |    2.1 |  2.18 | 100.0 |  0.8  n=13
+handwritten    GRAY       |   1.01 |  0.99 |     - |      - |    - |      - |     - |  0.06 |    1.6 |  1.85 | 100.0 |  0.8  n=13
+handwritten    WHITEBOARD |   1.02 |  0.99 |     - |      - |    - |      - |     - |  0.02 |    0.4 |  0.07 | 100.0 |  0.0  n=13
+owner          AUTO       |   1.07 |  0.92 |  11.6 |   1.18 | 1.35 |   1.58 |   0.6 |  0.40 |    8.0 |  1.30 |  98.9 |  3.5  n=13
+owner          BW         |   1.08 |  0.30 |  51.5 |   0.00 | 0.86 |   0.06 | 100.0 |  2.11 |  100.0 |  0.05 | 100.0 |  0.0  n=13
+owner          COLOR      |   1.05 |  0.92 |  10.7 |   1.20 | 1.43 |   1.58 |   1.2 |  0.40 |    7.9 |  1.30 |  98.9 |  3.5  n=13
+owner          GRAY       |   1.08 |  0.83 |  45.9 |   0.00 | 0.75 |   1.58 |  10.1 |  0.34 |    7.3 |  1.02 | 100.0 |  3.7  n=13
+owner          WHITEBOARD |   1.06 |  0.85 |  27.0 |   1.47 | 1.43 |   1.10 |  31.1 |  0.30 |    8.5 |  0.55 | 100.0 |  0.0  n=13
+printed_a4     AUTO       |   0.96 |  0.93 |     - |      - |    - |   1.60 |  34.7 |  0.45 |    8.7 |  1.36 | 100.0 |  0.0  n=14
+printed_a4     BW         |   0.95 |  0.50 |     - |      - |    - |   0.05 | 100.0 |  0.30 |    0.0 |  0.03 | 100.0 |  0.0  n=14
+printed_a4     COLOR      |   0.96 |  0.93 |     - |      - |    - |   1.60 |  34.7 |  0.45 |    8.7 |  1.36 | 100.0 |  0.0  n=14
+printed_a4     GRAY       |   0.96 |  0.92 |     - |      - |    - |   1.51 |  39.6 |  0.42 |    8.3 |  0.92 | 100.0 |  0.0  n=14
+printed_a4     WHITEBOARD |   0.98 |  0.93 |     - |      - |    - |   0.59 |  80.0 |  0.26 |    0.0 |  0.02 | 100.0 |  0.0  n=14
+receipts       AUTO       |   1.01 |  0.95 |  14.3 |   0.83 | 0.44 |   1.22 |   0.0 |  0.46 |    4.3 |  1.38 |  78.6 |  0.1  n=14
+receipts       BW         |   1.01 |  0.67 |  19.8 |   0.00 | 0.36 |   0.06 | 100.0 |  0.09 |    0.0 |  0.02 | 100.0 |  0.0  n=14
+receipts       COLOR      |   1.00 |  0.95 |  14.3 |   0.83 | 0.44 |   1.22 |   0.0 |  0.46 |    4.3 |  1.38 |  78.6 |  0.1  n=14
+receipts       GRAY       |   0.98 |  0.96 |  19.8 |   0.00 | 0.25 |   0.84 |  60.9 |  0.10 |    3.3 |  0.91 |  80.1 |  0.3  n=14
+receipts       WHITEBOARD |   1.01 |  0.96 |  14.5 |   0.00 | 0.51 |   0.43 |  94.0 |  0.07 |    1.4 |  0.05 |  99.4 |  0.0  n=14
+textbook_pages AUTO       |   1.03 |  0.95 |     - |      - |    - |   1.65 |  12.5 |  0.39 |    8.9 |  1.51 | 100.0 |  0.0  n=14
+textbook_pages BW         |   0.99 |  0.63 |     - |      - |    - |   0.06 | 100.0 |  0.42 |    0.0 |  0.11 | 100.0 |  0.0  n=14
+textbook_pages COLOR      |   1.03 |  0.95 |     - |      - |    - |   1.65 |  12.5 |  0.38 |    9.1 |  1.51 | 100.0 |  0.0  n=14
+textbook_pages GRAY       |   1.02 |  0.95 |     - |      - |    - |   1.43 |  34.2 |  0.42 |    9.0 |  1.06 | 100.0 |  0.0  n=14
+textbook_pages WHITEBOARD |   1.03 |  0.94 |     - |      - |    - |   0.24 |  94.9 |  0.21 |    5.9 |  0.03 | 100.0 |  0.0  n=14
+preview at 1,280 px against the 3,400 px render shrunk (mean grey difference, 8 pages):
+AUTO        mean  0.66  max  0.77  preview brighter by -0.39
+COLOR       mean  0.65  max  0.77  preview brighter by -0.39
+GRAY        mean  0.59  max  0.74  preview brighter by -0.42
+BW          mean  1.48  max  1.80  preview brighter by -0.56
+WHITEBOARD  mean  0.60  max  0.77  preview brighter by -0.45
+
+# After: this change.
+== fidelity: each filter against Original on real photos, Enhance on (detail/dcorr/chroma/levels near 1 keep the photo; dEab, halo low)
+pages: 70 (medians over pages)
+filter      | detail | dcorr |  dEab | chroma |  vis | levels | pclip |  halo | halo99 | noise | paper |  ink
+AUTO        |   1.00 |  0.95 |  11.6 |   1.13 | 1.34 |   1.44 |   8.2 |  0.29 |    5.7 |  1.37 | 100.0 |  0.1  n=68
+COLOR       |   0.99 |  0.95 |  10.7 |   1.13 | 1.38 |   1.44 |   8.2 |  0.28 |    5.7 |  1.37 | 100.0 |  0.1  n=68
+GRAY        |   0.98 |  0.95 |  43.5 |   0.00 | 0.78 |   1.34 |  25.8 |  0.23 |    5.7 |  1.41 | 100.0 |  0.0  n=68
+BW          |   1.02 |  0.59 |  43.1 |   0.00 | 0.36 |   0.06 | 100.0 |  0.17 |    0.0 |  0.10 | 100.0 |  0.0  n=68
+WHITEBOARD  |   1.01 |  0.94 |  21.4 |   1.18 | 1.38 |   0.58 |  75.9 |  0.09 |    1.0 |  0.04 | 100.0 |  0.0  n=68
+by group: group filter | detail | dcorr |  dEab | chroma |  vis | levels | pclip |  halo | halo99 | noise | paper |  ink
+handwritten    AUTO       |   1.00 |  0.99 |     - |      - |    - |      - |     - |  0.08 |    2.1 |  2.06 | 100.0 |  0.8  n=13
+handwritten    BW         |   1.01 |  0.92 |     - |      - |    - |      - |     - |  0.00 |    0.0 |  0.90 | 100.0 |  0.0  n=13
+handwritten    COLOR      |   1.00 |  0.99 |     - |      - |    - |      - |     - |  0.08 |    2.2 |  2.06 | 100.0 |  0.8  n=13
+handwritten    GRAY       |   1.00 |  0.99 |     - |      - |    - |      - |     - |  0.08 |    1.9 |  2.17 | 100.0 |  0.8  n=13
+handwritten    WHITEBOARD |   1.01 |  0.99 |     - |      - |    - |      - |     - |  0.02 |    0.4 |  0.07 | 100.0 |  0.0  n=13
+owner          AUTO       |   1.05 |  0.92 |  11.6 |   1.18 | 1.35 |   1.58 |   0.6 |  0.40 |    7.9 |  1.28 |  98.9 |  3.7  n=13
+owner          BW         |   1.12 |  0.34 |  51.5 |   0.00 | 0.84 |   0.06 | 100.0 |  2.13 |  100.0 |  0.05 | 100.0 |  0.0  n=13
+owner          COLOR      |   1.03 |  0.92 |  10.7 |   1.20 | 1.43 |   1.58 |   1.2 |  0.40 |    7.9 |  1.28 |  98.9 |  3.7  n=13
+owner          GRAY       |   1.00 |  0.86 |  44.3 |   0.00 | 0.80 |   1.53 |   7.1 |  0.42 |    8.0 |  1.26 |  99.7 |  3.7  n=13
+owner          WHITEBOARD |   1.04 |  0.85 |  27.1 |   1.47 | 1.43 |   1.05 |  31.1 |  0.30 |    8.4 |  0.55 | 100.0 |  0.0  n=13
+printed_a4     AUTO       |   0.96 |  0.93 |     - |      - |    - |   1.59 |  34.7 |  0.44 |    8.7 |  1.34 | 100.0 |  0.0  n=14
+printed_a4     BW         |   1.00 |  0.56 |     - |      - |    - |   0.05 | 100.0 |  0.30 |    0.0 |  0.03 | 100.0 |  0.0  n=14
+printed_a4     COLOR      |   0.95 |  0.93 |     - |      - |    - |   1.59 |  34.7 |  0.44 |    8.7 |  1.34 | 100.0 |  0.0  n=14
+printed_a4     GRAY       |   0.96 |  0.93 |     - |      - |    - |   1.62 |  34.7 |  0.45 |    8.8 |  1.36 | 100.0 |  0.0  n=14
+printed_a4     WHITEBOARD |   0.98 |  0.93 |     - |      - |    - |   0.58 |  80.1 |  0.26 |    0.0 |  0.02 | 100.0 |  0.0  n=14
+receipts       AUTO       |   0.95 |  0.96 |  14.3 |   0.83 | 0.44 |   1.21 |   0.0 |  0.41 |    4.3 |  1.29 |  78.6 |  0.2  n=14
+receipts       BW         |   1.06 |  0.71 |  19.8 |   0.00 | 0.36 |   0.06 | 100.0 |  0.11 |    0.0 |  0.02 | 100.0 |  0.0  n=14
+receipts       COLOR      |   0.95 |  0.96 |  14.3 |   0.83 | 0.44 |   1.21 |   0.0 |  0.41 |    4.3 |  1.29 |  78.6 |  0.2  n=14
+receipts       GRAY       |   0.94 |  0.96 |  19.8 |   0.00 | 0.38 |   1.14 |  34.3 |  0.14 |    3.8 |  1.32 |  78.0 |  0.3  n=14
+receipts       WHITEBOARD |   1.00 |  0.95 |  14.5 |   0.00 | 0.51 |   0.43 |  94.2 |  0.08 |    2.1 |  0.05 |  99.4 |  0.0  n=14
+textbook_pages AUTO       |   1.00 |  0.95 |     - |      - |    - |   1.62 |  12.4 |  0.35 |    9.3 |  1.46 | 100.0 |  0.0  n=14
+textbook_pages BW         |   1.02 |  0.67 |     - |      - |    - |   0.06 | 100.0 |  0.42 |    0.0 |  0.11 | 100.0 |  0.0  n=14
+textbook_pages COLOR      |   1.00 |  0.95 |     - |      - |    - |   1.62 |  12.4 |  0.35 |    9.4 |  1.46 | 100.0 |  0.0  n=14
+textbook_pages GRAY       |   1.00 |  0.95 |     - |      - |    - |   1.62 |  12.4 |  0.35 |    9.2 |  1.47 | 100.0 |  0.0  n=14
+textbook_pages WHITEBOARD |   1.02 |  0.95 |     - |      - |    - |   0.23 |  95.0 |  0.21 |    5.4 |  0.03 | 100.0 |  0.0  n=14
+preview at 1,280 px against the 3,400 px render shrunk (mean grey difference, 8 pages):
+AUTO        mean  0.61  max  0.72  preview brighter by -0.35
+COLOR       mean  0.61  max  0.73  preview brighter by -0.36
+GRAY        mean  0.61  max  0.76  preview brighter by -0.41
+BW          mean  0.75  max  1.11  preview brighter by -0.07
+WHITEBOARD  mean  0.56  max  0.73  preview brighter by -0.39
+
+# Storage (fidelity photos=datasets/owner jpeg pn=13):
+storage, 13 owner pages: B&W per page JPEG 96 at 2,200 px 521 KB, at 3,400 px 907 KB; PNG 63 / 110 KB. Colour JPEG 96 4:2:0 417 KB, 4:4:4 534 KB (+28 %), 4:4:4 gains 3.7 dB PSNR on coloured edges.
