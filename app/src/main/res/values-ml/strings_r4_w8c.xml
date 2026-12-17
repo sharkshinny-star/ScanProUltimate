@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Table review before the Excel export (W8-C). -->
+    <string name="r4_table_review_title">പട്ടിക പരിശോധിക്കുക</string>
+    <string name="r4_table_review_hint">ഓരോ പേജിനും ഒരു ഷീറ്റ്. പട്ടികയ്ക്ക് പുറത്തുള്ള വാചകം ആദ്യ നിരയിൽ തന്നെ നിൽക്കും.</string>
+    <string name="r4_table_review_page">പേജ് %1$d: %2$d വരികൾ × %3$d നിരകൾ</string>
+    <string name="r4_table_review_more_rows">+ %1$d വരികൾ കൂടി</string>
+    <string name="r4_table_review_export">Excel-ലേക്ക് എക്സ്പോർട്ട് ചെയ്യുക</string>
+</resources>

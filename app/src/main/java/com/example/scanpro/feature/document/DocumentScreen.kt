@@ -484,7 +484,7 @@ internal fun DocumentDetailScreen(
     val onExportLongImage = actions.onExportLongImage
     val onExportOcrTextFile = actions.onExportOcrTextFile
     val onExportWord = actions.onExportWord
-    val onExportExcel = actions.onExportExcel
+    val exportExcelDirect = actions.onExportExcel
     val onReplaceText = actions.onReplaceText
     val onErase = actions.onErase
     val onSplitDocument = actions.onSplitDocument
@@ -537,6 +537,15 @@ internal fun DocumentDetailScreen(
     var assistantAnswer by rememberSaveable(document.id) { mutableStateOf("") }
     val scope = rememberCoroutineScope()
     val detailScope = rememberCoroutineScope()
+    // W8-C: a table on a page is shown as a grid before the Excel export; with none, the export runs as it always did.
+    // A plain remember: the grids are not worth saving, and after a turn of the phone the question is simply asked again.
+    var tablePreview by remember(document.id) { mutableStateOf<List<PageTable>?>(null) }
+    val onExportExcel: () -> Unit = {
+        scope.launch {
+            val found = withContext(Dispatchers.Default) { pageTables(pages) }
+            if (found.isEmpty()) exportExcelDirect() else tablePreview = found
+        }
+    }
     var translationTarget by rememberSaveable(document.id) { mutableStateOf("en") }
     // Plain remember: a whole translated document in saved state can exceed the Binder limit and crash.
     var translationResult by remember(document.id) { mutableStateOf("") }
@@ -1412,6 +1421,14 @@ internal fun DocumentDetailScreen(
             onConfirm = { dialogs.reOcrConfirm = null; action() }
         )
     }
+    tablePreview?.let { found ->
+        TablePreviewSheet(
+            tables = found,
+            onDismiss = { tablePreview = null },
+            onExport = { tablePreview = null; exportExcelDirect() }
+        )
+    }
+
     if (dialogs.splitAllOpen) {
         ConfirmDialog(
             title = pluralStringResource(R.plurals.doc_split_into_title, document.pageCount, document.pageCount),

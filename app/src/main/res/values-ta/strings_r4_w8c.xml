@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Table review before the Excel export (W8-C). -->
+    <string name="r4_table_review_title">அட்டவணையைச் சரிபார்க்கவும்</string>
+    <string name="r4_table_review_hint">ஒவ்வொரு பக்கத்துக்கும் ஒரு தாள். அட்டவணைக்கு வெளியே உள்ள உரை முதல் நெடுவரிசையிலேயே இருக்கும்.</string>
+    <string name="r4_table_review_page">பக்கம் %1$d: %2$d வரிசைகள் × %3$d நெடுவரிசைகள்</string>
+    <string name="r4_table_review_more_rows">+ மேலும் %1$d வரிசைகள்</string>
+    <string name="r4_table_review_export">Excel-க்கு ஏற்றுமதி செய்</string>
+</resources>

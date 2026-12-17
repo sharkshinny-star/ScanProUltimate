@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Table review before the Excel export (W8-C). -->
+    <string name="r4_table_review_title">ಕೋಷ್ಟಕವನ್ನು ಪರಿಶೀಲಿಸಿ</string>
+    <string name="r4_table_review_hint">ಪ್ರತಿ ಪುಟಕ್ಕೆ ಒಂದು ಶೀಟ್. ಕೋಷ್ಟಕದ ಹೊರಗಿನ ಪಠ್ಯ ಮೊದಲ ಕಾಲಮ್‌ನಲ್ಲಿ ಉಳಿಯುತ್ತದೆ.</string>
+    <string name="r4_table_review_page">ಪುಟ %1$d: %2$d ಸಾಲುಗಳು × %3$d ಕಾಲಮ್‌ಗಳು</string>
+    <string name="r4_table_review_more_rows">+ ಇನ್ನೂ %1$d ಸಾಲುಗಳು</string>
+    <string name="r4_table_review_export">Excel ಗೆ ರಫ್ತು ಮಾಡಿ</string>
+</resources>

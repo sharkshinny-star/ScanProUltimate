@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Table review before the Excel export (W8-C). -->
+    <string name="r4_table_review_title">పట్టికను తనిఖీ చేయండి</string>
+    <string name="r4_table_review_hint">ప్రతి పేజీకి ఒక షీట్. పట్టిక వెలుపల ఉన్న వచనం మొదటి నిలువు వరుసలోనే ఉంటుంది.</string>
+    <string name="r4_table_review_page">పేజీ %1$d: %2$d వరుసలు × %3$d నిలువు వరుసలు</string>
+    <string name="r4_table_review_more_rows">+ మరో %1$d వరుసలు</string>
+    <string name="r4_table_review_export">Excel కు ఎగుమతి చేయండి</string>
+</resources>

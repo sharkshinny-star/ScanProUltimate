@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Table review before the Excel export (W8-C). -->
+    <string name="r4_table_review_title">तालिका जाँचें</string>
+    <string name="r4_table_review_hint">हर पेज की एक शीट। तालिका के बाहर का पाठ पहले स्तंभ में रहेगा।</string>
+    <string name="r4_table_review_page">पेज %1$d: %2$d पंक्तियाँ × %3$d स्तंभ</string>
+    <string name="r4_table_review_more_rows">+ %1$d और पंक्तियाँ</string>
+    <string name="r4_table_review_export">Excel में निर्यात करें</string>
+</resources>

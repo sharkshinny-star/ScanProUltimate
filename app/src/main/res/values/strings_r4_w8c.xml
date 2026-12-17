@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Table review before the Excel export (W8-C). -->
+    <string name="r4_table_review_title">Check the table</string>
+    <string name="r4_table_review_hint">One sheet for each page. Text outside a table stays in the first column.</string>
+    <string name="r4_table_review_page">Page %1$d: %2$d rows × %3$d columns</string>
+    <string name="r4_table_review_more_rows">+ %1$d more rows</string>
+    <string name="r4_table_review_export">Export to Excel</string>
+</resources>

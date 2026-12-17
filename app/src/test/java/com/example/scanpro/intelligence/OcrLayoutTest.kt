@@ -51,4 +51,91 @@ class OcrLayoutTest {
         val words = listOf(w("Dear", 0.1f, 0.1f), w("Sir,", 0.15f, 0.1f), w("Thanks", 0.1f, 0.13f), w("again", 0.17f, 0.13f))
         assertEquals(listOf(listOf("Dear Sir,"), listOf("Thanks again")), OcrLayout.table(words))
     }
+
+    // W8-C: table detection from word boxes.
+
+    @Test
+    fun `a ruled three by three grid is found with nine cells`() {
+        val words = listOf(
+            w("Item", 0.1f, 0.1f), w("Qty", 0.45f, 0.1f), w("Price", 0.75f, 0.1f),
+            w("Pens", 0.1f, 0.14f), w("2", 0.46f, 0.14f), w("1.20", 0.75f, 0.14f),
+            w("Ink", 0.1f, 0.18f), w("1", 0.46f, 0.18f), w("7.80", 0.75f, 0.18f)
+        )
+        val table = OcrLayout.detectTable(words)!!
+        assertEquals(3, table.columns)
+        assertEquals(3, table.rows.size)
+        assertEquals(3, table.tabularRows)
+        assertEquals(9, table.filledCells)
+        assertEquals(listOf("Ink", "1", "7.80"), table.rows.last())
+    }
+
+    @Test
+    fun `a bank statement with a title line keeps the title in the first column`() {
+        val words = listOf(
+            w("Statement", 0.05f, 0.05f), w("December", 0.15f, 0.05f),
+            w("Date", 0.05f, 0.1f), w("Details", 0.2f, 0.1f), w("Debit", 0.6f, 0.1f), w("Credit", 0.8f, 0.1f),
+            w("01/12", 0.05f, 0.14f), w("Rent", 0.2f, 0.14f), w("900.00", 0.6f, 0.14f),
+            w("03/12", 0.05f, 0.18f), w("Salary", 0.2f, 0.18f), w("2400.00", 0.8f, 0.18f),
+            w("09/12", 0.05f, 0.22f), w("Phone", 0.2f, 0.22f), w("35.00", 0.6f, 0.22f)
+        )
+        val table = OcrLayout.detectTable(words)!!
+        assertEquals(4, table.columns)
+        assertEquals(5, table.rows.size)
+        assertEquals(4, table.tabularRows)
+        assertEquals(listOf("Statement December", "", "", ""), table.rows.first())
+        assertEquals(listOf("03/12", "Salary", "", "2400.00"), table.rows[3])
+    }
+
+    @Test
+    fun `the receipt is found as a two column table`() {
+        val words = listOf(
+            w("Latte", 0.1f, 0.1f), w("4.50", 0.7f, 0.1f),
+            w("Iced", 0.1f, 0.13f), w("tea", 0.15f, 0.13f), w("3.25", 0.7f, 0.13f),
+            w("Total", 0.1f, 0.16f), w("$8.37", 0.69f, 0.16f)
+        )
+        val table = OcrLayout.detectTable(words)!!
+        assertEquals(2, table.columns)
+        assertEquals(6, table.filledCells)
+    }
+
+    @Test
+    fun `prose is not a table`() {
+        val words = listOf(
+            w("Dear", 0.1f, 0.1f), w("Sir,", 0.15f, 0.1f), w("Thanks", 0.1f, 0.13f), w("again", 0.17f, 0.13f),
+            w("Yours", 0.1f, 0.16f), w("truly", 0.17f, 0.16f)
+        )
+        assertEquals(null, OcrLayout.detectTable(words))
+    }
+
+    @Test
+    fun `one line with a wide gap in a letter is not a table`() {
+        val words = listOf(
+            w("Dear", 0.1f, 0.1f), w("Sir", 0.15f, 0.1f),
+            w("Date", 0.1f, 0.14f), w("12/12", 0.7f, 0.14f),
+            w("Thanks", 0.1f, 0.18f), w("again", 0.17f, 0.18f),
+            w("Yours", 0.1f, 0.22f), w("truly", 0.17f, 0.22f)
+        )
+        assertEquals(null, OcrLayout.detectTable(words))
+    }
+
+    @Test
+    fun `two rows are too few for a table`() {
+        val words = listOf(w("A", 0.1f, 0.1f), w("B", 0.6f, 0.1f), w("C", 0.1f, 0.14f), w("D", 0.6f, 0.14f))
+        assertEquals(null, OcrLayout.detectTable(words))
+    }
+
+    @Test
+    fun `cells with no common columns are not a table`() {
+        // Every line has two cells, but at different places each time: nothing lines up.
+        val words = (0 until 5).flatMap { i ->
+            listOf(w("ab", 0.05f + i * 0.04f, 0.1f + i * 0.04f), w("cd", 0.55f + i * 0.07f, 0.1f + i * 0.04f))
+        }
+        assertEquals(null, OcrLayout.detectTable(words))
+    }
+
+    @Test
+    fun `no words, no table`() {
+        assertEquals(null, OcrLayout.detectTable(emptyList()))
+    }
 }
+
