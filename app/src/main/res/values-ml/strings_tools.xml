@@ -25,7 +25,7 @@
         <item quantity="one">%1$d ചിത്രം ഫോട്ടോകളിലേക്ക് സേവ് ചെയ്തു</item>
         <item quantity="other">%1$d ചിത്രങ്ങൾ ഫോട്ടോകളിലേക്ക് സേവ് ചെയ്തു</item>
     </plurals>
-    <string name="tools_result_save_to_photos_failed">ഫോട്ടോകളിലേക്ക് സേവ് ചെയ്യാനായില്ല</string>
+    <string name="tools_result_save_to_photos_failed">ഫോട്ടോകളിലേക്ക് സേവ് ചെയ്യാനായില്ല. ഫോണിൽ ഒഴിഞ്ഞ സ്ഥലം കുറവായിരിക്കാം. കുറച്ച് സ്ഥലം ഒഴിവാക്കി വീണ്ടും ശ്രമിക്കുക.</string>
     <string name="tools_unlock_no_open_password_title">തുറക്കാൻ പാസ്‌വേഡ് ഇല്ല</string>
     <string name="tools_unlock_no_password_title">ഈ PDF-ന് പാസ്‌വേഡ് ഇല്ല</string>
     <string name="tools_unlock_restricted_body">ഈ PDF പാസ്‌വേഡ് ഇല്ലാതെ തുറക്കും, പക്ഷേ എഡിറ്റിംഗിനോ കോപ്പി ചെയ്യുന്നതിനോ നിയന്ത്രണങ്ങളുണ്ട്. അവ നീക്കം ചെയ്യാം, അല്ലെങ്കിൽ വെറുതെ കാണാം.</string>
@@ -49,7 +49,7 @@
     <string name="tools_extract_single_page_hint">ഈ ഡോക്യുമെന്റിൽ 1 പേജ് മാത്രമേയുള്ളൂ</string>
     <string name="tools_extract_single_page_desc">ഈ PDF-ൽ 1 പേജ് മാത്രമേയുള്ളൂ, അതിനാൽ ഇത് വേർതിരിച്ചെടുക്കാൻ കഴിയില്ല. പേജുകൾ വേർതിരിച്ചെടുക്കാൻ ഡോക്യുമെന്റിൽ 2 അല്ലെങ്കിൽ അതിൽ കൂടുതൽ പേജുകൾ ഉണ്ടായിരിക്കണം.</string>
     <string name="tools_organizer_protected">ഈ PDF പാസ്‌വേഡ് ഉപയോഗിച്ച് സംരക്ഷിച്ചതാണ്. ആദ്യം PDF അൺലോക്ക് ടൂൾ ഉപയോഗിച്ച് അൺലോക്ക് ചെയ്യുക.</string>
-    <string name="tools_organizer_open_failed">ഈ PDF തുറക്കാനായില്ല</string>
+    <string name="tools_organizer_open_failed">ഈ PDF തുറക്കാനായില്ല. അത് കേടായതോ പാസ്‌വേഡ് ഉള്ളതോ ആകാം. മറ്റൊരു ഫയൽ പരീക്ഷിക്കുക.</string>
     <string name="tools_organizer_extract_title">എടുക്കേണ്ട പേജുകൾ തിരഞ്ഞെടുക്കുക</string>
     <string name="tools_organizer_rotate_title">പേജുകൾ തിരിക്കുക</string>
     <string name="tools_organizer_extract_count">എടുക്കുക (%1$d)</string>
@@ -235,16 +235,16 @@
     <string name="tools_card_office">Office-ൽ നിന്ന് PDF</string>
     <string name="tools_tile_office">Office</string>
     <string name="msg_tools_converting_office">PDF ആക്കി മാറ്റുന്നു…</string>
-    <string name="msg_tools_office_failed">ഈ ഫയൽ മാറ്റാനായില്ല</string>
+    <string name="msg_tools_office_failed">ഈ ഫയൽ മാറ്റാനായില്ല. അത് കേടായതോ പാസ്‌വേഡ് ഉള്ളതോ ആകാം. മറ്റൊരു ഫയൽ പരീക്ഷിക്കുക.</string>
     <string name="tools_err_office_unsupported">ഈ തരം ഫയൽ മാറ്റാനാവില്ല. Word (.docx), Excel (.xlsx), PowerPoint (.pptx), ടെക്സ്റ്റ് അല്ലെങ്കിൽ CSV ഫയൽ, അല്ലെങ്കിൽ ബ്രൗസറിൽ സേവ് ചെയ്ത വെബ് പേജ് (.html അല്ലെങ്കിൽ .mhtml) തിരഞ്ഞെടുക്കുക.</string>
-    <string name="tools_err_office_unreadable">ഈ ഫയൽ വായിക്കാനായില്ല. ഇത് കേടായതോ പാസ്‌വേഡ് സംരക്ഷിതമോ ആകാം.</string>
+    <string name="tools_err_office_unreadable">ഈ ഫയൽ വായിക്കാനായില്ല. ഇത് കേടായതോ പാസ്‌വേഡ് സംരക്ഷിതമോ ആകാം. മറ്റൊരു ഫയൽ പരീക്ഷിക്കുക.</string>
     <plurals name="msg_tools_office_done">
         <item quantity="one">%1$d പേജ് PDF ആക്കി മാറ്റി</item>
         <item quantity="other">%1$d പേജ് PDF ആക്കി മാറ്റി</item>
     </plurals>
     <string name="tools_office_note_image">[ചിത്രം കാണിച്ചിട്ടില്ല]</string>
-    <string name="tools_office_note_workbook_empty">ഈ വർക്ക്ബുക്കിൽ ഡാറ്റയൊന്നുമില്ല.</string>
-    <string name="tools_office_note_file_empty">ഈ ഫയലിൽ ഡാറ്റയൊന്നുമില്ല.</string>
+    <string name="tools_office_note_workbook_empty">ഈ വർക്ക്ബുക്കിൽ ഡാറ്റയൊന്നുമില്ല. ഡേറ്റ ഉള്ള വർക്ക്ബുക്ക് തിരഞ്ഞെടുക്കുക.</string>
+    <string name="tools_office_note_file_empty">ഈ ഫയലിൽ ഡാറ്റയൊന്നുമില്ല. ഉള്ളടക്കമുള്ള ഫയൽ തിരഞ്ഞെടുക്കുക.</string>
     <string name="tools_office_note_too_long">ഫയൽ വളരെ വലുതായിരുന്നു; ആദ്യത്തെ 20 MB മാത്രം കാണിക്കുന്നു.</string>
     <string name="tools_office_note_workbook_truncated">ആദ്യത്തെ %1$s സെല്ലുകൾ മാത്രം കാണിക്കുന്നു; വർക്ക്ബുക്കിന്റെ ബാക്കി ഭാഗം പരിവർത്തനം ചെയ്തിട്ടില്ല.</string>
     <string name="tools_office_note_file_truncated">ഫയൽ വളരെ വലുതായിരുന്നു; ആദ്യത്തെ %1$s സെല്ലുകൾ മാത്രം കാണിക്കുന്നു.</string>
@@ -285,22 +285,22 @@
     <string name="tools_resize_img_unchanged">യഥാർത്ഥത്തിൽ നിന്ന് വ്യത്യസ്തമായ വലുപ്പം തിരഞ്ഞെടുക്കുക.</string>
     <string name="tools_fill_no_fields_title">പൂരിപ്പിക്കാവുന്ന ഫീൽഡുകളില്ല</string>
     <string name="tools_fill_no_fields_action">PDF-ൽ ടൈപ്പ് ചെയ്യുക</string>
-    <string name="tools_fill_no_fields_body_scan">ഈ PDF-ൽ പൂരിപ്പിക്കാൻ ഫോം ഫീൽഡുകളൊന്നുമില്ല. ഇത് സ്കാൻ ചെയ്തതോ അച്ചടിച്ചതോ ആയ ഫോം ആണെങ്കിൽ, ScanAnyTime അതിലെ വരകളും കള്ളികളും കണ്ടെത്തും, അവിടെ നിങ്ങൾക്ക് എഴുതാനും ടിക്ക് ചെയ്യാനും കഴിയും. അതിന്റെ പേജുകളിൽ എവിടെയും എഴുതാനോ ഒപ്പിടാനോ കഴിയും.</string>
+    <string name="tools_fill_no_fields_body_scan">ഈ PDF-ൽ പൂരിപ്പിക്കാൻ ഫോം ഫീൽഡുകളൊന്നുമില്ല. ഇത് സ്കാൻ ചെയ്തതോ അച്ചടിച്ചതോ ആയ ഫോം ആണെങ്കിൽ, ScanAnyTime അതിലെ വരകളും കള്ളികളും കണ്ടെത്തും, അവിടെ നിങ്ങൾക്ക് എഴുതാനും ടിക്ക് ചെയ്യാനും കഴിയും. അതിന്റെ പേജുകളിൽ എവിടെയും എഴുതാനോ ഒപ്പിടാനോ കഴിയും. തുടരാൻ താഴെയുള്ള ഒരു ഓപ്ഷൻ തിരഞ്ഞെടുക്കുക.</string>
     <string name="tools_fill_no_fields_scan_action">സ്കാൻ ചെയ്ത ഫോം ആയി പൂരിപ്പിക്കുക</string>
     <string name="tools_resize_img_success">%1$d × %2$d px ലേക്ക് റീസൈസ് ചെയ്തു (%3$s)</string>
 
     <string name="tools_progress_compressing_img">ചിത്രം കംപ്രസ് ചെയ്യുന്നു…</string>
     <string name="tools_progress_converting_img">ചിത്രം മാറ്റുന്നു…</string>
     <string name="tools_progress_resizing_img">ചിത്രം റീസൈസ് ചെയ്യുന്നു…</string>
-    <string name="tools_err_compress_img">ചിത്രം കംപ്രസ് ചെയ്യാനായില്ല</string>
-    <string name="tools_err_convert_img">ചിത്രം മാറ്റാനായില്ല</string>
-    <string name="tools_err_resize_img">ചിത്രം റീസൈസ് ചെയ്യാനായില്ല</string>
+    <string name="tools_err_compress_img">ചിത്രം കംപ്രസ് ചെയ്യാനായില്ല. ചിത്രം കേടായതോ വളരെ വലുതോ ആകാം. മറ്റൊരു ചിത്രം പരീക്ഷിക്കുക.</string>
+    <string name="tools_err_convert_img">ചിത്രം മാറ്റാനായില്ല. ചിത്രം കേടായതോ വളരെ വലുതോ ആകാം. മറ്റൊരു ചിത്രം പരീക്ഷിക്കുക.</string>
+    <string name="tools_err_resize_img">ചിത്രം റീസൈസ് ചെയ്യാനായില്ല. ചിത്രം കേടായതോ വളരെ വലുതോ ആകാം. മറ്റൊരു ചിത്രം പരീക്ഷിക്കുക.</string>
     <string name="tools_err_invalid_dimensions">അളവുകൾ 10 മുതൽ 8000 പിക്സലുകൾ വരെയായിരിക്കണം</string>
 
     <string name="tools_card_crop_img">ചിത്രം ക്രോപ്പ് ചെയ്യുക</string>
     <string name="tools_tile_crop_img">ക്രോപ്പ്</string>
     <string name="tools_progress_cropping_img">ചിത്രം ക്രോപ്പ് ചെയ്യുന്നു…</string>
-    <string name="tools_err_crop_img">ചിത്രം ക്രോപ്പ് ചെയ്യാനായില്ല</string>
+    <string name="tools_err_crop_img">ചിത്രം ക്രോപ്പ് ചെയ്യാനായില്ല. ചിത്രം കേടായതോ വളരെ വലുതോ ആകാം. മറ്റൊരു ചിത്രം പരീക്ഷിക്കുക.</string>
 
     <string name="tools_convert_img_format_pdf_desc">തിരഞ്ഞെടുത്ത ചിത്രങ്ങളിൽ നിന്ന് PDF സൃഷ്ടിക്കുക.</string>
     <string name="tools_resize_img_mode_dimensions">അളവുകൾ</string>
@@ -331,8 +331,8 @@
         <item quantity="one">%1$d പേജിൽ വാട്ടർമാർക്ക് ചേർത്തു</item>
         <item quantity="other">%1$d പേജുകളിൽ വാട്ടർമാർക്ക് ചേർത്തു</item>
     </plurals>
-    <string name="tools_err_watermark">PDF-ൽ വാട്ടർമാർക്ക് ചേർക്കാനായില്ല</string>
-    <string name="tools_err_remove_watermark">ഈ PDF-ൽ നിന്ന് വാട്ടർമാർക്ക് നീക്കം ചെയ്യാനായില്ല</string>
+    <string name="tools_err_watermark">PDF-ൽ വാട്ടർമാർക്ക് ചേർക്കാനായില്ല. അത് കേടായതോ പാസ്‌വേഡ് ഉള്ളതോ ആകാം. മറ്റൊരു ഫയൽ പരീക്ഷിക്കുക.</string>
+    <string name="tools_err_remove_watermark">ഈ PDF-ൽ നിന്ന് വാട്ടർമാർക്ക് നീക്കം ചെയ്യാനായില്ല. അത് കേടായതോ പാസ്‌വേഡ് ഉള്ളതോ ആകാം. മറ്റൊരു ഫയൽ പരീക്ഷിക്കുക.</string>
 
     <string name="tools_card_page_numbers">പേജ് നമ്പറുകൾ</string>
     <string name="tools_tile_page_numbers">നമ്പറുകൾ</string>
@@ -348,7 +348,7 @@
         <item quantity="one">%1$d പേജിൽ നമ്പറുകൾ ചേർത്തു</item>
         <item quantity="other">%1$d പേജുകളിൽ നമ്പറുകൾ ചേർത്തു</item>
     </plurals>
-    <string name="tools_err_page_numbers">പേജ് നമ്പറുകൾ ചേർക്കാനായില്ല</string>
+    <string name="tools_err_page_numbers">പേജ് നമ്പറുകൾ ചേർക്കാനായില്ല. അത് കേടായതോ പാസ്‌വേഡ് ഉള്ളതോ ആകാം. മറ്റൊരു ഫയൽ പരീക്ഷിക്കുക.</string>
 
     <string name="tools_progress_extracting_text">PDF-ൽ നിന്ന് ടെക്സ്റ്റ് വേർതിരിച്ചെടുക്കുന്നു…</string>
     <plurals name="tools_pdf2text_success">
@@ -451,7 +451,7 @@
     <string name="tools_results_delete">ഇല്ലാതാക്കുക</string>
     <string name="tools_results_delete_title">ഈ ഫയൽ ഇല്ലാതാക്കണോ?</string>
     <string name="tools_results_delete_body">%1$s ScanAnyTime-യിൽ നിന്ന് നീക്കം ചെയ്യും. നിങ്ങൾ സേവ് ചെയ്തതോ പങ്കിട്ടതോ ആയ പകർപ്പുകളെ ഇത് ബാധിക്കില്ല.</string>
-    <string name="tools_result_kept_note">നിങ്ങൾ ഇല്ലാതാക്കുന്നത് വരെ ടൂളുകൾ › നിങ്ങളുടെ ഫലങ്ങൾ എന്നതിൽ സൂക്ഷിക്കും</string>
+    <string name="tools_result_kept_note">നിങ്ങൾ ഇല്ലാതാക്കുന്നത് വരെ ഫയലുകൾ › ടൂളുകൾ കൊണ്ട് ഉണ്ടാക്കിയവ വിഭാഗത്തിൽ സൂക്ഷിക്കും</string>
     <!-- F140: one line under each tool on the Tools page -->
     <string name="tools_desc_merge">PDF-കൾ ഒന്നാക്കി ചേർക്കുക</string>
     <string name="tools_desc_split">പേജുകൾ വേറെ ഫയലുകളാക്കുക</string>
@@ -489,7 +489,7 @@
     <string name="tools_invert_confirm_body">സ്കാൻ ചെയ്ത പേജുകളുടെ നിറങ്ങൾ മാത്രം വിപരീതമാകും; അവയുടെ റെസല്യൂഷനും തിരയാവുന്ന ടെക്സ്റ്റും അതേപടി നിലനിൽക്കും. മറ്റ് പേജുകൾ %1$d dpi-ൽ വിപരീത നിറങ്ങളിൽ വീണ്ടും വരയ്ക്കുന്നു: വെള്ള പേപ്പർ കറുപ്പാകും, ഇരുണ്ട ടെക്സ്റ്റ് ഇളം നിറമാകും, അവയുടെ ടെക്സ്റ്റ് പിന്നീട് തിരഞ്ഞെടുക്കാൻ കഴിയില്ല, അതിനാൽ അത് തിരയാനോ പകർത്താനോ പിന്നീട് \"തിരയാവുന്നതാക്കുക\" ഉപയോഗിക്കുക. ഒറിജിനൽ മാറില്ല.</string>
     <string name="tools_invert_confirm_action">നിറങ്ങൾ മാറ്റുക</string>
     <string name="tools_invert_progress">നിറങ്ങൾ മാറ്റുന്നു…</string>
-    <string name="tools_invert_err_failed">ഈ PDF-ന്റെ നിറങ്ങൾ മാറ്റാനായില്ല.</string>
+    <string name="tools_invert_err_failed">ഈ PDF-ന്റെ നിറങ്ങൾ മാറ്റാനായില്ല. അത് കേടായതോ പാസ്‌വേഡ് ഉള്ളതോ ആകാം. മറ്റൊരു ഫയൽ പരീക്ഷിക്കുക.</string>
     <string name="hint_tool_invert_pdf">രാത്രി എളുപ്പത്തിൽ വായിക്കാൻ വെള്ള പേജുകൾ ഇരുണ്ടതും ഇരുണ്ട ടെക്സ്റ്റ് ഇളം നിറവുമാക്കുക.</string>
     <plurals name="tools_invert_done">
         <item quantity="one">%1$d പേജിന്റെ നിറങ്ങൾ മാറ്റി.</item>
@@ -503,12 +503,12 @@
     <string name="tools_card_edit_pdf">PDF ടെക്സ്റ്റ് മാറ്റുക</string>
     <string name="tools_tile_edit_pdf">PDF മാറ്റുക</string>
     <string name="tools_desc_edit_pdf">വാക്കുകൾ, ഫോണ്ട്, ബോൾഡ്, വലുപ്പം മാറ്റുക</string>
-    <string name="hint_tool_edit_pdf">ടെക്സ്റ്റിന്റെ ഏത് വരിയിലും ടാപ്പ് ചെയ്ത് വാക്കുകൾ, ഫോണ്ട്, ബോൾഡ്, ഇറ്റാലിക് അല്ലെങ്കിൽ വലുപ്പം മാറ്റാം. നിങ്ങൾ ടൈപ്പ് ചെയ്യുന്ന അക്ഷരങ്ങൾ PDF-ന്റെ ഫോണ്ടിൽ ഉണ്ടെങ്കിൽ അതേ ഫോണ്ട് നിലനിൽക്കും. പകർപ്പായി സേവ് ചെയ്യാം, അല്ലെങ്കിൽ ഒറിജിനൽ മാറ്റാം (മാറ്റങ്ങൾക്ക് മുമ്പുള്ള പതിപ്പ് നിങ്ങളുടെ ഫലങ്ങളിൽ ഉണ്ടാകും).</string>
+    <string name="hint_tool_edit_pdf">ടെക്സ്റ്റിന്റെ ഏത് വരിയിലും ടാപ്പ് ചെയ്ത് വാക്കുകൾ, ഫോണ്ട്, ബോൾഡ്, ഇറ്റാലിക് അല്ലെങ്കിൽ വലുപ്പം മാറ്റാം. നിങ്ങൾ ടൈപ്പ് ചെയ്യുന്ന അക്ഷരങ്ങൾ PDF-ന്റെ ഫോണ്ടിൽ ഉണ്ടെങ്കിൽ അതേ ഫോണ്ട് നിലനിൽക്കും. പകർപ്പായി സേവ് ചെയ്യാം, അല്ലെങ്കിൽ ഒറിജിനൽ മാറ്റാം (മാറ്റങ്ങൾക്ക് മുമ്പുള്ള പതിപ്പ് ഫയലുകൾ › ടൂളുകൾ കൊണ്ട് ഉണ്ടാക്കിയവ വിഭാഗത്തിൽ ഉണ്ടാകും).</string>
     <string name="tools_edit_save">PDF സേവ് ചെയ്യുക</string>
     <string name="tools_edit_no_text">ഈ പേജിൽ ടെക്സ്റ്റ് ഇല്ല. സ്കാൻ ചെയ്ത പേജ് ഒരു ചിത്രമാണ്: ആദ്യം \"തിരയാവുന്നതാക്കുക\" ഉപയോഗിക്കുക.</string>
     <string name="tools_edit_hidden_text">ഈ ടെക്സ്റ്റ് സ്കാൻ ചെയ്ത പേജിന്റെ മറഞ്ഞ OCR പാളിയാണ്. കാണുന്ന വാക്കുകൾ ചിത്രത്തിന്റെ ഭാഗമാണ്, അതിനാൽ ഇവിടെ അവ എഡിറ്റ് ചെയ്യാനാവില്ല. Redact areas ഉപയോഗിച്ച് അവ മറച്ച്, തുടർന്ന് Add text ഉപയോഗിക്കുക.</string>
     <string name="tools_edit_past_edge">ചില ടെക്സ്റ്റ് പേജിന്റെ അറ്റത്തിനപ്പുറം പോകുന്നു, മുറിഞ്ഞുപോകും. പേജിനുള്ളിൽ നിർത്താൻ വ്രാപ്പിംഗ് ഓണാക്കുക.</string>
-    <string name="tools_edit_err_open">ഈ PDF മാറ്റാൻ തുറക്കാനായില്ല.</string>
+    <string name="tools_edit_err_open">ഈ PDF മാറ്റാൻ തുറക്കാനായില്ല. അത് കേടായതോ പാസ്‌വേഡ് ഉള്ളതോ ആകാം. മറ്റൊരു ഫയൽ പരീക്ഷിക്കുക.</string>
     <string name="tools_edit_dialog_title">ടെക്സ്റ്റ് മാറ്റുക</string>
     <string name="tools_edit_text_label">ടെക്സ്റ്റ്</string>
     <string name="tools_edit_font">ഫോണ്ട്</string>
@@ -528,7 +528,7 @@
     <string name="tools_edit_discard_body">ഈ PDF-ലെ മാറ്റങ്ങൾ സേവ് ചെയ്തിട്ടില്ല.</string>
     <string name="tools_edit_discard">ഉപേക്ഷിക്കുക</string>
     <string name="tools_edit_progress">മാറ്റിയ PDF സേവ് ചെയ്യുന്നു…</string>
-    <string name="tools_edit_err_failed">മാറ്റിയ PDF സേവ് ചെയ്യാനായില്ല.</string>
+    <string name="tools_edit_err_failed">മാറ്റിയ PDF സേവ് ചെയ്യാനായില്ല. ഫോണിൽ ഒഴിഞ്ഞ സ്ഥലം കുറവായിരിക്കാം. കുറച്ച് സ്ഥലം ഒഴിവാക്കി വീണ്ടും ശ്രമിക്കുക.</string>
     <plurals name="tools_edit_done">
         <item quantity="one">%1$d മാറ്റം സേവ് ചെയ്തു.</item>
         <item quantity="other">%1$d മാറ്റങ്ങൾ സേവ് ചെയ്തു.</item>
@@ -587,7 +587,7 @@
     <string name="tools_edit_replace_label">ഇതുകൊണ്ട് മാറ്റുക</string>
     <string name="tools_edit_match_case">വലിയ-ചെറിയ അക്ഷരം ഒത്തുനോക്കുക</string>
     <string name="tools_edit_replace_all">എല്ലാം മാറ്റുക</string>
-    <string name="tools_edit_no_matches">\"%1$s\" എന്നതുമായി ചേരുന്ന ടെക്സ്റ്റ് ഇല്ല.</string>
+    <string name="tools_edit_no_matches">\"%1$s\" എന്നതുമായി ചേരുന്ന ടെക്സ്റ്റ് ഇല്ല. അക്ഷരശുദ്ധി പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കുക.</string>
     <string name="tools_edit_redo">വീണ്ടും ചെയ്യുക</string>
     <string name="tools_edit_changes_title">മാറ്റങ്ങൾ</string>
     <string name="tools_edit_change_page">പേജ് %1$d</string>

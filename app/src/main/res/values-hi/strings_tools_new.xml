@@ -21,7 +21,7 @@
 
     <string name="tools_blank_progress_scanning">खाली पेज ढूँढे जा रहे हैं…</string>
     <string name="tools_blank_progress_removing">खाली पेज हटाए जा रहे हैं…</string>
-    <string name="tools_blank_err_failed">इस PDF में खाली पेज जाँचे नहीं जा सके।</string>
+    <string name="tools_blank_err_failed">इस PDF में खाली पेज जाँचे नहीं जा सके। यह ख़राब या पासवर्ड से सुरक्षित हो सकती है। कोई दूसरी फ़ाइल आज़माएँ।</string>
     <string name="tools_blank_err_all">PDF में कम से कम एक पेज रहना चाहिए।</string>
     <string name="tools_blank_none_title">कोई खाली पेज नहीं</string>
     <string name="tools_blank_none_body">इस PDF के हर पेज पर कुछ है, इसलिए हटाने को कुछ नहीं है।</string>
@@ -39,7 +39,7 @@
     <string name="tools_grey_confirm_body">स्कैन किए गए पेज सिर्फ़ ग्रे किए जाते हैं और अपना रिज़ॉल्यूशन व खोजने योग्य टेक्स्ट बनाए रखते हैं। बाकी पेज %1$d dpi पर ग्रे रंगों में फिर से बनाए जाते हैं और उनका टेक्स्ट फिर चुना नहीं जा सकता, इसलिए उसे खोजने या कॉपी करने के लिए बाद में \"खोजने योग्य बनाएँ\" का उपयोग करें। मूल फ़ाइल नहीं बदलती।</string>
     <string name="tools_grey_confirm_action">ग्रेस्केल बनाएँ</string>
     <string name="tools_grey_progress">ग्रेस्केल में बदला जा रहा है…</string>
-    <string name="tools_grey_err_failed">इस PDF को ग्रेस्केल में नहीं बदला जा सका।</string>
+    <string name="tools_grey_err_failed">इस PDF को ग्रेस्केल में नहीं बदला जा सका। यह ख़राब या पासवर्ड से सुरक्षित हो सकती है। कोई दूसरी फ़ाइल आज़माएँ।</string>
     <string name="tools_recolour_text_lost">चित्र के रूप में दोबारा बनाए गए पेजों का टेक्स्ट अब चुना नहीं जा सकता।</string>
     <plurals name="tools_grey_done">
         <item quantity="one">%1$d पेज ग्रेस्केल में बदला गया</item>
@@ -48,12 +48,12 @@
 
     <string name="tools_flatten_confirm_action">फ़्लैटन करें</string>
     <string name="tools_flatten_progress">फ़्लैटन किया जा रहा है…</string>
-    <string name="tools_flatten_err_failed">इस PDF को फ़्लैटन नहीं किया जा सका।</string>
-    <string name="tools_flatten_nothing">इस PDF में फ़्लैटन करने के लिए कोई फ़ॉर्म फ़ील्ड या टिप्पणी नहीं है।</string>
+    <string name="tools_flatten_err_failed">इस PDF को फ़्लैटन नहीं किया जा सका। यह ख़राब या पासवर्ड से सुरक्षित हो सकती है। कोई दूसरी फ़ाइल आज़माएँ।</string>
+    <string name="tools_flatten_nothing">इस PDF में फ़्लैटन करने के लिए कोई फ़ॉर्म फ़ील्ड या टिप्पणी नहीं है। कोई दूसरी PDF आज़माएँ।</string>
     <string name="tools_flatten_done">फ़्लैटन हो गया। फ़ॉर्म फ़ील्ड: %1$d, टिप्पणियाँ और स्टैम्प: %2$d</string>
 
     <string name="tools_ximg_progress">इमेज निकाली जा रही हैं…</string>
-    <string name="tools_ximg_err_failed">इस PDF से इमेज नहीं निकाली जा सकीं।</string>
+    <string name="tools_ximg_err_failed">इस PDF से इमेज नहीं निकाली जा सकीं। यह ख़राब या पासवर्ड से सुरक्षित हो सकती है। कोई दूसरी फ़ाइल आज़माएँ।</string>
     <string name="tools_ximg_err_none">इस PDF में सहेजने योग्य कोई इमेज नहीं है। पूरे पेज तस्वीरों के रूप में सहेजने के लिए \"PDF से इमेज\" का उपयोग करें।</string>
     <plurals name="tools_ximg_done">
         <item quantity="one">%1$d इमेज निकाली गई</item>
@@ -97,7 +97,7 @@
     <string name="tools_crop_pdf_mm">%1$d मिमी</string>
     <string name="tools_crop_pdf_action">पेज क्रॉप करें</string>
     <string name="tools_crop_pdf_progress">पेज क्रॉप हो रहे हैं…</string>
-    <string name="tools_crop_pdf_err_failed">यह PDF क्रॉप नहीं हो सकी।</string>
+    <string name="tools_crop_pdf_err_failed">यह PDF क्रॉप नहीं हो सकी। यह ख़राब या पासवर्ड से सुरक्षित हो सकती है। कोई दूसरी फ़ाइल आज़माएँ।</string>
     <string name="tools_crop_pdf_err_nothing">क्रॉप करने को कुछ नहीं: हर पेज पहले से ही जितना कसा हो सकता है उतना है, या क्रॉप से उसका बहुत कम हिस्सा बचता।</string>
     <plurals name="tools_crop_pdf_done">
         <item quantity="one">%1$d पेज क्रॉप किया</item>
@@ -124,7 +124,7 @@
     <string name="tools_redact_action">रिडैक्ट करें</string>
     <string name="tools_redact_progress">रिडैक्ट हो रहा है…</string>
     <string name="tools_redact_progress_searching">शब्द खोजे जा रहे हैं…</string>
-    <string name="tools_redact_err_failed">यह PDF रिडैक्ट नहीं हो सकी।</string>
+    <string name="tools_redact_err_failed">यह PDF रिडैक्ट नहीं हो सकी। यह ख़राब या पासवर्ड से सुरक्षित हो सकती है। कोई दूसरी फ़ाइल आज़माएँ।</string>
     <string name="tools_redact_err_no_matches">इनमें से कोई शब्द इस PDF के टेक्स्ट में नहीं मिला। स्कैन किए पेज को पहले “खोजने योग्य बनाएँ” चाहिए।</string>
     <string name="tools_redact_done">%2$s %1$s काले किए</string>
     <plurals name="tools_redact_matches">
@@ -144,8 +144,8 @@
     <string name="tools_nup_body">पेज छोटे करके पढ़ने के क्रम में एक-दूसरे के बगल में रखे जाते हैं। टेक्स्ट और चित्र साफ़ रहते हैं: कुछ भी दोबारा नहीं बनाया जाता, बस खिसकाया और छोटा किया जाता है।</string>
     <string name="tools_nup_action">शीट बनाएँ</string>
     <string name="tools_nup_progress">शीट बन रही हैं…</string>
-    <string name="tools_nup_err_failed">इस PDF को व्यवस्थित नहीं किया जा सका।</string>
-    <string name="tools_nup_err_one_page">इस PDF में सिर्फ़ एक पेज है, बगल में रखने को कुछ नहीं।</string>
+    <string name="tools_nup_err_failed">इस PDF को व्यवस्थित नहीं किया जा सका। यह ख़राब या पासवर्ड से सुरक्षित हो सकती है। कोई दूसरी फ़ाइल आज़माएँ।</string>
+    <string name="tools_nup_err_one_page">इस PDF में सिर्फ़ एक पेज है, बगल में रखने को कुछ नहीं। दो या अधिक पेज वाली PDF चुनें।</string>
     <string name="tools_nup_done">%2$s %1$s रखे</string>
     <plurals name="tools_nup_pages">
         <item quantity="one">%d पेज</item>
@@ -169,7 +169,7 @@
     <string name="tools_hf_skip_first">पहला पेज छोड़ें</string>
     <string name="tools_hf_action">टेक्स्ट जोड़ें</string>
     <string name="tools_hf_progress">टेक्स्ट जुड़ रहा है…</string>
-    <string name="tools_hf_err_failed">हेडर या फ़ुटर नहीं जोड़ा जा सका।</string>
+    <string name="tools_hf_err_failed">हेडर या फ़ुटर नहीं जोड़ा जा सका। यह ख़राब या पासवर्ड से सुरक्षित हो सकती है। कोई दूसरी फ़ाइल आज़माएँ।</string>
     <plurals name="tools_hf_done">
         <item quantity="one">%1$d पेज पर टेक्स्ट जोड़ा</item>
         <item quantity="other">%1$d पेजों पर टेक्स्ट जोड़ा</item>
@@ -260,7 +260,7 @@
     <string name="tools_compare_action">तुलना करें</string>
     <string name="tools_compare_need_two">तुलना के लिए दोनों PDF चुनें।</string>
     <string name="tools_compare_progress">PDF की तुलना हो रही है…</string>
-    <string name="tools_compare_err_failed">इन PDF की तुलना नहीं की जा सकी।</string>
+    <string name="tools_compare_err_failed">इन PDF की तुलना नहीं की जा सकी। यह ख़राब या पासवर्ड से सुरक्षित हो सकती है। कोई दूसरी फ़ाइल आज़माएँ।</string>
     <string name="tools_compare_err_no_text">“%1$s” में तुलना के लिए कोई टेक्स्ट नहीं है: यह स्कैन लगता है। पहले इस पर खोजने लायक बनाएं चलाएँ, फिर दोबारा तुलना करें।</string>
     <string name="tools_compare_same">दोनों PDF में एक जैसा टेक्स्ट है।</string>
     <string name="tools_compare_locked_with_changed">इस तुलना में दोनों फ़ाइलों का टेक्स्ट है और यह बदली हुई फ़ाइल के पासवर्ड से लॉक है।</string>
@@ -327,8 +327,8 @@
     <string name="tools_batch_rotate_by">हर पेज को इतना घुमाएँ</string>
     <string name="tools_batch_progress">फ़ाइलें प्रोसेस हो रही हैं…</string>
     <string name="tools_batch_progress_step">फ़ाइल %1$d / %2$d · %3$s</string>
-    <string name="tools_batch_err_failed">बैच प्रोसेसिंग विफल रही।</string>
-    <string name="tools_batch_err_none">कोई भी फ़ाइल प्रोसेस नहीं हो सकी।</string>
+    <string name="tools_batch_err_failed">बैच प्रोसेसिंग विफल रही। कोई फ़ाइल ख़राब हो सकती है या फ़ोन में खाली जगह कम हो सकती है। कम फ़ाइलें आज़माएँ।</string>
+    <string name="tools_batch_err_none">कोई भी फ़ाइल प्रोसेस नहीं हो सकी। फ़ाइलें ख़राब या असमर्थित हो सकती हैं। दूसरी फ़ाइलें आज़माएँ।</string>
     <string name="tools_batch_skip_line">%1$s (%2$s पर): %3$s</string>
     <string name="tools_batch_skip_line_open">%1$s: %2$s</string>
     <string name="tools_batch_skip_protected">इसे खोलने के लिए पासवर्ड चाहिए। पहले Unlock PDF से इसे अनलॉक करें, फिर बैच में जोड़ें।</string>

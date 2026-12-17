@@ -13,7 +13,7 @@
     <string name="tools_text_page_empty">(ఈ పేజీలో టెక్స్ట్ కనబడలేదు)</string>
     <string name="tools_err_pdf_text_none">ఈ PDF లో టెక్స్ట్ కనబడలేదు.</string>
     <string name="msg_pdf_text_reading">టెక్స్ట్ చదువుతోంది…</string>
-    <string name="msg_pdf_text_failed">ఈ PDF నుండి టెక్స్ట్ చదవలేకపోయాము</string>
+    <string name="msg_pdf_text_failed">ఈ PDF నుండి టెక్స్ట్ చదవలేకపోయాము. అది పాడై ఉండవచ్చు లేదా పాస్‌వర్డ్‌తో రక్షించబడి ఉండవచ్చు. మరొక ఫైల్‌ను ప్రయత్నించండి.</string>
     <string name="msg_pdf_text_done">టెక్స్ట్ ఉన్న పేజీలు: %2$d లో %1$d.</string>
     <string name="msg_pdf_text_ocr_pages">టెక్స్ట్ గుర్తింపు (OCR) ద్వారా చదివిన పేజీలు: %1$s.</string>
     <string name="msg_pdf_text_empty_pages">ఈ పేజీలలో టెక్స్ట్ కనబడలేదు: %1$s.</string>
@@ -46,7 +46,7 @@
     <string name="tools_err_insert_unreadable">రెండో PDF ని చదవలేకపోయాము. అది పాడై ఉండవచ్చు.</string>
     <string name="tools_result_insert_unprotected">కొత్త PDF పాస్‌వర్డ్ లేకుండా తెరుచుకుంటుంది.</string>
     <string name="msg_tools_inserting_pages">పేజీలను చేరుస్తోంది…</string>
-    <string name="msg_tools_insert_failed">పేజీలను చేర్చలేకపోయాము</string>
+    <string name="msg_tools_insert_failed">పేజీలను చేర్చలేకపోయాము. అది పాడై ఉండవచ్చు లేదా పాస్‌వర్డ్‌తో రక్షించబడి ఉండవచ్చు. మరొక ఫైల్‌ను ప్రయత్నించండి.</string>
     <plurals name="tools_result_inserted">
         <item quantity="one">%1$d పేజీని చేర్చాము. ఇప్పుడు PDF లో %2$d పేజీలు ఉన్నాయి.</item>
         <item quantity="other">%1$d పేజీలను చేర్చాము. ఇప్పుడు PDF లో %2$d పేజీలు ఉన్నాయి.</item>

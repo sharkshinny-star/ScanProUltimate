@@ -25,7 +25,7 @@
         <item quantity="one">%1$d ಚಿತ್ರವನ್ನು ಫೋಟೋಗಳಿಗೆ ಉಳಿಸಲಾಗಿದೆ</item>
         <item quantity="other">%1$d ಚಿತ್ರಗಳನ್ನು ಫೋಟೋಗಳಿಗೆ ಉಳಿಸಲಾಗಿದೆ</item>
     </plurals>
-    <string name="tools_result_save_to_photos_failed">ಫೋಟೋಗಳಿಗೆ ಉಳಿಸಲು ಆಗಲಿಲ್ಲ</string>
+    <string name="tools_result_save_to_photos_failed">ಫೋಟೋಗಳಿಗೆ ಉಳಿಸಲು ಆಗಲಿಲ್ಲ. ಫೋನ್‌ನಲ್ಲಿ ಖಾಲಿ ಜಾಗ ಕಡಿಮೆ ಇರಬಹುದು. ಸ್ವಲ್ಪ ಜಾಗ ಖಾಲಿ ಮಾಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.</string>
     <string name="tools_unlock_no_open_password_title">ತೆರೆಯಲು ಪಾಸ್‌ವರ್ಡ್ ಇಲ್ಲ</string>
     <string name="tools_unlock_no_password_title">ಈ PDF ಗೆ ಪಾಸ್‌ವರ್ಡ್ ಇಲ್ಲ</string>
     <string name="tools_unlock_restricted_body">ಈ PDF ಪಾಸ್‌ವರ್ಡ್ ಇಲ್ಲದೆ ತೆರೆಯುತ್ತದೆ, ಆದರೆ ಇದರಲ್ಲಿ ಎಡಿಟ್ ಅಥವಾ ಕಾಪಿ ನಿರ್ಬಂಧಗಳಿವೆ. ನೀವು ಅವುಗಳನ್ನು ತೆಗೆಯಬಹುದು, ಅಥವಾ ಸುಮ್ಮನೆ ನೋಡಬಹುದು.</string>
@@ -49,7 +49,7 @@
     <string name="tools_extract_single_page_hint">ಈ ಡಾಕ್ಯುಮೆಂಟ್‌ನಲ್ಲಿ ಕೇವಲ 1 ಪುಟವಿದೆ</string>
     <string name="tools_extract_single_page_desc">ಈ PDF ನಲ್ಲಿ ಕೇವಲ 1 ಪುಟವಿದೆ ಮತ್ತು ಇದನ್ನು ಪ್ರತ್ಯೇಕಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ. ಪುಟಗಳನ್ನು ಹೊರತೆಗೆಯಲು ಡಾಕ್ಯುಮೆಂಟ್ 2 ಅಥವಾ ಹೆಚ್ಚಿನ ಪುಟಗಳನ್ನು ಹೊಂದಿರಬೇಕು.</string>
     <string name="tools_organizer_protected">ಈ PDF ಪಾಸ್‌ವರ್ಡ್ ರಕ್ಷಿತವಾಗಿದೆ. ಮೊದಲು PDF ಅನ್‌ಲಾಕ್ ಟೂಲ್‌ನಿಂದ ಅನ್‌ಲಾಕ್ ಮಾಡಿ.</string>
-    <string name="tools_organizer_open_failed">ಈ PDF ತೆರೆಯಲು ಆಗಲಿಲ್ಲ</string>
+    <string name="tools_organizer_open_failed">ಈ PDF ತೆರೆಯಲು ಆಗಲಿಲ್ಲ. ಅದು ಹಾಳಾಗಿರಬಹುದು ಅಥವಾ ಪಾಸ್‌ವರ್ಡ್‌ನಿಂದ ರಕ್ಷಿತವಾಗಿರಬಹುದು. ಬೇರೆ ಫೈಲ್ ಪ್ರಯತ್ನಿಸಿ.</string>
     <string name="tools_organizer_extract_title">ತೆಗೆಯಬೇಕಾದ ಪುಟಗಳನ್ನು ಆಯ್ಕೆಮಾಡಿ</string>
     <string name="tools_organizer_rotate_title">ಪುಟಗಳನ್ನು ತಿರುಗಿಸಿ</string>
     <string name="tools_organizer_extract_count">ತೆಗೆಯಿರಿ (%1$d)</string>
@@ -235,16 +235,16 @@
     <string name="tools_card_office">Office ನಿಂದ PDF</string>
     <string name="tools_tile_office">Office</string>
     <string name="msg_tools_converting_office">PDF ಗೆ ಬದಲಾಯಿಸಲಾಗುತ್ತಿದೆ…</string>
-    <string name="msg_tools_office_failed">ಈ ಫೈಲ್ ಬದಲಾಯಿಸಲಾಗಲಿಲ್ಲ</string>
+    <string name="msg_tools_office_failed">ಈ ಫೈಲ್ ಬದಲಾಯಿಸಲಾಗಲಿಲ್ಲ. ಅದು ಹಾಳಾಗಿರಬಹುದು ಅಥವಾ ಪಾಸ್‌ವರ್ಡ್‌ನಿಂದ ರಕ್ಷಿತವಾಗಿರಬಹುದು. ಬೇರೆ ಫೈಲ್ ಪ್ರಯತ್ನಿಸಿ.</string>
     <string name="tools_err_office_unsupported">ಈ ರೀತಿಯ ಫೈಲ್ ಬದಲಾಯಿಸಲಾಗುವುದಿಲ್ಲ. Word (.docx), Excel (.xlsx), PowerPoint (.pptx), ಪಠ್ಯ ಅಥವಾ CSV ಫೈಲ್, ಅಥವಾ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಉಳಿಸಿದ ವೆಬ್ ಪುಟ (.html ಅಥವಾ .mhtml) ಆಯ್ಕೆಮಾಡಿ.</string>
-    <string name="tools_err_office_unreadable">ಈ ಫೈಲ್ ಓದಲಾಗಲಿಲ್ಲ. ಇದು ಹಾಳಾಗಿರಬಹುದು ಅಥವಾ ಪಾಸ್‌ವರ್ಡ್‌ನಿಂದ ರಕ್ಷಿತವಾಗಿರಬಹುದು.</string>
+    <string name="tools_err_office_unreadable">ಈ ಫೈಲ್ ಓದಲಾಗಲಿಲ್ಲ. ಇದು ಹಾಳಾಗಿರಬಹುದು ಅಥವಾ ಪಾಸ್‌ವರ್ಡ್‌ನಿಂದ ರಕ್ಷಿತವಾಗಿರಬಹುದು. ಬೇರೆ ಫೈಲ್ ಪ್ರಯತ್ನಿಸಿ.</string>
     <plurals name="msg_tools_office_done">
         <item quantity="one">%1$d ಪುಟಗಳ PDF ಆಗಿ ಬದಲಾಯಿಸಲಾಗಿದೆ</item>
         <item quantity="other">%1$d ಪುಟಗಳ PDF ಆಗಿ ಬದಲಾಯಿಸಲಾಗಿದೆ</item>
     </plurals>
     <string name="tools_office_note_image">[ಚಿತ್ರವನ್ನು ತೋರಿಸಲಾಗಿಲ್ಲ]</string>
-    <string name="tools_office_note_workbook_empty">ಈ ವರ್ಕ್‌ಬುಕ್‌ನಲ್ಲಿ ಡೇಟಾ ಇಲ್ಲ.</string>
-    <string name="tools_office_note_file_empty">ಈ ಫೈಲ್‌ನಲ್ಲಿ ಡೇಟಾ ಇಲ್ಲ.</string>
+    <string name="tools_office_note_workbook_empty">ಈ ವರ್ಕ್‌ಬುಕ್‌ನಲ್ಲಿ ಡೇಟಾ ಇಲ್ಲ. ಡೇಟಾ ಇರುವ ವರ್ಕ್‌ಬುಕ್ ಆರಿಸಿ.</string>
+    <string name="tools_office_note_file_empty">ಈ ಫೈಲ್‌ನಲ್ಲಿ ಡೇಟಾ ಇಲ್ಲ. ವಿಷಯ ಇರುವ ಫೈಲ್ ಆರಿಸಿ.</string>
     <string name="tools_office_note_too_long">ಫೈಲ್ ತುಂಬಾ ಉದ್ದವಾಗಿತ್ತು; ಮೊದಲ 20 MB ಮಾತ್ರ ತೋರಿಸಲಾಗಿದೆ.</string>
     <string name="tools_office_note_workbook_truncated">ಮೊದಲ %1$s ಸೆಲ್‌ಗಳನ್ನು ಮಾತ್ರ ತೋರಿಸಲಾಗಿದೆ; ವರ್ಕ್‌ಬುಕ್‌ನ ಉಳಿದ ಭಾಗವನ್ನು ಪರಿವರ್ತಿಸಲಾಗಿಲ್ಲ.</string>
     <string name="tools_office_note_file_truncated">ಫೈಲ್ ತುಂಬಾ ದೊಡ್ಡದಾಗಿತ್ತು; ಮೊದಲ %1$s ಸೆಲ್‌ಗಳನ್ನು ಮಾತ್ರ ತೋರಿಸಲಾಗಿದೆ.</string>
@@ -285,22 +285,22 @@
     <string name="tools_resize_img_unchanged">ಮೂಲಕ್ಕಿಂತ ಬೇರೆ ಗಾತ್ರವನ್ನು ಆರಿಸಿ.</string>
     <string name="tools_fill_no_fields_title">ತುಂಬಬಹುದಾದ ಕ್ಷೇತ್ರಗಳಿಲ್ಲ</string>
     <string name="tools_fill_no_fields_action">PDF ಮೇಲೆ ಟೈಪ್ ಮಾಡಿ</string>
-    <string name="tools_fill_no_fields_body_scan">ಈ PDF ನಲ್ಲಿ ತುಂಬಲು ಯಾವುದೇ ಫಾರ್ಮ್ ಕ್ಷೇತ್ರಗಳಿಲ್ಲ. ಇದು ಸ್ಕ್ಯಾನ್ ಮಾಡಿದ ಅಥವಾ ಮುದ್ರಿತ ಫಾರ್ಮ್ ಆಗಿದ್ದರೆ, ScanAnyTime ಅದರ ಗೆರೆಗಳು ಮತ್ತು ಚೌಕಗಳನ್ನು ಹುಡುಕುತ್ತದೆ, ಅಲ್ಲಿ ನೀವು ಬರೆಯಬಹುದು ಮತ್ತು ಟಿಕ್ ಮಾಡಬಹುದು. ಅದರ ಪುಟಗಳಲ್ಲಿ ಎಲ್ಲಿಯಾದರೂ ಬರೆಯಬಹುದು ಅಥವಾ ಸಹಿ ಮಾಡಬಹುದು.</string>
+    <string name="tools_fill_no_fields_body_scan">ಈ PDF ನಲ್ಲಿ ತುಂಬಲು ಯಾವುದೇ ಫಾರ್ಮ್ ಕ್ಷೇತ್ರಗಳಿಲ್ಲ. ಇದು ಸ್ಕ್ಯಾನ್ ಮಾಡಿದ ಅಥವಾ ಮುದ್ರಿತ ಫಾರ್ಮ್ ಆಗಿದ್ದರೆ, ScanAnyTime ಅದರ ಗೆರೆಗಳು ಮತ್ತು ಚೌಕಗಳನ್ನು ಹುಡುಕುತ್ತದೆ, ಅಲ್ಲಿ ನೀವು ಬರೆಯಬಹುದು ಮತ್ತು ಟಿಕ್ ಮಾಡಬಹುದು. ಅದರ ಪುಟಗಳಲ್ಲಿ ಎಲ್ಲಿಯಾದರೂ ಬರೆಯಬಹುದು ಅಥವಾ ಸಹಿ ಮಾಡಬಹುದು. ಮುಂದುವರಿಯಲು ಕೆಳಗಿನ ಒಂದು ಆಯ್ಕೆಯನ್ನು ಆರಿಸಿ.</string>
     <string name="tools_fill_no_fields_scan_action">ಸ್ಕ್ಯಾನ್ ಮಾಡಿದ ಫಾರ್ಮ್ ಆಗಿ ತುಂಬಿ</string>
     <string name="tools_resize_img_success">%1$d × %2$d px ಗೆ ಮರುಗಾತ್ರಗೊಳಿಸಲಾಗಿದೆ (%3$s)</string>
 
     <string name="tools_progress_compressing_img">ಚಿತ್ರವನ್ನು ಸಂಕುಚಿತಗೊಳಿಸಲಾಗುತ್ತಿದೆ…</string>
     <string name="tools_progress_converting_img">ಚಿತ್ರವನ್ನು ಪರಿವರ್ತಿಸಲಾಗುತ್ತಿದೆ…</string>
     <string name="tools_progress_resizing_img">ಚಿತ್ರವನ್ನು ಮರುಗಾತ್ರಗೊಳಿಸಲಾಗುತ್ತಿದೆ…</string>
-    <string name="tools_err_compress_img">ಚಿತ್ರವನ್ನು ಸಂಕುಚಿತಗೊಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ</string>
-    <string name="tools_err_convert_img">ಚಿತ್ರವನ್ನು ಪರಿವರ್ತಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ</string>
-    <string name="tools_err_resize_img">ಚಿತ್ರವನ್ನು ಮರುಗಾತ್ರಗೊಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ</string>
+    <string name="tools_err_compress_img">ಚಿತ್ರವನ್ನು ಸಂಕುಚಿತಗೊಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಚಿತ್ರ ಹಾಳಾಗಿರಬಹುದು ಅಥವಾ ತುಂಬಾ ದೊಡ್ಡದಾಗಿರಬಹುದು. ಬೇರೆ ಚಿತ್ರ ಪ್ರಯತ್ನಿಸಿ.</string>
+    <string name="tools_err_convert_img">ಚಿತ್ರವನ್ನು ಪರಿವರ್ತಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಚಿತ್ರ ಹಾಳಾಗಿರಬಹುದು ಅಥವಾ ತುಂಬಾ ದೊಡ್ಡದಾಗಿರಬಹುದು. ಬೇರೆ ಚಿತ್ರ ಪ್ರಯತ್ನಿಸಿ.</string>
+    <string name="tools_err_resize_img">ಚಿತ್ರವನ್ನು ಮರುಗಾತ್ರಗೊಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಚಿತ್ರ ಹಾಳಾಗಿರಬಹುದು ಅಥವಾ ತುಂಬಾ ದೊಡ್ಡದಾಗಿರಬಹುದು. ಬೇರೆ ಚಿತ್ರ ಪ್ರಯತ್ನಿಸಿ.</string>
     <string name="tools_err_invalid_dimensions">ಆಯಾಮಗಳು 10 ಮತ್ತು 8000 ಪಿಕ್ಸೆಲ್‌ಗಳ ನಡುವೆ ಇರಬೇಕು</string>
 
     <string name="tools_card_crop_img">ಚಿತ್ರವನ್ನು ಕ್ರಾಪ್ ಮಾಡಿ</string>
     <string name="tools_tile_crop_img">ಕ್ರಾಪ್</string>
     <string name="tools_progress_cropping_img">ಚಿತ್ರವನ್ನು ಕ್ರಾಪ್ ಮಾಡಲಾಗುತ್ತಿದೆ…</string>
-    <string name="tools_err_crop_img">ಚಿತ್ರವನ್ನು ಕ್ರಾಪ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ</string>
+    <string name="tools_err_crop_img">ಚಿತ್ರವನ್ನು ಕ್ರಾಪ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಚಿತ್ರ ಹಾಳಾಗಿರಬಹುದು ಅಥವಾ ತುಂಬಾ ದೊಡ್ಡದಾಗಿರಬಹುದು. ಬೇರೆ ಚಿತ್ರ ಪ್ರಯತ್ನಿಸಿ.</string>
 
     <string name="tools_convert_img_format_pdf_desc">ಆಯ್ದ ಚಿತ್ರಗಳಿಂದ ಬಹು-ಪುಟ PDF ರಚಿಸಿ.</string>
     <string name="tools_resize_img_mode_dimensions">ಆಯಾಮಗಳು</string>
@@ -331,8 +331,8 @@
         <item quantity="one">%1$d ಪುಟಕ್ಕೆ ವಾಟರ್‌ಮಾರ್ಕ್ ಸೇರಿಸಲಾಗಿದೆ</item>
         <item quantity="other">%1$d ಪುಟಗಳಿಗೆ ವಾಟರ್‌ಮಾರ್ಕ್ ಸೇರಿಸಲಾಗಿದೆ</item>
     </plurals>
-    <string name="tools_err_watermark">PDF ಗೆ ವಾಟರ್‌ಮಾರ್ಕ್ ಸೇರಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ</string>
-    <string name="tools_err_remove_watermark">ಈ PDF ನಿಂದ ವಾಟರ್‌ಮಾರ್ಕ್ ತೆಗೆದುಹಾಕಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ</string>
+    <string name="tools_err_watermark">PDF ಗೆ ವಾಟರ್‌ಮಾರ್ಕ್ ಸೇರಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಅದು ಹಾಳಾಗಿರಬಹುದು ಅಥವಾ ಪಾಸ್‌ವರ್ಡ್‌ನಿಂದ ರಕ್ಷಿತವಾಗಿರಬಹುದು. ಬೇರೆ ಫೈಲ್ ಪ್ರಯತ್ನಿಸಿ.</string>
+    <string name="tools_err_remove_watermark">ಈ PDF ನಿಂದ ವಾಟರ್‌ಮಾರ್ಕ್ ತೆಗೆದುಹಾಕಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಅದು ಹಾಳಾಗಿರಬಹುದು ಅಥವಾ ಪಾಸ್‌ವರ್ಡ್‌ನಿಂದ ರಕ್ಷಿತವಾಗಿರಬಹುದು. ಬೇರೆ ಫೈಲ್ ಪ್ರಯತ್ನಿಸಿ.</string>
 
     <string name="tools_card_page_numbers">ಪುಟ ಸಂಖ್ಯೆಗಳು</string>
     <string name="tools_tile_page_numbers">ಸಂಖ್ಯೆಗಳು</string>
@@ -348,7 +348,7 @@
         <item quantity="one">%1$d ಪುಟಕ್ಕೆ ಸಂಖ್ಯೆಗಳನ್ನು ಸೇರಿಸಲಾಗಿದೆ</item>
         <item quantity="other">%1$d ಪುಟಗಳಿಗೆ ಸಂಖ್ಯೆಗಳನ್ನು ಸೇರಿಸಲಾಗಿದೆ</item>
     </plurals>
-    <string name="tools_err_page_numbers">ಪುಟ ಸಂಖ್ಯೆಗಳನ್ನು ಸೇರಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ</string>
+    <string name="tools_err_page_numbers">ಪುಟ ಸಂಖ್ಯೆಗಳನ್ನು ಸೇರಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಅದು ಹಾಳಾಗಿರಬಹುದು ಅಥವಾ ಪಾಸ್‌ವರ್ಡ್‌ನಿಂದ ರಕ್ಷಿತವಾಗಿರಬಹುದು. ಬೇರೆ ಫೈಲ್ ಪ್ರಯತ್ನಿಸಿ.</string>
 
     <string name="tools_progress_extracting_text">PDF ನಿಂದ ಪಠ್ಯ ಹೊರತೆಗೆಯಲಾಗುತ್ತಿದೆ…</string>
     <plurals name="tools_pdf2text_success">
@@ -451,7 +451,7 @@
     <string name="tools_results_delete">ಅಳಿಸಿ</string>
     <string name="tools_results_delete_title">ಈ ಫೈಲ್ ಅಳಿಸಬೇಕೇ?</string>
     <string name="tools_results_delete_body">%1$s ಅನ್ನು ScanAnyTime ನಿಂದ ತೆಗೆದುಹಾಕಲಾಗುತ್ತದೆ. ನೀವು ಉಳಿಸಿದ ಅಥವಾ ಹಂಚಿಕೊಂಡ ಪ್ರತಿಗಳಿಗೆ ಏನೂ ಆಗುವುದಿಲ್ಲ.</string>
-    <string name="tools_result_kept_note">ನೀವು ಅಳಿಸುವವರೆಗೆ ಪರಿಕರಗಳು › ನಿಮ್ಮ ಫಲಿತಾಂಶಗಳಲ್ಲಿ ಇರುತ್ತದೆ</string>
+    <string name="tools_result_kept_note">ನೀವು ಅಳಿಸುವವರೆಗೆ ಫೈಲ್‌ಗಳು › ಟೂಲ್‌ಗಳಿಂದ ಮಾಡಿದ್ದು ವಿಭಾಗದಲ್ಲಿ ಇರುತ್ತದೆ</string>
     <!-- F140: one line under each tool on the Tools page -->
     <string name="tools_desc_merge">PDFಗಳನ್ನು ಒಂದಾಗಿ ಸೇರಿಸಿ</string>
     <string name="tools_desc_split">ಪುಟಗಳನ್ನು ಬೇರೆ ಫೈಲ್‌ಗಳಾಗಿ ವಿಭಜಿಸಿ</string>
@@ -489,7 +489,7 @@
     <string name="tools_invert_confirm_body">ಸ್ಕ್ಯಾನ್ ಮಾಡಿದ ಪುಟಗಳ ಬಣ್ಣಗಳು ಮಾತ್ರ ಹಿಮ್ಮುಖವಾಗುತ್ತವೆ; ಅವುಗಳ ರೆಸಲ್ಯೂಶನ್ ಮತ್ತು ಹುಡುಕಬಹುದಾದ ಪಠ್ಯ ಹಾಗೆಯೇ ಉಳಿಯುತ್ತದೆ. ಇತರ ಪುಟಗಳನ್ನು %1$d dpi ನಲ್ಲಿ ಹಿಮ್ಮುಖ ಬಣ್ಣಗಳಲ್ಲಿ ಮತ್ತೆ ಚಿತ್ರಿಸಲಾಗುತ್ತದೆ: ಬಿಳಿ ಕಾಗದ ಕಪ್ಪಾಗುತ್ತದೆ, ಗಾಢ ಪಠ್ಯ ತಿಳಿಯಾಗುತ್ತದೆ, ಮತ್ತು ಅವುಗಳ ಪಠ್ಯವನ್ನು ಇನ್ನು ಆಯ್ಕೆ ಮಾಡಲು ಸಾಧ್ಯವಿಲ್ಲ, ಆದ್ದರಿಂದ ಅದನ್ನು ಹುಡುಕಲು ಅಥವಾ ನಕಲಿಸಲು ನಂತರ \"ಹುಡುಕಬಹುದಾದಂತೆ ಮಾಡಿ\" ಬಳಸಿ. ಮೂಲ ಫೈಲ್ ಬದಲಾಗುವುದಿಲ್ಲ.</string>
     <string name="tools_invert_confirm_action">ಬಣ್ಣ ಹಿಮ್ಮುಖಗೊಳಿಸಿ</string>
     <string name="tools_invert_progress">ಬಣ್ಣಗಳನ್ನು ಹಿಮ್ಮುಖಗೊಳಿಸಲಾಗುತ್ತಿದೆ…</string>
-    <string name="tools_invert_err_failed">ಈ PDF ನ ಬಣ್ಣಗಳನ್ನು ಹಿಮ್ಮುಖಗೊಳಿಸಲು ಆಗಲಿಲ್ಲ.</string>
+    <string name="tools_invert_err_failed">ಈ PDF ನ ಬಣ್ಣಗಳನ್ನು ಹಿಮ್ಮುಖಗೊಳಿಸಲು ಆಗಲಿಲ್ಲ. ಅದು ಹಾಳಾಗಿರಬಹುದು ಅಥವಾ ಪಾಸ್‌ವರ್ಡ್‌ನಿಂದ ರಕ್ಷಿತವಾಗಿರಬಹುದು. ಬೇರೆ ಫೈಲ್ ಪ್ರಯತ್ನಿಸಿ.</string>
     <string name="hint_tool_invert_pdf">ರಾತ್ರಿ ಸುಲಭವಾಗಿ ಓದಲು ಬಿಳಿ ಪುಟಗಳನ್ನು ಗಾಢವಾಗಿ ಮತ್ತು ಗಾಢ ಪಠ್ಯವನ್ನು ತಿಳಿಯಾಗಿ ಮಾಡಿ.</string>
     <plurals name="tools_invert_done">
         <item quantity="one">%1$d ಪುಟದ ಬಣ್ಣಗಳನ್ನು ಹಿಮ್ಮುಖಗೊಳಿಸಲಾಗಿದೆ.</item>
@@ -503,12 +503,12 @@
     <string name="tools_card_edit_pdf">PDF ಪಠ್ಯ ಬದಲಿಸಿ</string>
     <string name="tools_tile_edit_pdf">PDF ಬದಲಿಸಿ</string>
     <string name="tools_desc_edit_pdf">ಪದಗಳು, ಫಾಂಟ್, ಬೋಲ್ಡ್ ಮತ್ತು ಗಾತ್ರ ಬದಲಿಸಿ</string>
-    <string name="hint_tool_edit_pdf">ಪಠ್ಯದ ಯಾವುದೇ ಸಾಲಿನ ಮೇಲೆ ಟ್ಯಾಪ್ ಮಾಡಿ ಅದರ ಪದಗಳು, ಫಾಂಟ್, ಬೋಲ್ಡ್, ಇಟಾಲಿಕ್ ಅಥವಾ ಗಾತ್ರ ಬದಲಿಸಿ. ನೀವು ಬರೆಯುವ ಅಕ್ಷರಗಳು PDF ನ ಫಾಂಟ್‌ನಲ್ಲಿ ಇದ್ದರೆ ಅದೇ ಫಾಂಟ್ ಉಳಿಯುತ್ತದೆ. ಪ್ರತಿಯಾಗಿ ಉಳಿಸಿ ಅಥವಾ ಮೂಲ ಫೈಲ್ ಬದಲಿಸಿ (ಬದಲಾವಣೆಗಳ ಮೊದಲಿನ ಆವೃತ್ತಿ ನಿಮ್ಮ ಫಲಿತಾಂಶಗಳಲ್ಲಿ ಇರುತ್ತದೆ).</string>
+    <string name="hint_tool_edit_pdf">ಪಠ್ಯದ ಯಾವುದೇ ಸಾಲಿನ ಮೇಲೆ ಟ್ಯಾಪ್ ಮಾಡಿ ಅದರ ಪದಗಳು, ಫಾಂಟ್, ಬೋಲ್ಡ್, ಇಟಾಲಿಕ್ ಅಥವಾ ಗಾತ್ರ ಬದಲಿಸಿ. ನೀವು ಬರೆಯುವ ಅಕ್ಷರಗಳು PDF ನ ಫಾಂಟ್‌ನಲ್ಲಿ ಇದ್ದರೆ ಅದೇ ಫಾಂಟ್ ಉಳಿಯುತ್ತದೆ. ಪ್ರತಿಯಾಗಿ ಉಳಿಸಿ ಅಥವಾ ಮೂಲ ಫೈಲ್ ಬದಲಿಸಿ (ಬದಲಾವಣೆಗಳ ಮೊದಲಿನ ಆವೃತ್ತಿ ಫೈಲ್‌ಗಳು › ಟೂಲ್‌ಗಳಿಂದ ಮಾಡಿದ್ದು ವಿಭಾಗದಲ್ಲಿ ಇರುತ್ತದೆ).</string>
     <string name="tools_edit_save">PDF ಉಳಿಸಿ</string>
     <string name="tools_edit_no_text">ಈ ಪುಟದಲ್ಲಿ ಪಠ್ಯವಿಲ್ಲ. ಸ್ಕ್ಯಾನ್ ಮಾಡಿದ ಪುಟ ಒಂದು ಚಿತ್ರ: ಮೊದಲು \"ಹುಡುಕಬಹುದಾದಂತೆ ಮಾಡಿ\" ಬಳಸಿ.</string>
     <string name="tools_edit_hidden_text">ಈ ಪಠ್ಯ ಸ್ಕ್ಯಾನ್ ಮಾಡಿದ ಪುಟದ ಮರೆಯಾದ OCR ಪದರ. ಕಾಣುವ ಪದಗಳು ಚಿತ್ರದ ಭಾಗ, ಆದ್ದರಿಂದ ಇಲ್ಲಿ ಅವುಗಳನ್ನು ಸಂಪಾದಿಸಲು ಆಗುವುದಿಲ್ಲ. Redact areas ಮೂಲಕ ಅವನ್ನು ಮುಚ್ಚಿ, ನಂತರ Add text ಬಳಸಿ.</string>
     <string name="tools_edit_past_edge">ಕೆಲವು ಪಠ್ಯ ಪುಟದ ಅಂಚನ್ನು ಮೀರುತ್ತಿದೆ ಮತ್ತು ಕತ್ತರಿಸಲ್ಪಡುತ್ತದೆ. ಅದನ್ನು ಪುಟದಲ್ಲಿ ಇರಿಸಲು ವ್ರ್ಯಾಪಿಂಗ್ ಆನ್ ಮಾಡಿ.</string>
-    <string name="tools_edit_err_open">ಈ PDF ಅನ್ನು ಬದಲಿಸಲು ತೆರೆಯಲು ಆಗಲಿಲ್ಲ.</string>
+    <string name="tools_edit_err_open">ಈ PDF ಅನ್ನು ಬದಲಿಸಲು ತೆರೆಯಲು ಆಗಲಿಲ್ಲ. ಅದು ಹಾಳಾಗಿರಬಹುದು ಅಥವಾ ಪಾಸ್‌ವರ್ಡ್‌ನಿಂದ ರಕ್ಷಿತವಾಗಿರಬಹುದು. ಬೇರೆ ಫೈಲ್ ಪ್ರಯತ್ನಿಸಿ.</string>
     <string name="tools_edit_dialog_title">ಪಠ್ಯ ಬದಲಿಸಿ</string>
     <string name="tools_edit_text_label">ಪಠ್ಯ</string>
     <string name="tools_edit_font">ಫಾಂಟ್</string>
@@ -528,7 +528,7 @@
     <string name="tools_edit_discard_body">ಈ PDF ನ ಬದಲಾವಣೆಗಳನ್ನು ಉಳಿಸಿಲ್ಲ.</string>
     <string name="tools_edit_discard">ಬಿಡಿ</string>
     <string name="tools_edit_progress">ಬದಲಿಸಿದ PDF ಉಳಿಸಲಾಗುತ್ತಿದೆ…</string>
-    <string name="tools_edit_err_failed">ಬದಲಿಸಿದ PDF ಉಳಿಸಲು ಆಗಲಿಲ್ಲ.</string>
+    <string name="tools_edit_err_failed">ಬದಲಿಸಿದ PDF ಉಳಿಸಲು ಆಗಲಿಲ್ಲ. ಫೋನ್‌ನಲ್ಲಿ ಖಾಲಿ ಜಾಗ ಕಡಿಮೆ ಇರಬಹುದು. ಸ್ವಲ್ಪ ಜಾಗ ಖಾಲಿ ಮಾಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.</string>
     <plurals name="tools_edit_done">
         <item quantity="one">%1$d ಬದಲಾವಣೆ ಉಳಿಸಲಾಗಿದೆ.</item>
         <item quantity="other">%1$d ಬದಲಾವಣೆಗಳನ್ನು ಉಳಿಸಲಾಗಿದೆ.</item>
@@ -587,7 +587,7 @@
     <string name="tools_edit_replace_label">ಇದರಿಂದ ಬದಲಿಸಿ</string>
     <string name="tools_edit_match_case">ದೊಡ್ಡ-ಚಿಕ್ಕ ಅಕ್ಷರ ಹೊಂದಿಸಿ</string>
     <string name="tools_edit_replace_all">ಎಲ್ಲವನ್ನೂ ಬದಲಿಸಿ</string>
-    <string name="tools_edit_no_matches">\"%1$s\" ಗೆ ಹೊಂದುವ ಪಠ್ಯವಿಲ್ಲ.</string>
+    <string name="tools_edit_no_matches">\"%1$s\" ಗೆ ಹೊಂದುವ ಪಠ್ಯವಿಲ್ಲ. ಕಾಗುಣಿತ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.</string>
     <string name="tools_edit_redo">ಮತ್ತೆ ಮಾಡಿ</string>
     <string name="tools_edit_changes_title">ಬದಲಾವಣೆಗಳು</string>
     <string name="tools_edit_change_page">ಪುಟ %1$d</string>

@@ -37,7 +37,7 @@
     <string name="tools_redact_find_title">ವೈಯಕ್ತಿಕ ವಿವರಗಳನ್ನು ಹುಡುಕಿ</string>
     <string name="tools_redact_find_sub">ಈ PDF ನಲ್ಲಿರುವ ಇಮೇಲ್ ವಿಳಾಸಗಳು, ಫೋನ್ ಸಂಖ್ಯೆಗಳು, ಕಾರ್ಡ್ ಮತ್ತು ID ಸಂಖ್ಯೆಗಳು</string>
     <string name="tools_redact_find_busy">ವೈಯಕ್ತಿಕ ವಿವರಗಳನ್ನು ಹುಡುಕಲಾಗುತ್ತಿದೆ…</string>
-    <string name="tools_redact_find_none">ಯಾವುದೇ ಇಮೇಲ್ ವಿಳಾಸ, ಫೋನ್ ಸಂಖ್ಯೆ, ಕಾರ್ಡ್ ಅಥವಾ ID ಸಂಖ್ಯೆ ಸಿಗಲಿಲ್ಲ.</string>
+    <string name="tools_redact_find_none">ಯಾವುದೇ ಇಮೇಲ್ ವಿಳಾಸ, ಫೋನ್ ಸಂಖ್ಯೆ, ಕಾರ್ಡ್ ಅಥವಾ ID ಸಂಖ್ಯೆ ಸಿಗಲಿಲ್ಲ. ಮರೆಮಾಡಲು ಬಯಸುವ ಉಳಿದವುಗಳ ಮೇಲೆ ಬಾಕ್ಸ್ ಎಳೆಯಿರಿ.</string>
     <string name="tools_redact_find_review">ಕಪ್ಪಾಗಿಸಬೇಕಾದುದನ್ನು ಗುರುತಿಸಿ. ನಂತರ ಪ್ರತಿಯೊಂದನ್ನೂ PDF ನಾದ್ಯಂತ ಹುಡುಕಲಾಗುತ್ತದೆ.</string>
     <string name="tools_redact_find_kind_email">ಇಮೇಲ್ ವಿಳಾಸಗಳು</string>
     <string name="tools_redact_find_kind_phone">ಫೋನ್ ಸಂಖ್ಯೆಗಳು</string>

@@ -37,7 +37,7 @@
     <string name="tools_redact_find_title">தனிப்பட்ட விவரங்களைக் கண்டறி</string>
     <string name="tools_redact_find_sub">இந்த PDF-இல் உள்ள மின்னஞ்சல் முகவரிகள், தொலைபேசி எண்கள், அட்டை மற்றும் ID எண்கள்</string>
     <string name="tools_redact_find_busy">தனிப்பட்ட விவரங்கள் தேடப்படுகின்றன…</string>
-    <string name="tools_redact_find_none">மின்னஞ்சல் முகவரி, தொலைபேசி எண், அட்டை அல்லது ID எண் எதுவும் கிடைக்கவில்லை.</string>
+    <string name="tools_redact_find_none">மின்னஞ்சல் முகவரி, தொலைபேசி எண், அட்டை அல்லது ID எண் எதுவும் கிடைக்கவில்லை. மறைக்க விரும்பும் மற்றவற்றின் மேல் பெட்டி வரையுங்கள்.</string>
     <string name="tools_redact_find_review">கருப்பாக்க வேண்டியவற்றைத் தேர்வுசெய்யவும். ஒவ்வொன்றும் PDF முழுவதும் தேடப்படும்.</string>
     <string name="tools_redact_find_kind_email">மின்னஞ்சல் முகவரிகள்</string>
     <string name="tools_redact_find_kind_phone">தொலைபேசி எண்கள்</string>

@@ -13,7 +13,7 @@
     <string name="tools_text_page_empty">(इस पेज पर कोई टेक्स्ट नहीं मिला)</string>
     <string name="tools_err_pdf_text_none">इस PDF में कोई टेक्स्ट नहीं मिला।</string>
     <string name="msg_pdf_text_reading">टेक्स्ट पढ़ा जा रहा है…</string>
-    <string name="msg_pdf_text_failed">इस PDF से टेक्स्ट नहीं पढ़ा जा सका</string>
+    <string name="msg_pdf_text_failed">इस PDF से टेक्स्ट नहीं पढ़ा जा सका। यह ख़राब या पासवर्ड से सुरक्षित हो सकती है। कोई दूसरी फ़ाइल आज़माएँ।</string>
     <string name="msg_pdf_text_done">टेक्स्ट वाले पेज: %2$d में से %1$d।</string>
     <string name="msg_pdf_text_ocr_pages">टेक्स्ट पहचान (OCR) से पढ़े गए पेज: %1$s।</string>
     <string name="msg_pdf_text_empty_pages">इन पेजों पर टेक्स्ट नहीं मिला: %1$s।</string>
@@ -46,7 +46,7 @@
     <string name="tools_err_insert_unreadable">दूसरी PDF पढ़ी नहीं जा सकी। वह खराब हो सकती है।</string>
     <string name="tools_result_insert_unprotected">नई PDF बिना पासवर्ड के खुलेगी।</string>
     <string name="msg_tools_inserting_pages">पेज जोड़े जा रहे हैं…</string>
-    <string name="msg_tools_insert_failed">पेज नहीं जोड़े जा सके</string>
+    <string name="msg_tools_insert_failed">पेज नहीं जोड़े जा सके। यह ख़राब या पासवर्ड से सुरक्षित हो सकती है। कोई दूसरी फ़ाइल आज़माएँ।</string>
     <plurals name="tools_result_inserted">
         <item quantity="one">%1$d पेज जोड़ा गया। अब PDF में %2$d पेज हैं।</item>
         <item quantity="other">%1$d पेज जोड़े गए। अब PDF में %2$d पेज हैं।</item>

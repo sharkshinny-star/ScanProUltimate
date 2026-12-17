@@ -25,7 +25,7 @@
     <!-- Remove blank pages -->
     <string name="tools_blank_progress_scanning">Looking for blank pages…</string>
     <string name="tools_blank_progress_removing">Removing blank pages…</string>
-    <string name="tools_blank_err_failed">Couldn\'t check this PDF for blank pages.</string>
+    <string name="tools_blank_err_failed">Couldn\'t check this PDF for blank pages. It may be damaged or password-protected. Try another file.</string>
     <string name="tools_blank_err_all">A PDF must keep at least one page.</string>
     <string name="tools_blank_none_title">No blank pages</string>
     <string name="tools_blank_none_body">Every page of this PDF has something on it, so there is nothing to remove.</string>
@@ -45,7 +45,7 @@
     <string name="tools_grey_confirm_body" tools:ignore="PluralsCandidate">Scanned pages are only turned grey and keep their own resolution and any searchable text. Other pages are redrawn in shades of grey at %1$d dpi and their text can then no longer be selected, so use Make searchable afterwards if you need to search or copy it. The original is not changed.</string>
     <string name="tools_grey_confirm_action">Make greyscale</string>
     <string name="tools_grey_progress">Converting to greyscale…</string>
-    <string name="tools_grey_err_failed">Couldn\'t convert this PDF to greyscale.</string>
+    <string name="tools_grey_err_failed">Couldn\'t convert this PDF to greyscale. It may be damaged or password-protected. Try another file.</string>
     <string name="tools_recolour_text_lost">Pages redrawn as pictures can no longer have their text selected.</string>
     <plurals name="tools_grey_done">
         <item quantity="one">Converted %1$d page to greyscale</item>
@@ -55,14 +55,14 @@
     <!-- Flatten PDF -->
     <string name="tools_flatten_confirm_action">Flatten</string>
     <string name="tools_flatten_progress">Flattening…</string>
-    <string name="tools_flatten_err_failed">Couldn\'t flatten this PDF.</string>
-    <string name="tools_flatten_nothing">This PDF has no form fields or comments to flatten.</string>
+    <string name="tools_flatten_err_failed">Couldn\'t flatten this PDF. It may be damaged or password-protected. Try another file.</string>
+    <string name="tools_flatten_nothing">This PDF has no form fields or comments to flatten. Try another PDF.</string>
     <!-- %1$d form fields, %2$d comments, highlights and stamps. -->
     <string name="tools_flatten_done">Flattened. Form fields: %1$d, comments and stamps: %2$d</string>
 
     <!-- Extract images -->
     <string name="tools_ximg_progress">Extracting images…</string>
-    <string name="tools_ximg_err_failed">Couldn\'t extract the images from this PDF.</string>
+    <string name="tools_ximg_err_failed">Couldn\'t extract the images from this PDF. It may be damaged or password-protected. Try another file.</string>
     <string name="tools_ximg_err_none">This PDF has no images that can be saved. To save whole pages as pictures, use PDF to images.</string>
     <plurals name="tools_ximg_done">
         <item quantity="one">Extracted %1$d image</item>
@@ -107,7 +107,7 @@
     <string name="tools_crop_pdf_mm">%1$d mm</string>
     <string name="tools_crop_pdf_action">Crop pages</string>
     <string name="tools_crop_pdf_progress">Cropping pages…</string>
-    <string name="tools_crop_pdf_err_failed">Couldn\'t crop this PDF.</string>
+    <string name="tools_crop_pdf_err_failed">Couldn\'t crop this PDF. It may be damaged or password-protected. Try another file.</string>
     <string name="tools_crop_pdf_err_nothing">Nothing to crop: every page is already as tight as it can be, or the crop would leave too little of it.</string>
     <plurals name="tools_crop_pdf_done">
         <item quantity="one">Cropped %1$d page</item>
@@ -135,7 +135,7 @@
     <string name="tools_redact_action">Redact</string>
     <string name="tools_redact_progress">Redacting…</string>
     <string name="tools_redact_progress_searching">Searching for the words…</string>
-    <string name="tools_redact_err_failed">Couldn\'t redact this PDF.</string>
+    <string name="tools_redact_err_failed">Couldn\'t redact this PDF. It may be damaged or password-protected. Try another file.</string>
     <string name="tools_redact_err_no_matches">None of those words were found in this PDF\'s text. A scanned page needs Make searchable first.</string>
     <!-- Counts are plurals so one reads "1 match on 1 page". In the Indic languages the page and sheet counts carry
          their own postposition ("on"), so the templates there add none. -->
@@ -156,8 +156,8 @@
     <string name="tools_nup_body">Pages are scaled down and placed side by side, in reading order. Text and pictures stay sharp: nothing is redrawn, only moved and shrunk.</string>
     <string name="tools_nup_action">Make sheets</string>
     <string name="tools_nup_progress">Laying out the sheets…</string>
-    <string name="tools_nup_err_failed">Couldn\'t lay out this PDF.</string>
-    <string name="tools_nup_err_one_page">This PDF has only one page, so there is nothing to put side by side.</string>
+    <string name="tools_nup_err_failed">Couldn\'t lay out this PDF. It may be damaged or password-protected. Try another file.</string>
+    <string name="tools_nup_err_one_page">This PDF has only one page, so there is nothing to put side by side. Choose a PDF with two or more pages.</string>
     <string name="tools_nup_done">Placed %1$s on %2$s</string>
     <plurals name="tools_nup_pages">
         <item quantity="one">%d page</item>
@@ -182,7 +182,7 @@
     <string name="tools_hf_skip_first">Skip the first page</string>
     <string name="tools_hf_action">Add text</string>
     <string name="tools_hf_progress">Adding the text…</string>
-    <string name="tools_hf_err_failed">Couldn\'t add the header or footer.</string>
+    <string name="tools_hf_err_failed">Couldn\'t add the header or footer. It may be damaged or password-protected. Try another file.</string>
     <plurals name="tools_hf_done">
         <item quantity="one">Added the text to %1$d page</item>
         <item quantity="other">Added the text to %1$d pages</item>
@@ -272,7 +272,7 @@
     <string name="tools_compare_action">Compare</string>
     <string name="tools_compare_need_two">Choose both PDFs to compare them.</string>
     <string name="tools_compare_progress">Comparing the PDFs…</string>
-    <string name="tools_compare_err_failed">Couldn\'t compare these PDFs.</string>
+    <string name="tools_compare_err_failed">Couldn\'t compare these PDFs. It may be damaged or password-protected. Try another file.</string>
     <string name="tools_compare_err_no_text">“%1$s” has no text to compare: it looks like a scan. Run Make searchable on it first, then compare again.</string>
     <string name="tools_compare_same">The two PDFs have the same text.</string>
     <string name="tools_compare_locked_with_changed">This comparison contains text from both files and is locked with the changed file’s password.</string>
@@ -339,8 +339,8 @@
     <string name="tools_batch_rotate_by">Turn every page by</string>
     <string name="tools_batch_progress">Processing files…</string>
     <string name="tools_batch_progress_step">File %1$d of %2$d · %3$s</string>
-    <string name="tools_batch_err_failed">Batch processing failed.</string>
-    <string name="tools_batch_err_none">No file could be processed.</string>
+    <string name="tools_batch_err_failed">Batch processing failed. A file may be damaged or the phone short of free space. Try fewer files.</string>
+    <string name="tools_batch_err_none">No file could be processed. The files may be damaged or unsupported. Try other files.</string>
     <string name="tools_batch_skip_line">%1$s (at %2$s): %3$s</string>
     <string name="tools_batch_skip_line_open">%1$s: %2$s</string>
     <string name="tools_batch_skip_protected">It needs a password to open. Unlock it first with Unlock PDF, then add it to a batch.</string>

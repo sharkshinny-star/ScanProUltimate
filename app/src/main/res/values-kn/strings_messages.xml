@@ -140,9 +140,9 @@
         <item quantity="one">PDF ಅನ್ನು %1$d ಫೈಲ್ ಆಗಿ ವಿಭಜಿಸಲಾಗಿದೆ</item>
         <item quantity="other">PDF ಅನ್ನು %1$d ಫೈಲ್‌ಗಳಾಗಿ ವಿಭಜಿಸಲಾಗಿದೆ</item>
     </plurals>
-    <string name="msg_tools_protect_failed">PDF ರಕ್ಷಿಸಲು ಆಗಲಿಲ್ಲ</string>
+    <string name="msg_tools_protect_failed">PDF ರಕ್ಷಿಸಲು ಆಗಲಿಲ್ಲ. ಅದು ಹಾಳಾಗಿರಬಹುದು ಅಥವಾ ಪಾಸ್‌ವರ್ಡ್‌ನಿಂದ ರಕ್ಷಿತವಾಗಿರಬಹುದು. ಬೇರೆ ಫೈಲ್ ಪ್ರಯತ್ನಿಸಿ.</string>
     <string name="msg_tools_unlocking">PDF ಅನ್‌ಲಾಕ್ ಮಾಡಲಾಗುತ್ತಿದೆ…</string>
-    <string name="msg_tools_unlock_failed">PDF ಅನ್‌ಲಾಕ್ ಮಾಡಲು ಆಗಲಿಲ್ಲ</string>
+    <string name="msg_tools_unlock_failed">PDF ಅನ್‌ಲಾಕ್ ಮಾಡಲು ಆಗಲಿಲ್ಲ. ಅದು ಹಾಳಾಗಿರಬಹುದು ಅಥವಾ ಪಾಸ್‌ವರ್ಡ್‌ನಿಂದ ರಕ್ಷಿತವಾಗಿರಬಹುದು. ಬೇರೆ ಫೈಲ್ ಪ್ರಯತ್ನಿಸಿ.</string>
     <string name="msg_tools_checking_protection">PDF ರಕ್ಷಣೆ ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ…</string>
     <string name="msg_tools_read_failed">ಈ PDF ಓದಲು ಆಗಲಿಲ್ಲ. ಇದು ಹಾಳಾಗಿದ್ದರೆ, ಟೂಲ್‌ಗಳು › PDF ದುರಸ್ತಿ ಪ್ರಯತ್ನಿಸಿ.</string>
     <string name="msg_tools_saving_pages">PDF ಪುಟಗಳನ್ನು ಉಳಿಸಲಾಗುತ್ತಿದೆ…</string>
@@ -151,15 +151,15 @@
         <item quantity="one">%1$d PDF ಸೇರಿಸಲಾಗುತ್ತಿದೆ…</item>
         <item quantity="other">%1$d PDF ಗಳನ್ನು ಸೇರಿಸಲಾಗುತ್ತಿದೆ…</item>
     </plurals>
-    <string name="msg_tools_merge_failed">PDF ಗಳನ್ನು ವಿಲೀನಗೊಳಿಸಲು ಆಗಲಿಲ್ಲ. ಪ್ರತಿ ಫೈಲ್ ಒಂಟಿಯಾಗಿ ತೆರೆಯುತ್ತದೆಯೇ ಪರಿಶೀಲಿಸಿ, ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.</string>
+    <string name="msg_tools_merge_failed">PDFಗಳನ್ನು ವಿಲೀನಗೊಳಿಸಲಾಗಲಿಲ್ಲ. ಯಾವುದಾದರೂ ಒಂದು ಹಾಳಾಗಿರಬಹುದು ಅಥವಾ ಪಾಸ್‌ವರ್ಡ್‌ನಿಂದ ರಕ್ಷಿತವಾಗಿರಬಹುದು. ಪ್ರತಿ ಫೈಲ್ ಒಂದೊಂದಾಗಿ ತೆರೆಯುತ್ತದೆಯೇ ಎಂದು ಪರಿಶೀಲಿಸಿ, ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.</string>
     <string name="msg_tools_reading_form_fields">ಫಾರ್ಮ್ ಫೀಲ್ಡ್‌ಗಳನ್ನು ಓದಲಾಗುತ್ತಿದೆ…</string>
-    <string name="msg_tools_read_form_failed">ಈ PDF ನ ಫಾರ್ಮ್ ಓದಲು ಆಗಲಿಲ್ಲ</string>
+    <string name="msg_tools_read_form_failed">ಈ PDF ನ ಫಾರ್ಮ್ ಓದಲು ಆಗಲಿಲ್ಲ. ಅದು ಹಾಳಾಗಿರಬಹುದು ಅಥವಾ ಪಾಸ್‌ವರ್ಡ್‌ನಿಂದ ರಕ್ಷಿತವಾಗಿರಬಹುದು. ಬೇರೆ ಫೈಲ್ ಪ್ರಯತ್ನಿಸಿ.</string>
     <string name="msg_tools_filling_form">ಫಾರ್ಮ್ ತುಂಬಲಾಗುತ್ತಿದೆ…</string>
-    <string name="msg_tools_save_form_failed">ತುಂಬಿದ ಫಾರ್ಮ್ ಉಳಿಸಲು ಆಗಲಿಲ್ಲ</string>
+    <string name="msg_tools_save_form_failed">ತುಂಬಿದ ಫಾರ್ಮ್ ಉಳಿಸಲು ಆಗಲಿಲ್ಲ. ಫೋನ್‌ನಲ್ಲಿ ಖಾಲಿ ಜಾಗ ಕಡಿಮೆ ಇರಬಹುದು. ಸ್ವಲ್ಪ ಜಾಗ ಖಾಲಿ ಮಾಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.</string>
     <string name="msg_tools_making_searchable">PDF ಅನ್ನು ಹುಡುಕಬಹುದಾದಂತೆ ಮಾಡಲಾಗುತ್ತಿದೆ…</string>
-    <string name="msg_tools_make_searchable_failed">PDF ಅನ್ನು ಹುಡುಕಬಹುದಾದಂತೆ ಮಾಡಲು ಆಗಲಿಲ್ಲ</string>
+    <string name="msg_tools_make_searchable_failed">PDF ಅನ್ನು ಹುಡುಕಬಹುದಾದಂತೆ ಮಾಡಲು ಆಗಲಿಲ್ಲ. ಅದು ಹಾಳಾಗಿರಬಹುದು ಅಥವಾ ಪಾಸ್‌ವರ್ಡ್‌ನಿಂದ ರಕ್ಷಿತವಾಗಿರಬಹುದು. ಬೇರೆ ಫೈಲ್ ಪ್ರಯತ್ನಿಸಿ.</string>
     <string name="msg_tools_already_searchable">ಈ PDF ಈಗಾಗಲೇ ಹುಡುಕಬಹುದಾಗಿದೆ: ಪ್ರತಿ ಪುಟದಲ್ಲೂ ಪಠ್ಯವಿದೆ</string>
-    <string name="msg_tools_no_readable_text">ಪಠ್ಯವಿಲ್ಲದ ಪುಟಗಳಲ್ಲಿ ಓದಬಹುದಾದ ಪಠ್ಯ ಸಿಗಲಿಲ್ಲ</string>
+    <string name="msg_tools_no_readable_text">ಪಠ್ಯವಿಲ್ಲದ ಪುಟಗಳಲ್ಲಿ ಓದಬಹುದಾದ ಪಠ್ಯ ಸಿಗಲಿಲ್ಲ. ಸ್ಕ್ಯಾನ್ ತುಂಬಾ ಮಸುಕಾಗಿರಬಹುದು ಅಥವಾ ಅಸ್ಪಷ್ಟವಾಗಿರಬಹುದು. ಸ್ಪಷ್ಟವಾದ ಸ್ಕ್ಯಾನ್ ಪ್ರಯತ್ನಿಸಿ.</string>
     <plurals name="msg_tools_made_pages_searchable">
         <item quantity="one">%1$d ಪುಟವನ್ನು ಹುಡುಕಬಹುದಾದಂತೆ ಮಾಡಲಾಗಿದೆ</item>
         <item quantity="other">%1$d ಪುಟಗಳನ್ನು ಹುಡುಕಬಹುದಾದಂತೆ ಮಾಡಲಾಗಿದೆ</item>
@@ -177,7 +177,7 @@
         <item quantity="one">%1$d ಚಿತ್ರ ಪರಿವರ್ತಿಸಲಾಗುತ್ತಿದೆ…</item>
         <item quantity="other">%1$d ಚಿತ್ರಗಳನ್ನು ಪರಿವರ್ತಿಸಲಾಗುತ್ತಿದೆ…</item>
     </plurals>
-    <string name="msg_tools_convert_images_failed">ಚಿತ್ರಗಳನ್ನು ಪರಿವರ್ತಿಸಲು ಆಗಲಿಲ್ಲ</string>
+    <string name="msg_tools_convert_images_failed">ಚಿತ್ರಗಳನ್ನು ಪರಿವರ್ತಿಸಲು ಆಗಲಿಲ್ಲ. ಯಾವುದಾದರೂ ಚಿತ್ರ ಹಾಳಾಗಿರಬಹುದು ಅಥವಾ ತುಂಬಾ ದೊಡ್ಡದಾಗಿರಬಹುದು. ಬೇರೆ ಚಿತ್ರಗಳನ್ನು ಪ್ರಯತ್ನಿಸಿ.</string>
     <string name="msg_ocr_model_downloading">%1$s ಪಠ್ಯ ಮಾಡೆಲ್ ಇನ್ನೂ ಡೌನ್‌ಲೋಡ್ ಆಗುತ್ತಿದೆ.</string>
     <string name="msg_ocr_needs_play_services">ಪಠ್ಯ ಗುರುತಿಸುವಿಕೆಗೆ Google Play ಸೇವೆಗಳು ಬೇಕು, ಅವು ಈ ಫೋನ್‌ನಲ್ಲಿ ಇಲ್ಲ. ಸ್ಕ್ಯಾನ್, ಫಿಲ್ಟರ್ ಮತ್ತು PDF ಉಪಕರಣಗಳು ಇನ್ನೂ ಕೆಲಸ ಮಾಡುತ್ತವೆ.</string>
     <string name="msg_scan_text_gave_up">ಈ ಸ್ಕ್ಯಾನ್‌ನಿಂದ ಪಠ್ಯವನ್ನು ಓದಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಮತ್ತೊಮ್ಮೆ ಪ್ರಯತ್ನಿಸಲು “OCR ಮತ್ತೆ ಮಾಡಿ” ಆಯ್ಕೆಮಾಡಿ.</string>
@@ -202,5 +202,5 @@
     <string name="msg_tools_out_of_memory">ಈ PDF ಗೆ ಸಾಕಷ್ಟು ಮೆಮೊರಿ ಇಲ್ಲ. ಚಿಕ್ಕ ಫೈಲ್ ಅಥವಾ ಕಡಿಮೆ ಪುಟಗಳನ್ನು ಪ್ರಯತ್ನಿಸಿ.</string>
     <string name="msg_tools_form_nothing_changed">ಇನ್ನೂ ಏನೂ ಬದಲಾಗಿಲ್ಲ</string>
     <string name="msg_tools_repairing">PDF ದುರಸ್ತಿ ಮಾಡಲಾಗುತ್ತಿದೆ…</string>
-    <string name="msg_tools_repair_failed">PDF ದುರಸ್ತಿ ಮಾಡಲಾಗಲಿಲ್ಲ</string>
+    <string name="msg_tools_repair_failed">PDF ದುರಸ್ತಿ ಮಾಡಲಾಗಲಿಲ್ಲ. ಅದು ಹಾಳಾಗಿರಬಹುದು ಅಥವಾ ಪಾಸ್‌ವರ್ಡ್‌ನಿಂದ ರಕ್ಷಿತವಾಗಿರಬಹುದು. ಬೇರೆ ಫೈಲ್ ಪ್ರಯತ್ನಿಸಿ.</string>
 </resources>

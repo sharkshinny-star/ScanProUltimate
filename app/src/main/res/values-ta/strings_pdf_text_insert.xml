@@ -13,7 +13,7 @@
     <string name="tools_text_page_empty">(இந்தப் பக்கத்தில் உரை கிடைக்கவில்லை)</string>
     <string name="tools_err_pdf_text_none">இந்த PDF இல் உரை கிடைக்கவில்லை.</string>
     <string name="msg_pdf_text_reading">உரை படிக்கப்படுகிறது…</string>
-    <string name="msg_pdf_text_failed">இந்த PDF இலிருந்து உரையைப் படிக்க முடியவில்லை</string>
+    <string name="msg_pdf_text_failed">இந்த PDF இலிருந்து உரையைப் படிக்க முடியவில்லை. அது சேதமடைந்திருக்கலாம் அல்லது கடவுச்சொல்லால் பாதுகாக்கப்பட்டிருக்கலாம். வேறொரு ஃபைலை முயலுங்கள்.</string>
     <string name="msg_pdf_text_done">உரை உள்ள பக்கங்கள்: %2$d இல் %1$d.</string>
     <string name="msg_pdf_text_ocr_pages">உரை அடையாளம் காணுதல் (OCR) மூலம் படித்த பக்கங்கள்: %1$s.</string>
     <string name="msg_pdf_text_empty_pages">இந்தப் பக்கங்களில் உரை கிடைக்கவில்லை: %1$s.</string>
@@ -46,7 +46,7 @@
     <string name="tools_err_insert_unreadable">இரண்டாவது PDF ஐப் படிக்க முடியவில்லை. அது சேதமடைந்திருக்கலாம்.</string>
     <string name="tools_result_insert_unprotected">புதிய PDF கடவுச்சொல் இல்லாமல் திறக்கும்.</string>
     <string name="msg_tools_inserting_pages">பக்கங்கள் சேர்க்கப்படுகின்றன…</string>
-    <string name="msg_tools_insert_failed">பக்கங்களைச் சேர்க்க முடியவில்லை</string>
+    <string name="msg_tools_insert_failed">பக்கங்களைச் சேர்க்க முடியவில்லை. அது சேதமடைந்திருக்கலாம் அல்லது கடவுச்சொல்லால் பாதுகாக்கப்பட்டிருக்கலாம். வேறொரு ஃபைலை முயலுங்கள்.</string>
     <plurals name="tools_result_inserted">
         <item quantity="one">%1$d பக்கம் சேர்க்கப்பட்டது. இப்போது PDF இல் %2$d பக்கங்கள் உள்ளன.</item>
         <item quantity="other">%1$d பக்கங்கள் சேர்க்கப்பட்டன. இப்போது PDF இல் %2$d பக்கங்கள் உள்ளன.</item>

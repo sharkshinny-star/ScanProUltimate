@@ -13,7 +13,7 @@
     <string name="tools_text_page_empty">(ಈ ಪುಟದಲ್ಲಿ ಪಠ್ಯ ಸಿಗಲಿಲ್ಲ)</string>
     <string name="tools_err_pdf_text_none">ಈ PDF ನಲ್ಲಿ ಪಠ್ಯ ಸಿಗಲಿಲ್ಲ.</string>
     <string name="msg_pdf_text_reading">ಪಠ್ಯ ಓದಲಾಗುತ್ತಿದೆ…</string>
-    <string name="msg_pdf_text_failed">ಈ PDF ನಿಂದ ಪಠ್ಯ ಓದಲಾಗಲಿಲ್ಲ</string>
+    <string name="msg_pdf_text_failed">ಈ PDF ನಿಂದ ಪಠ್ಯ ಓದಲಾಗಲಿಲ್ಲ. ಅದು ಹಾಳಾಗಿರಬಹುದು ಅಥವಾ ಪಾಸ್‌ವರ್ಡ್‌ನಿಂದ ರಕ್ಷಿತವಾಗಿರಬಹುದು. ಬೇರೆ ಫೈಲ್ ಪ್ರಯತ್ನಿಸಿ.</string>
     <string name="msg_pdf_text_done">ಪಠ್ಯವಿರುವ ಪುಟಗಳು: %2$d ರಲ್ಲಿ %1$d.</string>
     <string name="msg_pdf_text_ocr_pages">ಪಠ್ಯ ಗುರುತಿಸುವಿಕೆ (OCR) ಮೂಲಕ ಓದಿದ ಪುಟಗಳು: %1$s.</string>
     <string name="msg_pdf_text_empty_pages">ಈ ಪುಟಗಳಲ್ಲಿ ಪಠ್ಯ ಸಿಗಲಿಲ್ಲ: %1$s.</string>
@@ -46,7 +46,7 @@
     <string name="tools_err_insert_unreadable">ಎರಡನೇ PDF ಓದಲಾಗಲಿಲ್ಲ. ಅದು ಹಾಳಾಗಿರಬಹುದು.</string>
     <string name="tools_result_insert_unprotected">ಹೊಸ PDF ಪಾಸ್‌ವರ್ಡ್ ಇಲ್ಲದೆ ತೆರೆಯುತ್ತದೆ.</string>
     <string name="msg_tools_inserting_pages">ಪುಟಗಳನ್ನು ಸೇರಿಸಲಾಗುತ್ತಿದೆ…</string>
-    <string name="msg_tools_insert_failed">ಪುಟಗಳನ್ನು ಸೇರಿಸಲಾಗಲಿಲ್ಲ</string>
+    <string name="msg_tools_insert_failed">ಪುಟಗಳನ್ನು ಸೇರಿಸಲಾಗಲಿಲ್ಲ. ಅದು ಹಾಳಾಗಿರಬಹುದು ಅಥವಾ ಪಾಸ್‌ವರ್ಡ್‌ನಿಂದ ರಕ್ಷಿತವಾಗಿರಬಹುದು. ಬೇರೆ ಫೈಲ್ ಪ್ರಯತ್ನಿಸಿ.</string>
     <plurals name="tools_result_inserted">
         <item quantity="one">%1$d ಪುಟ ಸೇರಿಸಲಾಗಿದೆ. ಈಗ PDF ನಲ್ಲಿ %2$d ಪುಟಗಳಿವೆ.</item>
         <item quantity="other">%1$d ಪುಟಗಳನ್ನು ಸೇರಿಸಲಾಗಿದೆ. ಈಗ PDF ನಲ್ಲಿ %2$d ಪುಟಗಳಿವೆ.</item>

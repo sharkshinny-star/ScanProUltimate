@@ -25,7 +25,7 @@
         <item quantity="one">%1$d तस्वीर फ़ोटो में सहेजी गई</item>
         <item quantity="other">%1$d तस्वीरें फ़ोटो में सहेजी गईं</item>
     </plurals>
-    <string name="tools_result_save_to_photos_failed">फ़ोटो में सहेजा नहीं जा सका</string>
+    <string name="tools_result_save_to_photos_failed">फ़ोटो में सहेजा नहीं जा सका। फ़ोन में खाली जगह कम हो सकती है। कुछ जगह खाली करके दोबारा कोशिश करें।</string>
     <string name="tools_unlock_no_open_password_title">खोलने के लिए पासवर्ड नहीं है</string>
     <string name="tools_unlock_no_password_title">इस PDF पर पासवर्ड नहीं है</string>
     <string name="tools_unlock_restricted_body">यह PDF बिना पासवर्ड के खुलती है, पर इसमें एडिट या कॉपी करने पर पाबंदियां हैं। आप उन्हें हटा सकते हैं, या सिर्फ़ इसे देख सकते हैं।</string>
@@ -49,7 +49,7 @@
     <string name="tools_extract_single_page_hint">इस डॉक्यूमेंट में केवल 1 पेज है</string>
     <string name="tools_extract_single_page_desc">इस PDF में केवल 1 पेज है और इसे निकाला नहीं जा सकता। पेज निकालने के लिए डॉक्यूमेंट में 2 या अधिक पेज होने चाहिए।</string>
     <string name="tools_organizer_protected">यह PDF पासवर्ड से सुरक्षित है। पहले इसे PDF अनलॉक करें टूल से अनलॉक करें।</string>
-    <string name="tools_organizer_open_failed">यह PDF खुल नहीं सकी</string>
+    <string name="tools_organizer_open_failed">यह PDF खुल नहीं सकी। यह ख़राब या पासवर्ड से सुरक्षित हो सकती है। कोई दूसरी फ़ाइल आज़माएँ।</string>
     <string name="tools_organizer_extract_title">निकालने के लिए पेज चुनें</string>
     <string name="tools_organizer_rotate_title">पेज घुमाएं</string>
     <string name="tools_organizer_extract_count">निकालें (%1$d)</string>
@@ -235,16 +235,16 @@
     <string name="tools_card_office">Office से PDF</string>
     <string name="tools_tile_office">Office</string>
     <string name="msg_tools_converting_office">PDF में बदल रहे हैं…</string>
-    <string name="msg_tools_office_failed">यह फ़ाइल नहीं बदल सकी</string>
+    <string name="msg_tools_office_failed">यह फ़ाइल नहीं बदल सकी। यह ख़राब या पासवर्ड से सुरक्षित हो सकती है। कोई दूसरी फ़ाइल आज़माएँ।</string>
     <string name="tools_err_office_unsupported">इस प्रकार की फ़ाइल नहीं बदली जा सकती। Word (.docx), Excel (.xlsx), PowerPoint (.pptx), टेक्स्ट या CSV फ़ाइल, या ब्राउज़र से सेव किया गया वेब पेज (.html या .mhtml) चुनें।</string>
-    <string name="tools_err_office_unreadable">यह फ़ाइल पढ़ी नहीं जा सकी। हो सकता है यह ख़राब हो या पासवर्ड से सुरक्षित हो।</string>
+    <string name="tools_err_office_unreadable">यह फ़ाइल पढ़ी नहीं जा सकी। हो सकता है यह ख़राब हो या पासवर्ड से सुरक्षित हो। कोई दूसरी फ़ाइल आज़माएँ।</string>
     <plurals name="msg_tools_office_done">
         <item quantity="one">PDF %1$d पेज का बना</item>
         <item quantity="other">PDF %1$d पेज का बना</item>
     </plurals>
     <string name="tools_office_note_image">[चित्र नहीं दिखाया गया]</string>
-    <string name="tools_office_note_workbook_empty">इस वर्कबुक में कोई डेटा नहीं है।</string>
-    <string name="tools_office_note_file_empty">इस फ़ाइल में कोई डेटा नहीं है।</string>
+    <string name="tools_office_note_workbook_empty">इस वर्कबुक में कोई डेटा नहीं है। ऐसी वर्कबुक चुनें जिसमें डेटा हो।</string>
+    <string name="tools_office_note_file_empty">इस फ़ाइल में कोई डेटा नहीं है। ऐसी फ़ाइल चुनें जिसमें सामग्री हो।</string>
     <string name="tools_office_note_too_long">फ़ाइल बहुत लंबी थी; केवल पहले 20 MB दिखाए गए हैं।</string>
     <string name="tools_office_note_workbook_truncated">केवल पहले %1$s सेल दिखाए गए हैं; वर्कबुक का बाकी हिस्सा परिवर्तित नहीं किया गया।</string>
     <string name="tools_office_note_file_truncated">फ़ाइल बहुत बड़ी थी; केवल पहले %1$s सेल दिखाए गए हैं।</string>
@@ -285,22 +285,22 @@
     <string name="tools_resize_img_unchanged">मूल से अलग आकार चुनें।</string>
     <string name="tools_fill_no_fields_title">भरने योग्य फ़ील्ड नहीं</string>
     <string name="tools_fill_no_fields_action">PDF पर लिखें</string>
-    <string name="tools_fill_no_fields_body_scan">इस PDF में भरने के लिए कोई फ़ॉर्म फ़ील्ड नहीं है। यदि यह स्कैन किया हुआ या छपा हुआ फ़ॉर्म है, तो ScanAnyTime इसकी रेखाएँ और बॉक्स ढूँढ सकता है ताकि आप वहाँ लिख सकें और टिक कर सकें। आप इसके पन्नों पर कहीं भी लिख या हस्ताक्षर भी कर सकते हैं।</string>
+    <string name="tools_fill_no_fields_body_scan">इस PDF में भरने के लिए कोई फ़ॉर्म फ़ील्ड नहीं है। यदि यह स्कैन किया हुआ या छपा हुआ फ़ॉर्म है, तो ScanAnyTime इसकी रेखाएँ और बॉक्स ढूँढ सकता है ताकि आप वहाँ लिख सकें और टिक कर सकें। आप इसके पन्नों पर कहीं भी लिख या हस्ताक्षर भी कर सकते हैं। आगे बढ़ने के लिए नीचे से कोई विकल्प चुनें।</string>
     <string name="tools_fill_no_fields_scan_action">स्कैन किए फ़ॉर्म की तरह भरें</string>
     <string name="tools_resize_img_success">%1$d × %2$d px पर रीसाइज़ किया गया (%3$s)</string>
 
     <string name="tools_progress_compressing_img">इमेज कंप्रेस हो रही है…</string>
     <string name="tools_progress_converting_img">इमेज कनवर्ट हो रही है…</string>
     <string name="tools_progress_resizing_img">इमेज रीसाइज़ हो रही है…</string>
-    <string name="tools_err_compress_img">इमेज कंप्रेस नहीं हो सकी</string>
-    <string name="tools_err_convert_img">इमेज कनवर्ट नहीं हो सकी</string>
-    <string name="tools_err_resize_img">इमेज रीसाइज़ नहीं हो सकी</string>
+    <string name="tools_err_compress_img">इमेज कंप्रेस नहीं हो सकी। इमेज ख़राब या बहुत बड़ी हो सकती है। कोई दूसरी इमेज आज़माएँ।</string>
+    <string name="tools_err_convert_img">इमेज कनवर्ट नहीं हो सकी। इमेज ख़राब या बहुत बड़ी हो सकती है। कोई दूसरी इमेज आज़माएँ।</string>
+    <string name="tools_err_resize_img">इमेज रीसाइज़ नहीं हो सकी। इमेज ख़राब या बहुत बड़ी हो सकती है। कोई दूसरी इमेज आज़माएँ।</string>
     <string name="tools_err_invalid_dimensions">आयाम 10 से 8000 पिक्सल के बीच होने चाहिए</string>
 
     <string name="tools_card_crop_img">इमेज क्रॉप करें</string>
     <string name="tools_tile_crop_img">क्रॉप</string>
     <string name="tools_progress_cropping_img">इमेज क्रॉप हो रही है…</string>
-    <string name="tools_err_crop_img">इमेज क्रॉप नहीं हो सकी</string>
+    <string name="tools_err_crop_img">इमेज क्रॉप नहीं हो सकी। इमेज ख़राब या बहुत बड़ी हो सकती है। कोई दूसरी इमेज आज़माएँ।</string>
 
     <string name="tools_convert_img_format_pdf_desc">चुनी हुई इमेज से एक साफ़ मल्टी-पेज PDF बनाएं।</string>
     <string name="tools_resize_img_mode_dimensions">आयाम</string>
@@ -331,8 +331,8 @@
         <item quantity="one">%1$d पेज पर वाटरमार्क जोड़ा गया</item>
         <item quantity="other">%1$d पेजों पर वाटरमार्क जोड़ा गया</item>
     </plurals>
-    <string name="tools_err_watermark">PDF पर वाटरमार्क नहीं लगाया जा सका</string>
-    <string name="tools_err_remove_watermark">इस PDF से वाटरमार्क नहीं हटाया जा सका</string>
+    <string name="tools_err_watermark">PDF पर वाटरमार्क नहीं लगाया जा सका। यह ख़राब या पासवर्ड से सुरक्षित हो सकती है। कोई दूसरी फ़ाइल आज़माएँ।</string>
+    <string name="tools_err_remove_watermark">इस PDF से वाटरमार्क नहीं हटाया जा सका। यह ख़राब या पासवर्ड से सुरक्षित हो सकती है। कोई दूसरी फ़ाइल आज़माएँ।</string>
 
     <string name="tools_card_page_numbers">पेज नंबर</string>
     <string name="tools_tile_page_numbers">पेज नंबर</string>
@@ -348,7 +348,7 @@
         <item quantity="one">%1$d पेज पर नंबर जोड़े गए</item>
         <item quantity="other">%1$d पेजों पर नंबर जोड़े गए</item>
     </plurals>
-    <string name="tools_err_page_numbers">PDF में पेज नंबर नहीं जोड़े जा सके</string>
+    <string name="tools_err_page_numbers">PDF में पेज नंबर नहीं जोड़े जा सके। यह ख़राब या पासवर्ड से सुरक्षित हो सकती है। कोई दूसरी फ़ाइल आज़माएँ।</string>
 
     <string name="tools_progress_extracting_text">PDF से टेक्स्ट निकाला जा रहा है…</string>
     <plurals name="tools_pdf2text_success">
@@ -451,7 +451,7 @@
     <string name="tools_results_delete">हटाएँ</string>
     <string name="tools_results_delete_title">यह फ़ाइल हटाएँ?</string>
     <string name="tools_results_delete_body">%1$s को ScanAnyTime से हटा दिया जाएगा। आपने जो प्रतियाँ सहेजी या साझा की हैं, उन पर कोई असर नहीं होगा।</string>
-    <string name="tools_result_kept_note">टूल्स › आपके परिणाम में तब तक रखा जाएगा जब तक आप इसे न हटाएँ</string>
+    <string name="tools_result_kept_note">फ़ाइलें › टूल से बनी फ़ाइलें में तब तक रखा जाएगा जब तक आप इसे न हटाएँ</string>
     <!-- F140: one line under each tool on the Tools page -->
     <string name="tools_desc_merge">PDF को एक में जोड़ें</string>
     <string name="tools_desc_split">पेजों को अलग फ़ाइलों में बाँटें</string>
@@ -489,7 +489,7 @@
     <string name="tools_invert_confirm_body">स्कैन किए गए पेज अपना रिज़ॉल्यूशन व खोजने योग्य टेक्स्ट बनाए रखते हैं, बस उनके रंग उलट जाते हैं। बाकी पेज %1$d dpi पर उलटे रंगों में फिर से बनाए जाते हैं: सफ़ेद काग़ज़ काला और गहरा टेक्स्ट हल्का हो जाता है, और उनका टेक्स्ट फिर चुना नहीं जा सकता, इसलिए उसे खोजने या कॉपी करने के लिए बाद में \"खोजने योग्य बनाएँ\" का उपयोग करें। मूल फ़ाइल नहीं बदलती।</string>
     <string name="tools_invert_confirm_action">रंग उलटें</string>
     <string name="tools_invert_progress">रंग उलटे जा रहे हैं…</string>
-    <string name="tools_invert_err_failed">इस PDF के रंग नहीं उलटे जा सके।</string>
+    <string name="tools_invert_err_failed">इस PDF के रंग नहीं उलटे जा सके। यह ख़राब या पासवर्ड से सुरक्षित हो सकती है। कोई दूसरी फ़ाइल आज़माएँ।</string>
     <string name="hint_tool_invert_pdf">रात में आसानी से पढ़ने के लिए सफ़ेद पेज गहरे और गहरा टेक्स्ट हल्का करें।</string>
     <plurals name="tools_invert_done">
         <item quantity="one">%1$d पेज का रंग उल्टा किया गया।</item>
@@ -503,12 +503,12 @@
     <string name="tools_card_edit_pdf">PDF टेक्स्ट बदलें</string>
     <string name="tools_tile_edit_pdf">PDF बदलें</string>
     <string name="tools_desc_edit_pdf">शब्द, फ़ॉन्ट, बोल्ड और आकार बदलें</string>
-    <string name="hint_tool_edit_pdf">टेक्स्ट की किसी भी पंक्ति पर टैप करके उसके शब्द, फ़ॉन्ट, बोल्ड, इटैलिक या आकार बदलें। आपके लिखे अक्षर PDF के अपने फ़ॉन्ट में हों तो वही फ़ॉन्ट रहता है। कॉपी सेव करें या मूल फ़ाइल बदलें (बदलाव से पहले का संस्करण आपके परिणाम में रहता है)।</string>
+    <string name="hint_tool_edit_pdf">टेक्स्ट की किसी भी पंक्ति पर टैप करके उसके शब्द, फ़ॉन्ट, बोल्ड, इटैलिक या आकार बदलें। आपके लिखे अक्षर PDF के अपने फ़ॉन्ट में हों तो वही फ़ॉन्ट रहता है। कॉपी सेव करें या मूल फ़ाइल बदलें (बदलाव से पहले का संस्करण फ़ाइलें › टूल से बनी फ़ाइलें में रहता है)।</string>
     <string name="tools_edit_save">PDF सेव करें</string>
     <string name="tools_edit_no_text">इस पेज पर कोई टेक्स्ट नहीं है। स्कैन किया पेज एक तस्वीर होता है: पहले \"खोजने योग्य बनाएँ\" इस्तेमाल करें।</string>
     <string name="tools_edit_hidden_text">यह टेक्स्ट स्कैन किए पेज की छिपी OCR परत है। दिखने वाले शब्द तस्वीर का हिस्सा हैं, इसलिए उन्हें यहाँ संपादित नहीं किया जा सकता। उन्हें Redact areas से ढकें, फिर Add text इस्तेमाल करें।</string>
     <string name="tools_edit_past_edge">कुछ टेक्स्ट पेज के किनारे से बाहर जा रहा है और कट जाएगा। उसे पेज पर रखने के लिए रैपिंग चालू करें।</string>
-    <string name="tools_edit_err_open">इस PDF को बदलने के लिए खोला नहीं जा सका।</string>
+    <string name="tools_edit_err_open">इस PDF को बदलने के लिए खोला नहीं जा सका। यह ख़राब या पासवर्ड से सुरक्षित हो सकती है। कोई दूसरी फ़ाइल आज़माएँ।</string>
     <string name="tools_edit_dialog_title">टेक्स्ट बदलें</string>
     <string name="tools_edit_text_label">टेक्स्ट</string>
     <string name="tools_edit_font">फ़ॉन्ट</string>
@@ -528,7 +528,7 @@
     <string name="tools_edit_discard_body">इस PDF के बदलाव सेव नहीं हुए हैं।</string>
     <string name="tools_edit_discard">छोड़ दें</string>
     <string name="tools_edit_progress">बदली हुई PDF सेव हो रही है…</string>
-    <string name="tools_edit_err_failed">बदली हुई PDF सेव नहीं हो सकी।</string>
+    <string name="tools_edit_err_failed">बदली हुई PDF सेव नहीं हो सकी। फ़ोन में खाली जगह कम हो सकती है। कुछ जगह खाली करके दोबारा कोशिश करें।</string>
     <plurals name="tools_edit_done">
         <item quantity="one">%1$d बदलाव सेव हुआ।</item>
         <item quantity="other">%1$d बदलाव सेव हुए।</item>
@@ -587,7 +587,7 @@
     <string name="tools_edit_replace_label">इससे बदलें</string>
     <string name="tools_edit_match_case">बड़े-छोटे अक्षर मिलाएँ</string>
     <string name="tools_edit_replace_all">सब बदलें</string>
-    <string name="tools_edit_no_matches">\"%1$s\" से कोई टेक्स्ट नहीं मिला।</string>
+    <string name="tools_edit_no_matches">\"%1$s\" से कोई टेक्स्ट नहीं मिला। वर्तनी जाँचें और दोबारा कोशिश करें।</string>
     <string name="tools_edit_redo">फिर से करें</string>
     <string name="tools_edit_changes_title">बदलाव</string>
     <string name="tools_edit_change_page">पेज %1$d</string>

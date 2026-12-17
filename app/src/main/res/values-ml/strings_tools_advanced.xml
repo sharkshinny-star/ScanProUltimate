@@ -37,7 +37,7 @@
     <string name="tools_redact_find_title">വ്യക്തിഗത വിവരങ്ങൾ കണ്ടെത്തുക</string>
     <string name="tools_redact_find_sub">ഈ PDF-ലെ ഇമെയിൽ വിലാസങ്ങൾ, ഫോൺ നമ്പറുകൾ, കാർഡ്, ID നമ്പറുകൾ</string>
     <string name="tools_redact_find_busy">വ്യക്തിഗത വിവരങ്ങൾ തിരയുന്നു…</string>
-    <string name="tools_redact_find_none">ഇമെയിൽ വിലാസങ്ങളോ ഫോൺ നമ്പറുകളോ കാർഡ്, ID നമ്പറുകളോ കണ്ടെത്തിയില്ല.</string>
+    <string name="tools_redact_find_none">ഇമെയിൽ വിലാസങ്ങളോ ഫോൺ നമ്പറുകളോ കാർഡ്, ID നമ്പറുകളോ കണ്ടെത്തിയില്ല. മറയ്ക്കാൻ ആഗ്രഹിക്കുന്ന മറ്റുള്ളവയ്ക്ക് മുകളിൽ ബോക്സ് വരയ്ക്കുക.</string>
     <string name="tools_redact_find_review">കറുപ്പിക്കേണ്ടവ ടിക്ക് ചെയ്യുക. ഓരോന്നും PDF-ൽ എല്ലായിടത്തും കണ്ടെത്തും.</string>
     <string name="tools_redact_find_kind_email">ഇമെയിൽ വിലാസങ്ങൾ</string>
     <string name="tools_redact_find_kind_phone">ഫോൺ നമ്പറുകൾ</string>

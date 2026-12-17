@@ -25,7 +25,7 @@
         <item quantity="one">%1$d చిత్రం ఫోటోలలో సేవ్ చేయబడింది</item>
         <item quantity="other">%1$d చిత్రాలు ఫోటోలలో సేవ్ చేయబడ్డాయి</item>
     </plurals>
-    <string name="tools_result_save_to_photos_failed">ఫోటోలలో సేవ్ చేయడం సాధ్యపడలేదు</string>
+    <string name="tools_result_save_to_photos_failed">ఫోటోలలో సేవ్ చేయడం సాధ్యపడలేదు. ఫోన్‌లో ఖాళీ స్థలం తక్కువగా ఉండవచ్చు. కొంత స్థలం ఖాళీ చేసి మళ్లీ ప్రయత్నించండి.</string>
     <string name="tools_unlock_no_open_password_title">తెరవడానికి పాస్‌వర్డ్ లేదు</string>
     <string name="tools_unlock_no_password_title">ఈ PDFకి పాస్‌వర్డ్ లేదు</string>
     <string name="tools_unlock_restricted_body">ఈ PDF పాస్‌వర్డ్ లేకుండా తెరుచుకుంటుంది, కానీ దీనికి ఎడిటింగ్ లేదా కాపీయింగ్ పరిమితులు ఉన్నాయి. మీరు వాటిని తీసేయవచ్చు, లేదా చూడవచ్చు.</string>
@@ -49,7 +49,7 @@
     <string name="tools_extract_single_page_hint">ఈ డాక్యుమెంట్‌లో 1 పేజీ మాత్రమే ఉంది</string>
     <string name="tools_extract_single_page_desc">ఈ PDFలో 1 పేజీ మాత్రమే ఉంది, దీన్ని మరింత తీయలేము. పేజీలు తీయడానికి 2 లేదా అంతకంటే ఎక్కువ పేజీలు ఉండాలి.</string>
     <string name="tools_organizer_protected">ఈ PDF పాస్‌వర్డ్ రక్షణలో ఉంది. ముందు PDF అన్‌లాక్ టూల్‌తో దాన్ని అన్‌లాక్ చేయండి.</string>
-    <string name="tools_organizer_open_failed">ఈ PDFని తెరవలేకపోయాం</string>
+    <string name="tools_organizer_open_failed">ఈ PDFని తెరవలేకపోయాం. అది పాడై ఉండవచ్చు లేదా పాస్‌వర్డ్‌తో రక్షించబడి ఉండవచ్చు. మరొక ఫైల్‌ను ప్రయత్నించండి.</string>
     <string name="tools_organizer_extract_title">తీయడానికి పేజీలు ఎంచుకోండి</string>
     <string name="tools_organizer_rotate_title">పేజీలు తిప్పండి</string>
     <string name="tools_organizer_extract_count">తీయండి (%1$d)</string>
@@ -235,16 +235,16 @@
     <string name="tools_card_office">Office నుండి PDF</string>
     <string name="tools_tile_office">Office</string>
     <string name="msg_tools_converting_office">PDFగా మారుస్తోంది…</string>
-    <string name="msg_tools_office_failed">ఈ ఫైల్‌ను మార్చలేకపోయాం</string>
+    <string name="msg_tools_office_failed">ఈ ఫైల్‌ను మార్చలేకపోయాం. అది పాడై ఉండవచ్చు లేదా పాస్‌వర్డ్‌తో రక్షించబడి ఉండవచ్చు. మరొక ఫైల్‌ను ప్రయత్నించండి.</string>
     <string name="tools_err_office_unsupported">ఈ రకం ఫైల్‌ను మార్చలేము. Word (.docx), Excel (.xlsx), PowerPoint (.pptx), టెక్స్ట్ లేదా CSV ఫైల్, లేదా బ్రౌజర్‌లో సేవ్ చేసిన వెబ్ పేజీ (.html లేదా .mhtml) ఎంచుకోండి.</string>
-    <string name="tools_err_office_unreadable">ఈ ఫైల్‌ను చదవలేకపోయాం. ఇది పాడై ఉండవచ్చు లేదా పాస్‌వర్డ్‌తో రక్షించబడి ఉండవచ్చు.</string>
+    <string name="tools_err_office_unreadable">ఈ ఫైల్‌ను చదవలేకపోయాం. ఇది పాడై ఉండవచ్చు లేదా పాస్‌వర్డ్‌తో రక్షించబడి ఉండవచ్చు. మరొక ఫైల్‌ను ప్రయత్నించండి.</string>
     <plurals name="msg_tools_office_done">
         <item quantity="one">%1$d పేజీల PDFగా మార్చబడింది</item>
         <item quantity="other">%1$d పేజీల PDFగా మార్చబడింది</item>
     </plurals>
     <string name="tools_office_note_image">[చిత్రం చూపబడలేదు]</string>
-    <string name="tools_office_note_workbook_empty">ఈ వర్క్‌బుక్‌లో డేటా లేదు.</string>
-    <string name="tools_office_note_file_empty">ఈ ఫైల్‌లో డేటా లేదు.</string>
+    <string name="tools_office_note_workbook_empty">ఈ వర్క్‌బుక్‌లో డేటా లేదు. డేటా ఉన్న వర్క్‌బుక్‌ను ఎంచుకోండి.</string>
+    <string name="tools_office_note_file_empty">ఈ ఫైల్‌లో డేటా లేదు. కంటెంట్ ఉన్న ఫైల్‌ను ఎంచుకోండి.</string>
     <string name="tools_office_note_too_long">ఫైల్ చాలా పెద్దది; మొదటి 20 MB మాత్రమే చూపబడింది.</string>
     <string name="tools_office_note_workbook_truncated">మొదటి %1$s సెల్‌లు మాత్రమే చూపబడ్డాయి; వర్క్‌బుక్‌లోని మిగతా భాగం మార్చబడలేదు.</string>
     <string name="tools_office_note_file_truncated">ఫైల్ చాలా పెద్దది; మొదటి %1$s సెల్‌లు మాత్రమే చూపబడ్డాయి.</string>
@@ -285,22 +285,22 @@
     <string name="tools_resize_img_unchanged">అసలు కంటే వేరే పరిమాణాన్ని ఎంచుకోండి.</string>
     <string name="tools_fill_no_fields_title">పూరించదగిన ఫీల్డ్‌లు లేవు</string>
     <string name="tools_fill_no_fields_action">PDFపై టైప్ చేయండి</string>
-    <string name="tools_fill_no_fields_body_scan">ఈ PDFలో నింపడానికి ఫారమ్ ఫీల్డ్‌లు లేవు. ఇది స్కాన్ చేసిన లేదా ముద్రించిన ఫారమ్ అయితే, ScanAnyTime దాని గీతలు మరియు పెట్టెలను కనుగొంటుంది, అక్కడ మీరు రాయవచ్చు, టిక్ చేయవచ్చు. దాని పేజీలలో ఎక్కడైనా రాయవచ్చు లేదా సంతకం చేయవచ్చు.</string>
+    <string name="tools_fill_no_fields_body_scan">ఈ PDFలో నింపడానికి ఫారమ్ ఫీల్డ్‌లు లేవు. ఇది స్కాన్ చేసిన లేదా ముద్రించిన ఫారమ్ అయితే, ScanAnyTime దాని గీతలు మరియు పెట్టెలను కనుగొంటుంది, అక్కడ మీరు రాయవచ్చు, టిక్ చేయవచ్చు. దాని పేజీలలో ఎక్కడైనా రాయవచ్చు లేదా సంతకం చేయవచ్చు. కొనసాగడానికి కింద ఒక ఎంపికను ఎంచుకోండి.</string>
     <string name="tools_fill_no_fields_scan_action">స్కాన్ చేసిన ఫారమ్‌గా నింపండి</string>
     <string name="tools_resize_img_success">%1$d × %2$d pxకి మార్చబడింది (%3$s)</string>
 
     <string name="tools_progress_compressing_img">చిత్రాన్ని కుదిస్తోంది…</string>
     <string name="tools_progress_converting_img">చిత్రాన్ని మారుస్తోంది…</string>
     <string name="tools_progress_resizing_img">చిత్ర పరిమాణం మారుస్తోంది…</string>
-    <string name="tools_err_compress_img">చిత్రాన్ని కుదించలేకపోయాం</string>
-    <string name="tools_err_convert_img">చిత్రాన్ని మార్చలేకపోయాం</string>
-    <string name="tools_err_resize_img">పరిమాణం మార్చలేకపోయాం</string>
+    <string name="tools_err_compress_img">చిత్రాన్ని కుదించలేకపోయాం. చిత్రం పాడై ఉండవచ్చు లేదా చాలా పెద్దదై ఉండవచ్చు. మరొక చిత్రాన్ని ప్రయత్నించండి.</string>
+    <string name="tools_err_convert_img">చిత్రాన్ని మార్చలేకపోయాం. చిత్రం పాడై ఉండవచ్చు లేదా చాలా పెద్దదై ఉండవచ్చు. మరొక చిత్రాన్ని ప్రయత్నించండి.</string>
+    <string name="tools_err_resize_img">పరిమాణం మార్చలేకపోయాం. చిత్రం పాడై ఉండవచ్చు లేదా చాలా పెద్దదై ఉండవచ్చు. మరొక చిత్రాన్ని ప్రయత్నించండి.</string>
     <string name="tools_err_invalid_dimensions">కొలతలు 10 నుండి 8000 పిక్సెల్స్ మధ్య ఉండాలి</string>
 
     <string name="tools_card_crop_img">చిత్రాన్ని క్రాప్ చేయండి</string>
     <string name="tools_tile_crop_img">క్రాప్</string>
     <string name="tools_progress_cropping_img">చిత్రం క్రాప్ చేయబడుతోంది…</string>
-    <string name="tools_err_crop_img">చిత్రాన్ని క్రాప్ చేయలేకపోయాం</string>
+    <string name="tools_err_crop_img">చిత్రాన్ని క్రాప్ చేయలేకపోయాం. చిత్రం పాడై ఉండవచ్చు లేదా చాలా పెద్దదై ఉండవచ్చు. మరొక చిత్రాన్ని ప్రయత్నించండి.</string>
 
     <string name="tools_convert_img_format_pdf_desc">ఎంచుకున్న చిత్రాల నుండి PDFని రూపొందించండి.</string>
     <string name="tools_resize_img_mode_dimensions">కొలతలు</string>
@@ -331,8 +331,8 @@
         <item quantity="one">%1$d పేజీకి వాటర్‌మార్క్ జోడించబడింది</item>
         <item quantity="other">%1$d పేజీలకు వాటర్‌మార్క్ జోడించబడింది</item>
     </plurals>
-    <string name="tools_err_watermark">వాటర్‌మార్క్ జోడించలేకపోయాం</string>
-    <string name="tools_err_remove_watermark">ఈ PDF నుండి వాటర్‌మార్క్‌ను తీసివేయలేకపోయాం</string>
+    <string name="tools_err_watermark">వాటర్‌మార్క్ జోడించలేకపోయాం. అది పాడై ఉండవచ్చు లేదా పాస్‌వర్డ్‌తో రక్షించబడి ఉండవచ్చు. మరొక ఫైల్‌ను ప్రయత్నించండి.</string>
+    <string name="tools_err_remove_watermark">ఈ PDF నుండి వాటర్‌మార్క్‌ను తీసివేయలేకపోయాం. అది పాడై ఉండవచ్చు లేదా పాస్‌వర్డ్‌తో రక్షించబడి ఉండవచ్చు. మరొక ఫైల్‌ను ప్రయత్నించండి.</string>
 
     <string name="tools_card_page_numbers">పేజీ సంఖ్యలు</string>
     <string name="tools_tile_page_numbers">సంఖ్యలు</string>
@@ -348,7 +348,7 @@
         <item quantity="one">%1$d పేజీకి సంఖ్యలు జోడించబడ్డాయి</item>
         <item quantity="other">%1$d పేజీలకు సంఖ్యలు జోడించబడ్డాయి</item>
     </plurals>
-    <string name="tools_err_page_numbers">పేజీ సంఖ్యలను జోడించలేకపోయాం</string>
+    <string name="tools_err_page_numbers">పేజీ సంఖ్యలను జోడించలేకపోయాం. అది పాడై ఉండవచ్చు లేదా పాస్‌వర్డ్‌తో రక్షించబడి ఉండవచ్చు. మరొక ఫైల్‌ను ప్రయత్నించండి.</string>
 
     <string name="tools_progress_extracting_text">PDF నుండి వచనాన్ని సంగ్రహిస్తోంది…</string>
     <plurals name="tools_pdf2text_success">
@@ -451,7 +451,7 @@
     <string name="tools_results_delete">తొలగించు</string>
     <string name="tools_results_delete_title">ఈ ఫైల్‌ను తొలగించాలా?</string>
     <string name="tools_results_delete_body">%1$s ScanAnyTime నుండి తీసివేయబడుతుంది. మీరు సేవ్ చేసిన లేదా షేర్ చేసిన కాపీలకు ఏమీ కాదు.</string>
-    <string name="tools_result_kept_note">మీరు తొలగించే వరకు టూల్స్ › మీ ఫలితాలు లో ఉంచబడుతుంది</string>
+    <string name="tools_result_kept_note">మీరు తొలగించే వరకు ఫైల్స్ › టూల్స్‌తో చేసినవి విభాగంలో ఉంచబడుతుంది</string>
     <!-- F140: one line under each tool on the Tools page -->
     <string name="tools_desc_merge">PDFలను ఒకటిగా కలపండి</string>
     <string name="tools_desc_split">పేజీలను వేర్వేరు ఫైళ్లుగా విభజించండి</string>
@@ -489,7 +489,7 @@
     <string name="tools_invert_confirm_body">స్కాన్ చేసిన పేజీల రంగులు మాత్రమే తిరగబడతాయి; వాటి రిజల్యూషన్, వెతకదగిన టెక్స్ట్ అలాగే ఉంటాయి. ఇతర పేజీలను %1$d dpi వద్ద తిరగబడిన రంగుల్లో మళ్లీ గీస్తాము: తెల్ల కాగితం నల్లగా, ముదురు టెక్స్ట్ లేతగా మారుతుంది, వాటి టెక్స్ట్‌ను ఇక ఎంచుకోలేరు, కాబట్టి దాన్ని వెతకడానికి లేదా కాపీ చేయడానికి తర్వాత \"వెతకదగినదిగా చేయండి\" ఉపయోగించండి. అసలు ఫైల్ మారదు.</string>
     <string name="tools_invert_confirm_action">రంగులు మార్చు</string>
     <string name="tools_invert_progress">రంగులు మారుస్తోంది…</string>
-    <string name="tools_invert_err_failed">ఈ PDF రంగులను మార్చలేకపోయాము.</string>
+    <string name="tools_invert_err_failed">ఈ PDF రంగులను మార్చలేకపోయాము. అది పాడై ఉండవచ్చు లేదా పాస్‌వర్డ్‌తో రక్షించబడి ఉండవచ్చు. మరొక ఫైల్‌ను ప్రయత్నించండి.</string>
     <string name="hint_tool_invert_pdf">రాత్రి సులభంగా చదవడానికి తెల్ల పేజీలను ముదురుగా, ముదురు టెక్స్ట్‌ను లేతగా మార్చండి.</string>
     <plurals name="tools_invert_done">
         <item quantity="one">%1$d పేజీ రంగులు మార్చబడ్డాయి.</item>
@@ -503,12 +503,12 @@
     <string name="tools_card_edit_pdf">PDF టెక్స్ట్ మార్చండి</string>
     <string name="tools_tile_edit_pdf">PDF మార్చండి</string>
     <string name="tools_desc_edit_pdf">పదాలు, ఫాంట్, బోల్డ్, పరిమాణం మార్చండి</string>
-    <string name="hint_tool_edit_pdf">టెక్స్ట్‌లోని ఏ వరుసనైనా ట్యాప్ చేసి దాని పదాలు, ఫాంట్, బోల్డ్, ఇటాలిక్ లేదా పరిమాణం మార్చండి. మీరు టైప్ చేసే అక్షరాలు PDF ఫాంట్‌లో ఉంటే అదే ఫాంట్ ఉంటుంది. కాపీగా సేవ్ చేయండి లేదా అసలు ఫైల్‌ను మార్చండి (మార్పులకు ముందు వెర్షన్ మీ ఫలితాల్లో ఉంటుంది).</string>
+    <string name="hint_tool_edit_pdf">టెక్స్ట్‌లోని ఏ వరుసనైనా ట్యాప్ చేసి దాని పదాలు, ఫాంట్, బోల్డ్, ఇటాలిక్ లేదా పరిమాణం మార్చండి. మీరు టైప్ చేసే అక్షరాలు PDF ఫాంట్‌లో ఉంటే అదే ఫాంట్ ఉంటుంది. కాపీగా సేవ్ చేయండి లేదా అసలు ఫైల్‌ను మార్చండి (మార్పులకు ముందు వెర్షన్ ఫైల్స్ › టూల్స్‌తో చేసినవి విభాగంలో ఉంటుంది).</string>
     <string name="tools_edit_save">PDF సేవ్ చేయండి</string>
     <string name="tools_edit_no_text">ఈ పేజీలో టెక్స్ట్ లేదు. స్కాన్ చేసిన పేజీ ఒక చిత్రం: ముందు \"వెతకదగినదిగా చేయండి\" వాడండి.</string>
     <string name="tools_edit_hidden_text">ఈ టెక్స్ట్ స్కాన్ చేసిన పేజీలోని దాగిన OCR పొర. కనిపించే పదాలు చిత్రంలో భాగం, కాబట్టి వాటిని ఇక్కడ సవరించలేరు. Redact areas తో వాటిని కప్పి, తర్వాత Add text వాడండి.</string>
     <string name="tools_edit_past_edge">కొంత టెక్స్ట్ పేజీ అంచును దాటి వెళ్తోంది, కత్తిరించబడుతుంది. పేజీలో ఉంచడానికి వ్రాపింగ్ ఆన్ చేయండి.</string>
-    <string name="tools_edit_err_open">ఈ PDFని మార్చడానికి తెరవలేకపోయాము.</string>
+    <string name="tools_edit_err_open">ఈ PDFని మార్చడానికి తెరవలేకపోయాము. అది పాడై ఉండవచ్చు లేదా పాస్‌వర్డ్‌తో రక్షించబడి ఉండవచ్చు. మరొక ఫైల్‌ను ప్రయత్నించండి.</string>
     <string name="tools_edit_dialog_title">టెక్స్ట్ మార్చండి</string>
     <string name="tools_edit_text_label">టెక్స్ట్</string>
     <string name="tools_edit_font">ఫాంట్</string>
@@ -528,7 +528,7 @@
     <string name="tools_edit_discard_body">ఈ PDF మార్పులు సేవ్ కాలేదు.</string>
     <string name="tools_edit_discard">వదిలేయండి</string>
     <string name="tools_edit_progress">మార్చిన PDF సేవ్ అవుతోంది…</string>
-    <string name="tools_edit_err_failed">మార్చిన PDFని సేవ్ చేయలేకపోయాము.</string>
+    <string name="tools_edit_err_failed">మార్చిన PDFని సేవ్ చేయలేకపోయాము. ఫోన్‌లో ఖాళీ స్థలం తక్కువగా ఉండవచ్చు. కొంత స్థలం ఖాళీ చేసి మళ్లీ ప్రయత్నించండి.</string>
     <plurals name="tools_edit_done">
         <item quantity="one">%1$d మార్పు సేవ్ అయింది.</item>
         <item quantity="other">%1$d మార్పులు సేవ్ అయ్యాయి.</item>
@@ -587,7 +587,7 @@
     <string name="tools_edit_replace_label">దీనితో మార్చండి</string>
     <string name="tools_edit_match_case">పెద్ద-చిన్న అక్షరాలు సరిపోల్చు</string>
     <string name="tools_edit_replace_all">అన్నీ మార్చండి</string>
-    <string name="tools_edit_no_matches">\"%1$s\"కి సరిపోయే టెక్స్ట్ లేదు.</string>
+    <string name="tools_edit_no_matches">\"%1$s\"కి సరిపోయే టెక్స్ట్ లేదు. స్పెల్లింగ్ తనిఖీ చేసి మళ్లీ ప్రయత్నించండి.</string>
     <string name="tools_edit_redo">మళ్లీ చేయండి</string>
     <string name="tools_edit_changes_title">మార్పులు</string>
     <string name="tools_edit_change_page">పేజీ %1$d</string>

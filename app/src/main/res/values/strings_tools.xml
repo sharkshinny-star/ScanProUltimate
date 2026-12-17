@@ -30,7 +30,7 @@
         <item quantity="one">%1$d picture saved to Photos</item>
         <item quantity="other">%1$d pictures saved to Photos</item>
     </plurals>
-    <string name="tools_result_save_to_photos_failed">Could not save to Photos</string>
+    <string name="tools_result_save_to_photos_failed">Could not save to Photos. The phone may be short of free space. Free some up and try again.</string>
 
 
 
@@ -66,7 +66,7 @@
     <string name="tools_extract_single_page_hint">Only 1 page in this document</string>
     <string name="tools_extract_single_page_desc">This PDF contains only 1 page and cannot be extracted further. Documents must have 2 or more pages to extract pages.</string>
     <string name="tools_organizer_protected">This PDF is password-protected. Unlock it first with the Unlock PDF tool.</string>
-    <string name="tools_organizer_open_failed">Could not open this PDF</string>
+    <string name="tools_organizer_open_failed">Could not open this PDF. It may be damaged or password-protected. Try another file.</string>
     <string name="tools_organizer_extract_title">Select pages to extract</string>
     <string name="tools_organizer_rotate_title">Rotate pages</string>
     <string name="tools_organizer_extract_count">Extract (%1$d)</string>
@@ -269,16 +269,16 @@
     <string name="tools_card_office">Office to PDF</string>
     <string name="tools_tile_office">Office</string>
     <string name="msg_tools_converting_office">Converting to PDF…</string>
-    <string name="msg_tools_office_failed">Couldn\'t convert this file</string>
+    <string name="msg_tools_office_failed">Couldn\'t convert this file. It may be damaged or password-protected. Try another file.</string>
     <plurals name="msg_tools_office_done">
         <item quantity="one">Converted to a %1$d-page PDF</item>
         <item quantity="other">Converted to a %1$d-page PDF</item>
     </plurals>
     <string name="tools_err_office_unsupported">This file type can\'t be converted. Choose a Word (.docx), Excel (.xlsx), PowerPoint (.pptx), text or CSV file, or a web page saved from your browser (.html or .mhtml).</string>
-    <string name="tools_err_office_unreadable">This file couldn\'t be read. It may be damaged or password-protected.</string>
+    <string name="tools_err_office_unreadable">This file couldn\'t be read. It may be damaged or password-protected. Try another file.</string>
     <string name="tools_office_note_image">[Image not shown]</string>
-    <string name="tools_office_note_workbook_empty">The workbook has no data.</string>
-    <string name="tools_office_note_file_empty">The file has no data.</string>
+    <string name="tools_office_note_workbook_empty">The workbook has no data. Choose a workbook that has data.</string>
+    <string name="tools_office_note_file_empty">The file has no data. Choose a file that has content.</string>
     <string name="tools_office_note_too_long">The file was too long; only the first 20 MB are shown.</string>
     <string name="tools_office_note_workbook_truncated">Only the first %1$s cells are shown; the rest of the workbook was not converted.</string>
     <string name="tools_office_note_file_truncated">The file was too large; only the first %1$s cells are shown.</string>
@@ -319,16 +319,16 @@
     <string name="tools_resize_img_unchanged">Pick a size different from the original.</string>
     <string name="tools_fill_no_fields_title">No fillable fields</string>
     <string name="tools_fill_no_fields_action">Type on the PDF</string>
-    <string name="tools_fill_no_fields_body_scan">This PDF has no form fields to fill. If it is a scanned or printed form, ScanAnyTime can find its lines and boxes so you can type and tick there. You can also type or sign anywhere on its pages.</string>
+    <string name="tools_fill_no_fields_body_scan">This PDF has no form fields to fill. If it is a scanned or printed form, ScanAnyTime can find its lines and boxes so you can type and tick there. You can also type or sign anywhere on its pages. Choose an option below to carry on.</string>
     <string name="tools_fill_no_fields_scan_action">Fill as a scanned form</string>
     <string name="tools_resize_img_success">Resized to %1$d × %2$d px (%3$s)</string>
 
     <string name="tools_progress_compressing_img">Compressing image…</string>
     <string name="tools_progress_converting_img">Converting image…</string>
     <string name="tools_progress_resizing_img">Resizing image…</string>
-    <string name="tools_err_compress_img">Could not compress image</string>
-    <string name="tools_err_convert_img">Could not convert image</string>
-    <string name="tools_err_resize_img">Could not resize image</string>
+    <string name="tools_err_compress_img">Could not compress image. The image may be damaged or too large. Try another image.</string>
+    <string name="tools_err_convert_img">Could not convert image. The image may be damaged or too large. Try another image.</string>
+    <string name="tools_err_resize_img">Could not resize image. The image may be damaged or too large. Try another image.</string>
     <string name="tools_err_invalid_dimensions">Dimensions must be between 10 and 8000 pixels</string>
 
     <!-- Crop Image Tool & Pre-crop -->
@@ -337,7 +337,7 @@
     <string name="tools_crop_img_done">Cropped to %1$d × %2$d px (%3$s)</string>
     <string name="tools_compress_img_target_missed">Could not get it under %1$s without making it unreadable. The smallest version is %2$s (%3$d%% smaller).</string>
     <string name="tools_progress_cropping_img">Cropping image…</string>
-    <string name="tools_err_crop_img">Could not crop image</string>
+    <string name="tools_err_crop_img">Could not crop image. The image may be damaged or too large. Try another image.</string>
 
     <!-- Advanced Image & Convert enhancements -->
     <string name="tools_convert_img_format_pdf_desc">Create a clean, multi-page PDF document from selected images.</string>
@@ -370,8 +370,8 @@
         <item quantity="one">Watermark added to %1$d page</item>
         <item quantity="other">Watermark added to %1$d pages</item>
     </plurals>
-    <string name="tools_err_watermark">Could not apply watermark to PDF</string>
-    <string name="tools_err_remove_watermark">Could not remove the watermark from this PDF</string>
+    <string name="tools_err_watermark">Could not apply watermark to PDF. It may be damaged or password-protected. Try another file.</string>
+    <string name="tools_err_remove_watermark">Could not remove the watermark from this PDF. It may be damaged or password-protected. Try another file.</string>
 
     <!-- Page Numbers Tool -->
     <string name="tools_card_page_numbers">Page numbers</string>
@@ -388,7 +388,7 @@
         <item quantity="one">Page numbers added to %1$d page</item>
         <item quantity="other">Page numbers added to %1$d pages</item>
     </plurals>
-    <string name="tools_err_page_numbers">Could not add page numbers to PDF</string>
+    <string name="tools_err_page_numbers">Could not add page numbers to PDF. It may be damaged or password-protected. Try another file.</string>
 
     <!-- PDF to Text Tool -->
     <string name="tools_progress_extracting_text">Extracting text from PDF…</string>
@@ -491,7 +491,7 @@
     <string name="tools_results_delete">Delete</string>
     <string name="tools_results_delete_title">Delete this file?</string>
     <string name="tools_results_delete_body">%1$s will be removed from ScanAnyTime. Copies you saved or shared are not affected.</string>
-    <string name="tools_result_kept_note">Kept in Tools › Your results until you delete it</string>
+    <string name="tools_result_kept_note">Kept in Files › Made with tools until you delete it</string>
     <!-- F140: one line under each tool on the Tools page -->
     <string name="tools_desc_merge">Combine PDFs into one</string>
     <string name="tools_desc_split">Separate pages into files</string>
@@ -529,7 +529,7 @@
     <string name="tools_invert_confirm_body" tools:ignore="PluralsCandidate">Scanned pages keep their own resolution and any searchable text, with their colours reversed. Other pages are redrawn with their colours reversed at %1$d dpi: white paper turns black and dark text turns light, and their text can then no longer be selected, so use Make searchable afterwards if you need to search or copy it. The original is not changed.</string>
     <string name="tools_invert_confirm_action">Invert colours</string>
     <string name="tools_invert_progress">Inverting colours…</string>
-    <string name="tools_invert_err_failed">Couldn\'t invert this PDF\'s colours.</string>
+    <string name="tools_invert_err_failed">Couldn\'t invert this PDF\'s colours. It may be damaged or password-protected. Try another file.</string>
     <string name="hint_tool_invert_pdf">Turn white pages dark and dark text light, for easier reading at night.</string>
     <plurals name="tools_invert_done">
         <item quantity="one">Inverted colours on %1$d page.</item>
@@ -538,12 +538,12 @@
     <string name="tools_card_edit_pdf">Edit PDF text</string>
     <string name="tools_tile_edit_pdf">Edit PDF</string>
     <string name="tools_desc_edit_pdf">Change words, font, bold and size</string>
-    <string name="hint_tool_edit_pdf">Tap any line of text to change its words, font, bold, italic, size or colour, or use Add text to write new words anywhere on the page. The PDF\'s own font is kept whenever it has the letters you type. Save a copy, or replace the original (the version before your edits is kept in Your results).</string>
+    <string name="hint_tool_edit_pdf">Tap any line of text to change its words, font, bold, italic, size or colour, or use Add text to write new words anywhere on the page. The PDF\'s own font is kept whenever it has the letters you type. Save a copy, or replace the original (the version before your edits is kept in Files › Made with tools).</string>
     <string name="tools_edit_save">Save PDF</string>
     <string name="tools_edit_no_text">No text on this page. A scanned page is a picture: use Make searchable first.</string>
     <string name="tools_edit_hidden_text">This text is the hidden OCR layer of a scanned page. The words you see are part of the photo, so they can\'t be edited here. Cover them with Redact areas, then use Add text.</string>
     <string name="tools_edit_past_edge">Some text runs past the edge of the page and will be cut off. Turn on wrapping to keep it on the page.</string>
-    <string name="tools_edit_err_open">Couldn\'t open this PDF for editing.</string>
+    <string name="tools_edit_err_open">Couldn\'t open this PDF for editing. It may be damaged or password-protected. Try another file.</string>
     <string name="tools_edit_dialog_title">Edit text</string>
     <string name="tools_edit_text_label">Text</string>
     <string name="tools_edit_font">Font</string>
@@ -563,7 +563,7 @@
     <string name="tools_edit_discard_body">The changes to this PDF haven\'t been saved.</string>
     <string name="tools_edit_discard">Discard</string>
     <string name="tools_edit_progress">Saving the edited PDF…</string>
-    <string name="tools_edit_err_failed">Couldn\'t save the edited PDF.</string>
+    <string name="tools_edit_err_failed">Couldn\'t save the edited PDF. The phone may be short of free space. Free some up and try again.</string>
     <plurals name="tools_edit_done">
         <item quantity="one">%1$d change saved.</item>
         <item quantity="other">%1$d changes saved.</item>
@@ -622,7 +622,7 @@
     <string name="tools_edit_replace_label">Replace with</string>
     <string name="tools_edit_match_case">Match capital letters</string>
     <string name="tools_edit_replace_all">Replace all</string>
-    <string name="tools_edit_no_matches">No text matches \"%1$s\".</string>
+    <string name="tools_edit_no_matches">No text matches \"%1$s\". Check the spelling and try again.</string>
     <string name="tools_edit_redo">Redo</string>
     <string name="tools_edit_changes_title">Changes</string>
     <string name="tools_edit_change_page">Page %1$d</string>

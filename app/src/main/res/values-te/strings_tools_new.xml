@@ -21,7 +21,7 @@
 
     <string name="tools_blank_progress_scanning">ఖాళీ పేజీల కోసం వెతుకుతోంది…</string>
     <string name="tools_blank_progress_removing">ఖాళీ పేజీలను తీసివేస్తోంది…</string>
-    <string name="tools_blank_err_failed">ఈ PDFలో ఖాళీ పేజీలను తనిఖీ చేయలేకపోయాము.</string>
+    <string name="tools_blank_err_failed">ఈ PDFలో ఖాళీ పేజీలను తనిఖీ చేయలేకపోయాము. అది పాడై ఉండవచ్చు లేదా పాస్‌వర్డ్‌తో రక్షించబడి ఉండవచ్చు. మరొక ఫైల్‌ను ప్రయత్నించండి.</string>
     <string name="tools_blank_err_all">PDFలో కనీసం ఒక పేజీ ఉండాలి.</string>
     <string name="tools_blank_none_title">ఖాళీ పేజీలు లేవు</string>
     <string name="tools_blank_none_body">ఈ PDFలోని ప్రతి పేజీలో ఏదో ఉంది, కాబట్టి తీసివేయడానికి ఏమీ లేదు.</string>
@@ -39,7 +39,7 @@
     <string name="tools_grey_confirm_body">స్కాన్ చేసిన పేజీలు కేవలం బూడిద రంగులోకి మారతాయి; వాటి రిజల్యూషన్, వెతకదగిన టెక్స్ట్ అలాగే ఉంటాయి. ఇతర పేజీలను %1$d dpi వద్ద బూడిద రంగు ఛాయల్లో మళ్లీ గీస్తాము, వాటి టెక్స్ట్‌ను ఇక ఎంచుకోలేరు, కాబట్టి దాన్ని వెతకడానికి లేదా కాపీ చేయడానికి తర్వాత \"వెతకదగినదిగా చేయండి\" ఉపయోగించండి. అసలు ఫైల్ మారదు.</string>
     <string name="tools_grey_confirm_action">గ్రేస్కేల్ చేయండి</string>
     <string name="tools_grey_progress">గ్రేస్కేల్‌కు మారుస్తోంది…</string>
-    <string name="tools_grey_err_failed">ఈ PDFని గ్రేస్కేల్‌కు మార్చలేకపోయాము.</string>
+    <string name="tools_grey_err_failed">ఈ PDFని గ్రేస్కేల్‌కు మార్చలేకపోయాము. అది పాడై ఉండవచ్చు లేదా పాస్‌వర్డ్‌తో రక్షించబడి ఉండవచ్చు. మరొక ఫైల్‌ను ప్రయత్నించండి.</string>
     <string name="tools_recolour_text_lost">చిత్రాలుగా మళ్లీ గీసిన పేజీల్లో వచనాన్ని ఇక ఎంచుకోలేరు.</string>
     <plurals name="tools_grey_done">
         <item quantity="one">%1$d పేజీని గ్రేస్కేల్‌కు మార్చాము</item>
@@ -48,12 +48,12 @@
 
     <string name="tools_flatten_confirm_action">ఫ్లాటెన్ చేయండి</string>
     <string name="tools_flatten_progress">ఫ్లాటెన్ చేస్తోంది…</string>
-    <string name="tools_flatten_err_failed">ఈ PDFని ఫ్లాటెన్ చేయలేకపోయాము.</string>
-    <string name="tools_flatten_nothing">ఈ PDFలో ఫ్లాటెన్ చేయడానికి ఫారమ్ ఫీల్డ్‌లు లేదా వ్యాఖ్యలు లేవు.</string>
+    <string name="tools_flatten_err_failed">ఈ PDFని ఫ్లాటెన్ చేయలేకపోయాము. అది పాడై ఉండవచ్చు లేదా పాస్‌వర్డ్‌తో రక్షించబడి ఉండవచ్చు. మరొక ఫైల్‌ను ప్రయత్నించండి.</string>
+    <string name="tools_flatten_nothing">ఈ PDFలో ఫ్లాటెన్ చేయడానికి ఫారమ్ ఫీల్డ్‌లు లేదా వ్యాఖ్యలు లేవు. మరొక PDFను ప్రయత్నించండి.</string>
     <string name="tools_flatten_done">ఫ్లాటెన్ అయింది. ఫారమ్ ఫీల్డ్‌లు: %1$d, వ్యాఖ్యలు మరియు స్టాంప్‌లు: %2$d</string>
 
     <string name="tools_ximg_progress">చిత్రాలను సంగ్రహిస్తోంది…</string>
-    <string name="tools_ximg_err_failed">ఈ PDF నుండి చిత్రాలను సంగ్రహించలేకపోయాము.</string>
+    <string name="tools_ximg_err_failed">ఈ PDF నుండి చిత్రాలను సంగ్రహించలేకపోయాము. అది పాడై ఉండవచ్చు లేదా పాస్‌వర్డ్‌తో రక్షించబడి ఉండవచ్చు. మరొక ఫైల్‌ను ప్రయత్నించండి.</string>
     <string name="tools_ximg_err_none">ఈ PDFలో సేవ్ చేయదగిన చిత్రాలు లేవు. పూర్తి పేజీలను చిత్రాలుగా సేవ్ చేయడానికి \"PDF నుండి చిత్రాలు\" ఉపయోగించండి.</string>
     <plurals name="tools_ximg_done">
         <item quantity="one">%1$d చిత్రం సంగ్రహించబడింది</item>
@@ -97,7 +97,7 @@
     <string name="tools_crop_pdf_mm">%1$d మిమీ</string>
     <string name="tools_crop_pdf_action">పేజీలను క్రాప్ చేయండి</string>
     <string name="tools_crop_pdf_progress">పేజీలు క్రాప్ అవుతున్నాయి…</string>
-    <string name="tools_crop_pdf_err_failed">ఈ PDFని క్రాప్ చేయలేకపోయాం.</string>
+    <string name="tools_crop_pdf_err_failed">ఈ PDFని క్రాప్ చేయలేకపోయాం. అది పాడై ఉండవచ్చు లేదా పాస్‌వర్డ్‌తో రక్షించబడి ఉండవచ్చు. మరొక ఫైల్‌ను ప్రయత్నించండి.</string>
     <string name="tools_crop_pdf_err_nothing">క్రాప్ చేయడానికి ఏమీ లేదు: ప్రతి పేజీ ఇప్పటికే వీలైనంత బిగుతుగా ఉంది, లేదా క్రాప్ చేస్తే చాలా తక్కువ మిగులుతుంది.</string>
     <plurals name="tools_crop_pdf_done">
         <item quantity="one">%1$d పేజీ క్రాప్ చేయబడింది</item>
@@ -124,7 +124,7 @@
     <string name="tools_redact_action">దాచండి</string>
     <string name="tools_redact_progress">దాచబడుతోంది…</string>
     <string name="tools_redact_progress_searching">పదాలు శోధించబడుతున్నాయి…</string>
-    <string name="tools_redact_err_failed">ఈ PDFని దాచలేకపోయాం.</string>
+    <string name="tools_redact_err_failed">ఈ PDFని దాచలేకపోయాం. అది పాడై ఉండవచ్చు లేదా పాస్‌వర్డ్‌తో రక్షించబడి ఉండవచ్చు. మరొక ఫైల్‌ను ప్రయత్నించండి.</string>
     <string name="tools_redact_err_no_matches">ఈ పదాలలో ఏదీ ఈ PDF టెక్స్ట్‌లో కనబడలేదు. స్కాన్ చేసిన పేజీకి ముందుగా “శోధించదగినదిగా చేయండి” అవసరం.</string>
     <string name="tools_redact_done">%2$s %1$s నల్లగా చేయబడ్డాయి</string>
     <plurals name="tools_redact_matches">
@@ -144,8 +144,8 @@
     <string name="tools_nup_body">పేజీలను చిన్నవి చేసి చదివే క్రమంలో పక్కపక్కన ఉంచుతారు. టెక్స్ట్, చిత్రాలు స్పష్టంగా ఉంటాయి: ఏదీ మళ్లీ గీయరు, కదిపి కుదిస్తారు అంతే.</string>
     <string name="tools_nup_action">షీట్లు చేయండి</string>
     <string name="tools_nup_progress">షీట్లు అమర్చబడుతున్నాయి…</string>
-    <string name="tools_nup_err_failed">ఈ PDFని అమర్చలేకపోయాం.</string>
-    <string name="tools_nup_err_one_page">ఈ PDFలో ఒకే పేజీ ఉంది, పక్కపక్కన పెట్టడానికి ఏమీ లేదు.</string>
+    <string name="tools_nup_err_failed">ఈ PDFని అమర్చలేకపోయాం. అది పాడై ఉండవచ్చు లేదా పాస్‌వర్డ్‌తో రక్షించబడి ఉండవచ్చు. మరొక ఫైల్‌ను ప్రయత్నించండి.</string>
+    <string name="tools_nup_err_one_page">ఈ PDFలో ఒకే పేజీ ఉంది, పక్కపక్కన పెట్టడానికి ఏమీ లేదు. రెండు లేదా అంతకంటే ఎక్కువ పేజీలున్న PDFను ఎంచుకోండి.</string>
     <string name="tools_nup_done">%2$s %1$s పెట్టబడ్డాయి</string>
     <plurals name="tools_nup_pages">
         <item quantity="one">%d పేజీ</item>
@@ -169,7 +169,7 @@
     <string name="tools_hf_skip_first">మొదటి పేజీని వదిలేయండి</string>
     <string name="tools_hf_action">టెక్స్ట్ జోడించండి</string>
     <string name="tools_hf_progress">టెక్స్ట్ జోడించబడుతోంది…</string>
-    <string name="tools_hf_err_failed">హెడర్ లేదా ఫుటర్ జోడించలేకపోయాం.</string>
+    <string name="tools_hf_err_failed">హెడర్ లేదా ఫుటర్ జోడించలేకపోయాం. అది పాడై ఉండవచ్చు లేదా పాస్‌వర్డ్‌తో రక్షించబడి ఉండవచ్చు. మరొక ఫైల్‌ను ప్రయత్నించండి.</string>
     <plurals name="tools_hf_done">
         <item quantity="one">%1$d పేజీకి టెక్స్ట్ జోడించబడింది</item>
         <item quantity="other">%1$d పేజీలకు టెక్స్ట్ జోడించబడింది</item>
@@ -260,7 +260,7 @@
     <string name="tools_compare_action">పోల్చండి</string>
     <string name="tools_compare_need_two">పోల్చడానికి రెండు PDFలనూ ఎంచుకోండి.</string>
     <string name="tools_compare_progress">PDFలను పోలుస్తోంది…</string>
-    <string name="tools_compare_err_failed">ఈ PDFలను పోల్చలేకపోయాం.</string>
+    <string name="tools_compare_err_failed">ఈ PDFలను పోల్చలేకపోయాం. అది పాడై ఉండవచ్చు లేదా పాస్‌వర్డ్‌తో రక్షించబడి ఉండవచ్చు. మరొక ఫైల్‌ను ప్రయత్నించండి.</string>
     <string name="tools_compare_err_no_text">“%1$s”లో పోల్చడానికి టెక్స్ట్ లేదు: ఇది స్కాన్‌లా ఉంది. ముందుగా దీనిపై సెర్చ్ చేయగలిగేలా చేయండి ఉపయోగించి, తర్వాత మళ్లీ పోల్చండి.</string>
     <string name="tools_compare_same">రెండు PDFలలో ఒకే టెక్స్ట్ ఉంది.</string>
     <string name="tools_compare_locked_with_changed">ఈ పోలికలో రెండు ఫైళ్ల టెక్స్ట్ ఉంది, ఇది మార్చిన ఫైల్ పాస్‌వర్డ్‌తో లాక్ చేయబడింది.</string>
@@ -327,8 +327,8 @@
     <string name="tools_batch_rotate_by">ప్రతి పేజీని ఇంత తిప్పండి</string>
     <string name="tools_batch_progress">ఫైల్‌లు ప్రాసెస్ అవుతున్నాయి…</string>
     <string name="tools_batch_progress_step">ఫైల్ %1$d / %2$d · %3$s</string>
-    <string name="tools_batch_err_failed">బ్యాచ్ ప్రాసెసింగ్ విఫలమైంది.</string>
-    <string name="tools_batch_err_none">ఏ ఫైల్‌నూ ప్రాసెస్ చేయలేకపోయాం.</string>
+    <string name="tools_batch_err_failed">బ్యాచ్ ప్రాసెసింగ్ విఫలమైంది. ఏదైనా ఫైల్ పాడై ఉండవచ్చు లేదా ఫోన్‌లో ఖాళీ స్థలం తక్కువగా ఉండవచ్చు. తక్కువ ఫైళ్లను ప్రయత్నించండి.</string>
+    <string name="tools_batch_err_none">ఏ ఫైల్‌నూ ప్రాసెస్ చేయలేకపోయాం. ఫైళ్లు పాడై ఉండవచ్చు లేదా సపోర్ట్ లేకపోవచ్చు. ఇతర ఫైళ్లను ప్రయత్నించండి.</string>
     <string name="tools_batch_skip_line">%1$s (%2$s దశలో): %3$s</string>
     <string name="tools_batch_skip_line_open">%1$s: %2$s</string>
     <string name="tools_batch_skip_protected">దీన్ని తెరవడానికి పాస్‌వర్డ్ కావాలి. ముందుగా Unlock PDFతో అన్‌లాక్ చేసి, తర్వాత బ్యాచ్‌కు జోడించండి.</string>

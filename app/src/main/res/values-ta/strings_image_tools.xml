@@ -72,7 +72,7 @@
     <string name="tools_enhance_img_unchanged">முதலில் ஒரு தோற்றத்தைத் தேர்ந்தெடு, நிழலை நீக்கு, சுழற்று அல்லது கண்ணாடி பிம்பமாக்கு</string>
     <string name="tools_enhance_img_done">%1$d × %2$d px இல் சேமிக்கப்பட்டது (%3$s)</string>
     <string name="tools_progress_enhancing_img">புகைப்படம் மேம்படுத்தப்படுகிறது…</string>
-    <string name="tools_err_enhance_img">புகைப்படத்தை மேம்படுத்த முடியவில்லை</string>
+    <string name="tools_err_enhance_img">புகைப்படத்தை மேம்படுத்த முடியவில்லை. படம் சேதமடைந்திருக்கலாம் அல்லது மிகப் பெரிதாக இருக்கலாம். வேறொரு படத்தை முயலுங்கள்.</string>
     <string name="tools_card_img2text">படத்திலிருந்து உரை</string>
     <string name="tools_tile_img2text">உரையாக</string>
     <string name="tools_desc_img2text">புகைப்படத்தில் உள்ள சொற்களைப் படித்து நகலெடுக்கவும் அல்லது சேமிக்கவும்</string>

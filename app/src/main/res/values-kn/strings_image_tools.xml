@@ -72,7 +72,7 @@
     <string name="tools_enhance_img_unchanged">ಮೊದಲು ಒಂದು ನೋಟ ಆರಿಸಿ, ನೆರಳು ತೆಗೆಯಿರಿ, ತಿರುಗಿಸಿ ಅಥವಾ ಕನ್ನಡಿ ಮಾಡಿ</string>
     <string name="tools_enhance_img_done">%1$d × %2$d px ನಲ್ಲಿ ಉಳಿಸಲಾಗಿದೆ (%3$s)</string>
     <string name="tools_progress_enhancing_img">ಫೋಟೋ ಸುಧಾರಿಸಲಾಗುತ್ತಿದೆ…</string>
-    <string name="tools_err_enhance_img">ಫೋಟೋ ಸುಧಾರಿಸಲು ಆಗಲಿಲ್ಲ</string>
+    <string name="tools_err_enhance_img">ಫೋಟೋ ಸುಧಾರಿಸಲು ಆಗಲಿಲ್ಲ. ಚಿತ್ರ ಹಾಳಾಗಿರಬಹುದು ಅಥವಾ ತುಂಬಾ ದೊಡ್ಡದಾಗಿರಬಹುದು. ಬೇರೆ ಚಿತ್ರ ಪ್ರಯತ್ನಿಸಿ.</string>
     <string name="tools_card_img2text">ಚಿತ್ರದಿಂದ ಪಠ್ಯ</string>
     <string name="tools_tile_img2text">ಪಠ್ಯಕ್ಕೆ</string>
     <string name="tools_desc_img2text">ಫೋಟೋದಲ್ಲಿನ ಪದಗಳನ್ನು ಓದಿ, ನಕಲಿಸಿ ಅಥವಾ ಉಳಿಸಿ</string>

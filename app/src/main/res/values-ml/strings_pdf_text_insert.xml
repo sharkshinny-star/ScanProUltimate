@@ -13,7 +13,7 @@
     <string name="tools_text_page_empty">(ഈ പേജിൽ ടെക്സ്റ്റ് കണ്ടെത്തിയില്ല)</string>
     <string name="tools_err_pdf_text_none">ഈ PDF ൽ ടെക്സ്റ്റ് കണ്ടെത്തിയില്ല.</string>
     <string name="msg_pdf_text_reading">ടെക്സ്റ്റ് വായിക്കുന്നു…</string>
-    <string name="msg_pdf_text_failed">ഈ PDF ൽ നിന്ന് ടെക്സ്റ്റ് വായിക്കാനായില്ല</string>
+    <string name="msg_pdf_text_failed">ഈ PDF ൽ നിന്ന് ടെക്സ്റ്റ് വായിക്കാനായില്ല. അത് കേടായതോ പാസ്‌വേഡ് ഉള്ളതോ ആകാം. മറ്റൊരു ഫയൽ പരീക്ഷിക്കുക.</string>
     <string name="msg_pdf_text_done">ടെക്സ്റ്റുള്ള പേജുകൾ: %2$d ൽ %1$d.</string>
     <string name="msg_pdf_text_ocr_pages">ടെക്സ്റ്റ് തിരിച്ചറിയൽ (OCR) വഴി വായിച്ച പേജുകൾ: %1$s.</string>
     <string name="msg_pdf_text_empty_pages">ഈ പേജുകളിൽ ടെക്സ്റ്റ് കണ്ടെത്തിയില്ല: %1$s.</string>
@@ -46,7 +46,7 @@
     <string name="tools_err_insert_unreadable">രണ്ടാമത്തെ PDF വായിക്കാനായില്ല. അത് കേടായതായിരിക്കാം.</string>
     <string name="tools_result_insert_unprotected">പുതിയ PDF പാസ്‌വേഡ് ഇല്ലാതെ തുറക്കും.</string>
     <string name="msg_tools_inserting_pages">പേജുകൾ ചേർക്കുന്നു…</string>
-    <string name="msg_tools_insert_failed">പേജുകൾ ചേർക്കാനായില്ല</string>
+    <string name="msg_tools_insert_failed">പേജുകൾ ചേർക്കാനായില്ല. അത് കേടായതോ പാസ്‌വേഡ് ഉള്ളതോ ആകാം. മറ്റൊരു ഫയൽ പരീക്ഷിക്കുക.</string>
     <plurals name="tools_result_inserted">
         <item quantity="one">%1$d പേജ് ചേർത്തു. ഇപ്പോൾ PDF ൽ %2$d പേജുകളുണ്ട്.</item>
         <item quantity="other">%1$d പേജുകൾ ചേർത്തു. ഇപ്പോൾ PDF ൽ %2$d പേജുകളുണ്ട്.</item>

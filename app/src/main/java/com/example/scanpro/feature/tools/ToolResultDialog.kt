@@ -387,7 +387,7 @@ internal fun ResultDialog(
                 }
 
                 // Says where the file lives on, so closing this without Save does not feel like losing it (W1-D: the
-                // list is called "Your results" in Files too).
+                // list is called "Made with tools" in Files too).
                 Spacer(Modifier.height(4.dp))
                 Text(
                     stringResource(R.string.ux3_result_saved_in),
@@ -550,7 +550,7 @@ internal fun ResultDialog(
                         ) {
                             Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            // "Save to device", not "Save": the result is already kept in Your results, and a bare "Save"
+                            // "Save to device", not "Save": the result is already kept in Made with tools, and a bare "Save"
                             // made people think it was not (E09). The button exports a copy.
                             Text(
                                 stringResource(R.string.tools_results_save),

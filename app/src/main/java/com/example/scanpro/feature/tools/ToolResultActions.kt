@@ -59,7 +59,7 @@ import kotlinx.coroutines.withContext
 
 /**
  * What can be done with a file a tool made, wherever the list of them is shown (Files > Processed, Home's Results
- * chip): the same five things the Tools tab's "Your results" rows offered. Plain callbacks, so a test can supply its own.
+ * chip): the same five things the Tools tab's "Made with tools" rows offered. Plain callbacks, so a test can supply its own.
  */
 internal class ToolResultActions(
     val open: (ToolResultFile) -> Unit,

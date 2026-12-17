@@ -140,9 +140,9 @@
         <item quantity="one">PDF को %1$d फ़ाइल में बांटा गया</item>
         <item quantity="other">PDF को %1$d फ़ाइलों में बांटा गया</item>
     </plurals>
-    <string name="msg_tools_protect_failed">PDF सुरक्षित नहीं हो सकी</string>
+    <string name="msg_tools_protect_failed">PDF सुरक्षित नहीं हो सकी। यह ख़राब या पासवर्ड से सुरक्षित हो सकती है। कोई दूसरी फ़ाइल आज़माएँ।</string>
     <string name="msg_tools_unlocking">PDF अनलॉक हो रही है…</string>
-    <string name="msg_tools_unlock_failed">PDF अनलॉक नहीं हो सकी</string>
+    <string name="msg_tools_unlock_failed">PDF अनलॉक नहीं हो सकी। यह ख़राब या पासवर्ड से सुरक्षित हो सकती है। कोई दूसरी फ़ाइल आज़माएँ।</string>
     <string name="msg_tools_checking_protection">PDF की सुरक्षा जांची जा रही है…</string>
     <string name="msg_tools_read_failed">यह PDF पढ़ी नहीं जा सकी। अगर यह खराब है, तो टूल › PDF ठीक करें आज़माएं।</string>
     <string name="msg_tools_saving_pages">PDF के पेज सेव हो रहे हैं…</string>
@@ -151,15 +151,15 @@
         <item quantity="one">%1$d PDF जोड़ी जा रही है…</item>
         <item quantity="other">%1$d PDF जोड़ी जा रही हैं…</item>
     </plurals>
-    <string name="msg_tools_merge_failed">PDF मर्ज नहीं हो सकीं। जाँचें कि हर फ़ाइल अकेले खुलती है, फिर दोबारा कोशिश करें।</string>
+    <string name="msg_tools_merge_failed">PDF मर्ज नहीं हो सकीं। कोई एक ख़राब या पासवर्ड से सुरक्षित हो सकती है। जाँचें कि हर फ़ाइल अकेले खुलती है, फिर दोबारा कोशिश करें।</string>
     <string name="msg_tools_reading_form_fields">फ़ॉर्म के फ़ील्ड पढ़े जा रहे हैं…</string>
-    <string name="msg_tools_read_form_failed">इस PDF का फ़ॉर्म पढ़ा नहीं जा सका</string>
+    <string name="msg_tools_read_form_failed">इस PDF का फ़ॉर्म पढ़ा नहीं जा सका। यह ख़राब या पासवर्ड से सुरक्षित हो सकती है। कोई दूसरी फ़ाइल आज़माएँ।</string>
     <string name="msg_tools_filling_form">फ़ॉर्म भरा जा रहा है…</string>
-    <string name="msg_tools_save_form_failed">भरा हुआ फ़ॉर्म सेव नहीं हो सका</string>
+    <string name="msg_tools_save_form_failed">भरा हुआ फ़ॉर्म सेव नहीं हो सका। फ़ोन में खाली जगह कम हो सकती है। कुछ जगह खाली करके दोबारा कोशिश करें।</string>
     <string name="msg_tools_making_searchable">PDF को खोजने लायक बनाया जा रहा है…</string>
-    <string name="msg_tools_make_searchable_failed">PDF को खोजने लायक नहीं बनाया जा सका</string>
+    <string name="msg_tools_make_searchable_failed">PDF को खोजने लायक नहीं बनाया जा सका। यह ख़राब या पासवर्ड से सुरक्षित हो सकती है। कोई दूसरी फ़ाइल आज़माएँ।</string>
     <string name="msg_tools_already_searchable">यह PDF पहले से खोजने लायक है: हर पेज पर टेक्स्ट है</string>
-    <string name="msg_tools_no_readable_text">बिना टेक्स्ट वाले पेजों पर पढ़ने लायक कोई टेक्स्ट नहीं मिला</string>
+    <string name="msg_tools_no_readable_text">बिना टेक्स्ट वाले पेजों पर पढ़ने लायक कोई टेक्स्ट नहीं मिला। स्कैन बहुत धुँधला या हल्का हो सकता है। साफ़ स्कैन आज़माएँ।</string>
     <plurals name="msg_tools_made_pages_searchable">
         <item quantity="one">%1$d पेज खोजने लायक बनाया गया</item>
         <item quantity="other">%1$d पेज खोजने लायक बनाए गए</item>
@@ -177,7 +177,7 @@
         <item quantity="one">%1$d इमेज बदली जा रही है…</item>
         <item quantity="other">%1$d इमेज बदली जा रही हैं…</item>
     </plurals>
-    <string name="msg_tools_convert_images_failed">इमेज बदली नहीं जा सकीं</string>
+    <string name="msg_tools_convert_images_failed">इमेज बदली नहीं जा सकीं। कोई इमेज ख़राब या बहुत बड़ी हो सकती है। दूसरी इमेज आज़माएँ।</string>
     <string name="msg_ocr_model_downloading">%1$s टेक्स्ट मॉडल अभी डाउनलोड हो रहा है।</string>
     <string name="msg_ocr_needs_play_services">टेक्स्ट पहचान के लिए Google Play सेवाएँ चाहिए, जो इस फ़ोन में नहीं हैं। स्कैन, फ़िल्टर और PDF टूल फिर भी काम करते हैं।</string>
     <string name="msg_scan_text_gave_up">इस स्कैन से टेक्स्ट नहीं पढ़ा जा सका। फिर से कोशिश करने के लिए “OCR फिर से चलाएं” चुनें।</string>
@@ -202,5 +202,5 @@
     <string name="msg_tools_out_of_memory">इस PDF के लिए मेमोरी कम है। छोटी फ़ाइल या कम पेज आज़माएं।</string>
     <string name="msg_tools_form_nothing_changed">अभी तक कुछ नहीं बदला गया</string>
     <string name="msg_tools_repairing">PDF ठीक की जा रही है…</string>
-    <string name="msg_tools_repair_failed">PDF ठीक नहीं की जा सकी</string>
+    <string name="msg_tools_repair_failed">PDF ठीक नहीं की जा सकी। यह ख़राब या पासवर्ड से सुरक्षित हो सकती है। कोई दूसरी फ़ाइल आज़माएँ।</string>
 </resources>

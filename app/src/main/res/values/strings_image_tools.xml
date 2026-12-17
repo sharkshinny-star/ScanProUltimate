@@ -82,7 +82,7 @@
     <string name="tools_enhance_img_unchanged">Pick a look, remove shadows, rotate or mirror first</string>
     <string name="tools_enhance_img_done">Saved at %1$d × %2$d px (%3$s)</string>
     <string name="tools_progress_enhancing_img">Enhancing photo…</string>
-    <string name="tools_err_enhance_img">Could not enhance photo</string>
+    <string name="tools_err_enhance_img">Could not enhance photo. The image may be damaged or too large. Try another image.</string>
     <string name="tools_card_img2text">Image to text</string>
     <string name="tools_tile_img2text">To text</string>
     <string name="tools_desc_img2text">Read the words in a photo and copy or save them</string>

@@ -21,7 +21,7 @@
 
     <string name="tools_blank_progress_scanning">வெற்றுப் பக்கங்களைத் தேடுகிறது…</string>
     <string name="tools_blank_progress_removing">வெற்றுப் பக்கங்களை அகற்றுகிறது…</string>
-    <string name="tools_blank_err_failed">இந்த PDF-இல் வெற்றுப் பக்கங்களைச் சரிபார்க்க முடியவில்லை.</string>
+    <string name="tools_blank_err_failed">இந்த PDF-இல் வெற்றுப் பக்கங்களைச் சரிபார்க்க முடியவில்லை. அது சேதமடைந்திருக்கலாம் அல்லது கடவுச்சொல்லால் பாதுகாக்கப்பட்டிருக்கலாம். வேறொரு ஃபைலை முயலுங்கள்.</string>
     <string name="tools_blank_err_all">PDF-இல் குறைந்தது ஒரு பக்கம் இருக்க வேண்டும்.</string>
     <string name="tools_blank_none_title">வெற்றுப் பக்கங்கள் இல்லை</string>
     <string name="tools_blank_none_body">இந்த PDF-இன் ஒவ்வொரு பக்கத்திலும் ஏதோ உள்ளது, எனவே அகற்ற எதுவும் இல்லை.</string>
@@ -39,7 +39,7 @@
     <string name="tools_grey_confirm_body">ஸ்கேன் செய்த பக்கங்கள் சாம்பல் நிறத்துக்கு மட்டும் மாற்றப்படும்; அவற்றின் தெளிவுத்திறனும் தேடக்கூடிய உரையும் அப்படியே இருக்கும். மற்ற பக்கங்கள் %1$d dpi-இல் சாம்பல் நிழல்களில் மீண்டும் வரையப்படும், அவற்றின் உரையை இனி தேர்ந்தெடுக்க முடியாது, எனவே அதைத் தேட அல்லது நகலெடுக்கப் பின்னர் \"தேடக்கூடியதாக்கு\" பயன்படுத்தவும். மூலக் கோப்பு மாறாது.</string>
     <string name="tools_grey_confirm_action">கிரேஸ்கேல் ஆக்கு</string>
     <string name="tools_grey_progress">கிரேஸ்கேலுக்கு மாற்றுகிறது…</string>
-    <string name="tools_grey_err_failed">இந்த PDF-ஐக் கிரேஸ்கேலுக்கு மாற்ற முடியவில்லை.</string>
+    <string name="tools_grey_err_failed">இந்த PDF-ஐக் கிரேஸ்கேலுக்கு மாற்ற முடியவில்லை. அது சேதமடைந்திருக்கலாம் அல்லது கடவுச்சொல்லால் பாதுகாக்கப்பட்டிருக்கலாம். வேறொரு ஃபைலை முயலுங்கள்.</string>
     <string name="tools_recolour_text_lost">படங்களாக மீண்டும் வரையப்பட்ட பக்கங்களில் உரையை இனி தேர்ந்தெடுக்க முடியாது.</string>
     <plurals name="tools_grey_done">
         <item quantity="one">%1$d பக்கம் கிரேஸ்கேலுக்கு மாற்றப்பட்டது</item>
@@ -48,12 +48,12 @@
 
     <string name="tools_flatten_confirm_action">ஃபிளாட்டன் செய்</string>
     <string name="tools_flatten_progress">ஃபிளாட்டன் செய்கிறது…</string>
-    <string name="tools_flatten_err_failed">இந்த PDF-ஐ ஃபிளாட்டன் செய்ய முடியவில்லை.</string>
-    <string name="tools_flatten_nothing">இந்த PDF-இல் ஃபிளாட்டன் செய்யப் படிவப் புலங்களோ கருத்துகளோ இல்லை.</string>
+    <string name="tools_flatten_err_failed">இந்த PDF-ஐ ஃபிளாட்டன் செய்ய முடியவில்லை. அது சேதமடைந்திருக்கலாம் அல்லது கடவுச்சொல்லால் பாதுகாக்கப்பட்டிருக்கலாம். வேறொரு ஃபைலை முயலுங்கள்.</string>
+    <string name="tools_flatten_nothing">இந்த PDF-இல் ஃபிளாட்டன் செய்யப் படிவப் புலங்களோ கருத்துகளோ இல்லை. வேறொரு PDF-ஐ முயலுங்கள்.</string>
     <string name="tools_flatten_done">ஃபிளாட்டன் செய்யப்பட்டது. படிவப் புலங்கள்: %1$d, கருத்துகள் மற்றும் முத்திரைகள்: %2$d</string>
 
     <string name="tools_ximg_progress">படங்களைப் பிரித்தெடுக்கிறது…</string>
-    <string name="tools_ximg_err_failed">இந்த PDF-இலிருந்து படங்களைப் பிரித்தெடுக்க முடியவில்லை.</string>
+    <string name="tools_ximg_err_failed">இந்த PDF-இலிருந்து படங்களைப் பிரித்தெடுக்க முடியவில்லை. அது சேதமடைந்திருக்கலாம் அல்லது கடவுச்சொல்லால் பாதுகாக்கப்பட்டிருக்கலாம். வேறொரு ஃபைலை முயலுங்கள்.</string>
     <string name="tools_ximg_err_none">இந்த PDF-இல் சேமிக்கக்கூடிய படங்கள் இல்லை. முழுப் பக்கங்களையும் படங்களாகச் சேமிக்க \"PDF-இலிருந்து படங்கள்\" பயன்படுத்தவும்.</string>
     <plurals name="tools_ximg_done">
         <item quantity="one">%1$d படம் பிரித்தெடுக்கப்பட்டது</item>
@@ -97,7 +97,7 @@
     <string name="tools_crop_pdf_mm">%1$d மிமீ</string>
     <string name="tools_crop_pdf_action">பக்கங்களை வெட்டு</string>
     <string name="tools_crop_pdf_progress">பக்கங்கள் வெட்டப்படுகின்றன…</string>
-    <string name="tools_crop_pdf_err_failed">இந்த PDF-ஐ வெட்ட முடியவில்லை.</string>
+    <string name="tools_crop_pdf_err_failed">இந்த PDF-ஐ வெட்ட முடியவில்லை. அது சேதமடைந்திருக்கலாம் அல்லது கடவுச்சொல்லால் பாதுகாக்கப்பட்டிருக்கலாம். வேறொரு ஃபைலை முயலுங்கள்.</string>
     <string name="tools_crop_pdf_err_nothing">வெட்ட ஒன்றுமில்லை: ஒவ்வொரு பக்கமும் ஏற்கனவே இறுக்கமாக உள்ளது, அல்லது வெட்டினால் மிகக் குறைவே மீதமிருக்கும்.</string>
     <plurals name="tools_crop_pdf_done">
         <item quantity="one">%1$d பக்கம் வெட்டப்பட்டது</item>
@@ -124,7 +124,7 @@
     <string name="tools_redact_action">மறை</string>
     <string name="tools_redact_progress">மறைக்கப்படுகிறது…</string>
     <string name="tools_redact_progress_searching">சொற்கள் தேடப்படுகின்றன…</string>
-    <string name="tools_redact_err_failed">இந்த PDF-ஐ மறைக்க முடியவில்லை.</string>
+    <string name="tools_redact_err_failed">இந்த PDF-ஐ மறைக்க முடியவில்லை. அது சேதமடைந்திருக்கலாம் அல்லது கடவுச்சொல்லால் பாதுகாக்கப்பட்டிருக்கலாம். வேறொரு ஃபைலை முயலுங்கள்.</string>
     <string name="tools_redact_err_no_matches">இந்தச் சொற்கள் எதுவும் இந்த PDF-இன் உரையில் இல்லை. ஸ்கேன் செய்த பக்கத்திற்கு முதலில் “தேடக்கூடியதாக்கு” தேவை.</string>
     <string name="tools_redact_done">%2$s %1$s கறுப்பாக்கப்பட்டன</string>
     <plurals name="tools_redact_matches">
@@ -144,8 +144,8 @@
     <string name="tools_nup_body">பக்கங்கள் சிறிதாக்கப்பட்டு படிக்கும் வரிசையில் அருகருகே வைக்கப்படுகின்றன. உரையும் படங்களும் கூர்மையாக இருக்கும்: எதுவும் மீண்டும் வரையப்படவில்லை, நகர்த்தி சிறிதாக்கப்படுகிறது மட்டுமே.</string>
     <string name="tools_nup_action">தாள்களை உருவாக்கு</string>
     <string name="tools_nup_progress">தாள்கள் அமைக்கப்படுகின்றன…</string>
-    <string name="tools_nup_err_failed">இந்த PDF-ஐ அமைக்க முடியவில்லை.</string>
-    <string name="tools_nup_err_one_page">இந்த PDF-இல் ஒரே பக்கம் உள்ளது, அருகருகே வைக்க எதுவுமில்லை.</string>
+    <string name="tools_nup_err_failed">இந்த PDF-ஐ அமைக்க முடியவில்லை. அது சேதமடைந்திருக்கலாம் அல்லது கடவுச்சொல்லால் பாதுகாக்கப்பட்டிருக்கலாம். வேறொரு ஃபைலை முயலுங்கள்.</string>
+    <string name="tools_nup_err_one_page">இந்த PDF-இல் ஒரே பக்கம் உள்ளது, அருகருகே வைக்க எதுவுமில்லை. இரண்டு அல்லது அதற்கு மேற்பட்ட பக்கங்கள் உள்ள PDF-ஐத் தேர்ந்தெடுங்கள்.</string>
     <string name="tools_nup_done">%2$s %1$s வைக்கப்பட்டன</string>
     <plurals name="tools_nup_pages">
         <item quantity="one">%d பக்கம்</item>
@@ -169,7 +169,7 @@
     <string name="tools_hf_skip_first">முதல் பக்கத்தைத் தவிர்</string>
     <string name="tools_hf_action">உரையைச் சேர்</string>
     <string name="tools_hf_progress">உரை சேர்க்கப்படுகிறது…</string>
-    <string name="tools_hf_err_failed">மேற்குறிப்பையோ கீழ்க்குறிப்பையோ சேர்க்க முடியவில்லை.</string>
+    <string name="tools_hf_err_failed">மேற்குறிப்பையோ கீழ்க்குறிப்பையோ சேர்க்க முடியவில்லை. அது சேதமடைந்திருக்கலாம் அல்லது கடவுச்சொல்லால் பாதுகாக்கப்பட்டிருக்கலாம். வேறொரு ஃபைலை முயலுங்கள்.</string>
     <plurals name="tools_hf_done">
         <item quantity="one">%1$d பக்கத்தில் உரை சேர்க்கப்பட்டது</item>
         <item quantity="other">%1$d பக்கங்களில் உரை சேர்க்கப்பட்டது</item>
@@ -260,7 +260,7 @@
     <string name="tools_compare_action">ஒப்பிடு</string>
     <string name="tools_compare_need_two">ஒப்பிட இரண்டு PDF-களையும் தேர்வுசெய்யவும்.</string>
     <string name="tools_compare_progress">PDF-களை ஒப்பிடுகிறது…</string>
-    <string name="tools_compare_err_failed">இந்த PDF-களை ஒப்பிட முடியவில்லை.</string>
+    <string name="tools_compare_err_failed">இந்த PDF-களை ஒப்பிட முடியவில்லை. அது சேதமடைந்திருக்கலாம் அல்லது கடவுச்சொல்லால் பாதுகாக்கப்பட்டிருக்கலாம். வேறொரு ஃபைலை முயலுங்கள்.</string>
     <string name="tools_compare_err_no_text">“%1$s”-இல் ஒப்பிட உரை இல்லை: இது ஸ்கேன் போலத் தெரிகிறது. முதலில் இதில் தேடக்கூடியதாக்கு இயக்கி, பிறகு மீண்டும் ஒப்பிடவும்.</string>
     <string name="tools_compare_same">இரண்டு PDF-களிலும் ஒரே உரை உள்ளது.</string>
     <string name="tools_compare_locked_with_changed">இந்த ஒப்பீட்டில் இரண்டு கோப்புகளின் உரையும் உள்ளது, இது மாற்றப்பட்ட கோப்பின் கடவுச்சொல்லால் பூட்டப்பட்டுள்ளது.</string>
@@ -327,8 +327,8 @@
     <string name="tools_batch_rotate_by">ஒவ்வொரு பக்கத்தையும் இவ்வளவு சுழற்று</string>
     <string name="tools_batch_progress">கோப்புகள் செயலாக்கப்படுகின்றன…</string>
     <string name="tools_batch_progress_step">கோப்பு %1$d / %2$d · %3$s</string>
-    <string name="tools_batch_err_failed">தொகுப்புச் செயலாக்கம் தோல்வியடைந்தது.</string>
-    <string name="tools_batch_err_none">எந்தக் கோப்பையும் செயலாக்க முடியவில்லை.</string>
+    <string name="tools_batch_err_failed">தொகுப்புச் செயலாக்கம் தோல்வியடைந்தது. ஏதாவது ஒரு ஃபைல் சேதமடைந்திருக்கலாம் அல்லது ஃபோனில் காலி இடம் குறைவாக இருக்கலாம். குறைவான ஃபைல்களை முயலுங்கள்.</string>
+    <string name="tools_batch_err_none">எந்தக் கோப்பையும் செயலாக்க முடியவில்லை. ஃபைல்கள் சேதமடைந்திருக்கலாம் அல்லது ஆதரிக்கப்படாதவையாக இருக்கலாம். வேறு ஃபைல்களை முயலுங்கள்.</string>
     <string name="tools_batch_skip_line">%1$s (%2$s படியில்): %3$s</string>
     <string name="tools_batch_skip_line_open">%1$s: %2$s</string>
     <string name="tools_batch_skip_protected">இதைத் திறக்கக் கடவுச்சொல் தேவை. முதலில் Unlock PDF மூலம் திறந்து, பின்னர் தொகுப்பில் சேர்க்கவும்.</string>

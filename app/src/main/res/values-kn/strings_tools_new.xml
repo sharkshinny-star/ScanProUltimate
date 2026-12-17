@@ -21,7 +21,7 @@
 
     <string name="tools_blank_progress_scanning">ಖಾಲಿ ಪುಟಗಳನ್ನು ಹುಡುಕಲಾಗುತ್ತಿದೆ…</string>
     <string name="tools_blank_progress_removing">ಖಾಲಿ ಪುಟಗಳನ್ನು ತೆಗೆದುಹಾಕಲಾಗುತ್ತಿದೆ…</string>
-    <string name="tools_blank_err_failed">ಈ PDF ನಲ್ಲಿ ಖಾಲಿ ಪುಟಗಳನ್ನು ಪರಿಶೀಲಿಸಲು ಆಗಲಿಲ್ಲ.</string>
+    <string name="tools_blank_err_failed">ಈ PDF ನಲ್ಲಿ ಖಾಲಿ ಪುಟಗಳನ್ನು ಪರಿಶೀಲಿಸಲು ಆಗಲಿಲ್ಲ. ಅದು ಹಾಳಾಗಿರಬಹುದು ಅಥವಾ ಪಾಸ್‌ವರ್ಡ್‌ನಿಂದ ರಕ್ಷಿತವಾಗಿರಬಹುದು. ಬೇರೆ ಫೈಲ್ ಪ್ರಯತ್ನಿಸಿ.</string>
     <string name="tools_blank_err_all">PDF ನಲ್ಲಿ ಕನಿಷ್ಠ ಒಂದು ಪುಟ ಉಳಿಯಬೇಕು.</string>
     <string name="tools_blank_none_title">ಖಾಲಿ ಪುಟಗಳಿಲ್ಲ</string>
     <string name="tools_blank_none_body">ಈ PDF ನ ಪ್ರತಿ ಪುಟದಲ್ಲೂ ಏನಾದರೂ ಇದೆ, ಆದ್ದರಿಂದ ತೆಗೆದುಹಾಕಲು ಏನೂ ಇಲ್ಲ.</string>
@@ -39,7 +39,7 @@
     <string name="tools_grey_confirm_body">ಸ್ಕ್ಯಾನ್ ಮಾಡಿದ ಪುಟಗಳು ಕೇವಲ ಬೂದು ಬಣ್ಣಕ್ಕೆ ಬದಲಾಗುತ್ತವೆ; ಅವುಗಳ ರೆಸಲ್ಯೂಶನ್ ಮತ್ತು ಹುಡುಕಬಹುದಾದ ಪಠ್ಯ ಹಾಗೆಯೇ ಉಳಿಯುತ್ತದೆ. ಇತರ ಪುಟಗಳನ್ನು %1$d dpi ನಲ್ಲಿ ಬೂದು ಛಾಯೆಗಳಲ್ಲಿ ಮತ್ತೆ ಚಿತ್ರಿಸಲಾಗುತ್ತದೆ ಮತ್ತು ಅವುಗಳ ಪಠ್ಯವನ್ನು ಇನ್ನು ಆಯ್ಕೆ ಮಾಡಲು ಸಾಧ್ಯವಿಲ್ಲ, ಆದ್ದರಿಂದ ಅದನ್ನು ಹುಡುಕಲು ಅಥವಾ ನಕಲಿಸಲು ನಂತರ \"ಹುಡುಕಬಹುದಾದಂತೆ ಮಾಡಿ\" ಬಳಸಿ. ಮೂಲ ಫೈಲ್ ಬದಲಾಗುವುದಿಲ್ಲ.</string>
     <string name="tools_grey_confirm_action">ಗ್ರೇಸ್ಕೇಲ್ ಮಾಡಿ</string>
     <string name="tools_grey_progress">ಗ್ರೇಸ್ಕೇಲ್‌ಗೆ ಪರಿವರ್ತಿಸಲಾಗುತ್ತಿದೆ…</string>
-    <string name="tools_grey_err_failed">ಈ PDF ಅನ್ನು ಗ್ರೇಸ್ಕೇಲ್‌ಗೆ ಪರಿವರ್ತಿಸಲು ಆಗಲಿಲ್ಲ.</string>
+    <string name="tools_grey_err_failed">ಈ PDF ಅನ್ನು ಗ್ರೇಸ್ಕೇಲ್‌ಗೆ ಪರಿವರ್ತಿಸಲು ಆಗಲಿಲ್ಲ. ಅದು ಹಾಳಾಗಿರಬಹುದು ಅಥವಾ ಪಾಸ್‌ವರ್ಡ್‌ನಿಂದ ರಕ್ಷಿತವಾಗಿರಬಹುದು. ಬೇರೆ ಫೈಲ್ ಪ್ರಯತ್ನಿಸಿ.</string>
     <string name="tools_recolour_text_lost">ಚಿತ್ರಗಳಾಗಿ ಮತ್ತೆ ಚಿತ್ರಿಸಿದ ಪುಟಗಳಲ್ಲಿ ಪಠ್ಯವನ್ನು ಇನ್ನು ಆಯ್ಕೆ ಮಾಡಲು ಸಾಧ್ಯವಿಲ್ಲ.</string>
     <plurals name="tools_grey_done">
         <item quantity="one">%1$d ಪುಟವನ್ನು ಗ್ರೇಸ್ಕೇಲ್‌ಗೆ ಪರಿವರ್ತಿಸಲಾಗಿದೆ</item>
@@ -48,12 +48,12 @@
 
     <string name="tools_flatten_confirm_action">ಫ್ಲ್ಯಾಟನ್ ಮಾಡಿ</string>
     <string name="tools_flatten_progress">ಫ್ಲ್ಯಾಟನ್ ಮಾಡಲಾಗುತ್ತಿದೆ…</string>
-    <string name="tools_flatten_err_failed">ಈ PDF ಅನ್ನು ಫ್ಲ್ಯಾಟನ್ ಮಾಡಲು ಆಗಲಿಲ್ಲ.</string>
-    <string name="tools_flatten_nothing">ಈ PDF ನಲ್ಲಿ ಫ್ಲ್ಯಾಟನ್ ಮಾಡಲು ಯಾವುದೇ ಫಾರ್ಮ್ ಫೀಲ್ಡ್ ಅಥವಾ ಕಾಮೆಂಟ್ ಇಲ್ಲ.</string>
+    <string name="tools_flatten_err_failed">ಈ PDF ಅನ್ನು ಫ್ಲ್ಯಾಟನ್ ಮಾಡಲು ಆಗಲಿಲ್ಲ. ಅದು ಹಾಳಾಗಿರಬಹುದು ಅಥವಾ ಪಾಸ್‌ವರ್ಡ್‌ನಿಂದ ರಕ್ಷಿತವಾಗಿರಬಹುದು. ಬೇರೆ ಫೈಲ್ ಪ್ರಯತ್ನಿಸಿ.</string>
+    <string name="tools_flatten_nothing">ಈ PDF ನಲ್ಲಿ ಫ್ಲ್ಯಾಟನ್ ಮಾಡಲು ಯಾವುದೇ ಫಾರ್ಮ್ ಫೀಲ್ಡ್ ಅಥವಾ ಕಾಮೆಂಟ್ ಇಲ್ಲ. ಬೇರೆ PDF ಪ್ರಯತ್ನಿಸಿ.</string>
     <string name="tools_flatten_done">ಫ್ಲ್ಯಾಟನ್ ಆಯಿತು. ಫಾರ್ಮ್ ಫೀಲ್ಡ್‌ಗಳು: %1$d, ಕಾಮೆಂಟ್‌ಗಳು ಮತ್ತು ಸ್ಟ್ಯಾಂಪ್‌ಗಳು: %2$d</string>
 
     <string name="tools_ximg_progress">ಚಿತ್ರಗಳನ್ನು ಹೊರತೆಗೆಯಲಾಗುತ್ತಿದೆ…</string>
-    <string name="tools_ximg_err_failed">ಈ PDF ನಿಂದ ಚಿತ್ರಗಳನ್ನು ಹೊರತೆಗೆಯಲು ಆಗಲಿಲ್ಲ.</string>
+    <string name="tools_ximg_err_failed">ಈ PDF ನಿಂದ ಚಿತ್ರಗಳನ್ನು ಹೊರತೆಗೆಯಲು ಆಗಲಿಲ್ಲ. ಅದು ಹಾಳಾಗಿರಬಹುದು ಅಥವಾ ಪಾಸ್‌ವರ್ಡ್‌ನಿಂದ ರಕ್ಷಿತವಾಗಿರಬಹುದು. ಬೇರೆ ಫೈಲ್ ಪ್ರಯತ್ನಿಸಿ.</string>
     <string name="tools_ximg_err_none">ಈ PDF ನಲ್ಲಿ ಉಳಿಸಬಹುದಾದ ಚಿತ್ರಗಳಿಲ್ಲ. ಪೂರ್ಣ ಪುಟಗಳನ್ನು ಚಿತ್ರಗಳಾಗಿ ಉಳಿಸಲು \"PDF ನಿಂದ ಚಿತ್ರಗಳು\" ಬಳಸಿ.</string>
     <plurals name="tools_ximg_done">
         <item quantity="one">%1$d ಚಿತ್ರವನ್ನು ಹೊರತೆಗೆಯಲಾಗಿದೆ</item>
@@ -97,7 +97,7 @@
     <string name="tools_crop_pdf_mm">%1$d ಮಿಮೀ</string>
     <string name="tools_crop_pdf_action">ಪುಟಗಳನ್ನು ಕತ್ತರಿಸಿ</string>
     <string name="tools_crop_pdf_progress">ಪುಟಗಳನ್ನು ಕತ್ತರಿಸಲಾಗುತ್ತಿದೆ…</string>
-    <string name="tools_crop_pdf_err_failed">ಈ PDF ಅನ್ನು ಕತ್ತರಿಸಲಾಗಲಿಲ್ಲ.</string>
+    <string name="tools_crop_pdf_err_failed">ಈ PDF ಅನ್ನು ಕತ್ತರಿಸಲಾಗಲಿಲ್ಲ. ಅದು ಹಾಳಾಗಿರಬಹುದು ಅಥವಾ ಪಾಸ್‌ವರ್ಡ್‌ನಿಂದ ರಕ್ಷಿತವಾಗಿರಬಹುದು. ಬೇರೆ ಫೈಲ್ ಪ್ರಯತ್ನಿಸಿ.</string>
     <string name="tools_crop_pdf_err_nothing">ಕತ್ತರಿಸಲು ಏನೂ ಇಲ್ಲ: ಪ್ರತಿ ಪುಟವೂ ಈಗಾಗಲೇ ಸಾಧ್ಯವಾದಷ್ಟು ಬಿಗಿಯಾಗಿದೆ, ಅಥವಾ ಕತ್ತರಿಸಿದರೆ ಬಹಳ ಕಡಿಮೆ ಉಳಿಯುತ್ತದೆ.</string>
     <plurals name="tools_crop_pdf_done">
         <item quantity="one">%1$d ಪುಟ ಕತ್ತರಿಸಲಾಗಿದೆ</item>
@@ -124,7 +124,7 @@
     <string name="tools_redact_action">ಮರೆಮಾಡಿ</string>
     <string name="tools_redact_progress">ಮರೆಮಾಡಲಾಗುತ್ತಿದೆ…</string>
     <string name="tools_redact_progress_searching">ಪದಗಳನ್ನು ಹುಡುಕಲಾಗುತ್ತಿದೆ…</string>
-    <string name="tools_redact_err_failed">ಈ PDF ಅನ್ನು ಮರೆಮಾಡಲಾಗಲಿಲ್ಲ.</string>
+    <string name="tools_redact_err_failed">ಈ PDF ಅನ್ನು ಮರೆಮಾಡಲಾಗಲಿಲ್ಲ. ಅದು ಹಾಳಾಗಿರಬಹುದು ಅಥವಾ ಪಾಸ್‌ವರ್ಡ್‌ನಿಂದ ರಕ್ಷಿತವಾಗಿರಬಹುದು. ಬೇರೆ ಫೈಲ್ ಪ್ರಯತ್ನಿಸಿ.</string>
     <string name="tools_redact_err_no_matches">ಈ ಪದಗಳಲ್ಲಿ ಯಾವುದೂ ಈ PDF ಪಠ್ಯದಲ್ಲಿ ಸಿಗಲಿಲ್ಲ. ಸ್ಕ್ಯಾನ್ ಮಾಡಿದ ಪುಟಕ್ಕೆ ಮೊದಲು “ಹುಡುಕಬಹುದಾದಂತೆ ಮಾಡಿ” ಬೇಕು.</string>
     <string name="tools_redact_done">%2$s %1$s ಕಪ್ಪಾಗಿಸಲಾಗಿದೆ</string>
     <plurals name="tools_redact_matches">
@@ -144,8 +144,8 @@
     <string name="tools_nup_body">ಪುಟಗಳನ್ನು ಚಿಕ್ಕದಾಗಿಸಿ ಓದುವ ಕ್ರಮದಲ್ಲಿ ಪಕ್ಕಪಕ್ಕ ಇಡಲಾಗುತ್ತದೆ. ಪಠ್ಯ ಮತ್ತು ಚಿತ್ರಗಳು ಸ್ಪಷ್ಟವಾಗಿ ಉಳಿಯುತ್ತವೆ: ಏನನ್ನೂ ಮರುಬರೆಯುವುದಿಲ್ಲ, ಸರಿಸಿ ಕುಗ್ಗಿಸಲಾಗುತ್ತದೆ ಅಷ್ಟೇ.</string>
     <string name="tools_nup_action">ಹಾಳೆಗಳನ್ನು ಮಾಡಿ</string>
     <string name="tools_nup_progress">ಹಾಳೆಗಳನ್ನು ಜೋಡಿಸಲಾಗುತ್ತಿದೆ…</string>
-    <string name="tools_nup_err_failed">ಈ PDF ಅನ್ನು ಜೋಡಿಸಲಾಗಲಿಲ್ಲ.</string>
-    <string name="tools_nup_err_one_page">ಈ PDF ನಲ್ಲಿ ಒಂದೇ ಪುಟವಿದೆ, ಪಕ್ಕಪಕ್ಕ ಇಡಲು ಏನೂ ಇಲ್ಲ.</string>
+    <string name="tools_nup_err_failed">ಈ PDF ಅನ್ನು ಜೋಡಿಸಲಾಗಲಿಲ್ಲ. ಅದು ಹಾಳಾಗಿರಬಹುದು ಅಥವಾ ಪಾಸ್‌ವರ್ಡ್‌ನಿಂದ ರಕ್ಷಿತವಾಗಿರಬಹುದು. ಬೇರೆ ಫೈಲ್ ಪ್ರಯತ್ನಿಸಿ.</string>
+    <string name="tools_nup_err_one_page">ಈ PDF ನಲ್ಲಿ ಒಂದೇ ಪುಟವಿದೆ, ಪಕ್ಕಪಕ್ಕ ಇಡಲು ಏನೂ ಇಲ್ಲ. ಎರಡು ಅಥವಾ ಹೆಚ್ಚು ಪುಟಗಳಿರುವ PDF ಆರಿಸಿ.</string>
     <string name="tools_nup_done">%2$s %1$s ಇಡಲಾಗಿದೆ</string>
     <plurals name="tools_nup_pages">
         <item quantity="one">%d ಪುಟವನ್ನು</item>
@@ -169,7 +169,7 @@
     <string name="tools_hf_skip_first">ಮೊದಲ ಪುಟವನ್ನು ಬಿಡಿ</string>
     <string name="tools_hf_action">ಪಠ್ಯ ಸೇರಿಸಿ</string>
     <string name="tools_hf_progress">ಪಠ್ಯ ಸೇರಿಸಲಾಗುತ್ತಿದೆ…</string>
-    <string name="tools_hf_err_failed">ಹೆಡರ್ ಅಥವಾ ಫೂಟರ್ ಸೇರಿಸಲಾಗಲಿಲ್ಲ.</string>
+    <string name="tools_hf_err_failed">ಹೆಡರ್ ಅಥವಾ ಫೂಟರ್ ಸೇರಿಸಲಾಗಲಿಲ್ಲ. ಅದು ಹಾಳಾಗಿರಬಹುದು ಅಥವಾ ಪಾಸ್‌ವರ್ಡ್‌ನಿಂದ ರಕ್ಷಿತವಾಗಿರಬಹುದು. ಬೇರೆ ಫೈಲ್ ಪ್ರಯತ್ನಿಸಿ.</string>
     <plurals name="tools_hf_done">
         <item quantity="one">%1$d ಪುಟಕ್ಕೆ ಪಠ್ಯ ಸೇರಿಸಲಾಗಿದೆ</item>
         <item quantity="other">%1$d ಪುಟಗಳಿಗೆ ಪಠ್ಯ ಸೇರಿಸಲಾಗಿದೆ</item>
@@ -260,7 +260,7 @@
     <string name="tools_compare_action">ಹೋಲಿಸಿ</string>
     <string name="tools_compare_need_two">ಹೋಲಿಸಲು ಎರಡೂ PDF ಗಳನ್ನು ಆರಿಸಿ.</string>
     <string name="tools_compare_progress">PDF ಗಳನ್ನು ಹೋಲಿಸಲಾಗುತ್ತಿದೆ…</string>
-    <string name="tools_compare_err_failed">ಈ PDF ಗಳನ್ನು ಹೋಲಿಸಲಾಗಲಿಲ್ಲ.</string>
+    <string name="tools_compare_err_failed">ಈ PDF ಗಳನ್ನು ಹೋಲಿಸಲಾಗಲಿಲ್ಲ. ಅದು ಹಾಳಾಗಿರಬಹುದು ಅಥವಾ ಪಾಸ್‌ವರ್ಡ್‌ನಿಂದ ರಕ್ಷಿತವಾಗಿರಬಹುದು. ಬೇರೆ ಫೈಲ್ ಪ್ರಯತ್ನಿಸಿ.</string>
     <string name="tools_compare_err_no_text">“%1$s” ನಲ್ಲಿ ಹೋಲಿಸಲು ಪಠ್ಯವಿಲ್ಲ: ಇದು ಸ್ಕ್ಯಾನ್‌ನಂತೆ ಕಾಣುತ್ತದೆ. ಮೊದಲು ಇದರ ಮೇಲೆ ಹುಡುಕಬಹುದಾದಂತೆ ಮಾಡಿ ಬಳಸಿ, ನಂತರ ಮತ್ತೆ ಹೋಲಿಸಿ.</string>
     <string name="tools_compare_same">ಎರಡೂ PDF ಗಳಲ್ಲಿ ಒಂದೇ ಪಠ್ಯವಿದೆ.</string>
     <string name="tools_compare_locked_with_changed">ಈ ಹೋಲಿಕೆಯಲ್ಲಿ ಎರಡೂ ಫೈಲ್‌ಗಳ ಪಠ್ಯ ಇದೆ ಮತ್ತು ಇದನ್ನು ಬದಲಾದ ಫೈಲ್‌ನ ಪಾಸ್‌ವರ್ಡ್‌ನಿಂದ ಲಾಕ್ ಮಾಡಲಾಗಿದೆ.</string>
@@ -327,8 +327,8 @@
     <string name="tools_batch_rotate_by">ಪ್ರತಿ ಪುಟವನ್ನು ಇಷ್ಟು ತಿರುಗಿಸಿ</string>
     <string name="tools_batch_progress">ಫೈಲ್‌ಗಳನ್ನು ಪ್ರೊಸೆಸ್ ಮಾಡಲಾಗುತ್ತಿದೆ…</string>
     <string name="tools_batch_progress_step">ಫೈಲ್ %1$d / %2$d · %3$s</string>
-    <string name="tools_batch_err_failed">ಬ್ಯಾಚ್ ಪ್ರೊಸೆಸಿಂಗ್ ವಿಫಲವಾಯಿತು.</string>
-    <string name="tools_batch_err_none">ಯಾವುದೇ ಫೈಲ್ ಅನ್ನು ಪ್ರೊಸೆಸ್ ಮಾಡಲಾಗಲಿಲ್ಲ.</string>
+    <string name="tools_batch_err_failed">ಬ್ಯಾಚ್ ಪ್ರೊಸೆಸಿಂಗ್ ವಿಫಲವಾಯಿತು. ಯಾವುದಾದರೂ ಫೈಲ್ ಹಾಳಾಗಿರಬಹುದು ಅಥವಾ ಫೋನ್‌ನಲ್ಲಿ ಖಾಲಿ ಜಾಗ ಕಡಿಮೆ ಇರಬಹುದು. ಕಡಿಮೆ ಫೈಲ್‌ಗಳನ್ನು ಪ್ರಯತ್ನಿಸಿ.</string>
+    <string name="tools_batch_err_none">ಯಾವುದೇ ಫೈಲ್ ಅನ್ನು ಪ್ರೊಸೆಸ್ ಮಾಡಲಾಗಲಿಲ್ಲ. ಫೈಲ್‌ಗಳು ಹಾಳಾಗಿರಬಹುದು ಅಥವಾ ಬೆಂಬಲಿತವಲ್ಲದಿರಬಹುದು. ಬೇರೆ ಫೈಲ್‌ಗಳನ್ನು ಪ್ರಯತ್ನಿಸಿ.</string>
     <string name="tools_batch_skip_line">%1$s (%2$s ಹಂತದಲ್ಲಿ): %3$s</string>
     <string name="tools_batch_skip_line_open">%1$s: %2$s</string>
     <string name="tools_batch_skip_protected">ಇದನ್ನು ತೆರೆಯಲು ಪಾಸ್‌ವರ್ಡ್ ಬೇಕು. ಮೊದಲು Unlock PDF ಮೂಲಕ ಅನ್‌ಲಾಕ್ ಮಾಡಿ, ನಂತರ ಬ್ಯಾಚ್‌ಗೆ ಸೇರಿಸಿ.</string>

@@ -72,7 +72,7 @@
     <string name="tools_enhance_img_unchanged">ആദ്യം ഒരു രൂപം തിരഞ്ഞെടുക്കുക, നിഴൽ നീക്കുക, തിരിക്കുക അല്ലെങ്കിൽ മിറർ ചെയ്യുക</string>
     <string name="tools_enhance_img_done">%1$d × %2$d px-ൽ സേവ് ചെയ്തു (%3$s)</string>
     <string name="tools_progress_enhancing_img">ഫോട്ടോ മെച്ചപ്പെടുത്തുന്നു…</string>
-    <string name="tools_err_enhance_img">ഫോട്ടോ മെച്ചപ്പെടുത്താനായില്ല</string>
+    <string name="tools_err_enhance_img">ഫോട്ടോ മെച്ചപ്പെടുത്താനായില്ല. ചിത്രം കേടായതോ വളരെ വലുതോ ആകാം. മറ്റൊരു ചിത്രം പരീക്ഷിക്കുക.</string>
     <string name="tools_card_img2text">ചിത്രത്തിൽ നിന്ന് ടെക്സ്റ്റ്</string>
     <string name="tools_tile_img2text">ടെക്സ്റ്റിലേക്ക്</string>
     <string name="tools_desc_img2text">ഫോട്ടോയിലെ വാക്കുകൾ വായിച്ച് പകർത്തുകയോ സേവ് ചെയ്യുകയോ ചെയ്യുക</string>

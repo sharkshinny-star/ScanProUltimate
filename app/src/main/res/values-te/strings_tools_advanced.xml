@@ -37,7 +37,7 @@
     <string name="tools_redact_find_title">వ్యక్తిగత వివరాలను కనుగొనండి</string>
     <string name="tools_redact_find_sub">ఈ PDFలోని ఈమెయిల్ చిరునామాలు, ఫోన్ నంబర్లు, కార్డ్, ID నంబర్లు</string>
     <string name="tools_redact_find_busy">వ్యక్తిగత వివరాల కోసం వెతుకుతోంది…</string>
-    <string name="tools_redact_find_none">ఈమెయిల్ చిరునామాలు, ఫోన్ నంబర్లు, కార్డ్ లేదా ID నంబర్లు ఏవీ కనబడలేదు.</string>
+    <string name="tools_redact_find_none">ఈమెయిల్ చిరునామాలు, ఫోన్ నంబర్లు, కార్డ్ లేదా ID నంబర్లు ఏవీ కనబడలేదు. దాచాలనుకున్న మిగతా వాటిపై బాక్స్ గీయండి.</string>
     <string name="tools_redact_find_review">నల్లగా దాచాల్సిన వాటిని టిక్ చేయండి. ఆపై ప్రతిదీ PDF అంతటా వెతకబడుతుంది.</string>
     <string name="tools_redact_find_kind_email">ఈమెయిల్ చిరునామాలు</string>
     <string name="tools_redact_find_kind_phone">ఫోన్ నంబర్లు</string>

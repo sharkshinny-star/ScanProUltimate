@@ -15,7 +15,7 @@
     <string name="tools_text_page_empty">(No text found on this page)</string>
     <string name="tools_err_pdf_text_none">No text could be found in this PDF.</string>
     <string name="msg_pdf_text_reading">Reading text…</string>
-    <string name="msg_pdf_text_failed">Could not read text from this PDF</string>
+    <string name="msg_pdf_text_failed">Could not read text from this PDF. It may be damaged or password-protected. Try another file.</string>
     <string name="msg_pdf_text_done">Pages with text: %1$d of %2$d.</string>
     <string name="msg_pdf_text_ocr_pages">Read by text recognition (OCR): pages %1$s.</string>
     <string name="msg_pdf_text_empty_pages">No text found on pages %1$s.</string>
@@ -48,7 +48,7 @@
     <string name="tools_err_insert_unreadable">The second PDF could not be read. It may be damaged.</string>
     <string name="tools_result_insert_unprotected">The new PDF opens without a password.</string>
     <string name="msg_tools_inserting_pages">Inserting pages…</string>
-    <string name="msg_tools_insert_failed">Could not insert the pages</string>
+    <string name="msg_tools_insert_failed">Could not insert the pages. It may be damaged or password-protected. Try another file.</string>
     <plurals name="tools_result_inserted">
         <item quantity="one">Inserted %1$d page. The PDF now has %2$d pages.</item>
         <item quantity="other">Inserted %1$d pages. The PDF now has %2$d pages.</item>

@@ -7,7 +7,7 @@
     <string name="hint_tool_step_pick_images">Choose one or more images</string>
     <string name="hint_tool_step_pick_any">Choose any file: a PDF, photo, document, song, video or archive</string>
     <string name="hint_tool_step_pick_office">Choose a Word, Excel, PowerPoint, text or web file</string>
-    <!-- %1$s: the "Your results" heading on the Tools screen. -->
+    <!-- %1$s: the "Made with tools" heading on the Tools screen. -->
     <string name="hint_tool_merge">Combine two or more PDFs into one file, in the order you choose.</string>
     <string name="hint_tool_split">Break a PDF into smaller files: every page on its own, by page ranges or every few pages.</string>
     <string name="hint_tool_organize">Put the pages in a new order and remove the ones you don\'t need. Turn pages that were scanned sideways or upside down. Pick the pages you need and save them as a new PDF.</string>

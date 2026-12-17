@@ -37,7 +37,7 @@
     <string name="tools_redact_find_title">निजी जानकारी खोजें</string>
     <string name="tools_redact_find_sub">इस PDF में ईमेल पते, फ़ोन नंबर, कार्ड और ID नंबर</string>
     <string name="tools_redact_find_busy">निजी जानकारी खोजी जा रही है…</string>
-    <string name="tools_redact_find_none">कोई ईमेल पता, फ़ोन नंबर, कार्ड या ID नंबर नहीं मिला।</string>
+    <string name="tools_redact_find_none">कोई ईमेल पता, फ़ोन नंबर, कार्ड या ID नंबर नहीं मिला। जो और छिपाना है उस पर बॉक्स बनाएँ।</string>
     <string name="tools_redact_find_review">जो छिपाना है उस पर टिक करें। फिर हर एक पूरी PDF में खोजा जाता है।</string>
     <string name="tools_redact_find_kind_email">ईमेल पते</string>
     <string name="tools_redact_find_kind_phone">फ़ोन नंबर</string>

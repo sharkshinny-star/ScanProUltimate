@@ -67,7 +67,7 @@ enum class ProcessedKind {
 }
 
 /**
- * The full lists that used to sit at the bottom of the Tools tab ("Your results", "Recent PDFs"), now in Files: Home's
+ * The full lists that used to sit at the bottom of the Tools tab ("Made with tools", "Recent PDFs"), now in Files: Home's
  * "See all" for Results and Opened and the "Made in ScanAnyTime" tile open here. Every file keeps what the Tools rows had:
  * Open, Share, Save to device, Use with a tool and Delete (with a confirm and Undo) for results; Open, Use with a tool and
  * Remove from recent (and Clear) for opened PDFs.

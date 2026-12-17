@@ -105,25 +105,8 @@ class ToolFailureRenderTest {
      * [NO_NEXT_STEP] below: no next step in the text. A failure dialog still offers Try again / Choose another under
      * its message, so for failures that gap is softer; for empty states the text is all there is.
      */
-    private val NO_CAUSE = setOf(
-        "msg_pdf_text_failed", "msg_sign_failed", "msg_tools_convert_images_failed", "msg_tools_insert_failed", "msg_tools_make_searchable_failed",
-        "msg_tools_merge_failed", "msg_tools_office_failed", "msg_tools_protect_failed", "msg_tools_read_form_failed", "msg_tools_repair_failed", "msg_tools_save_form_failed",
-        "msg_tools_unlock_failed", "tools_batch_err_failed", "tools_batch_err_none", "tools_blank_err_failed", "tools_compare_err_failed", "tools_crop_pdf_err_failed",
-        "tools_edit_err_failed", "tools_edit_err_open", "tools_flatten_err_failed", "tools_grey_err_failed", "tools_hf_err_failed", "tools_invert_err_failed",
-        "tools_nup_err_failed", "tools_redact_err_failed", "tools_ximg_err_failed", "tools_err_compress_img", "tools_err_convert_img", "tools_err_crop_img",
-        "tools_err_enhance_img", "tools_err_page_numbers", "tools_err_remove_watermark", "tools_err_resize_img", "tools_err_watermark",
-        "tools_organizer_open_failed", "tools_result_save_to_photos_failed"
-    )
-    private val NO_NEXT_STEP = setOf(
-        "msg_pdf_text_failed", "msg_sign_failed", "msg_tools_convert_images_failed", "msg_tools_insert_failed", "msg_tools_make_searchable_failed",
-        "msg_tools_no_readable_text", "msg_tools_office_failed", "msg_tools_protect_failed", "msg_tools_read_form_failed",
-        "msg_tools_save_form_failed", "tools_batch_err_failed", "tools_batch_err_none", "tools_compare_err_failed", "tools_crop_pdf_err_failed",
-        "tools_edit_err_failed", "tools_edit_no_matches", "tools_err_compress_img", "tools_err_convert_img", "tools_err_crop_img",
-        "tools_err_enhance_img", "tools_err_office_unreadable", "tools_err_resize_img", "tools_err_watermark", "tools_fill_no_fields_body_scan",
-        "tools_flatten_err_failed", "tools_flatten_nothing", "tools_grey_err_failed", "tools_invert_err_failed", "tools_nup_err_failed",
-        "tools_nup_err_one_page", "tools_office_note_file_empty", "tools_office_note_workbook_empty", "tools_redact_err_failed",
-        "tools_redact_find_none", "tools_result_save_to_photos_failed", "tools_ximg_err_failed"
-    )
+    private val NO_CAUSE = emptySet<String>()
+    private val NO_NEXT_STEP = emptySet<String>()
 
     private var current by mutableStateOf("")
     private var calls = mutableListOf<String>()

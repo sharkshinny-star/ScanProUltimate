@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- W1-D: the line under the result card; "Your results" is also the name of the list in Files. -->
-    <string name="ux3_result_saved_in">आपके परिणाम में सहेजा गया</string>
+    <!-- W1-D: the line under the result card; "Made with tools" is also the name of the list in Files. -->
+    <string name="ux3_result_saved_in">फ़ाइलें › टूल से बनी फ़ाइलें में सहेजा गया</string>
 </resources>

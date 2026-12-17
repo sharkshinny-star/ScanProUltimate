@@ -155,9 +155,9 @@
         <item quantity="one">Split PDF into %1$d file</item>
         <item quantity="other">Split PDF into %1$d files</item>
     </plurals>
-    <string name="msg_tools_protect_failed">Could not protect the PDF</string>
+    <string name="msg_tools_protect_failed">Could not protect the PDF. It may be damaged or password-protected. Try another file.</string>
     <string name="msg_tools_unlocking">Unlocking PDF…</string>
-    <string name="msg_tools_unlock_failed">Could not unlock the PDF</string>
+    <string name="msg_tools_unlock_failed">Could not unlock the PDF. It may be damaged or password-protected. Try another file.</string>
     <string name="msg_tools_checking_protection">Checking PDF protection…</string>
     <string name="msg_tools_read_failed">Could not read this PDF. If it is damaged, try Tools › Repair PDF.</string>
     <string name="msg_tools_saving_pages">Saving PDF pages…</string>
@@ -166,15 +166,15 @@
         <item quantity="one">Merging %1$d PDF…</item>
         <item quantity="other">Merging %1$d PDFs…</item>
     </plurals>
-    <string name="msg_tools_merge_failed">The PDFs could not be merged. Check that each file opens on its own, then try again.</string>
+    <string name="msg_tools_merge_failed">The PDFs could not be merged. One may be damaged or password-protected. Check that each file opens on its own, then try again.</string>
     <string name="msg_tools_reading_form_fields">Reading form fields…</string>
-    <string name="msg_tools_read_form_failed">Could not read this PDF\'s form</string>
+    <string name="msg_tools_read_form_failed">Could not read this PDF\'s form. It may be damaged or password-protected. Try another file.</string>
     <string name="msg_tools_filling_form">Filling form…</string>
-    <string name="msg_tools_save_form_failed">Could not save the filled form</string>
+    <string name="msg_tools_save_form_failed">Could not save the filled form. The phone may be short of free space. Free some up and try again.</string>
     <string name="msg_tools_making_searchable">Making PDF searchable…</string>
-    <string name="msg_tools_make_searchable_failed">Could not make the PDF searchable</string>
+    <string name="msg_tools_make_searchable_failed">Could not make the PDF searchable. It may be damaged or password-protected. Try another file.</string>
     <string name="msg_tools_already_searchable">This PDF is already searchable: every page has text</string>
-    <string name="msg_tools_no_readable_text">No readable text was found on the pages without text</string>
+    <string name="msg_tools_no_readable_text">No readable text was found on the pages without text. The scan may be too faint or blurred. Try a clearer scan.</string>
     <plurals name="msg_tools_made_pages_searchable">
         <item quantity="one">Made %1$d page searchable</item>
         <item quantity="other">Made %1$d pages searchable</item>
@@ -192,7 +192,7 @@
         <item quantity="one">Converting %1$d image…</item>
         <item quantity="other">Converting %1$d images…</item>
     </plurals>
-    <string name="msg_tools_convert_images_failed">Could not convert the images</string>
+    <string name="msg_tools_convert_images_failed">Could not convert the images. An image may be damaged or too large. Try other images.</string>
 
     <!-- OcrEngine: failure shown when a text model is not on the device yet -->
     <string name="msg_ocr_model_downloading">The %1$s text model is still downloading.</string>
@@ -220,5 +220,5 @@
     <string name="msg_tools_out_of_memory">Not enough memory for this PDF. Try a smaller file or fewer pages.</string>
     <string name="msg_tools_form_nothing_changed">Nothing has been changed yet</string>
     <string name="msg_tools_repairing">Repairing PDF…</string>
-    <string name="msg_tools_repair_failed">Could not repair the PDF</string>
+    <string name="msg_tools_repair_failed">Could not repair the PDF. It may be damaged or password-protected. Try another file.</string>
 </resources>

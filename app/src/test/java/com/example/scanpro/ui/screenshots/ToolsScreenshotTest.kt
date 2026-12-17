@@ -73,7 +73,7 @@ class ToolsScreenshotTest(private val dark: Boolean) {
     @Test
     fun landing() = shoot("23-tools-landing") { PdfToolsScreen() }
 
-    /** The foot of the Tools tab with the Advanced group open: tools only, no "Your results" or "Recent PDFs" below them. */
+    /** The foot of the Tools tab with the Advanced group open: tools only, no "Made with tools" or "Recent PDFs" below them. */
     @Test
     fun landingBottom() = shoot("27-tools-bottom", beforeCapture = {
         compose.onNodeWithTag("tools-list").performScrollToNode(hasTestTag("tools-advanced-toggle"))

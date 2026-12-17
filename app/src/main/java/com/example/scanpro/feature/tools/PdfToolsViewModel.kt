@@ -340,7 +340,7 @@ class PdfToolsViewModel @Inject constructor(
             try {
                 // Held alive by the foreground service: a long merge or compression must survive the user switching apps.
                 // Off the main thread: tools resolve file names and touch disk before their engines switch dispatchers.
-                // The result moves out of the one-day cache into Your results inside keepAlive: a large output is still
+                // The result moves out of the one-day cache into Made with tools inside keepAlive: a large output is still
                 // being copied after the progress reaches 100%, and that copy must survive the user switching apps too.
                 val result = operations.keepAlive(label) {
                     withContext(BackgroundWork.tools) {
@@ -1478,7 +1478,7 @@ class PdfToolsViewModel @Inject constructor(
 
     /**
      * Edit PDF's Save a copy (P2-1): the open mode's [pending] changes written on the session's newest working copy
-     * [base] (or that copy as it is) into a new file in Your results called [name]. The original is not changed. [locked]
+     * [base] (or that copy as it is) into a new file in Made with tools called [name]. The original is not changed. [locked]
      * says the session started on the unlocked copy of a protected PDF (see [canLockAgain]); [notes] is what the engine
      * said about the earlier modes' copies, added to the result's own.
      */
@@ -1521,7 +1521,7 @@ class PdfToolsViewModel @Inject constructor(
 
     /**
      * Writes the finished edit over [original] (PLAN-edit-3; the owner asked on 2026-12-10 to save the same PDF). The
-     * version before the edits goes to Your results first and stays there; on any failure the original is left as it
+     * version before the edits goes to Made with tools first and stays there; on any failure the original is left as it
      * was (or put back from that copy) and the edits are still kept as a copy, so nothing is lost either way.
      */
     private suspend fun saveOverOriginal(original: Uri, result: PdfToolResult, locked: Boolean): PdfToolResult =

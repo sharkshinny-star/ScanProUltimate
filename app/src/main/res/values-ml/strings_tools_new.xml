@@ -21,7 +21,7 @@
 
     <string name="tools_blank_progress_scanning">ശൂന്യ പേജുകൾ തിരയുന്നു…</string>
     <string name="tools_blank_progress_removing">ശൂന്യ പേജുകൾ നീക്കുന്നു…</string>
-    <string name="tools_blank_err_failed">ഈ PDF-ൽ ശൂന്യ പേജുകൾ പരിശോധിക്കാനായില്ല.</string>
+    <string name="tools_blank_err_failed">ഈ PDF-ൽ ശൂന്യ പേജുകൾ പരിശോധിക്കാനായില്ല. അത് കേടായതോ പാസ്‌വേഡ് ഉള്ളതോ ആകാം. മറ്റൊരു ഫയൽ പരീക്ഷിക്കുക.</string>
     <string name="tools_blank_err_all">PDF-ൽ കുറഞ്ഞത് ഒരു പേജ് ഉണ്ടായിരിക്കണം.</string>
     <string name="tools_blank_none_title">ശൂന്യ പേജുകളില്ല</string>
     <string name="tools_blank_none_body">ഈ PDF-ലെ എല്ലാ പേജിലും എന്തെങ്കിലും ഉണ്ട്, അതിനാൽ നീക്കാൻ ഒന്നുമില്ല.</string>
@@ -39,7 +39,7 @@
     <string name="tools_grey_confirm_body">സ്കാൻ ചെയ്ത പേജുകൾ ചാരനിറത്തിലേക്ക് മാത്രം മാറ്റപ്പെടും; അവയുടെ റെസല്യൂഷനും തിരയാവുന്ന ടെക്സ്റ്റും അതേപടി നിലനിൽക്കും. മറ്റ് പേജുകൾ %1$d dpi-ൽ ചാരനിറങ്ങളിൽ വീണ്ടും വരയ്ക്കുന്നു, അവയുടെ ടെക്സ്റ്റ് പിന്നീട് തിരഞ്ഞെടുക്കാൻ കഴിയില്ല, അതിനാൽ അത് തിരയാനോ പകർത്താനോ പിന്നീട് \"തിരയാവുന്നതാക്കുക\" ഉപയോഗിക്കുക. ഒറിജിനൽ മാറില്ല.</string>
     <string name="tools_grey_confirm_action">ഗ്രേസ്കെയിലാക്കുക</string>
     <string name="tools_grey_progress">ഗ്രേസ്കെയിലിലേക്ക് മാറ്റുന്നു…</string>
-    <string name="tools_grey_err_failed">ഈ PDF ഗ്രേസ്കെയിലിലേക്ക് മാറ്റാനായില്ല.</string>
+    <string name="tools_grey_err_failed">ഈ PDF ഗ്രേസ്കെയിലിലേക്ക് മാറ്റാനായില്ല. അത് കേടായതോ പാസ്‌വേഡ് ഉള്ളതോ ആകാം. മറ്റൊരു ഫയൽ പരീക്ഷിക്കുക.</string>
     <string name="tools_recolour_text_lost">ചിത്രങ്ങളായി വീണ്ടും വരച്ച പേജുകളിലെ ടെക്സ്റ്റ് ഇനി തിരഞ്ഞെടുക്കാൻ കഴിയില്ല.</string>
     <plurals name="tools_grey_done">
         <item quantity="one">%1$d പേജ് ഗ്രേസ്കെയിലിലേക്ക് മാറ്റി</item>
@@ -48,12 +48,12 @@
 
     <string name="tools_flatten_confirm_action">ഫ്ലാറ്റൻ ചെയ്യുക</string>
     <string name="tools_flatten_progress">ഫ്ലാറ്റൻ ചെയ്യുന്നു…</string>
-    <string name="tools_flatten_err_failed">ഈ PDF ഫ്ലാറ്റൻ ചെയ്യാനായില്ല.</string>
-    <string name="tools_flatten_nothing">ഈ PDF-ൽ ഫ്ലാറ്റൻ ചെയ്യാൻ ഫോം ഫീൽഡുകളോ കമന്റുകളോ ഇല്ല.</string>
+    <string name="tools_flatten_err_failed">ഈ PDF ഫ്ലാറ്റൻ ചെയ്യാനായില്ല. അത് കേടായതോ പാസ്‌വേഡ് ഉള്ളതോ ആകാം. മറ്റൊരു ഫയൽ പരീക്ഷിക്കുക.</string>
+    <string name="tools_flatten_nothing">ഈ PDF-ൽ ഫ്ലാറ്റൻ ചെയ്യാൻ ഫോം ഫീൽഡുകളോ കമന്റുകളോ ഇല്ല. മറ്റൊരു PDF പരീക്ഷിക്കുക.</string>
     <string name="tools_flatten_done">ഫ്ലാറ്റൻ ചെയ്തു. ഫോം ഫീൽഡുകൾ: %1$d, കമന്റുകളും സ്റ്റാമ്പുകളും: %2$d</string>
 
     <string name="tools_ximg_progress">ചിത്രങ്ങൾ എടുക്കുന്നു…</string>
-    <string name="tools_ximg_err_failed">ഈ PDF-ൽ നിന്ന് ചിത്രങ്ങൾ എടുക്കാനായില്ല.</string>
+    <string name="tools_ximg_err_failed">ഈ PDF-ൽ നിന്ന് ചിത്രങ്ങൾ എടുക്കാനായില്ല. അത് കേടായതോ പാസ്‌വേഡ് ഉള്ളതോ ആകാം. മറ്റൊരു ഫയൽ പരീക്ഷിക്കുക.</string>
     <string name="tools_ximg_err_none">ഈ PDF-ൽ സേവ് ചെയ്യാവുന്ന ചിത്രങ്ങളില്ല. മുഴുവൻ പേജുകളും ചിത്രങ്ങളായി സേവ് ചെയ്യാൻ \"PDF-ൽ നിന്ന് ചിത്രങ്ങൾ\" ഉപയോഗിക്കുക.</string>
     <plurals name="tools_ximg_done">
         <item quantity="one">%1$d ചിത്രം എടുത്തു</item>
@@ -97,7 +97,7 @@
     <string name="tools_crop_pdf_mm">%1$d മിമീ</string>
     <string name="tools_crop_pdf_action">പേജുകൾ ക്രോപ്പ് ചെയ്യുക</string>
     <string name="tools_crop_pdf_progress">പേജുകൾ ക്രോപ്പ് ചെയ്യുന്നു…</string>
-    <string name="tools_crop_pdf_err_failed">ഈ PDF ക്രോപ്പ് ചെയ്യാനായില്ല.</string>
+    <string name="tools_crop_pdf_err_failed">ഈ PDF ക്രോപ്പ് ചെയ്യാനായില്ല. അത് കേടായതോ പാസ്‌വേഡ് ഉള്ളതോ ആകാം. മറ്റൊരു ഫയൽ പരീക്ഷിക്കുക.</string>
     <string name="tools_crop_pdf_err_nothing">ക്രോപ്പ് ചെയ്യാൻ ഒന്നുമില്ല: ഓരോ പേജും ഇതിനകം കഴിയുന്നത്ര ഇറുകിയതാണ്, അല്ലെങ്കിൽ ക്രോപ്പ് ചെയ്താൽ വളരെ കുറച്ചേ ബാക്കിയാകൂ.</string>
     <plurals name="tools_crop_pdf_done">
         <item quantity="one">%1$d പേജ് ക്രോപ്പ് ചെയ്തു</item>
@@ -124,7 +124,7 @@
     <string name="tools_redact_action">മറയ്ക്കുക</string>
     <string name="tools_redact_progress">മറയ്ക്കുന്നു…</string>
     <string name="tools_redact_progress_searching">വാക്കുകൾ തിരയുന്നു…</string>
-    <string name="tools_redact_err_failed">ഈ PDF മറയ്ക്കാനായില്ല.</string>
+    <string name="tools_redact_err_failed">ഈ PDF മറയ്ക്കാനായില്ല. അത് കേടായതോ പാസ്‌വേഡ് ഉള്ളതോ ആകാം. മറ്റൊരു ഫയൽ പരീക്ഷിക്കുക.</string>
     <string name="tools_redact_err_no_matches">ഈ വാക്കുകളൊന്നും ഈ PDF-ന്റെ ടെക്സ്റ്റിൽ കണ്ടെത്തിയില്ല. സ്കാൻ ചെയ്ത പേജിന് ആദ്യം “തിരയാവുന്നതാക്കുക” വേണം.</string>
     <string name="tools_redact_done">%2$s %1$s കറുപ്പിച്ചു</string>
     <plurals name="tools_redact_matches">
@@ -144,8 +144,8 @@
     <string name="tools_nup_body">പേജുകൾ ചെറുതാക്കി വായനാക്രമത്തിൽ അടുത്തടുത്ത് വയ്ക്കുന്നു. ടെക്സ്റ്റും ചിത്രങ്ങളും വ്യക്തമായി നിലനിൽക്കും: ഒന്നും വീണ്ടും വരയ്ക്കുന്നില്ല, നീക്കി ചെറുതാക്കുക മാത്രം.</string>
     <string name="tools_nup_action">ഷീറ്റുകൾ ഉണ്ടാക്കുക</string>
     <string name="tools_nup_progress">ഷീറ്റുകൾ ക്രമീകരിക്കുന്നു…</string>
-    <string name="tools_nup_err_failed">ഈ PDF ക്രമീകരിക്കാനായില്ല.</string>
-    <string name="tools_nup_err_one_page">ഈ PDF-ൽ ഒരു പേജേ ഉള്ളൂ, അടുത്തടുത്ത് വയ്ക്കാൻ ഒന്നുമില്ല.</string>
+    <string name="tools_nup_err_failed">ഈ PDF ക്രമീകരിക്കാനായില്ല. അത് കേടായതോ പാസ്‌വേഡ് ഉള്ളതോ ആകാം. മറ്റൊരു ഫയൽ പരീക്ഷിക്കുക.</string>
+    <string name="tools_nup_err_one_page">ഈ PDF-ൽ ഒരു പേജേ ഉള്ളൂ, അടുത്തടുത്ത് വയ്ക്കാൻ ഒന്നുമില്ല. രണ്ടോ അതിലധികമോ പേജുകളുള്ള PDF തിരഞ്ഞെടുക്കുക.</string>
     <string name="tools_nup_done">%2$s %1$s വെച്ചു</string>
     <plurals name="tools_nup_pages">
         <item quantity="one">%d പേജ്</item>
@@ -169,7 +169,7 @@
     <string name="tools_hf_skip_first">ആദ്യ പേജ് ഒഴിവാക്കുക</string>
     <string name="tools_hf_action">ടെക്സ്റ്റ് ചേർക്കുക</string>
     <string name="tools_hf_progress">ടെക്സ്റ്റ് ചേർക്കുന്നു…</string>
-    <string name="tools_hf_err_failed">ഹെഡറോ ഫൂട്ടറോ ചേർക്കാനായില്ല.</string>
+    <string name="tools_hf_err_failed">ഹെഡറോ ഫൂട്ടറോ ചേർക്കാനായില്ല. അത് കേടായതോ പാസ്‌വേഡ് ഉള്ളതോ ആകാം. മറ്റൊരു ഫയൽ പരീക്ഷിക്കുക.</string>
     <plurals name="tools_hf_done">
         <item quantity="one">%1$d പേജിൽ ടെക്സ്റ്റ് ചേർത്തു</item>
         <item quantity="other">%1$d പേജുകളിൽ ടെക്സ്റ്റ് ചേർത്തു</item>
@@ -260,7 +260,7 @@
     <string name="tools_compare_action">താരതമ്യം ചെയ്യുക</string>
     <string name="tools_compare_need_two">താരതമ്യം ചെയ്യാൻ രണ്ട് PDF-കളും തിരഞ്ഞെടുക്കുക.</string>
     <string name="tools_compare_progress">PDF-കൾ താരതമ്യം ചെയ്യുന്നു…</string>
-    <string name="tools_compare_err_failed">ഈ PDF-കൾ താരതമ്യം ചെയ്യാനായില്ല.</string>
+    <string name="tools_compare_err_failed">ഈ PDF-കൾ താരതമ്യം ചെയ്യാനായില്ല. അത് കേടായതോ പാസ്‌വേഡ് ഉള്ളതോ ആകാം. മറ്റൊരു ഫയൽ പരീക്ഷിക്കുക.</string>
     <string name="tools_compare_err_no_text">“%1$s”-ൽ താരതമ്യം ചെയ്യാൻ ടെക്സ്റ്റ് ഇല്ല: ഇതൊരു സ്കാൻ പോലെ തോന്നുന്നു. ആദ്യം ഇതിൽ തിരയാവുന്നതാക്കുക പ്രവർത്തിപ്പിക്കുക, എന്നിട്ട് വീണ്ടും താരതമ്യം ചെയ്യുക.</string>
     <string name="tools_compare_same">രണ്ട് PDF-കളിലും ഒരേ ടെക്സ്റ്റാണ്.</string>
     <string name="tools_compare_locked_with_changed">ഈ താരതമ്യത്തിൽ രണ്ട് ഫയലുകളിലെയും ടെക്സ്റ്റ് ഉണ്ട്, ഇത് മാറ്റം വരുത്തിയ ഫയലിന്റെ പാസ്‌വേഡ് ഉപയോഗിച്ച് ലോക്ക് ചെയ്തിരിക്കുന്നു.</string>
@@ -327,8 +327,8 @@
     <string name="tools_batch_rotate_by">ഓരോ പേജും ഇത്രയും തിരിക്കുക</string>
     <string name="tools_batch_progress">ഫയലുകൾ പ്രോസസ്സ് ചെയ്യുന്നു…</string>
     <string name="tools_batch_progress_step">ഫയൽ %1$d / %2$d · %3$s</string>
-    <string name="tools_batch_err_failed">ബാച്ച് പ്രോസസ്സിംഗ് പരാജയപ്പെട്ടു.</string>
-    <string name="tools_batch_err_none">ഒരു ഫയലും പ്രോസസ്സ് ചെയ്യാനായില്ല.</string>
+    <string name="tools_batch_err_failed">ബാച്ച് പ്രോസസ്സിംഗ് പരാജയപ്പെട്ടു. ഏതെങ്കിലും ഫയൽ കേടായതോ ഫോണിൽ ഒഴിഞ്ഞ സ്ഥലം കുറവോ ആകാം. കുറച്ച് ഫയലുകൾ പരീക്ഷിക്കുക.</string>
+    <string name="tools_batch_err_none">ഒരു ഫയലും പ്രോസസ്സ് ചെയ്യാനായില്ല. ഫയലുകൾ കേടായതോ പിന്തുണയില്ലാത്തതോ ആകാം. മറ്റ് ഫയലുകൾ പരീക്ഷിക്കുക.</string>
     <string name="tools_batch_skip_line">%1$s (%2$s ഘട്ടത്തിൽ): %3$s</string>
     <string name="tools_batch_skip_line_open">%1$s: %2$s</string>
     <string name="tools_batch_skip_protected">ഇത് തുറക്കാൻ പാസ്‌വേഡ് വേണം. ആദ്യം Unlock PDF ഉപയോഗിച്ച് അൺലോക്ക് ചെയ്ത്, പിന്നെ ബാച്ചിൽ ചേർക്കുക.</string>

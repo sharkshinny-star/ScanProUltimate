@@ -30,7 +30,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /**
- * The Tools tab with its real view model: it lists tools only (no "Your results" or "Recent PDFs", which moved to Home and
+ * The Tools tab with its real view model: it lists tools only (no "Made with tools" or "Recent PDFs", which moved to Home and
  * Files > Processed), a PDF tool offers recent files first, the system picker opens at once when there are none, and a
  * recent row runs the tool on that file.
  */

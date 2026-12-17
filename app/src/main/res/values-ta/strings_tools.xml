@@ -25,7 +25,7 @@
         <item quantity="one">%1$d படம் படங்களில் சேமிக்கப்பட்டது</item>
         <item quantity="other">%1$d படங்கள் படங்களில் சேமிக்கப்பட்டன</item>
     </plurals>
-    <string name="tools_result_save_to_photos_failed">படங்களில் சேமிக்க முடியவில்லை</string>
+    <string name="tools_result_save_to_photos_failed">படங்களில் சேமிக்க முடியவில்லை. ஃபோனில் காலி இடம் குறைவாக இருக்கலாம். சிறிது இடத்தை விடுவித்து மீண்டும் முயலுங்கள்.</string>
     <string name="tools_unlock_no_open_password_title">திறக்க பாஸ்வேர்டு இல்லை</string>
     <string name="tools_unlock_no_password_title">இந்த PDF-க்கு பாஸ்வேர்டு இல்லை</string>
     <string name="tools_unlock_restricted_body">இந்த PDF பாஸ்வேர்டு இல்லாமல் திறக்கும், ஆனால் திருத்துதல் அல்லது நகலெடுத்தல் கட்டுப்பாடுகள் உள்ளன. அவற்றை நீக்கலாம், அல்லது பார்க்க மட்டும் செய்யலாம்.</string>
@@ -49,7 +49,7 @@
     <string name="tools_extract_single_page_hint">இந்த ஆவணத்தில் 1 பக்கம் மட்டுமே உள்ளது</string>
     <string name="tools_extract_single_page_desc">இந்த PDF-ல் 1 பக்கம் மட்டுமே உள்ளதால் பிரிக்க இயலாது. பக்கங்களைப் பிரித்தெடுக்க ஆவணத்தில் 2 அல்லது அதற்கு மேற்பட்ட பக்கங்கள் இருக்க வேண்டும்.</string>
     <string name="tools_organizer_protected">இந்த PDF பாஸ்வேர்டால் பாதுகாக்கப்பட்டுள்ளது. முதலில் PDF அன்லாக் கருவி மூலம் அன்லாக் செய்யுங்கள்.</string>
-    <string name="tools_organizer_open_failed">இந்த PDF-ஐத் திறக்க முடியவில்லை</string>
+    <string name="tools_organizer_open_failed">இந்த PDF-ஐத் திறக்க முடியவில்லை. அது சேதமடைந்திருக்கலாம் அல்லது கடவுச்சொல்லால் பாதுகாக்கப்பட்டிருக்கலாம். வேறொரு ஃபைலை முயலுங்கள்.</string>
     <string name="tools_organizer_extract_title">பிரித்தெடுக்க வேண்டிய பக்கங்களைத் தேர்ந்தெடுங்கள்</string>
     <string name="tools_organizer_rotate_title">பக்கங்களைச் சுழற்று</string>
     <string name="tools_organizer_extract_count">பிரித்தெடு (%1$d)</string>
@@ -235,16 +235,16 @@
     <string name="tools_card_office">Office-இலிருந்து PDF</string>
     <string name="tools_tile_office">Office</string>
     <string name="msg_tools_converting_office">PDF ஆக மாற்றுகிறது…</string>
-    <string name="msg_tools_office_failed">இந்த ஃபைலை மாற்ற முடியவில்லை</string>
+    <string name="msg_tools_office_failed">இந்த ஃபைலை மாற்ற முடியவில்லை. அது சேதமடைந்திருக்கலாம் அல்லது கடவுச்சொல்லால் பாதுகாக்கப்பட்டிருக்கலாம். வேறொரு ஃபைலை முயலுங்கள்.</string>
     <string name="tools_err_office_unsupported">இந்த வகை ஃபைலை மாற்ற முடியாது. Word (.docx), Excel (.xlsx), PowerPoint (.pptx), டெக்ஸ்ட் அல்லது CSV ஃபைல், அல்லது பிரவுசரில் சேமித்த வலைப்பக்கம் (.html அல்லது .mhtml) தேர்வு செய்யவும்.</string>
-    <string name="tools_err_office_unreadable">இந்த ஃபைலைப் படிக்க முடியவில்லை. இது சேதமடைந்திருக்கலாம் அல்லது கடவுச்சொல்லால் பாதுகாக்கப்பட்டிருக்கலாம்.</string>
+    <string name="tools_err_office_unreadable">இந்த ஃபைலைப் படிக்க முடியவில்லை. இது சேதமடைந்திருக்கலாம் அல்லது கடவுச்சொல்லால் பாதுகாக்கப்பட்டிருக்கலாம். வேறொரு ஃபைலை முயலுங்கள்.</string>
     <plurals name="msg_tools_office_done">
         <item quantity="one">%1$d பக்க PDF ஆக மாற்றப்பட்டது</item>
         <item quantity="other">%1$d பக்க PDF ஆக மாற்றப்பட்டது</item>
     </plurals>
     <string name="tools_office_note_image">[படம் காட்டப்படவில்லை]</string>
-    <string name="tools_office_note_workbook_empty">இந்த ஒர்க்புக்கில் தரவு எதுவும் இல்லை.</string>
-    <string name="tools_office_note_file_empty">இந்தக் கோப்பில் தரவு எதுவும் இல்லை.</string>
+    <string name="tools_office_note_workbook_empty">இந்த ஒர்க்புக்கில் தரவு எதுவும் இல்லை. தரவு உள்ள ஒர்க்புக்கைத் தேர்ந்தெடுங்கள்.</string>
+    <string name="tools_office_note_file_empty">இந்தக் கோப்பில் தரவு எதுவும் இல்லை. உள்ளடக்கம் உள்ள ஃபைலைத் தேர்ந்தெடுங்கள்.</string>
     <string name="tools_office_note_too_long">கோப்பு மிக நீளமாக இருந்தது; முதல் 20 MB மட்டுமே காட்டப்படுகிறது.</string>
     <string name="tools_office_note_workbook_truncated">முதல் %1$s செல்கள் மட்டுமே காட்டப்படுகின்றன; ஒர்க்புக்கின் மீதமுள்ள பகுதி மாற்றப்படவில்லை.</string>
     <string name="tools_office_note_file_truncated">கோப்பு மிகப் பெரியதாக இருந்தது; முதல் %1$s செல்கள் மட்டுமே காட்டப்படுகின்றன.</string>
@@ -285,22 +285,22 @@
     <string name="tools_resize_img_unchanged">அசலிலிருந்து வேறுபட்ட அளவைத் தேர்ந்தெடுக்கவும்.</string>
     <string name="tools_fill_no_fields_title">நிரப்பக்கூடிய புலங்கள் இல்லை</string>
     <string name="tools_fill_no_fields_action">PDF-இல் தட்டச்சு செய்</string>
-    <string name="tools_fill_no_fields_body_scan">இந்த PDF-இல் நிரப்ப படிவப் புலங்கள் இல்லை. இது ஸ்கேன் செய்த அல்லது அச்சிட்ட படிவம் என்றால், ScanAnyTime அதன் கோடுகளையும் பெட்டிகளையும் கண்டறியும், அங்கே நீங்கள் எழுதலாம், டிக் செய்யலாம். அதன் பக்கங்களில் எங்கும் எழுதலாம் அல்லது கையொப்பமிடலாம்.</string>
+    <string name="tools_fill_no_fields_body_scan">இந்த PDF-இல் நிரப்ப படிவப் புலங்கள் இல்லை. இது ஸ்கேன் செய்த அல்லது அச்சிட்ட படிவம் என்றால், ScanAnyTime அதன் கோடுகளையும் பெட்டிகளையும் கண்டறியும், அங்கே நீங்கள் எழுதலாம், டிக் செய்யலாம். அதன் பக்கங்களில் எங்கும் எழுதலாம் அல்லது கையொப்பமிடலாம். தொடர கீழே உள்ள ஒரு விருப்பத்தைத் தேர்ந்தெடுங்கள்.</string>
     <string name="tools_fill_no_fields_scan_action">ஸ்கேன் செய்த படிவமாக நிரப்பு</string>
     <string name="tools_resize_img_success">%1$d × %2$d px அளவுக்கு மாற்றப்பட்டது (%3$s)</string>
 
     <string name="tools_progress_compressing_img">படம் சுருக்கப்படுகிறது…</string>
     <string name="tools_progress_converting_img">படம் மாற்றப்படுகிறது…</string>
     <string name="tools_progress_resizing_img">பட அளவு மாற்றப்படுகிறது…</string>
-    <string name="tools_err_compress_img">படத்தைச் சுருக்க முடியவில்லை</string>
-    <string name="tools_err_convert_img">படத்தை மாற்ற முடியவில்லை</string>
-    <string name="tools_err_resize_img">பட அளவை மாற்ற முடியவில்லை</string>
+    <string name="tools_err_compress_img">படத்தைச் சுருக்க முடியவில்லை. படம் சேதமடைந்திருக்கலாம் அல்லது மிகப் பெரிதாக இருக்கலாம். வேறொரு படத்தை முயலுங்கள்.</string>
+    <string name="tools_err_convert_img">படத்தை மாற்ற முடியவில்லை. படம் சேதமடைந்திருக்கலாம் அல்லது மிகப் பெரிதாக இருக்கலாம். வேறொரு படத்தை முயலுங்கள்.</string>
+    <string name="tools_err_resize_img">பட அளவை மாற்ற முடியவில்லை. படம் சேதமடைந்திருக்கலாம் அல்லது மிகப் பெரிதாக இருக்கலாம். வேறொரு படத்தை முயலுங்கள்.</string>
     <string name="tools_err_invalid_dimensions">பரிமாணங்கள் 10 முதல் 8000 பிக்சல்களுக்குள் இருக்க வேண்டும்</string>
 
     <string name="tools_card_crop_img">படத்தை செதுக்கு</string>
     <string name="tools_tile_crop_img">செதுக்கு</string>
     <string name="tools_progress_cropping_img">படம் செதுக்கப்படுகிறது…</string>
-    <string name="tools_err_crop_img">படத்தைச் செதுக்க முடியவில்லை</string>
+    <string name="tools_err_crop_img">படத்தைச் செதுக்க முடியவில்லை. படம் சேதமடைந்திருக்கலாம் அல்லது மிகப் பெரிதாக இருக்கலாம். வேறொரு படத்தை முயலுங்கள்.</string>
 
     <string name="tools_convert_img_format_pdf_desc">தேர்ந்தெடுக்கப்பட்ட படங்களிலிருந்து PDF ஆவணத்தை உருவாக்கவும்.</string>
     <string name="tools_resize_img_mode_dimensions">பரிமாணங்கள்</string>
@@ -331,8 +331,8 @@
         <item quantity="one">%1$d பக்கத்தில் வாட்டர்மார்க் சேர்க்கப்பட்டது</item>
         <item quantity="other">%1$d பக்கங்களில் வாட்டர்மார்க் சேர்க்கப்பட்டது</item>
     </plurals>
-    <string name="tools_err_watermark">வாட்டர்மார்க் சேர்க்க முடியவில்லை</string>
-    <string name="tools_err_remove_watermark">இந்த PDF-இலிருந்து வாட்டர்மார்க்கை அகற்ற முடியவில்லை</string>
+    <string name="tools_err_watermark">வாட்டர்மார்க் சேர்க்க முடியவில்லை. அது சேதமடைந்திருக்கலாம் அல்லது கடவுச்சொல்லால் பாதுகாக்கப்பட்டிருக்கலாம். வேறொரு ஃபைலை முயலுங்கள்.</string>
+    <string name="tools_err_remove_watermark">இந்த PDF-இலிருந்து வாட்டர்மார்க்கை அகற்ற முடியவில்லை. அது சேதமடைந்திருக்கலாம் அல்லது கடவுச்சொல்லால் பாதுகாக்கப்பட்டிருக்கலாம். வேறொரு ஃபைலை முயலுங்கள்.</string>
 
     <string name="tools_card_page_numbers">பக்க எண்கள்</string>
     <string name="tools_tile_page_numbers">எண்கள்</string>
@@ -348,7 +348,7 @@
         <item quantity="one">%1$d பக்கத்தில் எண்கள் சேர்க்கப்பட்டன</item>
         <item quantity="other">%1$d பக்கங்களில் எண்கள் சேர்க்கப்பட்டன</item>
     </plurals>
-    <string name="tools_err_page_numbers">பக்க எண்களைச் சேர்க்க முடியவில்லை</string>
+    <string name="tools_err_page_numbers">பக்க எண்களைச் சேர்க்க முடியவில்லை. அது சேதமடைந்திருக்கலாம் அல்லது கடவுச்சொல்லால் பாதுகாக்கப்பட்டிருக்கலாம். வேறொரு ஃபைலை முயலுங்கள்.</string>
 
     <string name="tools_progress_extracting_text">PDF இலிருந்து உரை பிரித்தெடுக்கப்படுகிறது…</string>
     <plurals name="tools_pdf2text_success">
@@ -451,7 +451,7 @@
     <string name="tools_results_delete">நீக்கு</string>
     <string name="tools_results_delete_title">இந்தக் கோப்பை நீக்கவா?</string>
     <string name="tools_results_delete_body">%1$s ScanAnyTime-இலிருந்து அகற்றப்படும். நீங்கள் சேமித்த அல்லது பகிர்ந்த நகல்களுக்கு எதுவும் ஆகாது.</string>
-    <string name="tools_result_kept_note">நீங்கள் நீக்கும் வரை கருவிகள் › உங்கள் முடிவுகள் பகுதியில் வைக்கப்படும்</string>
+    <string name="tools_result_kept_note">நீங்கள் நீக்கும் வரை ஃபைல்கள் › கருவிகளால் உருவானவை பகுதியில் வைக்கப்படும்</string>
     <!-- F140: one line under each tool on the Tools page -->
     <string name="tools_desc_merge">PDF-களை ஒன்றாக இணைக்கவும்</string>
     <string name="tools_desc_split">பக்கங்களைத் தனிக் கோப்புகளாகப் பிரிக்கவும்</string>
@@ -489,7 +489,7 @@
     <string name="tools_invert_confirm_body">ஸ்கேன் செய்த பக்கங்களின் நிறங்கள் மட்டும் தலைகீழாகும்; அவற்றின் தெளிவுத்திறனும் தேடக்கூடிய உரையும் அப்படியே இருக்கும். மற்ற பக்கங்கள் %1$d dpi-இல் தலைகீழ் நிறங்களில் மீண்டும் வரையப்படும்: வெள்ளைத் தாள் கருப்பாகும், அடர் உரை வெளிர் நிறமாகும், அவற்றின் உரையை இனி தேர்ந்தெடுக்க முடியாது, எனவே அதைத் தேட அல்லது நகலெடுக்கப் பின்னர் \"தேடக்கூடியதாக்கு\" பயன்படுத்தவும். மூலக் கோப்பு மாறாது.</string>
     <string name="tools_invert_confirm_action">நிறங்களை மாற்று</string>
     <string name="tools_invert_progress">நிறங்களை மாற்றுகிறது…</string>
-    <string name="tools_invert_err_failed">இந்த PDF-இன் நிறங்களை மாற்ற முடியவில்லை.</string>
+    <string name="tools_invert_err_failed">இந்த PDF-இன் நிறங்களை மாற்ற முடியவில்லை. அது சேதமடைந்திருக்கலாம் அல்லது கடவுச்சொல்லால் பாதுகாக்கப்பட்டிருக்கலாம். வேறொரு ஃபைலை முயலுங்கள்.</string>
     <string name="hint_tool_invert_pdf">இரவில் எளிதாகப் படிக்க வெள்ளைப் பக்கங்களை அடர் நிறமாகவும் அடர் உரையை வெளிர் நிறமாகவும் மாற்றவும்.</string>
     <plurals name="tools_invert_done">
         <item quantity="one">%1$d பக்கத்தின் நிறங்கள் மாற்றப்பட்டன.</item>
@@ -503,12 +503,12 @@
     <string name="tools_card_edit_pdf">PDF உரையைத் திருத்து</string>
     <string name="tools_tile_edit_pdf">PDF திருத்து</string>
     <string name="tools_desc_edit_pdf">சொற்கள், எழுத்துரு, தடிமன், அளவை மாற்று</string>
-    <string name="hint_tool_edit_pdf">எந்த உரை வரியையும் தட்டி அதன் சொற்கள், எழுத்துரு, தடிமன், சாய்வு அல்லது அளவை மாற்றலாம். நீங்கள் தட்டச்சு செய்யும் எழுத்துகள் PDF-இன் எழுத்துருவில் இருந்தால் அதே எழுத்துரு வைக்கப்படும். நகலாகச் சேமிக்கலாம் அல்லது மூலக் கோப்பை மாற்றலாம் (மாற்றங்களுக்கு முந்தைய பதிப்பு உங்கள் முடிவுகளில் இருக்கும்).</string>
+    <string name="hint_tool_edit_pdf">எந்த உரை வரியையும் தட்டி அதன் சொற்கள், எழுத்துரு, தடிமன், சாய்வு அல்லது அளவை மாற்றலாம். நீங்கள் தட்டச்சு செய்யும் எழுத்துகள் PDF-இன் எழுத்துருவில் இருந்தால் அதே எழுத்துரு வைக்கப்படும். நகலாகச் சேமிக்கலாம் அல்லது மூலக் கோப்பை மாற்றலாம் (மாற்றங்களுக்கு முந்தைய பதிப்பு ஃபைல்கள் › கருவிகளால் உருவானவை பகுதியில் இருக்கும்).</string>
     <string name="tools_edit_save">PDF-ஐச் சேமி</string>
     <string name="tools_edit_no_text">இந்தப் பக்கத்தில் உரை இல்லை. ஸ்கேன் செய்த பக்கம் ஒரு படம்: முதலில் \"தேடக்கூடியதாக்கு\" பயன்படுத்தவும்.</string>
     <string name="tools_edit_hidden_text">இந்த உரை ஸ்கேன் செய்த பக்கத்தின் மறைந்த OCR அடுக்கு. தெரியும் சொற்கள் படத்தின் பகுதி, அதனால் அவற்றை இங்கே திருத்த முடியாது. Redact areas மூலம் அவற்றை மறைத்து, பிறகு Add text பயன்படுத்தவும்.</string>
     <string name="tools_edit_past_edge">சில உரை பக்கத்தின் விளிம்பைத் தாண்டிச் செல்கிறது, வெட்டப்படும். பக்கத்துக்குள் வைக்க மடிப்பை இயக்கவும்.</string>
-    <string name="tools_edit_err_open">இந்த PDF-ஐத் திருத்தத் திறக்க முடியவில்லை.</string>
+    <string name="tools_edit_err_open">இந்த PDF-ஐத் திருத்தத் திறக்க முடியவில்லை. அது சேதமடைந்திருக்கலாம் அல்லது கடவுச்சொல்லால் பாதுகாக்கப்பட்டிருக்கலாம். வேறொரு ஃபைலை முயலுங்கள்.</string>
     <string name="tools_edit_dialog_title">உரையைத் திருத்து</string>
     <string name="tools_edit_text_label">உரை</string>
     <string name="tools_edit_font">எழுத்துரு</string>
@@ -528,7 +528,7 @@
     <string name="tools_edit_discard_body">இந்த PDF-இன் மாற்றங்கள் சேமிக்கப்படவில்லை.</string>
     <string name="tools_edit_discard">கைவிடு</string>
     <string name="tools_edit_progress">திருத்திய PDF சேமிக்கப்படுகிறது…</string>
-    <string name="tools_edit_err_failed">திருத்திய PDF-ஐச் சேமிக்க முடியவில்லை.</string>
+    <string name="tools_edit_err_failed">திருத்திய PDF-ஐச் சேமிக்க முடியவில்லை. ஃபோனில் காலி இடம் குறைவாக இருக்கலாம். சிறிது இடத்தை விடுவித்து மீண்டும் முயலுங்கள்.</string>
     <plurals name="tools_edit_done">
         <item quantity="one">%1$d மாற்றம் சேமிக்கப்பட்டது.</item>
         <item quantity="other">%1$d மாற்றங்கள் சேமிக்கப்பட்டன.</item>
@@ -587,7 +587,7 @@
     <string name="tools_edit_replace_label">இதனால் மாற்று</string>
     <string name="tools_edit_match_case">பெரிய-சிறிய எழுத்தைப் பொருத்து</string>
     <string name="tools_edit_replace_all">அனைத்தையும் மாற்று</string>
-    <string name="tools_edit_no_matches">\"%1$s\" உடன் பொருந்தும் உரை இல்லை.</string>
+    <string name="tools_edit_no_matches">\"%1$s\" உடன் பொருந்தும் உரை இல்லை. எழுத்துப்பிழையைச் சரிபார்த்து மீண்டும் முயலுங்கள்.</string>
     <string name="tools_edit_redo">மீண்டும் செய்</string>
     <string name="tools_edit_changes_title">மாற்றங்கள்</string>
     <string name="tools_edit_change_page">பக்கம் %1$d</string>

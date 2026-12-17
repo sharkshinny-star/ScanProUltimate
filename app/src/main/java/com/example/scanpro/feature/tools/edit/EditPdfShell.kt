@@ -246,9 +246,9 @@ internal fun EditPdfShell(
 }
 
 /**
- * Asks for the saved file's name. Save a copy writes a new PDF to Your results; the original is not changed. When
+ * Asks for the saved file's name. Save a copy writes a new PDF to Made with tools; the original is not changed. When
  * [onSaveToOriginal] is given (the opened PDF can be written), Save to the original replaces it, keeping the version
- * before the edits in Your results; a signed PDF ([originalSigned]) asks first, as the signature stops being valid.
+ * before the edits in Made with tools; a signed PDF ([originalSigned]) asks first, as the signature stops being valid.
  */
 @Composable
 internal fun EditSaveDialog(

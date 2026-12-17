@@ -74,7 +74,7 @@ class ResultActionsHierarchyLayoutTest {
         val share = rule.onNodeWithTag("result-share").performScrollTo()
         val done = rule.onNodeWithTag("result-done")
         assertInside(open, "Open"); assertInside(share, "Share"); assertInside(done, "Done")
-        // The "Saved in Your results" line is there and inside the width, never clipped away.
+        // The "Saved in Files › Made with tools" line is there and inside the width, never clipped away.
         val saved = rule.onNodeWithTag("result-saved-in").performScrollTo().fetchSemanticsNode().boundsInRoot
         assertTrue(saved.left >= 0f && saved.right / rule.density.density <= 360.5f)
         // Open comes before Share: beside it, or above it when the text is large; equal in height when side by side.

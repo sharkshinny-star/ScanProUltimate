@@ -38,7 +38,7 @@
     <string name="tools_redact_find_title">Find personal details</string>
     <string name="tools_redact_find_sub">Email addresses, phone numbers, card and ID numbers in this PDF</string>
     <string name="tools_redact_find_busy">Looking for personal details…</string>
-    <string name="tools_redact_find_none">No email addresses, phone numbers, card or ID numbers were found.</string>
+    <string name="tools_redact_find_none">No email addresses, phone numbers, card or ID numbers were found. Draw a box over anything else you want to hide.</string>
     <string name="tools_redact_find_review">Tick what to black out. Each one is then found everywhere in the PDF.</string>
     <string name="tools_redact_find_kind_email">Email addresses</string>
     <string name="tools_redact_find_kind_phone">Phone numbers</string>

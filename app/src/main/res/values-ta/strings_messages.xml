@@ -140,9 +140,9 @@
         <item quantity="one">PDF %1$d ஃபைலாகப் பிரிக்கப்பட்டது</item>
         <item quantity="other">PDF %1$d ஃபைல்களாகப் பிரிக்கப்பட்டது</item>
     </plurals>
-    <string name="msg_tools_protect_failed">PDF-ஐப் பாதுகாக்க முடியவில்லை</string>
+    <string name="msg_tools_protect_failed">PDF-ஐப் பாதுகாக்க முடியவில்லை. அது சேதமடைந்திருக்கலாம் அல்லது கடவுச்சொல்லால் பாதுகாக்கப்பட்டிருக்கலாம். வேறொரு ஃபைலை முயலுங்கள்.</string>
     <string name="msg_tools_unlocking">PDF அன்லாக் செய்யப்படுகிறது…</string>
-    <string name="msg_tools_unlock_failed">PDF-ஐ அன்லாக் செய்ய முடியவில்லை</string>
+    <string name="msg_tools_unlock_failed">PDF-ஐ அன்லாக் செய்ய முடியவில்லை. அது சேதமடைந்திருக்கலாம் அல்லது கடவுச்சொல்லால் பாதுகாக்கப்பட்டிருக்கலாம். வேறொரு ஃபைலை முயலுங்கள்.</string>
     <string name="msg_tools_checking_protection">PDF பாதுகாப்பு சரிபார்க்கப்படுகிறது…</string>
     <string name="msg_tools_read_failed">இந்த PDF-ஐப் படிக்க முடியவில்லை. அது சேதமடைந்திருந்தால், கருவிகள் › PDF-ஐ சரிசெய் என்பதை முயலுங்கள்.</string>
     <string name="msg_tools_saving_pages">PDF பக்கங்கள் சேமிக்கப்படுகின்றன…</string>
@@ -151,15 +151,15 @@
         <item quantity="one">%1$d PDF இணைக்கப்படுகிறது…</item>
         <item quantity="other">%1$d PDF-கள் இணைக்கப்படுகின்றன…</item>
     </plurals>
-    <string name="msg_tools_merge_failed">PDF-களை ஒன்றிணைக்க முடியவில்லை. ஒவ்வொரு ஃபைலும் தனியாகத் திறக்கிறதா எனச் சரிபார்த்து, மீண்டும் முயலுங்கள்.</string>
+    <string name="msg_tools_merge_failed">PDF-களை ஒன்றிணைக்க முடியவில்லை. ஏதாவது ஒன்று சேதமடைந்திருக்கலாம் அல்லது கடவுச்சொல்லால் பாதுகாக்கப்பட்டிருக்கலாம். ஒவ்வொரு ஃபைலும் தனியாகத் திறக்கிறதா எனச் சரிபார்த்து, மீண்டும் முயலுங்கள்.</string>
     <string name="msg_tools_reading_form_fields">படிவப் புலங்கள் படிக்கப்படுகின்றன…</string>
-    <string name="msg_tools_read_form_failed">இந்த PDF-இன் படிவத்தைப் படிக்க முடியவில்லை</string>
+    <string name="msg_tools_read_form_failed">இந்த PDF-இன் படிவத்தைப் படிக்க முடியவில்லை. அது சேதமடைந்திருக்கலாம் அல்லது கடவுச்சொல்லால் பாதுகாக்கப்பட்டிருக்கலாம். வேறொரு ஃபைலை முயலுங்கள்.</string>
     <string name="msg_tools_filling_form">படிவம் நிரப்பப்படுகிறது…</string>
-    <string name="msg_tools_save_form_failed">நிரப்பிய படிவத்தைச் சேமிக்க முடியவில்லை</string>
+    <string name="msg_tools_save_form_failed">நிரப்பிய படிவத்தைச் சேமிக்க முடியவில்லை. ஃபோனில் காலி இடம் குறைவாக இருக்கலாம். சிறிது இடத்தை விடுவித்து மீண்டும் முயலுங்கள்.</string>
     <string name="msg_tools_making_searchable">PDF தேடக்கூடியதாக்கப்படுகிறது…</string>
-    <string name="msg_tools_make_searchable_failed">PDF-ஐத் தேடக்கூடியதாக்க முடியவில்லை</string>
+    <string name="msg_tools_make_searchable_failed">PDF-ஐத் தேடக்கூடியதாக்க முடியவில்லை. அது சேதமடைந்திருக்கலாம் அல்லது கடவுச்சொல்லால் பாதுகாக்கப்பட்டிருக்கலாம். வேறொரு ஃபைலை முயலுங்கள்.</string>
     <string name="msg_tools_already_searchable">இந்த PDF ஏற்கெனவே தேடக்கூடியது: ஒவ்வொரு பக்கத்திலும் உரை உள்ளது</string>
-    <string name="msg_tools_no_readable_text">உரை இல்லாத பக்கங்களில் படிக்கக்கூடிய உரை எதுவும் கிடைக்கவில்லை</string>
+    <string name="msg_tools_no_readable_text">உரை இல்லாத பக்கங்களில் படிக்கக்கூடிய உரை எதுவும் கிடைக்கவில்லை. ஸ்கேன் மிகவும் மங்கலாக இருக்கலாம். தெளிவான ஸ்கேனை முயலுங்கள்.</string>
     <plurals name="msg_tools_made_pages_searchable">
         <item quantity="one">%1$d பக்கம் தேடக்கூடியதாக்கப்பட்டது</item>
         <item quantity="other">%1$d பக்கங்கள் தேடக்கூடியதாக்கப்பட்டன</item>
@@ -177,7 +177,7 @@
         <item quantity="one">%1$d படம் மாற்றப்படுகிறது…</item>
         <item quantity="other">%1$d படங்கள் மாற்றப்படுகின்றன…</item>
     </plurals>
-    <string name="msg_tools_convert_images_failed">படங்களை மாற்ற முடியவில்லை</string>
+    <string name="msg_tools_convert_images_failed">படங்களை மாற்ற முடியவில்லை. ஏதாவது ஒரு படம் சேதமடைந்திருக்கலாம் அல்லது மிகப் பெரிதாக இருக்கலாம். வேறு படங்களை முயலுங்கள்.</string>
     <string name="msg_ocr_model_downloading">%1$s உரை மாடல் இன்னும் டவுன்லோடு ஆகிறது.</string>
     <string name="msg_ocr_needs_play_services">உரை அறிதலுக்கு Google Play சேவைகள் தேவை, அவை இந்த ஃபோனில் இல்லை. ஸ்கேன், ஃபில்டர்கள் மற்றும் PDF கருவிகள் தொடர்ந்து வேலை செய்யும்.</string>
     <string name="msg_scan_text_gave_up">இந்த ஸ்கேனிலிருந்து உரையைப் படிக்க முடியவில்லை. மீண்டும் முயல “OCR மீண்டும் இயக்கு” என்பதைத் தேர்ந்தெடுங்கள்.</string>
@@ -202,5 +202,5 @@
     <string name="msg_tools_out_of_memory">இந்த PDF-க்குப் போதுமான மெமரி இல்லை. சிறிய ஃபைல் அல்லது குறைவான பக்கங்களுடன் முயலுங்கள்.</string>
     <string name="msg_tools_form_nothing_changed">இன்னும் எதுவும் மாற்றப்படவில்லை</string>
     <string name="msg_tools_repairing">PDF சரிசெய்யப்படுகிறது…</string>
-    <string name="msg_tools_repair_failed">PDF-ஐ சரிசெய்ய முடியவில்லை</string>
+    <string name="msg_tools_repair_failed">PDF-ஐ சரிசெய்ய முடியவில்லை. அது சேதமடைந்திருக்கலாம் அல்லது கடவுச்சொல்லால் பாதுகாக்கப்பட்டிருக்கலாம். வேறொரு ஃபைலை முயலுங்கள்.</string>
 </resources>

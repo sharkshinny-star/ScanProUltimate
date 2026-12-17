@@ -140,9 +140,9 @@
         <item quantity="one">PDF %1$d ഫയലായി വിഭജിച്ചു</item>
         <item quantity="other">PDF %1$d ഫയലുകളായി വിഭജിച്ചു</item>
     </plurals>
-    <string name="msg_tools_protect_failed">PDF സംരക്ഷിക്കാനായില്ല</string>
+    <string name="msg_tools_protect_failed">PDF സംരക്ഷിക്കാനായില്ല. അത് കേടായതോ പാസ്‌വേഡ് ഉള്ളതോ ആകാം. മറ്റൊരു ഫയൽ പരീക്ഷിക്കുക.</string>
     <string name="msg_tools_unlocking">PDF അൺലോക്ക് ചെയ്യുന്നു…</string>
-    <string name="msg_tools_unlock_failed">PDF അൺലോക്ക് ചെയ്യാനായില്ല</string>
+    <string name="msg_tools_unlock_failed">PDF അൺലോക്ക് ചെയ്യാനായില്ല. അത് കേടായതോ പാസ്‌വേഡ് ഉള്ളതോ ആകാം. മറ്റൊരു ഫയൽ പരീക്ഷിക്കുക.</string>
     <string name="msg_tools_checking_protection">PDF സംരക്ഷണം പരിശോധിക്കുന്നു…</string>
     <string name="msg_tools_read_failed">ഈ PDF വായിക്കാനായില്ല. ഇത് കേടായതാണെങ്കിൽ, ടൂളുകൾ › PDF നന്നാക്കുക പരീക്ഷിക്കുക.</string>
     <string name="msg_tools_saving_pages">PDF പേജുകൾ സേവ് ചെയ്യുന്നു…</string>
@@ -151,15 +151,15 @@
         <item quantity="one">%1$d PDF ലയിപ്പിക്കുന്നു…</item>
         <item quantity="other">%1$d PDF-കൾ ലയിപ്പിക്കുന്നു…</item>
     </plurals>
-    <string name="msg_tools_merge_failed">PDF-കൾ ലയിപ്പിക്കാനായില്ല. ഓരോ ഫയലും ഒറ്റയ്ക്ക് തുറക്കുന്നുണ്ടോ എന്ന് പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കുക.</string>
+    <string name="msg_tools_merge_failed">PDF-കൾ ലയിപ്പിക്കാനായില്ല. ഏതെങ്കിലും ഒന്ന് കേടായതോ പാസ്‌വേഡ് ഉള്ളതോ ആകാം. ഓരോ ഫയലും ഒറ്റയ്ക്ക് തുറക്കുന്നുണ്ടോ എന്ന് പരിശോധിച്ച്, വീണ്ടും ശ്രമിക്കുക.</string>
     <string name="msg_tools_reading_form_fields">ഫോം ഫീൽഡുകൾ വായിക്കുന്നു…</string>
-    <string name="msg_tools_read_form_failed">ഈ PDF-ന്റെ ഫോം വായിക്കാനായില്ല</string>
+    <string name="msg_tools_read_form_failed">ഈ PDF-ന്റെ ഫോം വായിക്കാനായില്ല. അത് കേടായതോ പാസ്‌വേഡ് ഉള്ളതോ ആകാം. മറ്റൊരു ഫയൽ പരീക്ഷിക്കുക.</string>
     <string name="msg_tools_filling_form">ഫോം പൂരിപ്പിക്കുന്നു…</string>
-    <string name="msg_tools_save_form_failed">പൂരിപ്പിച്ച ഫോം സേവ് ചെയ്യാനായില്ല</string>
+    <string name="msg_tools_save_form_failed">പൂരിപ്പിച്ച ഫോം സേവ് ചെയ്യാനായില്ല. ഫോണിൽ ഒഴിഞ്ഞ സ്ഥലം കുറവായിരിക്കാം. കുറച്ച് സ്ഥലം ഒഴിവാക്കി വീണ്ടും ശ്രമിക്കുക.</string>
     <string name="msg_tools_making_searchable">PDF തിരയാവുന്നതാക്കുന്നു…</string>
-    <string name="msg_tools_make_searchable_failed">PDF തിരയാവുന്നതാക്കാനായില്ല</string>
+    <string name="msg_tools_make_searchable_failed">PDF തിരയാവുന്നതാക്കാനായില്ല. അത് കേടായതോ പാസ്‌വേഡ് ഉള്ളതോ ആകാം. മറ്റൊരു ഫയൽ പരീക്ഷിക്കുക.</string>
     <string name="msg_tools_already_searchable">ഈ PDF ഇതിനകം തിരയാവുന്നതാണ്: എല്ലാ പേജിലും ടെക്സ്റ്റ് ഉണ്ട്</string>
-    <string name="msg_tools_no_readable_text">ടെക്സ്റ്റ് ഇല്ലാത്ത പേജുകളിൽ വായിക്കാവുന്ന ടെക്സ്റ്റ് ഒന്നും കണ്ടെത്തിയില്ല</string>
+    <string name="msg_tools_no_readable_text">ടെക്സ്റ്റ് ഇല്ലാത്ത പേജുകളിൽ വായിക്കാവുന്ന ടെക്സ്റ്റ് ഒന്നും കണ്ടെത്തിയില്ല. സ്കാൻ വളരെ മങ്ങിയതായിരിക്കാം. വ്യക്തമായ സ്കാൻ പരീക്ഷിക്കുക.</string>
     <plurals name="msg_tools_made_pages_searchable">
         <item quantity="one">%1$d പേജ് തിരയാവുന്നതാക്കി</item>
         <item quantity="other">%1$d പേജുകൾ തിരയാവുന്നതാക്കി</item>
@@ -177,7 +177,7 @@
         <item quantity="one">%1$d ചിത്രം മാറ്റുന്നു…</item>
         <item quantity="other">%1$d ചിത്രങ്ങൾ മാറ്റുന്നു…</item>
     </plurals>
-    <string name="msg_tools_convert_images_failed">ചിത്രങ്ങൾ മാറ്റാനായില്ല</string>
+    <string name="msg_tools_convert_images_failed">ചിത്രങ്ങൾ മാറ്റാനായില്ല. ഏതെങ്കിലും ചിത്രം കേടായതോ വളരെ വലുതോ ആകാം. മറ്റ് ചിത്രങ്ങൾ പരീക്ഷിക്കുക.</string>
     <string name="msg_ocr_model_downloading">%1$s ടെക്സ്റ്റ് മോഡൽ ഇപ്പോഴും ഡൗൺലോഡ് ചെയ്യുന്നു.</string>
     <string name="msg_ocr_needs_play_services">ടെക്സ്റ്റ് തിരിച്ചറിയലിന് Google Play സേവനങ്ങൾ വേണം, അവ ഈ ഫോണിൽ ഇല്ല. സ്കാൻ, ഫിൽട്ടറുകൾ, PDF ടൂളുകൾ എന്നിവ ഇപ്പോഴും പ്രവർത്തിക്കും.</string>
     <string name="msg_scan_text_gave_up">ഈ സ്കാനിൽ നിന്ന് ടെക്സ്റ്റ് വായിക്കാൻ കഴിഞ്ഞില്ല. വീണ്ടും ശ്രമിക്കാൻ “OCR വീണ്ടും ചെയ്യുക” തിരഞ്ഞെടുക്കുക.</string>
@@ -202,5 +202,5 @@
     <string name="msg_tools_out_of_memory">ഈ PDF-ന് ആവശ്യത്തിന് മെമ്മറി ഇല്ല. ചെറിയ ഫയലോ കുറച്ച് പേജുകളോ പരീക്ഷിക്കുക.</string>
     <string name="msg_tools_form_nothing_changed">ഇതുവരെ ഒന്നും മാറ്റിയിട്ടില്ല</string>
     <string name="msg_tools_repairing">PDF നന്നാക്കുന്നു…</string>
-    <string name="msg_tools_repair_failed">PDF നന്നാക്കാൻ കഴിഞ്ഞില്ല</string>
+    <string name="msg_tools_repair_failed">PDF നന്നാക്കാൻ കഴിഞ്ഞില്ല. അത് കേടായതോ പാസ്‌വേഡ് ഉള്ളതോ ആകാം. മറ്റൊരു ഫയൽ പരീക്ഷിക്കുക.</string>
 </resources>
