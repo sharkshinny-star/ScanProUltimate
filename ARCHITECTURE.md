@@ -552,6 +552,13 @@ Cloud sync, accounts, collaboration, subscription entitlements, and server AI ar
 - Declutter (F214): `ToolPage` content order is file, main choice, estimate, button; `MoreOptions` (in `ToolPage.kt`) folds seldom-changed options and shows the current choice on its row; `ToolDemoCard` sits folded at the foot and can carry a page's long explanation (`about`). `ToolsLanding` shows two rows a panel with "Show all (n)" (`ToolsMemory.openSections`, not saved).
 
 - `feature/tools/ToolsLanding.kt`: Tools landing (search with intent keywords, category chips, pinned and recent tools kept in the `tools_ui` preferences).
+- `feature/tools/ToolPickSheet.kt` (F660): the "Choose a file" sheet shown before a PDF tool's system picker when there are
+  recent files (tool-result PDFs and opened PDFs, newest first, at most 6); a row runs the tool, Merge/Compare/Batch take
+  several. The Tools tab itself lists tools only. `feature/phonepdfs/ProcessedFilesScreen.kt` (route
+  `processed?kind=RESULTS|OPENED`) is the full list of tool results and opened PDFs with their actions; Home's See all
+  links and the Files tile open it; "Use with a tool" from Home or Files goes through the one-shot `ToolUseRequest`.
+- `scanner/DiscardUndoHold.kt` (F658/F662): keeps a discarded scan's pages for the Undo time plus 1 s on its own timer,
+  independent of the message; `SettingsDeepLink` opens Settings > Backup from the scheduled-backup failure notice.
 - `feature/tools/PageGrid.kt`: `ReorderablePageGrid` (press-and-hold drag with auto-scroll) and `PageActionsSheet`; shared by Organise, Images to PDF and Merge.
 - `feature/tools/image/ImagesToPdfEditor.kt`, `feature/tools/edit/WatermarkEditor.kt`, `feature/tools/pages/MergeEditor.kt`: full-screen editors opened from `PdfToolsScreen.kt`. They work on cached copies and only hand a final list or config to the view model.
 - `feature/tools/ToolResultDialog.kt`: the one result dialog (thumbnail, size, compression comparison, Open/Share/Save).
