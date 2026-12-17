@@ -40,6 +40,8 @@ import com.example.scanpro.model.PageAdjustments
 import com.example.scanpro.model.PageFilter
 import com.example.scanpro.model.ScanMode
 import com.example.scanpro.feature.document.DocumentRoute
+import com.example.scanpro.feature.document.SavingScanRoute
+import com.example.scanpro.feature.document.scanSessionKey
 import com.example.scanpro.feature.library.LibraryRoute
 import com.example.scanpro.feature.settings.SettingsRoute
 import com.example.scanpro.feature.tools.PdfToolsScreen
@@ -394,14 +396,20 @@ fun ScanProNavHost(
                 onClose = dropUnlessResumed { navController.popBackStack() },
                 onComplete = { uris, mode, crops, filters, adjustments, name, folder ->
                     if (resumed()) {
+                        // A new scan goes to "Saving your scan" and from there to its document, not back to wherever the
+                        // camera was opened from (U29): the Home detour made the app jump around.
+                        var savingScan = false
                         if (retake != null) onCameraRetakeComplete(retake, uris.first(), crops.first(), filters.first(), adjustments.firstOrNull())
                         else if (appendTo != null) onCameraAppendComplete(appendTo, uris, crops, filters, adjustments)
                         else if (!handBackToTools(
                                 navController.previousBackStackEntry?.destination?.route, navController.previousBackStackEntry?.savedStateHandle,
                                 returnsToTools, ToolScanPages(uris, crops, filters, adjustments)
-                            ))
+                            )) {
                             onCameraScanComplete(uris, mode, crops, filters, adjustments, name, folder)
-                        navController.popBackStack()
+                            savingScan = uris.isNotEmpty()
+                        }
+                        if (savingScan) navController.showSavingScan(uris.size, scanSessionKey(uris), leaving = entry.destination.id)
+                        else navController.popBackStack()
                     }
                 },
                 // Its Google AI buttons only for a new scan: the Google AI Scanner cannot add to a document, replace a page,
@@ -416,6 +424,24 @@ fun ScanProNavHost(
                         navController.popBackStack()
                         // A scan started in a Files folder is saved there by the Google AI Scanner too.
                         onFallbackScanner(cameraFolder.ifBlank { null })
+                    }
+                }
+            )
+        }
+        composable(
+            route = ScanProDestinations.SAVING_SCAN_ROUTE,
+            arguments = listOf(
+                navArgument(ScanProDestinations.SAVING_PAGES_ARG) { type = NavType.IntType; defaultValue = 0 },
+                navArgument(ScanProDestinations.SAVING_SESSION_ARG) { type = NavType.StringType; defaultValue = "" }
+            )
+        ) {
+            // Back leaves without stopping the save: the work belongs to ImportScanWorker, not to this screen.
+            SavingScanRoute(
+                onBack = dropUnlessResumed { navController.popBackStack() },
+                onOpenUnsavedScans = dropUnlessResumed {
+                    navController.navigate(ScanProDestinations.KEPT_SCANS) {
+                        popUpTo(ScanProDestinations.SAVING_SCAN_ROUTE) { inclusive = true }
+                        launchSingleTop = true
                     }
                 }
             )
@@ -570,6 +596,29 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.exitFor(pop: Boole
             scaleOut(tween(CameraExitDuration, easing = FastOutLinearInEasing), targetScale = 0.96f)
     pop -> slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.End, tween(PushDuration, easing = EmphasizedAccelerate), targetOffset = { it })
     else -> slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.Start, tween(PushDuration, easing = EmphasizedAccelerate), targetOffset = { it / 4 })
+}
+
+/**
+ * Save in the review: the camera (or the Google scan's review) [leaving] is replaced by "Saving your scan", so Back there
+ * returns to where the scan was started, never to the camera. [session] is the scanner session folder's name.
+ */
+internal fun NavHostController.showSavingScan(pages: Int, session: String, leaving: Int? = null) {
+    navigate(ScanProDestinations.savingScan(pages, session)) {
+        if (leaving != null) popUpTo(leaving) { inclusive = true }
+        launchSingleTop = true
+    }
+}
+
+/**
+ * The saved scan's document replaces "Saving your scan" (when that is on screen) so Back from the document goes to where
+ * the scan was started, not back to the saving screen. The Scan saved sheet comes with the document (`scanSaved`).
+ */
+internal fun NavHostController.openSavedScan(id: String) {
+    val onSaving = currentBackStackEntry?.destination?.route == ScanProDestinations.SAVING_SCAN_ROUTE
+    navigate(ScanProDestinations.document(id)) {
+        if (onSaving) popUpTo(ScanProDestinations.SAVING_SCAN_ROUTE) { inclusive = true }
+        launchSingleTop = true
+    }
 }
 
 /** Switches bottom-bar tabs the standard way: one copy of each tab, with its state saved and restored. */

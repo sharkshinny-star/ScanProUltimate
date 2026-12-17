@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ux3_saving_title">आपका स्कैन सेव हो रहा है</string>
+    <plurals name="ux3_saving_pages">
+        <item quantity="one">%1$d पेज</item>
+        <item quantity="other">%1$d पेज</item>
+    </plurals>
+    <string name="ux3_saving_making_pdf">PDF बन रही है…</string>
+    <string name="ux3_saving_hint">आप इस स्क्रीन से जा सकते हैं। आपका स्कैन सेव होता रहेगा और तैयार होने पर खुल जाएगा।</string>
+    <string name="ux3_saving_opening">सेव हो गया। आपका स्कैन खुल रहा है…</string>
+    <string name="ux3_saving_failed_title">आपका स्कैन सेव नहीं हो सका</string>
+    <string name="ux3_saving_failed_body">आपके पेज “बिना सेव हुए स्कैन” में रखे हैं, जहाँ आप फिर से कोशिश कर सकते हैं।</string>
+</resources>

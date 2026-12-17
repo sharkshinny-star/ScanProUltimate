@@ -24,6 +24,7 @@ import com.example.scanpro.model.ThemeMode
 import com.example.scanpro.data.WHATS_NEW_VERSION
 import com.example.scanpro.navigation.RetakeTarget
 import com.example.scanpro.scanner.SESSION_ROOT
+import com.example.scanpro.feature.document.scanSessionKey
 import com.example.scanpro.scanner.ScanSessionClaims
 import com.example.scanpro.scanner.isSessionId
 import com.example.scanpro.scanner.scannerSessionRoot
@@ -384,13 +385,17 @@ class AppViewModel @Inject constructor(
         DownloadNoticeRunner(viewModelScope, { text, block -> operations.keepAlive(text, block) })
             .begin(label, onStopped, onTimeout)
 
-    private val _scanSaveStarted = MutableStateFlow(false)
+    /** A scan just handed to [ImportScanWorker]: how many pages, and the scanner session folder's name that tags the work. */
+    data class ScanSaveStart(val pages: Int, val session: String)
+
+    private val _scanSaveStarted = MutableStateFlow<ScanSaveStart?>(null)
     /**
      * Set when a new scan (camera or Google AI Scanner) has just been handed to the saving work. The shell takes it once
-     * and makes sure the wait is visible: Tools and Settings show no progress of their own, so it moves to Home.
+     * and, from a tab, opens "Saving your scan" (U29), so the wait is visible and the document follows it without a stop
+     * at Home. The camera's own Save goes there itself, so the shell finds it already on screen.
      */
-    val scanSaveStarted: StateFlow<Boolean> = _scanSaveStarted.asStateFlow()
-    fun clearScanSaveStarted() { _scanSaveStarted.value = false }
+    val scanSaveStarted: StateFlow<ScanSaveStart?> = _scanSaveStarted.asStateFlow()
+    fun clearScanSaveStarted() { _scanSaveStarted.value = null }
 
     /** Pages the Google AI Scanner returned, waiting for the camera's review to take them, and the folder they go into. */
     data class GooglePagesReview(val pages: List<Uri>, val folder: String?)
@@ -450,7 +455,7 @@ class AppViewModel @Inject constructor(
             } }
             val kept = GoogleScanStaging.handOn(staged) { request -> ImportScanWorker.enqueue(context, request) }
             val failure = staged.failure ?: run {
-                if (kept) _scanSaveStarted.value = true
+                if (kept) _scanSaveStarted.value = ScanSaveStart(staged.copied, staged.sessionDir.name)
                 return@launch
             }
             val reason = outOfSpaceMessageRes(failure)?.let { context.getString(it) }
@@ -538,7 +543,7 @@ class AppViewModel @Inject constructor(
         if (imageUris.isEmpty()) return
         // As WorkManager work, so the scan is finished even if the app is swiped away meanwhile.
         ImportScanWorker.enqueue(context, ImportScanWorker.inputFor(imageUris, mode, crops, filters, adjustments, title, folder))
-        _scanSaveStarted.value = true
+        _scanSaveStarted.value = ScanSaveStart(imageUris.size, scanSessionKey(imageUris))
     }
 
     /** Pages shot from a document's Add page, added at its end with the review screen's outlines, filters and sliders. */

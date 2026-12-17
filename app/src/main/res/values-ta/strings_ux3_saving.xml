@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ux3_saving_title">உங்கள் ஸ்கேன் சேமிக்கப்படுகிறது</string>
+    <plurals name="ux3_saving_pages">
+        <item quantity="one">%1$d பக்கம்</item>
+        <item quantity="other">%1$d பக்கங்கள்</item>
+    </plurals>
+    <string name="ux3_saving_making_pdf">PDF உருவாக்கப்படுகிறது…</string>
+    <string name="ux3_saving_hint">நீங்கள் இந்தத் திரையிலிருந்து வெளியேறலாம். உங்கள் ஸ்கேன் தொடர்ந்து சேமிக்கப்பட்டு, தயாரானதும் திறக்கும்.</string>
+    <string name="ux3_saving_opening">சேமிக்கப்பட்டது. உங்கள் ஸ்கேன் திறக்கப்படுகிறது…</string>
+    <string name="ux3_saving_failed_title">உங்கள் ஸ்கேனைச் சேமிக்க முடியவில்லை</string>
+    <string name="ux3_saving_failed_body">உங்கள் பக்கங்கள் “சேமிக்கப்படாத ஸ்கேன்கள்” பிரிவில் பாதுகாப்பாக உள்ளன; அங்கே மீண்டும் முயற்சிக்கலாம்.</string>
+</resources>

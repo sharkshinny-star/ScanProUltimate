@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ux3_saving_title">మీ స్కాన్ సేవ్ అవుతోంది</string>
+    <plurals name="ux3_saving_pages">
+        <item quantity="one">%1$d పేజీ</item>
+        <item quantity="other">%1$d పేజీలు</item>
+    </plurals>
+    <string name="ux3_saving_making_pdf">PDF తయారవుతోంది…</string>
+    <string name="ux3_saving_hint">మీరు ఈ స్క్రీన్ నుండి వెళ్లవచ్చు. మీ స్కాన్ సేవ్ అవుతూనే ఉంటుంది, సిద్ధమైనప్పుడు తెరుచుకుంటుంది.</string>
+    <string name="ux3_saving_opening">సేవ్ అయింది. మీ స్కాన్ తెరుచుకుంటోంది…</string>
+    <string name="ux3_saving_failed_title">మీ స్కాన్‌ను సేవ్ చేయలేకపోయాం</string>
+    <string name="ux3_saving_failed_body">మీ పేజీలు “సేవ్ కాని స్కాన్‌లు”లో భద్రంగా ఉన్నాయి; అక్కడ మళ్లీ ప్రయత్నించవచ్చు.</string>
+</resources>

@@ -68,6 +68,16 @@ object ScanProDestinations {
     /** Camera scans whose import failed, kept so they can be saved again or discarded. */
     const val KEPT_SCANS = "kept_scans"
 
+    /**
+     * "Saving your scan": where Save in the review hands over to (U29). It shows the work of ImportScanWorker and, when the
+     * PDF exists, gives way to the new document with the Scan saved sheet. [SAVING_PAGES_ARG] is the page count;
+     * [SAVING_SESSION_ARG] the scanner session folder's name, which tags the work.
+     */
+    const val SAVING_PAGES_ARG = "pages"
+    const val SAVING_SESSION_ARG = "session"
+    const val SAVING_SCAN_ROUTE = "saving_scan?$SAVING_PAGES_ARG={$SAVING_PAGES_ARG}&$SAVING_SESSION_ARG={$SAVING_SESSION_ARG}"
+    fun savingScan(pages: Int, session: String) = "saving_scan?$SAVING_PAGES_ARG=$pages&$SAVING_SESSION_ARG=${Uri.encode(session)}"
+
     const val DOCUMENT_ID_ARG = "documentId"
     const val DOCUMENT = "detail/{$DOCUMENT_ID_ARG}"
     fun document(id: String) = "detail/$id"

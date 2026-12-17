@@ -63,6 +63,8 @@ import com.example.scanpro.navigation.ScanProDestinations
 import com.example.scanpro.navigation.ScanProNavHost
 import com.example.scanpro.navigation.ScanProNavigationRail
 import com.example.scanpro.navigation.navigateToTopLevel
+import com.example.scanpro.navigation.openSavedScan
+import com.example.scanpro.navigation.showSavingScan
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.SystemClock
@@ -321,13 +323,16 @@ fun ScanProApp(
                     viewModel.clearExternalPdfViewRequest()
                 }
 
-                // A scan has just gone to be saved (either scanner). Home and Files show that work in their top bar; Tools
-                // and Settings show nothing, so the wait there was silent until the document opened: Home takes over.
+                // A scan has just gone to be saved. The camera's Save opens "Saving your scan" itself; one that starts from a tab
+                // (the Google AI Scanner, which has no camera screen) opens it here, so the wait is visible and the document
+                // follows it without a stop at Home (U29).
                 val scanSaveStarted by viewModel.scanSaveStarted.collectAsStateWithLifecycle()
                 LaunchedEffect(scanSaveStarted) {
-                    if (!scanSaveStarted) return@LaunchedEffect
+                    val started = scanSaveStarted ?: return@LaunchedEffect
                     viewModel.clearScanSaveStarted()
-                    tabShowingScanSave(navController.currentBackStackEntry?.destination?.route)?.let { navController.navigateToTopLevel(it) }
+                    if (savingScreenFor(navController.currentBackStackEntry?.destination?.route)) {
+                        navController.showSavingScan(started.pages, started.session)
+                    }
                 }
 
                 // A scan that finished in the background opens by itself only if the user is on a top-level screen. Anywhere else
@@ -338,8 +343,8 @@ fun ScanProApp(
                     if (viewModel.documentExists(id)) {
                         viewModel.clearOpenWhenIdleRequest()
                         val route = navController.currentBackStackEntry?.destination?.route
-                        if (route == null || route in ScanProDestinations.topLevel) {
-                            navController.navigate(ScanProDestinations.document(id)) { launchSingleTop = true }
+                        if (opensSavedScanFrom(route)) {
+                            navController.openSavedScan(id)
                         } else {
                             viewModel.announceScanSaved(id)
                         }
@@ -639,9 +644,16 @@ internal fun snackbarDurationFor(message: UiMessage): SnackbarDuration =
     if (message.actionLabel != null || message.isError) SnackbarDuration.Long else SnackbarDuration.Short
 
 /**
- * Where to go when a scan starts being saved while [route] is on screen: Home for Tools and Settings, which show no
- * progress for it; null (stay) anywhere else. Home and Files show the work in their top bar, and a document or the
- * camera is something the person is in the middle of.
+ * Whether "Saving your scan" opens when a scan starts being saved while [route] is on screen: from a tab, yes. A document
+ * or the camera is something the person is in the middle of (the next scan has already begun), and the saving screen
+ * itself is already the answer.
  */
-internal fun tabShowingScanSave(route: String?): String? =
-    if (route == ScanProDestinations.TOOLS || route == ScanProDestinations.SETTINGS) ScanProDestinations.HOME else null
+internal fun savingScreenFor(route: String?): Boolean = route != null && route in ScanProDestinations.topLevel
+
+/**
+ * Whether a scan that has finished saving opens its document by itself from [route]: from a tab, and from "Saving your
+ * scan", which is waiting for exactly that. Anywhere else it would pull the person away from what they are doing, so it
+ * is announced with a Share as PDF button instead.
+ */
+internal fun opensSavedScanFrom(route: String?): Boolean =
+    route == null || route in ScanProDestinations.topLevel || route == ScanProDestinations.SAVING_SCAN_ROUTE
