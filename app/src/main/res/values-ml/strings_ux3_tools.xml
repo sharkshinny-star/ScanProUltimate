@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- W2-C (UX round 3): short tile labels for the Tools tab. A tile label sits in a two-line slot about 95 dp wide at 360 dp,
+         so each must fit whole in every language (ToolsLandingLanguagesTest). Edit PDF gets its own verb in hi, te and ml (U11). -->
+    <string name="tools_ux3_label_ocr">തിരയാവുന്നത്</string>
+    <string name="tools_ux3_label_organize">പേജുകൾ ക്രമീകരിക്കുക</string>
+    <string name="tools_ux3_label_pdf2text">PDF ൽ നിന്ന് ടെക്സ്റ്റ്</string>
+    <string name="tools_ux3_label_info">വിവരം, സ്വകാര്യത</string>
+    <string name="tools_ux3_label_annotate">കുറിപ്പുകൾ</string>
+    <string name="tools_ux3_label_pdf2img">PDF ചിത്രങ്ങൾ</string>
+    <string name="tools_ux3_label_enhance">ഭംഗിയാക്കുക</string>
+    <string name="tools_ux3_label_resize">റീസൈസ്</string>
+    <string name="tools_ux3_label_edit_pdf">PDF തിരുത്തുക</string>
+</resources>

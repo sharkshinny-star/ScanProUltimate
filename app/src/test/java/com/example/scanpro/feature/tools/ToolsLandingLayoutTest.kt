@@ -28,7 +28,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * F430: the Tools page reorganised into PDF and Images tabs, with "Most used" on top and a folded "Advanced" group.
+ * F430: the Tools page reorganised into PDF and Images tabs, with "a Recent tools row once something was used and a folded "Advanced" group.
  * The real Tools screen is rendered on a phone, upright and on its side; tiles and switches must keep a 48 dp target
  * and stay inside the window.
  */
@@ -57,11 +57,10 @@ class ToolsLandingLayoutTest {
             val b = node.getUnclippedBoundsInRoot()
             assertTrue("tab ${tab.key} leaves the window", b.left >= 0.dp && b.right <= screen.right)
         }
-        // Most used: exactly the eight, each a tile of at least 48 dp inside the window.
-        assertEquals(6, MOST_USED_TOOL_IDS.size)
-        MOST_USED_TOOL_IDS.forEach { id ->
-            scrollTo("most-used-$id")
-            val b = rule.onNodeWithTag("most-used-$id").assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp).getUnclippedBoundsInRoot()
+        // The everyday tools sit in their own groups (U18: no separate Most used row), each a tile of at least 48 dp.
+        listOf("merge", "compress", CONVERT_TO_PDF_ID, "sign", "split", "ocr").forEach { id ->
+            scrollTo("tile-$id")
+            val b = rule.onNodeWithTag("tile-$id").assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp).getUnclippedBoundsInRoot()
             assertTrue("$id leaves the window", b.left >= 0.dp && b.right <= screen.right)
         }
         // Advanced starts folded; its heading is the switch.
@@ -90,7 +89,7 @@ class ToolsLandingLayoutTest {
             scrollTo("image-$id")
             rule.onNodeWithTag("image-$id").assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp)
         }
-        assertEquals(0, rule.onAllNodes(hasTestTag("most-used-merge")).fetchSemanticsNodes().size)
+        assertEquals(0, rule.onAllNodes(hasTestTag("advanced-merge")).fetchSemanticsNodes().size)
         assertEquals(0, rule.onAllNodes(hasTestTag("tools-advanced-toggle")).fetchSemanticsNodes().size)
         // Search from the Images tab still finds a PDF tool under its old name.
         rule.onNode(hasSetTextAction()).performTextInput("Redact areas")

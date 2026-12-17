@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- W2-C (UX round 3): short tile labels for the Tools tab. A tile label sits in a two-line slot about 95 dp wide at 360 dp,
+         so each must fit whole in every language (ToolsLandingLanguagesTest). Edit PDF gets its own verb in hi, te and ml (U11). -->
+    <string name="tools_ux3_label_ocr">సెర్చబుల్ చేయండి</string>
+    <string name="tools_ux3_label_organize">పేజీలను క్రమపరచండి</string>
+    <string name="tools_ux3_label_pdf2text">PDF నుండి టెక్స్ట్</string>
+    <string name="tools_ux3_label_info">ఫైల్ సమాచారం, గోప్యత</string>
+    <string name="tools_ux3_label_annotate">వ్యాఖ్యానించు</string>
+    <string name="tools_ux3_label_pdf2img">PDF నుండి చిత్రాలు</string>
+    <string name="tools_ux3_label_enhance">మెరుగుపరచండి</string>
+    <string name="tools_ux3_label_resize">రీసైజ్</string>
+    <string name="tools_ux3_label_edit_pdf">PDF సవరించండి</string>
+</resources>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- W2-C (UX round 3): short tile labels for the Tools tab. A tile label sits in a two-line slot about 95 dp wide at 360 dp,
+         so each must fit whole in every language (ToolsLandingLanguagesTest). Edit PDF gets its own verb in hi, te and ml (U11). -->
+    <string name="tools_ux3_label_ocr">खोजने लायक बनाएं</string>
+    <string name="tools_ux3_label_organize">पेज व्यवस्थित करें</string>
+    <string name="tools_ux3_label_pdf2text">PDF से टेक्स्ट</string>
+    <string name="tools_ux3_label_info">फ़ाइल जानकारी और निजता</string>
+    <string name="tools_ux3_label_annotate">टिप्पणी</string>
+    <string name="tools_ux3_label_pdf2img">PDF से इमेज</string>
+    <string name="tools_ux3_label_enhance">सुधारें</string>
+    <string name="tools_ux3_label_resize">रीसाइज़</string>
+    <string name="tools_ux3_label_edit_pdf">PDF संपादित करें</string>
+</resources>

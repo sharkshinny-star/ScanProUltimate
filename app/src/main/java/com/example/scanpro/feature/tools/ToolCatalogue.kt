@@ -48,7 +48,13 @@ import androidx.compose.material.icons.filled.Collections
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.material.icons.filled.Translate
+import androidx.compose.material.icons.filled.AddAPhoto
 import androidx.compose.material.icons.filled.AddPhotoAlternate
+import androidx.compose.material.icons.filled.CropFree
+import androidx.compose.material.icons.filled.DocumentScanner
+import androidx.compose.material.icons.filled.FilePresent
+import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.material.icons.filled.PhotoSizeSelectSmall
 import androidx.compose.material.icons.filled.CleaningServices
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -152,11 +158,6 @@ internal fun convertToPdfRoute(mimeTypes: List<String?>): ConvertToPdfRoute? = w
     else -> ConvertToPdfRoute.MIXED
 }
 
-/** "Most used" at the top of the PDF tab, in the owner's order; each tool also keeps its tile in its own group. */
-// Six, two full rows of three on a phone (UI pass 2026-12-11, item 4): eight left an empty cell and pushed the groups
-// below off the first screen. Protect and Organise keep their tiles in their own groups.
-internal val MOST_USED_TOOL_IDS = listOf("merge", "compress", CONVERT_TO_PDF_ID, "sign", "split", "ocr")
-
 /** The "Advanced" group at the foot of the PDF tab (folded until opened), in the owner's order. */
 internal val ADVANCED_TOOL_IDS = listOf("compare", "bookmarks", "nup", "pdfa", "flatten", "repair", "batch")
 
@@ -166,14 +167,14 @@ internal val ADVANCED_TOOL_IDS = listOf("compare", "bookmarks", "nup", "pdfa", "
  */
 internal val REDACT_TILE = PdfToolCard("redact_choice", R.string.tools_tile_redact, Icons.Default.VisibilityOff, TileTone.Rose)
 internal val FILL_TILE = PdfToolCard("fill_choice", R.string.tools_card_fill, Icons.AutoMirrored.Filled.FactCheck, TileTone.Violet)
-internal val PDF_TO_IMAGES_TILE = PdfToolCard("pdf2img_choice", R.string.tools_card_pdf2img, Icons.Default.PictureAsPdf, TileTone.Coral)
+internal val PDF_TO_IMAGES_TILE = PdfToolCard("pdf2img_choice", R.string.tools_card_pdf2img, Icons.Default.PhotoLibrary, TileTone.Coral, label = R.string.tools_ux3_label_pdf2img)
 internal val HEADERS_TILE = PdfToolCard(
     "headers_choice", R.string.tools_card_headers_numbers, Icons.Default.FormatListNumbered, TileTone.Sky, label = R.string.tools_tile_headers_numbers
 )
 internal val COLOURS_TILE = PdfToolCard("colours_choice", R.string.tools_card_change_colours, Icons.Default.Contrast, TileTone.Slate)
-internal val INFO_TILE = PdfToolCard("info_choice", R.string.tools_card_info_privacy, Icons.Default.Info, TileTone.Slate)
+internal val INFO_TILE = PdfToolCard("info_choice", R.string.tools_card_info_privacy, Icons.Default.Info, TileTone.Slate, label = R.string.tools_ux3_label_info)
 internal val IMAGE_SIZE_TILE = PdfToolCard(
-    "image_choice", R.string.tools_card_compress_convert_img, Icons.Default.Compress, TileTone.Amber, label = R.string.tools_tile_compress_convert_img
+    "image_choice", R.string.tools_card_compress_convert_img, Icons.Default.PhotoSizeSelectSmall, TileTone.Amber, label = R.string.tools_tile_compress_convert_img
 )
 internal val CHOOSER_TILES = listOf(REDACT_TILE, FILL_TILE, PDF_TO_IMAGES_TILE, HEADERS_TILE, COLOURS_TILE, INFO_TILE, IMAGE_SIZE_TILE)
 
@@ -205,26 +206,26 @@ internal val TOOL_SECTIONS = listOf(
             PdfToolCard("merge", R.string.tools_card_merge, Icons.Default.Merge, TileTone.Indigo),
             PdfToolCard("compare", R.string.tools_card_compare, Icons.Default.Difference, TileTone.Teal, label = R.string.tools_tile_compare),
             PdfToolCard("split", R.string.tools_card_split, Icons.AutoMirrored.Filled.CallSplit, TileTone.Indigo),
-            PdfToolCard("organize", R.string.tools_card_organize, Icons.Default.Description, TileTone.Sky, label = R.string.tools_tile_organize),
+            PdfToolCard("organize", R.string.tools_card_organize, Icons.Default.Description, TileTone.Sky, label = R.string.tools_ux3_label_organize),
             PdfToolCard("delete_pages", R.string.tools_card_delete_pages, Icons.Default.Delete, TileTone.Rose),
-            PdfToolCard(ADD_SCAN_ID, R.string.tools_card_add_scan, Icons.Default.AddPhotoAlternate, TileTone.Teal, label = R.string.tools_tile_add_scan),
+            PdfToolCard(ADD_SCAN_ID, R.string.tools_card_add_scan, Icons.Default.AddAPhoto, TileTone.Teal, label = R.string.tools_tile_add_scan),
             PdfToolCard("bookmarks", R.string.tools_card_bookmarks, Icons.Default.Bookmarks, TileTone.Violet, label = R.string.tools_tile_bookmarks),
             PdfToolCard("rotate", R.string.tools_card_rotate, Icons.AutoMirrored.Filled.RotateRight, TileTone.Sky, label = R.string.tools_tile_rotate),
             PdfToolCard("extract", R.string.tools_card_extract, Icons.AutoMirrored.Filled.DriveFileMove, TileTone.Indigo, label = R.string.tools_tile_extract),
             PdfToolCard("blank_pages", R.string.tools_card_blank_pages, Icons.Default.DeleteSweep, TileTone.Sky, label = R.string.tools_tile_blank_pages),
             PdfToolCard("nup", R.string.tools_card_nup, Icons.Default.GridView, TileTone.Amber, label = R.string.tools_tile_nup),
-            PdfToolCard("crop_pdf", R.string.tools_card_crop_pdf, Icons.Default.Crop, TileTone.Sky, label = R.string.tools_tile_crop_pdf)
+            PdfToolCard("crop_pdf", R.string.tools_card_crop_pdf, Icons.Default.CropFree, TileTone.Sky, label = R.string.tools_tile_crop_pdf)
         ),
         subtitle = R.string.tools_subtitle_organise
     ),
     ToolSection(
         "edit", R.string.tools_section_edit_sign, listOf(
-            PdfToolCard("edit_pdf", R.string.tools_card_edit_pdf, Icons.Default.EditNote, TileTone.Indigo, label = R.string.tools_tile_edit_pdf),
+            PdfToolCard("edit_pdf", R.string.tools_card_edit_pdf, Icons.Default.EditNote, TileTone.Indigo, label = R.string.tools_ux3_label_edit_pdf),
             PdfToolCard("sign", R.string.tools_card_sign, Icons.Default.Draw, TileTone.Violet),
-            PdfToolCard("annotate", R.string.tools_card_annotate, Icons.Default.BorderColor, TileTone.Amber, label = R.string.tools_tile_annotate),
+            PdfToolCard("annotate", R.string.tools_card_annotate, Icons.Default.BorderColor, TileTone.Amber, label = R.string.tools_ux3_label_annotate),
             PdfToolCard("fill", R.string.tools_card_fill, Icons.AutoMirrored.Filled.FactCheck, TileTone.Violet),
             PdfToolCard("add_image", R.string.tools_card_add_image, Icons.Default.AddPhotoAlternate, TileTone.Coral, label = R.string.tools_tile_add_image),
-            PdfToolCard("fill_scan", R.string.tools_card_fill_scan, Icons.Default.EditNote, TileTone.Teal, label = R.string.tools_tile_fill_scan),
+            PdfToolCard("fill_scan", R.string.tools_card_fill_scan, Icons.Default.DocumentScanner, TileTone.Teal, label = R.string.tools_tile_fill_scan),
             PdfToolCard("watermark", R.string.tools_card_watermark, Icons.AutoMirrored.Filled.BrandingWatermark, TileTone.Rose, label = R.string.tools_tile_watermark),
             PdfToolCard("page_numbers", R.string.tools_card_page_numbers, Icons.Default.FormatListNumbered, TileTone.Sky, label = R.string.tools_tile_page_numbers),
             PdfToolCard("header_footer", R.string.tools_card_header_footer, Icons.Default.VerticalAlignTop, TileTone.Slate, label = R.string.tools_tile_header_footer),
@@ -236,7 +237,7 @@ internal val TOOL_SECTIONS = listOf(
     ToolSection(
         "optimise", R.string.tools_section_optimise, listOf(
             PdfToolCard("compress", R.string.tools_card_compress, Icons.Default.Compress, TileTone.Amber),
-            PdfToolCard("ocr", R.string.tools_card_ocr, Icons.Default.FindInPage, TileTone.Teal),
+            PdfToolCard("ocr", R.string.tools_card_ocr, Icons.Default.FindInPage, TileTone.Teal, label = R.string.tools_ux3_label_ocr),
             PdfToolCard("straighten", R.string.tools_card_straighten, Icons.Default.Straighten, TileTone.Sky, label = R.string.tools_tile_straighten),
             PdfToolCard("greyscale", R.string.tools_card_greyscale, Icons.Default.Contrast, TileTone.Slate, label = R.string.tools_tile_greyscale),
             PdfToolCard("invert_pdf", R.string.tools_card_invert_pdf, Icons.Default.InvertColors, TileTone.Slate, label = R.string.tools_tile_invert_pdf),
@@ -250,9 +251,9 @@ internal val TOOL_SECTIONS = listOf(
         "convert", R.string.tools_section_convert, listOf(
             PdfToolCard(CONVERT_TO_PDF_ID, R.string.tools_card_convert_pdf, Icons.Default.PictureAsPdf, TileTone.Coral),
             PdfToolCard("img2pdf", R.string.tools_images_to_pdf, Icons.Default.Image, TileTone.Coral),
-            PdfToolCard("office", R.string.tools_card_office, Icons.AutoMirrored.Filled.Article, TileTone.Sky, label = R.string.tools_tile_office),
-            PdfToolCard("pdf2img", R.string.tools_card_pdf2img, Icons.Default.PictureAsPdf, TileTone.Coral),
-            PdfToolCard("pdf2text", R.string.tools_card_pdf2text, Icons.AutoMirrored.Filled.Article, TileTone.Teal, label = R.string.tools_tile_pdf2text),
+            PdfToolCard("office", R.string.tools_card_office, Icons.Default.FilePresent, TileTone.Sky, label = R.string.tools_tile_office),
+            PdfToolCard("pdf2img", R.string.tools_card_pdf2img, Icons.Default.PhotoLibrary, TileTone.Coral),
+            PdfToolCard("pdf2text", R.string.tools_card_pdf2text, Icons.AutoMirrored.Filled.Article, TileTone.Teal, label = R.string.tools_ux3_label_pdf2text),
             PdfToolCard("pdf2excel", R.string.tools_card_pdf2excel, Icons.Default.TableChart, TileTone.Teal, beta = true),
             PdfToolCard("extract_images", R.string.tools_card_extract_images, Icons.Default.Collections, TileTone.Coral),
             PdfToolCard("pdfa", R.string.tools_card_pdfa, Icons.Default.Archive, TileTone.Slate, label = R.string.tools_tile_pdfa),
@@ -273,10 +274,10 @@ internal val TOOL_SECTIONS = listOf(
     ToolSection(
         "image", R.string.tools_section_image, listOf(
             PdfToolCard("crop_img", R.string.tools_card_crop_img, Icons.Default.Crop, TileTone.Coral, label = R.string.tools_tile_crop_img),
-            PdfToolCard("compress_img", R.string.tools_card_compress_img, Icons.Default.Compress, TileTone.Amber, label = R.string.tools_tile_compress_img),
+            PdfToolCard("compress_img", R.string.tools_card_compress_img, Icons.Default.PhotoSizeSelectSmall, TileTone.Amber, label = R.string.tools_tile_compress_img),
             PdfToolCard("convert_img", R.string.tools_card_convert_img, Icons.Default.SyncAlt, TileTone.Teal, label = R.string.tools_tile_convert_img),
-            PdfToolCard("resize_img", R.string.tools_card_resize_img, Icons.Default.AspectRatio, TileTone.Sky, label = R.string.tools_tile_resize_img),
-            PdfToolCard("enhance_img", R.string.tools_card_enhance_img, Icons.Default.AutoFixHigh, TileTone.Teal, label = R.string.tools_tile_enhance_img),
+            PdfToolCard("resize_img", R.string.tools_card_resize_img, Icons.Default.AspectRatio, TileTone.Sky, label = R.string.tools_ux3_label_resize),
+            PdfToolCard("enhance_img", R.string.tools_card_enhance_img, Icons.Default.AutoFixHigh, TileTone.Teal, label = R.string.tools_ux3_label_enhance),
             PdfToolCard("img2text", R.string.tools_card_img2text, Icons.AutoMirrored.Filled.TextSnippet, TileTone.Violet, label = R.string.tools_tile_img2text)
         )
     )

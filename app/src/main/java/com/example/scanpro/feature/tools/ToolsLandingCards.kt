@@ -94,7 +94,9 @@ private fun ToolCard(
                 contentDescription = if (description != null) "$name. $description" else name
                 customActions = listOf(CustomAccessibilityAction(pinLabel) { onTogglePin(); true })
             }
-            .padding(horizontal = 8.dp, vertical = 12.dp),
+            // Compact tiles are about 99 dp wide at 360 dp: 2 dp each side leaves the labels about 95 dp, enough for the
+            // longer Indian-language words that broke in the middle at 8 dp.
+            .padding(horizontal = if (compact) 2.dp else 8.dp, vertical = 12.dp),
         horizontalAlignment = if (compact) Alignment.CenterHorizontally else Alignment.Start
     ) {
         if (compact) {
@@ -110,14 +112,17 @@ private fun ToolCard(
                 }
             }
             Spacer(Modifier.height(8.dp))
+            // The short label (U18), in a slot of exactly two lines: every tile in a row is as tall as its neighbours
+            // whether its label takes one line or two, and a label that needs a third is caught by the render test
+            // (ToolsLandingLanguagesTest) instead of being cut off here.
             Text(
-                name,
+                stringResource(tool.label),
                 style = MaterialTheme.typography.labelLarge,
                 textAlign = TextAlign.Center,
-                // Three lines: "PDF to Word, Excel or text" and "Pages per sheet (N-up)" were cut off at two, and the
-                // names are longer still in the Indian languages.
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis
+                minLines = 2,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.testTag(TOOL_LABEL_TAG)
             )
             return@Column
         }
@@ -198,6 +203,9 @@ internal fun WideToolRow(tool: PdfToolCard, pinned: Boolean, onClick: () -> Unit
     }
 }
 
+/** Test tag of the short label under a compact tile. */
+internal const val TOOL_LABEL_TAG = "tool-label"
+
 /** One row of cards, all as tall as the tallest, so a name that wraps doesn't leave its neighbour short. */
 @Composable
 internal fun ToolCardRow(
@@ -241,6 +249,7 @@ internal fun QuickToolChip(tool: PdfToolCard, pinned: Boolean, onClick: () -> Un
     val name = stringResource(tool.title)
     Row(
         Modifier
+            .testTag("recent-${tool.id}")
             .heightIn(min = 48.dp)
             .clip(CircleShape)
             .background(MaterialTheme.colorScheme.surfaceContainerLow)

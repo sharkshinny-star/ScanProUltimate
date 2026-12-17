@@ -29,10 +29,24 @@ class ToolCatalogueTest {
     }
 
     @Test
-    fun mostUsedIsTheOwnersEightInOrderAndEachKeepsItsGroupTile() {
-        assertEquals(listOf("merge", "compress", CONVERT_TO_PDF_ID, "sign", "split", "ocr"), MOST_USED_TOOL_IDS)
-        assertEquals(MOST_USED_TOOL_IDS, toolsById(MOST_USED_TOOL_IDS).map { it.id })
-        MOST_USED_TOOL_IDS.forEach { assertTrue("$it should also be in its group", it in pdfTileIds) }
+    fun noToolHasTwoTilesAndTheEverydayToolsKeepTheirGroupTile() {
+        // U18: the fixed "Most used" row is gone, so no tile appears twice on the PDF tab.
+        assertEquals(pdfTileIds.size, pdfTileIds.toSet().size)
+        listOf("merge", "compress", CONVERT_TO_PDF_ID, "sign", "split", "ocr").forEach { assertTrue("$it has its group tile", it in pdfTileIds) }
+    }
+
+    @Test
+    fun noTwoToolsShareAnIcon() {
+        // U18: six icons were each used for two tools. A chooser tile may wear the icon of the tools it stands for.
+        val clashes = ALL_TOOLS.groupBy { it.icon }.filterValues { it.size > 1 }.values.map { group -> group.map { it.id } }
+        assertTrue("tools sharing an icon: $clashes", clashes.isEmpty())
+        CHOOSER_TILES.forEach { tile ->
+            val members = TOOL_CHOOSERS.getValue(tile.id)
+            val others = ALL_TOOLS.filter { it.icon == tile.icon && it.id !in members }.map { it.id }
+            assertTrue("${tile.id} shares its icon with $others", others.isEmpty())
+        }
+        val tiles = CHOOSER_TILES.map { it.icon }
+        assertEquals("chooser tiles are distinct from each other", tiles.size, tiles.toSet().size)
     }
 
     @Test
@@ -62,12 +76,11 @@ class ToolCatalogueTest {
         CHOOSER_TILES.forEach { tile -> assertEquals(tile.id, 1, tileIds.count { it == tile.id }) }
         TOOL_CHOOSERS.values.flatten().forEach { assertFalse("$it has no tile of its own", it in tileIds) }
         assertEquals(TOOL_CHOOSERS.values.flatten().size, TOOL_CHOOSERS.values.flatten().toSet().size)
-        assertTrue(MOST_USED_TOOL_IDS.none { id -> TOOL_CHOOSERS.values.any { id in it } })
     }
 
     @Test
     fun everyToolIsReachableFromATabAdvancedAChooserOrSearch() {
-        val byTile = pdfTileIds + imageTileIds + MOST_USED_TOOL_IDS + ADVANCED_TOOL_IDS + TOOL_CHOOSERS.values.flatten() + VIEWER_TOOL.id
+        val byTile = pdfTileIds + imageTileIds + ADVANCED_TOOL_IDS + TOOL_CHOOSERS.values.flatten() + VIEWER_TOOL.id
         val searched = (TOOL_SECTIONS.flatMap { it.tools } + VIEWER_TOOL).map { it.id }
         ALL_TOOLS.forEach { tool ->
             assertTrue("${tool.id} is not searchable", tool.id in searched)

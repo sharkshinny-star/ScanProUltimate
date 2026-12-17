@@ -69,8 +69,8 @@ class ToolsPickStepHiltTest {
     }
 
     private fun tapMerge() {
-        compose.onNodeWithTag("tools-list").performScrollToNode(hasTestTag("most-used-merge"))
-        compose.onNodeWithTag("most-used-merge").performClick()
+        compose.onNodeWithTag("tools-list").performScrollToNode(hasTestTag("tile-merge"))
+        compose.onNodeWithTag("tile-merge").performClick()
         compose.waitForIdle()
     }
 
@@ -131,8 +131,8 @@ class ToolsPickStepHiltTest {
     fun aRecentRowRunsASingleFileToolOnThatFile() {
         madeResult("Made earlier.pdf")
         show()
-        compose.onNodeWithTag("tools-list").performScrollToNode(hasTestTag("most-used-compress"))
-        compose.onNodeWithTag("most-used-compress").performClick()
+        compose.onNodeWithTag("tools-list").performScrollToNode(hasTestTag("tile-compress"))
+        compose.onNodeWithTag("tile-compress").performClick()
         compose.waitForIdle()
         // One file: tapping the row is the choice; no tick and no Use button.
         assertEquals(0, compose.onAllNodes(hasTestTag("tool-pick-use")).fetchSemanticsNodes().size)

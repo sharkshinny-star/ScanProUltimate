@@ -450,27 +450,17 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.toolsLanding(
         }
     }
 
-    if (category == ALL_CATEGORIES) {
-        // "Most used" (2026-12-06): the eight everyday jobs first; each also keeps its tile in its own group below.
-        item(key = "most-used", contentType = "tools-header") { PanelHeading(stringResource(R.string.tools_most_used), null) }
-        val rows = toolsById(MOST_USED_TOOL_IDS).chunked(perRow)
-        rows.forEachIndexed { index, row ->
-            item(key = "most-used-$index", contentType = "tools-row") {
-                ToolCardRow(row, perRow, memory, onLaunch, last = index == rows.lastIndex, group = "most-used")
-            }
-        }
-    }
-
     // F140: a heading and then one list item per row of cards, so only the rows on screen are composed when the tab opens
     // (the whole section used to be one item).
     TOOL_SECTIONS.filter { it.id != IMAGE_SECTION_ID && it.tiles.isNotEmpty() && (category == ALL_CATEGORIES || it.id == category) }.forEach { section ->
         item(key = "section-${section.id}", contentType = "tools-header") {
             PanelHeading(stringResource(section.title), section.subtitle.takeIf { it != 0 }?.let { stringResource(it) })
         }
-        // Declutter (2026-11-19): with every group shown, each shows its first two rows (the catalogue lists the
-        // most-used tools first) and "Show all (n)" for the rest. A group chosen with its chip shows all of its tools.
+        // Declutter (2026-11-19): with every group shown, each shows its first two rows and "Show all (n)" for the rest,
+        // but only when that hides at least FOLD_MIN_HIDDEN tiles (U18: a fold over one or two tiles costs a tap to save
+        // a row). A group chosen with its chip shows all of its tools.
         val limit = perRow * PANEL_ROWS
-        val foldable = category == ALL_CATEGORIES && section.tiles.size > limit
+        val foldable = category == ALL_CATEGORIES && section.tiles.size - limit >= FOLD_MIN_HIDDEN
         val open = !foldable || section.id in memory.openSections
         val rows = (if (open) section.tiles else section.tiles.take(limit)).chunked(perRow)
         rows.forEachIndexed { index, row ->

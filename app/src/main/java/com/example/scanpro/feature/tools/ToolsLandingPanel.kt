@@ -199,6 +199,9 @@ internal fun FoldingPanelHeading(text: String, subtitle: String, open: Boolean, 
 /** How many rows of tiles a group shows before its "Show all (n)" (declutter, 2026-11-19). */
 internal const val PANEL_ROWS = 2
 
+/** A group folds only when the fold would hide at least this many tiles; one or two are simply shown (U18). */
+internal const val FOLD_MIN_HIDDEN = 3
+
 /** The foot of a folded group's panel: "Show all (n)" opens the rest of its tools, "Show fewer" folds them again. */
 @Composable
 internal fun PanelShowAll(open: Boolean, total: Int, onToggle: () -> Unit) {
