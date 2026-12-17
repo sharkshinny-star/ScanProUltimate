@@ -769,10 +769,21 @@ object PdfToolsEngine {
                 if (font.getCOSName(COSName.SUBTYPE)?.name == "Type3" && !font.containsKey(COSName.RESOURCES)) return true
             }
         }
-        return used.any { name ->
-            val form = xobjects.getDictionaryObject(COSName.getPDFName(name)) as? COSStream
-            form != null && form.getCOSName(COSName.SUBTYPE) == COSName.FORM && !form.containsKey(COSName.RESOURCES)
-        }
+        val seen = Collections.newSetFromMap(IdentityHashMap<COSBase, Boolean>())
+        return used.any { name -> formRelies(xobjects.getDictionaryObject(COSName.getPDFName(name)) as? COSStream, seen) }
+    }
+
+    /**
+     * Whether [form], or a form drawn inside it at any depth, has no resources of its own and so takes its parent's:
+     * pruning would then drop what it draws (review batch 3, m5). Anything unexpected counts as relying, so nothing is pruned.
+     */
+    private fun formRelies(form: COSStream?, seen: MutableSet<COSBase>, depth: Int = 0): Boolean {
+        if (form == null || form.getCOSName(COSName.SUBTYPE) != COSName.FORM) return false
+        if (!seen.add(form)) return false
+        if (depth > 16) return true
+        val own = form.getDictionaryObject(COSName.RESOURCES) as? COSDictionary ?: return true
+        val inner = own.getDictionaryObject(COSName.XOBJECT) as? COSDictionary ?: return false
+        return inner.keySet().any { key -> formRelies(inner.getDictionaryObject(key) as? COSStream, seen, depth + 1) }
     }
 
     /**

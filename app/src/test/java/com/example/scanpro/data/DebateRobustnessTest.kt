@@ -66,6 +66,30 @@ class DebateRobustnessTest : RepositoryTestBase() {
         }
     }
 
+    @Test fun runningOutOfMemoryOnOnePageFailsTheScanInsteadOfDroppingThePage() = runBlocking {
+        // Review batch 3, M1: out of memory may pass on the automatic retry, so the page must not be left out.
+        renderFailure = { render -> if (render.source.readText() == "raw b.jpg") OutOfMemoryError("test") else null }
+        var skipped = 0
+        try {
+            repository.importImages(photos("a.jpg", "b.jpg", "c.jpg"), PdfQuality.BALANCED, autoTitle = false, onPagesSkipped = { skipped = it })
+            fail("a passing failure fails the scan, so it is retried with every page")
+        } catch (expected: OutOfMemoryError) {
+            // expected
+        }
+        assertEquals(0, skipped)
+        assertTrue(root.listFiles().orEmpty().none { it.isDirectory })
+    }
+
+    @Test fun aReadErrorIsNotMistakenForAnUnreadablePhoto() = runBlocking {
+        renderFailure = { render -> if (render.source.readText() == "raw b.jpg") java.io.IOException("flaky storage") else null }
+        try {
+            repository.importImages(photos("a.jpg", "b.jpg"), PdfQuality.BALANCED, autoTitle = false)
+            fail("a read error fails the scan")
+        } catch (expected: java.io.IOException) {
+            // expected
+        }
+    }
+
     // ---- #21: a rename made while the text is committed
 
     @Test fun aRenameMadeWhileTheTextIsBeingSavedIsNotWrittenOver() = runBlocking {

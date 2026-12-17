@@ -116,11 +116,14 @@ object PageTextRules {
      * Western text almost never has. The accented capitals of French, Spanish, Portuguese and German (À Á Â Ã Ä Ç È É
      * Ê Í Ó Ô Õ Ö Ú Ü Ñ) are left out, because an all-capitals heading is made of them.
      */
-    private const val ODD_LATIN1 = "\u00A2\u00A3\u00A4\u00A5\u00A6\u00A7\u00A8\u00AC\u00AF\u00B4\u00B6\u00B8\u00B9" +
-        "\u00BC\u00BD\u00BE\u00C5\u00C6\u00CB\u00CC\u00CE\u00CF\u00D0\u00D2\u00D9\u00DB\u00DD\u00DE"
+    // Not counted (review batch 3, m3): currency and section signs (\u00A2 \u00A3 \u00A5 \u00A7, common on statements and
+    // statutes), the spacing accents TeX writes before a letter (\u00A8 \u00B4 \u00B8) and the Nordic capitals \u00C5 \u00C6.
+    private const val ODD_LATIN1 = "\u00A4\u00A6\u00AC\u00AF\u00B6\u00B9" +
+        "\u00BC\u00BD\u00BE\u00CB\u00CC\u00CE\u00CF\u00D0\u00D2\u00D9\u00DB\u00DD\u00DE"
 
     private fun isOddGlyph(c: Char): Boolean =
-        c == '\uFFFD' || c in '\uE000'..'\uF8FF' || c in '\u0080'..'\u009F' || c in ODD_LATIN1
+        // Private-use characters are left out too: symbol fonts (Wingdings tick boxes) put them mid-line in real text.
+        c == '\uFFFD' || c in '\u0080'..'\u009F' || c in ODD_LATIN1
 
     /** The visible-character count that decides whether a page is read with OCR: zero when the layer is unreadable. */
     fun usableVisible(layer: String): Int = if (looksUnreadable(layer)) 0 else countVisible(layer)

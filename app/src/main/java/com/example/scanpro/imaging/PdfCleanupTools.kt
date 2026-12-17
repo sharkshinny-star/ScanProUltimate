@@ -374,12 +374,14 @@ object PdfCleanupTools {
                         val key = COSName.getPDFName(name)
                         val image = resources.getXObject(key) as? PDImageXObject ?: continue
                         val cos = image.cosObject
-                        if (cos in finished) continue
+                        // A picture another page already swapped for its recoloured copy gets that copy here too, even
+                        // when this page has resources of its own (review batch 3, m2); one changed in place is done.
                         val already = replacement[cos]
                         if (already != null) {
                             resources.put(key, already)
                             continue
                         }
+                        if (cos in finished) continue
                         finished += cos
                         val grey = isGreyImage(image)
                         when {

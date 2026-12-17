@@ -264,7 +264,7 @@ internal class DocumentStore(
      * page the step changed was redrawn meanwhile, nothing is saved and [PageSetChangedException] says so.
      */
     internal fun commitStructure(snapshot: ScanDocument, newPages: List<ScanPage>, transform: (ScanDocument) -> ScanDocument = { it }): ScanDocument =
-        underMetadataLock { synchronized(pdfLock(snapshot.id)) {
+        synchronized(pdfLock(snapshot.id)) { underMetadataLock {
             val current = requireDocument(snapshot.id)
             fun order(d: ScanDocument) = d.pages.sortedBy { it.position }.map { it.id }
             if (order(snapshot) != order(current)) throw PageSetChangedException(current.pages)
@@ -283,7 +283,7 @@ internal class DocumentStore(
         } }
 
     internal fun commitPages(documentId: String, changes: List<PageChange>, transform: (ScanDocument) -> ScanDocument = { it }): Commit =
-        underMetadataLock { synchronized(pdfLock(documentId)) {
+        synchronized(pdfLock(documentId)) { underMetadataLock {
             val current = requireDocument(documentId)
             val byId = changes.associateBy { it.snapshot.id }
             val dropped = mutableListOf<String>()
@@ -318,7 +318,8 @@ internal class DocumentStore(
     /**
      * Runs [block] holding [metadataLock], the lock a rename, favourite, move or bin change writes under. A commit saves
      * the whole document row, so without it a rename landing between the commit's read and its write was written back
-     * as the old title (B10). Always taken before the document's PDF lock, never after it.
+     * as the old title (B10). Taken inside the document's PDF lock, so a commit waiting for a long PDF rebuild does not
+     * hold up every rename in the library meanwhile (review batch 3, m1); no holder of [metadataLock] takes a PDF lock.
      */
     private fun <T> underMetadataLock(block: () -> T): T = runBlocking { metadataLock.withLock { block() } }
 
@@ -474,7 +475,13 @@ internal class DocumentStore(
         // permanently deleted scan back from those files (S5): it finishes the delete instead.
         val folder = File(doc.pdfPath).parentFile
         folder?.let { DeletingMarker.start(it) }
-        db.deleteDocument(doc.id)
+        try {
+            db.deleteDocument(doc.id)
+        } catch (error: Throwable) {
+            // The record stays, so the marker must go: Recover would otherwise delete a document still in the library.
+            folder?.let { DeletingMarker.clear(it) }
+            throw error
+        }
         folder?.deleteRecursively()
         doc.pages.forEach { ThumbnailStore.forget(context, it.imagePath) }
     }

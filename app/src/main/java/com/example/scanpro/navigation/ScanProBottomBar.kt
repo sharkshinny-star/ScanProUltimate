@@ -48,6 +48,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
@@ -204,7 +206,9 @@ private fun ScanCaption(onClick: () -> Unit, modifier: Modifier = Modifier) {
         modifier = modifier
             .width(ScanGapWidth)
             .padding(horizontal = 4.dp)
-            .clickable(interactionSource = null, indication = null, onClick = onClick)
+            // A tap on the word scans too, but it is not a second control: TalkBack and the 48 dp tap-target checks
+            // see only the Scan button above it (the caption adds no click semantics).
+            .pointerInput(onClick) { detectTapGestures { onClick() } }
             .clearAndSetSemantics { testTag = "scan_caption" }
     )
 }

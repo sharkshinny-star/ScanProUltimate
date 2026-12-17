@@ -33,8 +33,9 @@ internal class DiscardUndoHold(
                 delay(windowMs)
                 deleteSession(sessionId)
             } finally {
-                timers.remove(sessionId)
-                ScanSessionClaims.release(sessionId, ScanSessionClaims.UNDO)
+                // Only this timer's own entry and claim: a newer hold of the same scan keeps both (review batch 3, m4).
+                val self = coroutineContext[Job]
+                if (self != null && timers.remove(sessionId, self)) ScanSessionClaims.release(sessionId, ScanSessionClaims.UNDO)
             }
         }
         if (timer.isActive) timers[sessionId] = timer

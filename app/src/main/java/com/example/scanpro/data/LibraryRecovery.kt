@@ -34,6 +34,7 @@ internal object DeletingMarker {
     const val NAME = ".deleting"
     fun start(folder: File) { runCatching { if (folder.isDirectory) File(folder, NAME).createNewFile() } }
     fun isMarked(folder: File) = File(folder, NAME).exists()
+    fun clear(folder: File) { runCatching { File(folder, NAME).delete() } }
 }
 
 /**

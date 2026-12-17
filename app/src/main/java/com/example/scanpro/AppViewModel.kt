@@ -221,15 +221,18 @@ class AppViewModel @Inject constructor(
                 context.resources.getQuantityString(R.plurals.scan_discarded_pages, pages, pages),
                 actionLabel = context.getString(R.string.common_undo),
                 onAction = {
-                    requestDestination(ScanProDestinations.cameraResume(sessionId))
-                    discardHold.undo(sessionId)
+                    // The timer runs a second past the message, but check anyway: never reopen a scan already deleted.
+                    if (discardHold.isHolding(sessionId)) {
+                        discardHold.undo(sessionId)
+                        requestDestination(ScanProDestinations.cameraResume(sessionId))
+                    }
                 },
                 durationMs = DISCARD_UNDO_MS
             )
         )
     }
 
-    private val discardHold = DiscardUndoHold(viewModelScope, DISCARD_UNDO_MS) { sessionId ->
+    private val discardHold = DiscardUndoHold(viewModelScope, DISCARD_UNDO_MS + DISCARD_HOLD_GRACE_MS) { sessionId ->
         withContext(Dispatchers.IO) { File(scannerSessionRoot(context), sessionId).deleteRecursively() }
     }
 
@@ -592,6 +595,9 @@ class AppViewModel @Inject constructor(
 
 /** How long the Undo message after "Discard" stays up (about 8 s). */
 internal const val DISCARD_UNDO_MS = 8_000L
+
+/** The pages are kept this much longer than the Undo message shows, so a last-moment Undo never finds them gone. */
+internal const val DISCARD_HOLD_GRACE_MS = 1_000L
 
 /** Whether the Google AI Scanner's pages go to the camera's review (Always, When needed) or are saved at once (Never). */
 internal fun googleScanOpensReview(mode: ReviewMode): Boolean = mode != ReviewMode.NEVER

@@ -426,11 +426,14 @@ internal class DocumentImporter(private val store: DocumentStore) {
                         )
                     )
                 } catch (error: Throwable) {
-                    // One photo that cannot be read (S2) must not fail the whole scan, for ever on Retry. A stop, a full
-                    // phone and the like still fail it. The bytes copied into source/ stay in the document's folder.
+                    // One photo Android cannot decode (S2) must not fail the whole scan, for ever on Retry. Anything that
+                    // may pass (out of memory, a read error, a stop, a full phone) still fails the scan, so it is retried
+                    // and stays under "Unsaved scans" with every page (review batch 3, M1).
                     if (!isUnreadablePhoto(error)) throw error
                     SafeLog.w("ScanProImport", "Skipped an unreadable photo", error)
                     rendered.delete()
+                    // No page points at it, so it would only sit in the folder unseen.
+                    source.delete()
                     skipped++
                     if (firstFailure == null) firstFailure = error
                 }
@@ -480,15 +483,12 @@ internal class DocumentImporter(private val store: DocumentStore) {
     }
 
     /**
-     * Whether a failure on one photo of a scan means that photo cannot be read (a damaged or unsupported file, one too
-     * large to decode) rather than something that would stop every page: a stop, a full phone.
+     * Whether a failure on one photo of a scan means that photo cannot be decoded at all (a damaged or unsupported file),
+     * the only case in which the scan is saved without it. Out of memory, read errors, a stop or a full phone may pass on
+     * a retry, so they fail the scan instead and no page is lost (review batch 3, M1).
      */
-    internal fun isUnreadablePhoto(error: Throwable): Boolean = when {
-        error is CancellationException -> false
-        isOutOfSpace(error) -> false
-        error is UserFacingException && error.messageRes == R.string.err_no_space -> false
-        else -> error is Exception || error is OutOfMemoryError
-    }
+    internal fun isUnreadablePhoto(error: Throwable): Boolean =
+        error is UserFacingException && error.messageRes == R.string.err_could_not_decode_image
 
     /** Whether [documentId] was saved before its text was read and is still waiting for [finishScanText]. */
     fun hasPendingText(documentId: String): Boolean = TextPending.read(File(rootDir, documentId)) != null

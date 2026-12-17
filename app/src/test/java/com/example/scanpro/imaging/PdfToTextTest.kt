@@ -220,6 +220,10 @@ class PdfToTextTest {
         // A bulleted list: the private-use bullet that opens each line is not counted.
         assertFalse(unreadable((1..12).joinToString("\n") { "\uF0B7 item number $it with a few words" }))
         assertFalse(unreadable(""))
+        // Review batch 3, m3: a UK statement, a statute's contents, TeX accents and tick boxes stay text.
+        assertFalse(unreadable((1..10).joinToString("\n") { "\u00A3$it.50 paid \u00A3${it}0 \u00A7$it \u00A5$it \u00A2$it" }))
+        assertFalse(unreadable("R\u00B4esum\u00B4e de l\u00B4\u00B4etude, na\u00A8\u0131ve gar\u00B8con, d\u00B4ej\u00B4a vu, \u00B4el\u00B4eve"))
+        assertFalse(unreadable((1..10).joinToString("\n") { "Item $it \uF0FE done \uF0A8 open \u00C5RHUS \u00C6RE" }))
         assertTrue(unreadable(krutiDevLine + "\n" + krutiDevLine))
         assertTrue(unreadable("abc \uFFFD\uFFFD\uFFFD\uFFFD\uFFFD\uFFFD\uFFFD\uFFFD def"))
         assertEquals(0, PageTextRules.usableVisible(krutiDevLine))
