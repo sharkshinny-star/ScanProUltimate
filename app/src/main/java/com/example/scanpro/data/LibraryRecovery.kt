@@ -51,6 +51,9 @@ internal object DeletingMarker {
  * with no edits, the first rotate or filter would render the page again from the unredacted photo and quietly bring
  * back what had been blacked out. The price is that a recovered page's crop cannot be widened again.
  */
+/** Half-finished imports found in the library folder: how many, and the room they take. */
+data class UnfinishedImports(val count: Int, val bytes: Long)
+
 internal class LibraryRecovery(private val store: DocumentStore) {
     private class Found(val file: File, val index: Int?, val pageId: String)
 
@@ -80,6 +83,43 @@ internal class LibraryRecovery(private val store: DocumentStore) {
         }
         recovered
     }
+
+    /**
+     * O15 (owner, 2026-12-17): imports that were cut short are never deleted by themselves; Settings > Backup shows how
+     * much room they take, with a Delete button behind a confirmation. Counted: folders with no record, still marked
+     * [ImportMarker], not mid-delete, and untouched for [UNFINISHED_IMPORT_QUIET_MS], so an import still running (or one
+     * running in another task) is never offered for deletion.
+     */
+    fun unfinishedImports(now: Long = System.currentTimeMillis()): List<File> =
+        store.rootDir.listFiles { file -> file.isDirectory }.orEmpty().filter { folder ->
+            ImportMarker.isUnfinished(folder) && !DeletingMarker.isMarked(folder) &&
+                now - newestChange(folder) >= UNFINISHED_IMPORT_QUIET_MS && !store.db.hasDocument(folder.name)
+        }.sortedBy { it.name }
+
+    /** How many half-finished imports there are and the bytes they hold, for the Recover card. */
+    suspend fun unfinishedImportUsage(now: Long = System.currentTimeMillis()): UnfinishedImports = withContext(Dispatchers.IO) {
+        val folders = unfinishedImports(now)
+        UnfinishedImports(folders.size, folders.sumOf { folderBytes(it) })
+    }
+
+    /**
+     * Deletes the half-finished imports, after the user confirmed it. Each folder is checked again just before it goes,
+     * so a folder that gained a record or was touched since the count is kept. Returns how many were deleted.
+     */
+    suspend fun deleteUnfinishedImports(now: Long = System.currentTimeMillis()): Int = withContext(Dispatchers.IO) {
+        var deleted = 0
+        for (folder in unfinishedImports(now)) {
+            coroutineContext.ensureActive()
+            if (folder.deleteRecursively()) deleted++
+        }
+        deleted
+    }
+
+    private fun newestChange(folder: File): Long =
+        folder.walkTopDown().maxOfOrNull { it.lastModified() } ?: folder.lastModified()
+
+    private fun folderBytes(folder: File): Long =
+        folder.walkTopDown().filter { it.isFile }.sumOf { it.length() }
 
     private fun rebuild(folder: File): ScanDocument? {
         // Pages the user deleted whose files were still waiting for the Undo window: never brought back (F293).
@@ -126,11 +166,14 @@ internal class LibraryRecovery(private val store: DocumentStore) {
         )
     }
 
-    private companion object {
+    companion object {
+        /** How long a half-finished import must have been left alone before it is offered for deletion. */
+        const val UNFINISHED_IMPORT_QUIET_MS = 60L * 60 * 1000
+
         /**
          * "page_003_<id>.jpg" (an imported or scanned page), "book_003_<id>.jpg" (half of a split spread) or the older
          * "book_<id>.jpg" with no position. Ids are UUIDs, which hold no underscore, so a leading "digits_" is always a position.
          */
-        val RENDERED_NAME = Regex("""(?:page_(\d+)_|book_(?:(\d+)_)?)(.+)\.jpg""")
+        private val RENDERED_NAME = Regex("""(?:page_(\d+)_|book_(?:(\d+)_)?)(.+)\.jpg""")
     }
 }

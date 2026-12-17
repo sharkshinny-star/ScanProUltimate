@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_ux3_group_backup_restore">காப்புப்பிரதி மற்றும் மீட்டமைப்பு</string>
+    <string name="settings_ux3_group_automatic">தானியங்கி</string>
+    <string name="settings_ux3_group_reminder">நினைவூட்டல்</string>
+    <string name="settings_ux3_restore_subtitle">ScanAnyTime காப்புப்பிரதியிலிருந்து ஓர் ஆவணத்தைத் திரும்பக் கொண்டுவரவும்</string>
+    <string name="settings_ux3_leftovers_title">பாதியில் நின்ற இறக்குமதிகள்</string>
+    <plurals name="settings_ux3_leftovers_summary">
+        <item quantity="one">%1$d இறக்குமதி பாதியில் நின்றது · %2$s</item>
+        <item quantity="other">%1$d இறக்குமதிகள் பாதியில் நின்றன · %2$s</item>
+    </plurals>
+    <string name="settings_ux3_leftovers_delete">நீக்கு</string>
+    <string name="settings_ux3_leftovers_confirm_title">பாதியில் நின்ற இறக்குமதிகளை நீக்கவா?</string>
+    <string name="settings_ux3_leftovers_confirm_body">பாதியில் நின்ற இறக்குமதிகளின் %1$s பக்கங்கள் நீக்கப்படும். அவற்றைத் திரும்பப் பெற முடியாது. பக்கங்களை வைத்திருக்க, அதற்குப் பதிலாக “காணாமல் போன ஆவணங்களை மீட்டெடு” என்பதைப் பயன்படுத்தவும்.</string>
+    <string name="settings_ux3_leftovers_deleting">பாதியில் நின்ற இறக்குமதிகள் நீக்கப்படுகின்றன…</string>
+    <plurals name="settings_ux3_leftovers_deleted">
+        <item quantity="one">%d பாதியில் நின்ற இறக்குமதி நீக்கப்பட்டது</item>
+        <item quantity="other">%d பாதியில் நின்ற இறக்குமதிகள் நீக்கப்பட்டன</item>
+    </plurals>
+</resources>

@@ -18,6 +18,7 @@ import com.example.scanpro.data.DEFAULT_NOTIFY_BACKUP
 import com.example.scanpro.data.DEFAULT_HYDRATION_REMINDERS
 import com.example.scanpro.data.DocumentLibrary
 import com.example.scanpro.data.DocumentRepository
+import com.example.scanpro.data.UnfinishedImports
 import com.example.scanpro.model.OcrScript
 import com.example.scanpro.data.OversizedPdfs
 import com.example.scanpro.core.util.formatBytes
@@ -70,7 +71,30 @@ class SettingsViewModel @Inject constructor(
         _reclaimable.value = runCatching { repository.oversizedPdfs() }.getOrNull()?.takeIf { it.count > 0 }
     }
 
-    init { viewModelScope.launch { refreshReclaimable() } }
+    init {
+        viewModelScope.launch { refreshReclaimable() }
+        viewModelScope.launch { refreshUnfinishedImports() }
+    }
+
+    // O15: half-finished imports and the room they take; null while there are none (or before the count ends).
+    private val _unfinishedImports = MutableStateFlow<UnfinishedImports?>(null)
+    val unfinishedImports: StateFlow<UnfinishedImports?> = _unfinishedImports
+
+    private suspend fun refreshUnfinishedImports() {
+        _unfinishedImports.value = runCatching { repository.unfinishedImportUsage() }.getOrNull()?.takeIf { it.count > 0 }
+    }
+
+    /** Deletes the half-finished imports; called only from the confirmation dialog (never automatically, O15). */
+    fun deleteUnfinishedImports() {
+        operations.enqueue(context.getString(R.string.settings_ux3_leftovers_deleting), null) {
+            try {
+                val count = repository.deleteUnfinishedImports()
+                operations.showMessage(context.resources.getQuantityString(R.plurals.settings_ux3_leftovers_deleted, count, count))
+            } finally {
+                refreshUnfinishedImports()
+            }
+        }
+    }
 
     /**
      * What to offer: the reclaimable PDFs, unless the user closed the card and not much more has piled up since
@@ -121,7 +145,7 @@ class SettingsViewModel @Inject constructor(
     /** Looks for scans stored on the device that have no record, and adds them back to the library. */
     fun recoverLibrary() {
         operations.enqueue(context.getString(R.string.settings_recover_running), null) {
-            val count = repository.recoverOrphanedDocuments()
+            val count = try { repository.recoverOrphanedDocuments() } finally { refreshUnfinishedImports() }
             operations.showMessage(
                 if (count == 0) context.getString(R.string.settings_recover_none)
                 else context.resources.getQuantityString(R.plurals.settings_recover_done, count, count)

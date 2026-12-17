@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_ux3_group_backup_restore">बैकअप और रीस्टोर</string>
+    <string name="settings_ux3_group_automatic">स्वचालित</string>
+    <string name="settings_ux3_group_reminder">रिमाइंडर</string>
+    <string name="settings_ux3_restore_subtitle">ScanAnyTime बैकअप से कोई दस्तावेज़ वापस लाएँ</string>
+    <string name="settings_ux3_leftovers_title">अधूरे इम्पोर्ट</string>
+    <plurals name="settings_ux3_leftovers_summary">
+        <item quantity="one">%1$d इम्पोर्ट बीच में रुका · %2$s</item>
+        <item quantity="other">%1$d इम्पोर्ट बीच में रुके · %2$s</item>
+    </plurals>
+    <string name="settings_ux3_leftovers_delete">हटाएँ</string>
+    <string name="settings_ux3_leftovers_confirm_title">अधूरे इम्पोर्ट हटाएँ?</string>
+    <string name="settings_ux3_leftovers_confirm_body">इससे बीच में रुके इम्पोर्ट के %1$s पेज हट जाएँगे। इन्हें वापस नहीं लाया जा सकता। पेज रखने के लिए, इसके बजाय “गायब डॉक्यूमेंट रिकवर करें” का उपयोग करें।</string>
+    <string name="settings_ux3_leftovers_deleting">अधूरे इम्पोर्ट हटाए जा रहे हैं…</string>
+    <plurals name="settings_ux3_leftovers_deleted">
+        <item quantity="one">%d अधूरा इम्पोर्ट हटाया गया</item>
+        <item quantity="other">%d अधूरे इम्पोर्ट हटाए गए</item>
+    </plurals>
+</resources>

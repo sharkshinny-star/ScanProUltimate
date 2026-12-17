@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_ux3_group_backup_restore">ബാക്കപ്പും പുനഃസ്ഥാപനവും</string>
+    <string name="settings_ux3_group_automatic">സ്വയമേവ</string>
+    <string name="settings_ux3_group_reminder">ഓർമ്മപ്പെടുത്തൽ</string>
+    <string name="settings_ux3_restore_subtitle">ScanAnyTime ബാക്കപ്പിൽ നിന്ന് ഒരു പ്രമാണം തിരികെ കൊണ്ടുവരിക</string>
+    <string name="settings_ux3_leftovers_title">പാതിയിൽ നിന്ന ഇമ്പോർട്ടുകൾ</string>
+    <plurals name="settings_ux3_leftovers_summary">
+        <item quantity="one">%1$d ഇമ്പോർട്ട് പാതിയിൽ നിന്നു · %2$s</item>
+        <item quantity="other">%1$d ഇമ്പോർട്ടുകൾ പാതിയിൽ നിന്നു · %2$s</item>
+    </plurals>
+    <string name="settings_ux3_leftovers_delete">ഇല്ലാതാക്കുക</string>
+    <string name="settings_ux3_leftovers_confirm_title">പാതിയിൽ നിന്ന ഇമ്പോർട്ടുകൾ ഇല്ലാതാക്കണോ?</string>
+    <string name="settings_ux3_leftovers_confirm_body">പാതിയിൽ നിന്ന ഇമ്പോർട്ടുകളുടെ %1$s പേജുകൾ ഇത് നീക്കം ചെയ്യും. അവ തിരികെ കൊണ്ടുവരാൻ കഴിയില്ല. പേജുകൾ സൂക്ഷിക്കാൻ, പകരം “കാണാതായ ഡോക്യുമെന്റുകൾ വീണ്ടെടുക്കുക” ഉപയോഗിക്കുക.</string>
+    <string name="settings_ux3_leftovers_deleting">പാതിയിൽ നിന്ന ഇമ്പോർട്ടുകൾ ഇല്ലാതാക്കുന്നു…</string>
+    <plurals name="settings_ux3_leftovers_deleted">
+        <item quantity="one">%d പാതിയിൽ നിന്ന ഇമ്പോർട്ട് ഇല്ലാതാക്കി</item>
+        <item quantity="other">%d പാതിയിൽ നിന്ന ഇമ്പോർട്ടുകൾ ഇല്ലാതാക്കി</item>
+    </plurals>
+</resources>

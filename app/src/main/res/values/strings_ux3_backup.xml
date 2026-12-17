@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_ux3_group_backup_restore">Back up and restore</string>
+    <string name="settings_ux3_group_automatic">Automatic</string>
+    <string name="settings_ux3_group_reminder">Reminder</string>
+    <string name="settings_ux3_restore_subtitle">Bring back a document from a ScanAnyTime backup</string>
+    <string name="settings_ux3_leftovers_title">Half-finished imports</string>
+    <plurals name="settings_ux3_leftovers_summary">
+        <item quantity="one">%1$d import cut short · %2$s</item>
+        <item quantity="other">%1$d imports cut short · %2$s</item>
+    </plurals>
+    <string name="settings_ux3_leftovers_delete">Delete</string>
+    <string name="settings_ux3_leftovers_confirm_title">Delete half-finished imports?</string>
+    <string name="settings_ux3_leftovers_confirm_body">This removes %1$s of pages from imports that were cut short. They can’t be brought back. To keep the pages, use “Recover missing documents” instead.</string>
+    <string name="settings_ux3_leftovers_deleting">Deleting half-finished imports…</string>
+    <plurals name="settings_ux3_leftovers_deleted">
+        <item quantity="one">%d half-finished import deleted</item>
+        <item quantity="other">%d half-finished imports deleted</item>
+    </plurals>
+</resources>

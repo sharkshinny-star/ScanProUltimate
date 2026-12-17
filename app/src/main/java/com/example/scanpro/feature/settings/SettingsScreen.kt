@@ -1,6 +1,7 @@
 package com.example.scanpro.feature.settings
 
 import android.os.Build
+import com.example.scanpro.data.UnfinishedImports
 
 import com.example.scanpro.core.designsystem.MotionTokens
 
@@ -111,6 +112,7 @@ fun SettingsRoute(
     val busy by viewModel.busy.collectAsStateWithLifecycle()
     val lastBackupAt by viewModel.lastBackupAt.collectAsStateWithLifecycle()
     val reclaimable by viewModel.freeSpaceOffer.collectAsStateWithLifecycle()
+    val unfinishedImports by viewModel.unfinishedImports.collectAsStateWithLifecycle()
     val freeingUp by viewModel.freeingUp.collectAsStateWithLifecycle()
     val notifyFinished by viewModel.notifyFinished.collectAsStateWithLifecycle()
     val notifyFailures by viewModel.notifyFailures.collectAsStateWithLifecycle()
@@ -183,6 +185,8 @@ fun SettingsRoute(
         onFreeUpSpace = viewModel::freeUpSpace,
         onDismissFreeSpace = viewModel::dismissFreeSpace,
         onRecoverLibrary = viewModel::recoverLibrary,
+        unfinishedImports = unfinishedImports,
+        onDeleteUnfinishedImports = viewModel::deleteUnfinishedImports,
         bottomBar = bottomBar,
         onTab = onTab,
         onScan = onScan,
@@ -218,6 +222,8 @@ fun SettingsScreen(
     onHomeTipsChange: (Boolean) -> Unit = {},
     onRestoreBackup: (Uri, String) -> Unit = { _, _ -> },
     onRecoverLibrary: () -> Unit = {},
+    unfinishedImports: UnfinishedImports? = null,
+    onDeleteUnfinishedImports: () -> Unit = {},
     trashRetentionDays: Int = DEFAULT_TRASH_RETENTION_DAYS,
     scannerEngine: ScannerEngine = ScannerEngine.SCANPRO_NATIVE,
     onScannerEngineChange: (ScannerEngine) -> Unit = {},
@@ -427,6 +433,8 @@ fun SettingsScreen(
                                 onBackupAll = onBackupAll,
                                 onRestoreBackup = onRestoreBackup,
                                 onRecoverLibrary = onRecoverLibrary,
+                                unfinishedImports = unfinishedImports,
+                                onDeleteUnfinishedImports = onDeleteUnfinishedImports,
                                 notifications = notifications
                             )
                             SettingsPage.RECYCLE_BIN -> RecycleBinPage(

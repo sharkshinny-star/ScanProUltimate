@@ -179,6 +179,9 @@ class DocumentRepository @Inject constructor(
 
     /** Rebuilds documents whose files are on the device but whose records are gone; returns how many came back. */
     suspend fun recoverOrphanedDocuments(): Int = recovery.recoverOrphanedDocuments()
+    /** O15: half-finished imports, offered for deletion in Settings > Backup (never deleted without the user's yes). */
+    suspend fun unfinishedImportUsage(): UnfinishedImports = recovery.unfinishedImportUsage()
+    suspend fun deleteUnfinishedImports(): Int = recovery.deleteUnfinishedImports()
 
     /** R289: the message for a library found corrupt at start-up, once, or null. */
     suspend fun takeLibraryRecoveryMessageRes(): Int? = withContext(Dispatchers.IO) { db.takeRecoveryMessageRes() }

@@ -10,7 +10,17 @@ import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.AutoDelete
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Restore
-import androidx.compose.material.icons.rounded.SettingsBackupRestore
+import androidx.compose.material.icons.rounded.FindInPage
+import androidx.compose.material.icons.rounded.FolderDelete
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.example.scanpro.core.util.formatBytes
+import com.example.scanpro.data.UnfinishedImports
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Icon
@@ -44,6 +54,10 @@ internal fun BackupPage(
     onBackupAll: (Uri, String) -> Unit,
     onRestoreBackup: (Uri, String) -> Unit,
     onRecoverLibrary: () -> Unit,
+    /** O15: half-finished imports found in the library folder, or null when there are none. */
+    unfinishedImports: UnfinishedImports? = null,
+    /** Deletes them; only ever called from the confirmation dialog. */
+    onDeleteUnfinishedImports: () -> Unit = {},
     /** The Backup reminder switch lives here (it was on the Notifications page); the permission flow is shared with that page. */
     notifications: NotificationSettings = NotificationSettings()
 ) = SettingsPageColumn {
@@ -96,7 +110,8 @@ internal fun BackupPage(
     }
     val nothingToBackUp = stringResource(R.string.settings_backup_nothing)
 
-    SettingsGroup {
+    // A heading on every card (D9): Back up and restore, Automatic, Reminder, Advanced.
+    SettingsGroup(header = stringResource(R.string.settings_ux3_group_backup_restore)) {
         // The summary is the backup's state; a nudge only makes sense when there is something to lose.
         val warn = lastBackupAt <= 0L && documentCount > 0
         SettingsRow(
@@ -114,7 +129,8 @@ internal fun BackupPage(
         SettingsRow(
             title = stringResource(R.string.settings_restore_backup),
             icon = Icons.Rounded.Restore,
-            summary = stringResource(R.string.settings_restore_backup_subtitle),
+            // Plain words, no file extension (D10).
+            summary = stringResource(R.string.settings_ux3_restore_subtitle),
             enabled = !busy,
             onClick = { backupPicker.launchOrExplain(context, arrayOf("*/*")) }
         )
@@ -124,7 +140,7 @@ internal fun BackupPage(
 
     // Its own status card above the reminder's card, never a row inside it (D6).
     if (!notifications.canPost) NotificationsOffBanner(asker)
-    SettingsGroup {
+    SettingsGroup(header = stringResource(R.string.settings_ux3_group_reminder)) {
         SettingsSwitchRow(
             title = stringResource(R.string.settings_notify_backup_title),
             icon = Icons.Rounded.Notifications,
@@ -137,10 +153,49 @@ internal fun BackupPage(
     SettingsGroup(header = stringResource(R.string.settings_group_advanced)) {
         SettingsRow(
             title = stringResource(R.string.settings_recover_library),
-            icon = Icons.Rounded.SettingsBackupRestore,
+            // A find icon (D9): the restore arrow looked like Restore's history arrow.
+            icon = Icons.Rounded.FindInPage,
             summary = stringResource(R.string.settings_recover_library_subtitle),
             enabled = !busy,
             onClick = onRecoverLibrary
+        )
+        if (unfinishedImports != null) UnfinishedImportsRow(unfinishedImports, busy, onDeleteUnfinishedImports)
+    }
+}
+
+/**
+ * O15: imports cut short leave their pages in the library folder, where Recover can bring them back. This row says how
+ * many there are and how much room they take, and deletes them only after the user confirms (never by itself).
+ */
+@Composable
+private fun UnfinishedImportsRow(leftovers: UnfinishedImports, busy: Boolean, onDelete: () -> Unit) {
+    val context = LocalContext.current
+    var confirm by rememberSaveable { mutableStateOf(false) }
+    val size = formatBytes(context, leftovers.bytes)
+    SettingsRow(
+        title = stringResource(R.string.settings_ux3_leftovers_title),
+        icon = Icons.Rounded.FolderDelete,
+        summary = pluralStringResource(R.plurals.settings_ux3_leftovers_summary, leftovers.count, leftovers.count, size),
+        enabled = !busy,
+        trailing = {
+            TextButton(onClick = { confirm = true }, enabled = !busy, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.settings_ux3_leftovers_delete))
+            }
+        }
+    )
+    if (confirm) {
+        AlertDialog(
+            onDismissRequest = { confirm = false },
+            icon = { Icon(Icons.Rounded.FolderDelete, contentDescription = null) },
+            title = { Text(stringResource(R.string.settings_ux3_leftovers_confirm_title)) },
+            text = { Text(stringResource(R.string.settings_ux3_leftovers_confirm_body, size)) },
+            confirmButton = {
+                TextButton(
+                    onClick = { confirm = false; onDelete() },
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                ) { Text(stringResource(R.string.settings_ux3_leftovers_delete)) }
+            },
+            dismissButton = { TextButton(onClick = { confirm = false }) { Text(stringResource(R.string.common_cancel)) } }
         )
     }
 }

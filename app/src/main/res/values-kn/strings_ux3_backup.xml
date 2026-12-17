@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_ux3_group_backup_restore">ಬ್ಯಾಕಪ್ ಮತ್ತು ಮರುಸ್ಥಾಪನೆ</string>
+    <string name="settings_ux3_group_automatic">ಸ್ವಯಂಚಾಲಿತ</string>
+    <string name="settings_ux3_group_reminder">ಜ್ಞಾಪನೆ</string>
+    <string name="settings_ux3_restore_subtitle">ScanAnyTime ಬ್ಯಾಕಪ್‌ನಿಂದ ದಾಖಲೆಯನ್ನು ಮರಳಿ ತನ್ನಿ</string>
+    <string name="settings_ux3_leftovers_title">ಅಪೂರ್ಣ ಆಮದುಗಳು</string>
+    <plurals name="settings_ux3_leftovers_summary">
+        <item quantity="one">%1$d ಆಮದು ಅರ್ಧದಲ್ಲಿ ನಿಂತಿದೆ · %2$s</item>
+        <item quantity="other">%1$d ಆಮದುಗಳು ಅರ್ಧದಲ್ಲಿ ನಿಂತಿವೆ · %2$s</item>
+    </plurals>
+    <string name="settings_ux3_leftovers_delete">ಅಳಿಸಿ</string>
+    <string name="settings_ux3_leftovers_confirm_title">ಅಪೂರ್ಣ ಆಮದುಗಳನ್ನು ಅಳಿಸಬೇಕೆ?</string>
+    <string name="settings_ux3_leftovers_confirm_body">ಅರ್ಧದಲ್ಲಿ ನಿಂತ ಆಮದುಗಳ %1$s ಪುಟಗಳನ್ನು ಇದು ಅಳಿಸುತ್ತದೆ. ಅವುಗಳನ್ನು ಮರಳಿ ತರಲು ಸಾಧ್ಯವಿಲ್ಲ. ಪುಟಗಳನ್ನು ಉಳಿಸಲು, ಬದಲಿಗೆ “ಕಾಣೆಯಾದ ಡಾಕ್ಯುಮೆಂಟ್‌ಗಳನ್ನು ಮರುಪಡೆಯಿರಿ” ಬಳಸಿ.</string>
+    <string name="settings_ux3_leftovers_deleting">ಅಪೂರ್ಣ ಆಮದುಗಳನ್ನು ಅಳಿಸಲಾಗುತ್ತಿದೆ…</string>
+    <plurals name="settings_ux3_leftovers_deleted">
+        <item quantity="one">%d ಅಪೂರ್ಣ ಆಮದು ಅಳಿಸಲಾಗಿದೆ</item>
+        <item quantity="other">%d ಅಪೂರ್ಣ ಆಮದುಗಳನ್ನು ಅಳಿಸಲಾಗಿದೆ</item>
+    </plurals>
+</resources>

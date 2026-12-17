@@ -56,6 +56,7 @@ internal fun ScheduledBackupSection() {
     }
     ScheduledBackupGroup(
         state = state,
+        header = stringResource(R.string.settings_ux3_group_automatic),
         onTurnOn = { picker.launchOrExplain(context, documentsFolderUri()) },
         onTurnOff = {
             ScheduledBackupScheduler.cancel(context)
@@ -74,12 +75,14 @@ internal fun ScheduledBackupSection() {
 @Composable
 internal fun ScheduledBackupGroup(
     state: ScheduledBackupState,
+    /** The card's heading on the Backup page ("Automatic", D9). */
+    header: String? = null,
     onTurnOn: () -> Unit,
     onTurnOff: () -> Unit,
     onEveryDays: (Int) -> Unit
 ) {
     val context = LocalContext.current
-    SettingsGroup {
+    SettingsGroup(header = header) {
         if (!state.enabled) {
             SettingsRow(
                 title = stringResource(R.string.settings_backup_auto_title),

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_ux3_group_backup_restore">బ్యాకప్ మరియు రీస్టోర్</string>
+    <string name="settings_ux3_group_automatic">ఆటోమేటిక్</string>
+    <string name="settings_ux3_group_reminder">రిమైండర్</string>
+    <string name="settings_ux3_restore_subtitle">ScanAnyTime బ్యాకప్ నుండి పత్రాన్ని తిరిగి తీసుకురండి</string>
+    <string name="settings_ux3_leftovers_title">అసంపూర్ణ ఇంపోర్ట్‌లు</string>
+    <plurals name="settings_ux3_leftovers_summary">
+        <item quantity="one">%1$d ఇంపోర్ట్ మధ్యలో ఆగింది · %2$s</item>
+        <item quantity="other">%1$d ఇంపోర్ట్‌లు మధ్యలో ఆగాయి · %2$s</item>
+    </plurals>
+    <string name="settings_ux3_leftovers_delete">తొలగించు</string>
+    <string name="settings_ux3_leftovers_confirm_title">అసంపూర్ణ ఇంపోర్ట్‌లను తొలగించాలా?</string>
+    <string name="settings_ux3_leftovers_confirm_body">మధ్యలో ఆగిన ఇంపోర్ట్‌ల %1$s పేజీలు తొలగించబడతాయి. వాటిని తిరిగి తీసుకురాలేరు. పేజీలను ఉంచుకోవాలంటే, బదులుగా “కనిపించని డాక్యుమెంట్లను రికవర్ చేయండి” ఉపయోగించండి.</string>
+    <string name="settings_ux3_leftovers_deleting">అసంపూర్ణ ఇంపోర్ట్‌లు తొలగించబడుతున్నాయి…</string>
+    <plurals name="settings_ux3_leftovers_deleted">
+        <item quantity="one">%d అసంపూర్ణ ఇంపోర్ట్ తొలగించబడింది</item>
+        <item quantity="other">%d అసంపూర్ణ ఇంపోర్ట్‌లు తొలగించబడ్డాయి</item>
+    </plurals>
+</resources>
