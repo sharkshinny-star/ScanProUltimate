@@ -191,6 +191,41 @@ class PdfToTextTest {
         throw AssertionError()
     }
 
+    // A legacy Indian-font page (Kruti Dev and the like) has a text layer made of glyph codes; it is read with OCR (#18).
+    private val krutiDevLine = "\u00BCjk\u00C6\u00DDh; \u00A2fK\u00A6k \u00BDfodkl \u00BCvkS|ksfxd\u00BD \u00A7kk\u00BE\u00CCk \u00D2\u00DBl\u00DEk"
+
+    @Test
+    fun aPageWhoseTextLayerIsLegacyFontGlyphCodesIsReadWithOcr() {
+        val file = pdf("legacy.pdf", listOf(krutiDevLine, "A normal English page with enough words to be real text."))
+        val asked = mutableListOf<Int>()
+        val pages = read(file) { index -> asked += index; "\u0928\u092E\u0938\u094D\u0924\u0947" }
+        assertEquals(listOf(0), asked)
+        assertEquals(PageTextSource.OCR, pages[0].source)
+        assertEquals(PageTextSource.TEXT_LAYER, pages[1].source)
+        // Make searchable counts pages the same way, so it OCRs the legacy page and keeps the real one.
+        val counts = PDDocument.load(file).use { PageTextRules.visibleCharsPerPage(it) }
+        assertEquals(0, counts[0])
+        assertTrue(counts[1] > 0)
+    }
+
+    @Test
+    fun ordinaryTextIsNeverMistakenForLegacyFontGlyphs() {
+        val unreadable = PageTextRules::looksUnreadable
+        assertFalse(unreadable("The quick brown fox jumps over the lazy dog. Price: 25 \u00B0C, 5 m\u00B2, 10 \u00B1 2."))
+        assertFalse(unreadable("\u00C9t\u00E9 \u00E0 l'\u00E9cole, o\u00F9 l'\u00E9l\u00E8ve \u00E9tudie la fran\u00E7aise. \u00AB Bonjour \u00BB, dit-il."))
+        assertFalse(unreadable("\u00BFC\u00F3mo est\u00E1s? \u00A1Ma\u00F1ana es el 1\u00BA de mayo! Educaci\u00F3n y informaci\u00F3n."))
+        assertFalse(unreadable("\u00DCBER DIE \u00C4NDERUNG DER \u00D6FFENTLICHEN \u00C7ARS\u00C9 \u00C9COLE \u00C0 L'\u00C9TUDE \u00D1OQUI"))
+        assertFalse(unreadable("\u0928\u092E\u0938\u094D\u0924\u0947 \u092D\u093E\u0930\u0924 \u0938\u0930\u0915\u093E\u0930 \u0915\u0947 \u0935\u093F\u0915\u093E\u0938 \u0939\u0947\u0924\u0941 \u092F\u094B\u091C\u0928\u093E"))
+        assertFalse(unreadable("\u0BA4\u0BAE\u0BBF\u0BB4\u0BCD \u0BAE\u0BCA\u0BB4\u0BBF \u0B87\u0BA9\u0BBF\u0BAE\u0BC8\u0BAF\u0BBE\u0BA9\u0BA4\u0BC1"))
+        // A bulleted list: the private-use bullet that opens each line is not counted.
+        assertFalse(unreadable((1..12).joinToString("\n") { "\uF0B7 item number $it with a few words" }))
+        assertFalse(unreadable(""))
+        assertTrue(unreadable(krutiDevLine + "\n" + krutiDevLine))
+        assertTrue(unreadable("abc \uFFFD\uFFFD\uFFFD\uFFFD\uFFFD\uFFFD\uFFFD\uFFFD def"))
+        assertEquals(0, PageTextRules.usableVisible(krutiDevLine))
+        assertEquals(5, PageTextRules.usableVisible("hello"))
+    }
+
     private fun read(file: File, ocr: suspend (Int) -> String): List<PdfTextPage> = runBlocking {
         PDDocument.load(file).use { document -> PdfToTextEngine.readPages(document, ocr) }
     }

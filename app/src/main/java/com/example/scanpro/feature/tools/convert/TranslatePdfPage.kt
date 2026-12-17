@@ -16,7 +16,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilterChip
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -80,7 +80,8 @@ internal fun TranslatePdfPage(uri: Uri, onDismiss: () -> Unit) {
     val downloadPrefs = remember { TranslationDownloadPrefs(context) }
     val noText = stringResource(R.string.tools_translate_no_text)
     val failed = stringResource(R.string.doc_translation_failed)
-    val targetLabel = TranslationEngine.commonTargets.firstOrNull { it.languageTag == target }?.label ?: target
+    val displayLocale = LocalConfiguration.current.locales[0]
+    val targetLabel = TranslationEngine.labelFor(target, displayLocale)
 
     fun start() {
         scope.launch {
@@ -138,19 +139,7 @@ internal fun TranslatePdfPage(uri: Uri, onDismiss: () -> Unit) {
         PickedFileRow(uri)
         ToolHint(stringResource(R.string.tools_translate_body))
         ToolSection(stringResource(R.string.doc_translate_to)) {
-            androidx.compose.foundation.layout.FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                TranslationEngine.commonTargets.forEach { option ->
-                    FilterChip(
-                        selected = target == option.languageTag,
-                        onClick = { target = option.languageTag },
-                        label = { Text(option.label) },
-                        modifier = Modifier.heightIn(min = 48.dp)
-                    )
-                }
-            }
+            TranslateTargetMenu(selectedTag = target, onSelect = { target = it })
         }
         if (result.isNotEmpty()) {
             ToolSection(stringResource(R.string.doc_translate)) {

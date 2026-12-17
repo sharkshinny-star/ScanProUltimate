@@ -78,6 +78,53 @@ object PageTextRules {
 
     fun countVisible(text: String): Int = text.count { !it.isWhitespace() }
 
+    /** A text layer needs at least this many odd characters, and [GARBLED_SHARE] of its visible ones, to be called unreadable. */
+    const val GARBLED_MIN_CHARS = 8
+    const val GARBLED_SHARE = 0.03
+
+    /**
+     * True when [layer] is a text layer that cannot be read as text. Old Indian-language PDFs (Kruti Dev, Chanakya,
+     * Bamini and the like) store Hindi or Tamil as Latin glyph codes, so PDFBox returns letters, upper-case accented
+     * letters and symbols such as "ç", "Ç", "¼", "½", "Ì", with the real words nowhere in it; a few fonts give U+FFFD
+     * or private-use characters instead. Such a page has to be read with OCR like a scan.
+     *
+     * Deliberately cautious: it counts only characters that ordinary English, French, German, Spanish and Portuguese
+     * text almost never uses (a few Latin-1 symbols and capitals, U+FFFD, C1 controls, private-use characters
+     * that are not a line's leading bullet) and needs [GARBLED_SHARE] of the visible characters and at least
+     * [GARBLED_MIN_CHARS] of them. Lower-case accented letters, "«»", "¿¡", "º", "²", "µ", "±", "°" and a line's bullet
+     * are ignored. Unicode Hindi, Tamil and the rest are not in these ranges, so they are never flagged.
+     */
+    fun looksUnreadable(layer: String): Boolean {
+        var odd = 0
+        var visible = 0
+        for (line in layer.lineSequence()) {
+            var atStart = true
+            for (c in line) {
+                if (c.isWhitespace()) continue
+                visible++
+                val isPrivate = c in '\uE000'..'\uF8FF'
+                if (isPrivate && atStart) { visible--; continue }
+                atStart = false
+                if (isOddGlyph(c)) odd++
+            }
+        }
+        return odd >= GARBLED_MIN_CHARS && odd >= visible * GARBLED_SHARE
+    }
+
+    /**
+     * Latin-1 symbols and upper-case letters that legacy Indian fonts use for matras and conjuncts, and that real
+     * Western text almost never has. The accented capitals of French, Spanish, Portuguese and German (À Á Â Ã Ä Ç È É
+     * Ê Í Ó Ô Õ Ö Ú Ü Ñ) are left out, because an all-capitals heading is made of them.
+     */
+    private const val ODD_LATIN1 = "\u00A2\u00A3\u00A4\u00A5\u00A6\u00A7\u00A8\u00AC\u00AF\u00B4\u00B6\u00B8\u00B9" +
+        "\u00BC\u00BD\u00BE\u00C5\u00C6\u00CB\u00CC\u00CE\u00CF\u00D0\u00D2\u00D9\u00DB\u00DD\u00DE"
+
+    private fun isOddGlyph(c: Char): Boolean =
+        c == '\uFFFD' || c in '\uE000'..'\uF8FF' || c in '\u0080'..'\u009F' || c in ODD_LATIN1
+
+    /** The visible-character count that decides whether a page is read with OCR: zero when the layer is unreadable. */
+    fun usableVisible(layer: String): Int = if (looksUnreadable(layer)) 0 else countVisible(layer)
+
     fun needsOcr(visibleChars: Int, hasImage: Boolean): Boolean = visibleChars == 0 || (hasImage && visibleChars < SPARSE_TEXT_CHARS)
 
     /** True when [page] draws at least one picture (its own resources, or a form it uses). Nothing is decoded. */
@@ -94,17 +141,19 @@ object PageTextRules {
      */
     fun visibleCharsPerPage(document: PDDocument): IntArray {
         val counts = IntArray(document.numberOfPages)
-        var page = 0
+        var pageText = StringBuilder()
         val stripper = object : PDFTextStripper() {
             override fun writeString(text: String, textPositions: MutableList<TextPosition>) {
-                counts[page] += countVisible(text)
+                pageText.append(text).append('\n')
             }
         }
         for (index in counts.indices) {
-            page = index
+            pageText = StringBuilder()
             stripper.startPage = index + 1
             stripper.endPage = index + 1
             runCatching { stripper.writeText(document, DiscardingWriter) }
+            // A text layer that is only glyph codes (a legacy Indian font) counts as no text, so the page is OCR'd.
+            counts[index] = usableVisible(pageText.toString())
         }
         return counts
     }

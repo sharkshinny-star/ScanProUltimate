@@ -218,6 +218,9 @@ import com.example.scanpro.intelligence.BusinessCard
 import com.example.scanpro.intelligence.BusinessCardParser
 import com.example.scanpro.intelligence.DocumentInsights
 import com.example.scanpro.intelligence.DocumentIntelligenceEngine
+import com.example.scanpro.feature.tools.convert.TranslateTargetMenu
+import com.example.scanpro.feature.tools.toolFailureText
+import androidx.compose.ui.platform.LocalConfiguration
 import com.example.scanpro.intelligence.TranslationEngine
 import com.example.scanpro.intelligence.TranslationFeature
 import com.example.scanpro.navigation.isWideWindow
@@ -931,35 +934,8 @@ internal fun DocumentDetailScreen(
                     if (translateOpen) {
                         Spacer(Modifier.height(10.dp))
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.Center) {
-                            var languageMenuOpen by remember { mutableStateOf(false) }
-                            val targetLabel = TranslationEngine.commonTargets.firstOrNull { it.languageTag == translationTarget }?.label ?: translationTarget
-                            Box {
-                                val translateTo = stringResource(R.string.doc_translate_to_language, targetLabel)
-                                OutlinedButton(
-                                    onClick = { languageMenuOpen = true },
-                                    modifier = Modifier.semantics { contentDescription = translateTo }
-                                ) {
-                                    Text(targetLabel, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Icon(Icons.Default.ArrowDropDown, contentDescription = null)
-                                }
-                                DropdownMenu(expanded = languageMenuOpen, onDismissRequest = { languageMenuOpen = false }) {
-                                    Text(
-                                        stringResource(R.string.doc_translate_to),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-                                    )
-                                    TranslationEngine.commonTargets.forEach { target ->
-                                        val isSelected = translationTarget == target.languageTag
-                                        DropdownMenuItem(
-                                            text = { Text(target.label) },
-                                            onClick = { languageMenuOpen = false; translationTarget = target.languageTag },
-                                            trailingIcon = { if (isSelected) Icon(Icons.Default.Check, contentDescription = null) },
-                                            modifier = Modifier.semantics { selected = isSelected }
-                                        )
-                                    }
-                                }
-                            }
+                            val targetLabel = TranslationEngine.labelFor(translationTarget, LocalConfiguration.current.locales[0])
+                            TranslateTargetMenu(selectedTag = translationTarget, onSelect = { translationTarget = it })
                             val startTranslation = {
                                 detailScope.launch {
                                     translating = true
@@ -971,7 +947,8 @@ internal fun DocumentDetailScreen(
                                         throw cancelled
                                     } catch (error: Exception) {
                                         // A failure is a message, not a "translation" the user could copy or share.
-                                        Toast.makeText(context, R.string.doc_translation_failed, Toast.LENGTH_LONG).show()
+                                        // The specific cause (no text, unknown language, no space, offline...), not one generic line.
+                                        Toast.makeText(context, toolFailureText(error, context.getString(R.string.doc_translation_failed)), Toast.LENGTH_LONG).show()
                                         ""
                                     } finally {
                                         translating = false

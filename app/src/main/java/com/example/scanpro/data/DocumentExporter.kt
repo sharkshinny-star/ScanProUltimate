@@ -10,6 +10,7 @@ import com.example.scanpro.R
 import com.example.scanpro.backup.EncryptedDocumentPackage
 import com.example.scanpro.core.text.userError
 import com.example.scanpro.core.text.userRequire
+import com.example.scanpro.core.text.AppStrings
 import com.example.scanpro.imaging.DocxExporter
 import com.example.scanpro.imaging.ImageProcessor
 import com.example.scanpro.imaging.PdfSecurity
@@ -109,7 +110,10 @@ internal class DocumentExporter(
         val doc = requireDocument(id)
         userRequire(doc.ocrText.isNotBlank(), R.string.err_no_text_to_export)
         val file = freshExportFile(safeName(doc.title), "docx")
-        DocxExporter.export(doc.title, doc.pages.sortedBy { it.position }.map { it.ocrText }, file)
+        DocxExporter.export(doc.title, doc.pages.sortedBy { it.position }.map { it.ocrText }, file) {
+            // In the app's language: this line is written into the file, so a fixed English one would show up in a Hindi document.
+            AppStrings.get(R.string.doc_no_text_recognized)
+        }
         file
     }
 

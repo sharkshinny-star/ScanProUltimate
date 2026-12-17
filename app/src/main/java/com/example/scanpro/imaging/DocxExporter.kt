@@ -11,29 +11,33 @@ import java.util.zip.ZipOutputStream
  * is needed; Word, Google Docs, WPS and LibreOffice all open it.
  */
 object DocxExporter {
-    fun export(title: String, pages: List<String>, destination: File) {
+    /** The note for a page with no text when the caller gives none (the app passes its localised string). */
+    private val ENGLISH_NO_TEXT: (Int) -> String = { "[No text recognised on page $it]" }
+
+    fun export(title: String, pages: List<String>, destination: File, noText: (Int) -> String = ENGLISH_NO_TEXT) {
         destination.parentFile?.mkdirs()
-        destination.outputStream().use { write(title, pages, it) }
+        destination.outputStream().use { write(title, pages, it, noText) }
     }
 
-    fun write(title: String, pages: List<String>, output: OutputStream) {
+    fun write(title: String, pages: List<String>, output: OutputStream, noText: (Int) -> String = ENGLISH_NO_TEXT) {
         ZipOutputStream(output).use { zip ->
             zip.part("[Content_Types].xml", CONTENT_TYPES)
             zip.part("_rels/.rels", ROOT_RELS)
             zip.part("word/_rels/document.xml.rels", DOCUMENT_RELS)
             zip.part("word/styles.xml", STYLES)
-            zip.part("word/document.xml", documentXml(title, pages))
+            zip.part("word/document.xml", documentXml(title, pages, noText))
         }
     }
 
-    internal fun documentXml(title: String, pages: List<String>): String = buildString {
+    /** [noText] gives the line written for a page (1-based) that has no text, so it is in the app's language, not English. */
+    internal fun documentXml(title: String, pages: List<String>, noText: (Int) -> String = ENGLISH_NO_TEXT): String = buildString {
         append("""<?xml version="1.0" encoding="UTF-8" standalone="yes"?>""")
         append("""<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>""")
         paragraph(title, style = "Title")
         pages.forEachIndexed { index, text ->
             if (index > 0) append("""<w:p><w:r><w:br w:type="page"/></w:r></w:p>""")
             val lines = text.trim().lines()
-            if (lines.all { it.isBlank() }) paragraph("[No text recognised on page ${index + 1}]")
+            if (lines.all { it.isBlank() }) paragraph(noText(index + 1))
             else lines.forEach { paragraph(it.trimEnd()) }
         }
         append("""<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr>""")
@@ -43,8 +47,39 @@ object DocxExporter {
     private fun StringBuilder.paragraph(text: String, style: String? = null) {
         append("<w:p>")
         if (style != null) append("""<w:pPr><w:pStyle w:val="$style"/></w:pPr>""")
-        if (text.isNotEmpty()) append("""<w:r><w:t xml:space="preserve">""").append(escape(text)).append("</w:t></w:r>")
+        if (text.isNotEmpty()) {
+            append("<w:r>")
+            // Complex-script text (Indian scripts, Arabic, Hebrew) is tagged with its language so Word spells and sizes it right.
+            complexScriptLanguage(text)?.let { append("""<w:rPr><w:lang w:bidi="$it"/></w:rPr>""") }
+            append("""<w:t xml:space="preserve">""").append(escape(text)).append("</w:t></w:r>")
+        }
         append("</w:p>")
+    }
+
+    /**
+     * The `w:bidi` (complex-script) language tag for the first complex-script letter in [text], or null for text with
+     * none. Word applies `w:szCs` and the `w:cs` font to such runs, which is why the styles set both.
+     */
+    internal fun complexScriptLanguage(text: String): String? {
+        for (c in text) {
+            val tag = when (Character.UnicodeBlock.of(c)) {
+                Character.UnicodeBlock.DEVANAGARI -> "hi-IN"
+                Character.UnicodeBlock.BENGALI -> "bn-IN"
+                Character.UnicodeBlock.GURMUKHI -> "pa-IN"
+                Character.UnicodeBlock.GUJARATI -> "gu-IN"
+                Character.UnicodeBlock.ORIYA -> "or-IN"
+                Character.UnicodeBlock.TAMIL -> "ta-IN"
+                Character.UnicodeBlock.TELUGU -> "te-IN"
+                Character.UnicodeBlock.KANNADA -> "kn-IN"
+                Character.UnicodeBlock.MALAYALAM -> "ml-IN"
+                Character.UnicodeBlock.ARABIC, Character.UnicodeBlock.ARABIC_PRESENTATION_FORMS_A,
+                Character.UnicodeBlock.ARABIC_PRESENTATION_FORMS_B -> "ar-SA"
+                Character.UnicodeBlock.HEBREW -> "he-IL"
+                else -> null
+            }
+            if (tag != null) return tag
+        }
+        return null
     }
 
     /** XML-escapes [text] and drops characters XML 1.0 cannot hold (OCR occasionally yields control characters). */
@@ -74,5 +109,5 @@ object DocxExporter {
 
     private const val DOCUMENT_RELS = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>"""
 
-    private const val STYLES = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:eastAsia="Calibri" w:cs="Calibri"/><w:sz w:val="22"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="80"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style><w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:after="240"/></w:pPr><w:rPr><w:b/><w:sz w:val="36"/></w:rPr></w:style></w:styles>"""
+    private const val STYLES = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:eastAsia="Calibri" w:cs="Nirmala UI"/><w:sz w:val="22"/><w:szCs w:val="22"/><w:lang w:val="en-GB" w:eastAsia="en-GB" w:bidi="hi-IN"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="80"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style><w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:after="240"/></w:pPr><w:rPr><w:b/><w:bCs/><w:sz w:val="36"/><w:szCs w:val="36"/></w:rPr></w:style></w:styles>"""
 }

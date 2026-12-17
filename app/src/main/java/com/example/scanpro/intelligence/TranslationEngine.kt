@@ -1,21 +1,49 @@
 package com.example.scanpro.intelligence
 
+import java.text.Collator
+import java.util.Locale
+
 /** Translates OCR text on the device. The implementation ships in the on-demand `translate` module. */
 interface Translator {
     suspend fun translate(text: String, targetTag: String): String
 }
 
 object TranslationEngine {
-    data class Target(val label: String, val languageTag: String)
+    /** One on-device translation target; its name is shown in the user's language by [label]. */
+    data class Target(val languageTag: String) {
+        /** The language's name in [displayLocale] (the app's language), never a fixed English word. */
+        fun label(displayLocale: Locale = Locale.getDefault()): String =
+            Locale.forLanguageTag(languageTag).getDisplayLanguage(displayLocale)
+                .replaceFirstChar { if (it.isLowerCase()) it.titlecase(displayLocale) else it.toString() }
+                .ifBlank { languageTag }
+    }
 
-    val commonTargets = listOf(
-        Target("English", "en"),
-        Target("Hindi", "hi"),
-        Target("Arabic", "ar"),
-        Target("French", "fr"),
-        Target("Spanish", "es"),
-        Target("German", "de")
+    /**
+     * Every language ML Kit Translate 17.0.3 can translate into (its `TranslateLanguage` constants, read from the
+     * library, 59 in all). Malayalam is not among them, so it cannot be offered.
+     */
+    private val allTags = listOf(
+        "af", "sq", "ar", "be", "bg", "bn", "ca", "zh", "hr", "cs", "da", "nl", "en", "eo", "et", "fi", "fr", "gl", "ka",
+        "de", "el", "gu", "ht", "he", "hi", "hu", "is", "id", "ga", "it", "ja", "kn", "ko", "lt", "lv", "mk", "mr", "ms",
+        "mt", "no", "fa", "pl", "pt", "ro", "ru", "sk", "sl", "es", "sv", "sw", "tl", "ta", "te", "th", "tr", "uk", "ur",
+        "vi", "cy"
     )
+
+    /** The languages listed first: the ones the app's own users most often need, then the earlier six. */
+    private val priorityTags = listOf("en", "hi", "ta", "te", "kn", "bn", "gu", "mr", "ur", "ar", "fr", "es", "de")
+
+    /** All targets, in the order the first-six defaults were offered (see [targetsFor] for the localised order). */
+    val commonTargets: List<Target> = (priorityTags + allTags.filter { it !in priorityTags }).map { Target(it) }
+
+    /** The picker's list: [priorityTags] first, the rest sorted by their name in [displayLocale]. */
+    fun targetsFor(displayLocale: Locale): List<Target> {
+        val collator = Collator.getInstance(displayLocale)
+        val rest = commonTargets.drop(priorityTags.size).sortedWith { x, y -> collator.compare(x.label(displayLocale), y.label(displayLocale)) }
+        return commonTargets.take(priorityTags.size) + rest
+    }
+
+    /** The name of [tag]'s language in [displayLocale]; the tag itself when it is not a known target. */
+    fun labelFor(tag: String, displayLocale: Locale): String = Target(tag).label(displayLocale)
 
     const val MAX_CHUNK = 30_000
 

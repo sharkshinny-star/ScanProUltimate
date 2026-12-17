@@ -51,4 +51,30 @@ class DocxExporterTest {
         assertEquals("ok done", escaped)
         assertTrue(DocxExporter.escape("<&>").contains("&lt;&amp;&gt;"))
     }
+
+    @Test
+    fun stylesSizeAndFontComplexScriptsLikeLatinText() {
+        val styles = parts("T", listOf("a"))["word/styles.xml"]!!
+        assertTrue(styles.contains("""<w:szCs w:val="22"/>"""))
+        assertTrue(styles.contains("""<w:szCs w:val="36"/>"""))
+        assertTrue(styles.contains("""w:cs="Nirmala UI""""))
+        assertTrue(styles.contains("w:bidi="))
+    }
+
+    @Test
+    fun indianScriptRunsCarryTheirLanguage() {
+        val xml = DocxExporter.documentXml("T", listOf("\u0928\u092E\u0938\u094D\u0924\u0947\n\u0BA4\u0BAE\u0BBF\u0BB4\u0BCD\nplain"))
+        assertTrue(xml.contains("""<w:lang w:bidi="hi-IN"/>"""))
+        assertTrue(xml.contains("""<w:lang w:bidi="ta-IN"/>"""))
+        assertEquals(null, DocxExporter.complexScriptLanguage("plain English 123"))
+        assertEquals(2, Regex("<w:lang ").findAll(xml).count())
+    }
+
+    @Test
+    fun theNoTextNoteComesFromTheCaller() {
+        val doc = parse(DocxExporter.documentXml("T", listOf("a", " "), noText = { "\u092A\u0943\u0937\u094D\u0920 $it" }))
+        val ns = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+        val texts = doc.getElementsByTagNameNS(ns, "t")
+        assertEquals("\u092A\u0943\u0937\u094D\u0920 2", texts.item(texts.length - 1).textContent)
+    }
 }

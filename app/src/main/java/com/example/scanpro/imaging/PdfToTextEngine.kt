@@ -84,7 +84,7 @@ object PdfToTextEngine {
             stripper.startPage = index + 1
             stripper.endPage = index + 1
             val layer = runCatching { stripper.getText(document) }.getOrDefault("").trim()
-            val visible = PageTextRules.countVisible(layer)
+            val visible = PageTextRules.usableVisible(layer)
             // A stray line of text over a picture (a scanning app's stamp) is not the page's text: read the picture too.
             val sparse = visible in 1 until PageTextRules.SPARSE_TEXT_CHARS && PageTextRules.pageHasImage(document.getPage(index))
             fun layerPage(): PdfTextPage {
