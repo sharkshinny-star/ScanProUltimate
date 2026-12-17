@@ -56,7 +56,10 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.testTag
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
@@ -157,12 +160,19 @@ fun ScanProBottomBar(selectedRoute: String, onTab: (String) -> Unit, onScan: () 
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     tabs.take(2).forEach { tab -> BarItem(tab, selectedRoute == tab.route, highlighted == tab.route, Modifier.weight(1f)) { onTab(tab.route) } }
-                    Spacer(Modifier.width(ScanButtonSize + 12.dp))
+                    Spacer(Modifier.width(ScanGapWidth))
                     tabs.drop(2).forEach { tab -> BarItem(tab, selectedRoute == tab.route, highlighted == tab.route, Modifier.weight(1f)) { onTab(tab.route) } }
                 }
                 Spacer(Modifier.windowInsetsPadding(WindowInsets.navigationBars))
             }
         }
+        // U12: a one-word caption under the raised button, level with the other tabs' labels. It sits in the 72 dp gap between the tabs, never wider, and
+        // grows at most 1.3 times like them. The button above is described "Scan" already, so the caption is hidden from
+        // TalkBack (read once) but tapping it scans too.
+        ScanCaption(
+            onClick = onScan,
+            modifier = Modifier.align(Alignment.TopCenter).offset(y = ScanCaptionTop)
+        )
         ScanButton(
             onClick = onScan,
             modifier = Modifier
@@ -171,6 +181,32 @@ fun ScanProBottomBar(selectedRoute: String, onTab: (String) -> Unit, onScan: () 
                 .semantics { isTraversalGroup = true; traversalIndex = -1f }
         )
     }
+}
+
+/**
+ * Where the caption starts, from the top of the bar's box. The tabs' labels start at 43 dp (1 dp divider + 6 dp padding +
+ * 32 dp pill + 4 dp gap); the caption is 2 dp lower so its letters, not its line box, sit level with theirs and clear
+ * the round button, whose lowest point is at 46 dp.
+ */
+private val ScanCaptionTop = 45.dp
+
+/** The width the bar leaves between its two halves for the Scan button; the caption shares it. */
+private val ScanGapWidth = ScanButtonSize + 12.dp
+
+@Composable
+private fun ScanCaption(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    FitText(
+        stringResource(R.string.lib_scan),
+        style = MaterialTheme.typography.labelMedium.cappedFontScale(),
+        fontWeight = FontWeight.Medium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+        modifier = modifier
+            .width(ScanGapWidth)
+            .padding(horizontal = 4.dp)
+            .clickable(interactionSource = null, indication = null, onClick = onClick)
+            .clearAndSetSemantics { testTag = "scan_caption" }
+    )
 }
 
 @Composable
