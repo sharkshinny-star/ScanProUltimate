@@ -1,0 +1,257 @@
+package com.example.scanpro.core.ui
+
+import android.text.format.Formatter
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.example.scanpro.R
+import com.example.scanpro.feature.tools.recentTime
+
+/*
+ * One file, one look (UX round 3, W2-K, U25): a row for lists and a card for grids, each with a thumbnail, the title
+ * without its extension, ".pdf" as a small badge, and one line of "Where · size · when". Files and Home adopt these in
+ * the next round; this file only adds them. Every size is bounded so the row never grows with its neighbours.
+ */
+
+/** What a file item shows. [where] is the place it lives in the app's words ("Scans", "Made with tools", "Download"). */
+data class FileItemModel(
+    val key: String,
+    /** The file's name as stored, extension included. */
+    val name: String,
+    val where: String,
+    /** 0 when unknown. */
+    val sizeBytes: Long = 0L,
+    /** Milliseconds since the epoch; 0 when unknown. */
+    val modifiedAt: Long = 0L
+)
+
+/** Height of a list row's thumbnail slot (and so its minimum row height is this plus padding). */
+val FILE_ROW_THUMB_HEIGHT: Dp = 64.dp
+val FILE_ROW_THUMB_WIDTH: Dp = 48.dp
+
+/** The name without a trailing extension of up to five letters or digits; a dotfile or a bare extension keeps its name. */
+fun fileTitleWithoutExtension(name: String): String {
+    val dot = name.lastIndexOf('.')
+    if (dot <= 0 || dot == name.length - 1) return name
+    val extension = name.substring(dot + 1)
+    return if (extension.length <= 5 && extension.all { it.isLetterOrDigit() }) name.substring(0, dot).ifBlank { name } else name
+}
+
+/** The extension as a badge (".pdf", lower case), or null when the name has none. */
+fun fileExtensionBadge(name: String): String? {
+    val title = fileTitleWithoutExtension(name)
+    return if (title.length == name.length) null else name.substring(title.length).lowercase()
+}
+
+/** "Where · size · when", leaving out whatever is blank. */
+fun fileMetaLine(where: String, size: String?, whenText: String?): String =
+    listOfNotNull(where.takeIf { it.isNotBlank() }, size?.takeIf { it.isNotBlank() }, whenText?.takeIf { it.isNotBlank() }).joinToString(" · ")
+
+@Composable
+private fun rememberMeta(model: FileItemModel): String {
+    val context = LocalContext.current
+    return remember(model) {
+        fileMetaLine(
+            model.where,
+            model.sizeBytes.takeIf { it > 0 }?.let { Formatter.formatShortFileSize(context, it) },
+            model.modifiedAt.takeIf { it > 0 }?.let { recentTime(it, System.currentTimeMillis()) }
+        )
+    }
+}
+
+/** A small pill with the file's extension. */
+@Composable
+private fun ExtensionBadge(text: String, modifier: Modifier = Modifier, fixedSize: Boolean = false) {
+    // On a list row's 48 dp thumbnail the pill keeps its normal-size text whatever the font scale (the type is also in
+    // the row's spoken description), so it never grows past the thumbnail; on a card it scales with the text.
+    val density = LocalDensity.current
+    CompositionLocalProvider(LocalDensity provides if (fixedSize) Density(density.density, 1f) else density) {
+    Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer, modifier = modifier) {
+        Text(text, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp).testTag("file-item-badge"))
+    }
+    }
+}
+
+@Composable
+private fun SelectedMark(modifier: Modifier = Modifier) {
+    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary, shadowElevation = 2.dp, modifier = modifier.size(24.dp)) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(Icons.Rounded.Check, contentDescription = stringResource(R.string.lib_cd_selected), tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(16.dp))
+        }
+    }
+}
+
+/**
+ * A file as a list row. [thumbnail] receives the longest side in pixels to decode at (the slot is 48 x 64 dp), so the
+ * caller loads a row-sized bitmap and not a full-size one. [onMore] shows a 48 dp "More options" button.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun FileItemRow(
+    model: FileItemModel,
+    thumbnail: @Composable (maxDimensionPx: Int) -> Unit,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    selected: Boolean = false,
+    onLongClick: (() -> Unit)? = null,
+    onMore: (() -> Unit)? = null
+) {
+    val title = remember(model.name) { fileTitleWithoutExtension(model.name) }
+    val badge = remember(model.name) { fileExtensionBadge(model.name) }
+    val meta = rememberMeta(model)
+    val thumbPx = with(LocalDensity.current) { FILE_ROW_THUMB_HEIGHT.roundToPx() }
+    val shape = RoundedCornerShape(16.dp)
+    Row(
+        modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow)
+            .heightIn(min = 72.dp)
+            .testTag("file-item-row"),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        // The clickable, merged part is the thumbnail and the texts; the More button is its sibling, so a screen reader
+        // reaches it on its own and its tap is not the row's.
+        Row(
+            Modifier
+                .weight(1f)
+                .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+                .semantics(mergeDescendants = true) {
+                    role = Role.Button
+                    this.selected = selected
+                    contentDescription = listOfNotNull(title, badge, meta.takeIf { it.isNotBlank() }).joinToString(", ")
+                }
+                .padding(start = 12.dp, top = 4.dp, bottom = 4.dp, end = if (onMore != null) 0.dp else 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(Modifier.requiredSize(FILE_ROW_THUMB_WIDTH, FILE_ROW_THUMB_HEIGHT).clip(RoundedCornerShape(8.dp)).testTag("file-item-thumb")) {
+                thumbnail(thumbPx)
+                if (badge != null) ExtensionBadge(badge, Modifier.align(Alignment.BottomStart).padding(2.dp), fixedSize = true)
+                if (selected) SelectedMark(Modifier.align(Alignment.TopEnd).padding(2.dp))
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("file-item-title"))
+                if (meta.isNotBlank()) {
+                    Text(meta, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("file-item-meta"))
+                }
+            }
+        }
+        if (onMore != null) {
+            IconButton(onClick = onMore, modifier = Modifier.requiredSize(48.dp).testTag("file-item-more")) {
+                Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.phone_pdfs_more, title))
+            }
+        }
+    }
+}
+
+/**
+ * A file as a grid card: the thumbnail (3:4) over the title and the meta line, ".pdf" on its corner. The card takes the width the grid gives
+ * it; its height follows from that, plus at most two lines each for title and meta. [thumbnail] gets the pixel size to
+ * decode at (the card's width is not known here, so it is [GRID_THUMB_PX]).
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun FileItemCard(
+    model: FileItemModel,
+    thumbnail: @Composable (maxDimensionPx: Int) -> Unit,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    selected: Boolean = false,
+    onLongClick: (() -> Unit)? = null,
+    onMore: (() -> Unit)? = null
+) {
+    val title = remember(model.name) { fileTitleWithoutExtension(model.name) }
+    val badge = remember(model.name) { fileExtensionBadge(model.name) }
+    val meta = rememberMeta(model)
+    val shape = RoundedCornerShape(16.dp)
+    Box(
+        modifier
+            .clip(shape)
+            .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow)
+            .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f), shape)
+            .testTag("file-item-card")
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+                .semantics(mergeDescendants = true) {
+                    role = Role.Button
+                    this.selected = selected
+                    contentDescription = listOfNotNull(title, badge, meta.takeIf { it.isNotBlank() }).joinToString(", ")
+                }
+                .padding(8.dp)
+        ) {
+            Box(Modifier.fillMaxWidth().aspectRatio(0.75f).clip(RoundedCornerShape(10.dp)).testTag("file-item-thumb")) {
+                thumbnail(GRID_THUMB_PX)
+                if (badge != null) ExtensionBadge(badge, Modifier.align(Alignment.BottomStart).padding(6.dp))
+                if (selected) SelectedMark(Modifier.align(Alignment.BottomEnd).padding(6.dp))
+            }
+            Column(Modifier.fillMaxWidth().padding(start = 2.dp, end = 2.dp, top = 6.dp)) {
+                Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("file-item-title"))
+                if (meta.isNotBlank()) {
+                    Text(meta, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("file-item-meta"))
+                }
+            }
+        }
+        if (onMore != null) {
+            // Over the thumbnail's top corner, on a soft disc so it reads on any page; a sibling of the clickable part.
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.85f),
+                modifier = Modifier.align(Alignment.TopEnd).padding(4.dp)
+            ) {
+                IconButton(onClick = onMore, modifier = Modifier.requiredSize(48.dp).testTag("file-item-more")) {
+                    Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.phone_pdfs_more, title))
+                }
+            }
+        }
+    }
+}
+
+/** The longest side, in pixels, grid cards ask their thumbnail to decode at: enough for a 3-column card on a phone. */
+const val GRID_THUMB_PX = 420
