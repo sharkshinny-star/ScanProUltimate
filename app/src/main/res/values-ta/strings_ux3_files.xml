@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="files_hdr_today">இன்று</string>
+    <string name="files_hdr_yesterday">நேற்று</string>
+    <string name="files_hdr_this_week">இந்த வாரம்</string>
+    <string name="files_hdr_earlier_month">இந்த மாதத்தின் தொடக்கத்தில்</string>
+    <plurals name="files_item_count">
+        <item quantity="one">%1$d உருப்படி</item>
+        <item quantity="other">%1$d உருப்படிகள்</item>
+    </plurals>
+</resources>

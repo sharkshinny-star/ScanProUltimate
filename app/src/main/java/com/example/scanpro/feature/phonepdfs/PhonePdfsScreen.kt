@@ -23,6 +23,8 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.IntrinsicSize
+import com.example.scanpro.feature.library.FilesControlRow
+import com.example.scanpro.feature.library.SortButton
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -196,6 +198,27 @@ fun rememberPhoneFilesAccessRequest(onResult: () -> Unit = {}): () -> Unit {
     }
 }
 
+/**
+ * Opens the phone's own file picker, which lists Google Drive, Dropbox, OneDrive and any other storage app installed
+ * (ScanPro signs in to nothing and reaches no network itself), and hands the chosen file on as [openPicked] says. Files
+ * keeps this in its ⋮ menu (UX round 3), the full list in its overview.
+ */
+@Composable
+fun rememberCloudPicker(actions: PhoneFileActions): () -> Unit {
+    val context = LocalContext.current
+    val openWithTitle = stringResource(R.string.phone_files_open_with)
+    val noPickerApp = stringResource(R.string.phone_files_no_app)
+    val pickScope = rememberCoroutineScope()
+    val cloudPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) pickScope.launch { openPicked(context, uri, actions, openWithTitle) }
+    }
+    return {
+        runCatching { cloudPicker.launch(PhoneFiles.MIME_TYPES.values.flatten().distinct().toTypedArray()) }
+            .onFailure { Toast.makeText(context, noPickerApp, Toast.LENGTH_SHORT).show() }
+        Unit
+    }
+}
+
 /** The full-screen list (Home's "See all" and the Files menu). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -234,6 +257,11 @@ fun PhoneFilesPane(
     modifier: Modifier = Modifier,
     /** False when the screen around the pane shows [PhoneFilesSearchField] itself (Files' top bar). */
     showSearch: Boolean = true,
+    /**
+     * True inside the Files tab (UX round 3): "Made with tools" is its own segment and "Cloud drives and other apps" is in
+     * the Files ⋮ menu, so the overview keeps only the storage places, as small tiles.
+     */
+    inFiles: Boolean = false,
     viewModel: PhonePdfsViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
@@ -248,20 +276,11 @@ fun PhoneFilesPane(
     val goneText = stringResource(R.string.phone_file_gone)
     val openWithTitle = stringResource(R.string.phone_files_open_with)
     val openFailedMessage = stringResource(R.string.err_could_not_open_selected_file)
-    val noPickerApp = stringResource(R.string.phone_files_no_app)
     var previewing by remember { mutableStateOf<PhoneFile?>(null) }
     val processed by viewModel.processed.collectAsStateWithLifecycle()
-    // A file from Google Drive, Dropbox, OneDrive or any other storage app, through the phone's own picker.
-    val pickScope = rememberCoroutineScope()
-    val cloudPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) pickScope.launch { openPicked(context, uri, actions, openWithTitle) }
-    }
     val openProcessed = actions.onOpenProcessed
-    val openCloud = {
-        runCatching { cloudPicker.launch(PhoneFiles.MIME_TYPES.values.flatten().distinct().toTypedArray()) }
-            .onFailure { Toast.makeText(context, noPickerApp, Toast.LENGTH_SHORT).show() }
-        Unit
-    }
+    // A file from Google Drive, Dropbox, OneDrive or any other storage app, through the phone's own picker.
+    val openCloud = rememberCloudPicker(actions)
     // Back steps out of the open folder before it leaves the screen.
     BackHandler(enabled = state.hasAccess == true && state.folderPath != null, onBack = viewModel::folderUp)
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
@@ -311,6 +330,7 @@ fun PhoneFilesPane(
                 processedCount = processed.size,
                 onOpenProcessed = openProcessed,
                 onOpenCloud = openCloud,
+                inFiles = inFiles,
                 onSelectionAction = { action ->
                     val files = state.selection
                     when (action) {
@@ -438,11 +458,17 @@ private fun ExplainerPoint(icon: ImageVector, tone: TileTone, text: String) {
 fun PhoneFilesSearchField(modifier: Modifier = Modifier, viewModel: PhonePdfsViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     if (state.hasAccess != true || state.selected.isNotEmpty()) return
+    FilesSearchPill(state.query, viewModel::setQuery, stringResource(R.string.phone_pdfs_search_hint), modifier)
+}
+
+/** The compact search pill of Files' top bar, for any segment: exactly 44 dp tall (F294), clear button when it holds text. */
+@Composable
+fun FilesSearchPill(query: String, onQueryChange: (String) -> Unit, hint: String, modifier: Modifier = Modifier) {
     val style = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface)
     val searchKeyboard = LocalSoftwareKeyboardController.current
     BasicTextField(
-        value = state.query,
-        onValueChange = viewModel::setQuery,
+        value = query,
+        onValueChange = onQueryChange,
         singleLine = true,
         // The key shows a magnifier and closes the keyboard: results update as you type (audit row 8).
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -459,13 +485,13 @@ fun PhoneFilesSearchField(modifier: Modifier = Modifier, viewModel: PhonePdfsVie
             ) {
                 Icon(Icons.Rounded.Search, contentDescription = null, modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 Box(Modifier.weight(1f).padding(horizontal = 8.dp)) {
-                    if (state.query.isEmpty()) {
-                        Text(stringResource(R.string.phone_pdfs_search_hint), style = style, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (query.isEmpty()) {
+                        Text(hint, style = style, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     field()
                 }
-                if (state.query.isNotEmpty()) {
-                    IconButton(onClick = { viewModel.setQuery("") }, modifier = Modifier.size(48.dp)) {
+                if (query.isNotEmpty()) {
+                    IconButton(onClick = { onQueryChange("") }, modifier = Modifier.size(48.dp)) {
                         Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.phone_pdfs_clear_search), modifier = Modifier.size(20.dp))
                     }
                 }
@@ -492,7 +518,8 @@ internal fun PhoneFilesList(
     processedCount: Int? = null,
     onOpenProcessed: () -> Unit = {},
     onOpenCloud: () -> Unit = {},
-    showSearch: Boolean = true
+    showSearch: Boolean = true,
+    inFiles: Boolean = false
 ) {
     val shown = state.shown
     val selecting = state.selected.isNotEmpty()
@@ -579,7 +606,8 @@ internal fun PhoneFilesList(
                                 onOpenFolder = onOpenFolder,
                                 onOpenProcessed = onOpenProcessed,
                                 onOpenCloud = onOpenCloud,
-                                controls = { controls(stringResource(R.string.phone_files_all_files)) }
+                                inFiles = inFiles,
+                                controls = { controls(if (inFiles) null else stringResource(R.string.phone_files_all_files)) }
                             )
                         }
                     }
@@ -630,6 +658,7 @@ private fun StorageOverview(
     onOpenFolder: (String?) -> Unit,
     onOpenProcessed: () -> Unit,
     onOpenCloud: () -> Unit,
+    inFiles: Boolean,
     controls: @Composable () -> Unit
 ) {
     val downloads = remember(all) { PhoneFiles.downloadsFolder(all) }
@@ -641,10 +670,13 @@ private fun StorageOverview(
             if (downloads != null) {
                 StorageTile(Icons.Rounded.Download, TileTone.Sky, stringResource(R.string.phone_files_downloads), downloadsCount, Modifier.weight(1f).fillMaxHeight()) { onOpenFolder(downloads) }
             }
-            StorageTile(Icons.Rounded.TaskAlt, TileTone.Teal, stringResource(R.string.phone_files_processed), processedCount, Modifier.weight(1f).fillMaxHeight(), onOpenProcessed)
+            // Inside Files, Made with tools is a segment of its own and the cloud entry lives in the ⋮ menu.
+            if (!inFiles) StorageTile(Icons.Rounded.TaskAlt, TileTone.Teal, stringResource(R.string.phone_files_processed), processedCount, Modifier.weight(1f).fillMaxHeight(), onOpenProcessed)
         }
-        Spacer(Modifier.height(5.dp))
-        CloudRow(onOpenCloud)
+        if (!inFiles) {
+            Spacer(Modifier.height(5.dp))
+            CloudRow(onOpenCloud)
+        }
         // The list's heading and its controls hang 16 dp outside the list's own padding, like the line they replace.
         controls()
     }
@@ -659,34 +691,27 @@ private fun CloudRow(onOpenCloud: () -> Unit) {
     )
 }
 
-/** One place files are kept, as a small tile: its icon beside how many files, its name under them. Three sit side by side. */
+/** One place files are kept, as a small one-line tile: its icon, its name and how many files. Two or three sit side by side. */
 @Composable
 private fun StorageTile(icon: ImageVector, tone: TileTone, title: String, count: Int, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(12.dp)
     Surface(
         shape = shape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = modifier.clip(shape).clickable(role = Role.Button, onClick = onClick)
     ) {
-        Column(Modifier.heightIn(min = 56.dp).padding(horizontal = 10.dp, vertical = 8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconTile(icon, tone, size = 26.dp, corner = 8.dp, iconSize = 15.dp)
-                Spacer(Modifier.width(8.dp))
-                Text(count.toString(), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 1)
+        Row(Modifier.heightIn(min = 40.dp).padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconTile(icon, tone, size = 24.dp, corner = 7.dp, iconSize = 14.dp)
+            Spacer(Modifier.width(6.dp))
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(count.toString(), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, maxLines = 1)
             }
-            Spacer(Modifier.height(3.dp))
-            Text(
-                title,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
         }
     }
 }
 
-/** How many files are listed, the sort order and the list/grid switch, on one line; over the whole list it carries the heading too. */
+/** How many files are listed, the sort order and the list/grid switch, on one line (the Files control row); over the whole list it carries the heading too. */
 @Composable
 private fun ListControls(
     heading: String?,
@@ -697,54 +722,31 @@ private fun ListControls(
     onSortChange: (PhoneFileSort) -> Unit,
     onGridChange: (Boolean) -> Unit
 ) {
-    Row(
+    FilesControlRow(
+        count = count,
+        sortButton = { SortMenu(sort, ascending, onSortChange) },
+        grid = grid,
+        onGridChange = onGridChange,
         // In the list the row already has the list's 16 dp at each side; alone above the list it needs its own.
-        Modifier.fillMaxWidth().padding(start = if (heading != null) 4.dp else 20.dp, end = if (heading != null) 0.dp else 8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        if (heading != null) {
-            Text(heading, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
-            Spacer(Modifier.width(8.dp))
-        }
-        Text(
-            count.orEmpty(),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            modifier = Modifier.weight(1f)
-        )
-        SortMenu(sort, ascending, onSortChange)
-        IconButton(onClick = { onGridChange(!grid) }) {
-            Icon(
-                if (grid) Icons.AutoMirrored.Rounded.ViewList else Icons.Rounded.GridView,
-                contentDescription = stringResource(if (grid) R.string.phone_files_show_list else R.string.phone_files_show_grid)
-            )
-        }
-    }
+        modifier = Modifier.padding(start = if (heading != null) 4.dp else 20.dp, end = if (heading != null) 0.dp else 8.dp),
+        heading = heading
+    )
 }
 
 /** The sort order as one button: it names the order and its direction; picking the current order again turns it round. */
 @Composable
 private fun SortMenu(sort: PhoneFileSort, ascending: Boolean, onSortChange: (PhoneFileSort) -> Unit) {
-    var open by remember { mutableStateOf(false) }
     val arrow = if (ascending) Icons.Rounded.ArrowUpward else Icons.Rounded.ArrowDownward
     val direction = stringResource(if (ascending) R.string.phone_pdfs_sort_ascending else R.string.phone_pdfs_sort_descending)
-    Box {
-        TextButton(onClick = { open = true }) {
-            Text(stringResource(sortLabel(sort)))
-            Spacer(Modifier.width(4.dp))
-            Icon(arrow, contentDescription = direction, modifier = Modifier.size(18.dp))
-        }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            PhoneFileSort.entries.forEach { option ->
-                DropdownMenuItem(
-                    text = { Text(stringResource(sortLabel(option)), fontWeight = if (option == sort) FontWeight.SemiBold else null) },
-                    trailingIcon = if (option == sort) {
-                        { Icon(arrow, contentDescription = direction, modifier = Modifier.size(18.dp)) }
-                    } else null,
-                    onClick = { onSortChange(option); open = false }
-                )
-            }
+    SortButton(stringResource(sortLabel(sort)), ascending) { close ->
+        PhoneFileSort.entries.forEach { option ->
+            DropdownMenuItem(
+                text = { Text(stringResource(sortLabel(option)), fontWeight = if (option == sort) FontWeight.SemiBold else null) },
+                trailingIcon = if (option == sort) {
+                    { Icon(arrow, contentDescription = direction, modifier = Modifier.size(18.dp)) }
+                } else null,
+                onClick = { onSortChange(option); close() }
+            )
         }
     }
 }

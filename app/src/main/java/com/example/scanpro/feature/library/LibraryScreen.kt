@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -31,6 +32,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.items as gridItems
+import androidx.compose.material.icons.rounded.Cloud
+import com.example.scanpro.feature.phonepdfs.FilesSearchPill
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.rounded.SelectAll
 import androidx.compose.material.icons.rounded.FolderDelete
@@ -139,6 +144,8 @@ import com.example.scanpro.feature.tools.ToolUseRequest
 import com.example.scanpro.feature.tools.rememberToolResultActions
 import com.example.scanpro.feature.phonepdfs.PhoneFilesHomeSection
 import com.example.scanpro.feature.phonepdfs.PhoneFilesPane
+import com.example.scanpro.feature.phonepdfs.MadeWithToolsPane
+import com.example.scanpro.feature.phonepdfs.rememberCloudPicker
 import com.example.scanpro.feature.phonepdfs.PhoneFilesSearchField
 import com.example.scanpro.feature.phonepdfs.PhonePdfSource
 
@@ -171,16 +178,17 @@ fun LibraryRoute(
     viewModel: LibraryViewModel = hiltViewModel()
 ) {
     val promptContext = LocalContext.current
-    var phonePdfsCardDismissed by remember { mutableStateOf(FilesAccessPrompts.phonePdfsCardDismissed(promptContext)) }
     var homeFilesCardDismissed by remember { mutableStateOf(FilesAccessPrompts.homeFilesCardDismissed(promptContext)) }
     val phoneFileActions = remember(onOpenPdfViewer, onImportPdfUri, onOpenTools) {
         PhoneFileActions(
             onOpenPdf = onOpenPdfViewer,
             onAddToScanPro = onImportPdfUri,
             onOpenTools = onOpenTools,
-            onOpenProcessed = { onOpenProcessed(ProcessedKind.RESULTS) }
+            // Made with tools is a segment of Files now: the request opens it (while Files shows, and from Home).
+            onOpenProcessed = { FilesSegmentRequest.madeWithTools(); if (mode != ScanProDestinations.FILES) onTab(ScanProDestinations.FILES) }
         )
     }
+    val openCloud = rememberCloudPicker(phoneFileActions)
     // Home's file cards (long-press): what the lists on the Tools tab used to offer, now here and in Files > Processed.
     val toolResultActions = rememberToolResultActions(snackbarHostState, onOpenPdfViewer, onOpenTools)
     val homeFileActions = remember(toolResultActions, viewModel, onOpenTools, onOpenProcessed) {
@@ -192,7 +200,7 @@ fun LibraryRoute(
             },
             onForgetRecent = { pdf -> viewModel.forgetRecentPdf(pdf.uri) },
             onClearRecent = viewModel::clearRecentPdfs,
-            onSeeAllResults = { onOpenProcessed(ProcessedKind.RESULTS) }
+            onSeeAllResults = { FilesSegmentRequest.madeWithTools(); onTab(ScanProDestinations.FILES) }
         )
     }
     val homeRecentPdfs by viewModel.recentPdfs.collectAsStateWithLifecycle()
@@ -242,7 +250,7 @@ fun LibraryRoute(
         toolResults = homeToolResults,
         onOpenPdfViewer = onOpenPdfViewer,
         homeFileActions = homeFileActions,
-        onSeeAllOpened = { onOpenProcessed(ProcessedKind.OPENED) },
+        onSeeAllOpened = { FilesSegmentRequest.madeWithTools(opened = true); onTab(ScanProDestinations.FILES) },
         items = items,
         folder = folder,
         favoritesOnly = favoritesOnly,
@@ -306,7 +314,8 @@ fun LibraryRoute(
                 TipAction.Settings -> onTab(ScanProDestinations.SETTINGS)
             }
         },
-        onPhonePdfs = onPhonePdfs,
+        // Home's See all for files on the phone: the On this phone segment where it exists, else the full list as before.
+        onPhonePdfs = { if (PhonePdfSource.available) { FilesSegmentRequest.onThisPhone(); onTab(ScanProDestinations.FILES) } else onPhonePdfs() },
         homeBackupCard = homeBackupCard,
         // Files on this phone (F168): Home's section, the card above My documents and the On this phone pane.
         homePhoneFiles = if (mode != ScanProDestinations.HOME || !PhonePdfSource.available) null else {
@@ -322,24 +331,26 @@ fun LibraryRoute(
                 )
             }
         },
-        filesAccessCard = if (mode != ScanProDestinations.FILES || phonePdfsCardDismissed || !PhonePdfSource.available) null else {
-            {
-                PhoneFilesHomeSection(
-                    actions = phoneFileActions,
-                    onSeeAll = onPhonePdfs,
-                    cardDismissed = false,
-                    onDismissCard = {
-                        FilesAccessPrompts.dismissPhonePdfsCard(context)
-                        phonePdfsCardDismissed = true
-                    },
-                    showFiles = false,
-                    modifier = Modifier.padding(vertical = 6.dp)
+        phoneFilesPane = if (mode != ScanProDestinations.FILES) null else {
+            { PhoneFilesPane(actions = phoneFileActions, onNotNow = null, showSearch = false, inFiles = true) }
+        },
+        madeWithToolsPane = if (mode != ScanProDestinations.FILES) null else {
+            { toolsQuery, startOnOpened ->
+                MadeWithToolsPane(
+                    results = homeToolResults,
+                    opened = homeRecentPdfs,
+                    actions = toolResultActions,
+                    onOpenRecent = { pdf -> onOpenPdfViewer(pdf.uri, pdf.name) },
+                    onUseRecentWithTool = homeFileActions.onUseRecentWithTool,
+                    onForgetRecent = homeFileActions.onForgetRecent,
+                    onClearRecent = homeFileActions.onClearRecent,
+                    query = toolsQuery,
+                    onOpenTools = onOpenTools,
+                    startOnOpened = startOnOpened
                 )
             }
         },
-        phoneFilesPane = if (mode != ScanProDestinations.FILES) null else {
-            { PhoneFilesPane(actions = phoneFileActions, onNotNow = null, showSearch = false) }
-        },
+        onOpenCloud = if (mode == ScanProDestinations.FILES) openCloud else null,
         phoneFilesSearch = if (mode != ScanProDestinations.FILES) null else {
             { modifier -> PhoneFilesSearchField(modifier) }
         }
@@ -425,16 +436,37 @@ internal fun LibraryScreen(
     phoneFilesSearch: (@Composable (Modifier) -> Unit)? = null,
     /** Files > My documents: the access card, until granted or closed. */
     filesAccessCard: (@Composable () -> Unit)? = null,
-    /** Files > On this phone. Null hides the My documents / On this phone switch. */
-    phoneFilesPane: (@Composable () -> Unit)? = null
+    /** Files > On this phone (sideload builds). Null leaves that segment out. */
+    phoneFilesPane: (@Composable () -> Unit)? = null,
+    /** Files > Made with tools: the tools' results, given the top bar search text and whether to open on the Opened list. Null leaves the segment out. */
+    madeWithToolsPane: (@Composable (query: String, startOnOpened: Boolean) -> Unit)? = null,
+    /** The phone's own picker, for a file in Google Drive, Dropbox or any other storage app: the ⋮ menu's "Cloud drives and other apps". */
+    onOpenCloud: (() -> Unit)? = null
 ) {
     val isHome = mode == ScanProDestinations.HOME
     val isSearch = mode == ScanProDestinations.SEARCH
-    var phoneFilesTab by rememberSaveable { mutableStateOf(false) }
-    // On this phone has its own search, sort and grid switch, and lists other files than the documents the top bar
-    // counts: while it shows, the bar keeps only its title and menu (two searches and two sorts on one screen read
-    // as clutter, and the bar's ones acted on the tab that was not showing).
-    val onPhoneTab = phoneFilesPane != null && phoneFilesTab
+    // Files has up to three segments under one top bar (UX round 3, U27): Scans, Made with tools and On this phone (the
+    // last only in builds with All files access). Each has the same control row; Made with tools and On this phone
+    // search by name from a pill in the bar, Scans from the Search screen.
+    val segments = remember(madeWithToolsPane != null, phoneFilesPane != null) {
+        listOfNotNull(FilesSegment.SCANS, FilesSegment.TOOLS.takeIf { madeWithToolsPane != null }, FilesSegment.PHONE.takeIf { phoneFilesPane != null })
+    }
+    var segmentName by rememberSaveable { mutableStateOf(FilesSegment.SCANS.name) }
+    val segment = FilesSegment.valueOf(segmentName).takeIf { it in segments && mode == ScanProDestinations.FILES } ?: FilesSegment.SCANS
+    var toolsQuery by rememberSaveable { mutableStateOf("") }
+    var toolsStartOpened by rememberSaveable { mutableStateOf(false) }
+    if (mode == ScanProDestinations.FILES) {
+        // Home's See all, the Files menu and the tiles ask for a segment before they open Files, or while it is open.
+        LaunchedEffect(Unit) {
+            FilesSegmentRequest.pending.collect { request ->
+                if (request != null) {
+                    segmentName = request.segment.name
+                    toolsStartOpened = request.openedList
+                    FilesSegmentRequest.pending.value = null
+                }
+            }
+        }
+    }
     // Files keeps the saved layout; Search is always a list. The saved sort orders both.
     val gridMode = mode == ScanProDestinations.FILES && savedGrid
     var moveToFolderOpen by rememberSaveable { mutableStateOf(false) }
@@ -570,14 +602,17 @@ internal fun LibraryScreen(
                             else -> Row(Modifier.requiredHeightIn(max = 56.dp), verticalAlignment = Alignment.CenterVertically) {
                                 TitleWithStatus(
                                     stringResource(R.string.lib_title_files),
-                                    when {
-                                        busy -> busyLabel
-                                        overview.documentCount == 0 || onPhoneTab -> null
-                                        else -> pluralStringResource(R.plurals.lib_document_count, overview.documentCount, overview.documentCount)
-                                    }
+                                    // The count moved to the control row under the segments (UX round 3).
+                                    if (busy) busyLabel else null
                                 )
-                                // On this phone: the search sits here, in the free space beside the title.
-                                if (onPhoneTab) phoneFilesSearch?.invoke(Modifier.weight(1f).padding(start = 12.dp, end = 4.dp))
+                                // Made with tools and On this phone: the search sits here, in the free space beside the title
+                                // (a 44 dp pill, never taller than the bar: F294).
+                                val pillModifier = Modifier.weight(1f).padding(start = 12.dp, end = 4.dp)
+                                when (segment) {
+                                    FilesSegment.PHONE -> phoneFilesSearch?.invoke(pillModifier)
+                                    FilesSegment.TOOLS -> FilesSearchPill(toolsQuery, { toolsQuery = it }, stringResource(R.string.phone_pdfs_search_hint), pillModifier)
+                                    FilesSegment.SCANS -> Unit
+                                }
                             }
                         }
                     },
@@ -653,12 +688,13 @@ internal fun LibraryScreen(
                                 }
                             }
                         } else {
-                            if (!isSearch && !isHome && !onPhoneTab) {
+                            if (!isSearch && !isHome && segment == FilesSegment.SCANS) {
                                 IconButton(onClick = onSearch) {
                                     Icon(Icons.Rounded.Search, contentDescription = stringResource(R.string.common_search))
                                 }
                             }
-                            if (!isHome && !onPhoneTab) Box {
+                            // Search results are ordered by the saved sort, so the Search screen keeps the sort button here; on Files it is in the control row.
+                            if (isSearch) Box {
                                 // The icon alone does not say which order is on: TalkBack reads it as the button's state.
                                 val sortState = stringResource(sort.label) + ", " + stringResource(if (sortAscending) sort.ascendingLabel else sort.descendingLabel)
                                 IconButton(onClick = { sortMenuOpen = true }, modifier = Modifier.semantics { stateDescription = sortState }) {
@@ -689,12 +725,6 @@ internal fun LibraryScreen(
                                     }
                                 }
                             }
-                            if (mode == ScanProDestinations.FILES && !onPhoneTab) IconButton(onClick = { onGridChange(!gridMode) }) {
-                                Icon(
-                                    if (gridMode) Icons.AutoMirrored.Rounded.ViewList else Icons.Rounded.GridView,
-                                    contentDescription = stringResource(if (gridMode) R.string.lib_cd_show_as_list else R.string.lib_cd_show_as_grid)
-                                )
-                            }
                             if (!isSearch) Box {
                                 IconButton(onClick = { moreMenuOpen = true }) {
                                     Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.lib_cd_more_options))
@@ -712,10 +742,11 @@ internal fun LibraryScreen(
                                         enabled = !busy,
                                         onClick = { moreMenuOpen = false; onImportPdf() }
                                     )
-                                    if (mode == ScanProDestinations.FILES) DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.phone_pdfs_title)) },
-                                        leadingIcon = { Icon(Icons.Rounded.TravelExplore, contentDescription = null) },
-                                        onClick = { moreMenuOpen = false; onPhonePdfs() }
+                                    // Cloud drives and other apps: the phone's own picker (UX round 3: it left the storage tiles).
+                                    if (mode == ScanProDestinations.FILES && onOpenCloud != null) DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.phone_files_cloud_title)) },
+                                        leadingIcon = { Icon(Icons.Rounded.Cloud, contentDescription = null) },
+                                        onClick = { moreMenuOpen = false; onOpenCloud() }
                                     )
                                     if (mode == ScanProDestinations.FILES && folder.isNotBlank()) {
                                         val folderLocked = FolderLock.key(folder) in lockedFolders
@@ -797,23 +828,42 @@ internal fun LibraryScreen(
                     // Files: ScanPro's own documents, or every file on the phone (F168).
                     // Kept while selecting, only disabled (2026-11-18): hiding it moved the list 48dp up under the finger
                     // that had just long-pressed a document.
-                    if (phoneFilesPane != null) {
+                    if (segments.size > 1) {
                         SingleChoiceSegmentedButtonRow(
-                            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
+                            // Equal heights whichever label takes two lines: the row is as tall as its tallest button.
+                            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).height(androidx.compose.foundation.layout.IntrinsicSize.Min)
                         ) {
-                            listOf(R.string.phone_files_tab_mine, R.string.phone_files_tab_phone).forEachIndexed { index, label ->
+                            segments.forEachIndexed { index, option ->
                                 SegmentedButton(
-                                    selected = phoneFilesTab == (index == 1),
+                                    selected = segment == option,
                                     enabled = !selecting,
-                                    onClick = { phoneFilesTab = index == 1 },
-                                    shape = SegmentedButtonDefaults.itemShape(index, 2),
-                                    label = { Text(stringResource(label), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                                    onClick = { segmentName = option.name },
+                                    modifier = Modifier.fillMaxHeight(),
+                                    shape = SegmentedButtonDefaults.itemShape(index, segments.size),
+                                    label = {
+                                        Text(
+                                            stringResource(when (option) {
+                                                FilesSegment.SCANS -> R.string.phone_files_tab_mine
+                                                FilesSegment.TOOLS -> R.string.phone_files_processed
+                                                FilesSegment.PHONE -> R.string.phone_files_tab_phone
+                                            }),
+                                            // A control label in fixed chrome: capped at 130 % so "Made with tools" is not cut at 200 %.
+                                            style = MaterialTheme.typography.labelLarge.cappedFontScale(),
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis,
+                                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                                        )
+                                    }
                                 )
                             }
                         }
                     }
-                    if (onPhoneTab && !selecting) {
-                        phoneFilesPane()
+                    if (segment == FilesSegment.PHONE && !selecting) {
+                        phoneFilesPane?.invoke()
+                        return@Column
+                    }
+                    if (segment == FilesSegment.TOOLS) {
+                        madeWithToolsPane?.invoke(toolsQuery, toolsStartOpened)
                         return@Column
                     }
                     if (isSearch) {
@@ -838,7 +888,7 @@ internal fun LibraryScreen(
                         }
                     }
 
-                    if (filesAccessCard != null && !isSearch && folder.isBlank() && !selecting) filesAccessCard()
+                    // The All files access ask lives in On this phone only (UX round 3, U27): no card here.
 
                     // Folder/favourite filters only earn their space once there is something to filter.
                     var tagSheetOpen by rememberSaveable { mutableStateOf(false) }
@@ -897,6 +947,28 @@ internal fun LibraryScreen(
 
                     val list = items
                     val loading = list == null || list.loadState.refresh is LoadState.Loading
+                    // The one control row (count, sort, list/grid), the same in every Files segment.
+                    if (mode == ScanProDestinations.FILES && overview.documentCount > 0) {
+                        val shownCount = when {
+                            folder.isNotBlank() || tag.isNotBlank() || query.isNotBlank() -> null
+                            favoritesOnly -> overview.favoriteCount
+                            else -> overview.documentCount
+                        }
+                        FilesControlRow(
+                            count = shownCount?.let { pluralStringResource(R.plurals.lib_document_count, it, it) },
+                            sortButton = { LibrarySortButton(sort, sortAscending, onSortChange, onSortAscendingChange) },
+                            grid = gridMode,
+                            onGridChange = onGridChange,
+                            modifier = Modifier.padding(start = 20.dp, end = 8.dp)
+                        )
+                    }
+                    // Date headers while the list is ordered by date (UX round 3): Today, Yesterday, This week, ...
+                    val headersOn = mode == ScanProDestinations.FILES && query.isBlank() && (sort == LibrarySort.UPDATED || sort == LibrarySort.CREATED)
+                    val snapshot = list?.itemSnapshotList
+                    val entries = remember(snapshot, headersOn, sort) {
+                        val docs = snapshot?.items.orEmpty()
+                        datedEntries(docs.map { if (sort == LibrarySort.CREATED) it.createdAt else it.updatedAt }, headersOn, System.currentTimeMillis())
+                    }
                     when {
                         // First page on its way: no "empty" message that would flash, and the page loader after
                         // 250 ms so a slow first load is not a blank box (fixed 88 dp, centred in the free space).
@@ -929,18 +1001,28 @@ internal fun LibraryScreen(
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                                 verticalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                items(count = list.itemCount, key = list.itemKey { it.id }, contentType = { "document_grid_card" }) { index ->
-                                    val doc = list[index] ?: return@items
-                                    // New, deleted and re-sorted documents fade and glide into place (F146).
-                                    Box(Modifier.animateItem()) {
-                                        DocumentGridCard(
-                                            document = doc,
-                                            selected = doc.id in selected,
-                                            onClick = { if (selecting) toggleSelection(doc.id) else onOpenDocument(doc.id) },
-                                            onLongClick = { toggleSelection(doc.id) },
-                                            menu = if (selecting) null else cardMenu(doc),
-                                            singleColumn = columns == 1
-                                        )
+                                gridItems(
+                                    entries,
+                                    key = { entry -> if (entry is DatedEntry.Item) list.peek(entry.index)?.id ?: "slot_${entry.index}" else "header_" + (entry as DatedEntry.Header).bucket.key },
+                                    span = { entry -> if (entry is DatedEntry.Header) GridItemSpan(maxLineSpan) else GridItemSpan(1) },
+                                    contentType = { entry -> if (entry is DatedEntry.Header) "date_header" else "document_grid_card" }
+                                ) { entry ->
+                                    when (entry) {
+                                        is DatedEntry.Header -> DateHeader(entry.bucket, Modifier.animateItem())
+                                        is DatedEntry.Item -> {
+                                            val doc = list[entry.index] ?: return@gridItems
+                                            // New, deleted and re-sorted documents fade and glide into place (F146).
+                                            Box(Modifier.animateItem()) {
+                                                DocumentGridCard(
+                                                    document = doc,
+                                                    selected = doc.id in selected,
+                                                    onClick = { if (selecting) toggleSelection(doc.id) else onOpenDocument(doc.id) },
+                                                    onLongClick = { toggleSelection(doc.id) },
+                                                    menu = if (selecting) null else cardMenu(doc),
+                                                    singleColumn = columns == 1
+                                                )
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -950,17 +1032,26 @@ internal fun LibraryScreen(
                             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 32.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            items(count = list.itemCount, key = list.itemKey { it.id }, contentType = { "document_list_card" }) { index ->
-                                val doc = list[index] ?: return@items
-                                Box(Modifier.animateItem()) {
-                                    DocumentListCard(
-                                        document = doc,
-                                        selected = doc.id in selected,
-                                        onClick = { if (selecting) toggleSelection(doc.id) else onOpenDocument(doc.id) },
-                                        onLongClick = { toggleSelection(doc.id) },
-                                        menu = if (selecting) null else cardMenu(doc),
-                                        reserveMenuSpace = selecting
-                                    )
+                            items(
+                                entries,
+                                key = { entry -> if (entry is DatedEntry.Item) list.peek(entry.index)?.id ?: "slot_${entry.index}" else "header_" + (entry as DatedEntry.Header).bucket.key },
+                                contentType = { entry -> if (entry is DatedEntry.Header) "date_header" else "document_list_card" }
+                            ) { entry ->
+                                when (entry) {
+                                    is DatedEntry.Header -> DateHeader(entry.bucket, Modifier.animateItem())
+                                    is DatedEntry.Item -> {
+                                        val doc = list[entry.index] ?: return@items
+                                        Box(Modifier.animateItem()) {
+                                            DocumentListCard(
+                                                document = doc,
+                                                selected = doc.id in selected,
+                                                onClick = { if (selecting) toggleSelection(doc.id) else onOpenDocument(doc.id) },
+                                                onLongClick = { toggleSelection(doc.id) },
+                                                menu = if (selecting) null else cardMenu(doc),
+                                                reserveMenuSpace = selecting
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }

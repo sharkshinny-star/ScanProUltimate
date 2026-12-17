@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="files_hdr_today">ఈ రోజు</string>
+    <string name="files_hdr_yesterday">నిన్న</string>
+    <string name="files_hdr_this_week">ఈ వారం</string>
+    <string name="files_hdr_earlier_month">ఈ నెల ప్రారంభంలో</string>
+    <plurals name="files_item_count">
+        <item quantity="one">%1$d అంశం</item>
+        <item quantity="other">%1$d అంశాలు</item>
+    </plurals>
+</resources>

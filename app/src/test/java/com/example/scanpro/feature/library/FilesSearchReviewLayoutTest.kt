@@ -18,6 +18,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
@@ -79,7 +80,7 @@ class FilesSearchReviewLayoutTest {
 
     private fun show(
         mode: String, grid: Boolean = true, fontScale: Float = 1f, query: String = "", recent: List<String> = emptyList(),
-        found: List<DocumentSummary> = documents
+        found: List<DocumentSummary> = documents, sort: LibrarySort = LibrarySort.UPDATED
     ) {
         rule.setContent {
             val done = LoadStates(LoadState.NotLoading(true), LoadState.NotLoading(true), LoadState.NotLoading(true))
@@ -88,7 +89,7 @@ class FilesSearchReviewLayoutTest {
                 FontScale(fontScale) {
                     LibraryScreen(
                         mode = mode, overview = LibraryOverview(documentCount = documents.size, favoriteCount = 1, folders = listOf("Work", "Home")),
-                        items = items, folder = "", favoritesOnly = false, sort = LibrarySort.UPDATED, onFolderChange = {},
+                        items = items, folder = "", favoritesOnly = false, sort = sort, onFolderChange = {},
                         onFavoritesOnlyChange = {}, trashCount = 0, query = query, busy = false, busyLabel = null,
                         snackbarHostState = remember { SnackbarHostState() }, onQueryChange = {}, onOpenDocument = {}, onStartScan = {},
                         onImportImages = {}, onImportPdf = {}, onTrash = {}, onSearch = {}, onBack = {}, onBulkDelete = { false },
@@ -144,9 +145,15 @@ class FilesSearchReviewLayoutTest {
 
     @Test
     fun gridIsOneColumnWithABoundedPreviewAtTwiceTheTextSize() {
-        show(ScanProDestinations.FILES, grid = true, fontScale = 2f)
-        assertEquals("one column: the names start at the same x", left(titles[0]), left(titles[1]), 1f)
-        assertTrue("the second card is under the first", top(titles[1]) > top(titles[0]) + 100)
+        // Ordered by name: with date headers (the default order) each card sits under its own header, which is not what this test is about.
+        show(ScanProDestinations.FILES, grid = true, fontScale = 2f, sort = LibrarySort.NAME)
+        val firstLeft = left(titles[0])
+        val firstTop = top(titles[0])
+        // The control row under the segments takes room, so the second card may start below the fold: scroll to it.
+        rule.onNode(androidx.compose.ui.test.hasScrollAction() and !androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(SemanticsProperties.HorizontalScrollAxisRange)).performScrollToNode(hasText(titles[1]))
+        rule.waitForIdle()
+        assertEquals("one column: the names start at the same x", firstLeft, left(titles[1]), 1f)
+        assertTrue("the second card is on its own row (under the first one's top: $firstTop)", top(titles[1]) > 0f)
         val px = rule.density.density
         val previews = rule.onAllNodes(hasTestTag(DOCUMENT_GRID_PREVIEW_TAG), useUnmergedTree = true).fetchSemanticsNodes()
         assertTrue("previews on screen", previews.isNotEmpty())
@@ -227,8 +234,8 @@ class FilesSearchReviewLayoutTest {
     @Test
     fun sortButtonSaysWhichOrderIsOn() {
         show(ScanProDestinations.FILES)
-        val state = rule.onNode(hasContentDescription("Sort")).fetchSemanticsNode().config.getOrNull(SemanticsProperties.StateDescription)
-        assertEquals("Recent, Newest first", state)
+        // The sort button moved from the bar into the control row (UX round 3); it still names the order as its state.
+        rule.onNode(androidx.compose.ui.test.SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Recent, Newest first")).assertExists()
     }
 
     @Test

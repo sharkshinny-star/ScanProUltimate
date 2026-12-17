@@ -12,9 +12,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.data.LibraryOverview
 import com.example.scanpro.data.LibrarySort
@@ -81,6 +83,36 @@ class FilesTopBarLayoutTest {
         rule.onNodeWithText("Scans").assertExists()
         rule.onNodeWithText("Cloud drives and other apps").assertExists()
         assertTrue("pill below the top of the bar: $fieldTop", fieldTop / px < 56f)
+    }
+
+    /** U27: Made with tools searches from the same pill in the same bar, and a focused pill does not grow the bar. */
+    @Test fun madeWithToolsKeepsItsSearchInsideTheSameTopBar() {
+        var madeQuery = ""
+        rule.setContent {
+            MaterialTheme {
+                LibraryScreen(
+                    mode = ScanProDestinations.FILES, overview = LibraryOverview(), items = null, folder = "", favoritesOnly = false,
+                    sort = LibrarySort.UPDATED, onFolderChange = {}, onFavoritesOnlyChange = {}, trashCount = 0, query = "",
+                    busy = false, busyLabel = null, snackbarHostState = remember { SnackbarHostState() }, onQueryChange = {},
+                    onOpenDocument = {}, onStartScan = {}, onImportImages = {}, onImportPdf = {}, onTrash = {}, onSearch = {},
+                    onBack = {}, onBulkDelete = { false }, onShareSelected = {}, onRenameFolder = { _, _ -> }, onTab = {},
+                    madeWithToolsPane = { query, _ -> madeQuery = query; androidx.compose.material3.Text("made-pane") }
+                )
+            }
+        }
+        rule.onNodeWithText("Made with tools").performClick()
+        rule.onNodeWithText("made-pane").assertExists()
+        rule.onNode(hasSetTextAction()).performClick()
+        rule.onNode(hasSetTextAction()).performTextInput("merge")
+        rule.waitForIdle()
+        val px = rule.density.density
+        val pill = rule.onNode(hasSetTextAction()).fetchSemanticsNode().boundsInRoot
+        assertEquals("search pill height", 44f, pill.height / px, 0.5f)
+        assertTrue("pill inside the 56 dp bar: ${pill.top / px}", pill.top / px < 56f)
+        assertEquals("the pane gets the bar's text", "merge", madeQuery)
+        // The same bar and segment row stay; Scans is one tap away.
+        rule.onNodeWithText("Scans").assertExists()
+        rule.onAllNodes(hasText("Files"))[0].assertExists()
     }
 
     @Test fun theSearchFieldStays44dpWhenAParentAsksForMore() {

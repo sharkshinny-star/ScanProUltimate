@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="files_hdr_today">ഇന്ന്</string>
+    <string name="files_hdr_yesterday">ഇന്നലെ</string>
+    <string name="files_hdr_this_week">ഈ ആഴ്ച</string>
+    <string name="files_hdr_earlier_month">ഈ മാസം നേരത്തെ</string>
+    <plurals name="files_item_count">
+        <item quantity="one">%1$d ഇനം</item>
+        <item quantity="other">%1$d ഇനങ്ങൾ</item>
+    </plurals>
+</resources>

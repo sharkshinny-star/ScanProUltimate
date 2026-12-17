@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- U27: date headers of Files > Scans when it is ordered by date -->
+    <string name="files_hdr_today">Today</string>
+    <string name="files_hdr_yesterday">Yesterday</string>
+    <string name="files_hdr_this_week">This week</string>
+    <string name="files_hdr_earlier_month">Earlier this month</string>
+    <!-- U27: count in the control row of Files > Made with tools -->
+    <plurals name="files_item_count">
+        <item quantity="one">%1$d item</item>
+        <item quantity="other">%1$d items</item>
+    </plurals>
+</resources>

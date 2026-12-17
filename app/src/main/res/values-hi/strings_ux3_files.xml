@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="files_hdr_today">आज</string>
+    <string name="files_hdr_yesterday">कल</string>
+    <string name="files_hdr_this_week">इस सप्ताह</string>
+    <string name="files_hdr_earlier_month">इस महीने पहले</string>
+    <plurals name="files_item_count">
+        <item quantity="one">%1$d आइटम</item>
+        <item quantity="other">%1$d आइटम</item>
+    </plurals>
+</resources>
