@@ -123,19 +123,19 @@
     <string name="msg_tools_still_working">முந்தைய வேலை இன்னும் நடக்கிறது</string>
     <string name="msg_tools_operation_cancelled">செயல் ரத்துசெய்யப்பட்டது</string>
     <string name="msg_tools_compressing">PDF சுருக்கப்படுகிறது…</string>
-    <string name="msg_tools_compression_failed">சுருக்க முடியவில்லை</string>
+    <string name="msg_tools_compression_failed">சுருக்க முடியவில்லை. PDF சேதமடைந்திருக்கலாம் அல்லது இடம் குறைவாக இருக்கலாம்; மீண்டும் முயலுங்கள், அல்லது வேறு நிலையைத் தேர்ந்தெடுங்கள்.</string>
     <string name="msg_tools_compressed_by">%1$d%% சுருக்கப்பட்டது (%2$s → %3$s)</string>
     <string name="msg_tools_compress_no_gain">ஏற்கெனவே சிறியதாக உள்ளது: இதைவிடச் சிறிய பதிப்பு சாத்தியமில்லை (%1$s)</string>
     <string name="msg_tools_compressed_not_searchable">. பக்கங்கள் படங்களாக மாற்றப்பட்டதால், உரையை இனி தேர்ந்தெடுக்கவோ தேடவோ முடியாது.</string>
     <string name="msg_tools_compress_missed_target">. %1$s ஐ அடைய முடியவில்லை, இதைவிடச் சிறியதாகாது. பெரிய இலக்கை முயலுங்கள்.</string>
     <string name="msg_tools_exporting_pages">பக்கங்கள் ஏற்றுமதி செய்யப்படுகின்றன…</string>
-    <string name="msg_tools_export_failed">ஏற்றுமதி தோல்வியடைந்தது</string>
+    <string name="msg_tools_export_failed">ஏற்றுமதி செய்ய முடியவில்லை. இந்தத் தொலைபேசியில் காலி இடம் உள்ளதா எனப் பார்த்து மீண்டும் முயலுங்கள்.</string>
     <plurals name="msg_tools_exported_page_images">
         <item quantity="one">%1$d பக்கப் படம் ஏற்றுமதி செய்யப்பட்டது</item>
         <item quantity="other">%1$d பக்கப் படங்கள் ஏற்றுமதி செய்யப்பட்டன</item>
     </plurals>
     <string name="msg_tools_splitting">PDF பிரிக்கப்படுகிறது…</string>
-    <string name="msg_tools_split_failed">பிரிக்க முடியவில்லை</string>
+    <string name="msg_tools_split_failed">பிரிக்க முடியவில்லை. பக்க வரம்புகளையும் இந்தத் தொலைபேசியின் காலி இடத்தையும் சரிபார்த்து, மீண்டும் முயலுங்கள்.</string>
     <plurals name="msg_tools_split_into_files">
         <item quantity="one">PDF %1$d ஃபைலாகப் பிரிக்கப்பட்டது</item>
         <item quantity="other">PDF %1$d ஃபைல்களாகப் பிரிக்கப்பட்டது</item>
@@ -146,12 +146,12 @@
     <string name="msg_tools_checking_protection">PDF பாதுகாப்பு சரிபார்க்கப்படுகிறது…</string>
     <string name="msg_tools_read_failed">இந்த PDF-ஐப் படிக்க முடியவில்லை. அது சேதமடைந்திருந்தால், கருவிகள் › PDF-ஐ சரிசெய் என்பதை முயலுங்கள்.</string>
     <string name="msg_tools_saving_pages">PDF பக்கங்கள் சேமிக்கப்படுகின்றன…</string>
-    <string name="msg_tools_page_operation_failed">பக்கச் செயல் தோல்வியடைந்தது</string>
+    <string name="msg_tools_page_operation_failed">பக்க மாற்றம் தோல்வியடைந்தது. PDF சேதமடைந்திருக்கலாம் அல்லது இடம் குறைவாக இருக்கலாம்; மீண்டும் முயலுங்கள்.</string>
     <plurals name="msg_tools_merging">
         <item quantity="one">%1$d PDF இணைக்கப்படுகிறது…</item>
         <item quantity="other">%1$d PDF-கள் இணைக்கப்படுகின்றன…</item>
     </plurals>
-    <string name="msg_tools_merge_failed">PDF-களை இணைக்க முடியவில்லை</string>
+    <string name="msg_tools_merge_failed">PDF-களை ஒன்றிணைக்க முடியவில்லை. ஒவ்வொரு ஃபைலும் தனியாகத் திறக்கிறதா எனச் சரிபார்த்து, மீண்டும் முயலுங்கள்.</string>
     <string name="msg_tools_reading_form_fields">படிவப் புலங்கள் படிக்கப்படுகின்றன…</string>
     <string name="msg_tools_read_form_failed">இந்த PDF-இன் படிவத்தைப் படிக்க முடியவில்லை</string>
     <string name="msg_tools_filling_form">படிவம் நிரப்பப்படுகிறது…</string>

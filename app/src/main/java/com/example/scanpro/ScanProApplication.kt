@@ -43,8 +43,17 @@ class ScanProApplication : Application(), Configuration.Provider {
         // Android 12 and older: the language chosen in the app (13+ applies it through LocaleManager).
         super.attachBaseContext(AppLocale.wrap(base))
         // Makes code from on-demand modules (translation) usable as soon as Play installs them, without a restart.
-        SplitCompat.install(this)
+        // Skipped for a sideloaded universal APK: it has no splits, so the call only costs start-up time.
+        if (needsSplitCompat(splitNamesOf(), installerOf(base))) SplitCompat.install(this)
     }
+
+    // ApplicationInfo.splitNames exists from API 26; before that the install is kept, as it was.
+    private fun splitNamesOf(): Array<String>? =
+        if (android.os.Build.VERSION.SDK_INT >= 26) applicationInfo?.splitNames else arrayOf("unknown")
+
+    @Suppress("DEPRECATION")
+    private fun installerOf(context: Context): String? =
+        runCatching { context.packageManager.getInstallerPackageName(context.packageName) }.getOrNull()
 
     override fun onCreate() {
         super.onCreate()
@@ -113,5 +122,11 @@ class ScanProApplication : Application(), Configuration.Provider {
             ExistingPeriodicWorkPolicy.KEEP,
             request
         )
+    }
+
+    companion object {
+        /** True when installed with split APKs (Play delivers them) or from Play, where on-demand modules can arrive later. */
+        internal fun needsSplitCompat(splitNames: Array<String>?, installer: String?): Boolean =
+            !splitNames.isNullOrEmpty() || installer == "com.android.vending"
     }
 }

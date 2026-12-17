@@ -123,19 +123,19 @@
     <string name="msg_tools_still_working">മുമ്പത്തെ ജോലി ഇപ്പോഴും നടക്കുന്നു</string>
     <string name="msg_tools_operation_cancelled">പ്രവർത്തനം റദ്ദാക്കി</string>
     <string name="msg_tools_compressing">PDF കംപ്രസ് ചെയ്യുന്നു…</string>
-    <string name="msg_tools_compression_failed">കംപ്രഷൻ പരാജയപ്പെട്ടു</string>
+    <string name="msg_tools_compression_failed">കംപ്രസ് ചെയ്യാനായില്ല. PDF കേടായതോ സ്ഥലം കുറവായതോ ആകാം; വീണ്ടും ശ്രമിക്കുക, അല്ലെങ്കിൽ മറ്റൊരു തലം തിരഞ്ഞെടുക്കുക.</string>
     <string name="msg_tools_compressed_by">%1$d%% കംപ്രസ് ചെയ്തു (%2$s → %3$s)</string>
     <string name="msg_tools_compress_no_gain">ഇതിനകം ഏറ്റവും ചെറുതാണ്: ഇതിലും ചെറിയ പതിപ്പ് സാധ്യമായില്ല (%1$s)</string>
     <string name="msg_tools_compressed_not_searchable">. പേജുകൾ ചിത്രങ്ങളാക്കി മാറ്റിയതിനാൽ ടെക്സ്റ്റ് ഇനി തിരഞ്ഞെടുക്കാനോ തിരയാനോ കഴിയില്ല.</string>
     <string name="msg_tools_compress_missed_target">. %1$s എത്താൻ കഴിഞ്ഞില്ല, ഇതിലും ചെറുതാകില്ല. വലിയ ലക്ഷ്യം പരീക്ഷിക്കുക.</string>
     <string name="msg_tools_exporting_pages">പേജുകൾ എക്സ്പോർട്ട് ചെയ്യുന്നു…</string>
-    <string name="msg_tools_export_failed">എക്സ്പോർട്ട് പരാജയപ്പെട്ടു</string>
+    <string name="msg_tools_export_failed">എക്സ്പോർട്ട് ചെയ്യാനായില്ല. ഈ ഫോണിൽ ഒഴിഞ്ഞ സ്ഥലമുണ്ടോ എന്ന് നോക്കി വീണ്ടും ശ്രമിക്കുക.</string>
     <plurals name="msg_tools_exported_page_images">
         <item quantity="one">%1$d പേജ് ചിത്രം എക്സ്പോർട്ട് ചെയ്തു</item>
         <item quantity="other">%1$d പേജ് ചിത്രങ്ങൾ എക്സ്പോർട്ട് ചെയ്തു</item>
     </plurals>
     <string name="msg_tools_splitting">PDF വിഭജിക്കുന്നു…</string>
-    <string name="msg_tools_split_failed">വിഭജനം പരാജയപ്പെട്ടു</string>
+    <string name="msg_tools_split_failed">വിഭജിക്കാനായില്ല. പേജ് ശ്രേണികളും ഈ ഫോണിലെ ഒഴിഞ്ഞ സ്ഥലവും പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കുക.</string>
     <plurals name="msg_tools_split_into_files">
         <item quantity="one">PDF %1$d ഫയലായി വിഭജിച്ചു</item>
         <item quantity="other">PDF %1$d ഫയലുകളായി വിഭജിച്ചു</item>
@@ -146,12 +146,12 @@
     <string name="msg_tools_checking_protection">PDF സംരക്ഷണം പരിശോധിക്കുന്നു…</string>
     <string name="msg_tools_read_failed">ഈ PDF വായിക്കാനായില്ല. ഇത് കേടായതാണെങ്കിൽ, ടൂളുകൾ › PDF നന്നാക്കുക പരീക്ഷിക്കുക.</string>
     <string name="msg_tools_saving_pages">PDF പേജുകൾ സേവ് ചെയ്യുന്നു…</string>
-    <string name="msg_tools_page_operation_failed">പേജ് പ്രവർത്തനം പരാജയപ്പെട്ടു</string>
+    <string name="msg_tools_page_operation_failed">പേജ് മാറ്റം പരാജയപ്പെട്ടു. PDF കേടായതോ സ്ഥലം കുറവായതോ ആകാം; വീണ്ടും ശ്രമിക്കുക.</string>
     <plurals name="msg_tools_merging">
         <item quantity="one">%1$d PDF ലയിപ്പിക്കുന്നു…</item>
         <item quantity="other">%1$d PDF-കൾ ലയിപ്പിക്കുന്നു…</item>
     </plurals>
-    <string name="msg_tools_merge_failed">PDF-കൾ ലയിപ്പിക്കാനായില്ല</string>
+    <string name="msg_tools_merge_failed">PDF-കൾ ലയിപ്പിക്കാനായില്ല. ഓരോ ഫയലും ഒറ്റയ്ക്ക് തുറക്കുന്നുണ്ടോ എന്ന് പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കുക.</string>
     <string name="msg_tools_reading_form_fields">ഫോം ഫീൽഡുകൾ വായിക്കുന്നു…</string>
     <string name="msg_tools_read_form_failed">ഈ PDF-ന്റെ ഫോം വായിക്കാനായില്ല</string>
     <string name="msg_tools_filling_form">ഫോം പൂരിപ്പിക്കുന്നു…</string>

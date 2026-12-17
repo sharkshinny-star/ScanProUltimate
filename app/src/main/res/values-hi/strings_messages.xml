@@ -123,19 +123,19 @@
     <string name="msg_tools_still_working">पिछला काम अभी चल रहा है</string>
     <string name="msg_tools_operation_cancelled">काम रद्द किया गया</string>
     <string name="msg_tools_compressing">PDF कंप्रेस हो रही है…</string>
-    <string name="msg_tools_compression_failed">कंप्रेस नहीं हो सका</string>
+    <string name="msg_tools_compression_failed">कंप्रेस नहीं हो सका। PDF खराब हो सकती है या जगह कम हो सकती है; फिर कोशिश करें, या कोई दूसरा स्तर चुनें।</string>
     <string name="msg_tools_compressed_by">%1$d%% छोटी हुई (%2$s → %3$s)</string>
     <string name="msg_tools_compress_no_gain">पहले से ही सबसे छोटी है: इससे छोटा संस्करण संभव नहीं था (%1$s)</string>
     <string name="msg_tools_compressed_not_searchable">। पेज इमेज में बदल दिए गए, इसलिए टेक्स्ट अब चुना या खोजा नहीं जा सकता।</string>
     <string name="msg_tools_compress_missed_target">। %1$s तक नहीं पहुँच सका, इससे छोटा नहीं हो सकता। बड़ा लक्ष्य आज़माएँ।</string>
     <string name="msg_tools_exporting_pages">पेज एक्सपोर्ट हो रहे हैं…</string>
-    <string name="msg_tools_export_failed">एक्सपोर्ट नहीं हो सका</string>
+    <string name="msg_tools_export_failed">एक्सपोर्ट नहीं हो सका। देखें कि इस फ़ोन में जगह खाली है, फिर दोबारा कोशिश करें।</string>
     <plurals name="msg_tools_exported_page_images">
         <item quantity="one">%1$d पेज इमेज एक्सपोर्ट की गई</item>
         <item quantity="other">%1$d पेज इमेज एक्सपोर्ट की गईं</item>
     </plurals>
     <string name="msg_tools_splitting">PDF बांटी जा रही है…</string>
-    <string name="msg_tools_split_failed">बांटा नहीं जा सका</string>
+    <string name="msg_tools_split_failed">स्प्लिट नहीं हो सका। पेज रेंज और इस फ़ोन की खाली जगह जाँचें, फिर दोबारा कोशिश करें।</string>
     <plurals name="msg_tools_split_into_files">
         <item quantity="one">PDF को %1$d फ़ाइल में बांटा गया</item>
         <item quantity="other">PDF को %1$d फ़ाइलों में बांटा गया</item>
@@ -146,12 +146,12 @@
     <string name="msg_tools_checking_protection">PDF की सुरक्षा जांची जा रही है…</string>
     <string name="msg_tools_read_failed">यह PDF पढ़ी नहीं जा सकी। अगर यह खराब है, तो टूल › PDF ठीक करें आज़माएं।</string>
     <string name="msg_tools_saving_pages">PDF के पेज सेव हो रहे हैं…</string>
-    <string name="msg_tools_page_operation_failed">पेज पर काम नहीं हो सका</string>
+    <string name="msg_tools_page_operation_failed">पेज में बदलाव नहीं हो सका। PDF खराब हो सकती है या जगह कम हो सकती है; फिर कोशिश करें।</string>
     <plurals name="msg_tools_merging">
         <item quantity="one">%1$d PDF जोड़ी जा रही है…</item>
         <item quantity="other">%1$d PDF जोड़ी जा रही हैं…</item>
     </plurals>
-    <string name="msg_tools_merge_failed">PDF जोड़ी नहीं जा सकीं</string>
+    <string name="msg_tools_merge_failed">PDF मर्ज नहीं हो सकीं। जाँचें कि हर फ़ाइल अकेले खुलती है, फिर दोबारा कोशिश करें।</string>
     <string name="msg_tools_reading_form_fields">फ़ॉर्म के फ़ील्ड पढ़े जा रहे हैं…</string>
     <string name="msg_tools_read_form_failed">इस PDF का फ़ॉर्म पढ़ा नहीं जा सका</string>
     <string name="msg_tools_filling_form">फ़ॉर्म भरा जा रहा है…</string>

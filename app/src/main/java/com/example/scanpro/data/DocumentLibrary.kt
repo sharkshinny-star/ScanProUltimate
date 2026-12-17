@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
@@ -35,7 +36,9 @@ class DocumentLibrary @Inject constructor(
     init {
         scope.launch {
             runCatching { refresh() }
-            // Catch up on PDFs left stale when the app was closed before they were rebuilt.
+            // Catch up on PDFs left stale when the app was closed before they were rebuilt. Not straight after the first
+            // refresh: the first frames and the list load come first, then this slow work (it is only delayed, never dropped).
+            delay(CATCH_UP_DELAY_MS)
             runCatching { repository.documentsNeedingPdf() }.getOrDefault(emptyList()).forEach { id ->
                 runCatching { repository.ensurePdf(id) }
             }
@@ -111,5 +114,6 @@ class DocumentLibrary @Inject constructor(
     private companion object {
         /** How many recent documents Home shows. */
         const val RECENT_LIMIT = 8
+        const val CATCH_UP_DELAY_MS = 5_000L
     }
 }

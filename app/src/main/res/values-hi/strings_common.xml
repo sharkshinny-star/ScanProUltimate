@@ -17,7 +17,7 @@
     <string name="common_more">और</string>
     <string name="common_settings">सेटिंग्स</string>
     <string name="common_search">खोजें</string>
-    <string name="common_something_went_wrong">कुछ गड़बड़ हो गई</string>
+    <string name="common_something_went_wrong">कुछ गड़बड़ हो गई। फिर कोशिश करें; बार-बार होने पर ScanAnyTime को रीस्टार्ट करें।</string>
     <string name="common_stopped">रुका हुआ</string>
     <string name="common_stop">रोकें</string>
     <string name="common_on">चालू</string>

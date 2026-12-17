@@ -6,6 +6,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.core.Animatable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.State
 import androidx.compose.ui.platform.LocalInspectionMode
 import kotlin.math.PI
 import androidx.compose.animation.core.LinearEasing
@@ -372,16 +373,20 @@ fun AuroraBackground(modifier: Modifier = Modifier, animated: Boolean = remember
     val background = MaterialTheme.colorScheme.background
     val dark = MaterialTheme.colorScheme.onBackground.luminanceApprox() > 0.5f
     val strength = if (dark) 0.34f else 0.22f
-    val transition = rememberInfiniteTransition(label = "aurora")
+    // No infinite transition at all while motion is off (system animator scale 0 or the app's reduced-motion setting):
+    // it would otherwise keep requesting a frame every vsync for a backdrop that does not move.
     // Not read here (no `by`): read while drawing, so the drift redraws the backdrop without recomposing it and its content
     // sixty times a second.
-    val animatedDrift = transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(14_000, easing = LinearEasing), RepeatMode.Reverse),
-        label = "drift"
-    )
-    val stillAnimated by rememberUpdatedState(animated)
+    val animatedDrift: State<Float> = if (animated) {
+        rememberInfiniteTransition(label = "aurora").animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(tween(14_000, easing = LinearEasing), RepeatMode.Reverse),
+            label = "drift"
+        )
+    } else {
+        remember { mutableStateOf(0.5f) }
+    }
     Box(
         modifier
             .fillMaxSize()
@@ -390,7 +395,7 @@ fun AuroraBackground(modifier: Modifier = Modifier, animated: Boolean = remember
                 val w = size.width
                 val h = size.height
                 onDrawBehind {
-                    val d = if (stillAnimated) animatedDrift.value else 0.5f
+                    val d = animatedDrift.value
                     drawCircle(
                         brush = Brush.radialGradient(
                             listOf(brand.gradientEnd.copy(alpha = strength), Color.Transparent),

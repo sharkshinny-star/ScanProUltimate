@@ -1,22 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="err_page_not_found">ಈ ಪುಟ ಈಗ ಇಲ್ಲ</string>
-    <string name="err_page_changed">ಈ ಪುಟವನ್ನು ಬೇರೊಂದು ಬದಲಾವಣೆ ಬದಲಿಸಿದೆ. ನಿಮ್ಮ ಬದಲಾವಣೆ ಉಳಿಸಲಾಗಿಲ್ಲ; ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.</string>
-    <string name="err_document_not_found">ಈ ಡಾಕ್ಯುಮೆಂಟ್ ಈಗ ಇಲ್ಲ</string>
+    <string name="err_page_not_found">ಈ ಪುಟ ಈಗ ಡಾಕ್ಯುಮೆಂಟ್‌ನಲ್ಲಿ ಇಲ್ಲ, ಬಹುಶಃ ಅಳಿಸಲಾಗಿದೆ. ಹಿಂದೆ ಹೋಗಿ ಡಾಕ್ಯುಮೆಂಟ್ ಅನ್ನು ಮತ್ತೆ ತೆರೆಯಿರಿ.</string>
+    <string name="err_page_changed">ನೀವು ಎಡಿಟ್ ಮಾಡುತ್ತಿದ್ದಾಗ ಈ ಪುಟ ಬೇರೆಡೆ ಬದಲಾಯಿತು, ಆದ್ದರಿಂದ ನಿಮ್ಮ ಬದಲಾವಣೆ ಉಳಿಸಲಾಗಿಲ್ಲ. ಪುಟವನ್ನು ಮತ್ತೆ ತೆರೆದು ಮರುಪ್ರಯತ್ನಿಸಿ.</string>
+    <string name="err_document_not_found">ಈ ಡಾಕ್ಯುಮೆಂಟ್ ಅನ್ನು ಅಳಿಸಲಾಗಿದೆ ಅಥವಾ ಸರಿಸಲಾಗಿದೆ. ಲೈಬ್ರರಿಗೆ ಹಿಂದಿರುಗಿ ಬೇರೆಯದನ್ನು ಆರಿಸಿ.</string>
     <string name="err_choose_different_document">ಬೇರೆ ಡಾಕ್ಯುಮೆಂಟ್ ಆಯ್ಕೆಮಾಡಿ</string>
-    <string name="err_could_not_decode_page">ಪುಟದ ಚಿತ್ರ ಓದಲು ಆಗಲಿಲ್ಲ</string>
+    <string name="err_could_not_decode_page">ಪುಟದ ಚಿತ್ರ ಕಾಣೆಯಾಗಿದೆ ಅಥವಾ ಹಾಳಾಗಿದೆ, ಆದ್ದರಿಂದ ತೋರಿಸಲು ಆಗುವುದಿಲ್ಲ. ಅದನ್ನು ಬದಲಾಯಿಸಲು ಪುಟವನ್ನು ಮತ್ತೆ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ.</string>
     <string name="err_page_too_narrow_to_split">ವಿಭಜಿಸಲು ಪುಟ ತುಂಬಾ ಕಿರಿದಾಗಿದೆ</string>
     <plurals name="err_document_page_limit">
         <item quantity="one">ಒಂದು ಡಾಕ್ಯುಮೆಂಟ್‌ನಲ್ಲಿ %1$d ಪುಟದವರೆಗೆ ಇರಬಹುದು</item>
         <item quantity="other">ಒಂದು ಡಾಕ್ಯುಮೆಂಟ್‌ನಲ್ಲಿ %1$d ಪುಟಗಳವರೆಗೆ ಇರಬಹುದು</item>
     </plurals>
     <string name="err_page_could_not_be_read">ಪುಟ %1$d ಓದಲು ಆಗಲಿಲ್ಲ</string>
-    <string name="err_no_scan_pages_returned">ಸ್ಕ್ಯಾನರ್ ಯಾವುದೇ ಪುಟ ನೀಡಲಿಲ್ಲ</string>
-    <string name="err_change_cannot_be_undone">ಈ ಬದಲಾವಣೆಯನ್ನು ಇನ್ನು ರದ್ದುಗೊಳಿಸಲು ಆಗುವುದಿಲ್ಲ</string>
-    <string name="err_could_not_open_selected_file">ಆಯ್ಕೆಮಾಡಿದ ಫೈಲ್ ತೆರೆಯಲು ಆಗಲಿಲ್ಲ</string>
+    <string name="err_no_scan_pages_returned">ಸ್ಕ್ಯಾನರ್ ಯಾವುದೇ ಪುಟವಿಲ್ಲದೆ ಮುಗಿಯಿತು. ಮುಂದುವರಿಯಲು ಮತ್ತೆ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ.</string>
+    <string name="err_change_cannot_be_undone">ಈ ಬದಲಾವಣೆಯನ್ನು ರದ್ದುಗೊಳಿಸಲು ಆಗುವುದಿಲ್ಲ, ಏಕೆಂದರೆ ಪುಟ ಆಮೇಲೆ ಬದಲಾಗಿದೆ. ಪುಟವನ್ನು ಮತ್ತೆ ನೀವೇ ಎಡಿಟ್ ಮಾಡಿ.</string>
+    <string name="err_could_not_open_selected_file">ಆ ಫೈಲ್ ತೆರೆಯಲು ಆಗಲಿಲ್ಲ. ಅದು ಹಾಳಾಗಿರಬಹುದು ಅಥವಾ ಸರಿಸಿರಬಹುದು; ಮತ್ತೆ ಆರಿಸಿ ಅಥವಾ ಬೇರೆ ಫೈಲ್ ಆರಿಸಿ.</string>
     <string name="err_file_too_large_to_import">ಈ ಫೈಲ್ ಇಂಪೋರ್ಟ್ ಮಾಡಲು ತುಂಬಾ ದೊಡ್ಡದಾಗಿದೆ (ಮಿತಿ %1$d MB)</string>
     <string name="err_could_not_create_file_in_folder">ಆಯ್ಕೆಮಾಡಿದ ಫೋಲ್ಡರ್‌ನಲ್ಲಿ ಫೈಲ್ ರಚಿಸಲು ಆಗಲಿಲ್ಲ</string>
-    <string name="err_could_not_write_to_folder">ಆಯ್ಕೆಮಾಡಿದ ಫೋಲ್ಡರ್‌ಗೆ ಬರೆಯಲು ಆಗಲಿಲ್ಲ</string>
+    <string name="err_could_not_write_to_folder">ಆ ಫೋಲ್ಡರ್‌ನಲ್ಲಿ ಯಾವುದನ್ನೂ ಉಳಿಸಲು ಆಗಲಿಲ್ಲ. ಅದರಲ್ಲಿ ಖಾಲಿ ಸ್ಥಳವಿದೆಯೇ ನೋಡಿ, ಅಥವಾ ಬೇರೆ ಫೋಲ್ಡರ್ ಆರಿಸಿ.</string>
     <string name="err_choose_at_least_one_image">ಕನಿಷ್ಠ ಒಂದು ಚಿತ್ರ ಆಯ್ಕೆಮಾಡಿ</string>
     <string name="err_pdf_page_count_range">PDF ನಲ್ಲಿ %1$d ರಿಂದ %2$d ಪುಟಗಳು ಇರಬೇಕು</string>
     <string name="err_name_required">ಹೆಸರು ನಮೂದಿಸಿ</string>
@@ -24,15 +24,15 @@
     <string name="err_new_folder_name_required">ಹೊಸ ಫೋಲ್ಡರ್ ಹೆಸರು ನಮೂದಿಸಿ</string>
     <string name="err_erase_nothing_selected">ಅಳಿಸಬೇಕಾದ ಭಾಗದ ಮೇಲೆ ಬ್ರಷ್ ಮಾಡಿ</string>
     <string name="err_watermark_blank">ವಾಟರ್‌ಮಾರ್ಕ್ ಪಠ್ಯ ನಮೂದಿಸಿ</string>
-    <string name="err_png_not_written">PNG ಚಿತ್ರ ಉಳಿಸಲು ಆಗಲಿಲ್ಲ</string>
-    <string name="err_no_text_to_export">ಎಕ್ಸ್‌ಪೋರ್ಟ್ ಮಾಡಲು ಗುರುತಿಸಿದ ಪಠ್ಯ ಇಲ್ಲ</string>
+    <string name="err_png_not_written">PNG ಚಿತ್ರ ಉಳಿಸಲಾಗಿಲ್ಲ. ಈ ಫೋನ್‌ನಲ್ಲಿ ಸ್ವಲ್ಪ ಸ್ಥಳ ಖಾಲಿ ಮಾಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.</string>
+    <string name="err_no_text_to_export">ಇನ್ನೂ ಯಾವುದೇ ಪಠ್ಯ ಗುರುತಿಸಲಾಗಿಲ್ಲ. ಪಠ್ಯ ಗುರುತಿಸುವಿಕೆ ಮುಗಿಯುವವರೆಗೆ ಕಾಯಿರಿ, ನಂತರ ಮತ್ತೆ ಎಕ್ಸ್‌ಪೋರ್ಟ್ ಮಾಡಿ.</string>
     <string name="err_text_blank">ಸ್ವಲ್ಪ ಪಠ್ಯ ನಮೂದಿಸಿ</string>
     <string name="err_document_has_no_pages">ಡಾಕ್ಯುಮೆಂಟ್‌ನಲ್ಲಿ ಪುಟಗಳಿಲ್ಲ</string>
-    <string name="err_could_not_save_pdf">PDF ಉಳಿಸಲು ಆಗಲಿಲ್ಲ</string>
-    <string name="err_could_not_save_signature">ಸಹಿ ಉಳಿಸಲು ಆಗಲಿಲ್ಲ</string>
-    <string name="err_could_not_save_image">%1$s ಚಿತ್ರ ಉಳಿಸಲು ಆಗಲಿಲ್ಲ</string>
+    <string name="err_could_not_save_pdf">PDF ಉಳಿಸಲಾಗಿಲ್ಲ. ಈ ಫೋನ್‌ನಲ್ಲಿ ಸ್ವಲ್ಪ ಸ್ಥಳ ಖಾಲಿ ಮಾಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.</string>
+    <string name="err_could_not_save_signature">ಸಹಿ ಉಳಿಸಲಾಗಿಲ್ಲ. ಈ ಫೋನ್‌ನಲ್ಲಿ ಸ್ವಲ್ಪ ಸ್ಥಳ ಖಾಲಿ ಮಾಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.</string>
+    <string name="err_could_not_save_image">%1$s ಚಿತ್ರ ಉಳಿಸಲಾಗಿಲ್ಲ. ಈ ಫೋನ್‌ನಲ್ಲಿ ಸ್ವಲ್ಪ ಸ್ಥಳ ಖಾಲಿ ಮಾಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.</string>
     <string name="err_backup_password_too_short">ಕನಿಷ್ಠ %1$d ಅಕ್ಷರಗಳ ಬ್ಯಾಕಪ್ ಪಾಸ್‌ವರ್ಡ್ ಬಳಸಿ</string>
-    <string name="err_could_not_open_backup">ಬ್ಯಾಕಪ್ ತೆರೆಯಲು ಆಗಲಿಲ್ಲ</string>
+    <string name="err_could_not_open_backup">ಈ ಬ್ಯಾಕಪ್ ತೆರೆಯಲು ಆಗಲಿಲ್ಲ. ಇದು ಬದಲಾಯಿಸದ ScanAnyTime ಬ್ಯಾಕಪ್ ಎಂದು ಪರಿಶೀಲಿಸಿ, ಮತ್ತೆ ಆರಿಸಿ.</string>
     <string name="err_could_not_decrypt_backup">ಬ್ಯಾಕಪ್ ಡೀಕ್ರಿಪ್ಟ್ ಮಾಡಲು ಆಗಲಿಲ್ಲ. ಪಾಸ್‌ವರ್ಡ್ ಮತ್ತು ಫೈಲ್ ಪರಿಶೀಲಿಸಿ.</string>
     <string name="err_backup_wrong_password">ಈ ಪಾಸ್‌ವರ್ಡ್‌ನಿಂದ ಬ್ಯಾಕಪ್ ತೆರೆಯಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ, ಅಥವಾ ಫೈಲ್ ಹಾಳಾಗಿರಬಹುದು.</string>
     <string name="err_backup_too_large">ಈ ಬ್ಯಾಕಪ್ ರಿಸ್ಟೋರ್ ಮಾಡಲು ತುಂಬಾ ದೊಡ್ಡದಾಗಿದೆ</string>
@@ -40,7 +40,7 @@
     <string name="err_no_space">ಈ ಫೋನ್‌ನಲ್ಲಿ ಸಾಕಷ್ಟು ಖಾಲಿ ಜಾಗವಿಲ್ಲ. ಸ್ವಲ್ಪ ಜಾಗ ಖಾಲಿ ಮಾಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.</string>
     <string name="err_could_not_decode_image">%1$s ಚಿತ್ರ ಓದಲು ಆಗಲಿಲ್ಲ</string>
     <string name="err_could_not_decode_source">ಪುಟದ ಮೂಲ ಚಿತ್ರ ಓದಲು ಆಗಲಿಲ್ಲ</string>
-    <string name="err_could_not_open_input_pdf">PDF ತೆರೆಯಲು ಆಗಲಿಲ್ಲ</string>
+    <string name="err_could_not_open_input_pdf">ಈ PDF ತೆರೆಯಲು ಆಗಲಿಲ್ಲ. ಇದು ಹಾಳಾಗಿರಬಹುದು; ಫೈಲ್‌ನ ಬೇರೆ ಪ್ರತಿಯನ್ನು ಪ್ರಯತ್ನಿಸಿ.</string>
     <string name="err_could_not_read_pdf_page">ಪುಟ %1$d ಓದಲು ಆಗಲಿಲ್ಲ</string>
     <string name="err_page_range_empty" tools:ignore="TypographyDashes">ಕನಿಷ್ಠ ಒಂದು ಪುಟ ಅಥವಾ ಶ್ರೇಣಿ ನಮೂದಿಸಿ, ಉದಾ. 1-3</string>
     <string name="err_page_range_backwards" tools:ignore="TypographyDashes">\"%1$s\" ಹಿಮ್ಮುಖವಾಗಿದೆ; ಅದನ್ನು %2$d-%3$d ಎಂದು ಬರೆಯಿರಿ</string>
@@ -54,7 +54,7 @@
     <string name="err_form_no_fields">ಈ PDF ನಲ್ಲಿ ತುಂಬಬಹುದಾದ ಫೀಲ್ಡ್‌ಗಳಿಲ್ಲ</string>
     <string name="err_form_flatten_failed">ತುಂಬಿದ ಫಾರ್ಮ್ ಅನ್ನು ಫ್ಲ್ಯಾಟನ್ ಮಾಡಲು ಆಗಲಿಲ್ಲ. ಬದಲಿಗೆ ಫ್ಲ್ಯಾಟನ್ ಮಾಡದೆ ಉಳಿಸಿ.</string>
     <string name="err_pdf_has_no_pages">ಈ PDF ನಲ್ಲಿ ಪುಟಗಳಿಲ್ಲ</string>
-    <string name="err_could_not_read_pdf_location">ಆಯ್ಕೆಮಾಡಿದ ಸ್ಥಳದಿಂದ PDF ಓದಲು ಆಗಲಿಲ್ಲ</string>
+    <string name="err_could_not_read_pdf_location">ಆ ಸ್ಥಳದಿಂದ PDF ಓದಲು ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಆರಿಸಿ, ಅಥವಾ ಮೊದಲು ಈ ಫೋನ್‌ಗೆ ನಕಲಿಸಿ.</string>
     <plurals name="err_pdf_password_too_short">
         <item quantity="one">ಕನಿಷ್ಠ %1$d ಅಕ್ಷರದ ಪಾಸ್‌ವರ್ಡ್ ಬಳಸಿ</item>
         <item quantity="other">ಕನಿಷ್ಠ %1$d ಅಕ್ಷರಗಳ ಪಾಸ್‌ವರ್ಡ್ ಬಳಸಿ</item>

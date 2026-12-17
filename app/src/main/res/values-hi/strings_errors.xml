@@ -1,22 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="err_page_not_found">यह पेज अब मौजूद नहीं है</string>
-    <string name="err_page_changed">इस पेज को किसी दूसरे बदलाव ने बदल दिया। आपका बदलाव सहेजा नहीं गया; फिर कोशिश करें।</string>
-    <string name="err_document_not_found">यह डॉक्यूमेंट अब मौजूद नहीं है</string>
+    <string name="err_page_not_found">यह पेज अब डॉक्यूमेंट में नहीं है, शायद हटा दिया गया है। वापस जाकर डॉक्यूमेंट दोबारा खोलें।</string>
+    <string name="err_page_changed">आपके एडिट करते समय यह पेज कहीं और बदल गया, इसलिए आपका बदलाव सहेजा नहीं गया। पेज दोबारा खोलकर फिर कोशिश करें।</string>
+    <string name="err_document_not_found">यह डॉक्यूमेंट हटा दिया गया या कहीं और चला गया है। लाइब्रेरी में वापस जाकर दूसरा चुनें।</string>
     <string name="err_choose_different_document">कोई दूसरा डॉक्यूमेंट चुनें</string>
-    <string name="err_could_not_decode_page">पेज की इमेज पढ़ी नहीं जा सकी</string>
+    <string name="err_could_not_decode_page">पेज की इमेज गायब या खराब है, इसलिए दिखाई नहीं जा सकती। उसे बदलने के लिए पेज दोबारा स्कैन करें।</string>
     <string name="err_page_too_narrow_to_split">पेज बांटने के लिए बहुत पतला है</string>
     <plurals name="err_document_page_limit">
         <item quantity="one">एक डॉक्यूमेंट में ज़्यादा से ज़्यादा %1$d पेज हो सकता है</item>
         <item quantity="other">एक डॉक्यूमेंट में ज़्यादा से ज़्यादा %1$d पेज हो सकते हैं</item>
     </plurals>
     <string name="err_page_could_not_be_read">पेज %1$d पढ़ा नहीं जा सका</string>
-    <string name="err_no_scan_pages_returned">स्कैनर से कोई पेज नहीं मिला</string>
-    <string name="err_change_cannot_be_undone">यह बदलाव अब पहले जैसा नहीं किया जा सकता</string>
-    <string name="err_could_not_open_selected_file">चुनी गई फ़ाइल खुल नहीं सकी</string>
+    <string name="err_no_scan_pages_returned">स्कैनर बिना किसी पेज के बंद हो गया। आगे बढ़ने के लिए दोबारा स्कैन करें।</string>
+    <string name="err_change_cannot_be_undone">यह बदलाव पहले जैसा नहीं किया जा सकता, क्योंकि पेज तब से बदल चुका है। पेज को फिर से खुद एडिट करें।</string>
+    <string name="err_could_not_open_selected_file">वह फ़ाइल खुल नहीं सकी। वह खराब हो सकती है या कहीं और जा चुकी हो; उसे दोबारा चुनें या कोई दूसरी फ़ाइल चुनें।</string>
     <string name="err_file_too_large_to_import">यह फ़ाइल इंपोर्ट करने के लिए बहुत बड़ी है (सीमा %1$d MB)</string>
     <string name="err_could_not_create_file_in_folder">चुने गए फ़ोल्डर में फ़ाइल नहीं बन सकी</string>
-    <string name="err_could_not_write_to_folder">चुने गए फ़ोल्डर में सेव नहीं हो सका</string>
+    <string name="err_could_not_write_to_folder">उस फ़ोल्डर में कुछ भी सेव नहीं हो सका। देखें कि उसमें खाली जगह है, या कोई दूसरा फ़ोल्डर चुनें।</string>
     <string name="err_choose_at_least_one_image">कम से कम एक इमेज चुनें</string>
     <string name="err_pdf_page_count_range">PDF में %1$d से %2$d पेज होने चाहिए</string>
     <string name="err_name_required">नाम डालें</string>
@@ -24,15 +24,15 @@
     <string name="err_new_folder_name_required">फ़ोल्डर का नया नाम डालें</string>
     <string name="err_erase_nothing_selected">जो मिटाना है, उस पर ब्रश चलाएं</string>
     <string name="err_watermark_blank">वॉटरमार्क का टेक्स्ट डालें</string>
-    <string name="err_png_not_written">PNG इमेज सेव नहीं हो सकी</string>
-    <string name="err_no_text_to_export">एक्सपोर्ट करने के लिए कोई पहचाना गया टेक्स्ट नहीं है</string>
+    <string name="err_png_not_written">PNG इमेज सेव नहीं हुई। इस फ़ोन में कुछ जगह खाली करें और फिर कोशिश करें।</string>
+    <string name="err_no_text_to_export">अभी तक कोई टेक्स्ट पहचाना नहीं गया है। टेक्स्ट पहचान पूरी होने तक रुकें, फिर दोबारा एक्सपोर्ट करें।</string>
     <string name="err_text_blank">कुछ टेक्स्ट डालें</string>
     <string name="err_document_has_no_pages">डॉक्यूमेंट में कोई पेज नहीं है</string>
-    <string name="err_could_not_save_pdf">PDF सेव नहीं हो सकी</string>
-    <string name="err_could_not_save_signature">सिग्नेचर सेव नहीं हो सका</string>
-    <string name="err_could_not_save_image">इमेज %1$s सेव नहीं हो सकी</string>
+    <string name="err_could_not_save_pdf">PDF सेव नहीं हुई। इस फ़ोन में कुछ जगह खाली करें और फिर कोशिश करें।</string>
+    <string name="err_could_not_save_signature">सिग्नेचर सेव नहीं हुआ। इस फ़ोन में कुछ जगह खाली करें और फिर कोशिश करें।</string>
+    <string name="err_could_not_save_image">इमेज %1$s सेव नहीं हुई। इस फ़ोन में कुछ जगह खाली करें और फिर कोशिश करें।</string>
     <string name="err_backup_password_too_short">बैकअप के लिए कम से कम %1$d अक्षरों का पासवर्ड रखें</string>
-    <string name="err_could_not_open_backup">बैकअप खुल नहीं सका</string>
+    <string name="err_could_not_open_backup">यह बैकअप खुल नहीं सका। देखें कि यह ScanAnyTime का बैकअप है और बदला नहीं गया है, फिर इसे दोबारा चुनें।</string>
     <string name="err_could_not_decrypt_backup">बैकअप डिक्रिप्ट नहीं हो सका। पासवर्ड और फ़ाइल जांचें।</string>
     <string name="err_backup_wrong_password">इस पासवर्ड से बैकअप नहीं खुला। दोबारा कोशिश करें, या फ़ाइल खराब हो सकती है।</string>
     <string name="err_backup_too_large">यह बैकअप रीस्टोर करने के लिए बहुत बड़ा है</string>
@@ -40,7 +40,7 @@
     <string name="err_no_space">इस फ़ोन में पर्याप्त खाली जगह नहीं है। कुछ जगह खाली करें और दोबारा कोशिश करें।</string>
     <string name="err_could_not_decode_image">इमेज %1$s पढ़ी नहीं जा सकी</string>
     <string name="err_could_not_decode_source">पेज की ओरिजिनल इमेज पढ़ी नहीं जा सकी</string>
-    <string name="err_could_not_open_input_pdf">PDF खुल नहीं सकी</string>
+    <string name="err_could_not_open_input_pdf">यह PDF खुल नहीं सकी। यह खराब हो सकती है; फ़ाइल की कोई दूसरी कॉपी आज़माएँ।</string>
     <string name="err_could_not_read_pdf_page">पेज %1$d पढ़ा नहीं जा सका</string>
     <string name="err_page_range_empty" tools:ignore="TypographyDashes">कम से कम एक पेज या रेंज डालें, जैसे 1-3</string>
     <string name="err_page_range_backwards" tools:ignore="TypographyDashes">\"%1$s\" उल्टे क्रम में है; इसे %2$d-%3$d लिखें</string>
@@ -54,7 +54,7 @@
     <string name="err_form_no_fields">इस PDF में भरने लायक कोई फ़ील्ड नहीं है</string>
     <string name="err_form_flatten_failed">भरा हुआ फ़ॉर्म फ़्लैटन नहीं हो सका। इसकी जगह इसे बिना फ़्लैटन किए सेव करें।</string>
     <string name="err_pdf_has_no_pages">इस PDF में कोई पेज नहीं है</string>
-    <string name="err_could_not_read_pdf_location">चुनी गई जगह से PDF पढ़ी नहीं जा सकी</string>
+    <string name="err_could_not_read_pdf_location">उस जगह से PDF पढ़ी नहीं जा सकी। उसे दोबारा चुनें, या पहले इस फ़ोन में कॉपी करें।</string>
     <plurals name="err_pdf_password_too_short">
         <item quantity="one">कम से कम %1$d अक्षर का पासवर्ड रखें</item>
         <item quantity="other">कम से कम %1$d अक्षरों का पासवर्ड रखें</item>

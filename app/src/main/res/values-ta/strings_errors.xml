@@ -1,22 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="err_page_not_found">இந்தப் பக்கம் இப்போது இல்லை</string>
-    <string name="err_page_changed">இந்தப் பக்கம் வேறொரு மாற்றத்தால் மாறிவிட்டது. உங்கள் மாற்றம் சேமிக்கப்படவில்லை; மீண்டும் முயலுங்கள்.</string>
-    <string name="err_document_not_found">இந்த ஆவணம் இப்போது இல்லை</string>
+    <string name="err_page_not_found">இந்தப் பக்கம் இப்போது ஆவணத்தில் இல்லை, ஒருவேளை நீக்கப்பட்டிருக்கலாம். திரும்பிச் சென்று ஆவணத்தை மீண்டும் திறங்கள்.</string>
+    <string name="err_page_changed">நீங்கள் திருத்திக் கொண்டிருந்தபோது இந்தப் பக்கம் வேறிடத்தில் மாறிவிட்டது, அதனால் உங்கள் மாற்றம் சேமிக்கப்படவில்லை. பக்கத்தை மீண்டும் திறந்து முயலுங்கள்.</string>
+    <string name="err_document_not_found">இந்த ஆவணம் நீக்கப்பட்டது அல்லது நகர்த்தப்பட்டது. நூலகத்துக்குத் திரும்பி வேறொன்றைத் தேர்ந்தெடுங்கள்.</string>
     <string name="err_choose_different_document">வேறொரு ஆவணத்தைத் தேர்வுசெய்யுங்கள்</string>
-    <string name="err_could_not_decode_page">பக்கப் படத்தைப் படிக்க முடியவில்லை</string>
+    <string name="err_could_not_decode_page">பக்கப் படம் இல்லை அல்லது சேதமடைந்துள்ளது, அதனால் காட்ட முடியாது. அதை மாற்ற பக்கத்தை மீண்டும் ஸ்கேன் செய்யுங்கள்.</string>
     <string name="err_page_too_narrow_to_split">பிரிக்க முடியாத அளவுக்குப் பக்கம் குறுகலாக உள்ளது</string>
     <plurals name="err_document_page_limit">
         <item quantity="one">ஒரு ஆவணத்தில் அதிகபட்சம் %1$d பக்கம் இருக்கலாம்</item>
         <item quantity="other">ஒரு ஆவணத்தில் அதிகபட்சம் %1$d பக்கங்கள் இருக்கலாம்</item>
     </plurals>
     <string name="err_page_could_not_be_read">பக்கம் %1$d-ஐப் படிக்க முடியவில்லை</string>
-    <string name="err_no_scan_pages_returned">ஸ்கேனர் எந்தப் பக்கத்தையும் தரவில்லை</string>
-    <string name="err_change_cannot_be_undone">இந்த மாற்றத்தை இனி செயல்தவிர்க்க முடியாது</string>
-    <string name="err_could_not_open_selected_file">தேர்ந்தெடுத்த ஃபைலைத் திறக்க முடியவில்லை</string>
+    <string name="err_no_scan_pages_returned">ஸ்கேனர் எந்தப் பக்கமும் இல்லாமல் முடிந்தது. தொடர மீண்டும் ஸ்கேன் செய்யுங்கள்.</string>
+    <string name="err_change_cannot_be_undone">இந்த மாற்றத்தை செயல்தவிர்க்க முடியாது, ஏனெனில் பக்கம் அதன் பிறகு மாறியுள்ளது. பக்கத்தை மீண்டும் நீங்களே திருத்துங்கள்.</string>
+    <string name="err_could_not_open_selected_file">அந்த ஃபைலைத் திறக்க முடியவில்லை. அது சேதமடைந்திருக்கலாம் அல்லது நகர்த்தப்பட்டிருக்கலாம்; மீண்டும் தேர்ந்தெடுங்கள் அல்லது வேறு ஃபைலைத் தேர்ந்தெடுங்கள்.</string>
     <string name="err_file_too_large_to_import">இந்த ஃபைல் இறக்குமதி செய்ய மிகப் பெரியது (வரம்பு %1$d MB)</string>
     <string name="err_could_not_create_file_in_folder">தேர்ந்தெடுத்த ஃபோல்டரில் ஃபைலை உருவாக்க முடியவில்லை</string>
-    <string name="err_could_not_write_to_folder">தேர்ந்தெடுத்த ஃபோல்டரில் எழுத முடியவில்லை</string>
+    <string name="err_could_not_write_to_folder">அந்த ஃபோல்டரில் எதையும் சேமிக்க முடியவில்லை. அதில் காலி இடம் உள்ளதா எனப் பாருங்கள், அல்லது வேறு ஃபோல்டரைத் தேர்ந்தெடுங்கள்.</string>
     <string name="err_choose_at_least_one_image">குறைந்தது ஒரு படத்தைத் தேர்வுசெய்யுங்கள்</string>
     <string name="err_pdf_page_count_range">PDF-இல் %1$d முதல் %2$d பக்கங்கள் இருக்க வேண்டும்</string>
     <string name="err_name_required">பெயரை உள்ளிடுங்கள்</string>
@@ -24,15 +24,15 @@
     <string name="err_new_folder_name_required">புதிய ஃபோல்டர் பெயரை உள்ளிடுங்கள்</string>
     <string name="err_erase_nothing_selected">அழிக்க வேண்டியதன் மேல் பிரஷ் செய்யுங்கள்</string>
     <string name="err_watermark_blank">வாட்டர்மார்க் உரையை உள்ளிடுங்கள்</string>
-    <string name="err_png_not_written">PNG படத்தைச் சேமிக்க முடியவில்லை</string>
-    <string name="err_no_text_to_export">ஏற்றுமதி செய்ய அடையாளம் காணப்பட்ட உரை இல்லை</string>
+    <string name="err_png_not_written">PNG படம் சேமிக்கப்படவில்லை. இந்தத் தொலைபேசியில் சிறிது இடத்தைக் காலி செய்து மீண்டும் முயலுங்கள்.</string>
+    <string name="err_no_text_to_export">இன்னும் எந்த உரையும் அடையாளம் காணப்படவில்லை. உரை அடையாளம் காணல் முடியும் வரை காத்திருந்து, மீண்டும் ஏற்றுமதி செய்யுங்கள்.</string>
     <string name="err_text_blank">ஏதேனும் உரையை உள்ளிடுங்கள்</string>
     <string name="err_document_has_no_pages">ஆவணத்தில் பக்கங்கள் இல்லை</string>
-    <string name="err_could_not_save_pdf">PDF-ஐச் சேமிக்க முடியவில்லை</string>
-    <string name="err_could_not_save_signature">கையொப்பத்தைச் சேமிக்க முடியவில்லை</string>
-    <string name="err_could_not_save_image">%1$s படத்தைச் சேமிக்க முடியவில்லை</string>
+    <string name="err_could_not_save_pdf">PDF சேமிக்கப்படவில்லை. இந்தத் தொலைபேசியில் சிறிது இடத்தைக் காலி செய்து மீண்டும் முயலுங்கள்.</string>
+    <string name="err_could_not_save_signature">கையொப்பம் சேமிக்கப்படவில்லை. இந்தத் தொலைபேசியில் சிறிது இடத்தைக் காலி செய்து மீண்டும் முயலுங்கள்.</string>
+    <string name="err_could_not_save_image">%1$s படம் சேமிக்கப்படவில்லை. இந்தத் தொலைபேசியில் சிறிது இடத்தைக் காலி செய்து மீண்டும் முயலுங்கள்.</string>
     <string name="err_backup_password_too_short">குறைந்தது %1$d எழுத்துகள் கொண்ட பேக்கப் பாஸ்வேர்டைப் பயன்படுத்துங்கள்</string>
-    <string name="err_could_not_open_backup">பேக்கப்பைத் திறக்க முடியவில்லை</string>
+    <string name="err_could_not_open_backup">இந்த பேக்கப்பைத் திறக்க முடியவில்லை. இது மாற்றப்படாத ScanAnyTime பேக்கப் என்பதைச் சரிபார்த்து, மீண்டும் தேர்ந்தெடுங்கள்.</string>
     <string name="err_could_not_decrypt_backup">பேக்கப்பை டிகிரிப்ட் செய்ய முடியவில்லை. பாஸ்வேர்டையும் ஃபைலையும் சரிபாருங்கள்.</string>
     <string name="err_backup_wrong_password">இந்த பாஸ்வேர்டால் பேக்கப்பைத் திறக்க முடியவில்லை. மீண்டும் முயலுங்கள், அல்லது ஃபைல் சேதமடைந்திருக்கலாம்.</string>
     <string name="err_backup_too_large">இந்த பேக்கப் மீட்டெடுக்க மிகப் பெரியது</string>
@@ -40,7 +40,7 @@
     <string name="err_no_space">இந்த ஃபோனில் போதுமான காலி இடம் இல்லை. சிறிது இடத்தை விடுவித்து மீண்டும் முயலவும்.</string>
     <string name="err_could_not_decode_image">%1$s படத்தைப் படிக்க முடியவில்லை</string>
     <string name="err_could_not_decode_source">பக்கத்தின் அசல் படத்தைப் படிக்க முடியவில்லை</string>
-    <string name="err_could_not_open_input_pdf">PDF-ஐத் திறக்க முடியவில்லை</string>
+    <string name="err_could_not_open_input_pdf">இந்த PDF-ஐத் திறக்க முடியவில்லை. இது சேதமடைந்திருக்கலாம்; ஃபைலின் வேறு நகலை முயலுங்கள்.</string>
     <string name="err_could_not_read_pdf_page">பக்கம் %1$d-ஐப் படிக்க முடியவில்லை</string>
     <string name="err_page_range_empty" tools:ignore="TypographyDashes">குறைந்தது ஒரு பக்கம் அல்லது வரம்பை உள்ளிடுங்கள், எ.கா. 1-3</string>
     <string name="err_page_range_backwards" tools:ignore="TypographyDashes">\"%1$s\" தலைகீழாக உள்ளது; %2$d-%3$d என எழுதுங்கள்</string>
@@ -54,7 +54,7 @@
     <string name="err_form_no_fields">இந்த PDF-இல் நிரப்பக்கூடிய புலங்கள் இல்லை</string>
     <string name="err_form_flatten_failed">நிரப்பிய படிவத்தை ஃபிளாட்டன் செய்ய முடியவில்லை. ஃபிளாட்டன் செய்யாமல் சேமியுங்கள்.</string>
     <string name="err_pdf_has_no_pages">இந்த PDF-இல் பக்கங்கள் இல்லை</string>
-    <string name="err_could_not_read_pdf_location">தேர்ந்தெடுத்த இடத்திலிருந்து PDF-ஐப் படிக்க முடியவில்லை</string>
+    <string name="err_could_not_read_pdf_location">அந்த இடத்திலிருந்து PDF-ஐப் படிக்க முடியவில்லை. மீண்டும் தேர்ந்தெடுங்கள், அல்லது முதலில் இந்தத் தொலைபேசிக்கு நகலெடுங்கள்.</string>
     <plurals name="err_pdf_password_too_short">
         <item quantity="one">குறைந்தது %1$d எழுத்து கொண்ட பாஸ்வேர்டைப் பயன்படுத்துங்கள்</item>
         <item quantity="other">குறைந்தது %1$d எழுத்துகள் கொண்ட பாஸ்வேர்டைப் பயன்படுத்துங்கள்</item>

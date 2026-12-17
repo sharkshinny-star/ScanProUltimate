@@ -1,22 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="err_page_not_found">ഈ പേജ് ഇപ്പോൾ നിലവിലില്ല</string>
-    <string name="err_page_changed">ഈ പേജ് മറ്റൊരു മാറ്റത്താൽ മാറിയിരിക്കുന്നു. നിങ്ങളുടെ മാറ്റം സേവ് ചെയ്തില്ല; വീണ്ടും ശ്രമിക്കുക.</string>
-    <string name="err_document_not_found">ഈ ഡോക്യുമെന്റ് ഇപ്പോൾ നിലവിലില്ല</string>
+    <string name="err_page_not_found">ഈ പേജ് ഇപ്പോൾ ഡോക്യുമെന്റിൽ ഇല്ല, ഒരുപക്ഷേ ഇല്ലാതാക്കിയതാകാം. തിരികെ പോയി ഡോക്യുമെന്റ് വീണ്ടും തുറക്കുക.</string>
+    <string name="err_page_changed">നിങ്ങൾ എഡിറ്റ് ചെയ്യുന്നതിനിടെ ഈ പേജ് മറ്റൊരിടത്ത് മാറി, അതിനാൽ നിങ്ങളുടെ മാറ്റം സേവ് ആയില്ല. പേജ് വീണ്ടും തുറന്ന് വീണ്ടും ശ്രമിക്കുക.</string>
+    <string name="err_document_not_found">ഈ ഡോക്യുമെന്റ് ഇല്ലാതാക്കുകയോ മാറ്റുകയോ ചെയ്തു. ലൈബ്രറിയിലേക്ക് തിരികെ പോയി മറ്റൊന്ന് തിരഞ്ഞെടുക്കുക.</string>
     <string name="err_choose_different_document">മറ്റൊരു ഡോക്യുമെന്റ് തിരഞ്ഞെടുക്കുക</string>
-    <string name="err_could_not_decode_page">പേജ് ചിത്രം വായിക്കാനായില്ല</string>
+    <string name="err_could_not_decode_page">പേജ് ചിത്രം ഇല്ല അല്ലെങ്കിൽ കേടായിരിക്കുന്നു, അതിനാൽ കാണിക്കാനാവില്ല. അത് മാറ്റാൻ പേജ് വീണ്ടും സ്കാൻ ചെയ്യുക.</string>
     <string name="err_page_too_narrow_to_split">വിഭജിക്കാൻ പറ്റാത്തത്ര വീതി കുറഞ്ഞ പേജാണിത്</string>
     <plurals name="err_document_page_limit">
         <item quantity="one">ഒരു ഡോക്യുമെന്റിൽ പരമാവധി %1$d പേജ് വരെ ഉൾക്കൊള്ളാം</item>
         <item quantity="other">ഒരു ഡോക്യുമെന്റിൽ പരമാവധി %1$d പേജുകൾ വരെ ഉൾക്കൊള്ളാം</item>
     </plurals>
     <string name="err_page_could_not_be_read">പേജ് %1$d വായിക്കാനായില്ല</string>
-    <string name="err_no_scan_pages_returned">സ്കാനർ പേജുകളൊന്നും നൽകിയില്ല</string>
-    <string name="err_change_cannot_be_undone">ഈ മാറ്റം ഇനി പഴയപടിയാക്കാനാവില്ല</string>
-    <string name="err_could_not_open_selected_file">തിരഞ്ഞെടുത്ത ഫയൽ തുറക്കാനായില്ല</string>
+    <string name="err_no_scan_pages_returned">സ്കാനർ പേജുകളൊന്നുമില്ലാതെ അവസാനിച്ചു. തുടരാൻ വീണ്ടും സ്കാൻ ചെയ്യുക.</string>
+    <string name="err_change_cannot_be_undone">ഈ മാറ്റം പഴയപടിയാക്കാനാവില്ല, കാരണം പേജ് അതിനുശേഷം മാറിയിട്ടുണ്ട്. പേജ് വീണ്ടും നിങ്ങൾ തന്നെ എഡിറ്റ് ചെയ്യുക.</string>
+    <string name="err_could_not_open_selected_file">ആ ഫയൽ തുറക്കാനായില്ല. അത് കേടായതോ മാറ്റിയതോ ആകാം; വീണ്ടും തിരഞ്ഞെടുക്കുക അല്ലെങ്കിൽ മറ്റൊരു ഫയൽ തിരഞ്ഞെടുക്കുക.</string>
     <string name="err_file_too_large_to_import">ഇംപോർട്ട് ചെയ്യാൻ ഈ ഫയൽ വളരെ വലുതാണ് (പരിധി %1$d MB)</string>
     <string name="err_could_not_create_file_in_folder">തിരഞ്ഞെടുത്ത ഫോൾഡറിൽ ഫയൽ ഉണ്ടാക്കാനായില്ല</string>
-    <string name="err_could_not_write_to_folder">തിരഞ്ഞെടുത്ത ഫോൾഡറിലേക്ക് എഴുതാനായില്ല</string>
+    <string name="err_could_not_write_to_folder">ആ ഫോൾഡറിൽ ഒന്നും സേവ് ചെയ്യാനായില്ല. അതിൽ ഒഴിഞ്ഞ സ്ഥലമുണ്ടോ എന്ന് നോക്കുക, അല്ലെങ്കിൽ മറ്റൊരു ഫോൾഡർ തിരഞ്ഞെടുക്കുക.</string>
     <string name="err_choose_at_least_one_image">കുറഞ്ഞത് ഒരു ചിത്രമെങ്കിലും തിരഞ്ഞെടുക്കുക</string>
     <string name="err_pdf_page_count_range">PDF-ൽ %1$d മുതൽ %2$d വരെ പേജുകൾ വേണം</string>
     <string name="err_name_required">ഒരു പേര് നൽകുക</string>
@@ -24,15 +24,15 @@
     <string name="err_new_folder_name_required">ഫോൾഡറിന് പുതിയ പേര് നൽകുക</string>
     <string name="err_erase_nothing_selected">മായ്ക്കേണ്ട ഭാഗത്ത് ബ്രഷ് ചെയ്യുക</string>
     <string name="err_watermark_blank">വാട്ടർമാർക്ക് ടെക്സ്റ്റ് നൽകുക</string>
-    <string name="err_png_not_written">PNG ചിത്രം സേവ് ചെയ്യാനായില്ല</string>
-    <string name="err_no_text_to_export">എക്സ്പോർട്ട് ചെയ്യാൻ തിരിച്ചറിഞ്ഞ ടെക്സ്റ്റ് ഒന്നുമില്ല</string>
+    <string name="err_png_not_written">PNG ചിത്രം സേവ് ആയില്ല. ഈ ഫോണിൽ കുറച്ച് സ്ഥലം ഒഴിവാക്കി വീണ്ടും ശ്രമിക്കുക.</string>
+    <string name="err_no_text_to_export">ഇതുവരെ ടെക്സ്റ്റ് തിരിച്ചറിഞ്ഞിട്ടില്ല. ടെക്സ്റ്റ് തിരിച്ചറിയൽ പൂർത്തിയാകുന്നതുവരെ കാത്തിരുന്ന് വീണ്ടും എക്സ്പോർട്ട് ചെയ്യുക.</string>
     <string name="err_text_blank">കുറച്ച് ടെക്സ്റ്റ് നൽകുക</string>
     <string name="err_document_has_no_pages">ഡോക്യുമെന്റിൽ പേജുകളൊന്നുമില്ല</string>
-    <string name="err_could_not_save_pdf">PDF സേവ് ചെയ്യാനായില്ല</string>
-    <string name="err_could_not_save_signature">ഒപ്പ് സേവ് ചെയ്യാനായില്ല</string>
-    <string name="err_could_not_save_image">%1$s എന്ന ചിത്രം സേവ് ചെയ്യാനായില്ല</string>
+    <string name="err_could_not_save_pdf">PDF സേവ് ആയില്ല. ഈ ഫോണിൽ കുറച്ച് സ്ഥലം ഒഴിവാക്കി വീണ്ടും ശ്രമിക്കുക.</string>
+    <string name="err_could_not_save_signature">ഒപ്പ് സേവ് ആയില്ല. ഈ ഫോണിൽ കുറച്ച് സ്ഥലം ഒഴിവാക്കി വീണ്ടും ശ്രമിക്കുക.</string>
+    <string name="err_could_not_save_image">%1$s എന്ന ചിത്രം സേവ് ആയില്ല. ഈ ഫോണിൽ കുറച്ച് സ്ഥലം ഒഴിവാക്കി വീണ്ടും ശ്രമിക്കുക.</string>
     <string name="err_backup_password_too_short">കുറഞ്ഞത് %1$d അക്ഷരങ്ങളുള്ള ബാക്കപ്പ് പാസ്‌വേഡ് ഉപയോഗിക്കുക</string>
-    <string name="err_could_not_open_backup">ബാക്കപ്പ് തുറക്കാനായില്ല</string>
+    <string name="err_could_not_open_backup">ഈ ബാക്കപ്പ് തുറക്കാനായില്ല. ഇത് മാറ്റം വരുത്താത്ത ScanAnyTime ബാക്കപ്പ് ആണോ എന്ന് പരിശോധിച്ച് വീണ്ടും തിരഞ്ഞെടുക്കുക.</string>
     <string name="err_could_not_decrypt_backup">ബാക്കപ്പ് ഡീക്രിപ്റ്റ് ചെയ്യാനായില്ല. പാസ്‌വേഡും ഫയലും പരിശോധിക്കുക.</string>
     <string name="err_backup_wrong_password">ഈ പാസ്‌വേഡ് ഉപയോഗിച്ച് ബാക്കപ്പ് തുറന്നില്ല. വീണ്ടും ശ്രമിക്കുക, അല്ലെങ്കിൽ ഫയൽ കേടായിരിക്കാം.</string>
     <string name="err_backup_too_large">റീസ്റ്റോർ ചെയ്യാൻ ഈ ബാക്കപ്പ് വളരെ വലുതാണ്</string>
@@ -40,7 +40,7 @@
     <string name="err_no_space">ഈ ഫോണിൽ ആവശ്യത്തിന് ഒഴിഞ്ഞ സ്ഥലമില്ല. കുറച്ച് സ്ഥലം ഒഴിവാക്കി വീണ്ടും ശ്രമിക്കുക.</string>
     <string name="err_could_not_decode_image">%1$s എന്ന ചിത്രം വായിക്കാനായില്ല</string>
     <string name="err_could_not_decode_source">പേജിന്റെ ഒറിജിനൽ ചിത്രം വായിക്കാനായില്ല</string>
-    <string name="err_could_not_open_input_pdf">PDF തുറക്കാനായില്ല</string>
+    <string name="err_could_not_open_input_pdf">ഈ PDF തുറക്കാനായില്ല. ഇത് കേടായതാകാം; ഫയലിന്റെ മറ്റൊരു പകർപ്പ് ശ്രമിക്കുക.</string>
     <string name="err_could_not_read_pdf_page">പേജ് %1$d വായിക്കാനായില്ല</string>
     <string name="err_page_range_empty" tools:ignore="TypographyDashes">കുറഞ്ഞത് ഒരു പേജോ റേഞ്ചോ നൽകുക, ഉദാ. 1-3</string>
     <string name="err_page_range_backwards" tools:ignore="TypographyDashes">\"%1$s\" തിരിച്ചാണ്; %2$d-%3$d എന്ന് എഴുതുക</string>
@@ -54,7 +54,7 @@
     <string name="err_form_no_fields">ഈ PDF-ൽ പൂരിപ്പിക്കാവുന്ന ഫീൽഡുകളൊന്നുമില്ല</string>
     <string name="err_form_flatten_failed">പൂരിപ്പിച്ച ഫോം ഫ്ലാറ്റൻ ചെയ്യാനായില്ല. പകരം ഫ്ലാറ്റൻ ചെയ്യാതെ സേവ് ചെയ്യുക.</string>
     <string name="err_pdf_has_no_pages">ഈ PDF-ൽ പേജുകളൊന്നുമില്ല</string>
-    <string name="err_could_not_read_pdf_location">തിരഞ്ഞെടുത്ത സ്ഥലത്തുനിന്ന് PDF വായിക്കാനായില്ല</string>
+    <string name="err_could_not_read_pdf_location">ആ സ്ഥലത്തുനിന്ന് PDF വായിക്കാനായില്ല. വീണ്ടും തിരഞ്ഞെടുക്കുക, അല്ലെങ്കിൽ ആദ്യം ഈ ഫോണിലേക്ക് പകർത്തുക.</string>
     <plurals name="err_pdf_password_too_short">
         <item quantity="one">കുറഞ്ഞത് %1$d അക്ഷരമുള്ള പാസ്‌വേഡ് ഉപയോഗിക്കുക</item>
         <item quantity="other">കുറഞ്ഞത് %1$d അക്ഷരങ്ങളുള്ള പാസ്‌വേഡ് ഉപയോഗിക്കുക</item>

@@ -16,7 +16,7 @@
     <string name="common_more">More</string>
     <string name="common_settings">Settings</string>
     <string name="common_search">Search</string>
-    <string name="common_something_went_wrong">Something went wrong</string>
+    <string name="common_something_went_wrong">Something went wrong. Please try again; if it keeps happening, restart ScanAnyTime.</string>
     <!-- Added by the compassionate-turing merge -->
     <string name="common_stopped">Stopped</string>
     <string name="common_stop">Stop</string>

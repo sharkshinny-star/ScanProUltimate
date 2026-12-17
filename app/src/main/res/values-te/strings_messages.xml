@@ -123,19 +123,19 @@
     <string name="msg_tools_still_working">మునుపటి పని ఇంకా జరుగుతోంది</string>
     <string name="msg_tools_operation_cancelled">పని రద్దు చేయబడింది</string>
     <string name="msg_tools_compressing">PDFని కంప్రెస్ చేస్తోంది…</string>
-    <string name="msg_tools_compression_failed">కంప్రెషన్ విఫలమైంది</string>
+    <string name="msg_tools_compression_failed">కంప్రెస్ చేయలేకపోయాం. PDF పాడై ఉండవచ్చు లేదా ఖాళీ స్థలం తక్కువగా ఉండవచ్చు; మళ్లీ ప్రయత్నించండి, లేదా మరో స్థాయి ఎంచుకోండి.</string>
     <string name="msg_tools_compressed_by">%1$d%% తగ్గించాం (%2$s → %3$s)</string>
     <string name="msg_tools_compress_no_gain">ఇప్పటికే చిన్నగా ఉంది: దీని కంటే చిన్న వెర్షన్ సాధ్యం కాలేదు (%1$s)</string>
     <string name="msg_tools_compressed_not_searchable">. పేజీలు చిత్రాలుగా మార్చబడ్డాయి, కాబట్టి టెక్స్ట్‌ను ఇక ఎంచుకోలేరు లేదా వెతకలేరు.</string>
     <string name="msg_tools_compress_missed_target">. %1$s చేరుకోలేకపోయింది, దీని కంటే చిన్నది కాదు. పెద్ద లక్ష్యాన్ని ప్రయత్నించండి.</string>
     <string name="msg_tools_exporting_pages">పేజీలను ఎక్స్‌పోర్ట్ చేస్తోంది…</string>
-    <string name="msg_tools_export_failed">ఎక్స్‌పోర్ట్ విఫలమైంది</string>
+    <string name="msg_tools_export_failed">ఎక్స్‌పోర్ట్ చేయలేకపోయాం. ఈ ఫోన్‌లో ఖాళీ స్థలం ఉందో చూసి మళ్లీ ప్రయత్నించండి.</string>
     <plurals name="msg_tools_exported_page_images">
         <item quantity="one">%1$d పేజీ చిత్రం ఎక్స్‌పోర్ట్ చేశాం</item>
         <item quantity="other">%1$d పేజీ చిత్రాలు ఎక్స్‌పోర్ట్ చేశాం</item>
     </plurals>
     <string name="msg_tools_splitting">PDFని విభజిస్తోంది…</string>
-    <string name="msg_tools_split_failed">విభజన విఫలమైంది</string>
+    <string name="msg_tools_split_failed">స్ప్లిట్ చేయలేకపోయాం. పేజీ పరిధులు, ఈ ఫోన్‌లోని ఖాళీ స్థలం చూసి మళ్లీ ప్రయత్నించండి.</string>
     <plurals name="msg_tools_split_into_files">
         <item quantity="one">PDFని %1$d ఫైల్‌గా విభజించాం</item>
         <item quantity="other">PDFని %1$d ఫైల్‌లుగా విభజించాం</item>
@@ -146,12 +146,12 @@
     <string name="msg_tools_checking_protection">PDF రక్షణను చెక్ చేస్తోంది…</string>
     <string name="msg_tools_read_failed">ఈ PDFని చదవలేకపోయాం. అది పాడైతే, టూల్స్ › PDF మరమ్మతు ప్రయత్నించండి.</string>
     <string name="msg_tools_saving_pages">PDF పేజీలను సేవ్ చేస్తోంది…</string>
-    <string name="msg_tools_page_operation_failed">పేజీ పని విఫలమైంది</string>
+    <string name="msg_tools_page_operation_failed">పేజీ మార్పు విఫలమైంది. PDF పాడై ఉండవచ్చు లేదా స్థలం తక్కువగా ఉండవచ్చు; మళ్లీ ప్రయత్నించండి.</string>
     <plurals name="msg_tools_merging">
         <item quantity="one">%1$d PDFని కలుపుతోంది…</item>
         <item quantity="other">%1$d PDFలను కలుపుతోంది…</item>
     </plurals>
-    <string name="msg_tools_merge_failed">PDFలను కలపలేకపోయాం</string>
+    <string name="msg_tools_merge_failed">PDFలను విలీనం చేయలేకపోయాం. ప్రతి ఫైల్ విడిగా తెరుచుకుంటుందో చూసి మళ్లీ ప్రయత్నించండి.</string>
     <string name="msg_tools_reading_form_fields">ఫారమ్ ఫీల్డ్‌లను చదువుతోంది…</string>
     <string name="msg_tools_read_form_failed">ఈ PDF ఫారమ్‌ను చదవలేకపోయాం</string>
     <string name="msg_tools_filling_form">ఫారమ్ నింపుతోంది…</string>

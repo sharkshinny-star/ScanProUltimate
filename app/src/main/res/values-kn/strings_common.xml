@@ -17,7 +17,7 @@
     <string name="common_more">ಇನ್ನಷ್ಟು</string>
     <string name="common_settings">ಸೆಟ್ಟಿಂಗ್‌ಗಳು</string>
     <string name="common_search">ಹುಡುಕಿ</string>
-    <string name="common_something_went_wrong">ಏನೋ ತಪ್ಪಾಗಿದೆ</string>
+    <string name="common_something_went_wrong">ಏನೋ ತಪ್ಪಾಯಿತು. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ; ಪದೇ ಪದೇ ಆದರೆ ScanAnyTime ಅನ್ನು ರೀಸ್ಟಾರ್ಟ್ ಮಾಡಿ.</string>
     <string name="common_stopped">ನಿಲ್ಲಿಸಲಾಗಿದೆ</string>
     <string name="common_stop">ನಿಲ್ಲಿಸಿ</string>
     <string name="common_on">ಆನ್</string>
