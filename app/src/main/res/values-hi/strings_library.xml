@@ -8,7 +8,7 @@
     <string name="greeting_afternoon">शुभ दोपहर</string>
     <string name="greeting_evening">शुभ संध्या</string>
     <string name="greeting_night">शुभ रात्रि</string>
-    <string name="lib_title_files">मेरी फ़ाइलें</string>
+    <string name="lib_title_files">फ़ाइलें</string>
     <string name="lib_cd_clear_selection">चुनाव हटाएं</string>
     <string name="lib_cd_share_selected">चुने गए शेयर करें</string>
     <string name="lib_cd_move_selected_to_trash">चुने गए रीसायकल बिन में भेजें</string>
@@ -49,7 +49,6 @@
     <string name="lib_quick_pdf_tools">PDF टूल</string>
     <string name="lib_see_all">सभी देखें</string>
     <string name="lib_privacy_line">पूरी तरह प्राइवेट: कोई अकाउंट नहीं, आपके दस्तावेज़ आपके फ़ोन पर ही रहते हैं</string>
-    <string name="lib_hero_eyebrow">स्मार्ट स्कैन</string>
     <string name="lib_hero_title">हर बारीकी।\nबिल्कुल साफ़।</string>
     <string name="lib_hero_start_scanning">स्कैन शुरू करें</string>
     <string name="lib_card_open">खोलें</string>

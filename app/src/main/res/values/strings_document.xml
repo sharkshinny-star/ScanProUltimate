@@ -12,7 +12,7 @@
     <string name="doc_crop">Crop</string>
     <string name="doc_clean_up">Adjust</string>
     <string name="doc_sign">Sign</string>
-    <string name="doc_share_pdf">Share PDF</string>
+    <string name="doc_share_pdf">Share as PDF</string>
     <string name="doc_share_pdf_options">Choose pages and quality…</string>
     <string name="doc_share_pdf_pages_all">All pages</string>
     <string name="doc_share_pdf_pages_some" tools:ignore="PluralsCandidate">%1$d of %2$d pages</string>
@@ -25,7 +25,7 @@
 
     <!-- Document screen: page header, thumbnails and tabs -->
     <string name="doc_tab_text">Text</string>
-    <string name="doc_tab_insights">Insights</string>
+    <string name="doc_tab_insights">Details</string>
     <string name="doc_tab_pdf_settings">PDF settings</string>
 
     <!-- Document screen: Text tab -->
@@ -291,7 +291,7 @@
     <string name="doc_fact_label_website">Website</string>
     <string name="doc_fact_label_address">Address</string>
     <string name="doc_insights_no_text">No text has been recognised yet, so there is nothing to analyse.</string>
-    <string name="doc_export_title">Export “%1$s”</string>
+    <string name="doc_export_title">Share “%1$s”</string>
     <string name="doc_export_pdf_hint_searchable">Searchable · %1$s · %2$s</string>
     <string name="doc_export_pdf_hint">%1$s · %2$s</string>
     <string name="doc_protected_pdf">Password-protected PDF</string>

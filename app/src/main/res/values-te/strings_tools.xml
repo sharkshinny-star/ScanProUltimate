@@ -118,7 +118,7 @@
     <string name="viewer_wrong_password">ఆ పాస్‌వర్డ్ పనిచేయలేదు</string>
     <string name="viewer_open">తెరవండి</string>
     <string name="viewer_file_couldnt_open">ఈ ఫైల్‌ను తెరవలేకపోయాం</string>
-    <string name="tools_screen_title">PDF టూల్స్</string>
+    <string name="tools_screen_title">టూల్స్</string>
     <string name="tools_section_convert">మార్చండి</string>
     <string name="tools_section_secure">భద్రత</string>
     <string name="tools_tile_organize">పేజీలను క్రమపరచండి</string>
@@ -444,7 +444,7 @@
     <string name="tools_stop_body">ఇప్పటివరకు చేసిన పని పోతుంది.</string>
     <string name="tools_stop_keep_going">కొనసాగించండి</string>
     <string name="tools_result_continue">ఈ ఫైల్‌తో కొనసాగండి</string>
-    <string name="tools_results_title">మీ ఫలితాలు</string>
+    <string name="tools_results_title">టూల్స్‌తో చేసినవి</string>
     <string name="tools_results_show_all">అన్నీ చూపించు (%1$d)</string>
     <string name="tools_results_show_less">తక్కువ చూపించు</string>
     <string name="tools_results_save">పరికరంలో సేవ్ చేయండి</string>
@@ -573,7 +573,7 @@
     <string name="tools_edit_colour_name_hl_lavender">లావెండర్</string>
     <string name="tools_section_organise">అమర్చండి</string>
     <string name="tools_section_optimise">మెరుగుపరచండి</string>
-    <string name="tools_section_edit_sign">మార్చండి, సంతకం చేయండి</string>
+    <string name="tools_section_edit_sign">సవరించండి, సంతకం చేయండి</string>
     <string name="tools_subtitle_organise">పేజీలను కలపండి, విడదీయండి, అమర్చండి</string>
     <string name="tools_subtitle_edit">టెక్స్ట్ మార్చండి, సంతకం చేయండి, ముద్ర వేయండి, దాచండి</string>
     <string name="tools_subtitle_optimise">ఫైల్‌లను చిన్నవిగా, వెతకదగినవిగా లేదా సరళంగా చేయండి</string>

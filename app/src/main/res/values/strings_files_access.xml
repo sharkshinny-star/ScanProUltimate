@@ -5,7 +5,7 @@
     <string name="phone_files_card_title">See all your files here</string>
     <string name="phone_pdfs_card_body">Find PDFs, photos and Office files from Downloads, chat apps and other folders. Your documents stay on your phone, and it\'s optional.</string>
     <string name="phone_pdfs_card_hide">Hide this card</string>
-    <string name="phone_files_tab_mine">My documents</string>
+    <string name="phone_files_tab_mine">Scans</string>
     <string name="phone_files_tab_phone">On this phone</string>
     <string name="phone_pdfs_explainer_title">See every file on your phone</string>
     <string name="phone_pdfs_explainer_why">ScanAnyTime needs All files access to find and open PDFs, photos and Office files anywhere on your phone, such as Downloads or files you received in chat apps.</string>
@@ -72,7 +72,7 @@
     <string name="phone_files_my_storage">My storage</string>
     <string name="phone_files_internal_storage">Internal storage</string>
     <string name="phone_files_downloads">Downloads</string>
-    <string name="phone_files_processed">Made in ScanAnyTime</string>
+    <string name="phone_files_processed">Made with tools</string>
     <string name="phone_files_cloud_title">Cloud drives and other apps</string>
     <string name="phone_files_cloud_open">Open from Google Drive, Dropbox, OneDrive…</string>
     <string name="phone_files_all_files">All files</string>

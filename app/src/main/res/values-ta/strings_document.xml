@@ -12,7 +12,7 @@
     <string name="doc_crop">க்ராப்</string>
     <string name="doc_clean_up">சரிசெய்</string>
     <string name="doc_sign">கையொப்பம்</string>
-    <string name="doc_share_pdf">PDF பகிர்</string>
+    <string name="doc_share_pdf">PDF-ஆகப் பகிர்</string>
     <string name="doc_share_pdf_options">பக்கங்களையும் தரத்தையும் தேர்வுசெய்…</string>
     <string name="doc_share_pdf_pages_all">அனைத்துப் பக்கங்களும்</string>
     <string name="doc_share_pdf_pages_some" tools:ignore="PluralsCandidate">%2$d இல் %1$d பக்கங்கள்</string>
@@ -23,7 +23,7 @@
     <string name="doc_share_pdf_no_limit">வரம்பு இல்லை</string>
     <string name="doc_share_pdf_will_shrink">"சிறியது" கூட %1$s ஐ விட பெரியது; பக்கங்கள் மேலும் சுருக்கப்படும்</string>
     <string name="doc_tab_text">உரை</string>
-    <string name="doc_tab_insights">நுண்ணறிவு</string>
+    <string name="doc_tab_insights">விவரங்கள்</string>
     <string name="doc_tab_pdf_settings">PDF அமைப்புகள்</string>
     <string name="doc_page_n">பக்கம் %1$d</string>
     <string name="doc_edit_recognized_text">அடையாளம் காணப்பட்ட உரையைத் திருத்து</string>
@@ -243,7 +243,7 @@
     <string name="doc_fact_label_website">இணையதளம்</string>
     <string name="doc_fact_label_address">முகவரி</string>
     <string name="doc_insights_no_text">இன்னும் உரை எதுவும் அடையாளம் காணப்படவில்லை, எனவே பகுப்பாய்வு செய்ய எதுவுமில்லை.</string>
-    <string name="doc_export_title">“%1$s” ஏற்றுமதி</string>
+    <string name="doc_export_title">“%1$s” பகிர்</string>
     <string name="doc_export_pdf_hint_searchable">தேடக்கூடியது · %1$s · %2$s</string>
     <string name="doc_export_pdf_hint">%1$s · %2$s</string>
     <string name="doc_protected_pdf">பாஸ்வேர்டால் பாதுகாக்கப்பட்ட PDF</string>

@@ -95,7 +95,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.heading
-import com.example.scanpro.core.designsystem.Eyebrow
 import com.example.scanpro.core.designsystem.IconTile
 import com.example.scanpro.core.designsystem.ScanProTheme
 import com.example.scanpro.core.designsystem.SectionHeader
@@ -751,10 +750,6 @@ private fun ScanHeroCard(
     ) {
       Column(Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth(0.70f).padding(horizontal = 16.dp)) {
-            if (!compact) {
-                Eyebrow(stringResource(R.string.lib_hero_eyebrow), color = if (isDark) MaterialTheme.colorScheme.onSurfaceVariant else brand.onGradientMuted)
-                Spacer(Modifier.height(2.dp))
-            }
             // The headline stays in both forms (owner, 2026-12-11: F596 had dropped it from the compact card).
             Text(
                 stringResource(R.string.lib_hero_title),

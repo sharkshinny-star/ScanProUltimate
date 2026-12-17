@@ -55,7 +55,7 @@ class SharePdfSheetTest {
     }
 
     /** The Share button, not the sheet title of the same name. */
-    private fun shareButton() = compose.onNode(hasText("Share PDF") and hasClickAction())
+    private fun shareButton() = compose.onNode(hasText("Share as PDF") and hasClickAction())
 
     private fun capture(name: String) {
         val bitmap = compose.onAllNodes(isDialog()).onFirst().captureToImage().asAndroidBitmap()

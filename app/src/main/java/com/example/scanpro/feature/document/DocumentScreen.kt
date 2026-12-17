@@ -103,6 +103,7 @@ import androidx.compose.material.icons.filled.Output
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.RemoveCircleOutline
+import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.RotateRight
@@ -1323,7 +1324,7 @@ internal fun DocumentDetailScreen(
                 SheetRow(Icons.Default.Crop, stringResource(R.string.doc_crop), !busy, run { dialogs.cropOpen = true })
                 SheetRow(Icons.Default.Tune, stringResource(R.string.doc_clean_up), !busy, run { dialogs.adjustmentsOpen = true })
                 SheetRow(RotateRightIcon, stringResource(R.string.doc_rotate), !busy, run { onRotate(currentPage.id) })
-                SheetRow(Icons.Default.Replay, stringResource(R.string.doc_retake), !busy, run { onRetakePage(currentPage.id, currentIndex) })
+                SheetRow(Icons.Default.CameraAlt, stringResource(R.string.doc_retake), !busy, run { onRetakePage(currentPage.id, currentIndex) })
                 SheetRow(Icons.Default.RestartAlt, stringResource(R.string.common_reset), !busy, run { onResetPage(currentPage.id) })
                 SheetRow(Icons.Default.FileCopy, stringResource(R.string.doc_duplicate), !busy, run { onDuplicatePage(currentPage.id) })
                 SheetRow(Icons.Default.Output, stringResource(R.string.doc_extract), !busy, run { onExtractPage(currentPage.id) })

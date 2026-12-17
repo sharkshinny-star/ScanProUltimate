@@ -8,7 +8,7 @@
     <string name="greeting_afternoon">ശുഭദിനം</string>
     <string name="greeting_evening">ശുഭസായാഹ്നം</string>
     <string name="greeting_night">ശുഭരാത്രി</string>
-    <string name="lib_title_files">എന്റെ ഫയലുകൾ</string>
+    <string name="lib_title_files">ഫയലുകൾ</string>
     <string name="lib_cd_clear_selection">തിരഞ്ഞെടുപ്പ് മാറ്റുക</string>
     <string name="lib_cd_share_selected">തിരഞ്ഞെടുത്തവ പങ്കിടുക</string>
     <string name="lib_cd_move_selected_to_trash">തിരഞ്ഞെടുത്തവ റീസൈക്കിൾ ബിന്നിലേക്ക് നീക്കുക</string>
@@ -49,7 +49,6 @@
     <string name="lib_quick_pdf_tools">PDF ടൂളുകൾ</string>
     <string name="lib_see_all">എല്ലാം കാണുക</string>
     <string name="lib_privacy_line">പൂർണ്ണമായും സ്വകാര്യം: അക്കൗണ്ട് ഇല്ല, നിങ്ങളുടെ ഡോക്യുമെന്റുകൾ നിങ്ങളുടെ ഫോണിൽ തന്നെ തുടരും</string>
-    <string name="lib_hero_eyebrow">സ്മാർട്ട് സ്കാൻ</string>
     <string name="lib_hero_title">ഓരോ വിശദാംശവും.\nകൃത്യമായി പകർത്തുന്നു.</string>
     <string name="lib_hero_start_scanning">സ്കാൻ ചെയ്യാൻ തുടങ്ങുക</string>
     <string name="lib_card_open">തുറക്കുക</string>

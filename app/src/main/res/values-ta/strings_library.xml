@@ -8,7 +8,7 @@
     <string name="greeting_afternoon">மதிய வணக்கம்</string>
     <string name="greeting_evening">மாலை வணக்கம்</string>
     <string name="greeting_night">இனிய இரவு</string>
-    <string name="lib_title_files">என் ஃபைல்கள்</string>
+    <string name="lib_title_files">ஃபைல்கள்</string>
     <string name="lib_cd_clear_selection">தேர்வை அழி</string>
     <string name="lib_cd_share_selected">தேர்ந்தெடுத்தவற்றைப் பகிர்</string>
     <string name="lib_cd_move_selected_to_trash">தேர்ந்தெடுத்தவற்றைக் குப்பைத் தொட்டிக்கு நகர்த்து</string>
@@ -49,7 +49,6 @@
     <string name="lib_quick_pdf_tools">PDF கருவிகள்</string>
     <string name="lib_see_all">அனைத்தையும் பார்</string>
     <string name="lib_privacy_line">முழுமையான தனியுரிமை: அக்கவுண்ட் இல்லை, உங்கள் ஆவணங்கள் உங்கள் ஃபோனிலேயே இருக்கும்</string>
-    <string name="lib_hero_eyebrow">ஸ்மார்ட் ஸ்கேன்</string>
     <string name="lib_hero_title">ஒவ்வொரு விவரமும்.\nதுல்லியமாகப் பதிவு.</string>
     <string name="lib_hero_start_scanning">ஸ்கேன் செய்யத் தொடங்கு</string>
     <string name="lib_card_open">திற</string>

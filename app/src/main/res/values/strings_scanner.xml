@@ -50,7 +50,7 @@
     <!-- core/ui: contact form, share sheets, print, Play Store -->
     <string name="core_no_contacts_app">No contacts app found</string>
     <string name="core_pdf_not_available_yet">PDF is not available yet</string>
-    <string name="core_share_pdf">Share PDF</string>
+    <string name="core_share_pdf">Share as PDF</string>
     <string name="core_no_pdfs_to_share">No PDF files are available to share</string>
     <string name="core_share_pdfs">Share PDFs</string>
     <string name="core_jpg_not_available">JPG images are not available</string>

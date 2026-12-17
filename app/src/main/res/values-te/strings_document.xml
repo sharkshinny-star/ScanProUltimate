@@ -12,7 +12,7 @@
     <string name="doc_crop">క్రాప్</string>
     <string name="doc_clean_up">సర్దుబాటు</string>
     <string name="doc_sign">సంతకం</string>
-    <string name="doc_share_pdf">PDF షేర్ చేయండి</string>
+    <string name="doc_share_pdf">PDFగా షేర్ చేయండి</string>
     <string name="doc_share_pdf_options">పేజీలు, క్వాలిటీ ఎంచుకోండి…</string>
     <string name="doc_share_pdf_pages_all">అన్ని పేజీలు</string>
     <string name="doc_share_pdf_pages_some" tools:ignore="PluralsCandidate">%2$d లో %1$d పేజీలు</string>
@@ -23,7 +23,7 @@
     <string name="doc_share_pdf_no_limit">పరిమితి లేదు</string>
     <string name="doc_share_pdf_will_shrink">"చిన్నది" కూడా %1$s కంటే పెద్దది; పేజీలను మరింత కుదిస్తాం</string>
     <string name="doc_tab_text">టెక్స్ట్</string>
-    <string name="doc_tab_insights">విశ్లేషణ</string>
+    <string name="doc_tab_insights">వివరాలు</string>
     <string name="doc_tab_pdf_settings">PDF సెట్టింగ్‌లు</string>
     <string name="doc_page_n">పేజీ %1$d</string>
     <string name="doc_edit_recognized_text">గుర్తించిన టెక్స్ట్ ఎడిట్ చేయండి</string>
@@ -243,7 +243,7 @@
     <string name="doc_fact_label_website">వెబ్‌సైట్</string>
     <string name="doc_fact_label_address">చిరునామా</string>
     <string name="doc_insights_no_text">ఇంకా టెక్స్ట్ ఏదీ గుర్తించలేదు, కాబట్టి విశ్లేషించడానికి ఏమీ లేదు.</string>
-    <string name="doc_export_title">“%1$s” ఎక్స్‌పోర్ట్ చేయండి</string>
+    <string name="doc_export_title">“%1$s” షేర్ చేయండి</string>
     <string name="doc_export_pdf_hint_searchable">సెర్చ్ చేయగలదు · %1$s · %2$s</string>
     <string name="doc_export_pdf_hint">%1$s · %2$s</string>
     <string name="doc_protected_pdf">పాస్‌వర్డ్‌తో రక్షించిన PDF</string>

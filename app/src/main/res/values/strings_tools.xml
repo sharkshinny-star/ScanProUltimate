@@ -149,7 +149,7 @@
     <string name="viewer_open">Open</string>
     <!-- Added by the compassionate-turing merge -->
     <string name="viewer_file_couldnt_open">This file couldn\'t be opened</string>
-    <string name="tools_screen_title">PDF tools</string>
+    <string name="tools_screen_title">Tools</string>
     <string name="tools_section_convert">Convert</string>
     <string name="tools_section_secure">Secure</string>
     <string name="tools_tile_organize">Organise pages</string>
@@ -484,7 +484,7 @@
     <string name="tools_stop_body">The work done so far will be lost.</string>
     <string name="tools_stop_keep_going">Keep going</string>
     <string name="tools_result_continue">Continue with this file</string>
-    <string name="tools_results_title">Your results</string>
+    <string name="tools_results_title">Made with tools</string>
     <string name="tools_results_show_all">Show all (%1$d)</string>
     <string name="tools_results_show_less">Show fewer</string>
     <string name="tools_results_save">Save to device</string>

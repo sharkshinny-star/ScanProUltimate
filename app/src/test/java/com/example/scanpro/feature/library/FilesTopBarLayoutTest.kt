@@ -78,7 +78,7 @@ class FilesTopBarLayoutTest {
         val px = rule.density.density
         assertEquals("search pill height", 44f, fieldH / px, 0.5f)
         // The tabs and the list are still under the bar, so the bar did not take the screen.
-        rule.onNodeWithText("My documents").assertExists()
+        rule.onNodeWithText("Scans").assertExists()
         rule.onNodeWithText("Cloud drives and other apps").assertExists()
         assertTrue("pill below the top of the bar: $fieldTop", fieldTop / px < 56f)
     }

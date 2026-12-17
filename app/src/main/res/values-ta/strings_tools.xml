@@ -118,7 +118,7 @@
     <string name="viewer_wrong_password">அந்தப் பாஸ்வேர்டு சரியில்லை</string>
     <string name="viewer_open">திற</string>
     <string name="viewer_file_couldnt_open">இந்த ஃபைலைத் திறக்க முடியவில்லை</string>
-    <string name="tools_screen_title">PDF கருவிகள்</string>
+    <string name="tools_screen_title">கருவிகள்</string>
     <string name="tools_section_convert">மாற்று</string>
     <string name="tools_section_secure">பாதுகாப்பு</string>
     <string name="tools_tile_organize">பக்கங்களை ஒழுங்குபடுத்து</string>
@@ -444,7 +444,7 @@
     <string name="tools_stop_body">இதுவரை செய்த வேலை இழக்கப்படும்.</string>
     <string name="tools_stop_keep_going">தொடரவும்</string>
     <string name="tools_result_continue">இந்தக் கோப்புடன் தொடரவும்</string>
-    <string name="tools_results_title">உங்கள் முடிவுகள்</string>
+    <string name="tools_results_title">கருவிகளால் உருவானவை</string>
     <string name="tools_results_show_all">அனைத்தையும் காட்டு (%1$d)</string>
     <string name="tools_results_show_less">குறைவாகக் காட்டு</string>
     <string name="tools_results_save">சாதனத்தில் சேமி</string>

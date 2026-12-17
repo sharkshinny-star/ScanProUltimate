@@ -12,7 +12,7 @@
     <string name="doc_crop">ಕ್ರಾಪ್</string>
     <string name="doc_clean_up">ಹೊಂದಿಸಿ</string>
     <string name="doc_sign">ಸಹಿ</string>
-    <string name="doc_share_pdf">PDF ಹಂಚಿಕೊಳ್ಳಿ</string>
+    <string name="doc_share_pdf">PDF ಆಗಿ ಹಂಚಿಕೊಳ್ಳಿ</string>
     <string name="doc_share_pdf_options">ಪುಟಗಳು ಮತ್ತು ಗುಣಮಟ್ಟ ಆಯ್ಕೆಮಾಡಿ…</string>
     <string name="doc_share_pdf_pages_all">ಎಲ್ಲಾ ಪುಟಗಳು</string>
     <string name="doc_share_pdf_pages_some" tools:ignore="PluralsCandidate">%2$d ರಲ್ಲಿ %1$d ಪುಟಗಳು</string>
@@ -23,7 +23,7 @@
     <string name="doc_share_pdf_no_limit">ಮಿತಿ ಇಲ್ಲ</string>
     <string name="doc_share_pdf_will_shrink">"ಚಿಕ್ಕದು" ಕೂಡ %1$s ಗಿಂತ ದೊಡ್ಡದು; ಪುಟಗಳನ್ನು ಇನ್ನಷ್ಟು ಕುಗ್ಗಿಸಲಾಗುತ್ತದೆ</string>
     <string name="doc_tab_text">ಪಠ್ಯ</string>
-    <string name="doc_tab_insights">ಒಳನೋಟಗಳು</string>
+    <string name="doc_tab_insights">ವಿವರಗಳು</string>
     <string name="doc_tab_pdf_settings">PDF ಸೆಟ್ಟಿಂಗ್‌ಗಳು</string>
     <string name="doc_page_n">ಪುಟ %1$d</string>
     <string name="doc_edit_recognized_text">ಗುರುತಿಸಿದ ಪಠ್ಯ ಎಡಿಟ್ ಮಾಡಿ</string>
@@ -243,7 +243,7 @@
     <string name="doc_fact_label_website">ವೆಬ್‌ಸೈಟ್</string>
     <string name="doc_fact_label_address">ವಿಳಾಸ</string>
     <string name="doc_insights_no_text">ಇನ್ನೂ ಯಾವುದೇ ಪಠ್ಯ ಗುರುತಿಸಲಾಗಿಲ್ಲ, ಹಾಗಾಗಿ ವಿಶ್ಲೇಷಿಸಲು ಏನೂ ಇಲ್ಲ.</string>
-    <string name="doc_export_title">“%1$s” ಎಕ್ಸ್‌ಪೋರ್ಟ್ ಮಾಡಿ</string>
+    <string name="doc_export_title">“%1$s” ಹಂಚಿಕೊಳ್ಳಿ</string>
     <string name="doc_export_pdf_hint_searchable">ಹುಡುಕಬಹುದಾದ · %1$s · %2$s</string>
     <string name="doc_export_pdf_hint">%1$s · %2$s</string>
     <string name="doc_protected_pdf">ಪಾಸ್‌ವರ್ಡ್ ರಕ್ಷಿತ PDF</string>

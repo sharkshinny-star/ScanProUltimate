@@ -5,7 +5,7 @@
     <string name="phone_files_card_title">మీ అన్ని ఫైల్‌లను ఇక్కడ చూడండి</string>
     <string name="phone_pdfs_card_body">డౌన్‌లోడ్‌లు, చాట్ యాప్‌లు మరియు ఇతర ఫోల్డర్‌ల నుండి PDF, ఫోటోలు మరియు Office ఫైల్‌లను కనుగొనండి. మీ డాక్యుమెంట్‌లు మీ ఫోన్‌లోనే ఉంటాయి, మరియు ఇది ఐచ్ఛికం.</string>
     <string name="phone_pdfs_card_hide">ఈ కార్డ్‌ను దాచు</string>
-    <string name="phone_files_tab_mine">నా డాక్యుమెంట్‌లు</string>
+    <string name="phone_files_tab_mine">స్కాన్‌లు</string>
     <string name="phone_files_tab_phone">ఈ ఫోన్‌లో</string>
     <string name="phone_pdfs_explainer_title">మీ ఫోన్‌లోని ప్రతి ఫైల్‌ను చూడండి</string>
     <string name="phone_pdfs_explainer_why">మీ ఫోన్‌లో ఎక్కడైనా, ఉదాహరణకు డౌన్‌లోడ్‌లలో లేదా చాట్ యాప్‌లలో వచ్చిన ఫైల్‌లలో ఉన్న, PDF, ఫోటోలు మరియు Office ఫైల్‌లను కనుగొని తెరవడానికి ScanAnyTimeకు అన్ని ఫైల్‌ల యాక్సెస్ అవసరం.</string>
@@ -70,7 +70,7 @@
     <string name="phone_files_my_storage">నా స్టోరేజ్</string>
     <string name="phone_files_internal_storage">ఇంటర్నల్ స్టోరేజ్</string>
     <string name="phone_files_downloads">డౌన్‌లోడ్‌లు</string>
-    <string name="phone_files_processed">ScanAnyTime లో తయారైనవి</string>
+    <string name="phone_files_processed">టూల్స్‌తో చేసినవి</string>
     <string name="phone_files_cloud_title">క్లౌడ్ డ్రైవ్‌లు మరియు ఇతర యాప్‌లు</string>
     <string name="phone_files_cloud_open">Google Drive, Dropbox, OneDrive… నుండి తెరవండి</string>
     <string name="phone_files_all_files">అన్ని ఫైల్‌లు</string>

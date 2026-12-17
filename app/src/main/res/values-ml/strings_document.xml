@@ -12,7 +12,7 @@
     <string name="doc_crop">ക്രോപ്പ്</string>
     <string name="doc_clean_up">ക്രമീകരിക്കുക</string>
     <string name="doc_sign">ഒപ്പിടുക</string>
-    <string name="doc_share_pdf">PDF പങ്കിടുക</string>
+    <string name="doc_share_pdf">PDF ആയി പങ്കിടുക</string>
     <string name="doc_share_pdf_options">പേജുകളും ഗുണനിലവാരവും തിരഞ്ഞെടുക്കുക…</string>
     <string name="doc_share_pdf_pages_all">എല്ലാ പേജുകളും</string>
     <string name="doc_share_pdf_pages_some" tools:ignore="PluralsCandidate">%2$d ൽ %1$d പേജുകൾ</string>
@@ -23,7 +23,7 @@
     <string name="doc_share_pdf_no_limit">പരിധിയില്ല</string>
     <string name="doc_share_pdf_will_shrink">"ചെറുത്" പോലും %1$s നേക്കാൾ വലുതാണ്; പേജുകൾ കൂടുതൽ ചെറുതാക്കും</string>
     <string name="doc_tab_text">ടെക്സ്റ്റ്</string>
-    <string name="doc_tab_insights">വിവരങ്ങൾ</string>
+    <string name="doc_tab_insights">വിശദാംശങ്ങൾ</string>
     <string name="doc_tab_pdf_settings">PDF ക്രമീകരണങ്ങൾ</string>
     <string name="doc_page_n">പേജ് %1$d</string>
     <string name="doc_edit_recognized_text">തിരിച്ചറിഞ്ഞ ടെക്സ്റ്റ് എഡിറ്റ് ചെയ്യുക</string>
@@ -243,7 +243,7 @@
     <string name="doc_fact_label_website">വെബ്സൈറ്റ്</string>
     <string name="doc_fact_label_address">വിലാസം</string>
     <string name="doc_insights_no_text">ഇതുവരെ ടെക്സ്റ്റ് ഒന്നും തിരിച്ചറിഞ്ഞിട്ടില്ല, അതിനാൽ വിശകലനം ചെയ്യാൻ ഒന്നുമില്ല.</string>
-    <string name="doc_export_title">“%1$s” എക്സ്പോർട്ട് ചെയ്യുക</string>
+    <string name="doc_export_title">“%1$s” പങ്കിടുക</string>
     <string name="doc_export_pdf_hint_searchable">തിരയാവുന്നത് · %1$s · %2$s</string>
     <string name="doc_export_pdf_hint">%1$s · %2$s</string>
     <string name="doc_protected_pdf">പാസ്‌വേഡ് സംരക്ഷിത PDF</string>

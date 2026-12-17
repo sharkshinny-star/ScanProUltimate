@@ -118,7 +118,7 @@
     <string name="viewer_wrong_password">ಆ ಪಾಸ್‌ವರ್ಡ್ ಸರಿಯಿಲ್ಲ</string>
     <string name="viewer_open">ತೆರೆಯಿರಿ</string>
     <string name="viewer_file_couldnt_open">ಈ ಫೈಲ್ ತೆರೆಯಲು ಆಗಲಿಲ್ಲ</string>
-    <string name="tools_screen_title">PDF ಟೂಲ್‌ಗಳು</string>
+    <string name="tools_screen_title">ಟೂಲ್‌ಗಳು</string>
     <string name="tools_section_convert">ಪರಿವರ್ತಿಸಿ</string>
     <string name="tools_section_secure">ಭದ್ರತೆ</string>
     <string name="tools_tile_organize">ಪುಟಗಳನ್ನು ಜೋಡಿಸಿ</string>
@@ -444,7 +444,7 @@
     <string name="tools_stop_body">ಇಲ್ಲಿಯವರೆಗೆ ಮಾಡಿದ ಕೆಲಸ ಕಳೆದುಹೋಗುತ್ತದೆ.</string>
     <string name="tools_stop_keep_going">ಮುಂದುವರಿಸಿ</string>
     <string name="tools_result_continue">ಈ ಫೈಲ್‌ನೊಂದಿಗೆ ಮುಂದುವರಿಯಿರಿ</string>
-    <string name="tools_results_title">ನಿಮ್ಮ ಫಲಿತಾಂಶಗಳು</string>
+    <string name="tools_results_title">ಟೂಲ್‌ಗಳಿಂದ ಮಾಡಿದ್ದು</string>
     <string name="tools_results_show_all">ಎಲ್ಲವನ್ನೂ ತೋರಿಸಿ (%1$d)</string>
     <string name="tools_results_show_less">ಕಡಿಮೆ ತೋರಿಸಿ</string>
     <string name="tools_results_save">ಸಾಧನದಲ್ಲಿ ಉಳಿಸಿ</string>

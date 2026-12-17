@@ -8,7 +8,7 @@
     <string name="greeting_afternoon">Good afternoon</string>
     <string name="greeting_evening">Good evening</string>
     <string name="greeting_night">Good night</string>
-    <string name="lib_title_files">My files</string>
+    <string name="lib_title_files">Files</string>
     <string name="lib_cd_clear_selection">Clear selection</string>
     <string name="lib_cd_share_selected">Share selected</string>
     <string name="lib_cd_move_selected_to_trash">Move selected to recycle bin</string>
@@ -51,7 +51,6 @@
     <string name="lib_quick_pdf_tools">PDF tools</string>
     <string name="lib_see_all">See all</string>
     <string name="lib_privacy_line">Private by design: no account, your documents stay on your phone</string>
-    <string name="lib_hero_eyebrow">SMART SCAN</string>
     <string name="lib_hero_title">Every detail.\nPerfectly captured.</string>
     <string name="lib_hero_start_scanning">Start scanning</string>
 

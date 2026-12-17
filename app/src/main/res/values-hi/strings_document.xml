@@ -12,7 +12,7 @@
     <string name="doc_crop">क्रॉप</string>
     <string name="doc_clean_up">समायोजित करें</string>
     <string name="doc_sign">साइन करें</string>
-    <string name="doc_share_pdf">PDF शेयर करें</string>
+    <string name="doc_share_pdf">PDF के रूप में शेयर करें</string>
     <string name="doc_share_pdf_options">पेज और क्वालिटी चुनें…</string>
     <string name="doc_share_pdf_pages_all">सभी पेज</string>
     <string name="doc_share_pdf_pages_some" tools:ignore="PluralsCandidate">%2$d में से %1$d पेज</string>
@@ -23,7 +23,7 @@
     <string name="doc_share_pdf_no_limit">कोई सीमा नहीं</string>
     <string name="doc_share_pdf_will_shrink">"छोटा" भी %1$s से बड़ा है; पेज और छोटे किए जाएँगे</string>
     <string name="doc_tab_text">टेक्स्ट</string>
-    <string name="doc_tab_insights">जानकारियां</string>
+    <string name="doc_tab_insights">जानकारी</string>
     <string name="doc_tab_pdf_settings">PDF सेटिंग्स</string>
     <string name="doc_page_n">पेज %1$d</string>
     <string name="doc_edit_recognized_text">पहचाना गया टेक्स्ट एडिट करें</string>
@@ -243,7 +243,7 @@
     <string name="doc_fact_label_website">वेबसाइट</string>
     <string name="doc_fact_label_address">पता</string>
     <string name="doc_insights_no_text">अभी तक कोई टेक्स्ट नहीं पहचाना गया, इसलिए जांचने को कुछ नहीं है।</string>
-    <string name="doc_export_title">“%1$s” एक्सपोर्ट करें</string>
+    <string name="doc_export_title">“%1$s” शेयर करें</string>
     <string name="doc_export_pdf_hint_searchable">खोजने लायक · %1$s · %2$s</string>
     <string name="doc_export_pdf_hint">%1$s · %2$s</string>
     <string name="doc_protected_pdf">पासवर्ड से सुरक्षित PDF</string>

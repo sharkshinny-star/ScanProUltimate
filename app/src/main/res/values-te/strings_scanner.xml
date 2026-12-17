@@ -42,7 +42,7 @@
     </plurals>
     <string name="core_no_contacts_app">కాంటాక్ట్స్ యాప్ కనిపించలేదు</string>
     <string name="core_pdf_not_available_yet">PDF ఇంకా అందుబాటులో లేదు</string>
-    <string name="core_share_pdf">PDF షేర్ చేయండి</string>
+    <string name="core_share_pdf">PDFగా షేర్ చేయండి</string>
     <string name="core_no_pdfs_to_share">షేర్ చేయడానికి PDF ఫైల్‌లు ఏవీ లేవు</string>
     <string name="core_share_pdfs">PDFలు షేర్ చేయండి</string>
     <string name="core_jpg_not_available">JPG చిత్రాలు అందుబాటులో లేవు</string>

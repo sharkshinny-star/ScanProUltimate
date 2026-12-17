@@ -42,7 +42,7 @@
     </plurals>
     <string name="core_no_contacts_app">ಯಾವುದೇ ಕಾಂಟ್ಯಾಕ್ಟ್ಸ್ ಆ್ಯಪ್ ಸಿಗಲಿಲ್ಲ</string>
     <string name="core_pdf_not_available_yet">PDF ಇನ್ನೂ ಲಭ್ಯವಿಲ್ಲ</string>
-    <string name="core_share_pdf">PDF ಹಂಚಿಕೊಳ್ಳಿ</string>
+    <string name="core_share_pdf">PDF ಆಗಿ ಹಂಚಿಕೊಳ್ಳಿ</string>
     <string name="core_no_pdfs_to_share">ಹಂಚಿಕೊಳ್ಳಲು ಯಾವುದೇ PDF ಫೈಲ್ ಲಭ್ಯವಿಲ್ಲ</string>
     <string name="core_share_pdfs">PDF ಗಳನ್ನು ಹಂಚಿಕೊಳ್ಳಿ</string>
     <string name="core_jpg_not_available">JPG ಚಿತ್ರಗಳು ಲಭ್ಯವಿಲ್ಲ</string>

@@ -5,7 +5,7 @@
     <string name="phone_files_card_title">உங்கள் அனைத்துக் கோப்புகளையும் இங்கே பாருங்கள்</string>
     <string name="phone_pdfs_card_body">பதிவிறக்கங்கள், அரட்டை ஆப்ஸ் மற்றும் பிற கோப்புறைகளில் உள்ள PDF, படங்கள், Office கோப்புகளைக் கண்டறியுங்கள். உங்கள் ஆவணங்கள் உங்கள் ஃபோனிலேயே இருக்கும், இது விருப்பத்திற்குரியது.</string>
     <string name="phone_pdfs_card_hide">இந்தக் கார்டை மறை</string>
-    <string name="phone_files_tab_mine">எனது ஆவணங்கள்</string>
+    <string name="phone_files_tab_mine">ஸ்கேன்கள்</string>
     <string name="phone_files_tab_phone">இந்த ஃபோனில்</string>
     <string name="phone_pdfs_explainer_title">உங்கள் ஃபோனில் உள்ள ஒவ்வொரு கோப்பையும் பாருங்கள்</string>
     <string name="phone_pdfs_explainer_why">உங்கள் ஃபோனில் எங்கிருந்தாலும், உதாரணமாக பதிவிறக்கங்களில் அல்லது அரட்டை ஆப்ஸில் பெற்ற கோப்புகளில் உள்ள, PDF, படங்கள், Office கோப்புகளைக் கண்டறிந்து திறக்க ScanAnyTimeக்கு அனைத்துக் கோப்புகளுக்கான அணுகல் தேவை.</string>
@@ -70,7 +70,7 @@
     <string name="phone_files_my_storage">என் சேமிப்பகம்</string>
     <string name="phone_files_internal_storage">உள் சேமிப்பகம்</string>
     <string name="phone_files_downloads">பதிவிறக்கங்கள்</string>
-    <string name="phone_files_processed">ScanAnyTime-வில் உருவானவை</string>
+    <string name="phone_files_processed">கருவிகளால் உருவானவை</string>
     <string name="phone_files_cloud_title">கிளவுட் டிரைவ்களும் பிற ஆப்களும்</string>
     <string name="phone_files_cloud_open">Google Drive, Dropbox, OneDrive… இலிருந்து திற</string>
     <string name="phone_files_all_files">எல்லாக் கோப்புகளும்</string>

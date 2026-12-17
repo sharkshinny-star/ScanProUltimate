@@ -118,7 +118,7 @@
     <string name="viewer_wrong_password">ആ പാസ്‌വേഡ് ശരിയായില്ല</string>
     <string name="viewer_open">തുറക്കുക</string>
     <string name="viewer_file_couldnt_open">ഈ ഫയൽ തുറക്കാനായില്ല</string>
-    <string name="tools_screen_title">PDF ടൂളുകൾ</string>
+    <string name="tools_screen_title">ടൂളുകൾ</string>
     <string name="tools_section_convert">മാറ്റുക</string>
     <string name="tools_section_secure">സുരക്ഷ</string>
     <string name="tools_tile_organize">പേജുകൾ ക്രമീകരിക്കുക</string>
@@ -444,7 +444,7 @@
     <string name="tools_stop_body">ഇതുവരെ ചെയ്ത ജോലി നഷ്ടപ്പെടും.</string>
     <string name="tools_stop_keep_going">തുടരുക</string>
     <string name="tools_result_continue">ഈ ഫയലുമായി തുടരുക</string>
-    <string name="tools_results_title">നിങ്ങളുടെ ഫലങ്ങൾ</string>
+    <string name="tools_results_title">ടൂളുകൾ കൊണ്ട് ഉണ്ടാക്കിയവ</string>
     <string name="tools_results_show_all">എല്ലാം കാണിക്കുക (%1$d)</string>
     <string name="tools_results_show_less">കുറച്ച് കാണിക്കുക</string>
     <string name="tools_results_save">ഉപകരണത്തിൽ സേവ് ചെയ്യുക</string>
@@ -573,7 +573,7 @@
     <string name="tools_edit_colour_name_hl_lavender">ലാവെൻഡർ</string>
     <string name="tools_section_organise">ക്രമീകരിക്കുക</string>
     <string name="tools_section_optimise">മെച്ചപ്പെടുത്തുക</string>
-    <string name="tools_section_edit_sign">മാറ്റുക, ഒപ്പിടുക</string>
+    <string name="tools_section_edit_sign">തിരുത്തുക, ഒപ്പിടുക</string>
     <string name="tools_subtitle_organise">പേജുകൾ ചേർക്കുക, വേർതിരിക്കുക, ക്രമീകരിക്കുക</string>
     <string name="tools_subtitle_edit">ടെക്സ്റ്റ് മാറ്റുക, ഒപ്പിടുക, മുദ്ര ചേർക്കുക, മറയ്ക്കുക</string>
     <string name="tools_subtitle_optimise">ഫയലുകൾ ചെറുതോ തിരയാവുന്നതോ ലളിതമോ ആക്കുക</string>

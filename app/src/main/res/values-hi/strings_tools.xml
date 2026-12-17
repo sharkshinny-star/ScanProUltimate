@@ -118,7 +118,7 @@
     <string name="viewer_wrong_password">यह पासवर्ड सही नहीं है</string>
     <string name="viewer_open">खोलें</string>
     <string name="viewer_file_couldnt_open">यह फ़ाइल खुल नहीं सकी</string>
-    <string name="tools_screen_title">PDF टूल</string>
+    <string name="tools_screen_title">टूल</string>
     <string name="tools_section_convert">बदलें</string>
     <string name="tools_section_secure">सुरक्षा</string>
     <string name="tools_tile_organize">पेज व्यवस्थित करें</string>
@@ -444,7 +444,7 @@
     <string name="tools_stop_body">अब तक किया गया काम खो जाएगा।</string>
     <string name="tools_stop_keep_going">जारी रखें</string>
     <string name="tools_result_continue">इस फ़ाइल के साथ आगे बढ़ें</string>
-    <string name="tools_results_title">आपके परिणाम</string>
+    <string name="tools_results_title">टूल से बनी फ़ाइलें</string>
     <string name="tools_results_show_all">सभी दिखाएँ (%1$d)</string>
     <string name="tools_results_show_less">कम दिखाएँ</string>
     <string name="tools_results_save">डिवाइस में सहेजें</string>
@@ -573,7 +573,7 @@
     <string name="tools_edit_colour_name_hl_lavender">लैवेंडर</string>
     <string name="tools_section_organise">व्यवस्थित करें</string>
     <string name="tools_section_optimise">बेहतर बनाएँ</string>
-    <string name="tools_section_edit_sign">बदलें और साइन करें</string>
+    <string name="tools_section_edit_sign">संपादित करें और साइन करें</string>
     <string name="tools_subtitle_organise">पेज जोड़ें, अलग करें और क्रम बदलें</string>
     <string name="tools_subtitle_edit">टेक्स्ट बदलें, साइन करें, मुहर लगाएँ और छिपाएँ</string>
     <string name="tools_subtitle_optimise">फ़ाइलें छोटी, खोजने योग्य या सरल बनाएँ</string>
