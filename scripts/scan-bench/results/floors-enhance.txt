@@ -41,11 +41,11 @@ WHITEBOARD |     99.1 |  +25.9 |  31.0 |   47.7 |  16.39 |    127
 == dim_noisy
 filter     | contrast |     dC |    dE |  dEmax |  clip% | faint%
 ORIGINAL   |     29.5 |        |  43.9 |   52.8 |   0.00 |     46
-AUTO       |     91.6 |  +62.1 |   3.4 |    4.5 |   7.48 |    108
-COLOR      |     91.3 |  +61.7 |   3.4 |    4.5 |   7.43 |    108
-GRAY       |     91.2 |  +61.7 |  65.8 |   73.9 |   7.24 |     59
-BW         |    100.0 |  +70.5 |  76.5 |   85.5 | 100.00 |     49
-WHITEBOARD |     96.6 |  +67.1 |  29.6 |   44.5 |  14.68 |    122
+AUTO       |     91.4 |  +61.9 |   3.4 |    4.5 |   9.46 |    105
+COLOR      |     91.1 |  +61.6 |   3.4 |    4.5 |   9.40 |    105
+GRAY       |     91.1 |  +61.6 |  65.8 |   73.9 |   9.44 |     57
+BW         |    100.0 |  +70.5 |  76.5 |   85.5 | 100.00 |     46
+WHITEBOARD |     96.1 |  +66.6 |  29.6 |   44.5 |  15.37 |    119
 
 == glare_sheen
 filter     | contrast |     dC |    dE |  dEmax |  clip% | faint%
@@ -86,16 +86,16 @@ WHITEBOARD |     99.1 |  +22.4 |  31.2 |   48.0 |  16.38 |    131
 == low_contrast
 filter     | contrast |     dC |    dE |  dEmax |  clip% | faint%
 ORIGINAL   |     30.2 |        |  35.4 |   41.2 |   0.00 |     50
-AUTO       |     94.3 |  +64.0 |   1.9 |    3.5 |  10.55 |    115
-COLOR      |     94.0 |  +63.8 |   1.9 |    3.5 |  10.51 |    115
-GRAY       |     93.9 |  +63.7 |  66.1 |   74.4 |  10.52 |     63
-BW         |    100.0 |  +69.8 |  76.5 |   85.5 | 100.00 |     50
-WHITEBOARD |     97.7 |  +67.5 |  31.4 |   50.0 |  15.22 |    149
+AUTO       |     93.2 |  +62.9 |   8.3 |   10.9 |  12.09 |     98
+COLOR      |     92.9 |  +62.6 |   8.3 |   10.9 |  11.94 |     98
+GRAY       |     92.8 |  +62.6 |  65.8 |   74.2 |  11.94 |     50
+BW         |    100.0 |  +69.8 |  76.5 |   85.5 | 100.00 |     40
+WHITEBOARD |     96.4 |  +66.2 |  34.7 |   51.6 |  17.13 |     91
 
 synthetic summary (10 scenes): filter | dE mean | dE worst (scene) | contrast mean | dC min | scenes with lower contrast
-AUTO       |   2.4 |   4.1 (dark_room) |  93.8 | +12.9 | 0/10
-COLOR      |   2.4 |   4.1 (dark_room) |  93.6 | +12.7 | 0/10
-GRAY       |  66.0 |  66.1 (low_contrast) |  93.6 | +12.6 | 0/10
+AUTO       |   3.0 |   8.3 (low_contrast) |  93.7 | +12.9 | 0/10
+COLOR      |   3.0 |   8.3 (low_contrast) |  93.5 | +12.7 | 0/10
+GRAY       |  65.9 |  66.1 (hard_shadow) |  93.4 | +12.6 | 0/10
 BW         |  76.5 |  76.5 (clean) | 100.0 | +18.9 | 0/10
-WHITEBOARD |  30.7 |  31.4 (low_contrast) |  98.5 | +17.9 | 0/10
+WHITEBOARD |  31.0 |  34.7 (low_contrast) |  98.3 | +17.9 | 0/10
 

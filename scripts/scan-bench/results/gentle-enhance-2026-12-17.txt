@@ -1,0 +1,70 @@
+Gentler Enhance (R331), 2026-12-17: toe-shaped ink stretch in AutoEnhance (INK_STRETCH_TOE = 0.2)
+Desktop JVM bench, not a device claim. "before" = d6cc87bf (linear stretch ink -> 28, paper 245 -> 245); "after" = toe 0.2.
+The stretch now keeps every tone within 20 % of the paper-to-ink range below paper as it is (slope 1) and maps ink to
+28 linearly below that knee. Default Enhance on throughout.
+
+== Choice of t (dev split only: fidelity = 70 photos, DocScanner dev and 13 owner photos; natural = 43 photos, the same sets)
+t     | fid noise | fid halo99 | handwr. noise | owner halo99 | nat handwr. weight | nat handwr. edges | nat owner edges
+0 old |   1.37    |    5.7     |     2.06      |     7.9      |        5.1         |       5632        |      605
+0.20  |   0.66    |    3.6     |     0.63      |     2.4      |        4.6         |       6992        |      638
+0.25  |   0.65    |    3.6     |     0.60      |     2.4      |        4.5         |       7209        |      660
+0.30  |   0.65    |    3.8     |     0.59      |     2.4      |        4.3         |       7362        |      674
+Grain and halo are flat across 0.2-0.3; larger t makes stroke edges harder and strokes lighter (weight), so 0.2: the
+gentlest strokes, the same grain, and the look the owner approved in the A/B. Ink stays dark at every t (fid ink L* 0.1,
+handwriting 0.9; natural darkest 1 % 11 on handwriting, as before).
+Also tried: linear per-channel stretch kept for washed-out pages (stroke cores > 120): fixes the synthetic
+low_contrast colour error (back to 1.9) and its faint marks, but keeps more grain (DocScanner noise 0.92, fid noise 0.78)
+and owner halo99 4.2 instead of 2.4; not taken (the owner's photos are where it matters most). At > 100: noise 1.07.
+Natural Magic Colour (toe + neutral-only stretch for COLOR, the "V4" idea): synthetic low_contrast colour error
+1.9 -> 29.8 for Colour (hazy colours left grey), so Magic Colour is left as it is.
+
+== fidelity (70 pages, medians), before -> after
+AUTO        detail 1.00 -> 1.01 | dEab 11.6 = | chroma 1.13 -> 1.17 | levels 1.44 -> 1.21 | pclip 8.2 -> 11.6 | halo99 5.7 -> 3.6 | noise 1.37 -> 0.66 | ink 0.1 =
+COLOR       detail 0.99 -> 1.01 | dEab 10.7 = | chroma 1.13 -> 1.17 | levels 1.44 -> 1.21 | pclip 8.2 -> 11.6 | halo99 5.7 -> 3.9 | noise 1.37 -> 0.65 | ink 0.1 =
+GRAY        halo99 5.7 -> 3.5 | noise 1.41 -> 0.68 | pclip 25.8 -> 30.0
+BW          dcorr 0.59 -> 0.67 | noise 0.10 -> 0.06
+WHITEBOARD  pclip 75.9 -> 87.3 | noise 0.04 -> 0.02
+handwritten AUTO  halo99 2.1 -> 1.9 | noise 2.06 -> 0.63 | ink 0.8 -> 0.9
+owner AUTO        halo99 7.9 -> 2.4 | noise 1.28 -> 1.04 | paper 98.9 -> 100.0 | ink 3.7 =
+owner COLOR       halo99 7.9 -> 4.3 | noise 1.28 -> 1.01
+
+== enhance (floors-enhance.txt updated)
+synthetic summary   AUTO dE mean 2.4 -> 3.0, worst 4.1 (dark_room) -> 8.3 (low_contrast); contrast mean 93.8 -> 93.7; 0/10 scenes lower
+                    WHITEBOARD worst dE 31.4 -> 34.7 (low_contrast)
+low_contrast AUTO   contrast 94.3 -> 93.2 | dE 1.9 -> 8.3 | clip% 10.55 -> 12.09 | faint% 115 -> 98
+dim_noisy AUTO      contrast 91.6 -> 91.4 | clip% 7.48 -> 9.46 | faint% 108 -> 105
+DocScanner dev 112  AUTO local contrast 57.8 -> 51.5 (dC +30.4 -> +26.3, still 1/112 lower than input, the same photo)
+                    paper dL 1.38 -> 0.67 | noise 1.53 -> 0.82 (input 0.74) | sharp 13426 -> 15112 | cast 0.5 -> 0.1
+                    BW noise 3.27 -> 1.71 | WHITEBOARD noise 0.54 -> 0.20
+
+== stage2 (floors-stage2.txt updated); only two scenes move
+glare_band          AUTO zoneC 75.9 -> 74.7 (input 52.3), faint% 81 -> 77, contrast 95.1 -> 94.8; ghost -0.24 -> -0.14
+show_through_pencil AUTO faint% 187 -> 190, dE 78.6 -> 83.7; GRAY faint% 96 -> 82; BW faint% 54 -> 35; ghost 100 = (removed)
+
+== natural (floors-natural.txt updated), AUTO on, before -> after (COLOR on moves the same way)
+handwritten   weight 5.1 -> 4.6 | grain 12.62 -> 13.23 | clip 61.6 -> 80.2 | edges 5632 -> 6992 | colour 166 -> 177 | ink 11 =
+owner         weight 21.2 -> 21.0 | grain 5.63 -> 5.46 | clip 23.5 -> 37.6 | edges 605 -> 638 | colour 145 -> 147 | ink 15 =
+printed_a4    grain 13.61 -> 13.76 | clip 59.5 -> 84.3 | edges 5507 -> 6058
+receipts      grain 6.44 -> 6.71 | clip 9.5 -> 12.0 | edges 1151 -> 1326
+textbook      grain 13.11 -> 13.51 | clip 58.4 -> 71.9 | edges 4780 -> 5476
+Enhance off rows unchanged.
+
+== marks: unchanged. Page-finder floors (extra noml hard, DocScanner val 112/101, SmartDoc dev 584/565): kept.
+== t74 (B&W): ink kept 100 % (weak printer 99.8-99.9), paper specks 0; pencil fragmentation 0.75-0.88 -> 0.88-1.02
+   (nearer 1: fewer broken strokes).
+
+== Why floors moved, and what is not grain or halo
+- Paper and its grain sit inside the toe now, so paper reaches the filters' white point instead of being pushed below it:
+  noise halves, and clip/pclip rise (paper at pure white is the purpose; natural's clip counts it as a cost).
+- natural's "grain" is the 5 x 5 high-pass over every pixel brighter than 200, which includes the light flanks of each
+  stroke; the toe makes the stretch steeper between ink and the knee (about 2.1 instead of 1.9 for ink at 130), so
+  stroke flanks and "edges" rise a little while flat paper (fidelity noise, measured away from text) halves.
+- Not grain or halo, explained (both were listed as costs in R331 before the owner chose it):
+  * low_contrast colour error 1.9 -> 8.3: that scene's haze is an exact linear squeeze, so the old linear stretch was
+    its exact inverse; the toe darkens hazy mid-tones a little more. Real photos: fidelity dEab unchanged (11.6/10.7).
+  * faint marks no longer amplified beyond the photo (faint% 115 -> 98 low_contrast, still about as visible as in the
+    photo in Auto/Colour); B&W and Grey lose some of a very faint pencil line on hazy pages (show_through_pencil BW
+    54 -> 35, low_contrast BW 50 -> 40). t74 still keeps 100 % of pencil ink in B&W. A pale paper edge can fade into
+    white (owner-09).
+  * levels 1.44 -> 1.21 (smooth non-paper areas): pale areas of pictures on a page clip to white sooner; still above
+    the photo's own (1.00).

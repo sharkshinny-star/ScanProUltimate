@@ -3,16 +3,16 @@ stage 2c bench (R150, F445): default look, stage 2c steps off / on; zoneC and gh
 == glare_band   probe: page true  | glare cells 38 lift 0.47 paper 213 | ghost share 0.000 depth 0.000 step 4.0 paper 0.98 lifted false
 filter     2c  |  zoneC |  ghost | contrast | faint% |    dE
 input          |   52.3 | -14.03 |     65.0 |     69 |  14.4
-AUTO       off |   75.9 |  -0.24 |     93.5 |     81 |   8.7
-AUTO       on  |   95.1 |  -0.24 |     98.4 |     81 |   8.7
-COLOR      off |   75.7 |  -0.24 |     93.5 |     81 |   8.7
-COLOR      on  |   94.9 |  -0.24 |     98.3 |     81 |   8.7
-GRAY       off |   75.7 |  -0.25 |     93.5 |     46 |  67.5
-GRAY       on  |   94.9 |  -0.25 |     98.3 |     46 |  67.5
-BW         off |  100.0 |   0.00 |    100.0 |     49 |  79.4
-BW         on  |  100.0 |   0.00 |    100.0 |     49 |  79.4
-WHITEBOARD off |   82.6 |   0.00 |     95.6 |     65 |  33.0
-WHITEBOARD on  |   98.2 |   0.00 |     99.5 |     65 |  33.0
+AUTO       off |   74.7 |  -0.14 |     93.3 |     77 |   8.7
+AUTO       on  |   94.8 |  -0.14 |     98.4 |     77 |   8.7
+COLOR      off |   74.6 |  -0.14 |     93.3 |     77 |   8.7
+COLOR      on  |   94.6 |  -0.14 |     98.3 |     77 |   8.7
+GRAY       off |   74.5 |  -0.14 |     93.2 |     44 |  67.5
+GRAY       on  |   94.6 |  -0.14 |     98.3 |     44 |  67.5
+BW         off |  100.0 |   0.00 |    100.0 |     48 |  79.4
+BW         on  |  100.0 |   0.00 |    100.0 |     48 |  79.4
+WHITEBOARD off |   81.0 |   0.00 |     95.2 |     62 |  33.0
+WHITEBOARD on  |   98.0 |   0.00 |     99.5 |     62 |  33.0
 
 == glare_wash   probe: page true  | glare cells  0 lift 0.00 paper 247 | ghost share 0.000 depth 0.000 step 4.0 paper 0.97 lifted false
 filter     2c  |  zoneC |  ghost | contrast | faint% |    dE
@@ -59,16 +59,16 @@ WHITEBOARD on  |   99.6 |   0.00 |     99.1 |    127 |  28.9
 == show_through_pencil   probe: page true  | glare cells  0 lift 0.00 paper 0 | ghost share 0.158 depth 0.237 step 4.0 paper 0.99 lifted false
 filter     2c  |  zoneC |  ghost | contrast | faint% |    dE
 input          |    0.0 |  97.02 |     20.5 |     83 |  60.6
-AUTO       off |    0.0 | 100.00 |     99.5 |    187 |  78.6
-AUTO       on  |    0.0 | 100.00 |     99.5 |    187 |  78.6
-COLOR      off |    0.0 | 100.00 |     99.5 |    187 |  78.6
-COLOR      on  |    0.0 | 100.00 |     99.5 |    187 |  78.6
-GRAY       off |    0.0 | 100.00 |     99.5 |     96 |  82.5
-GRAY       on  |    0.0 | 100.00 |     99.5 |     96 |  82.5
-BW         off |    0.0 | 100.00 |    100.0 |     54 |  84.7
-BW         on  |    0.0 | 100.00 |    100.0 |     54 |  84.7
-WHITEBOARD off |    0.0 | 100.00 |    100.0 |    195 |  84.6
-WHITEBOARD on  |    0.0 | 100.00 |    100.0 |    195 |  84.6
+AUTO       off |    0.0 | 100.00 |     99.3 |    190 |  83.7
+AUTO       on  |    0.0 | 100.00 |     99.3 |    190 |  83.7
+COLOR      off |    0.0 | 100.00 |     99.2 |    190 |  83.7
+COLOR      on  |    0.0 | 100.00 |     99.2 |    190 |  83.7
+GRAY       off |    0.0 | 100.00 |     99.2 |     82 |  84.4
+GRAY       on  |    0.0 | 100.00 |     99.2 |     82 |  84.4
+BW         off |    0.0 | 100.00 |    100.0 |     35 |  84.7
+BW         on  |    0.0 | 100.00 |    100.0 |     35 |  84.7
+WHITEBOARD off |    0.0 | 100.00 |     99.9 |    199 |  84.7
+WHITEBOARD on  |    0.0 | 100.00 |     99.9 |    199 |  84.7
 
 == fires on the bench scenes without glare or show-through (must be none)
 clean          page true  | glare cells  0 lift 0.00 paper 247 | ghost share 0.000 depth 0.000 step 4.0 paper 0.97 lifted false

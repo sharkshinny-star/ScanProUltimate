@@ -10,6 +10,7 @@ import org.junit.Test
 import org.opencv.core.Core
 import org.opencv.core.CvType
 import org.opencv.core.Mat
+import org.opencv.core.MatOfDouble
 import org.opencv.core.Scalar
 import org.opencv.imgproc.Imgproc
 import java.util.Random
@@ -180,6 +181,43 @@ class AutoEnhanceTest {
         val mean = Core.mean(out.submat(62, 64, 150, 250)).`val`
         assertTrue("paper is neutral (${mean.toList()})", abs(mean[0] - mean[2]) < 12)
         assertTrue("ink stays dark (${inkMean(out)})", inkMean(out) < 90)
+        out.release()
+    }
+
+    /** σ of the grey level on a paper strip between two text lines (rows 62-69, away from the strokes). */
+    private fun paperGrain(m: Mat): Double {
+        val g = gray(m)
+        val mean = MatOfDouble(); val sd = MatOfDouble()
+        Core.meanStdDev(g.submat(62, 70, 100, 300), mean, sd)
+        return sd.toArray()[0].also { g.release(); mean.release(); sd.release() }
+    }
+
+    @Test
+    fun theInkStretchLeavesTonesNearPaperAsTheyAre() {
+        // R331: a toe-shaped stretch. Ink goes to the target, and tones within the toe of paper keep slope 1.
+        val ink = 130.0; val paper = AutoEnhance.PAPER_TARGET
+        val knee = paper - AutoEnhance.INK_STRETCH_TOE * (paper - ink)
+        assertEquals(28.0, AutoEnhance.stretched(ink, ink, paper, 28.0), 1e-9)
+        for (v in listOf(knee, knee + 5, paper - 1, paper, 250.0)) assertEquals("level $v", v, AutoEnhance.stretched(v, ink, paper, 28.0), 1e-9)
+        var last = -1.0
+        for (v in 0..255) {
+            val out = AutoEnhance.stretched(v.toDouble(), ink, paper, 28.0)
+            assertTrue("monotone at $v", out >= last); last = out
+            assertTrue("never lighter at $v", out <= v + 1e-9)
+        }
+        // With no toe it is the old linear stretch: paper's neighbours are pushed down (slope 1.9 near paper here).
+        assertEquals(paper - 217.0 / 115.0, AutoEnhance.stretched(paper - 1, ink, paper, 28.0, toe = 0.0), 1e-9)
+    }
+
+    @Test
+    fun aHazyNoisyPageGetsDarkInkWithoutMoreGrain() {
+        // R331: grey paper (225) with grey ink (95) and sensor grain. The old linear stretch multiplied the grain by
+        // about 1.5 here; the toe keeps it at the gain that lifts the paper to white (245 / 225).
+        val hazy = page(paper = 225, ink = 95, noise = 2.0)
+        val before = paperGrain(hazy)
+        val out = AutoEnhance.apply(hazy)
+        assertTrue("ink darkened (${inkMean(out)})", inkMean(out) < 60)
+        assertTrue("paper grain ${paperGrain(out)} against $before", paperGrain(out) < before * 1.25)
         out.release()
     }
 

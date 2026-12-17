@@ -70,6 +70,16 @@ internal object AutoEnhance {
     private const val INK_STRETCH_FROM = 70.0
     /** Where stretched ink ends up. */
     private const val INK_TARGET = 28.0
+    /**
+     * R331 (2026-12-17, the owner's choice after an A/B on their own photos): the toe of the ink stretch, as a share of
+     * the way from paper down to the ink. Tones in it keep their level (slope 1), so the grain of the paper is no longer
+     * multiplied by the stretch (about 1.9 times for ink at 130); the ink still ends at [INK_TARGET]. 0 is the old
+     * linear stretch. On the desktop bench (`scan-bench fidelity`, 70 photos) paper grain 1.37 -> 0.66, handwriting
+     * grain 2.06 -> 0.63, halo p99 5.7 -> 3.6 (owner photos 7.9 -> 2.4), ink as dark; 0.25 and 0.3 gave the same grain
+     * with harder edges and lighter strokes (`natural`). Cost: a hazy coloured page gets a little less colour back
+     * (the synthetic low_contrast scene's colour error 1.9 -> 8.3), and a pale paper edge can fade into the white.
+     */
+    internal const val INK_STRETCH_TOE = 0.2
     /** Share of the page's darkest pixels whose level is read as the ink's (T98). */
     private const val INK_QUANTILE = 0.003
 
@@ -1187,24 +1197,23 @@ internal object AutoEnhance {
         }
     }
 
-    /** Where [stretchLut] sends the level [v]. */
-    private fun stretched(v: Double, ink: Double, paper: Double, inkTarget: Double): Double = when {
-        v >= paper -> v
-        v <= ink -> v * inkTarget / ink
-        else -> inkTarget + (v - ink) * (paper - inkTarget) / (paper - ink)
+    /**
+     * Where [stretchLut] sends the level [v]: [ink] to [inkTarget], linearly up to the knee [toe] of the way from paper
+     * down to ink, and the knee and everything above it as they are (R331). [toe] 0 is the old linear stretch to paper.
+     */
+    internal fun stretched(v: Double, ink: Double, paper: Double, inkTarget: Double, toe: Double = INK_STRETCH_TOE): Double {
+        val knee = paper - toe * (paper - ink)
+        return when {
+            v >= knee -> v
+            v <= ink -> v * inkTarget / ink
+            else -> inkTarget + (v - ink) * (knee - inkTarget) / (knee - ink)
+        }
     }
 
-    /** Maps [ink] to [inkTarget] and [paper] to itself, linearly between; brighter than paper unchanged. */
+    /** The 256-level table of [stretched]. */
     private fun stretchLut(ink: Double, paper: Double, inkTarget: Double): Mat {
         val lut = Mat(1, 256, CvType.CV_8U)
-        val data = ByteArray(256) { v ->
-            val out = when {
-                v >= paper -> v.toDouble()
-                v <= ink -> v * inkTarget / ink
-                else -> inkTarget + (v - ink) * (paper - inkTarget) / (paper - ink)
-            }
-            (out + 0.5).toInt().coerceIn(0, 255).toByte()
-        }
+        val data = ByteArray(256) { v -> (stretched(v.toDouble(), ink, paper, inkTarget) + 0.5).toInt().coerceIn(0, 255).toByte() }
         lut.put(0, 0, data)
         return lut
     }
