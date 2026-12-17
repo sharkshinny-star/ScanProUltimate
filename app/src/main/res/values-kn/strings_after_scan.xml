@@ -7,7 +7,7 @@
     <string name="kept_continue">ಮುಂದುವರಿಸಿ</string>
     <string name="kept_save_now">ಈಗಲೇ ಉಳಿಸಿ</string>
     <plurals name="scan_quit_body_pages">
-        <item quantity="one">ಈಗ ನಿಲ್ಲಿಸಿದರೆ, ನೀವು ಸ್ಕ್ಯಾನ್ ಮಾಡಿದ ಪುಟವನ್ನು ಉಳಿಸದ ಹೊರತು ತ್ಯಜಿಸಲಾಗುತ್ತದೆ.</item>
+        <item quantity="one">ಈಗ ನಿಲ್ಲಿಸಿದರೆ, ನೀವು ಸ್ಕ್ಯಾನ್ ಮಾಡಿದ %1$d ಪುಟವನ್ನು ಉಳಿಸದ ಹೊರತು ತ್ಯಜಿಸಲಾಗುತ್ತದೆ.</item>
         <item quantity="other">ಈಗ ನಿಲ್ಲಿಸಿದರೆ, ನೀವು ಸ್ಕ್ಯಾನ್ ಮಾಡಿದ %1$d ಪುಟಗಳನ್ನು ಉಳಿಸದ ಹೊರತು ತ್ಯಜಿಸಲಾಗುತ್ತದೆ.</item>
     </plurals>
     <plurals name="scan_quit_save_pages">
@@ -16,7 +16,7 @@
     </plurals>
     <string name="scan_quit_keep">ಸ್ಕ್ಯಾನ್ ಮಾಡುತ್ತಿರಿ</string>
     <plurals name="scan_discarded_pages">
-        <item quantity="one">ಪುಟವನ್ನು ತ್ಯಜಿಸಲಾಗಿದೆ</item>
+        <item quantity="one">%1$d ಪುಟವನ್ನು ತ್ಯಜಿಸಲಾಗಿದೆ</item>
         <item quantity="other">%1$d ಪುಟಗಳನ್ನು ತ್ಯಜಿಸಲಾಗಿದೆ</item>
     </plurals>
     <string name="scan_review_save_anyway">ಹೇಗಾದರೂ ಉಳಿಸಿ (%1$d)</string>

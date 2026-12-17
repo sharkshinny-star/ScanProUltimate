@@ -7,7 +7,7 @@
     <string name="kept_continue">जारी रखें</string>
     <string name="kept_save_now">अभी सहेजें</string>
     <plurals name="scan_quit_body_pages">
-        <item quantity="one">अभी बंद करने पर, आपने जो पेज स्कैन किया है वह हटा दिया जाएगा, जब तक आप उसे सहेजें नहीं।</item>
+        <item quantity="one">अभी बंद करने पर, आपके स्कैन किए %1$d पेज को हटा दिया जाएगा, जब तक आप उसे सहेजें नहीं।</item>
         <item quantity="other">अभी बंद करने पर, आपके स्कैन किए %1$d पेज हटा दिए जाएंगे, जब तक आप उन्हें सहेजें नहीं।</item>
     </plurals>
     <plurals name="scan_quit_save_pages">
@@ -16,7 +16,7 @@
     </plurals>
     <string name="scan_quit_keep">स्कैन करते रहें</string>
     <plurals name="scan_discarded_pages">
-        <item quantity="one">पेज हटाया गया</item>
+        <item quantity="one">%1$d पेज हटाया गया</item>
         <item quantity="other">%1$d पेज हटाए गए</item>
     </plurals>
     <string name="scan_review_save_anyway">फिर भी सहेजें (%1$d)</string>

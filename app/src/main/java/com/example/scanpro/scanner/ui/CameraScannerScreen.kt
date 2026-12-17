@@ -731,6 +731,9 @@ fun CameraScannerScreen(
     LaunchedEffect(googleReviewResult) {
         val result = googleReviewResult ?: return@LaunchedEffect
         onGoogleReviewResultTaken(result)
+        // Worked on in the screen's own scope: reporting the result taken changes this effect's key, which would cancel
+        // the copy in the middle.
+        scope.launch {
         val before = pages.toList()
         when (val request = result.request) {
             is GoogleReviewRequest.Append -> {
@@ -741,7 +744,7 @@ fun CameraScannerScreen(
                 if (added.isNotEmpty()) scanState.reviewIndex = before.size
             }
             is GoogleReviewRequest.Retake -> {
-                val old = before.getOrNull(request.position) ?: return@LaunchedEffect
+                val old = before.getOrNull(request.position) ?: return@launch
                 val copied = withContext(Dispatchers.IO) {
                     sessionDir.mkdirs()
                     copyPick(context, result.pages.first(), sessionDir)
@@ -749,9 +752,9 @@ fun CameraScannerScreen(
                 val fresh = (copied as? PickResult.Copied)?.uri
                 if (fresh == null) {
                     Toast.makeText(context, resources.getString(R.string.main_compat_scanner_none_back), Toast.LENGTH_LONG).show()
-                    return@LaunchedEffect
+                    return@launch
                 }
-                val at = pages.indexOf(old).takeIf { it >= 0 } ?: return@LaunchedEffect
+                val at = pages.indexOf(old).takeIf { it >= 0 } ?: return@launch
                 pages[at] = fresh
                 val oldKey = old.toString()
                 quads.remove(oldKey); filters.remove(oldKey); adjustments.remove(oldKey)
@@ -759,6 +762,7 @@ fun CameraScannerScreen(
                 googlePageKeys = googlePageKeys.filter { it != oldKey } + fresh.toString()
                 deleteInBackground(File(old.path.orEmpty()))
             }
+        }
         }
     }
 
