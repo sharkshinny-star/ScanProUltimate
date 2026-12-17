@@ -86,6 +86,9 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Rotate90DegreesCw
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.WbSunny
+import androidx.compose.material.icons.filled.Contrast
+import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -177,6 +180,8 @@ import com.example.scanpro.core.designsystem.rememberMotionEnabled
 import com.example.scanpro.core.ui.FilterPreviewMemory
 import kotlin.math.abs
 import kotlinx.coroutines.Job
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.conflate
 
 /** Curve handles keep their warm colour so they stand apart from the corner handles. */
 internal val Amber = Color(0xFFFFB95C)
@@ -352,15 +357,22 @@ fun ScanReviewScreen(
     val pageFilter = filters[key] ?: defaultFilter
     val pageAdjustments = adjustments[key] ?: newPageAdjustments
     val sliders = reviewSliders(pageAdjustments)
+    // Read at the moment of the call, not from the last composition: the edge sliders send a step on every drag event,
+    // and two of them can be held at once.
     fun updateAdjustments(
-        bri: Int = sliders.first,
-        con: Int = sliders.second,
-        sat: Int = sliders.third,
-        removeShadows: Boolean = pageAdjustments.removeShadows,
-        removeFingers: Boolean = pageAdjustments.removeFingers,
-        enhance: Boolean = pageAdjustments.enhance
+        bri: Int? = null,
+        con: Int? = null,
+        sat: Int? = null,
+        removeShadows: Boolean? = null,
+        removeFingers: Boolean? = null,
+        enhance: Boolean? = null
     ) {
-        val next = nextReviewAdjustments(bri, con, sat, removeShadows, removeFingers, enhance, newPageAdjustments)
+        val now = adjustments[key] ?: newPageAdjustments
+        val s = reviewSliders(now)
+        val next = nextReviewAdjustments(
+            bri ?: s.first, con ?: s.second, sat ?: s.third,
+            removeShadows ?: now.removeShadows, removeFingers ?: now.removeFingers, enhance ?: now.enhance, newPageAdjustments
+        )
         if (next == null) adjustments.remove(key) else adjustments[key] = next
     }
 
@@ -431,22 +443,30 @@ fun ScanReviewScreen(
     // True while a new look renders: the old picture stays up, so without a sign a tap on a filter or Enhance looked ignored.
     var resultRendering by remember(key, rotationTick) { mutableStateOf(false) }
     val resultFrom = remember(key, rotationTick) { PreviewInputs() }
-    LaunchedEffect(bitmap, previewQuad, pageFilter, pageAdjustments, rotationTick, showsCrop, warpedPreviewBase) {
+    // The look the page has now (filter and sliders). The preview follows it live: a drag on an edge slider changes it
+    // dozens of times a second, so instead of waiting for a pause (which showed nothing until the finger stopped) the
+    // newest look is rendered as soon as the preview thread is free, the ones in between are skipped (conflate), and a
+    // short rest after each render keeps the thread, and the phone, from running flat out. Nothing here runs on the
+    // main thread but the state writes.
+    val currentLook by rememberUpdatedState(pageFilter to pageAdjustments)
+    LaunchedEffect(bitmap, previewQuad, rotationTick, showsCrop, warpedPreviewBase) {
         if (bitmap == null) return@LaunchedEffect
         val quad = previewQuad ?: return@LaunchedEffect
-        val inputs = listOf(quad, pageFilter, pageAdjustments)
-        val changed = resultFrom.note(inputs)
-        if (showsCrop || inputs == resultFrom.rendered) return@LaunchedEffect
-        if (changed) delay(150.milliseconds)
-        val base = warpedPreviewBase?.takeIf { warpedBaseQuad == quad }
-        resultRendering = true
-        try { withContext(BackgroundWork.previews) {
-            runCatching {
-                // With the cut-out page at hand only the look is applied; the full decode and cut-out is the fallback.
-                if (base != null) ImageProcessor.renderLookPreview(base, pageFilter, pageAdjustments)
-                else ImageProcessor.renderPreview(File(uri.path.orEmpty()), pageFilter, 0, quad, pageAdjustments, maxDimension = REVIEW_PREVIEW_MAX_SIDE)
-            }.getOrNull()
-        }?.let { resultPreview = it; resultFrom.rendered = inputs } } finally { resultRendering = false }
+        if (showsCrop) return@LaunchedEffect
+        snapshotFlow { currentLook }.conflate().collect { (filter, adjusted) ->
+            val inputs = listOf(quad, filter, adjusted)
+            if (inputs == resultFrom.rendered) return@collect
+            val base = warpedPreviewBase?.takeIf { warpedBaseQuad == quad }
+            resultRendering = true
+            try { withContext(BackgroundWork.previews) {
+                runCatching {
+                    // With the cut-out page at hand only the look is applied; the full decode and cut-out is the fallback.
+                    if (base != null) ImageProcessor.renderLookPreview(base, filter, adjusted)
+                    else ImageProcessor.renderPreview(File(uri.path.orEmpty()), filter, 0, quad, adjusted, maxDimension = REVIEW_PREVIEW_MAX_SIDE)
+                }.getOrNull()
+            }?.let { resultPreview = it; resultFrom.rendered = inputs } } finally { resultRendering = false }
+            delay(PREVIEW_REST)
+        }
     }
     // Pages that have not been outlined yet (imports, or captures not seen before) are detected on first view.
     LaunchedEffect(bitmap) {
@@ -592,19 +612,64 @@ fun ScanReviewScreen(
         )
     }
 
+    // What needs a look on this page: its quality notes and a repeat of an earlier page. They show as one small chip in
+    // the top bar (not a box above the page, which took 54 to 80 dp of the page's height); tapping it opens the details
+    // and the actions. Keep hides the chip for this page, for as long as the screen lives.
+    val issues = quality[key].orEmpty()
+    val keptNotes = remember { mutableStateListOf<String>() }
+    val shownIssues = if (key in keptNotes) emptySet() else issues
+    val earlierNumber = duplicateEarlier?.let { pages.indexOf(it) + 1 } ?: 0
+    val noteVisible = bitmap != null && (shownIssues.isNotEmpty() || earlierNumber > 0)
+    var noteSheet by rememberSaveable { mutableStateOf(false) }
+    // T107: a lone page whose edges the finder was unsure of opens straight in the crop editor (handles and loupe);
+    // in a batch the page is only marked, with a one-tap Adjust crop, so reviewing is not interrupted.
+    LaunchedEffect(key, PageIssue.CHECK_EDGES in issues) {
+        if (PageIssue.CHECK_EDGES in issues && pages.size == 1 && !blocked) panel = PANEL_CROP
+    }
+    if (noteSheet && noteVisible) {
+        ReviewPageNoteSheet(
+            page = current + 1,
+            issues = shownIssues,
+            duplicateOf = earlierNumber,
+            onAdjustCrop = { noteSheet = false; panel = PANEL_CROP }.takeIf { !blocked && panel != PANEL_CROP },
+            onRetake = onRetake?.takeIf { !blocked }?.let { retake -> { noteSheet = false; retake() } },
+            onKeep = { noteSheet = false; keptNotes += key; keptDuplicates += key },
+            onRemove = { noteSheet = false; removePage() }.takeIf { !blocked },
+            onDismiss = { noteSheet = false }
+        )
+    }
+
     Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).systemBarsPadding()) {
-        // Top bar: Back · title · Undo · overflow. Retake and Delete sit in the bottom row beside Rotate and Save (U6,
+        // Top bar: Back · page note chip · Undo · overflow. Retake and Delete sit in the bottom row beside Rotate and Save (U6,
         // F396), within reach of a thumb; Save is the large button there.
         var menu by remember { mutableStateOf(false) }
-        Row(Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        // Fades in once the checks finish (they run after the page is shown), so the bar does not jump. A value, not
+        // written inside the Row, so AnimatedVisibility resolves against this Column and not the Row's scope.
+        val noteChip: @Composable () -> Unit = {
+            AnimatedVisibility(visible = noteVisible, enter = fadeIn(tween(MotionTokens.SMALL_MS)), exit = fadeOut(tween(120))) {
+                val lines = buildList {
+                    qualityMessages(shownIssues).forEach { add(stringResource(it)) }
+                    if (earlierNumber > 0) add(stringResource(R.string.scan_duplicate_notice, current + 1, earlierNumber))
+                }
+                ReviewPageNoteChip(
+                    label = stringResource(reviewNoteChipLabelRes(shownIssues, earlierNumber > 0)),
+                    description = lines.joinToString(". ") + ". " + stringResource(R.string.scan_quality_chip_hint),
+                    onClick = { noteSheet = true }
+                )
+            }
+        }
+        Row(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(enabled = !blocked, onClick = onBack) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(if (backToCamera) R.string.scan_review_back_to_camera else R.string.common_back))
             }
             // Seven controls share this bar, so a visible title only ever showed as "Adj". The strip below already marks
             // the page; the title stays for screen readers as a heading.
             val screenTitle = if (pages.size > 1) stringResource(R.string.scan_review_adjust_page, current + 1) else stringResource(R.string.scan_review_adjust_page_single)
-            Box(Modifier.weight(1f).semantics { heading(); contentDescription = screenTitle })
+            Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.CenterStart) {
+                Box(Modifier.fillMaxSize().semantics { heading(); contentDescription = screenTitle })
+                noteChip()
+            }
             IconButton(enabled = !blocked && canUndo, onClick = ::undo) {
                 Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = stringResource(R.string.scan_review_undo))
             }
@@ -656,49 +721,13 @@ fun ScanReviewScreen(
         // Pages follow the reading direction: swiping towards the end of the row (left in LTR, right in RTL) goes forward.
         val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
         val haptic = LocalHapticFeedback.current
-        val stage: @Composable (Modifier) -> Unit = { stageModifier -> Column(stageModifier) {
-        // A page that came out blurred, glary or dark says so, with a one-tap retake (Genius Scan, Scanbot). Above the
-        // page rather than over it, so it never covers a corner handle.
-        // The check finishes after the page is shown, so the notice slides open rather than pushing the page down in
-        // one frame (R61). The last issues are kept while it closes, so it does not empty before it has gone.
-        val issues = quality[key].orEmpty()
-        var lastIssues by remember { mutableStateOf(issues) }
-        LaunchedEffect(issues) { if (issues.isNotEmpty()) lastIssues = issues }
-        // T107: a lone page whose edges the finder was unsure of opens straight in the crop editor (handles and loupe);
-        // in a batch the page is only marked, with a one-tap Adjust crop, so reviewing is not interrupted.
-        LaunchedEffect(key, PageIssue.CHECK_EDGES in issues) {
-            if (PageIssue.CHECK_EDGES in issues && pages.size == 1 && !blocked) panel = PANEL_CROP
-        }
-        AnimatedVisibility(
-            visible = issues.isNotEmpty() && bitmap != null,
-            enter = expandVertically(tween(MotionTokens.SMALL_MS)) + fadeIn(tween(MotionTokens.SMALL_MS)),
-            exit = shrinkVertically(tween(MotionTokens.SMALL_MS)) + fadeOut(tween(120)),
-            modifier = Modifier.align(Alignment.CenterHorizontally)
-        ) {
-            QualityNotice(
-                issues = issues.ifEmpty { lastIssues },
-                onRetake = onRetake?.takeIf { !blocked },
-                onAdjustCrop = { panel = PANEL_CROP }.takeIf { !blocked && panel != PANEL_CROP },
-                modifier = Modifier.padding(bottom = 6.dp)
-            )
-        }
-        val earlierNumber = duplicateEarlier?.let { pages.indexOf(it) + 1 } ?: 0
-        AnimatedVisibility(
-            visible = earlierNumber > 0 && bitmap != null,
-            modifier = Modifier.align(Alignment.CenterHorizontally)
-        ) {
-            DuplicatePageNotice(
-                page = current + 1,
-                earlier = earlierNumber,
-                onKeep = { keptDuplicates += key },
-                onRemove = { removePage() }.takeIf { !blocked },
-                modifier = Modifier.padding(bottom = 6.dp)
-            )
-        }
+        val stage: @Composable (Modifier) -> Unit = { stageModifier -> Box(stageModifier.padding(bottom = 4.dp)) {
+        // The edge sliders (brightness left, contrast right) belong to the looks, so only Filters and Adjust have them.
+        val sideSliders = (panel == PANEL_FILTERS || panel == PANEL_ADJUST) && bitmap != null && quads[key] != null
         Box(
             Modifier
-                .weight(1f)
-                .fillMaxWidth()
+                .fillMaxSize()
+                .testTag(REVIEW_PAGE_AREA_TAG)
                 .clip(RoundedCornerShape(14.dp))
                 .background(desk)
                 // TalkBack: "Page 2 of 3, needs a look: blurred", read again when the shown page or its notes change.
@@ -818,7 +847,7 @@ fun ScanReviewScreen(
                             loading = resultRendering && !comparing && resultPreview != null,
                             kind = LoadingKind.Inline,
                             size = 22.dp,
-                            modifier = Modifier.align(Alignment.TopEnd).padding(12.dp)
+                            modifier = Modifier.align(Alignment.TopEnd).padding(start = 12.dp, top = 12.dp, bottom = 12.dp, end = if (sideSliders) 52.dp else 12.dp)
                         )
                         if (canCompare) {
                             val originalLabel = stringResource(R.string.img_tool_original)
@@ -832,7 +861,8 @@ fun ScanReviewScreen(
                                 border = BorderStroke(1.dp, if (comparing) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
                                 modifier = Modifier
                                     .align(Alignment.BottomEnd)
-                                    .padding(8.dp)
+                                    // Clear of the contrast slider along the right edge.
+                                    .padding(start = 8.dp, top = 8.dp, bottom = 8.dp, end = if (sideSliders) 44.dp else 8.dp)
                                     .heightIn(min = 36.dp)
                                     .clip(RoundedCornerShape(50))
                                     .pointerInput(key, panel) {
@@ -871,7 +901,35 @@ fun ScanReviewScreen(
                     FileLoadingAnimation()
                 }
             }
-        } } }
+        }
+        // Thin sliders on the very edges of the page area, over the desk and the page's margins: brightness on the
+        // left, contrast on the right. The values are the Adjust tab's own (same state, same range, per page).
+        if (sideSliders) {
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                val sliderHeight = (maxHeight * 0.66f).coerceIn(112.dp, 300.dp).coerceAtMost(maxHeight)
+                ReviewSideSlider(
+                    label = stringResource(R.string.scan_review_side_brightness),
+                    icon = Icons.Default.WbSunny,
+                    value = sliders.first,
+                    enabled = !blocked,
+                    atStart = true,
+                    onValueChange = { updateAdjustments(bri = it) },
+                    onReset = { updateAdjustments(bri = 0) },
+                    modifier = Modifier.align(Alignment.CenterStart).requiredHeight(sliderHeight).testTag(REVIEW_SIDE_BRIGHTNESS_TAG)
+                )
+                ReviewSideSlider(
+                    label = stringResource(R.string.scan_review_side_contrast),
+                    icon = Icons.Default.Contrast,
+                    value = sliders.second,
+                    enabled = !blocked,
+                    atStart = false,
+                    onValueChange = { updateAdjustments(con = it) },
+                    onReset = { updateAdjustments(con = 0) },
+                    modifier = Modifier.align(Alignment.CenterEnd).requiredHeight(sliderHeight).testTag(REVIEW_SIDE_CONTRAST_TAG)
+                )
+            }
+        }
+        } }
 
         // Thumbnails, filters and sliders; below the page, or beside it in landscape.
         // False with animations turned off in system settings.
@@ -881,6 +939,7 @@ fun ScanReviewScreen(
         ReviewFilmstrip(
             pages = pages,
             quality = quality,
+            duplicates = duplicateOf.keys.filter { it !in keptDuplicates }.toSet(),
             current = current,
             refresh = rotationTick,
             enabled = !blocked,
@@ -999,22 +1058,29 @@ fun ScanReviewScreen(
                 }
             }
         } else if (panel == PANEL_FILTERS) {
-            FilterStrip(
-                previews = previews,
-                selected = pageFilter,
-                enabled = !blocked,
-                // One rule: a filter applies to this page only. "Use on all pages" below applies it to the whole scan.
-                onSelect = { filter -> filters[key] = filter },
-                modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 4.dp)
-            )
-            // T52: the page's own auto-enhance switch. The strip shows each filter on the enhanced page; Original stays
-            // the photo as taken, which the line beside the switch says when that is the chosen filter.
-            ReviewEnhanceRow(
-                enhance = pageAdjustments.enhance,
-                original = pageFilter == PageFilter.ORIGINAL,
-                enabled = !blocked,
-                onChange = { updateAdjustments(enhance = it) }
-            )
+            // The filters, with the page's Enhance switch chip beside them (T52: the strip shows each filter on the enhanced
+            // page; Original stays the photo as taken, which the greyed chip says).
+            Row(
+                Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                ReviewEnhanceChip(
+                    enhance = pageAdjustments.enhance,
+                    original = pageFilter == PageFilter.ORIGINAL,
+                    enabled = !blocked,
+                    onChange = { updateAdjustments(enhance = it) }
+                )
+                Spacer(Modifier.width(8.dp))
+                FilterStrip(
+                    previews = previews,
+                    selected = pageFilter,
+                    enabled = !blocked,
+                    // One rule: a filter applies to this page only. "Use on all pages" below applies it to the whole scan.
+                    onSelect = { filter -> filters[key] = filter },
+                    compact = true,
+                    modifier = Modifier.weight(1f)
+                )
+            }
             val enhanceOf = { p: String -> (adjustments[p] ?: newPageAdjustments).enhance }
             if (pages.size > 1 && pages.any { (filters[it.toString()] ?: defaultFilter) != pageFilter || enhanceOf(it.toString()) != pageAdjustments.enhance }) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.End) {
@@ -1144,9 +1210,14 @@ fun ScanReviewScreen(
 
         // Name the document before saving, as Adobe Scan and CamScanner allow; left alone, it is named automatically. It sits
         // with the Save button: under the controls in portrait, pinned beside it in landscape.
+        val bigText = LocalDensity.current.fontScale > 1.3f
+        val stackNameRow = bigText
+        // At large text the pinned save area would eat the page: Name and Folder then scroll with the tools instead.
+        val nameInTools = landscape || bigText
         val nameRow: @Composable () -> Unit = {
             if (onNameChange != null || onFolderChange != null) {
-                Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // One line where both cells fit; stacked at large text, where each would be cut to a few letters.
+                val cells: @Composable (Modifier) -> Unit = { cellModifier ->
                     if (onNameChange != null) {
                         SaveOptionCell(
                             label = stringResource(R.string.scan_review_name_label),
@@ -1156,7 +1227,7 @@ fun ScanReviewScreen(
                             enabled = !blocked,
                             onClickLabel = stringResource(R.string.scan_review_name_dialog_title),
                             onClick = { naming = true },
-                            modifier = Modifier.weight(1f)
+                            modifier = cellModifier
                         )
                     }
                     // Where it is saved, as Genius Scan (scan into a folder), Adobe Scan and Lens (save location) allow.
@@ -1169,8 +1240,15 @@ fun ScanReviewScreen(
                             enabled = !blocked,
                             onClickLabel = stringResource(R.string.scan_review_folder_dialog_title),
                             onClick = { choosingFolder = true },
-                            modifier = Modifier.weight(1f)
+                            modifier = cellModifier
                         )
+                    }
+                }
+                if (stackNameRow) {
+                    Column(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 2.dp)) { cells(Modifier.fillMaxWidth()) }
+                } else {
+                    Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        cells(Modifier.weight(1f))
                     }
                 }
             }
@@ -1260,12 +1338,26 @@ fun ScanReviewScreen(
                 }
             }
         } else {
-            stage(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp))
-            lowerControls()
+            // The page and the tools share the height left between the top bar and the save area: the tools take what
+            // they need, the page the rest, never less than its minimum; if both do not fit (200 % text) this scrolls.
+            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                val region = constraints.maxHeight
+                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).testTag(REVIEW_TOOLS_SCROLL_TAG)) {
+                    ReviewPageAndTools(
+                        regionHeight = region,
+                        minPage = REVIEW_PAGE_MIN_HEIGHT,
+                        page = { stage(Modifier.fillMaxSize().padding(horizontal = 12.dp)) },
+                        tools = {
+                            lowerControls()
+                            if (nameInTools) nameRow()
+                        }
+                    )
+                }
+            }
             SaveArea {
-                nameRow()
+                if (!nameInTools) nameRow()
                 Row(
-                    Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 4.dp),
+                    Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
@@ -1285,8 +1377,15 @@ fun ScanReviewScreen(
     }
 }
 
+/** The pause after each live preview render of the finished page: bounds the rate while an edge slider is dragged. */
+private val PREVIEW_REST = 40.milliseconds
+
 internal const val REVIEW_SAVE_BUTTON_TAG = "review_save_button"
 internal const val REVIEW_LANDSCAPE_TOOLS_TAG = "review_landscape_tools"
+internal const val REVIEW_TOOLS_SCROLL_TAG = "review_tools_scroll"
+
+/** The least height the page keeps in portrait; at 200 % text the tools scroll rather than squeeze it further. */
+internal val REVIEW_PAGE_MIN_HEIGHT = 200.dp
 
 /**
  * Save's label, always whole (design review 2026-12-16: "Save all (…" on a 320 dp phone and in Tamil). The check
@@ -1337,9 +1436,9 @@ private fun SaveArea(content: @Composable ColumnScope.() -> Unit) {
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
-        modifier = Modifier.fillMaxWidth().padding(top = 6.dp).testTag("review_save_area")
+        modifier = Modifier.fillMaxWidth().padding(top = 2.dp).testTag("review_save_area")
     ) {
-        Column(Modifier.fillMaxWidth().padding(top = 6.dp), content = content)
+        Column(Modifier.fillMaxWidth().padding(top = 4.dp), content = content)
     }
 }
 

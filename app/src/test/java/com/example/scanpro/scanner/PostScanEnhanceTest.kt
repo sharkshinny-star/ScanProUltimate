@@ -156,7 +156,8 @@ class PostScanEnhanceTest {
         row.assertIsOff()
         val b = row.fetchSemanticsNode().boundsInRoot
         val d = rule.density.density
-        assertEquals(48f, b.height / d, 0.5f)
+        // A switch chip as tall as the filter tiles beside it (72 dp), no longer a 48 dp row of its own.
+        assertEquals(72f, b.height / d, 0.5f)
         assertTrue("row within 360 dp: $b", b.left >= 0f && b.right / d <= 360.5f && b.bottom / d <= 740.5f)
         row.performClick()
         rule.waitForIdle()

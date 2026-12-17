@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Review redesign 2026-12-17: edge sliders on the page, the note chip in the top bar. -->
+    <string name="scan_review_side_brightness">పేజీ ప్రకాశం</string>
+    <string name="scan_review_side_contrast">పేజీ కాంట్రాస్ట్</string>
+    <string name="scan_review_slider_increase">పెంచు</string>
+    <string name="scan_review_slider_decrease">తగ్గించు</string>
+    <string name="scan_quality_chip_blurry">మసక</string>
+    <string name="scan_quality_chip_glare">గ్లేర్</string>
+    <string name="scan_quality_chip_dark">చాలా చీకటి</string>
+    <string name="scan_quality_chip_blank">ఖాళీ</string>
+    <string name="scan_quality_chip_not_checked">తనిఖీ కాలేదు</string>
+    <string name="scan_quality_chip_check_edges">అంచులు చూడండి</string>
+    <string name="scan_quality_chip_several">చూడాలి</string>
+    <string name="scan_duplicate_chip">డూప్లికేట్?</string>
+    <string name="scan_quality_chip_hint">వివరాలు, ఎంపికల కోసం రెండుసార్లు తట్టండి</string>
+    <string name="scan_duplicate_page_flagged">పేజీ %1$d, డూప్లికేట్ కావచ్చు</string>
+</resources>

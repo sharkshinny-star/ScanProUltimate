@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Review redesign 2026-12-17: edge sliders on the page, the note chip in the top bar. -->
+    <string name="scan_review_side_brightness">Page brightness</string>
+    <string name="scan_review_side_contrast">Page contrast</string>
+    <string name="scan_review_slider_increase">Increase</string>
+    <string name="scan_review_slider_decrease">Decrease</string>
+    <string name="scan_quality_chip_blurry">Blurred</string>
+    <string name="scan_quality_chip_glare">Glare</string>
+    <string name="scan_quality_chip_dark">Too dark</string>
+    <string name="scan_quality_chip_blank">Blank</string>
+    <string name="scan_quality_chip_not_checked">Not checked</string>
+    <string name="scan_quality_chip_check_edges">Check edges</string>
+    <string name="scan_quality_chip_several">Needs a look</string>
+    <string name="scan_duplicate_chip">Duplicate?</string>
+    <string name="scan_quality_chip_hint">Double tap for details and options</string>
+    <string name="scan_duplicate_page_flagged">Page %1$d, may be a duplicate</string>
+</resources>

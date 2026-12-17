@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Review redesign 2026-12-17: edge sliders on the page, the note chip in the top bar. -->
+    <string name="scan_review_side_brightness">പേജ് തെളിച്ചം</string>
+    <string name="scan_review_side_contrast">പേജ് കോൺട്രാസ്റ്റ്</string>
+    <string name="scan_review_slider_increase">കൂട്ടുക</string>
+    <string name="scan_review_slider_decrease">കുറയ്ക്കുക</string>
+    <string name="scan_quality_chip_blurry">മങ്ങിയത്</string>
+    <string name="scan_quality_chip_glare">ഗ്ലെയർ</string>
+    <string name="scan_quality_chip_dark">വളരെ ഇരുണ്ടത്</string>
+    <string name="scan_quality_chip_blank">ശൂന്യം</string>
+    <string name="scan_quality_chip_not_checked">പരിശോധിച്ചില്ല</string>
+    <string name="scan_quality_chip_check_edges">അരികുകൾ നോക്കുക</string>
+    <string name="scan_quality_chip_several">ശ്രദ്ധിക്കുക</string>
+    <string name="scan_duplicate_chip">ഡ്യൂപ്ലിക്കേറ്റ്?</string>
+    <string name="scan_quality_chip_hint">വിശദാംശങ്ങൾക്കും ഓപ്ഷനുകൾക്കും രണ്ടുതവണ ടാപ്പ് ചെയ്യുക</string>
+    <string name="scan_duplicate_page_flagged">പേജ് %1$d, ഡ്യൂപ്ലിക്കേറ്റ് ആകാം</string>
+</resources>

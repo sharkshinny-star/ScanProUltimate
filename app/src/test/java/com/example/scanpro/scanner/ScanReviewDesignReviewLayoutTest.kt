@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -122,18 +123,23 @@ class ScanReviewDesignReviewLayoutTest {
         assertSaveLabelWhole()
     }
 
-    // The caption had four lines beside "Enhance" and ended "photo as t…"; it now takes its own line when narrow.
+    // 2026-12-17: Enhance is a switch chip beside the filter tiles. Its label stays whole at 200 % text and sits inside
+    // the chip; on Original (greyed) it says why to screen readers instead of with a caption line.
     @Test
     @Config(fontScale = 2.0f)
-    fun enhanceCaptionIsWholeAtLargeText() {
+    fun enhanceChipLabelIsWholeAtLargeTextAndSaysWhyOnOriginal() {
         show()
-        val caption = app.getString(R.string.scan_review_enhance_original)
-        val node = compose.onNode(hasText(caption), useUnmergedTree = true)
-        assertWhole(caption, node)
+        val label = app.getString(R.string.scan_review_enhance)
+        val node = compose.onNode(hasText(label), useUnmergedTree = true)
+        assertWhole(label, node)
         val c = node.getUnclippedBoundsInRoot()
-        val row = compose.onNode(hasTestTag("review_enhance"), useUnmergedTree = true).getUnclippedBoundsInRoot()
-        assertTrue("caption $c inside the Enhance row $row", c.top >= row.top && c.bottom <= row.bottom && c.right <= row.right)
-        assertTrue("caption on its own wide line: ${c.right - c.left}", c.right - c.left >= 250.dp)
+        val chip = compose.onNode(hasTestTag("review_enhance"), useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertTrue("label $c inside the Enhance chip $chip", c.top >= chip.top && c.bottom <= chip.bottom && c.right <= chip.right && c.left >= chip.left)
+        compose.onNode(hasTestTag("review_enhance"), useUnmergedTree = true).assert(
+            androidx.compose.ui.test.SemanticsMatcher.expectValue(
+                androidx.compose.ui.semantics.SemanticsProperties.StateDescription, app.getString(R.string.scan_review_enhance_original)
+            )
+        )
     }
 
     // "Reorder" alone shrank to fit at 200 %, so it read smaller than the other three tabs.

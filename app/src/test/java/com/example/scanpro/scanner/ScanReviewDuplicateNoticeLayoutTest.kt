@@ -83,17 +83,33 @@ class ScanReviewDuplicateNoticeLayoutTest {
 
     private val notice get() = app.getString(R.string.scan_duplicate_notice, 3, 1)
 
-    private fun waitForNotice() = compose.waitUntil(10_000) { compose.onAllNodesWithText(notice).fetchSemanticsNodes().isNotEmpty() }
+    // 2026-12-17: a repeat shows as the chip "Duplicate?" in the top bar; its sheet has the sentence, Keep and Remove.
+    private val chipTag = com.example.scanpro.scanner.ui.REVIEW_NOTE_CHIP_TAG
+    private fun chipNodes() = compose.onAllNodes(androidx.compose.ui.test.hasTestTag(chipTag), useUnmergedTree = true)
+    private fun waitForChip() = compose.waitUntil(10_000) { chipNodes().fetchSemanticsNodes().isNotEmpty() }
+    private fun waitForNotice() {
+        waitForChip()
+        compose.onNode(androidx.compose.ui.test.hasTestTag(chipTag), useUnmergedTree = true).performClick()
+        compose.waitUntil(10_000) { compose.onAllNodesWithText(notice).fetchSemanticsNodes().isNotEmpty() }
+    }
 
     @Test
-    fun repeatedPageShowsABoundedNoticeAndSaveStaysOnScreen() {
+    fun repeatedPageShowsABoundedChipWhoseSheetHasTheNoticeAndSaveStaysOnScreen() {
         show(1, 2, 1)
+        waitForChip()
+        val chip = compose.onNode(androidx.compose.ui.test.hasTestTag(chipTag), useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertTrue("chip $chip", chip.right - chip.left <= 240.dp && chip.bottom - chip.top <= 40.dp)
+        compose.onAllNodesWithText(notice).assertCountEquals(0)
+        compose.onNodeWithText(app.getString(R.string.scan_duplicate_chip), useUnmergedTree = true).assertExists()
         waitForNotice()
         val b = compose.onNodeWithText(notice).getUnclippedBoundsInRoot()
         val keep = compose.onNode(hasText(app.getString(R.string.scan_duplicate_keep)) and hasClickAction()).getUnclippedBoundsInRoot()
         val remove = compose.onNode(hasText(app.getString(R.string.scan_duplicate_remove)) and hasClickAction()).getUnclippedBoundsInRoot()
         assertTrue("notice $b", b.right - b.left <= 360.dp && b.bottom - b.top <= 120.dp)
-        assertTrue("buttons $keep $remove", keep.bottom - keep.top >= 40.dp && remove.bottom - remove.top >= 40.dp && remove.right <= 360.dp)
+        assertTrue("buttons $keep $remove", keep.bottom - keep.top >= 47.5.dp && remove.bottom - remove.top >= 47.5.dp && remove.right <= 360.dp)
+        // Keep takes the chip away for this page.
+        compose.onNode(hasText(app.getString(R.string.scan_duplicate_keep)) and hasClickAction()).performClick()
+        compose.waitUntil(5_000) { chipNodes().fetchSemanticsNodes().isEmpty() }
         val root = compose.onRoot().getUnclippedBoundsInRoot()
         val save = compose.onNode(hasText(app.getString(R.string.scan_review_save_all, 3), substring = true) and hasClickAction()).getUnclippedBoundsInRoot()
         assertTrue("Save $save outside $root", save.bottom <= root.bottom && save.right <= root.right)
@@ -101,8 +117,11 @@ class ScanReviewDuplicateNoticeLayoutTest {
 
     @Test
     @Config(fontScale = 2.0f)
-    fun noticeStaysBoundedAtLargeFont() {
+    fun chipAndNoticeStayBoundedAtLargeFont() {
         show(1, 2, 1)
+        waitForChip()
+        val chip = compose.onNode(androidx.compose.ui.test.hasTestTag(chipTag), useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertTrue("chip $chip", chip.right - chip.left <= 260.dp && chip.bottom - chip.top <= 40.dp)
         waitForNotice()
         val b = compose.onNodeWithText(notice).getUnclippedBoundsInRoot()
         assertTrue("notice $b", b.right - b.left <= 360.dp && b.bottom - b.top <= 300.dp)
@@ -163,5 +182,6 @@ class ScanReviewDuplicateNoticeLayoutTest {
         compose.waitForIdle()
         compose.onAllNodesWithText(app.getString(R.string.scan_duplicate_notice, 3, 1)).assertCountEquals(0)
         compose.onAllNodesWithText(app.getString(R.string.scan_duplicate_notice, 3, 2)).assertCountEquals(0)
+        chipNodes().assertCountEquals(0)
     }
 }

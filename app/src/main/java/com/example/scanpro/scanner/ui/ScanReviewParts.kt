@@ -154,6 +154,8 @@ internal fun RoundOutlineButton(icon: ImageVector, label: String, enabled: Boole
 internal fun ReviewFilmstrip(
     pages: List<Uri>,
     quality: Map<String, Set<PageIssue>>,
+    /** Keys of pages that look like an earlier one (and have not been kept): marked like a flagged page. */
+    duplicates: Set<String> = emptySet(),
     current: Int,
     refresh: Int,
     enabled: Boolean,
@@ -192,7 +194,7 @@ internal fun ReviewFilmstrip(
         state = listState,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         contentPadding = PaddingValues(horizontal = 12.dp),
-        modifier = Modifier.fillMaxWidth().padding(top = 6.dp)
+        modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
     ) {
         itemsIndexed(pages, key = { _, uri -> uri.toString() }, contentType = { _, _ -> "review_thumb" }) { index, uri ->
             // A turned page is decoded again: the refresh counter is part of the cache key.
@@ -206,7 +208,11 @@ internal fun ReviewFilmstrip(
             val isCurrent = index == current
             val key = uri.toString()
             val flagged = quality[key].orEmpty().isNotEmpty()
-            val label = stringResource(if (flagged) R.string.scan_quality_page_flagged else R.string.scan_review_page_n, index + 1)
+            val repeated = key in duplicates
+            val label = stringResource(
+                when { flagged -> R.string.scan_quality_page_flagged; repeated -> R.string.scan_duplicate_page_flagged; else -> R.string.scan_review_page_n },
+                index + 1
+            )
             val dragging = draggingKey == key
             Box(
                 Modifier
@@ -252,7 +258,7 @@ internal fun ReviewFilmstrip(
                             shadowElevation = 8.dp.toPx()
                         }
                     }
-                    .size(48.dp, 64.dp)
+                    .size(48.dp, 56.dp)
                     .clip(RoundedCornerShape(6.dp))
                     .background(MaterialTheme.colorScheme.surfaceVariant)
                     .border(
@@ -271,17 +277,16 @@ internal fun ReviewFilmstrip(
                     }
             ) {
                 thumbnail?.let { Image(it.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
-                if (flagged) {
-                    Icon(
-                        Icons.Default.Warning,
-                        contentDescription = null,
-                        tint = QualityAmber,
-                        modifier = Modifier
+                if (flagged || repeated) {
+                    // A small amber dot (it was a warning triangle in a dark disc): the chip in the top bar has the words.
+                    Box(
+                        Modifier
                             .align(Alignment.TopStart)
-                            .padding(3.dp)
-                            .size(16.dp)
+                            .padding(4.dp)
+                            .size(12.dp)
                             .background(Color.Black.copy(alpha = 0.55f), CircleShape)
                             .padding(2.dp)
+                            .background(QualityAmber, CircleShape)
                     )
                 }
                 Text(
@@ -298,7 +303,7 @@ internal fun ReviewFilmstrip(
         item(key = "add-page") {
             Box(
                 Modifier
-                    .size(48.dp, 64.dp)
+                    .size(48.dp, 56.dp)
                     .clip(RoundedCornerShape(6.dp))
                     .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(6.dp))
                     .clickable(enabled = enabled, role = Role.Button, onClick = onAdd)
@@ -311,56 +316,6 @@ internal fun ReviewFilmstrip(
 
 /** Amber for "worth a look": readable on the dark thumbnail badge and as the notice's icon in both themes. */
 internal val QualityAmber = Color(0xFFFFB13D)
-
-/**
- * Over the top of the page: what looks wrong with it (all issues, most serious first) and, where the page can be shot
- * again, a Retake button. Polite live region, so TalkBack reads it when it appears for the page on screen.
- */
-@Composable
-internal fun QualityNotice(issues: Set<PageIssue>, onRetake: (() -> Unit)?, modifier: Modifier = Modifier, onAdjustCrop: (() -> Unit)? = null) {
-    Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.inverseSurface,
-        contentColor = MaterialTheme.colorScheme.inverseOnSurface,
-        shadowElevation = 4.dp,
-        modifier = modifier.widthIn(max = 420.dp).semantics { liveRegion = LiveRegionMode.Polite }
-    ) {
-        Row(Modifier.padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Default.Warning, contentDescription = null, tint = QualityAmber, modifier = Modifier.size(20.dp))
-            Spacer(Modifier.width(10.dp))
-            val lines = qualityMessages(issues).map { stringResource(it) }
-            if (lines.size == 1) {
-                Text(lines.single(), style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f, fill = false).padding(vertical = 6.dp))
-            } else {
-                // A hanging indent: the bullets in a column of their own, so a wrapped line starts under its text, not
-                // under the bullet (design review 2026-12-16).
-                Column(Modifier.weight(1f, fill = false).padding(vertical = 6.dp)) {
-                    lines.forEach { line ->
-                        Row {
-                            Text("\u2022", style = MaterialTheme.typography.bodySmall, modifier = Modifier.clearAndSetSemantics { })
-                            Spacer(Modifier.width(6.dp))
-                            Text(line, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f, fill = false))
-                        }
-                    }
-                }
-            }
-            if (onAdjustCrop != null && PageIssue.CHECK_EDGES in issues) {
-                TextButton(
-                    onClick = onAdjustCrop,
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.inversePrimary)
-                ) { Text(stringResource(R.string.scan_quality_adjust_crop)) }
-            }
-            if (onRetake != null) {
-                TextButton(
-                    onClick = onRetake,
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.inversePrimary)
-                ) { Text(stringResource(R.string.scan_quality_retake)) }
-            } else {
-                Spacer(Modifier.width(8.dp))
-            }
-        }
-    }
-}
 
 /**
  * F515: the notice's lines, most serious first. Blurred and too dark together read as one sentence (they were two run-on
@@ -889,32 +844,4 @@ internal fun nextReviewAdjustments(
 ): PageAdjustments? {
     val next = reviewAdjustments(bri, con, sat, removeShadows = removeShadows, removeFingers = removeFingers).copy(enhance = enhance)
     return next.takeIf { it != newPage }
-}
-
-/**
- * R153: a non-blocking notice that this page looks like an earlier page of the scan. Keep dismisses it; Remove hands over
- * to the caller, which asks before deleting. Sized by its text (at most 420 dp wide); a polite live region.
- */
-@Composable
-internal fun DuplicatePageNotice(page: Int, earlier: Int, onKeep: () -> Unit, onRemove: (() -> Unit)?, modifier: Modifier = Modifier) {
-    Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.inverseSurface,
-        contentColor = MaterialTheme.colorScheme.inverseOnSurface,
-        shadowElevation = 4.dp,
-        modifier = modifier.widthIn(max = 420.dp).semantics { liveRegion = LiveRegionMode.Polite }
-    ) {
-        Row(Modifier.padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Default.Warning, contentDescription = null, tint = QualityAmber, modifier = Modifier.size(20.dp))
-            Spacer(Modifier.width(10.dp))
-            Text(
-                stringResource(R.string.scan_duplicate_notice, page, earlier),
-                style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.weight(1f, fill = false).padding(vertical = 6.dp)
-            )
-            val link = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.inversePrimary)
-            TextButton(onClick = onKeep, colors = link) { Text(stringResource(R.string.scan_duplicate_keep)) }
-            if (onRemove != null) TextButton(onClick = onRemove, colors = link) { Text(stringResource(R.string.scan_duplicate_remove)) }
-        }
-    }
 }

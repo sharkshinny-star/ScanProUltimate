@@ -56,6 +56,16 @@ class ScanReviewQualityTest {
 
     private var retakes = 0
 
+    // 2026-12-17: the notes are a small chip in the top bar; tapping it opens the details and the actions.
+    private val chipTag = com.example.scanpro.scanner.ui.REVIEW_NOTE_CHIP_TAG
+    private fun chip() = compose.onNode(androidx.compose.ui.test.hasTestTag(chipTag), useUnmergedTree = true)
+    private fun waitForChip() = compose.waitUntil(5_000) { compose.onAllNodes(androidx.compose.ui.test.hasTestTag(chipTag), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+    private fun openChip() {
+        waitForChip()
+        chip().performClick()
+        compose.waitForIdle()
+    }
+
     private fun show(quality: Map<String, Set<PageIssue>>, pages: List<Uri>, index: Int = 0, retake: Boolean = true) =
         compose.setContent {
             ScanProTheme(themeMode = ThemeMode.LIGHT) {
@@ -75,6 +85,7 @@ class ScanReviewQualityTest {
     fun aFlaggedPageSaysWhatIsWrongAndOffersRetake() {
         val page = photo("a")
         show(mapOf(page.toString() to setOf(PageIssue.GLARE, PageIssue.BLURRY)), listOf(page))
+        openChip()
         compose.waitUntil(5_000) { compose.onAllNodesWithText(app.getString(R.string.scan_quality_blurry), substring = true).fetchSemanticsNodes().isNotEmpty() }
         // Most serious first, both listed.
         compose.onNodeWithText(app.getString(R.string.scan_quality_glare), substring = true).assertExists()
@@ -84,7 +95,7 @@ class ScanReviewQualityTest {
                 bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
             }
         }
-        compose.onNodeWithText(app.getString(R.string.scan_quality_retake)).performClick()
+        compose.onNode(androidx.compose.ui.test.hasText(app.getString(R.string.scan_quality_retake)) and androidx.compose.ui.test.hasClickAction()).performClick()
         assertEquals(1, retakes)
         compose.onAllNodesWithContentDescription(app.getString(R.string.scan_quality_page_flagged, 1)).assertCountEquals(1)
     }
@@ -107,6 +118,7 @@ class ScanReviewQualityTest {
     fun aPageThatCouldNotBeCheckedSaysSo() {
         val page = photo("unread")
         show(mapOf(page.toString() to setOf(PageIssue.NOT_CHECKED)), listOf(page))
+        openChip()
         compose.waitUntil(5_000) { compose.onAllNodesWithText(app.getString(R.string.scan_quality_not_checked)).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText(app.getString(R.string.scan_quality_retake)).assertExists()
         compose.onAllNodesWithContentDescription(app.getString(R.string.scan_quality_page_flagged, 1)).assertCountEquals(1)
@@ -121,12 +133,13 @@ class ScanReviewQualityTest {
     fun withoutRetakeTheNoticeStillExplains() {
         val page = photo("c")
         show(mapOf(page.toString() to setOf(PageIssue.DARK)), listOf(page), retake = false)
+        openChip()
         compose.waitUntil(5_000) { compose.onAllNodesWithText(app.getString(R.string.scan_quality_dark)).fetchSemanticsNodes().isNotEmpty() }
         compose.onAllNodesWithText(app.getString(R.string.scan_quality_retake)).assertCountEquals(0)
     }
 
     @Test
-    fun aLateResultOpensTheNoticeAboveThePageWithinBoundedSize() {
+    fun aLateResultFadesInTheChipWithinBoundedSize() {
         // R61: the check finishes after the page is shown. The notice must sit above the stage, wrap its text and
         // stay within 420 dp, not stretch over the page.
         val page = photo("late")
@@ -145,21 +158,22 @@ class ScanReviewQualityTest {
             }
         }
         compose.waitForIdle()
-        compose.onAllNodesWithText(app.getString(R.string.scan_quality_dark)).assertCountEquals(0)
+        compose.onAllNodes(androidx.compose.ui.test.hasTestTag(chipTag), useUnmergedTree = true).assertCountEquals(0)
         quality[page.toString()] = setOf(PageIssue.DARK)
-        compose.waitUntil(5_000) { compose.onAllNodesWithText(app.getString(R.string.scan_quality_dark)).fetchSemanticsNodes().isNotEmpty() }
+        waitForChip()
         compose.mainClock.advanceTimeBy(500)
         compose.waitForIdle()
         val density = app.resources.displayMetrics.density
-        val text = compose.onNodeWithText(app.getString(R.string.scan_quality_dark)).fetchSemanticsNode().boundsInRoot
-        val retake = compose.onNodeWithText(app.getString(R.string.scan_quality_retake)).fetchSemanticsNode().boundsInRoot
-        org.junit.Assert.assertTrue("notice $text is wider than the screen", text.left >= 0f && retake.right <= 360f * density + 1f)
-        org.junit.Assert.assertTrue("notice text $text should wrap, not stretch", text.height < 120f * density)
-        // The same notice closes when a retake clears the issues.
+        val bounds = chip().fetchSemanticsNode().boundsInRoot
+        org.junit.Assert.assertTrue("chip $bounds is inside the screen", bounds.left >= 0f && bounds.right <= 360f * density + 1f)
+        org.junit.Assert.assertTrue("chip $bounds stays a small chip, not a box", bounds.height <= 40f * density && bounds.width <= 240f * density)
+        // The sentence is behind the chip, not over the page.
+        compose.onAllNodesWithText(app.getString(R.string.scan_quality_dark)).assertCountEquals(0)
+        // The same chip goes when a retake clears the issues.
         quality[page.toString()] = emptySet()
         compose.mainClock.advanceTimeBy(500)
         compose.waitForIdle()
-        compose.onAllNodesWithText(app.getString(R.string.scan_quality_retake)).assertCountEquals(0)
+        compose.onAllNodes(androidx.compose.ui.test.hasTestTag(chipTag), useUnmergedTree = true).assertCountEquals(0)
     }
 
     @Test

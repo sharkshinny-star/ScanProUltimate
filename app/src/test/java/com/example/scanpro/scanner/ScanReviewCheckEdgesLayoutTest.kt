@@ -73,45 +73,58 @@ class ScanReviewCheckEdgesLayoutTest {
     private fun cropPanelOpen() =
         compose.onAllNodesWithText(app.getString(R.string.scan_review_auto_detect), substring = true).fetchSemanticsNodes().isNotEmpty()
 
+    private val chipTag = com.example.scanpro.scanner.ui.REVIEW_NOTE_CHIP_TAG
+    private fun chip() = compose.onNode(androidx.compose.ui.test.hasTestTag(chipTag), useUnmergedTree = true)
+    private fun chipShown() = compose.onAllNodes(androidx.compose.ui.test.hasTestTag(chipTag), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+
+    // 2026-12-17: the note is a chip in the top bar; its sheet has the sentence and the buttons.
     @Test
-    fun inABatchTheNoticeHasOneTapAdjustCropAndNothingOpensByItself() {
+    fun inABatchTheChipOpensASheetWithOneTapAdjustCropAndNothingOpensByItself() {
         val a = photo("a"); val b = photo("b")
         show(listOf(a, b), listOf(a))
-        compose.waitUntil(5_000) { compose.onAllNodesWithText(app.getString(R.string.scan_quality_check_edges)).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(5_000) { chipShown() }
         assertTrue("batch review must not jump into the crop editor", !cropPanelOpen())
-        // The notice stays inside the phone width with both buttons, and its buttons are bounded.
-        val notice = compose.onNodeWithText(app.getString(R.string.scan_quality_check_edges)).getUnclippedBoundsInRoot()
-        assertTrue(notice.left >= 0.dp && notice.right <= 360.dp)
-        val adjust = compose.onNode(hasText(app.getString(R.string.scan_quality_adjust_crop)) and hasClickAction())
-        val b1 = adjust.getUnclippedBoundsInRoot()
-        assertTrue("Adjust crop height ${b1.bottom - b1.top}", (b1.bottom - b1.top) in 36.dp..64.dp && b1.right <= 360.dp)
-        compose.onNode(hasText(app.getString(R.string.scan_quality_retake)) and hasClickAction()).assertExists()
+        // The chip stays inside the phone width and is a small, bounded chip.
+        val chip = chip().getUnclippedBoundsInRoot()
+        assertTrue(chip.left >= 0.dp && chip.right <= 360.dp && (chip.bottom - chip.top) <= 40.dp)
+        compose.onNodeWithText(app.getString(R.string.scan_quality_chip_check_edges), useUnmergedTree = true).assertExists()
         // The strip badges the flagged page only.
         compose.onAllNodesWithContentDescription(app.getString(R.string.scan_quality_page_flagged, 1)).assertCountEquals(1)
+        chip().performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithText(app.getString(R.string.scan_quality_check_edges)).fetchSemanticsNodes().isNotEmpty() }
+        val adjust = compose.onNode(hasText(app.getString(R.string.scan_quality_adjust_crop)) and hasClickAction())
+        val b1 = adjust.getUnclippedBoundsInRoot()
+        assertTrue("Adjust crop height ${b1.bottom - b1.top}", (b1.bottom - b1.top) in 47.dp..64.dp && b1.right <= 360.dp)
+        compose.onNode(hasText(app.getString(R.string.scan_quality_retake)) and hasClickAction()).assertExists()
         adjust.performClick()
         compose.waitUntil(5_000) { cropPanelOpen() }
     }
 
     @Test
-    fun aLonePageOpensStraightInTheCropEditorWithTheHint() {
+    fun aLonePageOpensStraightInTheCropEditorWithTheChip() {
         val a = photo("solo")
         show(listOf(a), listOf(a))
         compose.waitUntil(5_000) { cropPanelOpen() }
-        compose.onAllNodesWithText(app.getString(R.string.scan_quality_check_edges)).assertCountEquals(1)
+        compose.waitUntil(5_000) { chipShown() }
+        compose.onNodeWithText(app.getString(R.string.scan_quality_chip_check_edges), useUnmergedTree = true).assertExists()
         // Already in the editor: no second route into it.
+        chip().performClick()
+        compose.waitForIdle()
         compose.onAllNodesWithText(app.getString(R.string.scan_quality_adjust_crop)).assertCountEquals(0)
     }
 
     /** Setting the crop by hand settles the note: it goes, and the strip badge with it. */
     @Test
-    fun editingTheCropClearsTheNoticeAndTheBadge() {
+    fun editingTheCropClearsTheChipAndTheBadge() {
         val a = photo("a"); val b = photo("b")
         show(listOf(a, b), listOf(a))
-        compose.waitUntil(5_000) { compose.onAllNodesWithText(app.getString(R.string.scan_quality_check_edges)).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(5_000) { chipShown() }
+        chip().performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithText(app.getString(R.string.scan_quality_adjust_crop)).fetchSemanticsNodes().isNotEmpty() }
         compose.onNode(hasText(app.getString(R.string.scan_quality_adjust_crop)) and hasClickAction()).performClick()
         compose.waitUntil(5_000) { cropPanelOpen() }
         compose.onNode(hasText(app.getString(R.string.scan_review_no_crop), substring = true) and hasClickAction()).performClick()
-        compose.waitUntil(5_000) { compose.onAllNodesWithText(app.getString(R.string.scan_quality_check_edges)).fetchSemanticsNodes().isEmpty() }
+        compose.waitUntil(5_000) { !chipShown() }
         compose.onAllNodesWithContentDescription(app.getString(R.string.scan_quality_page_flagged, 1)).assertCountEquals(0)
     }
 }

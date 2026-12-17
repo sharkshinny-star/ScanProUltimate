@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
@@ -82,7 +83,15 @@ class EnhanceRowLargeFontTest {
             }
         }
         compose.waitUntil(10_000) { runCatching { compose.onNodeWithTag("review_enhance", useUnmergedTree = true).fetchSemanticsNode() }.isSuccess }
-        assertHintInsideRowAndSwitchDisabled()
+        // 2026-12-17: in the review Enhance is a switch chip beside the filter tiles: no hint line, so the chip is greyed
+        // and says why to screen readers; it stays 72 dp tall (level with the tiles) and inside the phone width.
+        val chip = compose.onNodeWithTag("review_enhance", useUnmergedTree = true)
+        chip.assertIsNotEnabled()
+        chip.assert(androidx.compose.ui.test.SemanticsMatcher.expectValue(androidx.compose.ui.semantics.SemanticsProperties.StateDescription, hint))
+        val r = chip.fetchSemanticsNode().boundsInRoot
+        val d = compose.density.density
+        assertTrue("chip ${r.height / d} dp tall", r.height / d in 71.5f..72.5f)
+        assertTrue("chip within 360 dp: $r", r.left >= 0f && r.right / d <= 360.5f)
     }
 
     @Test fun documentSheetRowHoldsItsHintAtLargeTextAndIsDisabledOnOriginal() {

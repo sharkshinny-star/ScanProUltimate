@@ -117,7 +117,8 @@ class ScanReviewNamingTest {
         val nameCell = compose.onNodeWithText(suggested!!, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         val folderCell = compose.onNodeWithText(noFolder, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         assertTrue("name inside the screen: $nameCell", nameCell.left >= 0f && nameCell.right <= width)
-        assertTrue("name ends before the folder cell starts: $nameCell / $folderCell", nameCell.right <= folderCell.left)
+        // Side by side where they fit; stacked (Name above Folder) at 200 % text, where two cells would be cut to a few letters.
+        assertTrue("name ends before the folder cell starts, or lies above it: $nameCell / $folderCell", nameCell.right <= folderCell.left || nameCell.bottom <= folderCell.top)
         // One line of body text at 200 %, not the four or five the full name would need.
         assertTrue("name on one line: $nameCell", nameCell.height <= 60f * density)
         val save = compose.onNodeWithTag(REVIEW_SAVE_BUTTON_TAG).fetchSemanticsNode().boundsInRoot

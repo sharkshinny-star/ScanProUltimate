@@ -28,7 +28,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
+import com.example.scanpro.core.designsystem.FitTextLines
 import com.example.scanpro.core.designsystem.cappedFontScale
+import androidx.compose.ui.platform.testTag
 import com.example.scanpro.core.designsystem.scenes.LoadingShimmer
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -76,6 +78,11 @@ fun FilterStrip(
     onSelect: (PageFilter) -> Unit,
     modifier: Modifier = Modifier,
     onDark: Boolean = false,
+    /**
+     * 72 dp tiles with the name over the foot of the picture (up to two lines, whole), for screens that need the room
+     * (the scan review gives the page the height). Default tiles are 66 x 82 dp with the name beneath.
+     */
+    compact: Boolean = false,
 ) {
     val haptic = LocalHapticFeedback.current
     val accent = if (onDark) Color(0xFF2F7BFF) else MaterialTheme.colorScheme.primary
@@ -123,6 +130,7 @@ fun FilterStrip(
             Column(
                 Modifier
                     .width(70.dp)
+                    .testTag("filter_tile")
                     .graphicsLayer {
                         alpha = if (enabled) 1f else 0.45f
                         scaleX = cardScale
@@ -144,7 +152,7 @@ fun FilterStrip(
             ) {
                 Box(
                     Modifier
-                        .size(width = 66.dp, height = 82.dp)
+                        .size(width = 66.dp, height = if (compact) COMPACT_TILE_HEIGHT else 82.dp)
                         .border(borderWidth, borderColor, RoundedCornerShape(10.dp))
                         .padding(3.dp)
                         .clip(RoundedCornerShape(7.dp))
@@ -166,6 +174,27 @@ fun FilterStrip(
                         )
                     }
 
+                    if (compact) {
+                        // The name lies over the foot of the picture on a dark band, whole: one line, or two when it is long
+                        // (Tamil, "Magic Colour") and shrunk a little if two lines are not enough.
+                        Box(
+                            Modifier
+                                .align(Alignment.BottomCenter)
+                                .fillMaxWidth()
+                                .background(Color.Black.copy(alpha = 0.6f))
+                                .padding(horizontal = 2.dp, vertical = 2.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            FitTextLines(
+                                text = stringResource(filter.labelRes),
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, lineHeight = 12.sp).cappedFontScale(),
+                                color = Color.White,
+                                textAlign = TextAlign.Center,
+                                maxLines = 2,
+                                minScale = 0.75f
+                            )
+                        }
+                    }
                     if (isSelected) {
                         Surface(
                             shape = CircleShape,
@@ -187,11 +216,11 @@ fun FilterStrip(
                         }
                     }
                 }
-                Spacer(Modifier.height(5.dp))
+                if (!compact) Spacer(Modifier.height(5.dp))
                 // A fixed-width tile: its name grows to 130 % at most (cappedFontScale), or a 200 % font size cut every
                 // name to "Origi…", "Auto …" (200 % renders 2026-12-11).
                 val labelStyle = MaterialTheme.typography.labelSmall.cappedFontScale()
-                Text(
+                if (!compact) Text(
                     text = stringResource(filter.labelRes),
                     color = if (isSelected) accent else text,
                     style = labelStyle,
@@ -206,6 +235,9 @@ fun FilterStrip(
         }
     }
 }
+
+/** Height of a tile in the compact strip (the review's), name included. */
+private val COMPACT_TILE_HEIGHT = 72.dp
 
 /**
  * Filter previews already made, by what they were made from (page, outline, turn, adjustments), so going back to a page

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Review redesign 2026-12-17: edge sliders on the page, the note chip in the top bar. -->
+    <string name="scan_review_side_brightness">पेज की ब्राइटनेस</string>
+    <string name="scan_review_side_contrast">पेज का कंट्रास्ट</string>
+    <string name="scan_review_slider_increase">बढ़ाएँ</string>
+    <string name="scan_review_slider_decrease">घटाएँ</string>
+    <string name="scan_quality_chip_blurry">धुंधला</string>
+    <string name="scan_quality_chip_glare">ग्लेयर</string>
+    <string name="scan_quality_chip_dark">बहुत अंधेरा</string>
+    <string name="scan_quality_chip_blank">खाली</string>
+    <string name="scan_quality_chip_not_checked">जाँचा नहीं गया</string>
+    <string name="scan_quality_chip_check_edges">किनारे जाँचें</string>
+    <string name="scan_quality_chip_several">देखें</string>
+    <string name="scan_duplicate_chip">डुप्लिकेट?</string>
+    <string name="scan_quality_chip_hint">विवरण और विकल्पों के लिए दो बार टैप करें</string>
+    <string name="scan_duplicate_page_flagged">पेज %1$d, डुप्लिकेट हो सकता है</string>
+</resources>

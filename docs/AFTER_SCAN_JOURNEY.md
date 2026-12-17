@@ -54,10 +54,11 @@ saved" sheet is over the opened document, and its **Share as PDF** is the one re
 | ⋮ › Move earlier / later, Rotate all, Add another page (`:607`–`:634`) | Reorders, turns every page, or returns to the camera for one more page | Review, or camera | Yes |
 | Tabs Crop · Filters · Adjust · Reorder (`:887`–`:890`) | Switch the tool panel; Reorder only with two or more pages | Review | Yes |
 | Crop: corner handles, Auto detect (`:930`), No crop (`:945`), Curve (`:982`) | Change this page's outline; nothing is cut out of the photo | Review | Yes |
-| Filters: a tile; "Use … on all pages" (`:1025`) | The look for this page, or for every page | Review | Yes |
+| Filters: a tile (72 dp, name over its foot), the Enhance switch chip beside the tiles; "Use … on all pages" (`:1025`) | The look for this page, or for every page | Review | Yes |
+| Brightness slider (left edge of the page) and Contrast slider (right edge), in Filters and Adjust only (2026-12-17) | Drag up or down for more or less, 0 in the middle; double-tap resets; the page follows live. The same values as the Adjust tab's rows, per page | Review | Yes |
 | Adjust: Enhance, shadows, fingers, sliders, Reset, "Apply to all pages" (`:1077`) | Per-page adjustments | Review | Yes |
 | Reorder: drag, or the arrow buttons (`:1109`) | Moves a page | Review | Yes |
-| Duplicate notice: Keep / Remove (`:683`) | Keep hides the notice; Remove asks first | Review | Asked first |
+| Page-note chip in the top bar ("Blurred", "Duplicate?", …; replaced the dark notice box above the page, 2026-12-17) | Opens a sheet with the details and Adjust crop, Retake, Keep and, for a repeat, Remove. Keep hides the chip; Remove takes the page out with Undo | Review | Undo, or asked first |
 | Name cell (`:1135`, dialog `:543`) | Shows the typed name, else the **automatic name the scan will get**, else "Automatic". Opens "Name this scan" with that name to edit | Review | Yes |
 | Folder cell (dialog `:557`) | Opens the folder picker ("No folder", an existing one, or a new name) | Review | Yes |
 | Retake (camera icon) | Returns to the camera; the next shot replaces this page | Camera | Yes |

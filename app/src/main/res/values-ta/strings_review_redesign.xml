@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Review redesign 2026-12-17: edge sliders on the page, the note chip in the top bar. -->
+    <string name="scan_review_side_brightness">பக்கத்தின் பிரகாசம்</string>
+    <string name="scan_review_side_contrast">பக்கத்தின் கான்ட்ராஸ்ட்</string>
+    <string name="scan_review_slider_increase">அதிகரி</string>
+    <string name="scan_review_slider_decrease">குறை</string>
+    <string name="scan_quality_chip_blurry">மங்கல்</string>
+    <string name="scan_quality_chip_glare">க்ளேர்</string>
+    <string name="scan_quality_chip_dark">மிக இருண்டது</string>
+    <string name="scan_quality_chip_blank">வெறுமை</string>
+    <string name="scan_quality_chip_not_checked">சரிபார்க்கவில்லை</string>
+    <string name="scan_quality_chip_check_edges">ஓரங்களைப் பாருங்கள்</string>
+    <string name="scan_quality_chip_several">கவனிக்கவும்</string>
+    <string name="scan_duplicate_chip">நகல்?</string>
+    <string name="scan_quality_chip_hint">விவரங்கள், விருப்பங்களுக்கு இருமுறை தட்டவும்</string>
+    <string name="scan_duplicate_page_flagged">பக்கம் %1$d, நகலாக இருக்கலாம்</string>
+</resources>
