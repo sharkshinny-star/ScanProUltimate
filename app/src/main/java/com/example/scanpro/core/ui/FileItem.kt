@@ -48,7 +48,6 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
-import com.example.scanpro.feature.tools.recentTime
 
 /*
  * One file, one look (UX round 3, W2-K, U25): a row for lists and a card for grids, each with a thumbnail, the title
