@@ -18,6 +18,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -162,6 +164,9 @@ fun LaunchIntro(dark: Boolean, onReveal: () -> Unit, onFinished: () -> Unit, mod
     val reveal by rememberUpdatedState(onReveal)
     val finished by rememberUpdatedState(onFinished)
     val state = remember { object { var revealed = false; var job: Job? = null } }
+    // True from the moment the app's first screen is shown (REVEAL_AT): the overlay then stops taking touches, so the
+    // app under the last 0.5 s of crossfade answers taps at once. Colours, timing and start are untouched.
+    var passThrough by remember { mutableStateOf(false) }
 
     fun play(from: Float) {
         state.job?.cancel()
@@ -174,6 +179,7 @@ fun LaunchIntro(dark: Boolean, onReveal: () -> Unit, onFinished: () -> Unit, mod
             runTo(REVEAL_AT)
             if (!state.revealed) {
                 state.revealed = true
+                passThrough = true
                 reveal()
             }
             runTo(END_AT)
@@ -185,8 +191,9 @@ fun LaunchIntro(dark: Boolean, onReveal: () -> Unit, onFinished: () -> Unit, mod
     BoxWithConstraints(
         modifier
             .fillMaxSize()
-            // A tap skips to the zoom; until the animation is over it also keeps taps off the app underneath.
-            .pointerInput(Unit) { detectTapGestures { if (clock.value < EXIT_AT) play(EXIT_AT) } }
+            // A tap skips to the zoom; until the app shows it also keeps taps off the app underneath, after that
+            // taps go through to it (the modifier is dropped, so the overlay consumes nothing).
+            .then(if (passThrough) Modifier else Modifier.pointerInput(Unit) { detectTapGestures { if (clock.value < EXIT_AT) play(EXIT_AT) } })
             .clearAndSetSemantics { }
     ) {
         val textTop = maxHeight / 2 + IconSize / 2 + 26.dp

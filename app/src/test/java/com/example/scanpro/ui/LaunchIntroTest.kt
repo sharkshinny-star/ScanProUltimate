@@ -2,7 +2,10 @@ package com.example.scanpro.ui
 
 import android.app.Application
 import android.graphics.Bitmap
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -14,6 +17,8 @@ import com.example.scanpro.data.DocumentSummary
 import com.example.scanpro.data.LibraryOverview
 import com.example.scanpro.feature.library.LibraryScreenForTest
 import org.junit.Assert.assertEquals
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.onNodeWithTag
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -89,6 +94,27 @@ class LaunchIntroTest {
         assertEquals(1, reveals)
         compose.mainClock.advanceTimeBy(550)
         assertEquals(1, finishes)
+    }
+
+    @Test
+    fun tapsReachTheAppOnceItsFirstScreenIsShown() {
+        // U14: from the reveal (1.12 s after start) to the end (1.65 s) the overlay is still drawn but lets taps through.
+        var appTaps = 0
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            ScanProTheme {
+                Box {
+                    Box(Modifier.fillMaxSize().testTag("app").clickable { appTaps++ })
+                    LaunchIntro(dark = false, onReveal = { reveals++ }, onFinished = { finishes++ })
+                }
+            }
+        }
+        compose.mainClock.advanceTimeByFrame()
+        compose.mainClock.advanceTimeBy(1_150)
+        assertEquals(1, reveals)
+        assertEquals("the animation is still on screen", 0, finishes)
+        compose.onNodeWithTag("app").performTouchInput { down(center); up() }
+        assertEquals("a tap after the app shows reaches it", 1, appTaps)
     }
 
     @Test
