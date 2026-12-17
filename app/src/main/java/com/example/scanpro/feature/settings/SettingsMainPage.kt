@@ -190,7 +190,7 @@ private fun LibraryCard(overview: SettingsOverview, onOpenFiles: () -> Unit, onF
         )
         if (LocalDensity.current.fontScale >= STACKED_STATS_FONT_SCALE) {
             Column(
-                Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
+                Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 stats.forEach { (value, label) -> LibraryStat(value, label, Modifier.fillMaxWidth(), stacked = true) }
@@ -200,7 +200,7 @@ private fun LibraryCard(overview: SettingsOverview, onOpenFiles: () -> Unit, onF
                 Modifier
                     .fillMaxWidth()
                     .height(IntrinsicSize.Max)
-                    .padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
+                    .padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 stats.forEach { (value, label) -> LibraryStat(value, label, Modifier.weight(1f).fillMaxHeight()) }
@@ -212,7 +212,7 @@ private fun LibraryCard(overview: SettingsOverview, onOpenFiles: () -> Unit, onF
             Surface(
                 shape = MaterialTheme.shapes.medium,
                 color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
-                modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 8.dp)
+                modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp)
             ) {
                 Column(Modifier.padding(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 14.dp)) {
                     // A close button (48 dp touch target): not everyone wants this, and it should not nag.
