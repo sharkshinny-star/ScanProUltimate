@@ -74,6 +74,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
@@ -168,6 +169,11 @@ internal fun PdfPageOrganizerSheet(
             restore = { flat -> mutableStateListOf<ThumbnailPageModel>().apply { flat.chunked(3).forEach { (i, r, sel) -> add(ThumbnailPageModel(i, r, sel == 1)) } } }
         )
     ) { mutableStateListOf<ThumbnailPageModel>() }
+    // W2-D: pages selected by tapping in Organise (by original index); the bar at the foot acts on them. Survives rotation.
+    val picked = rememberSaveable(
+        uri,
+        saver = listSaver(save = { it.toList() }, restore = { saved -> mutableStateListOf<Int>().apply { addAll(saved) } })
+    ) { mutableStateListOf<Int>() }
     val scope = rememberCoroutineScope()
     var session by remember { mutableStateOf<PdfPreviewSession?>(null) }
     var loadError by remember { mutableStateOf<String?>(null) }
@@ -340,6 +346,8 @@ internal fun PdfPageOrganizerSheet(
         pages.withIndex().any { (i, p) -> p.index != i || p.rotation % 360 != 0 || p.selected != defaultSelected }
     val requestClose = { if (hasEdits) confirmClose = true else onClose() }
     BackHandler(enabled = hasEdits) { confirmClose = true }
+    // Back first lets go of the selection (registered after the one above, so it comes first).
+    BackHandler(enabled = picked.isNotEmpty()) { picked.clear() }
     if (confirmClose) {
         DiscardEditsDialog(
             onKeepEditing = { confirmClose = false },
@@ -360,6 +368,7 @@ internal fun PdfPageOrganizerSheet(
         pages.clear()
         pages.addAll(reset)
         undoStack.clear()
+        picked.clear()
         onModeChange?.invoke(target)
     }
     var pendingMode by rememberSaveable { mutableStateOf<String?>(null) }
@@ -421,6 +430,7 @@ internal fun PdfPageOrganizerSheet(
                         onClick = {
                             organizerMenu = false
                             val count = session?.pageCount ?: pages.size
+                            picked.clear()
                             change { pages.clear(); pages.addAll((0 until count).map { ThumbnailPageModel(it, selected = defaultSelected) }) }
                         }
                     )
@@ -489,6 +499,8 @@ internal fun PdfPageOrganizerSheet(
                         items = pages,
                         key = { it.index },
                         dragEnabled = mode == "organize",
+                        // Three pages across on a 360 dp phone (W2-D); more on wider screens.
+                        columns = GridCells.Adaptive(minSize = 100.dp),
                         modifier = Modifier.weight(1f).fillMaxWidth(),
                         onMove = { from, to -> pages.add(to, pages.removeAt(from)) },
                         // One undo step for the whole drag, recorded when the page is picked up.
@@ -507,15 +519,45 @@ internal fun PdfPageOrganizerSheet(
                             thumbnail = thumbnail,
                             mode = mode,
                             isDragging = dragging,
+                            picked = item.index in picked,
                             onClick = {
                                 when (mode) {
-                                    "organize" -> actionPage = item
+                                    // A tap selects (several can be), the bar below acts on them; the card's own menu has the single-page actions.
+                                    "organize" -> if (item.index in picked) picked.remove(item.index) else picked.add(item.index)
                                     "rotate" -> change { pages[index] = item.copy(rotation = (item.rotation + 90) % 360) }
                                     else -> change { pages[index] = item.copy(selected = !item.selected) }
                                 }
                             },
                             onPreview = { previewPage = item },
                             onMore = { actionPage = item }
+                        )
+                    }
+                    if (mode == "organize" && picked.isNotEmpty()) {
+                        val pickedSet = picked.toSet()
+                        OrganizerSelectionBar(
+                            pickedCount = pickedSet.size,
+                            allPicked = pickedSet.size == pages.size,
+                            deleteMeansKeep = pickedAreAllRemoved(pages, pickedSet),
+                            onRotate = { change { val next = rotatePicked(pages, pickedSet); pages.clear(); pages.addAll(next) } },
+                            onDelete = {
+                                val keep = pickedAreAllRemoved(pages, pickedSet)
+                                change { val next = keepPicked(pages, pickedSet, kept = keep); pages.clear(); pages.addAll(next) }
+                                picked.clear()
+                            },
+                            // Extract's own screen, with these pages ticked, asks for the last confirmation.
+                            onExtract = onModeChange?.let { switchTo ->
+                                {
+                                    val next = pickedForExtract(pages, pickedSet)
+                                    pages.clear(); pages.addAll(next)
+                                    undoStack.clear()
+                                    picked.clear()
+                                    switchTo("extract")
+                                }
+                            },
+                            onMoveToStart = { change { val next = movePicked(pages, pickedSet, toStart = true); pages.clear(); pages.addAll(next) } },
+                            onMoveToEnd = { change { val next = movePicked(pages, pickedSet, toStart = false); pages.clear(); pages.addAll(next) } },
+                            onSelectAll = { picked.clear(); picked.addAll(pages.map { it.index }) },
+                            onClear = { picked.clear() }
                         )
                     }
                 }
@@ -635,11 +677,13 @@ private fun PdfPagePreviewDialog(
  * or, in the error colour, why saving is not offered yet.
  */
 @Composable
-private fun OrganizerOutcome(mode: String, totalPages: Int, keptCount: Int, turnedCount: Int, fileSize: Long, reason: String?) {
+internal fun OrganizerOutcome(mode: String, totalPages: Int, keptCount: Int, turnedCount: Int, fileSize: Long, reason: String?) {
     val context = LocalContext.current
     val after = if (mode == "rotate") totalPages else keptCount
     val text = reason ?: buildString {
-        append(
+        // W2-D: "7 of 8 pages kept" where pages are kept or removed; Rotate and Extract keep the "8 pages → 8 pages" form.
+        if (mode == "organize" || mode == "delete") append(pluralStringResource(R.plurals.ux3_org_kept_summary, totalPages, after, totalPages))
+        else append(
             stringResource(
                 R.string.pages_org_outcome,
                 pluralStringResource(R.plurals.pdf_outcome_pages, totalPages, totalPages),
@@ -667,7 +711,7 @@ private fun OrganizerOutcome(mode: String, totalPages: Int, keptCount: Int, turn
 internal fun OrganizerHint(mode: String, extractsEverything: Boolean) {
     when {
         extractsEverything -> OrganizerBanner(stringResource(R.string.tools_extract_all_selected), warning = true)
-        mode == "organize" -> ReorderHintBanner(stringResource(R.string.tools_organizer_drag_hint), DragHintLayout.Grid)
+        mode == "organize" -> ReorderHintBanner(stringResource(R.string.ux3_org_hint), DragHintLayout.Grid)
         mode == "extract" -> OrganizerBanner(stringResource(R.string.tools_organizer_extract_title), warning = false)
         mode == "delete" -> OrganizerBanner(stringResource(R.string.tools_delete_pages_hint), warning = false)
         // Rotate pages said nothing about how to use it (design review 2026-12-16).

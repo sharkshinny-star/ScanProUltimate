@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- W2-D: Organise pages. Tap pages to select them, then act on them from the bar at the foot of the screen. -->
+    <string name="ux3_org_hint">Tap pages to select them. Hold a page and drag it to reorder.</string>
+    <plurals name="ux3_org_selected">
+        <item quantity="one">%1$d page selected</item>
+        <item quantity="other">%1$d pages selected</item>
+    </plurals>
+    <string name="ux3_org_action_move">Move</string>
+    <!-- Brings back pages that were marked removed (the Delete action's other face). -->
+    <string name="ux3_org_action_keep">Keep</string>
+    <string name="ux3_org_clear_selection">Clear selection</string>
+    <string name="ux3_org_select_all">Select all</string>
+    <!-- %1$d pages kept, of %2$d in the file; the quantity is the total. -->
+    <plurals name="ux3_org_kept_summary">
+        <item quantity="one">%1$d of %2$d page kept</item>
+        <item quantity="other">%1$d of %2$d pages kept</item>
+    </plurals>
+    <!-- A page card's state read by screen readers while it is picked. -->
+    <string name="ux3_org_state_selected">Selected</string>
+    <string name="ux3_org_page_options">Page options</string>
+</resources>

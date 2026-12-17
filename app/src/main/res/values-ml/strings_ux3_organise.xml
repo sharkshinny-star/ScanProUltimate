@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- W2-D: Organise pages. Tap pages to select them, then act on them from the bar at the foot of the screen. -->
+    <string name="ux3_org_hint">പേജുകൾ തിരഞ്ഞെടുക്കാൻ അവയിൽ ടാപ്പ് ചെയ്യുക. ക്രമം മാറ്റാൻ ഒരു പേജ് അമർത്തിപ്പിടിച്ച് വലിക്കുക.</string>
+    <plurals name="ux3_org_selected">
+        <item quantity="one">%1$d പേജ് തിരഞ്ഞെടുത്തു</item>
+        <item quantity="other">%1$d പേജുകൾ തിരഞ്ഞെടുത്തു</item>
+    </plurals>
+    <string name="ux3_org_action_move">മാറ്റുക</string>
+    <!-- Brings back pages that were marked removed (the Delete action's other face). -->
+    <string name="ux3_org_action_keep">നിലനിർത്തുക</string>
+    <string name="ux3_org_clear_selection">തിരഞ്ഞെടുപ്പ് നീക്കുക</string>
+    <string name="ux3_org_select_all">എല്ലാം തിരഞ്ഞെടുക്കുക</string>
+    <!-- %1$d pages kept, of %2$d in the file; the quantity is the total. -->
+    <plurals name="ux3_org_kept_summary">
+        <item quantity="one">%2$d പേജിൽ %1$d നിലനിർത്തി</item>
+        <item quantity="other">%2$d പേജുകളിൽ %1$d എണ്ണം നിലനിർത്തി</item>
+    </plurals>
+    <!-- A page card's state read by screen readers while it is picked. -->
+    <string name="ux3_org_state_selected">തിരഞ്ഞെടുത്തു</string>
+    <string name="ux3_org_page_options">പേജ് ഓപ്ഷനുകൾ</string>
+</resources>

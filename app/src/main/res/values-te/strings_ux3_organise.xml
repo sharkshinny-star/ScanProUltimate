@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- W2-D: Organise pages. Tap pages to select them, then act on them from the bar at the foot of the screen. -->
+    <string name="ux3_org_hint">పేజీలను ఎంచుకోవడానికి వాటిని తాకండి. క్రమం మార్చడానికి పేజీని నొక్కి పట్టి లాగండి.</string>
+    <plurals name="ux3_org_selected">
+        <item quantity="one">%1$d పేజీ ఎంచుకోబడింది</item>
+        <item quantity="other">%1$d పేజీలు ఎంచుకోబడ్డాయి</item>
+    </plurals>
+    <string name="ux3_org_action_move">తరలించు</string>
+    <!-- Brings back pages that were marked removed (the Delete action's other face). -->
+    <string name="ux3_org_action_keep">ఉంచు</string>
+    <string name="ux3_org_clear_selection">ఎంపికను తీసివేయి</string>
+    <string name="ux3_org_select_all">అన్నీ ఎంచుకోండి</string>
+    <!-- %1$d pages kept, of %2$d in the file; the quantity is the total. -->
+    <plurals name="ux3_org_kept_summary">
+        <item quantity="one">%2$d పేజీలో %1$d ఉంచబడింది</item>
+        <item quantity="other">%2$d పేజీలలో %1$d ఉంచబడ్డాయి</item>
+    </plurals>
+    <!-- A page card's state read by screen readers while it is picked. -->
+    <string name="ux3_org_state_selected">ఎంచుకోబడింది</string>
+    <string name="ux3_org_page_options">పేజీ ఎంపికలు</string>
+</resources>
