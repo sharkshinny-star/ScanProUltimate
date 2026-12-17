@@ -4,7 +4,6 @@
     <string name="settings_ux3_backup_nothing_yet">Nothing to back up yet</string>
     <string name="settings_ux3_notifications_on">%1$d of %2$d on</string>
     <string name="settings_ux3_quality_summary">%1$s quality</string>
-    <string name="settings_ux3_app_lock_on">App lock on</string>
     <string name="settings_ux3_app_lock_off">App lock off</string>
     <string name="settings_ux3_shortcuts_summary">Add a widget or scan shortcut</string>
     <string name="settings_ux3_support_summary">Send feedback or report a problem</string>
