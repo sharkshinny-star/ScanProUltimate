@@ -15,6 +15,7 @@ import com.example.scanpro.data.ScanHistoryStore
 import com.example.scanpro.data.SettingsStore
 import com.example.scanpro.feature.qr.QrScanViewModel
 import com.example.scanpro.googleScanOpensReview
+import com.example.scanpro.googlePagesReviewAtOnce
 import com.example.scanpro.model.CropQuad
 import com.example.scanpro.model.ReviewMode
 import com.example.scanpro.model.ThemeMode
@@ -46,6 +47,9 @@ class GoogleScanRoutingTest {
         assertTrue(googleScanOpensReview(ReviewMode.ALWAYS))
         assertTrue(googleScanOpensReview(ReviewMode.WHEN_NEEDED))
         assertFalse(googleScanOpensReview(ReviewMode.NEVER))
+        // Owner, 2026-12-17: Google pages open the review only when a page looks wrong, even with Always.
+        assertFalse(googlePagesReviewAtOnce(ReviewMode.ALWAYS))
+        assertFalse(googlePagesReviewAtOnce(ReviewMode.WHEN_NEEDED))
     }
 
     @Test fun theScannersCropCountsAsAnOutlineSoOnlyTheQualityCheckAsksForALook() {
@@ -257,7 +261,8 @@ class GoogleScanReviewTest {
         waitFor("the review") { compose.onAllNodesWithTextCount(app.getString(R.string.scan_review_save_all, 2)) > 0 }
         compose.onNodeWithContentDescription(app.getString(R.string.scan_review_retake_page)).performClick()
         waitFor("the retake request") { googleRequests.isNotEmpty() }
-        assertEquals(GoogleReviewRequest.Retake(0), googleRequests.single())
+        // Google pages open the review at the page that looks wrong (owner, 2026-12-17), so the retake is for that page.
+        assertTrue(googleRequests.single() is GoogleReviewRequest.Retake)
     }
 
     @Test fun pagesGoogleReturnsForAddPageJoinTheReviewInOrder() {

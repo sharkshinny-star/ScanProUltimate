@@ -1,5 +1,6 @@
 package com.example.scanpro.scanner.ui
 
+import com.example.scanpro.googlePagesReviewAtOnce
 import com.example.scanpro.core.designsystem.MotionTokens
 import com.example.scanpro.data.prefs.ScannerPrefs
 
@@ -760,7 +761,9 @@ fun CameraScannerScreen(
                 pages.forEach { quads[it.toString()] = CropQuad.DEFAULT }
                 googlePageKeys = pages.map { it.toString() }
                 startAsGooglePages(googlePageKeys)
-                if (reviewMode == ReviewMode.ALWAYS) scanState.openReviewAt(0) else { googleSettling = true; googleCheckDue = true }
+                // Google has already checked, cropped and cleaned its pages, so they open the review only when a page
+                // looks wrong, whatever "Check pages before saving" says for camera scans (owner, 2026-12-17).
+                if (googlePagesReviewAtOnce(reviewMode)) scanState.openReviewAt(0) else { googleSettling = true; googleCheckDue = true }
             } else if (pages.isNotEmpty()) {
                 scanState.openReviewAt(0)
             } else {

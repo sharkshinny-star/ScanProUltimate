@@ -36,6 +36,7 @@ import com.example.scanpro.core.util.MimeTypes
 import com.example.scanpro.core.util.preferHighestRefreshRate
 import com.example.scanpro.ui.EmphasizedDecelerate
 import com.example.scanpro.ui.LaunchIntro
+import com.example.scanpro.ui.LaunchIntroSchedule
 import androidx.core.content.ContextCompat
 import android.content.Context
 import androidx.core.content.pm.ShortcutInfoCompat
@@ -192,7 +193,9 @@ class MainActivity : FragmentActivity() {
         // The launch animation plays for a plain start from the launcher. Shortcuts, shares, notification taps and
         // reopening from Recents go straight to the app, and a recreation never replays it. App lock also skips it
         // (decided once the setting has loaded): the lock screen asks for a fingerprint straight away.
-        introWanted = freshLaunch && isLauncherIntent(intent) && !launchedFromHistory(intent) && animationsEnabled()
+        // And only on the first such start after an install or update, or of the day (LaunchIntroSchedule, owner 2026-12-17).
+        introWanted = freshLaunch && isLauncherIntent(intent) && !launchedFromHistory(intent) && animationsEnabled() &&
+            LaunchIntroSchedule.consumeIfDue(this)
         if (freshLaunch) {
             if (splash != null) showLaunchScreenUntilReady(splash) else holdFirstFrameUntilReady()
         }
