@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.text.style.TextAlign
@@ -501,8 +502,10 @@ fun SectionHeader(
             }
         }
         if (actionLabel != null && onAction != null) {
-            TextButton(onClick = onAction, contentPadding = PaddingValues(horizontal = 8.dp)) {
-                Text(actionLabel, style = MaterialTheme.typography.labelLarge)
+            // At most 160 dp wide: a long action word ("அனைத்தையும் பார்") at a large text size once took the whole
+            // row and left the title one letter wide.
+            TextButton(onClick = onAction, contentPadding = PaddingValues(horizontal = 8.dp), modifier = Modifier.widthIn(max = 160.dp)) {
+                Text(actionLabel, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }

@@ -1,0 +1,177 @@
+package com.example.scanpro.feature.library
+
+import android.net.Uri
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.example.scanpro.R
+import com.example.scanpro.core.designsystem.THUMBNAIL_MEDIUM
+import com.example.scanpro.core.ui.FileItemModel
+import com.example.scanpro.core.ui.FileItemRow
+import com.example.scanpro.core.ui.openFile
+import com.example.scanpro.core.ui.pagesLabel
+import com.example.scanpro.data.DocumentSummary
+import com.example.scanpro.data.RecentPdf
+import com.example.scanpro.data.ToolResultFile
+import com.example.scanpro.feature.tools.FileThumbnail
+import com.example.scanpro.feature.tools.HomeFileActions
+import com.example.scanpro.feature.tools.RecentPdfMenu
+import com.example.scanpro.feature.tools.ToolResultMenu
+import com.example.scanpro.feature.tools.mimeFor
+
+/*
+ * Home's Recent list (UX round 3, W3-B, U28): the newest items of any kind (scans, what the tools made, PDFs opened)
+ * in time order as a short vertical list, one look for all of them, instead of a sideways row of cards behind
+ * Scans / Opened / Results chips.
+ */
+
+/** How many items Home's Recent list shows. */
+internal const val HOME_RECENT_LIMIT = 5
+
+/** Test tag of each row of the list. */
+internal const val HOME_RECENT_ROW_TAG = "home-recent-row"
+
+/** One entry of the list: what it is and when it was last used. */
+internal sealed interface HomeRecentEntry {
+    val key: String
+    val time: Long
+
+    class Scan(val doc: DocumentSummary) : HomeRecentEntry {
+        override val key get() = "s:" + doc.id
+        override val time get() = doc.updatedAt
+    }
+
+    class Made(val result: ToolResultFile) : HomeRecentEntry {
+        override val key get() = "r:" + result.file.path
+        override val time get() = result.modifiedAt
+    }
+
+    class Opened(val pdf: RecentPdf) : HomeRecentEntry {
+        override val key get() = "p:" + pdf.uri
+        override val time get() = pdf.openedAt
+    }
+}
+
+/**
+ * The [limit] newest entries of the three kinds. A PDF a tool made and the viewer then opened is in both stores; it is
+ * listed once, as what the tool made. A tie goes to a scan, then a result, then an opened PDF.
+ */
+internal fun homeRecentMix(
+    scans: List<DocumentSummary>,
+    results: List<ToolResultFile>,
+    opened: List<RecentPdf>,
+    limit: Int = HOME_RECENT_LIMIT
+): List<HomeRecentEntry> {
+    val madePaths = results.mapTo(HashSet()) { it.file.absolutePath }
+    val all = scans.map { HomeRecentEntry.Scan(it) } +
+        results.map { HomeRecentEntry.Made(it) } +
+        opened.filterNot { it.uri.scheme == "file" && it.uri.path in madePaths }.map { HomeRecentEntry.Opened(it) }
+    // sortedByDescending is stable, so the order above decides a tie.
+    return all.sortedByDescending { it.time }.take(limit)
+}
+
+/** The rows of the list as items of Home's column; each is a [FileItemRow] with a thumbnail, a type badge and one meta line. */
+internal fun LazyListScope.homeRecentItems(
+    entries: List<HomeRecentEntry>,
+    selected: Set<String>,
+    selecting: Boolean,
+    now: Long,
+    onOpenDocument: (String) -> Unit,
+    onToggleSelection: (String) -> Unit,
+    onOpenPdf: (Uri, String) -> Unit,
+    actions: HomeFileActions?
+) {
+    // Five rows at most, so one item holding a column (8 dp apart: tighter than the list's 12 dp) is simpler than five lazy items.
+    item(key = "recent_rows", contentType = "home_recent_rows") {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            entries.forEach { entry ->
+                key(entry.key) { HomeRecentRow(entry, selected, selecting, now, onOpenDocument, onToggleSelection, onOpenPdf, actions) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeRecentRow(
+    entry: HomeRecentEntry,
+    selected: Set<String>,
+    selecting: Boolean,
+    now: Long,
+    onOpenDocument: (String) -> Unit,
+    onToggleSelection: (String) -> Unit,
+    onOpenPdf: (Uri, String) -> Unit,
+    actions: HomeFileActions?
+) {
+    val context = LocalContext.current
+    var menuOpen by remember { mutableStateOf(false) }
+    val density = LocalDensity.current
+    Box(Modifier.padding(horizontal = 16.dp).testTag(HOME_RECENT_ROW_TAG)) {
+        when (entry) {
+            is HomeRecentEntry.Scan -> {
+                val doc = entry.doc
+                FileItemRow(
+                    model = FileItemModel(
+                        key = entry.key, name = doc.title, where = pagesLabel(context, doc.pageCount), sizeBytes = doc.sizeBytes,
+                        modifiedAt = doc.updatedAt, badge = stringResource(R.string.ux3_home_badge_scan)
+                    ),
+                    thumbnail = { px -> PaperThumbnail(doc, Modifier.fillMaxSize(), px.coerceAtMost(THUMBNAIL_MEDIUM), corner = 6.dp) },
+                    onClick = { if (selecting) onToggleSelection(doc.id) else onOpenDocument(doc.id) },
+                    onLongClick = { onToggleSelection(doc.id) },
+                    selected = doc.id in selected
+                )
+            }
+            is HomeRecentEntry.Made -> {
+                val result = entry.result
+                val file = result.file
+                FileItemRow(
+                    model = FileItemModel(entry.key, file.name, stringResource(R.string.phone_files_processed), result.sizeBytes, result.modifiedAt),
+                    thumbnail = { px ->
+                        FileThumbnail(file, file.extension, "${file.path}|${result.modifiedAt}", Modifier.fillMaxSize(), with(density) { px.toDp() })
+                    },
+                    onClick = {
+                        if (file.extension.equals("pdf", ignoreCase = true)) onOpenPdf(Uri.fromFile(file), file.name)
+                        else openFile(context, file.absolutePath, mimeFor(file), file.name)
+                    },
+                    onLongClick = if (actions != null) ({ menuOpen = true }) else null
+                )
+                if (actions != null) Box(Modifier.align(Alignment.TopEnd)) { ToolResultMenu(result, actions.results, menuOpen) { menuOpen = false } }
+            }
+            is HomeRecentEntry.Opened -> {
+                val pdf = entry.pdf
+                FileItemRow(
+                    model = FileItemModel(entry.key, pdf.name, stringResource(R.string.home_recent_opened), 0L, pdf.openedAt),
+                    thumbnail = { px -> FileThumbnail(pdf.uri, "pdf", "${pdf.uri}|${pdf.openedAt}", Modifier.fillMaxSize(), with(density) { px.toDp() }) },
+                    onClick = { onOpenPdf(pdf.uri, pdf.name) },
+                    onLongClick = if (actions != null) ({ menuOpen = true }) else null
+                )
+                if (actions != null) Box(Modifier.align(Alignment.TopEnd)) {
+                    RecentPdfMenu(
+                        name = pdf.name,
+                        expanded = menuOpen,
+                        onDismiss = { menuOpen = false },
+                        onOpen = { onOpenPdf(pdf.uri, pdf.name) },
+                        onUseWithTool = { tool -> actions.onUseRecentWithTool(pdf, tool) },
+                        onRemove = { actions.onForgetRecent(pdf) },
+                        onClear = actions.onClearRecent
+                    )
+                }
+            }
+        }
+    }
+}

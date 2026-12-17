@@ -177,8 +177,6 @@ fun LibraryRoute(
     onImportPdfUri: (Uri) -> Unit = {},
     viewModel: LibraryViewModel = hiltViewModel()
 ) {
-    val promptContext = LocalContext.current
-    var homeFilesCardDismissed by remember { mutableStateOf(FilesAccessPrompts.homeFilesCardDismissed(promptContext)) }
     val phoneFileActions = remember(onOpenPdfViewer, onImportPdfUri, onOpenTools) {
         PhoneFileActions(
             onOpenPdf = onOpenPdfViewer,
@@ -250,7 +248,6 @@ fun LibraryRoute(
         toolResults = homeToolResults,
         onOpenPdfViewer = onOpenPdfViewer,
         homeFileActions = homeFileActions,
-        onSeeAllOpened = { FilesSegmentRequest.madeWithTools(opened = true); onTab(ScanProDestinations.FILES) },
         items = items,
         folder = folder,
         favoritesOnly = favoritesOnly,
@@ -317,20 +314,6 @@ fun LibraryRoute(
         // Home's See all for files on the phone: the On this phone segment where it exists, else the full list as before.
         onPhonePdfs = { if (PhonePdfSource.available) { FilesSegmentRequest.onThisPhone(); onTab(ScanProDestinations.FILES) } else onPhonePdfs() },
         homeBackupCard = homeBackupCard,
-        // Files on this phone (F168): Home's section, the card above My documents and the On this phone pane.
-        homePhoneFiles = if (mode != ScanProDestinations.HOME || !PhonePdfSource.available) null else {
-            {
-                PhoneFilesHomeSection(
-                    actions = phoneFileActions,
-                    onSeeAll = onPhonePdfs,
-                    cardDismissed = homeFilesCardDismissed,
-                    onDismissCard = {
-                        FilesAccessPrompts.dismissHomeFilesCard(context)
-                        homeFilesCardDismissed = true
-                    }
-                )
-            }
-        },
         phoneFilesPane = if (mode != ScanProDestinations.FILES) null else {
             { PhoneFilesPane(actions = phoneFileActions, onNotNow = null, showSearch = false, inFiles = true) }
         },
@@ -424,12 +407,8 @@ internal fun LibraryScreen(
     onOpenPdfViewer: (Uri, String) -> Unit = { _, _ -> },
     /** Home's file cards: their long-press menus and where See all for results goes; null leaves the cards as plain links. */
     homeFileActions: HomeFileActions? = null,
-    /** Where "See all" for opened PDFs goes (Files > Processed, Opened). */
-    onSeeAllOpened: () -> Unit = {},
     /** Files > Files on this phone: the full list, from the Files menu and Home's See all. */
     onPhonePdfs: () -> Unit = {},
-    /** Home: Files on this phone (access card or newest files). */
-    homePhoneFiles: (@Composable () -> Unit)? = null,
     /** Home: the one-time backup card (U23), null while it is not due. */
     homeBackupCard: (@Composable () -> Unit)? = null,
     /** Files, On this phone tab: its search field, shown in the top bar beside the title. */
@@ -819,8 +798,6 @@ internal fun LibraryScreen(
                     toolResults = toolResults,
                     onOpenPdfViewer = onOpenPdfViewer,
                     fileActions = homeFileActions,
-                    onSeeAllOpened = onSeeAllOpened,
-                    phoneFiles = homePhoneFiles,
                     backupCard = homeBackupCard
                 )
             } else {

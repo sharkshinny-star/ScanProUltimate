@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- U28: type badge of a scan in Home's Recent list (PDFs and tool results show their extension) -->
+    <string name="ux3_home_badge_scan">Scan</string>
+</resources>

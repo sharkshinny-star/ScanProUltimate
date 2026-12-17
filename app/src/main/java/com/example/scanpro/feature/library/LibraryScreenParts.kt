@@ -30,6 +30,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -129,10 +131,6 @@ import com.example.scanpro.core.ui.openFile
 import com.example.scanpro.core.ui.pagesLabel
 import com.example.scanpro.data.RecentPdf
 import com.example.scanpro.data.ToolResultFile
-import com.example.scanpro.feature.tools.HomeRecentItem
-import com.example.scanpro.feature.tools.HomeRecentKind
-import com.example.scanpro.feature.tools.HomeRecentKindChips
-import com.example.scanpro.feature.tools.HomeRecentRow
 import com.example.scanpro.feature.tools.HomeFileActions
 import com.example.scanpro.feature.tools.fileRecentItems
 import com.example.scanpro.feature.tools.mimeFor
@@ -341,8 +339,6 @@ internal fun HomeDashboard(
     toolResults: List<ToolResultFile> = emptyList(),
     onOpenPdfViewer: (Uri, String) -> Unit = { _, _ -> },
     fileActions: HomeFileActions? = null,
-    onSeeAllOpened: () -> Unit = {},
-    phoneFiles: (@Composable () -> Unit)? = null,
     /** The one-time backup card (U23); null while it is not due. */
     backupCard: (@Composable () -> Unit)? = null
 ) {
@@ -368,14 +364,10 @@ internal fun HomeDashboard(
     // Not remember(selected): the list is one SnapshotStateList instance, so that key never changes and the
     // set stayed empty, leaving selected cards unhighlighted. Reading it here re-runs this on every change.
     val selectedSet = selected.toSet()
-    val recentKinds = buildList {
-        if (recent.isNotEmpty()) add(HomeRecentKind.SCANS)
-        if (recentPdfs.isNotEmpty()) add(HomeRecentKind.OPENED)
-        if (toolResults.isNotEmpty()) add(HomeRecentKind.RESULTS)
-    }
-    // Scans first; a chip the user picked is kept while that kind still has something.
-    var pickedRecentKind by rememberSaveable { mutableStateOf<HomeRecentKind?>(null) }
-    val recentKind = pickedRecentKind?.takeIf { it in recentKinds } ?: recentKinds.firstOrNull()
+    // One short list of the newest items of any kind (scans, what the tools made, PDFs opened): no chips, no carousel.
+    val recentEntries = remember(recent, toolResults, recentPdfs) { homeRecentMix(recent, toolResults, recentPdfs) }
+    // One clock per visit to Home, so the captions don't change under the reader's eye.
+    val now = remember { System.currentTimeMillis() }
 
     LazyColumn(
         state = listState,
@@ -405,21 +397,11 @@ internal fun HomeDashboard(
                 modifier = Modifier.padding(horizontal = 16.dp)
             )
         }
-        item(key = "quick_actions", contentType = "quick_actions") {
-            // What is not a scan: bringing files in, and the PDF tools. The scan modes moved into the card above.
-            QuickActions(
-                enabled = !busy,
-                actions = listOf(
-                    QuickAction(Icons.Rounded.Image, stringResource(R.string.lib_menu_import_photos), TileTone.Indigo) { onImportImages() },
-                    QuickAction(Icons.Rounded.PictureAsPdf, stringResource(R.string.lib_menu_import_pdf), TileTone.Coral) { onImportPdf() },
-                    QuickAction(Icons.Rounded.Handyman, stringResource(R.string.lib_quick_pdf_tools), TileTone.Slate) { onOpenTools() }
-                ),
-                modifier = Modifier.padding(horizontal = 16.dp)
-            )
-        }
+        // With nothing to list yet the shortcuts come straight after the card, as before; otherwise Recent comes first.
+        if (recentEntries.isEmpty()) quickActionsItem(busy, onImportImages, onImportPdf, onOpenTools)
         // An empty library left two thirds of Home blank (audit 2026-12-11, U8): the Files tab's own words say why and
         // what to do. Not before the first library read, or it would flash on every cold start.
-        if (documentCount == 0 && recentKind == null && overview.revision != 0L) {
+        if (documentCount == 0 && recentEntries.isEmpty() && overview.revision != 0L) {
             item(key = "empty_home", contentType = "empty_home") {
                 Column(
                     Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 24.dp).testTag("home_empty"),
@@ -441,86 +423,31 @@ internal fun HomeDashboard(
                 }
             }
         }
-        // F140: one "Recent" section. Opened PDFs and tool results used to have their own "Recent files" strip above the
-        // scans grid, so Home showed two recent sections; now chips under the one heading pick what it shows, and every
-        // kind is the same sideways row of page-shaped cards.
-        if (recentKind != null) {
+        // One "Recent" section (UX round 3, U28): the five newest items of any kind as a short vertical list under the
+        // card, so the first three are in view without scrolling; See all opens Files.
+        if (recentEntries.isNotEmpty()) {
             item(key = "recent_header", contentType = "recent_header") {
                 SectionHeader(
                     stringResource(R.string.lib_sort_recent),
                     modifier = Modifier.padding(horizontal = 20.dp),
                     actionLabel = stringResource(R.string.lib_see_all),
-                    // Opened and Results open their full list in Files > Processed (they were on the Tools tab).
-                    onAction = when (recentKind) {
-                        HomeRecentKind.SCANS -> onSeeAll
-                        HomeRecentKind.OPENED -> onSeeAllOpened
-                        HomeRecentKind.RESULTS -> fileActions?.onSeeAllResults
-                    }
+                    onAction = onSeeAll
                 )
             }
-            if (recentKinds.size > 1) {
-                item(key = "recent_kinds", contentType = "recent_kinds") {
-                    HomeRecentKindChips(
-                        kinds = recentKinds,
-                        selected = recentKind,
-                        onSelect = { pickedRecentKind = it },
-                        modifier = Modifier.padding(horizontal = 16.dp)
-                    )
-                }
-            }
-            item(key = "recent_row", contentType = "recent_row") {
-                val context = LocalContext.current
-                // One clock per visit to Home, so the captions don't change under the reader's eye.
-                val now = remember { System.currentTimeMillis() }
-                val items = if (recentKind == HomeRecentKind.SCANS) {
-                    recent.map { doc ->
-                        HomeRecentItem(
-                            key = "s:" + doc.id,
-                            title = doc.title,
-                            caption = pagesLabel(context, doc.pageCount) + " · " +
-                                recentTime(doc.updatedAt, now),
-                            selected = doc.id in selectedSet,
-                            onClick = { if (selected.isNotEmpty()) onToggleSelection(doc.id) else onOpenDocument(doc.id) },
-                            onLongClick = { onToggleSelection(doc.id) },
-                            thumbnail = { m ->
-                                Box(m, contentAlignment = Alignment.Center) {
-                                    PaperThumbnail(
-                                        doc,
-                                        Modifier.fillMaxHeight(0.94f).aspectRatio(0.74f),
-                                        THUMBNAIL_MEDIUM,
-                                        corner = 6.dp
-                                    )
-                                }
-                            }
-                        )
-                    }
-                } else {
-                    fileRecentItems(
-                        kind = recentKind,
-                        recentPdfs = recentPdfs,
-                        toolResults = toolResults,
-                        onOpenPdf = onOpenPdfViewer,
-                        onOpenResult = { result ->
-                            val file = result.file
-                            if (file.extension.equals("pdf", ignoreCase = true)) onOpenPdfViewer(Uri.fromFile(file), file.name)
-                            else openFile(
-                                context, file.absolutePath, mimeFor(file), file.name
-                            )
-                        },
-                        now = now,
-                        actions = fileActions
-                    )
-                }
-                // A fresh row per chip, so a new list starts at its beginning rather than at the old one's scroll.
-                androidx.compose.runtime.key(recentKind) { HomeRecentRow(items) }
-            }
+            homeRecentItems(
+                entries = recentEntries,
+                selected = selectedSet,
+                selecting = selected.isNotEmpty(),
+                now = now,
+                onOpenDocument = onOpenDocument,
+                onToggleSelection = onToggleSelection,
+                onOpenPdf = onOpenPdfViewer,
+                actions = fileActions
+            )
+            quickActionsItem(busy, onImportImages, onImportPdf, onOpenTools)
         }
         if (backupCard != null) {
             item(key = "backup_card", contentType = "backup_card") { backupCard() }
-        }
-        // Files on this phone (F168): the access card until granted or closed, then the newest files with See all.
-        if (phoneFiles != null) {
-            item(key = "phone_files", contentType = "phone_files") { phoneFiles() }
         }
         if (showTips) {
             item(key = "tips", contentType = "tips") {
@@ -531,6 +458,21 @@ internal fun HomeDashboard(
                 )
             }
         }
+    }
+}
+
+/** The shortcuts for what is not a scan: bringing files in, and the PDF tools. */
+private fun LazyListScope.quickActionsItem(busy: Boolean, onImportImages: () -> Unit, onImportPdf: () -> Unit, onOpenTools: () -> Unit) {
+    item(key = "quick_actions", contentType = "quick_actions") {
+        QuickActions(
+            enabled = !busy,
+            actions = listOf(
+                QuickAction(Icons.Rounded.Image, stringResource(R.string.lib_menu_import_photos), TileTone.Indigo) { onImportImages() },
+                QuickAction(Icons.Rounded.PictureAsPdf, stringResource(R.string.lib_menu_import_pdf), TileTone.Coral) { onImportPdf() },
+                QuickAction(Icons.Rounded.Handyman, stringResource(R.string.lib_quick_pdf_tools), TileTone.Slate) { onOpenTools() }
+            ),
+            modifier = Modifier.padding(horizontal = 16.dp)
+        )
     }
 }
 
@@ -751,18 +693,13 @@ private fun ScanHeroCard(
                     }
                 }
             }
-            .padding(vertical = 12.dp)
+            .padding(vertical = if (compact) 10.dp else 12.dp)
     ) {
       Column(Modifier.fillMaxWidth()) {
-        Column(Modifier.fillMaxWidth(0.70f).padding(horizontal = 16.dp)) {
-            // The headline stays in both forms (owner, 2026-12-11: F596 had dropped it from the compact card).
-            Text(
-                stringResource(R.string.lib_hero_title),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = if (isDark) MaterialTheme.colorScheme.onSurface else brand.onGradient
-            )
-            Spacer(Modifier.height(8.dp))
+        // The headline and the button: stacked in the full card; in the compact one (with documents) side by side while
+        // both fit on a line, wrapping to the stacked form when they do not (a long headline in another language, a
+        // large text size). That saves the height the Recent list needs.
+        val startButton: @Composable () -> Unit = {
             val btnInteraction = remember { MutableInteractionSource() }
             val btnPressed by btnInteraction.collectIsPressedAsState()
             val btnScale by androidx.compose.animation.core.animateFloatAsState(
@@ -794,6 +731,35 @@ private fun ScanHeroCard(
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold
                 )
+            }
+        }
+        if (compact) {
+            FlowRow(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                itemVerticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    stringResource(R.string.lib_hero_title),
+                    // A size down beside the button, so "Perfectly captured." keeps to one line.
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = if (isDark) MaterialTheme.colorScheme.onSurface else brand.onGradient
+                )
+                startButton()
+            }
+        } else {
+            Column(Modifier.fillMaxWidth(0.70f).padding(horizontal = 16.dp)) {
+                // The headline stays in both forms (owner, 2026-12-11: F596 had dropped it from the compact card).
+                Text(
+                    stringResource(R.string.lib_hero_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = if (isDark) MaterialTheme.colorScheme.onSurface else brand.onGradient
+                )
+                Spacer(Modifier.height(8.dp))
+                startButton()
             }
         }
         if (onQuickScan != null) {

@@ -64,7 +64,12 @@ data class FileItemModel(
     /** 0 when unknown. */
     val sizeBytes: Long = 0L,
     /** Milliseconds since the epoch; 0 when unknown. */
-    val modifiedAt: Long = 0L
+    val modifiedAt: Long = 0L,
+    /**
+     * A type label to show instead of the extension ("Scan"). When set, [name] is already the title and is shown whole:
+     * a scan called "Meeting 12.11" must not lose its ".11" to the extension rule.
+     */
+    val badge: String? = null
 )
 
 /** Height of a list row's thumbnail slot (and so its minimum row height is this plus padding). */
@@ -109,7 +114,8 @@ private fun ExtensionBadge(text: String, modifier: Modifier = Modifier, fixedSiz
     val density = LocalDensity.current
     CompositionLocalProvider(LocalDensity provides if (fixedSize) Density(density.density, 1f) else density) {
     Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer, modifier = modifier) {
-        Text(text, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp).testTag("file-item-badge"))
+        // On the list row's 48 dp thumbnail the pill is tighter, so a longer word ("ஸ்கேன்") is not cut to its first letter.
+        Text(text, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = if (fixedSize) 4.dp else 8.dp, vertical = 2.dp).testTag("file-item-badge"))
     }
     }
 }
@@ -138,8 +144,8 @@ fun FileItemRow(
     onLongClick: (() -> Unit)? = null,
     onMore: (() -> Unit)? = null
 ) {
-    val title = remember(model.name) { fileTitleWithoutExtension(model.name) }
-    val badge = remember(model.name) { fileExtensionBadge(model.name) }
+    val title = remember(model.name, model.badge) { if (model.badge != null) model.name else fileTitleWithoutExtension(model.name) }
+    val badge = remember(model.name, model.badge) { model.badge ?: fileExtensionBadge(model.name) }
     val meta = rememberMeta(model)
     val thumbPx = with(LocalDensity.current) { FILE_ROW_THUMB_HEIGHT.roundToPx() }
     val shape = RoundedCornerShape(16.dp)
@@ -203,8 +209,8 @@ fun FileItemCard(
     onLongClick: (() -> Unit)? = null,
     onMore: (() -> Unit)? = null
 ) {
-    val title = remember(model.name) { fileTitleWithoutExtension(model.name) }
-    val badge = remember(model.name) { fileExtensionBadge(model.name) }
+    val title = remember(model.name, model.badge) { if (model.badge != null) model.name else fileTitleWithoutExtension(model.name) }
+    val badge = remember(model.name, model.badge) { model.badge ?: fileExtensionBadge(model.name) }
     val meta = rememberMeta(model)
     val shape = RoundedCornerShape(16.dp)
     Box(

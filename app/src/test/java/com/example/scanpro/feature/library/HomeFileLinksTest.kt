@@ -24,6 +24,7 @@ import com.example.scanpro.model.ThemeMode
 import com.example.scanpro.navigation.ScanProDestinations
 import java.io.File
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -32,8 +33,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * Home's Recent row with the Opened and Results chips: "See all" for each goes to its full list in Files > Processed (it
- * used to scroll the Tools tab), and a long-press on a card opens the file's actions (the Tools rows' menu).
+ * Home's Recent list (U28): scans, what the tools made and PDFs opened in one list in time order, with no chips; "See all"
+ * opens Files, and a long-press on a file's row opens the file's actions (the Tools rows' menu).
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -67,9 +68,10 @@ class HomeFileLinksTest {
                     sort = LibrarySort.UPDATED, onFolderChange = {}, onFavoritesOnlyChange = {}, trashCount = 0, query = "",
                     busy = false, busyLabel = null, snackbarHostState = remember { SnackbarHostState() }, onQueryChange = {},
                     onOpenDocument = {}, onStartScan = {}, onImportImages = {}, onImportPdf = {}, onTrash = {}, onSearch = {},
-                    onBack = {}, onBulkDelete = { false }, onShareSelected = {}, onRenameFolder = { _, _ -> }, onTab = {},
+                    onBack = {}, onBulkDelete = { false }, onShareSelected = {}, onRenameFolder = { _, _ -> },
+                    onTab = { log += "tab:$it" },
                     recentPdfs = opened, toolResults = results, homeFileActions = fileActions,
-                    onSeeAllOpened = { log += "see-all-opened" }
+                    onOpenPdfViewer = { _, name -> log += "viewer:$name" }
                 )
             }
         }
@@ -79,19 +81,29 @@ class HomeFileLinksTest {
     private fun text(id: Int) = context.getString(id)
 
     @Test
-    fun seeAllForOpenedAndForResultsGoToTheirFullLists() {
+    fun oneListShowsBothKindsNewestFirstWithNoChips() {
         show()
-        // Opened is the first chip with something in it.
-        compose.onNodeWithText(text(R.string.lib_see_all)).performClick()
-        compose.onNodeWithText(text(R.string.tools_results_title)).performClick()
-        compose.onNodeWithText(text(R.string.lib_see_all)).performClick()
-        assertEquals(listOf("see-all-opened", "see-all-results"), log)
+        // Opened (5 s) is newer than the tool result (2 s): both are in the one list, and there are no kind chips.
+        compose.onNodeWithText("Invoice").assertIsDisplayed()
+        compose.onNodeWithText("Merged one").assertIsDisplayed()
+        // No chip says "Made with tools" or "Opened" on its own any more (a row's meta line says it, with the size and time).
+        assertEquals(0, compose.onAllNodesWithText(text(R.string.tools_results_title)).fetchSemanticsNodes().size)
+        assertEquals(0, compose.onAllNodesWithText(text(R.string.home_recent_opened)).fetchSemanticsNodes().size)
+        val tops = listOf("Invoice", "Merged one").map { compose.onNodeWithText(it).fetchSemanticsNode().boundsInRoot.top }
+        assertTrue("newest first: $tops", tops[0] < tops[1])
     }
 
     @Test
-    fun longPressOnACardOpensItsActions() {
+    fun seeAllOpensFilesAndATapOpensTheFile() {
         show()
-        compose.onNodeWithText(text(R.string.tools_results_title)).performClick()
+        compose.onNodeWithText(text(R.string.lib_see_all)).performClick()
+        compose.onNodeWithText("Invoice").performClick()
+        assertEquals(listOf("tab:${ScanProDestinations.FILES}", "viewer:Invoice.pdf"), log)
+    }
+
+    @Test
+    fun longPressOnARowOpensItsActions() {
+        show()
         compose.onNodeWithText("Merged one").performTouchInput { longClick() }
         compose.onNodeWithText(text(R.string.common_share)).assertIsDisplayed()
         compose.onNodeWithText(text(R.string.tools_results_save)).assertIsDisplayed()
@@ -99,8 +111,7 @@ class HomeFileLinksTest {
         compose.onNodeWithText(text(R.string.tools_results_delete)).assertIsDisplayed()
         compose.onNodeWithText(text(R.string.common_share)).performClick()
         assertEquals(listOf("share:Merged one.pdf"), log)
-        // The opened PDFs' card offers Remove from recent and Clear.
-        compose.onNodeWithText(text(R.string.home_recent_opened)).performClick()
+        // The opened PDF's row offers Remove from recent and Clear.
         compose.onNodeWithText("Invoice").performTouchInput { longClick() }
         compose.onNodeWithText(text(R.string.tools_recent_remove_from_recent)).assertIsDisplayed()
         compose.onNodeWithText(text(R.string.tools_pick_clear_recent)).assertIsDisplayed()
