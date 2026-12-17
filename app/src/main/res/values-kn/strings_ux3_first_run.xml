@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- W2-G (UX round 3): first run asks for the camera only; notifications are asked after the first save. -->
+    <string name="ux3_permissions_body">ScanAnyTime ಸ್ಕ್ಯಾನ್ ಮಾಡಲು ಕ್ಯಾಮೆರಾವನ್ನು ಕೇಳುತ್ತದೆ. ನಿಮ್ಮ ಡಾಕ್ಯುಮೆಂಟ್‌ಗಳು ನಿಮ್ಮ ಫೋನ್‌ನಲ್ಲೇ ಇರುತ್ತವೆ, ಇದನ್ನು ಯಾವಾಗ ಬೇಕಾದರೂ ಫೋನ್‌ನ ಸೆಟ್ಟಿಂಗ್‌ಗಳಲ್ಲಿ ಬದಲಾಯಿಸಬಹುದು.</string>
+    <string name="ux3_notify_title">ಅಧಿಸೂಚನೆಗಳನ್ನು ಅನುಮತಿಸಬೇಕೆ?</string>
+</resources>

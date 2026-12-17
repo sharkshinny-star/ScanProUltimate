@@ -2,7 +2,6 @@ package com.example.scanpro.ui
 
 import android.Manifest
 import android.content.pm.PackageManager
-import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -28,7 +27,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -39,8 +37,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
@@ -63,9 +61,15 @@ import com.example.scanpro.core.designsystem.rememberMotionEnabled
 import kotlinx.coroutines.delay
 
 /**
- * "Allow access", after the language picker on a first launch (owner's request 2026-12-11). Asks for the camera and,
- * on Android 13 and later, notifications, in one system prompt; "Not now" asks for nothing (the camera still explains
- * and asks itself later). No new permission: both are already declared. [onDone] runs after the answer either way.
+ * What the first-run "Allow access" screen asks the system for (UX round 3, U22): the camera and nothing else.
+ * Notifications are asked for after the first scan is saved, with a line saying why ([NotificationsAskDialog]).
+ */
+internal fun firstRunPermissions(): List<String> = listOf(Manifest.permission.CAMERA)
+
+/**
+ * "Allow access", after the language picker on a first launch (owner's request 2026-12-11; camera only since U22).
+ * Asks for the camera in one system prompt; "Not now" asks for nothing (the camera still explains and asks itself
+ * later). No new permission. [onDone] runs after the answer either way.
  */
 @Composable
 fun PermissionsIntroScreen(onDone: () -> Unit) {
@@ -74,10 +78,7 @@ fun PermissionsIntroScreen(onDone: () -> Unit) {
     val dark = background.luminance() < 0.5f
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { onDone() }
     fun request() {
-        val wanted = buildList {
-            add(Manifest.permission.CAMERA)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) add(Manifest.permission.POST_NOTIFICATIONS)
-        }.filter { ContextCompat.checkSelfPermission(context, it) != PackageManager.PERMISSION_GRANTED }
+        val wanted = firstRunPermissions().filter { ContextCompat.checkSelfPermission(context, it) != PackageManager.PERMISSION_GRANTED }
         if (wanted.isEmpty()) onDone() else launcher.launch(wanted.toTypedArray())
     }
     BoxWithConstraints(Modifier.fillMaxSize().background(background).pointerInput(Unit) { detectTapGestures { } }) {
@@ -94,13 +95,11 @@ fun PermissionsIntroScreen(onDone: () -> Unit) {
                 )
                 Spacer(Modifier.height(10.dp))
                 Text(
-                    stringResource(R.string.ui_permissions_body), style = MaterialTheme.typography.bodyLarge,
+                    stringResource(R.string.ux3_permissions_body), style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center
                 )
                 Spacer(Modifier.height(20.dp))
                 PermissionRow(0, Icons.Rounded.PhotoCamera, MaterialTheme.colorScheme.primary, R.string.ui_permission_camera_title, R.string.ui_permission_camera_body)
-                Spacer(Modifier.height(12.dp))
-                PermissionRow(1, Icons.Rounded.Notifications, Color(0xFFE08A1E), R.string.ui_permission_notifications_title, R.string.ui_permission_notifications_body)
                 Spacer(Modifier.height(12.dp))
             }
             Column(

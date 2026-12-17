@@ -194,7 +194,7 @@ fun PrivateToolsIntroArt(modifier: Modifier = Modifier, dark: Boolean = false) {
     }
 }
 
-/** "Allow access": a pulsing camera tile with a bell badge, inside two rings. */
+/** "Allow access": a pulsing camera tile inside two rings (camera only since U22; the bell badge went with the notification ask). */
 @Composable
 fun PermissionsIntroArt(modifier: Modifier = Modifier, dark: Boolean = false) {
     val pulse = loop("introPermissions", 2_600)
@@ -213,18 +213,6 @@ fun PermissionsIntroArt(modifier: Modifier = Modifier, dark: Boolean = false) {
         drawRoundRect(Color.White, c + Offset(-u * 0.6f, -u * 1.3f), Size(u * 1.2f, u * 0.6f), CornerRadius(u * 0.2f))
         drawCircle(Indigo, u * 0.7f, c + Offset(0f, u * 0.2f))
         drawCircle(Color.White, u * 0.4f, c + Offset(0f, u * 0.2f))
-        // Bell badge.
-        val bc = tile.topRight + Offset(-base * 0.01f, base * 0.01f)
-        val br = base * 0.09f
-        drawCircle(Color.Black.copy(alpha = 0.2f), br * 1.1f, bc + Offset(0f, br * 0.15f))
-        drawCircle(Amber, br, bc)
-        val bell = Path().apply {
-            moveTo(bc.x - br * 0.5f, bc.y + br * 0.3f); lineTo(bc.x + br * 0.5f, bc.y + br * 0.3f)
-            cubicTo(bc.x + br * 0.3f, bc.y + br * 0.1f, bc.x + br * 0.45f, bc.y - br * 0.6f, bc.x, bc.y - br * 0.6f)
-            cubicTo(bc.x - br * 0.45f, bc.y - br * 0.6f, bc.x - br * 0.3f, bc.y + br * 0.1f, bc.x - br * 0.5f, bc.y + br * 0.3f); close()
-        }
-        drawPath(bell, Color.White)
-        drawCircle(Color.White, br * 0.12f, bc + Offset(0f, br * 0.5f))
         // Orbiting dots.
         for (k in 0 until 3) {
             val a = (k * 120f + t * 40f) * PI.toFloat() / 180f

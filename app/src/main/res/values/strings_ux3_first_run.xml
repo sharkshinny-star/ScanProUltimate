@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- W2-G (UX round 3): first run asks for the camera only; notifications are asked after the first save. -->
+    <string name="ux3_permissions_body">ScanAnyTime needs the camera to scan. Your documents stay on your phone, and you can change this at any time in your phone\'s settings.</string>
+    <string name="ux3_notify_title">Allow notifications?</string>
+</resources>

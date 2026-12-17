@@ -431,19 +431,34 @@ fun ScanProApp(
                     // the "All files access" ask, What's new, the default-viewer sheet). Each sets it when it shows.
                     var askedThisSession by rememberSaveable { mutableStateOf(false) }
                     val notificationsLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
-                    val notificationsAskDue = sawScanSaved && scanSavedPending == null && !askedThisSession &&
-                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                        FirstRunHints.isDue(context, FirstRunHints.NOTIFICATIONS_AFTER_FIRST_SAVE) &&
-                        ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) !=
-                        PackageManager.PERMISSION_GRANTED
+                    var notificationsAskOpen by remember { mutableStateOf(false) }
+                    val notificationsAskDue = notificationsAskDue(
+                        sawScanSaved = sawScanSaved,
+                        scanSavedOpen = scanSavedPending != null,
+                        askedThisSession = askedThisSession,
+                        sdk = Build.VERSION.SDK_INT,
+                        hintDue = FirstRunHints.isDue(context, FirstRunHints.NOTIFICATIONS_AFTER_FIRST_SAVE),
+                        alreadyGranted = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                            ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+                    )
                     LaunchedEffect(notificationsAskDue) {
                         if (notificationsAskDue) {
                             askedThisSession = true
                             FirstRunHints.markSeen(context, FirstRunHints.NOTIFICATIONS_AFTER_FIRST_SAVE)
-                            // A beat after the sheet has slid away, so Android's dialog doesn't cover it mid-animation.
+                            // A beat after the sheet has slid away; then one line of context before Android's own prompt
+                            // (U22: the first-run screen no longer asks for notifications).
                             delay(400)
-                            notificationsLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                            notificationsAskOpen = true
                         }
+                    }
+                    if (notificationsAskOpen) {
+                        NotificationsAskDialog(
+                            onAllow = {
+                                notificationsAskOpen = false
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) notificationsLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                            },
+                            onNotNow = { notificationsAskOpen = false }
+                        )
                     }
 
                     // The rating ask (FeedbackSchedule: from the third scan, not on the day of install): Google Play's own
