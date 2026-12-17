@@ -1,0 +1,86 @@
+package com.example.scanpro.scanner
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
+
+class ScanSessionTest {
+    @get:Rule val temp = TemporaryFolder()
+
+    private fun photo(dir: File, name: String, modified: Long) =
+        File(dir, name).apply { writeText(name); setLastModified(modified) }
+
+    @Test
+    fun `the order file wins after a photo's modified time changes`() {
+        val dir = temp.newFolder("s")
+        photo(dir, "a.jpg", 1_000); photo(dir, "b.jpg", 2_000); photo(dir, "c.jpg", 3_000)
+        assertTrue(writeSessionPageOrder(dir, listOf("a.jpg", "b.jpg", "c.jpg")))
+        // Rotate or retake rewrites a photo: a is now the newest file.
+        File(dir, "a.jpg").setLastModified(9_000)
+        assertEquals(listOf("a.jpg", "b.jpg", "c.jpg"), sessionPhotos(dir).map { it.name })
+        writeSessionPageOrder(dir, listOf("c.jpg", "a.jpg", "b.jpg"))
+        assertEquals(listOf("c.jpg", "a.jpg", "b.jpg"), sessionPhotos(dir).map { it.name })
+    }
+
+    @Test
+    fun `photos not in the order file come after, by modified time, and missing names are skipped`() {
+        val dir = temp.newFolder("s")
+        photo(dir, "late.jpg", 8_000); photo(dir, "early.jpg", 1_000); photo(dir, "b.jpg", 5_000); photo(dir, "a.jpg", 4_000)
+        writeSessionPageOrder(dir, listOf("b.jpg", "gone.jpg", "a.jpg"))
+        assertEquals(listOf("b.jpg", "a.jpg", "early.jpg", "late.jpg"), sessionPhotos(dir).map { it.name })
+    }
+
+    @Test
+    fun `a name that leads outside the session folder is ignored`() {
+        val dir = temp.newFolder("s")
+        photo(dir, "a.jpg", 1_000)
+        File(temp.root, "x.jpg").writeText("outside")
+        File(dir, SESSION_PAGE_ORDER).writeText("../x.jpg\n..\\x.jpg\n/x.jpg\na.jpg\n")
+        assertEquals(listOf("a.jpg"), sessionPhotos(dir).map { it.name })
+        // Names containing a separator are not written either.
+        writeSessionPageOrder(dir, listOf("../x.jpg", "a.jpg"))
+        assertEquals("a.jpg\n", File(dir, SESSION_PAGE_ORDER).readText())
+    }
+
+    @Test
+    fun `without an order file photos come in the order they were taken`() {
+        val dir = temp.newFolder("s")
+        photo(dir, "z.jpg", 1_000); photo(dir, "a.jpg", 2_000)
+        assertEquals(listOf("z.jpg", "a.jpg"), sessionPhotos(dir).map { it.name })
+    }
+
+    @Test
+    fun `writing is atomic, leaves no temporary file, and an empty list removes the file`() {
+        val dir = temp.newFolder("s")
+        photo(dir, "a.jpg", 1_000)
+        writeSessionPageOrder(dir, listOf("a.jpg"))
+        assertEquals(setOf("a.jpg", SESSION_PAGE_ORDER), dir.list().orEmpty().toSet())
+        writeSessionPageOrder(dir, emptyList())
+        assertFalse(File(dir, SESSION_PAGE_ORDER).exists())
+    }
+
+    @Test
+    fun `a gone session folder is not brought back by a late write`() {
+        val dir = File(temp.root, "deleted")
+        assertFalse(writeSessionPageOrder(dir, listOf("a.jpg")))
+        assertFalse(dir.exists())
+    }
+
+    @Test
+    fun `after stashing the ID card sides a resumed session lists only the composed page`() {
+        val dir = temp.newFolder("s")
+        val front = photo(dir, "raw_front.jpg", 1_000)
+        val back = photo(dir, "raw_back.jpg", 2_000)
+        photo(dir, "id_composed.jpg", 3_000)
+        assertEquals(3, sessionPhotos(dir).size)
+        assertTrue(stashIdSides(dir, front, back))
+        assertEquals(listOf("id_composed.jpg"), sessionPhotos(dir).map { it.name })
+        // Kept, not deleted.
+        assertTrue(File(File(dir, SESSION_ID_SIDES), "raw_front.jpg").isFile)
+        assertTrue(File(File(dir, SESSION_ID_SIDES), "raw_back.jpg").isFile)
+    }
+}

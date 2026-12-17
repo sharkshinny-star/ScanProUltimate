@@ -38,6 +38,8 @@ import com.example.scanpro.scanner.RegionalShutterSound
 import com.example.scanpro.scanner.ScanSessionClaims
 import com.example.scanpro.scanner.isSessionId
 import com.example.scanpro.scanner.sessionPhotos
+import com.example.scanpro.scanner.stashIdSides
+import com.example.scanpro.scanner.writeSessionPageOrder
 import com.example.scanpro.work.CacheCleaner
 import com.example.scanpro.scanner.scannerSessionRoot
 import com.example.scanpro.scanner.ScannedCode
@@ -546,6 +548,13 @@ fun CameraScannerScreen(
     DisposableEffect(sessionId) {
         ScanSessionClaims.claim(sessionId, ScanSessionClaims.SCREEN)
         onDispose { }
+    }
+    // The page order is kept in the session folder, so a scan picked up again has its pages as they were arranged (a
+    // photo's modified time changes with a rotation or a retake). Written off the main thread whenever the list changes.
+    LaunchedEffect(sessionId) {
+        snapshotFlow { pages.map { it.path?.let(::File)?.name.orEmpty() } }.collect { names ->
+            withContext(Dispatchers.IO + NonCancellable) { writeSessionPageOrder(sessionDir, names) }
+        }
     }
     // The review opened only because a page was flagged ("If needed"): its main button says "Save anyway (n)".
     var openedForFlagged by rememberSaveable { mutableStateOf(false) }
@@ -1103,12 +1112,12 @@ fun CameraScannerScreen(
     // Each ID card side's crop as it is worked out after the shot, by page; Done waits for both before composing.
     val idCropJobs = remember { HashMap<String, Job>() }
 
-    fun finishScan() {
+    fun finishScan(save: Boolean = false) {
         (earlierDeletes.drain() + listOfNotNull(pendingDelete)).forEach { deleteInBackground(File(it.uri.path.orEmpty())) }
         pendingDelete = null
         if (scanState.completed || pages.isEmpty() || scanState.processing) return
         // Both sides of an ID card go onto one page before the review, so what is reviewed is what gets saved.
-        if (scanState.scanMode == ScanMode.ID_CARD && scanBothSides && scanState.idComposite == null && pages.size == 2 && retakeOfPage == null) {
+        if (idCardNeedsComposing(scanState.scanMode == ScanMode.ID_CARD, scanBothSides, scanState.idComposite != null, pages.size, retakeOfPage != null)) {
             scanState.processing = true
             status = resources.getString(R.string.scan_status_id_composing)
             val (front, back) = pages.toList()
@@ -1132,7 +1141,9 @@ fun CameraScannerScreen(
                     pages.add(uri)
                     quads[uri.toString()] = CropQuad.DEFAULT
                     scanState.idComposite = uri.toString()
-                    reviewOrSave()
+                    // The side photos go into a sub-folder (kept, not deleted) so a scan picked up again lists one page.
+                    withContext(Dispatchers.IO) { stashIdSides(sessionDir, File(front.path.orEmpty()), File(back.path.orEmpty())) }
+                    if (save) saveReviewed() else reviewOrSave()
                 } else {
                     // The two sides stay as two pages rather than losing the capture, and are shown for a look.
                     status = resources.getString(R.string.scan_status_id_compose_failed)
@@ -1150,11 +1161,11 @@ fun CameraScannerScreen(
             scope.launch {
                 awaitCropJobs(idCropJobs, waiting)
                 scanState.processing = false
-                reviewOrSave()
+                if (save) saveReviewed() else reviewOrSave()
             }
             return
         }
-        reviewOrSave()
+        if (save) saveReviewed() else reviewOrSave()
     }
 
 
@@ -1345,8 +1356,10 @@ fun CameraScannerScreen(
 
         fun onPhotoFailed(exception: ImageCaptureException) {
                     scanState.capturing = false
-                    // The shot failed, so the page was not captured: let auto-capture try it again.
-                    analyzer.rearm()
+                    // The shot failed, so the page was not captured: let auto-capture try it again, except on a full phone,
+                    // where it would fire again and again: auto-capture goes off for this scan (the saved setting stays).
+                    if (rearmAfterCaptureError(exception.imageCaptureError)) analyzer.rearm()
+                    else scanState.detectMode = DetectMode.MANUAL
                     // A half-written file must not be mistaken for a page later.
                     deleteInBackground(raw)
                     status = when (exception.imageCaptureError) {
@@ -1727,6 +1740,10 @@ fun CameraScannerScreen(
             if (discardDeferred.get()) {
                 // The Undo holder claimed the session when Discard was chosen; this screen lets go of it.
                 ScanSessionClaims.release(sessionId, ScanSessionClaims.SCREEN)
+            } else if (releaseClaimOnDispose(scanState.completed, changingConfigurations, retakeOfPage == null && !appending)) {
+                // Done: the saving work holds the folder now (claimed when it was queued), so a scan whose save fails is
+                // listed under "Unsaved scans" instead of staying held by this screen until the process ends.
+                ScanSessionClaims.release(sessionId, ScanSessionClaims.SCREEN)
             } else if (shouldDeleteCaptureSession(scanState.completed, changingConfigurations, discardRequested.get(), lifecycleOwner.lifecycle.currentState)) {
                 Thread {
                     sessionDir.deleteRecursively()
@@ -1817,7 +1834,15 @@ fun CameraScannerScreen(
                 // Three choices, stacked so each label stays whole at large text: save, discard (with Undo), or carry on.
                 confirmButton = {
                     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
-                        TextButton(onClick = { scanState.confirmQuit = false; saveReviewed() }) {
+                        TextButton(onClick = {
+                            scanState.confirmQuit = false
+                            // An ID card needs Done's preparation (both sides onto one page, crops found) before it is saved.
+                            val route = quitSaveRoute(
+                                idCardNeedsComposing(scanState.scanMode == ScanMode.ID_CARD, scanBothSides, scanState.idComposite != null, pages.size, retakeOfPage != null),
+                                scanState.scanMode == ScanMode.ID_CARD && pages.any { it.toString() in idCropJobs }
+                            )
+                            if (route == QuitSaveRoute.FINISH_FIRST) finishScan(save = true) else saveReviewed()
+                        }) {
                             Text(pluralStringResource(R.plurals.scan_quit_save_pages, count, count))
                         }
                         TextButton(onClick = {

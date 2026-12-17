@@ -154,11 +154,69 @@ internal object ScanSessionClaims {
     internal fun clearForTests() = update { emptyMap() }
 }
 
-/** The photos of a session folder in the order they were taken: the `.jpg` files directly in it (not in sub-folders). */
-internal fun sessionPhotos(session: File): List<File> =
-    session.listFiles().orEmpty()
+/**
+ * The order file of a session: the names of its page photos, one per line, in page order. A file's modified time is a
+ * poor order: Rotate rewrites the photo in place and a retake replaces it, so a scan picked up again came back with its
+ * pages shuffled. Written by the camera whenever its page list changes; [sessionPhotos] reads it.
+ */
+internal const val SESSION_PAGE_ORDER = "pages.txt"
+
+/**
+ * Folder inside a session folder for the two side photos of a both-sides ID card once they are composed into one page,
+ * so a scan picked up again lists only the composed page. A sub-folder, as for [SESSION_BOOK_SPREADS]: the originals are
+ * kept (not deleted) and go with the session folder.
+ */
+internal const val SESSION_ID_SIDES = "id_sides"
+
+/**
+ * Writes the order file for [session] with the page photos [names] (bare file names), atomically: a temporary file
+ * renamed over the old one, so a crash never leaves half a list. An empty list removes the file. Does nothing when the
+ * session folder is gone (a discarded or saved scan must not be brought back by a late write). False on failure.
+ */
+internal fun writeSessionPageOrder(session: File, names: List<String>): Boolean {
+    if (!session.isDirectory) return false
+    val target = File(session, SESSION_PAGE_ORDER)
+    val plain = names.filter(::isPlainFileName)
+    if (plain.isEmpty()) return target.delete() || !target.exists()
+    return runCatching {
+        val temp = File(session, "$SESSION_PAGE_ORDER.tmp")
+        temp.writeText(plain.joinToString("\n", postfix = "\n"))
+        // rename(2) replaces the old file in one step (java.nio.file.Files needs API 26; minSdk is 24).
+        temp.renameTo(target)
+    }.getOrDefault(false)
+}
+
+/**
+ * Moves the two side photos of a composed both-sides ID card into the session's [SESSION_ID_SIDES] folder. False when
+ * any could not be moved (then they stay where they were, as before).
+ */
+internal fun stashIdSides(session: File, vararg sides: File): Boolean {
+    val folder = File(session, SESSION_ID_SIDES)
+    if (!folder.isDirectory && !folder.mkdirs()) return false
+    return sides.map { it.renameTo(File(folder, it.name)) }.all { it }
+}
+
+/**
+ * The photos of a session folder in page order: the `.jpg` files directly in it (not in sub-folders), those named in
+ * the order file first in that order, then any others in the order they were taken. Names in the order file that are
+ * not plain file names, or whose photo is gone, are ignored.
+ */
+internal fun sessionPhotos(session: File): List<File> {
+    val photos = session.listFiles().orEmpty()
         .filter { it.isFile && it.extension.equals("jpg", ignoreCase = true) }
-        .sortedBy { it.lastModified() }
+    if (photos.isEmpty()) return photos
+    val byName = photos.associateBy { it.name }
+    val listed = runCatching { File(session, SESSION_PAGE_ORDER).takeIf { it.isFile }?.readLines() }.getOrNull().orEmpty()
+        .map { it.trim() }
+        .filter(::isPlainFileName)
+        .distinct()
+        .mapNotNull { byName[it] }
+    val listedNames = listed.mapTo(HashSet()) { it.name }
+    return listed + photos.filter { it.name !in listedNames }.sortedBy { it.lastModified() }
+}
+
+private fun isPlainFileName(name: String): Boolean =
+    name.isNotEmpty() && name != "." && name != ".." && '/' !in name && '\\' !in name
 
 /** Whether [id] names a scanner session folder directly inside [root]: a plain name, never a path that leads elsewhere. */
 internal fun isSessionId(root: File, id: String): Boolean =

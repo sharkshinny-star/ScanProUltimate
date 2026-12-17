@@ -50,6 +50,21 @@ class KeptScanStoreTest {
     }
 
     @Test
+    fun `a scan the camera let go of after Done is listed when its save failed, and not while it is held`() {
+        val root = temp.newFolder("sessions")
+        val dir = session(root, "failed", photos = 2)
+        File(dir, SESSION_IMPORT_FAILED).writeText("Out of memory\n")
+        // The camera's hold on it (the bug: never released after Done) hides it from the list.
+        com.example.scanpro.scanner.ScanSessionClaims.clearForTests()
+        com.example.scanpro.scanner.ScanSessionClaims.claim("failed", com.example.scanpro.scanner.ScanSessionClaims.SCREEN)
+        assertTrue(KeptScanStore.collect(root, emptySet(), com.example.scanpro.scanner.ScanSessionClaims.sessions.value).isEmpty())
+        com.example.scanpro.scanner.ScanSessionClaims.release("failed", com.example.scanpro.scanner.ScanSessionClaims.SCREEN)
+        val listed = KeptScanStore.collect(root, emptySet(), com.example.scanpro.scanner.ScanSessionClaims.sessions.value)
+        assertEquals(listOf("failed"), listed.map { it.id })
+        assertEquals("Out of memory", listed.single().failure)
+    }
+
+    @Test
     fun `the recorded request gives the mode, photo order and last error`() {
         val root = temp.newFolder("sessions")
         val dir = session(root, "s", photos = 3)
