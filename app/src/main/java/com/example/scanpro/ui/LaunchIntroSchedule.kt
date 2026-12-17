@@ -2,7 +2,7 @@ package com.example.scanpro.ui
 
 import android.content.Context
 import android.os.StrictMode
-import java.time.LocalDate
+import java.util.TimeZone
 
 /**
  * When the launch animation plays (owner, 2026-12-17, decision delegated): on the first launch after an install or an
@@ -23,12 +23,12 @@ internal object LaunchIntroSchedule {
      * Whether the animation should play now; when it should, it is recorded as played, so it plays once per day and
      * once per version. A small preference read on the main thread at start (one tiny file, already cached after first use).
      */
-    fun consumeIfDue(context: Context, today: LocalDate = LocalDate.now()): Boolean {
+    fun consumeIfDue(context: Context, nowMillis: Long = System.currentTimeMillis()): Boolean {
         val policy = StrictMode.allowThreadDiskReads()
         try {
             val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             val version = currentVersion(context)
-            val day = today.toEpochDay()
+            val day = localDay(nowMillis)
             if (!isDue(prefs.getLong(KEY_VERSION, -1L), version, prefs.getLong(KEY_DAY, Long.MIN_VALUE), day)) return false
             prefs.edit().putLong(KEY_VERSION, version).putLong(KEY_DAY, day).apply()
             return true
@@ -36,6 +36,10 @@ internal object LaunchIntroSchedule {
             StrictMode.setThreadPolicy(policy)
         }
     }
+
+    /** The local calendar day of [millis] (java.time needs API 26; min SDK is 24). */
+    internal fun localDay(millis: Long, zone: TimeZone = TimeZone.getDefault()): Long =
+        Math.floorDiv(millis + zone.getOffset(millis), 86_400_000L)
 
     @Suppress("DEPRECATION")
     private fun currentVersion(context: Context): Long = runCatching {

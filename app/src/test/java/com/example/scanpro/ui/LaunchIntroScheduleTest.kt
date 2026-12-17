@@ -3,7 +3,7 @@ package com.example.scanpro.ui
 import android.app.Application
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
-import java.time.LocalDate
+import java.util.TimeZone
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -28,10 +28,17 @@ class LaunchIntroScheduleTest {
     }
 
     @Test fun playsOncePerDay() {
-        val day = LocalDate.of(2026, 12, 17)
-        assertTrue(LaunchIntroSchedule.consumeIfDue(context, day))
-        assertFalse(LaunchIntroSchedule.consumeIfDue(context, day))
-        assertFalse(LaunchIntroSchedule.consumeIfDue(context, day))
-        assertTrue(LaunchIntroSchedule.consumeIfDue(context, day.plusDays(1)))
+        val morning = 1_797_500_000_000L
+        assertTrue(LaunchIntroSchedule.consumeIfDue(context, morning))
+        assertFalse(LaunchIntroSchedule.consumeIfDue(context, morning + 60_000))
+        assertFalse(LaunchIntroSchedule.consumeIfDue(context, morning + 3_600_000))
+        assertTrue(LaunchIntroSchedule.consumeIfDue(context, morning + 86_400_000))
+    }
+
+    @Test fun theDayFollowsTheLocalClock() {
+        val india = TimeZone.getTimeZone("Asia/Kolkata")
+        // 2026-12-17 23:00 and 2026-12-18 01:00 in India are different days, though the same UTC day.
+        val lateEvening = 1_797_528_600_000L
+        assertTrue(LaunchIntroSchedule.localDay(lateEvening, india) + 1 == LaunchIntroSchedule.localDay(lateEvening + 7_200_000, india))
     }
 }
