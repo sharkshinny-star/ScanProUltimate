@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- W2-H (UX round 3): the one-time backup card on Home, after the third document. -->
+    <string name="ux3_backup_card_title">మీ స్కాన్‌లు ఈ ఫోన్‌లో మాత్రమే ఉన్నాయి</string>
+    <string name="ux3_backup_card_body">ఫోన్ పోయినా లేదా రీసెట్ అయినా బ్యాకప్ సురక్షిత కాపీని ఉంచుతుంది.</string>
+    <string name="ux3_backup_card_set_up">సెటప్ చేయండి</string>
+</resources>

@@ -182,6 +182,9 @@ class LibraryViewModel @Inject constructor(
     val homeTips: StateFlow<Boolean> = settings.homeTips.stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = false)
     fun hideHomeTips() { savePreference { settings.setHomeTips(value = false) } }
 
+    /** When a backup was last written (0 for never): Home's one-time backup card stays away once one exists. */
+    val lastBackupAt: StateFlow<Long> = settings.lastBackupAt.stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = 0L)
+
     /**
      * The documents to list (an empty search is not debounced, so the list starts at once and clearing a search
      * shows everything again without the typing delay). Without a search this is the paged database query for the current folder,

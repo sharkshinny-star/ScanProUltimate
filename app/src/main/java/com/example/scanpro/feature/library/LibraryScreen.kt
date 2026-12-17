@@ -106,6 +106,8 @@ import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import com.example.scanpro.R
+import com.example.scanpro.feature.settings.SettingsDeepLink
+import com.example.scanpro.feature.settings.SettingsPage
 import com.example.scanpro.data.DocumentSummary
 import com.example.scanpro.data.LibraryOverview
 import com.example.scanpro.data.LibrarySort
@@ -214,6 +216,10 @@ fun LibraryRoute(
     val lockedFolders by viewModel.lockedFolders.collectAsStateWithLifecycle()
     val hiddenFolders by viewModel.hiddenFolders.collectAsStateWithLifecycle()
     val homeTips by viewModel.homeTips.collectAsStateWithLifecycle()
+    val lastBackupAt by viewModel.lastBackupAt.collectAsStateWithLifecycle()
+    val homeBackupCard = if (mode == ScanProDestinations.HOME) {
+        rememberHomeBackupCard(overview.documentCount, lastBackupAt, onSetUp = { SettingsDeepLink.open(SettingsPage.BACKUP); onTab(ScanProDestinations.SETTINGS) })
+    } else null
     val movedAside by viewModel.movedAsideLibrary.collectAsStateWithLifecycle()
     if (movedAside != null) {
         AlertDialog(
@@ -301,6 +307,7 @@ fun LibraryRoute(
             }
         },
         onPhonePdfs = onPhonePdfs,
+        homeBackupCard = homeBackupCard,
         // Files on this phone (F168): Home's section, the card above My documents and the On this phone pane.
         homePhoneFiles = if (mode != ScanProDestinations.HOME || !PhonePdfSource.available) null else {
             {
@@ -412,6 +419,8 @@ internal fun LibraryScreen(
     onPhonePdfs: () -> Unit = {},
     /** Home: Files on this phone (access card or newest files). */
     homePhoneFiles: (@Composable () -> Unit)? = null,
+    /** Home: the one-time backup card (U23), null while it is not due. */
+    homeBackupCard: (@Composable () -> Unit)? = null,
     /** Files, On this phone tab: its search field, shown in the top bar beside the title. */
     phoneFilesSearch: (@Composable (Modifier) -> Unit)? = null,
     /** Files > My documents: the access card, until granted or closed. */
@@ -780,7 +789,8 @@ internal fun LibraryScreen(
                     onOpenPdfViewer = onOpenPdfViewer,
                     fileActions = homeFileActions,
                     onSeeAllOpened = onSeeAllOpened,
-                    phoneFiles = homePhoneFiles
+                    phoneFiles = homePhoneFiles,
+                    backupCard = homeBackupCard
                 )
             } else {
                 Column(Modifier.fillMaxSize().widthIn(max = 1100.dp)) {

@@ -342,7 +342,9 @@ internal fun HomeDashboard(
     onOpenPdfViewer: (Uri, String) -> Unit = { _, _ -> },
     fileActions: HomeFileActions? = null,
     onSeeAllOpened: () -> Unit = {},
-    phoneFiles: (@Composable () -> Unit)? = null
+    phoneFiles: (@Composable () -> Unit)? = null,
+    /** The one-time backup card (U23); null while it is not due. */
+    backupCard: (@Composable () -> Unit)? = null
 ) {
     val recent = overview.recent
     val documentCount = overview.documentCount
@@ -512,6 +514,9 @@ internal fun HomeDashboard(
                 // A fresh row per chip, so a new list starts at its beginning rather than at the old one's scroll.
                 androidx.compose.runtime.key(recentKind) { HomeRecentRow(items) }
             }
+        }
+        if (backupCard != null) {
+            item(key = "backup_card", contentType = "backup_card") { backupCard() }
         }
         // Files on this phone (F168): the access card until granted or closed, then the newest files with See all.
         if (phoneFiles != null) {

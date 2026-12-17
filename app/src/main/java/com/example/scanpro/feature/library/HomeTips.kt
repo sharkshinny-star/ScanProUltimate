@@ -25,6 +25,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.text.style.TextOverflow
+import android.content.Context
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.core.content.edit
+import com.example.scanpro.backup.ScheduledBackupStore
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
@@ -181,6 +189,89 @@ internal fun HomeTipCard(onAction: (TipAction) -> Unit, onHide: () -> Unit, modi
                             }
                         }
                     }
+                }
+            }
+        }
+    }
+}
+
+/** A third document is the moment a backup starts to matter (U23). */
+internal const val BACKUP_CARD_MIN_DOCUMENTS = 3
+
+/**
+ * Whether Home shows the one-time backup card: from the [BACKUP_CARD_MIN_DOCUMENTS]th document, while no backup has
+ * been set up (none made, no scheduled backup on) and the card has not been closed or used before.
+ */
+internal fun backupCardDue(documentCount: Int, backupSetUp: Boolean, finished: Boolean): Boolean =
+    documentCount >= BACKUP_CARD_MIN_DOCUMENTS && !backupSetUp && !finished
+
+/**
+ * Remembers that the backup card is over, for good: after "Not now", after "Set up" and after a backup exists. Kept in
+ * its own small preferences file and read synchronously, so the card is decided in the same frame as Home.
+ */
+internal object HomeBackupNudge {
+    private const val PREFS = "home_nudges"
+    private const val KEY_FINISHED = "backup_card_finished"
+    private fun prefs(context: Context) = (context.applicationContext ?: context).getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    fun finished(context: Context): Boolean = prefs(context).getBoolean(KEY_FINISHED, false)
+    fun finish(context: Context) = prefs(context).edit { putBoolean(KEY_FINISHED, true) }
+}
+
+/**
+ * Home's slot for the backup card, or null while it is not due. A backup counts as set up when one was ever made
+ * ([lastBackupAt]) or the scheduled backup is on; once either is true the card is finished for good.
+ */
+@Composable
+internal fun rememberHomeBackupCard(documentCount: Int, lastBackupAt: Long, onSetUp: () -> Unit): (@Composable () -> Unit)? {
+    val context = LocalContext.current
+    var finished by remember { mutableStateOf(HomeBackupNudge.finished(context)) }
+    val setUp = lastBackupAt > 0L || remember(documentCount) { ScheduledBackupStore(context).state().enabled }
+    LaunchedEffect(setUp) { if (setUp && !finished) { HomeBackupNudge.finish(context); finished = true } }
+    if (!backupCardDue(documentCount, setUp, finished)) return null
+    return {
+        HomeBackupCard(
+            onSetUp = { HomeBackupNudge.finish(context); finished = true; onSetUp() },
+            onNotNow = { HomeBackupNudge.finish(context); finished = true },
+            modifier = Modifier.padding(horizontal = 16.dp)
+        )
+    }
+}
+
+/** "Your scans live only on this phone": one line of why, Set up (Settings > Backup) and Not now. */
+@Composable
+internal fun HomeBackupCard(onSetUp: () -> Unit, onNotNow: () -> Unit, modifier: Modifier = Modifier) {
+    Surface(
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
+        modifier = modifier.fillMaxWidth().testTag("home-backup-card")
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.Top) {
+                IconTile(Icons.Rounded.Backup, TileTone.Slate, size = 40.dp, corner = 12.dp)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.ux3_backup_card_title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(2.dp))
+                    Text(stringResource(R.string.ux3_backup_card_body), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                FilledTonalButton(
+                    onClick = onSetUp,
+                    colors = ButtonDefaults.filledTonalButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                    modifier = Modifier.defaultMinSize(minHeight = 48.dp).testTag("home-backup-set-up")
+                ) {
+                    Text(stringResource(R.string.ux3_backup_card_set_up), style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
+                TextButton(
+                    onClick = onNotNow,
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                    modifier = Modifier.defaultMinSize(minHeight = 48.dp).testTag("home-backup-not-now")
+                ) {
+                    Text(stringResource(R.string.ui_permissions_not_now), style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             }
         }

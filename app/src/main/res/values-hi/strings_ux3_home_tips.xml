@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- W2-H (UX round 3): the one-time backup card on Home, after the third document. -->
+    <string name="ux3_backup_card_title">आपके स्कैन सिर्फ़ इसी फ़ोन पर हैं</string>
+    <string name="ux3_backup_card_body">फ़ोन खो जाने या रीसेट होने पर बैकअप एक सुरक्षित कॉपी रखता है।</string>
+    <string name="ux3_backup_card_set_up">सेट करें</string>
+</resources>

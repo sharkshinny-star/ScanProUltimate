@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- W2-H (UX round 3): the one-time backup card on Home, after the third document. -->
+    <string name="ux3_backup_card_title">ನಿಮ್ಮ ಸ್ಕ್ಯಾನ್‌ಗಳು ಈ ಫೋನ್‌ನಲ್ಲಿ ಮಾತ್ರ ಇವೆ</string>
+    <string name="ux3_backup_card_body">ಫೋನ್ ಕಳೆದುಹೋದರೂ ಅಥವಾ ರೀಸೆಟ್ ಆದರೂ ಬ್ಯಾಕಪ್ ಸುರಕ್ಷಿತ ಪ್ರತಿಯನ್ನು ಇಡುತ್ತದೆ.</string>
+    <string name="ux3_backup_card_set_up">ಹೊಂದಿಸಿ</string>
+</resources>

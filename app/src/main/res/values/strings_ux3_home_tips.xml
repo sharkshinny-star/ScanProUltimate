@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- W2-H (UX round 3): the one-time backup card on Home, after the third document. -->
+    <string name="ux3_backup_card_title">Your scans live only on this phone</string>
+    <string name="ux3_backup_card_body">A backup keeps a safe copy if the phone is lost or reset.</string>
+    <string name="ux3_backup_card_set_up">Set up</string>
+</resources>

@@ -9,7 +9,7 @@ import com.example.scanpro.navigation.ScanProDestinations
 
 /** The Home tab with fixed data and no-op actions, for rendering tests outside this package. */
 @Composable
-fun LibraryScreenForTest(overview: LibraryOverview, showTips: Boolean = false) {
+fun LibraryScreenForTest(overview: LibraryOverview, showTips: Boolean = false, homeBackupCard: (@Composable () -> Unit)? = null) {
     LibraryScreen(
         mode = ScanProDestinations.HOME,
         overview = overview,
@@ -36,6 +36,7 @@ fun LibraryScreenForTest(overview: LibraryOverview, showTips: Boolean = false) {
         onShareSelected = {},
         onRenameFolder = { _, _ -> },
         onTab = {},
-        showTips = showTips
+        showTips = showTips,
+        homeBackupCard = homeBackupCard
     )
 }
