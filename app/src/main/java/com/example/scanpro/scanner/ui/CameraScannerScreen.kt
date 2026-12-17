@@ -694,6 +694,12 @@ fun CameraScannerScreen(
     var incomingTaken by rememberSaveable { mutableStateOf(false) }
     // The Google AI Scanner's pages in this session: cut out there already, so no outline is looked for in them.
     var googlePageKeys by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    // Google's scanner has already cleaned its pages, so they start as Original with Enhance off (F647): the same
+    // start the no-review path gives them in AppViewModel.importScan, so the page is not cleaned twice.
+    fun startAsGooglePages(keys: List<String>) = keys.forEach { key ->
+        filters[key] = com.example.scanpro.scanner.GOOGLE_PAGE_FILTER
+        adjustments[key] = newPageAdjustments.copy(enhance = false)
+    }
     // Set once they are in with "When needed": the same check as the camera's Done runs (below, where it is defined).
     var googleCheckDue by rememberSaveable { mutableStateOf(false) }
     // From that moment until the review opens or the scan is handed on: a progress screen stands in, as while the pages
@@ -716,6 +722,7 @@ fun CameraScannerScreen(
                 // The scanner's crop is the starting crop: the whole of each returned picture, not found again here.
                 pages.forEach { quads[it.toString()] = CropQuad.DEFAULT }
                 googlePageKeys = pages.map { it.toString() }
+                startAsGooglePages(googlePageKeys)
                 if (reviewMode == ReviewMode.ALWAYS) scanState.openReviewAt(0) else { googleSettling = true; googleCheckDue = true }
             } else if (pages.isNotEmpty()) {
                 scanState.openReviewAt(0)
@@ -741,6 +748,7 @@ fun CameraScannerScreen(
                 val added = pages.drop(before.size)
                 added.forEach { quads[it.toString()] = CropQuad.DEFAULT }
                 googlePageKeys = googlePageKeys + added.map { it.toString() }
+                startAsGooglePages(added.map { it.toString() })
                 if (added.isNotEmpty()) scanState.reviewIndex = before.size
             }
             is GoogleReviewRequest.Retake -> {
@@ -760,6 +768,7 @@ fun CameraScannerScreen(
                 quads.remove(oldKey); filters.remove(oldKey); adjustments.remove(oldKey)
                 quads[fresh.toString()] = CropQuad.DEFAULT
                 googlePageKeys = googlePageKeys.filter { it != oldKey } + fresh.toString()
+                startAsGooglePages(listOf(fresh.toString()))
                 deleteInBackground(File(old.path.orEmpty()))
             }
         }
