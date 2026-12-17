@@ -31,10 +31,21 @@ fun <T> ThemeTransition(target: T, content: @Composable (theme: T) -> Unit) {
     var frozenFrame by remember { mutableStateOf<ImageBitmap?>(null) }
     val fade = remember { Animatable(1f) }
     val layer = rememberGraphicsLayer()
+    var recording by remember { mutableStateOf(false) }
 
+    // With animations off the theme just switches: no frame is frozen and no fade runs.
+    val motion = rememberMotionEnabled()
     LaunchedEffect(target) {
         if (target == current) return@LaunchedEffect
+        if (!motion) {
+            current = target
+            return@LaunchedEffect
+        }
         try {
+            // Record one frame of the old theme first: the callbacks run before a frame is drawn, so it takes two.
+            recording = true
+            withFrameNanos { }
+            withFrameNanos { }
             frozenFrame = runCatching { layer.toImageBitmap() }.getOrNull()
             fade.snapTo(1f)
             current = target
@@ -45,6 +56,7 @@ fun <T> ThemeTransition(target: T, content: @Composable (theme: T) -> Unit) {
         } finally {
             // Also on cancellation (a second quick toggle), so a frozen frame is never left on screen.
             frozenFrame = null
+            recording = false
         }
     }
 
@@ -53,8 +65,14 @@ fun <T> ThemeTransition(target: T, content: @Composable (theme: T) -> Unit) {
             Modifier
                 .fillMaxSize()
                 .drawWithContent {
-                    layer.record { this@drawWithContent.drawContent() }
-                    drawLayer(layer)
+                    // The layer is only recorded while the fade runs (a frame is frozen from it just before): drawing
+                    // the whole app into an extra layer on every frame at other times cost memory and time for nothing.
+                    if (recording) {
+                        layer.record { this@drawWithContent.drawContent() }
+                        drawLayer(layer)
+                    } else {
+                        drawContent()
+                    }
                 }
         ) {
             content(current)

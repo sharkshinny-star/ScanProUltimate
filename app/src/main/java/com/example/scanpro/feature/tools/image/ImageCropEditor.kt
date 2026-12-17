@@ -38,6 +38,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import com.example.scanpro.core.ui.DiscardEditsDialog
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -159,10 +160,18 @@ internal fun ImageCropEditor(sourcePath: String, onDismiss: () -> Unit, onConfir
         top = (1f - h) / 2f; bottom = top + h
     }
 
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    // Back or Close after turning, flipping or moving the frame asks before the changes are thrown away.
+    val edited = rotation != 0 || flip || ratioIndex != 0 || left != 0f || top != 0f || right != 1f || bottom != 1f
+    var confirmClose by rememberSaveable { mutableStateOf(false) }
+    val requestClose = { if (edited) confirmClose = true else onDismiss() }
+    if (confirmClose) {
+        DiscardEditsDialog(onKeepEditing = { confirmClose = false }, onDiscard = { confirmClose = false; onDismiss() })
+    }
+
+    Dialog(onDismissRequest = requestClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Column(Modifier.fillMaxSize().background(EditorBackground).statusBarsPadding().navigationBarsPadding()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onDismiss) {
+                IconButton(onClick = requestClose) {
                     Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_close), tint = EditorText)
                 }
                 Text(

@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import com.example.scanpro.navigation.ScanButtonRaise
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -377,7 +378,8 @@ internal fun HomeDashboard(
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize().widthIn(max = if (wide) 1100.dp else 720.dp),
-        contentPadding = PaddingValues(top = 8.dp, bottom = if (wide) 32.dp else 48.dp),
+        // The raised scan button stands ScanButtonRaise above the bar: the last row ends clear of it, titles included.
+        contentPadding = PaddingValues(top = 8.dp, bottom = if (wide) 32.dp else 48.dp + ScanButtonRaise),
         verticalArrangement = Arrangement.spacedBy(if (wide) 16.dp else 12.dp)
     ) {
         item(key = "search", contentType = "search") {

@@ -56,6 +56,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import com.example.scanpro.feature.tools.PREF_WM_TEXT
+import com.example.scanpro.feature.tools.PREF_WM_COLOUR
+import com.example.scanpro.feature.tools.PREF_WM_OPACITY
+import com.example.scanpro.feature.tools.PREF_WM_SIZE
+import com.example.scanpro.feature.tools.PREF_WM_ANGLE
+import com.example.scanpro.feature.tools.PREF_WM_TILED
+import com.example.scanpro.feature.tools.readToolInt
+import com.example.scanpro.feature.tools.readToolBool
+import com.example.scanpro.feature.tools.readToolFloat
+import com.example.scanpro.feature.tools.saveToolInt
+import com.example.scanpro.feature.tools.saveToolBool
+import com.example.scanpro.feature.tools.saveToolFloat
+import com.example.scanpro.data.prefs.ToolUiPrefs
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -142,19 +155,26 @@ internal fun WatermarkEditor(
             searched = true
         }
     }
-    var text by rememberSaveable { mutableStateOf("CONFIDENTIAL") }
-    var colourIndex by rememberSaveable { mutableIntStateOf(1) }
-    var opacity by rememberSaveable { mutableFloatStateOf(30f) }
-    var sizePt by rememberSaveable { mutableFloatStateOf(54f) }
-    var angle by rememberSaveable { mutableFloatStateOf(45f) }
-    var tiled by rememberSaveable { mutableStateOf(false) }
+    // The options of the last run come back (Watermark remembers them); closing without touching them just closes.
+    val startText = remember { ToolUiPrefs(context).getString(PREF_WM_TEXT, null)?.takeIf { it.isNotBlank() } ?: "CONFIDENTIAL" }
+    val startColour = remember { readToolInt(context, PREF_WM_COLOUR, SWATCHES.indices.toList(), 1) }
+    val startOpacity = remember { readToolFloat(context, PREF_WM_OPACITY, 30f).coerceIn(10f, 90f) }
+    val startSize = remember { readToolFloat(context, PREF_WM_SIZE, 54f).coerceIn(16f, 120f) }
+    val startAngle = remember { readToolFloat(context, PREF_WM_ANGLE, 45f).let { saved -> ANGLES.firstOrNull { it == saved } ?: 45f } }
+    val startTiled = remember { readToolBool(context, PREF_WM_TILED, false) }
+    var text by rememberSaveable { mutableStateOf(startText) }
+    var colourIndex by rememberSaveable { mutableIntStateOf(startColour) }
+    var opacity by rememberSaveable { mutableFloatStateOf(startOpacity) }
+    var sizePt by rememberSaveable { mutableFloatStateOf(startSize) }
+    var angle by rememberSaveable { mutableFloatStateOf(startAngle) }
+    var tiled by rememberSaveable { mutableStateOf(startTiled) }
     var cx by rememberSaveable { mutableFloatStateOf(0.5f) }
     var cy by rememberSaveable { mutableFloatStateOf(0.5f) }
     var allPages by rememberSaveable { mutableStateOf(true) }
     var range by rememberSaveable { mutableStateOf("") }
     // Back or Close after choosing a text, colour, size or place asks first (E07); untouched choices just close.
-    val changed = !removing && (text != "CONFIDENTIAL" || colourIndex != 1 || opacity != 30f || sizePt != 54f || angle != 45f ||
-        tiled || cx != 0.5f || cy != 0.5f || !allPages || range.isNotEmpty())
+    val changed = !removing && (text != startText || colourIndex != startColour || opacity != startOpacity || sizePt != startSize ||
+        angle != startAngle || tiled != startTiled || cx != 0.5f || cy != 0.5f || !allPages || range.isNotEmpty())
     var confirmClose by rememberSaveable { mutableStateOf(false) }
     val requestClose = { if (changed) confirmClose = true else onDismiss() }
 
@@ -270,6 +290,12 @@ internal fun WatermarkEditor(
                             Text(stringResource(R.string.wm_remove_action), fontWeight = FontWeight.SemiBold)
                         } else Button(
                             onClick = {
+                                ToolUiPrefs(context).putString(PREF_WM_TEXT, text.trim())
+                                saveToolInt(context, PREF_WM_COLOUR, colourIndex)
+                                saveToolFloat(context, PREF_WM_OPACITY, opacity)
+                                saveToolFloat(context, PREF_WM_SIZE, sizePt)
+                                saveToolFloat(context, PREF_WM_ANGLE, angle)
+                                saveToolBool(context, PREF_WM_TILED, tiled)
                                 onConfirm(
                                     WatermarkConfig(
                                         text = text.trim(),

@@ -13,6 +13,23 @@ import com.example.scanpro.feature.tools.ToolPage
 import com.example.scanpro.feature.tools.ToolSection
 import com.example.scanpro.feature.tools.edit.fontOf
 import com.example.scanpro.feature.tools.rememberPdfFacts
+import com.example.scanpro.feature.tools.PREF_PN_POSITION
+import com.example.scanpro.feature.tools.PREF_PN_FORMAT
+import com.example.scanpro.feature.tools.PREF_PN_SKIP_COVER
+import com.example.scanpro.feature.tools.PREF_PN_COUNT_COVER
+import com.example.scanpro.feature.tools.PREF_PN_FONT
+import com.example.scanpro.feature.tools.PREF_PN_BOLD
+import com.example.scanpro.feature.tools.PREF_PN_ITALIC
+import com.example.scanpro.feature.tools.PREF_PN_UNDERLINE
+import com.example.scanpro.feature.tools.PREF_PN_SIZE
+import com.example.scanpro.feature.tools.PREF_PN_COLOUR
+import com.example.scanpro.feature.tools.readToolChoice
+import com.example.scanpro.feature.tools.readToolBool
+import com.example.scanpro.feature.tools.readToolFloat
+import com.example.scanpro.feature.tools.saveToolChoice
+import com.example.scanpro.feature.tools.saveToolBool
+import com.example.scanpro.feature.tools.saveToolFloat
+import com.example.scanpro.feature.tools.saveToolInt
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextDecoration
@@ -58,6 +75,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import com.example.scanpro.data.prefs.ToolUiPrefs
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -125,17 +143,17 @@ internal fun PageNumbersPdfDialog(
 ) {
     val context = LocalContext.current
     val facts by rememberPdfFacts(uri)
-    var position by rememberSaveable { mutableStateOf(PageNumberPosition.BOTTOM_CENTER) }
-    var format by rememberSaveable { mutableStateOf(PageNumberFormat.PAGE_N_OF_M) }
-    var skipCover by rememberSaveable { mutableStateOf(false) }
-    var countCover by rememberSaveable { mutableStateOf(true) }
+    var position by rememberSaveable { mutableStateOf(readToolChoice(context, PREF_PN_POSITION, PageNumberPosition.BOTTOM_CENTER)) }
+    var format by rememberSaveable { mutableStateOf(readToolChoice(context, PREF_PN_FORMAT, PageNumberFormat.PAGE_N_OF_M)) }
+    var skipCover by rememberSaveable { mutableStateOf(readToolBool(context, PREF_PN_SKIP_COVER, false)) }
+    var countCover by rememberSaveable { mutableStateOf(readToolBool(context, PREF_PN_COUNT_COVER, true)) }
     // Style (F242): font, bold / italic / underline, size and colour, all shown live on the page and in the close-up.
-    var font by rememberSaveable { mutableStateOf(PageNumberFont.SANS) }
-    var bold by rememberSaveable { mutableStateOf(false) }
-    var italic by rememberSaveable { mutableStateOf(false) }
-    var underline by rememberSaveable { mutableStateOf(false) }
-    var sizePt by rememberSaveable { mutableFloatStateOf(11f) }
-    var colourArgb by rememberSaveable { mutableIntStateOf(DEFAULT_PAGE_NUMBER_COLOUR) }
+    var font by rememberSaveable { mutableStateOf(readToolChoice(context, PREF_PN_FONT, PageNumberFont.SANS)) }
+    var bold by rememberSaveable { mutableStateOf(readToolBool(context, PREF_PN_BOLD, false)) }
+    var italic by rememberSaveable { mutableStateOf(readToolBool(context, PREF_PN_ITALIC, false)) }
+    var underline by rememberSaveable { mutableStateOf(readToolBool(context, PREF_PN_UNDERLINE, false)) }
+    var sizePt by rememberSaveable { mutableFloatStateOf(readToolFloat(context, PREF_PN_SIZE, 11f)) }
+    var colourArgb by rememberSaveable { mutableIntStateOf(ToolUiPrefs(context).getInt(PREF_PN_COLOUR, DEFAULT_PAGE_NUMBER_COLOUR)) }
     // Bates numbering (N11): in place of a page-number format, a prefix and a running number on every numbered page.
     var batesOn by rememberSaveable { mutableStateOf(false) }
     var batesPrefix by rememberSaveable { mutableStateOf("") }
@@ -229,7 +247,12 @@ internal fun PageNumbersPdfDialog(
             }
         ),
         actionIcon = Icons.Default.FormatListNumbered,
-        onAction = { if (removeOnly) onRemove() else onConfirm(config) },
+        onAction = {
+            if (removeOnly) onRemove() else {
+                rememberPageNumberStyle(context, config)
+                onConfirm(config)
+            }
+        },
         actionEnabled = removeOnly || problem == null,
         actionSupport = if (removeOnly) null else problem ?: if (pages != null) pluralStringResource(R.plurals.pages_numbers_numbered, numbered, numbered) else null,
         demoToolId = "page_numbers",
@@ -570,3 +593,17 @@ private fun NumberStyleControls(
 private const val EXISTING_REPLACE = 0
 private const val EXISTING_ADD = 1
 private const val EXISTING_REMOVE = 2
+
+/** Keeps the options of a run, so the next Page numbers starts where this one ended. */
+internal fun rememberPageNumberStyle(context: android.content.Context, config: PageNumbersConfig) {
+    saveToolChoice(context, PREF_PN_POSITION, config.position)
+    saveToolChoice(context, PREF_PN_FORMAT, config.format)
+    saveToolBool(context, PREF_PN_SKIP_COVER, config.skipFirstPage)
+    saveToolBool(context, PREF_PN_COUNT_COVER, config.countCover)
+    saveToolChoice(context, PREF_PN_FONT, config.font)
+    saveToolBool(context, PREF_PN_BOLD, config.bold)
+    saveToolBool(context, PREF_PN_ITALIC, config.italic)
+    saveToolBool(context, PREF_PN_UNDERLINE, config.underline)
+    saveToolFloat(context, PREF_PN_SIZE, config.fontSizePt)
+    saveToolInt(context, PREF_PN_COLOUR, config.colourArgb)
+}

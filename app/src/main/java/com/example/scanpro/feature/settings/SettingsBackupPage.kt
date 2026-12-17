@@ -11,6 +11,9 @@ import androidx.compose.material.icons.rounded.AutoDelete
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.SettingsBackupRestore
+import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.NotificationsOff
+import com.example.scanpro.core.designsystem.TileTone
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -42,10 +45,13 @@ internal fun BackupPage(
     snackbarHostState: SnackbarHostState,
     onBackupAll: (Uri, String) -> Unit,
     onRestoreBackup: (Uri, String) -> Unit,
-    onRecoverLibrary: () -> Unit
+    onRecoverLibrary: () -> Unit,
+    /** The Backup reminder switch lives here (it was on the Notifications page); the permission flow is shared with that page. */
+    notifications: NotificationSettings = NotificationSettings()
 ) = SettingsPageColumn {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val asker = rememberNotificationAsker(notifications)
     var backupFolder by rememberSaveable { mutableStateOf<Uri?>(null) }
     var backupIntroOpen by rememberSaveable { mutableStateOf(false) }
     var backupToRestore by rememberSaveable { mutableStateOf<Uri?>(null) }
@@ -117,6 +123,25 @@ internal fun BackupPage(
     }
 
     ScheduledBackupSection()
+
+    SettingsGroup {
+        if (!notifications.canPost) {
+            SettingsRow(
+                title = stringResource(R.string.settings_notifications_off_title),
+                icon = Icons.Rounded.NotificationsOff,
+                tone = TileTone.Rose,
+                summary = stringResource(R.string.settings_notifications_off_body),
+                onClick = asker.askFromRow
+            )
+        }
+        SettingsSwitchRow(
+            title = stringResource(R.string.settings_notify_backup_title),
+            icon = Icons.Rounded.Notifications,
+            summary = stringResource(R.string.settings_notify_backup_body),
+            checked = notifications.canPost && notifications.backup,
+            onCheckedChange = asker.enabling(notifications.onBackupChange)
+        )
+    }
 
     SettingsGroup(header = stringResource(R.string.settings_group_advanced)) {
         SettingsRow(

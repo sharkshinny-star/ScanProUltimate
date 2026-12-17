@@ -1162,7 +1162,7 @@ class PdfToolsViewModel @Inject constructor(
 
     fun resizeImage(uri: Uri, config: ImageResizeConfig) =
         launchTool(R.string.tools_progress_resizing_img, R.string.tools_err_resize_img) {
-            val out = named(uri, "resized_${config.targetWidth}x${config.targetHeight}", config.outputFormat.extension)
+            val out = named(uri, ToolOutputNames.resized(config.targetWidth, config.targetHeight), config.outputFormat.extension)
             ImageToolsEngine.resizeImage(context, uri, config, out, ::report).also { deleteOwnedPrecrop(uri) }
         }
 
@@ -1263,14 +1263,14 @@ class PdfToolsViewModel @Inject constructor(
     /** Takes the watermark out of the PDF (F295). */
     fun removeWatermark(uri: Uri): Unit =
         launchTool(R.string.tools_progress_removing_watermark, R.string.tools_err_remove_watermark, Repeat("watermark") { removeWatermark(it) }) {
-            val out = named(uri, "no_watermark", "pdf")
+            val out = named(uri, ToolOutputNames.WATERMARK_REMOVED, "pdf")
             PdfStampTools.removeWatermarkFile(context, uri, out, ::report)
         }
 
     /** Takes the page numbers out of the PDF and adds none (F295). */
     fun removePageNumbers(uri: Uri): Unit =
         launchTool(R.string.tools_progress_page_numbers, R.string.tools_err_page_numbers, Repeat("page_numbers") { removePageNumbers(it) }) {
-            val out = named(uri, "no_page_numbers", "pdf")
+            val out = named(uri, ToolOutputNames.PAGE_NUMBERS_REMOVED, "pdf")
             PdfStampTools.removePageNumbersFile(context, uri, out, ::report)
         }
 
@@ -1278,12 +1278,6 @@ class PdfToolsViewModel @Inject constructor(
         launchTool(R.string.tools_progress_page_numbers, R.string.tools_err_page_numbers, Repeat("page_numbers") { addPageNumbers(it, config) }) {
             val out = named(uri, "numbered", "pdf")
             PdfToolsEngine.addPageNumbers(context, uri, config, out, ::report)
-        }
-
-    fun extractText(uri: Uri) =
-        launchTool(R.string.tools_progress_extracting_text, R.string.tools_err_pdf2text) {
-            val out = named(uri, "extracted_text", "txt")
-            PdfToolsEngine.extractText(context, uri, out, ::report)
         }
 
     suspend fun inspectImage(uri: Uri): ImageMetadata? = withContext(Dispatchers.IO) {
@@ -1318,7 +1312,7 @@ class PdfToolsViewModel @Inject constructor(
     }
 
     fun greyscale(uri: Uri): Unit = launchTool(R.string.tools_grey_progress, R.string.tools_grey_err_failed, Repeat("greyscale") { greyscale(it) }) {
-        PdfCleanupTools.greyscale(context, uri, named(uri, "greyscale"), ::report)
+        PdfCleanupTools.greyscale(context, uri, named(uri, ToolOutputNames.GREYSCALED), ::report)
     }
 
     /**
@@ -1424,7 +1418,7 @@ class PdfToolsViewModel @Inject constructor(
 
     fun headerFooter(uri: Uri, config:PdfHeaderFooterTools.HeaderFooterConfig): Unit =
         launchTool(R.string.tools_hf_progress, R.string.tools_hf_err_failed, Repeat("header_footer") { headerFooter(it, config) }) {
-            PdfHeaderFooterTools.headerFooter(context, uri, config, named(uri, "header footer"), ::report)
+            PdfHeaderFooterTools.headerFooter(context, uri, config, named(uri, ToolOutputNames.HEADER_FOOTER), ::report)
         }
 
     fun redactBoxes(uri: Uri, boxes: List<PdfRedactTools.DrawnBox>) =
@@ -1441,7 +1435,7 @@ class PdfToolsViewModel @Inject constructor(
     /** PDF/A export (N6): a copy made for PDF/A-2b, with a note of what had to change. */
     fun exportPdfA(uri: Uri): Unit =
         launchTool(R.string.pdfa_progress, R.string.pdfa_err_failed, Repeat("pdfa") { exportPdfA(it) }) {
-            val result = PdfAExportTools.export(context, uri, named(uri, "PDF-A"), context.getString(R.string.app_name), ::report)
+            val result = PdfAExportTools.export(context, uri, named(uri, ToolOutputNames.PDF_A), context.getString(R.string.app_name), ::report)
             // PDF/A forbids encryption (ISO 19005-2, 6.1.3): a copy made from an unlocked protected PDF is not locked
             // again, and the result says so, instead of being re-encrypted into a file that is no longer PDF/A.
             if (reprotectPassword == null) result

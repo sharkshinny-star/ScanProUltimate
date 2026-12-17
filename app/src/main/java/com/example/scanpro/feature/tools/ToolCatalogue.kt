@@ -46,6 +46,8 @@ import androidx.compose.material.icons.filled.HighlightAlt
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.Collections
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.QrCode2
+import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.AddPhotoAlternate
 import androidx.compose.material.icons.filled.CleaningServices
 import androidx.compose.runtime.getValue
@@ -126,6 +128,12 @@ internal fun organiserModeFor(tool: String): String? = when (tool) {
 
 /** The tile that takes pictures or an Office file and opens Images to PDF or Office to PDF to match (P3-2). */
 internal const val CONVERT_TO_PDF_ID = "convert_pdf"
+
+/** Make a QR code: opens the generator screen (no file to pick), so it is no tool for a PDF's "Use with" menu. */
+internal const val QR_GENERATOR_ID = "qr_generator"
+
+/** Translate PDF: asks for a PDF first, then translates its text on the device. */
+internal const val TRANSLATE_ID = "translate"
 
 /** Which existing tool a Convert to PDF pick goes to. */
 internal enum class ConvertToPdfRoute { IMAGES, OFFICE, MIXED, MANY_OFFICE }
@@ -247,7 +255,9 @@ internal val TOOL_SECTIONS = listOf(
             PdfToolCard("pdf2text", R.string.tools_card_pdf2text, Icons.AutoMirrored.Filled.Article, TileTone.Teal, label = R.string.tools_tile_pdf2text),
             PdfToolCard("pdf2excel", R.string.tools_card_pdf2excel, Icons.Default.TableChart, TileTone.Teal, beta = true),
             PdfToolCard("extract_images", R.string.tools_card_extract_images, Icons.Default.Collections, TileTone.Coral),
-            PdfToolCard("pdfa", R.string.tools_card_pdfa, Icons.Default.Archive, TileTone.Slate, label = R.string.tools_tile_pdfa)
+            PdfToolCard("pdfa", R.string.tools_card_pdfa, Icons.Default.Archive, TileTone.Slate, label = R.string.tools_tile_pdfa),
+            PdfToolCard(TRANSLATE_ID, R.string.tools_card_translate, Icons.Default.Translate, TileTone.Violet, label = R.string.doc_translate),
+            PdfToolCard(QR_GENERATOR_ID, R.string.qr_generator_title, Icons.Default.QrCode2, TileTone.Slate, label = R.string.scan_qr_code)
         ),
         subtitle = R.string.tools_subtitle_convert
     ),
@@ -275,7 +285,7 @@ internal val TOOL_SECTIONS = listOf(
 internal val VIEWER_TOOL = PdfToolCard("viewer", R.string.tools_card_viewer, Icons.Default.Visibility, TileTone.Slate)
 
 /** Every tool, for the "Use with a tool" menu on a recent PDF. */
-internal val PDF_TOOLS = TOOL_SECTIONS.filter { it.id != IMAGE_SECTION_ID }.flatMap { it.tools } + VIEWER_TOOL
+internal val PDF_TOOLS = TOOL_SECTIONS.filter { it.id != IMAGE_SECTION_ID }.flatMap { it.tools }.filter { it.id != QR_GENERATOR_ID } + VIEWER_TOOL
 
 /** Every tile, the image tools included: what a failed run or a finished file can be sent back into. */
 internal val ALL_TOOLS = TOOL_SECTIONS.flatMap { it.tools } + VIEWER_TOOL

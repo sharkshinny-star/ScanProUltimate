@@ -77,6 +77,7 @@ internal fun toolIntro(toolId: String): ToolIntro? = when (toolId) {
     "header_footer" -> ToolIntro(R.string.hint_tool_header_footer, HintInput.Pdf)
     "extract_images" -> ToolIntro(R.string.hint_tool_extract_images, HintInput.Pdf)
     "pdf_info" -> ToolIntro(R.string.hint_tool_pdf_info, HintInput.AnyFile)
+    TRANSLATE_ID -> ToolIntro(R.string.hint_tool_translate, HintInput.Pdf)
     else -> null
 }
 

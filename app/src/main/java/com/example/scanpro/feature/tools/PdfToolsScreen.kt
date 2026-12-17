@@ -7,6 +7,7 @@ import com.example.scanpro.feature.tools.convert.FileInfoScreen
 import com.example.scanpro.feature.tools.convert.ImagesToPdfDialog
 import com.example.scanpro.feature.tools.convert.OfficeToPdfPage
 import com.example.scanpro.feature.tools.convert.PdfAExportPage
+import com.example.scanpro.feature.tools.convert.TranslatePdfPage
 import com.example.scanpro.feature.tools.convert.PdfToImagesDialog
 import com.example.scanpro.feature.tools.convert.RepairPage
 import com.example.scanpro.feature.tools.convert.SanitisePdfPage
@@ -166,6 +167,8 @@ fun PdfToolsScreen(
     /** A PDF the viewer asked to open in one tool, until [onOpenRequestTaken] is called. */
     openRequest: ToolOpenRequest? = null,
     onOpenRequestTaken: () -> Unit = {},
+    /** Opens the QR code generator (its tile on the Tools page). */
+    onOpenQrGenerator: () -> Unit = {},
     viewModel: PdfToolsViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
@@ -626,6 +629,7 @@ fun PdfToolsScreen(
     val openTool: (PdfToolCard) -> Unit = { tool ->
         ui.selectedTool = tool.id
         when (tool.id) {
+            QR_GENERATOR_ID -> { ui.selectedTool = null; onOpenQrGenerator() }
             "merge", "compare", "batch" -> multiPdfPicker.launchOrExplain(context, arrayOf("application/pdf"))
             "img2pdf" -> imagesPicker.launchOrExplain(context, "image/*")
             "office" -> officePicker.launchOrExplain(context, OFFICE_MIME_TYPES)
@@ -1250,6 +1254,12 @@ fun PdfToolsScreen(
                 }
             }
 
+            if (ui.showTranslatePage && uri != null) {
+                optionsMemory.SaveableStateProvider("showTranslatePage") {
+                    TranslatePdfPage(uri = uri, onDismiss = { ui.showTranslatePage = false; viewModel.forgetUnlockedSource() })
+                }
+            }
+
             if (ui.showSanitisePage && uri != null) {
                 optionsMemory.SaveableStateProvider("showSanitisePage") {
                     SanitisePdfPage(
@@ -1521,7 +1531,7 @@ private val RETRYABLE_TOOLS = setOf(
     "watermark", "crop_img", "compress_img", "resize_img", "enhance_img", "img2text", "pdf2text", "pdf2excel",
     "blank_pages", "greyscale", "invert_pdf", "edit_pdf", "flatten", "extract_images", "pdf_info", "crop_pdf", "redact", "redact_box", "annotate", "fill_scan", "straighten", "nup", "header_footer",
     "add_image", ADD_SCAN_ID, "sanitise",
-    "bookmarks", "pdfa"
+    "bookmarks", "pdfa", TRANSLATE_ID
 )
 
 /** Tools whose input is a picture, not a PDF: their failures are never offered Repair. */
@@ -1635,6 +1645,7 @@ private val OPTION_PAGES = listOf(
     "showCompareDialog",
     "showHeaderFooterDialog",
     "showSanitisePage",
+    "showTranslatePage",
     "showCropPdfDialog",
     "showRedactDialog",
     "showInvertDialog",

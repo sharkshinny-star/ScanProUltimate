@@ -330,20 +330,20 @@ class SettingsStore @Inject constructor(@ApplicationContext private val context:
     private val keyLastBackupReminderAt = longPreferencesKey("last_backup_reminder_at")
 
     /** A job that finished while the app was out of sight. On by default: it answers the user's own request. */
-    val notifyFinished: Flow<Boolean> = preferences.map { it[keyNotifyFinished] ?: true }
+    val notifyFinished: Flow<Boolean> = preferences.map { it[keyNotifyFinished] ?: DEFAULT_NOTIFY_FINISHED }
     /** A job that failed while the app was out of sight. On by default, for the same reason. */
-    val notifyFailures: Flow<Boolean> = preferences.map { it[keyNotifyFailures] ?: true }
+    val notifyFailures: Flow<Boolean> = preferences.map { it[keyNotifyFailures] ?: DEFAULT_NOTIFY_FAILURES }
     /** A day before documents leave the recycle bin for good. Off until the user asks for it. */
     // On by default: documents are never removed for good without a word (E03, CLAUDE.md).
-    val notifyTrash: Flow<Boolean> = preferences.map { it[keyNotifyTrash] ?: true }
+    val notifyTrash: Flow<Boolean> = preferences.map { it[keyNotifyTrash] ?: DEFAULT_NOTIFY_TRASH }
     /** A reminder when no backup was made for a month. Off until the user asks for it. */
-    val notifyBackup: Flow<Boolean> = preferences.map { it[keyNotifyBackup] ?: false }
+    val notifyBackup: Flow<Boolean> = preferences.map { it[keyNotifyBackup] ?: DEFAULT_NOTIFY_BACKUP }
     /**
      * Drink-water reminders through the day ([com.example.scanpro.core.notifications.HydrationSchedule]). On by
      * default (owner request, 2026-11-16); the switch and the timings are in Settings > Notifications.
      */
     // Off until the user turns them on: an unrelated reminder from a scanner is a surprise (E02).
-    val hydrationReminders: Flow<Boolean> = preferences.map { it[keyHydrationReminders] ?: false }
+    val hydrationReminders: Flow<Boolean> = preferences.map { it[keyHydrationReminders] ?: DEFAULT_HYDRATION_REMINDERS }
     suspend fun setHydrationReminders(value: Boolean) { context.scanProSettings.edit { it[keyHydrationReminders] = value } }
     /** When the reminders fall: the first of the day, the time after which there are none, and the gap between them. */
     val hydrationTiming: Flow<HydrationSchedule.Timing> = preferences.map {
@@ -380,6 +380,16 @@ class SettingsStore @Inject constructor(@ApplicationContext private val context:
 
 /** 30 days, as in most phones' Files and Photos apps: 7 left too little time to notice a mistake (E03). */
 const val DEFAULT_TRASH_RETENTION_DAYS = 30
+
+/**
+ * What the notification switches read before anything is saved. The store and the settings screen's first frame both
+ * use these, so a switch cannot start in one state and flip to the other once the saved value arrives.
+ */
+const val DEFAULT_NOTIFY_FINISHED = true
+const val DEFAULT_NOTIFY_FAILURES = true
+const val DEFAULT_NOTIFY_TRASH = true
+const val DEFAULT_NOTIFY_BACKUP = false
+const val DEFAULT_HYDRATION_REMINDERS = false
 
 /** The theme until the user picks one: Light mode by default. */
 val DEFAULT_THEME_MODE = ThemeMode.LIGHT

@@ -65,7 +65,7 @@ internal enum class SettingsPage(@StringRes val title: Int, val icon: ImageVecto
     APPEARANCE(R.string.settings_section_appearance, Icons.Rounded.Palette, TileTone.Violet, 0,
         listOf(R.string.settings_theme_title, R.string.settings_palette_title, R.string.settings_app_language)),
     NOTIFICATIONS(R.string.settings_section_notifications, Icons.Rounded.Notifications, TileTone.Amber, 0,
-        listOf(R.string.settings_notify_finished_title, R.string.settings_notify_backup_title)),
+        listOf(R.string.settings_notify_finished_title, R.string.settings_notify_failures_title)),
     BACKUP(R.string.settings_section_backup, Icons.Rounded.Backup, TileTone.Teal, 1,
         listOf(R.string.settings_backup_all, R.string.settings_restore_backup)),
     RECYCLE_BIN(R.string.settings_section_recycle_bin, Icons.Rounded.Delete, TileTone.Slate, 1,
@@ -100,6 +100,8 @@ internal class SettingsOverview(
     val storageBytes: Long,
     val lastBackupAt: Long,
     val canPostNotifications: Boolean,
+    /** Whether any notice on the Notifications page is switched on (the page summary says so when none is). */
+    val anyNotificationOn: Boolean = true,
     /** PDFs from older versions that are far larger than needed; null when there are none. */
     val reclaimable: OversizedPdfs?,
     val busy: Boolean,
@@ -148,7 +150,11 @@ private fun pageSummary(page: SettingsPage, overview: SettingsOverview): String?
         recycleBinCountText(overview.trashCount),
         pluralStringResource(R.plurals.settings_trash_retention_days, overview.trashRetentionDays, overview.trashRetentionDays)
     )
-    SettingsPage.NOTIFICATIONS -> if (overview.canPostNotifications) null else stringResource(R.string.settings_notifications_off_title)
+    SettingsPage.NOTIFICATIONS -> when {
+        !overview.canPostNotifications -> stringResource(R.string.settings_notifications_off_title)
+        !overview.anyNotificationOn -> stringResource(R.string.settings_notifications_all_off)
+        else -> null
+    }
     SettingsPage.ABOUT -> stringResource(R.string.settings_version, DISPLAY_VERSION)
     SettingsPage.SCANNING -> scanningSummary(overview.defaultScanMode, overview.pdfQuality, overview.defaultOcrScript)
     else -> null

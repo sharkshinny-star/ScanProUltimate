@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tools_result_more">ಇನ್ನಷ್ಟು</string>
+    <string name="tools_card_translate">PDF ಅನುವಾದಿಸಿ</string>
+    <string name="tools_desc_translate">ಪಠ್ಯವನ್ನು ಬೇರೆ ಭಾಷೆಗೆ ಅನುವಾದಿಸಿ</string>
+    <string name="tools_desc_qr">ಲಿಂಕ್ ಅಥವಾ ಪಠ್ಯದಿಂದ ಕೋಡ್ ಮಾಡಿ</string>
+    <string name="tools_translate_body">ಈ PDF ನ ಪಠ್ಯವನ್ನು ನೀವು ಆರಿಸಿದ ಭಾಷೆಗೆ ನಿಮ್ಮ ಫೋನ್‌ನಲ್ಲೇ ಅನುವಾದಿಸುತ್ತದೆ. ಒಂದು ಭಾಷೆಗೆ ಮೊದಲ ಬಾರಿ ಅದರ ಭಾಷಾ ಪ್ಯಾಕ್ ಡೌನ್‌ಲೋಡ್ ಆಗುತ್ತದೆ.</string>
+    <string name="tools_translate_no_text">ಈ PDF ನಲ್ಲಿ ಅನುವಾದಿಸಲು ಪಠ್ಯವಿಲ್ಲ. ಮೊದಲು ಇದನ್ನು ಹುಡುಕಬಹುದಾದಂತೆ ಮಾಡಿ, ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.</string>
+    <string name="settings_notifications_all_off">ಎಲ್ಲಾ ಅಧಿಸೂಚನೆಗಳು ಆಫ್ ಆಗಿವೆ</string>
+    <string name="settings_ocr_scripts_note">ಲ್ಯಾಟಿನ್, ದೇವನಾಗರಿ, ಚೈನೀಸ್, ಜಪಾನೀಸ್ ಮತ್ತು ಕೊರಿಯನ್ ಲಿಪಿಗಳನ್ನು ಓದಲಾಗುತ್ತದೆ. ತಮಿಳು, ತೆಲುಗು, ಕನ್ನಡ ಮತ್ತು ಮಲಯಾಳಂ ಇನ್ನೂ ಗುರುತಿಸಲಾಗುವುದಿಲ್ಲ.</string>
+    <string name="hint_tool_translate">PDF ನ ಪಠ್ಯವನ್ನು ನಿಮ್ಮ ಫೋನ್‌ನಲ್ಲೇ ಬೇರೆ ಭಾಷೆಗೆ ಅನುವಾದಿಸಿ.</string>
+</resources>

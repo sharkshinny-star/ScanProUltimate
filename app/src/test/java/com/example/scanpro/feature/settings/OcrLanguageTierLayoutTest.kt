@@ -51,7 +51,7 @@ class OcrLanguageTierLayoutTest {
                 }
             }
         }
-        rule.onNodeWithText("Text recognition language").performScrollTo().performClick()
+        rule.onNodeWithText("Text recognition script").performScrollTo().performClick()
         rule.waitForIdle()
     }
 

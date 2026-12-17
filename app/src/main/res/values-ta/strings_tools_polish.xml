@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tools_result_more">மேலும்</string>
+    <string name="tools_card_translate">PDF-ஐ மொழிபெயர்</string>
+    <string name="tools_desc_translate">உரையை வேறு மொழியில் மொழிபெயர்</string>
+    <string name="tools_desc_qr">இணைப்பு அல்லது உரையிலிருந்து குறியீடு உருவாக்கு</string>
+    <string name="tools_translate_body">இந்த PDF-இன் உரையை நீங்கள் தேர்ந்தெடுக்கும் மொழிக்கு உங்கள் தொலைபேசியிலேயே மொழிபெயர்க்கிறது. ஒரு மொழிக்கு முதல் முறை அதன் மொழித் தொகுப்பு பதிவிறக்கப்படும்.</string>
+    <string name="tools_translate_no_text">இந்த PDF-இல் மொழிபெயர்க்க உரை இல்லை. முதலில் இதைத் தேடக்கூடியதாக ஆக்கி, மீண்டும் முயலவும்.</string>
+    <string name="settings_notifications_all_off">அனைத்து அறிவிப்புகளும் அணைக்கப்பட்டுள்ளன</string>
+    <string name="settings_ocr_scripts_note">லத்தீன், தேவநாகரி, சீனம், ஜப்பானியம், கொரியன் எழுத்துகள் படிக்கப்படும். தமிழ், தெலுங்கு, கன்னடம், மலையாளம் இன்னும் அறியப்படவில்லை.</string>
+    <string name="hint_tool_translate">PDF-இன் உரையை உங்கள் தொலைபேசியிலேயே வேறு மொழியில் மொழிபெயர்க்கவும்.</string>
+</resources>

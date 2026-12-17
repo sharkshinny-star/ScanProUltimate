@@ -7,7 +7,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoDelete
-import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.NotificationsOff
@@ -29,17 +28,22 @@ import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.TileTone
 import com.example.scanpro.core.notifications.HydrationSchedule
 import com.example.scanpro.core.util.findActivity
+import com.example.scanpro.data.DEFAULT_HYDRATION_REMINDERS
+import com.example.scanpro.data.DEFAULT_NOTIFY_BACKUP
+import com.example.scanpro.data.DEFAULT_NOTIFY_FAILURES
+import com.example.scanpro.data.DEFAULT_NOTIFY_FINISHED
+import com.example.scanpro.data.DEFAULT_NOTIFY_TRASH
 import java.util.Calendar
 import android.text.format.DateFormat
 
 /** The Notifications page's state and actions, gathered so the screen's signature stays readable. */
 data class NotificationSettings(
     val canPost: Boolean = true,
-    val finished: Boolean = true,
-    val failures: Boolean = true,
-    val trash: Boolean = false,
-    val backup: Boolean = false,
-    val water: Boolean = true,
+    val finished: Boolean = DEFAULT_NOTIFY_FINISHED,
+    val failures: Boolean = DEFAULT_NOTIFY_FAILURES,
+    val trash: Boolean = DEFAULT_NOTIFY_TRASH,
+    val backup: Boolean = DEFAULT_NOTIFY_BACKUP,
+    val water: Boolean = DEFAULT_HYDRATION_REMINDERS,
     val waterTiming: HydrationSchedule.Timing = HydrationSchedule.Timing(),
     val onFinishedChange: (Boolean) -> Unit = {},
     val onFailuresChange: (Boolean) -> Unit = {},
@@ -49,18 +53,25 @@ data class NotificationSettings(
     val onWaterTimingChange: (HydrationSchedule.Timing) -> Unit = {},
     val onPermissionResult: () -> Unit = {},
     val systemSettingsIntent: (() -> Intent)? = null
-)
+) {
+    /** Whether any notice on the Notifications page is switched on (the backup reminder is on the Backup page). */
+    val anyOn: Boolean get() = finished || failures || trash || water
+}
 
+/** What the permission flow gives a page with a notification switch: [enabling] wraps a switch's change, [askFromRow] is the "off" row's tap. */
+internal class NotificationAsker(val enabling: (((Boolean) -> Unit)) -> ((Boolean) -> Unit), val askFromRow: () -> Unit, val openSystemSettings: () -> Unit)
+
+/**
+ * The runtime notification permission (Android 13+) as the Notifications page and the Backup page's reminder use it:
+ * turning a notice on asks when needed and never opens Android System Settings by itself; only a tap on the
+ * "Notifications are off" row, refused with no dialog left to show (a permanent refusal), goes on to System Settings.
+ */
 @Composable
-internal fun NotificationsPage(state: NotificationSettings) = SettingsPageColumn {
+internal fun rememberNotificationAsker(state: NotificationSettings): NotificationAsker {
     val context = LocalContext.current
     val openSystemSettings: () -> Unit = {
         state.systemSettingsIntent?.let { runCatching { context.startActivity(it()) } }
     }
-    // Asked once after the welcome on first launch (StartupPermissions); if refused there, asked again here when
-    // the user turns a notice on, without automatically opening Android System Settings.
-    // Only a tap on the "Notifications are off" row, refused with no dialog left to show (a permanent refusal),
-    // goes on to System Settings: otherwise that row, which says "Tap to allow them", would do nothing.
     var fromRow by remember { mutableStateOf(false) }
     // R259: read before the request too. A second "Don't allow" in a dialog that was shown also leaves no rationale,
     // so only "no rationale before and after" means Android refused without showing a dialog.
@@ -81,15 +92,34 @@ internal fun NotificationsPage(state: NotificationSettings) = SettingsPageColumn
             permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
     }
-    // Turning a notice on asks for the runtime notification permission on Android 13+ when needed,
-    // never automatically launching Android Settings.
-    fun enabling(change: (Boolean) -> Unit): (Boolean) -> Unit = { on ->
-        change(on)
-        if (on && !state.canPost) {
-            fromRow = false
-            requestRuntimePermission()
-        }
-    }
+    return NotificationAsker(
+        enabling = { change ->
+            { on ->
+                change(on)
+                if (on && !state.canPost) {
+                    fromRow = false
+                    requestRuntimePermission()
+                }
+            }
+        },
+        askFromRow = {
+            if (Build.VERSION.SDK_INT >= 33) {
+                fromRow = true
+                requestRuntimePermission()
+            } else openSystemSettings()
+        },
+        openSystemSettings = openSystemSettings
+    )
+}
+
+@Composable
+internal fun NotificationsPage(state: NotificationSettings) = SettingsPageColumn {
+    val asker = rememberNotificationAsker(state)
+    val enabling = asker.enabling
+    val openSystemSettings = asker.openSystemSettings
+    // The switches show what will really happen: with notifications blocked in Android, nothing is delivered, so no
+    // switch reads "on" under the "Notifications are off" card (it used to show the stored choice).
+    val live = state.canPost
     if (!state.canPost) {
         // On its own card above the switches: tapping asks for permission on Android 13+, or opens System Settings on older versions.
         SettingsGroup {
@@ -98,12 +128,7 @@ internal fun NotificationsPage(state: NotificationSettings) = SettingsPageColumn
                 icon = Icons.Rounded.NotificationsOff,
                 tone = TileTone.Rose,
                 summary = stringResource(R.string.settings_notifications_off_body),
-                onClick = {
-                    if (Build.VERSION.SDK_INT >= 33) {
-                        fromRow = true
-                        requestRuntimePermission()
-                    } else openSystemSettings()
-                }
+                onClick = asker.askFromRow
             )
         }
     }
@@ -112,40 +137,33 @@ internal fun NotificationsPage(state: NotificationSettings) = SettingsPageColumn
             title = stringResource(R.string.settings_notify_finished_title),
             icon = Icons.Rounded.TaskAlt,
             summary = stringResource(R.string.settings_notify_finished_body),
-            checked = state.finished,
+            checked = live && state.finished,
             onCheckedChange = enabling(state.onFinishedChange)
         )
         SettingsSwitchRow(
             title = stringResource(R.string.settings_notify_failures_title),
             icon = Icons.Rounded.ErrorOutline,
             summary = stringResource(R.string.settings_notify_failures_body),
-            checked = state.failures,
+            checked = live && state.failures,
             onCheckedChange = enabling(state.onFailuresChange)
         )
         SettingsSwitchRow(
             title = stringResource(R.string.settings_notify_trash_title),
             icon = Icons.Rounded.AutoDelete,
             summary = stringResource(R.string.settings_notify_trash_body),
-            checked = state.trash,
+            checked = live && state.trash,
             onCheckedChange = enabling(state.onTrashChange)
-        )
-        SettingsSwitchRow(
-            title = stringResource(R.string.settings_notify_backup_title),
-            icon = Icons.Rounded.Backup,
-            summary = stringResource(R.string.settings_notify_backup_body),
-            checked = state.backup,
-            onCheckedChange = enabling(state.onBackupChange)
         )
         // Through the day at the times set in the group below: HydrationSchedule.
         SettingsSwitchRow(
             title = stringResource(R.string.settings_notify_water_title),
             icon = Icons.Rounded.WaterDrop,
             summary = stringResource(R.string.settings_notify_water_body),
-            checked = state.water,
+            checked = live && state.water,
             onCheckedChange = enabling(state.onWaterChange)
         )
     }
-    if (state.water) WaterTimingGroup(state.waterTiming, state.onWaterTimingChange)
+    if (live && state.water) WaterTimingGroup(state.waterTiming, state.onWaterTimingChange)
     if (state.systemSettingsIntent != null) {
         SettingsGroup {
             SettingsRow(

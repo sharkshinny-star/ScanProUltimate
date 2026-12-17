@@ -12,6 +12,11 @@ import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material.icons.rounded.Title
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.WbSunny
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -132,6 +137,14 @@ internal fun ScanningPage(
             onSelect = onDefaultOcrScriptChange,
             summary = stringResource(R.string.settings_ocr_language_subtitle, stringResource(defaultOcrScript.labelRes))
         ) { ocrScriptLabel(it, ocrTierOf(it)) }
+        // Which scripts there are, and which are missing (ML Kit has no model for them): said here so nobody picks Latin
+        // for a Tamil page and wonders why nothing is found.
+        Text(
+            stringResource(R.string.settings_ocr_scripts_note),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
+        )
     }
 
     SettingsGroup(header = stringResource(R.string.settings_group_advanced)) {

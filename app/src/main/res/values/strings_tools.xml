@@ -152,13 +152,13 @@
     <string name="tools_screen_title">PDF tools</string>
     <string name="tools_section_convert">Convert</string>
     <string name="tools_section_secure">Secure</string>
-    <string name="tools_tile_organize">Organise PDF</string>
+    <string name="tools_tile_organize">Organise pages</string>
     <string name="tools_card_fill">Fill form</string>
     <string name="tools_card_ocr">Make searchable</string>
     <string name="tools_card_compress">Compress</string>
     <string name="tools_card_merge">Merge PDF</string>
     <string name="tools_card_split">Split PDF</string>
-    <string name="tools_card_organize">Organise PDF</string>
+    <string name="tools_card_organize">Organise pages</string>
     <string name="tools_card_delete_pages">Delete pages</string>
     <string name="tools_delete_pages_hint">Tap each page you want to delete. Tap it again to keep it.</string>
     <plurals name="tools_delete_pages_action">
@@ -285,7 +285,7 @@
 
     <!-- Image Tools -->
     <string name="tools_section_image">Image tools</string>
-    <string name="tools_card_compress_img">Compress Image</string>
+    <string name="tools_card_compress_img">Compress image</string>
     <string name="tools_tile_compress_img">Compress</string>
     <string name="tools_card_convert_img">Convert Image</string>
     <string name="tools_tile_convert_img">Convert</string>
@@ -332,7 +332,7 @@
     <string name="tools_err_invalid_dimensions">Dimensions must be between 10 and 8000 pixels</string>
 
     <!-- Crop Image Tool & Pre-crop -->
-    <string name="tools_card_crop_img">Crop Image</string>
+    <string name="tools_card_crop_img">Crop image</string>
     <string name="tools_tile_crop_img">Crop</string>
     <string name="tools_crop_img_done">Cropped to %1$d × %2$d px (%3$s)</string>
     <string name="tools_compress_img_target_missed">Could not get it under %1$s without making it unreadable. The smallest version is %2$s (%3$d%% smaller).</string>

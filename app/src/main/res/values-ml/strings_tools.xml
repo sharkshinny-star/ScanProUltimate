@@ -121,13 +121,13 @@
     <string name="tools_screen_title">PDF ടൂളുകൾ</string>
     <string name="tools_section_convert">മാറ്റുക</string>
     <string name="tools_section_secure">സുരക്ഷ</string>
-    <string name="tools_tile_organize">PDF ക്രമീകരിക്കുക</string>
+    <string name="tools_tile_organize">പേജുകൾ ക്രമീകരിക്കുക</string>
     <string name="tools_card_fill">ഫോം പൂരിപ്പിക്കുക</string>
     <string name="tools_card_ocr">തിരയാവുന്നതാക്കുക</string>
     <string name="tools_card_compress">കംപ്രസ്</string>
     <string name="tools_card_merge">PDF ലയിപ്പിക്കുക</string>
     <string name="tools_card_split">PDF വിഭജിക്കുക</string>
-    <string name="tools_card_organize">PDF ക്രമീകരിക്കുക</string>
+    <string name="tools_card_organize">പേജുകൾ ക്രമീകരിക്കുക</string>
     <string name="tools_card_delete_pages">പേജുകൾ ഇല്ലാതാക്കുക</string>
     <string name="tools_delete_pages_hint">ഇല്ലാതാക്കേണ്ട ഓരോ പേജിലും ടാപ്പ് ചെയ്യുക. നിലനിർത്താൻ വീണ്ടും ടാപ്പ് ചെയ്യുക.</string>
     <plurals name="tools_delete_pages_action">

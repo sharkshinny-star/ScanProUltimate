@@ -11,6 +11,18 @@ import com.example.scanpro.feature.tools.ToolPage
 import com.example.scanpro.feature.tools.ToolSection
 import com.example.scanpro.feature.tools.image.ImageToolNotice
 import com.example.scanpro.feature.tools.rememberPdfFacts
+import com.example.scanpro.feature.tools.PREF_HF_HEADER
+import com.example.scanpro.feature.tools.PREF_HF_FOOTER
+import com.example.scanpro.feature.tools.PREF_HF_ALIGN
+import com.example.scanpro.feature.tools.PREF_HF_SKIP_FIRST
+import com.example.scanpro.feature.tools.PREF_HF_SIZE
+import com.example.scanpro.feature.tools.readToolBool
+import com.example.scanpro.feature.tools.readToolFloat
+import com.example.scanpro.feature.tools.saveToolBool
+import com.example.scanpro.feature.tools.saveToolFloat
+import com.example.scanpro.data.prefs.ToolUiPrefs
+import com.example.scanpro.core.ui.DiscardEditsDialog
+import androidx.compose.ui.platform.LocalContext
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.net.Uri
@@ -86,11 +98,29 @@ internal fun placeLine(raw: String, top: Boolean, config: PdfHeaderFooterTools.H
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun HeaderFooterDialog(uri: Uri, onDismiss: () -> Unit, onConfirm: (PdfHeaderFooterTools.HeaderFooterConfig) -> Unit) {
-    var header by rememberSaveable { mutableStateOf("") }
-    var footer by rememberSaveable { mutableStateOf("") }
-    var align by rememberSaveable { mutableStateOf(PdfHeaderFooterTools.Align.CENTER.name) }
-    var skipFirst by rememberSaveable { mutableStateOf(false) }
-    var sizePt by rememberSaveable { mutableFloatStateOf(10f) }
+    val context = LocalContext.current
+    // The last run's options come back; closing without changing them just closes.
+    val prefs = remember { ToolUiPrefs(context) }
+    val startHeader = remember { prefs.getString(PREF_HF_HEADER, null).orEmpty() }
+    val startFooter = remember { prefs.getString(PREF_HF_FOOTER, null).orEmpty() }
+    val startAlign = remember {
+        PdfHeaderFooterTools.Align.entries.firstOrNull { it.name == prefs.getString(PREF_HF_ALIGN, null) }?.name
+            ?: PdfHeaderFooterTools.Align.CENTER.name
+    }
+    val startSkip = remember { readToolBool(context, PREF_HF_SKIP_FIRST, false) }
+    val startSize = remember { readToolFloat(context, PREF_HF_SIZE, 10f).let { saved -> HF_SIZES.firstOrNull { it == saved } ?: 10f } }
+    var header by rememberSaveable { mutableStateOf(startHeader) }
+    var footer by rememberSaveable { mutableStateOf(startFooter) }
+    var align by rememberSaveable { mutableStateOf(startAlign) }
+    var skipFirst by rememberSaveable { mutableStateOf(startSkip) }
+    var sizePt by rememberSaveable { mutableFloatStateOf(startSize) }
+    // Back or Close after changing the text or style asks before throwing it away, as the other editors do.
+    val changed = header != startHeader || footer != startFooter || align != startAlign || skipFirst != startSkip || sizePt != startSize
+    var confirmClose by rememberSaveable { mutableStateOf(false) }
+    val requestClose = { if (changed) confirmClose = true else onDismiss() }
+    if (confirmClose) {
+        DiscardEditsDialog(onKeepEditing = { confirmClose = false }, onDiscard = { confirmClose = false; onDismiss() })
+    }
     val config = PdfHeaderFooterTools.HeaderFooterConfig(
         headerText = header,
         footerText = footer,
@@ -122,9 +152,16 @@ internal fun HeaderFooterDialog(uri: Uri, onDismiss: () -> Unit, onConfirm: (Pdf
 
     ToolPage(
         title = stringResource(R.string.tools_card_header_footer),
-        onClose = onDismiss,
+        onClose = requestClose,
         actionLabel = stringResource(R.string.tools_hf_action),
-        onAction = { onConfirm(config) },
+        onAction = {
+            prefs.putString(PREF_HF_HEADER, config.headerText)
+            prefs.putString(PREF_HF_FOOTER, config.footerText)
+            prefs.putString(PREF_HF_ALIGN, config.align.name)
+            saveToolBool(context, PREF_HF_SKIP_FIRST, config.skipFirstPage)
+            saveToolFloat(context, PREF_HF_SIZE, config.fontSizePt)
+            onConfirm(config)
+        },
         actionEnabled = config.hasAny && !onlyPageSkipped && pages != null,
         actionSupport = when {
             f != null && pages == null -> stringResource(R.string.edit_err_cannot_read)

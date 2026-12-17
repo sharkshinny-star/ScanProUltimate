@@ -32,7 +32,7 @@ import java.io.FileOutputStream
 
 private const val ONE_PAGE_PDF = "one_page.pdf"
 private const val ONE_PAGE = "1 page"
-private const val ORGANISE_PDF = "Organise PDF"
+private const val ORGANISE_PDF = "Organise pages"
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)

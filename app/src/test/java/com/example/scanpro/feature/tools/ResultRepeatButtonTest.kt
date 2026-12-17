@@ -14,6 +14,7 @@ import com.example.scanpro.imaging.PdfToolResult
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import androidx.compose.ui.test.onNodeWithTag
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -37,6 +38,7 @@ class ResultRepeatButtonTest {
     @Test fun aRepeatableRunOffersTheSameSettingsOnAnotherPdf() {
         var repeated = 0
         rule.setContent { MaterialTheme { ResultDialog(result(), onDismiss = {}, onView = {}, onSaveAs = {}, onRepeat = { repeated++ }) } }
+        rule.onNodeWithTag("result-more").performScrollTo().performClick()
         val button = rule.onNode(hasText("Same settings on another PDF") and hasClickAction())
         button.performScrollTo().assertIsDisplayed()
         val height = button.fetchSemanticsNode().boundsInRoot.height / rule.density.density

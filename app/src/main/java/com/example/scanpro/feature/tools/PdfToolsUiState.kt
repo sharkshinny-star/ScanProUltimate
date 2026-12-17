@@ -71,6 +71,8 @@ internal class PdfToolsUiState {
     /** Remove hidden data (N7). */
     var showSanitisePage by mutableStateOf(false)
     var showPdfToTextDialog by mutableStateOf(false)
+    /** Translate PDF. */
+    var showTranslatePage by mutableStateOf(false)
     /** The PDF to Excel tile opens the same dialog with Excel already chosen. */
     var pdfTextFormat by mutableStateOf(TextExportFormat.WORD)
 
@@ -169,6 +171,7 @@ internal class PdfToolsUiState {
             "pdfa" -> showPdfADialog = true
             "header_footer" -> showHeaderFooterDialog = true
             "sanitise" -> showSanitisePage = true
+            TRANSLATE_ID -> showTranslatePage = true
             "extract_images" -> showExtractImagesPage = true
             // From "Use with a tool": this file is the original; the changed one is picked on the page.
             "compare" -> compareFiles = listOf(uri, null)
@@ -309,6 +312,7 @@ internal class PdfToolsUiState {
                     "showRedactBoxesEditor" to s.showRedactBoxesEditor,
                     "showHeaderFooterDialog" to s.showHeaderFooterDialog,
                     "showSanitisePage" to s.showSanitisePage,
+                    "showTranslatePage" to s.showTranslatePage,
                     "showPdfToTextDialog" to s.showPdfToTextDialog,
                     "pdfTextFormat" to s.pdfTextFormat,
                     "ordering" to saveUris(s.ordering),
@@ -367,6 +371,7 @@ internal class PdfToolsUiState {
                     showRedactBoxesEditor = m.flag("showRedactBoxesEditor")
                     showHeaderFooterDialog = m.flag("showHeaderFooterDialog")
                     showSanitisePage = m.flag("showSanitisePage")
+                    showTranslatePage = m.flag("showTranslatePage")
                     showPdfToTextDialog = m.flag("showPdfToTextDialog")
                     pdfTextFormat = m["pdfTextFormat"] as TextExportFormat? ?: TextExportFormat.WORD
                     ordering = restoreUris(m["ordering"])

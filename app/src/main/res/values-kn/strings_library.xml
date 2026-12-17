@@ -196,7 +196,7 @@
     <string name="settings_theme_subtitle">ಲೈಟ್, ಡಾರ್ಕ್ ಅಥವಾ ಸಿಸ್ಟಂ ಪ್ರಕಾರ</string>
     <string name="settings_dynamic_color_title">ವಾಲ್‌ಪೇಪರ್ ಬಣ್ಣಗಳು</string>
     <string name="settings_dynamic_color_subtitle">ನಿಮ್ಮ ವಾಲ್‌ಪೇಪರ್‌ನ ಬಣ್ಣಗಳಿಂದ ಆ್ಯಪ್‌ಗೆ ಬಣ್ಣ ನೀಡಿ</string>
-    <string name="settings_ocr_language_title">ಪಠ್ಯ ಗುರುತಿಸುವಿಕೆಯ ಭಾಷೆ</string>
+    <string name="settings_ocr_language_title">ಪಠ್ಯ ಗುರುತಿಸುವಿಕೆಯ ಲಿಪಿ</string>
     <string name="settings_ocr_language_subtitle">ಹೊಸ ಸ್ಕ್ಯಾನ್‌ಗಳನ್ನು %1$s ಆಗಿ ಓದಲಾಗುತ್ತದೆ; ಪ್ರತಿ ಡಾಕ್ಯುಮೆಂಟ್‌ಗೆ ಅದರ ಪುಟದಲ್ಲಿ ಬದಲಿಸಿ</string>
     <string name="settings_trash_retention_title">ಅಳಿಸಿದ ಡಾಕ್ಯುಮೆಂಟ್‌ಗಳನ್ನು ಇಡುವ ಅವಧಿ</string>
     <string name="settings_trash_retention_subtitle">ನಂತರ ಅವು ಶಾಶ್ವತವಾಗಿ ತೆಗೆಯಲ್ಪಡುತ್ತವೆ</string>

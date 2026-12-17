@@ -81,6 +81,10 @@ import kotlinx.coroutines.withContext
 import android.content.Context
 import androidx.compose.material3.Switch
 import androidx.compose.runtime.mutableStateOf
+import com.example.scanpro.feature.tools.PREF_MERGE_INTERLEAVE
+import com.example.scanpro.feature.tools.PREF_MERGE_REVERSE
+import com.example.scanpro.feature.tools.readToolBool
+import com.example.scanpro.feature.tools.saveToolBool
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.platform.LocalDensity
@@ -148,8 +152,9 @@ internal fun MergeEditor(
 ) {
     val context = LocalContext.current
     // Front and back scans (N10): offered for two files, kept through a screen turn.
-    var interleave by rememberSaveable { mutableStateOf(initialOptions.interleave) }
-    var reverseSecond by rememberSaveable { mutableStateOf(initialOptions.reverseSecond) }
+    // The choice of the last merge comes back (Merge remembers it between runs, not only while the app is open).
+    var interleave by rememberSaveable { mutableStateOf(readToolBool(context, PREF_MERGE_INTERLEAVE, initialOptions.interleave)) }
+    var reverseSecond by rememberSaveable { mutableStateOf(readToolBool(context, PREF_MERGE_REVERSE, initialOptions.reverseSecond)) }
     val order = rememberSaveable(
         saver = listSaver<SnapshotStateList<Uri>, String>(
             save = { list -> list.map(Uri::toString) },
@@ -217,6 +222,8 @@ internal fun MergeEditor(
                             Button(
                                 onClick = {
                                     val alternate = interleave && order.size == 2
+                                    saveToolBool(context, PREF_MERGE_INTERLEAVE, interleave)
+                                    saveToolBool(context, PREF_MERGE_REVERSE, reverseSecond)
                                     onConfirm(order.toList(), MergeOptions(interleave = alternate, reverseSecond = alternate && reverseSecond))
                                 },
                                 enabled = order.size >= 2,

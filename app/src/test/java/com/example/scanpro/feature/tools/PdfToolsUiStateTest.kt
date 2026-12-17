@@ -54,6 +54,7 @@ class PdfToolsUiStateTest {
         if (s.showHeaderFooterDialog) add("showHeaderFooterDialog")
         if (s.showSanitisePage) add("showSanitisePage")
         if (s.showPdfToTextDialog) add("showPdfToTextDialog")
+        if (s.showTranslatePage) add("showTranslatePage")
         if (s.straightenUri != null) add("straightenUri")
     }
 
@@ -90,6 +91,7 @@ class PdfToolsUiStateTest {
             "header_footer" to "showHeaderFooterDialog",
             "sanitise" to "showSanitisePage",
             "extract_images" to "showExtractImagesPage",
+            TRANSLATE_ID to "showTranslatePage",
         )
         expected.forEach { (tool, page) ->
             val s = PdfToolsUiState()
@@ -373,7 +375,7 @@ class PdfToolsUiStateTest {
             showWatermarkDialog = true; showPageNumbersDialog = true; showGreyscaleDialog = true; showInvertDialog = true
             showFlattenDialog = true; showCropPdfDialog = true; showRedactDialog = true; showNupDialog = true
             showPdfADialog = true; showRedactBoxesEditor = true; showHeaderFooterDialog = true; showSanitisePage = true
-            showPdfToTextDialog = true
+            showPdfToTextDialog = true; showTranslatePage = true
         }
         val r = roundTrip(s)
         assertEquals("rotate", r.selectedTool)
@@ -386,6 +388,6 @@ class PdfToolsUiStateTest {
         assertEquals(organiserModeFor("rotate") ?: "rotate", r.organizerMode)
         assertEquals(TextExportFormat.EXCEL, r.pdfTextFormat)
         assertEquals(openPages(s), openPages(r))
-        assertEquals(27, openPages(r).size)
+        assertEquals(28, openPages(r).size)
     }
 }

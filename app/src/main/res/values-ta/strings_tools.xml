@@ -121,13 +121,13 @@
     <string name="tools_screen_title">PDF கருவிகள்</string>
     <string name="tools_section_convert">மாற்று</string>
     <string name="tools_section_secure">பாதுகாப்பு</string>
-    <string name="tools_tile_organize">PDF ஒழுங்குபடுத்து</string>
+    <string name="tools_tile_organize">பக்கங்களை ஒழுங்குபடுத்து</string>
     <string name="tools_card_fill">படிவத்தை நிரப்பு</string>
     <string name="tools_card_ocr">தேடக்கூடியதாக்கு</string>
     <string name="tools_card_compress">சுருக்கு</string>
     <string name="tools_card_merge">PDF இணை</string>
     <string name="tools_card_split">PDF பிரி</string>
-    <string name="tools_card_organize">PDF ஒழுங்குபடுத்து</string>
+    <string name="tools_card_organize">பக்கங்களை ஒழுங்குபடுத்து</string>
     <string name="tools_card_delete_pages">பக்கங்களை நீக்கு</string>
     <string name="tools_delete_pages_hint">நீக்க வேண்டிய ஒவ்வொரு பக்கத்தையும் தட்டுங்கள். வைத்திருக்க மீண்டும் தட்டுங்கள்.</string>
     <plurals name="tools_delete_pages_action">

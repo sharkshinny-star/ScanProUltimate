@@ -121,13 +121,13 @@
     <string name="tools_screen_title">PDF टूल</string>
     <string name="tools_section_convert">बदलें</string>
     <string name="tools_section_secure">सुरक्षा</string>
-    <string name="tools_tile_organize">PDF व्यवस्थित करें</string>
+    <string name="tools_tile_organize">पेज व्यवस्थित करें</string>
     <string name="tools_card_fill">फ़ॉर्म भरें</string>
     <string name="tools_card_ocr">खोजने लायक बनाएं</string>
     <string name="tools_card_compress">कंप्रेस करें</string>
     <string name="tools_card_merge">PDF जोड़ें</string>
     <string name="tools_card_split">PDF बांटें</string>
-    <string name="tools_card_organize">PDF व्यवस्थित करें</string>
+    <string name="tools_card_organize">पेज व्यवस्थित करें</string>
     <string name="tools_card_delete_pages">पेज हटाएँ</string>
     <string name="tools_delete_pages_hint">हटाने के लिए हर पेज पर टैप करें। रखने के लिए फिर से टैप करें।</string>
     <plurals name="tools_delete_pages_action">

@@ -22,6 +22,8 @@ object MotionTokens {
     const val LARGE_MS = 350
     /** Material 3's emphasised decelerate: a quick start that settles softly. */
     val Emphasized = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
+    /** Material 3's emphasised accelerate: a slow start that leaves quickly, for a screen going out. */
+    val EmphasizedAccelerate = CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
 }
 
 /** The navigation host's shared-transition scope, or null where there is none (previews, tests, other hosts). */

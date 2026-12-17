@@ -60,6 +60,45 @@ internal fun saveToolInt(context: Context, key: String, value: Int) {
     ToolUiPrefs(context).putInt(key, value)
 }
 
+internal fun readToolFloat(context: Context, key: String, default: Float): Float =
+    ToolUiPrefs(context).getString(key, null)?.toFloatOrNull()?.takeIf { it.isFinite() } ?: default
+
+internal fun saveToolFloat(context: Context, key: String, value: Float) {
+    ToolUiPrefs(context).putString(key, value.toString())
+}
+
+internal fun readToolBool(context: Context, key: String, default: Boolean): Boolean =
+    ToolUiPrefs(context).getBoolean(key, default)
+
+internal fun saveToolBool(context: Context, key: String, value: Boolean) {
+    ToolUiPrefs(context).putBoolean(key, value)
+}
+
+// Page numbers, Watermark, Header/footer and Merge remember their last options (the file also holds the keys below).
+internal const val PREF_PN_POSITION = "page_numbers_position"
+internal const val PREF_PN_FORMAT = "page_numbers_format"
+internal const val PREF_PN_SKIP_COVER = "page_numbers_skip_cover"
+internal const val PREF_PN_COUNT_COVER = "page_numbers_count_cover"
+internal const val PREF_PN_FONT = "page_numbers_font"
+internal const val PREF_PN_BOLD = "page_numbers_bold"
+internal const val PREF_PN_ITALIC = "page_numbers_italic"
+internal const val PREF_PN_UNDERLINE = "page_numbers_underline"
+internal const val PREF_PN_SIZE = "page_numbers_size"
+internal const val PREF_PN_COLOUR = "page_numbers_colour"
+internal const val PREF_WM_TEXT = "watermark_text"
+internal const val PREF_WM_COLOUR = "watermark_colour_index"
+internal const val PREF_WM_OPACITY = "watermark_opacity"
+internal const val PREF_WM_SIZE = "watermark_size"
+internal const val PREF_WM_ANGLE = "watermark_angle"
+internal const val PREF_WM_TILED = "watermark_tiled"
+internal const val PREF_HF_HEADER = "header_footer_header"
+internal const val PREF_HF_FOOTER = "header_footer_footer"
+internal const val PREF_HF_ALIGN = "header_footer_align"
+internal const val PREF_HF_SKIP_FIRST = "header_footer_skip_first"
+internal const val PREF_HF_SIZE = "header_footer_size"
+internal const val PREF_MERGE_INTERLEAVE = "merge_interleave"
+internal const val PREF_MERGE_REVERSE = "merge_reverse_second"
+
 internal const val PREF_IMG_EXPORT_FORMAT = "pdf_to_images_format"
 internal const val PREF_IMG_EXPORT_DPI = "pdf_to_images_dpi"
 internal const val PREF_IMG2PDF_SIZE = "images_to_pdf_size"

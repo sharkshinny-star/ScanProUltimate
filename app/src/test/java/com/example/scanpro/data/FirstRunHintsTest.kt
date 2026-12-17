@@ -3,6 +3,7 @@ package com.example.scanpro.data
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.example.scanpro.core.designsystem.HintInput
+import com.example.scanpro.feature.tools.QR_GENERATOR_ID
 import com.example.scanpro.feature.tools.TOOL_SECTIONS
 import com.example.scanpro.feature.tools.toolIntro
 import org.junit.Assert.assertEquals
@@ -79,7 +80,8 @@ class FirstRunHintsTest {
 
     @Test
     fun everyToolTileHasAnIntroduction() {
-        val missing = TOOL_SECTIONS.flatMap { it.tools }.filter { toolIntro(it.id) == null }.map { it.id }
+        // The QR generator opens its own screen at once: there is no file picker for an introduction to explain.
+        val missing = TOOL_SECTIONS.flatMap { it.tools }.filter { it.id != QR_GENERATOR_ID && toolIntro(it.id) == null }.map { it.id }
         assertEquals(emptyList<String>(), missing)
     }
 

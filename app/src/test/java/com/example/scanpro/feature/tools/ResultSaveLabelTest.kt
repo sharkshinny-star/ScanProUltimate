@@ -15,6 +15,8 @@ import com.example.scanpro.R
 import com.example.scanpro.imaging.PdfToolResult
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -40,6 +42,7 @@ class ResultSaveLabelTest {
                 MaterialTheme { ResultDialog(result, onDismiss = {}, onView = {}, onSaveAs = {}) }
             }
         }
+        rule.onNodeWithTag("result-more").performScrollTo().performClick()
         val label = context.getString(R.string.tools_results_save)
         val button = rule.onNode(hasText(label) and hasClickAction(), useUnmergedTree = false)
         button.performScrollTo()

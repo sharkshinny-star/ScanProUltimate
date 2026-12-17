@@ -47,6 +47,7 @@ class ResultCopyTextTest {
         rule.onNodeWithText("Total 12.50", substring = true).assertExists()
         val box = rule.onNodeWithTag("result-text").fetchSemanticsNode().boundsInRoot.height / rule.density.density
         assertTrue("excerpt box $box dp", box <= 140.5f)
+        rule.onNodeWithTag("result-more").performScrollTo().performClick()
         rule.onNodeWithTag("result-copy-text").performScrollTo().assertHeightIsAtLeast(48.dp).performClick()
         rule.waitUntil(10_000) {
             // The copy reads the file off the main thread, then copies on it: let the main looper run.

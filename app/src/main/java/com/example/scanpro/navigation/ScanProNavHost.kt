@@ -252,7 +252,8 @@ fun ScanProNavHost(
                 scannedPages = ToolScanPages.fromBundle(scanned),
                 onScannedPagesTaken = { entry.savedStateHandle.remove<android.os.Bundle>(ScanProDestinations.TOOLS_SCAN_RESULT_KEY) },
                 openRequest = ToolOpenRequest.fromBundle(openRequest),
-                onOpenRequestTaken = { entry.savedStateHandle.remove<android.os.Bundle>(ScanProDestinations.TOOLS_OPEN_REQUEST_KEY) }
+                onOpenRequestTaken = { entry.savedStateHandle.remove<android.os.Bundle>(ScanProDestinations.TOOLS_OPEN_REQUEST_KEY) },
+                onOpenQrGenerator = dropUnlessResumed { navController.navigate(ScanProDestinations.QR_GENERATOR) { launchSingleTop = true } }
             )
         }
         composable(
@@ -501,6 +502,8 @@ private fun DocumentPaneHost(
 // The motion tokens (U7, F397): screens LARGE, tabs and the camera SMALL; the emphasised decelerate curve (F197).
 private const val PushDuration = MotionTokens.LARGE_MS
 private val EmphasizedDecelerate = MotionTokens.Emphasized
+/** Screens going out leave with the accelerate curve; screens coming in keep the decelerate one. */
+private val EmphasizedAccelerate = MotionTokens.EmphasizedAccelerate
 private const val TabFadeDuration = MotionTokens.SMALL_MS
 /** How long the camera takes to appear; the camera screen waits this long before binding the camera (see there). */
 internal const val CameraEnterDuration = MotionTokens.SMALL_MS
@@ -550,8 +553,8 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.exitFor(pop: Boole
     pop && initialState.isSheetLike() ->
         fadeOut(tween(CameraExitDuration, easing = FastOutLinearInEasing)) +
             scaleOut(tween(CameraExitDuration, easing = FastOutLinearInEasing), targetScale = 0.96f)
-    pop -> slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.End, tween(PushDuration, easing = EmphasizedDecelerate), targetOffset = { it })
-    else -> slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.Start, tween(PushDuration, easing = EmphasizedDecelerate), targetOffset = { it / 4 })
+    pop -> slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.End, tween(PushDuration, easing = EmphasizedAccelerate), targetOffset = { it })
+    else -> slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.Start, tween(PushDuration, easing = EmphasizedAccelerate), targetOffset = { it / 4 })
 }
 
 /** Switches bottom-bar tabs the standard way: one copy of each tab, with its state saved and restored. */

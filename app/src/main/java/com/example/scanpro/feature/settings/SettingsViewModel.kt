@@ -11,6 +11,11 @@ import com.example.scanpro.core.notifications.HydrationSchedule
 import com.example.scanpro.core.operations.OperationRunner
 import com.example.scanpro.core.operations.UiMessage
 import com.example.scanpro.data.DEFAULT_TRASH_RETENTION_DAYS
+import com.example.scanpro.data.DEFAULT_NOTIFY_FINISHED
+import com.example.scanpro.data.DEFAULT_NOTIFY_FAILURES
+import com.example.scanpro.data.DEFAULT_NOTIFY_TRASH
+import com.example.scanpro.data.DEFAULT_NOTIFY_BACKUP
+import com.example.scanpro.data.DEFAULT_HYDRATION_REMINDERS
 import com.example.scanpro.data.DocumentLibrary
 import com.example.scanpro.data.DocumentRepository
 import com.example.scanpro.model.OcrScript
@@ -176,15 +181,15 @@ class SettingsViewModel @Inject constructor(
     val reviewMode = settings.reviewMode.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DEFAULT_REVIEW_MODE)
     fun setReviewMode(value: ReviewMode) { viewModelScope.launchPreferenceWrite { settings.setReviewMode(value) } }
 
-    val notifyFinished = settings.notifyFinished.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
-    val notifyFailures = settings.notifyFailures.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
-    val notifyTrash = settings.notifyTrash.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
-    val notifyBackup = settings.notifyBackup.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+    val notifyFinished = settings.notifyFinished.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DEFAULT_NOTIFY_FINISHED)
+    val notifyFailures = settings.notifyFailures.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DEFAULT_NOTIFY_FAILURES)
+    val notifyTrash = settings.notifyTrash.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DEFAULT_NOTIFY_TRASH)
+    val notifyBackup = settings.notifyBackup.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DEFAULT_NOTIFY_BACKUP)
     fun setNotifyFinished(value: Boolean) { viewModelScope.launchPreferenceWrite { settings.setNotifyFinished(value) } }
     fun setNotifyFailures(value: Boolean) { viewModelScope.launchPreferenceWrite { settings.setNotifyFailures(value) } }
     fun setNotifyTrash(value: Boolean) { viewModelScope.launchPreferenceWrite { settings.setNotifyTrash(value) } }
     fun setNotifyBackup(value: Boolean) { viewModelScope.launchPreferenceWrite { settings.setNotifyBackup(value) } }
-    val notifyWater = settings.hydrationReminders.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+    val notifyWater = settings.hydrationReminders.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DEFAULT_HYDRATION_REMINDERS)
     /** Through [com.example.scanpro.work.HydrationReminders], so the queued reminder starts or stops with the switch. */
     fun setNotifyWater(value: Boolean) { viewModelScope.launchPreferenceWrite { hydration.setEnabled(value) } }
     val waterTiming = settings.hydrationTiming.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HydrationSchedule.Timing())

@@ -196,7 +196,7 @@
     <string name="settings_theme_subtitle">ലൈറ്റ്, ഡാർക്ക്, അല്ലെങ്കിൽ സിസ്റ്റം പോലെ</string>
     <string name="settings_dynamic_color_title">വാൾപേപ്പർ നിറങ്ങൾ</string>
     <string name="settings_dynamic_color_subtitle">നിങ്ങളുടെ വാൾപേപ്പറിലെ നിറങ്ങൾ ആപ്പിന് നൽകുക</string>
-    <string name="settings_ocr_language_title">ടെക്സ്റ്റ് തിരിച്ചറിയൽ ഭാഷ</string>
+    <string name="settings_ocr_language_title">ടെക്സ്റ്റ് തിരിച്ചറിയൽ ലിപി</string>
     <string name="settings_ocr_language_subtitle">പുതിയ സ്കാനുകൾ %1$s ആയി വായിക്കും; ഓരോ ഡോക്യുമെന്റിന്റെയും പേജിൽ ഇത് മാറ്റാം</string>
     <string name="settings_trash_retention_title">ഡിലീറ്റ് ചെയ്ത ഡോക്യുമെന്റുകൾ സൂക്ഷിക്കേണ്ട കാലം</string>
     <string name="settings_trash_retention_subtitle">അതിനുശേഷം എന്നേക്കുമായി നീക്കം ചെയ്യും</string>

@@ -196,7 +196,7 @@
     <string name="settings_theme_subtitle">లైట్, డార్క్, లేదా సిస్టమ్ ప్రకారం</string>
     <string name="settings_dynamic_color_title">వాల్‌పేపర్ రంగులు</string>
     <string name="settings_dynamic_color_subtitle">మీ వాల్‌పేపర్ రంగులతో యాప్‌ను మార్చండి</string>
-    <string name="settings_ocr_language_title">టెక్స్ట్ గుర్తింపు భాష</string>
+    <string name="settings_ocr_language_title">టెక్స్ట్ గుర్తింపు లిపి</string>
     <string name="settings_ocr_language_subtitle">కొత్త స్కాన్‌లు %1$sలో చదవబడతాయి; ప్రతి డాక్యుమెంట్ పేజీలో దీన్ని మార్చవచ్చు</string>
     <string name="settings_trash_retention_title">తొలగించిన డాక్యుమెంట్‌లను ఉంచే వ్యవధి</string>
     <string name="settings_trash_retention_subtitle">ఆ తర్వాత అవి శాశ్వతంగా తీసేయబడతాయి</string>

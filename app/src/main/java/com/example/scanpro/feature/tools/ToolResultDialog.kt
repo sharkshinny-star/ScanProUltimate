@@ -32,6 +32,10 @@ import androidx.compose.material.icons.automirrored.filled.ArrowRight
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.animation.animateContentSize
 import androidx.compose.material.icons.filled.FolderZip
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Lock
@@ -463,108 +467,136 @@ internal fun ResultDialog(
                             )
                         }
                     }
-                    // Resolved in composition so it follows configuration changes (lint LocalContextGetResourceValueCall).
-                    val tooLongToCopy = stringResource(R.string.core_text_too_long_to_copy)
-                    TextButton(
-                        onClick = {
-                            scope.launch {
-                                val all = withContext(Dispatchers.IO) {
-                                    runCatching { file.takeIf { it.length() <= MAX_COPIED_TEXT_BYTES }?.readText() }.getOrNull()
-                                }
-                                // The clipboard and its toast belong on the main thread.
-                                withContext(Dispatchers.Main) {
-                                    if (all != null) copyText(context, all.trimEnd())
-                                    else Toast.makeText(
-                                        context, tooLongToCopy, Toast.LENGTH_LONG
-                                    ).show()
-                                }
-                            }
-                        },
-                        modifier = Modifier.heightIn(min = 48.dp).testTag("result-copy-text")
-                    ) {
-                        Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(stringResource(R.string.tools_result_copy_text))
-                    }
                 }
 
                 Spacer(Modifier.height(18.dp))
-                FilledTonalButton(onClick = onView, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
-                    Icon(Icons.Default.Visibility, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        stringResource(if (file.extension.equals("pdf", ignoreCase = true)) R.string.tools_result_preview_pdf else R.string.tools_result_open),
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-                Spacer(Modifier.height(8.dp))
+                // Open and Share are the two actions most people want; the rest sit under "More", which unfolds in place.
+                var moreOpen by rememberSaveable { mutableStateOf(false) }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     val labelStyle = MaterialTheme.typography.labelLarge
-                    OutlinedButton(
+                    FilledTonalButton(
+                        onClick = onView,
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("result-open"),
+                        shape = RoundedCornerShape(14.dp)
+                    ) {
+                        Icon(Icons.Default.Visibility, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            stringResource(if (file.extension.equals("pdf", ignoreCase = true)) R.string.tools_result_preview_pdf else R.string.tools_result_open),
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = labelStyle.fontSize)
+                        )
+                    }
+                    FilledTonalButton(
                         onClick = shareResult,
                         enabled = !preparingShare,
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("result-share"),
                         shape = RoundedCornerShape(14.dp)
                     ) {
                         Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
                         Text(
                             stringResource(R.string.common_share),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = labelStyle.fontSize)
-                        )
-                    }
-                    OutlinedButton(
-                        onClick = onSaveAs,
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-                        modifier = Modifier.weight(1f).heightIn(min = 48.dp).semantics { contentDescription = saveLabel },
-                        shape = RoundedCornerShape(14.dp)
-                    ) {
-                        Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        // "Save to device", not "Save": the result is already kept in Your results, and a bare "Save"
-                        // made people think it was not (E09). The button exports a copy.
-                        Text(
-                            stringResource(R.string.tools_results_save),
+                            fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = labelStyle.fontSize)
                         )
                     }
                 }
-                if (showSaveToPhotos) {
-                    Spacer(Modifier.height(8.dp))
-                    OutlinedButton(
-                        onClick = saveToPhotos,
-                        enabled = !savingToPhotos,
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp, max = 64.dp).testTag("result-save-to-photos"),
-                        shape = RoundedCornerShape(14.dp)
-                    ) {
-                        Icon(Icons.Default.PhotoLibrary, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(
-                            stringResource(R.string.tools_result_save_to_photos),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = MaterialTheme.typography.labelLarge.fontSize)
-                        )
-                    }
+                TextButton(
+                    onClick = { moreOpen = !moreOpen },
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("result-more")
+                ) {
+                    Text(stringResource(R.string.tools_result_more))
+                    Spacer(Modifier.width(4.dp))
+                    Icon(
+                        if (moreOpen) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
                 }
-                if (isBundle) {
-                    // Share sends the files themselves; the zip stays one tap away for email or a computer.
-                    TextButton(onClick = { shareFile(context, file.absolutePath, mime, file.name) }) {
-                        Text(stringResource(R.string.tools_result_share_zip))
-                    }
-                }
-                if (onRepeat != null) {
-                    // Batch work, one file at a time: the next PDF with the same choices, without setting them again.
-                    TextButton(onClick = onRepeat, modifier = Modifier.heightIn(min = 48.dp)) {
-                        Icon(Icons.Default.Replay, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(stringResource(R.string.tools_result_repeat), textAlign = TextAlign.Center)
+                if (moreOpen) {
+                    Column(Modifier.fillMaxWidth().animateContentSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+                        OutlinedButton(
+                            onClick = onSaveAs,
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics { contentDescription = saveLabel },
+                            shape = RoundedCornerShape(14.dp)
+                        ) {
+                            Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            // "Save to device", not "Save": the result is already kept in Your results, and a bare "Save"
+                            // made people think it was not (E09). The button exports a copy.
+                            Text(
+                                stringResource(R.string.tools_results_save),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = MaterialTheme.typography.labelLarge.fontSize)
+                            )
+                        }
+                        if (showSaveToPhotos) {
+                            Spacer(Modifier.height(8.dp))
+                            OutlinedButton(
+                                onClick = saveToPhotos,
+                                enabled = !savingToPhotos,
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp, max = 64.dp).testTag("result-save-to-photos"),
+                                shape = RoundedCornerShape(14.dp)
+                            ) {
+                                Icon(Icons.Default.PhotoLibrary, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    stringResource(R.string.tools_result_save_to_photos),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = MaterialTheme.typography.labelLarge.fontSize)
+                                )
+                            }
+                        }
+                        if (isBundle) {
+                            // Share sends the files themselves; the zip stays one tap away for email or a computer.
+                            TextButton(onClick = { shareFile(context, file.absolutePath, mime, file.name) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                                Text(stringResource(R.string.tools_result_share_zip))
+                            }
+                        }
+                        if (mime == "text/plain") {
+                            // Resolved in composition so it follows configuration changes (lint LocalContextGetResourceValueCall).
+                            val tooLongToCopy = stringResource(R.string.core_text_too_long_to_copy)
+                            TextButton(
+                                onClick = {
+                                    scope.launch {
+                                        val all = withContext(Dispatchers.IO) {
+                                            runCatching { file.takeIf { it.length() <= MAX_COPIED_TEXT_BYTES }?.readText() }.getOrNull()
+                                        }
+                                        // The clipboard and its toast belong on the main thread.
+                                        withContext(Dispatchers.Main) {
+                                            if (all != null) copyText(context, all.trimEnd())
+                                            else Toast.makeText(
+                                                context, tooLongToCopy, Toast.LENGTH_LONG
+                                            ).show()
+                                        }
+                                    }
+                                },
+                                modifier = Modifier.heightIn(min = 48.dp).testTag("result-copy-text")
+                            ) {
+                                Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text(stringResource(R.string.tools_result_copy_text))
+                            }
+                        }
+                        if (onRepeat != null) {
+                            // Batch work, one file at a time: the next PDF with the same choices, without setting them again.
+                            TextButton(onClick = onRepeat, modifier = Modifier.heightIn(min = 48.dp)) {
+                                Icon(Icons.Default.Replay, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text(stringResource(R.string.tools_result_repeat), textAlign = TextAlign.Center)
+                            }
+                        }
                     }
                 }
                 if (nextTools.isNotEmpty()) {

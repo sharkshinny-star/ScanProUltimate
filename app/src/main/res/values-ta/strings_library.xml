@@ -196,7 +196,7 @@
     <string name="settings_theme_subtitle">லைட், டார்க், அல்லது சிஸ்டத்தைப் பின்பற்று</string>
     <string name="settings_dynamic_color_title">வால்பேப்பர் நிறங்கள்</string>
     <string name="settings_dynamic_color_subtitle">உங்கள் வால்பேப்பரின் நிறங்களில் ஆப்பை அமை</string>
-    <string name="settings_ocr_language_title">உரை அறியும் மொழி</string>
+    <string name="settings_ocr_language_title">உரை அறியும் எழுத்து முறை</string>
     <string name="settings_ocr_language_subtitle">புதிய ஸ்கேன்கள் %1$s ஆகப் படிக்கப்படும்; ஒவ்வொரு ஆவணத்தின் பக்கத்திலும் இதை மாற்றலாம்</string>
     <string name="settings_trash_retention_title">நீக்கப்பட்ட ஆவணங்களை வைத்திருக்கும் காலம்</string>
     <string name="settings_trash_retention_subtitle">பிறகு அவை நிரந்தரமாக அகற்றப்படும்</string>

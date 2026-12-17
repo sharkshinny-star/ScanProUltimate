@@ -358,6 +358,7 @@ fun SettingsScreen(
                                             storageBytes = storageBytes,
                                             lastBackupAt = lastBackupAt,
                                             canPostNotifications = notifications.canPost,
+                                            anyNotificationOn = notifications.anyOn,
                                             reclaimable = reclaimable,
                                             busy = busy,
                                             freeingUp = freeingUp,
@@ -409,7 +410,8 @@ fun SettingsScreen(
                                 snackbarHostState = snackbarHostState,
                                 onBackupAll = onBackupAll,
                                 onRestoreBackup = onRestoreBackup,
-                                onRecoverLibrary = onRecoverLibrary
+                                onRecoverLibrary = onRecoverLibrary,
+                                notifications = notifications
                             )
                             SettingsPage.RECYCLE_BIN -> RecycleBinPage(
                                 trashCount = trashCount,

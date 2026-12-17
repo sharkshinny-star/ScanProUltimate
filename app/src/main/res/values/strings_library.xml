@@ -224,7 +224,7 @@
     <string name="settings_palette_subtitle_wallpaper">Wallpaper colours are on. Pick a theme to use it instead.</string>
     <string name="settings_home_tips_title">Tips on Home</string>
     <string name="settings_home_tips_subtitle">A short tip about a feature you may not have tried</string>
-    <string name="settings_ocr_language_title">Text recognition language</string>
+    <string name="settings_ocr_language_title">Text recognition script</string>
     <string name="settings_ocr_language_subtitle">New scans are read as %1$s; change it per document on its page</string>
     <string name="settings_trash_retention_title">Keep deleted documents for</string>
     <string name="settings_trash_retention_subtitle">Then they are removed for good</string>

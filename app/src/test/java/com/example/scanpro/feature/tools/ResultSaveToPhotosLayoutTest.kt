@@ -17,6 +17,8 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -64,6 +66,7 @@ class ResultSaveToPhotosLayoutTest {
 
     @Test fun picturesResultOffersSaveToPhotosAsAFullTapTargetThatFits() {
         render(zipResult())
+        rule.onNodeWithTag("result-more").performScrollTo().performClick()
         val button = rule.onNode(hasTestTag("result-save-to-photos"))
         button.performScrollTo()
         val bounds = button.fetchSemanticsNode().boundsInRoot
