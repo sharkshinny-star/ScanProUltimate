@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="r4_exp_menu">ವೆಚ್ಚಗಳನ್ನು ರಫ್ತು ಮಾಡಿ</string>
+    <string name="r4_exp_sheet_name">ವೆಚ್ಚಗಳು</string>
+    <string name="r4_exp_col_date">ದಿನಾಂಕ</string>
+    <string name="r4_exp_col_merchant">ವ್ಯಾಪಾರಿ</string>
+    <string name="r4_exp_col_total">ಒಟ್ಟು</string>
+    <string name="r4_exp_col_currency">ಕರೆನ್ಸಿ</string>
+    <string name="r4_exp_col_gstin">GSTIN</string>
+    <string name="r4_exp_col_document">ದಾಖಲೆ</string>
+    <string name="r4_exp_total_row">ಒಟ್ಟು (%1$s)</string>
+    <string name="r4_exp_nothing_read">ಆಯ್ಕೆ ಮಾಡಿದ ಯಾವ ದಾಖಲೆಯಲ್ಲೂ ಇನ್ನೂ ಪಠ್ಯ ಇಲ್ಲ, ಆದ್ದರಿಂದ ರಫ್ತು ಮಾಡಲು ವೆಚ್ಚಗಳಿಲ್ಲ.</string>
+    <string name="r4_exp_share_title">ವೆಚ್ಚಗಳು</string>
+</resources>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Round 4, W8-A: Export expenses (spreadsheet of the selected receipts). Static text only. -->
+<resources>
+    <string name="r4_exp_menu">Export expenses</string>
+    <string name="r4_exp_sheet_name">Expenses</string>
+    <string name="r4_exp_col_date">Date</string>
+    <string name="r4_exp_col_merchant">Merchant</string>
+    <string name="r4_exp_col_total">Total</string>
+    <string name="r4_exp_col_currency">Currency</string>
+    <string name="r4_exp_col_gstin">GSTIN</string>
+    <string name="r4_exp_col_document">Document</string>
+    <string name="r4_exp_total_row">Total (%1$s)</string>
+    <string name="r4_exp_nothing_read">None of the selected documents has any text yet, so there are no expenses to export.</string>
+    <string name="r4_exp_share_title">Expenses</string>
+</resources>

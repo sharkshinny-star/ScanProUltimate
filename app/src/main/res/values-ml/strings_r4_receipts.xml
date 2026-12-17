@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="r4_exp_menu">ചെലവുകൾ എക്സ്പോർട്ട് ചെയ്യുക</string>
+    <string name="r4_exp_sheet_name">ചെലവുകൾ</string>
+    <string name="r4_exp_col_date">തീയതി</string>
+    <string name="r4_exp_col_merchant">വ്യാപാരി</string>
+    <string name="r4_exp_col_total">ആകെ</string>
+    <string name="r4_exp_col_currency">കറൻസി</string>
+    <string name="r4_exp_col_gstin">GSTIN</string>
+    <string name="r4_exp_col_document">രേഖ</string>
+    <string name="r4_exp_total_row">ആകെ (%1$s)</string>
+    <string name="r4_exp_nothing_read">തിരഞ്ഞെടുത്ത രേഖകളിൽ ഒന്നിലും ഇതുവരെ ടെക്സ്റ്റ് ഇല്ല, അതിനാൽ എക്സ്പോർട്ട് ചെയ്യാൻ ചെലവുകളില്ല.</string>
+    <string name="r4_exp_share_title">ചെലവുകൾ</string>
+</resources>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="r4_exp_menu">ఖర్చులను ఎగుమతి చేయండి</string>
+    <string name="r4_exp_sheet_name">ఖర్చులు</string>
+    <string name="r4_exp_col_date">తేదీ</string>
+    <string name="r4_exp_col_merchant">వ్యాపారి</string>
+    <string name="r4_exp_col_total">మొత్తం</string>
+    <string name="r4_exp_col_currency">కరెన్సీ</string>
+    <string name="r4_exp_col_gstin">GSTIN</string>
+    <string name="r4_exp_col_document">పత్రం</string>
+    <string name="r4_exp_total_row">మొత్తం (%1$s)</string>
+    <string name="r4_exp_nothing_read">ఎంచుకున్న పత్రాలలో దేనిలోనూ ఇంకా వచనం లేదు, కాబట్టి ఎగుమతి చేయడానికి ఖర్చులు లేవు.</string>
+    <string name="r4_exp_share_title">ఖర్చులు</string>
+</resources>

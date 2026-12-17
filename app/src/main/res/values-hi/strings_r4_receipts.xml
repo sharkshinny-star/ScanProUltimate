@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="r4_exp_menu">खर्च एक्सपोर्ट करें</string>
+    <string name="r4_exp_sheet_name">खर्च</string>
+    <string name="r4_exp_col_date">तारीख</string>
+    <string name="r4_exp_col_merchant">विक्रेता</string>
+    <string name="r4_exp_col_total">कुल</string>
+    <string name="r4_exp_col_currency">मुद्रा</string>
+    <string name="r4_exp_col_gstin">GSTIN</string>
+    <string name="r4_exp_col_document">दस्तावेज़</string>
+    <string name="r4_exp_total_row">कुल (%1$s)</string>
+    <string name="r4_exp_nothing_read">चुने गए किसी भी दस्तावेज़ में अभी कोई टेक्स्ट नहीं है, इसलिए एक्सपोर्ट करने के लिए कोई खर्च नहीं है।</string>
+    <string name="r4_exp_share_title">खर्च</string>
+</resources>

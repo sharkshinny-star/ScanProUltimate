@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="r4_exp_menu">செலவுகளை ஏற்றுமதி செய்</string>
+    <string name="r4_exp_sheet_name">செலவுகள்</string>
+    <string name="r4_exp_col_date">தேதி</string>
+    <string name="r4_exp_col_merchant">வணிகர்</string>
+    <string name="r4_exp_col_total">மொத்தம்</string>
+    <string name="r4_exp_col_currency">நாணயம்</string>
+    <string name="r4_exp_col_gstin">GSTIN</string>
+    <string name="r4_exp_col_document">ஆவணம்</string>
+    <string name="r4_exp_total_row">மொத்தம் (%1$s)</string>
+    <string name="r4_exp_nothing_read">தேர்ந்தெடுத்த ஆவணங்களில் எதிலும் இன்னும் உரை இல்லை, எனவே ஏற்றுமதி செய்ய செலவுகள் இல்லை.</string>
+    <string name="r4_exp_share_title">செலவுகள்</string>
+</resources>

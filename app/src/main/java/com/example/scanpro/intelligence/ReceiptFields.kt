@@ -1,0 +1,224 @@
+package com.example.scanpro.intelligence
+
+import java.math.BigDecimal
+import java.util.Locale
+
+/**
+ * What a receipt or invoice says, read from its OCR text (W8-A). Every field is null when the text does not give it
+ * with confidence: nothing is guessed, so a spreadsheet built from these never holds an invented figure.
+ *
+ * @property total the amount as a number, [totalText] the same amount as printed ("₹ 1,180.00")
+ * @property currency ISO code: INR, GBP, USD, EUR, AED or SAR
+ * @property gstin a 15-character Indian GST number whose checksum is right; a misread one is left out, not repaired by guessing
+ */
+data class ReceiptFields(
+    val merchant: String? = null,
+    val date: CalendarDate? = null,
+    val total: BigDecimal? = null,
+    val totalText: String? = null,
+    val currency: String? = null,
+    val gstin: String? = null
+) {
+    val isEmpty: Boolean get() = merchant == null && date == null && total == null && gstin == null
+}
+
+/** Offline, deterministic: nothing here leaves the phone, and no field is made up. */
+object ReceiptParser {
+    /**
+     * [today] bounds the date: a receipt is never dated in the future, so a later date on it (a due date, an expiry) is not
+     * taken as the purchase date.
+     */
+    fun parse(raw: String, today: CalendarDate = CalendarDate.today()): ReceiptFields {
+        if (raw.isBlank()) return ReceiptFields()
+        val text = TextDates.asciiDigits(raw.replace('\u0000', ' '))
+        val lines = text.lines().map { it.replace(Regex("[ \\t]+"), " ").trim() }
+        val gstin = Gstin.find(text)
+        val total = findTotal(lines)
+        val currency = total?.currency ?: currencyOf(text) ?: if (gstin != null) "INR" else null
+        return ReceiptFields(
+            merchant = merchant(lines),
+            date = purchaseDate(lines, today),
+            total = total?.amount,
+            totalText = total?.printed,
+            currency = currency,
+            gstin = gstin
+        )
+    }
+
+    // ---- merchant ------------------------------------------------------------------------------------------------------
+
+    private val notAName = Regex(
+        "(?i)(?<![\\p{L}])(?:tax\\s+invoice|invoice|receipt|bill|cash\\s*memo|estimate|tel|ph|phone|mob|gstin|gst|vat|cin|fssai|pan|e-?mail|www|http|date|table|order|token|cashier|customer|welcome|thank|thanks|original|duplicate|road|street|nagar|floor|plot|sector|colony|marg|lane|pincode|opp|near)(?![\\p{L}])"
+    )
+
+    private fun merchant(lines: List<String>): String? {
+        for (line in lines.filter { it.isNotEmpty() }.take(8)) {
+            val clean = line.trim(' ', '*', '=', '-', '_', '~', '#', ':', '|', '.', ',')
+            val letters = clean.count { it.isLetter() }
+            val digits = clean.count { it.isDigit() }
+            if (clean.length !in 3..60 || letters < 3 || digits * 3 > letters) continue
+            if ('@' in clean || notAName.containsMatchIn(clean)) continue
+            return tidy(clean)
+        }
+        return null
+    }
+
+    /** "BLUE BOTTLE COFFEE" → "Blue Bottle Coffee"; mixed-case names stay as printed. */
+    private fun tidy(name: String): String {
+        if (name.any { it.isLowerCase() }) return name
+        return name.split(' ').joinToString(" ") { word ->
+            val letters = word.filter { it.isLetter() }
+            // KFC, H&M and the like have no vowels to say them by: keep them as printed.
+            if (letters.length in 2..3 && letters.none { it.lowercaseChar() in "aeiou" } || word.any { it.isDigit() }) word
+            else word.lowercase(Locale.ROOT).replaceFirstChar { it.uppercaseChar() }
+                .let { w -> Regex("(?<=[-'/&])\\p{L}").replace(w) { m -> m.value.uppercase(Locale.ROOT) } }
+        }
+    }
+
+    // ---- date ----------------------------------------------------------------------------------------------------------
+
+    private val dateLabel = Regex("(?i)\\b(?:bill|invoice|inv|order|txn|transaction|sale|receipt)?\\s*(?:date|dt|dated)\\b")
+    private val notPurchase = Regex("(?i)\\b(?:due|expiry|expires|expiration|exp|valid|best\\s*before|renew\\w*|deadline|use\\s*by)\\b")
+
+    private fun purchaseDate(lines: List<String>, today: CalendarDate): CalendarDate? {
+        val tomorrow = today.plusDays(1)
+        fun datesOf(line: String) = TextDates.find(line).map { it.date }.filter { it <= tomorrow && it.year >= 2000 }
+        val labelled = lines.firstNotNullOfOrNull { line ->
+            if (dateLabel.containsMatchIn(line) && !notPurchase.containsMatchIn(line)) datesOf(line).firstOrNull() else null
+        }
+        if (labelled != null) return labelled
+        return lines.take(40).firstNotNullOfOrNull { line ->
+            if (notPurchase.containsMatchIn(line)) null else datesOf(line).firstOrNull()
+        }
+    }
+
+    // ---- total and currency --------------------------------------------------------------------------------------------
+
+    private data class TotalHit(val amount: BigDecimal, val printed: String, val currency: String?)
+
+    private val grandTotal = Regex(
+        "(?i)\\bgrand\\s*t[o0]tal\\b|\\bnet\\s*(?:amount\\s*)?payable\\b|\\bamount\\s*payable\\b|\\bt[o0]tal\\s*(?:amount\\s*)?(?:to\\s*pay|payable|due)\\b|" +
+            "\\bbalance\\s*due\\b|\\bamount\\s*due\\b|\\bbill\\s*t[o0]tal\\b|\\bnet\\s*t[o0]tal\\b|\\bt[o0]tal\\s*amount\\b|\\bt[o0]\\s*pay\\b|कुल\\s*(?:योग|राशि)"
+    )
+    private val plainTotal = Regex("(?i)\\bt[o0]tal\\b|\\bbill\\s*amount\\b|\\bnet\\s*amount\\b|\\bamount\\s*paid\\b|कुल")
+    private val notTheTotal = Regex(
+        "(?i)\\bsub\\s*-?\\s*t[o0]tal\\b|\\bt[o0]tal\\s*(?:qty|quantity|items?|savings?|saved|discount|vat|tax|gst|cgst|sgst|igst|cess|points?)\\b|\\bround(?:ing)?\\s*off\\b"
+    )
+    private val number = Regex("(?<![\\d])\\d[\\d,]*(?:\\.\\d{1,2})?(?![\\d])")
+    private val prefixSign = Regex("(?i)(?:₹|£|\\$|€|\\bRs\\.?|\\bINR|\\bGBP|\\bUSD|\\bEUR|\\bAED|\\bSAR)\\s?$")
+    private val lookalikeToken = Regex("(?<![A-Za-z])[\\dOoIl][\\dOoIl,.]*[\\dOoIl](?![A-Za-z])")
+
+    private fun findTotal(lines: List<String>): TotalHit? {
+        for ((tier, bareInteger) in listOf(grandTotal to true, plainTotal to false)) {
+            // The last such line wins: a grand total is printed under the lines it adds up.
+            val hit = lines.indices.reversed().firstNotNullOfOrNull { i ->
+                val line = lines[i]
+                if (!tier.containsMatchIn(line) || notTheTotal.containsMatchIn(line)) return@firstNotNullOfOrNull null
+                amountIn(line, bareInteger)
+                    ?: lines.getOrNull(i + 1)?.takeIf { next -> next.length <= 24 && !tier.containsMatchIn(next) }?.let { amountIn(it, bareInteger) }
+            }
+            if (hit != null) return hit
+        }
+        return null
+    }
+
+    /** The last amount on [line]: one with a currency sign or decimals, so "TOTAL 3 ITEMS 1,180.00" gives 1,180.00. */
+    private fun amountIn(raw: String, bareInteger: Boolean): TotalHit? {
+        val line = lookalikeToken.replace(raw) { m ->
+            val token = m.value
+            if (token.count { it.isDigit() } < 2) token
+            else token.map { when (it) { 'O', 'o' -> '0'; 'I', 'l' -> '1'; else -> it } }.joinToString("")
+        }
+        val currency = currencyOf(line)
+        val tokens = number.findAll(line).toList()
+        val chosen = tokens.lastOrNull { '.' in it.value || (currency != null && decimalComma(it.value) != null) }
+            ?: if (currency != null || bareInteger) tokens.lastOrNull() else null
+        chosen ?: return null
+        val amount = (decimalComma(chosen.value) ?: BigDecimal(chosen.value.replace(",", "").trimEnd('.'))).takeIf { it.signum() > 0 } ?: return null
+        val sign = prefixSign.find(line.substring(0, chosen.range.first))
+        val printed = (if (sign != null) line.substring(sign.range.first, chosen.range.last + 1) else chosen.value).trim()
+        return TotalHit(amount, printed, currency)
+    }
+
+    /** "12,40" (a comma and exactly two digits at the end, no dot) is twelve forty in much of Europe; "1,180" is a thousand. */
+    private fun decimalComma(token: String): BigDecimal? {
+        if ('.' in token || token.count { it == ',' } != 1 || token.length - token.indexOf(',') != 3) return null
+        return BigDecimal(token.replace(',', '.'))
+    }
+
+    private val rupee = Regex("₹|(?i:\\bRs\\b\\.?|\\bINR\\b)")
+    private val pound = Regex("£|(?i:\\bGBP\\b)")
+    private val dollar = Regex("\\$|(?i:\\bUSD\\b)")
+    private val euro = Regex("€|(?i:\\bEUR\\b)")
+    private val dirham = Regex("(?i)\\bAED\\b")
+    private val riyal = Regex("(?i)\\bSAR\\b")
+
+    /** The currency the text prices things in: the sign or code it uses most; null when it uses none. */
+    fun currencyOf(text: String): String? = listOf("INR" to rupee, "GBP" to pound, "USD" to dollar, "EUR" to euro, "AED" to dirham, "SAR" to riyal)
+        .map { (code, regex) -> code to regex.findAll(text).count() }
+        .filter { it.second > 0 }
+        .maxByOrNull { it.second }?.first
+}
+
+/**
+ * Indian GST identification numbers: 2-digit state code, the holder's 10-character PAN, an entity number, the letter Z and
+ * a check character. A candidate counts only when the format fits and the check character is right, so a number the OCR
+ * misread is dropped rather than passed on. A common misreading is undone, and only when that makes the check pass:
+ * letters read for digits and the other way round (O/0, I/1, S/5, B/8).
+ */
+object Gstin {
+    private const val ALPHABET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+    private val format = Regex("(?:0[1-9]|[1-2]\\d|3[0-8]|9[79])[A-Z]{5}\\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]")
+    private val label = Regex("(?i)\\bGST\\s*(?:IN(?:\\s*/\\s*UIN)?|N[O0]\\.?|REG\\w*\\.?|IDENTIFICATION)?\\s*(?:NUMBER|NO\\.?|#)?\\s*[:\\-]?\\s*")
+    private val loose = Regex("(?<![A-Z0-9])[A-Z0-9]{15}(?![A-Z0-9])")
+
+    /** True when [value] is a well-formed GSTIN with the right check character. */
+    fun isValid(value: String): Boolean {
+        val g = value.trim().uppercase(Locale.ROOT)
+        return g.length == 15 && format.matches(g) && checkChar(g.substring(0, 14)) == g[14]
+    }
+
+    /** The check character for the first 14 characters. */
+    fun checkChar(first14: String): Char {
+        var sum = 0
+        first14.forEachIndexed { i, c ->
+            val value = ALPHABET.indexOf(c) * if (i % 2 == 0) 1 else 2
+            sum += value / 36 + value % 36
+        }
+        return ALPHABET[(36 - sum % 36) % 36]
+    }
+
+    /** The first valid GSTIN in [text] (after a GSTIN / GST No label, or anywhere as a 15-character token), or null. */
+    fun find(text: String): String? {
+        val upper = text.uppercase(Locale.ROOT)
+        val candidates = ArrayList<String>()
+        label.findAll(upper).forEach { m ->
+            val tail = upper.substring(m.range.last + 1).take(30).lineSequence().first()
+            candidates += tail.filter { it.isLetterOrDigit() }.take(15)
+        }
+        loose.findAll(upper).forEach { m -> candidates += m.value.filter { it.isLetterOrDigit() } }
+        for (c in candidates) {
+            if (c.length < 15) continue
+            val token = c.take(15)
+            if (isValid(token)) return token
+            repaired(token)?.let { return it }
+        }
+        return null
+    }
+
+    private val toDigit = mapOf('O' to '0', 'Q' to '0', 'D' to '0', 'I' to '1', 'L' to '1', 'S' to '5', 'B' to '8', 'Z' to '2')
+    private val toLetter = mapOf('0' to 'O', '1' to 'I', '5' to 'S', '8' to 'B', '2' to 'Z')
+
+    private fun repaired(token: String): String? {
+        // Digits at 0-1 and 7-10, letters at 2-6, 11 and 13 (always Z).
+        val fixed = token.mapIndexed { i, c ->
+            when (i) {
+                0, 1, 7, 8, 9, 10 -> toDigit[c] ?: c
+                2, 3, 4, 5, 6, 11 -> toLetter[c] ?: c
+                13 -> if (c == '2') 'Z' else c
+                else -> c
+            }
+        }.joinToString("")
+        return fixed.takeIf { it != token && isValid(it) }
+    }
+}
