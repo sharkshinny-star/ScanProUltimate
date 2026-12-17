@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -384,10 +386,12 @@ internal fun ResultDialog(
                     )
                 }
 
-                // Says where the file lives on, so closing this without Save does not feel like losing it.
+                // Says where the file lives on, so closing this without Save does not feel like losing it (W1-D: the
+                // list is called "Your results" in Files too).
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    stringResource(R.string.tools_result_kept_note),
+                    stringResource(R.string.ux3_result_saved_in),
+                    modifier = Modifier.testTag("result-saved-in"),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.primary,
                     textAlign = TextAlign.Center
@@ -472,12 +476,15 @@ internal fun ResultDialog(
                 Spacer(Modifier.height(18.dp))
                 // Open and Share are the two actions most people want; the rest sit under "More", which unfolds in place.
                 var moreOpen by rememberSaveable { mutableStateOf(false) }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    val labelStyle = MaterialTheme.typography.labelLarge
-                    FilledTonalButton(
+                // At a large text size the pair stacks (Open on top), so neither label is cut short; otherwise side by side
+                // at the same height.
+                val labelStyle = MaterialTheme.typography.labelLarge
+                val stacked = LocalDensity.current.fontScale >= 1.5f
+                val openButton: @Composable (Modifier) -> Unit = { modifier ->
+                    Button(
                         onClick = onView,
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-                        modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("result-open"),
+                        modifier = modifier.heightIn(min = 48.dp).testTag("result-open"),
                         shape = RoundedCornerShape(14.dp)
                     ) {
                         Icon(Icons.Default.Visibility, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -490,11 +497,13 @@ internal fun ResultDialog(
                             autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = labelStyle.fontSize)
                         )
                     }
+                }
+                val shareButton: @Composable (Modifier) -> Unit = { modifier ->
                     FilledTonalButton(
                         onClick = shareResult,
                         enabled = !preparingShare,
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-                        modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("result-share"),
+                        modifier = modifier.heightIn(min = 48.dp).testTag("result-share"),
                         shape = RoundedCornerShape(14.dp)
                     ) {
                         Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -506,6 +515,17 @@ internal fun ResultDialog(
                             overflow = TextOverflow.Ellipsis,
                             autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = labelStyle.fontSize)
                         )
+                    }
+                }
+                if (stacked) {
+                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        openButton(Modifier.fillMaxWidth())
+                        shareButton(Modifier.fillMaxWidth())
+                    }
+                } else {
+                    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        openButton(Modifier.weight(1f).fillMaxHeight())
+                        shareButton(Modifier.weight(1f).fillMaxHeight())
                     }
                 }
                 TextButton(
@@ -606,7 +626,8 @@ internal fun ResultDialog(
             }
         },
         confirmButton = {
-            Button(onClick = onDismiss, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
+            // Done is the quiet way out; Open is the one filled button (W1-D).
+            TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("result-done")) {
                 Text(stringResource(R.string.common_done))
             }
         }

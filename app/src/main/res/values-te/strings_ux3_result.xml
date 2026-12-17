@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- W1-D: the line under the result card; "Your results" is also the name of the list in Files. -->
+    <string name="ux3_result_saved_in">మీ ఫలితాలలో సేవ్ చేయబడింది</string>
+</resources>

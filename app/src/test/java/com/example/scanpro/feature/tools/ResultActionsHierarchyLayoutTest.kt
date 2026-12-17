@@ -1,0 +1,106 @@
+package com.example.scanpro.feature.tools
+
+import android.app.Application
+import android.graphics.Bitmap
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performScrollTo
+import androidx.test.core.app.ApplicationProvider
+import com.example.scanpro.imaging.PdfToolResult
+import java.io.File
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/**
+ * W1-D: the result dialog has one filled button (Open), Share beside it in the tonal colour, and Done as a plain text
+ * button. A line says where the file was saved. At 360 dp and at twice the text size everything stays inside the width.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], application = Application::class, qualifiers = "w360dp-h640dp-xxhdpi")
+class ResultActionsHierarchyLayoutTest {
+    @get:Rule val rule = createComposeRule()
+    private val context = ApplicationProvider.getApplicationContext<Application>()
+    private val outDir = File(System.getProperty("user.dir"), "build/screenshots")
+
+    private var primary: Int = 0
+    private var tonal: Int = 0
+
+    private fun pdfResult(): PdfToolResult {
+        val pdf = File(context.cacheDir, "Merged scan.pdf").apply { writeBytes(byteArrayOf(1, 2, 3)) }
+        return PdfToolResult(outputFile = pdf, pageCount = 3, originalSizeBytes = 0, outputSizeBytes = 3, message = "3 files joined")
+    }
+
+    private fun render() {
+        rule.setContent {
+            MaterialTheme {
+                primary = MaterialTheme.colorScheme.primary.toArgb()
+                tonal = MaterialTheme.colorScheme.secondaryContainer.toArgb()
+                ResultDialog(pdfResult(), onDismiss = {}, onView = {}, onSaveAs = {})
+            }
+        }
+        rule.waitForIdle()
+    }
+
+    private fun assertInside(node: SemanticsNodeInteraction, what: String) {
+        val b = node.fetchSemanticsNode().boundsInRoot
+        val d = rule.density.density
+        assertTrue("$what runs outside 360 dp: ${b.left / d}..${b.right / d}", b.left >= 0f && b.right / d <= 360.5f)
+        assertTrue("$what is only ${b.height / d} dp tall", b.height / d >= 47.5f)
+    }
+
+    /** The colour of a pixel just inside the button's left edge, half way down: its container colour. */
+    private fun fillOf(tag: String): Int {
+        val image = rule.onNodeWithTag(tag).captureToImage().asAndroidBitmap()
+        return image.getPixel((image.width * 0.04f).toInt().coerceAtLeast(2), image.height / 2)
+    }
+
+    private fun check(shot: String) {
+        render()
+        val open = rule.onNodeWithTag("result-open").performScrollTo()
+        val share = rule.onNodeWithTag("result-share").performScrollTo()
+        val done = rule.onNodeWithTag("result-done")
+        assertInside(open, "Open"); assertInside(share, "Share"); assertInside(done, "Done")
+        // The "Saved in Your results" line is there and inside the width, never clipped away.
+        val saved = rule.onNodeWithTag("result-saved-in").performScrollTo().fetchSemanticsNode().boundsInRoot
+        assertTrue(saved.left >= 0f && saved.right / rule.density.density <= 360.5f)
+        // Open comes before Share: beside it, or above it when the text is large; equal in height when side by side.
+        val o = open.fetchSemanticsNode().boundsInRoot
+        val s = share.fetchSemanticsNode().boundsInRoot
+        if (rule.density.fontScale >= 1.5f) assertTrue("Open is not above Share", o.bottom <= s.top + 1f)
+        else {
+            assertTrue("Open is not left of Share", o.right <= s.left + 1f)
+            assertEquals(o.height, s.height, 1f)
+        }
+        // Done is a text button: not the filled colour and not the tonal one.
+        val openFill = fillOf("result-open")
+        val shareFill = fillOf("result-share")
+        val doneFill = fillOf("result-done")
+        assertEquals("Open is the filled button", primary, openFill)
+        assertEquals("Share is tonal", tonal, shareFill)
+        assertNotEquals(primary, doneFill)
+        assertNotEquals(tonal, doneFill)
+        outDir.mkdirs()
+        val image = rule.onNode(isDialog()).captureToImage().asAndroidBitmap()
+        File(outDir, "$shot.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    @Test fun openIsFilledShareTonalDoneTextAt360dp() = check("result-dialog-360dp")
+
+    // The font scale comes from the configuration: a LocalDensity override does not reach the dialog window.
+    @Test @Config(sdk = [34], application = Application::class, qualifiers = "w360dp-h640dp-xxhdpi", fontScale = 2.0f)
+    fun sameHierarchyAtTwiceTheTextSize() = check("result-dialog-360dp-200pc")
+}
