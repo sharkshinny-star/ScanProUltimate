@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- W2-I: Share as PDF pressed while the scan's text is still being read: wait a few seconds for the searchable PDF. -->
+    <string name="ux3_share_adding_text">ಪಠ್ಯ ಸೇರಿಸಲಾಗುತ್ತಿದೆ…</string>
+    <!-- The choice to stop waiting and share the PDF as it is now. -->
+    <string name="ux3_share_now">ಈಗಲೇ ಹಂಚಿಕೊಳ್ಳಿ</string>
+</resources>

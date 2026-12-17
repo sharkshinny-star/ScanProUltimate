@@ -137,9 +137,22 @@ class DocumentViewModel @Inject constructor(
         .map { it == id }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), operations.scanSaved.value == id)
 
-    /** True while this document's text is still being read after it was saved (a quiet "Reading text…" shows on the sheet). */
+    /** A run of the text worker for this document was seen to end (it finished, or left pages for a retry). */
+    private var textRunSeen = false
+
+    /**
+     * True while this document's text is still to come after it was saved: the worker is reading it, or it is saved and
+     * waiting for the worker (a quiet "Reading text…" shows on the sheet, and Share as PDF waits for it, W2-I). False once
+     * the text is in, or a run ended and left pages for a retry that may be far off.
+     */
     val readingText: StateFlow<Boolean> = operations.textReading
-        .map { reading -> id in reading }
+        .map { running ->
+            val reading = id in running
+            if (reading) textRunSeen = true
+            // The marker is a file: read off the main thread, and only when the worker is not known to be running.
+            val pending = reading || withContext(Dispatchers.IO) { repository.hasPendingText(id) }
+            textUnfinished(reading, pending, runEnded = textRunSeen && !reading)
+        }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), id in operations.textReading.value)
 
     /**

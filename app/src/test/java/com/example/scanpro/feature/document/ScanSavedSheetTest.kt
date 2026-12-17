@@ -331,8 +331,10 @@ class ScanSavedSheetTest {
         compose.onNodeWithText(app.getString(R.string.doc_reading_text)).assertExists()
         compose.onAllNodesWithText(app.getString(R.string.doc_searchable_pdf)).assertCountEquals(0)
         compose.onAllNodesWithText(app.getString(R.string.doc_saved_copy_text)).assertCountEquals(0)
-        // Sharing the PDF is not held up by it.
+        // W2-I: Share as PDF now waits for the text (see ScanSavedShareWaitTest); "Share now" does not.
         compose.onNodeWithText(app.getString(R.string.doc_share_as_pdf)).performClick()
+        assertEquals(0, sharedPdf)
+        compose.onNodeWithText(app.getString(R.string.ux3_share_now)).performClick()
         assertEquals(1, sharedPdf)
     }
 

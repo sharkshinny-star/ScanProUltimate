@@ -106,6 +106,9 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.runtime.rememberUpdatedState
+import kotlinx.coroutines.delay
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -159,7 +162,10 @@ fun ScanSavedSheet(
     onChooseFolder: (() -> Unit)? = null,
     /** Opens the signing tool on this document (the sheet closes first); null hides Sign. */
     onSign: (() -> Unit)? = null,
-    /** The text is still being read after the save: a quiet "Reading text…" shows where the Searchable chip appears when it is done. */
+    /**
+     * The text is still being read (or waits to be) after the save: a quiet "Reading text…" shows where the Searchable chip
+     * appears when it is done, and Share as PDF waits for the text (W2-I, see [ShareTextGate]).
+     */
     readingText: Boolean = false
 ) {
     // What the user typed, or null while the name is untouched: an untouched field follows the document's title, so a name the
@@ -192,6 +198,24 @@ fun ScanSavedSheet(
         val title = commitName()
         onDismiss()
         action(title)
+    }
+    // W2-I: Share as PDF tapped while the text is still being read waits for it, so the shared PDF is searchable. The sheet
+    // stays open meanwhile ("Adding text…" and "Share now"); text ready, "Share now" or ten seconds each end the wait and
+    // share, and closing the sheet cancels it. Nothing here blocks the main thread: it is two effects and a state flag.
+    var waitingToShare by rememberSaveable(document.id) { mutableStateOf(false) }
+    val shareThenClose by rememberUpdatedState(then(onSharePdf))
+    val textUnfinished by rememberUpdatedState(readingText)
+    LaunchedEffect(waitingToShare) {
+        if (!waitingToShare) return@LaunchedEffect
+        delay(SHARE_TEXT_WAIT_MS)
+        waitingToShare = false
+        shareThenClose()
+    }
+    LaunchedEffect(waitingToShare, readingText) {
+        if (waitingToShare && shareReady(textUnfinished, 0L, false)) {
+            waitingToShare = false
+            shareThenClose()
+        }
     }
 
     ModalBottomSheet(
@@ -269,7 +293,24 @@ fun ScanSavedSheet(
             )
             // The one thing most people do next: share the PDF. The name and folder were chosen on the review before saving.
             Spacer(Modifier.height(14.dp))
-            PrimaryShare(stringResource(R.string.doc_share_as_pdf), enabled = !busy, onClick = then(onSharePdf))
+            PrimaryShare(
+                label = stringResource(if (waitingToShare) R.string.ux3_share_adding_text else R.string.doc_share_as_pdf),
+                enabled = !busy && !waitingToShare,
+                waiting = waitingToShare,
+                onClick = {
+                    when (shareMoveOnTap(textUnfinished)) {
+                        ShareMove.WAIT -> { focus.clearFocus(); waitingToShare = true }
+                        ShareMove.SHARE -> shareThenClose()
+                    }
+                }
+            )
+            if (waitingToShare) {
+                // The way out of the wait: the PDF as it is now, without the text layer.
+                TextButton(
+                    onClick = { waitingToShare = false; shareThenClose() },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag(SCAN_SAVED_SHARE_NOW_TAG)
+                ) { Text(stringResource(R.string.ux3_share_now), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            }
             // Offered once there is text to copy. A page with no words never gets it, so it is not shown greyed with a line
             // explaining why; it appears when the text has been read. Copy keeps the sheet open, so it works while busy.
             if (onCopy != null && text.isNotBlank()) {
@@ -386,6 +427,8 @@ internal const val SCAN_SAVED_DONE_TAG = "scanSavedDone"
 internal const val SCAN_SAVED_FOLDER_TAG = "scanSavedFolder"
 internal const val SCAN_SAVED_MORE_TAG = "scanSavedMore"
 internal const val SCAN_SAVED_READING_TAG = "scanSavedReading"
+internal const val SCAN_SAVED_SHARE_TAG = "scanSavedShare"
+internal const val SCAN_SAVED_SHARE_NOW_TAG = "scanSavedShareNow"
 
 /**
  * The sheet's Name field (U4). The first time it is focused the old name is selected, so typing replaces it (a long
@@ -564,7 +607,7 @@ private fun WideAction(icon: ImageVector, label: String, enabled: Boolean, onCli
 
 /** Share as PDF: the full-width first action of the sheet, icon and label in one line (two at a large font size). */
 @Composable
-private fun PrimaryShare(label: String, enabled: Boolean, onClick: () -> Unit) {
+private fun PrimaryShare(label: String, enabled: Boolean, onClick: () -> Unit, waiting: Boolean = false) {
     val brand = ScanProTheme.colors
     val shape = RoundedCornerShape(18.dp)
     Row(
@@ -574,12 +617,16 @@ private fun PrimaryShare(label: String, enabled: Boolean, onClick: () -> Unit) {
             .background(Brush.linearGradient(listOf(brand.gradientStart, brand.gradientEnd)), shape)
             .clip(shape)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .graphicsLayer { alpha = if (enabled) 1f else 0.45f }
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            // Waiting is a status, not a disabled button: it keeps its colour and is read out when it appears.
+            .graphicsLayer { alpha = if (enabled || waiting) 1f else 0.45f }
+            .then(if (waiting) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier)
+            .padding(horizontal = 16.dp, vertical = 12.dp)
+            .testTag(SCAN_SAVED_SHARE_TAG),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center
     ) {
-        Icon(Icons.Default.PictureAsPdf, contentDescription = null, tint = brand.onGradient, modifier = Modifier.size(24.dp))
+        if (waiting) CircularProgressIndicator(modifier = Modifier.requiredSize(22.dp), strokeWidth = 2.5.dp, color = brand.onGradient)
+        else Icon(Icons.Default.PictureAsPdf, contentDescription = null, tint = brand.onGradient, modifier = Modifier.size(24.dp))
         Spacer(Modifier.width(10.dp))
         Text(label, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = brand.onGradient, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
