@@ -65,6 +65,19 @@ internal class CompatScannerSession {
     /** The notice the download started, so whichever activity is current can end it. */
     @Volatile var notice: DownloadNotice? = null
 
+    /**
+     * W6-C (C6): when Google's scanner last could not open on this phone (its start intent refused, as on many low-RAM
+     * phones, or its launch failed), on the [CompatScannerFlow]'s monotonic clock; null when it has not failed. Kept for
+     * the life of the process and at most [UNAVAILABLE_MEMORY_MS], so every tap does not wait for the same failure
+     * again, and a Play services update is tried again the next day or the next time the app starts.
+     */
+    @Volatile var unavailableAtMs: Long? = null
+
+    fun rememberedUnavailable(nowMs: Long): Boolean {
+        val at = unavailableAtMs ?: return false
+        return nowMs - at in 0 until UNAVAILABLE_MEMORY_MS
+    }
+
     /** News of download number [mine] from the install listener. */
     fun deliver(mine: Int, state: ModuleState) {
         if (attempt != mine) return
@@ -91,6 +104,9 @@ internal class CompatScannerSession {
     }
 }
 
+/** How long a failure to open Google's scanner is remembered within one run of the app (W6-C): a day. */
+internal const val UNAVAILABLE_MEMORY_MS = 24L * 60 * 60 * 1000
+
 /** The one session of the process; tests make their own. */
 internal val compatScannerSession = CompatScannerSession()
 
@@ -114,7 +130,15 @@ internal class CompatScannerFlow(
      * Says that the scanner cannot open on this phone (too little memory, a launch that fails). The app shows it with an
      * action that opens ScanAnyTime Scanner instead, so the message is not a dead end; [say] by default.
      */
-    private val unavailable: (Int) -> Unit = say
+    private val unavailable: (Int) -> Unit = say,
+    /**
+     * W6-C: Google's scanner already failed to open in this run of the app (within a day), so a tap goes straight to
+     * ScanAnyTime Scanner with the same message instead of waiting for the same failure. Null: [unavailable] is said at
+     * once instead. Never changes the engine setting.
+     */
+    private val openCameraInstead: ((Int) -> Unit)? = null,
+    /** A monotonic clock in milliseconds; a fake in tests. */
+    private val clock: () -> Long = { System.nanoTime() / 1_000_000 }
 ) {
     /** A flow made while a download runs takes over from the one of the activity that was recreated. */
     init { session.receiver = this }
@@ -126,6 +150,10 @@ internal class CompatScannerFlow(
 
     fun start() {
         if (session.downloading) { say(R.string.main_compat_scanner_download_pending); return }
+        if (session.rememberedUnavailable(clock())) {
+            (openCameraInstead ?: unavailable)(R.string.main_compat_scanner_unavailable)
+            return
+        }
         val ready = runCatching { backend.playServicesAvailable() }.getOrDefault(false)
         if (!ready) { say(R.string.main_compat_scanner_no_play_services); return }
         val asked = runCatching {
@@ -133,7 +161,13 @@ internal class CompatScannerFlow(
                 if (available == false) download() else open() // null: could not tell, so try to open it
             }
         }
-        if (asked.isFailure) unavailable(R.string.main_compat_scanner_unavailable)
+        if (asked.isFailure) cannotOpen()
+    }
+
+    /** Google's scanner cannot open here: said with the way to ScanAnyTime Scanner, and remembered (W6-C). */
+    private fun cannotOpen() {
+        session.unavailableAtMs = clock()
+        unavailable(R.string.main_compat_scanner_unavailable)
     }
 
     private fun download() {
@@ -160,12 +194,12 @@ internal class CompatScannerFlow(
     private fun open() {
         val asked = runCatching {
             backend.startIntent { sender ->
-                if (sender == null) { unavailable(R.string.main_compat_scanner_unavailable); return@startIntent }
+                if (sender == null) { cannotOpen(); return@startIntent }
                 // A launch can still fail (no activity for it, a stale intent): a message, not a crash.
-                if (runCatching { launch(sender) }.isFailure) unavailable(R.string.main_compat_scanner_unavailable)
+                if (runCatching { launch(sender) }.isFailure) cannotOpen()
             }
         }
-        if (asked.isFailure) unavailable(R.string.main_compat_scanner_unavailable)
+        if (asked.isFailure) cannotOpen()
     }
 }
 

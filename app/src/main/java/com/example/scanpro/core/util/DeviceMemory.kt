@@ -41,6 +41,16 @@ object DeviceMemory {
         )
     }
 
+    /**
+     * W6-C (C7): HD capture's starting value for someone who has never switched it: off on a low-memory phone, on
+     * otherwise. HD writes and decodes a 48-50 MP photo per page, which on a 2-3 GB phone risks running out of memory
+     * or long pauses in a batch. The rule for "low" is [classify]'s: Android's low-RAM flag
+     * (ActivityManager.isLowRamDevice), or 3.3 GB of RAM or less (ActivityManager.MemoryInfo.totalMem, so phones sold
+     * as 3 GB or less), or on Android 7 a heap class (ActivityManager.memoryClass) of 192 MB or less. A choice the user
+     * made wins, and the switch stays offered.
+     */
+    fun hdCaptureDefault(low: Boolean = isLow): Boolean = !low
+
     internal fun classify(totalRamBytes: Long, lowRamDevice: Boolean, sdk: Int, heapClassMb: Int): Boolean =
         lowRamDevice ||
             totalRamBytes in 1..LOW_RAM_BYTES ||

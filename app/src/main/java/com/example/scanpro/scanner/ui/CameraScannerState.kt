@@ -1,5 +1,6 @@
 package com.example.scanpro.scanner.ui
 
+import com.example.scanpro.core.util.DeviceMemory
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
@@ -115,10 +116,11 @@ internal class CameraScannerState(
     var showLevel by mutableStateOf(prefs.getBoolean("level", false))
 
     /**
-     * HD capture: the sensor's high-resolution mode and higher-quality capture. Enabled by default for crisp scans,
-     * and one tap away in the top bar. Not saved.
+     * HD capture: the sensor's high-resolution mode and higher-quality capture. On by default for crisp scans, except
+     * on a low-memory phone (W6-C, [DeviceMemory.hdCaptureDefault]); one tap away in the top bar either way. The user's
+     * choice is saved when the switch is used and then wins.
      */
-    var hdCapture by mutableStateOf(initialHdCapture(if (prefs.contains("hd")) prefs.getBoolean("hd", true) else null))
+    var hdCapture by mutableStateOf(startingHdCapture(if (prefs.contains("hd")) prefs.getBoolean("hd", true) else null, DeviceMemory.isLow))
 
     /**
      * Whether this camera has photos clearly larger than the standard 12 MP (CaptureSizes.offersHd); the HD switch is
@@ -474,3 +476,7 @@ internal fun rememberCameraScannerState(
         )
     }
 }
+
+/** HD capture when the camera opens: the saved choice when there is one, else [DeviceMemory.hdCaptureDefault] for this phone. */
+internal fun startingHdCapture(saved: Boolean?, lowMemory: Boolean): Boolean =
+    saved ?: if (lowMemory) DeviceMemory.hdCaptureDefault(low = true) else initialHdCapture(null)
