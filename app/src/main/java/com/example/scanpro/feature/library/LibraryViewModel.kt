@@ -68,6 +68,9 @@ class LibraryViewModel @Inject constructor(
     toolResultsStore: ToolResultsStore,
     keptScans: KeptScanStore,
 ) : ViewModel() {
+    /** The whole document with its text, for Export expenses (W8-A). */
+    suspend fun loadForExport(id: String): com.example.scanpro.model.ScanDocument? = repository.loadDocument(id)
+
     /** PDFs opened in ScanPro and files the tools made, for Home's "Recent files" strip. */
     val recentPdfs: StateFlow<List<RecentPdf>> = recentPdfStore.items
     val toolResults: StateFlow<List<ToolResultFile>> = toolResultsStore.items

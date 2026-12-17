@@ -270,6 +270,7 @@ fun LibraryRoute(
         canStop = viewModel.stoppable.collectAsStateWithLifecycle().value,
         onMoveToFolder = viewModel::moveToFolder,
         onSetFavorite = viewModel::setFavorite,
+        loadForExport = viewModel::loadForExport,
         onDeleteFolder = viewModel::deleteFolder,
         folderExists = viewModel::folderExists,
         existingIds = viewModel::existingIds,
@@ -385,6 +386,8 @@ internal fun LibraryScreen(
     canStop: Boolean = true,
     onMoveToFolder: (Set<String>, String) -> Unit = { _, _ -> },
     onSetFavorite: (Set<String>, Boolean) -> Unit = { _, _ -> },
+    /** Loads a whole document (with its text) for Export expenses (W8-A); the list rows may carry no text. */
+    loadForExport: suspend (String) -> com.example.scanpro.model.ScanDocument? = { null },
     onDeleteFolder: (String) -> Unit = {},
     folderExists: suspend (String) -> Boolean = { false },
     /** The ids among those given that are still in the library; the default keeps every one (previews). */
@@ -655,6 +658,7 @@ internal fun LibraryScreen(
                                 Icon(Icons.Rounded.Delete, contentDescription = stringResource(R.string.lib_cd_move_selected_to_trash))
                             }
                             var selectionMenuOpen by remember { mutableStateOf(false) }
+                            val expenses = rememberExpenseExporter(loadForExport)
                             Box {
                                 IconButton(onClick = { selectionMenuOpen = true }) {
                                     Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.lib_cd_more_selection_actions))
@@ -687,6 +691,8 @@ internal fun LibraryScreen(
                                             onSetFavorite(selected.toSet(), anyUnstarred); selected.clear()
                                         }
                                     )
+                                    // Receipts to a spreadsheet: date, shop, total, currency, GSTIN (W8-A).
+                                    ExportExpensesMenuItem(expenses, selected.toSet(), enabled = !busy, onClick = { selectionMenuOpen = false })
                                 }
                             }
                         } else {
