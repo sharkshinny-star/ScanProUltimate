@@ -87,4 +87,21 @@ class RelockClockTest {
         // A damaged or edited value never stretches the wait: it is the default.
         listOf(-1L, 1L, 60_000L, 24 * 60 * 60_000L, Long.MAX_VALUE).forEach { assertEquals(LockAfter.DEFAULT, LockAfter.fromStored(it)) }
     }
+
+    @Test
+    fun withTheAppLockOffTheLockAfterChoiceIsIgnoredSoFoldersKeepTheirOldThirtySeconds() {
+        // L2: someone chose 15 min, then turned the app lock off: the hidden choice must not hold locked folders open.
+        val fifteen = LockAfter.MINUTES_15.ms
+        assertEquals(LockAfter.DEFAULT.ms, relockTimeoutMs(appLockOn = false, chosenMs = fifteen))
+        assertEquals("not read yet counts as off", LockAfter.DEFAULT.ms, relockTimeoutMs(appLockOn = null, chosenMs = fifteen))
+        assertEquals("the app lock follows the choice", fifteen, relockTimeoutMs(appLockOn = true, chosenMs = fifteen))
+        assertEquals(0L, relockTimeoutMs(appLockOn = true, chosenMs = LockAfter.IMMEDIATELY.ms))
+        // Five minutes away: folders relock with the lock off, and the app lock set to 15 min does not.
+        val c = RelockClock()
+        c.stopped(100_000)
+        assertTrue(c.started(400_000, relockTimeoutMs(false, fifteen)))
+        val d = RelockClock()
+        d.stopped(100_000)
+        assertFalse(d.started(400_000, relockTimeoutMs(true, fifteen)))
+    }
 }

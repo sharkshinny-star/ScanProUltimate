@@ -190,4 +190,22 @@ class CacheCleanerTest {
         assertTrue(young.exists())
         assertTrue(keep.all { it.exists() })
     }
+
+    @Test
+    fun `stale restoring partials are swept from the tool results folder, nothing else there`() {
+        val files = temp.newFolder("files")
+        val dir = File(files, "tool_results").apply { mkdirs() }
+        val uuid = "123e4567-e89b-12d3-a456-426614174000"
+        val stale = File(dir, ".restoring_$uuid").apply { writeText("x"); setLastModified(now - 2 * day) }
+        val fresh = File(dir, ".restoring_$uuid".replace("123e", "223e")).apply { writeText("x"); setLastModified(now - 60 * 1000) }
+        val result = File(dir, "merged.pdf").apply { writeText("x"); setLastModified(now - 10 * day) }
+        val hiddenOther = File(dir, ".restoring_notes.txt").apply { writeText("x"); setLastModified(now - 10 * day) }
+        val otherHidden = File(dir, ".keep").apply { writeText("x"); setLastModified(now - 10 * day) }
+        CacheCleaner.purgeFolders(temp.newFolder("cache"), files, now)
+        assertFalse("stale partial goes", stale.exists())
+        assertTrue("a restore running now keeps its partial", fresh.exists())
+        assertTrue("a result is never swept", result.exists())
+        assertTrue("only the exact pattern", hiddenOther.exists())
+        assertTrue(otherHidden.exists())
+    }
 }

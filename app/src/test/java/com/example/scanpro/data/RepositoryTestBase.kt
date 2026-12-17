@@ -86,6 +86,10 @@ abstract class RepositoryTestBase {
     protected lateinit var context: Context
     protected lateinit var db: DocumentDatabase
     protected lateinit var repository: DocumentRepository
+
+    /** Restores a document backup the way Settings does and returns the document. */
+    protected suspend fun restoreDocumentBackup(source: android.net.Uri, password: String): ScanDocument =
+        (repository.restoreBackup(source, password) as RestoreOutcome.Document).document
     protected lateinit var ocr: FakeOcr
 
     /** Every render, in order, including the re-draws that undo a failed edit. */

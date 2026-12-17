@@ -138,6 +138,62 @@ class FirstRunFlowTest {
         assertEquals(0, notNow)
     }
 
+    /** Drives [NotificationsAskHost] the way ScanProApp does: a first save, the sheet closing, the clock running on. */
+    private fun driveNotificationAsk(sdk: Int, advanceMs: Long = 600): Pair<() -> Boolean, () -> Boolean> {
+        com.example.scanpro.data.FirstRunHints.arm(compose.activity)
+        // Robolectric grants the manifest's permissions; someone who has not allowed notifications has not.
+        shadowOf(compose.activity.application).denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        var saw by mutableStateOf(false)
+        var sheetOpen by mutableStateOf(true)
+        var asked by mutableStateOf(false)
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            ScanProTheme(themeMode = ThemeMode.LIGHT) {
+                NotificationsAskHost(sawScanSaved = saw, scanSavedOpen = sheetOpen, askedThisSession = asked, onAsked = { asked = true }, sdk = sdk)
+            }
+        }
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.runOnIdle { saw = true } // the Scan saved sheet came ...
+        compose.mainClock.advanceTimeBy(100)
+        compose.runOnIdle { sheetOpen = false } // ... and went
+        compose.mainClock.advanceTimeBy(advanceMs)
+        compose.waitForIdle()
+        return { asked } to { compose.onAllNodes(androidx.compose.ui.test.hasText(text(R.string.ux3_notify_title))).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test fun afterTheFirstSaveTheNotificationAskReallyOpensAndOnlyOnce() {
+        val (asked, dialogShown) = driveNotificationAsk(Build.VERSION_CODES.TIRAMISU)
+        assertTrue("the ask dialog opens after the beat (N1) asked=${asked()} due=${com.example.scanpro.data.FirstRunHints.isDue(compose.activity, com.example.scanpro.data.FirstRunHints.NOTIFICATIONS_AFTER_FIRST_SAVE)} granted=${androidx.core.content.ContextCompat.checkSelfPermission(compose.activity, Manifest.permission.POST_NOTIFICATIONS)}", dialogShown())
+        assertTrue(asked())
+        assertFalse("recorded as done", com.example.scanpro.data.FirstRunHints.isDue(compose.activity, com.example.scanpro.data.FirstRunHints.NOTIFICATIONS_AFTER_FIRST_SAVE))
+        // Not now closes it, and it never comes back by itself.
+        compose.mainClock.autoAdvance = true
+        compose.onNodeWithText(text(R.string.ui_permissions_not_now)).performClick()
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(5_000)
+        compose.waitForIdle()
+        assertFalse("asked only once", dialogShown())
+        assertNull("Not now asks the system for nothing", shadowOf(compose.activity).lastRequestedPermission)
+    }
+
+    @Test fun theNotificationAskWaitsForTheBeatAndAllowOpensTheSystemPrompt() {
+        val (_, dialogShown) = driveNotificationAsk(Build.VERSION_CODES.TIRAMISU, advanceMs = 200)
+        assertFalse("not before the beat has passed", dialogShown())
+        compose.mainClock.advanceTimeBy(400)
+        compose.waitForIdle()
+        assertTrue(dialogShown())
+        compose.onNodeWithText(text(R.string.ui_permissions_allow)).performClick()
+        compose.waitForIdle()
+        assertEquals(listOf(Manifest.permission.POST_NOTIFICATIONS).toString(), shadowOf(compose.activity).lastRequestedPermission?.requestedPermissions?.toList().toString())
+    }
+
+    @Test fun belowAndroid13TheNotificationAskNeverOpens() {
+        val (asked, dialogShown) = driveNotificationAsk(Build.VERSION_CODES.TIRAMISU - 1, advanceMs = 3_000)
+        assertFalse(dialogShown())
+        assertFalse(asked())
+        assertTrue("nothing was recorded either", com.example.scanpro.data.FirstRunHints.isDue(compose.activity, com.example.scanpro.data.FirstRunHints.NOTIFICATIONS_AFTER_FIRST_SAVE))
+    }
+
     private fun androidx.compose.ui.test.junit4.AndroidComposeTestRule<*, *>.onAllNodesWithTextCount(text: String) =
         onAllNodes(androidx.compose.ui.test.hasText(text)).fetchSemanticsNodes().size
 }

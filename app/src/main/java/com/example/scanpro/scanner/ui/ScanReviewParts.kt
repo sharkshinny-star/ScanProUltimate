@@ -853,6 +853,9 @@ internal const val REVIEW_UNDO_CHIP_TAG = "review_undo_chip"
 /** How long the Undo chip stays after the last change to the page (W2-A). */
 internal const val REVIEW_UNDO_CHIP_MS = 5_000L
 
+/** Changes closer together than this are one burst: one tap on the Undo chip takes back all of a burst, and no more (R4). */
+internal const val REVIEW_UNDO_BURST_MS = 1_500L
+
 /**
  * W2-A: a small "Undo" chip at the foot of the page, shown for a few seconds after each change to the page (crop,
  * filter, sliders) so the last change can be taken back without reaching for the top bar. Fixed 48 dp tall, as wide as

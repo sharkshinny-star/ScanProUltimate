@@ -114,8 +114,7 @@ class ToolResultsBackupTest : RepositoryTestBase() {
         assertTrue(outcome is RestoreOutcome.Document)
         assertEquals("Unchanged", (outcome as RestoreOutcome.Document).document.title)
         assertEquals(doc.pages.size, outcome.document.pages.size)
-        // The old entry point still takes document packages.
-        assertEquals("Unchanged", repository.importEncryptedBackup(packageUri(documentId), password).title)
+        assertEquals("Unchanged", restoreDocumentBackup(packageUri(documentId), password).title)
     }
 
     @Test fun theToolPackageIsVersion2WithoutPagesSoOlderAppsRefuseItInsteadOfMakingADocument() = runBlocking {
@@ -133,15 +132,33 @@ class ToolResultsBackupTest : RepositoryTestBase() {
         // An app from before U32 reads "pages" first and fails with its usual "could not read the backup".
         assertFalse(manifest.has("pages"))
         out.deleteRecursively()
+        Unit
+    }
 
-        // This version's document-only entry point refuses it plainly and creates nothing.
-        val before = withContext(Dispatchers.IO) { db.loadSummaries().size }
-        try {
-            repository.importEncryptedBackup(packageUri(toolPackages().keys.single()), password)
-            fail("expected a refusal")
-        } catch (expected: IllegalArgumentException) {
-        }
-        assertEquals(before, withContext(Dispatchers.IO) { db.loadSummaries().size })
+    @Test fun aRestoredNameIsClaimedBeforeTheRenameSoNothingThatAppearsMeanwhileIsReplaced() {
+        // B1: claimFreeName creates the file it returns, so a second claim for the same name (a tool finishing at the same
+        // moment) gets the next free name instead of the same one, and an existing result is never returned.
+        val dir = results
+        File(dir, "Report.pdf").writeBytes(byteArrayOf(7))
+        val first = ToolResultsStore.claimFreeName(dir, "Report.pdf")
+        assertEquals("Report (2).pdf", first.name)
+        assertTrue("claimed on disk at once", first.exists())
+        val second = ToolResultsStore.claimFreeName(dir, "Report.pdf")
+        assertEquals("Report (3).pdf", second.name)
+        assertArrayEquals(byteArrayOf(7), File(dir, "Report.pdf").readBytes())
+        // A free name is claimed as itself.
+        assertEquals("New.pdf", ToolResultsStore.claimFreeName(dir, "New.pdf").name)
+    }
+
+    @Test fun restoringKeepsEveryOtherFileAndLeavesNoClaimOrPartialBehind() = runBlocking {
+        newDocument(1)
+        result("Report.pdf", byteArrayOf(1, 1, 1))
+        repository.backupAll(tree, password)
+        val id = toolPackages().keys.single()
+        File(results, "Report.pdf").writeBytes(byteArrayOf(7, 7))
+        repository.restoreBackup(packageUri(id), password)
+        assertEquals(listOf("Report (2).pdf", "Report.pdf"), results.list().orEmpty().sorted())
+        assertArrayEquals(byteArrayOf(1, 1, 1), File(results, "Report (2).pdf").readBytes())
     }
 
     @Test fun committedOldFormatSamplesStillRestoreAsDocuments() = runBlocking {

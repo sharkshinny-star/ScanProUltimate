@@ -404,4 +404,27 @@ class CameraScannerStateTest {
         state.offerIntro()
         assertEquals("ID_CARD", state.introMode)
     }
+
+    @Test
+    fun `holdProcessing holds Done and Save for the swap, releases after it and refuses a second run`() = kotlinx.coroutines.runBlocking {
+        val state = newState()
+        var duringFlag = false
+        var nestedRan = false
+        assertTrue(state.holdProcessing {
+            duringFlag = state.processing
+            nestedRan = state.holdProcessing { }
+        })
+        assertTrue("held while the pages are swapped (I2)", duringFlag)
+        assertFalse("a second run is refused meanwhile", nestedRan)
+        assertFalse("released afterwards", state.processing)
+        // Released even when the block fails.
+        try { state.holdProcessing { error("boom") } } catch (expected: IllegalStateException) { }
+        assertFalse(state.processing)
+        // Not run while a save is already running.
+        state.processing = true
+        var ran = false
+        assertFalse(state.holdProcessing { ran = true })
+        assertFalse(ran)
+        assertTrue("the save's own hold is left alone", state.processing)
+    }
 }

@@ -49,3 +49,11 @@ enum class LockAfter(val ms: Long, @StringRes val labelRes: Int) {
         fun fromStored(ms: Long?): LockAfter = entries.firstOrNull { it.ms == ms } ?: DEFAULT
     }
 }
+
+/**
+ * How long an absence may last before the lock closes (L2). The "Lock after" choice belongs to the app lock: with the app
+ * lock off its row is hidden, so locked folders keep the 30 s they always had instead of following a hidden choice
+ * (someone who chose 15 min and then turned the app lock off would otherwise have folders open for 15 min with no setting
+ * to see). An unknown state (not read yet) counts as off.
+ */
+internal fun relockTimeoutMs(appLockOn: Boolean?, chosenMs: Long): Long = if (appLockOn == true) chosenMs else LockAfter.DEFAULT.ms

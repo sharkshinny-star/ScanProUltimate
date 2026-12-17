@@ -276,14 +276,6 @@ internal class DocumentImporter(private val store: DocumentStore) {
         }
     }
 
-    suspend fun importEncryptedBackup(source: Uri, password: String): ScanDocument = withContext(Dispatchers.IO) {
-        userRequire(
-            password.length >= EncryptedDocumentPackage.MIN_RESTORE_PASSWORD_LENGTH,
-            R.string.err_backup_password_too_short, EncryptedDocumentPackage.MIN_RESTORE_PASSWORD_LENGTH
-        )
-        restoreDocument(encryptedPackages.import(source, password.toCharArray()))
-    }
-
     /**
      * Restore from Settings: a document package becomes a new document, as before; a tool-results package (U32) puts
      * its files back among the tool results.
@@ -318,9 +310,15 @@ internal class DocumentImporter(private val store: DocumentStore) {
                 val partial = File(dir, ".restoring_${UUID.randomUUID()}")
                 try {
                     item.file.copyTo(partial)
-                    val target = ToolResultsStore.freeName(dir, item.name)
-                    if (!partial.renameTo(target)) {
-                        partial.copyTo(target)
+                    // B1: the name is claimed first (an empty file nobody else can take), then the whole file goes over
+                    // that claim, so nothing that appears meanwhile can be replaced.
+                    val target = ToolResultsStore.claimFreeName(dir, item.name)
+                    var placed = false
+                    try {
+                        if (!partial.renameTo(target)) partial.copyTo(target, overwrite = true)
+                        placed = true
+                    } finally {
+                        if (!placed) target.delete()
                     }
                     if (item.modifiedAt > 0) target.setLastModified(item.modifiedAt)
                     added++

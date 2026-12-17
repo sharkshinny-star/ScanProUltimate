@@ -115,4 +115,24 @@ class ScanSessionTest {
         // Nothing was moved.
         assertTrue(File(File(dir, SESSION_ID_SIDES), "f.jpg").isFile)
     }
+
+    @Test fun theComposedPageGoesInTheSameStepAsTheSidesComingBack() {
+        // I1: no moment where the sides are listed pages and the composite is still a photo beside them.
+        val dir = temp.newFolder("sides3")
+        val front = photo(dir, "f.jpg", 1_000)
+        val back = photo(dir, "b.jpg", 2_000)
+        val composite = photo(dir, "id_composed.jpg", 3_000)
+        assertTrue(stashIdSides(dir, front, back))
+        val restored = restoreIdSidesDroppingComposite(dir, composite)
+        assertEquals(listOf("f.jpg", "b.jpg"), restored?.map { it.name })
+        assertFalse(composite.exists())
+        assertEquals(listOf("b.jpg", "f.jpg"), sessionPhotos(dir).map { it.name }.sorted())
+    }
+
+    @Test fun theComposedPageStaysWhenTheSidesCannotComeBack() {
+        val dir = temp.newFolder("sides4")
+        val composite = photo(dir, "id_composed.jpg", 3_000)
+        assertNull(restoreIdSidesDroppingComposite(dir, composite))
+        assertTrue(composite.exists())
+    }
 }

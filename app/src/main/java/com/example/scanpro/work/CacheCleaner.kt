@@ -98,6 +98,19 @@ object CacheCleaner {
         }
     }
 
+    /**
+     * B2: a restore killed mid-copy leaves `.restoring_<uuid>` in the tool results folder; the list and the backup leave
+     * hidden names out, so it took space for good. Only this exact name shape, and only once a day old (a restore
+     * that is running right now has just written it).
+     */
+    private val RESTORING_PARTIAL = Regex("""\.restoring_[0-9a-fA-F-]{36}""")
+
+    internal fun sweepToolResultPartials(toolResults: File, now: Long) {
+        toolResults.listFiles { f -> f.isFile && RESTORING_PARTIAL.matches(f.name) }.orEmpty().forEach {
+            if (now - it.lastModified() > DOCUMENT_TEMP_MAX_AGE_MS) it.delete()
+        }
+    }
+
     /** The sweep itself, on plain folders so it can be tested without a device. */
     internal fun purgeFolders(cache: File, files: File, now: Long) {
         cache.listFiles()?.forEach { file ->
@@ -114,6 +127,7 @@ object CacheCleaner {
             if (ximgDir.listFiles().isNullOrEmpty()) ximgDir.delete()
         }
         sweepDocumentTemps(File(files, "documents"), now)
+        sweepToolResultPartials(File(files, com.example.scanpro.data.ToolResultsStore.DIR), now)
         // Scanner sessions nobody came back to (the scanner itself cleans them only when it is opened again).
         // Sessions moved from the cache to the app's files; the cache folder only holds ones from older versions.
         listOf(File(cache, SESSION_ROOT), File(files, SESSION_ROOT)).forEach { root -> sweepSessions(root, now) }

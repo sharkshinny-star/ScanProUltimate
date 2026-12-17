@@ -182,8 +182,11 @@ class LibraryViewModel @Inject constructor(
     val homeTips: StateFlow<Boolean> = settings.homeTips.stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = false)
     fun hideHomeTips() { savePreference { settings.setHomeTips(value = false) } }
 
-    /** When a backup was last written (0 for never): Home's one-time backup card stays away once one exists. */
-    val lastBackupAt: StateFlow<Long> = settings.lastBackupAt.stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = 0L)
+    /**
+     * When a backup was last written (0 for never; null until the setting has been read): Home's one-time backup card stays
+     * away once one exists, and does not show before it is known (H1: a 0 start flashed the card for people who back up).
+     */
+    val lastBackupAt: StateFlow<Long?> = settings.lastBackupAt.stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = null)
 
     /**
      * The documents to list (an empty search is not debounced, so the list starts at once and clearing a search

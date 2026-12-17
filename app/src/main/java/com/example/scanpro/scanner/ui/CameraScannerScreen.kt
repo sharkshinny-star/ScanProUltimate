@@ -41,7 +41,7 @@ import com.example.scanpro.scanner.isSessionId
 import com.example.scanpro.scanner.EdgeDirection
 import com.example.scanpro.scanner.edgeDirection
 import com.example.scanpro.scanner.idSidesOnFile
-import com.example.scanpro.scanner.restoreIdSides
+import com.example.scanpro.scanner.restoreIdSidesDroppingComposite
 import com.example.scanpro.scanner.sessionPhotos
 import com.example.scanpro.scanner.stashIdSides
 import com.example.scanpro.scanner.writeSessionPageOrder
@@ -627,6 +627,8 @@ fun CameraScannerScreen(
     // Whiteboard look. Only when nothing was chosen: no look picked for the page or the session, no default in Settings.
     // Checked once per page; a "no" or an unreadable photo leaves the usual look.
     val whiteboardChecked = remember { HashSet<String>() }
+    // R3: keys of pages the app changes by itself while the review may be open; the review raises no Undo chip for them.
+    val autoChanged = remember { mutableSetOf<String>() }
     LaunchedEffect(pages.toList()) {
         if (scanState.scanMode != ScanMode.DOCUMENT) return@LaunchedEffect
         for (page in pages.toList()) {
@@ -638,7 +640,10 @@ fun CameraScannerScreen(
             // P6: a look suggestion, not on the way from the shutter to the review; it runs below the UI's priority so the
             // capture animation and the next shot keep the processor.
             val board = withContext(BackgroundWork.tools) { ImageProcessor.looksLikeWhiteboard(file, quad) }
-            if (board && pages.contains(page) && filters[key] == null && sessionFilter == null) filters[key] = PageFilter.WHITEBOARD
+            if (board && pages.contains(page) && filters[key] == null && sessionFilter == null) {
+                autoChanged += key // R3: the review must not offer Undo for a change the app made itself
+                filters[key] = PageFilter.WHITEBOARD
+            }
         }
     }
     // Bumped when the user asks to retry camera opening after an error.
@@ -1345,7 +1350,10 @@ fun CameraScannerScreen(
                                 // T78: each half's bend from its own text lines (near the spine the lines curve most).
                                 halves.forEach { half ->
                                     val proposed = proposedCurve(File(half.path.orEmpty()), CropQuad.DEFAULT)
-                                    if (proposed.isCurved && quads[half.toString()] == CropQuad.DEFAULT) quads[half.toString()] = proposed
+                                    if (proposed.isCurved && quads[half.toString()] == CropQuad.DEFAULT) {
+                                        autoChanged += half.toString() // R3: not an Undo-chip change
+                                        quads[half.toString()] = proposed
+                                    }
                                 }
                                 scanState.bookHalves = scanState.bookHalves + halves.map { it.toString() }
                                 // The live split line follows the cuts made so far (no gutter search on camera frames).
@@ -1960,20 +1968,27 @@ fun CameraScannerScreen(
             pages.getOrNull(scanState.reviewIndex)?.toString() == composedKey
         ) { front ->
             scope.launch {
-                val sides = withContext(Dispatchers.IO) { restoreIdSides(sessionDir) } ?: return@launch
-                val composed = pages.firstOrNull { it.toString() == composedKey }
-                // The two sides are the pages again (front, back) and the next shot replaces the chosen one in place;
-                // Done puts the pair on one page as before.
-                pages.clear()
-                pages.addAll(sides.map { Uri.fromFile(it) })
-                if (composed != null) {
-                    quads.remove(composed.toString()); filters.remove(composed.toString()); adjustments.remove(composed.toString())
-                    deleteInBackground(File(composed.path.orEmpty()))
+                // I2: Done and Save are held (the review's "processing") while the pages are swapped, so a save cannot run
+                // on a list that is half changed.
+                scanState.holdProcessing {
+                    val composedFile = File(Uri.parse(composedKey).path.orEmpty())
+                    // I1: the composed page goes in this same IO step, before the pages change on screen and not on a
+                    // background thread afterwards.
+                    val sides = withContext(Dispatchers.IO) { restoreIdSidesDroppingComposite(sessionDir, composedFile) }
+                        ?: return@holdProcessing
+                    val composed = pages.firstOrNull { it.toString() == composedKey }
+                    // The two sides are the pages again (front, back) and the next shot replaces the chosen one in place;
+                    // Done puts the pair on one page as before.
+                    pages.clear()
+                    pages.addAll(sides.map { Uri.fromFile(it) })
+                    if (composed != null) {
+                        quads.remove(composed.toString()); filters.remove(composed.toString()); adjustments.remove(composed.toString())
+                    }
+                    scanState.idComposite = null
+                    scanState.retakeIndex = if (front) 0 else 1
+                    status = resources.getString(if (front) R.string.ux3_review_status_retake_front else R.string.ux3_review_status_retake_back)
+                    scanState.reviewing = false
                 }
-                scanState.idComposite = null
-                scanState.retakeIndex = if (front) 0 else 1
-                status = resources.getString(if (front) R.string.ux3_review_status_retake_front else R.string.ux3_review_status_retake_back)
-                scanState.reviewing = false
             }
             Unit
         } else null
@@ -1982,6 +1997,7 @@ fun CameraScannerScreen(
             quads = quads,
             filters = filters,
             adjustments = adjustments,
+            autoChanged = autoChanged,
             newPageAdjustments = newPageAdjustments,
             quality = quality,
             onCropEdited = { key -> quality[key]?.let { if (PageIssue.CHECK_EDGES in it) quality[key] = it - PageIssue.CHECK_EDGES } },

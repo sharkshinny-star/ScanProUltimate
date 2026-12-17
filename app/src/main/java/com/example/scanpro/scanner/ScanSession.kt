@@ -237,6 +237,16 @@ internal fun restoreIdSides(session: File): List<File>? {
 }
 
 /**
+ * [restoreIdSides], and in the same step the composed ID page [composite] is deleted (I1): a kill between the two left a
+ * resumed scan with the two sides (listed in the order file) and the composite (an unlisted photo): three pages. Never
+ * deletes one of the sides themselves; nothing is deleted when the sides did not come back.
+ */
+internal fun restoreIdSidesDroppingComposite(session: File, composite: File): List<File>? =
+    restoreIdSides(session)?.also { moved ->
+        if (moved.none { it.absolutePath == composite.absolutePath }) composite.delete()
+    }
+
+/**
  * The photos of a session folder in page order: the `.jpg` files directly in it (not in sub-folders), those named in
  * the order file first in that order, then any others in the order they were taken. Names in the order file that are
  * not plain file names, or whose photo is gone, are ignored.

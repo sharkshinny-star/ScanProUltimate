@@ -219,13 +219,17 @@ internal object HomeBackupNudge {
 
 /**
  * Home's slot for the backup card, or null while it is not due. A backup counts as set up when one was ever made
- * ([lastBackupAt]) or the scheduled backup is on; once either is true the card is finished for good.
+ * ([lastBackupAt]) or the scheduled backup is on; once either is true the card is finished for good. [lastBackupAt] is null
+ * until the setting has been read (H1): nothing shows, and nothing is decided, until then, so the card never flashes for
+ * someone who already backs up.
  */
 @Composable
-internal fun rememberHomeBackupCard(documentCount: Int, lastBackupAt: Long, onSetUp: () -> Unit): (@Composable () -> Unit)? {
+internal fun rememberHomeBackupCard(documentCount: Int, lastBackupAt: Long?, onSetUp: () -> Unit): (@Composable () -> Unit)? {
     val context = LocalContext.current
     var finished by remember { mutableStateOf(HomeBackupNudge.finished(context)) }
-    val setUp = lastBackupAt > 0L || remember(documentCount) { ScheduledBackupStore(context).state().enabled }
+    val scheduled = remember(documentCount) { ScheduledBackupStore(context).state().enabled }
+    if (lastBackupAt == null) return null
+    val setUp = lastBackupAt > 0L || scheduled
     LaunchedEffect(setUp) { if (setUp && !finished) { HomeBackupNudge.finish(context); finished = true } }
     if (!backupCardDue(documentCount, setUp, finished)) return null
     return {

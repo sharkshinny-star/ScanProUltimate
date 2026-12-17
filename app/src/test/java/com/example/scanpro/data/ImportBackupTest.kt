@@ -11,7 +11,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
 
-/** importEncryptedBackup: a backup written by the app comes back as a new, complete document. */
+/** restoreBackup (documents): a backup written by the app comes back as a new, complete document. */
 class ImportBackupTest : RepositoryTestBase() {
     private val password = "correct horse"
 
@@ -23,7 +23,7 @@ class ImportBackupTest : RepositoryTestBase() {
     @Test fun aBackupRestoresAsANewDocumentWithTitleTextAndPagesInOrder() = runBlocking {
         val original = newDocument(3, title = "Tax 2025")
         val backup = backupOf(original)
-        val restored = repository.importEncryptedBackup(backup, password)
+        val restored = restoreDocumentBackup(backup, password)
         assertNotEquals(original.id, restored.id)
         assertEquals("Tax 2025", restored.title)
         assertEquals(listOf("text 0", "text 1", "text 2"), restored.pages.sortedBy { it.position }.map { it.ocrText })
@@ -36,8 +36,8 @@ class ImportBackupTest : RepositoryTestBase() {
 
     @Test fun restoringTwiceMakesTwoSeparateDocuments() = runBlocking {
         val backup = backupOf(newDocument(1))
-        val first = repository.importEncryptedBackup(backup, password)
-        val second = repository.importEncryptedBackup(backup, password)
+        val first = restoreDocumentBackup(backup, password)
+        val second = restoreDocumentBackup(backup, password)
         assertNotEquals(first.id, second.id)
         assertNotEquals(first.pages.single().imagePath, second.pages.single().imagePath)
     }
@@ -46,7 +46,7 @@ class ImportBackupTest : RepositoryTestBase() {
         val backup = backupOf(newDocument(1))
         val foldersBefore = documentFolders()
         try {
-            repository.importEncryptedBackup(backup, "another password")
+            restoreDocumentBackup(backup, "another password")
             fail("expected a wrong-password error")
         } catch (expected: Exception) {
         }
@@ -56,7 +56,7 @@ class ImportBackupTest : RepositoryTestBase() {
     @Test fun aTooShortPasswordIsRefusedBeforeTheFileIsRead() = runBlocking {
         val foldersBefore = documentFolders()
         try {
-            repository.importEncryptedBackup(Uri.fromFile(File(context.cacheDir, "missing.scanpro")), "short")
+            restoreDocumentBackup(Uri.fromFile(File(context.cacheDir, "missing.scanpro")), "short")
             fail("expected a password error")
         } catch (expected: Exception) {
             assertFalse(expected is java.io.FileNotFoundException)
@@ -68,7 +68,7 @@ class ImportBackupTest : RepositoryTestBase() {
         val junk = File(context.cacheDir, "junk.scanpro").apply { writeBytes(ByteArray(300) { it.toByte() }) }
         val foldersBefore = documentFolders()
         try {
-            repository.importEncryptedBackup(Uri.fromFile(junk), password)
+            restoreDocumentBackup(Uri.fromFile(junk), password)
             fail("expected a bad-file error")
         } catch (expected: Exception) {
         }
@@ -80,7 +80,7 @@ class ImportBackupTest : RepositoryTestBase() {
         val foldersBefore = documentFolders()
         repository.pdfWriter = { _, _, _ -> throw java.io.IOException("disk full") }
         try {
-            repository.importEncryptedBackup(backup, password)
+            restoreDocumentBackup(backup, password)
             fail("expected the PDF error")
         } catch (expected: java.io.IOException) {
         }

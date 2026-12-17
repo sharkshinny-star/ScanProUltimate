@@ -153,7 +153,7 @@ class DebateRobustnessTest : RepositoryTestBase() {
         val foldersBefore = root.list().orEmpty().toSet()
         StorageSpace.availableBytes = { 1024L }
         try {
-            repository.importEncryptedBackup(backup, "correct horse")
+            restoreDocumentBackup(backup, "correct horse")
             fail("a nearly full phone must refuse the restore")
         } catch (expected: UserFacingException) {
             assertEquals(R.string.err_backup_no_space, expected.messageRes)

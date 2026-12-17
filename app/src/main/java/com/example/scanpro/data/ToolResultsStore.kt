@@ -96,6 +96,18 @@ class ToolResultsStore @Inject constructor(@ApplicationContext private val conte
     companion object {
         const val DIR = "tool_results"
 
+        /**
+         * B1: like [freeName], but the name is claimed (an empty file is created for it, atomically) before it is returned, so
+         * a tool finishing at the same moment cannot take it between the check and the rename; the caller renames its finished
+         * file over the claim. The caller deletes the claim if it gives up.
+         */
+        internal fun claimFreeName(dir: File, name: String): File {
+            while (true) {
+                val candidate = freeName(dir, name)
+                if (candidate.createNewFile()) return candidate
+            }
+        }
+
         internal fun freeName(dir: File, name: String): File {
             val plain = File(dir, name)
             if (!plain.exists()) return plain

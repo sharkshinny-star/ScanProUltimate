@@ -175,7 +175,6 @@ class DocumentRepository @Inject constructor(
         password: String? = null
     ): ScanDocument =
         importer.importPdf(pdfUri, quality, autoTitle, password)
-    suspend fun importEncryptedBackup(source: Uri, password: String): ScanDocument = importer.importEncryptedBackup(source, password)
     /** Restore from Settings: a document, or (U32) the tool results of a backup. */
     suspend fun restoreBackup(source: Uri, password: String): RestoreOutcome = importer.restoreBackup(source, password)
 

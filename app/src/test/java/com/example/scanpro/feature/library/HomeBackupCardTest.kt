@@ -4,7 +4,7 @@ import android.app.Application
 import android.graphics.Bitmap
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalDensity
@@ -56,7 +56,7 @@ class HomeBackupCardTest {
     )
 
     private var setUps = 0
-    private var lastBackupAt by mutableLongStateOf(0L)
+    private var lastBackupAt by mutableStateOf<Long?>(0L)
 
     private fun show(count: Int, fontScale: Float = 1f) = compose.setContent {
         val base = LocalDensity.current
@@ -112,6 +112,28 @@ class HomeBackupCardTest {
         compose.onNodeWithTag("home-backup-set-up").assertHeightIsAtLeast(48.dp).performClick()
         compose.waitForIdle()
         assertEquals(1, setUps)
+        assertFalse(cardShown())
+        assertTrue(HomeBackupNudge.finished(app))
+    }
+
+    @Test fun nothingShowsWhileTheLastBackupIsStillUnknownThenTheCardAppearsForSomeoneWhoNeverBackedUp() {
+        lastBackupAt = null
+        show(5)
+        compose.waitForIdle()
+        assertFalse("H1: not before the setting has been read", cardShown())
+        assertFalse("and nothing is decided yet", HomeBackupNudge.finished(app))
+        lastBackupAt = 0L
+        compose.waitForIdle()
+        scrollToCard()
+        assertTrue(cardShown())
+    }
+
+    @Test fun anExistingBackupReadLateNeverFlashesTheCard() {
+        lastBackupAt = null
+        show(5)
+        compose.waitForIdle()
+        lastBackupAt = 1_700_000_000_000L
+        compose.waitForIdle()
         assertFalse(cardShown())
         assertTrue(HomeBackupNudge.finished(app))
     }

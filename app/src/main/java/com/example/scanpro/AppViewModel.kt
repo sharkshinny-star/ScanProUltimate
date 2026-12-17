@@ -259,7 +259,7 @@ class AppViewModel @Inject constructor(
 
     /** Re-locks after a real absence, but not for quick trips to the photo picker, camera or share sheet. */
     fun onAppStarted(nowMs: Long, timeoutMs: Long = appLockAfter.value.ms) {
-        if (relockClock.started(nowMs, timeoutMs)) {
+        if (relockClock.started(nowMs, relockTimeoutMs(appLockEnabled.value, timeoutMs))) {
             _sessionUnlocked.value = false
             folderLock.relockAll()
         }

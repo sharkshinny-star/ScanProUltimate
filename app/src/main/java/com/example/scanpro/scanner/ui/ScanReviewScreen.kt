@@ -226,6 +226,12 @@ fun ScanReviewScreen(
     /** Brightness, contrast and saturation per page, keyed like [filters]; pages without an entry are untouched. */
     adjustments: MutableMap<String, PageAdjustments> = remember { mutableStateMapOf() },
     /**
+     * R3: keys of pages the app is about to change by itself (an automatic Whiteboard look, a curved outline for a book half)
+     * while the review is open: the review takes the key out and moves on without raising the Undo chip for it. Add the key
+     * just before the write, and only for a write that really changes the page.
+     */
+    autoChanged: MutableSet<String> = remember { mutableSetOf() },
+    /**
      * What a page without an entry in [adjustments] is (T52): untouched sliders, with the enhance switch as Settings ›
      * Scanning has it for new pages.
      */
@@ -496,26 +502,49 @@ fun ScanReviewScreen(
         if (snapshot == null) snapshot = ReviewSnapshot(quad, filters[key], adjustments[key])
     }
     val canUndo = snapshot?.let { (it.quad != quads[key]) || (it.filter != filters[key]) || (it.adjustments != adjustments[key]) } == true
-    // W2-A: the page as it was before the latest change, offered as a chip above the tool tabs for a few seconds. [settled]
-    // is the page as last seen; a change moves it on, and the first change of a burst (a drag, a run of slider steps)
-    // remembers where the burst began, so one tap takes back all of it. The timer restarts with each change.
+    // W2-A: the page as it was before the latest burst of changes, offered as a chip above the tool tabs for a few seconds.
+    // [settled] is the page as last seen; a change moves it on. A burst (a drag, a run of slider steps) is a run of changes
+    // each less than [REVIEW_UNDO_BURST_MS] after the one before: its first change remembers where it began, so one tap
+    // takes back all of that burst and no more. A change after a longer pause starts a new burst and moves the chip on to
+    // the state before it (R4: it used to chain every change made less than five seconds apart, so one tap could take back
+    // a crop drag and a filter picked four seconds later). The chip itself stays [REVIEW_UNDO_CHIP_MS] after the last change.
     var settled by remember(key) { mutableStateOf<ReviewSnapshot?>(null) }
     var undoTo by remember(key) { mutableStateOf<ReviewSnapshot?>(null) }
+    var burstOpen by remember(key) { mutableStateOf(false) }
     val liveLook = quads[key]?.let { ReviewSnapshot(it, filters[key], adjustments[key]) }
     LaunchedEffect(key, liveLook) {
         val now = liveLook ?: return@LaunchedEffect
         val before = settled
         if (before == null) { settled = now; return@LaunchedEffect }
-        if (before == now) return@LaunchedEffect
-        if (undoTo == null) undoTo = before
-        settled = now
-        delay(REVIEW_UNDO_CHIP_MS)
+        if (before == now) {
+            // R2: a turn of the photo changes the live look but not the settled one (both turn together): nothing new to
+            // offer, but a chip that is showing still has to go after its time.
+            if (undoTo == null) return@LaunchedEffect
+        } else {
+            settled = now
+            if (autoChanged.remove(key)) {
+                // R3: a change the app made by itself (an automatic look, a curved outline) raises no chip of its own.
+                if (undoTo == null) return@LaunchedEffect
+            } else {
+                if (!burstOpen) undoTo = before
+                burstOpen = true
+            }
+        }
+        delay(REVIEW_UNDO_BURST_MS)
+        burstOpen = false
+        delay(REVIEW_UNDO_CHIP_MS - REVIEW_UNDO_BURST_MS)
         undoTo = null
+    }
+    /** The outlines the chip and its baseline hold turn with the photo (a turn is in the photo and is not offered for undo). */
+    fun turnChipOutlines(clockwise: Boolean) {
+        settled = settled?.let { it.copy(quad = rotateQuad(it.quad, clockwise)) }
+        undoTo = undoTo?.let { it.copy(quad = rotateQuad(it.quad, clockwise)) }
     }
     fun restore(start: ReviewSnapshot) {
         // Moved on first, so the change below is not mistaken for a new one that deserves its own chip.
         settled = start
         undoTo = null
+        burstOpen = false
         quads[key] = start.quad
         if (start.filter == null) filters.remove(key) else filters[key] = start.filter
         if (start.adjustments == null) adjustments.remove(key) else adjustments[key] = start.adjustments
@@ -545,8 +574,7 @@ fun ScanReviewScreen(
                 snapshot = snapshot?.let { it.copy(quad = rotateQuad(it.quad, clockwise)) }
                 // A turn is in the photo itself and cannot be undone by the chip: it turns the chip's outlines with it
                 // and offers nothing for the turn.
-                settled = settled?.let { it.copy(quad = rotateQuad(it.quad, clockwise)) }
-                undoTo = undoTo?.let { it.copy(quad = rotateQuad(it.quad, clockwise)) }
+                turnChipOutlines(clockwise)
                 // Previews made before the turn are of the photo as it was: a full-frame outline is the same after a
                 // turn, so a review opened again would have shown them (T55-09).
                 FilterPreviewMemory.clear()
@@ -572,7 +600,11 @@ fun ScanReviewScreen(
             // Pages with no outline yet (gallery picks not shown here) have none to turn: theirs is found later, and
             // must then be found on the turned photo.
             if (turned.isNotEmpty()) onRotated(turned)
-            if (uri in turned) snapshot = snapshot?.let { it.copy(quad = rotateQuad(it.quad, true)) }
+            if (uri in turned) {
+                snapshot = snapshot?.let { it.copy(quad = rotateQuad(it.quad, true)) }
+                // R1: the chip's outlines turn with the photo, as in rotate(); otherwise Undo wrote an unturned outline back.
+                turnChipOutlines(true)
+            }
             if (turned.size < all.size) message = resources.getString(R.string.scan_review_rotate_failed)
             if (turned.isNotEmpty()) FilterPreviewMemory.clear()
             rotationTick++

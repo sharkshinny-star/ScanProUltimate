@@ -47,6 +47,18 @@ internal class CameraScannerState(
     /** Saving or preparing the pages (Done, fast save, the ID card composite). Not saved. */
     var processing by mutableStateOf(false)
 
+    /**
+     * Runs [block] with [processing] held, so Done and Save cannot start meanwhile (I2: retaking one side of an ID card swaps
+     * the pages in the background). Not run, and false returned, when something else is already processing; [processing] is
+     * released however [block] ends.
+     */
+    suspend fun holdProcessing(block: suspend () -> Unit): Boolean {
+        if (processing) return false
+        processing = true
+        try { block() } finally { processing = false }
+        return true
+    }
+
     /** The pages were handed over; the session folder is no longer this screen's to delete. Not saved. */
     var completed by mutableStateOf(false)
 

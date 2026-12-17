@@ -202,7 +202,8 @@ fun ScanSavedSheet(
     // W2-I: Share as PDF tapped while the text is still being read waits for it, so the shared PDF is searchable. The sheet
     // stays open meanwhile ("Adding text…" and "Share now"); text ready, "Share now" or ten seconds each end the wait and
     // share, and closing the sheet cancels it. Nothing here blocks the main thread: it is two effects and a state flag.
-    var waitingToShare by rememberSaveable(document.id) { mutableStateOf(false) }
+    // Not rememberSaveable (S1): after process death or a relock a restored true opened the share sheet by itself, with no tap.
+    var waitingToShare by remember(document.id) { mutableStateOf(false) }
     val shareThenClose by rememberUpdatedState(then(onSharePdf))
     val textUnfinished by rememberUpdatedState(readingText)
     LaunchedEffect(waitingToShare) {
