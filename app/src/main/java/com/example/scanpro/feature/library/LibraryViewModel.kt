@@ -30,6 +30,7 @@ import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -48,6 +49,7 @@ import com.example.scanpro.data.RecentPdf
 import com.example.scanpro.data.RecentPdfStore
 import com.example.scanpro.data.ToolResultFile
 import com.example.scanpro.data.ToolResultsStore
+import com.example.scanpro.feature.phonepdfs.PhoneFile
 import com.example.scanpro.core.util.fileSafeName
 import com.example.scanpro.imaging.PdfToolsEngine
 import kotlin.time.Duration
@@ -247,6 +249,71 @@ class LibraryViewModel @Inject constructor(
         return found.filteredAndSorted(f.folder, f.favoritesOnly, f.sort, f.ascending, f.tag)
     }
 
+    // --- One search (W5-A): scans, the tools' files and the phone's files in sections, with Type, Folder and Date filters ---
+
+    private val _searchType = savedState.getStateFlow(KEY_SEARCH_TYPE, SearchType.ANY.name)
+    private val _searchDate = savedState.getStateFlow(KEY_SEARCH_DATE, SearchDate.ANY.name)
+    val searchType: StateFlow<SearchType> = _searchType
+        .map { name -> runCatching { SearchType.valueOf(name) }.getOrDefault(SearchType.ANY) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, SearchType.ANY)
+    val searchDate: StateFlow<SearchDate> = _searchDate
+        .map { name -> runCatching { SearchDate.valueOf(name) }.getOrDefault(SearchDate.ANY) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, SearchDate.ANY)
+    fun setSearchType(value: SearchType) { savedState[KEY_SEARCH_TYPE] = value.name }
+    fun setSearchDate(value: SearchDate) { savedState[KEY_SEARCH_DATE] = value.name }
+
+    /** The phone's files as the Files tab lists them, handed over by the screen (access, and the list once it is known). */
+    private data class PhoneFeed(val access: Boolean, val files: List<PhoneFile>?)
+    private val phoneFeed = MutableStateFlow(PhoneFeed(access = false, files = null))
+    fun offerPhoneFiles(access: Boolean, files: List<PhoneFile>?) { phoneFeed.value = PhoneFeed(access, files) }
+
+    private data class SearchCriteria(val query: String, val folder: String, val favoritesOnly: Boolean, val tag: String, val type: SearchType, val date: SearchDate)
+    private data class SearchSource(val sort: LibrarySort, val ascending: Boolean, val tools: List<ToolResultFile>, val phone: PhoneFeed)
+
+    /**
+     * The Search screen's results. Worked out off the main thread (the library search, the name filter over the phone's
+     * files and the sorting); a newer query or filter replaces one still running. A blank query shows nothing unless a
+     * filter asks for a browse (a folder, a tag, Favourites, a type or a date).
+     */
+    @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
+    internal val oneSearch: StateFlow<OneSearchState> = combine(
+        combine(_query.debounce { if (it.isBlank()) Duration.ZERO else 180.milliseconds }, folder, favoritesOnly, tag, combine(searchType, searchDate) { t, d -> t to d }) { q, f, fav, t, (type, date) ->
+            SearchCriteria(q, f, fav, t, type, date)
+        },
+        combine(sort, sortAscending, toolResultsStore.items, phoneFeed) { s, a, tools, phone -> SearchSource(s, a, tools, phone) },
+        folderLock.hidden,
+        operations.textReading
+    ) { criteria, source, hidden, reading -> SearchInput(criteria, source, hidden, reading) }
+        .mapLatest { (criteria, source, hidden, reading) ->
+            val active = criteria.query.isNotBlank() || OneSearch.filtered(criteria.type, criteria.date, criteria.folder, criteria.favoritesOnly, criteria.tag)
+            if (!active || FolderLock.hides(hidden, criteria.folder)) return@mapLatest OneSearchState(query = criteria.query)
+            val scans = searchScans(criteria, source).filterNot { it.inHidden(hidden) }
+            val results = withContext(Dispatchers.Default) {
+                OneSearch.build(
+                    query = criteria.query, scans = scans, tools = source.tools, phoneFiles = source.phone.files, phoneAccess = source.phone.access,
+                    type = criteria.type, date = criteria.date,
+                    scansOnly = criteria.folder.isNotBlank() || criteria.favoritesOnly || criteria.tag.isNotBlank(),
+                    now = System.currentTimeMillis()
+                )
+            }
+            OneSearchState(criteria.query, active = true, results = results, scansStillReading = reading.size)
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), OneSearchState())
+
+    private data class SearchInput(val criteria: SearchCriteria, val source: SearchSource, val hidden: Set<String>, val reading: Set<String>)
+
+    private suspend fun searchScans(c: SearchCriteria, source: SearchSource): List<DocumentSummary> {
+        val found = try {
+            library.search(c.query)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failed: Exception) {
+            com.example.scanpro.core.diagnostics.SafeLog.w("LibraryViewModel", "Search failed", failed)
+            emptyList()
+        }
+        return found.filteredAndSorted(c.folder, c.favoritesOnly, source.sort, source.ascending, c.tag)
+    }
+
     /** What the recycle bin lists: documents of closed locked folders are hidden there, so they are not counted here. */
     val trashCount: StateFlow<Int> = combine(library.trash, folderLock.hidden) { trash, hidden ->
         trash.count { !FolderLock.hides(hidden, it.folderName) }
@@ -406,6 +473,8 @@ class LibraryViewModel @Inject constructor(
         const val KEY_FOLDER = "folder"
         const val KEY_FAVORITES = "favoritesOnly"
         const val KEY_TAG = "tag"
+        const val KEY_SEARCH_TYPE = "searchType"
+        const val KEY_SEARCH_DATE = "searchDate"
         const val MAX_FOLDER_NAME = 80
         /** Most documents "Move documents here" offers (newest first); a library of this size is far beyond what phones hold. */
         const val MOVE_HERE_LIMIT = 500

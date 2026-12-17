@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Round 4, W5-A: one search across Scans, Made with tools and On this phone. -->
+    <string name="r4s_section_scans">स्कैन (%1$d)</string>
+    <string name="r4s_section_tools">टूल से बनी फ़ाइलें (%1$d)</string>
+    <string name="r4s_section_phone">इस फ़ोन पर (%1$d)</string>
+    <string name="r4s_show_all">सभी दिखाएं</string>
+    <string name="r4s_show_fewer">कम दिखाएं</string>
+    <string name="r4s_filter_type">प्रकार</string>
+    <string name="r4s_filter_folder">फ़ोल्डर</string>
+    <string name="r4s_filter_date">तारीख़</string>
+    <string name="r4s_type_any">कोई भी प्रकार</string>
+    <string name="r4s_type_scans">स्कैन</string>
+    <string name="r4s_type_pdf">PDF</string>
+    <string name="r4s_type_images">इमेज</string>
+    <string name="r4s_type_office">ऑफ़िस फ़ाइलें</string>
+    <string name="r4s_folder_any">कोई भी फ़ोल्डर</string>
+    <string name="r4s_date_any">कभी भी</string>
+    <string name="r4s_date_today">आज</string>
+    <string name="r4s_date_week">इस हफ़्ते</string>
+    <string name="r4s_date_month">इस महीने</string>
+    <string name="r4s_filter_cd">%1$s फ़िल्टर: %2$s</string>
+    <string name="r4s_no_results_phone">इस फ़ोन पर खोजें</string>
+    <string name="r4s_phone_looking">इस फ़ोन की फ़ाइलें खोजी जा रही हैं…</string>
+    <string name="r4s_folder_scans_only">फ़ोल्डर में केवल स्कैन होते हैं, इसलिए केवल स्कैन दिखाए गए हैं।</string>
+    <plurals name="r4s_still_reading">
+        <item quantity="one">%1$d स्कैन का टेक्स्ट अभी पढ़ा जा रहा है। यह कुछ ही देर में मिल सकता है।</item>
+        <item quantity="other">%1$d स्कैन का टेक्स्ट अभी पढ़ा जा रहा है। ये कुछ ही देर में मिल सकते हैं।</item>
+    </plurals>
+</resources>

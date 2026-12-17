@@ -67,7 +67,7 @@ class FilesTopBarLayoutTest {
                     busy = false, busyLabel = null, snackbarHostState = remember { SnackbarHostState() }, onQueryChange = {},
                     onOpenDocument = {}, onStartScan = {}, onImportImages = {}, onImportPdf = {}, onTrash = {}, onSearch = {},
                     onBack = {}, onBulkDelete = { false }, onShareSelected = {}, onRenameFolder = { _, _ -> }, onTab = {},
-                    phoneFilesPane = { PhoneFilesPane(actions = PhoneFileActions(onOpenPdf = { _, _ -> }, onAddToScanPro = {}, onOpenTools = {}), onNotNow = null, showSearch = false, viewModel = vm) },
+                    phoneFilesPane = { PhoneFilesPane(actions = PhoneFileActions(onOpenPdf = { _, _ -> }, onAddToScanPro = {}, onOpenTools = {}), onNotNow = null, viewModel = vm) },
                     phoneFilesSearch = { modifier ->
                         PhoneFilesSearchField(modifier.onGloballyPositioned { fieldH = it.size.height; fieldTop = it.positionInRoot().y }, vm)
                     }

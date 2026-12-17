@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Round 4, W5-A: one search across Scans, Made with tools and On this phone. -->
+    <string name="r4s_section_scans">ஸ்கேன்கள் (%1$d)</string>
+    <string name="r4s_section_tools">கருவிகளால் உருவானவை (%1$d)</string>
+    <string name="r4s_section_phone">இந்த ஃபோனில் (%1$d)</string>
+    <string name="r4s_show_all">அனைத்தையும் காட்டு</string>
+    <string name="r4s_show_fewer">குறைவாகக் காட்டு</string>
+    <string name="r4s_filter_type">வகை</string>
+    <string name="r4s_filter_folder">ஃபோல்டர்</string>
+    <string name="r4s_filter_date">தேதி</string>
+    <string name="r4s_type_any">எந்த வகையும்</string>
+    <string name="r4s_type_scans">ஸ்கேன்கள்</string>
+    <string name="r4s_type_pdf">PDF</string>
+    <string name="r4s_type_images">படங்கள்</string>
+    <string name="r4s_type_office">ஆஃபீஸ் ஃபைல்கள்</string>
+    <string name="r4s_folder_any">எந்த ஃபோல்டரும்</string>
+    <string name="r4s_date_any">எப்போதும்</string>
+    <string name="r4s_date_today">இன்று</string>
+    <string name="r4s_date_week">இந்த வாரம்</string>
+    <string name="r4s_date_month">இந்த மாதம்</string>
+    <string name="r4s_filter_cd">%1$s வடிகட்டி: %2$s</string>
+    <string name="r4s_no_results_phone">இந்த ஃபோனில் தேடு</string>
+    <string name="r4s_phone_looking">இந்த ஃபோனில் உள்ள ஃபைல்களில் தேடப்படுகிறது…</string>
+    <string name="r4s_folder_scans_only">ஃபோல்டர்களில் ஸ்கேன்கள் மட்டுமே இருக்கும், எனவே ஸ்கேன்கள் மட்டும் காட்டப்படுகின்றன.</string>
+    <plurals name="r4s_still_reading">
+        <item quantity="one">%1$d ஸ்கேனின் உரை இன்னும் படிக்கப்படுகிறது. அது சிறிது நேரத்தில் பொருந்தலாம்.</item>
+        <item quantity="other">%1$d ஸ்கேன்களின் உரை இன்னும் படிக்கப்படுகிறது. அவை சிறிது நேரத்தில் பொருந்தலாம்.</item>
+    </plurals>
+</resources>

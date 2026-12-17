@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Round 4, W5-A: one search across Scans, Made with tools and On this phone. -->
+    <string name="r4s_section_scans">ಸ್ಕ್ಯಾನ್‌ಗಳು (%1$d)</string>
+    <string name="r4s_section_tools">ಟೂಲ್‌ಗಳಿಂದ ಮಾಡಿದ್ದು (%1$d)</string>
+    <string name="r4s_section_phone">ಈ ಫೋನ್‌ನಲ್ಲಿ (%1$d)</string>
+    <string name="r4s_show_all">ಎಲ್ಲವನ್ನೂ ತೋರಿಸಿ</string>
+    <string name="r4s_show_fewer">ಕಡಿಮೆ ತೋರಿಸಿ</string>
+    <string name="r4s_filter_type">ವಿಧ</string>
+    <string name="r4s_filter_folder">ಫೋಲ್ಡರ್</string>
+    <string name="r4s_filter_date">ದಿನಾಂಕ</string>
+    <string name="r4s_type_any">ಯಾವುದೇ ವಿಧ</string>
+    <string name="r4s_type_scans">ಸ್ಕ್ಯಾನ್‌ಗಳು</string>
+    <string name="r4s_type_pdf">PDF</string>
+    <string name="r4s_type_images">ಚಿತ್ರಗಳು</string>
+    <string name="r4s_type_office">ಆಫೀಸ್ ಫೈಲ್‌ಗಳು</string>
+    <string name="r4s_folder_any">ಯಾವುದೇ ಫೋಲ್ಡರ್</string>
+    <string name="r4s_date_any">ಯಾವಾಗಲಾದರೂ</string>
+    <string name="r4s_date_today">ಇಂದು</string>
+    <string name="r4s_date_week">ಈ ವಾರ</string>
+    <string name="r4s_date_month">ಈ ತಿಂಗಳು</string>
+    <string name="r4s_filter_cd">%1$s ಫಿಲ್ಟರ್: %2$s</string>
+    <string name="r4s_no_results_phone">ಈ ಫೋನ್‌ನಲ್ಲಿ ಹುಡುಕಿ</string>
+    <string name="r4s_phone_looking">ಈ ಫೋನ್‌ನ ಫೈಲ್‌ಗಳಲ್ಲಿ ಹುಡುಕಲಾಗುತ್ತಿದೆ…</string>
+    <string name="r4s_folder_scans_only">ಫೋಲ್ಡರ್‌ಗಳಲ್ಲಿ ಸ್ಕ್ಯಾನ್‌ಗಳು ಮಾತ್ರ ಇರುತ್ತವೆ, ಆದ್ದರಿಂದ ಸ್ಕ್ಯಾನ್‌ಗಳನ್ನು ಮಾತ್ರ ತೋರಿಸಲಾಗಿದೆ.</string>
+    <plurals name="r4s_still_reading">
+        <item quantity="one">%1$d ಸ್ಕ್ಯಾನ್‌ನ ಪಠ್ಯ ಇನ್ನೂ ಓದಲಾಗುತ್ತಿದೆ. ಅದು ಸ್ವಲ್ಪ ಸಮಯದಲ್ಲಿ ಹೊಂದಬಹುದು.</item>
+        <item quantity="other">%1$d ಸ್ಕ್ಯಾನ್‌ಗಳ ಪಠ್ಯ ಇನ್ನೂ ಓದಲಾಗುತ್ತಿದೆ. ಅವು ಸ್ವಲ್ಪ ಸಮಯದಲ್ಲಿ ಹೊಂದಬಹುದು.</item>
+    </plurals>
+</resources>

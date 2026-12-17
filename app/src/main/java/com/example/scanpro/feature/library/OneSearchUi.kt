@@ -1,0 +1,354 @@
+package com.example.scanpro.feature.library
+
+import android.net.Uri
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.Tag
+import androidx.compose.material.icons.outlined.StarOutline
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.example.scanpro.R
+import com.example.scanpro.core.security.FolderLock
+import com.example.scanpro.core.ui.FileItemModel
+import com.example.scanpro.core.ui.FileItemRow
+import com.example.scanpro.data.DocumentSummary
+import com.example.scanpro.data.ToolResultFile
+import com.example.scanpro.feature.phonepdfs.PhoneFile
+import com.example.scanpro.feature.phonepdfs.PhoneFileActions
+import com.example.scanpro.feature.phonepdfs.PhoneFileKind
+import com.example.scanpro.feature.phonepdfs.PhonePdfSource
+import com.example.scanpro.feature.phonepdfs.PhonePdfsViewModel
+import com.example.scanpro.feature.phonepdfs.openWith
+import com.example.scanpro.feature.tools.FileThumbnail
+import com.example.scanpro.feature.tools.ToolResultActions
+import com.example.scanpro.navigation.ScanProDestinations
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalContext
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
+/** Test tags: the filter row, its chips, a section header and its Show all button, and the result rows. */
+internal const val SEARCH_FILTERS_TAG = "search_filters"
+internal const val SEARCH_TYPE_CHIP_TAG = "search_chip_type"
+internal const val SEARCH_FOLDER_CHIP_TAG = "search_chip_folder"
+internal const val SEARCH_DATE_CHIP_TAG = "search_chip_date"
+internal const val SEARCH_RESULTS_TAG = "search_results"
+internal const val SEARCH_PHONE_LOOKING_TAG = "search_phone_looking"
+internal const val SEARCH_ON_PHONE_TAG = "search_on_phone"
+internal const val SEARCH_STILL_READING_TAG = "search_still_reading"
+internal const val SEARCH_FILE_ROW_TAG = "search_file_row"
+internal fun searchSectionTag(section: SearchSection) = "search_section_${section.name.lowercase()}"
+internal fun searchShowAllTag(section: SearchSection) = "search_show_all_${section.name.lowercase()}"
+
+/** The three sections of a search, in the order they are shown. */
+internal enum class SearchSection { SCANS, TOOLS, PHONE }
+
+/** What the Search screen needs besides the library's own state: the results and what happens on a tap. */
+internal class OneSearchUi(
+    val state: OneSearchState,
+    val type: SearchType = SearchType.ANY,
+    val date: SearchDate = SearchDate.ANY,
+    val onTypeChange: (SearchType) -> Unit = {},
+    val onDateChange: (SearchDate) -> Unit = {},
+    /** Whether "Search On this phone" can be offered when nothing was found (a build and phone that can list files). */
+    val phoneOffered: Boolean = false,
+    val onSearchOnPhone: () -> Unit = {},
+    val onOpenTool: (ToolResultFile) -> Unit = {},
+    val onOpenPhone: (PhoneFile) -> Unit = {}
+)
+
+/** The Type, Folder and Date chips, then Tags and Favourites: Drive-like, one row, each chip a fixed-height pill. */
+@Composable
+internal fun SearchFilterRow(
+    ui: OneSearchUi,
+    folder: String,
+    folders: List<String>,
+    lockedFolders: Set<String>,
+    hiddenFolders: Set<String>,
+    onFolderChange: (String) -> Unit,
+    onUnlockFolder: (String) -> Unit,
+    deviceUnlock: (onSuccess: () -> Unit) -> Unit,
+    tag: String,
+    hasTags: Boolean,
+    onOpenTags: () -> Unit,
+    favoritesOnly: Boolean,
+    onFavoritesOnlyChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    LazyRow(
+        modifier.testTag(SEARCH_FILTERS_TAG),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        item {
+            val name = stringResource(R.string.r4s_filter_type)
+            val value = stringResource(ui.type.label)
+            MenuChip(
+                label = if (ui.type == SearchType.ANY) name else value, selected = ui.type != SearchType.ANY,
+                description = stringResource(R.string.r4s_filter_cd, name, value), tag = SEARCH_TYPE_CHIP_TAG
+            ) { close ->
+                SearchType.entries.forEach { option ->
+                    MenuOption(stringResource(option.label), option == ui.type) { ui.onTypeChange(option); close() }
+                }
+            }
+        }
+        item {
+            val name = stringResource(R.string.r4s_filter_folder)
+            val value = folder.ifBlank { stringResource(R.string.r4s_folder_any) }
+            MenuChip(
+                label = folder.ifBlank { name }, selected = folder.isNotBlank(),
+                description = stringResource(R.string.r4s_filter_cd, name, value), tag = SEARCH_FOLDER_CHIP_TAG,
+                icon = if (FolderLock.key(folder) in lockedFolders && folder.isNotBlank()) Icons.Rounded.Lock else Icons.Rounded.Folder
+            ) { close ->
+                MenuOption(stringResource(R.string.r4s_folder_any), folder.isBlank()) { onFolderChange(""); close() }
+                folders.forEach { name2 ->
+                    MenuOption(name2, folder.equals(name2, ignoreCase = true)) {
+                        close()
+                        // A closed locked folder is searched only after the phone's own unlock.
+                        if (FolderLock.hides(hiddenFolders, name2)) deviceUnlock { onUnlockFolder(name2); onFolderChange(name2) } else onFolderChange(name2)
+                    }
+                }
+            }
+        }
+        item {
+            val name = stringResource(R.string.r4s_filter_date)
+            val value = stringResource(ui.date.label)
+            MenuChip(
+                label = if (ui.date == SearchDate.ANY) name else value, selected = ui.date != SearchDate.ANY,
+                description = stringResource(R.string.r4s_filter_cd, name, value), tag = SEARCH_DATE_CHIP_TAG
+            ) { close ->
+                SearchDate.entries.forEach { option ->
+                    MenuOption(stringResource(option.label), option == ui.date) { ui.onDateChange(option); close() }
+                }
+            }
+        }
+        if (hasTags || tag.isNotBlank()) item {
+            LibraryChip(selected = tag.isNotBlank(), label = tag.ifBlank { stringResource(R.string.lib_filter_tags) }, icon = Icons.Rounded.Tag) { onOpenTags() }
+        }
+        item {
+            LibraryChip(
+                selected = favoritesOnly,
+                label = stringResource(R.string.lib_filter_favorites),
+                icon = if (favoritesOnly) Icons.Rounded.Star else Icons.Outlined.StarOutline
+            ) { onFavoritesOnlyChange(!favoritesOnly) }
+        }
+    }
+}
+
+@Composable
+private fun MenuChip(
+    label: String,
+    selected: Boolean,
+    description: String,
+    tag: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
+    options: @Composable androidx.compose.foundation.layout.ColumnScope.(close: () -> Unit) -> Unit
+) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        LibraryChip(
+            selected = selected, label = label, icon = icon,
+            modifier = Modifier.testTag(tag).semantics { contentDescription = description }
+        ) { open = true }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) { options { open = false } }
+    }
+}
+
+@Composable
+private fun MenuOption(text: String, selected: Boolean, onClick: () -> Unit) {
+    DropdownMenuItem(
+        text = { Text(text, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+        trailingIcon = { if (selected) Icon(Icons.Rounded.Check, contentDescription = stringResource(R.string.lib_cd_selected)) },
+        onClick = onClick
+    )
+}
+
+/**
+ * The results as sections: Scans, Made with tools, On this phone. Each shows its first [OneSearch.SECTION_CAP] hits and a
+ * Show all button when there are more. Scans keep their card (thumbnail, snippet of the matched text, ⋮ menu); files
+ * are rows with their type, size and date.
+ */
+@Composable
+internal fun OneSearchResultsList(
+    ui: OneSearchUi,
+    folder: String,
+    cardMenu: (DocumentSummary) -> DocumentCardMenu,
+    onOpenDocument: (String) -> Unit,
+    /** The scans selected (a long press selects, as in Files), so Share, Move and Delete work on search hits too. */
+    selected: List<String> = emptyList(),
+    onToggleSelection: (String) -> Unit = {},
+    modifier: Modifier = Modifier
+) {
+    val selecting = selected.isNotEmpty()
+    val results = ui.state.results
+    val expanded = rememberSaveable(saver = listSaver(save = { it.toList() }, restore = { mutableStateListOf(*it.toTypedArray()) })) { mutableStateListOf<String>() }
+    LazyColumn(
+        modifier.fillMaxSize().testTag(SEARCH_RESULTS_TAG),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        // Files have no folder: say why they are not here, once.
+        if (folder.isNotBlank()) item(key = "folder_note") {
+            Text(stringResource(R.string.r4s_folder_scans_only), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        fun <T> section(section: SearchSection, hits: List<T>, title: Int, key: (T) -> String, row: @Composable (T) -> Unit) {
+            if (hits.isEmpty()) return
+            val all = section.name in expanded
+            item(key = "h_${section.name}", contentType = "search_header") {
+                SectionHeader(section, stringResource(title, hits.size), canToggle = hits.size > OneSearch.SECTION_CAP, expanded = all) {
+                    if (all) expanded.remove(section.name) else expanded.add(section.name)
+                }
+            }
+            items(if (all) hits else hits.take(OneSearch.SECTION_CAP), key = { "${section.name}_${key(it)}" }, contentType = { section.name }) { hit -> row(hit) }
+        }
+        section(SearchSection.SCANS, results.scans, R.string.r4s_section_scans, { it.id }) { doc ->
+            DocumentListCard(
+                document = doc, selected = doc.id in selected,
+                onClick = { if (selecting) onToggleSelection(doc.id) else onOpenDocument(doc.id) },
+                onLongClick = { onToggleSelection(doc.id) },
+                menu = if (selecting) null else cardMenu(doc),
+                reserveMenuSpace = selecting
+            )
+        }
+        section(SearchSection.TOOLS, results.tools, R.string.r4s_section_tools, { it.key }) { hit ->
+            SearchFileRow(hit, where = stringResource(R.string.phone_files_processed), onClick = { hit.tool?.let(ui.onOpenTool) })
+        }
+        section(SearchSection.PHONE, results.phone, R.string.r4s_section_phone, { it.key }) { hit ->
+            SearchFileRow(hit, where = hit.phone?.folder?.takeIf { it.isNotBlank() } ?: stringResource(R.string.phone_files_tab_phone), onClick = { hit.phone?.let(ui.onOpenPhone) })
+        }
+        if (results.phoneSearch == PhoneSearch.LOOKING) item(key = "phone_looking") {
+            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag(SEARCH_PHONE_LOOKING_TAG), verticalAlignment = Alignment.CenterVertically) {
+                // Quiet and bounded, as on the saved sheet: a 14 dp spinner and one line.
+                CircularProgressIndicator(modifier = Modifier.requiredSize(14.dp), strokeWidth = 2.dp)
+                Text(
+                    stringResource(R.string.r4s_phone_looking),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 8.dp)
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SectionHeader(section: SearchSection, title: String, canToggle: Boolean, expanded: Boolean, onToggle: () -> Unit) {
+    // Title left, Show all right; in a long script or at a large text size the button wraps under the title instead of
+    // squeezing it ("ஸ்கேன்கள்" broke inside its word beside it).
+    FlowRow(
+        Modifier.fillMaxWidth().testTag(searchSectionTag(section)),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalArrangement = Arrangement.Center,
+        itemVerticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            title,
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 4.dp).semantics { heading() }
+        )
+        if (canToggle) TextButton(onClick = onToggle, modifier = Modifier.testTag(searchShowAllTag(section))) {
+            Text(stringResource(if (expanded) R.string.r4s_show_fewer else R.string.r4s_show_all), maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+/** A file hit: the shared file row (thumbnail, name, type badge, size and date). */
+@Composable
+private fun SearchFileRow(hit: SearchFileHit, where: String, onClick: () -> Unit) {
+    val extension = hit.name.substringAfterLast('.', "").lowercase()
+    val model = FileItemModel(hit.key, hit.name, where, hit.sizeBytes, hit.modified)
+    val source: Any = hit.tool?.file ?: hit.phone?.uri ?: Uri.EMPTY
+    FileItemRow(
+        model = model,
+        thumbnail = { px ->
+            // Decoded at the slot's own size, as the Made with tools list does.
+            FileThumbnail(source, extension, "${hit.key}|${hit.modified}", Modifier.fillMaxSize(), with(androidx.compose.ui.platform.LocalDensity.current) { px.toDp() })
+        },
+        onClick = onClick,
+        modifier = Modifier.testTag(SEARCH_FILE_ROW_TAG)
+    )
+}
+
+/**
+ * The Search route's wiring: the view model's results and filters, the phone's files (listed once a search is on, by the
+ * same view model the Files tab uses, off the main thread), and what a tap on a file does: a tool's file opens as in Made
+ * with tools, a PDF from the phone in the viewer, any other phone file in an app the user chooses.
+ */
+@Composable
+internal fun rememberOneSearch(
+    viewModel: LibraryViewModel,
+    phoneActions: PhoneFileActions,
+    toolActions: ToolResultActions,
+    onTab: (String) -> Unit
+): OneSearchUi {
+    val context = LocalContext.current
+    val state by viewModel.oneSearch.collectAsStateWithLifecycle()
+    val type by viewModel.searchType.collectAsStateWithLifecycle()
+    val date by viewModel.searchDate.collectAsStateWithLifecycle()
+    val phoneModel: PhonePdfsViewModel = hiltViewModel()
+    val phone by phoneModel.state.collectAsStateWithLifecycle()
+    // The phone's files are listed once a search is on (not at the first look at the screen).
+    LaunchedEffect(state.active) { if (state.active) phoneModel.checkAccess() }
+    LaunchedEffect(phone.hasAccess, phone.all) { viewModel.offerPhoneFiles(phone.hasAccess == true, phone.all) }
+    val openWithTitle = stringResource(R.string.phone_files_open_with)
+    return remember(state, type, date, phoneActions, toolActions) {
+        OneSearchUi(
+            state = state, type = type, date = date,
+            onTypeChange = viewModel::setSearchType, onDateChange = viewModel::setSearchDate,
+            phoneOffered = PhonePdfSource.available,
+            onSearchOnPhone = { FilesSegmentRequest.onThisPhone(); onTab(ScanProDestinations.FILES) },
+            onOpenTool = { file ->
+                if (state.query.isNotBlank()) viewModel.recordSearch(state.query)
+                toolActions.open(file)
+            },
+            onOpenPhone = { file ->
+                if (state.query.isNotBlank()) viewModel.recordSearch(state.query)
+                if (file.kind == PhoneFileKind.PDF) phoneActions.onOpenPdf(file.uri, file.name)
+                else PhonePdfSource.shareableUri(context, file) { uri -> if (uri != null) openWith(context, uri, file.mimeType, openWithTitle) }
+            }
+        )
+    }
+}

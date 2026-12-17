@@ -205,8 +205,8 @@ fun LibraryRoute(
     val sort by viewModel.sort.collectAsStateWithLifecycle()
     val sortAscending by viewModel.sortAscending.collectAsStateWithLifecycle()
     val recentSearches by viewModel.recentSearches.collectAsStateWithLifecycle()
-    // Home shows the few newest documents from the overview; only the Files and Search lists page the database.
-    val items = if (mode == ScanProDestinations.HOME) null else viewModel.documents.collectAsLazyPagingItems()
+    // Home shows the few newest documents from the overview and Search its sections (OneSearch); only Files pages the database.
+    val items = if (mode == ScanProDestinations.HOME || mode == ScanProDestinations.SEARCH) null else viewModel.documents.collectAsLazyPagingItems()
     val trashCount by viewModel.trashCount.collectAsStateWithLifecycle()
     val keptScanCount by viewModel.keptScanCount.collectAsStateWithLifecycle()
     val query by viewModel.query.collectAsStateWithLifecycle()
@@ -220,6 +220,9 @@ fun LibraryRoute(
     val lastBackupAt by viewModel.lastBackupAt.collectAsStateWithLifecycle()
     val homeBackupCard = if (mode == ScanProDestinations.HOME) {
         rememberHomeBackupCard(overview.documentCount, lastBackupAt, onSetUp = { SettingsDeepLink.open(SettingsPage.BACKUP); onTab(ScanProDestinations.SETTINGS) })
+    } else null
+    val oneSearch = if (mode == ScanProDestinations.SEARCH) {
+        rememberOneSearch(viewModel, phoneFileActions, toolResultActions, onTab)
     } else null
     val movedAside by viewModel.movedAsideLibrary.collectAsStateWithLifecycle()
     if (movedAside != null) {
@@ -292,6 +295,7 @@ fun LibraryRoute(
             viewModel.combinePdfs(ids) { file -> shareFile(context, file.absolutePath, "application/pdf", file.name) }
         },
         onRenameFolder = viewModel::renameFolder,
+        oneSearch = oneSearch,
         listedFolders = listedFolders,
         onCreateFolder = viewModel::createFolder,
         documentsToMove = viewModel::documentsToMove,
@@ -311,7 +315,7 @@ fun LibraryRoute(
         },
         homeBackupCard = homeBackupCard,
         phoneFilesPane = if (mode != ScanProDestinations.FILES) null else {
-            { PhoneFilesPane(actions = phoneFileActions, onNotNow = null, showSearch = false, inFiles = true) }
+            { PhoneFilesPane(actions = phoneFileActions, onNotNow = null, inFiles = true) }
         },
         madeWithToolsPane = if (mode != ScanProDestinations.FILES) null else {
             { toolsQuery, openedRequest ->
@@ -419,7 +423,9 @@ internal fun LibraryScreen(
     listedFolders: List<String> = emptyList(),
     onCreateFolder: (String) -> Unit = {},
     /** The documents "Move documents here" offers for the folder given (read off the main thread by the caller). */
-    documentsToMove: suspend (folder: String) -> List<DocumentSummary> = { emptyList() }
+    documentsToMove: suspend (folder: String) -> List<DocumentSummary> = { emptyList() },
+    /** Search: the sections' results, the Type and Date filters and what a tap on a file does (W5-A); null shows no results. */
+    oneSearch: OneSearchUi? = null
 ) {
     val isHome = mode == ScanProDestinations.HOME
     val isSearch = mode == ScanProDestinations.SEARCH
@@ -494,7 +500,7 @@ internal fun LibraryScreen(
 
     // The documents on screen: Home's recents, or the pages of the list loaded so far. Select all and the
     // favourite action work on these.
-    val visible: List<DocumentSummary> = if (isHome) overview.recent else items?.itemSnapshotList?.items.orEmpty()
+    val visible: List<DocumentSummary> = if (isHome) overview.recent else if (isSearch) oneSearch?.state?.results?.scans.orEmpty() else items?.itemSnapshotList?.items.orEmpty()
 
     // Home's selection is limited to the documents it shows.
     val homeIds = remember(overview) { overview.recent.mapTo(HashSet()) { it.id } }
@@ -886,7 +892,7 @@ internal fun LibraryScreen(
 
                     // Folder/favourite filters only earn their space once there is something to filter.
                     var tagSheetOpen by rememberSaveable { mutableStateOf(false) }
-                    if (overview.documentCount > 0 && (overview.favoriteCount > 0 || favoritesOnly || overview.tags.isNotEmpty() || tag.isNotBlank())) {
+                    if (!isSearch && overview.documentCount > 0 && (overview.favoriteCount > 0 || favoritesOnly || overview.tags.isNotEmpty() || tag.isNotBlank())) {
                         LazyRow(
                             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -919,6 +925,40 @@ internal fun LibraryScreen(
                             onSelect = { onTagChange(it); tagSheetOpen = false },
                             onDismiss = { tagSheetOpen = false }
                         )
+                    }
+
+                    // Search (W5-A): Type, Folder and Date chips, then the hits in sections; nothing below is the Files list.
+                    if (isSearch) {
+                        val ui = oneSearch ?: remember { OneSearchUi(OneSearchState()) }
+                        SearchFilterRow(
+                            ui = ui, folder = folder, folders = folders, lockedFolders = lockedFolders, hiddenFolders = hiddenFolders,
+                            onFolderChange = onFolderChange, onUnlockFolder = onUnlockFolder, deviceUnlock = deviceUnlock,
+                            tag = tag, hasTags = overview.tags.isNotEmpty(), onOpenTags = { tagSheetOpen = true },
+                            favoritesOnly = favoritesOnly, onFavoritesOnlyChange = onFavoritesOnlyChange
+                        )
+                        val found = ui.state.results
+                        when {
+                            // Nothing typed and no filter: the recent searches above (or a line saying what is searched).
+                            !ui.state.active -> if (recentSearches.isEmpty()) Text(
+                                stringResource(R.string.lib_search_hint), style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp)
+                            )
+                            // Found nothing (and the phone's files are not still being listed): the way on, not a dead end.
+                            found.isEmpty && found.phoneSearch != PhoneSearch.LOOKING -> EmptyLibrary(
+                                query = ui.state.query, favoritesOnly = favoritesOnly, folder = "", tag = tag, busy = busy,
+                                onStartScan = onStartScan, onImportImages = onImportImages, onImportPdf = onImportPdf,
+                                onClearFilters = {
+                                    onQueryChange(""); onFavoritesOnlyChange(false); onTagChange(""); onFolderChange("")
+                                    ui.onTypeChange(SearchType.ANY); ui.onDateChange(SearchDate.ANY)
+                                },
+                                browsing = ui.type != SearchType.ANY || ui.date != SearchDate.ANY || folder.isNotBlank(),
+                                scansStillReading = ui.state.scansStillReading,
+                                // Offered while that part was not searched (no access yet) and the phone can list its files.
+                                onSearchOnPhone = if (ui.phoneOffered && found.phoneSearch == PhoneSearch.NOT_SEARCHED) ui.onSearchOnPhone else null
+                            )
+                            else -> OneSearchResultsList(ui, folder = folder, cardMenu = ::cardMenu, onOpenDocument = onOpenDocument, selected = selected, onToggleSelection = ::toggleSelection)
+                        }
+                        return@Column
                     }
 
                     val list = items

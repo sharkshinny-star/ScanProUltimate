@@ -93,7 +93,9 @@ class FilesSearchReviewLayoutTest {
                         onFavoritesOnlyChange = {}, trashCount = 0, query = query, busy = false, busyLabel = null,
                         snackbarHostState = remember { SnackbarHostState() }, onQueryChange = {}, onOpenDocument = {}, onStartScan = {},
                         onImportImages = {}, onImportPdf = {}, onTrash = {}, onSearch = {}, onBack = {}, onBulkDelete = { false },
-                        onShareSelected = {}, onRenameFolder = { _, _ -> }, onTab = {}, savedGrid = grid, recentSearches = recent
+                        onShareSelected = {}, onRenameFolder = { _, _ -> }, onTab = {}, savedGrid = grid, recentSearches = recent,
+                        // Search shows its hits in sections (W5-A): the scans given here are the library's hits.
+                        oneSearch = if (mode == ScanProDestinations.SEARCH) OneSearchUi(OneSearchState(query, query.isNotBlank(), OneSearchResults(scans = found))) else null
                     )
                 }
             }

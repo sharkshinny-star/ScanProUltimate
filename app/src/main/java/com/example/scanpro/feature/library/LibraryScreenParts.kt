@@ -159,10 +159,11 @@ internal fun TagFilterSheet(tags: List<String>, selected: String, onSelect: (Str
 }
 
 @Composable
-internal fun LibraryChip(selected: Boolean, label: String, icon: ImageVector? = null, onClick: () -> Unit) {
+internal fun LibraryChip(selected: Boolean, label: String, icon: ImageVector? = null, modifier: Modifier = Modifier, onClick: () -> Unit) {
     FilterChip(
         selected = selected,
         onClick = onClick,
+        modifier = modifier,
         label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         leadingIcon = icon?.let { { Icon(it, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) } },
         shape = CircleShape,
@@ -229,12 +230,19 @@ internal fun EmptyLibrary(
     /** Clears the search, Favourites and the tag (not the folder, which is a place, not a filter). */
     onClearFilters: () -> Unit = {},
     /** An empty folder (W4-A): "Move documents here" opens the picker; null leaves the old text-only state. */
-    onMoveHere: (() -> Unit)? = null
+    onMoveHere: (() -> Unit)? = null,
+    /** True for a search that found nothing even though no words were typed (a filter alone asked for the browse). */
+    browsing: Boolean = false,
+    /** Search only: how many scans are still being read, whose text may match in a moment. */
+    scansStillReading: Int = 0,
+    /** Search only: opens Files > On this phone, offered when that part was not searched. Null leaves it out. */
+    onSearchOnPhone: (() -> Unit)? = null
 ) {
+    val searching = query.isNotBlank() || browsing
     // An empty folder offers its two ways in: scan straight into it, or move documents here.
-    val emptyFolder = onMoveHere != null && folder.isNotBlank() && query.isBlank() && !favoritesOnly && tag.isBlank()
+    val emptyFolder = onMoveHere != null && folder.isNotBlank() && !searching && !favoritesOnly && tag.isBlank()
     // A tag is a filter like the others: with one chosen, "nothing here" means nothing matches, not an empty library.
-    val fresh = query.isBlank() && !favoritesOnly && folder.isBlank() && tag.isBlank()
+    val fresh = !searching && !favoritesOnly && folder.isBlank() && tag.isBlank()
     Box(Modifier.fillMaxSize().padding(horizontal = 32.dp), contentAlignment = Alignment.Center) {
         // Scrolls when it doesn't fit (a phone on its side, a 2x font): the buttons at the bottom were cut off.
         Column(
@@ -243,7 +251,7 @@ internal fun EmptyLibrary(
         ) {
             IconTile(
                 icon = when {
-                    query.isNotBlank() -> Icons.Rounded.Search
+                    searching -> Icons.Rounded.Search
                     favoritesOnly -> Icons.Rounded.Star
                     folder.isNotBlank() -> Icons.Rounded.Folder
                     tag.isNotBlank() -> Icons.Rounded.Tag
@@ -257,7 +265,7 @@ internal fun EmptyLibrary(
             Spacer(Modifier.height(20.dp))
             Text(
                 when {
-                    query.isNotBlank() -> stringResource(R.string.lib_empty_no_matching)
+                    searching -> stringResource(R.string.lib_empty_no_matching)
                     favoritesOnly -> stringResource(R.string.lib_empty_no_favorites_yet)
                     folder.isNotBlank() -> stringResource(R.string.lib_empty_folder_is_empty)
                     tag.isNotBlank() -> stringResource(R.string.lib_empty_no_matching)
@@ -269,7 +277,7 @@ internal fun EmptyLibrary(
             )
             // A tag alone has no hint of its own; the library's "scan something" hint would be wrong for it.
             val hint = when {
-                query.isNotBlank() -> stringResource(R.string.lib_search_hint)
+                searching -> stringResource(R.string.lib_search_hint)
                 favoritesOnly -> stringResource(R.string.lib_empty_favorites_hint)
                 emptyFolder -> stringResource(R.string.r4f_empty_folder_hint)
                 folder.isNotBlank() -> stringResource(R.string.lib_empty_folder_hint)
@@ -317,12 +325,28 @@ internal fun EmptyLibrary(
                     }
                 }
             }
+            if (scansStillReading > 0) {
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    pluralStringResource(R.plurals.r4s_still_reading, scansStillReading, scansStillReading),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.testTag(SEARCH_STILL_READING_TAG)
+                )
+            }
+            if (onSearchOnPhone != null) {
+                Spacer(Modifier.height(16.dp))
+                FilledTonalButton(onClick = onSearchOnPhone, modifier = Modifier.heightIn(min = 48.dp).testTag(SEARCH_ON_PHONE_TAG)) {
+                    Text(stringResource(R.string.r4s_no_results_phone), textAlign = TextAlign.Center)
+                }
+            }
             // A search or filter that matches nothing gets a way out (U8, F393), not just a message.
-            if (query.isNotBlank() || favoritesOnly || tag.isNotBlank()) {
+            if (searching || favoritesOnly || tag.isNotBlank()) {
                 Spacer(Modifier.height(16.dp))
                 OutlinedButton(onClick = onClearFilters, modifier = Modifier.heightIn(min = 48.dp)) {
                     // Named for what it does: with only a search typed there is no filter to clear (design review 2026-12-16).
-                    val onlySearch = !favoritesOnly && tag.isBlank()
+                    val onlySearch = !favoritesOnly && tag.isBlank() && !browsing
                     Text(stringResource(if (onlySearch) R.string.lib_cd_clear_search else R.string.lib_empty_clear_filters), textAlign = TextAlign.Center)
                 }
             }

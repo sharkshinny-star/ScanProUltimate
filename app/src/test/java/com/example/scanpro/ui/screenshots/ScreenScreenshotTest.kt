@@ -39,6 +39,9 @@ import com.example.scanpro.feature.document.DocumentActions
 import com.example.scanpro.feature.document.DocumentDetailScreen
 import com.example.scanpro.feature.kept.KeptScansScreen
 import com.example.scanpro.feature.library.LibraryScreen
+import com.example.scanpro.feature.library.OneSearchResults
+import com.example.scanpro.feature.library.OneSearchState
+import com.example.scanpro.feature.library.OneSearchUi
 import com.example.scanpro.feature.lock.LockScreen
 import com.example.scanpro.feature.settings.SettingsScreen
 import com.example.scanpro.feature.trash.TrashScreen
@@ -365,7 +368,8 @@ class ScreenScreenshotTest(private val dark: Boolean) {
             onQueryChange = {}, onOpenDocument = {}, onStartScan = {}, onImportImages = {}, onImportPdf = {},
             onTrash = {}, onSearch = {}, onBack = {}, onBulkDelete = { false }, onShareSelected = {},
             onRenameFolder = { _, _ -> }, onTab = {}, savedGrid = grid, keptScanCount = if (mode == ScanProDestinations.HOME) 1 else 0,
-            recentSearches = recent
+            recentSearches = recent,
+            oneSearch = if (mode == ScanProDestinations.SEARCH) OneSearchUi(OneSearchState(query, query.isNotEmpty(), OneSearchResults(scans = list))) else null
         )
     }
 

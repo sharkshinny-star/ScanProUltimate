@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Round 4, W5-A: one search across Scans, Made with tools and On this phone. -->
+    <string name="r4s_section_scans">Scans (%1$d)</string>
+    <string name="r4s_section_tools">Made with tools (%1$d)</string>
+    <string name="r4s_section_phone">On this phone (%1$d)</string>
+    <string name="r4s_show_all">Show all</string>
+    <string name="r4s_show_fewer">Show fewer</string>
+    <string name="r4s_filter_type">Type</string>
+    <string name="r4s_filter_folder">Folder</string>
+    <string name="r4s_filter_date">Date</string>
+    <string name="r4s_type_any">Any type</string>
+    <string name="r4s_type_scans">Scans</string>
+    <string name="r4s_type_pdf">PDF</string>
+    <string name="r4s_type_images">Images</string>
+    <string name="r4s_type_office">Office files</string>
+    <string name="r4s_folder_any">Any folder</string>
+    <string name="r4s_date_any">Any time</string>
+    <string name="r4s_date_today">Today</string>
+    <string name="r4s_date_week">This week</string>
+    <string name="r4s_date_month">This month</string>
+    <string name="r4s_filter_cd">%1$s filter: %2$s</string>
+    <string name="r4s_no_results_phone">Search On this phone</string>
+    <string name="r4s_phone_looking">Looking through the files on this phone…</string>
+    <string name="r4s_folder_scans_only">Folders hold scans only, so only scans are shown.</string>
+    <plurals name="r4s_still_reading">
+        <item quantity="one">%1$d scan is still being read. It may match in a moment.</item>
+        <item quantity="other">%1$d scans are still being read. They may match in a moment.</item>
+    </plurals>
+</resources>

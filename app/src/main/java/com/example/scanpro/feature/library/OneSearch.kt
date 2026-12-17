@@ -1,0 +1,145 @@
+package com.example.scanpro.feature.library
+
+import androidx.annotation.StringRes
+import com.example.scanpro.R
+import com.example.scanpro.data.DocumentSummary
+import com.example.scanpro.data.ToolResultFile
+import com.example.scanpro.feature.phonepdfs.PhoneFile
+import com.example.scanpro.feature.phonepdfs.PhoneFileFilter
+import com.example.scanpro.feature.phonepdfs.PhoneFileKind
+import com.example.scanpro.feature.phonepdfs.PhoneFiles
+import java.util.Calendar
+import java.util.TimeZone
+
+// One search (UX round 4, W5-A, U37): the Search screen looks through the scans (title, tags and every recognised word,
+// as before), the files the tools made, and the files on the phone (by name), and shows the hits in sections. Pure
+// code, so the rules are unit-tested; the screen and the view model only feed it and show it.
+
+/** The Type filter: scans are ScanPro's own documents; the other kinds are files (the tools' and the phone's). */
+enum class SearchType(@StringRes val label: Int) {
+    ANY(R.string.r4s_type_any), SCANS(R.string.r4s_type_scans), PDF(R.string.r4s_type_pdf),
+    IMAGES(R.string.r4s_type_images), OFFICE(R.string.r4s_type_office)
+}
+
+/** The Date filter: when the hit was last changed (a file's modified time, a scan's last edit). */
+enum class SearchDate(@StringRes val label: Int) {
+    ANY(R.string.r4s_date_any), TODAY(R.string.r4s_date_today), WEEK(R.string.r4s_date_week), MONTH(R.string.r4s_date_month)
+}
+
+/** A file found by name: one the tools made ([tool]) or one on the phone ([phone]). */
+internal data class SearchFileHit(
+    val name: String,
+    val sizeBytes: Long,
+    val modified: Long,
+    val kind: PhoneFileKind,
+    val tool: ToolResultFile? = null,
+    val phone: PhoneFile? = null
+) {
+    val key: String get() = tool?.file?.path ?: phone?.uri?.toString() ?: name
+}
+
+/** Where the On this phone part of a search stands: not part of it (no access), still listing the files, or searched. */
+internal enum class PhoneSearch { NOT_SEARCHED, LOOKING, DONE }
+
+internal data class OneSearchResults(
+    val scans: List<DocumentSummary> = emptyList(),
+    val tools: List<SearchFileHit> = emptyList(),
+    val phone: List<SearchFileHit> = emptyList(),
+    val phoneSearch: PhoneSearch = PhoneSearch.NOT_SEARCHED
+) {
+    val isEmpty: Boolean get() = scans.isEmpty() && tools.isEmpty() && phone.isEmpty()
+    val total: Int get() = scans.size + tools.size + phone.size
+}
+
+/**
+ * What the screen shows: the results for [query] (blank: none, unless a filter asks for a browse), whether a search is
+ * [active] at all, and how many scans are still being read (their text may match in a moment).
+ */
+internal data class OneSearchState(
+    val query: String = "",
+    val active: Boolean = false,
+    val results: OneSearchResults = OneSearchResults(),
+    val scansStillReading: Int = 0
+)
+
+internal object OneSearch {
+    /** Hits shown in a section before "Show all". */
+    const val SECTION_CAP = 3
+
+    /** Most files of the phone one search lists: the phone can hold thousands, and a section is a short list. */
+    const val PHONE_CAP = 300
+
+    /** The most recent time (ms) a hit may have for [date] to keep it; 0 for any. Weeks start as the phone's locale says. */
+    fun dateFloor(date: SearchDate, now: Long, zone: TimeZone = TimeZone.getDefault(), firstDayOfWeek: Int = Calendar.getInstance(zone).firstDayOfWeek): Long {
+        if (date == SearchDate.ANY) return 0L
+        val day = Calendar.getInstance(zone).also { it.timeInMillis = now; it.firstDayOfWeek = firstDayOfWeek }
+        day.set(Calendar.HOUR_OF_DAY, 0); day.set(Calendar.MINUTE, 0); day.set(Calendar.SECOND, 0); day.set(Calendar.MILLISECOND, 0)
+        when (date) {
+            SearchDate.TODAY -> Unit
+            SearchDate.WEEK -> while (day.get(Calendar.DAY_OF_WEEK) != firstDayOfWeek) day.add(Calendar.DAY_OF_MONTH, -1)
+            SearchDate.MONTH -> day.set(Calendar.DAY_OF_MONTH, 1)
+            SearchDate.ANY -> Unit
+        }
+        return day.timeInMillis
+    }
+
+    /** Whether a file of [kind] belongs under [type]: PDF, Images and Office are file kinds; Scans holds no files. */
+    fun fileMatchesType(type: SearchType, kind: PhoneFileKind): Boolean = when (type) {
+        SearchType.ANY -> true
+        SearchType.SCANS -> false
+        SearchType.PDF -> kind == PhoneFileKind.PDF
+        SearchType.IMAGES -> kind == PhoneFileKind.IMAGE
+        SearchType.OFFICE -> kind == PhoneFileKind.WORD || kind == PhoneFileKind.EXCEL || kind == PhoneFileKind.POWERPOINT
+    }
+
+    fun scansMatchType(type: SearchType): Boolean = type == SearchType.ANY || type == SearchType.SCANS
+
+    /** True when any filter other than the words typed narrows the search. */
+    fun filtered(type: SearchType, date: SearchDate, folder: String, favoritesOnly: Boolean, tag: String) =
+        type != SearchType.ANY || date != SearchDate.ANY || folder.isNotBlank() || favoritesOnly || tag.isNotBlank()
+
+    private fun words(query: String) = query.trim().lowercase().split(Regex("\\s+")).filter { it.isNotEmpty() }
+
+    /**
+     * The hits. [scans] are the documents the library found for the query (already limited by folder, favourites and tag
+     * and sorted); here they are cut by [type] and [date]. Files have no folder, favourites or tags, so any of those
+     * leaves the files out. [phoneFiles] null with [phoneAccess] true means the phone's files are still being listed.
+     */
+    fun build(
+        query: String,
+        scans: List<DocumentSummary>,
+        tools: List<ToolResultFile>,
+        phoneFiles: List<PhoneFile>?,
+        phoneAccess: Boolean,
+        type: SearchType,
+        date: SearchDate,
+        scansOnly: Boolean,
+        now: Long,
+        zone: TimeZone = TimeZone.getDefault(),
+        firstDayOfWeek: Int = Calendar.getInstance(zone).firstDayOfWeek
+    ): OneSearchResults {
+        val floor = dateFloor(date, now, zone, firstDayOfWeek)
+        val keptScans = if (scansMatchType(type)) scans.filter { it.updatedAt >= floor } else emptyList()
+        if (scansOnly) return OneSearchResults(scans = keptScans, phoneSearch = PhoneSearch.NOT_SEARCHED)
+        val wanted = words(query)
+        val toolHits = tools.asSequence()
+            .map { file -> SearchFileHit(file.name, file.sizeBytes, file.modifiedAt, PhoneFiles.kindOf(null, file.name) ?: PhoneFileKind.TEXT, tool = file) }
+            .filter { hit -> fileMatchesType(type, hit.kind) && hit.modified >= floor && wanted.all { it in hit.name.lowercase() } }
+            .sortedByDescending { it.modified }
+            .toList()
+        val phoneState = when {
+            !phoneAccess -> PhoneSearch.NOT_SEARCHED
+            phoneFiles == null -> PhoneSearch.LOOKING
+            else -> PhoneSearch.DONE
+        }
+        val phoneHits = if (phoneFiles == null || !phoneAccess) emptyList() else {
+            PhoneFiles.filter(phoneFiles, PhoneFileFilter.ALL, query).asSequence()
+                .filter { fileMatchesType(type, it.kind) && it.modified >= floor }
+                .sortedByDescending { it.modified }
+                .take(PHONE_CAP)
+                .map { SearchFileHit(it.name, it.size, it.modified, it.kind, phone = it) }
+                .toList()
+        }
+        return OneSearchResults(keptScans, toolHits, phoneHits, phoneState)
+    }
+}

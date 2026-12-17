@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Round 4, W5-A: one search across Scans, Made with tools and On this phone. -->
+    <string name="r4s_section_scans">స్కాన్‌లు (%1$d)</string>
+    <string name="r4s_section_tools">టూల్స్‌తో చేసినవి (%1$d)</string>
+    <string name="r4s_section_phone">ఈ ఫోన్‌లో (%1$d)</string>
+    <string name="r4s_show_all">అన్నీ చూపండి</string>
+    <string name="r4s_show_fewer">తక్కువ చూపండి</string>
+    <string name="r4s_filter_type">రకం</string>
+    <string name="r4s_filter_folder">ఫోల్డర్</string>
+    <string name="r4s_filter_date">తేదీ</string>
+    <string name="r4s_type_any">ఏ రకమైనా</string>
+    <string name="r4s_type_scans">స్కాన్‌లు</string>
+    <string name="r4s_type_pdf">PDF</string>
+    <string name="r4s_type_images">చిత్రాలు</string>
+    <string name="r4s_type_office">ఆఫీస్ ఫైల్స్</string>
+    <string name="r4s_folder_any">ఏ ఫోల్డర్ అయినా</string>
+    <string name="r4s_date_any">ఎప్పుడైనా</string>
+    <string name="r4s_date_today">ఈ రోజు</string>
+    <string name="r4s_date_week">ఈ వారం</string>
+    <string name="r4s_date_month">ఈ నెల</string>
+    <string name="r4s_filter_cd">%1$s ఫిల్టర్: %2$s</string>
+    <string name="r4s_no_results_phone">ఈ ఫోన్‌లో వెతకండి</string>
+    <string name="r4s_phone_looking">ఈ ఫోన్‌లోని ఫైల్స్‌లో వెతుకుతోంది…</string>
+    <string name="r4s_folder_scans_only">ఫోల్డర్‌లలో స్కాన్‌లు మాత్రమే ఉంటాయి, కాబట్టి స్కాన్‌లు మాత్రమే చూపిస్తున్నాం.</string>
+    <plurals name="r4s_still_reading">
+        <item quantity="one">%1$d స్కాన్‌లోని టెక్స్ట్ ఇంకా చదువుతోంది. అది కొద్దిసేపటిలో సరిపోవచ్చు.</item>
+        <item quantity="other">%1$d స్కాన్‌లలోని టెక్స్ట్ ఇంకా చదువుతోంది. అవి కొద్దిసేపటిలో సరిపోవచ్చు.</item>
+    </plurals>
+</resources>

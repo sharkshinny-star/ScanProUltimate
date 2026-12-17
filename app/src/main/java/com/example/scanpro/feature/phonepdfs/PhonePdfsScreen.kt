@@ -255,8 +255,6 @@ fun PhoneFilesPane(
     actions: PhoneFileActions,
     onNotNow: (() -> Unit)?,
     modifier: Modifier = Modifier,
-    /** False when the screen around the pane shows [PhoneFilesSearchField] itself (Files' top bar). */
-    showSearch: Boolean = true,
     /**
      * True inside the Files tab (UX round 3): "Made with tools" is its own segment and "Cloud drives and other apps" is in
      * the Files ⋮ menu, so the overview keeps only the storage places, as small tiles.
@@ -293,7 +291,6 @@ fun PhoneFilesPane(
             }
             true -> PhoneFilesList(
                 state = state,
-                showSearch = showSearch,
                 onRefresh = viewModel::refresh,
                 onQueryChange = viewModel::setQuery,
                 onFilterChange = viewModel::setFilter,
@@ -518,7 +515,6 @@ internal fun PhoneFilesList(
     processedCount: Int? = null,
     onOpenProcessed: () -> Unit = {},
     onOpenCloud: () -> Unit = {},
-    showSearch: Boolean = true,
     inFiles: Boolean = false
 ) {
     val shown = state.shown
@@ -528,33 +524,9 @@ internal fun PhoneFilesList(
     Column(Modifier.fillMaxSize().widthIn(max = 900.dp)) {
         if (selecting) {
             SelectionBar(state.selection, onClear = onClearSelection, onAction = onSelectionAction)
-        } else if (showSearch) {
-            // The same filled pill as the Settings search (2026-11-19), so the two tabs read as one app.
-            val paneKeyboard = LocalSoftwareKeyboardController.current
-            TextField(
-                value = state.query,
-                onValueChange = onQueryChange,
-                singleLine = true,
-                // The key shows a magnifier and closes the keyboard: results update as you type (audit row 8).
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { paneKeyboard?.hide() }),
-                leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
-                trailingIcon = {
-                    if (state.query.isNotEmpty()) IconButton(onClick = { onQueryChange("") }) {
-                        Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.phone_pdfs_clear_search))
-                    }
-                },
-                placeholder = { Text(stringResource(R.string.phone_pdfs_search_hint)) },
-                shape = RoundedCornerShape(28.dp),
-                colors = TextFieldDefaults.colors(
-                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    focusedIndicatorColor = Color.Transparent,
-                    unfocusedIndicatorColor = Color.Transparent
-                ),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
-            )
         }
+        // No search pill of its own (W5-A): Files' top bar holds the one search field of this tab, and the Search screen
+        // looks through these files too.
         LazyRow(
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
