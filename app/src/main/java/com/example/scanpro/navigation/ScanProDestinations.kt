@@ -13,6 +13,8 @@ object ScanProDestinations {
     const val CAMERA = "camera"
     /** Camera opened straight into one mode: a [com.example.scanpro.model.ScanMode] name, or [CAMERA_QR]. */
     const val CAMERA_MODE_ARG = "mode"
+    /** A scanner session folder whose pages were never saved: the camera opens on them (Continue, or Undo after Discard). */
+    const val CAMERA_RESUME_ARG = "resume"
     /** Camera opened to shoot one page of a saved document again: "documentId/pageId/position". */
     const val CAMERA_RETAKE_ARG = "retake"
     /** Camera opened from a folder in Files: new scans are filed there unless the review screen says otherwise. */
@@ -31,9 +33,10 @@ object ScanProDestinations {
     const val TOOLS_SCAN_RESULT_KEY = "tools_scan_pages"
     /** The saved-state key under which the Tools screen receives a PDF to open in one tool (a Bundle, see ToolOpenRequest). */
     const val TOOLS_OPEN_REQUEST_KEY = "tools_open_request"
-    const val CAMERA_ROUTE = "camera?$CAMERA_MODE_ARG={$CAMERA_MODE_ARG}&$CAMERA_RETAKE_ARG={$CAMERA_RETAKE_ARG}&$CAMERA_FOLDER_ARG={$CAMERA_FOLDER_ARG}&$CAMERA_APPEND_ARG={$CAMERA_APPEND_ARG}&$CAMERA_INCOMING_ARG={$CAMERA_INCOMING_ARG}&$CAMERA_RETURN_ARG={$CAMERA_RETURN_ARG}"
+    const val CAMERA_ROUTE = "camera?$CAMERA_MODE_ARG={$CAMERA_MODE_ARG}&$CAMERA_RETAKE_ARG={$CAMERA_RETAKE_ARG}&$CAMERA_FOLDER_ARG={$CAMERA_FOLDER_ARG}&$CAMERA_APPEND_ARG={$CAMERA_APPEND_ARG}&$CAMERA_INCOMING_ARG={$CAMERA_INCOMING_ARG}&$CAMERA_RETURN_ARG={$CAMERA_RETURN_ARG}&$CAMERA_RESUME_ARG={$CAMERA_RESUME_ARG}"
     const val CAMERA_QR = "QR"
     fun camera(mode: String) = "camera?$CAMERA_MODE_ARG=${Uri.encode(mode)}"
+    fun cameraResume(sessionId: String) = "camera?$CAMERA_RESUME_ARG=${Uri.encode(sessionId)}"
     fun cameraAppend(documentId: String) = "camera?$CAMERA_APPEND_ARG=$documentId"
     /** The review for photos another app sent, in Document mode whatever the default mode is (ID card keeps one or two). */
     fun cameraIncoming() = "camera?$CAMERA_MODE_ARG=${ScanMode.DOCUMENT.name}&$CAMERA_INCOMING_ARG=true"

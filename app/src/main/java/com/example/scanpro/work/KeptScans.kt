@@ -8,7 +8,9 @@ import com.example.scanpro.scanner.SESSION_IMPORT_FAILED
 import com.example.scanpro.scanner.SESSION_ROOT
 import com.example.scanpro.scanner.SESSION_IMPORT_REQUEST
 import com.example.scanpro.scanner.SESSION_PENDING_IMPORT
+import com.example.scanpro.scanner.ScanSessionClaims
 import com.example.scanpro.scanner.scannerSessionRoot
+import com.example.scanpro.scanner.sessionPhotos
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import javax.inject.Inject
@@ -31,7 +33,12 @@ data class KeptScan(
     /** When the session last changed; [CacheCleaner] removes it [KEPT_SCAN_MAX_AGE_MS] after this. */
     val keptAt: Long,
     /** The last error, as the worker reported it, or null when none was recorded. */
-    val failure: String?
+    val failure: String?,
+    /**
+     * True for a scan that was never handed to the saving work: the camera or review it was in was closed by Android
+     * or a crash (problem 8). It has no request or error; Continue reopens it, Save now saves its photos as they are.
+     */
+    val notFinished: Boolean = false
 ) {
     val expiresAt: Long get() = keptAt + KEPT_SCAN_MAX_AGE_MS
 }
@@ -49,19 +56,19 @@ class KeptScanStore @Inject constructor(@ApplicationContext private val context:
 
     /** Kept scans, newest first. Updates whenever an import starts, finishes or fails, and after [discard]. */
     val scans: Flow<List<KeptScan>> =
-        combine(WorkManager.getInstance(context).getWorkInfosByTagFlow(ImportScanWorker.TAG), refresh) { infos, _ ->
+        combine(WorkManager.getInstance(context).getWorkInfosByTagFlow(ImportScanWorker.TAG), refresh, ScanSessionClaims.sessions) { infos, _, held ->
             val active = infos.filter { !it.state.isFinished }.flatMap { it.tags }
                 .mapNotNull { it.removePrefix(ImportScanWorker.SESSION_TAG_PREFIX).takeIf { id -> id != it } }
                 .toSet()
             val root = scannerSessionRoot(context)
             runCatching { adoptLegacySessions(File(context.cacheDir, SESSION_ROOT), root, active) }
-            collect(root, active)
+            collect(root, active, held)
         }.flowOn(Dispatchers.IO)
 
     /** Hands the scan to [ImportScanWorker] again, with the edits the user confirmed in the scanner when they are known. */
     suspend fun retry(id: String) = withContext(Dispatchers.IO) {
         val session = File(scannerSessionRoot(context), id)
-        val scan = collect(scannerSessionRoot(context), emptySet()).firstOrNull { it.id == id } ?: return@withContext
+        val scan = collect(scannerSessionRoot(context), emptySet(), ScanSessionClaims.sessions.value).firstOrNull { it.id == id } ?: return@withContext
         // A fresh attempt restarts the 30 days: the user just showed they still want this scan.
         session.setLastModified(System.currentTimeMillis())
         ImportScanWorker.enqueue(context, retryInput(session, scan.photos))
@@ -80,10 +87,15 @@ class KeptScanStore @Inject constructor(@ApplicationContext private val context:
     }
 
     companion object {
-        /** The kept sessions under [root], skipping those whose import is queued or running ([activeSessions]). */
-        internal fun collect(root: File, activeSessions: Set<String>): List<KeptScan> =
+        /**
+         * The kept sessions under [root], skipping those whose import is queued or running ([activeSessions]) and those a
+         * screen holds ([heldSessions]). A session with photos and no import marker that nobody holds was never saved:
+         * it is listed as [KeptScan.notFinished].
+         */
+        internal fun collect(root: File, activeSessions: Set<String>, heldSessions: Set<String> = emptySet()): List<KeptScan> =
             root.listFiles().orEmpty()
-                .filter { it.isDirectory && it.name !in activeSessions && File(it, SESSION_PENDING_IMPORT).exists() }
+                .filter { it.isDirectory && it.name !in activeSessions && it.name !in heldSessions }
+                .filter { File(it, SESSION_PENDING_IMPORT).exists() || sessionPhotos(it).isNotEmpty() }
                 .mapNotNull { session ->
                     val request = readRequest(session)
                     val photos = photosOf(session, request)
@@ -95,7 +107,8 @@ class KeptScanStore @Inject constructor(@ApplicationContext private val context:
                             ?.let { runCatching { ScanMode.valueOf(it) }.getOrNull() } ?: ScanMode.DOCUMENT,
                         keptAt = session.lastModified(),
                         failure = File(session, SESSION_IMPORT_FAILED).takeIf { it.isFile }
-                            ?.let { runCatching { AppStrings.fromStorable(it.readText().trim()) }.getOrNull() }?.trim()?.takeIf { it.isNotEmpty() }
+                            ?.let { runCatching { AppStrings.fromStorable(it.readText().trim()) }.getOrNull() }?.trim()?.takeIf { it.isNotEmpty() },
+                        notFinished = !File(session, SESSION_PENDING_IMPORT).exists()
                     )
                 }
                 .sortedByDescending { it.keptAt }
@@ -172,9 +185,7 @@ class KeptScanStore @Inject constructor(@ApplicationContext private val context:
                 ?.mapNotNull { it?.let(::fileOf) }
                 ?.filter { isPhotoIn(session, it) }
             if (!recorded.isNullOrEmpty()) return recorded
-            return session.listFiles().orEmpty()
-                .filter { it.isFile && it.extension.equals("jpg", ignoreCase = true) }
-                .sortedBy { it.lastModified() }
+            return sessionPhotos(session)
         }
 
         // Plain parsing rather than android.net.Uri, so this works in JVM tests too. Session paths are never escaped.

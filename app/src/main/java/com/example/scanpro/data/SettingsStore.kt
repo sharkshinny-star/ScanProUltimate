@@ -5,6 +5,7 @@ import com.example.scanpro.model.OcrScript
 import com.example.scanpro.model.PageAdjustments
 import com.example.scanpro.model.PageFilter
 import com.example.scanpro.model.PdfQuality
+import com.example.scanpro.model.DEFAULT_REVIEW_MODE
 import com.example.scanpro.model.ReviewMode
 import com.example.scanpro.model.ScanMode
 import com.example.scanpro.model.ScannerEngine
@@ -171,9 +172,9 @@ class SettingsStore @Inject constructor(@ApplicationContext private val context:
 
     private val keyReviewMode = stringPreferencesKey("review_mode")
 
-    /** Check pages before saving (R26). Default: only pages that need it, the fast save the owner asked for. */
+    /** Check pages before saving (R26). Default: [DEFAULT_REVIEW_MODE] (Always, owner's decision 2026-12-17); a stored choice is kept. */
     val reviewMode: Flow<ReviewMode> = preferences.map { p ->
-        runCatching { ReviewMode.valueOf(p[keyReviewMode] ?: ReviewMode.WHEN_NEEDED.name) }.getOrDefault(ReviewMode.WHEN_NEEDED)
+        runCatching { ReviewMode.valueOf(p[keyReviewMode] ?: DEFAULT_REVIEW_MODE.name) }.getOrDefault(DEFAULT_REVIEW_MODE)
     }.distinctUntilChanged()
 
     suspend fun setReviewMode(value: ReviewMode) {

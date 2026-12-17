@@ -70,7 +70,10 @@ import com.example.scanpro.scanner.DownloadNotice
 import com.example.scanpro.scanner.ModuleState
 import com.example.scanpro.scanner.compatScannerSession
 import com.example.scanpro.core.util.googlePlayServicesAvailable
-import com.example.scanpro.scanner.importScannerResult
+import com.example.scanpro.scanner.COMPAT_SCANNER_PAGE_LIMIT
+import com.example.scanpro.scanner.GoogleReviewRequest
+import com.example.scanpro.scanner.GoogleReviewResult
+import com.example.scanpro.scanner.handleScannerResult
 import com.example.scanpro.scanner.compatScannerOptions
 import com.google.mlkit.vision.documentscanner.GmsDocumentScanning
 import com.google.mlkit.vision.documentscanner.GmsDocumentScanningResult
@@ -117,7 +120,13 @@ class MainActivity : FragmentActivity() {
     @Inject lateinit var folderLock: FolderLock
     private val interpolator = FastOutSlowInInterpolator()
 
-    private val compatibilityScanner by lazy { GmsDocumentScanning.getClient(compatScannerOptions()) }
+    /** Clients by page limit: a new scan takes up to the session limit, Add page the room left, Retake one page. */
+    private val compatibilityClients = HashMap<Int, com.google.mlkit.vision.documentscanner.GmsDocumentScanner>()
+    private var compatPageLimit = COMPAT_SCANNER_PAGE_LIMIT
+    private val compatibilityScanner get() = compatibilityClients.getOrPut(compatPageLimit) { GmsDocumentScanning.getClient(compatScannerOptions(compatPageLimit)) }
+
+    /** Set while Google's scanner was opened from the review of Google pages (Add page, Retake); null for a new scan. */
+    private var googleReviewRequest: GoogleReviewRequest? = null
 
     /** The Files folder the Google AI scan was started from, for its pages (null: none); kept with the activity's state. */
     private var googleScanFolder: String? = null
@@ -126,13 +135,29 @@ class MainActivity : FragmentActivity() {
         ActivityResultContracts.StartIntentSenderForResult()
     ) { activityResult ->
         val folder = googleScanFolder.also { googleScanFolder = null }
-        if (activityResult.resultCode != RESULT_OK) return@registerForActivityResult
-        val scan = GmsDocumentScanningResult.fromActivityResultIntent(activityResult.data)
+        val review = googleReviewRequest.also { googleReviewRequest = null }
+        val ok = activityResult.resultCode == RESULT_OK
+        val scan = if (ok) GmsDocumentScanningResult.fromActivityResultIntent(activityResult.data) else null
         val pageUris = scan?.pages?.map { it.imageUri }.orEmpty()
+        if (review != null) {
+            // From the review: cancelling, or nothing coming back, leaves the review exactly as it was.
+            if (pageUris.isNotEmpty()) viewModel.deliverGoogleReviewResult(GoogleReviewResult(review, pageUris))
+            return@registerForActivityResult
+        }
         // Through the same queue as every other outside import: with the app lock on, nothing is added until it is unlocked (T55-08).
-        importScannerResult(
+        handleScannerResult(
+            resultOk = ok,
             pages = pageUris,
-            noPages = { viewModel.showMessage(getString(R.string.main_compat_scanner_no_pages)) },
+            // Cancelled, closed by an error of its own, or empty: say so, with the way to try again (problem 11).
+            noPages = {
+                viewModel.showMessage(
+                    UiMessage(
+                        getString(R.string.main_compat_scanner_none_back),
+                        actionLabel = getString(R.string.main_compat_scanner_scan_again),
+                        onAction = { startCompatibilityScanner(folder) }
+                    )
+                )
+            },
             submit = viewModel::submitExternalImport,
             import = { pages -> viewModel.receiveGoogleScan(pages, folder) }
         )
@@ -180,6 +205,8 @@ class MainActivity : FragmentActivity() {
         // A PDF from another app still waiting for unlock when Android closed the process: queue it again.
         // The folder a Google AI scan was started from, when Android closed the app while the scanner was open.
         savedInstanceState?.getString(STATE_GOOGLE_SCAN_FOLDER)?.let { googleScanFolder = it }
+        GoogleReviewRequest.decode(savedInstanceState?.getString(STATE_GOOGLE_REVIEW_REQUEST))?.let { googleReviewRequest = it; compatPageLimit = it.pageLimit }
+        lifecycleScope.launch { viewModel.googleReviewScanRequests.collect { startGoogleScanForReview(it) } }
         if (savedInstanceState != null && viewModel.pendingExternalPdfView == null) {
             BundleCompat.getParcelable(savedInstanceState, STATE_PENDING_PDF_VIEW, Uri::class.java)
                 ?.takeIf(::isAllowedExternalUri)?.let { viewModel.queueExternalPdfView(it, closeAppOnBack = true) }
@@ -444,6 +471,7 @@ class MainActivity : FragmentActivity() {
         super.onSaveInstanceState(outState)
         viewModel.pendingExternalPdfView?.let { outState.putParcelable(STATE_PENDING_PDF_VIEW, it) }
         googleScanFolder?.let { outState.putString(STATE_GOOGLE_SCAN_FOLDER, it) }
+        googleReviewRequest?.let { outState.putString(STATE_GOOGLE_REVIEW_REQUEST, it.encode()) }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -685,7 +713,17 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun startCompatibilityScanner(folder: String?) {
+        googleReviewRequest = null
+        compatPageLimit = COMPAT_SCANNER_PAGE_LIMIT
         googleScanFolder = folder?.takeIf { it.isNotBlank() }
+        compatibilityFlow.start()
+    }
+
+    /** Add page or Retake on the review of Google pages: Google's scanner again, its pages going back to the review. */
+    private fun startGoogleScanForReview(request: GoogleReviewRequest) {
+        googleReviewRequest = request
+        compatPageLimit = request.pageLimit
+        googleScanFolder = null
         compatibilityFlow.start()
     }
 
@@ -746,6 +784,7 @@ class MainActivity : FragmentActivity() {
     companion object {
         private const val STATE_PENDING_PDF_VIEW = "pending_external_pdf_view"
         private const val STATE_GOOGLE_SCAN_FOLDER = "google_scan_folder"
+        private const val STATE_GOOGLE_REVIEW_REQUEST = "google_review_request"
         private const val LOCK_TIMEOUT_MS = 30_000L
         private const val LAUNCH_SCREEN_MAX_HOLD_MS = 600L
         /** After the hold above: how much longer the launch screen's picture may wait for the settings (F140). */

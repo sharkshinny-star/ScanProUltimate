@@ -129,7 +129,9 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.material3.Surface
@@ -259,7 +261,12 @@ fun ScanReviewScreen(
      * The pages whose photos were just turned (their EXIF orientation rewritten): anything worked out from a photo
      * the old way up no longer fits it.
      */
-    onRotated: (List<Uri>) -> Unit = {}
+    onRotated: (List<Uri>) -> Unit = {},
+    /**
+     * The review opened because a page was flagged ("If needed"): the main button reads "Save anyway (n)", with Retake
+     * beside it, so saving a flagged page is a choice and not a default.
+     */
+    saveAnyway: Boolean = false
 ) {
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
@@ -694,6 +701,11 @@ fun ScanReviewScreen(
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(14.dp))
                 .background(desk)
+                // TalkBack: "Page 2 of 3, needs a look: blurred", read again when the shown page or its notes change.
+                .semantics {
+                    contentDescription = reviewPageDescription(resources, current, pages.size, issues)
+                    liveRegion = LiveRegionMode.Polite
+                }
                 .then(
                     if (panel != PANEL_CROP && !isZoomed) {
                         Modifier.pointerInput(current, blocked, isRtl) {
@@ -1209,7 +1221,13 @@ fun ScanReviewScreen(
                 if (processing) {
                     ProcessingDots(MaterialTheme.colorScheme.onPrimary)
                 } else {
-                    SaveLabel(if (pages.size > 1) stringResource(R.string.scan_review_save_all, pages.size) else stringResource(R.string.scan_review_save_page))
+                    SaveLabel(
+                        when {
+                            saveAnyway -> stringResource(R.string.scan_review_save_anyway, pages.size)
+                            pages.size > 1 -> stringResource(R.string.scan_review_save_all, pages.size)
+                            else -> stringResource(R.string.scan_review_save_page)
+                        }
+                    )
                 }
             }
         }
@@ -1323,6 +1341,16 @@ private fun SaveArea(content: @Composable ColumnScope.() -> Unit) {
     ) {
         Column(Modifier.fillMaxWidth().padding(top = 6.dp), content = content)
     }
+}
+
+/**
+ * What TalkBack reads for the page shown in the review: its place, and what needs a look when something does
+ * ("Page 2 of 3, needs a look: blurred").
+ */
+internal fun reviewPageDescription(resources: android.content.res.Resources, position: Int, total: Int, issues: Set<PageIssue>): String {
+    val named = issues.sortedBy { it.ordinal }.map { resources.getString(it.spokenRes) }
+    return if (named.isEmpty()) resources.getString(R.string.scan_a11y_page_of, position + 1, total)
+    else resources.getString(R.string.scan_a11y_page_needs_look, position + 1, total, named.joinToString(", "))
 }
 
 /** What the review's Name row reads: the typed name, else the automatic name once it is known, else "Automatic". */

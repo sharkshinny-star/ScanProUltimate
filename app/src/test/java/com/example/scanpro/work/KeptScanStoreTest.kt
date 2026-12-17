@@ -39,7 +39,6 @@ class KeptScanStoreTest {
     @Test
     fun `only sessions waiting for an import that is not running are listed`() {
         val root = temp.newFolder("sessions")
-        session(root, "abandoned", photos = 2, pending = false)
         session(root, "running", photos = 2)
         session(root, "kept", photos = 2)
         session(root, "empty", photos = 0)
@@ -148,5 +147,37 @@ class KeptScanStoreTest {
         assertArrayEquals(photos.map(::uri).toTypedArray(), input.getStringArray(ImportScanWorker.KEY_URIS))
         assertEquals(0, input.getStringArray(ImportScanWorker.KEY_CROPS)!!.size)
         assertEquals(ScanMode.BOOK.name, input.getString(ImportScanWorker.KEY_MODE))
+    }
+
+    @Test
+    fun `a scan never saved is listed as not finished unless a screen holds it`() {
+        val root = temp.newFolder("sessions")
+        session(root, "killed", photos = 2, pending = false)
+        session(root, "open", photos = 3, pending = false)
+        session(root, "failed", photos = 1)
+        session(root, "no photos", photos = 0, pending = false)
+        val listed = KeptScanStore.collect(root, emptySet(), heldSessions = setOf("open"))
+        assertEquals(setOf("killed", "failed"), listed.map { it.id }.toSet())
+        assertTrue(listed.first { it.id == "killed" }.notFinished)
+        assertEquals("a failed import is not 'not finished'", false, listed.first { it.id == "failed" }.notFinished)
+        assertEquals(2, listed.first { it.id == "killed" }.photos.size)
+    }
+
+    @Test
+    fun `a restored screen that claims its session makes it vanish from the list, so it is never listed twice`() {
+        val root = temp.newFolder("sessions")
+        session(root, "s", photos = 2, pending = false)
+        assertEquals(listOf("s"), KeptScanStore.collect(root, emptySet(), emptySet()).map { it.id })
+        // Android restores the camera screen: it claims the session when composed.
+        assertEquals(emptyList<String>(), KeptScanStore.collect(root, emptySet(), setOf("s")).map { it.id })
+    }
+
+    @Test
+    fun `save now sends the photos of a never-saved scan as they are`() {
+        val root = temp.newFolder("sessions")
+        val dir = session(root, "s", photos = 2, pending = false)
+        val scan = KeptScanStore.collect(root, emptySet()).single()
+        val input = KeptScanStore.retryInput(dir, scan.photos)
+        assertEquals(2, input.getNullableStringArray(ImportScanWorker.KEY_URIS)!!.size)
     }
 }

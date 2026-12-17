@@ -1432,7 +1432,17 @@ internal fun DocumentDetailScreen(
         )
     }
     if (dialogs.tagsOpen) TagsSheet(current = document.tags, suggestions = libraryTags, onDismiss = { dialogs.tagsOpen = false }) { onTags(it.joinToString(", ")); dialogs.tagsOpen = false }
-    if (dialogs.folderOpen) TextInputDialog(stringResource(R.string.doc_move_to_folder), document.folderName, stringResource(R.string.doc_folder_name), allowBlank = true, onDismiss = { dialogs.folderOpen = false }) { onFolder(it); dialogs.folderOpen = false }
+    // The same folder picker as the "Scan saved" sheet (existing folders, a new name, or no folder), not a bare text box.
+    if (dialogs.folderOpen) {
+        FolderPickerDialog(
+            title = stringResource(R.string.doc_move_to_folder),
+            confirmLabel = stringResource(R.string.common_done),
+            folders = folders,
+            initial = document.folderName,
+            onDismiss = { dialogs.folderOpen = false },
+            onConfirm = { chosen -> dialogs.folderOpen = false; if (chosen.trim() != document.folderName) onFolder(chosen.trim()) }
+        )
+    }
 
     if (dialogs.watermarkOpen) WatermarkDialog(onDismiss = { dialogs.watermarkOpen = false }) { onWatermark(it); dialogs.watermarkOpen = false }
     if (dialogs.passwordOpen) PasswordInputDialog(

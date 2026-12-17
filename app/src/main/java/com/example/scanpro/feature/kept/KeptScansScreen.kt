@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
 import com.example.scanpro.core.designsystem.scenes.FileLoadingAnimation
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -72,6 +73,7 @@ import com.example.scanpro.core.designsystem.cappedFontScale
 fun KeptScansRoute(
     snackbarHostState: SnackbarHostState,
     onBack: () -> Unit,
+    onContinue: (String) -> Unit = {},
     viewModel: KeptScansViewModel = hiltViewModel()
 ) {
     val scans by viewModel.scans.collectAsStateWithLifecycle()
@@ -82,6 +84,7 @@ fun KeptScansRoute(
         snackbarHostState = snackbarHostState,
         onBack = onBack,
         onRetry = viewModel::retry,
+        onContinue = onContinue,
         onShare = { scan ->
             val paths = scan.photos.map { it.path }
             shareFile(context, paths.first(), "image/jpeg", shareTitle, paths.drop(1))
@@ -99,7 +102,8 @@ internal fun KeptScansScreen(
     onBack: () -> Unit,
     onRetry: (String) -> Unit,
     onShare: (KeptScan) -> Unit,
-    onDiscard: (String) -> Unit
+    onDiscard: (String) -> Unit,
+    onContinue: (String) -> Unit = {}
 ) {
     var discarding by remember { mutableStateOf<KeptScan?>(null) }
 
@@ -140,6 +144,7 @@ internal fun KeptScansScreen(
                             KeptScanCard(
                                 scan = scan,
                                 onRetry = { onRetry(scan.id) },
+                                onContinue = { onContinue(scan.id) },
                                 onShare = { onShare(scan) },
                                 onDiscard = { discarding = scan }
                             )
@@ -167,7 +172,7 @@ internal fun KeptScansScreen(
 }
 
 @Composable
-private fun KeptScanCard(scan: KeptScan, onRetry: () -> Unit, onShare: () -> Unit, onDiscard: () -> Unit) {
+private fun KeptScanCard(scan: KeptScan, onRetry: () -> Unit, onContinue: () -> Unit, onShare: () -> Unit, onDiscard: () -> Unit) {
     val context = LocalContext.current
     var menuOpen by remember { mutableStateOf(false) }
     Surface(
@@ -195,6 +200,14 @@ private fun KeptScanCard(scan: KeptScan, onRetry: () -> Unit, onShare: () -> Uni
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
+                    if (scan.notFinished) {
+                        Spacer(Modifier.height(3.dp))
+                        Text(
+                            stringResource(R.string.kept_not_finished),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
                     Spacer(Modifier.height(3.dp))
                     val keptOn = DateUtils.formatDateTime(context, scan.keptAt, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_MONTH)
                     Text(
@@ -243,7 +256,17 @@ private fun KeptScanCard(scan: KeptScan, onRetry: () -> Unit, onShare: () -> Uni
                 }
             }
             Spacer(Modifier.height(10.dp))
-            Button(onClick = onRetry, modifier = Modifier.padding(end = 8.dp)) {
+            if (scan.notFinished) {
+                // Not saved yet: Continue reopens the pages in the scanner, Save now saves them as they are.
+                Row(Modifier.padding(end = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = onContinue) { Text(stringResource(R.string.kept_continue)) }
+                    Button(onClick = onRetry) {
+                        Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.kept_save_now))
+                    }
+                }
+            } else Button(onClick = onRetry, modifier = Modifier.padding(end = 8.dp)) {
                 Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.kept_retry))

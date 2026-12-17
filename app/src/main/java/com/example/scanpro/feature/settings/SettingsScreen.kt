@@ -63,6 +63,7 @@ import com.example.scanpro.model.OcrScript
 import com.example.scanpro.data.OversizedPdfs
 import com.example.scanpro.model.PageFilter
 import com.example.scanpro.model.PdfQuality
+import com.example.scanpro.model.DEFAULT_REVIEW_MODE
 import com.example.scanpro.model.ReviewMode
 import com.example.scanpro.model.ScanMode
 import com.example.scanpro.model.ScannerEngine
@@ -223,7 +224,7 @@ fun SettingsScreen(
     onDefaultScanModeChange: (String) -> Unit = {},
     defaultFilter: PageFilter? = null,
     onDefaultFilterChange: (PageFilter?) -> Unit = {},
-    reviewMode: ReviewMode = ReviewMode.WHEN_NEEDED,
+    reviewMode: ReviewMode = DEFAULT_REVIEW_MODE,
     onReviewModeChange: (ReviewMode) -> Unit = {},
     namePattern: String = "",
     onNamePatternChange: (String) -> Unit = {},

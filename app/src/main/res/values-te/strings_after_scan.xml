@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- After the scan: Google AI Scanner cancelled or empty, unfinished scans, quit dialog, flagged review, TalkBack (2026-12-17). -->
+    <string name="main_compat_scanner_none_back">Google AI స్కానర్ నుండి ఏ పేజీలు తిరిగి రాలేదు</string>
+    <string name="main_compat_scanner_scan_again">మళ్లీ స్కాన్ చేయండి</string>
+    <string name="kept_not_finished">పూర్తి కాలేదు</string>
+    <string name="kept_continue">కొనసాగించండి</string>
+    <string name="kept_save_now">ఇప్పుడే సేవ్ చేయండి</string>
+    <plurals name="scan_quit_body_pages">
+        <item quantity="one">ఇప్పుడు ఆపేస్తే, మీరు స్కాన్ చేసిన పేజీ సేవ్ చేస్తే తప్ప తీసేయబడుతుంది.</item>
+        <item quantity="other">ఇప్పుడు ఆపేస్తే, మీరు స్కాన్ చేసిన %1$d పేజీలు సేవ్ చేస్తే తప్ప తీసేయబడతాయి.</item>
+    </plurals>
+    <plurals name="scan_quit_save_pages">
+        <item quantity="one">%1$d పేజీని సేవ్ చేయండి</item>
+        <item quantity="other">%1$d పేజీలను సేవ్ చేయండి</item>
+    </plurals>
+    <string name="scan_quit_keep">స్కాన్ చేస్తూ ఉండండి</string>
+    <plurals name="scan_discarded_pages">
+        <item quantity="one">పేజీ తీసేయబడింది</item>
+        <item quantity="other">%1$d పేజీలు తీసేయబడ్డాయి</item>
+    </plurals>
+    <string name="scan_review_save_anyway">అయినా సేవ్ చేయండి (%1$d)</string>
+    <string name="scan_a11y_page_of">పేజీ %1$d / %2$d</string>
+    <string name="scan_a11y_page_needs_look">పేజీ %1$d / %2$d, చూడాలి: %3$s</string>
+    <string name="scan_a11y_issue_blurred">అస్పష్టంగా ఉంది</string>
+    <string name="scan_a11y_issue_glare">మెరుపు</string>
+    <string name="scan_a11y_issue_dark">చాలా చీకటిగా ఉంది</string>
+    <string name="scan_a11y_issue_blank">ఖాళీగా ఉంది</string>
+    <string name="scan_a11y_issue_not_checked">తనిఖీ కాలేదు</string>
+    <string name="scan_a11y_issue_edges">అంచులను తనిఖీ చేయండి</string>
+</resources>

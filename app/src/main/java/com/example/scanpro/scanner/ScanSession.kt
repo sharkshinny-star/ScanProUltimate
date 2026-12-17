@@ -1,6 +1,8 @@
 package com.example.scanpro.scanner
 
 import java.io.File
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import android.content.Context
 import com.example.scanpro.model.CropQuad
 import com.example.scanpro.model.NormalizedPoint
@@ -112,3 +114,52 @@ internal object BookSpreadStore {
     private fun plainName(name: String): Boolean =
         name.isNotEmpty() && name != "." && name != ".." && '/' !in name && '\\' !in name
 }
+
+/**
+ * Scanner sessions something holds right now (this process only): the camera and its review for the session they write
+ * to, a hand-over to the saving work until its marker is written, and an Undo waiting to delete or restore a discarded
+ * scan. A session folder with photos that nobody holds and that has no [SESSION_PENDING_IMPORT] marker was left by a
+ * killed process or a crash: it is a scan that was never saved, listed under "Unsaved scans" as not finished
+ * (problem 8). A screen Android restores claims its session again when it is composed, so the same scan is never listed
+ * while a screen shows it. Claims are per holder name, so a screen that is turned and composed again claims once.
+ */
+internal object ScanSessionClaims {
+    const val SCREEN = "screen"
+    const val HAND_OVER = "hand_over"
+    const val UNDO = "undo"
+
+    private val held = MutableStateFlow<Map<String, Set<String>>>(emptyMap())
+    private val heldSessions = MutableStateFlow<Set<String>>(emptySet())
+
+    /** The sessions held now; changes whenever one is claimed or released. */
+    val sessions: StateFlow<Set<String>> get() = heldSessions
+
+    fun claim(id: String, holder: String) = update { it + (id to (it[id].orEmpty() + holder)) }
+
+    fun release(id: String, holder: String) = update { map ->
+        val left = map[id].orEmpty() - holder
+        if (left.isEmpty()) map - id else map + (id to left)
+    }
+
+    fun isHeld(id: String): Boolean = id in held.value
+
+    private fun update(change: (Map<String, Set<String>>) -> Map<String, Set<String>>) {
+        synchronized(this) {
+            held.value = change(held.value)
+            heldSessions.value = held.value.keys
+        }
+    }
+
+    /** Tests: forget every claim. */
+    internal fun clearForTests() = update { emptyMap() }
+}
+
+/** The photos of a session folder in the order they were taken: the `.jpg` files directly in it (not in sub-folders). */
+internal fun sessionPhotos(session: File): List<File> =
+    session.listFiles().orEmpty()
+        .filter { it.isFile && it.extension.equals("jpg", ignoreCase = true) }
+        .sortedBy { it.lastModified() }
+
+/** Whether [id] names a scanner session folder directly inside [root]: a plain name, never a path that leads elsewhere. */
+internal fun isSessionId(root: File, id: String): Boolean =
+    id.isNotEmpty() && id != "." && id != ".." && '/' !in id && '\\' !in id && File(root, id).canonicalFile.parentFile == root.canonicalFile

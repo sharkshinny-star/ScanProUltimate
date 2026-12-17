@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- After the scan: Google AI Scanner cancelled or empty, unfinished scans, quit dialog, flagged review, TalkBack (2026-12-17). -->
+    <string name="main_compat_scanner_none_back">Google AI स्कैनर से कोई पेज वापस नहीं आया</string>
+    <string name="main_compat_scanner_scan_again">फिर से स्कैन करें</string>
+    <string name="kept_not_finished">अधूरा</string>
+    <string name="kept_continue">जारी रखें</string>
+    <string name="kept_save_now">अभी सहेजें</string>
+    <plurals name="scan_quit_body_pages">
+        <item quantity="one">अभी बंद करने पर, आपने जो पेज स्कैन किया है वह हटा दिया जाएगा, जब तक आप उसे सहेजें नहीं।</item>
+        <item quantity="other">अभी बंद करने पर, आपके स्कैन किए %1$d पेज हटा दिए जाएंगे, जब तक आप उन्हें सहेजें नहीं।</item>
+    </plurals>
+    <plurals name="scan_quit_save_pages">
+        <item quantity="one">%1$d पेज सहेजें</item>
+        <item quantity="other">%1$d पेज सहेजें</item>
+    </plurals>
+    <string name="scan_quit_keep">स्कैन करते रहें</string>
+    <plurals name="scan_discarded_pages">
+        <item quantity="one">पेज हटाया गया</item>
+        <item quantity="other">%1$d पेज हटाए गए</item>
+    </plurals>
+    <string name="scan_review_save_anyway">फिर भी सहेजें (%1$d)</string>
+    <string name="scan_a11y_page_of">पेज %2$d में से %1$d</string>
+    <string name="scan_a11y_page_needs_look">पेज %2$d में से %1$d, देखना ज़रूरी है: %3$s</string>
+    <string name="scan_a11y_issue_blurred">धुंधला</string>
+    <string name="scan_a11y_issue_glare">चमक</string>
+    <string name="scan_a11y_issue_dark">बहुत अंधेरा</string>
+    <string name="scan_a11y_issue_blank">खाली</string>
+    <string name="scan_a11y_issue_not_checked">जाँचा नहीं गया</string>
+    <string name="scan_a11y_issue_edges">किनारे जाँचें</string>
+</resources>

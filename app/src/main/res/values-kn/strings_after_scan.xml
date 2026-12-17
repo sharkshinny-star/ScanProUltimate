@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- After the scan: Google AI Scanner cancelled or empty, unfinished scans, quit dialog, flagged review, TalkBack (2026-12-17). -->
+    <string name="main_compat_scanner_none_back">Google AI ಸ್ಕ್ಯಾನರ್‌ನಿಂದ ಯಾವುದೇ ಪುಟಗಳು ಹಿಂತಿರುಗಲಿಲ್ಲ</string>
+    <string name="main_compat_scanner_scan_again">ಮತ್ತೆ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ</string>
+    <string name="kept_not_finished">ಪೂರ್ಣಗೊಂಡಿಲ್ಲ</string>
+    <string name="kept_continue">ಮುಂದುವರಿಸಿ</string>
+    <string name="kept_save_now">ಈಗಲೇ ಉಳಿಸಿ</string>
+    <plurals name="scan_quit_body_pages">
+        <item quantity="one">ಈಗ ನಿಲ್ಲಿಸಿದರೆ, ನೀವು ಸ್ಕ್ಯಾನ್ ಮಾಡಿದ ಪುಟವನ್ನು ಉಳಿಸದ ಹೊರತು ತ್ಯಜಿಸಲಾಗುತ್ತದೆ.</item>
+        <item quantity="other">ಈಗ ನಿಲ್ಲಿಸಿದರೆ, ನೀವು ಸ್ಕ್ಯಾನ್ ಮಾಡಿದ %1$d ಪುಟಗಳನ್ನು ಉಳಿಸದ ಹೊರತು ತ್ಯಜಿಸಲಾಗುತ್ತದೆ.</item>
+    </plurals>
+    <plurals name="scan_quit_save_pages">
+        <item quantity="one">%1$d ಪುಟವನ್ನು ಉಳಿಸಿ</item>
+        <item quantity="other">%1$d ಪುಟಗಳನ್ನು ಉಳಿಸಿ</item>
+    </plurals>
+    <string name="scan_quit_keep">ಸ್ಕ್ಯಾನ್ ಮಾಡುತ್ತಿರಿ</string>
+    <plurals name="scan_discarded_pages">
+        <item quantity="one">ಪುಟವನ್ನು ತ್ಯಜಿಸಲಾಗಿದೆ</item>
+        <item quantity="other">%1$d ಪುಟಗಳನ್ನು ತ್ಯಜಿಸಲಾಗಿದೆ</item>
+    </plurals>
+    <string name="scan_review_save_anyway">ಹೇಗಾದರೂ ಉಳಿಸಿ (%1$d)</string>
+    <string name="scan_a11y_page_of">ಪುಟ %1$d / %2$d</string>
+    <string name="scan_a11y_page_needs_look">ಪುಟ %1$d / %2$d, ಗಮನ ಬೇಕು: %3$s</string>
+    <string name="scan_a11y_issue_blurred">ಮಸುಕಾಗಿದೆ</string>
+    <string name="scan_a11y_issue_glare">ಹೊಳಪು</string>
+    <string name="scan_a11y_issue_dark">ತುಂಬಾ ಕತ್ತಲೆ</string>
+    <string name="scan_a11y_issue_blank">ಖಾಲಿ</string>
+    <string name="scan_a11y_issue_not_checked">ಪರಿಶೀಲಿಸಿಲ್ಲ</string>
+    <string name="scan_a11y_issue_edges">ಅಂಚುಗಳನ್ನು ಪರಿಶೀಲಿಸಿ</string>
+</resources>

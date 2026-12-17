@@ -230,9 +230,9 @@ internal const val COMPAT_SCANNER_PAGE_LIMIT = com.example.scanpro.model.MAX_SCA
  * scanner filters of its own (BASE), so the pages come back unfiltered and go through the same default filter and
  * clean-up as camera pages. The PDF the scanner can also make was never used when pages came back, and costs time.
  */
-internal fun compatScannerOptions(): GmsDocumentScannerOptions = GmsDocumentScannerOptions.Builder()
+internal fun compatScannerOptions(pageLimit: Int = COMPAT_SCANNER_PAGE_LIMIT): GmsDocumentScannerOptions = GmsDocumentScannerOptions.Builder()
     .setGalleryImportAllowed(true)
-    .setPageLimit(COMPAT_SCANNER_PAGE_LIMIT)
+    .setPageLimit(pageLimit.coerceIn(1, COMPAT_SCANNER_PAGE_LIMIT))
     .setResultFormats(GmsDocumentScannerOptions.RESULT_FORMAT_JPEG)
     .setScannerMode(GmsDocumentScannerOptions.SCANNER_MODE_BASE)
     .build()
@@ -242,6 +242,17 @@ internal fun compatScannerOptions(): GmsDocumentScannerOptions = GmsDocumentScan
  * The scanner's pages go through the same queue as every other outside import (T55-08), so with the app lock on nothing is
  * added to the library until it is unlocked; [submit] runs the import now or after unlock. Nothing came back: [noPages].
  */
+internal fun handleScannerResult(
+    resultOk: Boolean,
+    pages: List<Uri>,
+    noPages: () -> Unit,
+    submit: (() -> Unit) -> Unit,
+    import: (List<Uri>) -> Unit
+) {
+    // Cancelled, or closed by an error of its own: the result cannot tell which, and in both no page came back (problem 11).
+    if (!resultOk) noPages() else importScannerResult(pages, noPages, submit, import)
+}
+
 internal fun importScannerResult(
     pages: List<Uri>,
     noPages: () -> Unit,
@@ -277,3 +288,58 @@ internal class DownloadNoticeRunner(
         return { done.complete(Unit) }
     }
 }
+
+
+/**
+ * Why Google's scanner is opened from the review of Google pages (owner's decision, 2026-12-17: Add page and Retake
+ * reopen Google's scanner, not the ScanAnyTime camera).
+ */
+sealed class GoogleReviewRequest {
+    /** The most pages Google's scanner may return for this request. */
+    abstract val pageLimit: Int
+
+    /** Add page: what comes back joins the scan after its last page; [pageLimit] is the room left. */
+    data class Append(override val pageLimit: Int) : GoogleReviewRequest()
+
+    /** Retake: the first page that comes back replaces the page at [position] (a one-page scan). */
+    data class Retake(val position: Int) : GoogleReviewRequest() {
+        override val pageLimit: Int get() = 1
+    }
+
+    /** A short text for the activity's saved state. */
+    fun encode(): String = when (this) {
+        is Append -> "append:$pageLimit"
+        is Retake -> "retake:$position"
+    }
+
+    companion object {
+        fun decode(value: String?): GoogleReviewRequest? {
+            val (kind, number) = value?.split(':', limit = 2)?.takeIf { it.size == 2 } ?: return null
+            val n = number.toIntOrNull() ?: return null
+            return when (kind) {
+                "append" -> Append(n)
+                "retake" -> Retake(n).takeIf { n >= 0 }
+                else -> null
+            }
+        }
+    }
+}
+
+/** What Google's scanner returned for a [GoogleReviewRequest], waiting for the review to take it. */
+data class GoogleReviewResult(val request: GoogleReviewRequest, val pages: List<Uri>)
+
+/**
+ * The review's page list after Google's scanner returned [returned] for [request]: Add page appends them in the order
+ * they came, as many as [limit] allows; Retake replaces the page at the requested position with the first one that came.
+ * Nothing returned, or a position that is no longer there, changes nothing.
+ */
+fun <T> applyGoogleReviewResult(pages: List<T>, request: GoogleReviewRequest, returned: List<T>, limit: Int): List<T> = when {
+    returned.isEmpty() -> pages
+    request is GoogleReviewRequest.Append -> pages + returned.take((limit - pages.size).coerceAtLeast(0))
+    request is GoogleReviewRequest.Retake && request.position in pages.indices ->
+        pages.toMutableList().also { it[request.position] = returned.first() }
+    else -> pages
+}
+
+/** Whether the review's Add page and Retake open Google's scanner: every page came from it and the screen can ask for it. */
+fun reviewReopensGoogleScanner(allPagesFromGoogle: Boolean, canAskGoogle: Boolean): Boolean = allPagesFromGoogle && canAskGoogle

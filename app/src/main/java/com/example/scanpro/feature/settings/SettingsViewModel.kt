@@ -30,6 +30,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import com.example.scanpro.model.PageFilter
+import com.example.scanpro.model.DEFAULT_REVIEW_MODE
 import com.example.scanpro.model.ReviewMode
 import com.example.scanpro.model.ScanMode
 import com.example.scanpro.model.ScannerEngine
@@ -172,7 +173,7 @@ class SettingsViewModel @Inject constructor(
     fun setDefaultFilter(value: PageFilter?) { viewModelScope.launchPreferenceWrite { settings.setDefaultFilter(value) } }
     val scannerEngine = settings.scannerEngine.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ScannerEngine.SCANPRO_NATIVE)
     fun setScannerEngine(value: ScannerEngine) { viewModelScope.launchPreferenceWrite { settings.setScannerEngine(value) } }
-    val reviewMode = settings.reviewMode.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ReviewMode.WHEN_NEEDED)
+    val reviewMode = settings.reviewMode.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DEFAULT_REVIEW_MODE)
     fun setReviewMode(value: ReviewMode) { viewModelScope.launchPreferenceWrite { settings.setReviewMode(value) } }
 
     val notifyFinished = settings.notifyFinished.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)

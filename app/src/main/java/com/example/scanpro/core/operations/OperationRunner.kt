@@ -35,7 +35,9 @@ data class UiMessage(
     /** Runs when the message goes away without its action being taken, e.g. to purge what Undo would have restored. */
     val onDismiss: (() -> Unit)? = null,
     /** A failed operation: shown for longer, so the reason a save or share did not happen is not missed (e2e-ux-3). */
-    val isError: Boolean = false
+    val isError: Boolean = false,
+    /** Shown for exactly this long (an Undo window), instead of the usual short or long time; null for the usual. */
+    val durationMs: Long? = null
 )
 
 /** A file produced by an export that the UI should hand to the share sheet. */

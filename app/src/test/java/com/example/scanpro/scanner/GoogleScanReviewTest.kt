@@ -20,6 +20,7 @@ import com.example.scanpro.model.ReviewMode
 import com.example.scanpro.model.ThemeMode
 import com.example.scanpro.navigation.ScanProDestinations
 import com.example.scanpro.scanner.ui.CameraScannerScreen
+import com.example.scanpro.scanner.ui.REVIEW_SAVE_BUTTON_TAG
 import com.example.scanpro.core.designsystem.ScanProTheme
 import java.io.File
 import org.junit.Assert.assertEquals
@@ -93,8 +94,9 @@ class GoogleScanReviewTest {
     // No OpenCV here: it is loaded by the plain imaging tests in the same JVM, and a Robolectric sandbox cannot load it again.
 
     /** Two JPEGs as the scanner returns them, already cut out to the page. */
+    private var scans = 0
     private fun scannerPages(): List<Uri> {
-        val folder = temp.newFolder("mlkit_docscan")
+        val folder = temp.newFolder("mlkit_docscan${scans++}")
         return (0 until 2).map { i ->
             val bitmap = Bitmap.createBitmap(600, 800, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.WHITE) }
             val file = File(folder, "scan_$i.jpg")
@@ -104,6 +106,11 @@ class GoogleScanReviewTest {
     }
 
     private class Saved(val uris: List<Uri>, val crops: List<CropQuad>, val folder: String?, val name: String? = null)
+
+    private val googleResult = androidx.compose.runtime.mutableStateOf<GoogleReviewResult?>(null)
+    private val googleRequests = mutableListOf<GoogleReviewRequest>()
+    private val discards = mutableListOf<Pair<String, Int>>()
+    private var closed = false
 
     private fun render(mode: ReviewMode, suggestedName: String? = null, onSaved: (Saved) -> Unit = {}) {
         val pages = scannerPages()
@@ -117,8 +124,12 @@ class GoogleScanReviewTest {
                     incomingFromGoogle = true,
                     reviewMode = mode,
                     initialFolder = "Bills",
-                    onClose = {},
+                    onClose = { closed = true },
                     onComplete = { uris, _, crops, _, _, name, folder -> onSaved(Saved(uris, crops, folder, name)) },
+                    onDiscardForUndo = { id, count -> discards += id to count },
+                    onGoogleScanForReview = { googleRequests += it },
+                    googleReviewResult = googleResult.value,
+                    onGoogleReviewResultTaken = { googleResult.value = null },
                     suggestName = suggestedName?.let { name -> { _, _, _ -> name } },
                     onFallbackScanner = { error("no Google button in this review") },
                     offerGoogleScanner = false,
@@ -153,7 +164,7 @@ class GoogleScanReviewTest {
         compose.onNodeWithContentDescription(app.getString(R.string.scan_review_back_to_camera)).assertDoesNotExist()
         compose.onNodeWithContentDescription(app.getString(R.string.common_back)).performClick()
         waitFor("the discard question") { compose.onAllNodesWithTextCount(app.getString(R.string.scan_quit_title)) > 0 }
-        compose.onNodeWithText(app.getString(R.string.common_cancel)).performClick()
+        compose.onNodeWithText(app.getString(R.string.scan_quit_keep)).performClick()
         waitFor("the review again, pages kept") { compose.onAllNodesWithTextCount(app.getString(R.string.scan_quit_title)) == 0 }
         compose.onNodeWithText(saveAll).assertExists()
     }
@@ -198,5 +209,71 @@ class GoogleScanReviewTest {
         assertTrue(route, route.contains("${ScanProDestinations.CAMERA_INCOMING_ARG}=${ScanProDestinations.CAMERA_INCOMING_GOOGLE}"))
         assertTrue(route, route.contains("${ScanProDestinations.CAMERA_FOLDER_ARG}=${Uri.encode("Bills & tax")}"))
         assertFalse(ScanProDestinations.cameraGoogleReview(null).contains(ScanProDestinations.CAMERA_FOLDER_ARG))
+    }
+
+    private fun openQuitDialog() {
+        render(ReviewMode.ALWAYS)
+        waitFor("the review") { compose.onAllNodesWithTextCount(app.getString(R.string.scan_review_save_all, 2)) > 0 }
+        compose.onNodeWithContentDescription(app.getString(R.string.common_back)).performClick()
+        waitFor("the quit question") { compose.onAllNodesWithTextCount(app.getString(R.string.scan_quit_title)) > 0 }
+    }
+
+    /** Quit asks with the number of pages and offers Save n pages, Discard and Keep scanning. */
+    @Test fun theQuitQuestionNamesThePagesAndOffersThreeChoices() {
+        openQuitDialog()
+        val body = app.resources.getQuantityString(R.plurals.scan_quit_body_pages, 2, 2)
+        assertTrue(body, body.contains("2"))
+        compose.onNodeWithText(body).assertExists()
+        compose.onNodeWithText(app.resources.getQuantityString(R.plurals.scan_quit_save_pages, 2, 2)).assertExists()
+        compose.onNodeWithText(app.getString(R.string.scan_quit_discard)).assertExists()
+        compose.onNodeWithText(app.getString(R.string.scan_quit_keep)).assertExists()
+    }
+
+    /** Discard closes the screen and tells the caller the session, which deletes the pages only after its Undo message. */
+    @Test fun discardHandsTheSessionToUndoInsteadOfDeletingTheFiles() {
+        openQuitDialog()
+        compose.onNodeWithText(app.getString(R.string.scan_quit_discard)).performClick()
+        waitFor("the discard hand-over") { discards.isNotEmpty() }
+        assertEquals(2, discards.single().second)
+        assertTrue(closed)
+        val session = File(app.filesDir, "$SESSION_ROOT/${discards.single().first}")
+        assertTrue("the pages are still on disk for Undo", session.isDirectory && session.listFiles().orEmpty().count { it.name.endsWith(".jpg") } == 2)
+    }
+
+    @Test fun savePagesInTheQuitQuestionSavesTheScan() {
+        var saved: Saved? = null
+        render(ReviewMode.ALWAYS) { saved = it }
+        waitFor("the review") { compose.onAllNodesWithTextCount(app.getString(R.string.scan_review_save_all, 2)) > 0 }
+        compose.onNodeWithContentDescription(app.getString(R.string.common_back)).performClick()
+        waitFor("the quit question") { compose.onAllNodesWithTextCount(app.getString(R.string.scan_quit_title)) > 0 }
+        compose.onNodeWithText(app.resources.getQuantityString(R.plurals.scan_quit_save_pages, 2, 2)).performClick()
+        waitFor("the save") { saved != null }
+        assertEquals(2, saved!!.uris.size)
+    }
+
+    /** Owner's decision 2026-12-17: Add page and Retake on Google pages reopen Google's scanner, not the camera. */
+    @Test fun addPageAndRetakeOnGooglePagesAskForGoogleNotTheCamera() {
+        render(ReviewMode.ALWAYS)
+        waitFor("the review") { compose.onAllNodesWithTextCount(app.getString(R.string.scan_review_save_all, 2)) > 0 }
+        compose.onNodeWithContentDescription(app.getString(R.string.scan_review_retake_page)).performClick()
+        waitFor("the retake request") { googleRequests.isNotEmpty() }
+        assertEquals(GoogleReviewRequest.Retake(0), googleRequests.single())
+    }
+
+    @Test fun pagesGoogleReturnsForAddPageJoinTheReviewInOrder() {
+        render(ReviewMode.ALWAYS)
+        waitFor("the review") { compose.onAllNodesWithTextCount(app.getString(R.string.scan_review_save_all, 2)) > 0 }
+        googleResult.value = GoogleReviewResult(GoogleReviewRequest.Append(5), scannerPages())
+        waitFor("four pages") { compose.onAllNodesWithTextCount(app.getString(R.string.scan_review_save_all, 4)) > 0 }
+    }
+
+    @Test fun theFirstPageGoogleReturnsForRetakeReplacesThatPage() {
+        render(ReviewMode.ALWAYS)
+        waitFor("the review") { compose.onAllNodesWithTextCount(app.getString(R.string.scan_review_save_all, 2)) > 0 }
+        googleResult.value = GoogleReviewResult(GoogleReviewRequest.Retake(0), scannerPages())
+        waitFor("the result taken") { googleResult.value == null }
+        // Still two pages: the one at the retaken position was replaced, not added to.
+        shadowOf(Looper.getMainLooper()).idle()
+        compose.onNodeWithText(app.getString(R.string.scan_review_save_all, 2)).assertExists()
     }
 }

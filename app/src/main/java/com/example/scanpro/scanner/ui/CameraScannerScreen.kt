@@ -5,7 +5,10 @@ import com.example.scanpro.data.prefs.ScannerPrefs
 
 import com.example.scanpro.scanner.cameraOffersGoogleScanner
 import com.example.scanpro.scanner.backWaitsForIncomingCopy
+import com.example.scanpro.scanner.GoogleReviewRequest
+import com.example.scanpro.scanner.GoogleReviewResult
 import com.example.scanpro.scanner.googlePagesSettling
+import com.example.scanpro.scanner.reviewReopensGoogleScanner
 import com.example.scanpro.scanner.reviewBackOpensCamera
 import com.example.scanpro.scanner.reviewedScanName
 import com.example.scanpro.scanner.BarcodeFrameAnalyzer
@@ -31,7 +34,10 @@ import com.example.scanpro.scanner.PageIssue
 import com.example.scanpro.scanner.PageQuality
 import com.example.scanpro.scanner.PreShutterFocus
 import com.example.scanpro.scanner.RegionalShutterSound
-import com.example.scanpro.scanner.SESSION_PENDING_IMPORT
+import com.example.scanpro.scanner.ScanSessionClaims
+import com.example.scanpro.scanner.isSessionId
+import com.example.scanpro.scanner.sessionPhotos
+import com.example.scanpro.work.CacheCleaner
 import com.example.scanpro.scanner.scannerSessionRoot
 import com.example.scanpro.scanner.ScannedCode
 import com.example.scanpro.scanner.SharpestOfBurst
@@ -158,6 +164,7 @@ import kotlinx.coroutines.flow.update
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -338,6 +345,21 @@ fun CameraScannerScreen(
     /** QR mode's "Create a QR code" button; null hides it. */
     onOpenQrGenerator: (() -> Unit)? = null,
     onFallbackScanner: () -> Unit,
+    /** A scan never saved, picked from "Unsaved scans" (Continue) or restored by Undo: its pages are in this session folder. */
+    resumeSessionId: String? = null,
+    /**
+     * "Discard" in the quit dialog for a new scan: the screen closes and this is told the session and its page count; the
+     * pages stay on disk until the caller deletes them (it offers Undo for a few seconds). Null: they are deleted at once.
+     */
+    onDiscardForUndo: ((sessionId: String, pages: Int) -> Unit)? = null,
+    /**
+     * Add page and Retake on the review of Google pages open Google's scanner again instead of the ScanAnyTime camera
+     * (owner's decision, 2026-12-17). Null: the camera is used, as for every other scan.
+     */
+    onGoogleScanForReview: ((GoogleReviewRequest) -> Unit)? = null,
+    /** What Google's scanner returned for [onGoogleScanForReview]; the review takes it and reports it through [onGoogleReviewResultTaken]. */
+    googleReviewResult: GoogleReviewResult? = null,
+    onGoogleReviewResultTaken: (GoogleReviewResult) -> Unit = {},
     /**
      * False when the camera was opened for Add page, Retake, a tool or photos another app sent: its Google AI buttons are
      * left out then, since the Google AI Scanner can only save a new document (see [cameraOffersGoogleScanner]).
@@ -482,13 +504,34 @@ fun CameraScannerScreen(
     var undoStatus by remember { mutableStateOf<String?>(null) }
     val pages = rememberSaveable(
         saver = listSaver(save = { list -> list.map(Uri::toString) }, restore = { saved -> mutableStateListOf(*saved.map(Uri::parse).toTypedArray()) })
-    ) { mutableStateListOf<Uri>() }
+    ) {
+        mutableStateListOf<Uri>().apply {
+            // A scan picked up again: its photos, in the order they were taken (a restored screen takes its saved list instead).
+            val root = scannerSessionRoot(context)
+            if (resumeSessionId != null && isSessionId(root, resumeSessionId)) {
+                addAll(sessionPhotos(File(root, resumeSessionId)).map(Uri::fromFile))
+            }
+        }
+    }
     // The Google AI buttons: only for a plain new scan with nothing shot yet, as leaving the camera discards its pages.
     val offerCompat = cameraOffersGoogleScanner(showCompatScanner, scanHasTarget = !offerGoogleScanner, pagesShot = pages.size)
     // Each scanner session writes to its own folder, so closing one never deletes files another
     // session's import is still reading.
-    val sessionId = rememberSaveable { UUID.randomUUID().toString() }
+    val sessionId = rememberSaveable {
+        resumeSessionId?.takeIf { isSessionId(scannerSessionRoot(context), it) } ?: UUID.randomUUID().toString()
+    }
     val sessionDir = remember(sessionId) { File(scannerSessionRoot(context), sessionId) }
+    // This screen holds the session while it exists, so "Unsaved scans" never lists a scan that is open (problem 8). It is
+    // let go only when the files go (Discard, or the screen really closed) or are handed to Undo; once the scan is done the
+    // hand-over holds it until the saving work has its marker.
+    DisposableEffect(sessionId) {
+        ScanSessionClaims.claim(sessionId, ScanSessionClaims.SCREEN)
+        onDispose { }
+    }
+    // The review opened only because a page was flagged ("If needed"): its main button says "Save anyway (n)".
+    var openedForFlagged by rememberSaveable { mutableStateOf(false) }
+    // A scan picked up again opens on its pages (once; a screen turn keeps where it was).
+    var resumeOpened by rememberSaveable { mutableStateOf(false) }
     val quads = rememberSaveable(
         saver = listSaver(
             save = { map -> encodeQuads(map) },
@@ -570,6 +613,8 @@ fun CameraScannerScreen(
     // keeps showing until the screen is gone; the camera itself is released when the screen leaves the composition).
     // Set when the user chooses to leave (Back, then Discard): only then are the session's files deleted (audit A1).
     val discardRequested = remember { AtomicBoolean(false) }
+    // Discard with Undo: the pages stay on disk for the caller to delete (or bring back) after the Undo message.
+    val discardDeferred = remember { AtomicBoolean(false) }
     val closeScreen = {
         discardRequested.set(true)
         scanState.overflowOpen = false
@@ -678,6 +723,49 @@ fun CameraScannerScreen(
                 // Nothing readable came (all HEIC or unreadable; the toast said why): nothing to review.
                 onClose()
             }
+        }
+    }
+
+    // Google's scanner opened again from the review (Add page, Retake): its pages join the scan in order, or replace the
+    // page being retaken; the review stays where it was. Cancelling delivers nothing, so nothing changes.
+    LaunchedEffect(googleReviewResult) {
+        val result = googleReviewResult ?: return@LaunchedEffect
+        onGoogleReviewResultTaken(result)
+        val before = pages.toList()
+        when (val request = result.request) {
+            is GoogleReviewRequest.Append -> {
+                addPicks(result.pages)
+                val added = pages.drop(before.size)
+                added.forEach { quads[it.toString()] = CropQuad.DEFAULT }
+                googlePageKeys = googlePageKeys + added.map { it.toString() }
+                if (added.isNotEmpty()) scanState.reviewIndex = before.size
+            }
+            is GoogleReviewRequest.Retake -> {
+                val old = before.getOrNull(request.position) ?: return@LaunchedEffect
+                val copied = withContext(Dispatchers.IO) {
+                    sessionDir.mkdirs()
+                    copyPick(context, result.pages.first(), sessionDir)
+                }
+                val fresh = (copied as? PickResult.Copied)?.uri
+                if (fresh == null) {
+                    Toast.makeText(context, resources.getString(R.string.main_compat_scanner_none_back), Toast.LENGTH_LONG).show()
+                    return@LaunchedEffect
+                }
+                val at = pages.indexOf(old).takeIf { it >= 0 } ?: return@LaunchedEffect
+                pages[at] = fresh
+                val oldKey = old.toString()
+                quads.remove(oldKey); filters.remove(oldKey); adjustments.remove(oldKey)
+                quads[fresh.toString()] = CropQuad.DEFAULT
+                googlePageKeys = googlePageKeys.filter { it != oldKey } + fresh.toString()
+                deleteInBackground(File(old.path.orEmpty()))
+            }
+        }
+    }
+
+    LaunchedEffect(resumeSessionId) {
+        if (resumeSessionId != null && !resumeOpened && pages.isNotEmpty()) {
+            resumeOpened = true
+            scanState.openReviewAt(0)
         }
     }
 
@@ -862,7 +950,6 @@ fun CameraScannerScreen(
         analyzer.mode = scanState.scanMode
     }
 
-    /** Opens the review step on the newest page. */
     /** Applies each page's confirmed crop, then hands the finished images to the importer. */
     fun saveReviewed() {
         // Ignore a second tap during the exit animation; it would import twice.
@@ -947,6 +1034,7 @@ fun CameraScannerScreen(
             } else if (FastSave.shouldReview(reviewMode, needing)) {
                 scanState.reviewIndex = needing.firstOrNull() ?: pages.lastIndex
                 if (needing.isNotEmpty()) status = resources.getQuantityString(R.plurals.scan_status_pages_need_look, needing.size, needing.size)
+                openedForFlagged = needing.isNotEmpty()
                 scanState.reviewing = true
             } else {
                 saveReviewed()
@@ -1591,8 +1679,14 @@ fun CameraScannerScreen(
             // with the same saved pages, so keep the files then.
             val changingConfigurations = (context as? Activity)?.isChangingConfigurations == true
             // Up to a hundred large JPEGs: not on the main thread during the exit animation.
-            if (shouldDeleteCaptureSession(scanState.completed, changingConfigurations, discardRequested.get(), lifecycleOwner.lifecycle.currentState)) {
-                Thread { sessionDir.deleteRecursively() }.start()
+            if (discardDeferred.get()) {
+                // The Undo holder claimed the session when Discard was chosen; this screen lets go of it.
+                ScanSessionClaims.release(sessionId, ScanSessionClaims.SCREEN)
+            } else if (shouldDeleteCaptureSession(scanState.completed, changingConfigurations, discardRequested.get(), lifecycleOwner.lifecycle.currentState)) {
+                Thread {
+                    sessionDir.deleteRecursively()
+                    ScanSessionClaims.release(sessionId, ScanSessionClaims.SCREEN)
+                }.start()
             }
             analyzer.close()
         }
@@ -1614,15 +1708,13 @@ fun CameraScannerScreen(
         }
     }
 
-    // Clear out sessions abandoned by a crash or process death more than a day ago (once per app process).
+    // Clear out old sessions (once per app process): empty ones after a day, never-saved scans after 30 days.
     LaunchedEffect(Unit) {
         if (!oldSessionsCleaned) {
             oldSessionsCleaned = true
             withContext(Dispatchers.IO) {
-                val cutoff = System.currentTimeMillis() - 24L * 60 * 60 * 1000
-                scannerSessionRoot(context).listFiles()
-                    ?.filter { it.name != sessionId && it.lastModified() < cutoff && !File(it, SESSION_PENDING_IMPORT).exists() }
-                    ?.forEach { it.deleteRecursively() }
+                // The shared sweep: scans never saved are kept 30 days (problem 8), sessions a screen holds are left alone.
+                CacheCleaner.sweepSessions(scannerSessionRoot(context), System.currentTimeMillis())
             }
         }
     }
@@ -1667,6 +1759,7 @@ fun CameraScannerScreen(
     // "Discard these pages?" when leaving with pages not saved; shown over the camera and over the review.
     val quitDialog: @Composable () -> Unit = {
         if (scanState.confirmQuit) {
+            val count = pages.size
             AlertDialog(
                 onDismissRequest = { scanState.confirmQuit = false },
                 title = { Text(stringResource(R.string.scan_quit_title)) },
@@ -1674,10 +1767,29 @@ fun CameraScannerScreen(
                     Column(
                         Modifier.verticalScroll(
                         rememberScrollState()
-                    )) { Text(stringResource(R.string.scan_quit_body)) }
+                    )) { Text(pluralStringResource(R.plurals.scan_quit_body_pages, count, count)) }
                 },
-                confirmButton = { TextButton(onClick = { scanState.confirmQuit = false; closeScreen() }) { Text(stringResource(R.string.scan_quit_discard), color = MaterialTheme.colorScheme.error) } },
-                dismissButton = { TextButton(onClick = { scanState.confirmQuit = false }) { Text(stringResource(R.string.common_cancel)) } }
+                // Three choices, stacked so each label stays whole at large text: save, discard (with Undo), or carry on.
+                confirmButton = {
+                    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
+                        TextButton(onClick = { scanState.confirmQuit = false; saveReviewed() }) {
+                            Text(pluralStringResource(R.plurals.scan_quit_save_pages, count, count))
+                        }
+                        TextButton(onClick = {
+                            scanState.confirmQuit = false
+                            if (onDiscardForUndo != null && retakeOfPage == null && !appending && pages.isNotEmpty()) {
+                                // The pages are deleted only when the Undo message on the next screen runs out.
+                                (earlierDeletes.drain() + listOfNotNull(pendingDelete)).forEach { deleteInBackground(File(it.uri.path.orEmpty())) }
+                                pendingDelete = null
+                                discardDeferred.set(true)
+                                onDiscardForUndo(sessionId, pages.size)
+                                (boundUseCases.firstOrNull { it is ImageAnalysis } as? ImageAnalysis)?.clearAnalyzer()
+                                onClose()
+                            } else closeScreen()
+                        }) { Text(stringResource(R.string.scan_quit_discard), color = MaterialTheme.colorScheme.error) }
+                        TextButton(onClick = { scanState.confirmQuit = false }) { Text(stringResource(R.string.scan_quit_keep)) }
+                    }
+                }
             )
         }
     }
@@ -1719,6 +1831,11 @@ fun CameraScannerScreen(
             fromGoogle = incomingFromGoogle,
             onlyGooglePages = pages.all { it.toString() in googlePageKeys }
         )
+        // Every page came from Google's scanner: Add page and Retake open it again, not the ScanAnyTime camera.
+        val reviewViaGoogle = reviewReopensGoogleScanner(
+            allPagesFromGoogle = pages.all { it.toString() in googlePageKeys },
+            canAskGoogle = onGoogleScanForReview != null
+        )
         // Macrobenchmark only: marks the review as shown (a trace section, no behaviour).
         LaunchedEffect(Unit) { ShutterTrace.end(ShutterTrace.TO_REVIEW) }
         ScanReviewScreen(
@@ -1734,7 +1851,10 @@ fun CameraScannerScreen(
             index = scanState.reviewIndex,
             processing = scanState.processing,
             onIndexChange = { scanState.reviewIndex = it },
-            onAdd = { scanState.leaveReviewForCamera() },
+            onAdd = {
+                if (reviewViaGoogle) onGoogleScanForReview?.invoke(GoogleReviewRequest.Append((pageLimit - pages.size).coerceAtLeast(1)))
+                else scanState.leaveReviewForCamera()
+            },
             // Without the camera there is nothing to go back to (Back did nothing here): it asks to discard instead, as
             // closing the camera does. Photos from another app are often reviewed this way, with the camera never allowed.
             // The same for the Google AI Scanner's pages while none was shot here: Back asks, it does not open a camera
@@ -1742,8 +1862,11 @@ fun CameraScannerScreen(
             onBack = { if (reviewBackToCamera) scanState.leaveReviewForCamera() else requestClose() },
             backToCamera = reviewBackToCamera,
             onDone = ::saveReviewed,
+            saveAnyway = openedForFlagged && pages.any { quality[it.toString()].orEmpty().isNotEmpty() },
             onRetake = {
-                if (scanState.idComposite != null && pages.getOrNull(scanState.reviewIndex)?.toString() == scanState.idComposite) {
+                if (reviewViaGoogle) {
+                    onGoogleScanForReview?.invoke(GoogleReviewRequest.Retake(scanState.reviewIndex.coerceIn(0, pages.lastIndex)))
+                } else if (scanState.idComposite != null && pages.getOrNull(scanState.reviewIndex)?.toString() == scanState.idComposite) {
                     // The composed ID page can only be shot again as a whole: both sides, front first.
                     val composed = pages[scanState.reviewIndex]
                     pages.clear()

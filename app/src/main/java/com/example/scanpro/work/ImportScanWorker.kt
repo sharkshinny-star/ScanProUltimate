@@ -35,6 +35,7 @@ import com.example.scanpro.scanner.SESSION_IMPORT_FAILED
 import com.example.scanpro.scanner.SESSION_IMPORT_REQUEST
 import com.example.scanpro.scanner.SESSION_PENDING_IMPORT
 import com.example.scanpro.scanner.SESSION_ROOT
+import com.example.scanpro.scanner.ScanSessionClaims
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import java.io.File
@@ -44,6 +45,7 @@ import androidx.core.net.toUri
 import com.example.scanpro.core.notifications.AppNotifications
 import android.content.ClipDescription
 import android.os.Build
+import android.os.Looper
 import android.os.PersistableBundle
 import com.example.scanpro.core.operations.OperationForegroundService
 import com.example.scanpro.data.FeedbackPrompts
@@ -308,26 +310,53 @@ class ImportScanWorker @AssistedInject constructor(
             }
         }
 
+        /** Hand-overs run here, one at a time, so a tap on the main thread never waits for the disk (problem 16). */
+        private val handOverExecutor: java.util.concurrent.Executor by lazy {
+            java.util.concurrent.Executors.newSingleThreadExecutor { Thread(it, "scan-hand-over").apply { isDaemon = true } }
+        }
+
         /** One piece of work per session folder, so a repeated request for the same scan never imports it twice. */
         fun enqueue(context: Context, input: ImportRequest) {
+            val manager = WorkManager.getInstance(context)
+            enqueue(input) { key, request -> manager.enqueueUniqueWork("import-scan-$key", ExistingWorkPolicy.KEEP, request) }
+        }
+
+        /**
+         * The same, with the two small files written (the pending marker and the request) and the work scheduled off the
+         * main thread, in that order: [schedule] runs after the files exist. Until then the session is held, so "Unsaved
+         * scans" does not list it as not finished.
+         */
+        internal fun enqueue(
+            input: ImportRequest,
+            executor: java.util.concurrent.Executor = handOverExecutor,
+            schedule: (sessionKey: String, work: androidx.work.OneTimeWorkRequest) -> Unit
+        ) {
             val sessionDir = sessionDirOf(input)
             val sessionKey = sessionDir?.name ?: "scan"
             val inSession = sessionDir?.parentFile?.name == SESSION_ROOT
-            if (inSession) runCatching {
-                // Cleanup leaves a session with this marker alone until its import is done, and the request
-                // itself is kept beside the photos so the scan can be saved again from "Unsaved scans".
-                File(sessionDir, SESSION_PENDING_IMPORT).createNewFile()
-                File(sessionDir, SESSION_IMPORT_REQUEST).writeText(input.toJson())
-                // A new attempt: the scan leaves "Unsaved scans" until this one fails too.
-                File(sessionDir, SESSION_IMPORT_FAILED).delete()
-            }
             // WorkManager refuses input over 10 KB, which a batch of about 60 pages passes (a path, crop, filter and
-            // sliders per page). Then the work gets only the path of the request saved above.
+            // sliders per page). Then the work gets only the path of the request saved below.
             val workInput = input.toWorkData()
                 ?: if (inSession) workDataOf(KEY_REQUEST_FILE to File(sessionDir, SESSION_IMPORT_REQUEST).absolutePath)
                 else error("Scan import request too large and not in a scanner session")
             val request = workRequest(workInput, sessionKey)
-            WorkManager.getInstance(context).enqueueUniqueWork("import-scan-$sessionKey", ExistingWorkPolicy.KEEP, request)
+            if (inSession) ScanSessionClaims.claim(sessionKey, ScanSessionClaims.HAND_OVER)
+            val task = Runnable {
+                try {
+                    if (inSession) runCatching {
+                        // Cleanup leaves a session with this marker alone until its import is done, and the request
+                        // itself is kept beside the photos so the scan can be saved again from "Unsaved scans".
+                        File(sessionDir, SESSION_PENDING_IMPORT).createNewFile()
+                        File(sessionDir, SESSION_IMPORT_REQUEST).writeText(input.toJson())
+                        // A new attempt: the scan leaves "Unsaved scans" until this one fails too.
+                        File(sessionDir, SESSION_IMPORT_FAILED).delete()
+                    }
+                    schedule(sessionKey, request)
+                } finally {
+                    if (inSession) ScanSessionClaims.release(sessionKey, ScanSessionClaims.HAND_OVER)
+                }
+            }
+            if (Looper.getMainLooper().thread == Thread.currentThread()) executor.execute(task) else task.run()
         }
     }
 }

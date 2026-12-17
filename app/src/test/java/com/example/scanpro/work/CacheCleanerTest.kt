@@ -2,6 +2,7 @@ package com.example.scanpro.work
 
 import com.example.scanpro.scanner.SESSION_PENDING_IMPORT
 import com.example.scanpro.scanner.SESSION_ROOT
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -15,19 +16,19 @@ class CacheCleanerTest {
     private val now = 1_800_000_000_000L
     private val day = 24L * 60 * 60 * 1000
 
-    private fun session(root: File, name: String, ageMs: Long, pendingImport: Boolean = false): File =
+    private fun session(root: File, name: String, ageMs: Long, pendingImport: Boolean = false, photo: Boolean = true): File =
         File(File(root, SESSION_ROOT), name).apply {
             mkdirs()
-            File(this, "raw_1.jpg").writeText("photo")
+            if (photo) File(this, "raw_1.jpg").writeText("photo")
             if (pendingImport) File(this, SESSION_PENDING_IMPORT).createNewFile()
             setLastModified(now - ageMs)
         }
 
     @Test
-    fun `an abandoned session goes after a day`() {
+    fun `a session with no photo goes after a day`() {
         val files = temp.newFolder("files")
-        val fresh = session(files, "fresh", ageMs = 2 * 60 * 60 * 1000)
-        val old = session(files, "old", ageMs = 2 * day)
+        val fresh = session(files, "fresh", ageMs = 2 * 60 * 60 * 1000, photo = false)
+        val old = session(files, "old", ageMs = 2 * day, photo = false)
         CacheCleaner.purgeFolders(temp.newFolder("cache"), files, now)
         assertTrue(fresh.exists())
         assertFalse(old.exists())
@@ -46,7 +47,7 @@ class CacheCleanerTest {
     @Test
     fun `sessions left in the cache by older versions are still cleaned`() {
         val cache = temp.newFolder("cache")
-        val legacy = session(cache, "legacy", ageMs = 2 * day)
+        val legacy = session(cache, "legacy", ageMs = 2 * day, photo = false)
         CacheCleaner.purgeFolders(cache, temp.newFolder("files"), now)
         assertFalse(legacy.exists())
     }
@@ -139,5 +140,30 @@ class CacheCleanerTest {
         CacheCleaner.purgeFolders(cache, files, now)
         assertFalse(stale.exists())
         assertTrue(fresh.exists())
+    }
+
+    @Test
+    fun `a scan never saved is kept 30 days, an empty session folder only a day (problem 8)`() {
+        val files = temp.newFolder("files")
+        val draft = session(files, "draft", ageMs = 10 * day)
+        val forgotten = session(files, "forgotten", ageMs = 31 * day)
+        val empty = session(files, "empty", ageMs = 2 * day, photo = false)
+        CacheCleaner.purgeFolders(temp.newFolder("cache"), files, now)
+        assertTrue(draft.exists())
+        assertFalse(forgotten.exists())
+        assertFalse(empty.exists())
+    }
+
+    @Test
+    fun `a session a screen holds is never swept, and never-saved scans are capped so disk use stays bounded`() {
+        val files = temp.newFolder("files")
+        val held = session(files, "held", ageMs = 40 * day)
+        val many = (1..CacheCleaner.MAX_UNFINISHED_SESSIONS + 3).map { session(files, "d$it", ageMs = it * day) }
+        CacheCleaner.sweepSessions(File(files, SESSION_ROOT), now) { it == "held" }
+        assertTrue(held.exists())
+        // The newest ones stay, the three oldest go.
+        assertEquals(CacheCleaner.MAX_UNFINISHED_SESSIONS, many.count { it.exists() })
+        assertTrue(many.first().exists())
+        assertFalse(many.last().exists())
     }
 }

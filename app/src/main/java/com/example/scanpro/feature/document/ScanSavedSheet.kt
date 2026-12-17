@@ -66,7 +66,10 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
@@ -218,7 +221,11 @@ fun ScanSavedSheet(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         SuccessTick()
                         Spacer(Modifier.width(6.dp))
-                        Text(stringResource(R.string.doc_scan_saved), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        // TalkBack announces "Scan saved" when the sheet appears.
+                        Text(
+                            stringResource(R.string.doc_scan_saved), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive }
+                        )
                     }
                     val pages = pluralStringResource(R.plurals.doc_page_count, document.pageCount, document.pageCount)
                     Text(

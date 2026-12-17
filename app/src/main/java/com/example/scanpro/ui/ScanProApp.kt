@@ -21,6 +21,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarDuration
+import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
@@ -155,11 +156,13 @@ fun ScanProApp(
         if (contentHidden) return@LaunchedEffect
         message?.let { current ->
             val result = try {
-                snackbarHostState.showSnackbar(
-                    message = current.text,
-                    actionLabel = current.actionLabel,
-                    duration = snackbarDurationFor(current)
-                )
+                val shown: suspend (SnackbarDuration) -> SnackbarResult = {
+                    snackbarHostState.showSnackbar(message = current.text, actionLabel = current.actionLabel, duration = it)
+                }
+                val window = current.durationMs
+                // An Undo window of its own length: the message stays up exactly that long, then counts as dismissed.
+                if (window != null) withTimeoutOrNull(window) { shown(SnackbarDuration.Indefinite) } ?: SnackbarResult.Dismissed
+                else shown(snackbarDurationFor(current))
             } catch (cancelled: CancellationException) {
                 // A newer message replaced this one: its undo window is over, so run its dismiss step (e.g. purge a
                 // removed page's files). If it is still current (rotation), it is shown again, so leave it alone.
@@ -389,6 +392,10 @@ fun ScanProApp(
                                 onCameraScanComplete = viewModel::importCameraSession,
                                 onCameraRetakeComplete = viewModel::replacePageFromCamera,
                                 onFallbackScanner = onFallbackScanner,
+                                onDiscardScanWithUndo = viewModel::discardScanWithUndo,
+                                onGoogleScanForReview = viewModel::requestGoogleScanForReview,
+                                googleReviewResult = viewModel.googleReviewResult.collectAsStateWithLifecycle().value,
+                                onGoogleReviewResultTaken = viewModel::googleReviewResultTaken,
                                 onAppLockChange = onAppLockChange,
                                 defaultScanMode = viewModel.defaultScanMode.collectAsStateWithLifecycle().value,
                                 saveFolders = viewModel.saveFolders.collectAsStateWithLifecycle().value,

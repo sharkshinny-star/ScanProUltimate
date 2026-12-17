@@ -473,7 +473,8 @@ fun TitleWithStatus(title: String, status: String?) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.basicMarquee()
+                // The saving line ("Saving scan: page 2 of 3…") is read when it changes, without interrupting.
+                modifier = Modifier.basicMarquee().semantics { liveRegion = LiveRegionMode.Polite }
             )
         }
     }

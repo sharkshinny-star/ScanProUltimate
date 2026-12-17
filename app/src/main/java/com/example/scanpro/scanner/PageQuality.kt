@@ -17,19 +17,19 @@ import org.opencv.imgproc.Imgproc
 import com.example.scanpro.model.CropQuad
 
 /** Something about a captured page that leading scanners point out before saving (Genius Scan, Scanbot, Dropbox). */
-enum class PageIssue(@StringRes val messageRes: Int) {
-    BLURRY(R.string.scan_quality_blurry),
-    GLARE(R.string.scan_quality_glare),
-    DARK(R.string.scan_quality_dark),
+enum class PageIssue(@StringRes val messageRes: Int, @StringRes val spokenRes: Int) {
+    BLURRY(R.string.scan_quality_blurry, R.string.scan_a11y_issue_blurred),
+    GLARE(R.string.scan_quality_glare, R.string.scan_a11y_issue_glare),
+    DARK(R.string.scan_quality_dark, R.string.scan_a11y_issue_dark),
     /** Almost nothing on the page ([BlankPage]): a hint only, nothing is removed for the user. */
-    BLANK(R.string.scan_quality_blank),
+    BLANK(R.string.scan_quality_blank, R.string.scan_a11y_issue_blank),
     /**
      * The check itself failed (the photo could not be decoded, or the inspection threw): quality is unknown, not clean
      * (R177). It sends the page to review like any other note, which says so.
      */
-    NOT_CHECKED(R.string.scan_quality_not_checked),
+    NOT_CHECKED(R.string.scan_quality_not_checked, R.string.scan_a11y_issue_not_checked),
     /** T107: the page finder was not confident, so the photo keeps its full frame until its edges are checked. */
-    CHECK_EDGES(R.string.scan_quality_check_edges)
+    CHECK_EDGES(R.string.scan_quality_check_edges, R.string.scan_a11y_issue_edges)
 }
 
 /**

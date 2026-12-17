@@ -86,6 +86,12 @@ fun ScanProNavHost(
     onCameraRetakeComplete: (RetakeTarget, Uri, CropQuad, PageFilter, PageAdjustments?) -> Unit,
     /** Opens the Google AI Scanner; its pages are saved into the folder given (the Files folder scanned from; null: none). */
     onFallbackScanner: (folder: String?) -> Unit,
+    /** Add page and Retake on the review of Google pages: Google's scanner again (see [com.example.scanpro.scanner.GoogleReviewRequest]). */
+    /** "Discard" in the camera's quit dialog: the session and its page count; the pages go after an Undo message. */
+    onDiscardScanWithUndo: ((String, Int) -> Unit)? = null,
+    onGoogleScanForReview: ((com.example.scanpro.scanner.GoogleReviewRequest) -> Unit)? = null,
+    googleReviewResult: com.example.scanpro.scanner.GoogleReviewResult? = null,
+    onGoogleReviewResultTaken: (com.example.scanpro.scanner.GoogleReviewResult) -> Unit = {},
     onAppLockChange: (Boolean) -> Unit,
     defaultScanMode: String = "",
     /** Pages shot from a document's Add page: document id, then the pages as for a new scan. */
@@ -326,7 +332,8 @@ fun ScanProNavHost(
                 navArgument(ScanProDestinations.CAMERA_FOLDER_ARG) { type = NavType.StringType; defaultValue = "" },
                 navArgument(ScanProDestinations.CAMERA_APPEND_ARG) { type = NavType.StringType; defaultValue = "" },
                 navArgument(ScanProDestinations.CAMERA_INCOMING_ARG) { type = NavType.StringType; defaultValue = "" },
-                navArgument(ScanProDestinations.CAMERA_RETURN_ARG) { type = NavType.StringType; defaultValue = "" }
+                navArgument(ScanProDestinations.CAMERA_RETURN_ARG) { type = NavType.StringType; defaultValue = "" },
+                navArgument(ScanProDestinations.CAMERA_RESUME_ARG) { type = NavType.StringType; defaultValue = "" }
             )
         ) { entry ->
             val returnsToTools = ScanProDestinations.returnsToTools(entry.arguments?.getString(ScanProDestinations.CAMERA_RETURN_ARG))
@@ -359,6 +366,13 @@ fun ScanProNavHost(
                 suggestName = suggestScanName,
                 initialFolder = cameraFolder,
                 appending = appendTo != null || returnsToTools,
+                resumeSessionId = entry.arguments?.getString(ScanProDestinations.CAMERA_RESUME_ARG)?.takeIf { it.isNotBlank() },
+                onDiscardForUndo = onDiscardScanWithUndo,
+                // Only a plain new scan reopens Google's scanner from its review; Add page and Retake of a saved document, and
+                // pages for a tool, keep the camera.
+                onGoogleScanForReview = onGoogleScanForReview.takeIf { fromGoogle && retake == null && appendTo == null && !returnsToTools },
+                googleReviewResult = googleReviewResult,
+                onGoogleReviewResultTaken = onGoogleReviewResultTaken,
                 onOpenQrHistory = { if (resumed()) navController.navigate(ScanProDestinations.QR_HISTORY) { launchSingleTop = true } },
                 onOpenQrGenerator = { if (resumed()) navController.navigate(ScanProDestinations.QR_GENERATOR) { launchSingleTop = true } },
                 onClose = dropUnlessResumed { navController.popBackStack() },
@@ -399,6 +413,7 @@ fun ScanProNavHost(
         composable(ScanProDestinations.KEPT_SCANS) {
             KeptScansRoute(
                 snackbarHostState = snackbarHostState,
+                onContinue = { id -> navController.navigate(ScanProDestinations.cameraResume(id)) { launchSingleTop = true } },
                 onBack = dropUnlessResumed { navController.popBackStack() }
             )
         }

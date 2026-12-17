@@ -24,6 +24,9 @@ import com.example.scanpro.model.ThemeMode
 import com.example.scanpro.data.WHATS_NEW_VERSION
 import com.example.scanpro.navigation.RetakeTarget
 import com.example.scanpro.scanner.SESSION_ROOT
+import com.example.scanpro.scanner.ScanSessionClaims
+import com.example.scanpro.scanner.isSessionId
+import com.example.scanpro.scanner.scannerSessionRoot
 import com.example.scanpro.core.ui.PromptQueue
 import com.example.scanpro.work.ImportScanWorker
 import com.example.scanpro.work.GoogleScanStaging
@@ -48,6 +51,12 @@ import kotlinx.coroutines.withContext
 import com.example.scanpro.core.security.FolderLock
 import com.example.scanpro.data.FeedbackPrompts
 import com.example.scanpro.data.FirstRunHints
+import com.example.scanpro.model.DEFAULT_REVIEW_MODE
+import com.example.scanpro.scanner.GoogleReviewRequest
+import com.example.scanpro.scanner.GoogleReviewResult
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import com.example.scanpro.model.ReviewMode
 import com.example.scanpro.model.MAX_IMPORT_IMAGES
 import com.example.scanpro.model.ScannerEngine
@@ -86,7 +95,7 @@ class AppViewModel @Inject constructor(
     /** Camera defaults from Settings: the mode it opens in and the filter new scans start with. */
     val defaultScanMode: StateFlow<String> = settings.defaultScanMode.stateIn(viewModelScope, SharingStarted.Eagerly, ScanMode.DOCUMENT.name)
     val defaultFilter: StateFlow<PageFilter?> = settings.defaultFilter.stateIn(viewModelScope, SharingStarted.Eagerly, null)
-    val reviewMode: StateFlow<ReviewMode> = settings.reviewMode.stateIn(viewModelScope, SharingStarted.Eagerly, ReviewMode.WHEN_NEEDED)
+    val reviewMode: StateFlow<ReviewMode> = settings.reviewMode.stateIn(viewModelScope, SharingStarted.Eagerly, DEFAULT_REVIEW_MODE)
     val scannerEngine: StateFlow<ScannerEngine> = settings.scannerEngine.stateIn(viewModelScope, SharingStarted.Eagerly, ScannerEngine.SCANPRO_NATIVE)
     /** The stored engine, waiting for Settings to load: a shortcut on a cold start must not act on the placeholder above. */
     suspend fun currentScannerEngine(): ScannerEngine = settings.scannerEngine.first()
@@ -193,6 +202,34 @@ class AppViewModel @Inject constructor(
             val document = repository.ensurePdf(id)
             operations.publishExport(ExportArtifact(document.pdfPath, com.example.scanpro.core.util.MimeTypes.PDF, document.title))
         }
+    }
+
+    /**
+     * "Discard" in the quit dialog of the camera or review: the pages stay on disk, held, while an Undo message shows for
+     * [DISCARD_UNDO_MS]. Undo opens the scan again where it was; when the message ends (or a newer one replaces it) the
+     * pages are deleted. If the app is closed meanwhile the pages are still there, listed under "Unsaved scans".
+     */
+    fun discardScanWithUndo(sessionId: String, pages: Int) {
+        val root = scannerSessionRoot(context)
+        if (!isSessionId(root, sessionId)) return
+        ScanSessionClaims.claim(sessionId, ScanSessionClaims.UNDO)
+        operations.showMessage(
+            UiMessage(
+                context.resources.getQuantityString(R.plurals.scan_discarded_pages, pages, pages),
+                actionLabel = context.getString(R.string.common_undo),
+                onAction = {
+                    requestDestination(ScanProDestinations.cameraResume(sessionId))
+                    ScanSessionClaims.release(sessionId, ScanSessionClaims.UNDO)
+                },
+                onDismiss = {
+                    viewModelScope.launch(Dispatchers.IO) {
+                        File(root, sessionId).deleteRecursively()
+                        ScanSessionClaims.release(sessionId, ScanSessionClaims.UNDO)
+                    }
+                },
+                durationMs = DISCARD_UNDO_MS
+            )
+        )
     }
 
     fun setAppLock(value: Boolean) { viewModelScope.launchPreferenceWrite { settings.setAppLock(value) } }
@@ -353,6 +390,17 @@ class AppViewModel @Inject constructor(
     private val _googlePagesToReview = MutableStateFlow<GooglePagesReview?>(null)
     val googlePagesToReview: StateFlow<GooglePagesReview?> = _googlePagesToReview.asStateFlow()
 
+    private val _googleReviewScanRequests = MutableSharedFlow<GoogleReviewRequest>(extraBufferCapacity = 1)
+    /** The review of Google pages asked for Google's scanner again (Add page, Retake); the activity opens it. */
+    val googleReviewScanRequests: SharedFlow<GoogleReviewRequest> = _googleReviewScanRequests.asSharedFlow()
+    fun requestGoogleScanForReview(request: GoogleReviewRequest) { _googleReviewScanRequests.tryEmit(request) }
+
+    private val _googleReviewResult = MutableStateFlow<GoogleReviewResult?>(null)
+    /** What Google's scanner returned for the review; kept until the review takes it, so a screen turn loses nothing. */
+    val googleReviewResult: StateFlow<GoogleReviewResult?> = _googleReviewResult.asStateFlow()
+    fun deliverGoogleReviewResult(result: GoogleReviewResult) { _googleReviewResult.value = result }
+    fun googleReviewResultTaken(result: GoogleReviewResult) { _googleReviewResult.compareAndSet(result, null) }
+
     /** Hands the Google AI Scanner's pages to the camera's review once; later calls get nothing. */
     fun takeGooglePagesToReview(): List<Uri> = _googlePagesToReview.value?.pages.orEmpty().also { _googlePagesToReview.value = null }
 
@@ -386,11 +434,12 @@ class AppViewModel @Inject constructor(
             // Settings > Scanning > Enhance photos automatically, as for camera pages (T51b).
             val look = settings.newPageFilter()
             val start = settings.newPageAdjustments()
-            val staged = withContext(Dispatchers.IO) {
+            // "Check pages before saving" = Never: the copy shows its progress too, as it does for the other settings (problem 12).
+            val staged = operations.keepAlive(context.getString(R.string.scan_importing_photos)) { withContext(Dispatchers.IO) {
                 GoogleScanStaging.stage(scannerSessionRoot(context), imageUris, look, start, folder) { uri, file ->
                     copyStreamCapped(context.contentResolver.openInputStream(uri), file)
                 }
-            }
+            } }
             val kept = GoogleScanStaging.handOn(staged) { request -> ImportScanWorker.enqueue(context, request) }
             val failure = staged.failure ?: run {
                 if (kept) _scanSaveStarted.value = true
@@ -532,6 +581,9 @@ class AppViewModel @Inject constructor(
     }
 
 }
+
+/** How long the Undo message after "Discard" stays up (about 8 s). */
+internal const val DISCARD_UNDO_MS = 8_000L
 
 /** Whether the Google AI Scanner's pages go to the camera's review (Always, When needed) or are saved at once (Never). */
 internal fun googleScanOpensReview(mode: ReviewMode): Boolean = mode != ReviewMode.NEVER

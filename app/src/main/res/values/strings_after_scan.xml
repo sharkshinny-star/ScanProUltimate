@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- After the scan: Google AI Scanner cancelled or empty, unfinished scans, quit dialog, flagged review, TalkBack (2026-12-17). -->
+    <string name="main_compat_scanner_none_back">No pages came back from Google AI Scanner</string>
+    <string name="main_compat_scanner_scan_again">Scan again</string>
+    <string name="kept_not_finished">Not finished</string>
+    <string name="kept_continue">Continue</string>
+    <string name="kept_save_now">Save now</string>
+    <plurals name="scan_quit_body_pages">
+        <item quantity="one">If you quit now, the page you scanned will be discarded unless you save it.</item>
+        <item quantity="other">If you quit now, the %1$d pages you scanned will be discarded unless you save them.</item>
+    </plurals>
+    <plurals name="scan_quit_save_pages">
+        <item quantity="one">Save %1$d page</item>
+        <item quantity="other">Save %1$d pages</item>
+    </plurals>
+    <string name="scan_quit_keep">Keep scanning</string>
+    <plurals name="scan_discarded_pages">
+        <item quantity="one">Page discarded</item>
+        <item quantity="other">%1$d pages discarded</item>
+    </plurals>
+    <string name="scan_review_save_anyway">Save anyway (%1$d)</string>
+    <string name="scan_a11y_page_of">Page %1$d of %2$d</string>
+    <string name="scan_a11y_page_needs_look">Page %1$d of %2$d, needs a look: %3$s</string>
+    <string name="scan_a11y_issue_blurred">blurred</string>
+    <string name="scan_a11y_issue_glare">glare</string>
+    <string name="scan_a11y_issue_dark">too dark</string>
+    <string name="scan_a11y_issue_blank">blank</string>
+    <string name="scan_a11y_issue_not_checked">not checked</string>
+    <string name="scan_a11y_issue_edges">check the edges</string>
+</resources>

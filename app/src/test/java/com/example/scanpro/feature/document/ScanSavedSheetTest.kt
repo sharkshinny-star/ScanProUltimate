@@ -379,4 +379,22 @@ class ScanSavedSheetTest {
         assertEquals("₹ 540", DocumentIntelligenceEngine.total("Items 3\nAmount due ₹ 540"))
         assertTrue(DocumentIntelligenceEngine.total("Sub-total 9.99") == null)
     }
+
+    /** TalkBack announces "Scan saved" when the sheet appears. */
+    @Test
+    fun theScanSavedHeadingIsAnAssertiveLiveRegion() {
+        show(document("Hello"), null)
+        val node = compose.onAllNodesWithText(app.getString(R.string.doc_scan_saved), useUnmergedTree = true).onFirst().fetchSemanticsNode()
+        assertEquals(androidx.compose.ui.semantics.LiveRegionMode.Assertive, node.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.LiveRegion))
+    }
+
+    /** The saving line under the title (Files, an open document) is read politely when it changes. */
+    @Test
+    fun theSavingLineIsAPoliteLiveRegion() {
+        compose.setContent {
+            ScanProTheme(themeMode = ThemeMode.LIGHT) { com.example.scanpro.core.designsystem.TitleWithStatus("Files", "Saving scan: page 2 of 3…") }
+        }
+        val node = compose.onNodeWithText("Saving scan: page 2 of 3…").fetchSemanticsNode()
+        assertEquals(androidx.compose.ui.semantics.LiveRegionMode.Polite, node.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.LiveRegion))
+    }
 }
