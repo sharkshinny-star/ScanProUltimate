@@ -430,10 +430,11 @@ class AppViewModel @Inject constructor(
     fun importScan(imageUris: List<Uri>, folder: String? = null) {
         if (imageUris.isEmpty()) return
         viewModelScope.launch {
-            // The same starting look as camera pages get (the chosen default, else the mode's own), not Original (T51);
-            // Settings > Scanning > Enhance photos automatically, as for camera pages (T51b).
-            val look = settings.newPageFilter()
-            val start = settings.newPageAdjustments()
+            // Google's FULL mode has already cleaned the pages (shadows, stains, folds, its own filters), so they start as
+            // Original with Enhance off rather than being cleaned twice (owner, 2026-12-17); each page can still be changed
+            // in the review.
+            val look = com.example.scanpro.scanner.GOOGLE_PAGE_FILTER
+            val start = settings.newPageAdjustments().copy(enhance = false)
             // "Check pages before saving" = Never: the copy shows its progress too, as it does for the other settings (problem 12).
             val staged = operations.keepAlive(context.getString(R.string.scan_importing_photos)) { withContext(Dispatchers.IO) {
                 GoogleScanStaging.stage(scannerSessionRoot(context), imageUris, look, start, folder) { uri, file ->

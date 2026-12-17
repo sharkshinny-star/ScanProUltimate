@@ -170,7 +170,7 @@
     <string name="settings_scanner_engine_title">ஸ்கேனர் என்ஜின்</string>
     <string name="settings_scanner_engine_subtitle">AI-இயங்கும் ஸ்கேனர் அல்லது நேட்டிவ் கேமரா</string>
     <string name="settings_scanner_engine_mlkit">Google AI ஸ்கேனர்</string>
-    <string name="settings_scanner_engine_mlkit_desc">தானியங்கு பக்க கண்டறிதல், செதுக்குதல் மற்றும் நேராக்குதலுக்கான Google டீப்-லேர்னிங் மாதிரி. ஸ்கேனுக்குப் பிறகு ScanAnyTime-இன் சொந்த வடிப்பான்கள் பயன்படுத்தப்படும்.</string>
+    <string name="settings_scanner_engine_mlkit_desc">Google சாதனத்திலேயே இயங்கும் ஸ்கேனர்: பக்கத்தைக் கண்டறிந்து வெட்டுகிறது, அதன் சொந்த ஃபில்டர்களால் நிழல், கறை, மடிப்புகளை நீக்குகிறது.</string>
     <string name="settings_scanner_engine_native">ScanAnyTime ஸ்கேனர்</string>
     <string name="settings_scanner_engine_native_desc">நேரலை விளிம்பு HUD, ஸ்பிரிட் லெவல் மற்றும் ஐடி கார்டு / புத்தக பயன்முறைகளுடன் CameraX &amp; OpenCV</string>
     <string name="scan_ev">EV</string>

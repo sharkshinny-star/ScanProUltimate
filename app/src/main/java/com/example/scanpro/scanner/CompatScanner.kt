@@ -226,16 +226,20 @@ internal fun startScan(
 internal const val COMPAT_SCANNER_PAGE_LIMIT = com.example.scanpro.model.MAX_SCAN_SESSION_PAGES
 
 /**
- * Only what the app uses (T51): the pages as JPEG, with the crop, rotate and reorder tools and gallery import but no
- * scanner filters of its own (BASE), so the pages come back unfiltered and go through the same default filter and
- * clean-up as camera pages. The PDF the scanner can also make was never used when pages came back, and costs time.
+ * The pages as JPEG with gallery import, in Google's FULL mode (owner, 2026-12-17): the scanner's own on-device clean-up
+ * (shadows, stains, fingers, wrinkles from folds) and its filters run before the pages come back, so they start as
+ * Original with Enhance off in the app ([GOOGLE_PAGE_FILTER]) instead of being cleaned a second time. The PDF the
+ * scanner can also make is not asked for: the app builds its own.
  */
 internal fun compatScannerOptions(pageLimit: Int = COMPAT_SCANNER_PAGE_LIMIT): GmsDocumentScannerOptions = GmsDocumentScannerOptions.Builder()
     .setGalleryImportAllowed(true)
     .setPageLimit(pageLimit.coerceIn(1, COMPAT_SCANNER_PAGE_LIMIT))
     .setResultFormats(GmsDocumentScannerOptions.RESULT_FORMAT_JPEG)
-    .setScannerMode(GmsDocumentScannerOptions.SCANNER_MODE_BASE)
+    .setScannerMode(GmsDocumentScannerOptions.SCANNER_MODE_FULL)
     .build()
+
+/** The look Google AI Scanner pages start with: Google's FULL mode has already cleaned them (each page can still be changed). */
+internal val GOOGLE_PAGE_FILTER = com.example.scanpro.model.PageFilter.ORIGINAL
 
 
 /**

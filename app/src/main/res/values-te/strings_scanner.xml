@@ -170,7 +170,7 @@
     <string name="settings_scanner_engine_title">స్కానర్ ఇంజిన్</string>
     <string name="settings_scanner_engine_subtitle">AI-ఆధారిత స్కానర్ లేదా స్థానిక కెమెరా</string>
     <string name="settings_scanner_engine_mlkit">Google AI స్కానర్</string>
-    <string name="settings_scanner_engine_mlkit_desc">ఆటోమేటిక్ పేజీ గుర్తింపు, క్రాప్ మరియు నిఠారుగా చేయడం కోసం Google డీప్-లెర్నింగ్ మోడల్. స్కాన్ తర్వాత ScanAnyTime సొంత ఫిల్టర్‌లు వర్తిస్తాయి.</string>
+    <string name="settings_scanner_engine_mlkit_desc">Google ఆన్-డివైస్ స్కానర్: పేజీని గుర్తించి కత్తిరిస్తుంది, తన సొంత ఫిల్టర్‌లతో నీడలు, మరకలు, మడతలను శుభ్రం చేస్తుంది.</string>
     <string name="settings_scanner_engine_native">ScanAnyTime స్కానర్</string>
     <string name="settings_scanner_engine_native_desc">లైవ్ ఎడ్జ్ HUD, స్పిరిట్ లెవెల్ మరియు ఐడీ కార్డ్ / బుక్ మోడ్‌లతో CameraX &amp; OpenCV</string>
     <string name="scan_ev">EV</string>

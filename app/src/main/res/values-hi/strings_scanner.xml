@@ -170,7 +170,7 @@
     <string name="settings_scanner_engine_title">स्कैनर इंजन</string>
     <string name="settings_scanner_engine_subtitle">AI-संचालित स्कैनर या नेटिव कैमरा</string>
     <string name="settings_scanner_engine_mlkit">Google AI स्कैनर</string>
-    <string name="settings_scanner_engine_mlkit_desc">स्वचालित पेज पहचान, क्रॉप और सीधा करने के लिए गूगल डीप-लर्निंग मॉडल। स्कैन के बाद ScanAnyTime के अपने फ़िल्टर लगते हैं।</string>
+    <string name="settings_scanner_engine_mlkit_desc">Google का ऑन-डिवाइस स्कैनर: पेज ढूँढकर काटता है, और अपने फ़िल्टर से छाया, दाग और सिलवटें साफ़ करता है।</string>
     <string name="settings_scanner_engine_native">ScanAnyTime स्कैनर</string>
     <string name="settings_scanner_engine_native_desc">लाइव एज HUD, स्पिरिट लेवल और आईडी कार्ड / बुक मोड के साथ CameraX और OpenCV</string>
     <string name="scan_ev">EV</string>

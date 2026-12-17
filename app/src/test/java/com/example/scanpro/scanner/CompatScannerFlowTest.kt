@@ -279,17 +279,17 @@ class CompatScannerFlowTest {
 
 /** T51: the scanner is asked for only what the app uses. */
 class CompatScannerOptionsTest {
-    @org.junit.Test fun asksForJpegPagesInBaseModeWithGalleryImportAndAHundredPages() {
+    @org.junit.Test fun asksForJpegPagesInFullModeWithGalleryImportAndAHundredPages() {
         val expected = com.google.mlkit.vision.documentscanner.GmsDocumentScannerOptions.Builder()
             .setGalleryImportAllowed(true)
             .setPageLimit(100)
             .setResultFormats(com.google.mlkit.vision.documentscanner.GmsDocumentScannerOptions.RESULT_FORMAT_JPEG)
-            .setScannerMode(com.google.mlkit.vision.documentscanner.GmsDocumentScannerOptions.SCANNER_MODE_BASE)
+            .setScannerMode(com.google.mlkit.vision.documentscanner.GmsDocumentScannerOptions.SCANNER_MODE_FULL)
             .build()
         assertEquals(expected, compatScannerOptions())
     }
 
-    @org.junit.Test fun noLongerAsksForAPdfOrTheScannersOwnFilters() {
+    @org.junit.Test fun doesNotAskForAPdf() {
         val before = com.google.mlkit.vision.documentscanner.GmsDocumentScannerOptions.Builder()
             .setGalleryImportAllowed(true)
             .setPageLimit(100)
@@ -301,6 +301,10 @@ class CompatScannerOptionsTest {
             .build()
         org.junit.Assert.assertNotEquals(before, compatScannerOptions())
     }
+
+    /** Google's FULL mode has cleaned the pages, so the app starts them as Original instead of cleaning them twice. */
+    @org.junit.Test fun googlePagesStartAsOriginal() =
+        assertEquals(com.example.scanpro.model.PageFilter.ORIGINAL, GOOGLE_PAGE_FILTER)
 }
 
 
