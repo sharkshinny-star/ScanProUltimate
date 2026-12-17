@@ -18,11 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -122,13 +118,9 @@ internal fun CapturedStrip(
             val quad = quads[key]
             val filter = filters[key] ?: sessionFilter ?: PageFilter.AUTO
             val pageAdjustments = adjustments[key] ?: newPageAdjustments
-            val issues = quality[key].orEmpty()
-            val flagged = (quad != null && quad.isIdentity()) || issues.isNotEmpty()
-            val pageLabel = if (flagged) {
-                stringResource(R.string.scan_quality_page_flagged, index + 1)
-            } else {
-                stringResource(R.string.scan_review_page_n, index + 1)
-            }
+            // F646 (owner, 2026-12-17): no warning badge, amber border or "may need a retake" on the camera's thumbnails;
+            // the review, which now opens before every save, is where a page's quality is shown.
+            val pageLabel = stringResource(R.string.scan_review_page_n, index + 1)
             // Keyed on the whole outline (bends too), filter and adjustments, so the thumbnail is redrawn when any changes:
             // the cache outlives the strip, and an edge bent or enhancement toggled in review must show when returning.
             val cacheKey = "$key#$quad#$filter#$pageAdjustments"
@@ -160,7 +152,7 @@ internal fun CapturedStrip(
                     .size(48.dp, 62.dp)
                     .clip(RoundedCornerShape(8.dp))
                     .background(Color.Black.copy(alpha = 0.6f))
-                    .border(1.5.dp, if (flagged) QualityAmber else Color.White.copy(alpha = 0.5f), RoundedCornerShape(8.dp))
+                    .border(1.5.dp, Color.White.copy(alpha = 0.5f), RoundedCornerShape(8.dp))
                     .combinedClickable(
                         onClick = { onOpen(index) },
                         onLongClick = {
@@ -180,19 +172,6 @@ internal fun CapturedStrip(
                 contentAlignment = Alignment.Center
             ) {
                 bitmap?.let { Image(it.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
-                if (flagged) {
-                    Icon(
-                        Icons.Default.Warning,
-                        contentDescription = null,
-                        tint = QualityAmber,
-                        modifier = Modifier
-                            .align(Alignment.TopStart)
-                            .padding(2.dp)
-                            .size(14.dp)
-                            .background(Color.Black.copy(alpha = 0.55f), CircleShape)
-                            .padding(1.5.dp)
-                    )
-                }
                 Text(
                     "${index + 1}",
                     color = Color.White,

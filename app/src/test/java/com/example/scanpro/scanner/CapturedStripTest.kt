@@ -87,7 +87,7 @@ class CapturedStripTest {
     }
 
     @Test
-    fun `flagged page shows warning icon and accessibility label`() {
+    fun `a page with a quality issue shows no warning in the camera strip (F646)`() {
         val p1 = photo("clean")
         val p2 = photo("blurry")
         val pages = mutableStateListOf(p1, p2)
@@ -114,17 +114,19 @@ class CapturedStripTest {
             }
         }
 
-        // Clean page has standard label, blurry page has flagged label
+        // F646 (owner): the camera strip never warns; both pages read as plain pages (the review shows the issue).
         val deleteHint = app.getString(R.string.scan_strip_delete_hint)
         val cleanLabel = "${app.getString(R.string.scan_review_page_n, 1)}. $deleteHint"
+        val secondLabel = "${app.getString(R.string.scan_review_page_n, 2)}. $deleteHint"
         val flaggedLabel = "${app.getString(R.string.scan_quality_page_flagged, 2)}. $deleteHint"
 
         assertEquals("Clean page semantics", 1, compose.onAllNodesWithContentDescription(cleanLabel).fetchSemanticsNodes().size)
-        assertEquals("Flagged page semantics", 1, compose.onAllNodesWithContentDescription(flaggedLabel).fetchSemanticsNodes().size)
+        assertEquals("Blurry page reads as a plain page", 1, compose.onAllNodesWithContentDescription(secondLabel).fetchSemanticsNodes().size)
+        assertEquals("No flagged label in the camera strip", 0, compose.onAllNodesWithContentDescription(flaggedLabel).fetchSemanticsNodes().size)
     }
 
     @Test
-    fun `page with default quad is treated as needing review`() {
+    fun `a page without an outline shows no warning in the camera strip (F646)`() {
         val p1 = photo("no_outline")
         val pages = mutableStateListOf(p1)
         val quads = mutableStateMapOf(p1.toString() to CropQuad.DEFAULT)
@@ -147,7 +149,9 @@ class CapturedStripTest {
 
         val deleteHint = app.getString(R.string.scan_strip_delete_hint)
         val flaggedLabel = "${app.getString(R.string.scan_quality_page_flagged, 1)}. $deleteHint"
+        val plainLabel = "${app.getString(R.string.scan_review_page_n, 1)}. $deleteHint"
 
-        assertEquals("Default quad should be flagged", 1, compose.onAllNodesWithContentDescription(flaggedLabel).fetchSemanticsNodes().size)
+        assertEquals("No flagged label in the camera strip", 0, compose.onAllNodesWithContentDescription(flaggedLabel).fetchSemanticsNodes().size)
+        assertEquals("Reads as a plain page", 1, compose.onAllNodesWithContentDescription(plainLabel).fetchSemanticsNodes().size)
     }
 }
