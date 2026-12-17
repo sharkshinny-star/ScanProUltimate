@@ -18,6 +18,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
@@ -94,14 +95,15 @@ class ScanSavedSuccessTest {
         show()
         val share = bounds(R.string.doc_share_as_pdf)
         val copy = bounds(R.string.doc_saved_copy_text)
-        val save = bounds(R.string.doc_save_to_device)
-        val add = bounds(R.string.doc_saved_add_pages)
-        assertTrue("Share above the others: $share / $copy", share.bottom <= copy.top)
-        assertTrue("Copy, Save, Add in one row", copy.top == save.top && save.top == add.top)
-        assertTrue("Share at least as wide as the three below", share.width >= (add.right - copy.left) - 1f)
+        val more = bounds(R.string.doc_more_options)
+        assertTrue("Share above Copy text: $share / $copy", share.bottom <= copy.top)
+        assertTrue("Copy text above More options: $copy / $more", copy.bottom <= more.top)
+        assertTrue("Share as wide as Copy text", share.width >= copy.width - 1f)
         assertTrue("Share is a full-size target", share.height >= 56f)
-        // Save to device is one tap now, not repeated under More.
+        // Save to device and Add pages are under More options, once each.
+        compose.onAllNodesWithText(app.getString(R.string.doc_save_to_device)).assertCountEquals(0)
         compose.onNodeWithText(app.getString(R.string.doc_more_options)).performClick()
+        compose.waitForIdle()
         compose.onAllNodesWithText(app.getString(R.string.doc_save_to_device)).let { assertEquals(1, it.fetchSemanticsNodes().size) }
         compose.onNodeWithText(app.getString(R.string.doc_share_as_pdf)).performClick()
         assertEquals(1, shared)
@@ -115,9 +117,8 @@ class ScanSavedSuccessTest {
         compose.waitForIdle()
         val share = bounds(R.string.doc_share_as_pdf)
         assertTrue("Share inside the screen: $share", share.left >= 0f && share.right <= 360f)
-        // Stacked at this size: each action a full-width row, one under the other, none cut off.
         var above = share.bottom
-        for (id in listOf(R.string.doc_saved_copy_text, R.string.doc_save_to_device, R.string.doc_saved_add_pages)) {
+        for (id in listOf(R.string.doc_saved_copy_text, R.string.doc_more_options)) {
             val b = bounds(id)
             assertTrue("${app.getString(id)} inside the screen, below the last: $b", b.left >= 0f && b.right <= 360f && b.top >= above)
             above = b.bottom

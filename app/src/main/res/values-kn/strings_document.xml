@@ -155,6 +155,7 @@
     <string name="doc_markup_hint">ಬಾಕ್ಸ್ ಸರಿಸಲು ಎಳೆಯಿರಿ. ಗಾತ್ರ ಬದಲಿಸಲು ದುಂಡಗಿನ ಹ್ಯಾಂಡಲ್ ಎಳೆಯಿರಿ. ಆಯ್ಕೆಮಾಡಲು ಬಾಕ್ಸ್ ಟ್ಯಾಪ್ ಮಾಡಿ.</string>
     <string name="doc_smaller">ಚಿಕ್ಕದು</string>
     <string name="doc_larger">ದೊಡ್ಡದು</string>
+    <string name="doc_reading_text">ಪಠ್ಯ ಓದಲಾಗುತ್ತಿದೆ…</string>
     <string name="doc_scan_saved">ಸ್ಕ್ಯಾನ್ ಉಳಿಸಲಾಗಿದೆ</string>
     <plurals name="doc_page_count">
         <item quantity="one">%1$d ಪುಟ</item>

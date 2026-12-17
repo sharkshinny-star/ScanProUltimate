@@ -176,11 +176,23 @@ class AppViewModel @Inject constructor(
     fun clearOpenDocumentRequest() = operations.clearOpenDocumentRequest()
     fun clearOpenWhenIdleRequest() = operations.clearOpenWhenIdleRequest()
 
-    /** A scan finished while the user was busy elsewhere: say so, with a way to open it, instead of pulling them away. */
+    /**
+     * A scan finished while the user was busy elsewhere: say so, with the one thing most people do next (Share as PDF),
+     * instead of pulling them away. A message holds one action, so Open is not on it: the scan is the first card under
+     * Recent on Home and the "Scan saved" notification opens it.
+     */
     fun announceScanSaved(id: String) {
         operations.showMessage(
-            UiMessage(context.getString(R.string.doc_scan_saved), context.getString(R.string.msg_open), onAction = { operations.requestOpenDocument(id) })
+            UiMessage(context.getString(R.string.doc_scan_saved), context.getString(R.string.doc_share_as_pdf), onAction = { shareSavedScan(id) })
         )
+    }
+
+    /** Hands the saved scan's PDF (rebuilt first if it is out of date) to the share sheet, named after the document. */
+    internal fun shareSavedScan(id: String) {
+        operations.enqueue(context.getString(R.string.msg_preparing_pdf), null) {
+            val document = repository.ensurePdf(id)
+            operations.publishExport(ExportArtifact(document.pdfPath, com.example.scanpro.core.util.MimeTypes.PDF, document.title))
+        }
     }
 
     fun setAppLock(value: Boolean) { viewModelScope.launchPreferenceWrite { settings.setAppLock(value) } }

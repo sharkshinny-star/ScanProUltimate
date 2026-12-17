@@ -17,6 +17,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -99,6 +100,18 @@ class OperationRunner @Inject constructor(
     fun requestOpenWhenIdle(id: String) { _openWhenIdleRequest.value = id }
     fun clearOpenWhenIdleRequest() { _openWhenIdleRequest.value = null }
     fun offerScanSaved(id: String) { _scanSaved.value = id }
+
+    private val _textReading = MutableStateFlow<Set<String>>(emptySet())
+    /** Ids of saved scans whose text is still being read in the background; their screens show a quiet "Reading text…". */
+    val textReading: StateFlow<Set<String>> = _textReading.asStateFlow()
+    fun setTextReading(id: String, reading: Boolean) {
+        _textReading.update { if (reading) it + id else it - id }
+    }
+
+    /** Reloads the library after a background step (reading a saved scan's text) changed a document. */
+    suspend fun libraryChanged() {
+        runCatching { withContext(kotlinx.coroutines.NonCancellable) { library.refresh() } }
+    }
     fun clearScanSaved(id: String) { _scanSaved.compareAndSet(id, null) }
 
     private val _feedbackPrompt = MutableStateFlow(false)

@@ -275,6 +275,7 @@ fun DocumentRoute(
     val busy by viewModel.busy.collectAsStateWithLifecycle()
     val busyLabel by viewModel.busyLabel.collectAsStateWithLifecycle()
     val scanSaved by viewModel.scanSaved.collectAsStateWithLifecycle()
+    val readingText by viewModel.readingText.collectAsStateWithLifecycle()
     val savedSignatures by viewModel.savedSignatures.collectAsStateWithLifecycle()
     val undoState by viewModel.undoState.collectAsStateWithLifecycle()
     // R95 (5): a PDF rebuilt while the phone turned is handed to the screen showing now, not the one that asked.
@@ -397,6 +398,7 @@ fun DocumentRoute(
         savedSignatures = savedSignatures,
         canStop = viewModel.stoppable.collectAsStateWithLifecycle().value,
         scanSaved = scanSaved,
+        readingText = readingText,
         undoState = undoState,
         folders = viewModel.saveFolders.collectAsStateWithLifecycle().value,
         duplicatePages = duplicatePages
@@ -422,6 +424,8 @@ internal fun DocumentDetailScreen(
     canStop: Boolean = true,
     /** True right after this document was scanned: offer share, save and rename straight away. */
     scanSaved: Boolean = false,
+    /** The text of this just-saved scan is still being read in the background. */
+    readingText: Boolean = false,
     undoState: UndoState = UndoState(),
     /** Folders the document can be moved into from the "Scan saved" sheet (closed locked folders left out). */
     folders: List<String> = emptyList(),
@@ -606,6 +610,7 @@ internal fun DocumentDetailScreen(
             onCopy = { copyText(context, it) },
             onAddPages = onAddPagesWithCamera,
             onScanAnother = onScanAnother,
+            readingText = readingText,
             onChooseFolder = { savedFolderOpen = true },
             // The page under the sheet is the one signed; without a page there is nothing to sign.
             onSign = if (currentPage != null) ({ dialogs.signatureOpen = true }) else null

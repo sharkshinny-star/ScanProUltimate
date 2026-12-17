@@ -138,9 +138,20 @@ class DocumentRepository @Inject constructor(
         title: String? = null,
         folder: String? = null,
         /** Called before each page is drawn and read, with its number (from 1) and the page count. */
-        onPage: (suspend (page: Int, of: Int) -> Unit)? = null
+        onPage: (suspend (page: Int, of: Int) -> Unit)? = null,
+        /** Save once the pages and PDF are on disk and read the text later with [finishScanText]; see [DocumentImporter.importImages]. */
+        deferText: Boolean = false
     ): ScanDocument =
-        importer.importImages(imageUris, quality, autoTitle, mode, crops, filters, adjustments, title, folder, onPage)
+        importer.importImages(imageUris, quality, autoTitle, mode, crops, filters, adjustments, title, folder, onPage, deferText)
+
+    /** Whether the document was saved before its text was read and still waits for [finishScanText]. */
+    fun hasPendingText(documentId: String): Boolean = importer.hasPendingText(documentId)
+
+    /** Reads the text of a scan saved with `deferText`; returns the pages that could not be read (0 when done). */
+    suspend fun finishScanText(documentId: String): Int = importer.finishScanText(documentId)
+
+    /** Stops waiting for a scan's text after the last try failed; the pages stay as saved. */
+    fun giveUpPendingText(documentId: String) = importer.giveUpPendingText(documentId)
 
     /** The name a new scan would get if it were saved now, read from its first page; see [DocumentImporter.suggestScanTitle]. */
     suspend fun suggestScanTitle(firstPage: File?, crop: CropQuad, mode: ScanMode, autoTitle: Boolean): String =

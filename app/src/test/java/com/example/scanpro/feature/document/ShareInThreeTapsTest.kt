@@ -131,8 +131,9 @@ class ShareInThreeTapsTest {
     fun aJustSavedScanIsSharedInOneTapPlusTheApp() {
         show(scanSaved = true)
         rule.waitForIdle()
-        rule.onNodeWithText(text(R.string.scan_review_folder_label)).assertExists()
-        rule.onNodeWithText(text(R.string.lib_no_folder)).assertExists()
+        // The name and folder were chosen on the review; the folder row is now under More options, out of the way.
+        rule.onNodeWithText(text(R.string.scan_review_folder_label)).assertDoesNotExist()
+        rule.onNodeWithText(text(R.string.doc_more_options)).assertExists()
         var taps = 0
         rule.onNodeWithText(text(R.string.doc_share_as_pdf)).performClick().also { taps++ }
         rule.waitForIdle()

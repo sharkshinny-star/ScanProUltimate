@@ -155,6 +155,7 @@
     <string name="doc_markup_hint">நகர்த்த பெட்டியை இழுங்கள். அளவு மாற்ற வட்டக் கைப்பிடியை இழுங்கள். தேர்ந்தெடுக்க பெட்டியைத் தட்டுங்கள்.</string>
     <string name="doc_smaller">சிறியதாக்கு</string>
     <string name="doc_larger">பெரியதாக்கு</string>
+    <string name="doc_reading_text">உரை படிக்கப்படுகிறது…</string>
     <string name="doc_scan_saved">ஸ்கேன் சேமிக்கப்பட்டது</string>
     <plurals name="doc_page_count">
         <item quantity="one">%1$d பக்கம்</item>

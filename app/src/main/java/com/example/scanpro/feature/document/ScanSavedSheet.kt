@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -31,6 +32,7 @@ import androidx.compose.material.icons.automirrored.filled.ManageSearch
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.DocumentScanner
 import androidx.compose.material.icons.filled.Draw
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -41,8 +43,8 @@ import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -147,11 +149,14 @@ fun ScanSavedSheet(
      */
     onChooseFolder: (() -> Unit)? = null,
     /** Opens the signing tool on this document (the sheet closes first); null hides Sign. */
-    onSign: (() -> Unit)? = null
+    onSign: (() -> Unit)? = null,
+    /** The text is still being read after the save: a quiet "Reading text…" shows where the Searchable chip appears when it is done. */
+    readingText: Boolean = false
 ) {
-    var name by rememberSaveable(document.id) { mutableStateOf(document.title) }
-    // At this font size and above the action tiles and the bottom buttons are stacked instead of side by side.
-    val largeText = LocalDensity.current.fontScale >= LARGE_TEXT_SCALE
+    // What the user typed, or null while the name is untouched: an untouched field follows the document's title, so a name the
+    // text gives a moment after saving shows here, and closing the sheet never writes the older name back over it.
+    var typedName by rememberSaveable(document.id) { mutableStateOf<String?>(null) }
+    val name = typedName ?: document.title
     // U4: one short success haptic when the sheet first appears for this document (not again on a rotation).
     val haptic = LocalHapticFeedback.current
     var celebrated by rememberSaveable(document.id) { mutableStateOf(false) }
@@ -169,7 +174,7 @@ fun ScanSavedSheet(
     /** The name to use from now on: the edited one if it is valid, else the current title. */
     fun commitName(): String {
         val clean = name.trim()
-        if (clean.isNotEmpty() && clean != document.title) onRename(clean)
+        if (typedName != null && clean.isNotEmpty() && clean != document.title) onRename(clean)
         return clean.ifEmpty { document.title }
     }
     // Every action that leaves the sheet renames first and gets the new name, so a shared or saved file carries it.
@@ -231,13 +236,21 @@ fun ScanSavedSheet(
                                 Text(stringResource(R.string.doc_searchable_pdf), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
                             }
                         }
+                    } else if (readingText) {
+                        // Quiet and bounded: a 14 dp spinner and one line, nothing that moves the buttons below.
+                        Spacer(Modifier.height(6.dp))
+                        Row(Modifier.testTag(SCAN_SAVED_READING_TAG), verticalAlignment = Alignment.CenterVertically) {
+                            CircularProgressIndicator(modifier = Modifier.requiredSize(14.dp), strokeWidth = 2.dp)
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(R.string.doc_reading_text), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
                     }
                 }
             }
             Spacer(Modifier.height(16.dp))
             OutlinedTextField(
                 value = name,
-                onValueChange = { name = it.takeWhole(120) },
+                onValueChange = { typedName = it.takeWhole(120) },
                 label = { Text(stringResource(R.string.doc_name)) },
                 singleLine = true,
                 enabled = !busy,
@@ -245,71 +258,26 @@ fun ScanSavedSheet(
                 keyboardActions = KeyboardActions(onDone = { focus.clearFocus(); commitName() }),
                 modifier = Modifier.fillMaxWidth()
             )
-            // Where it is kept, next to what it is called: one tap opens the folder picker (Adobe Scan, Google Drive and
-            // Genius Scan all offer the destination with the name).
-            if (onChooseFolder != null) {
-                Spacer(Modifier.height(6.dp))
-                FolderRow(document.folderName, enabled = !busy) { focus.clearFocus(); onChooseFolder() }
-            }
-
-            when (highlight) {
-                is ScanHighlight.Contact -> HighlightCard(
-                    icon = Icons.Default.Badge,
-                    tone = TileTone.Teal,
-                    title = stringResource(DocumentKind.BUSINESS_CARD.labelRes),
-                    detail = listOfNotNull(highlight.name, highlight.detail).joinToString(" · ").ifEmpty { null },
-                    action = stringResource(R.string.doc_add_to_contacts),
-                    enabled = !busy,
-                    onAction = onAddContact
-                )
-                is ScanHighlight.Bill -> HighlightCard(
-                    icon = Icons.AutoMirrored.Filled.ReceiptLong,
-                    tone = TileTone.Amber,
-                    title = stringResource(highlight.kind.labelRes),
-                    detail = listOfNotNull(stringResource(R.string.doc_saved_total, highlight.total), highlight.date).joinToString(" · "),
-                    action = stringResource(R.string.doc_saved_copy_total),
-                    enabled = onCopy != null,
-                    onAction = { onCopy?.invoke(highlight.total) }
-                )
-                null -> Unit
-            }
-
-            // U4: sharing the PDF is what most people do next, so it is the one full-width action; the others sit
-            // beside each other under it, one tap each.
+            // The one thing most people do next: share the PDF. The name and folder were chosen on the review before saving.
             Spacer(Modifier.height(14.dp))
             PrimaryShare(stringResource(R.string.doc_share_as_pdf), enabled = !busy, onClick = then(onSharePdf))
-            Spacer(Modifier.height(10.dp))
-            // Three tiles in a row; at a large font size their labels no longer fit, so each becomes a full-width row.
-            val secondary = buildList<Triple<ImageVector, String, () -> Unit>> {
-                // Offered once there is text to copy. A page with no words never gets it, so it is not shown greyed
-                // with a line explaining why; it appears when the text has been read.
-                if (onCopy != null && text.isNotBlank()) add(Triple(Icons.Default.ContentCopy, stringResource(R.string.doc_saved_copy_text)) { onCopy(text) })
-                add(Triple(Icons.Default.Download, stringResource(R.string.doc_save_to_device), then(onSaveToDevice)))
-                if (onAddPages != null) add(Triple(Icons.Default.AddAPhoto, stringResource(R.string.doc_saved_add_pages), then { onAddPages() }))
-            }
-            // Copy text keeps the sheet open, so it stays enabled while busy, as before.
-            fun enabledFor(icon: ImageVector) = icon == Icons.Default.ContentCopy || !busy
-            if (largeText) {
-                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    secondary.forEach { (icon, label, action) -> WideAction(icon, label, enabledFor(icon), action) }
-                }
-            } else {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                    secondary.forEach { (icon, label, action) -> QuickAction(icon, label, enabled = enabledFor(icon), modifier = Modifier.weight(1f), onClick = action) }
-                }
+            // Offered once there is text to copy. A page with no words never gets it, so it is not shown greyed with a line
+            // explaining why; it appears when the text has been read. Copy keeps the sheet open, so it works while busy.
+            if (onCopy != null && text.isNotBlank()) {
+                Spacer(Modifier.height(8.dp))
+                WideAction(Icons.Default.ContentCopy, stringResource(R.string.doc_saved_copy_text), true) { onCopy(text) }
             }
 
-            // Folded away by default: five always-open rows made the moment after a scan read as a wall of
-            // options, when most people only share the PDF or tap Done. One tap unfolds them, with the sheet's
-            // size easing rather than jumping.
-            Spacer(Modifier.height(16.dp))
+            // Everything else is folded away: the moment after a scan is share, copy or Done. One tap unfolds the rest in
+            // place, with the sheet's size easing rather than jumping.
+            Spacer(Modifier.height(12.dp))
             var moreOpen by rememberSaveable(document.id) { mutableStateOf(false) }
             val turn by androidx.compose.animation.core.animateFloatAsState(if (moreOpen) 180f else 0f, label = "moreChevron")
             Surface(
                 onClick = { moreOpen = !moreOpen },
                 shape = RoundedCornerShape(14.dp),
                 color = androidx.compose.ui.graphics.Color.Transparent,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag(SCAN_SAVED_MORE_TAG)
             ) {
                 Row(Modifier.padding(start = 4.dp, top = 6.dp, bottom = 6.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(
@@ -331,54 +299,80 @@ fun ScanSavedSheet(
                 enter = expandVertically(spring(dampingRatio = 0.85f, stiffness = 420f)) + fadeIn(tween(MotionTokens.SMALL_MS)),
                 exit = shrinkVertically(tween(MotionTokens.SMALL_MS)) + fadeOut(tween(120))
             ) {
-            Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
-                Column {
-                    SheetAction(Icons.Default.Image, TileTone.Sky, stringResource(R.string.doc_share_as_jpg), stringResource(R.string.doc_share_as_jpg_hint), !busy, then(onShareJpg))
-                    if (onShareWord != null && text.isNotBlank()) {
+              Column {
+                // Where it is kept: one tap opens the folder picker (the name and folder were also chosen on the review).
+                if (onChooseFolder != null) {
+                    FolderRow(document.folderName, enabled = !busy) { focus.clearFocus(); onChooseFolder() }
+                }
+                when (highlight) {
+                    is ScanHighlight.Contact -> HighlightCard(
+                        icon = Icons.Default.Badge,
+                        tone = TileTone.Teal,
+                        title = stringResource(DocumentKind.BUSINESS_CARD.labelRes),
+                        detail = listOfNotNull(highlight.name, highlight.detail).joinToString(" · ").ifEmpty { null },
+                        action = stringResource(R.string.doc_add_to_contacts),
+                        enabled = !busy,
+                        onAction = onAddContact
+                    )
+                    is ScanHighlight.Bill -> HighlightCard(
+                        icon = Icons.AutoMirrored.Filled.ReceiptLong,
+                        tone = TileTone.Amber,
+                        title = stringResource(highlight.kind.labelRes),
+                        detail = listOfNotNull(stringResource(R.string.doc_saved_total, highlight.total), highlight.date).joinToString(" · "),
+                        action = stringResource(R.string.doc_saved_copy_total),
+                        enabled = onCopy != null,
+                        onAction = { onCopy?.invoke(highlight.total) }
+                    )
+                    null -> Unit
+                }
+                Spacer(Modifier.height(8.dp))
+                Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
+                    Column {
+                        SheetAction(Icons.Default.Image, TileTone.Sky, stringResource(R.string.doc_share_as_jpg), stringResource(R.string.doc_share_as_jpg_hint), !busy, then(onShareJpg))
+                        if (onShareWord != null && text.isNotBlank()) {
+                            InsetDivider()
+                            // Editable text is the recognised words, so the row is there only once they are.
+                            SheetAction(
+                                Icons.Default.Description, TileTone.Indigo, stringResource(R.string.doc_share_as_word),
+                                stringResource(R.string.doc_share_as_word_hint),
+                                !busy, then(onShareWord)
+                            )
+                        }
                         InsetDivider()
-                        // Editable text is the recognised words, so the row is there only once they are.
-                        SheetAction(
-                            Icons.Default.Description, TileTone.Indigo, stringResource(R.string.doc_share_as_word),
-                            stringResource(R.string.doc_share_as_word_hint),
-                            !busy, then(onShareWord)
-                        )
-                    }
-                    InsetDivider()
-                    SheetAction(Icons.Default.AddToDrive, TileTone.Amber, stringResource(R.string.doc_save_to_google_drive), stringResource(R.string.doc_save_to_google_drive_hint), !busy, then(onSaveToDrive))
-                    InsetDivider()
-                    SheetAction(Icons.Default.Print, TileTone.Slate, stringResource(R.string.doc_print), null, !busy, then(onPrint))
-                    if (onSign != null) {
+                        SheetAction(Icons.Default.Download, TileTone.Teal, stringResource(R.string.doc_save_to_device), stringResource(R.string.doc_save_to_device_hint), !busy, then(onSaveToDevice))
                         InsetDivider()
-                        // The document's own signing tool, on the page that is open under this sheet.
-                        SheetAction(Icons.Default.Draw, TileTone.Violet, stringResource(R.string.doc_sign), stringResource(R.string.tools_desc_sign), !busy, then { onSign() })
+                        SheetAction(Icons.Default.AddToDrive, TileTone.Amber, stringResource(R.string.doc_save_to_google_drive), stringResource(R.string.doc_save_to_google_drive_hint), !busy, then(onSaveToDrive))
+                        InsetDivider()
+                        SheetAction(Icons.Default.Print, TileTone.Slate, stringResource(R.string.doc_print), null, !busy, then(onPrint))
+                        if (onSign != null) {
+                            InsetDivider()
+                            // The document's own signing tool, on the page that is open under this sheet.
+                            SheetAction(Icons.Default.Draw, TileTone.Violet, stringResource(R.string.doc_sign), stringResource(R.string.tools_desc_sign), !busy, then { onSign() })
+                        }
+                        if (onAddPages != null) {
+                            InsetDivider()
+                            SheetAction(Icons.Default.AddAPhoto, TileTone.Sky, stringResource(R.string.doc_saved_add_pages), null, !busy, then { onAddPages() })
+                        }
+                        if (onScanAnother != null) {
+                            InsetDivider()
+                            SheetAction(Icons.Default.DocumentScanner, TileTone.Indigo, stringResource(R.string.scan_code_scan_another), null, !busy, then { onScanAnother() })
+                        }
                     }
                 }
-            }
+              }
             }
           }
             Spacer(Modifier.height(10.dp))
-            // Side by side normally; one under the other at a large font size, where "Done" was squeezed onto two lines.
-            if (largeText) {
-                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = then { }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.common_done)) }
-                    if (onScanAnother != null) {
-                        OutlinedButton(onClick = then { onScanAnother() }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.scan_code_scan_another)) }
-                    }
-                }
-            } else {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End)) {
-                    if (onScanAnother != null) {
-                        OutlinedButton(onClick = then { onScanAnother() }, enabled = !busy) { Text(stringResource(R.string.scan_code_scan_another)) }
-                    }
-                    Button(onClick = then { }, enabled = !busy) { Text(stringResource(R.string.common_done)) }
-                }
-            }
+            // Done is pinned under the scrolling options and is the only button there; the way on (Scan another, Add pages) is under More options.
+            Button(onClick = then { }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.common_done)) }
             Spacer(Modifier.height(16.dp))
         }
     }
 }
 
 internal const val SCAN_SAVED_FOLDER_TAG = "scanSavedFolder"
+internal const val SCAN_SAVED_MORE_TAG = "scanSavedMore"
+internal const val SCAN_SAVED_READING_TAG = "scanSavedReading"
 
 /**
  * The folder the saved scan is in ("No folder" for none), as a full-width row at least 48 dp tall that opens the folder
@@ -447,28 +441,6 @@ private fun HighlightCard(icon: ImageVector, tone: TileTone, title: String, deta
                 Spacer(Modifier.width(8.dp))
                 FilledTonalButton(onClick = onAction, enabled = enabled) { Text(action, maxLines = 1) }
             }
-        }
-    }
-}
-
-/** A big square action: icon over label. The primary one is on the brand gradient. */
-@Composable
-private fun QuickAction(icon: ImageVector, label: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(18.dp)
-    Box(
-        modifier
-            // A minimum, not a fixed height: a two-line label at a large font size needs more room.
-            .heightIn(min = 84.dp)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh, shape)
-            .clip(shape)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .graphicsLayer { alpha = if (enabled) 1f else 0.45f },
-        contentAlignment = Alignment.Center
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(horizontal = 6.dp, vertical = 10.dp)) {
-            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(26.dp))
-            Spacer(Modifier.height(6.dp))
-            Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }

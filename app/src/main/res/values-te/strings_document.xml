@@ -155,6 +155,7 @@
     <string name="doc_markup_hint">బాక్స్‌ను జరపడానికి లాగండి. సైజ్ మార్చడానికి గుండ్రని హ్యాండిల్‌ను లాగండి. ఎంచుకోవడానికి బాక్స్‌ను ట్యాప్ చేయండి.</string>
     <string name="doc_smaller">చిన్నది</string>
     <string name="doc_larger">పెద్దది</string>
+    <string name="doc_reading_text">టెక్స్ట్ చదువుతోంది…</string>
     <string name="doc_scan_saved">స్కాన్ సేవ్ అయింది</string>
     <plurals name="doc_page_count">
         <item quantity="one">%1$d పేజీ</item>

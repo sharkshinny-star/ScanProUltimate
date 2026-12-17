@@ -115,6 +115,9 @@ class ImportScanWorker @AssistedInject constructor(
                     uris, settings.pdfQuality.first(), settings.autoTitle.first(), mode, crops, filters, adjustments,
                     title = inputData.getString(KEY_TITLE),
                     folder = inputData.getString(KEY_FOLDER),
+                    // The sheet comes as soon as the pages and PDF are on disk; the text is read afterwards by [ScanTextWorker].
+                    // Text scans need the words at once (they go to the clipboard), so those read first, as before.
+                    deferText = mode != ScanMode.TEXT,
                     // A long scan says which page it is on, on the screen and in the notification, instead of one line
                     // that never changes; a single page keeps the opening line.
                     onPage = { page, of ->
@@ -153,6 +156,8 @@ class ImportScanWorker @AssistedInject constructor(
             return Result.success()
         }
 
+        // Durable before anything else is announced: the text is read by work of its own that outlives this one.
+        if (repository.hasPendingText(document.id)) ScanTextWorker.enqueue(applicationContext, document.id)
         sessionDirs.forEach { ImportDoneMarker.write(it, document.id) }
         // The document now holds its own copies; drop the scanner session's temporary captures at once. Done after the
         // notification, clipboard and messages, a failure or the process ending there left the saved scan also under

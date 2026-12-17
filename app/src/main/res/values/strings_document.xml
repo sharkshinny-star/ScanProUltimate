@@ -184,6 +184,7 @@
     <string name="doc_larger">Larger</string>
 
     <!-- Scan saved sheet -->
+    <string name="doc_reading_text">Reading text…</string>
     <string name="doc_scan_saved">Scan saved</string>
     <plurals name="doc_page_count">
         <item quantity="one">%1$d page</item>

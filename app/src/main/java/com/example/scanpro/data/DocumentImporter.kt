@@ -38,6 +38,7 @@ import kotlinx.coroutines.ensureActive
 import com.example.scanpro.core.concurrent.BackgroundWork
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import com.example.scanpro.imaging.ScanTitle
 
@@ -97,10 +98,15 @@ internal class DocumentImporter(private val store: DocumentStore) {
         folder: String? = null,
         /** Called before each page is drawn and read, with its number (from 1) and the page count, so the wait can say where it is. */
         onPage: (suspend (page: Int, of: Int) -> Unit)? = null,
+        /**
+         * Save as soon as the pages and the PDF are on disk and read the text afterwards (see [finishScanText]); the work that
+         * called this then runs that second step. False reads the text page by page before the document exists.
+         */
+        deferText: Boolean = false,
     ): ScanDocument = withContext(Dispatchers.IO) {
         userRequire(imageUris.isNotEmpty(), R.string.err_choose_at_least_one_image)
         // Camera scans arrive with the outline the user confirmed; gallery and shared photos preserve the full image.
-        createDocument(null, imageUris, quality, autoTitle, mode, crops, filters, adjustments, detectCrops = false, userTitle = title, userFolder = folder, onPage = onPage)
+        createDocument(null, imageUris, quality, autoTitle, mode, crops, filters, adjustments, detectCrops = false, userTitle = title, userFolder = folder, onPage = onPage, deferText = deferText)
     }
 
     /** Test seam: cuts the page out of [source] at preview size into [destination] for the name preview; null uses [ImageProcessor]. */
@@ -356,7 +362,9 @@ internal class DocumentImporter(private val store: DocumentStore) {
         /** Chosen by the user; the document is filed there (blank: no folder). */
         userFolder: String? = null,
         /** See [importImages]. */
-        onPage: (suspend (page: Int, of: Int) -> Unit)? = null
+        onPage: (suspend (page: Int, of: Int) -> Unit)? = null,
+        /** See [importImages]. */
+        deferText: Boolean = false
     ): ScanDocument {
         val defaultScript = settings.defaultOcrScript.first()
         val created = now()
@@ -384,6 +392,8 @@ internal class DocumentImporter(private val store: DocumentStore) {
                     else CropQuad.DEFAULT
                 renderAndOcr(
                     script = defaultScript,
+                    // Deferred: the page is drawn now and read later, so the document exists as soon as the PDF does.
+                    runOcr = !deferText,
                     page = ScanPage(
                         id = pageId,
                         documentId = id,
@@ -409,8 +419,10 @@ internal class DocumentImporter(private val store: DocumentStore) {
 
             val allText = pages.joinToString("\n", transform = ScanPage::ocrText)
             // The typed name (or the one the review showed) wins; otherwise the naming rule, from every page's text.
-            val title = userTitle?.trim()?.takeIf { it.isNotEmpty() }?.take(MAX_TITLE_LENGTH)
-                ?: newScanTitle(settings.namePattern.first(), autoTitle, allText, mode, created)
+            val typedTitle = userTitle?.trim()?.takeIf { it.isNotEmpty() }?.take(MAX_TITLE_LENGTH)
+            val pattern = settings.namePattern.first()
+            // Deferred, the text is not there yet: the date-based name stands in and is replaced once the text is read.
+            val title = typedTitle ?: newScanTitle(pattern, autoTitle, allText, mode, created)
             val doc = ScanDocument(
                 id = id,
                 title = title,
@@ -425,6 +437,8 @@ internal class DocumentImporter(private val store: DocumentStore) {
                 ocrScript = defaultScript,
                 folderName = userFolder?.trim().orEmpty().take(80)
             )
+            // Before the record, so a document is never listed without the note that its text is still to be read.
+            if (deferText) TextPending.write(folder, TextPending(title, rename = typedTitle == null && titleReadsPageText(autoTitle, pattern), autoTitle = autoTitle))
             db.saveDocument(doc)
             ImportMarker.finish(folder)
             return doc
@@ -432,5 +446,98 @@ internal class DocumentImporter(private val store: DocumentStore) {
             folder.deleteRecursively()
             throw error
         }
+    }
+
+    /** Whether [documentId] was saved before its text was read and is still waiting for [finishScanText]. */
+    fun hasPendingText(documentId: String): Boolean = TextPending.read(File(rootDir, documentId)) != null
+
+    /** Stops waiting for the text of [documentId] (the work gave up); the pages stay as saved and "Run OCR again" reads them. */
+    fun giveUpPendingText(documentId: String) = TextPending.clear(File(rootDir, documentId))
+
+    /**
+     * The second step of a scan saved with [deferText]: reads the text of every page, then saves it into the document as it
+     * is now (a rename, folder move or edit made meanwhile stays, and a page redrawn meanwhile keeps its own result),
+     * replaces the date-based name with the one the text gives only if nobody changed the name since, and rewrites the PDF
+     * with its text layer (built beside the old file and renamed over it, so there is never a half-written PDF).
+     * The document is complete and shareable throughout; a failure here never touches it. Returns how many pages could not
+     * be read (0 when done); those are left for another try. One document at a time, so reading never adds to the memory
+     * of another read.
+     */
+    suspend fun finishScanText(documentId: String): Int = withContext(Dispatchers.IO) {
+        val folder = File(rootDir, documentId)
+        val pending = TextPending.read(folder) ?: return@withContext 0
+        textReading.withLock {
+            val doc = db.loadDocument(documentId)
+            if (doc == null) {
+                TextPending.clear(folder)
+                return@withLock 0
+            }
+            val changes = mutableListOf<DocumentStore.PageChange>()
+            var failed = 0
+            for (page in doc.pages.sortedBy { it.position }) {
+                coroutineContext.ensureActive()
+                // Text already there (read by an edit meanwhile, or corrected by the user) is never replaced.
+                if (page.ocrEdited || page.ocrText.isNotBlank()) continue
+                val read = try {
+                    store.ocr.recognizeDetailed(File(page.imagePath), doc.ocrScript)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    null
+                }
+                when {
+                    read == null -> failed++
+                    read.text.isNotBlank() || read.words.isNotEmpty() ->
+                        changes += DocumentStore.PageChange(page, page.copy(ocrText = read.text, ocrWords = read.words), imageEdit = false)
+                }
+            }
+            if (changes.isNotEmpty()) {
+                val pattern = settings.namePattern.first()
+                val byId = changes.associateBy { it.snapshot.id }
+                try {
+                    store.commitPages(documentId, changes) { current ->
+                        if (!pending.rename || current.title != pending.title) return@commitPages current
+                        val allText = current.pages.sortedBy { it.position }.joinToString("\n") { byId[it.id]?.updated?.ocrText ?: it.ocrText }
+                        current.copy(title = newScanTitle(pattern, pending.autoTitle, allText, current.scanMode, current.createdAt))
+                    }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    if (db.loadDocument(documentId) != null) throw error
+                    TextPending.clear(folder)
+                    return@withLock 0
+                }
+                // The text layer: the commit marked the old PDF out of date; build the new one beside it and rename it into place.
+                runCatching { store.ensurePdfNow(documentId) }
+            }
+            if (failed == 0) TextPending.clear(folder)
+            failed
+        }
+    }
+
+    private companion object {
+        val textReading = kotlinx.coroutines.sync.Mutex()
+    }
+}
+
+/**
+ * The note in a document's folder from the moment a scan is saved before its text is read until the text is saved: the
+ * name the document was given ([title]) and whether the text may replace it ([rename]: false when the user chose it).
+ */
+internal class TextPending(val title: String, val rename: Boolean, val autoTitle: Boolean) {
+    companion object {
+        const val NAME = ".text_pending"
+        fun write(folder: File, note: TextPending) {
+            val json = org.json.JSONObject().put("title", note.title).put("rename", note.rename).put("autoTitle", note.autoTitle)
+            File(folder, NAME).writeText(json.toString())
+        }
+        fun read(folder: File): TextPending? {
+            val file = File(folder, NAME).takeIf { it.isFile } ?: return null
+            return runCatching {
+                val json = org.json.JSONObject(file.readText())
+                TextPending(json.getString("title"), json.optBoolean("rename", false), json.optBoolean("autoTitle", true))
+            }.getOrElse { TextPending("", rename = false, autoTitle = true) }
+        }
+        fun clear(folder: File) { File(folder, NAME).delete() }
     }
 }

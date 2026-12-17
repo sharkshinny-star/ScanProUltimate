@@ -137,6 +137,11 @@ class DocumentViewModel @Inject constructor(
         .map { it == id }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), operations.scanSaved.value == id)
 
+    /** True while this document's text is still being read after it was saved (a quiet "Reading text…" shows on the sheet). */
+    val readingText: StateFlow<Boolean> = operations.textReading
+        .map { reading -> id in reading }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), id in operations.textReading.value)
+
     /**
      * The "Scan saved" sheet closed. If the feedback schedule is due, "Rate your experience" follows once the user is
      * back on a calm screen (ScanProApp decides when; an action that opened the camera keeps it waiting).

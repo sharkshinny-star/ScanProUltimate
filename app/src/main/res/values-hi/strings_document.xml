@@ -155,6 +155,7 @@
     <string name="doc_markup_hint">बॉक्स को खिसकाने के लिए उसे खींचें। साइज़ बदलने के लिए गोल हैंडल खींचें। चुनने के लिए बॉक्स पर टैप करें।</string>
     <string name="doc_smaller">छोटा</string>
     <string name="doc_larger">बड़ा</string>
+    <string name="doc_reading_text">टेक्स्ट पढ़ा जा रहा है…</string>
     <string name="doc_scan_saved">स्कैन सेव हो गया</string>
     <plurals name="doc_page_count">
         <item quantity="one">%1$d पेज</item>
