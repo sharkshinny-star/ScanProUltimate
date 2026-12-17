@@ -142,12 +142,13 @@ class ScanReviewDesignReviewLayoutTest {
         )
     }
 
-    // "Reorder" alone shrank to fit at 200 %, so it read smaller than the other three tabs.
+    // "Reorder" alone shrank to fit at 200 %, so it read smaller than the other tabs. W2-A moved Reorder into the overflow menu;
+    // the three that remain still share one size.
     @Test
     @Config(fontScale = 2.0f)
     fun toolTabLabelsShareOneSizeAtLargeText() {
         show()
-        val labels = listOf(R.string.doc_crop, R.string.doc_filters, R.string.scan_review_adjust, R.string.scan_review_reorder).map { app.getString(it) }
+        val labels = listOf(R.string.doc_crop, R.string.doc_filters, R.string.scan_review_adjust).map { app.getString(it) }
         val sizes = labels.map { label ->
             val node = compose.onNode(hasText(label), useUnmergedTree = true)
             assertWhole(label, node)
