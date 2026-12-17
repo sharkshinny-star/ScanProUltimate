@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- W2-B: spoken camera hints for screen reader users when the page runs off the frame; the direction is the way to move the phone. -->
+    <string name="ux3_cam_edge_top">పైభాగపు అంచు కత్తిరించబడుతోంది, ఫోన్‌ను పైకి జరపండి</string>
+    <string name="ux3_cam_edge_bottom">దిగువ అంచు కత్తిరించబడుతోంది, ఫోన్‌ను కిందకు జరపండి</string>
+    <string name="ux3_cam_edge_left">ఎడమ అంచు కత్తిరించబడుతోంది, ఫోన్‌ను ఎడమ వైపుకు జరపండి</string>
+    <string name="ux3_cam_edge_right">కుడి అంచు కత్తిరించబడుతోంది, ఫోన్‌ను కుడి వైపుకు జరపండి</string>
+    <string name="ux3_cam_edge_several">పేజీ అనేక వైపులా కత్తిరించబడుతోంది, ఫోన్‌ను వెనక్కి జరపండి</string>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- W2-B: spoken camera hints for screen reader users when the page runs off the frame; the direction is the way to move the phone. -->
+    <string name="ux3_cam_edge_top">ऊपर का किनारा कट रहा है, फ़ोन को ऊपर ले जाएँ</string>
+    <string name="ux3_cam_edge_bottom">नीचे का किनारा कट रहा है, फ़ोन को नीचे ले जाएँ</string>
+    <string name="ux3_cam_edge_left">बाएँ का किनारा कट रहा है, फ़ोन को बाएँ ले जाएँ</string>
+    <string name="ux3_cam_edge_right">दाएँ का किनारा कट रहा है, फ़ोन को दाएँ ले जाएँ</string>
+    <string name="ux3_cam_edge_several">पेज कई तरफ़ से कट रहा है, फ़ोन को पीछे ले जाएँ</string>
+</resources>

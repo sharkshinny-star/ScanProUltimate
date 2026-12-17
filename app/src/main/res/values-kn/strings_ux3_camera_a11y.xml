@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- W2-B: spoken camera hints for screen reader users when the page runs off the frame; the direction is the way to move the phone. -->
+    <string name="ux3_cam_edge_top">ಮೇಲಿನ ಅಂಚು ಕತ್ತರಿಸಲ್ಪಟ್ಟಿದೆ, ಫೋನ್ ಅನ್ನು ಮೇಲಕ್ಕೆ ಸರಿಸಿ</string>
+    <string name="ux3_cam_edge_bottom">ಕೆಳಗಿನ ಅಂಚು ಕತ್ತರಿಸಲ್ಪಟ್ಟಿದೆ, ಫೋನ್ ಅನ್ನು ಕೆಳಕ್ಕೆ ಸರಿಸಿ</string>
+    <string name="ux3_cam_edge_left">ಎಡ ಅಂಚು ಕತ್ತರಿಸಲ್ಪಟ್ಟಿದೆ, ಫೋನ್ ಅನ್ನು ಎಡಕ್ಕೆ ಸರಿಸಿ</string>
+    <string name="ux3_cam_edge_right">ಬಲ ಅಂಚು ಕತ್ತರಿಸಲ್ಪಟ್ಟಿದೆ, ಫೋನ್ ಅನ್ನು ಬಲಕ್ಕೆ ಸರಿಸಿ</string>
+    <string name="ux3_cam_edge_several">ಪುಟ ಹಲವು ಬದಿಗಳಲ್ಲಿ ಕತ್ತರಿಸಲ್ಪಟ್ಟಿದೆ, ಫೋನ್ ಅನ್ನು ಹಿಂದಕ್ಕೆ ಸರಿಸಿ</string>
+</resources>

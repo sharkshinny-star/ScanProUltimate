@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- W2-B: spoken camera hints for screen reader users when the page runs off the frame; the direction is the way to move the phone. -->
+    <string name="ux3_cam_edge_top">Top edge cut off, move the phone up</string>
+    <string name="ux3_cam_edge_bottom">Bottom edge cut off, move the phone down</string>
+    <string name="ux3_cam_edge_left">Left edge cut off, move the phone left</string>
+    <string name="ux3_cam_edge_right">Right edge cut off, move the phone right</string>
+    <string name="ux3_cam_edge_several">Page cut off on several sides, move the phone back</string>
+</resources>

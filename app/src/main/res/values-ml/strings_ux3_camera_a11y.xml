@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- W2-B: spoken camera hints for screen reader users when the page runs off the frame; the direction is the way to move the phone. -->
+    <string name="ux3_cam_edge_top">മുകളിലെ അറ്റം മുറിഞ്ഞുപോകുന്നു, ഫോൺ മുകളിലേക്ക് നീക്കുക</string>
+    <string name="ux3_cam_edge_bottom">താഴത്തെ അറ്റം മുറിഞ്ഞുപോകുന്നു, ഫോൺ താഴേക്ക് നീക്കുക</string>
+    <string name="ux3_cam_edge_left">ഇടത് അറ്റം മുറിഞ്ഞുപോകുന്നു, ഫോൺ ഇടത്തേക്ക് നീക്കുക</string>
+    <string name="ux3_cam_edge_right">വലത് അറ്റം മുറിഞ്ഞുപോകുന്നു, ഫോൺ വലത്തേക്ക് നീക്കുക</string>
+    <string name="ux3_cam_edge_several">പേജ് പല വശങ്ങളിലും മുറിഞ്ഞുപോകുന്നു, ഫോൺ പിന്നിലേക്ക് നീക്കുക</string>
+</resources>

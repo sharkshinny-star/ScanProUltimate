@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
+import com.example.scanpro.scanner.EdgeDirection
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
@@ -138,3 +139,11 @@ internal fun CameraHintStack(
 
 /** Room the hint pill leaves at each side for the 44 dp spirit-level bubble and its 16 dp margin. */
 private val LEVEL_BUBBLE_CLEARANCE = 68.dp
+
+/**
+ * W2-B: the hint that names the cut-off edge and the way to move the phone ([EdgeDirection] by [direction] ordinal, -1 for
+ * none), or null. Only with a screen reader on (a sighted person sees the outline run off the frame), and not in the dark,
+ * where "more light" comes first.
+ */
+internal fun edgeGuidanceRes(talkBackOn: Boolean, dark: Boolean, direction: Int): Int? =
+    if (!talkBackOn || dark) null else EdgeDirection.entries.getOrNull(direction)?.labelRes

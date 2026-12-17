@@ -38,6 +38,8 @@ import com.example.scanpro.scanner.PreShutterFocus
 import com.example.scanpro.scanner.RegionalShutterSound
 import com.example.scanpro.scanner.ScanSessionClaims
 import com.example.scanpro.scanner.isSessionId
+import com.example.scanpro.scanner.EdgeDirection
+import com.example.scanpro.scanner.edgeDirection
 import com.example.scanpro.scanner.idSidesOnFile
 import com.example.scanpro.scanner.restoreIdSides
 import com.example.scanpro.scanner.sessionPhotos
@@ -859,6 +861,11 @@ fun CameraScannerScreen(
     // "too dark", "hold steady" and "ready" from frame to frame, and a pill that changes text four times a second
     // reads as flicker (seen in an owner's screen recording).
     val guidanceHold = remember { GuidanceHold(GUIDANCE_HOLD_MS) }
+    // W2-B: with a screen reader on, the hint says which edge of the page is cut off and which way to move the phone.
+    // Held like the other hints, so it is not read out four times a second; -1 is "no complaint".
+    val edgeHold = remember { GuidanceHold(GUIDANCE_HOLD_MS) }
+    val talkBackOn = remember { isTouchExplorationOn(context) }
+    var liveEdgeDirection by remember { mutableIntStateOf(-1) }
     // The analyser's stability flag can drop for one frame while the page is still held still; the green pill and the
     // corner dots follow a held copy of it, so they do not blink (R61).
     val stableHold = remember { StableHold(STABLE_RELEASE_MS) }
@@ -891,6 +898,11 @@ fun CameraScannerScreen(
                 shownQuad = outlineTracker.update(
                     result.quad?.takeIf { result.showsLiveOutline(pageMinArea) }, SystemClock.uptimeMillis()
                 )
+                if (talkBackOn) {
+                    // Not on the front camera: its preview is mirrored, and left and right would be said the wrong way round.
+                    val direction = if (scanState.frontCamera) null else edgeDirection(shownQuad, result.frameWidth, result.frameHeight)
+                    edgeHold.update(direction?.ordinal ?: -1, SystemClock.uptimeMillis())?.let { liveEdgeDirection = it }
+                }
                 // "Hold… capturing" is chosen where it is shown, which knows whether auto-capture is on.
                 // F644 (owner, 2026-12-16): no "the image is blurry" message while scanning. A blurry frame leaves the hint as
                 // it was; auto-capture still waits for a sharp frame and the captured page is still checked for blur.
@@ -2318,7 +2330,8 @@ fun CameraScannerScreen(
                     val state = detection
                     // In manual mode, do not announce auto-capture; a tilted page gets an advisory rather than "ready".
                     // flash-3: with the torch already on (or no flash unit) "tap for flash" would offer a tap that does nothing.
-                    val guidance = autoGuidanceRes(found, autoCaptureActive, scanState.autoHintDue)?.let { stringResource(it) }
+                    val guidance = edgeGuidanceRes(talkBackOn, state?.isDark == true, liveEdgeDirection)?.let { stringResource(it) }
+                        ?: autoGuidanceRes(found, autoCaptureActive, scanState.autoHintDue)?.let { stringResource(it) }
                         ?: FlashSupport.shownGuidance(
                             liveGuidance, stringResource(R.string.scan_guidance_more_light),
                             stringResource(R.string.scan_guidance_more_light_no_flash), torchEnabled, scanState.hasFlash

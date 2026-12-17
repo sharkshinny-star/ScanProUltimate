@@ -137,6 +137,49 @@ enum class Guidance(@StringRes val labelRes: Int) {
 }
 
 /**
+ * W2-B: which way to move the phone when the page's outline runs off the edge of the frame; spoken for screen reader
+ * users only (the outline itself shows a sighted person the same). The screen resolves [labelRes].
+ */
+enum class EdgeDirection(@StringRes val labelRes: Int) {
+    /** The top edge of the page is cut off: the page goes on above the frame, so the phone moves up. */
+    TOP(R.string.ux3_cam_edge_top),
+    BOTTOM(R.string.ux3_cam_edge_bottom),
+    LEFT(R.string.ux3_cam_edge_left),
+    RIGHT(R.string.ux3_cam_edge_right),
+    /** Two or more sides are cut off: the page is too big for the frame from here, so the phone moves back. */
+    BACK(R.string.ux3_cam_edge_several)
+}
+
+/** How near the frame's side (as a share of the frame's shorter side) a corner must lie for the outline to count as reaching it. */
+internal const val EDGE_CUT_MARGIN = 0.02f
+
+/**
+ * W2-B: the direction to move the phone when [quad], an outline in a [frameWidth] x [frameHeight] frame, runs off the frame,
+ * or null when the whole page is in view (or there is no outline). A side counts as cut off when at least two corners of
+ * the outline lie on it, so a corner that only touches the border, as a page turned a little does, is not a complaint.
+ * One side cut: move towards that side (the missing part of the page lies beyond it). Two or more: [EdgeDirection.BACK].
+ * A pure function of the geometry: no frame, no OpenCV.
+ */
+fun edgeDirection(quad: CropQuad?, frameWidth: Int, frameHeight: Int): EdgeDirection? {
+    if (quad == null || frameWidth <= 0 || frameHeight <= 0) return null
+    val margin = EDGE_CUT_MARGIN * minOf(frameWidth, frameHeight)
+    val mx = margin / frameWidth
+    val my = margin / frameHeight
+    val corners = listOf(quad.topLeft, quad.topRight, quad.bottomRight, quad.bottomLeft)
+    val cut = buildList {
+        if (corners.count { it.y <= my } >= 2) add(EdgeDirection.TOP)
+        if (corners.count { it.y >= 1f - my } >= 2) add(EdgeDirection.BOTTOM)
+        if (corners.count { it.x <= mx } >= 2) add(EdgeDirection.LEFT)
+        if (corners.count { it.x >= 1f - mx } >= 2) add(EdgeDirection.RIGHT)
+    }
+    return when (cut.size) {
+        0 -> null
+        1 -> cut.single()
+        else -> EdgeDirection.BACK
+    }
+}
+
+/**
  * High-precision OpenCV document detector for mobile scanning.
  * Combines Canny edge analysis, adaptive thresholding, multi-epsilon polygon approximation,
  * convex hull quad extraction, and corner geometry scoring.

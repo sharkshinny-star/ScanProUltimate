@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- W2-B: spoken camera hints for screen reader users when the page runs off the frame; the direction is the way to move the phone. -->
+    <string name="ux3_cam_edge_top">மேல் விளிம்பு வெட்டப்படுகிறது, தொலைபேசியை மேலே நகர்த்தவும்</string>
+    <string name="ux3_cam_edge_bottom">கீழ் விளிம்பு வெட்டப்படுகிறது, தொலைபேசியை கீழே நகர்த்தவும்</string>
+    <string name="ux3_cam_edge_left">இடது விளிம்பு வெட்டப்படுகிறது, தொலைபேசியை இடப்பக்கம் நகர்த்தவும்</string>
+    <string name="ux3_cam_edge_right">வலது விளிம்பு வெட்டப்படுகிறது, தொலைபேசியை வலப்பக்கம் நகர்த்தவும்</string>
+    <string name="ux3_cam_edge_several">பக்கம் பல பக்கங்களில் வெட்டப்படுகிறது, தொலைபேசியை பின்னே நகர்த்தவும்</string>
+</resources>
