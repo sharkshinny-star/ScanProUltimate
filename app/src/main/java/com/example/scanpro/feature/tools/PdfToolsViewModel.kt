@@ -77,7 +77,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import androidx.annotation.PluralsRes
+import com.example.scanpro.core.operations.BackgroundTool
 import com.example.scanpro.core.operations.OperationRunner
+import com.example.scanpro.core.operations.UiMessage
 import com.example.scanpro.core.notifications.AppNotifications
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
@@ -194,6 +196,48 @@ class PdfToolsViewModel @Inject constructor(
         .distinctUntilChanged()
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
+    private val _minimised = MutableStateFlow(false)
+    /**
+     * True once the person chose "Keep using the app" on the running job's progress card (U30): the card gives way to
+     * the task banner and the app can be used meanwhile. The job itself is the same one, still the only one.
+     */
+    val minimised: StateFlow<Boolean> = _minimised.asStateFlow()
+
+    @Volatile private var screenShown = false
+    /** Set by the Tools screen while it is on screen: a finished background job then shows its result there, and needs no message. */
+    fun toolsScreenShown(shown: Boolean) { screenShown = shown }
+
+    /** The job's progress card becomes a task banner in every tab; ignored when nothing runs or the job is already finishing. */
+    fun keepUsingTheApp() {
+        val running = _progress.value ?: return
+        if (running.finishMillis > 0 || job?.isActive != true) return
+        _minimised.value = true
+        publishBackgroundTool()
+    }
+
+    private fun publishBackgroundTool() {
+        val running = _progress.value ?: return
+        if (!_minimised.value) return
+        val status = running.subtitle?.takeIf { it.isNotBlank() } ?: running.title
+        operations.setBackgroundTool(BackgroundTool(status, ::cancel))
+    }
+
+    /**
+     * A job that was kept running in the background has ended while the Tools screen is not on screen: say so where the
+     * person is, with a button that brings the Tools tab (and its result or its reason) up.
+     */
+    private fun announceAway(text: String, actionLabel: Int, isError: Boolean = false) {
+        if (!_minimised.value || screenShown) return
+        operations.showMessage(
+            UiMessage(text, actionLabel = context.getString(actionLabel), onAction = operations::requestOpenTools, isError = isError)
+        )
+    }
+
+    private fun endBackgroundRun() {
+        _minimised.value = false
+        operations.setBackgroundTool(null)
+    }
+
     private val _result = MutableStateFlow<PdfToolResult?>(null)
     val result: StateFlow<PdfToolResult?> = _result.asStateFlow()
 
@@ -283,6 +327,7 @@ class PdfToolsViewModel @Inject constructor(
         if (current < total && now - lastReportAt < REPORT_INTERVAL_MS) return
         lastReportAt = now
         _progress.update { it?.copy(subtitle = subtitle, current = current, total = total) }
+        publishBackgroundTool()
     }
 
     /**
@@ -330,6 +375,7 @@ class PdfToolsViewModel @Inject constructor(
         _repeatTool.value = repeatWith?.tool
         _result.value = null
         _failure.value = null
+        _minimised.value = false
         _progress.value = ToolProgress(title = label)
         val shownAt = SystemClock.uptimeMillis()
         endedWithQuestion = false
@@ -358,6 +404,9 @@ class PdfToolsViewModel @Inject constructor(
                 // The result is already kept; the card now plays its finish before the result screen takes over.
                 if (result != null) playFinish(shownAt)
                 _result.value = result
+                if (result != null) announceAway(
+                    context.getString(R.string.ux3_keepusing_ready, result.outputFile.nameWithoutExtension), R.string.ux3_keepusing_open
+                ) else if (endedWithQuestion) announceAway(context.getString(R.string.ux3_keepusing_question), R.string.ux3_keepusing_open)
                 // The unlocked copy a tool read from has served its purpose once the result is kept.
                 if (result != null) releaseWorkingCopy()
                 if (!endedWithQuestion) notifications.taskFinished(result?.message)
@@ -371,6 +420,7 @@ class PdfToolsViewModel @Inject constructor(
                     if (!endedWithQuestion) notifications.taskFinished(done.message)
                 } else {
                     _message.value = context.getString(R.string.msg_tools_operation_cancelled)
+                    if (_minimised.value && !screenShown) operations.showMessage(context.getString(R.string.msg_tools_operation_cancelled))
                 }
                 throw cancelled
             } catch (error: Exception) {
@@ -381,21 +431,26 @@ class PdfToolsViewModel @Inject constructor(
                 else {
                     _failure.value = text
                     notifications.taskFailed(text)
+                    announceAway(text, R.string.ux3_keepusing_view, isError = true)
                 }
             } catch (_: OutOfMemoryError) {
                 // A huge page image is a failed tool run, not a reason to lose the app.
                 val text = context.getString(R.string.msg_tools_out_of_memory)
                 _failure.value = text
                 notifications.taskFailed(text)
+                announceAway(text, R.string.ux3_keepusing_view, isError = true)
             } finally {
                 if (!kept) onNotKept?.invoke()
                 _progress.value = null
+                endBackgroundRun()
             }
         }
     }
 
     /** Keeps the progress card on screen for [ToolFinish.holdMillis], telling it to play its finish meanwhile. */
     private suspend fun playFinish(shownAt: Long) {
+        // Nobody is watching the card: it is a banner now, so the result is not held back for its finish.
+        if (_minimised.value) return
         val animationsOn = runCatching {
             Settings.Global.getFloat(
                 context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f
@@ -850,6 +905,7 @@ class PdfToolsViewModel @Inject constructor(
     }
 
     override fun onCleared() {
+        endBackgroundRun()
         releaseWorkingCopy()
     }
 

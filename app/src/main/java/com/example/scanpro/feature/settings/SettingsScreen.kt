@@ -305,6 +305,7 @@ fun SettingsScreen(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
+            Column {
             TopAppBar(
                 title = { Text(page?.let { stringResource(it.title) } ?: stringResource(R.string.common_settings)) },
                 navigationIcon = {
@@ -320,6 +321,9 @@ fun SettingsScreen(
                     scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer
                 )
             )
+            // A PDF tool kept running in the background (U30): its task banner, under the bar.
+            com.example.scanpro.core.designsystem.BackgroundToolBannerSlot()
+            }
         },
         snackbarHost = { SnackbarHost(snackbarHostState, Modifier.padding(bottom = if (onTab != null) ScanButtonRaise else 0.dp)) },
         bottomBar = effectiveBottomBar

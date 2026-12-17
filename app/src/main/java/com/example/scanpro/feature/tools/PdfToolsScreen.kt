@@ -54,6 +54,8 @@ import androidx.compose.runtime.produceState
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -78,6 +80,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.runtime.derivedStateOf
@@ -707,8 +710,15 @@ fun PdfToolsScreen(
         startTool(request.toolId, request.uri)
     }
 
+    // While this screen is up a finished job shows its result here; elsewhere it says so in a message (U30).
+    DisposableEffect(viewModel) {
+        viewModel.toolsScreenShown(true)
+        onDispose { viewModel.toolsScreenShown(false) }
+    }
+
     PdfToolsScreen(
         onLaunchTool = launchTool,
+        statusBanner = { ToolTaskBanner(viewModel.progress, viewModel.minimised, onStop = viewModel::cancel) },
         bottomBar = bottomBar,
         snackbarHostState = snackbarHostState,
         // The organiser and Sign PDF are drawn in this tab rather than in a window of their own, so while one is open
@@ -790,7 +800,10 @@ fun PdfToolsScreen(
                 )
             }
 
-            if (toolRunning) ToolProgressHost(viewModel.progress, onCancel = viewModel::cancel)
+            if (toolRunning) ToolProgressHost(
+                viewModel.progress, onCancel = viewModel::cancel,
+                minimised = viewModel.minimised, onKeepUsing = viewModel::keepUsingTheApp
+            )
 
             ui.activeCropSourcePath?.let { stagedPath ->
                 // A straight crop with aspect ratios, turn and mirror (F193), in the picture's own format.
@@ -1396,6 +1409,8 @@ fun PdfToolsScreen(
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     /** A full-screen editor drawn by [overlayContent] owns the screen: no title bar or bottom bar around it. */
     editorOpen: Boolean = false,
+    /** The task banner of a job kept running in the background, above the list (bounded: it wraps its content). */
+    statusBanner: @Composable () -> Unit = {},
     overlayContent: @Composable () -> Unit = {}
 ) {
     var query by rememberSaveable { mutableStateOf("") }
@@ -1439,10 +1454,12 @@ fun PdfToolsScreen(
                 largeText -> 2
                 else -> 3
             }
+            Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+            if (!editorOpen) Box(Modifier.widthIn(max = 1100.dp)) { statusBanner() }
             LazyColumn(
                 state = listState,
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
-                modifier = Modifier.fillMaxSize().widthIn(max = 1100.dp).testTag("tools-list")
+                modifier = Modifier.weight(1f).fillMaxWidth().widthIn(max = 1100.dp).testTag("tools-list")
             ) {
                 // PDF and Images tabs (2026-12-06). Search looks at every tool on both tabs, so the tabs stay as they are
                 // while a query is typed.
@@ -1454,6 +1471,7 @@ fun PdfToolsScreen(
                     item(key = "categories") { Box(Modifier.padding(top = 12.dp)) { ToolCategoryChips(category, onSelect = { category = it }) } }
                 }
                 toolsLanding(query, category, toolsMemory, perRow = toolColumns, tab = toolsMemory.tab, onClearSearch = { query = "" }, onLaunch = onLaunchTool)
+            }
             }
             overlayContent()
         }

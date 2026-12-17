@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ux3_keepusing_button">ऐप का इस्तेमाल जारी रखें</string>
+    <string name="ux3_keepusing_ready">%1$s तैयार है</string>
+    <string name="ux3_keepusing_open">खोलें</string>
+    <string name="ux3_keepusing_view">देखें</string>
+    <string name="ux3_keepusing_question">आपके जवाब की ज़रूरत है</string>
+</resources>

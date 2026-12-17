@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ux3_keepusing_button">యాప్‌ను వాడుతూనే ఉండండి</string>
+    <string name="ux3_keepusing_ready">%1$s సిద్ధంగా ఉంది</string>
+    <string name="ux3_keepusing_open">తెరవండి</string>
+    <string name="ux3_keepusing_view">చూడండి</string>
+    <string name="ux3_keepusing_question">మీ సమాధానం అవసరం</string>
+</resources>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ux3_keepusing_button">ಆ್ಯಪ್ ಬಳಸುವುದನ್ನು ಮುಂದುವರಿಸಿ</string>
+    <string name="ux3_keepusing_ready">%1$s ಸಿದ್ಧವಾಗಿದೆ</string>
+    <string name="ux3_keepusing_open">ತೆರೆಯಿರಿ</string>
+    <string name="ux3_keepusing_view">ನೋಡಿ</string>
+    <string name="ux3_keepusing_question">ನಿಮ್ಮ ಉತ್ತರ ಬೇಕಾಗಿದೆ</string>
+</resources>

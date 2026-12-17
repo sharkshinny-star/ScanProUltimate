@@ -40,6 +40,12 @@ data class UiMessage(
     val durationMs: Long? = null
 )
 
+/**
+ * A PDF tool the person sent to the background ("Keep using the app", U30): what it is doing, in the words of the task
+ * banner, and the way to stop it. Every tab that has a banner slot shows it while it runs.
+ */
+data class BackgroundTool(val status: String, val stop: () -> Unit)
+
 /** A file produced by an export that the UI should hand to the share sheet. */
 data class ExportArtifact(
     val path: String,
@@ -90,6 +96,17 @@ class OperationRunner @Inject constructor(
     private val _scanSaved = MutableStateFlow<String?>(null)
     /** Id of a just-scanned document whose screen should offer the "Scan saved" share and save sheet. */
     val scanSaved: StateFlow<String?> = _scanSaved.asStateFlow()
+
+    private val _backgroundTool = MutableStateFlow<BackgroundTool?>(null)
+    /** The PDF tool running in the background, or null; the tabs show it in their task banner (see PdfToolsViewModel). */
+    val backgroundTool: StateFlow<BackgroundTool?> = _backgroundTool.asStateFlow()
+    fun setBackgroundTool(tool: BackgroundTool?) { _backgroundTool.value = tool }
+
+    private val _openToolsRequest = MutableStateFlow(false)
+    /** Set by the "… ready · Open" message of a background tool: the shell switches to the Tools tab, where its result waits. */
+    val openToolsRequest: StateFlow<Boolean> = _openToolsRequest.asStateFlow()
+    fun requestOpenTools() { _openToolsRequest.value = true }
+    fun clearOpenToolsRequest() { _openToolsRequest.value = false }
 
     fun showMessage(value: String) { _message.value = UiMessage(value) }
     fun showMessage(value: UiMessage) { _message.value = value }

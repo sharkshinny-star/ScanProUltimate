@@ -1,6 +1,7 @@
 package com.example.scanpro.feature.tools
 
 import com.example.scanpro.core.designsystem.MotionTokens
+import com.example.scanpro.core.designsystem.TaskBanner
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateContentSize
@@ -26,6 +27,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -58,6 +60,7 @@ import com.example.scanpro.core.designsystem.scenes.ProcessingAnimation
 import com.example.scanpro.core.designsystem.scenes.ProcessingDots
 import com.example.scanpro.core.designsystem.rememberMotionEnabled
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
 /** How the progress card is arranged for the space it is given. */
@@ -90,7 +93,9 @@ internal fun ProcessingOverlay(
     title: String,
     subtitle: String?,
     onCancel: () -> Unit,
-    finishMillis: Int = 0
+    finishMillis: Int = 0,
+    /** "Keep using the app": the card gives way to the task banner and the job runs on. Null leaves the button out. */
+    onKeepUsing: (() -> Unit)? = null
 ) {
     val finishing = finishMillis > 0
     val motion = rememberMotionEnabled()
@@ -150,7 +155,7 @@ internal fun ProcessingOverlay(
                         ) {
                             ProgressText(title, subtitle, if (finishing) total else current, total, finishing)
                             Spacer(Modifier.height(14.dp))
-                            CancelButton(visible = !finishing, onClick = { confirmStop = true })
+                            ProgressButtons(finishing, onKeepUsing, onCancel = { confirmStop = true })
                         }
                     }
                 } else {
@@ -162,7 +167,7 @@ internal fun ProcessingOverlay(
                         Spacer(Modifier.height(6.dp))
                         ProgressText(title, subtitle, if (finishing) total else current, total, finishing)
                         Spacer(Modifier.height(20.dp))
-                        CancelButton(visible = !finishing, onClick = { confirmStop = true })
+                        ProgressButtons(finishing, onKeepUsing, onCancel = { confirmStop = true })
                     }
                 }
             }
@@ -249,6 +254,29 @@ private fun ProgressText(title: String, subtitle: String?, current: Int, total: 
 }
 
 /**
+ * The card's buttons: "Keep using the app" (when the host offers it) above Cancel. Both keep their place, unseen, during the
+ * finish, so the card does not shrink. Each is bounded: the Keep button wraps its text and grows in height with a large
+ * font (the card scrolls), and never wider than the card.
+ */
+@Composable
+private fun ProgressButtons(finishing: Boolean, onKeepUsing: (() -> Unit)?, onCancel: () -> Unit) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        if (onKeepUsing != null) {
+            FilledTonalButton(
+                onClick = onKeepUsing,
+                enabled = !finishing,
+                modifier = (if (finishing) Modifier.alpha(0f).clearAndSetSemantics { } else Modifier)
+                    .widthIn(max = 280.dp)
+            ) {
+                Text(stringResource(R.string.ux3_keepusing_button), textAlign = TextAlign.Center)
+            }
+            Spacer(Modifier.height(8.dp))
+        }
+        CancelButton(visible = !finishing, onClick = onCancel)
+    }
+}
+
+/**
  * Cancel while the tool works. During the finish there is nothing left to cancel: the button keeps its place, unseen,
  * so the card does not shrink, and "Done" stands where it was.
  */
@@ -273,18 +301,48 @@ private fun CancelButton(visible: Boolean, onClick: () -> Unit) {
     }
 }
 
-/** Draws the overlay for the running tool's progress, collecting the flow here so only this part redraws on each tick. */
+/**
+ * Draws the overlay for the running tool's progress, collecting the flow here so only this part redraws on each tick.
+ * Once the person has chosen "Keep using the app" the card is not drawn: the job shows in the task banner ([ToolTaskBanner]).
+ */
 @Composable
-internal fun ToolProgressHost(progress: StateFlow<ToolProgress?>, onCancel: () -> Unit) {
+internal fun ToolProgressHost(
+    progress: StateFlow<ToolProgress?>,
+    onCancel: () -> Unit,
+    minimised: StateFlow<Boolean>? = null,
+    onKeepUsing: (() -> Unit)? = null
+) {
     val running by progress.collectAsStateWithLifecycle()
-    running?.let {
+    val inBackground by (minimised ?: remember { MutableStateFlow(false) }).collectAsStateWithLifecycle()
+    running?.takeUnless { inBackground }?.let {
         ProcessingOverlay(
             current = it.current,
             total = it.total,
             title = it.title,
             subtitle = it.subtitle,
             onCancel = onCancel,
-            finishMillis = it.finishMillis
+            finishMillis = it.finishMillis,
+            onKeepUsing = onKeepUsing
         )
+    }
+}
+
+/**
+ * The running job as the existing task banner, in the Tools tab's own slot (above its list) after "Keep using the app".
+ * Nothing is drawn while the card is up or no job runs. Stop asks no question here, as on the other tabs' banner (the
+ * job's own Cancel on the card asks first, because a stray tap there is likelier).
+ */
+@Composable
+internal fun ToolTaskBanner(
+    progress: StateFlow<ToolProgress?>,
+    minimised: StateFlow<Boolean>,
+    onStop: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val running by progress.collectAsStateWithLifecycle()
+    val inBackground by minimised.collectAsStateWithLifecycle()
+    val job = running
+    if (inBackground && job != null && job.finishMillis == 0) {
+        TaskBanner(status = job.subtitle?.takeIf { it.isNotBlank() } ?: job.title, onStop = onStop, modifier = modifier)
     }
 }

@@ -335,6 +335,15 @@ fun ScanProApp(
                     }
                 }
 
+                // "Keep using the app" (U30): the "… ready · Open" message of a background tool asks for the Tools tab, where
+                // its result (or the reason it failed) is waiting.
+                val openToolsRequest by viewModel.openToolsRequest.collectAsStateWithLifecycle()
+                LaunchedEffect(openToolsRequest) {
+                    if (!openToolsRequest) return@LaunchedEffect
+                    viewModel.clearOpenToolsRequest()
+                    navController.navigateToTopLevel(ScanProDestinations.TOOLS)
+                }
+
                 // A scan that finished in the background opens by itself only if the user is on a top-level screen. Anywhere else
                 // (editing a document, scanning again) it would pull them away from what they are doing, so it is announced with
                 // an Open button instead.
@@ -393,6 +402,14 @@ fun ScanProApp(
                             )
                         }
                         Box(Modifier.weight(1f).fillMaxSize()) {
+                            // A PDF tool kept running in the background shows as a task banner under every tab's top bar; the Tools
+                            // tab draws the same banner from its own progress, so it is left out there.
+                            val backgroundTool by viewModel.backgroundTool.collectAsStateWithLifecycle()
+                            val toolBanner = backgroundTool?.takeIf { currentRoute != ScanProDestinations.TOOLS }
+                                ?.let { com.example.scanpro.core.designsystem.BackgroundToolBanner(it.status, it.stop) }
+                            androidx.compose.runtime.CompositionLocalProvider(
+                                com.example.scanpro.core.designsystem.LocalBackgroundToolBanner provides toolBanner
+                            ) {
                             ScanProNavHost(
                                 navController = navController,
                                 snackbarHostState = snackbarHostState,
@@ -420,6 +437,7 @@ fun ScanProApp(
                                 takeGooglePages = viewModel::takeGooglePagesToReview,
                                 suggestScanName = viewModel::suggestScanName
                             )
+                            }
                         }
                     }
 

@@ -182,6 +182,11 @@ class AppViewModel @Inject constructor(
     val exportArtifact: StateFlow<ExportArtifact?> = operations.exportArtifact
     val openDocumentRequest: StateFlow<String?> = operations.openDocumentRequest
     val openWhenIdleRequest: StateFlow<String?> = operations.openWhenIdleRequest
+    /** A PDF tool sent to the background: the tabs' task banners show it (see [com.example.scanpro.core.operations.BackgroundTool]). */
+    val backgroundTool: StateFlow<com.example.scanpro.core.operations.BackgroundTool?> = operations.backgroundTool
+    /** The "… ready · Open" message of a background tool asks for the Tools tab. */
+    val openToolsRequest: StateFlow<Boolean> = operations.openToolsRequest
+    fun clearOpenToolsRequest() = operations.clearOpenToolsRequest()
 
     fun showMessage(value: String) = operations.showMessage(value)
     fun showMessage(value: UiMessage) = operations.showMessage(value)

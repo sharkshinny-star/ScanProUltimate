@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- W3-D (U30): a PDF tool kept running in the background; the card's button, and the messages when it ends. -->
+    <string name="ux3_keepusing_button">Keep using the app</string>
+    <!-- %1$s: the name of the file the tool made, without its extension. -->
+    <string name="ux3_keepusing_ready">%1$s ready</string>
+    <string name="ux3_keepusing_open">Open</string>
+    <string name="ux3_keepusing_view">View</string>
+    <string name="ux3_keepusing_question">Your answer is needed</string>
+</resources>

@@ -413,7 +413,24 @@ fun TopBarWithProgress(busy: Boolean, onStop: (() -> Unit)? = null, status: Stri
             // onStop can turn null while the banner is closing: keep the button but do nothing then.
             TaskBanner(status = status, onStop = { onStop?.invoke() }, showStop = canStop)
         }
+        // A PDF tool the person sent to the background shows here too, in every screen that has this bar.
+        BackgroundToolBannerSlot()
     }
+}
+
+/**
+ * A PDF tool sent to the background with "Keep using the app" (U30): the words for the banner and what Stop does. Provided
+ * by the shell around every screen except Tools, which draws the same banner from its own progress; null when none runs.
+ * Read by [TopBarWithProgress] (Home, Files, a document) and [BackgroundToolBannerSlot] (Settings).
+ */
+data class BackgroundToolBanner(val status: String, val onStop: () -> Unit)
+
+val LocalBackgroundToolBanner = androidx.compose.runtime.staticCompositionLocalOf<BackgroundToolBanner?> { null }
+
+/** The banner of a tool kept running in the background, in a tab's top-bar slot: bounded like the task banner itself, nothing when none runs. */
+@Composable
+fun BackgroundToolBannerSlot() {
+    LocalBackgroundToolBanner.current?.let { TaskBanner(status = it.status, onStop = it.onStop) }
 }
 
 /**
