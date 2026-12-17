@@ -176,10 +176,15 @@
     <string name="scan_ev">EV</string>
     <string name="doc_split_position">विभाजन की स्थिति</string>
     <string name="scan_exposure">एक्सपोज़र</string>
-    <string name="scan_id_front_only">सिर्फ़ आगे</string>
+    <string name="scan_id_front_only">एक तरफ़</string>
     <string name="scan_id_both_sides">दोनों तरफ़</string>
     <string name="scan_id_passport">पासपोर्ट</string>
     <string name="scan_id_passport_page">फ़ोटो वाला पेज</string>
+    <string name="scan_id_passport_band">अक्षरों की दो पंक्तियाँ यहाँ</string>
+    <string name="scan_id_passport_add_page">पेज जोड़ें · %2$d में से %1$d</string>
+    <string name="scan_status_passport_saved">पेज सहेजा गया · एक और जोड़ें (%1$d तक) या हो गया पर टैप करें</string>
+    <string name="scan_hint_id_one_side">कार्ड का एक तरफ़; असली रंग बने रहते हैं</string>
+    <string name="scan_hint_id_passport">फ़ोटो वाला पेज और ज़्यादा से ज़्यादा 4 पेज; असली रंग बने रहते हैं</string>
     <string name="scan_id_side_step">%1$s · %3$d में से %2$d</string>
     <string name="scan_book_one_page">एक पेज</string>
     <string name="scan_book_intro_title">किताब स्कैन करना</string>

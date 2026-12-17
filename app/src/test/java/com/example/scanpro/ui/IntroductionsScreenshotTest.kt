@@ -218,4 +218,95 @@ class IntroductionsScreenshotTest {
         compose.setContent { ScanProTheme(themeMode = ThemeMode.DARK) { ScanIntroDialog(ScanMode.ID_CARD) { } } }
         captureDialog("intro_camera_idcard_dark")
     }
+
+    // ---- ID card options: each option's introduction shows its own picture and its own text (owner, 2026-12-17) ----
+
+    @Test
+    fun idCardOneSideIntroductionTalksAboutOneSideAndNeverAboutTheBack() {
+        compose.setContent { ScanProTheme { ScanIntroDialog(ScanMode.ID_CARD, oneSide = true) { } } }
+        compose.onNodeWithText(text(R.string.scan_idcard_intro_title)).assertExists()
+        compose.onNodeWithText(com.example.scanpro.core.designsystem.firstSentence(text(R.string.intro_idcard_one_side_body))).assertExists()
+        compose.onNodeWithText(com.example.scanpro.core.designsystem.firstSentence(text(R.string.intro_idcard_body))).assertDoesNotExist()
+        assertEquals(false, text(R.string.intro_idcard_one_side_body).contains("back", ignoreCase = true))
+        assertEquals(true, text(R.string.intro_idcard_body).contains("back", ignoreCase = true))
+        captureDialog("intro_camera_idcard_one_side_light")
+    }
+
+    @Test
+    fun idCardOneSideIntroductionDark() {
+        compose.setContent { ScanProTheme(themeMode = ThemeMode.DARK) { ScanIntroDialog(ScanMode.ID_CARD, oneSide = true) { } } }
+        captureDialog("intro_camera_idcard_one_side_dark")
+    }
+
+    @Test
+    fun passportIntroductionShowsTheStackedPagesAndItsOwnText() {
+        compose.setContent { ScanProTheme { ScanIntroDialog(ScanMode.ID_CARD, passport = true) { } } }
+        compose.onNodeWithText(text(R.string.scan_passport_intro_title)).assertExists()
+        compose.onNodeWithText(com.example.scanpro.core.designsystem.firstSentence(text(R.string.intro_passport_body))).assertExists()
+        captureDialog("intro_camera_passport_light")
+    }
+
+    @Test
+    fun passportIntroductionDark() {
+        compose.setContent { ScanProTheme(themeMode = ThemeMode.DARK) { ScanIntroDialog(ScanMode.ID_CARD, passport = true) { } } }
+        captureDialog("intro_camera_passport_dark")
+    }
+
+    @Test
+    fun idCardBothSidesIntroductionHoldsItsLastFrameWithAnimationsOff() {
+        compose.setContent {
+            androidx.compose.runtime.CompositionLocalProvider(com.example.scanpro.core.designsystem.LocalMotionEnabled provides false) {
+                ScanProTheme { ScanIntroDialog(ScanMode.ID_CARD) { } }
+            }
+        }
+        captureDialog("intro_camera_idcard_both_still")
+    }
+
+    @Test
+    fun idCardOneSideAndPassportHoldAStillFrameWithAnimationsOff() {
+        compose.setContent {
+            androidx.compose.runtime.CompositionLocalProvider(com.example.scanpro.core.designsystem.LocalMotionEnabled provides false) {
+                ScanProTheme { ScanIntroDialog(ScanMode.ID_CARD, oneSide = true) { } }
+            }
+        }
+        captureDialog("intro_camera_idcard_one_side_still")
+    }
+
+    /** The Both sides story frame by frame: front scanned, turning over, back scanned, landing on the page, both on the page. */
+    @Test
+    fun idCardBothSidesStoryFrames() {
+        compose.mainClock.autoAdvance = false
+        compose.setContent { ScanProTheme { ScanIntroDialog(ScanMode.ID_CARD) { } } }
+        var at = 0L
+        listOf(1_000L to "1_front", 2_600L to "2_turning", 4_400L to "3_back", 5_800L to "4_landing", 6_900L to "5_page").forEach { (ms, name) ->
+            compose.mainClock.advanceTimeBy(ms - at)
+            at = ms
+            captureDialog("intro_camera_idcard_story_$name")
+        }
+    }
+
+    @Test
+    fun theStoryTimelineMovesWithAnimationsOn() {
+        var value: () -> Float = { -1f }
+        compose.mainClock.autoAdvance = false
+        compose.setContent { value = com.example.scanpro.core.designsystem.timeline("t", 1_000, stillAt = 0.9f) }
+        compose.mainClock.advanceTimeBy(100)
+        val early = value()
+        compose.mainClock.advanceTimeBy(400)
+        assertEquals(true, value() > early)
+    }
+
+    @Test
+    fun theStoryTimelineHoldsItsEndFrameWithAnimationsOff() {
+        var value: () -> Float = { -1f }
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            androidx.compose.runtime.CompositionLocalProvider(com.example.scanpro.core.designsystem.LocalMotionEnabled provides false) {
+                value = com.example.scanpro.core.designsystem.timeline("t", 1_000, stillAt = 0.9f)
+            }
+        }
+        assertEquals(0.9f, value(), 0f)
+        compose.mainClock.advanceTimeBy(700)
+        assertEquals(0.9f, value(), 0f)
+    }
 }

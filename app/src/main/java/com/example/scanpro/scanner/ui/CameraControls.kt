@@ -163,11 +163,15 @@ internal fun BottomPill(
 /** One of the mode pills above the shutter. */
 /** One line on what a scan mode does, shown when it is chosen. */
 @StringRes
-internal fun modeHint(mode: ScanMode): Int = when (mode) {
+internal fun modeHint(mode: ScanMode, idKind: IdCardKind = IdCardKind.BOTH_SIDES): Int = when (mode) {
     ScanMode.DOCUMENT -> R.string.scan_hint_document
     ScanMode.RECEIPT -> R.string.scan_hint_receipt
     ScanMode.WHITEBOARD -> R.string.scan_hint_whiteboard
-    ScanMode.ID_CARD -> R.string.scan_hint_id_card
+    ScanMode.ID_CARD -> when (idKind) {
+        IdCardKind.ONE_SIDE -> R.string.scan_hint_id_one_side
+        IdCardKind.BOTH_SIDES -> R.string.scan_hint_id_card
+        IdCardKind.PASSPORT -> R.string.scan_hint_id_passport
+    }
     ScanMode.BOOK -> R.string.scan_hint_book
     ScanMode.TEXT -> R.string.scan_hint_text
 }
@@ -189,7 +193,7 @@ internal fun ModeTab(text: String, selected: Boolean, enabled: Boolean, onClick:
         Modifier
             .bringIntoViewRequester(intoView)
             // As wide as the label: a fillMaxWidth underline in a plain Row otherwise made the first tab take the whole
-            // row, and "Both sides" was pushed off screen (only "Front only" showed in ID card mode).
+            // row, and "Both sides" was pushed off screen (only "One side" showed in ID card mode).
             .width(IntrinsicSize.Max)
             .heightIn(min = 48.dp)
             .clip(RoundedCornerShape(6.dp))

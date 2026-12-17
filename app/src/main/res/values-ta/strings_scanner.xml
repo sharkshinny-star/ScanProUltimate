@@ -176,10 +176,15 @@
     <string name="scan_ev">EV</string>
     <string name="doc_split_position">பிரிக்கும் இடம்</string>
     <string name="scan_exposure">ஒளிவெளிப்பாடு</string>
-    <string name="scan_id_front_only">முன்பக்கம் மட்டும்</string>
+    <string name="scan_id_front_only">ஒரு பக்கம்</string>
     <string name="scan_id_both_sides">இரு பக்கங்களும்</string>
     <string name="scan_id_passport">கடவுச்சீட்டு</string>
     <string name="scan_id_passport_page">புகைப்படப் பக்கம்</string>
+    <string name="scan_id_passport_band">எழுத்து வரிகள் இரண்டு இங்கே</string>
+    <string name="scan_id_passport_add_page">பக்கம் சேர் · %2$d இல் %1$d</string>
+    <string name="scan_status_passport_saved">பக்கம் சேமிக்கப்பட்டது · மேலும் ஒன்றைச் சேர்க்கவும் (%1$d வரை) அல்லது முடிந்தது என்பதைத் தட்டவும்</string>
+    <string name="scan_hint_id_one_side">அட்டையின் ஒரு பக்கம்; உண்மையான நிறங்கள் அப்படியே</string>
+    <string name="scan_hint_id_passport">புகைப்படப் பக்கம், மேலும் 4 பக்கங்கள் வரை; உண்மையான நிறங்கள் அப்படியே</string>
     <string name="scan_id_side_step">%1$s · %3$d-இல் %2$d</string>
     <string name="scan_book_one_page">ஒரு பக்கம்</string>
     <string name="scan_book_intro_title">புத்தகத்தை ஸ்கேன் செய்தல்</string>

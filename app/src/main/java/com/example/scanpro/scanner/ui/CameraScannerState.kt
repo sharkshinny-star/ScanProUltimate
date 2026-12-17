@@ -179,10 +179,17 @@ internal class CameraScannerState(
     /** "Try now" on the Document explainer: the built-in sample page goes through the normal review. Not saved. */
     var trySample by mutableStateOf(false)
 
-    /** How many pages this session takes: one for a retake of a saved page, two for both sides of an ID card. */
+    /**
+     * How many pages this session takes: one for a retake of a saved page, two for both sides of an ID card, up to four
+     * for a passport (the data page, then "Add page" for the first and last pages that embassies ask for).
+     */
     fun pageLimit(retakeOfPage: Int?): Int = when {
         retakeOfPage != null -> 1
-        scanMode == ScanMode.ID_CARD -> if (idKind == IdCardKind.BOTH_SIDES && idComposite == null) 2 else 1
+        scanMode == ScanMode.ID_CARD -> when (idKind) {
+            IdCardKind.BOTH_SIDES -> if (idComposite == null) 2 else 1
+            IdCardKind.PASSPORT -> IdCardKind.PASSPORT_MAX_PAGES
+            IdCardKind.ONE_SIDE -> 1
+        }
         else -> MAX_SCAN_SESSION_PAGES
     }
 
@@ -225,12 +232,23 @@ internal class CameraScannerState(
 
     /**
      * Shows the current mode's first-use explainer if it has not been shown before (here or in an earlier session).
-     * F512: Passport has its own explainer (the photo page); the ID card one shows the card's two sides.
+     * F512: Passport has its own explainer (the photo page); the ID card one shows the card's two sides, and One side has
+     * its own (one card, scanned once), so each option's first-use picture matches what it does.
      */
     fun offerIntro() {
-        val passport = scanMode == ScanMode.ID_CARD && idKind == IdCardKind.PASSPORT
-        val key = if (passport) PASSPORT_INTRO_KEY else scanMode.introPrefKey()
-        val name = if (passport) PASSPORT_INTRO else scanMode.name
+        val idCard = scanMode == ScanMode.ID_CARD
+        val passport = idCard && idKind == IdCardKind.PASSPORT
+        val oneSide = idCard && idKind == IdCardKind.ONE_SIDE
+        val key = when {
+            passport -> PASSPORT_INTRO_KEY
+            oneSide -> ID_ONE_SIDE_INTRO_KEY
+            else -> scanMode.introPrefKey()
+        }
+        val name = when {
+            passport -> PASSPORT_INTRO
+            oneSide -> ID_ONE_SIDE_INTRO
+            else -> scanMode.name
+        }
         if (key != null && name !in introShownFor && !prefs.getBoolean(key, false)) {
             introShownFor = introShownFor + name
             introMode = name

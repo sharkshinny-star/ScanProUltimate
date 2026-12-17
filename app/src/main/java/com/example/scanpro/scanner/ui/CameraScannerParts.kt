@@ -136,6 +136,7 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.Observer
 import com.example.scanpro.core.designsystem.IdCardArt
+import com.example.scanpro.core.designsystem.IdCardOneSideArt
 import com.example.scanpro.core.designsystem.IllustratedDialog
 import com.example.scanpro.core.designsystem.OpenBookArt
 import com.example.scanpro.core.designsystem.PassportArt
@@ -237,9 +238,13 @@ internal const val PASSPORT_INTRO_KEY = "passport_intro_off"
 /** The intro shown for Passport, stored where a [ScanMode] name would be. */
 internal const val PASSPORT_INTRO = "PASSPORT"
 
+/** ID card, One side: a card scanned once, with no flip and no back, so it has its own first-use explainer. */
+internal const val ID_ONE_SIDE_INTRO_KEY = "id_one_side_intro_off"
+internal const val ID_ONE_SIDE_INTRO = "ID_ONE_SIDE"
+
 /** Settings > Show introductions again (F146): the mode explainers show again even where "Don't remind me again" was ticked. */
 internal fun resetScanIntros(context: Context) {
-    val keys = ScanMode.entries.mapNotNull { it.introPrefKey() } + PASSPORT_INTRO_KEY
+    val keys = ScanMode.entries.mapNotNull { it.introPrefKey() } + PASSPORT_INTRO_KEY + ID_ONE_SIDE_INTRO_KEY
     ScannerPrefs(context).remove(keys)
 }
 
@@ -250,10 +255,18 @@ internal fun resetScanIntros(context: Context) {
  * book with the A / B halves the viewfinder shows. Each shows once (remembered the moment it appears), with no tick box.
  */
 @Composable
-internal fun ScanIntroDialog(mode: ScanMode, onTry: (() -> Unit)? = null, passport: Boolean = false, onStart: () -> Unit) {
+internal fun ScanIntroDialog(
+    mode: ScanMode,
+    onTry: (() -> Unit)? = null,
+    passport: Boolean = false,
+    /** ID card, One side: the picture shows one card scanned once; the text does not mention a back. */
+    oneSide: Boolean = false,
+    onStart: () -> Unit
+) {
     val sample = mode != ScanMode.BOOK && mode != ScanMode.ID_CARD
     val (title, body) = when {
         passport -> R.string.scan_passport_intro_title to R.string.intro_passport_body
+        oneSide -> R.string.scan_idcard_intro_title to R.string.intro_idcard_one_side_body
         else -> when (mode) {
         ScanMode.BOOK -> R.string.scan_book_intro_title to R.string.intro_book_body
         ScanMode.ID_CARD -> R.string.scan_idcard_intro_title to R.string.intro_idcard_body
@@ -270,6 +283,7 @@ internal fun ScanIntroDialog(mode: ScanMode, onTry: (() -> Unit)? = null, passpo
             val art = Modifier.fillMaxSize()
             when {
                 passport -> PassportArt(art)
+                oneSide -> IdCardOneSideArt(frontLabel, art)
                 else -> when (mode) {
                 ScanMode.BOOK -> OpenBookArt(art)
                 ScanMode.ID_CARD -> IdCardArt(frontLabel, backLabel, art)

@@ -366,4 +366,35 @@ class CameraScannerStateTest {
         assertNull(qr.idComposite)
         assertNull(qr.introMode)
     }
+
+    @Test
+    fun `a passport takes up to four pages, a card one or two`() {
+        val state = newState()
+        state.selectScanMode(ScanMode.ID_CARD)
+        state.selectIdKind(IdCardKind.PASSPORT)
+        assertEquals(4, IdCardKind.PASSPORT_MAX_PAGES)
+        assertEquals(IdCardKind.PASSPORT_MAX_PAGES, state.pageLimit(retakeOfPage = null))
+        assertEquals("a retake is one page, whatever the kind", 1, state.pageLimit(retakeOfPage = 0))
+        state.selectIdKind(IdCardKind.ONE_SIDE)
+        assertEquals(1, state.pageLimit(retakeOfPage = null))
+        state.selectIdKind(IdCardKind.BOTH_SIDES)
+        assertEquals(2, state.pageLimit(retakeOfPage = null))
+    }
+
+    @Test
+    fun `One side has its own explainer, shown once, apart from Both sides and Passport`() {
+        val state = newState()
+        state.selectScanMode(ScanMode.ID_CARD)
+        state.selectIdKind(IdCardKind.ONE_SIDE)
+        state.offerIntro()
+        assertEquals(ID_ONE_SIDE_INTRO, state.introMode)
+        assertTrue(prefs.getBoolean(ID_ONE_SIDE_INTRO_KEY, false))
+        state.introMode = null
+        state.offerIntro()
+        assertNull("shown once", state.introMode)
+        // Both sides still has its own, not yet shown.
+        state.selectIdKind(IdCardKind.BOTH_SIDES)
+        state.offerIntro()
+        assertEquals("ID_CARD", state.introMode)
+    }
 }

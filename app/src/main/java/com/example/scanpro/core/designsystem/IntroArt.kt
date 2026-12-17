@@ -86,6 +86,30 @@ internal fun loop(label: String, millis: Int = 2_400): () -> Float {
     return { value.value }
 }
 
+/**
+ * A one-way timeline 0..1 that restarts after [millis], for a picture that tells a short story (a card scanned, turned
+ * over, scanned again, then both put on one page). With animations off no transition runs and it holds [stillAt], the
+ * frame that tells the end of the story.
+ */
+@Composable
+internal fun timeline(label: String, millis: Int, stillAt: Float): () -> Float {
+    if (!rememberMotionEnabled()) return { stillAt }
+    val transition = rememberInfiniteTransition(label = label)
+    val value = transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(millis, easing = androidx.compose.animation.core.LinearEasing), RepeatMode.Restart),
+        label = label
+    )
+    return { value.value }
+}
+
+/** 0..1 progress of [p] through the span [from] to [to] (clamped). */
+internal fun span(p: Float, from: Float, to: Float): Float = ((p - from) / (to - from)).coerceIn(0f, 1f)
+
+/** Smooth start and end for a 0..1 progress. */
+internal fun smooth(t: Float): Float = t * t * (3f - 2f * t)
+
 // ---------------------------------------------------------------------------------------------------------------
 // Scenes
 // ---------------------------------------------------------------------------------------------------------------
@@ -134,36 +158,115 @@ fun SampleDocumentArt(modifier: Modifier = Modifier, dark: Boolean = false) {
     }
 }
 
-/** ID card mode: the front (green "ID CARD" header, photo, chip) and the back (barcode, MRZ) side by side. */
+/** The "Front" / "Back" pill above a card, as the viewfinder's label. */
+private fun DrawScope.drawSideLabel(measurer: TextMeasurer, label: String, card: Rect, alpha: Float = 1f) {
+    if (alpha <= 0.01f) return
+    val cardH = card.height
+    val labelCentre = Offset(card.center.x, card.top - cardH * 0.2f)
+    val laid = measurer.measure(label, TextStyle(fontSize = (cardH * 0.13f).toSp(), fontWeight = FontWeight.Bold, color = Color.White.copy(alpha = alpha)))
+    val pill = Size(laid.size.width + cardH * 0.22f, laid.size.height + cardH * 0.06f)
+    drawRoundRect(Color.Black.copy(alpha = 0.45f * alpha), Offset(labelCentre.x - pill.width / 2f, labelCentre.y - pill.height / 2f), pill, CornerRadius(pill.height / 2f))
+    drawText(laid, topLeft = Offset(labelCentre.x - laid.size.width / 2f, labelCentre.y - laid.size.height / 2f))
+}
+
+/**
+ * ID card mode, One side: one card (the front) on the desk, labelled "Front", with the brackets locking on and the scan
+ * line passing over it once per loop. No second card, no turning over: One side takes the card once.
+ */
 @Composable
-fun IdCardArt(frontLabel: String, backLabel: String, modifier: Modifier = Modifier) {
+fun IdCardOneSideArt(frontLabel: String, modifier: Modifier = Modifier) {
     val measurer = rememberTextMeasurer()
-    val beamLoop = loop("idCard", 2_600)
+    val beamLoop = loop("idOneSide", 2_600)
     Canvas(modifier.fillMaxSize()) {
         val beam = beamLoop()
         drawDesk(dark = true)
-        val gap = size.width * 0.05f
-        val cardW = min((size.width - gap * 3f) / 2f, size.height * 0.62f / 0.63f)
+        val cardW = min(size.width * 0.62f, size.height * 0.62f / 0.63f)
         val cardH = cardW * 0.63f
-        val top = (size.height - cardH) / 2f + size.height * 0.06f
-        val left = (size.width - cardW * 2 - gap) / 2f
-        val front = Rect(Offset(left, top), Size(cardW, cardH))
-        val back = Rect(Offset(left + cardW + gap, top), Size(cardW, cardH))
-        listOf(front to frontLabel, back to backLabel).forEach { (rect, label) ->
-            drawPaperShadow(rect, cardW * 0.03f)
-            val labelCentre = Offset(rect.center.x, rect.top - cardH * 0.2f)
-            val laid = measurer.measure(label, TextStyle(fontSize = (cardH * 0.13f).toSp(), fontWeight = FontWeight.Bold, color = Color.White))
-            val pill = Size(laid.size.width + cardH * 0.22f, laid.size.height + cardH * 0.06f)
-            drawRoundRect(Color.Black.copy(alpha = 0.45f), Offset(labelCentre.x - pill.width / 2f, labelCentre.y - pill.height / 2f), pill, CornerRadius(pill.height / 2f))
-            drawText(laid, topLeft = Offset(labelCentre.x - laid.size.width / 2f, labelCentre.y - laid.size.height / 2f))
-        }
-        drawIdFront(front, measurer)
-        drawIdBack(back, measurer)
-        // The scan line passes over the front, then the back.
-        val target = if (beam < 0.5f) front else back
-        drawScanBeam(target, if (beam < 0.5f) beam * 2f else (beam - 0.5f) * 2f)
+        val card = Rect(Offset((size.width - cardW) / 2f, (size.height - cardH) / 2f + size.height * 0.08f), Size(cardW, cardH))
+        drawPaperShadow(card, cardW * 0.03f)
+        drawSideLabel(measurer, frontLabel, card)
+        drawIdFront(card, measurer)
+        drawScanBeam(card, beam)
+        drawBrackets(card.inflate(cardW * 0.03f), cardW * 0.1f, 3.5.dp.toPx(), lerpColour(Color.White.copy(alpha = 0.6f), ScanBlue, beam))
     }
 }
+
+/**
+ * ID card mode, Both sides: the front is scanned, the card turns over and the back is scanned, then both land on one
+ * page, front above back (as [com.example.scanpro.scanner.IdCardComposer] makes it). With animations off the picture holds
+ * its last frame: both sides on the page.
+ */
+@Composable
+fun IdCardArt(frontLabel: String, backLabel: String, modifier: Modifier = Modifier) {
+    val measurer = rememberTextMeasurer()
+    val story = timeline("idCard", 7_200, stillAt = ID_BOTH_STILL)
+    Canvas(modifier.fillMaxSize()) {
+        val p = story()
+        drawDesk(dark = true)
+        // Where the card lies while it is scanned, and where each side lands on the page.
+        val cardW = min(size.width * 0.5f, size.height * 0.56f / 0.63f)
+        val cardH = cardW * 0.63f
+        val centre = Rect(Offset((size.width - cardW) / 2f, (size.height - cardH) / 2f + size.height * 0.06f), Size(cardW, cardH))
+        val pageH = size.height * 0.88f
+        val pageW = min(pageH / 1.414f, size.width * 0.7f)
+        val page = Rect(Offset((size.width - pageW) / 2f, (size.height - pageH) / 2f + size.height * 0.02f), Size(pageW, pageH))
+        val slotW = pageW * 0.84f
+        val slotH = slotW * 0.63f
+        val gap = pageH * 0.04f
+        val slotTop = page.top + (pageH - slotH * 2f - gap) / 2f
+        val frontSlot = Rect(Offset(page.left + (pageW - slotW) / 2f, slotTop), Size(slotW, slotH))
+        val backSlot = Rect(Offset(frontSlot.left, slotTop + slotH + gap), Size(slotW, slotH))
+
+        val landing = smooth(span(p, ID_BOTH_LAND_FROM, ID_BOTH_LAND_TO))
+        // The page fades in under the cards as they leave the desk.
+        if (landing > 0.01f) {
+            drawRoundRect(Color.Black.copy(alpha = 0.18f * landing), Offset(page.left, page.top + pageW * 0.02f), page.size, CornerRadius(pageW * 0.03f))
+            drawRoundRect(Paper.copy(alpha = landing), page.topLeft, page.size, CornerRadius(pageW * 0.03f))
+            drawRoundRect(PaperEdge.copy(alpha = landing), page.topLeft, page.size, CornerRadius(pageW * 0.03f), style = Stroke(pageW * 0.008f))
+        }
+        fun mix(from: Rect, to: Rect, t: Float) = Rect(
+            Offset(from.left + (to.left - from.left) * t, from.top + (to.top - from.top) * t),
+            Size(from.width + (to.width - from.width) * t, from.height + (to.height - from.height) * t)
+        )
+        val turn = span(p, ID_BOTH_FLIP_FROM, ID_BOTH_FLIP_TO)
+        val showsBack = p >= (ID_BOTH_FLIP_FROM + ID_BOTH_FLIP_TO) / 2f
+        val frontScan = span(p, 0f, ID_BOTH_FLIP_FROM)
+        val backScan = span(p, ID_BOTH_FLIP_TO, ID_BOTH_LAND_FROM)
+
+        if (p < ID_BOTH_LAND_FROM) {
+            // One card on the desk: the front, then turning over, then the back.
+            val card = centre
+            val scaleX = if (turn in 0.001f..0.999f) kotlin.math.abs(kotlin.math.cos(turn * Math.PI.toFloat())).coerceAtLeast(0.02f) else 1f
+            withTransform({ scale(scaleX, 1f, card.center) }) {
+                drawPaperShadow(card, cardW * 0.03f)
+                if (showsBack) drawIdBack(card, measurer) else drawIdFront(card, measurer)
+            }
+            // The label follows the side shown, and fades while the card is edge-on.
+            val labelAlpha = if (turn in 0.001f..0.999f) kotlin.math.abs(turn * 2f - 1f) else 1f
+            drawSideLabel(measurer, if (showsBack) backLabel else frontLabel, card, labelAlpha)
+            val scanning = if (!showsBack) frontScan.takeIf { turn <= 0.001f } else backScan.takeIf { turn >= 0.999f }
+            if (scanning != null && scanning > 0f && scanning < 1f) {
+                drawScanBeam(card, scanning)
+                drawBrackets(card.inflate(cardW * 0.03f), cardW * 0.1f, 3.5.dp.toPx(), lerpColour(Color.White.copy(alpha = 0.6f), ScanBlue, scanning))
+            }
+        } else {
+            // Both sides slide from the desk spot onto the page: front above, back below.
+            val front = mix(centre, frontSlot, landing)
+            val back = mix(centre, backSlot, landing)
+            drawPaperShadow(front, front.width * 0.02f)
+            drawIdFront(front, measurer)
+            drawPaperShadow(back, back.width * 0.02f)
+            drawIdBack(back, measurer)
+        }
+    }
+}
+
+/** Both sides: the story's moments, as shares of its length, and the frame held when animations are off (both on the page). */
+private const val ID_BOTH_FLIP_FROM = 0.30f
+private const val ID_BOTH_FLIP_TO = 0.44f
+private const val ID_BOTH_LAND_FROM = 0.72f
+private const val ID_BOTH_LAND_TO = 0.88f
+private const val ID_BOTH_STILL = 0.95f
 
 /**
  * Book mode: an open book held flat by two hands on the desk, the spine marked with a dashed line and the halves
@@ -195,8 +298,10 @@ fun OpenBookArt(modifier: Modifier = Modifier, leftFirst: Boolean = true) {
 }
 
 /**
- * ID card mode, Passport (F512): an open passport on the desk, the photo page on the right with its photo, details and the
- * two machine-readable lines at the bottom, the brackets and scan line on that page only (the page the camera keeps).
+ * ID card mode, Passport: an open passport held upright on the desk, the pages stacked as in the camera's guide. The
+ * facing page lies above (faintly dimmed, a dashed outline: it is not kept), the fold runs between, and the photo page
+ * below carries its photo, details and the two machine-readable lines in a dashed band, with the brackets and the scan
+ * line on that page only (the page the camera keeps).
  */
 @Composable
 fun PassportArt(modifier: Modifier = Modifier) {
@@ -205,21 +310,30 @@ fun PassportArt(modifier: Modifier = Modifier) {
     Canvas(modifier.fillMaxSize()) {
         val beam = beamLoop()
         drawDesk(dark = true)
-        val pageW = min(size.width * 0.4f, size.height * 0.62f / 0.7f)
-        val pageH = pageW * 0.7f
-        val top = (size.height - pageH) / 2f + size.height * 0.04f
-        val left = (size.width - pageW * 2f) / 2f
-        val cover = Rect(Offset(left - pageW * 0.03f, top - pageW * 0.03f), Size(pageW * 2.06f, pageH + pageW * 0.06f))
+        // Two pages of 125 x 88 mm, one above the other, as tall as the picture allows.
+        val pageW = min(size.width * 0.5f, size.height * 0.84f / (2f * 0.704f))
+        val pageH = pageW * 0.704f
+        val left = (size.width - pageW) / 2f
+        val top = (size.height - pageH * 2f) / 2f
+        val cover = Rect(Offset(left - pageW * 0.03f, top - pageW * 0.03f), Size(pageW * 1.06f, pageH * 2f + pageW * 0.06f))
         drawPaperShadow(cover, pageW * 0.03f)
         drawRoundRect(Color(0xFF1F2A5C), cover.topLeft, cover.size, CornerRadius(pageW * 0.04f))
-        val visa = Rect(Offset(left, top), Size(pageW, pageH))
-        val photoPage = Rect(Offset(left + pageW, top), Size(pageW, pageH))
-        // The facing page: faint visa-page pattern, out of the scan.
-        drawRect(Color(0xFFEDE9DD), visa.topLeft, visa.size)
-        for (i in 1..5) drawCircle(InkFaint.copy(alpha = 0.35f), pageH * 0.09f * i, visa.center, style = Stroke(pageH * 0.008f))
+        val facing = Rect(Offset(left, top), Size(pageW, pageH))
+        val photoPage = Rect(Offset(left, top + pageH), Size(pageW, pageH))
+        // The facing page: faint visa-page pattern, dimmed and dashed, out of the scan.
+        drawRect(Color(0xFFEDE9DD), facing.topLeft, facing.size)
+        clipRect(facing.left, facing.top, facing.right, facing.bottom) {
+            for (i in 1..5) drawCircle(InkFaint.copy(alpha = 0.35f), pageH * 0.09f * i, facing.center, style = Stroke(pageH * 0.008f))
+        }
+        drawRect(Color.Black.copy(alpha = 0.28f), facing.topLeft, facing.size)
+        drawRect(
+            Color.White.copy(alpha = 0.6f), facing.topLeft, facing.size,
+            style = Stroke(pageW * 0.012f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(pageW * 0.05f, pageW * 0.035f)))
+        )
         // The photo page.
         drawRect(Brush.linearGradient(listOf(Color(0xFFF7F4EA), Color(0xFFE7EEF3)), photoPage.topLeft, photoPage.bottomRight), photoPage.topLeft, photoPage.size)
-        drawLine(Color.Black.copy(alpha = 0.18f), Offset(photoPage.left, top), Offset(photoPage.left, photoPage.bottom), pageW * 0.012f)
+        // The fold between the two pages.
+        drawLine(Color.Black.copy(alpha = 0.22f), Offset(left, photoPage.top), Offset(left + pageW, photoPage.top), pageW * 0.012f)
         val w = photoPage.width
         val h = photoPage.height
         drawCentredText(measurer, "PASSPORT", Offset(photoPage.left + w * 0.5f, photoPage.top + h * 0.09f), h * 0.08f, Color(0xFF1F2A5C), FontWeight.Black)
@@ -235,15 +349,20 @@ fun PassportArt(modifier: Modifier = Modifier) {
             drawRoundRect(Ink, Offset(x, y + bar * 1.0f), Size(w * fraction, bar * 0.9f), CornerRadius(bar))
             y += bar * 2.7f
         }
-        // The two machine-readable lines.
+        // The two machine-readable lines, in the dashed band (the bottom quarter of the page) the guide marks.
         val mrzHeight = h * 0.07f
         listOf("P<IND<<SAMPLE<<NAME<<<<<<<<<<<", "X0000000<0IND0001017M3001017<<<").forEachIndexed { i, line ->
             drawCentredText(
                 measurer, line, Offset(photoPage.center.x, photoPage.bottom - h * (0.2f - i * 0.1f)), mrzHeight, Ink, FontWeight.Medium, FontFamily.Monospace
             )
         }
+        val band = Rect(Offset(photoPage.left + w * 0.05f, photoPage.top + h * 0.74f), Size(w * 0.9f, h * 0.2f))
+        drawRoundRect(
+            ScanBlue.copy(alpha = 0.55f + 0.35f * beam), band.topLeft, band.size, CornerRadius(h * 0.03f),
+            style = Stroke(h * 0.014f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(h * 0.05f, h * 0.035f)))
+        )
         drawScanBeam(photoPage, beam)
-        drawBrackets(photoPage.inflate(w * 0.04f), w * 0.12f, 3.5.dp.toPx(), lerpColour(Color.White.copy(alpha = 0.6f), ScanBlue, beam))
+        drawBrackets(photoPage.inflate(w * 0.03f), w * 0.1f, 3.5.dp.toPx(), lerpColour(Color.White.copy(alpha = 0.6f), ScanBlue, beam))
     }
 }
 

@@ -20,6 +20,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredHeight
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -181,31 +184,53 @@ internal fun QrViewfinder(hint: String, motion: Boolean) {
     }
 }
 
-/** The ID card guide's rectangle in a camera area of [width] x [height] px: card-shaped, a little above centre. */
-internal fun idCardFrame(width: Float, height: Float, density: Float, heightRatio: Float = IdCardKind.ID1_RATIO): FrameRect {
+/**
+ * The ID card guide's rectangle in a camera area of [width] x [height] px: card-shaped, a little above centre. This is
+ * the window that is kept. With [aboveShare] above 0 (Passport) the guide is the whole open booklet held upright: the
+ * kept window is its lower half and the facing page, [aboveShare] window-heights tall, lies above it, so the window sits
+ * lower and the whole booklet still fits the area.
+ */
+internal fun idCardFrame(
+    width: Float,
+    height: Float,
+    density: Float,
+    heightRatio: Float = IdCardKind.ID1_RATIO,
+    aboveShare: Float = 0f
+): FrameRect {
+    val rows = 1f + aboveShare.coerceAtLeast(0f)
     // 88% of the width, but never taller than ID_GUIDE_MAX_HEIGHT of the area: in landscape a width-led guide was
     // taller than the camera area itself, so its top and bottom (and the Front/Back label) fell off screen (R61).
-    val w = minOf(width * 0.88f, height * ID_GUIDE_MAX_HEIGHT / heightRatio)
+    // A passport booklet is two windows tall, so on a short (landscape) viewfinder it may take more of the height or
+    // it would shrink to a stamp; it is still bounded.
+    val maxHeight = ID_GUIDE_MAX_HEIGHT + (PASSPORT_GUIDE_MAX_HEIGHT - ID_GUIDE_MAX_HEIGHT) * aboveShare.coerceIn(0f, 1f)
+    val w = minOf(width * 0.88f, height * maxHeight / (heightRatio * rows))
     val h = w * heightRatio
     val left = (width - w) / 2f
-    // The 40 dp lift above centre, as far as the area allows: the guide never starts above its top edge.
-    val top = ((height - h) / 2f - 40f * density).coerceAtLeast(0f)
+    // The 40 dp lift above centre, as far as the area allows: the guide never starts above its top edge. A passport's
+    // booklet is tall, so it loses the lift as the facing page grows in: it stays clear of the top bar that way.
+    val lift = 40f * density * (1f - aboveShare.coerceIn(0f, 1f))
+    val top = ((height - h * rows) / 2f - lift).coerceAtLeast(0f) + h * aboveShare.coerceAtLeast(0f)
     return FrameRect(left, top, left + w, top + h)
 }
 
 /**
- * What ID card mode captures. Cards are ID-1 (85.6 x 54 mm); a passport photo page is ID-3 (125 x 88 mm), so its guide
- * is a little taller. Both sides put the front above the back on one page ([IdCardComposer]).
+ * What ID card mode captures. Cards are ID-1 (85.6 x 54 mm); a passport data page is ID-3 (125 x 88 mm), so its window
+ * is a little taller. The passport guide also draws the facing page above the window ([aboveShare]): the open booklet is
+ * held upright, about 125 x 176 mm, and only the lower half (the data page) is kept. Both sides put the front above the
+ * back on one page ([IdCardComposer]); a passport takes up to [PASSPORT_MAX_PAGES] pages, each saved on its own.
  */
-internal enum class IdCardKind(@StringRes val labelRes: Int, val heightRatio: Float) {
+internal enum class IdCardKind(@StringRes val labelRes: Int, val heightRatio: Float, val aboveShare: Float = 0f) {
     ONE_SIDE(R.string.scan_id_front_only, 0.63f),
     BOTH_SIDES(R.string.scan_id_both_sides, 0.63f),
-    PASSPORT(R.string.scan_id_passport, 88f / 125f);
+    PASSPORT(R.string.scan_id_passport, 88f / 125f, aboveShare = 1f);
 
     companion object {
         /** Card height / width. 0.63 rather than 54 / 85.6 so the guide is unchanged from before. */
         const val ID1_RATIO = 0.63f
         const val ID3_RATIO = 88f / 125f
+
+        /** Embassies and visa centres ask for the first and last pages: the data page plus up to three more. */
+        const val PASSPORT_MAX_PAGES = 4
     }
 }
 
@@ -224,7 +249,8 @@ internal fun idCardCrop(
     imageWidth: Int,
     imageHeight: Int,
     density: Float,
-    heightRatio: Float = IdCardKind.ID1_RATIO
+    heightRatio: Float = IdCardKind.ID1_RATIO,
+    aboveShare: Float = 0f
 ): CropQuad? {
     if (viewWidth <= 0f || viewHeight <= 0f || imageWidth <= 0 || imageHeight <= 0) return null
     val scale = minOf(viewWidth / imageWidth, viewHeight / imageHeight)
@@ -232,7 +258,7 @@ internal fun idCardCrop(
     val shownH = imageHeight * scale
     val offX = (viewWidth - shownW) / 2f
     val offY = (viewHeight - shownH) / 2f
-    val frame = idCardFrame(viewWidth, viewHeight, density, heightRatio)
+    val frame = idCardFrame(viewWidth, viewHeight, density, heightRatio, aboveShare)
     fun nx(x: Float) = ((x - offX) / shownW).coerceIn(0f, 1f)
     fun ny(y: Float) = ((y - offY) / shownH).coerceIn(0f, 1f)
     val l = nx(frame.left); val r = nx(frame.right); val t = ny(frame.top); val b = ny(frame.bottom)
@@ -244,18 +270,25 @@ internal fun idCardCrop(
 }
 
 /**
- * Credit-card shaped guide with corner brackets, plus a Front/Back label. Everything outside the guide is blacked
- * out, since only what is inside it is kept (see [idCardCrop]).
+ * Card-shaped guide with corner brackets, plus a Front/Back label. Everything outside the guide is blacked out, since
+ * only what is inside it is kept (see [idCardCrop]). For a passport the guide is the open booklet held upright: the facing
+ * page is a faint dashed outline above the bright window (not kept), the fold runs across between them, and a dashed band
+ * in the window's bottom quarter marks where the two lines of letters go.
  */
 @Composable
-internal fun IdCardFrame(label: String, heightRatio: Float) {
+internal fun IdCardFrame(label: String, kind: IdCardKind) {
     val motion = rememberMotionEnabled()
-    // Switching Front only / Both sides / Passport morphs the guide between the two card shapes instead of
-    // snapping, and the whole guide settles in with a soft spring when the mode opens.
+    // Switching One side / Both sides / Passport morphs the guide between the shapes instead of snapping (the facing
+    // page grows out of the window's top edge), and the whole guide settles in with a soft spring when the mode opens.
     val shownRatio by androidx.compose.animation.core.animateFloatAsState(
-        heightRatio,
+        kind.heightRatio,
         if (motion) spring(dampingRatio = 0.8f, stiffness = 380f) else snap(),
         label = "idRatio"
+    )
+    val shownAbove by androidx.compose.animation.core.animateFloatAsState(
+        kind.aboveShare,
+        if (motion) spring(dampingRatio = 0.9f, stiffness = 380f) else snap(),
+        label = "idAbove"
     )
     var entered by remember { mutableStateOf(!motion) }
     LaunchedEffect(Unit) { entered = true }
@@ -264,15 +297,27 @@ internal fun IdCardFrame(label: String, heightRatio: Float) {
         if (motion) spring(dampingRatio = 0.85f, stiffness = 300f) else snap(),
         label = "idAppear"
     )
+    val facing = shownAbove.coerceIn(0f, 1f)
     Box(Modifier.fillMaxSize().graphicsLayer { alpha = appear }) {
         Canvas(Modifier.fillMaxSize()) {
-            val frame = idCardFrame(size.width, size.height, density, shownRatio)
+            val frame = idCardFrame(size.width, size.height, density, shownRatio, shownAbove)
             val left = frame.left; val top = frame.top; val width = frame.width(); val height = frame.height()
             val radius = 14.dp.toPx()
+            // With a facing page above, the window and the page join along the fold: square corners there.
+            val joined = CornerRadius(radius * (1f - facing))
+            val round = CornerRadius(radius)
+            val window = RoundRect(left, top, left + width, top + height, joined, joined, round, round)
+            val facingHeight = height * shownAbove.coerceAtLeast(0f)
+            val facingTop = top - facingHeight
+            val facingPage = RoundRect(
+                left, facingTop, left + width, top, CornerRadius(radius * facing), CornerRadius(radius * facing),
+                CornerRadius.Zero, CornerRadius.Zero
+            )
             val outside = Path().apply {
                 fillType = PathFillType.EvenOdd
                 addRect(androidx.compose.ui.geometry.Rect(0f, 0f, size.width, size.height))
-                addRoundRect(RoundRect(left, top, left + width, top + height, radius, radius))
+                addRoundRect(window)
+                if (facing > 0.01f) addRoundRect(facingPage)
             }
             drawPath(outside, Color.Black.copy(alpha = 0.88f))
             val arm = 28.dp.toPx()
@@ -285,6 +330,39 @@ internal fun IdCardFrame(label: String, heightRatio: Float) {
             corner(left + width, top, -1f, 1f)
             corner(left, top + height, 1f, -1f)
             corner(left + width, top + height, -1f, -1f)
+            if (facing > 0.01f) {
+                // The facing page is seen through a lighter dim and outlined with dashes: it is there to line the booklet up,
+                // and is not kept. The fold is a thin solid line across the middle of the booklet.
+                drawPath(Path().apply { addRoundRect(facingPage) }, Color.Black.copy(alpha = 0.4f * facing))
+                drawPath(
+                    Path().apply { addRoundRect(facingPage) },
+                    Color.White.copy(alpha = 0.55f * facing),
+                    style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(10.dp.toPx(), 7.dp.toPx())))
+                )
+                drawLine(Color.White.copy(alpha = 0.7f * facing), Offset(left, top), Offset(left + width, top), 1.5.dp.toPx())
+                // The band for the two lines of letters (the machine-readable zone) in the window's bottom quarter, with
+                // faint rows of < marks inside it.
+                val inset = width * PASSPORT_BAND_INSET
+                val band = androidx.compose.ui.geometry.Rect(
+                    left + inset, top + height * PASSPORT_BAND_TOP, left + width - inset, top + height * PASSPORT_BAND_BOTTOM
+                )
+                drawRoundRect(
+                    Color.White.copy(alpha = 0.8f * facing), band.topLeft, band.size, CornerRadius(6.dp.toPx()),
+                    style = Stroke(2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(8.dp.toPx(), 6.dp.toPx())))
+                )
+                val step = 9.dp.toPx()
+                val reach = 3.dp.toPx()
+                val rows = floatArrayOf(0.3f, 0.7f)
+                val count = ((band.width - 16.dp.toPx()) / step).toInt().coerceAtLeast(0)
+                rows.forEach { share ->
+                    val y = band.top + band.height * share
+                    for (i in 0 until count) {
+                        val x = band.left + 8.dp.toPx() + step * i + reach
+                        drawLine(Color.White.copy(alpha = 0.22f * facing), Offset(x, y - reach), Offset(x - reach, y), 1.5.dp.toPx(), StrokeCap.Round)
+                        drawLine(Color.White.copy(alpha = 0.22f * facing), Offset(x - reach, y), Offset(x, y + reach), 1.5.dp.toPx(), StrokeCap.Round)
+                    }
+                }
+            }
         }
         // The hint and the side label sit inside the guide (hint near its top edge, label in its middle), placed from the
         // same geometry as the brackets. They used fixed offsets from the screen and overlapped once the viewfinder got
@@ -293,11 +371,12 @@ internal fun IdCardFrame(label: String, heightRatio: Float) {
         var areaSize by remember { mutableStateOf(IntSize.Zero) }
         Box(Modifier.fillMaxSize().onSizeChanged { areaSize = it })
         if (areaSize.width > 0) {
-            val frame = idCardFrame(areaSize.width.toFloat(), areaSize.height.toFloat(), local.density, shownRatio)
+            val frame = idCardFrame(areaSize.width.toFloat(), areaSize.height.toFloat(), local.density, shownRatio, shownAbove)
             Box(
                 Modifier
                     .offset { IntOffset(frame.left.toInt(), frame.top.toInt()) }
                     .size(with(local) { frame.width().toDp() }, with(local) { frame.height().toDp() })
+                    .testTag("idGuideWindow")
             ) {
                 Text(
                     stringResource(R.string.scan_id_fit_inside),
@@ -317,13 +396,44 @@ internal fun IdCardFrame(label: String, heightRatio: Float) {
                         },
                         label = "idSide"
                     ) { text ->
-                        Text(text, color = Color.White, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 22.dp, vertical = 12.dp))
+                        Text(text, color = Color.White, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 22.dp, vertical = 12.dp))
+                    }
+                }
+                if (facing > 0.01f) {
+                    // "Two lines of letters here", in the dashed band: the same share of the window as the band drawn above.
+                    val bandHeight = with(local) { (frame.height() * (PASSPORT_BAND_BOTTOM - PASSPORT_BAND_TOP)).toDp() }
+                    val bandBottomGap = with(local) { (frame.height() * (1f - PASSPORT_BAND_BOTTOM)).toDp() }
+                    val bandInset = with(local) { (frame.width() * PASSPORT_BAND_INSET).toDp() }
+                    Box(
+                        Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(bottom = bandBottomGap, start = bandInset + 6.dp, end = bandInset + 6.dp)
+                            .requiredHeight(bandHeight)
+                            .graphicsLayer { alpha = facing }
+                            .testTag("idPassportBand"),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            stringResource(R.string.scan_id_passport_band),
+                            color = Color.White,
+                            style = MaterialTheme.typography.labelMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier
+                                .background(Color.Black.copy(alpha = 0.5f), RoundedCornerShape(8.dp))
+                                .padding(horizontal = 8.dp, vertical = 2.dp)
+                        )
                     }
                 }
             }
         }
     }
 }
+
+/** The passport's band for the two lines of letters, as shares of the kept window: its inset from the sides, top and bottom. */
+private const val PASSPORT_BAND_INSET = 0.05f
+private const val PASSPORT_BAND_TOP = 0.74f
+private const val PASSPORT_BAND_BOTTOM = 0.94f
 
 /**
  * Spirit level: the bubble drifts with the phone's lean and the ring turns mint when the phone is flat
@@ -438,3 +548,6 @@ private fun CropQuad.asList() = listOf(topLeft, topRight, bottomRight, bottomLef
 
 /** The ID card guide takes at most this share of the camera area's height, leaving room for its label. */
 private const val ID_GUIDE_MAX_HEIGHT = 0.72f
+
+/** The most of the viewfinder height the whole passport booklet (facing page and data page) may take. */
+internal const val PASSPORT_GUIDE_MAX_HEIGHT = 0.92f

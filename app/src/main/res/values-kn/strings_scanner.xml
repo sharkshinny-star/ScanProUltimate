@@ -176,10 +176,15 @@
     <string name="scan_ev">EV</string>
     <string name="doc_split_position">ವಿಭಜನೆ ಸ್ಥಾನ</string>
     <string name="scan_exposure">ಎಕ್ಸ್‌ಪೋಸರ್</string>
-    <string name="scan_id_front_only">ಮುಂಭಾಗ ಮಾತ್ರ</string>
+    <string name="scan_id_front_only">ಒಂದು ಬದಿ</string>
     <string name="scan_id_both_sides">ಎರಡೂ ಬದಿ</string>
     <string name="scan_id_passport">ಪಾಸ್‌ಪೋರ್ಟ್</string>
     <string name="scan_id_passport_page">ಫೋಟೋ ಪುಟ</string>
+    <string name="scan_id_passport_band">ಅಕ್ಷರಗಳ ಎರಡು ಸಾಲುಗಳು ಇಲ್ಲಿ</string>
+    <string name="scan_id_passport_add_page">ಪುಟ ಸೇರಿಸಿ · %2$d ರಲ್ಲಿ %1$d</string>
+    <string name="scan_status_passport_saved">ಪುಟ ಉಳಿಸಲಾಗಿದೆ · ಇನ್ನೊಂದು ಸೇರಿಸಿ (%1$d ವರೆಗೆ) ಅಥವಾ ಮುಗಿದಿದೆ ಟ್ಯಾಪ್ ಮಾಡಿ</string>
+    <string name="scan_hint_id_one_side">ಕಾರ್ಡ್‌ನ ಒಂದು ಬದಿ; ನಿಜವಾದ ಬಣ್ಣಗಳು ಉಳಿಯುತ್ತವೆ</string>
+    <string name="scan_hint_id_passport">ಫೋಟೋ ಪುಟ, ಜೊತೆಗೆ 4 ಪುಟಗಳವರೆಗೆ; ನಿಜವಾದ ಬಣ್ಣಗಳು ಉಳಿಯುತ್ತವೆ</string>
     <string name="scan_id_side_step">%1$s · %3$d ರಲ್ಲಿ %2$d</string>
     <string name="scan_book_one_page">ಒಂದು ಪುಟ</string>
     <string name="scan_book_intro_title">ಪುಸ್ತಕ ಸ್ಕ್ಯಾನ್</string>

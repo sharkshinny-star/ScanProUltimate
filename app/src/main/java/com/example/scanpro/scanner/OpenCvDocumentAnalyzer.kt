@@ -40,6 +40,13 @@ class OpenCvDocumentAnalyzer(
     @Volatile
     var autoCaptureEnabled: Boolean = true
 
+    /**
+     * ID card mode: where the guide lies, read for each frame (the view can change size). Auto-capture in that mode waits
+     * for an outline that fits it; null (not yet measured) takes nothing.
+     */
+    @Volatile
+    internal var idGuide: (() -> IdGuideSpec?)? = null
+
     /** False while nothing is shown for the result (No-detect mode, review step): frames are dropped unread. */
     @Volatile
     var enabled: Boolean = true
@@ -201,7 +208,8 @@ class OpenCvDocumentAnalyzer(
                     stable = stable,
                     autoCaptureEnabled = autoCaptureEnabled,
                     signature = { quad?.let { runCatching { PageSignature.of(gray, it) }.getOrNull() } },
-                    sharpEnough = { SharpnessGate.shouldFire(recentBlur, result.blurScore) }
+                    sharpEnough = { SharpnessGate.shouldFire(recentBlur, result.blurScore) },
+                    fitsGuide = idGuideAllowsCapture(mode, idGuide?.invoke(), result.frameWidth, result.frameHeight, quad)
                 )
                 // The same page back in view (put down and picked up, or never moved) is not captured twice.
                 if (decision.duplicate) result = result.copy(guidance = Guidance.SAME_PAGE)

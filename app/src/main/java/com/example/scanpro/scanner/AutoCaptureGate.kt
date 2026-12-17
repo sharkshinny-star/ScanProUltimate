@@ -61,7 +61,9 @@ internal class AutoCaptureGate(private val pageTurn: PageTurnDetector = PageTurn
 
     /**
      * One analysed frame. [signature] is computed at most once, and only when needed (while disarmed, or a
-     * candidate). [sharpEnough] is asked only for a candidate that is not a duplicate.
+     * candidate). [sharpEnough] is asked only for a candidate that is not a duplicate. [fitsGuide] is false in ID card
+     * mode while the card or page outline does not fit the guide (see [idGuideAllowsCapture]): no candidate then, however
+     * steady the outline; every other mode passes true.
      */
     fun onFrame(
         now: Long,
@@ -72,6 +74,7 @@ internal class AutoCaptureGate(private val pageTurn: PageTurnDetector = PageTurn
         autoCaptureEnabled: Boolean,
         signature: () -> FloatArray?,
         sharpEnough: () -> Boolean,
+        fitsGuide: Boolean = true,
     ): Decision {
         // M2: a mode change forgets the turn being watched; the old spread says nothing about the new mode.
         if (mode != lastMode) {
@@ -114,7 +117,7 @@ internal class AutoCaptureGate(private val pageTurn: PageTurnDetector = PageTurn
             previousSignature = current
             if (!armed && pageTurn.update(now, from, since)) armed = true
         }
-        val candidate = autoCaptureEnabled && armed && stable && isReady && sinceLastCapture(now) > cooldownMs(mode)
+        val candidate = autoCaptureEnabled && armed && stable && isReady && fitsGuide && sinceLastCapture(now) > cooldownMs(mode)
         var duplicate = false
         if (candidate) {
             val current = if (quad != null) sig() else null
@@ -167,4 +170,37 @@ internal fun averageCornerMovement(a: CropQuad, b: CropQuad): Float {
     )
     return (pairs.sumOf { (p1, p2) -> hypot((p1.x - p2.x).toDouble(), (p1.y - p2.y).toDouble()) } / pairs.size)
         .toFloat()
+}
+
+/**
+ * Where the ID card guide lies in the camera view: what [idCardCrop] needs besides the analysed frame's size. The camera
+ * screen hands it to the analyser, which cannot see the view.
+ */
+internal data class IdGuideSpec(
+    val viewWidth: Float,
+    val viewHeight: Float,
+    val density: Float,
+    val heightRatio: Float,
+    val aboveShare: Float
+)
+
+/**
+ * ID card mode's part of the auto-capture rule: the card or page outline [quad] (0..1 of the analysed frame) must fit
+ * the guide ([IdCardOutline.fits]: inside it or within a small margin, covering most of it). The steadiness gate then
+ * decides whether it holds still, as in Document mode. Other modes need no guide and always pass; without a measured
+ * view, an outline or a guide in ID card mode nothing fits, so nothing is taken.
+ */
+internal fun idGuideAllowsCapture(
+    mode: ScanMode,
+    spec: IdGuideSpec?,
+    frameWidth: Int,
+    frameHeight: Int,
+    quad: CropQuad?
+): Boolean {
+    if (mode != ScanMode.ID_CARD) return true
+    if (spec == null || quad == null) return false
+    val guide = com.example.scanpro.scanner.ui.idCardCrop(
+        spec.viewWidth, spec.viewHeight, frameWidth, frameHeight, spec.density, spec.heightRatio, spec.aboveShare
+    ) ?: return false
+    return IdCardOutline.fits(guide, quad)
 }

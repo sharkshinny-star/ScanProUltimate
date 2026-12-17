@@ -25,6 +25,7 @@ import com.example.scanpro.scanner.GuidanceHold
 import com.example.scanpro.scanner.HardwareShutter
 import com.example.scanpro.scanner.IdCardComposer
 import com.example.scanpro.scanner.IdCardOutline
+import com.example.scanpro.scanner.IdGuideSpec
 import com.example.scanpro.scanner.OpenCvDocumentAnalyzer
 import com.example.scanpro.scanner.OpenCvScanProcessor
 import com.example.scanpro.scanner.OutlineTracker
@@ -287,6 +288,22 @@ internal fun autoGuidanceRes(found: Boolean, autoCaptureActive: Boolean, firstTi
 }
 
 /**
+ * Whether the hint pill (glare, too dark, hold steady, ready) is drawn: in every mode that looks for an outline, ID card
+ * and passport included, where a laminated card or a glossy data page is what glare spoils most. Not over a status message,
+ * in QR mode, or with edge detection off (there is no outline to talk about). The "image is blurry" hint stays off
+ * everywhere ([showsLiveGuidance]).
+ */
+internal fun hintPillShown(barcodeMode: Boolean, hasStatus: Boolean, detectMode: DetectMode): Boolean =
+    !barcodeMode && !hasStatus && detectMode != DetectMode.NO_DETECT
+
+/**
+ * Whether the Done button works. ID card and One side / Both sides wait for the full set (both sides, or the one card);
+ * a passport can be finished after any page, since only the first page is required and "Add page" is up to four.
+ */
+internal fun doneEnabledInIdMode(mode: ScanMode, idKind: IdCardKind, pageCount: Int, pageLimit: Int): Boolean =
+    mode != ScanMode.ID_CARD || pageCount == pageLimit || (idKind == IdCardKind.PASSPORT && pageCount > 0)
+
+/**
  * Whether the live hint shows [guidance] (F644): every hint but the blur one. The owner asked for the "image is blurry"
  * message to go while scanning (2026-12-16). Blur still holds auto-capture back and is still checked on the captured page.
  */
@@ -484,9 +501,11 @@ fun CameraScannerScreen(
     scanState.introMode?.let { name ->
         if (name == PASSPORT_INTRO) {
             ScanIntroDialog(ScanMode.ID_CARD, passport = true, onStart = { scanState.introMode = null })
+        } else if (name == ID_ONE_SIDE_INTRO) {
+            ScanIntroDialog(ScanMode.ID_CARD, oneSide = true, onStart = { scanState.introMode = null })
         }
         val mode = ScanMode.entries.firstOrNull { it.name == name }
-        if (name == PASSPORT_INTRO) Unit else if (mode == null) {
+        if (name == PASSPORT_INTRO || name == ID_ONE_SIDE_INTRO) Unit else if (mode == null) {
             scanState.introMode = null
         } else {
             ScanIntroDialog(
@@ -678,6 +697,8 @@ fun CameraScannerScreen(
                 pages.addAll(copied)
                 status = when {
                     scanState.scanMode == ScanMode.ID_CARD && scanBothSides && pages.size == 1 -> resources.getString(R.string.scan_status_front_ready)
+                    scanState.scanMode == ScanMode.ID_CARD && scanState.idKind == IdCardKind.PASSPORT && pages.isNotEmpty() ->
+                        resources.getString(R.string.scan_status_passport_saved, pageLimit)
                     pages.isNotEmpty() -> resources.getQuantityString(R.plurals.scan_status_pages_ready, pages.size, pages.size)
                     else -> resources.getString(R.string.scan_status_select_document)
                 }
@@ -807,11 +828,11 @@ fun CameraScannerScreen(
         }
     }
 
-    // Auto-capture is live only when it is switched on, nothing is in the way (tips, a capture in progress, the
-    // review step, a full page list) and the mode shows the outline it fires on: ID cards are lined up in the
-    // bracket by hand, with no outline or guidance, so firing the shutter there would come as a surprise.
+    // Auto-capture is live only when it is switched on (Auto, not Manual) and nothing is in the way (tips, a capture in
+    // progress, the review step, a full page list). ID cards and passport pages use it too, but only once the card or
+    // page outline fits the guide and holds steady (see idGuideAllowsCapture); the outline is the one drawn inside the guide.
     val autoCaptureActive = autoCapture && !scanState.barcodeMode && !scanState.capturing && !scanState.reviewing && !scanState.processing && !scanState.completed &&
-        (retaking || pages.size < pageLimit) && scanState.scanMode != ScanMode.ID_CARD
+        (retaking || pages.size < pageLimit)
     // The hint only changes once the new one has held for GUIDANCE_HOLD_MS: the detector's verdict flips between
     // "too dark", "hold steady" and "ready" from frame to frame, and a pill that changes text four times a second
     // reads as flicker (seen in an owner's screen recording).
@@ -961,6 +982,14 @@ fun CameraScannerScreen(
         analyzer.enabled = scanState.detectMode != DetectMode.NO_DETECT && !scanState.reviewing && !scanState.barcodeMode
         analyzer.autoCaptureEnabled = autoCaptureActive
         analyzer.mode = scanState.scanMode
+        // ID card mode fires only on an outline that fits the guide; the guide's place is read from the live view per frame.
+        val kind = scanState.idKind
+        analyzer.idGuide = {
+            IdGuideSpec(
+                previewView.width.toFloat(), previewView.height.toFloat(),
+                previewView.resources.displayMetrics.density, kind.heightRatio, kind.aboveShare
+            )
+        }
     }
 
     /** Applies each page's confirmed crop, then hands the finished images to the importer. */
@@ -1224,6 +1253,7 @@ fun CameraScannerScreen(
                     val density = previewView.resources.displayMetrics.density
                     val idMode = scanState.scanMode == ScanMode.ID_CARD
                     val idRatio = scanState.idKind.heightRatio
+                    val idAbove = scanState.idKind.aboveShare
                     val detectsEdges = scanState.detectMode != DetectMode.NO_DETECT
                     val cropJob = scope.launch {
                         val guideCrop = if (!idMode) null else withContext(Dispatchers.Default) {
@@ -1232,7 +1262,7 @@ fun CameraScannerScreen(
                                 BitmapFactory.decodeFile(raw.absolutePath, bounds)
                                 val turned = ExifInterface(raw.absolutePath).rotationDegrees % 180 != 0
                                 val (w, h) = if (turned) bounds.outHeight to bounds.outWidth else bounds.outWidth to bounds.outHeight
-                                idCardCrop(viewW, viewH, w, h, density, idRatio)
+                                idCardCrop(viewW, viewH, w, h, density, idRatio, idAbove)
                             }.getOrNull()
                         }
                         // With edge detection off an ID card's crop is the guide, so it does not wait for the detector.
@@ -1300,6 +1330,8 @@ fun CameraScannerScreen(
                     status = when {
                         replacing -> resources.getString(R.string.scan_status_page_retaken, retakeAt + 1)
                         scanState.scanMode == ScanMode.ID_CARD && scanBothSides && pages.size == 1 -> resources.getString(R.string.scan_status_front_saved)
+                        scanState.scanMode == ScanMode.ID_CARD && scanState.idKind == IdCardKind.PASSPORT && pages.size < pageLimit ->
+                            resources.getString(R.string.scan_status_passport_saved, pageLimit)
                         scanState.scanMode == ScanMode.ID_CARD && pages.size == pageLimit -> resources.getString(R.string.scan_status_id_ready)
                         else -> resources.getString(R.string.scan_status_page_captured, pages.size)
                     }
@@ -2034,6 +2066,7 @@ fun CameraScannerScreen(
                 // and that outline is what the capture keeps. Anything else found in the frame is not drawn.
                 val idMode = scanState.scanMode == ScanMode.ID_CARD
                 val idRatio = scanState.idKind.heightRatio
+                val idAbove = scanState.idKind.aboveShare
                 DocumentBoundaryOverlay(
                     // Lambdas read while drawing: a new detection redraws the overlay, not the whole screen (PLAN-perf-2).
                     detection = { detection },
@@ -2043,7 +2076,7 @@ fun CameraScannerScreen(
                         if (!idMode || outline == null || frame == null) outline else {
                             val guide = idCardCrop(
                                 previewView.width.toFloat(), previewView.height.toFloat(), frame.frameWidth, frame.frameHeight,
-                                previewView.resources.displayMetrics.density, idRatio
+                                previewView.resources.displayMetrics.density, idRatio, idAbove
                             )
                             outline.takeIf { guide != null && IdCardOutline.fits(guide, it) }
                         }
@@ -2066,6 +2099,8 @@ fun CameraScannerScreen(
             if (scanState.scanMode == ScanMode.ID_CARD) {
                 // Which side is next, and how many there are: "Front · 1 of 2", then "Back · 2 of 2".
                 val idLabel = when {
+                    scanState.idKind == IdCardKind.PASSPORT && pages.isNotEmpty() && pages.size < pageLimit ->
+                        stringResource(R.string.scan_id_passport_add_page, pages.size + 1, pageLimit)
                     scanState.idKind == IdCardKind.PASSPORT -> stringResource(R.string.scan_id_passport_page)
                     scanBothSides -> {
                         val back = pages.isNotEmpty()
@@ -2078,7 +2113,7 @@ fun CameraScannerScreen(
                     }
                     else -> stringResource(R.string.scan_id_side_front)
                 }
-                IdCardFrame(label = idLabel, heightRatio = scanState.idKind.heightRatio)
+                IdCardFrame(label = idLabel, kind = scanState.idKind)
             }
             scanState.focusPoint?.let { point ->
                 Box(
@@ -2185,7 +2220,7 @@ fun CameraScannerScreen(
 
         // Hint pill with the retake label under it, clear of the level bubble (R61; see CameraHintStack).
         CameraHintStack(
-            showPill = !scanState.barcodeMode && status == null && scanState.detectMode != DetectMode.NO_DETECT && scanState.scanMode != ScanMode.ID_CARD,
+            showPill = hintPillShown(scanState.barcodeMode, hasStatus = status != null, scanState.detectMode),
             levelShowing = levelShowing,
             panelClearance = panelClearance,
             retakeLabel = retakeOfPage?.takeIf { status == null }?.let { stringResource(R.string.scan_retaking_page, it + 1) },
@@ -2339,7 +2374,7 @@ fun CameraScannerScreen(
                             }
                         }
                         // Also here, not only on the pill that the page count replaces: so it can be changed mid-batch.
-                        if (!scanState.barcodeMode && scanState.scanMode != ScanMode.ID_CARD && scanState.detectMode != DetectMode.NO_DETECT) {
+                        if (!scanState.barcodeMode && scanState.detectMode != DetectMode.NO_DETECT) {
                             SwitchItem(R.string.scan_detection_mode, autoCapture) {
                                 scanState.changeDetectMode(if (autoCapture) DetectMode.MANUAL else DetectMode.AUTO)
                             }
@@ -2521,7 +2556,7 @@ fun CameraScannerScreen(
                     )
                 }
             }
-            // ID cards add a Front only / Both sides / Passport row; the mode tabs stay, so a wrong tap is undone with another tap.
+            // ID cards add a One side / Both sides / Passport row; the mode tabs stay, so a wrong tap is undone with another tap.
             if (scanState.scanMode == ScanMode.ID_CARD) {
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp).selectableGroup(),
@@ -2531,6 +2566,7 @@ fun CameraScannerScreen(
                         ModeTab(stringResource(kind.labelRes), selected = scanState.idKind == kind, enabled = pages.isEmpty() && retakeOfPage == null) {
                             if (pages.isEmpty() && retakeOfPage == null) {
                                 scanState.selectIdKind(kind)
+                                status = resources.getString(modeHint(ScanMode.ID_CARD, kind))
                             }
                         }
                     }
@@ -2542,11 +2578,11 @@ fun CameraScannerScreen(
             val modeLockedMessage = stringResource(R.string.scan_mode_locked)
             val modeTabs: @Composable () -> Unit = {
                 CAMERA_SCAN_MODES.forEach { mode ->
-                    val hint = stringResource(modeHint(mode))
                     ModeTab(stringResource(mode.labelRes), selected = !scanState.barcodeMode && scanState.scanMode == mode, enabled = modesEnabled) {
                         if (modesEnabled) {
                             scanState.selectScanMode(mode)
-                            status = hint
+                            // The ID card hint depends on the option chosen (One side, Both sides, Passport).
+                            status = resources.getString(modeHint(mode, scanState.idKind))
                         } else {
                             status = modeLockedMessage
                         }
@@ -2690,7 +2726,7 @@ fun CameraScannerScreen(
                         val doneLabel = stringResource(R.string.common_done)
                         BottomPill(
                             onClick = { finishScan() },
-                            enabled = !scanState.capturing && (scanState.scanMode != ScanMode.ID_CARD || pages.size == pageLimit),
+                            enabled = !scanState.capturing && doneEnabledInIdMode(scanState.scanMode, scanState.idKind, pages.size, pageLimit),
                             color = scanLine,
                             contentColor = Color(0xFF04281E),
                             modifier = Modifier
@@ -2705,7 +2741,7 @@ fun CameraScannerScreen(
                                 Text("${pages.size}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                             }
                         }
-                    } else if (!scanState.barcodeMode && scanState.scanMode != ScanMode.ID_CARD && scanState.detectMode != DetectMode.NO_DETECT) {
+                    } else if (!scanState.barcodeMode && scanState.detectMode != DetectMode.NO_DETECT) {
                         // Auto capture on or off (off is Manual: the page is outlined, the shutter is yours).
                         val modeDescription = stringResource(R.string.scan_detection_mode)
                         BottomPill(

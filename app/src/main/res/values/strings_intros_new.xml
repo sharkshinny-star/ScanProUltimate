@@ -21,7 +21,8 @@
     <string name="intro_book_order_left_first">Left page saved first (A | B). Tap to swap.</string>
     <string name="intro_book_order_right_first">Right page saved first (B | A). Tap to swap.</string>
     <string name="intro_book_two_pages">Two pages</string>
-    <string name="intro_idcard_body">Place the card flat on a plain surface and fill the frame. Scan the front, then the back; ScanAnyTime puts both sides on one page.</string>
+    <string name="intro_idcard_body">Scan the front, then the back, and ScanAnyTime puts both sides on one page. Place the card flat on a plain surface and fill the frame.</string>
+    <string name="intro_idcard_one_side_body">Scan one side of the card; it is saved on its own page, in its true colours. Place the card flat on a plain surface and fill the frame.</string>
     <string name="scan_passport_intro_title">Scanning a passport</string>
-    <string name="intro_passport_body">Open the passport at the photo page and lay it flat. Fit the page inside the borders, with the two lines of letters at the bottom in view.</string>
+    <string name="intro_passport_body">Hold the passport open and upright, and fit the photo page inside the bright frame. Keep the two lines of letters in the dashed band, and add up to 4 pages if you need them.</string>
 </resources>
