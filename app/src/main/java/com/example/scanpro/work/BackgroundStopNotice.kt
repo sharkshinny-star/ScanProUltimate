@@ -11,6 +11,7 @@ import android.os.SystemClock
 import android.provider.Settings
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.work.ListenableWorker
 import androidx.work.WorkInfo
 import com.example.scanpro.MainActivity
 import com.example.scanpro.R
@@ -61,6 +62,17 @@ object BackgroundStopNotice {
         WorkInfo.STOP_REASON_QUOTA,
         WorkInfo.STOP_REASON_DEVICE_STATE -> Cause.BATTERY_SAVER
         else -> null
+    }
+
+    /**
+     * The worker was stopped: on Android 12+ its stop reason says whether the phone ended it for battery; a battery
+     * reason is remembered and, when the app may post notifications, shown at once. Below Android 12 there is no reason.
+     */
+    fun noteStop(context: Context, worker: ListenableWorker, notifications: AppNotifications?) {
+        if (!worker.isStopped) return
+        val reason = if (Build.VERSION.SDK_INT >= 31) worker.stopReason else WorkInfo.STOP_REASON_UNKNOWN
+        note(context, causeFor(reason))
+        deliver(context, null, notifications)
     }
 
     /** Xiaomi, Redmi and POCO share HyperOS/MIUI; Oppo and Realme share ColorOS; iQOO is Vivo; Honor kept Huawei's settings. */
@@ -219,8 +231,12 @@ object BackgroundStopNotice {
             .setCategory(NotificationCompat.CATEGORY_STATUS)
             .apply { settings?.let { addAction(0, context.getString(R.string.bg_stop_open_settings), it) } }
             .build()
-        NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notice)
-        true
+        try {
+            NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notice)
+            true
+        } catch (_: SecurityException) {
+            false // Permission withdrawn between the check and the post: it waits for the next run.
+        }
     }.getOrDefault(false)
 
     /** AppNotifications' "Failed tasks" channel ([AppNotifications.ensureChannels]): no new channel for a notice shown once. */

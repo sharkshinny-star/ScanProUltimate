@@ -83,10 +83,7 @@ class ImportScanWorker @AssistedInject constructor(
             importScan()
         } catch (stopped: CancellationException) {
             // Stopped by the system (Android 12+ says why): a battery reason is remembered for the one-time notice.
-            if (isStopped) runCatching {
-                BackgroundStopNotice.note(applicationContext, BackgroundStopNotice.causeFor(stopReason))
-                BackgroundStopNotice.deliver(applicationContext, null, notifications)
-            }
+            runCatching { BackgroundStopNotice.noteStop(applicationContext, this, notifications) }
             throw stopped
         }
     }

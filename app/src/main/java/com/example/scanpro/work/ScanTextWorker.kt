@@ -45,10 +45,7 @@ class ScanTextWorker @AssistedInject constructor(
         return try {
             readText()
         } catch (stopped: CancellationException) {
-            if (isStopped) runCatching {
-                BackgroundStopNotice.note(applicationContext, BackgroundStopNotice.causeFor(stopReason))
-                BackgroundStopNotice.deliver(applicationContext, null, notifications)
-            }
+            runCatching { BackgroundStopNotice.noteStop(applicationContext, this, notifications) }
             throw stopped
         }
     }
