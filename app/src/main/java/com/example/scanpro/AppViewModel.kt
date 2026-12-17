@@ -107,6 +107,9 @@ class AppViewModel @Inject constructor(
     val appLockEnabled: StateFlow<Boolean?> = settings.appLock
         .map<Boolean, Boolean?> { it }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    /** How long the app may be away before it locks again (U21); 30 s until the setting has loaded. */
+    val appLockAfter: StateFlow<LockAfter> = settings.appLockAfter
+        .stateIn(viewModelScope, SharingStarted.Eagerly, LockAfter.DEFAULT)
 
     /** Folders a new scan can be saved into: every folder except locked ones not opened this session. */
     val saveFolders: StateFlow<List<String>> = combine(library.overview, folderLock.hidden) { overview, hidden ->
@@ -255,7 +258,7 @@ class AppViewModel @Inject constructor(
     fun onAppStopped(nowMs: Long) = relockClock.stopped(nowMs)
 
     /** Re-locks after a real absence, but not for quick trips to the photo picker, camera or share sheet. */
-    fun onAppStarted(nowMs: Long, timeoutMs: Long) {
+    fun onAppStarted(nowMs: Long, timeoutMs: Long = appLockAfter.value.ms) {
         if (relockClock.started(nowMs, timeoutMs)) {
             _sessionUnlocked.value = false
             folderLock.relockAll()

@@ -45,6 +45,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.BuildConfig
+import com.example.scanpro.LockAfter
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.BrandMark
 import com.example.scanpro.core.designsystem.TileTone
@@ -110,8 +111,9 @@ internal class SettingsOverview(
     val accentPalette: AccentPalette = AccentPalette.INDIGO,
     /** Wallpaper colours in use (switched on and Android 12 or later): then no colour theme applies. */
     val wallpaperColours: Boolean = false,
-    /** App lock, for the Privacy row. */
+    /** App lock and how soon it closes again, for the Privacy row. */
     val appLock: Boolean = false,
+    val appLockAfter: LockAfter = LockAfter.DEFAULT,
     /** How many notices on the Notifications page are switched on, of [notificationKinds]. */
     val notificationsOn: Int = 0,
     val notificationKinds: Int = 4,
@@ -206,8 +208,11 @@ private fun appearanceSummary(overview: SettingsOverview): String {
 }
 
 @Composable
-internal fun privacySummary(overview: SettingsOverview): String =
-    stringResource(if (overview.appLock) R.string.settings_ux3_app_lock_on else R.string.settings_ux3_app_lock_off)
+internal fun privacySummary(overview: SettingsOverview): String = when {
+    !overview.appLock -> stringResource(R.string.settings_ux3_app_lock_off)
+    overview.appLockAfter == LockAfter.IMMEDIATELY -> stringResource(R.string.settings_ux3_lock_summary_immediately)
+    else -> stringResource(R.string.settings_ux3_lock_summary_after, stringResource(overview.appLockAfter.labelRes))
+}
 
 /** The library on one row (it opens Files), with the "free up space" offer under it when there is one. */
 @Composable

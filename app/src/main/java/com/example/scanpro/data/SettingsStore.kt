@@ -36,6 +36,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
 import com.example.scanpro.model.ocrScriptForLanguage
+import com.example.scanpro.LockAfter
 
 private const val APP_LOCK_KEY_NAME = "app_lock"
 
@@ -168,6 +169,19 @@ class SettingsStore @Inject constructor(@ApplicationContext private val context:
 
     suspend fun setAppLock(value: Boolean) {
         context.scanProSettings.edit { it[keyAppLock] = value }
+    }
+
+    private val keyAppLockAfter = longPreferencesKey("app_lock_after_ms")
+
+    /**
+     * How long the app may be away before it locks again (U21). No stored choice, an unknown value or a read error all
+     * give [LockAfter.DEFAULT], the 30 s every install had before, so existing users see no change and nothing can make
+     * the wait longer than a choice the user made.
+     */
+    val appLockAfter: Flow<LockAfter> = preferences.map { LockAfter.fromStored(it[keyAppLockAfter]) }
+
+    suspend fun setAppLockAfter(value: LockAfter) {
+        context.scanProSettings.edit { it[keyAppLockAfter] = value.ms }
     }
 
     private val keyReviewMode = stringPreferencesKey("review_mode")

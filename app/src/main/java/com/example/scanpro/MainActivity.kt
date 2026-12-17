@@ -641,7 +641,9 @@ class MainActivity : FragmentActivity() {
 
     override fun onStart() {
         super.onStart()
-        viewModel.onAppStarted(SystemClock.elapsedRealtime(), LOCK_TIMEOUT_MS)
+        // elapsedRealtime: changing the phone's clock cannot shorten or stretch the time away. The wait is the user's
+        // "Lock after" choice (U21), 30 s unless they changed it.
+        viewModel.onAppStarted(SystemClock.elapsedRealtime(), viewModel.appLockAfter.value.ms)
         // Back in the app: finished and failed jobs speak through the snackbar again, and old notices are stale.
         notifications.appVisible = true
         notifications.clearTaskNotices()
@@ -789,7 +791,6 @@ class MainActivity : FragmentActivity() {
         private const val STATE_PENDING_PDF_VIEW = "pending_external_pdf_view"
         private const val STATE_GOOGLE_SCAN_FOLDER = "google_scan_folder"
         private const val STATE_GOOGLE_REVIEW_REQUEST = "google_review_request"
-        private const val LOCK_TIMEOUT_MS = 30_000L
         private const val LAUNCH_SCREEN_MAX_HOLD_MS = 600L
         /** After the hold above: how much longer the launch screen's picture may wait for the settings (F140). */
         private const val LAUNCH_HANDOFF_MAX_WAIT_MS = 1_500L

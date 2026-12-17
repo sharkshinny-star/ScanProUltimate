@@ -1,5 +1,6 @@
 package com.example.scanpro
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -41,5 +42,49 @@ class RelockClockTest {
         c.stopped(1_000); assertTrue(c.started(61_000, timeout))
         c.unlocked() // the user unlocks a second later
         c.stopped(64_000); assertFalse(c.started(71_000, timeout))
+    }
+
+    // U21 "Lock after": each choice relocks after its own time away and not before.
+
+    @Test
+    fun eachChoiceRelocksOnlyAfterItsOwnTime() {
+        LockAfter.entries.filter { it != LockAfter.IMMEDIATELY }.forEach { choice ->
+            val under = RelockClock()
+            under.stopped(1_000_000); assertFalse(choice.name, under.started(1_000_000 + choice.ms, choice.ms))
+            val over = RelockClock()
+            over.stopped(1_000_000); assertTrue(choice.name, over.started(1_000_000 + choice.ms + 1, choice.ms))
+        }
+    }
+
+    @Test
+    fun immediatelyRelocksOnAnyReturn() {
+        val c = RelockClock()
+        c.stopped(500_000); assertTrue(c.started(500_001, LockAfter.IMMEDIATELY.ms))
+        c.unlocked()
+        // A quick glance back in between does not help either.
+        c.stopped(510_000); assertTrue(c.started(510_050, LockAfter.IMMEDIATELY.ms))
+    }
+
+    @Test
+    fun fifteenMinutesKeepsTheBounceRule() {
+        val c = RelockClock()
+        val t = LockAfter.MINUTES_15.ms
+        c.stopped(0 + 1_000); assertFalse(c.started(1_000 + 10 * 60_000, t))
+        // Back for 2 s, away again for 6 minutes: 16 minutes away in all, so it relocks.
+        c.stopped(1_000 + 10 * 60_000 + 2_000); assertTrue(c.started(1_000 + 16 * 60_000 + 2_000, t))
+    }
+
+    @Test
+    fun theDefaultIsTheThirtySecondsEveryInstallHadBefore() {
+        assertEquals(LockAfter.SECONDS_30, LockAfter.DEFAULT)
+        assertEquals(30_000L, LockAfter.DEFAULT.ms)
+        assertEquals(LockAfter.DEFAULT, LockAfter.fromStored(null))
+    }
+
+    @Test
+    fun onlyTheFourKnownValuesAreRead() {
+        LockAfter.entries.forEach { assertEquals(it, LockAfter.fromStored(it.ms)) }
+        // A damaged or edited value never stretches the wait: it is the default.
+        listOf(-1L, 1L, 60_000L, 24 * 60 * 60_000L, Long.MAX_VALUE).forEach { assertEquals(LockAfter.DEFAULT, LockAfter.fromStored(it)) }
     }
 }

@@ -19,6 +19,7 @@ import com.example.scanpro.data.DEFAULT_HYDRATION_REMINDERS
 import com.example.scanpro.data.DocumentLibrary
 import com.example.scanpro.data.DocumentRepository
 import com.example.scanpro.data.UnfinishedImports
+import com.example.scanpro.LockAfter
 import com.example.scanpro.model.OcrScript
 import com.example.scanpro.data.OversizedPdfs
 import com.example.scanpro.core.util.formatBytes
@@ -183,6 +184,8 @@ class SettingsViewModel @Inject constructor(
 
     fun setPdfQuality(value: PdfQuality) { viewModelScope.launchPreferenceWrite { settings.setPdfQuality(value) } }
     fun setAutoTitle(value: Boolean) { viewModelScope.launchPreferenceWrite { settings.setAutoTitle(value) } }
+    val appLockAfter = settings.appLockAfter.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LockAfter.DEFAULT)
+    fun setAppLockAfter(value: LockAfter) { viewModelScope.launchPreferenceWrite { settings.setAppLockAfter(value) } }
     val namePattern = settings.namePattern.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "")
     fun setNamePattern(value: String) { viewModelScope.launchPreferenceWrite { settings.setNamePattern(value) } }
     fun setThemeMode(value: ThemeMode) { viewModelScope.launchPreferenceWrite { settings.setThemeMode(value) } }

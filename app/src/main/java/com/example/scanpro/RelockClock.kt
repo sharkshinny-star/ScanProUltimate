@@ -1,5 +1,7 @@
 package com.example.scanpro
 
+import androidx.annotation.StringRes
+
 /**
  * When the app lock should close again (G6). A trip away longer than the timeout relocks. Brief returns (under
  * [BOUNCE_MS] in the foreground) do not restart the count, so leaving for 20 s, glancing back for 2 s and leaving
@@ -26,4 +28,24 @@ class RelockClock {
     fun unlocked() { stoppedAt = 0L }
 
     companion object { const val BOUNCE_MS = 5_000L }
+}
+
+/**
+ * How long the app may be away before the lock closes again (U21, owner's decision O10, 2026-12-17). Measured by
+ * [RelockClock] on SystemClock.elapsedRealtime, which changing the phone's date or time does not move. A restart of the
+ * phone or of the app always locks, whatever the choice: the unlocked state lives only in memory.
+ */
+enum class LockAfter(val ms: Long, @StringRes val labelRes: Int) {
+    IMMEDIATELY(0L, R.string.settings_ux3_lock_immediately),
+    SECONDS_30(30_000L, R.string.settings_ux3_lock_30s),
+    MINUTES_5(5 * 60_000L, R.string.settings_ux3_lock_5min),
+    MINUTES_15(15 * 60_000L, R.string.settings_ux3_lock_15min);
+
+    companion object {
+        /** The 30 s every install used before the choice existed; also what a missing or unknown stored value means. */
+        val DEFAULT = SECONDS_30
+
+        /** The choice for a stored value: only the four known ones; anything else (absent, damaged, edited) is [DEFAULT]. */
+        fun fromStored(ms: Long?): LockAfter = entries.firstOrNull { it.ms == ms } ?: DEFAULT
+    }
 }

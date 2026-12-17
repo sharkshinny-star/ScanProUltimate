@@ -2,6 +2,7 @@ package com.example.scanpro.feature.settings
 
 import android.os.Build
 import com.example.scanpro.data.UnfinishedImports
+import com.example.scanpro.LockAfter
 
 import com.example.scanpro.core.designsystem.MotionTokens
 
@@ -95,6 +96,7 @@ fun SettingsRoute(
     val pdfQuality by viewModel.pdfQuality.collectAsStateWithLifecycle()
     val autoTitle by viewModel.autoTitle.collectAsStateWithLifecycle()
     val appLock by viewModel.appLock.collectAsStateWithLifecycle()
+    val appLockAfter by viewModel.appLockAfter.collectAsStateWithLifecycle()
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val dynamicColor by viewModel.dynamicColor.collectAsStateWithLifecycle()
     val accentPalette by viewModel.accentPalette.collectAsStateWithLifecycle()
@@ -173,6 +175,8 @@ fun SettingsRoute(
         scannerEngine = scannerEngine,
         onScannerEngineChange = viewModel::setScannerEngine,
         onAppLockChange = onAppLockChange,
+        appLockAfter = appLockAfter,
+        onAppLockAfterChange = viewModel::setAppLockAfter,
         onThemeModeChange = viewModel::setThemeMode,
         onDynamicColorChange = viewModel::setDynamicColor,
         accentPalette = accentPalette,
@@ -214,6 +218,8 @@ fun SettingsScreen(
     onPdfQualityChange: (PdfQuality) -> Unit,
     onAutoTitleChange: (Boolean) -> Unit,
     onAppLockChange: (Boolean) -> Unit,
+    appLockAfter: LockAfter = LockAfter.DEFAULT,
+    onAppLockAfterChange: (LockAfter) -> Unit = {},
     onThemeModeChange: (ThemeMode) -> Unit,
     onDynamicColorChange: (Boolean) -> Unit = {},
     accentPalette: AccentPalette = AccentPalette.INDIGO,
@@ -385,6 +391,7 @@ fun SettingsScreen(
                                             accentPalette = accentPalette,
                                             wallpaperColours = dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
                                             appLock = appLock,
+                                            appLockAfter = appLockAfter,
                                             notificationsOn = notifications.onCount,
                                             notificationKinds = NotificationSettings.KINDS
                                         ),
@@ -443,7 +450,12 @@ fun SettingsScreen(
                                 onTrashRetentionChange = onTrashRetentionChange,
                                 onOpenRecycleBin = onOpenRecycleBin
                             )
-                            SettingsPage.PRIVACY -> PrivacyPage(appLock = appLock, onAppLockChange = onAppLockChange)
+                            SettingsPage.PRIVACY -> PrivacyPage(
+                                appLock = appLock,
+                                onAppLockChange = onAppLockChange,
+                                lockAfter = appLockAfter,
+                                onLockAfterChange = onAppLockAfterChange
+                            )
                             SettingsPage.SHORTCUTS -> ShortcutsPage()
                             SettingsPage.SUPPORT -> SupportPage(snackbarHostState)
                             SettingsPage.ABOUT -> AboutPage()

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_ux3_lock_after_title">ఎంతసేపటికి లాక్ చేయాలి</string>
+    <string name="settings_ux3_lock_after_body">ScanAnyTime బ్యాక్‌గ్రౌండ్‌లో ఎంతసేపు ఉన్న తర్వాత మళ్లీ అన్‌లాక్ చేయమని అడగాలి. ఫోన్‌ను రీస్టార్ట్ చేస్తే ఎప్పుడూ లాక్ అవుతుంది.</string>
+    <string name="settings_ux3_lock_immediately">వెంటనే</string>
+    <string name="settings_ux3_lock_30s">30 సెకన్లు</string>
+    <string name="settings_ux3_lock_5min">5 నిమిషాలు</string>
+    <string name="settings_ux3_lock_15min">15 నిమిషాలు</string>
+    <string name="settings_ux3_lock_summary_after">యాప్ లాక్ ఆన్ · %1$s తర్వాత</string>
+    <string name="settings_ux3_lock_summary_immediately">యాప్ లాక్ ఆన్ · వెంటనే లాక్</string>
+</resources>

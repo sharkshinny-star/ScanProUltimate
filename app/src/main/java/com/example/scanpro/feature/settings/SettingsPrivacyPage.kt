@@ -6,6 +6,8 @@ import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Timer
+import com.example.scanpro.LockAfter
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Fingerprint
 import androidx.compose.material.icons.rounded.Policy
@@ -33,7 +35,12 @@ internal fun termsUrl(): String = BuildConfig.TERMS_URL.ifBlank { SupportLinks.T
 
 /** Privacy & security: app lock, the privacy facts, and the policy and terms (only when this build has them). */
 @Composable
-internal fun PrivacyPage(appLock: Boolean, onAppLockChange: (Boolean) -> Unit) = SettingsPageColumn {
+internal fun PrivacyPage(
+    appLock: Boolean,
+    onAppLockChange: (Boolean) -> Unit,
+    lockAfter: LockAfter = LockAfter.DEFAULT,
+    onLockAfterChange: (LockAfter) -> Unit = {}
+) = SettingsPageColumn {
     val context = LocalContext.current
     var privacyOpen by rememberSaveable { mutableStateOf(false) }
     if (privacyOpen) PrivacyDialog(onDismiss = { privacyOpen = false })
@@ -56,6 +63,17 @@ internal fun PrivacyPage(appLock: Boolean, onAppLockChange: (Boolean) -> Unit) =
             checked = appLock,
             onCheckedChange = onAppLockChange
         )
+        // U21: only with the lock on; the choices and their meaning are in the dialog.
+        if (appLock) {
+            SettingsChoiceDialogRow(
+                title = stringResource(R.string.settings_ux3_lock_after_title),
+                icon = Icons.Rounded.Timer,
+                options = LockAfter.entries,
+                selected = lockAfter,
+                onSelect = onLockAfterChange,
+                explanation = stringResource(R.string.settings_ux3_lock_after_body)
+            ) { stringResource(it.labelRes) }
+        }
         SettingsRow(
             title = stringResource(R.string.settings_privacy_title),
             icon = Icons.Rounded.PrivacyTip,
