@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="r4_remind_on">%1$s-ന് ഓർമ്മിപ്പിക്കുക</string>
+    <string name="r4_remind_day_before">ഒരു ദിവസം മുമ്പ് ഓർമ്മിപ്പിക്കുക (%1$s)</string>
+    <string name="r4_remind_set">%1$s-ലേക്ക് ഓർമ്മപ്പെടുത്തൽ സജ്ജമാക്കി</string>
+    <string name="r4_remind_cancel_menu" tools:ignore="UnusedResources">ഓർമ്മപ്പെടുത്തൽ റദ്ദാക്കുക</string>
+    <string name="r4_remind_notice_title">രേഖയുടെ ഓർമ്മപ്പെടുത്തൽ</string>
+    <string name="r4_remind_body_today">നിങ്ങളുടെ ഒരു രേഖയിലെ തീയതി ഇന്നാണ് (%1$s). തുറക്കാൻ ടാപ്പ് ചെയ്യുക.</string>
+    <string name="r4_remind_body_tomorrow">നിങ്ങളുടെ ഒരു രേഖയിലെ തീയതി നാളെയാണ് (%1$s). തുറക്കാൻ ടാപ്പ് ചെയ്യുക.</string>
+    <string name="r4_remind_channel">രേഖയുടെ ഓർമ്മപ്പെടുത്തലുകൾ</string>
+    <string name="r4_remind_channel_description">ഒരു രേഖയിലെ തീയതിക്ക് നിങ്ങൾ ആവശ്യപ്പെട്ട ഓർമ്മപ്പെടുത്തലുകൾ</string>
+    <string name="r4_remind_notifications_off">ഈ ആപ്പിനുള്ള അറിയിപ്പുകൾ ഓഫാണ്, അതിനാൽ ഓർമ്മപ്പെടുത്തൽ സജ്ജമാക്കിയില്ല. ഫോൺ ക്രമീകരണത്തിൽ അവ ഓണാക്കുക.</string>
+</resources>

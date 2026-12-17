@@ -16,14 +16,20 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.test.core.app.ApplicationProvider
+import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.ScanProTheme
 import com.example.scanpro.intelligence.CalendarDate
 import com.example.scanpro.model.ScanDocument
 import com.example.scanpro.model.ScanPage
 import com.example.scanpro.model.ThemeMode
+import com.example.scanpro.work.DateReminders
 import java.io.File
+import java.util.TimeZone
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -34,8 +40,9 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * W4-D on the "scan saved" sheet: up to three name chips under the Name field (one tap applies; a typed name is
- * never replaced). Rendered at 360 x 640 dp, at 100 % and 200 % text.
+ * W4-D and W8-D on the "scan saved" sheet: up to three name chips under the Name field (one tap applies; a typed name is
+ * never replaced) and the "Remind me" chips for a due date in the text (nothing is queued until a tap). Rendered at
+ * 360 x 640 dp, at 100 % and 200 % text.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -44,10 +51,26 @@ class ScanSavedSuggestionsTest {
     @Suppress("DEPRECATION")
     @get:Rule val compose = createComposeRule()
 
+    private val app = ApplicationProvider.getApplicationContext<Application>()
     private val today = CalendarDate(2026, 12, 17)
+    private val utc = TimeZone.getTimeZone("UTC")
+    private val nowMs = today.atHourMillis(10, utc)
 
     private val receipt = "BLUE BOTTLE COFFEE\nLatte 4.50\nCroissant 3.20\nSubtotal 7.70\nTax 0.67\nTotal $8.37\nThank you\n12/12/2026"
+    private val receiptWithReturn = "$receipt\nReturn by 15/01/2027"
 
+    private class FakeReminders(var notify: Boolean = true, var canAsk: Boolean = false) : ReminderActions {
+        val scheduled = mutableListOf<Triple<String, CalendarDate, Int>>()
+        val cancelled = mutableListOf<Pair<String, Int>>()
+        var nowMs = 0L
+        override fun slots(due: CalendarDate) = DateReminders.slots(due, nowMs, TimeZone.getTimeZone("UTC"))
+        override fun canNotify() = notify
+        override fun canAskPermission() = canAsk
+        override fun schedule(documentId: String, due: CalendarDate, lead: Int): Boolean { scheduled += Triple(documentId, due, lead); return true }
+        override fun cancel(documentId: String, lead: Int) { cancelled += documentId to lead }
+    }
+
+    private val fake = FakeReminders().also { it.nowMs = nowMs }
     private val renamed = mutableListOf<String>()
     private var dismissed = 0
     private var doc by mutableStateOf(document("", "Scan 1"))
@@ -64,7 +87,7 @@ class ScanSavedSuggestionsTest {
                 ScanSavedSheet(
                     document = doc, busy = false, onRename = { renamed += it }, onSharePdf = {}, onShareJpg = {},
                     onSaveToDevice = {}, onSaveToDrive = {}, onPrint = {}, onDismiss = { dismissed++ },
-                    onCopy = {}, today = today
+                    onCopy = {}, today = today, reminderActions = fake
                 )
             }
         }
@@ -141,15 +164,18 @@ class ScanSavedSuggestionsTest {
     }
 
     private fun checkChipsStayInsideTheSheet() {
-        show(receipt.replace("BLUE BOTTLE COFFEE", "THE VERY LONG NAMED BLUE BOTTLE COFFEE AND TEA ROASTERS"))
+        show(receiptWithReturn.replace("BLUE BOTTLE COFFEE", "THE VERY LONG NAMED BLUE BOTTLE COFFEE AND TEA ROASTERS"))
         val density = compose.density.density
         val field = compose.onNodeWithTag(SCAN_SAVED_NAME_TAG).fetchSemanticsNode().boundsInRoot
-        // The row is as wide as the sheet's content and no wider, and one chip tall (a 48 dp touch target), however long the names.
-        val row = compose.onNodeWithTag(SCAN_SAVED_NAMES_TAG).fetchSemanticsNode().boundsInRoot
-        assertTrue("the row stays within the name field's edges: $row vs $field", row.left >= field.left - 1f && row.right <= field.right + 1f)
-        assertTrue("the row is one chip tall, not stretched: ${row.height / density} dp", row.height <= 64f * density)
+        // The rows are as wide as the sheet's content and no wider, and one chip tall (a 48 dp touch target), however long the names.
+        for (tag in listOf(SCAN_SAVED_NAMES_TAG, SCAN_SAVED_REMIND_TAG)) {
+            val row = compose.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
+            assertTrue("$tag stays within the name field's edges: $row vs $field", row.left >= field.left - 1f && row.right <= field.right + 1f)
+            assertTrue("$tag is one chip tall, not stretched: ${row.height / density} dp", row.height <= 64f * density)
+        }
         var seen = 0
-        for (tag in (0 until MAX_NAME_SUGGESTIONS).map(::scanSavedNameChipTag)) {
+        val tags = (0 until MAX_NAME_SUGGESTIONS).map(::scanSavedNameChipTag) + listOf(scanSavedRemindChipTag(0), scanSavedRemindChipTag(1))
+        for (tag in tags) {
             val b = compose.onAllNodesWithTag(tag).fetchSemanticsNodes().firstOrNull()?.boundsInRoot ?: continue
             seen++
             assertTrue("$tag is at most ${MAX_CHIP_WIDTH.value} dp wide: ${b.width / density}", b.width <= MAX_CHIP_WIDTH.value * density + 1f)
@@ -162,4 +188,73 @@ class ScanSavedSuggestionsTest {
 
     @Test @Config(qualifiers = "w320dp-h640dp-xhdpi", fontScale = 2.0f)
     fun `chips stay inside the sheet at double text`() = checkChipsStayInsideTheSheet()
+
+    // ---- W8-D ----------------------------------------------------------------------------------------------------------
+
+    private fun remindChip(lead: Int) = compose.onNodeWithTag(scanSavedRemindChipTag(lead)).performScrollTo()
+
+    @Test
+    fun `a due date ahead offers the day and the day before, and nothing is queued until a tap`() {
+        show(receiptWithReturn)
+        compose.onNodeWithText(app.getString(R.string.r4_remind_on, "15 Jan 2027")).assertExistsOnScreen()
+        compose.onNodeWithText(app.getString(R.string.r4_remind_day_before, "14 Jan 2027")).assertExistsOnScreen()
+        assertEquals(emptyList<Any>(), fake.scheduled)
+        capture("r4_scan_saved_chips")
+    }
+
+    @Test
+    fun `tapping Remind me queues it, shows it as set, and a second tap cancels`() {
+        show(receiptWithReturn)
+        remindChip(0).performClick()
+        compose.waitForIdle()
+        assertEquals(listOf(Triple("d1", CalendarDate(2027, 1, 15), 0)), fake.scheduled)
+        compose.onNodeWithText(app.getString(R.string.r4_remind_set, "15 Jan 2027")).assertExistsOnScreen()
+        remindChip(0).performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("d1" to 0), fake.cancelled)
+        compose.onNodeWithText(app.getString(R.string.r4_remind_on, "15 Jan 2027")).assertExistsOnScreen()
+        remindChip(1).performClick()
+        compose.waitForIdle()
+        assertEquals(1, fake.scheduled.last().third)
+    }
+
+    @Test
+    fun `with notifications off nothing is queued and a line says why`() {
+        fake.notify = false
+        show(receiptWithReturn)
+        remindChip(0).performClick()
+        compose.waitForIdle()
+        assertEquals(emptyList<Any>(), fake.scheduled)
+        compose.onNodeWithTag(SCAN_SAVED_REMIND_OFF_TAG).performScrollTo().assertExistsOnScreen()
+        compose.onNodeWithText(app.getString(R.string.r4_remind_notifications_off)).assertExistsOnScreen()
+        capture("r4_scan_saved_notifications_off")
+    }
+
+    @Test
+    fun `asking for the notification permission does not queue anything by itself`() {
+        fake.notify = false
+        fake.canAsk = true
+        show(receiptWithReturn)
+        remindChip(0).performClick()
+        compose.waitForIdle()
+        assertEquals(emptyList<Any>(), fake.scheduled)
+    }
+
+    @Test
+    fun `no chips for a past date, a date without a due word, or no text`() {
+        show("Shop\nTotal \$3.00\nDue by 12/12/2026\nOpen on 20/12/2026")
+        compose.onAllNodesWithTag(SCAN_SAVED_REMIND_TAG).assertCountEquals(0)
+        doc = document("", "Scan 1")
+        compose.waitForIdle()
+        compose.onAllNodesWithTag(SCAN_SAVED_REMIND_TAG).assertCountEquals(0)
+    }
+
+    @Test
+    fun `due tomorrow after 09-00 offers only the day itself`() {
+        show("Rent\nDue by 18/12/2026")
+        compose.onAllNodesWithTag(scanSavedRemindChipTag(0)).assertCountEquals(1)
+        compose.onAllNodesWithTag(scanSavedRemindChipTag(1)).assertCountEquals(0)
+    }
 }
+
+private fun androidx.compose.ui.test.SemanticsNodeInteraction.assertExistsOnScreen() = assertExists()

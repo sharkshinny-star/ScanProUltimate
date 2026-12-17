@@ -109,6 +109,23 @@ class AppNotifications @Inject constructor(
         )
     }
 
+    /**
+     * W8-D: the reminder the user asked for on a date in one of their documents ([dateLabel], already formatted). It names no
+     * document, only the date, and a tap opens the document. [dayBefore] says "tomorrow" instead of "today". Each document
+     * and kind has its own id, so two reminders never replace each other. Not behind a settings switch: it exists only
+     * because the user tapped "Remind me"; the system's channel switch and the notification permission still apply.
+     */
+    suspend fun documentDateReminder(documentId: String, dateLabel: String, dayBefore: Boolean) {
+        val id = (ID_DOC_REMINDER_BASE shl 16) or ((documentId.hashCode() * 31 + if (dayBefore) 1 else 0) and 0xFFFF)
+        post(
+            id = id,
+            channel = CHANNEL_DOC_REMINDERS,
+            title = context.getString(R.string.r4_remind_notice_title),
+            detail = context.getString(if (dayBefore) R.string.r4_remind_body_tomorrow else R.string.r4_remind_body_today, dateLabel),
+            tap = openDocumentIntent(documentId, requestCode = id)
+        )
+    }
+
     /** The scheduled backup works again: the notice about a problem is out of date. */
     fun clearScheduledBackupProblem() = NotificationManagerCompat.from(context).cancel(ID_BACKUP_FAILED)
 
@@ -214,6 +231,10 @@ class AppNotifications @Inject constructor(
                     description = context.getString(R.string.notify_channel_reminders_description)
                     setShowBadge(false)
                 },
+                NotificationChannel(CHANNEL_DOC_REMINDERS, context.getString(R.string.r4_remind_channel), NotificationManager.IMPORTANCE_DEFAULT).apply {
+                    description = context.getString(R.string.r4_remind_channel_description)
+                    setShowBadge(false)
+                },
                 NotificationChannel(CHANNEL_WATER, context.getString(R.string.notify_channel_water), NotificationManager.IMPORTANCE_DEFAULT).apply {
                     description = context.getString(R.string.notify_channel_water_description)
                     setShowBadge(false)
@@ -269,7 +290,7 @@ class AppNotifications @Inject constructor(
             .setOnlyAlertOnce(true)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setPublicVersion(publicVersion)
-            .setCategory(if (channel == CHANNEL_REMINDERS || channel == CHANNEL_WATER) NotificationCompat.CATEGORY_REMINDER else NotificationCompat.CATEGORY_STATUS)
+            .setCategory(if (channel == CHANNEL_REMINDERS || channel == CHANNEL_WATER || channel == CHANNEL_DOC_REMINDERS) NotificationCompat.CATEGORY_REMINDER else NotificationCompat.CATEGORY_STATUS)
             .apply {
                 actions.forEach { addAction(it) }
                 if (timeoutMs > 0) setTimeoutAfter(timeoutMs)
@@ -287,12 +308,12 @@ class AppNotifications @Inject constructor(
         pending(Intent(context, MainActivity::class.java).setAction(action ?: Intent.ACTION_MAIN), requestCode = action.hashCode())
 
     // The id travels to the app's own activity only; the lock gate still applies before anything opens.
-    private fun openDocumentIntent(documentId: String): PendingIntent =
+    private fun openDocumentIntent(documentId: String, requestCode: Int = ID_FINISHED): PendingIntent =
         pending(
             Intent(context, MainActivity::class.java)
                 .setAction(MainActivity.ACTION_OPEN_DOCUMENT)
                 .putExtra(MainActivity.EXTRA_DOCUMENT_ID, documentId),
-            requestCode = ID_FINISHED
+            requestCode = requestCode
         )
 
     private fun pending(intent: Intent, requestCode: Int): PendingIntent =
@@ -312,6 +333,8 @@ class AppNotifications @Inject constructor(
         const val ID_TRASH = 0x5CB2
         const val ID_BACKUP = 0x5CB3
         const val ID_BACKUP_FAILED = 0x5CB5
+        const val CHANNEL_DOC_REMINDERS = "document_reminders"
+        const val ID_DOC_REMINDER_BASE = 0x5CD0
         const val CHANNEL_WATER = "drink_water"
         const val ID_WATER = 0x5CB4
         /** A reminder nobody looked at goes away after an hour, so the three never read as a backlog. */

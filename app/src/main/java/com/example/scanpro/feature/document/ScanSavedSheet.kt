@@ -92,6 +92,7 @@ import com.example.scanpro.model.ScanDocument
 import com.example.scanpro.intelligence.CalendarDate
 import com.example.scanpro.intelligence.DocumentIntelligenceEngine
 import com.example.scanpro.intelligence.DocumentKind
+import com.example.scanpro.work.ReminderDates
 import androidx.compose.runtime.Immutable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.background
@@ -170,7 +171,9 @@ fun ScanSavedSheet(
      */
     readingText: Boolean = false,
     /** Today, for dates in the text (a parameter so a test can fix it). */
-    today: CalendarDate = CalendarDate.today()
+    today: CalendarDate = CalendarDate.today(),
+    /** Sets and cancels the date reminders; null uses the app's own (WorkManager and the notification settings). */
+    reminderActions: ReminderActions? = null
 ) {
     // What the user typed, or null while the name is untouched: an untouched field follows the document's title, so a name the
     // text gives a moment after saving shows here, and closing the sheet never writes the older name back over it.
@@ -193,6 +196,9 @@ fun ScanSavedSheet(
     // picked instead); a name the user typed is never replaced. Bounded input and a few regexes: cheap enough for composition.
     val suggestions = remember(text, today) { if (text.isBlank()) emptyList() else DocumentIntelligenceEngine.nameSuggestions(text, today) }
     var pickedSuggestion by rememberSaveable(document.id) { mutableStateOf<String?>(null) }
+    // W8-D: a due, expiry or renewal date still ahead; null when there is none.
+    val reminderDue = remember(text, today) { if (text.isBlank()) null else ReminderDates.soonest(text, today)?.date }
+    val reminders = reminderActions ?: rememberReminderActions()
 
     /** The name to use from now on: the edited one if it is valid, else the current title. */
     fun commitName(): String {
@@ -330,6 +336,10 @@ fun ScanSavedSheet(
             if (onCopy != null && text.isNotBlank()) {
                 Spacer(Modifier.height(8.dp))
                 WideAction(Icons.Default.ContentCopy, stringResource(R.string.doc_saved_copy_text), true) { onCopy(text) }
+            }
+            if (reminderDue != null && !busy) {
+                Spacer(Modifier.height(8.dp))
+                ReminderChips(document.id, reminderDue, reminders)
             }
 
             // Everything else is folded away: the moment after a scan is share, copy or Done. One tap unfolds the rest in

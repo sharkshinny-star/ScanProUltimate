@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="r4_remind_on">%1$s को याद दिलाएँ</string>
+    <string name="r4_remind_day_before">एक दिन पहले याद दिलाएँ (%1$s)</string>
+    <string name="r4_remind_set">%1$s के लिए रिमाइंडर सेट है</string>
+    <string name="r4_remind_cancel_menu" tools:ignore="UnusedResources">रिमाइंडर रद्द करें</string>
+    <string name="r4_remind_notice_title">दस्तावेज़ रिमाइंडर</string>
+    <string name="r4_remind_body_today">आपके एक दस्तावेज़ की तारीख आज है (%1$s)। खोलने के लिए टैप करें।</string>
+    <string name="r4_remind_body_tomorrow">आपके एक दस्तावेज़ की तारीख कल है (%1$s)। खोलने के लिए टैप करें।</string>
+    <string name="r4_remind_channel">दस्तावेज़ रिमाइंडर</string>
+    <string name="r4_remind_channel_description">दस्तावेज़ की किसी तारीख पर आपके माँगे हुए रिमाइंडर</string>
+    <string name="r4_remind_notifications_off">इस ऐप के लिए सूचनाएँ बंद हैं, इसलिए रिमाइंडर सेट नहीं हुआ। फ़ोन की सेटिंग्स में सूचनाएँ चालू करें।</string>
+</resources>
