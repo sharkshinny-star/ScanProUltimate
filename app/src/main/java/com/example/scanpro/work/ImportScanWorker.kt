@@ -12,6 +12,8 @@ import androidx.work.BackoffPolicy
 import androidx.work.CoroutineWorker
 import androidx.work.Data
 import androidx.work.ExistingWorkPolicy
+import androidx.work.ForegroundInfo
+import androidx.work.OutOfQuotaPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkRequest
@@ -66,6 +68,40 @@ class ImportScanWorker @AssistedInject constructor(
 ) : CoroutineWorker(appContext, params) {
 
     override suspend fun doWork(): Result {
+        // W6-A: an import held back for a long time, or a battery notice still waiting from an earlier stop, is said
+        // once (BackgroundStopNotice); neither changes how the scan is saved.
+        runCatching {
+            val queuedAt = inputData.getLong(KEY_QUEUED_AT_ELAPSED, 0L)
+            val queuedBoot = inputData.getInt(KEY_QUEUED_ON_BOOT, -1)
+            val context = applicationContext
+            if (BackgroundStopNotice.wasDelayed(queuedAt, queuedBoot, BackgroundStopNotice.elapsedNow(), BackgroundStopNotice.bootCount(context), runAttemptCount)) {
+                BackgroundStopNotice.note(context, BackgroundStopNotice.Cause.DELAYED)
+            }
+            BackgroundStopNotice.deliver(context, operations, notifications)
+        }
+        return try {
+            importScan()
+        } catch (stopped: CancellationException) {
+            // Stopped by the system (Android 12+ says why): a battery reason is remembered for the one-time notice.
+            if (isStopped) runCatching {
+                BackgroundStopNotice.note(applicationContext, BackgroundStopNotice.causeFor(stopReason))
+                BackgroundStopNotice.deliver(applicationContext, null, notifications)
+            }
+            throw stopped
+        }
+    }
+
+    /**
+     * Expedited work runs as a foreground job below Android 12 and needs this notice; it is the same "Saving scan" notice
+     * [doWork] shows (OperationForegroundService.workerForeground, a dataSync job as the manifest declares for
+     * WorkManager's SystemForegroundService).
+     */
+    override suspend fun getForegroundInfo(): ForegroundInfo {
+        val mode = runCatching { ScanMode.valueOf(inputData.getString(KEY_MODE).orEmpty()) }.getOrDefault(ScanMode.DOCUMENT)
+        return OperationForegroundService.workerForeground(applicationContext, startLabel(applicationContext, mode))
+    }
+
+    private suspend fun importScan(): Result {
         // Large batches keep their page lists in the scan's folder (see enqueue); read them back from there.
         val inputData = expand(inputData)
         val uris = inputData.getNullableStringArray(KEY_URIS)?.filterNotNull()?.map(Uri::parse).orEmpty()
@@ -109,7 +145,7 @@ class ImportScanWorker @AssistedInject constructor(
 
         // A foreground job, so a long import (or one waiting behind a backup) is not stopped at the job time limit
         // and restarted (R95). Refused when the system allows no foreground start now: it then runs as before.
-        val startLabel = applicationContext.getString(R.string.msg_finishing_scan_progress, applicationContext.getString(mode.labelRes).lowercase())
+        val startLabel = startLabel(applicationContext, mode)
         runCatching { setForeground(OperationForegroundService.workerForeground(applicationContext, startLabel)) }
         var skippedPhotos = 0
         val document = try {
@@ -235,9 +271,28 @@ class ImportScanWorker @AssistedInject constructor(
         internal fun savingPageLabel(page: Int, of: Int, text: (Int, Int, Int) -> String): String? =
             if (of > 1 && page in 1..of) text(R.string.msg_saving_scan_page, page, of) else null
 
-        /** The work for one scan. The retry wait is short and even: the default (30 s, then 60 s) left a failing save silent for a minute and a half. */
-        internal fun workRequest(workInput: Data, sessionKey: String) = OneTimeWorkRequestBuilder<ImportScanWorker>()
-            .setInputData(workInput)
+        /** "Finishing document scan…": the opening line of the import's notice and busy label. */
+        internal fun startLabel(context: Context, mode: ScanMode): String =
+            context.getString(R.string.msg_finishing_scan_progress, context.getString(mode.labelRes).lowercase())
+
+        /** When the work was queued (elapsed real time) and on which boot, so a long hold-up can be told apart (W6-A). */
+        internal const val KEY_QUEUED_AT_ELAPSED = "queued_at_elapsed"
+        internal const val KEY_QUEUED_ON_BOOT = "queued_on_boot"
+
+        /** [workInput] with the time it was queued, unless that would take it over WorkManager's size limit. */
+        internal fun withQueuedTime(workInput: Data, elapsed: Long, boot: Int): Data = runCatching {
+            Data.Builder().putAll(workInput).putLong(KEY_QUEUED_AT_ELAPSED, elapsed).putInt(KEY_QUEUED_ON_BOOT, boot).build()
+                .also { it.toByteArray() }
+        }.getOrDefault(workInput)
+
+        /**
+         * The work for one scan. Expedited (W6-A), so phones that hold back ordinary background work start it at once;
+         * when the app's expedited quota is used up it runs as ordinary work instead of being refused. The retry wait is
+         * short and even: the default (30 s, then 60 s) left a failing save silent for a minute and a half.
+         */
+        internal fun workRequest(workInput: Data, sessionKey: String, queuedAtElapsed: Long = 0L, queuedOnBoot: Int = -1) = OneTimeWorkRequestBuilder<ImportScanWorker>()
+            .setInputData(if (queuedAtElapsed > 0) withQueuedTime(workInput, queuedAtElapsed, queuedOnBoot) else workInput)
+            .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
             .setBackoffCriteria(BackoffPolicy.LINEAR, RETRY_BACKOFF_MS, TimeUnit.MILLISECONDS)
             .addTag(TAG)
             .addTag(SESSION_TAG_PREFIX + sessionKey)
@@ -332,7 +387,8 @@ class ImportScanWorker @AssistedInject constructor(
         /** One piece of work per session folder, so a repeated request for the same scan never imports it twice. */
         fun enqueue(context: Context, input: ImportRequest) {
             val manager = WorkManager.getInstance(context)
-            enqueue(input) { key, request -> manager.enqueueUniqueWork("import-scan-$key", ExistingWorkPolicy.KEEP, request) }
+            val boot = BackgroundStopNotice.bootCount(context)
+            enqueue(input, queuedOnBoot = boot) { key, request -> manager.enqueueUniqueWork("import-scan-$key", ExistingWorkPolicy.KEEP, request) }
         }
 
         /**
@@ -343,6 +399,7 @@ class ImportScanWorker @AssistedInject constructor(
         internal fun enqueue(
             input: ImportRequest,
             executor: java.util.concurrent.Executor = handOverExecutor,
+            queuedOnBoot: Int = -1,
             schedule: (sessionKey: String, work: androidx.work.OneTimeWorkRequest) -> Unit
         ) {
             val sessionDir = sessionDirOf(input)
@@ -353,7 +410,7 @@ class ImportScanWorker @AssistedInject constructor(
             val workInput = input.toWorkData()
                 ?: if (inSession) workDataOf(KEY_REQUEST_FILE to File(sessionDir, SESSION_IMPORT_REQUEST).absolutePath)
                 else error("Scan import request too large and not in a scanner session")
-            val request = workRequest(workInput, sessionKey)
+            val request = workRequest(workInput, sessionKey, BackgroundStopNotice.elapsedNow(), queuedOnBoot)
             if (inSession) ScanSessionClaims.claim(sessionKey, ScanSessionClaims.HAND_OVER)
             val task = Runnable {
                 try {

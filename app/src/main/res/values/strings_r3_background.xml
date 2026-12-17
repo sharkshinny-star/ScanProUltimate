@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Round 3, W6-A: the one-time notice when the phone stops or holds back a scan's background work. Static text only. -->
+<resources>
+    <string name="bg_stop_title">Your phone stopped ScanAnyTime in the background</string>
+    <string name="bg_stop_cause_restricted">Its battery settings restrict ScanAnyTime, so a scan could not finish while you were away.</string>
+    <string name="bg_stop_cause_saver">It paused ScanAnyTime to save battery, so a scan waited until you came back.</string>
+    <string name="bg_stop_cause_delayed">A scan waited a long time before it could be saved, because the phone held ScanAnyTime back.</string>
+    <string name="bg_stop_steps_xiaomi">To stop this: Settings &gt; Apps &gt; Manage apps &gt; ScanAnyTime &gt; Battery saver &gt; No restrictions, and turn on Autostart.</string>
+    <string name="bg_stop_steps_oppo">To stop this: Settings &gt; Apps &gt; App management &gt; ScanAnyTime &gt; Battery usage, then allow background activity and auto launch.</string>
+    <string name="bg_stop_steps_vivo">To stop this: Settings &gt; Battery &gt; Background power consumption management &gt; ScanAnyTime &gt; Don\'t restrict background power usage.</string>
+    <string name="bg_stop_steps_oneplus">To stop this: Settings &gt; Apps &gt; ScanAnyTime &gt; Battery usage, then allow background activity (or set Battery optimisation to Don\'t optimise).</string>
+    <string name="bg_stop_steps_samsung">To stop this: Settings &gt; Apps &gt; ScanAnyTime &gt; Battery &gt; Unrestricted, and make sure it is not under Sleeping apps or Deep sleeping apps.</string>
+    <string name="bg_stop_steps_huawei">To stop this: Settings &gt; Battery &gt; App launch &gt; ScanAnyTime, turn off Manage automatically, then allow Run in background.</string>
+    <string name="bg_stop_steps_generic">To stop this: Settings &gt; Apps &gt; ScanAnyTime &gt; Battery, then choose Unrestricted (or Don\'t optimise).</string>
+    <string name="bg_stop_nothing_lost">Nothing was lost: unfinished scans carry on when you open the app.</string>
+    <string name="bg_stop_open_settings">Battery settings</string>
+</resources>

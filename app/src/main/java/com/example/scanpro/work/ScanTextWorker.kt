@@ -10,6 +10,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import com.example.scanpro.R
+import com.example.scanpro.core.notifications.AppNotifications
 import com.example.scanpro.core.operations.OperationRunner
 import com.example.scanpro.data.DocumentRepository
 import dagger.assisted.Assisted
@@ -31,10 +32,28 @@ class ScanTextWorker @AssistedInject constructor(
     @Assisted appContext: Context,
     @Assisted params: WorkerParameters,
     private val repository: DocumentRepository,
-    private val operations: OperationRunner
+    private val operations: OperationRunner,
+    private val notifications: AppNotifications
 ) : CoroutineWorker(appContext, params) {
 
+    /**
+     * Stays ordinary (not expedited) work: the scan is already saved, and the expedited quota is kept for imports. A
+     * stop by the system for a battery reason (Android 12+) is remembered for the one-time notice (W6-A).
+     */
     override suspend fun doWork(): Result {
+        runCatching { BackgroundStopNotice.deliver(applicationContext, operations, notifications) }
+        return try {
+            readText()
+        } catch (stopped: CancellationException) {
+            if (isStopped) runCatching {
+                BackgroundStopNotice.note(applicationContext, BackgroundStopNotice.causeFor(stopReason))
+                BackgroundStopNotice.deliver(applicationContext, null, notifications)
+            }
+            throw stopped
+        }
+    }
+
+    private suspend fun readText(): Result {
         val id = inputData.getString(KEY_DOCUMENT_ID) ?: return Result.success()
         if (!repository.hasPendingText(id)) return Result.success()
         operations.setTextReading(id, true)

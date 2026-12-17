@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bg_stop_title">ನಿಮ್ಮ ಫೋನ್ ಹಿನ್ನೆಲೆಯಲ್ಲಿ ScanAnyTime ಅನ್ನು ನಿಲ್ಲಿಸಿದೆ</string>
+    <string name="bg_stop_cause_restricted">ಫೋನ್‌ನ ಬ್ಯಾಟರಿ ಸೆಟ್ಟಿಂಗ್‌ಗಳು ScanAnyTime ಅನ್ನು ನಿರ್ಬಂಧಿಸುತ್ತವೆ, ಹಾಗಾಗಿ ನೀವು ದೂರವಿದ್ದಾಗ ಒಂದು ಸ್ಕ್ಯಾನ್ ಮುಗಿಯಲಿಲ್ಲ.</string>
+    <string name="bg_stop_cause_saver">ಬ್ಯಾಟರಿ ಉಳಿಸಲು ಫೋನ್ ScanAnyTime ಅನ್ನು ವಿರಾಮಗೊಳಿಸಿತು, ಹಾಗಾಗಿ ನೀವು ಹಿಂತಿರುಗುವವರೆಗೆ ಒಂದು ಸ್ಕ್ಯಾನ್ ಕಾಯಿತು.</string>
+    <string name="bg_stop_cause_delayed">ಫೋನ್ ScanAnyTime ಅನ್ನು ತಡೆಹಿಡಿದಿದ್ದರಿಂದ, ಒಂದು ಸ್ಕ್ಯಾನ್ ಉಳಿಸುವ ಮೊದಲು ತುಂಬಾ ಹೊತ್ತು ಕಾಯಬೇಕಾಯಿತು.</string>
+    <string name="bg_stop_steps_xiaomi">ಇದನ್ನು ತಡೆಯಲು: ಸೆಟ್ಟಿಂಗ್‌ಗಳು &gt; ಆ್ಯಪ್‌ಗಳು &gt; ಆ್ಯಪ್‌ಗಳನ್ನು ನಿರ್ವಹಿಸಿ &gt; ScanAnyTime &gt; ಬ್ಯಾಟರಿ ಸೇವರ್ &gt; ನಿರ್ಬಂಧಗಳಿಲ್ಲ, ಮತ್ತು ಆಟೋಸ್ಟಾರ್ಟ್ ಆನ್ ಮಾಡಿ.</string>
+    <string name="bg_stop_steps_oppo">ಇದನ್ನು ತಡೆಯಲು: ಸೆಟ್ಟಿಂಗ್‌ಗಳು &gt; ಆ್ಯಪ್‌ಗಳು &gt; ಆ್ಯಪ್ ನಿರ್ವಹಣೆ &gt; ScanAnyTime &gt; ಬ್ಯಾಟರಿ ಬಳಕೆ, ನಂತರ ಹಿನ್ನೆಲೆ ಚಟುವಟಿಕೆ ಮತ್ತು ಆಟೋ ಲಾಂಚ್ ಅನುಮತಿಸಿ.</string>
+    <string name="bg_stop_steps_vivo">ಇದನ್ನು ತಡೆಯಲು: ಸೆಟ್ಟಿಂಗ್‌ಗಳು &gt; ಬ್ಯಾಟರಿ &gt; ಹಿನ್ನೆಲೆ ವಿದ್ಯುತ್ ಬಳಕೆ ನಿರ್ವಹಣೆ &gt; ScanAnyTime &gt; ಹಿನ್ನೆಲೆ ವಿದ್ಯುತ್ ಬಳಕೆಯನ್ನು ನಿರ್ಬಂಧಿಸಬೇಡಿ.</string>
+    <string name="bg_stop_steps_oneplus">ಇದನ್ನು ತಡೆಯಲು: ಸೆಟ್ಟಿಂಗ್‌ಗಳು &gt; ಆ್ಯಪ್‌ಗಳು &gt; ScanAnyTime &gt; ಬ್ಯಾಟರಿ ಬಳಕೆ, ನಂತರ ಹಿನ್ನೆಲೆ ಚಟುವಟಿಕೆ ಅನುಮತಿಸಿ (ಅಥವಾ ಬ್ಯಾಟರಿ ಆಪ್ಟಿಮೈಸೇಶನ್ ಅನ್ನು ಆಪ್ಟಿಮೈಸ್ ಮಾಡಬೇಡಿ ಎಂದು ಹೊಂದಿಸಿ).</string>
+    <string name="bg_stop_steps_samsung">ಇದನ್ನು ತಡೆಯಲು: ಸೆಟ್ಟಿಂಗ್‌ಗಳು &gt; ಆ್ಯಪ್‌ಗಳು &gt; ScanAnyTime &gt; ಬ್ಯಾಟರಿ &gt; ನಿರ್ಬಂಧರಹಿತ, ಮತ್ತು ಅದು ಸ್ಲೀಪಿಂಗ್ ಆ್ಯಪ್‌ಗಳು ಅಥವಾ ಡೀಪ್ ಸ್ಲೀಪಿಂಗ್ ಆ್ಯಪ್‌ಗಳಲ್ಲಿ ಇಲ್ಲ ಎಂದು ಖಚಿತಪಡಿಸಿ.</string>
+    <string name="bg_stop_steps_huawei">ಇದನ್ನು ತಡೆಯಲು: ಸೆಟ್ಟಿಂಗ್‌ಗಳು &gt; ಬ್ಯಾಟರಿ &gt; ಆ್ಯಪ್ ಲಾಂಚ್ &gt; ScanAnyTime, ಸ್ವಯಂಚಾಲಿತವಾಗಿ ನಿರ್ವಹಿಸಿ ಆಫ್ ಮಾಡಿ, ನಂತರ ಹಿನ್ನೆಲೆಯಲ್ಲಿ ರನ್ ಆಗಲು ಅನುಮತಿಸಿ.</string>
+    <string name="bg_stop_steps_generic">ಇದನ್ನು ತಡೆಯಲು: ಸೆಟ್ಟಿಂಗ್‌ಗಳು &gt; ಆ್ಯಪ್‌ಗಳು &gt; ScanAnyTime &gt; ಬ್ಯಾಟರಿ, ನಂತರ ನಿರ್ಬಂಧರಹಿತ (ಅಥವಾ ಆಪ್ಟಿಮೈಸ್ ಮಾಡಬೇಡಿ) ಆಯ್ಕೆಮಾಡಿ.</string>
+    <string name="bg_stop_nothing_lost">ಏನೂ ಕಳೆದುಹೋಗಿಲ್ಲ: ಆ್ಯಪ್ ತೆರೆದಾಗ ಅಪೂರ್ಣ ಸ್ಕ್ಯಾನ್‌ಗಳು ಮುಂದುವರಿಯುತ್ತವೆ.</string>
+    <string name="bg_stop_open_settings">ಬ್ಯಾಟರಿ ಸೆಟ್ಟಿಂಗ್‌ಗಳು</string>
+</resources>
