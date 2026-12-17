@@ -169,6 +169,113 @@ object DocumentIntelligenceEngine {
         .mapNotNull { line -> amountRegex.find(line)?.value?.trim() ?: Regex("\\d[\\d,]*\\.\\d{2}\\b").find(line)?.value }
         .lastOrNull()
 
+    /**
+     * W4-D: up to [max] names to offer for a document under the name field, best first, each a plain string built only from
+     * what the text says (the kind, who it is from, its number or date, its total): "Receipt · Blue Bottle Coffee · 12 Dec",
+     * "Invoice INV-2041", "Letter from Priya Raman". Identity documents get their type only, never a name or number, as in
+     * the automatic title. Empty when the text says too little. Kind words and month names stay English, as the automatic
+     * titles do. Dates in the current year leave out the year.
+     */
+    fun nameSuggestions(raw: String, today: CalendarDate = CalendarDate.today(), max: Int = 3): List<String> {
+        val text = normalize(raw.take(SUGGESTION_TEXT_CHARS))
+        if (text.isBlank()) return emptyList()
+        val insights = analyze(text)
+        val kind = insights.kind
+        val firstDate = TextDates.find(text).map { it.date }.firstOrNull { it.year >= 2000 && it <= today.plusDays(366) }
+        fun day(date: CalendarDate?) = date?.format(if (date.year == today.year) "d MMM" else "d MMM yyyy", Locale.ENGLISH)
+        val out = LinkedHashSet<String>()
+        fun add(vararg parts: String?) {
+            val title = parts.filterNotNull().filter { it.isNotBlank() }.joinToString(" · ").trim()
+            if (title.length in 3..SUGGESTION_MAX_CHARS) out += title
+        }
+        when (kind) {
+            DocumentKind.RECEIPT -> {
+                val f = ReceiptParser.parse(text, today)
+                val shop = f.merchant?.let(::shortName)
+                if (shop != null) {
+                    add("Receipt", shop, day(f.date ?: firstDate))
+                    add("Receipt", shop, f.totalText)
+                    add("Receipt", day(f.date ?: firstDate))
+                } else {
+                    add("Receipt", f.totalText, day(f.date ?: firstDate))
+                    add("Receipt", day(f.date ?: firstDate))
+                }
+            }
+            DocumentKind.INVOICE -> {
+                val number = invoiceNumber(text)
+                val from = (ReceiptParser.parse(text, today).merchant ?: issuer(text, kind.label))?.let(::shortName)
+                if (number != null) out += "Invoice $number"
+                add("Invoice", from, day(firstDate))
+                add("Invoice", from, total(text))
+                if (number != null && from != null) add("Invoice $number", from)
+            }
+            DocumentKind.LETTER -> {
+                val from = (signatory(text) ?: issuer(text, kind.label))?.let(::shortName)
+                if (from != null) out += "Letter from $from"
+                letterSubject(text)?.let { add("Letter", it) }
+                add("Letter", day(firstDate))
+            }
+            DocumentKind.CONTRACT -> {
+                add("Contract", day(firstDate))
+                add("Contract", issuer(text, kind.label)?.let(::shortName))
+            }
+            DocumentKind.IDENTITY -> {
+                val lower = text.lowercase(Locale.ROOT)
+                out += when {
+                    "passport" in lower -> "ID · Passport"
+                    "driving licence" in lower || "driver license" in lower || "driving license" in lower -> "ID · Driving licence"
+                    "aadhaar" in lower -> "ID · Aadhaar"
+                    else -> "ID document"
+                }
+            }
+            DocumentKind.BUSINESS_CARD -> add("Business card", issuer(text, kind.label)?.let(::shortName))
+            DocumentKind.NOTES -> {
+                add("Notes", day(firstDate))
+                add("Notes", firstHeading(text))
+            }
+            DocumentKind.GENERAL -> {
+                firstHeading(text)?.let { out += it }
+                add("Document", day(firstDate))
+            }
+        }
+        return out.filterNot { it.isBlank() }.take(max)
+    }
+
+    /** A long name cut at a word, so a suggestion stays readable and within the length limit instead of being dropped. */
+    private fun shortName(name: String): String {
+        if (name.length <= SUGGESTION_NAME_CHARS) return name
+        val cut = name.take(SUGGESTION_NAME_CHARS)
+        return cut.substringBeforeLast(' ', cut).trim(',', '.', '-', '&', ' ').ifBlank { cut }
+    }
+
+    private fun invoiceNumber(text: String): String? = INVOICE_NUMBER.findAll(text)
+        .map { it.groupValues[1].trim('-', '/', '_', ':', '.') }
+        .firstOrNull { it.length in 3..24 && it.any(Char::isDigit) && TextDates.find(it).none { d -> d.end - d.start == it.length } }
+
+    private fun letterSubject(text: String): String? = text.lineSequence()
+        .map { it.replace(Regex("\\s+"), " ").trim() }
+        .firstNotNullOfOrNull { Regex("(?i)^(?:subject|sub|re)\\s*[:-]\\s*(.+)").find(it)?.groupValues?.get(1)?.trim('.', ' ') }
+        ?.takeIf { it.length >= 3 }?.take(SUGGESTION_SUBJECT_CHARS)
+
+    /** The name under "Sincerely," / "Regards," at the end of a letter. */
+    private fun signatory(text: String): String? {
+        val lines = text.lines().map { it.trim() }.filter { it.isNotEmpty() }
+        val i = lines.indexOfLast { Regex("(?i)^(?:sincerely|yours (?:sincerely|faithfully|truly)|(?:best |kind |warm )?regards|thanks|thank you)[ ,.!]*$").matches(it) }
+        val name = lines.getOrNull(i + 1)?.takeIf { i >= 0 }?.trim(',', '.', ' ') ?: return null
+        val letters = name.count { it.isLetter() }
+        return name.takeIf { name.length in 3..40 && letters >= 3 && name.none { c -> c.isDigit() } && '@' !in name }
+    }
+
+    /** The first line that reads like a heading: mostly letters, not a label such as "Date". */
+    private fun firstHeading(text: String): String? = text.lineSequence()
+        .map { it.replace(Regex("\\s+"), " ").trim().trim(':', '-', '–', '|', '.', ',', '*', '#').trim() }
+        .take(8)
+        .firstOrNull { line ->
+            val letters = line.count { it.isLetter() }
+            line.length in 4..SUGGESTION_SUBJECT_CHARS && letters >= 4 && line.count { it.isDigit() } * 3 <= letters && '@' !in line &&
+                GENERIC_HEADINGS.none { line.lowercase(Locale.ROOT) == it }
+        }
+
     /** "Receipt from Blue Bottle Coffee · Total $8.37 · 03/10/2026" for receipts and invoices; null otherwise. */
     private fun structuredSummary(text: String, kind: DocumentKind, dates: List<String>): String? {
         if (kind != DocumentKind.RECEIPT && kind != DocumentKind.INVOICE) return null
@@ -222,6 +329,12 @@ object DocumentIntelligenceEngine {
     private fun tokens(value: String) = value.lowercase(Locale.ROOT)
         .split(Regex("[^\\p{L}\\p{N}]+"))
         .filter { it.isNotBlank() }
+
+    private const val SUGGESTION_TEXT_CHARS = 20_000
+    private const val SUGGESTION_MAX_CHARS = 72
+    private const val SUGGESTION_SUBJECT_CHARS = 48
+    private const val SUGGESTION_NAME_CHARS = 32
+    private val INVOICE_NUMBER = Regex("(?i)\\b(?:tax[ \\t]+)?(?:invoice|inv|bill)[ \\t]*(?:no\\.?|number|num|#)?[ \\t]*[:#.-]?[ \\t]*([A-Z0-9][A-Z0-9/_-]*)")
 
     /** Longest text still read as a business card. */
     private const val CARD_MAX_CHARS = 700

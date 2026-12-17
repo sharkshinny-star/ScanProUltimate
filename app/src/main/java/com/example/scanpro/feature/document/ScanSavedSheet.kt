@@ -89,6 +89,8 @@ import androidx.compose.ui.text.font.FontWeight
 import com.example.scanpro.core.designsystem.THUMBNAIL_SMALL
 import com.example.scanpro.core.util.formatBytes
 import com.example.scanpro.model.ScanDocument
+import com.example.scanpro.intelligence.CalendarDate
+import com.example.scanpro.intelligence.DocumentIntelligenceEngine
 import com.example.scanpro.intelligence.DocumentKind
 import androidx.compose.runtime.Immutable
 import androidx.compose.foundation.layout.Box
@@ -166,7 +168,9 @@ fun ScanSavedSheet(
      * The text is still being read (or waits to be) after the save: a quiet "Reading text…" shows where the Searchable chip
      * appears when it is done, and Share as PDF waits for the text (W2-I, see [ShareTextGate]).
      */
-    readingText: Boolean = false
+    readingText: Boolean = false,
+    /** Today, for dates in the text (a parameter so a test can fix it). */
+    today: CalendarDate = CalendarDate.today()
 ) {
     // What the user typed, or null while the name is untouched: an untouched field follows the document's title, so a name the
     // text gives a moment after saving shows here, and closing the sheet never writes the older name back over it.
@@ -185,6 +189,10 @@ fun ScanSavedSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     // Joined once per page list, not at every keystroke in the name field: a long scan's text is large.
     val text = remember(document.pages) { document.ocrText }
+    // W4-D: names to offer once the text is there. Shown only while the name is untouched (or is one of these, so another can be
+    // picked instead); a name the user typed is never replaced. Bounded input and a few regexes: cheap enough for composition.
+    val suggestions = remember(text, today) { if (text.isBlank()) emptyList() else DocumentIntelligenceEngine.nameSuggestions(text, today) }
+    var pickedSuggestion by rememberSaveable(document.id) { mutableStateOf<String?>(null) }
 
     /** The name to use from now on: the edited one if it is valid, else the current title. */
     fun commitName(): String {
@@ -292,6 +300,11 @@ fun ScanSavedSheet(
                 onNameChange = { typedName = it.takeWhole(120) },
                 onDone = { focus.clearFocus(); commitName() }
             )
+            val offered = if (busy || (typedName != null && typedName != pickedSuggestion)) emptyList() else suggestions.filterNot { it.equals(name, ignoreCase = true) }
+            if (offered.isNotEmpty()) {
+                Spacer(Modifier.height(8.dp))
+                NameSuggestionChips(offered, onPick = { picked -> focus.clearFocus(); pickedSuggestion = picked; typedName = picked.takeWhole(120) })
+            }
             // The one thing most people do next: share the PDF. The name and folder were chosen on the review before saving.
             Spacer(Modifier.height(14.dp))
             PrimaryShare(
