@@ -923,12 +923,17 @@ object PdfRedactTools {
 
     /**
      * Reads [file] back and throws (the caller then deletes it) when an object reachable from it is a page that is not
-     * one of its own pages, or when a string or a decoded content stream still holds one of [terms] (plain ASCII words
-     * of three letters or more, ignoring case: a word in a font's own encoding cannot be checked this way, which the
-     * page-tree check and the rasterising cover).
+     * one of its own pages, or when a string or a decoded content stream still holds one of [terms] (ignoring case: plain
+     * ASCII words of three letters or more, and, in Unicode form, words with other letters of two or more; a word in a
+     * font's own encoding is covered by extracting the text, the page-tree check and the rasterising).
      */
     internal fun verifyRedacted(file: File, terms: List<String>, wholeWords: Boolean = true) {
-        val needles = terms.map { it.trim().lowercase() }.filter { t -> t.length >= 3 && t.all { it.code in 32..126 } }
+        val trimmed = terms.map { it.trim() }
+        val needles = trimmed.map { it.lowercase() }.filter { t -> t.length >= 3 && t.all { it.code in 32..126 } }
+        // Terms with a letter outside ASCII (Hindi, Tamil, accents, Devanagari digits) are compared in Unicode form (NFKC,
+        // lower case) so a decomposed spelling matches a composed one (#30). Two letters are enough: a term this short
+        // that is still in a rebuilt, picture-only file is a leak, and refusing it is the safe side.
+        val unicodeNeedles = trimmed.map { foldForCheck(it) }.filter { t -> t.length >= 2 && t.any { it.code > 126 } }.distinct()
         PDDocument.load(file, MemoryUsageSetting.setupTempFileOnly()).use { doc ->
             val seen: MutableSet<COSBase> = Collections.newSetFromMap(IdentityHashMap())
             val stack = ArrayDeque<COSBase>()
@@ -939,15 +944,23 @@ object PdfRedactTools {
                 val node = deref(stack.removeLast()) ?: continue
                 if (!seen.add(node)) continue
                 when (node) {
-                    is COSString -> leaked = needles.any { occurrences(node.string.lowercase(), it, wholeWords).isNotEmpty() }
+                    is COSString -> {
+                        leaked = needles.any { occurrences(node.string.lowercase(), it, wholeWords).isNotEmpty() }
+                        if (!leaked && unicodeNeedles.isNotEmpty()) {
+                            val folded = foldForCheck(node.string)
+                            leaked = unicodeNeedles.any { occurrences(folded, it, wholeWords).isNotEmpty() }
+                        }
+                    }
                     is COSDictionary -> {
                         if (node.getCOSName(COSName.TYPE) == COSName.PAGE) pageDictionaries++
-                        if (node is COSStream && needles.isNotEmpty()) {
+                        if (node is COSStream && (needles.isNotEmpty() || unicodeNeedles.isNotEmpty())) {
                             val subtype = node.getCOSName(COSName.SUBTYPE)?.name
                             val fontProgram = FONT_PROGRAM_KEYS.any { node.containsKey(it) } || subtype in FONT_PROGRAM_SUBTYPES
                             if (subtype != "Image" && !fontProgram) {
-                                val text = node.createInputStream().use { String(it.readBytes(), Charsets.ISO_8859_1) }.lowercase()
+                                val bytes = node.createInputStream().use { it.readBytes() }
+                                val text = String(bytes, Charsets.ISO_8859_1).lowercase()
                                 leaked = needles.any { occurrences(text, it, wholeWords).isNotEmpty() }
+                                if (!leaked && unicodeNeedles.isNotEmpty()) leaked = streamHoldsUnicode(bytes, unicodeNeedles, wholeWords)
                             }
                         }
                         for (key in node.keySet()) node.getItem(key)?.let { stack.addLast(it) }
@@ -956,7 +969,37 @@ object PdfRedactTools {
                     else -> Unit
                 }
             }
+            // A word in a font's own encoding cannot be found by looking at bytes; what a reader could extract can be
+            // checked, so for Unicode terms the written file's text is extracted and searched as well. Fail closed: if
+            // extraction itself fails, the file is refused.
+            if (!leaked && unicodeNeedles.isNotEmpty()) {
+                leaked = try {
+                    val extracted = foldForCheck(PDFTextStripper().getText(doc))
+                    unicodeNeedles.any { occurrences(extracted, it, wholeWords).isNotEmpty() }
+                } catch (error: Exception) {
+                    true
+                }
+            }
             if (leaked || pageDictionaries != doc.numberOfPages) userError(R.string.tools_redact_err_failed)
+        }
+    }
+
+    /** Unicode compatibility form, lower case: the shape in which a searched word and the written file's text are compared. */
+    private fun foldForCheck(text: String): String = Normalizer.normalize(text, Normalizer.Form.NFKC).lowercase()
+
+    /** True when [bytes] hold one of [needles] as UTF-8 or UTF-16 (either byte order, either alignment) text. */
+    private fun streamHoldsUnicode(bytes: ByteArray, needles: List<String>, wholeWords: Boolean): Boolean {
+        val views = ArrayList<String>(5)
+        views += String(bytes, Charsets.UTF_8)
+        views += String(bytes, Charsets.UTF_16BE)
+        views += String(bytes, Charsets.UTF_16LE)
+        if (bytes.size > 1) {
+            views += String(bytes, 1, bytes.size - 1, Charsets.UTF_16BE)
+            views += String(bytes, 1, bytes.size - 1, Charsets.UTF_16LE)
+        }
+        return views.any { view ->
+            val folded = foldForCheck(view)
+            needles.any { occurrences(folded, it, wholeWords).isNotEmpty() }
         }
     }
 

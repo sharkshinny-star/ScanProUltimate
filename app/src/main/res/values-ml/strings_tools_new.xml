@@ -36,10 +36,11 @@
         <item quantity="other">%1$d ശൂന്യ പേജുകൾ നീക്കി</item>
     </plurals>
 
-    <string name="tools_grey_confirm_body">ഓരോ പേജും %1$d dpi-ൽ ചാരനിറങ്ങളിൽ വീണ്ടും വരയ്ക്കുന്നു. ടെക്സ്റ്റ് പേജ് ചിത്രത്തിന്റെ ഭാഗമാകും, അതിനാൽ അത് തിരയാനോ പകർത്താനോ പിന്നീട് \"തിരയാവുന്നതാക്കുക\" ഉപയോഗിക്കുക. ഒറിജിനൽ മാറില്ല.</string>
+    <string name="tools_grey_confirm_body">സ്കാൻ ചെയ്ത പേജുകൾ ചാരനിറത്തിലേക്ക് മാത്രം മാറ്റപ്പെടും; അവയുടെ റെസല്യൂഷനും തിരയാവുന്ന ടെക്സ്റ്റും അതേപടി നിലനിൽക്കും. മറ്റ് പേജുകൾ %1$d dpi-ൽ ചാരനിറങ്ങളിൽ വീണ്ടും വരയ്ക്കുന്നു, അവയുടെ ടെക്സ്റ്റ് പിന്നീട് തിരഞ്ഞെടുക്കാൻ കഴിയില്ല, അതിനാൽ അത് തിരയാനോ പകർത്താനോ പിന്നീട് \"തിരയാവുന്നതാക്കുക\" ഉപയോഗിക്കുക. ഒറിജിനൽ മാറില്ല.</string>
     <string name="tools_grey_confirm_action">ഗ്രേസ്കെയിലാക്കുക</string>
     <string name="tools_grey_progress">ഗ്രേസ്കെയിലിലേക്ക് മാറ്റുന്നു…</string>
     <string name="tools_grey_err_failed">ഈ PDF ഗ്രേസ്കെയിലിലേക്ക് മാറ്റാനായില്ല.</string>
+    <string name="tools_recolour_text_lost">ചിത്രങ്ങളായി വീണ്ടും വരച്ച പേജുകളിലെ ടെക്സ്റ്റ് ഇനി തിരഞ്ഞെടുക്കാൻ കഴിയില്ല.</string>
     <plurals name="tools_grey_done">
         <item quantity="one">%1$d പേജ് ഗ്രേസ്കെയിലിലേക്ക് മാറ്റി</item>
         <item quantity="other">%1$d പേജുകൾ ഗ്രേസ്കെയിലിലേക്ക് മാറ്റി</item>
@@ -307,7 +308,7 @@
     <string name="tools_batch_sum_watermark">“%s”, ചരിഞ്ഞ്, ചാരനിറം</string>
     <string name="tools_batch_sum_remove_watermark">PDF-ൽ ഇതിനകം ഉള്ള വാട്ടർമാർക്ക് നീക്കം ചെയ്യുന്നു</string>
     <string name="tools_batch_sum_page_numbers">%1$s · %2$s, %3$s</string>
-    <string name="tools_batch_sum_greyscale">ഓരോ പേജും ചാരനിറത്തിലുള്ള ചിത്രമാകുന്നു; ടെക്സ്റ്റ് തിരഞ്ഞെടുക്കാൻ കഴിയില്ല</string>
+    <string name="tools_batch_sum_greyscale">സ്കാൻ ചെയ്ത പേജുകൾ ടെക്സ്റ്റ് നിലനിർത്തുന്നു; മറ്റ് പേജുകൾ ചാരനിറത്തിലുള്ള ചിത്രങ്ങളാകുന്നു, ടെക്സ്റ്റ് തിരഞ്ഞെടുക്കാൻ കഴിയില്ല</string>
     <string name="tools_batch_sum_flatten">ഫോം ഫീൽഡുകളും കമന്റുകളും പേജിന്റെ ഭാഗമാകുന്നു</string>
     <string name="tools_batch_sum_rotate">%d° ഘടികാരദിശയിൽ</string>
     <string name="tools_batch_sum_protect">പാസ്‌വേഡ് താഴെ ടൈപ്പ് ചെയ്യുക; അത് ഒരിക്കലും സേവ് ചെയ്യില്ല</string>

@@ -25,6 +25,24 @@ import java.util.IdentityHashMap
 internal object PdfStructureCarry {
 
     /**
+     * Copies [source]'s Title, Author, Subject and Keywords into [target], which Merge, Split, Extract and Organise
+     * build from an empty document and so left blank (#26). Only fields that are set are copied, and [target]'s own
+     * are kept when the source has none. Creator, Producer, dates and XMP are not carried: they describe how the
+     * source was made, not the document. Best effort, a damaged information dictionary never stops the tool.
+     */
+    fun copyInformation(target: PDDocument, source: PDDocument) {
+        runCatching {
+            val from = source.documentInformation
+            val to = target.documentInformation
+            from.title?.let { to.title = it }
+            from.author?.let { to.author = it }
+            from.subject?.let { to.subject = it }
+            from.keywords?.let { to.keywords = it }
+            target.documentInformation = to
+        }
+    }
+
+    /**
      * Appends [source]'s bookmarks to [target]'s, each pointing at its page in [target] (zoom kept). A bookmark whose
      * page was left out is dropped, unless bookmarks under it lead to kept pages: it then opens the first of those.
      */

@@ -19,6 +19,7 @@ import com.example.scanpro.model.PdfQuality
 import com.example.scanpro.model.ScanPage
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.PDPage
+import com.tom_roush.pdfbox.pdmodel.PDResources
 import com.tom_roush.pdfbox.pdmodel.encryption.InvalidPasswordException
 import com.tom_roush.pdfbox.pdmodel.PDPageContentStream
 import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationLink
@@ -44,6 +45,7 @@ import com.tom_roush.pdfbox.cos.COSArray
 import com.tom_roush.pdfbox.cos.COSBase
 import com.tom_roush.pdfbox.cos.COSDictionary
 import com.tom_roush.pdfbox.cos.COSName
+import com.tom_roush.pdfbox.cos.COSStream
 import com.tom_roush.pdfbox.cos.COSNull
 import com.tom_roush.pdfbox.cos.COSObject
 import com.tom_roush.pdfbox.io.MemoryUsageSetting
@@ -195,6 +197,8 @@ object PdfToolsEngine {
                 runCatching { PdfStructureCarry.appendForm(mergedDoc, doc) }
             }
             userRequire(totalPagesMerged > 0, R.string.tools_err_merge_no_pages)
+            // The first file names the merged document (#26).
+            sources.firstOrNull()?.let { PdfStructureCarry.copyInformation(mergedDoc, it) }
 
             onProgress(inputUris.size, inputUris.size, AppStrings.get(R.string.tools_progress_saving_merged))
             outputFile.deleteIfFails { mergedDoc.save(outputFile) }
@@ -247,6 +251,7 @@ object PdfToolsEngine {
                                 // would trim them for the next.
                                 runCatching { PdfStructureCarry.appendOutline(singleDoc, doc) }
                                 singleDoc.dropLinksToMissingPages()
+                                PdfStructureCarry.copyInformation(singleDoc, doc)
                                 singleDoc.save(outFile)
                             }
                         }
@@ -265,6 +270,7 @@ object PdfToolsEngine {
                                 for (i in pageIndex until end) chunkDoc.addImportedPage(doc.getPage(i))
                                 runCatching { PdfStructureCarry.appendOutline(chunkDoc, doc) }
                                 chunkDoc.dropLinksToMissingPages()
+                                PdfStructureCarry.copyInformation(chunkDoc, doc)
                                 chunkDoc.save(outFile)
                             }
                             chunkIndex++
@@ -331,6 +337,7 @@ object PdfToolsEngine {
                                     }
                                     runCatching { PdfStructureCarry.appendOutline(rangeDoc, source) }
                                     rangeDoc.dropLinksToMissingPages()
+                                    PdfStructureCarry.copyInformation(rangeDoc, source)
                                     rangeDoc.save(outFile)
                                 }
                             } finally {
@@ -356,6 +363,7 @@ object PdfToolsEngine {
             for (pageNum in pages) partDoc.addImportedPage(doc.getPage(pageNum - 1))
             runCatching { PdfStructureCarry.appendOutline(partDoc, doc) }
             partDoc.dropLinksToMissingPages()
+            PdfStructureCarry.copyInformation(partDoc, doc)
             partDoc.save(outFile)
         }
     }
@@ -398,6 +406,7 @@ object PdfToolsEngine {
                 runCatching { PdfStructureCarry.appendOutline(extractedDoc, doc) }
                 runCatching { PdfStructureCarry.appendForm(extractedDoc, doc) }
                 extractedDoc.dropLinksToMissingPages()
+                PdfStructureCarry.copyInformation(extractedDoc, doc)
                 outputFile.deleteIfFails { extractedDoc.save(outputFile) }
             } }
             return@withContext PdfToolResult(
@@ -485,6 +494,7 @@ object PdfToolsEngine {
                 runCatching { PdfStructureCarry.appendOutline(newDoc, doc) }
                 runCatching { PdfStructureCarry.appendForm(newDoc, doc) }
                 newDoc.dropLinksToMissingPages()
+                PdfStructureCarry.copyInformation(newDoc, doc)
                 outputFile.deleteIfFails { newDoc.save(outputFile) }
             } }
             return@withContext PdfToolResult(
@@ -726,11 +736,43 @@ object PdfToolsEngine {
      * onto the page itself first. Without this such pages come out blank or the wrong size.
      */
     internal fun PDDocument.addImportedPage(page: PDPage) {
-        page.resources = page.resources
+        val inherited = !page.cosObject.containsKey(COSName.RESOURCES)
+        page.resources = if (inherited) prunedInheritedResources(page) ?: page.resources else page.resources
         page.mediaBox = page.mediaBox
         page.cropBox = page.cropBox
         page.rotation = page.rotation
         addPage(page)
+    }
+
+    /**
+     * The resources [page] inherits from its page tree, cut down to the pictures and forms the page draws (#29). Some
+     * producers keep one /Resources on the /Pages root; copying it whole onto each page of a split carried every picture
+     * of the document into every part. Null (nothing changes, the whole list is copied as before) when the page has no
+     * inherited resources, its drawing instructions cannot be read, or something it draws could rely on the full list:
+     * a form without resources of its own, or a Type 3 font without them.
+     */
+    private fun prunedInheritedResources(page: PDPage): PDResources? = try {
+        val resources = page.resources
+        val xobjects = resources?.cosObject?.getDictionaryObject(COSName.XOBJECT) as? COSDictionary
+        if (resources == null || xobjects == null || xobjects.size() <= 1) null
+        else if (relies(resources, xobjects, PdfRedactTools.usedXObjects(page))) null
+        else PdfRedactTools.cleanResources(resources, page, Collections.newSetFromMap(IdentityHashMap()))
+    } catch (_: Exception) {
+        null
+    }
+
+    private fun relies(resources: PDResources, xobjects: COSDictionary, used: Set<String>): Boolean {
+        val fonts = resources.cosObject.getDictionaryObject(COSName.FONT) as? COSDictionary
+        if (fonts != null) {
+            for (name in fonts.keySet()) {
+                val font = fonts.getDictionaryObject(name) as? COSDictionary ?: continue
+                if (font.getCOSName(COSName.SUBTYPE)?.name == "Type3" && !font.containsKey(COSName.RESOURCES)) return true
+            }
+        }
+        return used.any { name ->
+            val form = xobjects.getDictionaryObject(COSName.getPDFName(name)) as? COSStream
+            form != null && form.getCOSName(COSName.SUBTYPE) == COSName.FORM && !form.containsKey(COSName.RESOURCES)
+        }
     }
 
     /**

@@ -36,10 +36,11 @@
         <item quantity="other">%1$d வெற்றுப் பக்கங்கள் அகற்றப்பட்டன</item>
     </plurals>
 
-    <string name="tools_grey_confirm_body">ஒவ்வொரு பக்கமும் %1$d dpi-இல் சாம்பல் நிழல்களில் மீண்டும் வரையப்படும். உரை பக்கப் படத்தின் பகுதியாகிவிடும், எனவே அதைத் தேட அல்லது நகலெடுக்கப் பின்னர் \"தேடக்கூடியதாக்கு\" பயன்படுத்தவும். மூலக் கோப்பு மாறாது.</string>
+    <string name="tools_grey_confirm_body">ஸ்கேன் செய்த பக்கங்கள் சாம்பல் நிறத்துக்கு மட்டும் மாற்றப்படும்; அவற்றின் தெளிவுத்திறனும் தேடக்கூடிய உரையும் அப்படியே இருக்கும். மற்ற பக்கங்கள் %1$d dpi-இல் சாம்பல் நிழல்களில் மீண்டும் வரையப்படும், அவற்றின் உரையை இனி தேர்ந்தெடுக்க முடியாது, எனவே அதைத் தேட அல்லது நகலெடுக்கப் பின்னர் \"தேடக்கூடியதாக்கு\" பயன்படுத்தவும். மூலக் கோப்பு மாறாது.</string>
     <string name="tools_grey_confirm_action">கிரேஸ்கேல் ஆக்கு</string>
     <string name="tools_grey_progress">கிரேஸ்கேலுக்கு மாற்றுகிறது…</string>
     <string name="tools_grey_err_failed">இந்த PDF-ஐக் கிரேஸ்கேலுக்கு மாற்ற முடியவில்லை.</string>
+    <string name="tools_recolour_text_lost">படங்களாக மீண்டும் வரையப்பட்ட பக்கங்களில் உரையை இனி தேர்ந்தெடுக்க முடியாது.</string>
     <plurals name="tools_grey_done">
         <item quantity="one">%1$d பக்கம் கிரேஸ்கேலுக்கு மாற்றப்பட்டது</item>
         <item quantity="other">%1$d பக்கங்கள் கிரேஸ்கேலுக்கு மாற்றப்பட்டன</item>
@@ -307,7 +308,7 @@
     <string name="tools_batch_sum_watermark">“%s”, சாய்வாக, சாம்பல்</string>
     <string name="tools_batch_sum_remove_watermark">PDF-இல் ஏற்கெனவே உள்ள வாட்டர்மார்க்கை நீக்குகிறது</string>
     <string name="tools_batch_sum_page_numbers">%1$s · %2$s, %3$s</string>
-    <string name="tools_batch_sum_greyscale">ஒவ்வொரு பக்கமும் சாம்பல் நிறப் படமாக மாறும்; உரையைத் தேர்ந்தெடுக்க முடியாது</string>
+    <string name="tools_batch_sum_greyscale">ஸ்கேன் செய்த பக்கங்கள் உரையை வைத்திருக்கும்; மற்ற பக்கங்கள் சாம்பல் நிறப் படங்களாகி உரையைத் தேர்ந்தெடுக்க முடியாது</string>
     <string name="tools_batch_sum_flatten">படிவப் புலங்களும் கருத்துகளும் பக்கத்தின் பகுதியாகும்</string>
     <string name="tools_batch_sum_rotate">%d° கடிகாரத் திசையில்</string>
     <string name="tools_batch_sum_protect">கடவுச்சொல்லைக் கீழே தட்டச்சு செய்யவும்; அது ஒருபோதும் சேமிக்கப்படாது</string>

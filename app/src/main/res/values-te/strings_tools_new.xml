@@ -36,10 +36,11 @@
         <item quantity="other">%1$d ఖాళీ పేజీలు తీసివేయబడ్డాయి</item>
     </plurals>
 
-    <string name="tools_grey_confirm_body">ప్రతి పేజీని %1$d dpi వద్ద బూడిద రంగు ఛాయల్లో మళ్లీ గీస్తాము. టెక్స్ట్ పేజీ చిత్రంలో భాగమవుతుంది, కాబట్టి దాన్ని వెతకడానికి లేదా కాపీ చేయడానికి తర్వాత \"వెతకదగినదిగా చేయండి\" ఉపయోగించండి. అసలు ఫైల్ మారదు.</string>
+    <string name="tools_grey_confirm_body">స్కాన్ చేసిన పేజీలు కేవలం బూడిద రంగులోకి మారతాయి; వాటి రిజల్యూషన్, వెతకదగిన టెక్స్ట్ అలాగే ఉంటాయి. ఇతర పేజీలను %1$d dpi వద్ద బూడిద రంగు ఛాయల్లో మళ్లీ గీస్తాము, వాటి టెక్స్ట్‌ను ఇక ఎంచుకోలేరు, కాబట్టి దాన్ని వెతకడానికి లేదా కాపీ చేయడానికి తర్వాత \"వెతకదగినదిగా చేయండి\" ఉపయోగించండి. అసలు ఫైల్ మారదు.</string>
     <string name="tools_grey_confirm_action">గ్రేస్కేల్ చేయండి</string>
     <string name="tools_grey_progress">గ్రేస్కేల్‌కు మారుస్తోంది…</string>
     <string name="tools_grey_err_failed">ఈ PDFని గ్రేస్కేల్‌కు మార్చలేకపోయాము.</string>
+    <string name="tools_recolour_text_lost">చిత్రాలుగా మళ్లీ గీసిన పేజీల్లో వచనాన్ని ఇక ఎంచుకోలేరు.</string>
     <plurals name="tools_grey_done">
         <item quantity="one">%1$d పేజీని గ్రేస్కేల్‌కు మార్చాము</item>
         <item quantity="other">%1$d పేజీలను గ్రేస్కేల్‌కు మార్చాము</item>
@@ -307,7 +308,7 @@
     <string name="tools_batch_sum_watermark">“%s”, వాలుగా, బూడిద రంగు</string>
     <string name="tools_batch_sum_remove_watermark">PDFలో ఇప్పటికే ఉన్న వాటర్‌మార్క్‌ను తీసివేస్తుంది</string>
     <string name="tools_batch_sum_page_numbers">%1$s · %2$s, %3$s</string>
-    <string name="tools_batch_sum_greyscale">ప్రతి పేజీ బూడిద రంగు చిత్రంగా మారుతుంది; వచనాన్ని ఎంచుకోలేరు</string>
+    <string name="tools_batch_sum_greyscale">స్కాన్ చేసిన పేజీలు వచనాన్ని ఉంచుకుంటాయి; ఇతర పేజీలు బూడిద రంగు చిత్రాలుగా మారి వచనాన్ని ఎంచుకోలేరు</string>
     <string name="tools_batch_sum_flatten">ఫారమ్ ఫీల్డ్‌లు మరియు వ్యాఖ్యలు పేజీలో భాగమవుతాయి</string>
     <string name="tools_batch_sum_rotate">%d° సవ్యదిశలో</string>
     <string name="tools_batch_sum_protect">పాస్‌వర్డ్ కింద టైప్ చేయండి; అది ఎప్పుడూ సేవ్ కాదు</string>

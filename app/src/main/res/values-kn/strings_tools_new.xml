@@ -36,10 +36,11 @@
         <item quantity="other">%1$d ಖಾಲಿ ಪುಟಗಳನ್ನು ತೆಗೆದುಹಾಕಲಾಗಿದೆ</item>
     </plurals>
 
-    <string name="tools_grey_confirm_body">ಪ್ರತಿ ಪುಟವನ್ನು %1$d dpi ನಲ್ಲಿ ಬೂದು ಛಾಯೆಗಳಲ್ಲಿ ಮತ್ತೆ ಚಿತ್ರಿಸಲಾಗುತ್ತದೆ. ಪಠ್ಯವು ಪುಟದ ಚಿತ್ರದ ಭಾಗವಾಗುತ್ತದೆ, ಆದ್ದರಿಂದ ಅದನ್ನು ಹುಡುಕಲು ಅಥವಾ ನಕಲಿಸಲು ನಂತರ \"ಹುಡುಕಬಹುದಾದಂತೆ ಮಾಡಿ\" ಬಳಸಿ. ಮೂಲ ಫೈಲ್ ಬದಲಾಗುವುದಿಲ್ಲ.</string>
+    <string name="tools_grey_confirm_body">ಸ್ಕ್ಯಾನ್ ಮಾಡಿದ ಪುಟಗಳು ಕೇವಲ ಬೂದು ಬಣ್ಣಕ್ಕೆ ಬದಲಾಗುತ್ತವೆ; ಅವುಗಳ ರೆಸಲ್ಯೂಶನ್ ಮತ್ತು ಹುಡುಕಬಹುದಾದ ಪಠ್ಯ ಹಾಗೆಯೇ ಉಳಿಯುತ್ತದೆ. ಇತರ ಪುಟಗಳನ್ನು %1$d dpi ನಲ್ಲಿ ಬೂದು ಛಾಯೆಗಳಲ್ಲಿ ಮತ್ತೆ ಚಿತ್ರಿಸಲಾಗುತ್ತದೆ ಮತ್ತು ಅವುಗಳ ಪಠ್ಯವನ್ನು ಇನ್ನು ಆಯ್ಕೆ ಮಾಡಲು ಸಾಧ್ಯವಿಲ್ಲ, ಆದ್ದರಿಂದ ಅದನ್ನು ಹುಡುಕಲು ಅಥವಾ ನಕಲಿಸಲು ನಂತರ \"ಹುಡುಕಬಹುದಾದಂತೆ ಮಾಡಿ\" ಬಳಸಿ. ಮೂಲ ಫೈಲ್ ಬದಲಾಗುವುದಿಲ್ಲ.</string>
     <string name="tools_grey_confirm_action">ಗ್ರೇಸ್ಕೇಲ್ ಮಾಡಿ</string>
     <string name="tools_grey_progress">ಗ್ರೇಸ್ಕೇಲ್‌ಗೆ ಪರಿವರ್ತಿಸಲಾಗುತ್ತಿದೆ…</string>
     <string name="tools_grey_err_failed">ಈ PDF ಅನ್ನು ಗ್ರೇಸ್ಕೇಲ್‌ಗೆ ಪರಿವರ್ತಿಸಲು ಆಗಲಿಲ್ಲ.</string>
+    <string name="tools_recolour_text_lost">ಚಿತ್ರಗಳಾಗಿ ಮತ್ತೆ ಚಿತ್ರಿಸಿದ ಪುಟಗಳಲ್ಲಿ ಪಠ್ಯವನ್ನು ಇನ್ನು ಆಯ್ಕೆ ಮಾಡಲು ಸಾಧ್ಯವಿಲ್ಲ.</string>
     <plurals name="tools_grey_done">
         <item quantity="one">%1$d ಪುಟವನ್ನು ಗ್ರೇಸ್ಕೇಲ್‌ಗೆ ಪರಿವರ್ತಿಸಲಾಗಿದೆ</item>
         <item quantity="other">%1$d ಪುಟಗಳನ್ನು ಗ್ರೇಸ್ಕೇಲ್‌ಗೆ ಪರಿವರ್ತಿಸಲಾಗಿದೆ</item>
@@ -307,7 +308,7 @@
     <string name="tools_batch_sum_watermark">“%s”, ಕರ್ಣೀಯ, ಬೂದು</string>
     <string name="tools_batch_sum_remove_watermark">PDFನಲ್ಲಿ ಈಗಾಗಲೇ ಇರುವ ವಾಟರ್‌ಮಾರ್ಕ್ ತೆಗೆಯುತ್ತದೆ</string>
     <string name="tools_batch_sum_page_numbers">%1$s · %2$s, %3$s</string>
-    <string name="tools_batch_sum_greyscale">ಪ್ರತಿ ಪುಟವೂ ಬೂದು ಚಿತ್ರವಾಗುತ್ತದೆ; ಪಠ್ಯವನ್ನು ಆಯ್ಕೆ ಮಾಡಲು ಸಾಧ್ಯವಿಲ್ಲ</string>
+    <string name="tools_batch_sum_greyscale">ಸ್ಕ್ಯಾನ್ ಮಾಡಿದ ಪುಟಗಳು ಪಠ್ಯವನ್ನು ಉಳಿಸಿಕೊಳ್ಳುತ್ತವೆ; ಇತರ ಪುಟಗಳು ಬೂದು ಚಿತ್ರಗಳಾಗಿ ಪಠ್ಯವನ್ನು ಆಯ್ಕೆ ಮಾಡಲು ಸಾಧ್ಯವಿಲ್ಲದಂತಾಗುತ್ತವೆ</string>
     <string name="tools_batch_sum_flatten">ಫಾರ್ಮ್ ಕ್ಷೇತ್ರಗಳು ಮತ್ತು ಟಿಪ್ಪಣಿಗಳು ಪುಟದ ಭಾಗವಾಗುತ್ತವೆ</string>
     <string name="tools_batch_sum_rotate">%d° ಪ್ರದಕ್ಷಿಣಾಕಾರವಾಗಿ</string>
     <string name="tools_batch_sum_protect">ಪಾಸ್‌ವರ್ಡ್ ಕೆಳಗೆ ಟೈಪ್ ಮಾಡಿ; ಅದನ್ನು ಎಂದಿಗೂ ಉಳಿಸಲಾಗುವುದಿಲ್ಲ</string>

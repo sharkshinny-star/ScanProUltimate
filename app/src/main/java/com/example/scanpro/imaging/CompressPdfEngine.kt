@@ -96,6 +96,17 @@ object CompressPdfEngine {
     ): CompressionResult = withContext(BackgroundWork.tools) {
         val outputDir = outputFile.parentFile!!.apply { mkdirs() }
         val tempInput = File(outputDir, "temp_in_${UUID.randomUUID()}.pdf")
+        // The picture pass draws pages with Android's renderer, which shows no form values or annotations (#25): it draws
+        // a copy with them flattened in. Made once, on first use, and shared by the passes of a custom-size search.
+        var flatCopy: File? = null
+        var flatTried = false
+        fun renderSource(): File {
+            if (!flatTried) {
+                flatTried = true
+                flatCopy = PdfToolsEngine.renderableCopy(tempInput)
+            }
+            return flatCopy ?: tempInput
+        }
 
         try {
             context.contentResolver.openInputStream(inputUri)?.use { input ->
@@ -172,7 +183,7 @@ object CompressPdfEngine {
                 }
 
                 // Strategy B: Rasterise pages at downscaled target resolution & rebuild PDF
-                rasterCompressPdf(context, tempInput, outputFile, scanPxPerPt, quality, onProgress, capToNative = customTargetBytes == null)
+                rasterCompressPdf(context, tempInput, outputFile, scanPxPerPt, quality, onProgress, capToNative = customTargetBytes == null, renderFrom = renderSource())
 
                 // A scan that was already small can grow when rebuilt; keep the original rather than a bigger file.
                 // The original is untouched, so whatever text it had is still there.
@@ -241,6 +252,7 @@ object CompressPdfEngine {
             throw error
         } finally {
             tempInput.delete()
+            flatCopy?.delete()
         }
     }
 
@@ -343,14 +355,16 @@ object CompressPdfEngine {
         jpegQuality: Int,
         onProgress: (current: Int, total: Int, label: String) -> Unit = { _, _, _ -> },
         /** Never draw a page at more pixels than the scan it holds has (a preset's ceiling, not an upscale). */
-        capToNative: Boolean = false
+        capToNative: Boolean = false,
+        /** The file the pages are drawn from: [inputPdf] with its form values and annotations flattened in, or [inputPdf] itself. */
+        renderFrom: File = inputPdf
     ) {
-        val native = if (capToNative) nativePxPerPt(inputPdf) else emptyList()
+        val native = if (capToNative) nativePxPerPt(renderFrom) else emptyList()
         val renderDir = File(context.cacheDir, "raster_${UUID.randomUUID()}").apply { mkdirs() }
         var raster: Bitmap? = null
         try {
             PDDocument(MemoryUsageSetting.setupTempFileOnly()).use { rebuilt ->
-                ParcelFileDescriptor.open(inputPdf, ParcelFileDescriptor.MODE_READ_ONLY).use { descriptor ->
+                ParcelFileDescriptor.open(renderFrom, ParcelFileDescriptor.MODE_READ_ONLY).use { descriptor ->
                     PdfRenderer(descriptor).use { renderer ->
                         val totalPages = renderer.pageCount
                         for (index in 0 until totalPages) {

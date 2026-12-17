@@ -14,7 +14,11 @@ import com.example.scanpro.core.text.AppStrings
 import com.example.scanpro.core.text.UserFacingException
 import com.example.scanpro.core.text.userError
 import com.example.scanpro.core.text.userRequire
+import com.tom_roush.pdfbox.contentstream.operator.Operator
 import com.tom_roush.pdfbox.cos.COSBase
+import com.tom_roush.pdfbox.cos.COSInteger
+import com.tom_roush.pdfbox.cos.COSNumber
+import com.tom_roush.pdfbox.pdfparser.PDFStreamParser
 import com.tom_roush.pdfbox.cos.COSName
 import com.tom_roush.pdfbox.io.MemoryUsageSetting
 import com.tom_roush.pdfbox.pdmodel.PDDocument
@@ -65,6 +69,9 @@ object PdfCleanupTools {
 
     /** JPEG quality of a greyscale page: text stays crisp at [GREYSCALE_DPI]. */
     const val GREYSCALE_JPEG_QUALITY = 82
+
+    /** The most a page that is one scan is redrawn at: its own resolution, but not more than this. */
+    internal const val RECOLOUR_MAX_DPI = 300f
 
     /** The longest side a greyscale page is drawn at, so a poster-sized page cannot run out of memory. */
     internal const val GREYSCALE_MAX_SIDE = 3500
@@ -248,6 +255,204 @@ object PdfCleanupTools {
         doc.documentCatalog.documentOutline = if (items.isEmpty()) null else PDDocumentOutline().also { fresh -> items.forEach(fresh::addLast) }
     }
 
+    // ---- Greyscale and Invert, in place (#16) ----------------------------------------------------------------------
+
+    /**
+     * Greyscale and Invert used to redraw every page as a 150 dpi picture: a 300 dpi scan lost half its resolution and
+     * the text layer of an OCR'd scan was thrown away. A page that is only a picture (with invisible text over it, or
+     * nothing else) is now changed where it is: its image is recoloured at its own resolution and everything else on
+     * the page, text included, stays. Pages with anything else on them (typed text, drawings, stamps) cannot be
+     * recoloured that way and are redrawn as pictures as before.
+     */
+    internal enum class Recolour { GREY, INVERT }
+
+    /** Largest picture (in pixels) recoloured in place: bigger ones are redrawn by the capped picture route instead. */
+    private const val RECOLOUR_MAX_PIXELS = 20_000_000L
+
+    /** Operators a "picture page" may use: positioning, clipping paths that paint nothing, invisible text and marked content. */
+    private val SCAN_PAGE_OPERATORS = setOf(
+        "q", "Q", "cm", "gs", "Do", "BT", "ET", "Tf", "Tr", "Td", "TD", "Tm", "T*", "Tc", "Tw", "Tz", "TL", "Ts",
+        "Tj", "TJ", "'", "\"", "BMC", "BDC", "EMC", "MP", "DP", "re", "m", "l", "c", "v", "y", "h", "W", "W*", "n"
+    )
+    private val TEXT_SHOWING = setOf("Tj", "TJ", "'", "\"")
+
+    /**
+     * The names of the images [page] draws when it is a picture page, or null when it has anything else on it. A page
+     * with nothing on it at all is a picture page with no images. Images must be plain (no mask, no soft mask, not a
+     * stencil) and of a size that can be decoded whole.
+     */
+    internal fun pictureOnlyPage(page: PDPage): List<String>? {
+        val annotations = runCatching { page.annotations }.getOrNull() ?: return null
+        if (annotations.any { it !is PDAnnotationLink && it !is PDAnnotationPopup && !it.isHidden && !it.isNoView }) return null
+        val tokens = try {
+            PDFStreamParser(page).also { it.parse() }.tokens
+        } catch (_: Exception) {
+            return null
+        }
+        val resources = page.resources
+        val names = ArrayList<String>()
+        val renderModes = ArrayDeque<Int>()
+        var renderMode = 0
+        var last: Any? = null
+        for (token in tokens) {
+            if (token !is Operator) {
+                last = token
+                continue
+            }
+            val op = token.name
+            if (op !in SCAN_PAGE_OPERATORS) return null
+            when (op) {
+                "q" -> renderModes.addLast(renderMode)
+                "Q" -> renderMode = renderModes.removeLastOrNull() ?: renderMode
+                "Tr" -> renderMode = (last as? COSNumber)?.intValue() ?: return null
+                "Do" -> {
+                    val name = (last as? COSName)?.name ?: return null
+                    val image = runCatching { resources?.getXObject(COSName.getPDFName(name)) }.getOrNull() as? PDImageXObject ?: return null
+                    val dict = image.cosObject
+                    if (image.isStencil || dict.containsKey(COSName.SMASK) || dict.containsKey(COSName.MASK)) return null
+                    if (image.width.toLong() * image.height > RECOLOUR_MAX_PIXELS) return null
+                    names += name
+                }
+                in TEXT_SHOWING -> if (renderMode != 3) return null
+            }
+            last = null
+        }
+        if (names.isNotEmpty()) {
+            // A picture that is not the page's shape is a photo on a page of something else, not a scan.
+            val box = page.mediaBox
+            val longest = maxOf(box.width, box.height)
+            val shortest = minOf(box.width, box.height)
+            if (shortest <= 0f) return null
+            val covers = names.any { name ->
+                val image = runCatching { resources?.getXObject(COSName.getPDFName(name)) }.getOrNull() as? PDImageXObject ?: return@any false
+                val il = maxOf(image.width, image.height).toFloat()
+                val isn = minOf(image.width, image.height).toFloat().coerceAtLeast(1f)
+                kotlin.math.abs(il / isn - longest / shortest) <= 0.08f * (longest / shortest)
+            }
+            if (!covers) return null
+        }
+        return names
+    }
+
+    /** Whether the image's colour space (read from its dictionary, which PDFBox-Android reports as RGB for CMYK and ICC) is one grey channel. */
+    private fun isGreyImage(image: PDImageXObject): Boolean {
+        val space = image.cosObject.getDictionaryObject(COSName.COLORSPACE, COSName.CS)
+        return when {
+            space == COSName.DEVICEGRAY || space == COSName.getPDFName("G") -> true
+            space is COSArray && space.size() >= 1 && (space.getObject(0) as? COSName)?.name == "CalGray" -> true
+            space is COSArray && space.size() == 2 && space.getObject(0) == COSName.ICCBASED ->
+                (space.getObject(1) as? com.tom_roush.pdfbox.cos.COSStream)?.getInt(COSName.N) == 1
+            else -> false
+        }
+    }
+
+    /**
+     * Recolours the picture pages of [source] where they are and saves the result to [outputFile]. Returns the page count, or null, with
+     * nothing written, when any page is not a picture page or a picture cannot be decoded: the caller then redraws
+     * the pages as pictures. Document information, bookmarks, links and text all stay.
+     */
+    internal suspend fun recolourPicturePages(
+        source: File,
+        outputFile: File,
+        mode: Recolour,
+        onPage: (index: Int, total: Int) -> Unit = { _, _ -> }
+    ): Int? {
+        return try {
+            PdfToolsEngine.loadPdf(source).use { doc ->
+                val total = doc.numberOfPages
+                if (total == 0) return null
+                val perPage = ArrayList<List<String>>(total)
+                for (page in doc.pages) perPage += pictureOnlyPage(page) ?: return null
+                val replacement = IdentityHashMap<COSBase, PDImageXObject>()
+                val finished = Collections.newSetFromMap(IdentityHashMap<COSBase, Boolean>())
+                for ((index, page) in doc.pages.withIndex()) {
+                    if (!currentCoroutineContext().isActive) throw InterruptedException("Recolour cancelled")
+                    onPage(index, total)
+                    val resources = page.resources
+                    for (name in perPage[index]) {
+                        if (resources == null) break
+                        val key = COSName.getPDFName(name)
+                        val image = resources.getXObject(key) as? PDImageXObject ?: continue
+                        val cos = image.cosObject
+                        if (cos in finished) continue
+                        val already = replacement[cos]
+                        if (already != null) {
+                            resources.put(key, already)
+                            continue
+                        }
+                        finished += cos
+                        val grey = isGreyImage(image)
+                        when {
+                            mode == Recolour.GREY && grey -> Unit // already grey, kept exactly as it is
+                            mode == Recolour.INVERT && grey -> {
+                                // One grey channel: reversing the decode array inverts it without decoding the picture.
+                                val decode = cos.getDictionaryObject(COSName.DECODE) as? COSArray
+                                val reversed = COSArray()
+                                if (decode != null && decode.size() == 2) {
+                                    reversed.add(decode.get(1)); reversed.add(decode.get(0))
+                                } else {
+                                    reversed.add(COSInteger.ONE); reversed.add(COSInteger.ZERO)
+                                }
+                                cos.setItem(COSName.DECODE, reversed)
+                            }
+                            else -> {
+                                val decoded = runCatching { image.getImage() }.getOrNull() ?: return null
+                                // Decoded pictures cannot be written to: recolour a mutable copy.
+                                val bitmap = if (decoded.isMutable) decoded else {
+                                    decoded.copy(Bitmap.Config.ARGB_8888, true).also { decoded.recycle() } ?: return null
+                                }
+                                try {
+                                    if (mode == Recolour.GREY) toGreyscale(bitmap) else toInvertedColors(bitmap)
+                                    // Opaque: a bitmap that claims an alpha channel would be saved with a soft mask of its own.
+                                    bitmap.setHasAlpha(false)
+                                    val made = JPEGFactory.createFromImage(doc, bitmap, GREYSCALE_JPEG_QUALITY / 100f)
+                                    replacement[cos] = made
+                                    finished += made.cosObject
+                                    resources.put(key, made)
+                                } finally {
+                                    bitmap.recycle()
+                                }
+                            }
+                        }
+                    }
+                    if (mode == Recolour.INVERT) {
+                        // Paper the picture does not cover turns black with the rest, as it does when the page is redrawn.
+                        PDPageContentStream(doc, page, PDPageContentStream.AppendMode.PREPEND, true, false).use { content ->
+                            val box = page.mediaBox
+                            content.saveGraphicsState()
+                            content.setNonStrokingColor(0f)
+                            content.addRect(box.lowerLeftX, box.lowerLeftY, box.width, box.height)
+                            content.fill()
+                            content.restoreGraphicsState()
+                        }
+                    }
+                }
+                outputFile.parentFile?.mkdirs()
+                doc.save(outputFile)
+                total
+            }
+        } catch (cancelled: InterruptedException) {
+            outputFile.delete()
+            throw cancelled
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            outputFile.delete()
+            throw cancelled
+        } catch (error: UserFacingException) {
+            outputFile.delete()
+            throw error
+        } catch (_: Exception) {
+            outputFile.delete()
+            null
+        } catch (_: OutOfMemoryError) {
+            outputFile.delete()
+            null
+        }
+    }
+
+    /** The resolution a page is redrawn at: its scan's own, between 72 and [RECOLOUR_MAX_DPI], or [GREYSCALE_DPI] for a page that is not one picture. */
+    internal fun redrawDpi(pxPerPt: Float?): Float =
+        if (pxPerPt == null || pxPerPt <= 0f) GREYSCALE_DPI.toFloat() else (pxPerPt * 72f).coerceIn(72f, RECOLOUR_MAX_DPI)
+
     // ---- Greyscale ------------------------------------------------------------------------------------------------
 
     /** Turns [bitmap] grey in place, row by row so a large page needs no second full-size buffer. */
@@ -273,7 +478,9 @@ object PdfCleanupTools {
         pageSize: (Int) -> Pair<Float, Float>,
         draw: (index: Int, target: Bitmap) -> Unit,
         outputFile: File,
-        onPage: (Int) -> Unit = {}
+        onPage: (Int) -> Unit = {},
+        /** Pixels per inch a page is redrawn at ([GREYSCALE_DPI] unless the caller knows the page's own scan resolution). */
+        dpiFor: (Int) -> Float = { GREYSCALE_DPI.toFloat() }
     ) {
         var bitmap: Bitmap? = null
         try {
@@ -283,7 +490,7 @@ object PdfCleanupTools {
                     if (!currentCoroutineContext().isActive) throw InterruptedException("Greyscale cancelled")
                     onPage(i)
                     val (widthPt, heightPt) = pageSize(i)
-                    val scale = minOf(GREYSCALE_DPI / 72f, GREYSCALE_MAX_SIDE / maxOf(widthPt, heightPt).coerceAtLeast(1f))
+                    val scale = minOf(dpiFor(i) / 72f, GREYSCALE_MAX_SIDE / maxOf(widthPt, heightPt).coerceAtLeast(1f))
                     val w = (widthPt * scale).toInt().coerceAtLeast(1)
                     val h = (heightPt * scale).toInt().coerceAtLeast(1)
                     val canvas = bitmap?.takeIf { it.width == w && it.height == h }
@@ -320,6 +527,20 @@ object PdfCleanupTools {
         val flatCopy = PdfToolsEngine.renderableCopy(temp)
         val source = flatCopy ?: temp
         try {
+            // Pages that are only a scan are recoloured where they are: resolution and text layer stay (#16).
+            val inPlacePages = recolourPicturePages(source, outputFile, Recolour.GREY) { i, n ->
+                onProgress(i + 1, n, AppStrings.get(R.string.tools_new_progress_page, i + 1, n))
+            }
+            if (inPlacePages != null) {
+                return@withContext PdfToolResult(
+                    outputFile = outputFile,
+                    pageCount = inPlacePages,
+                    originalSizeBytes = temp.length(),
+                    outputSizeBytes = outputFile.length(),
+                    message = AppStrings.plural(R.plurals.tools_grey_done, inPlacePages, inPlacePages)
+                )
+            }
+            val native = CompressPdfEngine.nativePxPerPt(source)
             val total = ParcelFileDescriptor.open(source, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
                 PdfToolsEngine.openRenderer(pfd, source).use { renderer ->
                     val total = renderer.pageCount
@@ -333,7 +554,8 @@ object PdfCleanupTools {
                             pageSize = { i -> page(i).let { it.width.toFloat() to it.height.toFloat() } },
                             draw = { i, target -> page(i).render(target, null, null, PdfRenderer.Page.RENDER_MODE_FOR_PRINT) },
                             outputFile = outputFile,
-                            onPage = { onProgress(it + 1, total, AppStrings.get(R.string.tools_new_progress_page, it + 1, total)) }
+                            onPage = { onProgress(it + 1, total, AppStrings.get(R.string.tools_new_progress_page, it + 1, total)) },
+                            dpiFor = { redrawDpi(native.getOrNull(it)) }
                         )
                     } finally {
                         open?.close()
@@ -346,7 +568,7 @@ object PdfCleanupTools {
                 pageCount = total,
                 originalSizeBytes = temp.length(),
                 outputSizeBytes = outputFile.length(),
-                message = AppStrings.plural(R.plurals.tools_grey_done, total, total)
+                message = AppStrings.plural(R.plurals.tools_grey_done, total, total) + " " + AppStrings.get(R.string.tools_recolour_text_lost)
             )
         } finally {
             temp.delete()
@@ -379,7 +601,9 @@ object PdfCleanupTools {
         pageSize: (Int) -> Pair<Float, Float>,
         draw: (index: Int, target: Bitmap) -> Unit,
         outputFile: File,
-        onPage: (Int) -> Unit = {}
+        onPage: (Int) -> Unit = {},
+        /** Pixels per inch a page is redrawn at ([GREYSCALE_DPI] unless the caller knows the page's own scan resolution). */
+        dpiFor: (Int) -> Float = { GREYSCALE_DPI.toFloat() }
     ) {
         var bitmap: Bitmap? = null
         try {
@@ -389,7 +613,7 @@ object PdfCleanupTools {
                     if (!currentCoroutineContext().isActive) throw InterruptedException("Invert colours cancelled")
                     onPage(i)
                     val (widthPt, heightPt) = pageSize(i)
-                    val scale = minOf(GREYSCALE_DPI / 72f, GREYSCALE_MAX_SIDE / maxOf(widthPt, heightPt).coerceAtLeast(1f))
+                    val scale = minOf(dpiFor(i) / 72f, GREYSCALE_MAX_SIDE / maxOf(widthPt, heightPt).coerceAtLeast(1f))
                     val w = (widthPt * scale).toInt().coerceAtLeast(1)
                     val h = (heightPt * scale).toInt().coerceAtLeast(1)
                     val canvas = bitmap?.takeIf { it.width == w && it.height == h }
@@ -426,6 +650,19 @@ object PdfCleanupTools {
         val flatCopy = PdfToolsEngine.renderableCopy(temp)
         val source = flatCopy ?: temp
         try {
+            val inPlacePages = recolourPicturePages(source, outputFile, Recolour.INVERT) { i, n ->
+                onProgress(i + 1, n, AppStrings.get(R.string.tools_new_progress_page, i + 1, n))
+            }
+            if (inPlacePages != null) {
+                return@withContext PdfToolResult(
+                    outputFile = outputFile,
+                    pageCount = inPlacePages,
+                    originalSizeBytes = temp.length(),
+                    outputSizeBytes = outputFile.length(),
+                    message = AppStrings.plural(R.plurals.tools_invert_done, inPlacePages, inPlacePages)
+                )
+            }
+            val native = CompressPdfEngine.nativePxPerPt(source)
             val total = ParcelFileDescriptor.open(source, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
                 PdfToolsEngine.openRenderer(pfd, source).use { renderer ->
                     val total = renderer.pageCount
@@ -438,7 +675,8 @@ object PdfCleanupTools {
                             pageSize = { i -> page(i).let { it.width.toFloat() to it.height.toFloat() } },
                             draw = { i, target -> page(i).render(target, null, null, PdfRenderer.Page.RENDER_MODE_FOR_PRINT) },
                             outputFile = outputFile,
-                            onPage = { onProgress(it + 1, total, AppStrings.get(R.string.tools_new_progress_page, it + 1, total)) }
+                            onPage = { onProgress(it + 1, total, AppStrings.get(R.string.tools_new_progress_page, it + 1, total)) },
+                            dpiFor = { redrawDpi(native.getOrNull(it)) }
                         )
                     } finally {
                         open?.close()
@@ -451,7 +689,7 @@ object PdfCleanupTools {
                 pageCount = total,
                 originalSizeBytes = temp.length(),
                 outputSizeBytes = outputFile.length(),
-                message = AppStrings.plural(R.plurals.tools_invert_done, total, total)
+                message = AppStrings.plural(R.plurals.tools_invert_done, total, total) + " " + AppStrings.get(R.string.tools_recolour_text_lost)
             )
         } finally {
             temp.delete()
