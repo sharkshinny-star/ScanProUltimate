@@ -87,7 +87,8 @@ class BookSpreadStoreTest {
         val files = temp.newFolder("files")
         val session = splitSession(File(files, SESSION_ROOT))
         val now = System.currentTimeMillis()
-        session.setLastModified(now - 2L * 24 * 60 * 60 * 1000)
+        // A session holding photos is kept 30 days as an unsaved scan; past that it goes, kept spreads and all.
+        session.setLastModified(now - 31L * 24 * 60 * 60 * 1000)
         CacheCleaner.purgeFolders(temp.newFolder("cache"), files, now)
         assertFalse(session.exists())
     }

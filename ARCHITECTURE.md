@@ -337,7 +337,13 @@ A biometric UI gate should not be marketed as full at-rest encryption of every l
   runs `CacheCleaner`, and posts the optional recycle-bin and backup reminders.
 - `work/ImportScanWorker` (one-time, `@HiltWorker`): imports a finished camera session. The session lives in
   `filesDir/pro_scanner_session/<id>/` with a `.pending_import` marker; the worker retries up to 3 attempts. `CacheCleaner`
-  removes abandoned sessions after a day, pending ones after 30 days. `enqueue` also writes the request (`.import_request`,
+  removes empty sessions after a day and sessions holding photos after 30 days, with no count cap (F654). The page order is
+  kept in `pages.txt` (atomic write; `sessionPhotos` lists it first, unlisted photos by mtime) and a composed ID card's side
+  photos move to `id_sides/` (F655). The camera's SCREEN claim is released after Done once the worker holds the session
+  (`scanner/ui/CaptureSessionPolicy.kt`).
+- `work/ScanTextWorker` (one-time, unique per document, F645/F654): reads a scan's text after the Scan saved sheet shows.
+  Documents waiting for it carry `.text_pending`; text is saved every 5 pages and the next run resumes; a model still
+  downloading retries up to 10 runs with a doubling wait; `ScanProApplication` re-enqueues pending documents at start. `enqueue` also writes the request (`.import_request`,
   WorkManager `Data` bytes) and tags the work `import-scan` + `import-scan-session:<id>`; a final failure writes `.import_failed`.
 - `work/KeptScanStore` + `feature/kept/` ("Unsaved scans"): pending sessions with no active import, from
   `getWorkInfosByTagFlow`. Save again re-enqueues the recorded request; Discard deletes only after confirmation.

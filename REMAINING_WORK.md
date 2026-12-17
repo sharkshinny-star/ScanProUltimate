@@ -41,7 +41,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-178 open items: 1 P0, 26 P1, 98 P2, 53 P3.
+182 open items: 1 P0, 27 P1, 101 P2, 53 P3.
 
 ### P0
 
@@ -50,6 +50,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P1
 
+- **R329** (Device check (F645-F655: after-scan journey, review redesign, ID/passport camera, tools polish, debate fixes); see F645-F655). Unit, Robolectric layout and screenshot tests only; nothing seen on a phone.
+  - Next: On a phone: Scan saved sheet appears before "Reading text…" ends; review page size and the edge sliders' drag smoothness (release build); note chip sheet; passport guide and 4 pages; ID auto-capture and One side / Both sides animations; tools result dialog More at 200 % text; Translate end to end with the language download; Header/footer and crop Back prompts; notifications page with permission denied; Compress High/Balanced/Maximum on a real 300 dpi scan; text reading on a fresh install while the model downloads; force a save failure after Done and see Unsaved scans; rotate/retake then Continue keeps page order; both-sides ID card resumes as one page; quit-dialog Save on an ID card saves one page; full phone with auto-capture fires once. Wording check of `msg_scan_text_gave_up` in 6 languages (owner).
 - **R325** (Device check (F639: filters after Enhance, single light division, lighter sharpen); `imaging/MatFilters.kt` (`Prep`, `cleanPage`, `blackWhiteDocument`), …). Desktop evidence only (synthetic bench and 41 real photos); not seen on a phone.
   - Next: On the phone with Enhance on: a printed page, handwriting, a receipt, a brochure with photos, coloured paper under Grey, and faint pencil under B&W (F643: no black specks on the paper, letters not touching). Paper should stay white, photos on the page should no longer be washed out, grain lower; on a colourful page no dark rings round the text.
 - **R326** (Device check (F641: after-scan and settings wiring); `MainActivity.kt`, `AppViewModel.kt`, `navigation/ScanProNavHost.kt`, `ui/ScanProApp.kt`, …). Unit and Robolectric tests only.
@@ -105,8 +107,14 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P2
 
+- **R330** (Owner decisions from the whole-app debate; `research_notes/app_debate_2026-12-17/r2_final_report.md` (O1-O16)). 16 questions with recommendations, sent to the owner 2026-12-17 as 13 numbered items: share waits for text, launch animation only after install/update, compact Home, shorter first run, backup card, document opens on a large page, Lock after, capture haptic, Most used duplicates, Insights rename and… (more in the row)
+  - Next: Owner answers, then build the yes items.
+- **R331** (Owner decision: gentler Enhance (toe-shaped ink stretch) and natural Magic Colour; `imaging/AutoEnhance.kt` (`stretchLut`), `imaging/MatFilters.kt`). Desktop A/B on owner photos (`scan-bench fidelity`, `EXP_TOE=0.2`; natural colour `EXP_TOE=0.4 EXP_NEUTRAL_ONLY=1`): grain 1.37 → 0.66, handwriting 2.06 → 0.63, halo p99 5.7 → 3.6 (owner 7.9 → 2.4); text stays black.
+  - Next: Owner picks; if yes, tune t 0.2-0.3 on the dev split and update floors.
+- **R332** (Remaining confirmed debate items (not yet built); `research_notes/app_debate_2026-12-17/r2_final_report.md`). Confirmed but not built: resume keeps per-page filters/crops; Translate offers 6 targets (ML Kit also has ta/te/kn/bn/gu/mr/ur), labels and errors; PDF to Word Indian-script size/language and English "no text" note; Fill forms with Indian-script values not drawn (NeedAppearances); legacy… (more in the row)
+  - Next: Build in priority order of the report; speed items after a phone trace.
 - **R328** (Enhance washes out a poster's dark printed area; `imaging/AutoEnhance.kt` (`shadedPage`, `enhancePage`)). Owner photo 07 (a poster: dark blue picture with white lettering, 34 % paper) passes the shaded-page test, so Enhance divides out "the light" and the dark picture comes out pale and mottled; with Enhance off the Auto look is right.
-  - Next: Needs a cue that tells a printed dark area from a shadow (hue of the dim part against the paper, hard straight rim, or a learned page/picture classifier); until then the review's Enhance switch is the way out for such a page. Do not repeat the two rules above.
+  - Next: Debate 2026-12-17: the wash-out comes from Enhance's shadow removal, not the ink stretch; proposed fix is an after-check that falls back when a textured area is lifted by more than about 25 L*. Needs a cue that tells a printed dark area from a shadow (hue of the dim part against the paper, hard straight rim, or a learned page/picture classifier); until then the review's Enhance switch is the way out for such a page. Do not repeat the two rules above.
 - **R327** (Owner decision: High PDF pass-through; `imaging/PdfExporter.kt` (`reuseStoredJpegAtHigh`, off)). Embedding the stored page JPEG at High (no second JPEG generation) gains +3.7 dB PSNR (+4.4 dB on edges; 15 real photos 38.6 → 41.0 dB) but makes High PDFs about 36-39 % larger, and High is the default PDF quality.
   - Next: Owner: keep off, turn on for High, or add a "Best" PDF quality that uses it.
 - **R323** (Device check (F637: whole-app design review fixes); `feature/library/`, `feature/review/`, `feature/document/`, `feature/organizer/`, …). 28 fixes from the 2026-12-16 design review, checked on Robolectric renders and layout tests only.
