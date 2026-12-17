@@ -9,6 +9,9 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -96,6 +99,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.hypot
+import kotlin.math.roundToInt
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.runtime.SideEffect
@@ -283,6 +287,13 @@ fun CropEditorDialog(
                     val contentWidthDp = minOf(contentMaxWidth, contentMaxHeight * imageRatio)
                     val contentHeightDp = contentWidthDp / imageRatio
                     val insetPx = with(LocalDensity.current) { handleInset.toPx() }
+                    // Keeps the corner handles out of Android's Back gesture; it must be in place before a finger lands,
+                    // so it follows the outline all the time, not only while a handle is dragged.
+                    CropCornerGestureExclusions(
+                        corners = { listOf(crop.topLeft, crop.topRight, crop.bottomRight, crop.bottomLeft) },
+                        insetPx = insetPx,
+                        modifier = Modifier.width(contentWidthDp + handleInset * 2).height(contentHeightDp + handleInset * 2)
+                    )
                     Canvas(
                         modifier = Modifier
                             .width(contentWidthDp + handleInset * 2)
@@ -602,6 +613,38 @@ fun CropEditorDialog(
     }
     if (confirmDiscard) {
         DiscardEditsDialog(onKeepEditing = { confirmDiscard = false }, onDiscard = { confirmDiscard = false; onDismiss() })
+    }
+}
+
+/** Side of the square kept out of the Back gesture around a corner handle: the 48 dp touch radius either way. */
+internal val CropCornerExclusionSize = 96.dp
+
+/**
+ * U3: an invisible layer the size of the page canvas holding one gesture-exclusion square per corner handle, so a drag
+ * on a handle near the screen edge is not taken for Android's Back gesture. Two squares per edge are 192 dp, inside the
+ * 200 dp the system honours. It takes no touches itself, and the squares follow [corners] in the layout phase, so a drag
+ * does not recompose anything.
+ */
+@Composable
+internal fun CropCornerGestureExclusions(corners: () -> List<NormalizedPoint>, insetPx: Float, modifier: Modifier = Modifier) {
+    BoxWithConstraints(modifier) {
+        val contentWidth = (constraints.maxWidth - insetPx * 2f).coerceAtLeast(1f)
+        val contentHeight = (constraints.maxHeight - insetPx * 2f).coerceAtLeast(1f)
+        val sizePx = with(LocalDensity.current) { CropCornerExclusionSize.roundToPx() }
+        for (index in 0 until 4) {
+            Box(
+                Modifier
+                    .offset {
+                        val point = corners()[index]
+                        IntOffset(
+                            (insetPx + point.x * contentWidth).roundToInt() - sizePx / 2,
+                            (insetPx + point.y * contentHeight).roundToInt() - sizePx / 2
+                        )
+                    }
+                    .requiredSize(CropCornerExclusionSize)
+                    .systemGestureExclusion()
+            )
+        }
     }
 }
 

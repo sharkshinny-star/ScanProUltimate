@@ -10,6 +10,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.drag
+import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -56,6 +57,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -126,6 +128,21 @@ internal fun sideSliderValue(y: Float, top: Float, bottom: Float): Int {
 /** The value as shown while dragging: whole number with an explicit plus sign above 0. */
 internal fun sideSliderText(value: Int): String = if (value > 0) "+$value" else value.toString()
 
+/** Android honours at most 200 dp of gesture exclusion per screen edge, so a slider asks for no more than that. */
+internal val SideSliderMaxExclusion = 200.dp
+
+/**
+ * The part of a [width] x [height] px side slider that is kept out of the system Back gesture: the full width, and up
+ * to [maxHeight] px of the height, centred on the track (which runs from [header] px down to [footer] px above the
+ * bottom). A drag along a slider that sits on the screen edge used to be read as Back and left the review (U3).
+ */
+internal fun sideSliderExclusionRect(width: Float, height: Float, header: Float, footer: Float, maxHeight: Float): Rect {
+    val excluded = minOf(height, maxHeight)
+    val centre = (header + (height - footer)) / 2f
+    val top = (centre - excluded / 2f).coerceIn(0f, (height - excluded).coerceAtLeast(0f))
+    return Rect(0f, top, width, top + excluded)
+}
+
 /**
  * A thin vertical slider for the edge of the page preview, centred on 0 (the neutral value): drag up for more, down
  * for less, double-tap to reset. The track is 4 dp wide but the touch area is [SideSliderTouchWidth], and it lies on a
@@ -166,11 +183,16 @@ internal fun ReviewSideSlider(
     val headerPx = with(density) { SideSliderHeader.toPx() }
     val footerPx = with(density) { SideSliderFooter.toPx() }
     val insetPx = with(density) { 18.dp.toPx() }
+    val maxExclusionPx = with(density) { SideSliderMaxExclusion.toPx() }
 
     Box(
         modifier
             .requiredWidth(SideSliderTouchWidth)
             .alpha(alpha)
+            // The slider sits on the screen's edge, where a drag can start Android's Back gesture: keep it out of it.
+            .systemGestureExclusion { coordinates ->
+                sideSliderExclusionRect(coordinates.size.width.toFloat(), coordinates.size.height.toFloat(), headerPx, footerPx, maxExclusionPx)
+            }
             .semantics {
                 contentDescription = label
                 stateDescription = value.toString()
