@@ -118,7 +118,15 @@ import kotlinx.coroutines.withContext
 
 /** The 52 dp bar from the design: back, the title (with the running task under it while busy) and the actions. */
 @Composable
-internal fun DocumentTopBar(title: String, status: String?, onBack: () -> Unit, documentId: String? = null, actions: @Composable RowScope.() -> Unit = {}) {
+internal fun DocumentTopBar(
+    title: String,
+    status: String?,
+    onBack: () -> Unit,
+    documentId: String? = null,
+    /** A tap on the title renames the document (U31); null while it cannot be renamed. */
+    onTitleClick: (() -> Unit)? = null,
+    actions: @Composable RowScope.() -> Unit = {}
+) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -129,22 +137,34 @@ internal fun DocumentTopBar(title: String, status: String?, onBack: () -> Unit, 
         verticalAlignment = Alignment.CenterVertically
     ) {
         IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back)) }
-        Column(
+        val renameLabel = stringResource(R.string.common_rename)
+        Row(
             Modifier
                 .weight(1f)
                 .padding(end = 4.dp)
+                .heightIn(min = 48.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .then(if (onTitleClick != null) Modifier.clickable(role = Role.Button, onClickLabel = renameLabel, onClick = onTitleClick) else Modifier)
+                .padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                // The title arrives from the Files card it was tapped on (U7, F397).
-                modifier = (if (documentId != null) Modifier.sharedDocumentTitle(documentId) else Modifier).semantics { heading() }
-            )
-            if (!status.isNullOrBlank()) {
-                Text(status, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Column(Modifier.weight(1f, fill = false)) {
+                Text(
+                    title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    // The title arrives from the Files card it was tapped on (U7, F397).
+                    modifier = (if (documentId != null) Modifier.sharedDocumentTitle(documentId) else Modifier).semantics { heading() }
+                )
+                if (!status.isNullOrBlank()) {
+                    Text(status, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+            // The pencil says the name can be changed here (Genius Scan, TapScanner and Tiny Scanner do the same).
+            if (onTitleClick != null) {
+                Icon(Icons.Default.Edit, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 6.dp).size(14.dp))
             }
         }
         actions()
@@ -181,79 +201,8 @@ internal fun DocumentTabs(selected: Int, onSelect: (Int) -> Unit) {
     }
 }
 
-/**
- * One page in the grid: the thumbnail, its number under it and the earlier/later buttons. A tap shows the finished
- * page full screen (Crop is there); a long press the rest of the page's tools. The current page (the one the chip row acts on)
- * has a primary border.
- */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun PageCell(
-    page: ScanPage,
-    index: Int,
-    count: Int,
-    current: Boolean,
-    enabled: Boolean,
-    onOpen: () -> Unit,
-    onOptions: () -> Unit,
-    onMoveEarlier: (() -> Unit)?,
-    onMoveLater: (() -> Unit)?,
-    modifier: Modifier = Modifier
-) {
-    val shape = RoundedCornerShape(10.dp)
-    val description = stringResource(R.string.viewer_page_of, index + 1, count)
-    val editLabel = stringResource(R.string.doc_view_page, index + 1)
-    val optionsLabel = stringResource(R.string.doc_page_options)
-    Column(
-        modifier
-            .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .border(2.dp, if (current) MaterialTheme.colorScheme.primary else Color.Transparent, shape)
-            .combinedClickable(
-                enabled = enabled,
-                role = Role.Button,
-                onClickLabel = editLabel,
-                onLongClickLabel = optionsLabel,
-                onClick = onOpen,
-                onLongClick = onOptions
-            )
-            .semantics { selected = current }
-            .padding(start = 8.dp, end = 8.dp, top = 8.dp)
-    ) {
-        PageThumbnail(
-            page.imagePath,
-            Modifier
-                .fillMaxWidth()
-                .aspectRatio(210f / 297f),
-            THUMBNAIL_GRID,
-            version = page,
-            shape = RoundedCornerShape(4.dp),
-            background = MaterialTheme.colorScheme.surfaceContainerLowest,
-            contentDescription = description
-        )
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = 44.dp)
-        ) {
-            Text(
-                "${index + 1}",
-                style = MaterialTheme.typography.labelSmall,
-                fontFamily = FontFamily.Monospace,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.align(Alignment.CenterStart).padding(start = 6.dp)
-            )
-            // A document with one page has nowhere to move it: no greyed arrows.
-            if (onMoveEarlier != null || onMoveLater != null) Row(Modifier.align(Alignment.CenterEnd)) {
-                MoveButton(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.doc_move_earlier), enabled, onMoveEarlier)
-                MoveButton(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.doc_move_later), enabled, onMoveLater)
-            }
-        }
-    }
-}
-
-@Composable
-private fun MoveButton(icon: ImageVector, label: String, enabled: Boolean, onClick: (() -> Unit)?) {
+internal fun MoveButton(icon: ImageVector, label: String, enabled: Boolean, onClick: (() -> Unit)?) {
     val active = enabled && onClick != null
     // A button that cannot act says why (R132: it was announced as dimmed with no reason, e.g. on a 1-page document).
     val unavailable = stringResource(R.string.doc_move_unavailable)

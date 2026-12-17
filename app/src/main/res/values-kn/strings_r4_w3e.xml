@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Document page (W3-E): the line under the title, "2 pages · 412 kB" then the date scanned. -->
+    <string name="r4_doc_details_with_date">%1$s · %2$s</string>
+</resources>

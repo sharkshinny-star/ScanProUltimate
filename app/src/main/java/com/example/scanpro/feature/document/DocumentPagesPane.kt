@@ -1,0 +1,250 @@
+package com.example.scanpro.feature.document
+
+import android.text.format.DateUtils
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredHeight
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.Tag
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.example.scanpro.R
+import com.example.scanpro.core.designsystem.PageThumbnail
+import com.example.scanpro.core.designsystem.THUMBNAIL_GRID
+import com.example.scanpro.core.designsystem.THUMBNAIL_LARGE
+import com.example.scanpro.core.util.formatBytes
+import com.example.scanpro.model.ScanDocument
+import com.example.scanpro.model.ScanPage
+
+/** The large page the Pages tab opens on (the one the chip row acts on). */
+internal const val DOC_LARGE_PAGE_TAG = "docLargePage"
+
+/** The line under the title: folder chip, page count, size and date (U31). */
+internal const val DOC_DETAILS_LINE_TAG = "docDetailsLine"
+
+/** The strip of small pages under the large one. */
+internal const val DOC_PAGE_STRIP_TAG = "docPageStrip"
+
+/** Height of the large page: what is left of the tab once the header, the tool chips and the strip are taken out. */
+internal fun largePageHeight(available: Dp): Dp = (available - 260.dp).coerceIn(170.dp, 560.dp)
+
+/**
+ * Where the document lives and what it is (U31): the folder as a chip that opens Move to folder, then "2 pages ·
+ * 412 kB · 16 Dec"; tags follow as chips that open the Tags sheet. Every part is bounded so a long folder name or 200 %
+ * text wraps or cuts instead of pushing the page off the screen.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun DocumentDetailsHeader(
+    document: ScanDocument,
+    enabled: Boolean,
+    onFolder: () -> Unit,
+    onTags: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val pages = pluralStringResource(R.plurals.doc_page_count, document.pageCount, document.pageCount)
+    val pagesAndSize = if (document.sizeBytes > 0) stringResource(R.string.doc_pages_and_size, pages, formatBytes(context, document.sizeBytes)) else pages
+    val date = remember(document.createdAt) {
+        DateUtils.formatDateTime(context, document.createdAt, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH)
+    }
+    val folder = document.folderName.ifBlank { stringResource(R.string.lib_no_folder) }
+    val folderDescription = stringResource(R.string.doc_details_folder, folder)
+    androidx.compose.foundation.layout.Column(modifier.fillMaxWidth().testTag(DOC_DETAILS_LINE_TAG)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            AssistChip(
+                onClick = onFolder,
+                enabled = enabled,
+                label = { Text(folder, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                leadingIcon = { Icon(Icons.Default.Folder, contentDescription = null, modifier = Modifier.size(AssistChipDefaults.IconSize)) },
+                modifier = Modifier.widthIn(max = 160.dp).semantics { contentDescription = folderDescription }
+            )
+            Text(
+                stringResource(R.string.r4_doc_details_with_date, pagesAndSize, date),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f).padding(start = 8.dp)
+            )
+            // With no tags yet, a quiet way to add one; once there are tags, they are the way in.
+            if (document.tags.isEmpty()) {
+                IconButton(onClick = onTags, enabled = enabled) {
+                    Icon(Icons.Default.Tag, contentDescription = stringResource(R.string.doc_tags), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+        if (document.tags.isNotEmpty()) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                document.tags.forEach { tag ->
+                    AssistChip(
+                        onClick = onTags,
+                        enabled = enabled,
+                        label = { Text(tag, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        leadingIcon = { Icon(Icons.Default.Tag, contentDescription = null, modifier = Modifier.size(AssistChipDefaults.IconSize)) },
+                        modifier = Modifier.widthIn(max = 200.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * The current page, large (U31, as in the scan review). A tap shows the finished page full screen (Crop is there); a
+ * long press the rest of the page's tools. [height] is fixed by the caller, so the card never grows with the image.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+internal fun LargePageCard(
+    page: ScanPage,
+    index: Int,
+    count: Int,
+    enabled: Boolean,
+    height: Dp,
+    onOpen: () -> Unit,
+    onOptions: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val shape = RoundedCornerShape(12.dp)
+    val description = stringResource(R.string.viewer_page_of, index + 1, count)
+    Box(modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+        Box(
+            Modifier
+                .widthIn(max = 640.dp)
+                .fillMaxWidth()
+                .requiredHeight(height)
+                .clip(shape)
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                .testTag(DOC_LARGE_PAGE_TAG)
+                .combinedClickable(
+                    enabled = enabled,
+                    role = Role.Button,
+                    onClickLabel = stringResource(R.string.doc_view_page, index + 1),
+                    onLongClickLabel = stringResource(R.string.doc_page_options),
+                    onClick = onOpen,
+                    onLongClick = onOptions
+                )
+                .padding(8.dp)
+        ) {
+            PageThumbnail(
+                page.imagePath,
+                Modifier.fillMaxSize(),
+                THUMBNAIL_LARGE,
+                version = page,
+                shape = RoundedCornerShape(4.dp),
+                background = Color.Transparent,
+                contentDescription = description
+            )
+        }
+    }
+}
+
+/**
+ * Every page as a small thumbnail: a tap makes it the large one, a long press opens its tools. The earlier and later
+ * buttons at the end move the current page in the order.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+internal fun PageStrip(
+    pages: List<ScanPage>,
+    currentIndex: Int,
+    enabled: Boolean,
+    onSelect: (ScanPage) -> Unit,
+    onOptions: (ScanPage) -> Unit,
+    onMoveEarlier: (() -> Unit)?,
+    onMoveLater: (() -> Unit)?,
+    modifier: Modifier = Modifier
+) {
+    val state = rememberLazyListState()
+    // Keep the current page in view when it changes from somewhere else (moved, deleted, a new page added).
+    LaunchedEffect(currentIndex) {
+        if (state.layoutInfo.visibleItemsInfo.none { it.index == currentIndex }) state.scrollToItem(currentIndex)
+    }
+    val optionsLabel = stringResource(R.string.doc_page_options)
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    LazyRow(
+        state = state,
+        modifier = Modifier.weight(1f).testTag(DOC_PAGE_STRIP_TAG),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 4.dp)
+    ) {
+        itemsIndexed(pages, key = { _, page -> page.id }, contentType = { _, _ -> "strip_page" }) { index, page ->
+            val current = index == currentIndex
+            val shape = RoundedCornerShape(8.dp)
+            val description = stringResource(R.string.viewer_page_of, index + 1, pages.size)
+            Box(
+                Modifier
+                    .testTag(DOC_PAGE_CELL_TAG)
+                    .size(width = 56.dp, height = 80.dp)
+                    .clip(shape)
+                    .border(2.dp, if (current) MaterialTheme.colorScheme.primary else Color.Transparent, shape)
+                    .combinedClickable(
+                        enabled = enabled,
+                        role = Role.Button,
+                        onClickLabel = description,
+                        onLongClickLabel = optionsLabel,
+                        onClick = { onSelect(page) },
+                        onLongClick = { onOptions(page) }
+                    )
+                    .semantics { selected = current }
+                    .padding(3.dp)
+            ) {
+                PageThumbnail(
+                    page.imagePath,
+                    Modifier.fillMaxSize(),
+                    THUMBNAIL_GRID,
+                    version = page,
+                    shape = RoundedCornerShape(4.dp),
+                    background = MaterialTheme.colorScheme.surfaceContainerLowest,
+                    contentDescription = description
+                )
+            }
+        }
+    }
+    MoveButton(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.doc_move_earlier), enabled, onMoveEarlier)
+    MoveButton(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.doc_move_later), enabled, onMoveLater)
+    }
+}

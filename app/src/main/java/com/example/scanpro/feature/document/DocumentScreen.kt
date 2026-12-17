@@ -33,6 +33,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -659,7 +660,13 @@ internal fun DocumentDetailScreen(
         topBar = {
             TopBarWithProgress(busy, onStop = onStop, canStop = canStop) {
                 Column {
-                    DocumentTopBar(title = document.title, status = if (busy) busyLabel else null, onBack = onBack, documentId = document.id) {
+                    DocumentTopBar(
+                        title = document.title,
+                        status = if (busy) busyLabel else null,
+                        onBack = onBack,
+                        documentId = document.id,
+                        onTitleClick = if (busy) null else ({ dialogs.renameOpen = true })
+                    ) {
                         val favoriteState = stringResource(if (document.isFavorite) R.string.a11y_favorite_on else R.string.a11y_favorite_off)
                         IconButton(onClick = onToggleFavorite, enabled = !busy, modifier = Modifier.semantics { stateDescription = favoriteState }) {
                             Icon(
@@ -692,6 +699,9 @@ internal fun DocumentDetailScreen(
                                 MenuItem(stringResource(R.string.doc_open_pdf), Icons.AutoMirrored.Filled.OpenInNew, !busy) { dialogs.menuOpen = false; onWithFreshPdf({}) { fresh, host -> openPdf(host, fresh) } }
                                 MenuItem(stringResource(R.string.doc_share_png), Icons.Default.Image, !busy) { dialogs.menuOpen = false; onExportPng() }
                                 MenuItem(stringResource(R.string.doc_duplicate_doc), Icons.Default.FileCopy, !busy) { dialogs.menuOpen = false; onDuplicateDocument() }
+                                // Split and Merge are out of the page column (U31); the same conditions as before.
+                                MenuItem(stringResource(R.string.doc_split), Icons.AutoMirrored.Filled.CallSplit, !busy && document.pageCount > 1) { dialogs.menuOpen = false; dialogs.splitAllOpen = true }
+                                MenuItem(stringResource(R.string.doc_merge), Icons.Default.Merge, !busy && otherDocuments.isNotEmpty()) { dialogs.menuOpen = false; dialogs.mergeOpen = true }
                                 // A wide window has no bottom bar, so More tools (audit row 24) lives here.
                                 if (wide && onOpenTools != null) {
                                     MenuItem(stringResource(R.string.doc_more_tools), Icons.Default.Apps) { dialogs.menuOpen = false; onOpenTools() }
@@ -729,124 +739,115 @@ internal fun DocumentDetailScreen(
                 .consumeWindowInsets(padding)
         ) {
             when (DocumentTab.entries[tab]) {
-                DocumentTab.PAGES -> LazyVerticalGrid(
-                    // Audit row 10: as many 150 dp columns as fit (two on a phone in portrait, as before; more on a
-                    // landscape phone or tablet). Reordering uses move buttons, so it does not depend on the column count.
-                    columns = GridCells.Adaptive(minSize = 150.dp),
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    if (duplicatePages.isNotEmpty()) {
-                        item(key = "duplicates", contentType = "duplicates", span = { GridItemSpan(maxLineSpan) }) {
-                            DuplicatePagesBanner(duplicatePages)
+                DocumentTab.PAGES -> BoxWithConstraints(Modifier.fillMaxSize()) {
+                    // The large page takes what the header, the move row and the strip leave (U31); fixed, so the
+                    // image never decides the height.
+                    val pageHeight = largePageHeight(maxHeight)
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        // Where the document lives and what it is (U31); the title is the top bar's, tapped to rename.
+                        item(key = "details", contentType = "details") {
+                            DocumentDetailsHeader(
+                                document = document,
+                                enabled = !busy,
+                                onFolder = { dialogs.folderOpen = true },
+                                onTags = { dialogs.tagsOpen = true }
+                            )
                         }
-                    }
-                    item(key = "markup", contentType = "markup", span = { GridItemSpan(maxLineSpan) }) {
-                        // Mark-up for the current page; the watermark covers every page, as before.
-                        val canMark = !busy && currentPage != null
-                        // Nine chips are wider than a phone: the end fades while there are more to the right, so Pen,
-                        // Redact or Watermark off screen read as "scroll for more" rather than missing (E20).
-                        val chipRow = rememberLazyListState()
-                        val moreToTheEnd = chipRow.canScrollForward
-                        LazyRow(
-                            state = chipRow,
-                            modifier = Modifier
-                                .testTag(DOC_MARKUP_ROW_TAG)
-                                .semantics { this[FadesEnd] = moreToTheEnd }
-                                .endFade(moreToTheEnd),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            item { ActionChip(Icons.Default.Crop, stringResource(R.string.doc_crop), canMark) { dialogs.cropOpen = true } }
-                            item { ActionChip(Icons.Default.Tune, stringResource(R.string.doc_clean_up), canMark) { dialogs.adjustmentsOpen = true } }
-                            item { ActionChip(RotateRightIcon, stringResource(R.string.doc_rotate), canMark) { currentPage?.let { onRotate(it.id) } } }
-                            item { ActionChip(Icons.Default.Draw, stringResource(R.string.doc_sign), canMark) { dialogs.signatureOpen = true } }
-                            item { ActionChip(Icons.Default.Gesture, stringResource(R.string.doc_pen), canMark) { dialogs.penOpen = true } }
-                            item { ActionChip(Icons.Default.TextFields, stringResource(R.string.doc_text), canMark) { dialogs.annotationTextOpen = true } }
-                            // Highlight and Redact open the mark-up editor with the new band selected, so it is moved onto
-                            // the right words before it is added; they used to drop a fixed bar across the middle (E05).
-                            item { ActionChip(Icons.Default.Highlight, stringResource(R.string.doc_highlight), canMark) { if (currentPage != null) dialogs.openNewMarkup(AnnotationType.HIGHLIGHT) } }
-                            item { ActionChip(Icons.Default.VisibilityOff, stringResource(R.string.doc_redact), canMark) { if (currentPage != null) dialogs.openNewMarkup(AnnotationType.REDACT) } }
-                            item { ActionChip(Icons.AutoMirrored.Filled.BrandingWatermark, stringResource(R.string.doc_watermark), canMark) { dialogs.watermarkOpen = true } }
+                        if (duplicatePages.isNotEmpty()) {
+                            item(key = "duplicates", contentType = "duplicates") {
+                                DuplicatePagesBanner(duplicatePages)
+                            }
                         }
-                    }
-                    // One page gets the whole row, larger and centred, instead of half the width beside an empty space.
-                    itemsIndexed(
-                        pages,
-                        key = { _, page -> page.id },
-                        contentType = { _, _ -> "page_cell" },
-                        span = { _, _ -> GridItemSpan(if (pages.size == 1) maxLineSpan else 1) }
-                    ) { index, page ->
-                        Box(Modifier.fillMaxWidth().animateItem().testTag(DOC_PAGE_CELL_TAG), contentAlignment = Alignment.TopCenter) {
-                        PageCell(
-                            page = page,
-                            index = index,
-                            count = pages.size,
-                            current = page.id == currentPage?.id,
-                            enabled = !busy,
-                            onOpen = { ui.openPreview(page.id) },
-                            onOptions = { ui.openPageOptions(page.id) },
-                            onMoveEarlier = if (index > 0) ({ onMove(page.id, -1) }) else null,
-                            onMoveLater = if (index < pages.lastIndex) ({ onMove(page.id, 1) }) else null,
-                            modifier = if (pages.size == 1) Modifier.fillMaxWidth(0.72f).widthIn(max = 420.dp) else Modifier.fillMaxWidth()
-                        )
-                        }
-                    }
-                    item(key = "organise", contentType = "organise", span = { GridItemSpan(maxLineSpan) }) {
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.padding(top = 4.dp)
-                        ) {
-                            // Add page offers the camera first, as Genius Scan, ACE and CamScanner do, and photos second.
-                            var addChoice by remember { mutableStateOf(false) }
-                            val pickPhotos = { appendLauncher.launchOrExplain(context, PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
-                            // On a phone Add page is in the bottom bar (U6, F396); a wide window keeps it here.
-                            if (wide) {
-                            Box {
-                                FilledTonalButton(
-                                    onClick = { if (onAddPagesWithCamera != null) addChoice = true else pickPhotos() },
+                        // The first page opens large, as in the scan review; the chips act on it and the strip picks another.
+                        if (currentPage != null) {
+                            item(key = "large-page", contentType = "large-page") {
+                                LargePageCard(
+                                    page = currentPage,
+                                    index = currentIndex,
+                                    count = pages.size,
                                     enabled = !busy,
-                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
-                                ) {
-                                    Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                                    Spacer(Modifier.width(6.dp))
-                                    Text(stringResource(R.string.doc_add_page))
-                                }
-                                DropdownMenu(expanded = addChoice, onDismissRequest = { addChoice = false }) {
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.doc_add_page_camera)) },
-                                        leadingIcon = { Icon(Icons.Default.PhotoCamera, contentDescription = null) },
-                                        onClick = { addChoice = false; onAddPagesWithCamera?.invoke() }
-                                    )
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.doc_add_page_photos)) },
-                                        leadingIcon = { Icon(Icons.Default.PhotoLibrary, contentDescription = null) },
-                                        onClick = { addChoice = false; pickPhotos() }
-                                    )
-                                }
+                                    height = pageHeight,
+                                    onOpen = { ui.openPreview(currentPage.id) },
+                                    onOptions = { ui.openPageOptions(currentPage.id) }
+                                )
                             }
-                            }
-                            OutlinedButton(
-                                onClick = { dialogs.splitAllOpen = true },
-                                enabled = !busy && document.pageCount > 1,
-                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
+                        }
+                        item(key = "markup", contentType = "markup") {
+                            // Mark-up for the current page; the watermark covers every page, as before.
+                            val canMark = !busy && currentPage != null
+                            // Nine chips are wider than a phone: the end fades while there are more to the right, so Pen,
+                            // Redact or Watermark off screen read as "scroll for more" rather than missing (E20).
+                            val chipRow = rememberLazyListState()
+                            val moreToTheEnd = chipRow.canScrollForward
+                            LazyRow(
+                                state = chipRow,
+                                modifier = Modifier
+                                    .testTag(DOC_MARKUP_ROW_TAG)
+                                    .semantics { this[FadesEnd] = moreToTheEnd }
+                                    .endFade(moreToTheEnd),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                // An icon like the chips above (UI pass 2026-12-11, item 5), so these read as page actions.
-                                Icon(Icons.AutoMirrored.Filled.CallSplit, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text(stringResource(R.string.doc_split))
+                                item { ActionChip(Icons.Default.Crop, stringResource(R.string.doc_crop), canMark) { dialogs.cropOpen = true } }
+                                item { ActionChip(Icons.Default.Tune, stringResource(R.string.doc_clean_up), canMark) { dialogs.adjustmentsOpen = true } }
+                                item { ActionChip(RotateRightIcon, stringResource(R.string.doc_rotate), canMark) { currentPage?.let { onRotate(it.id) } } }
+                                item { ActionChip(Icons.Default.Draw, stringResource(R.string.doc_sign), canMark) { dialogs.signatureOpen = true } }
+                                item { ActionChip(Icons.Default.Gesture, stringResource(R.string.doc_pen), canMark) { dialogs.penOpen = true } }
+                                item { ActionChip(Icons.Default.TextFields, stringResource(R.string.doc_text), canMark) { dialogs.annotationTextOpen = true } }
+                                // Highlight and Redact open the mark-up editor with the new band selected, so it is moved onto
+                                // the right words before it is added; they used to drop a fixed bar across the middle (E05).
+                                item { ActionChip(Icons.Default.Highlight, stringResource(R.string.doc_highlight), canMark) { if (currentPage != null) dialogs.openNewMarkup(AnnotationType.HIGHLIGHT) } }
+                                item { ActionChip(Icons.Default.VisibilityOff, stringResource(R.string.doc_redact), canMark) { if (currentPage != null) dialogs.openNewMarkup(AnnotationType.REDACT) } }
+                                item { ActionChip(Icons.AutoMirrored.Filled.BrandingWatermark, stringResource(R.string.doc_watermark), canMark) { dialogs.watermarkOpen = true } }
                             }
-                            OutlinedButton(
-                                onClick = { dialogs.mergeOpen = true },
-                                enabled = !busy && otherDocuments.isNotEmpty(),
-                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
-                            ) {
-                                // An icon like the chips above (UI pass 2026-12-11, item 5), so these read as page actions.
-                                Icon(Icons.Default.Merge, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text(stringResource(R.string.doc_merge))
+                        }
+                        if (currentPage != null && pages.size > 1) {
+                            item(key = "strip", contentType = "strip") {
+                                PageStrip(
+                                    pages = pages,
+                                    currentIndex = currentIndex,
+                                    enabled = !busy,
+                                    onSelect = { ui.selectedPageId = it.id },
+                                    onOptions = { ui.openPageOptions(it.id) },
+                                    onMoveEarlier = if (currentIndex > 0) ({ onMove(currentPage.id, -1) }) else null,
+                                    onMoveLater = if (currentIndex < pages.lastIndex) ({ onMove(currentPage.id, 1) }) else null
+                                )
+                            }
+                        }
+                        // A wide window has no bottom bar, so Add page sits here; Split and Merge are in the menu (U31).
+                        if (wide) {
+                            item(key = "organise", contentType = "organise") {
+                                Row(Modifier.padding(top = 4.dp)) {
+                                // Add page offers the camera first, as Genius Scan, ACE and CamScanner do, and photos second.
+                                var addChoice by remember { mutableStateOf(false) }
+                                val pickPhotos = { appendLauncher.launchOrExplain(context, PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+                                Box {
+                                    FilledTonalButton(
+                                        onClick = { if (onAddPagesWithCamera != null) addChoice = true else pickPhotos() },
+                                        enabled = !busy,
+                                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
+                                    ) {
+                                        Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                                        Spacer(Modifier.width(6.dp))
+                                        Text(stringResource(R.string.doc_add_page))
+                                    }
+                                    DropdownMenu(expanded = addChoice, onDismissRequest = { addChoice = false }) {
+                                        DropdownMenuItem(
+                                            text = { Text(stringResource(R.string.doc_add_page_camera)) },
+                                            leadingIcon = { Icon(Icons.Default.PhotoCamera, contentDescription = null) },
+                                            onClick = { addChoice = false; onAddPagesWithCamera?.invoke() }
+                                        )
+                                        DropdownMenuItem(
+                                            text = { Text(stringResource(R.string.doc_add_page_photos)) },
+                                            leadingIcon = { Icon(Icons.Default.PhotoLibrary, contentDescription = null) },
+                                            onClick = { addChoice = false; pickPhotos() }
+                                        )
+                                    }
+                                }
+                                }
                             }
                         }
                     }
@@ -1321,15 +1322,19 @@ internal fun DocumentDetailScreen(
                 }
                 Spacer(Modifier.height(8.dp))
                 val hasMarkup = currentPage.annotations.isNotEmpty()
-                SheetRow(Icons.Default.Crop, stringResource(R.string.doc_crop), !busy, run { dialogs.cropOpen = true })
-                SheetRow(Icons.Default.Tune, stringResource(R.string.doc_clean_up), !busy, run { dialogs.adjustmentsOpen = true })
-                SheetRow(RotateRightIcon, stringResource(R.string.doc_rotate), !busy, run { onRotate(currentPage.id) })
+                // Crop, Clean up, Rotate and Pen are the chips under the page on the Pages tab (U31): listed here only on
+                // the other tabs, where the chips are not, so each tool appears once.
+                if (tab != DocumentTab.PAGES.ordinal) {
+                    SheetRow(Icons.Default.Crop, stringResource(R.string.doc_crop), !busy, run { dialogs.cropOpen = true })
+                    SheetRow(Icons.Default.Tune, stringResource(R.string.doc_clean_up), !busy, run { dialogs.adjustmentsOpen = true })
+                    SheetRow(RotateRightIcon, stringResource(R.string.doc_rotate), !busy, run { onRotate(currentPage.id) })
+                    SheetRow(Icons.Default.Gesture, stringResource(R.string.doc_pen), !busy, run { dialogs.penOpen = true })
+                }
                 SheetRow(Icons.Default.CameraAlt, stringResource(R.string.doc_retake), !busy, run { onRetakePage(currentPage.id, currentIndex) })
                 SheetRow(Icons.Default.RestartAlt, stringResource(R.string.common_reset), !busy, run { onResetPage(currentPage.id) })
                 SheetRow(Icons.Default.FileCopy, stringResource(R.string.doc_duplicate), !busy, run { onDuplicatePage(currentPage.id) })
                 SheetRow(Icons.Default.Output, stringResource(R.string.doc_extract), !busy, run { onExtractPage(currentPage.id) })
                 SheetRow(Icons.AutoMirrored.Filled.MenuBook, stringResource(R.string.doc_split_book), !busy, run { dialogs.bookSplitOpen = true })
-                SheetRow(Icons.Default.Gesture, stringResource(R.string.doc_pen), !busy, run { dialogs.penOpen = true })
                 SheetRow(Icons.Default.AutoFixOff, stringResource(R.string.doc_eraser), !busy, run { dialogs.eraserOpen = true })
                 SheetRow(Icons.Default.EditNote, stringResource(R.string.doc_edit_text), !busy, run { dialogs.editTextOpen = true })
                 SheetRow(Icons.Default.Edit, stringResource(R.string.doc_edit_markup), !busy && hasMarkup, run { dialogs.markupOpen = true })

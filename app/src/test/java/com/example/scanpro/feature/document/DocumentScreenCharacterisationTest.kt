@@ -20,6 +20,8 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
@@ -128,19 +130,34 @@ class DocumentScreenCharacterisationTest {
         compose.waitForIdle()
     }
 
-    /** The clickable part of page cell [index] (the one with a long-press action). */
-    private fun pageCell(index: Int): SemanticsNodeInteraction =
-        compose.onAllNodes(hasAnyAncestor(hasTestTag(DOC_PAGE_CELL_TAG)) and SemanticsMatcher.keyIsDefined(SemanticsActions.OnLongClick))[index]
+    /** Strip thumbnail [index] (U31): a tap makes its page the large one, a long press opens its tools. */
+    private fun pageCell(index: Int): SemanticsNodeInteraction = compose.onAllNodes(hasTestTag(DOC_PAGE_CELL_TAG))[index]
+
+    /** The large current page: a tap shows the finished page, a long press opens the page tools. */
+    private fun largePage(): SemanticsNodeInteraction = compose.onNodeWithTag(DOC_LARGE_PAGE_TAG)
+
+    /** How many nodes show [text]. */
+    private fun shown(text: String) = compose.onAllNodesWithText(text).fetchSemanticsNodes().size
+
+    /** The ⋮ menu's item [label] (Split and Merge moved there, U31). */
+    private fun menuItem(label: String): SemanticsNodeInteraction {
+        compose.onNodeWithContentDescription(app.getString(R.string.doc_more_options)).performClick()
+        compose.waitForIdle()
+        return compose.onNodeWithText(label)
+    }
 
     private fun pageOf(n: Int, count: Int) = app.getString(R.string.viewer_page_of, n, count)
 
     private fun other(id: String) =
         DocumentSummary(id = id, title = "Other $id", createdAt = 0L, updatedAt = 0L, pdfPath = "", pageCount = 1, coverPath = null, sizeBytes = 1L)
 
-    @Test fun tappingAPageOpensItsPreviewAndBackClosesIt() {
+    @Test fun tappingTheLargePageOpensItsPreviewAndBackClosesIt() {
         show()
-        compose.onNodeWithText(pageOf(2, 2)).assertDoesNotExist()
+        // A tap on a strip thumbnail only makes that page the large one (U31); nothing opens.
         pageCell(1).performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        compose.onNodeWithText(pageOf(2, 2)).assertDoesNotExist()
+        largePage().performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
         compose.onNodeWithText(pageOf(2, 2)).assertExists()
         // The top bar has a Back button too; this is the preview's own.
@@ -160,6 +177,16 @@ class DocumentScreenCharacterisationTest {
         assertEquals(listOf("p1"), duplicated)
         // Each tool closes the sheet first.
         compose.onNodeWithText(pageOf(2, 2)).assertDoesNotExist()
+    }
+
+    @Test fun pageToolsAreListedOnceOnThePagesTab() {
+        show()
+        // Crop, Clean up, Rotate and Pen are the chips under the page; the page sheet does not repeat them.
+        pageCell(1).performSemanticsAction(SemanticsActions.OnLongClick)
+        compose.waitForIdle()
+        for (id in listOf(R.string.doc_crop, R.string.doc_clean_up, R.string.doc_rotate, R.string.doc_pen)) {
+            assertEquals("${app.getString(id)} once", 1, shown(app.getString(id)))
+        }
     }
 
     @Test fun highlightOpensTheEditorWithANewHighlight() {
@@ -186,23 +213,20 @@ class DocumentScreenCharacterisationTest {
 
     @Test fun splitAndMergeAreOffForOnePageAndNoOtherDocuments() {
         show(pageCount = 1)
-        // A single page is drawn large, so Split and Merge sit below the fold and are not composed until scrolled to.
-        compose.onNode(androidx.compose.ui.test.hasScrollToNodeAction() and androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange))
-            .performScrollToNode(androidx.compose.ui.test.hasText(app.getString(R.string.doc_split)))
-        compose.onNodeWithText(app.getString(R.string.doc_split)).assertIsNotEnabled()
+        menuItem(app.getString(R.string.doc_split)).assertIsNotEnabled()
         compose.onNodeWithText(app.getString(R.string.doc_merge)).assertIsNotEnabled()
     }
 
     @Test fun splitAndMergeAreOnForTwoPagesAndAnotherDocument() {
         show(pageCount = 2, others = listOf(other("doc1")))
-        compose.onNodeWithText(app.getString(R.string.doc_split)).assertIsEnabled()
+        menuItem(app.getString(R.string.doc_split)).assertIsEnabled()
         compose.onNodeWithText(app.getString(R.string.doc_merge)).assertIsEnabled()
     }
 
     @Test fun splitConfirmClosesOnCancel() {
         show()
         val message = app.getString(R.string.doc_split_into_message, "Letter")
-        compose.onNodeWithText(app.getString(R.string.doc_split)).performClick()
+        menuItem(app.getString(R.string.doc_split)).performClick()
         compose.waitForIdle()
         compose.onNodeWithText(message).assertExists()
         compose.onNodeWithText(app.getString(R.string.common_cancel)).performClick()
@@ -213,7 +237,7 @@ class DocumentScreenCharacterisationTest {
     @Test fun mergeDialogClosesOnCancel() {
         show(others = listOf(other("doc1")))
         val title = app.getString(R.string.doc_merge_with_another)
-        compose.onNodeWithText(app.getString(R.string.doc_merge)).performClick()
+        menuItem(app.getString(R.string.doc_merge)).performClick()
         compose.waitForIdle()
         compose.onNodeWithText(title).assertExists()
         compose.onNodeWithText(app.getString(R.string.common_cancel)).performClick()

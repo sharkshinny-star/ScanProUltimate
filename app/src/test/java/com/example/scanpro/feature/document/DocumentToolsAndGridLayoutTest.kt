@@ -29,8 +29,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * UI audit rows 10 and 24 on the real [DocumentDetailScreen]: the Pages grid fits its columns to the width (two on a
- * phone in portrait, as before; more in landscape), and "More tools" opens the Tools tab from the phone's bottom bar
+ * UI audit row 24 on the real [DocumentDetailScreen] (row 10, the Pages grid, became the large page and strip in U31;
+ * see [DocumentPageLayoutTest]): "More tools" opens the Tools tab from the phone's bottom bar
  * or, in a wide window without that bar, from the overflow menu.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -109,10 +109,6 @@ class DocumentToolsAndGridLayoutTest {
         rule.waitForIdle()
     }
 
-    /** Distinct left edges of the page cells on screen: the number of grid columns. */
-    private fun columns(): Int = rule.onAllNodesWithTag(DOC_PAGE_CELL_TAG).fetchSemanticsNodes()
-        .map { (it.boundsInRoot.left / 4).toInt() }.distinct().size
-
     @Test
     @Config(fontScale = 2.0f)
     fun phoneBarHasMoreToolsAsFourthActionInsideTheWidth() {
@@ -127,8 +123,6 @@ class DocumentToolsAndGridLayoutTest {
         assertTrue("More tools inside the bar: $more in $bar", more.top >= bar.top && more.bottom <= bar.bottom)
         rule.onNodeWithText(text(R.string.doc_more_tools)).performClick()
         assertEquals(1, opened)
-        // Row 10 on a phone in portrait: still two columns.
-        assertEquals(2, columns())
     }
 
     // Design review 2026-12-16: at 2x text "Page options" and "Add page" wrap onto two lines and "Share" does not; the
@@ -154,12 +148,9 @@ class DocumentToolsAndGridLayoutTest {
 
     @Test
     @Config(qualifiers = "w840dp-h400dp-xxhdpi")
-    fun landscapeGridHasMoreColumnsAndMenuOffersMoreTools() {
+    fun landscapeMenuOffersMoreTools() {
         var opened = 0
         show { opened++ }
-        val cols = columns()
-        // 840 dp less 32 dp padding fits five 150 dp columns with 12 dp gaps.
-        assertTrue("columns in landscape: $cols", cols >= 4)
         rule.onNodeWithContentDescription(text(R.string.doc_more_options)).performClick()
         rule.waitForIdle()
         // The menu is taller than a 400 dp landscape window: scroll the item into view, as a finger would.
