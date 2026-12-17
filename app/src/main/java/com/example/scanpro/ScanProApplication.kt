@@ -81,6 +81,8 @@ class ScanProApplication : Application(), Configuration.Provider {
             }
             runCatching { scheduleMaintenance() }
             runCatching { CacheCleaner.purge(this) }
+            // Scans saved just before the app was closed whose text was never queued for reading are queued now.
+            runCatching { com.example.scanpro.work.ScanTextWorker.resumePending(this) }
             // Channels exist from the start, so Android's notification settings list them before the first notice.
             runCatching { notifications.ensureChannels() }
             // Stage & warm up the on-device document segmenter off the UI thread before the camera opens.

@@ -61,6 +61,20 @@ class ScanTextWorker @AssistedInject constructor(
         internal const val MAX_ATTEMPTS = 4
         internal const val RETRY_BACKOFF_MS = 20_000L
 
+        /**
+         * Documents saved with their text still to read (a [com.example.scanpro.data.TextPending] note in the folder) but
+         * whose reading was never queued, because the app was closed between the save and the enqueue: queued again at
+         * app start. [enqueue] keeps any work already queued, so a document is never read twice at once.
+         */
+        fun resumePending(context: Context) {
+            pendingDocumentIds(java.io.File(context.filesDir, "documents")).forEach { enqueue(context, it) }
+        }
+
+        /** The documents under [root] whose folder holds the text-pending note. */
+        internal fun pendingDocumentIds(root: java.io.File): List<String> =
+            root.listFiles()?.filter { it.isDirectory && java.io.File(it, com.example.scanpro.data.TextPending.NAME).isFile }
+                ?.map { it.name }?.sorted().orEmpty()
+
         /** One piece of work per document, so a repeated request never reads the same scan twice at once. */
         fun enqueue(context: Context, documentId: String) {
             val request = OneTimeWorkRequestBuilder<ScanTextWorker>()
