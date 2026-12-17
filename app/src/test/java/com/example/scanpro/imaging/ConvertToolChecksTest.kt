@@ -21,6 +21,7 @@ import com.tom_roush.pdfbox.pdmodel.graphics.image.LosslessFactory
 import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotation
 import com.tom_roush.pdfbox.pdmodel.interactive.form.PDAcroForm
 import com.tom_roush.pdfbox.pdmodel.interactive.form.PDTextField
+import com.tom_roush.pdfbox.text.PDFTextStripper
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -310,29 +311,70 @@ class ConvertToolChecksTest {
 
     // ---- Fill forms ----
 
-    @Test
-    fun aValueTheFormsFontCannotDrawIsKeptAndFlatteningItIsRefused() = runBlocking {
-        val source = File(dir, "form.pdf")
+    private fun oneFieldForm(file: File, multiline: Boolean = false) {
         PDDocument().use { doc ->
             val page = page(doc)
             val form = PDAcroForm(doc).also { doc.documentCatalog.acroForm = it }
             form.defaultResources = PDResources().apply { put(COSName.getPDFName("Helv"), PDType1Font.HELVETICA) }
             form.defaultAppearance = "/Helv 0 Tf 0 g"
-            val field = PDTextField(form).apply { partialName = "name"; defaultAppearance = "/Helv 12 Tf 0 g" }
-            val widget = field.widgets.first().apply { rectangle = PDRectangle(50f, 700f, 200f, 20f); this.page = page }
+            val field = PDTextField(form).apply { partialName = "name"; defaultAppearance = "/Helv 12 Tf 0 g"; isMultiline = multiline }
+            val widget = field.widgets.first().apply { rectangle = PDRectangle(50f, 700f, 200f, if (multiline) 80f else 20f); this.page = page }
             form.fields.add(field)
             page.annotations = listOf<PDAnnotation>(widget)
-            doc.save(source)
+            doc.save(file)
         }
-        val hindi = "नमस्ते"
+    }
+
+    // #19: a value in an Indian script is drawn as a picture inside the field, so it shows and Flatten works.
+    @Test
+    fun aValueTheFormsFontCannotDrawIsDrawnAsAPictureAndCanBeFlattened() = runBlocking {
+        val source = File(dir, "form.pdf")
+        oneFieldForm(source)
+        val hindi = "नमस्ते दुनिया"
         val out = File(dir, "filled.pdf")
         PdfFormEngine.fill(context, Uri.fromFile(source), mapOf("name" to hindi), flatten = false, outputFile = out)
-        PDDocument.load(out).use { doc -> assertEquals(hindi, doc.documentCatalog.acroForm.getField("name").valueAsString) }
+        PDDocument.load(out).use { doc ->
+            val field = doc.documentCatalog.acroForm.getField("name")
+            assertEquals(hindi, field.valueAsString)
+            val widget = field.widgets.first()
+            val appearance = widget.normalAppearanceStream
+            assertTrue("no appearance was drawn", appearance != null)
+            assertTrue("the appearance holds no picture", appearance!!.resources.xObjectNames.any())
+            // The picture sits inside the widget's rectangle.
+            assertEquals(widget.rectangle.width, appearance.bBox.width, 0.01f)
+            assertFalse("the viewer is not asked to redraw it empty", doc.documentCatalog.acroForm.needAppearances)
+        }
 
-        try {
-            PdfFormEngine.fill(context, Uri.fromFile(source), mapOf("name" to hindi), flatten = true, outputFile = File(dir, "flat.pdf"))
-            fail("flattened a value the font cannot draw")
-        } catch (_: UserFacingException) {
+        val flat = File(dir, "flat.pdf")
+        PdfFormEngine.fill(context, Uri.fromFile(source), mapOf("name" to hindi), flatten = true, outputFile = flat)
+        PDDocument.load(flat).use { doc ->
+            assertTrue("a flattened form has no fields left", doc.documentCatalog.acroForm?.fields.isNullOrEmpty())
+            assertTrue("the value is not on the flattened page", PageTextRules.pageHasImage(doc.getPage(0)))
+        }
+    }
+
+    @Test
+    fun aLongValueInAMultilineFieldWrapsInsideTheBox() = runBlocking {
+        val source = File(dir, "form-multi.pdf")
+        oneFieldForm(source, multiline = true)
+        val long = (1..40).joinToString(" ") { "नमस्ते" }
+        val out = File(dir, "filled-multi.pdf")
+        PdfFormEngine.fill(context, Uri.fromFile(source), mapOf("name" to long), flatten = false, outputFile = out)
+        PDDocument.load(out).use { doc ->
+            val appearance = doc.documentCatalog.acroForm.getField("name").widgets.first().normalAppearanceStream!!
+            assertTrue("one picture per wrapped line", appearance.resources.xObjectNames.count() > 1)
+        }
+    }
+
+    @Test
+    fun aLatinValueStaysTextAndNeedsNoPicture() = runBlocking {
+        val source = File(dir, "form-latin.pdf")
+        oneFieldForm(source)
+        val out = File(dir, "filled-latin.pdf")
+        PdfFormEngine.fill(context, Uri.fromFile(source), mapOf("name" to "Ada Lovelace"), flatten = true, outputFile = out)
+        PDDocument.load(out).use { doc ->
+            assertTrue(PDFTextStripper().getText(doc).contains("Ada Lovelace"))
+            assertFalse(PageTextRules.pageHasImage(doc.getPage(0)))
         }
     }
 

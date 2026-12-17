@@ -4,6 +4,13 @@ import com.example.scanpro.core.concurrent.BackgroundWork
 import android.content.Context
 import android.net.Uri
 import com.tom_roush.pdfbox.cos.COSName
+import com.tom_roush.pdfbox.pdmodel.PDDocument
+import com.tom_roush.pdfbox.pdmodel.PDAppearanceContentStream
+import com.tom_roush.pdfbox.pdmodel.PDResources
+import com.tom_roush.pdfbox.pdmodel.common.PDRectangle
+import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAppearanceDictionary
+import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAppearanceStream
+import com.tom_roush.pdfbox.pdmodel.interactive.form.PDVariableText
 import com.tom_roush.pdfbox.pdmodel.interactive.form.PDCheckBox
 import com.tom_roush.pdfbox.pdmodel.interactive.form.PDChoice
 import com.tom_roush.pdfbox.pdmodel.interactive.form.PDComboBox
@@ -124,10 +131,14 @@ object PdfFormEngine {
                 val form = document.documentCatalog.acroForm ?: userError(R.string.err_form_no_fields)
                 var needAppearances = false
                 var written = 0
+                // Fields whose value was drawn as a picture because the form's font has no glyphs for it (#19).
+                val drawnAsPicture = HashSet<String>()
                 values.forEach { (name, value) ->
                     val field = form.getField(name) ?: return@forEach
                     if (field.isReadOnly) return@forEach
-                    if (!write(field, value)) needAppearances = true
+                    if (!write(field, value)) {
+                        if (drawValueAsPicture(document, field, value)) drawnAsPicture += name else needAppearances = true
+                    }
                     written++
                 }
                 // A value the form's font cannot draw (Hindi typed into a Helvetica field) is kept for the viewer to
@@ -136,7 +147,7 @@ object PdfFormEngine {
                 if (flatten) {
                     // Flattening draws each field's appearance into the page, so every appearance must be current, and
                     // a value already in the file that cannot be drawn stops it rather than being lost (B05).
-                    PdfCleanupTools.prepareFormForFlatten(form)
+                    PdfCleanupTools.prepareFormForFlatten(form) { it.fullyQualifiedName in drawnAsPicture }
                     try {
                         form.flatten()
                     } catch (error: Exception) {
@@ -244,6 +255,75 @@ object PdfFormEngine {
         // IOException: the whole save used to fail for text in Hindi, Kannada, Malayalam, Tamil or Telugu (F211).
         keepValue(field, value)
         false
+    }
+
+    /**
+     * Gives a text or combo field whose value the form's font cannot draw (Hindi, Tamil, Telugu, Kannada... typed into
+     * a Helvetica field) a look: the value is drawn with the phone's own fonts as pictures, one per line, inside each
+     * widget, and set as that widget's normal appearance. The value itself stays in /V. PdfRenderer and most viewers
+     * show an appearance as it is (they ignore NeedAppearances), and Flatten bakes it into the page. Returns false
+     * when it could not be drawn, and the field is then left for the viewer as before.
+     */
+    internal fun drawValueAsPicture(document: PDDocument, field: PDField, value: String): Boolean {
+        if (field !is PDTextField && field !is PDComboBox) return false
+        if (value.isBlank()) return false
+        return try {
+            val multiline = field is PDTextField && field.isMultiline
+            val alignment = (field as? PDVariableText)?.q ?: 0
+            val da = (field as? PDVariableText)?.defaultAppearance
+            val declared = da?.let { Regex("""(\d+(?:\.\d+)?)\s+Tf""").find(it)?.groupValues?.get(1)?.toFloatOrNull() } ?: 0f
+            var drawn = false
+            for (widget in field.widgets) {
+                val rect = widget.rectangle ?: continue
+                val w = rect.width
+                val h = rect.height
+                if (w < 4f || h < 4f) continue
+                val size = (if (declared > 0f) declared else if (multiline) 12f else minOf(12f, h - 4f)).coerceIn(5f, 48f)
+                val room = w - 4f
+                val lines = if (multiline) wrapLines(value, size, room) else listOf(value.replace('\n', ' '))
+                val stamps = lines.filter { it.isNotBlank() }.map { PdfTextImage.create(document, it, size, 0xFF000000.toInt(), bold = false) }
+                if (stamps.isEmpty()) continue
+                val appearance = PDAppearanceStream(document).apply {
+                    bBox = PDRectangle(w, h)
+                    resources = PDResources()
+                }
+                PDAppearanceContentStream(appearance).use { content ->
+                    var top = if (multiline) h - 2f else (h + stamps.sumOf { it.height.toDouble() }.toFloat()) / 2f
+                    for (stamp in stamps) {
+                        // Too wide for the box: shrunk to fit, never cut off.
+                        val scale = if (stamp.width > room) room / stamp.width else 1f
+                        val sw = stamp.width * scale
+                        val sh = stamp.height * scale
+                        if (top - sh < -1f) break
+                        val x = when (alignment) { 1 -> (w - sw) / 2f; 2 -> w - 2f - sw; else -> 2f }
+                        content.drawImage(stamp.image, x, top - sh, sw, sh)
+                        top -= sh
+                    }
+                }
+                widget.appearance = PDAppearanceDictionary().also { it.setNormalAppearance(appearance) }
+                drawn = true
+            }
+            drawn
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    /** [text] broken into lines no wider than [room] points at [size] (at spaces; a longer word stays whole). */
+    private fun wrapLines(text: String, size: Float, room: Float): List<String> {
+        val lines = ArrayList<String>()
+        for (paragraph in text.replace("\r\n", "\n").split('\n')) {
+            var current = ""
+            for (word in paragraph.split(' ').filter { it.isNotEmpty() }) {
+                val candidate = if (current.isEmpty()) word else "$current $word"
+                if (current.isNotEmpty() && PdfTextImage.widthPt(candidate, size, bold = false) > room) {
+                    lines += current
+                    current = word
+                } else current = candidate
+            }
+            lines += current
+        }
+        return lines
     }
 
     private fun keepValue(field: PDField, value: String) {

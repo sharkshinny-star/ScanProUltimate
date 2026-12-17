@@ -759,10 +759,12 @@ object PdfCleanupTools {
      * one call also let the first failure leave every later field with a stale look. Nothing is flattened or removed
      * here; only the looks of fields that could be rebuilt are renewed.
      */
-    internal fun prepareFormForFlatten(form: PDAcroForm) {
+    internal fun prepareFormForFlatten(form: PDAcroForm, alreadyDrawn: (PDTerminalField) -> Boolean = { false }) {
         var lost = false
         for (field in form.fieldTree) {
             if (field !is PDTerminalField || field.widgets.isEmpty()) continue
+            // A value Fill forms drew as a picture (Indian script) already has its look; rebuilding it would lose it.
+            if (alreadyDrawn(field)) continue
             val rebuilt = try {
                 form.refreshAppearances(listOf<PDField>(field))
                 true
