@@ -7,7 +7,6 @@
         <item quantity="other">%1$d pages</item>
     </plurals>
     <string name="ux3_saving_making_pdf">Making the PDF…</string>
-    <string name="ux3_saving_hint">You can leave this screen. Your scan keeps saving and opens when it is ready.</string>
     <string name="ux3_saving_opening">Saved. Opening your scan…</string>
     <string name="ux3_saving_failed_title">Your scan could not be saved</string>
     <string name="ux3_saving_failed_body">Your pages are kept under Unsaved scans, where you can try again.</string>

@@ -34,6 +34,7 @@ import com.example.scanpro.feature.tools.HomeFileActions
 import com.example.scanpro.feature.tools.RecentPdfMenu
 import com.example.scanpro.feature.tools.ToolResultMenu
 import com.example.scanpro.feature.tools.mimeFor
+import java.io.File
 
 /*
  * Home's Recent list (UX round 3, W3-B, U28): the newest items of any kind (scans, what the tools made, PDFs opened)
@@ -76,14 +77,33 @@ internal fun homeRecentMix(
     scans: List<DocumentSummary>,
     results: List<ToolResultFile>,
     opened: List<RecentPdf>,
-    limit: Int = HOME_RECENT_LIMIT
+    limit: Int = HOME_RECENT_LIMIT,
+    /** The file an opened PDF's address stands for, as a normalised path, or null when it is not one of ours ([fileKeyOf]). */
+    fileKey: (Uri) -> String? = { fileKeyOf(it) }
 ): List<HomeRecentEntry> {
-    val madePaths = results.mapTo(HashSet()) { it.file.absolutePath }
+    // By resolved file identity, not by the exact address string: a file:// path with a "./" or an alias, or the app's own
+    // content:// address of the same file, is the same result (R3-m10).
+    val madePaths = results.mapTo(HashSet()) { File(it.file.absolutePath).normalize().path }
     val all = scans.map { HomeRecentEntry.Scan(it) } +
         results.map { HomeRecentEntry.Made(it) } +
-        opened.filterNot { it.uri.scheme == "file" && it.uri.path in madePaths }.map { HomeRecentEntry.Opened(it) }
+        opened.filterNot { pdf -> fileKey(pdf.uri)?.let { it in madePaths } == true }.map { HomeRecentEntry.Opened(it) }
     // sortedByDescending is stable, so the order above decides a tie.
     return all.sortedByDescending { it.time }.take(limit)
+}
+
+/**
+ * The file an address stands for as a normalised path (no disk access): a `file:` address's path, or the app's own FileProvider
+ * address of a tool result (`content://<authority>/tool_results/...`) mapped back into [filesDir]. Null for anything else.
+ */
+internal fun fileKeyOf(uri: Uri, filesDir: File? = null, authority: String? = null): String? = when (uri.scheme) {
+    "file" -> uri.path?.let { File(it).normalize().path }
+    "content" -> {
+        val segments = uri.pathSegments
+        if (filesDir != null && authority != null && uri.authority == authority && segments.size >= 2 && segments[0] == "tool_results") {
+            File(filesDir, "tool_results/" + segments.drop(1).joinToString("/")).normalize().path
+        } else null
+    }
+    else -> null
 }
 
 /** The rows of the list as items of Home's column; each is a [FileItemRow] with a thumbnail, a type badge and one meta line. */

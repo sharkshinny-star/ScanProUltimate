@@ -27,6 +27,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -96,9 +98,18 @@ internal fun MadeWithToolsPane(
     query: String,
     onOpenTools: () -> Unit,
     modifier: Modifier = Modifier,
-    startOnOpened: Boolean = false
+    /**
+     * How many times something has asked for the Opened list (Home's See all on an opened PDF): each new request, also one
+     * that arrives while this pane is already showing, switches to Opened once (R3-m8).
+     */
+    openedRequest: Int = 0
 ) {
-    var showOpened by rememberSaveable { mutableStateOf(startOnOpened) }
+    var showOpened by rememberSaveable { mutableStateOf(false) }
+    // The requests already acted on, saved with the pane: a turn of the screen does not switch back to Opened by itself.
+    var handledRequest by rememberSaveable { mutableIntStateOf(0) }
+    LaunchedEffect(openedRequest) {
+        if (openedRequest > handledRequest) { showOpened = true; handledRequest = openedRequest }
+    }
     var sortName by rememberSaveable { mutableStateOf(MadeSort.DATE.name) }
     var ascendingChoice by rememberSaveable { mutableStateOf<Boolean?>(null) }
     var grid by rememberSaveable { mutableStateOf(false) }

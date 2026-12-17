@@ -42,7 +42,10 @@ class BackgroundStopNoticeTest {
     @Test fun onlyBatteryStopsGetANotice() {
         assertEquals(Cause.RESTRICTED, BackgroundStopNotice.causeFor(WorkInfo.STOP_REASON_BACKGROUND_RESTRICTION))
         assertEquals(Cause.BATTERY_SAVER, BackgroundStopNotice.causeFor(WorkInfo.STOP_REASON_APP_STANDBY))
-        assertEquals(Cause.BATTERY_SAVER, BackgroundStopNotice.causeFor(WorkInfo.STOP_REASON_QUOTA))
+        // R3-m5: a quota stop of an expedited job is not a battery stop; an ordinary job's still is.
+        assertNull(BackgroundStopNotice.causeFor(WorkInfo.STOP_REASON_QUOTA))
+        assertNull(BackgroundStopNotice.causeFor(WorkInfo.STOP_REASON_QUOTA, expedited = true))
+        assertEquals(Cause.BATTERY_SAVER, BackgroundStopNotice.causeFor(WorkInfo.STOP_REASON_QUOTA, expedited = false))
         assertEquals(Cause.BATTERY_SAVER, BackgroundStopNotice.causeFor(WorkInfo.STOP_REASON_DEVICE_STATE))
         listOf(
             WorkInfo.STOP_REASON_UNKNOWN, WorkInfo.STOP_REASON_NOT_STOPPED, WorkInfo.STOP_REASON_CANCELLED_BY_APP,
@@ -124,6 +127,23 @@ class BackgroundStopNoticeTest {
         BackgroundStopNotice.deliver(context, null, notifications)
         assertFalse(BackgroundStopNotice.wasShown(context))
         assertEquals(Cause.DELAYED, BackgroundStopNotice.pending(context))
+    }
+
+    // R3-m4: with the "failures" channel switched off the post is dropped by Android; the notice must not count as shown.
+    @Test fun aSwitchedOffChannelIsNotShownAndTheNoticeKeepsWaiting() {
+        shadowOf(context as Application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val notifications = AppNotifications(context, SettingsStore(context))
+        notifications.ensureChannels()
+        val manager = context.getSystemService(NotificationManager::class.java)
+        manager.getNotificationChannel("failures").importance = NotificationManager.IMPORTANCE_NONE
+        BackgroundStopNotice.note(context, Cause.BATTERY_SAVER)
+        BackgroundStopNotice.deliver(context, null, notifications)
+        assertEquals(0, shadowOf(manager).allNotifications.size)
+        assertFalse(BackgroundStopNotice.wasShown(context))
+        assertEquals(Cause.BATTERY_SAVER, BackgroundStopNotice.pending(context))
+        assertFalse("so the in-app message is the way to show it", BackgroundStopNotice.canPostNotice(context, notifications))
+        manager.getNotificationChannel("failures").importance = NotificationManager.IMPORTANCE_DEFAULT
+        assertTrue(BackgroundStopNotice.canPostNotice(context, notifications))
     }
 
     @Test fun batterySettingsFallBackSafely() {

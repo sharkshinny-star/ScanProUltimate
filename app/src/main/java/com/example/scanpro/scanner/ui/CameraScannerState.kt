@@ -38,6 +38,11 @@ internal class CameraScannerState(
     initialMode: String = "",
     /** The detect mode a new screen opens in ([firstDetectMode]); a restored one gets its saved mode instead. */
     startDetectMode: DetectMode = DetectMode.MANUAL,
+    /**
+     * Installed and never updated since ([isFreshInstall]): only then does a low-memory phone start with HD off (W6-C,
+     * R3-m6); an existing user keeps HD on until they switch it off. The default is saved when applied ([firstHdCapture]).
+     */
+    freshInstall: Boolean = false,
 ) {
 
     // Capture and review flow.
@@ -120,7 +125,7 @@ internal class CameraScannerState(
      * on a low-memory phone (W6-C, [DeviceMemory.hdCaptureDefault]); one tap away in the top bar either way. The user's
      * choice is saved when the switch is used and then wins.
      */
-    var hdCapture by mutableStateOf(startingHdCapture(if (prefs.contains("hd")) prefs.getBoolean("hd", true) else null, DeviceMemory.isLow))
+    var hdCapture by mutableStateOf(firstHdCapture(prefs, freshInstall, DeviceMemory.isLow))
 
     /**
      * Whether this camera has photos clearly larger than the standard 12 MP (CaptureSizes.offersHd); the HD switch is
@@ -465,18 +470,31 @@ internal fun rememberCameraScannerState(
     initialMode: String,
     initialFolder: String,
 ): CameraScannerState {
-    val saver = remember(prefs) { CameraScannerState.saver(fresh = { CameraScannerState(prefs) }) }
+    val freshInstall = remember(context) { isFreshInstall(context) }
+    val saver = remember(prefs) { CameraScannerState.saver(fresh = { CameraScannerState(prefs, freshInstall = freshInstall) }) }
     return rememberSaveable(saver = saver) {
         // Only for a new screen: a restored one keeps its saved mode and never reads or writes the default.
         CameraScannerState(
             prefs,
             initialFolder = initialFolder,
             initialMode = initialMode,
-            startDetectMode = firstDetectMode(prefs, isFreshInstall(context), isTouchExplorationOn(context)),
+            startDetectMode = firstDetectMode(prefs, freshInstall, isTouchExplorationOn(context)),
+            freshInstall = freshInstall,
         )
     }
 }
 
-/** HD capture when the camera opens: the saved choice when there is one, else [DeviceMemory.hdCaptureDefault] for this phone. */
-internal fun startingHdCapture(saved: Boolean?, lowMemory: Boolean): Boolean =
-    saved ?: if (lowMemory) DeviceMemory.hdCaptureDefault(low = true) else initialHdCapture(null)
+/**
+ * HD capture when the camera opens: the saved choice when there is one; else off on a low-memory phone that is a fresh
+ * install ([DeviceMemory.hdCaptureDefault]); else on (what every earlier version did, so an update changes nothing).
+ */
+internal fun startingHdCapture(saved: Boolean?, lowMemory: Boolean, freshInstall: Boolean = true): Boolean =
+    saved ?: if (lowMemory && freshInstall) DeviceMemory.hdCaptureDefault(low = true) else initialHdCapture(null)
+
+/** [startingHdCapture] from the saved prefs; a low-memory default that was applied is saved, so a later update cannot flip it. */
+internal fun firstHdCapture(prefs: ScannerPrefs, freshInstall: Boolean, lowMemory: Boolean): Boolean {
+    val saved = if (prefs.contains("hd")) prefs.getBoolean("hd", true) else null
+    val value = startingHdCapture(saved, lowMemory, freshInstall)
+    if (saved == null && value != initialHdCapture(null)) prefs.edit { putBoolean("hd", value) }
+    return value
+}

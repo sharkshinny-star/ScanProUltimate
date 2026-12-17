@@ -59,6 +59,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -68,6 +69,7 @@ import com.example.scanpro.work.ImportScanWorker
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
@@ -420,7 +422,10 @@ class PdfToolsViewModel @Inject constructor(
                     if (!endedWithQuestion) notifications.taskFinished(done.message)
                 } else {
                     _message.value = context.getString(R.string.msg_tools_operation_cancelled)
-                    if (_minimised.value && !screenShown) operations.showMessage(context.getString(R.string.msg_tools_operation_cancelled))
+                    // The screen's own scope is gone (the Tools entry was popped, or the app closed): that is a stop the
+                    // person did not ask for, and it says so (R3-M1); a Stop or Cancel they chose says "cancelled".
+                    if (!viewModelScope.isActive) announceStoppedInBackground()
+                    else if (_minimised.value && !screenShown) operations.showMessage(context.getString(R.string.msg_tools_operation_cancelled))
                 }
                 throw cancelled
             } catch (error: Exception) {
@@ -904,7 +909,25 @@ class PdfToolsViewModel @Inject constructor(
         }
     }
 
+    @Volatile private var stoppedInBackgroundAnnounced = false
+
+    /**
+     * A job that was kept running in the background is being stopped because this view model is gone (Back popped the Tools
+     * entry, or the app closed): the person is told, once, by message and notification, instead of the banner just
+     * disappearing (R3-M1).
+     */
+    private fun announceStoppedInBackground() {
+        if (!_minimised.value || stoppedInBackgroundAnnounced) return
+        stoppedInBackgroundAnnounced = true
+        val text = context.getString(R.string.r3_tool_stopped_in_background)
+        operations.showMessage(text)
+        // Fire and forget: this view model's own scope is already cancelled.
+        CoroutineScope(Dispatchers.Default).launch { runCatching { notifications.taskFailed(text) } }
+    }
+
     override fun onCleared() {
+        // The job is cancelled with the view model's scope: say so while the banner flag is still set.
+        if (_progress.value != null) announceStoppedInBackground()
         endBackgroundRun()
         releaseWorkingCopy()
     }

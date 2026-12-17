@@ -56,22 +56,25 @@ object BackgroundStopNotice {
      * asked for, a user's force stop, a time-out or a pre-emption (the work is rescheduled at once) says nothing about
      * battery settings, so it gets no notice. Below Android 12 WorkManager reports no reason ([WorkInfo.STOP_REASON_UNKNOWN]).
      */
-    fun causeFor(stopReason: Int): Cause? = when (stopReason) {
+    fun causeFor(stopReason: Int, expedited: Boolean = true): Cause? = when (stopReason) {
         WorkInfo.STOP_REASON_BACKGROUND_RESTRICTION -> Cause.RESTRICTED
         WorkInfo.STOP_REASON_APP_STANDBY,
-        WorkInfo.STOP_REASON_QUOTA,
         WorkInfo.STOP_REASON_DEVICE_STATE -> Cause.BATTERY_SAVER
+        // An expedited job that ran out of its quota (or was refused a foreground start) is stopped for quota, which
+        // says nothing about the phone's battery settings (R3-m5); only an ordinary job's quota stop counts.
+        WorkInfo.STOP_REASON_QUOTA -> if (expedited) null else Cause.BATTERY_SAVER
         else -> null
     }
 
     /**
      * The worker was stopped: on Android 12+ its stop reason says whether the phone ended it for battery; a battery
      * reason is remembered and, when the app may post notifications, shown at once. Below Android 12 there is no reason.
+     * [expedited]: the scan import is always queued as expedited work, so a quota stop is not blamed on battery settings.
      */
-    fun noteStop(context: Context, worker: ListenableWorker, notifications: AppNotifications?) {
+    fun noteStop(context: Context, worker: ListenableWorker, notifications: AppNotifications?, expedited: Boolean = true) {
         if (!worker.isStopped) return
         val reason = if (Build.VERSION.SDK_INT >= 31) worker.stopReason else WorkInfo.STOP_REASON_UNKNOWN
-        note(context, causeFor(reason))
+        note(context, causeFor(reason, expedited))
         deliver(context, null, notifications)
     }
 
@@ -184,14 +187,19 @@ object BackgroundStopNotice {
      * Shows the waiting notice, if any. As a notification when the app may post one (it stays in the shade, so the
      * steps can be read at leisure; counted as shown once posted); otherwise in the app while one of its screens is
      * open, as a message with a Battery settings button, counted as shown once it is tapped or goes away. When neither
-     * is possible it keeps waiting for the next run.
+     * is possible (permission or the "failures" channel off, and no screen open) it keeps waiting for the next run.
      */
     fun deliver(context: Context, operations: OperationRunner?, notifications: AppNotifications?) {
         val cause = pending(context) ?: return
         val app = context.applicationContext ?: context
         val text = text(app, cause, currentMaker())
+        // Counted as shown only when it was really posted: a switched-off notice channel or a refused post falls through
+        // to the in-app message below (R3-m4).
+        if (notifications != null && canPostNotice(app, notifications) && postNotification(app, text, notifications)) {
+            markShown(app)
+            return
+        }
         when {
-            notifications?.canPost() == true -> if (postNotification(app, text, notifications)) markShown(app)
             operations != null && notifications?.appVisible == true && !offeredInApp -> {
                 offeredInApp = true
                 operations.showMessage(
@@ -208,6 +216,13 @@ object BackgroundStopNotice {
                 )
             }
         }
+    }
+
+    /** Whether a notice can be shown: the app may post at all and the "failures" channel it uses is not switched off. */
+    internal fun canPostNotice(context: Context, notifications: AppNotifications): Boolean {
+        if (!notifications.canPost()) return false
+        val channel = runCatching { NotificationManagerCompat.from(context).getNotificationChannelCompat(CHANNEL_ID) }.getOrNull()
+        return channel == null || channel.importance != NotificationManagerCompat.IMPORTANCE_NONE
     }
 
     private fun postNotification(context: Context, text: String, notifications: AppNotifications): Boolean = runCatching {

@@ -18,6 +18,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.Density
 import androidx.paging.LoadState
@@ -94,10 +96,10 @@ abstract class FilesOneHomeLayoutBase {
                         onShareSelected = {}, onRenameFolder = { _, _ -> }, onTab = {}, savedGrid = grid,
                         phoneFilesPane = if (withPhone) ({ Box { Text("phone-pane") } }) else null,
                         phoneFilesSearch = { m -> FilesSearchPill("", {}, "Search files", m) },
-                        madeWithToolsPane = { query, startOnOpened ->
+                        madeWithToolsPane = { query, openedRequest ->
                             MadeWithToolsPane(
                                 results = made, opened = opened, actions = noActions, onOpenRecent = {}, onUseRecentWithTool = { _, _ -> },
-                                onForgetRecent = {}, onClearRecent = {}, query = query, onOpenTools = {}, startOnOpened = startOnOpened
+                                onForgetRecent = {}, onClearRecent = {}, query = query, onOpenTools = {}, openedRequest = openedRequest
                             )
                         },
                         onOpenCloud = {}
@@ -192,6 +194,64 @@ abstract class FilesOneHomeLayoutBase {
         snap("files-scans-grid")
         rule.onNodeWithText(text(R.string.files_hdr_today)).assertExists()
         rule.onNodeWithText(text(R.string.files_hdr_yesterday)).assertExists()
+    }
+
+    // R3-m8: a later request switches Files to Made with tools and to its Opened list, even while that pane is showing.
+    @Test fun aLaterRequestSwitchesMadeWithToolsToTheOpenedListEvenWhileItShows() {
+        FilesSegmentRequest.pending.value = null
+        show()
+        FilesSegmentRequest.madeWithTools()
+        rule.waitForIdle()
+        rule.onNodeWithTag(MADE_PANE_TAG).assertExists()
+        assertEquals("the tool results", 2, rule.onAllNodesWithTag(MADE_ITEM_TAG).fetchSemanticsNodes().size)
+        FilesSegmentRequest.madeWithTools(opened = true)
+        rule.waitForIdle()
+        assertEquals("the opened PDFs", 1, rule.onAllNodesWithTag(MADE_ITEM_TAG).fetchSemanticsNodes().size)
+        // Back to the results by the chip, then asked again: Opened once more.
+        rule.onNodeWithTag("processed-chip-results").performClick()
+        rule.waitForIdle()
+        assertEquals(2, rule.onAllNodesWithTag(MADE_ITEM_TAG).fetchSemanticsNodes().size)
+        FilesSegmentRequest.madeWithTools(opened = true)
+        rule.waitForIdle()
+        assertEquals(1, rule.onAllNodesWithTag(MADE_ITEM_TAG).fetchSemanticsNodes().size)
+        // The way to every opened PDF stays: the Opened chip.
+        rule.onNodeWithTag("processed-chip-results").performClick()
+        rule.onNodeWithTag("processed-chip-opened").performClick()
+        rule.waitForIdle()
+        assertEquals(1, rule.onAllNodesWithTag(MADE_ITEM_TAG).fetchSemanticsNodes().size)
+    }
+
+    // Nit: a segment request while documents are selected ends the selection instead of leaving it behind.
+    @Test fun aSegmentRequestWhileSelectingEndsTheSelection() {
+        FilesSegmentRequest.pending.value = null
+        show()
+        rule.onNodeWithText("Acme invoice 0").performTouchInput { longClick() }
+        rule.waitForIdle()
+        val selectedTitle = app.resources.getQuantityString(R.plurals.lib_title_selected_count, 1, 1)
+        rule.onNodeWithText(selectedTitle).assertExists()
+        FilesSegmentRequest.onThisPhone()
+        rule.waitForIdle()
+        rule.onNodeWithText("phone-pane").assertExists()
+        assertTrue("no selection title left", rule.onAllNodes(hasText(selectedTitle)).fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test fun homeSeeAllOpensTheSegmentOfTheNewestItem() {
+        fun pending(entry: HomeRecentEntry?) = FilesSegmentRequest.run { forRecent(entry); pending.value.also { pending.value = null } }
+        val scan = HomeRecentEntry.Scan(documents[0])
+        assertEquals(FilesSegment.SCANS, pending(scan)!!.segment)
+        assertEquals(FilesSegment.SCANS, pending(null)!!.segment)
+        val result = pending(HomeRecentEntry.Made(made[0]))!!
+        assertEquals(FilesSegment.TOOLS, result.segment); assertEquals(false, result.openedList)
+        val pdf = pending(HomeRecentEntry.Opened(opened[0]))!!
+        assertEquals(FilesSegment.TOOLS, pdf.segment); assertEquals(true, pdf.openedList)
+    }
+
+    @Test fun threeSegmentsInEveryBuild() {
+        // R3-m9: On this phone is a segment of Files in every build (without All files access it asks for it first).
+        show()
+        listOf(R.string.phone_files_tab_mine, R.string.phone_files_processed, R.string.phone_files_tab_phone).forEach {
+            rule.onNodeWithText(text(it)).assertExists()
+        }
     }
 
     @Test fun twoSegmentsWithoutFilesAccess() {

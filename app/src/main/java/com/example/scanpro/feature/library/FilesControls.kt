@@ -130,8 +130,22 @@ object FilesSegmentRequest {
     internal data class Request(val segment: FilesSegment, val openedList: Boolean = false)
     internal val pending = kotlinx.coroutines.flow.MutableStateFlow<Request?>(null)
 
+    fun scans() { pending.value = Request(FilesSegment.SCANS) }
     fun madeWithTools(opened: Boolean = false) { pending.value = Request(FilesSegment.TOOLS, opened) }
     fun onThisPhone() { pending.value = Request(FilesSegment.PHONE) }
+
+    /**
+     * Home's Recent "See all": Files on the segment of the newest item in that list (a scan: Scans; a tool's result: Made
+     * with tools; an opened PDF: Made with tools on its Opened list), so See all starts where the first row came from
+     * (R3-m8). An empty list asks for Scans.
+     */
+    internal fun forRecent(newest: HomeRecentEntry?) {
+        when (newest) {
+            is HomeRecentEntry.Made -> madeWithTools()
+            is HomeRecentEntry.Opened -> madeWithTools(opened = true)
+            is HomeRecentEntry.Scan, null -> scans()
+        }
+    }
 }
 
 /** A date header of the Scans list ("Today", "Yesterday", "This week", "Earlier this month", then month names). */

@@ -50,14 +50,30 @@ class LowMemoryDefaultsTest {
 
     @Test fun theCameraStartsWithoutHdOnALowMemoryPhoneAndTheSwitchIsStillOffered() {
         DeviceMemory.withLowMemoryForTest(true) {
-            val state = CameraScannerState(ScannerPrefs(context))
+            val state = CameraScannerState(ScannerPrefs(context), freshInstall = true)
             assertFalse(state.hdCapture)
             assertTrue("the switch is still offered", state.hdOffered)
         }
-        DeviceMemory.withLowMemoryForTest(false) { assertTrue(CameraScannerState(ScannerPrefs(context)).hdCapture) }
+        // The default is saved when it is applied, so a later update (no longer a fresh install) cannot flip it.
+        assertEquals(false, context.getSharedPreferences("scanner_prefs", Context.MODE_PRIVATE).getBoolean("hd", true))
+        DeviceMemory.withLowMemoryForTest(true) { assertFalse(CameraScannerState(ScannerPrefs(context), freshInstall = false).hdCapture) }
+        context.getSharedPreferences("scanner_prefs", Context.MODE_PRIVATE).edit().clear().commit()
+        DeviceMemory.withLowMemoryForTest(false) { assertTrue(CameraScannerState(ScannerPrefs(context), freshInstall = true).hdCapture) }
         // The user switched HD on before: kept on a low-memory phone too.
         context.getSharedPreferences("scanner_prefs", Context.MODE_PRIVATE).edit().putBoolean("hd", true).commit()
-        DeviceMemory.withLowMemoryForTest(true) { assertTrue(CameraScannerState(ScannerPrefs(context)).hdCapture) }
+        DeviceMemory.withLowMemoryForTest(true) { assertTrue(CameraScannerState(ScannerPrefs(context), freshInstall = true).hdCapture) }
+    }
+
+    // R3-m6 (decided): an existing user (not a fresh install) on a low-memory phone keeps HD on, and nothing is saved.
+    @Test fun anExistingUserOnALowMemoryPhoneKeepsHdOn() {
+        context.getSharedPreferences("scanner_prefs", Context.MODE_PRIVATE).edit().clear().commit()
+        DeviceMemory.withLowMemoryForTest(true) {
+            assertTrue(CameraScannerState(ScannerPrefs(context), freshInstall = false).hdCapture)
+            assertTrue(CameraScannerState(ScannerPrefs(context)).hdCapture)
+        }
+        assertFalse("no choice is written for them", context.getSharedPreferences("scanner_prefs", Context.MODE_PRIVATE).contains("hd"))
+        assertTrue(startingHdCapture(saved = null, lowMemory = true, freshInstall = false))
+        assertFalse(startingHdCapture(saved = null, lowMemory = true, freshInstall = true))
     }
 
     // ---- Google's scanner that cannot open on this phone
@@ -94,8 +110,11 @@ class LowMemoryDefaultsTest {
         assertEquals(1, backend.starts)
         assertEquals(listOf(R.string.main_compat_scanner_unavailable, R.string.main_compat_scanner_unavailable), camera)
         assertEquals(1, unavailable.size)
-        // A day later Google's scanner is tried again (Play services may have been updated), and opens.
-        now += UNAVAILABLE_MEMORY_MS
+        // R3-m7: remembered for this run of the app only, not for a day; "Try Google again" forgets it at once.
+        now += 7L * 24 * 60 * 60 * 1000
+        flow().start()
+        assertEquals("still remembered later in the same run", 1, backend.starts)
+        session.forgetUnavailable()
         backend.intent = sender
         flow().start()
         assertEquals(2, backend.starts)
@@ -116,7 +135,7 @@ class LowMemoryDefaultsTest {
     @Test fun aLaunchThatFailsIsRememberedTooButOtherProblemsAreNot() {
         val session = CompatScannerSession()
         CompatScannerFlow(Backend(intent = sender), say = { }, launch = { error("no activity") }, session = session, clock = { 5L }).start()
-        assertTrue(session.rememberedUnavailable(6L))
+        assertTrue(session.rememberedUnavailable())
         // No Play services or a download that failed say their own thing and are not remembered as "cannot open".
         val other = CompatScannerSession()
         val noPlay = object : CompatScannerBackend {
@@ -126,8 +145,8 @@ class LowMemoryDefaultsTest {
             override fun startIntent(onResult: (IntentSender?) -> Unit) = Unit
         }
         CompatScannerFlow(noPlay, say = { }, launch = { }, session = other, clock = { 5L }).start()
-        assertFalse(other.rememberedUnavailable(6L))
-        // A clock that went backwards never keeps the memory.
-        assertFalse(session.rememberedUnavailable(4L))
+        assertFalse(other.rememberedUnavailable())
+        session.forgetUnavailable()
+        assertFalse(session.rememberedUnavailable())
     }
 }

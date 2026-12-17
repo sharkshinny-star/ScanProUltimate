@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Round 3 review fixes. -->
+    <string name="r3_saving_hint">आप इस स्क्रीन से जा सकते हैं। आपका स्कैन सेव होता रहेगा और तैयार होने पर आपको बता दिया जाएगा।</string>
+    <string name="r3_saving_still">अभी भी सेव हो रहा है…</string>
+    <string name="r3_tool_stopped_in_background">एक PDF टूल पूरा होने से पहले रोक दिया गया।</string>
+    <string name="r3_google_try_again">Google को फिर आज़माएँ</string>
+</resources>

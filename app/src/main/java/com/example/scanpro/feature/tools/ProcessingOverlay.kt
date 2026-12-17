@@ -346,3 +346,14 @@ internal fun ToolTaskBanner(
         TaskBanner(status = job.subtitle?.takeIf { it.isNotBlank() } ?: job.title, onStop = onStop, modifier = modifier)
     }
 }
+
+/**
+ * Back while a tool job runs in the background ("Keep using the app"): the job belongs to this screen's view model, so
+ * letting Back pop the Tools entry would clear it and stop the job without a word. [onBack] leaves Tools without popping
+ * it (the shell goes to Home and saves Tools' state), so the job keeps running. Nothing changes while the job is not
+ * minimised (the progress card's own Back asks "stop?") or when nothing runs (R3-M1).
+ */
+@Composable
+internal fun KeepBackgroundJobOnBack(minimised: Boolean, running: Boolean, onBack: () -> Unit) {
+    BackHandler(enabled = minimised && running, onBack = onBack)
+}

@@ -57,9 +57,6 @@ import com.example.scanpro.feature.phonepdfs.PhoneFileActions
 import com.example.scanpro.model.ScannerEngine
 import com.example.scanpro.feature.phonepdfs.PhoneFileKind
 import com.example.scanpro.feature.phonepdfs.PhonePdfSource
-import com.example.scanpro.feature.phonepdfs.PhonePdfsRoute
-import com.example.scanpro.feature.phonepdfs.ProcessedFilesRoute
-import com.example.scanpro.feature.phonepdfs.ProcessedKind
 import com.example.scanpro.scanner.ui.CameraScannerScreen
 import android.content.Context
 import android.net.Uri
@@ -201,8 +198,6 @@ fun ScanProNavHost(
                     onTrash = { navController.navigate(ScanProDestinations.TRASH) },
                     onKeptScans = { navController.navigate(ScanProDestinations.KEPT_SCANS) { launchSingleTop = true } },
                     onSearch = { navController.navigate(ScanProDestinations.SEARCH) { launchSingleTop = true } },
-                    onPhonePdfs = { navController.navigate(ScanProDestinations.PHONE_PDFS) { launchSingleTop = true } },
-                    onOpenProcessed = { kind -> navController.navigate(ScanProDestinations.processed(kind.name)) { launchSingleTop = true } },
                     onImportPdfUri = onImportPdfUri,
                     onBack = dropUnlessResumed { navController.popBackStack() },
                     onTab = onTab
@@ -258,7 +253,10 @@ fun ScanProNavHost(
                 onScannedPagesTaken = { entry.savedStateHandle.remove<android.os.Bundle>(ScanProDestinations.TOOLS_SCAN_RESULT_KEY) },
                 openRequest = ToolOpenRequest.fromBundle(openRequest),
                 onOpenRequestTaken = { entry.savedStateHandle.remove<android.os.Bundle>(ScanProDestinations.TOOLS_OPEN_REQUEST_KEY) },
-                onOpenQrGenerator = dropUnlessResumed { navController.navigate(ScanProDestinations.QR_GENERATOR) { launchSingleTop = true } }
+                onOpenQrGenerator = dropUnlessResumed { navController.navigate(ScanProDestinations.QR_GENERATOR) { launchSingleTop = true } },
+                // A job kept running in the background belongs to this entry's view model: Back saves Tools and goes to
+                // Home instead of popping it, which would stop the job without a word (R3-M1).
+                onBackWithBackgroundJob = { navController.navigateToTopLevel(ScanProDestinations.HOME) }
             )
         }
         composable(
@@ -284,62 +282,6 @@ fun ScanProNavHost(
                 onAddToLibraryWithPassword = if (isExternal) { { password -> onImportPdfUriWithPassword(pdfUri, password); navController.popBackStack() } } else null,
                 onShare = { sharePdf(context, pdfUri, title) },
                 onOpenTool = { toolId -> onOpenPdfInTool(pdfUri, toolId) }
-            )
-        }
-        composable(
-            route = ScanProDestinations.PROCESSED,
-            arguments = listOf(navArgument(ScanProDestinations.PROCESSED_KIND_ARG) { type = NavType.StringType; defaultValue = ProcessedKind.RESULTS.name })
-        ) { entry ->
-            ProcessedFilesRoute(
-                initialKind = ProcessedKind.fromArg(entry.arguments?.getString(ScanProDestinations.PROCESSED_KIND_ARG)),
-                onBack = dropUnlessResumed { navController.popBackStack() },
-                onOpenPdf = onOpenPdfViewer,
-                onOpenTools = { onTab(ScanProDestinations.TOOLS) }
-            )
-        }
-        composable(ScanProDestinations.PHONE_PDFS) {
-            // UI audit row 16: on a window 840 dp or wider a PDF opens beside the list; phones open it full screen.
-            val twoPane = isListDetailWindow()
-            var openUri by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
-            var openTitle by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
-            // Narrowed with a PDF open (split-screen, a tablet turned upright): it carries on full screen.
-            LaunchedEffect(twoPane) {
-                if (!twoPane) openUri?.let { uri -> openUri = null; onOpenPdfViewer(uri.toUri(), openTitle) }
-            }
-            val list = @Composable {
-                PhonePdfsRoute(
-                    onBack = dropUnlessResumed { navController.popBackStack() },
-                    actions = PhoneFileActions(
-                        onOpenPdf = if (twoPane) ({ uri, title -> openUri = uri.toString(); openTitle = title }) else onOpenPdfViewer,
-                        onAddToScanPro = onImportPdfUri,
-                        onOpenTools = { onTab(ScanProDestinations.TOOLS) },
-                        onOpenProcessed = { navController.navigate(ScanProDestinations.processed(ProcessedKind.RESULTS.name)) { launchSingleTop = true } }
-                    )
-                )
-            }
-            ListDetailLayout(
-                twoPane = twoPane,
-                list = list,
-                detail = {
-                    val uri = openUri
-                    if (uri == null) {
-                        DocumentPaneEmpty()
-                    } else {
-                        // Registered here, after the list's own Back handler (up one folder), so Back closes the open
-                        // PDF first, as it does for a document beside Files.
-                        BackHandler { openUri = null }
-                        key(uri) {
-                            LaunchedEffect(Unit) { FilesAccessPrompts.markPdfOpened(context) }
-                            PdfViewerScreen(
-                                title = openTitle,
-                                pdfUri = uri.toUri(),
-                                onBack = { openUri = null },
-                                onShare = { sharePdf(context, uri.toUri(), openTitle) },
-                                onOpenTool = { toolId -> onOpenPdfInTool(uri.toUri(), toolId) }
-                            )
-                        }
-                    }
-                }
             )
         }
         composable(
@@ -438,6 +380,7 @@ fun ScanProNavHost(
             // Back leaves without stopping the save: the work belongs to ImportScanWorker, not to this screen.
             SavingScanRoute(
                 onBack = dropUnlessResumed { navController.popBackStack() },
+                onOpenSaved = { id -> navController.openSavedScan(id) },
                 onOpenUnsavedScans = dropUnlessResumed {
                     navController.navigate(ScanProDestinations.KEPT_SCANS) {
                         popUpTo(ScanProDestinations.SAVING_SCAN_ROUTE) { inclusive = true }

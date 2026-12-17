@@ -365,7 +365,12 @@ internal fun HomeDashboard(
     // set stayed empty, leaving selected cards unhighlighted. Reading it here re-runs this on every change.
     val selectedSet = selected.toSet()
     // One short list of the newest items of any kind (scans, what the tools made, PDFs opened): no chips, no carousel.
-    val recentEntries = remember(recent, toolResults, recentPdfs) { homeRecentMix(recent, toolResults, recentPdfs) }
+    val appContext = LocalContext.current.applicationContext
+    val recentEntries = remember(recent, toolResults, recentPdfs) {
+        val filesDir = appContext.filesDir
+        val authority = appContext.packageName + ".files"
+        homeRecentMix(recent, toolResults, recentPdfs, fileKey = { fileKeyOf(it, filesDir, authority) })
+    }
     // One clock per visit to Home, so the captions don't change under the reader's eye.
     val now = remember { System.currentTimeMillis() }
 
@@ -431,7 +436,7 @@ internal fun HomeDashboard(
                     stringResource(R.string.lib_sort_recent),
                     modifier = Modifier.padding(horizontal = 20.dp),
                     actionLabel = stringResource(R.string.lib_see_all),
-                    onAction = onSeeAll
+                    onAction = { FilesSegmentRequest.forRecent(recentEntries.firstOrNull()); onSeeAll() }
                 )
             }
             homeRecentItems(

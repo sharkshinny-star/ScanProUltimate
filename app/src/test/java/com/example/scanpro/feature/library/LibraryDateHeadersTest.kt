@@ -66,4 +66,36 @@ class LibraryDateHeadersTest {
         val keys = listOf(DateBucket(DateBucket.Kind.TODAY), DateBucket(DateBucket.Kind.MONTH, 2026, 10), DateBucket(DateBucket.Kind.MONTH, 2025, 10)).map { it.key }
         assertEquals(3, keys.toSet().size)
     }
+
+    // R3-m11: the boundaries are worked out once; the result must stay what the per-document calculation gave, also across
+    // a clock change and for either first day of the week.
+    @Test fun oneSetOfBoundariesGivesTheSameBucketsAsWorkingEachDocumentOut() {
+        fun reference(time: Long, now: Long, zone: TimeZone, first: Int): DateBucket {
+            fun Calendar.dayStart() = (clone() as Calendar).also { it.set(Calendar.HOUR_OF_DAY, 0); it.set(Calendar.MINUTE, 0); it.set(Calendar.SECOND, 0); it.set(Calendar.MILLISECOND, 0) }
+            val today = Calendar.getInstance(zone).also { it.timeInMillis = now; it.firstDayOfWeek = first }.dayStart()
+            val day = Calendar.getInstance(zone).also { it.timeInMillis = time; it.firstDayOfWeek = first }
+            val dayStart = day.dayStart()
+            val daysAgo = Math.round((today.timeInMillis - dayStart.timeInMillis) / 86_400_000.0).toInt()
+            if (daysAgo <= 0) return DateBucket(DateBucket.Kind.TODAY)
+            if (daysAgo == 1) return DateBucket(DateBucket.Kind.YESTERDAY)
+            val weekStart = today.clone() as Calendar
+            while (weekStart.get(Calendar.DAY_OF_WEEK) != first) weekStart.add(Calendar.DAY_OF_MONTH, -1)
+            if (dayStart.timeInMillis >= weekStart.timeInMillis) return DateBucket(DateBucket.Kind.THIS_WEEK)
+            if (day.get(Calendar.YEAR) == today.get(Calendar.YEAR) && day.get(Calendar.MONTH) == today.get(Calendar.MONTH)) return DateBucket(DateBucket.Kind.EARLIER_THIS_MONTH)
+            return DateBucket(DateBucket.Kind.MONTH, day.get(Calendar.YEAR), day.get(Calendar.MONTH))
+        }
+        listOf("UTC", "Europe/London", "America/Los_Angeles").map { TimeZone.getTimeZone(it) }.forEach { zone ->
+            listOf(Calendar.MONDAY, Calendar.SUNDAY).forEach { first ->
+                fun zonedAt(y: Int, m: Int, d: Int, h: Int) = Calendar.getInstance(zone).also { it.clear(); it.set(y, m - 1, d, h, 30, 0) }.timeInMillis
+                listOf(zonedAt(2026, 3, 29, 15), zonedAt(2026, 10, 25, 9), zonedAt(2026, 12, 17, 15), zonedAt(2026, 1, 1, 0)).forEach { nowMs ->
+                    val times = (0 until 24 * 70).map { nowMs - it * 3_600_000L + 1_800_000L } + (nowMs + 86_400_000L)
+                    val entries = datedEntries(times, withHeaders = true, now = nowMs, zone = zone, firstDayOfWeek = first)
+                    val headerFor = HashMap<Int, DateBucket>()
+                    var current: DateBucket? = null
+                    entries.forEach { e -> if (e is DatedEntry.Header) current = e.bucket else if (e is DatedEntry.Item) headerFor[e.index] = current!! }
+                    times.forEachIndexed { i, t -> assertEquals("$zone $first $nowMs $t", reference(t, nowMs, zone, first), headerFor[i]) }
+                }
+            }
+        }
+    }
 }

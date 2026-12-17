@@ -38,16 +38,7 @@ import javax.inject.Singleton
 import com.example.scanpro.model.ocrScriptForLanguage
 import com.example.scanpro.LockAfter
 import android.os.Looper
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicBoolean
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 
 private const val APP_LOCK_KEY_NAME = "app_lock"
 
@@ -335,45 +326,31 @@ class SettingsStore @Inject constructor(@ApplicationContext private val context:
     val lockedFolders: Flow<Set<String>> = preferences.map { it[keyLockedFolders] ?: emptySet() }
 
     suspend fun setFolderLocked(folderKey: String, locked: Boolean) {
-        // Locking: the cache knows at once, so no undo history is written for the folder while DataStore saves (W6-B).
-        if (locked) lockedFoldersCache.update { it?.plus(folderKey) }
-        var saved: Set<String>? = null
         context.scanProSettings.edit {
             val now = it[keyLockedFolders] ?: emptySet()
-            it[keyLockedFolders] = (if (locked) now + folderKey else now - folderKey).also { next -> saved = next }
+            it[keyLockedFolders] = if (locked) now + folderKey else now - folderKey
         }
-        saved?.let { lockedFoldersCache.value = it }
+        // The cache is written only by the DataStore collector, never directly, so an older emission cannot overwrite a
+        // newer one (R3-m1). Wait here until it has caught up, so the undo writer sees the change once this returns.
+        lockedFoldersCache.awaitContains(folderKey, locked)
     }
 
-    private val lockedFoldersCache = MutableStateFlow<Set<String>?>(null)
-    private val lockedFoldersRead = CountDownLatch(1)
-    private val lockedFoldersWatched = AtomicBoolean(false)
+    private val lockedFoldersCache = LockedFoldersCache(lockedFolders)
 
     /**
      * [lockedFolders] as last read, without waiting (W6-B, replacing a runBlocking read on every undo save). Kept
      * current from DataStore by one collector, started on first use; null until the first read has finished, which
-     * callers treat as "may be locked".
+     * callers treat as "unknown".
      */
     val lockedFoldersNow: StateFlow<Set<String>?>
-        get() {
-            if (lockedFoldersWatched.compareAndSet(false, true)) {
-                CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-                    lockedFolders.collect { lockedFoldersCache.value = it; lockedFoldersRead.countDown() }
-                }
-            }
-            return lockedFoldersCache.asStateFlow()
-        }
+        get() = lockedFoldersCache.value
 
     /**
      * [lockedFoldersNow]'s value; off the main thread, waits up to [maxWaitMs] for the first read if it has not finished
      * (a plain latch, no runBlocking). Null when it is still unknown.
      */
-    fun lockedFoldersNowOrWait(maxWaitMs: Long): Set<String>? {
-        lockedFoldersNow.value?.let { return it }
-        if (Looper.myLooper() == Looper.getMainLooper()) return null
-        lockedFoldersRead.await(maxWaitMs, TimeUnit.MILLISECONDS)
-        return lockedFoldersCache.value
-    }
+    fun lockedFoldersNowOrWait(maxWaitMs: Long): Set<String>? =
+        lockedFoldersCache.valueOrWait(maxWaitMs, onMainThread = Looper.myLooper() == Looper.getMainLooper())
 
     // "completed_scans" and "feedback_prompt_shown" were the one-time rating sheet's; FeedbackPrompts replaced them.
 

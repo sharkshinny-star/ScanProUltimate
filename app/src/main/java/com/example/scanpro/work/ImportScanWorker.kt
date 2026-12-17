@@ -125,9 +125,9 @@ class ImportScanWorker @AssistedInject constructor(
             .filter { it.parentFile?.name == SESSION_ROOT }
             .distinct()
             .toList()
-        if (sessionDirs.any { ImportDoneMarker.read(it) != null }) {
+        alreadySavedOutput(sessionDirs)?.let { output ->
             sessionDirs.forEach { it.deleteRecursively() }
-            return Result.success()
+            return Result.success(output)
         }
         // Photos the scanner already discarded (for instance after a long time in the background) can't be imported.
         if (uris.any { it.scheme == "file" && !File(it.path.orEmpty()).isFile }) {
@@ -209,7 +209,7 @@ class ImportScanWorker @AssistedInject constructor(
         // Photos that could not be read were left out: say how many, so a shorter scan is never a surprise (S2).
         if (skippedPhotos > 0) operations.showMessage(skippedPhotosMessage(applicationContext, skippedPhotos))
         notifications.taskFinished(applicationContext.getString(R.string.notify_scan_saved), document.id)
-        return Result.success()
+        return Result.success(savedOutput(document.id))
     }
 
     /** "Extract text" scans put the recognised text on the clipboard so it can be pasted straight away. */
@@ -235,6 +235,19 @@ class ImportScanWorker @AssistedInject constructor(
 
     companion object {
         internal const val KEY_URIS = "uris"
+        /** Output of a run that saved the scan (or found it already saved): the document's id. Absent when nothing was saved. */
+        internal const val KEY_DOCUMENT_ID = "document_id"
+
+        /** The output of a run that saved the scan as document [id]. */
+        internal fun savedOutput(id: String): Data = workDataOf(KEY_DOCUMENT_ID to id)
+
+        /**
+         * The output for a scan that was already saved by an earlier run (its session folder holds the marker with the
+         * document's id), or null when none is: "Saving your scan" then still finds the document when it only sees this
+         * run (the app was restarted, or the first run ended before WorkManager recorded it).
+         */
+        internal fun alreadySavedOutput(sessionDirs: List<File>): Data? =
+            sessionDirs.firstNotNullOfOrNull { ImportDoneMarker.read(it) }?.let(::savedOutput)
         internal const val KEY_MODE = "mode"
         internal const val KEY_CROPS = "crops"
         internal const val KEY_FILTERS = "filters"

@@ -165,6 +165,8 @@ fun PdfToolsScreen(
     onOpenRequestTaken: () -> Unit = {},
     /** Opens the QR code generator (its tile on the Tools page). */
     onOpenQrGenerator: () -> Unit = {},
+    /** Back while a job runs in the background: leaves Tools without popping it, so the job's view model survives (R3-M1). */
+    onBackWithBackgroundJob: () -> Unit = {},
     viewModel: PdfToolsViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
@@ -716,6 +718,7 @@ fun PdfToolsScreen(
         onDispose { viewModel.toolsScreenShown(false) }
     }
 
+    val minimisedJob by viewModel.minimised.collectAsStateWithLifecycle()
     PdfToolsScreen(
         onLaunchTool = launchTool,
         statusBanner = { ToolTaskBanner(viewModel.progress, viewModel.minimised, onStop = viewModel::cancel) },
@@ -1399,6 +1402,8 @@ fun PdfToolsScreen(
             }
         }
     )
+    // Registered after everything above, so it is asked first: Back with a job in the background keeps the job (R3-M1).
+    KeepBackgroundJobOnBack(minimised = minimisedJob, running = toolRunning, onBack = onBackWithBackgroundJob)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

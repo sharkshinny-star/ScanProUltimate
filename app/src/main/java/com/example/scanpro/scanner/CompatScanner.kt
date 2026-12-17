@@ -67,16 +67,17 @@ internal class CompatScannerSession {
 
     /**
      * W6-C (C6): when Google's scanner last could not open on this phone (its start intent refused, as on many low-RAM
-     * phones, or its launch failed), on the [CompatScannerFlow]'s monotonic clock; null when it has not failed. Kept for
-     * the life of the process and at most [UNAVAILABLE_MEMORY_MS], so every tap does not wait for the same failure
-     * again, and a Play services update is tried again the next day or the next time the app starts.
+     * phones, or its launch failed), on the [CompatScannerFlow]'s monotonic clock; null when it has not failed. Kept
+     * for the current run of the app only (R3-m7: not for a day), so every tap does not wait for the same failure
+     * again, and the next start of the app tries Google again. The message's "Try Google again" ([forgetUnavailable])
+     * tries it at once.
      */
     @Volatile var unavailableAtMs: Long? = null
 
-    fun rememberedUnavailable(nowMs: Long): Boolean {
-        val at = unavailableAtMs ?: return false
-        return nowMs - at in 0 until UNAVAILABLE_MEMORY_MS
-    }
+    fun rememberedUnavailable(): Boolean = unavailableAtMs != null
+
+    /** "Try Google again": the next tap asks Google's scanner again instead of going straight to the camera. */
+    fun forgetUnavailable() { unavailableAtMs = null }
 
     /** News of download number [mine] from the install listener. */
     fun deliver(mine: Int, state: ModuleState) {
@@ -104,9 +105,6 @@ internal class CompatScannerSession {
     }
 }
 
-/** How long a failure to open Google's scanner is remembered within one run of the app (W6-C): a day. */
-internal const val UNAVAILABLE_MEMORY_MS = 24L * 60 * 60 * 1000
-
 /** The one session of the process; tests make their own. */
 internal val compatScannerSession = CompatScannerSession()
 
@@ -132,7 +130,7 @@ internal class CompatScannerFlow(
      */
     private val unavailable: (Int) -> Unit = say,
     /**
-     * W6-C: Google's scanner already failed to open in this run of the app (within a day), so a tap goes straight to
+     * W6-C: Google's scanner already failed to open in this run of the app, so a tap goes straight to
      * ScanAnyTime Scanner with the same message instead of waiting for the same failure. Null: [unavailable] is said at
      * once instead. Never changes the engine setting.
      */
@@ -150,7 +148,7 @@ internal class CompatScannerFlow(
 
     fun start() {
         if (session.downloading) { say(R.string.main_compat_scanner_download_pending); return }
-        if (session.rememberedUnavailable(clock())) {
+        if (session.rememberedUnavailable()) {
             (openCameraInstead ?: unavailable)(R.string.main_compat_scanner_unavailable)
             return
         }

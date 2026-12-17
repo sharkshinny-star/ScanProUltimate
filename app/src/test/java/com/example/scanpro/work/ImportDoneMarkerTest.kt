@@ -36,4 +36,13 @@ class ImportDoneMarkerTest {
         assertNull(ImportDoneMarker.read(gone))
         assertFalse(gone.exists())
     }
+
+    // R3-M2: the "already saved" run returns the marker's document id, so the Saving screen finds the document.
+    @Test fun theAlreadySavedPathReturnsTheMarkersDocumentIdInItsOutput() {
+        val saved = session().also { ImportDoneMarker.write(it, "doc-42") }
+        val other = session()
+        assertEquals("doc-42", ImportScanWorker.alreadySavedOutput(listOf(other, saved))?.getString(ImportScanWorker.KEY_DOCUMENT_ID))
+        assertNull(ImportScanWorker.alreadySavedOutput(listOf(other)))
+        assertEquals("doc-9", ImportScanWorker.savedOutput("doc-9").getString(ImportScanWorker.KEY_DOCUMENT_ID))
+    }
 }

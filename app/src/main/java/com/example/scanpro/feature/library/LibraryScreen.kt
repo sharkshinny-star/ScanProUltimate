@@ -77,6 +77,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -137,17 +138,14 @@ import com.example.scanpro.data.FilesAccessPrompts
 import com.example.scanpro.data.RecentPdf
 import com.example.scanpro.data.ToolResultFile
 import com.example.scanpro.feature.phonepdfs.PhoneFileActions
-import com.example.scanpro.feature.phonepdfs.ProcessedKind
 import com.example.scanpro.feature.tools.HomeFileActions
 import com.example.scanpro.feature.tools.ToolOpenRequest
 import com.example.scanpro.feature.tools.ToolUseRequest
 import com.example.scanpro.feature.tools.rememberToolResultActions
-import com.example.scanpro.feature.phonepdfs.PhoneFilesHomeSection
 import com.example.scanpro.feature.phonepdfs.PhoneFilesPane
 import com.example.scanpro.feature.phonepdfs.MadeWithToolsPane
 import com.example.scanpro.feature.phonepdfs.rememberCloudPicker
 import com.example.scanpro.feature.phonepdfs.PhoneFilesSearchField
-import com.example.scanpro.feature.phonepdfs.PhonePdfSource
 
 /** Test tag of the page loader shown while the Files and Home list waits for its first page. */
 internal const val LIBRARY_FIRST_LOAD_TAG = "library_first_load"
@@ -169,10 +167,6 @@ fun LibraryRoute(
     onOpenTools: () -> Unit = {},
     onKeptScans: () -> Unit = {},
     onOpenPdfViewer: (Uri, String) -> Unit = { _, _ -> },
-    /** The full "Files on this phone" list (Home's See all, the Files menu). */
-    onPhonePdfs: () -> Unit = {},
-    /** The full list of tool results or opened PDFs in Files (Home's See all for those chips). */
-    onOpenProcessed: (ProcessedKind) -> Unit = {},
     /** Copies a PDF from the phone into the library. */
     onImportPdfUri: (Uri) -> Unit = {},
     viewModel: LibraryViewModel = hiltViewModel()
@@ -189,7 +183,7 @@ fun LibraryRoute(
     val openCloud = rememberCloudPicker(phoneFileActions)
     // Home's file cards (long-press): what the lists on the Tools tab used to offer, now here and in Files > Processed.
     val toolResultActions = rememberToolResultActions(snackbarHostState, onOpenPdfViewer, onOpenTools)
-    val homeFileActions = remember(toolResultActions, viewModel, onOpenTools, onOpenProcessed) {
+    val homeFileActions = remember(toolResultActions, viewModel, onOpenTools) {
         HomeFileActions(
             results = toolResultActions,
             onUseRecentWithTool = { pdf, tool ->
@@ -311,14 +305,12 @@ fun LibraryRoute(
                 TipAction.Settings -> onTab(ScanProDestinations.SETTINGS)
             }
         },
-        // Home's See all for files on the phone: the On this phone segment where it exists, else the full list as before.
-        onPhonePdfs = { if (PhonePdfSource.available) { FilesSegmentRequest.onThisPhone(); onTab(ScanProDestinations.FILES) } else onPhonePdfs() },
         homeBackupCard = homeBackupCard,
         phoneFilesPane = if (mode != ScanProDestinations.FILES) null else {
             { PhoneFilesPane(actions = phoneFileActions, onNotNow = null, showSearch = false, inFiles = true) }
         },
         madeWithToolsPane = if (mode != ScanProDestinations.FILES) null else {
-            { toolsQuery, startOnOpened ->
+            { toolsQuery, openedRequest ->
                 MadeWithToolsPane(
                     results = homeToolResults,
                     opened = homeRecentPdfs,
@@ -329,7 +321,7 @@ fun LibraryRoute(
                     onClearRecent = homeFileActions.onClearRecent,
                     query = toolsQuery,
                     onOpenTools = onOpenTools,
-                    startOnOpened = startOnOpened
+                    openedRequest = openedRequest
                 )
             }
         },
@@ -407,8 +399,6 @@ internal fun LibraryScreen(
     onOpenPdfViewer: (Uri, String) -> Unit = { _, _ -> },
     /** Home's file cards: their long-press menus and where See all for results goes; null leaves the cards as plain links. */
     homeFileActions: HomeFileActions? = null,
-    /** Files > Files on this phone: the full list, from the Files menu and Home's See all. */
-    onPhonePdfs: () -> Unit = {},
     /** Home: the one-time backup card (U23), null while it is not due. */
     homeBackupCard: (@Composable () -> Unit)? = null,
     /** Files, On this phone tab: its search field, shown in the top bar beside the title. */
@@ -417,15 +407,15 @@ internal fun LibraryScreen(
     filesAccessCard: (@Composable () -> Unit)? = null,
     /** Files > On this phone (sideload builds). Null leaves that segment out. */
     phoneFilesPane: (@Composable () -> Unit)? = null,
-    /** Files > Made with tools: the tools' results, given the top bar search text and whether to open on the Opened list. Null leaves the segment out. */
-    madeWithToolsPane: (@Composable (query: String, startOnOpened: Boolean) -> Unit)? = null,
+    /** Files > Made with tools: the tools' results, given the top bar search text and how many times the Opened list was asked for. Null leaves the segment out. */
+    madeWithToolsPane: (@Composable (query: String, openedRequest: Int) -> Unit)? = null,
     /** The phone's own picker, for a file in Google Drive, Dropbox or any other storage app: the ⋮ menu's "Cloud drives and other apps". */
     onOpenCloud: (() -> Unit)? = null
 ) {
     val isHome = mode == ScanProDestinations.HOME
     val isSearch = mode == ScanProDestinations.SEARCH
-    // Files has up to three segments under one top bar (UX round 3, U27): Scans, Made with tools and On this phone (the
-    // last only in builds with All files access). Each has the same control row; Made with tools and On this phone
+    // Files has three segments under one top bar (UX round 3, U27): Scans, Made with tools and On this phone (in every
+    // build: without All files access, On this phone asks for it first). Each has the same control row; Made with tools and On this phone
     // search by name from a pill in the bar, Scans from the Search screen.
     val segments = remember(madeWithToolsPane != null, phoneFilesPane != null) {
         listOfNotNull(FilesSegment.SCANS, FilesSegment.TOOLS.takeIf { madeWithToolsPane != null }, FilesSegment.PHONE.takeIf { phoneFilesPane != null })
@@ -433,19 +423,7 @@ internal fun LibraryScreen(
     var segmentName by rememberSaveable { mutableStateOf(FilesSegment.SCANS.name) }
     val segment = FilesSegment.valueOf(segmentName).takeIf { it in segments && mode == ScanProDestinations.FILES } ?: FilesSegment.SCANS
     var toolsQuery by rememberSaveable { mutableStateOf("") }
-    var toolsStartOpened by rememberSaveable { mutableStateOf(false) }
-    if (mode == ScanProDestinations.FILES) {
-        // Home's See all, the Files menu and the tiles ask for a segment before they open Files, or while it is open.
-        LaunchedEffect(Unit) {
-            FilesSegmentRequest.pending.collect { request ->
-                if (request != null) {
-                    segmentName = request.segment.name
-                    toolsStartOpened = request.openedList
-                    FilesSegmentRequest.pending.value = null
-                }
-            }
-        }
-    }
+    var toolsOpenedRequests by rememberSaveable { mutableIntStateOf(0) }
     // Files keeps the saved layout; Search is always a list. The saved sort orders both.
     val gridMode = mode == ScanProDestinations.FILES && savedGrid
     var moveToFolderOpen by rememberSaveable { mutableStateOf(false) }
@@ -469,6 +447,21 @@ internal fun LibraryScreen(
     var sortMenuOpen by remember { mutableStateOf(false) }
     var moreMenuOpen by remember { mutableStateOf(false) }
     val selected = rememberSaveable(saver = listSaver(save = { it.toList() }, restore = { mutableStateListOf(*it.toTypedArray()) })) { mutableStateListOf<String>() }
+    if (mode == ScanProDestinations.FILES) {
+        // Home's See all, the Files menu and the tiles ask for a segment before they open Files, or while it is open.
+        LaunchedEffect(Unit) {
+            FilesSegmentRequest.pending.collect { request ->
+                if (request != null) {
+                    // A request that arrives while documents are selected ends the selection first: the segment buttons are
+                    // disabled then, and the selection would otherwise be left behind on a list that is no longer shown.
+                    if (segmentName != request.segment.name) selected.clear()
+                    segmentName = request.segment.name
+                    if (request.openedList) toolsOpenedRequests++
+                    FilesSegmentRequest.pending.value = null
+                }
+            }
+        }
+    }
     // One chip per folder whatever the case of its name.
     val folders = overview.folders
 
@@ -840,7 +833,7 @@ internal fun LibraryScreen(
                         return@Column
                     }
                     if (segment == FilesSegment.TOOLS) {
-                        madeWithToolsPane?.invoke(toolsQuery, toolsStartOpened)
+                        madeWithToolsPane?.invoke(toolsQuery, toolsOpenedRequests)
                         return@Column
                     }
                     if (isSearch) {

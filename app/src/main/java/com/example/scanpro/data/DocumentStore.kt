@@ -88,11 +88,11 @@ internal class DocumentStore(
         persistence = UndoStore(
             documentOf = { id -> db.loadDocument(id) },
             // The cached set (W6-B): no DataStore read per save. This runs on the undo writer's thread; until the first
-            // read has finished the folder counts as locked, so nothing from a locked folder is ever written.
+            // read has finished the answer is "unknown" (null): UndoStore then writes nothing and keeps what is saved.
             isLocked = { doc ->
-                doc.folderName.isNotBlank() &&
-                    (settings.lockedFoldersNowOrWait(LOCKED_FOLDERS_WAIT_MS) ?: return@UndoStore true)
-                        .any { it.trim().equals(doc.folderName.trim(), ignoreCase = true) }
+                if (doc.folderName.isBlank()) false
+                else settings.lockedFoldersNowOrWait(LOCKED_FOLDERS_WAIT_MS)
+                    ?.any { it.trim().equals(doc.folderName.trim(), ignoreCase = true) }
             }
         )
     )

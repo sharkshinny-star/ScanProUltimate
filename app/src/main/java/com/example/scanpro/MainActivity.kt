@@ -707,14 +707,22 @@ class MainActivity : FragmentActivity() {
                 )
             },
             // W6-C: Google's scanner already failed to open in this run of the app: a new scan goes straight to the
-            // camera, with the same message (no button, as it is already open). Add page or Retake on the review of
+            // camera, with the same message and a Try Google again button. Add page or Retake on the review of
             // Google pages keeps the message with its button, since the camera would start a separate scan.
             openCameraInstead = { message ->
                 if (googleReviewRequest != null) {
                     viewModel.showMessage(getString(message))
                 } else {
                     val folder = googleScanFolder.orEmpty().also { googleScanFolder = null }
-                    viewModel.showMessage(getString(message))
+                    // "Try Google again" forgets the memory and asks Google's scanner at once (R3-m7); the engine setting is
+                    // never changed.
+                    viewModel.showMessage(
+                        UiMessage(
+                            getString(message),
+                            actionLabel = getString(R.string.r3_google_try_again),
+                            onAction = { compatScannerSession.forgetUnavailable(); startCompatibilityScanner(folder) }
+                        )
+                    )
                     viewModel.requestDestination(ScanProDestinations.cameraInFolder(folder))
                 }
             },

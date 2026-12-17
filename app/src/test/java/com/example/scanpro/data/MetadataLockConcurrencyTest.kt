@@ -5,6 +5,8 @@ import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -23,7 +25,10 @@ import org.junit.Test
 @OptIn(kotlinx.coroutines.DelicateCoroutinesApi::class)
 class MetadataLockConcurrencyTest : RepositoryTestBase() {
 
-    @After fun checkOn() { MetadataLock.checkMainThread = true }
+    private val checkWas = MetadataLock.checkMainThread
+
+    /** The main-thread check is a global; whatever a test set, the next one starts from the original value. */
+    @After fun restoreCheck() { MetadataLock.checkMainThread = checkWas }
 
     @Test fun twoEditsAndASaveFinishWithinFiveSeconds() = runBlocking {
         repeat(10) { round ->
@@ -74,5 +79,52 @@ class MetadataLockConcurrencyTest : RepositoryTestBase() {
         assertTrue(settings.lockedFoldersNow.value!!.contains("secret"))
         settings.setFolderLocked("secret", false)
         assertTrue(!settings.lockedFoldersNow.value!!.contains("secret"))
+    }
+
+    // R3-m1: the cache is written by its source only, keeps its last value when the source throws, and tries again.
+    @Test fun theCacheSurvivesASourceErrorKeepingTheLastValueAndReadsAgain() = runBlocking {
+        val source = kotlinx.coroutines.flow.MutableSharedFlow<Result<Set<String>>>()
+        val flow = kotlinx.coroutines.flow.flow<Set<String>> { source.collect { emit(it.getOrThrow()) } }
+        val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO)
+        val cache = LockedFoldersCache(flow, scope, retryDelayMs = 20)
+        assertNull("unknown until the first read", cache.value.value)
+        awaitSubscribers(source)
+        source.emit(Result.success(setOf("a")))
+        withTimeout(5_000) { cache.awaitContains("a", true) }
+        // The source throws: the last value stays, the collector tries again.
+        source.emit(Result.failure(java.io.IOException("read failed")))
+        Thread.sleep(100)
+        assertEquals(setOf("a"), cache.value.value)
+        awaitSubscribers(source)
+        source.emit(Result.success(setOf("a", "b")))
+        withTimeout(5_000) { cache.awaitContains("b", true) }
+        assertEquals(setOf("a", "b"), cache.value.value)
+        scope.cancel()
+    }
+
+    @Test fun aSourceThatFailsBeforeTheFirstReadReleasesTheWaitersWithUnknown() {
+        val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO)
+        val cache = LockedFoldersCache(kotlinx.coroutines.flow.flow { throw java.io.IOException("no") }, scope, retryDelayMs = 60_000)
+        val started = System.currentTimeMillis()
+        assertNull(cache.valueOrWait(5_000, onMainThread = false))
+        assertTrue("not held for the whole wait", System.currentTimeMillis() - started < 4_000)
+        scope.cancel()
+    }
+
+    @Test fun lockingThenUnlockingLeavesTheSettingsCacheWithTheLastChangeNoMatterHowFastTheyFollow() = runBlocking {
+        val settings = SettingsStore(context)
+        repeat(20) {
+            settings.setFolderLocked("f", true)
+            settings.setFolderLocked("f", false)
+            settings.setFolderLocked("f", true)
+        }
+        assertTrue(settings.lockedFoldersNow.value!!.contains("f"))
+        settings.setFolderLocked("f", false)
+        Thread.sleep(200)
+        assertTrue("no older emission brings it back", !settings.lockedFoldersNow.value!!.contains("f"))
+    }
+
+    private suspend fun awaitSubscribers(flow: kotlinx.coroutines.flow.MutableSharedFlow<*>) {
+        withTimeout(5_000) { flow.subscriptionCount.first { it > 0 } }
     }
 }

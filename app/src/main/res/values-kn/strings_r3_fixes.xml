@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Round 3 review fixes. -->
+    <string name="r3_saving_hint">ನೀವು ಈ ಪರದೆಯಿಂದ ಹೊರಗೆ ಹೋಗಬಹುದು. ನಿಮ್ಮ ಸ್ಕ್ಯಾನ್ ಉಳಿಸುವುದು ಮುಂದುವರಿಯುತ್ತದೆ, ಸಿದ್ಧವಾದಾಗ ನಿಮಗೆ ತಿಳಿಸಲಾಗುತ್ತದೆ.</string>
+    <string name="r3_saving_still">ಇನ್ನೂ ಉಳಿಸಲಾಗುತ್ತಿದೆ…</string>
+    <string name="r3_tool_stopped_in_background">ಒಂದು PDF ಉಪಕರಣವನ್ನು ಮುಗಿಯುವ ಮೊದಲೇ ನಿಲ್ಲಿಸಲಾಯಿತು.</string>
+    <string name="r3_google_try_again">Google ಅನ್ನು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ</string>
+</resources>

@@ -18,6 +18,8 @@ import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.cancel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -137,5 +139,44 @@ class KeepUsingTheAppTest : RepositoryTestBase() {
         assertEquals(context.getString(com.example.scanpro.R.string.msg_tools_operation_cancelled), operations.message.value?.text)
         assertNull(operations.backgroundTool.value)
         assertFalse(vm.minimised.value)
+    }
+
+    /** What clearing the view model does (the Tools entry popped, or the app closed): its scope is cancelled, then onCleared runs. */
+    private fun clearViewModel(vm: PdfToolsViewModel, scopeFirst: Boolean = true) {
+        val onCleared = PdfToolsViewModel::class.java.getDeclaredMethod("onCleared").apply { isAccessible = true }
+        if (scopeFirst) vm.viewModelScope.cancel()
+        onCleared.invoke(vm)
+        vm.viewModelScope.cancel()
+    }
+
+    // R3-M1: the banner used to disappear and the job stop with no word when the view model was cleared.
+    @Test fun aBackgroundJobStoppedByClearingTheViewModelSaysSo_onceAndWithANotice() {
+        listOf(true, false).forEach { scopeFirst ->
+            val vm = viewModel()
+            vm.toolsScreenShown(false)
+            vm.split(pdf(30), SplitMode.SINGLE_PAGES, "", 1)
+            vm.keepUsingTheApp()
+            operations.message.value?.let(operations::clearMessage)
+            clearViewModel(vm, scopeFirst)
+            shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(300)
+            shadowOf(Looper.getMainLooper()).idle()
+            assertEquals(
+                "scopeFirst=$scopeFirst",
+                context.getString(com.example.scanpro.R.string.r3_tool_stopped_in_background), operations.message.value?.text
+            )
+            assertNull(operations.backgroundTool.value)
+        }
+    }
+
+    @Test fun aJobThatWasNotMinimisedIsNotAnnouncedWhenTheViewModelGoes() {
+        val vm = viewModel()
+        vm.split(pdf(30), SplitMode.SINGLE_PAGES, "", 1)
+        operations.message.value?.let(operations::clearMessage)
+        clearViewModel(vm)
+        shadowOf(Looper.getMainLooper()).idle()
+        Thread.sleep(200)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertNull(operations.message.value)
     }
 }

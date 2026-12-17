@@ -23,7 +23,7 @@ class UndoStoreTest {
 
     private lateinit var folder: File
     private var doc: ScanDocument? = null
-    private var locked = false
+    private var locked: Boolean? = false
 
     private fun page(id: String, filter: PageFilter, text: String = "", annotations: List<PageAnnotation> = emptyList()): ScanPage {
         val source = File(folder, "source-$id.jpg").also { if (!it.exists()) it.writeText("x") }
@@ -149,6 +149,22 @@ class UndoStoreTest {
         doc = doc!!.copy(isTrashed = true)
         history.record("d1", listOf(page("p1", PageFilter.GRAY)))
         assertFalse("trashing clears the saved history", undoFile().exists())
+    }
+
+    // R3-m2: "unknown" (the locked-folder list is not read yet) must not delete the saved undo history.
+    @Test fun anUnknownLockedStateSkipsTheWriteAndKeepsTheSavedFile() {
+        val store = newStore()
+        val history = EditHistory(persistence = store)
+        history.record("d1", listOf(page("p1", PageFilter.ORIGINAL)))
+        assertTrue(undoFile().isFile)
+        val saved = undoFile().readText()
+        locked = null
+        history.record("d1", listOf(page("p1", PageFilter.GRAY)))
+        assertTrue("the saved history is kept while the state is unknown", undoFile().isFile)
+        assertEquals("and nothing new is written", saved, undoFile().readText())
+        locked = false
+        history.record("d1", listOf(page("p1", PageFilter.BW)))
+        assertTrue("written again once known", undoFile().readText() != saved)
     }
 
     @Test fun clearDeletesTheFile() {

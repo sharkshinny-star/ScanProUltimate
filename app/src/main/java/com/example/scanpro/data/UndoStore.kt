@@ -32,7 +32,8 @@ internal class SavedHistory(val undo: List<List<ScanPage>>, val redo: List<List<
  */
 internal class UndoStore(
     private val documentOf: (String) -> ScanDocument?,
-    private val isLocked: (ScanDocument) -> Boolean,
+    /** True when the document's folder is locked, null when that is not known yet (nothing is written then). */
+    private val isLocked: (ScanDocument) -> Boolean?,
     /** Runs a write; the app passes a single background thread so edits never wait for the disk and writes keep their order. */
     private val runner: (() -> Unit) -> Unit = defaultRunner
 ) : UndoPersistence {
@@ -60,7 +61,11 @@ internal class UndoStore(
         val doc = documentOf(documentId) ?: return
         val file = fileOf(doc)
         val stepsHide = (undoAll + redoAll).any { step -> step.any(::hides) }
-        if (doc.isTrashed || isLocked(doc) || doc.pages.any(::hides) || stepsHide) { file.delete(); return }
+        if (doc.isTrashed || doc.pages.any(::hides) || stepsHide) { file.delete(); return }
+        // Unknown (the locked-folder list is not read yet): write nothing and keep any saved history (R3-m2). It is
+        // written by the next edit once the list is known.
+        val locked = isLocked(doc) ?: return
+        if (locked) { file.delete(); return }
         if (undoAll.isEmpty() && redoAll.isEmpty()) { file.delete(); return }
         var undo = undoAll.takeLast(MAX_STEPS)
         var redo = redoAll.takeLast(MAX_STEPS)
