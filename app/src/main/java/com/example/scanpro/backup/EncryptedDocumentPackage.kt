@@ -50,6 +50,15 @@ import com.example.scanpro.core.text.userRequire
  * document stays fully editable. Older packages without the extra fields still restore as flattened pages.
  */
 class EncryptedDocumentPackage(private val context: Context) {
+    /** What a package holds once unpacked: one document (every package before U32), or the tool results of a backup. */
+    sealed interface Restored { val tempDir: File }
+
+    /** One file the tools had made, unpacked into the restore folder; [name] is safe to use as a file name. */
+    data class RestoredToolResult(val file: File, val name: String, val modifiedAt: Long)
+
+    /** U32: a tool-results package (manifest version 2, kind "toolResults"); see [writeToolResults]. */
+    data class RestoredToolResults(val files: List<RestoredToolResult>, override val tempDir: File) : Restored
+
     data class RestoredPage(
         val file: File,
         val ocrText: String,
@@ -76,12 +85,12 @@ class EncryptedDocumentPackage(private val context: Context) {
         val scanMode: ScanMode,
         val ocrScript: OcrScript,
         val pages: List<RestoredPage>,
-        val tempDir: File,
+        override val tempDir: File,
         /** From the manifest; 0 for backups made before they were stored. */
         val createdAt: Long = 0L,
         val updatedAt: Long = 0L,
         val favorite: Boolean = false
-    )
+    ) : Restored
 
     /** Like [export], with a key prepared once for a whole run of packages (see [prepareKey]). */
     fun export(document: ScanDocument, key: PreparedKey, destination: File) {
@@ -107,7 +116,27 @@ class EncryptedDocumentPackage(private val context: Context) {
         }
     }
 
-    fun import(source: Uri, password: CharArray): RestoredDocument {
+    /** Like [export], for the tool results of a backup run (U32): same key, same encryption, a package of its own. */
+    fun exportToolResults(files: List<File>, key: PreparedKey, destination: File) {
+        try {
+            writeToolResults(files, key, destination)
+        } catch (error: Throwable) {
+            destination.delete()
+            throw asUserFacing(error)
+        }
+    }
+
+    /** A document package, as before U32; a tool-results package is refused here (callers that take both use [importAny]). */
+    fun import(source: Uri, password: CharArray): RestoredDocument = when (val restored = importAny(source, password)) {
+        is RestoredDocument -> restored
+        is RestoredToolResults -> {
+            restored.tempDir.deleteRecursively()
+            userError(R.string.err_ux3_backup_not_a_document)
+        }
+    }
+
+    /** Copies, decrypts and unpacks any package: a document or (U32) a backup's tool results. */
+    fun importAny(source: Uri, password: CharArray): Restored {
         userRequire(password.size >= MIN_RESTORE_PASSWORD_LENGTH, R.string.err_backup_password_too_short, MIN_RESTORE_PASSWORD_LENGTH)
         val encrypted = File(context.cacheDir, "import_${UUID.randomUUID()}.scanpro")
         try {
@@ -128,7 +157,7 @@ class EncryptedDocumentPackage(private val context: Context) {
             throw asUserFacing(error)
         }
         val outDir = File(context.cacheDir, "restore_${UUID.randomUUID()}")
-        return read(encrypted, outDir, password)
+        return readAny(encrypted, outDir, password)
     }
 
     /** Refuses with the backup's own "not enough free space" message when [needed] bytes do not fit on the phone (S11). */
@@ -195,26 +224,17 @@ class EncryptedDocumentPackage(private val context: Context) {
             return PreparedKey(salt, deriveKey(password, salt, ITERATIONS))
         }
 
-        private fun writePackage(document: ScanDocument, prepared: PreparedKey, destination: File) {
+        /**
+         * The encrypted envelope every package shares (format 2): magic, rounds, salt, a fresh random nonce prefix, then
+         * the zip written by [body] through chunked AES-GCM. Written to a temporary file and renamed into place.
+         */
+        private fun writeEnvelope(prepared: PreparedKey, destination: File, body: (ZipOutputStream) -> Unit) {
             val parent = destination.parentFile ?: destination.canonicalFile.parentFile
             parent?.mkdirs()
             val tmp = File(parent, "${destination.name}.tmp_${UUID.randomUUID()}")
             val salt = prepared.salt
             val noncePrefix = ByteArray(ChunkedAead.PREFIX_BYTES).also(SecureRandom()::nextBytes)
             val key = prepared.key
-
-            val sortedPages = document.pages.sortedBy(ScanPage::position)
-            fun pageEntry(index: Int) = "pages/${index.toString().padStart(4, '0')}.jpg"
-            fun sourceEntry(index: Int) = "sources/${index.toString().padStart(4, '0')}"
-            fun assetEntry(index: Int, annotation: Int) = "assets/${index.toString().padStart(4, '0')}_$annotation.png"
-            // Signature images live in app storage, so annotations are rewritten to point at the package entries.
-            fun portableAnnotations(index: Int, page: ScanPage): List<PageAnnotation> =
-                page.annotations.mapIndexedNotNull { k, annotation ->
-                    if (annotation.type != AnnotationType.SIGNATURE) annotation
-                    else if (File(annotation.assetPath).isFile) annotation.copy(assetPath = assetEntry(index, k))
-                    else null
-                }
-
             try {
                 FileOutputStream(tmp).use { raw ->
                     val header = DataOutputStream(BufferedOutputStream(raw))
@@ -226,65 +246,7 @@ class EncryptedDocumentPackage(private val context: Context) {
 
                     // Chunked AES-GCM: a single GCM stream is buffered whole in memory on Android.
                     ChunkedAead.Writer(raw, key, noncePrefix).use { encrypted ->
-                        ZipOutputStream(BufferedOutputStream(encrypted)).use { zip ->
-                            val manifest = JSONObject().apply {
-                                put("version", 1)
-                                put("title", document.title)
-                                put("folder", document.folderName)
-                                put("tags", JSONArray(document.tags))
-                                put("quality", document.pdfQuality.name)
-                                put("pageSize", document.pdfPageSize.name)
-                                put("searchablePdf", document.searchablePdf)
-                                put("pageNumbers", document.pageNumbers)
-                                put("scanMode", document.scanMode.name)
-                                put("ocrScript", document.ocrScript.name)
-                                put("createdAt", document.createdAt)
-                                put("updatedAt", document.updatedAt)
-                                put("favorite", document.isFavorite)
-                                put("pages", JSONArray().apply {
-                                    sortedPages.forEachIndexed { index, page ->
-                                        put(
-                                            JSONObject().apply {
-                                            put("file", pageEntry(index))
-                                            put("ocr", page.ocrText)
-                                            // Without these a restored correction is overwritten by the next edit, and
-                                            // the PDF text layer and Excel export lose word positions.
-                                            put("ocrEdited", page.ocrEdited)
-                                            if (page.ocrWords.isNotEmpty()) put("words", JsonCodec.encodeWords(page.ocrWords))
-                                            if (File(page.sourcePath).isFile) put("source", sourceEntry(index))
-                                            put("filter", page.filter.name)
-                                            put("rotation", page.rotationDegrees)
-                                            put("crop", JsonCodec.encodeCrop(page.crop))
-                                            put("adjustments", JsonCodec.encodeAdjustments(page.adjustments))
-                                            put("annotations", JsonCodec.encodeAnnotations(portableAnnotations(index, page)))
-                                        },
-                                    )
-                                    }
-                                })
-                            }
-                            zip.putNextEntry(ZipEntry("manifest.json"))
-                            zip.write(manifest.toString().toByteArray(Charsets.UTF_8))
-                            zip.closeEntry()
-
-                            fun addFile(name: String, file: File) {
-                                zip.putNextEntry(ZipEntry(name))
-                                FileInputStream(file).use { it.copyTo(zip) }
-                                zip.closeEntry()
-                            }
-                            sortedPages.forEachIndexed { index, page ->
-                                // A page whose finished picture is missing is backed up from its original photo instead,
-                                // rather than failing the whole document (F293); with neither, the document is skipped.
-                                val rendered = File(page.imagePath)
-                                val source = File(page.sourcePath)
-                                addFile(pageEntry(index), if (rendered.isFile || !source.isFile) rendered else source)
-                                if (source.isFile) addFile(sourceEntry(index), source)
-                                page.annotations.forEachIndexed { k, annotation ->
-                                    if ((annotation.type == AnnotationType.SIGNATURE) && File(annotation.assetPath).isFile) {
-                                        addFile(assetEntry(index, k), File(annotation.assetPath))
-                                    }
-                                }
-                            }
-                        }
+                        ZipOutputStream(BufferedOutputStream(encrypted)).use(body)
                     }
                     raw.flush()
                     runCatching { raw.fd.sync() }
@@ -299,12 +261,132 @@ class EncryptedDocumentPackage(private val context: Context) {
             }
         }
 
+        /**
+         * U32 (audit R334): the files the tools made (filesDir/tool_results), as a package of their own in the same
+         * encrypted envelope and with the same key as the run's documents. The manifest is version 2 with kind
+         * "toolResults" and has no "pages", so a document package (version 1, no kind) is read exactly as before,
+         * and an older app given this package refuses it with its usual "could not read the backup" message
+         * instead of making a document of it.
+         */
+        fun writeToolResults(files: List<File>, prepared: PreparedKey, destination: File) {
+            require(files.isNotEmpty()) { "No tool results to write" }
+            fun entry(index: Int) = "results/${index.toString().padStart(4, '0')}"
+            writeEnvelope(prepared, destination) { zip ->
+                val manifest = JSONObject().apply {
+                    put("version", TOOL_RESULTS_VERSION)
+                    put("kind", KIND_TOOL_RESULTS)
+                    put("files", JSONArray().apply {
+                        files.forEachIndexed { index, file ->
+                            put(JSONObject().apply {
+                                put("entry", entry(index))
+                                put("name", file.name)
+                                put("modifiedAt", file.lastModified())
+                                put("size", file.length())
+                            })
+                        }
+                    })
+                }
+                zip.putNextEntry(ZipEntry("manifest.json"))
+                zip.write(manifest.toString().toByteArray(Charsets.UTF_8))
+                zip.closeEntry()
+                files.forEachIndexed { index, file ->
+                    zip.putNextEntry(ZipEntry(entry(index)))
+                    FileInputStream(file).use { it.copyTo(zip) }
+                    zip.closeEntry()
+                }
+            }
+        }
+
+        private fun writePackage(document: ScanDocument, prepared: PreparedKey, destination: File) {
+            val sortedPages = document.pages.sortedBy(ScanPage::position)
+            fun pageEntry(index: Int) = "pages/${index.toString().padStart(4, '0')}.jpg"
+            fun sourceEntry(index: Int) = "sources/${index.toString().padStart(4, '0')}"
+            fun assetEntry(index: Int, annotation: Int) = "assets/${index.toString().padStart(4, '0')}_$annotation.png"
+            // Signature images live in app storage, so annotations are rewritten to point at the package entries.
+            fun portableAnnotations(index: Int, page: ScanPage): List<PageAnnotation> =
+                page.annotations.mapIndexedNotNull { k, annotation ->
+                    if (annotation.type != AnnotationType.SIGNATURE) annotation
+                    else if (File(annotation.assetPath).isFile) annotation.copy(assetPath = assetEntry(index, k))
+                    else null
+                }
+
+            writeEnvelope(prepared, destination) { zip ->
+                val manifest = JSONObject().apply {
+                    // Document packages stay version 1 with no "kind", so every app version reads them alike.
+                    put("version", 1)
+                    put("title", document.title)
+                    put("folder", document.folderName)
+                    put("tags", JSONArray(document.tags))
+                    put("quality", document.pdfQuality.name)
+                    put("pageSize", document.pdfPageSize.name)
+                    put("searchablePdf", document.searchablePdf)
+                    put("pageNumbers", document.pageNumbers)
+                    put("scanMode", document.scanMode.name)
+                    put("ocrScript", document.ocrScript.name)
+                    put("createdAt", document.createdAt)
+                    put("updatedAt", document.updatedAt)
+                    put("favorite", document.isFavorite)
+                    put("pages", JSONArray().apply {
+                        sortedPages.forEachIndexed { index, page ->
+                            put(
+                                JSONObject().apply {
+                                put("file", pageEntry(index))
+                                put("ocr", page.ocrText)
+                                // Without these a restored correction is overwritten by the next edit, and
+                                // the PDF text layer and Excel export lose word positions.
+                                put("ocrEdited", page.ocrEdited)
+                                if (page.ocrWords.isNotEmpty()) put("words", JsonCodec.encodeWords(page.ocrWords))
+                                if (File(page.sourcePath).isFile) put("source", sourceEntry(index))
+                                put("filter", page.filter.name)
+                                put("rotation", page.rotationDegrees)
+                                put("crop", JsonCodec.encodeCrop(page.crop))
+                                put("adjustments", JsonCodec.encodeAdjustments(page.adjustments))
+                                put("annotations", JsonCodec.encodeAnnotations(portableAnnotations(index, page)))
+                            },
+                        )
+                        }
+                    })
+                }
+                zip.putNextEntry(ZipEntry("manifest.json"))
+                zip.write(manifest.toString().toByteArray(Charsets.UTF_8))
+                zip.closeEntry()
+
+                fun addFile(name: String, file: File) {
+                    zip.putNextEntry(ZipEntry(name))
+                    FileInputStream(file).use { it.copyTo(zip) }
+                    zip.closeEntry()
+                }
+                sortedPages.forEachIndexed { index, page ->
+                    // A page whose finished picture is missing is backed up from its original photo instead,
+                    // rather than failing the whole document (F293); with neither, the document is skipped.
+                    val rendered = File(page.imagePath)
+                    val source = File(page.sourcePath)
+                    addFile(pageEntry(index), if (rendered.isFile || !source.isFile) rendered else source)
+                    if (source.isFile) addFile(sourceEntry(index), source)
+                    page.annotations.forEachIndexed { k, annotation ->
+                        if ((annotation.type == AnnotationType.SIGNATURE) && File(annotation.assetPath).isFile) {
+                            addFile(assetEntry(index, k), File(annotation.assetPath))
+                        }
+                    }
+                }
+            }
+        }
+
 
         /**
          * Decrypts and unpacks a package file into [outDir] and describes it. Needs no Android context, so the unit tests
          * run it directly. On any failure [outDir] is removed; [encrypted] is always deleted and [password] wiped.
          */
-        fun read(encrypted: File, outDir: File, password: CharArray): RestoredDocument {
+        fun read(encrypted: File, outDir: File, password: CharArray): RestoredDocument = when (val restored = readAny(encrypted, outDir, password)) {
+            is RestoredDocument -> restored
+            is RestoredToolResults -> {
+                restored.tempDir.deleteRecursively()
+                userError(R.string.err_ux3_backup_not_a_document)
+            }
+        }
+
+        /** Like [read], for any package: a document, or (U32) a backup's tool results. */
+        fun readAny(encrypted: File, outDir: File, password: CharArray): Restored {
             userRequire(password.size >= MIN_RESTORE_PASSWORD_LENGTH, R.string.err_backup_password_too_short, MIN_RESTORE_PASSWORD_LENGTH)
             outDir.mkdirs()
             var rawInput: FileInputStream? = null
@@ -381,6 +463,13 @@ class EncryptedDocumentPackage(private val context: Context) {
                 require(manifestFile.exists()) { "Backup manifest is missing" }
                 require(manifestFile.length() <= MAX_MANIFEST_BYTES) { "Backup manifest is too large" }
                 val manifest = JSONObject(manifestFile.readText())
+                when (manifest.optString("kind", "")) {
+                    // Every package before U32 has no kind: a document, read exactly as it always was.
+                    "" -> Unit
+                    KIND_TOOL_RESULTS -> return readToolResults(manifest, outDir)
+                    // A kind this version does not know: made by a newer app. Said plainly, never read as a document.
+                    else -> throw NewerBackupException()
+                }
                 val pageArray = manifest.getJSONArray("pages")
                 val pages = buildList {
                     for (index in 0 until pageArray.length()) {
@@ -439,6 +528,9 @@ class EncryptedDocumentPackage(private val context: Context) {
             } catch (error: BackupTooLargeException) {
                 outDir.deleteRecursively()
                 throw error
+            } catch (error: NewerBackupException) {
+                outDir.deleteRecursively()
+                throw error
             } catch (error: Throwable) {
                 outDir.deleteRecursively()
                 // A full phone is not a bad password or a bad file, and the user cannot fix it by retyping.
@@ -462,6 +554,44 @@ class EncryptedDocumentPackage(private val context: Context) {
         }
 
         private class BackupTooLargeException : UserFacingException(R.string.err_backup_too_large)
+        private class NewerBackupException : UserFacingException(R.string.err_ux3_backup_newer)
+
+        /** The manifest "kind" of a tool-results package, and its manifest version (document packages stay at 1). */
+        const val KIND_TOOL_RESULTS = "toolResults"
+        const val TOOL_RESULTS_VERSION = 2
+
+        /**
+         * The files of a tool-results package. Every entry must be inside the restore folder; a stored name is reduced to
+         * a plain file name (no folders, no leading dot, which the results list would hide), else a numbered one is used.
+         */
+        private fun readToolResults(manifest: JSONObject, outDir: File): RestoredToolResults {
+            if (manifest.optInt("version", 0) > TOOL_RESULTS_VERSION) throw NewerBackupException()
+            val array = manifest.getJSONArray("files")
+            val files = buildList {
+                for (index in 0 until array.length()) {
+                    val item = array.getJSONObject(index)
+                    val file = safeBackupFile(outDir, item.getString("entry"))
+                    require(file.isFile) { "Backup file is missing" }
+                    add(
+                        RestoredToolResult(
+                            file = file,
+                            name = safeResultName(item.optString("name"), index),
+                            modifiedAt = item.optLong("modifiedAt", 0L).coerceAtLeast(0L)
+                        )
+                    )
+                }
+            }
+            require(files.isNotEmpty()) { "Backup contains no files" }
+            return RestoredToolResults(files, outDir)
+        }
+
+        internal fun safeResultName(stored: String, index: Int): String {
+            val plain = stored.substringAfterLast('/').substringAfterLast('\\').trimStart('.').trim()
+                .filter { it >= ' ' && it != '\u007f' }.take(MAX_RESULT_NAME)
+            return plain.ifBlank { "result_${index + 1}" }
+        }
+
+        private const val MAX_RESULT_NAME = 200
 
         /** Whether [error] is the phone being full; the one rule shared with the tools and background jobs. */
         internal fun isOutOfSpace(error: Throwable): Boolean = com.example.scanpro.core.text.isOutOfSpace(error)

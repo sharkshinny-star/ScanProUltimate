@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="toolbackup_ux3_file_name">టూల్ ఫలితాలు</string>
+    <plurals name="toolbackup_ux3_restored">
+        <item quantity="one">%d టూల్ ఫలితం తిరిగి తీసుకురాబడింది</item>
+        <item quantity="other">%d టూల్ ఫలితాలు తిరిగి తీసుకురాబడ్డాయి</item>
+    </plurals>
+    <string name="toolbackup_ux3_all_present">ఈ టూల్ ఫలితాలు ఇప్పటికే ఈ ఫోన్‌లో ఉన్నాయి</string>
+    <plurals name="toolbackup_ux3_backed_up_too">
+        <item quantity="one">టూల్స్‌తో చేసిన %d ఫైల్ కూడా.</item>
+        <item quantity="other">టూల్స్‌తో చేసిన %d ఫైల్‌లు కూడా.</item>
+    </plurals>
+    <string name="err_ux3_backup_newer">ఈ బ్యాకప్ ScanAnyTime కొత్త వెర్షన్‌తో చేయబడింది. దీన్ని రీస్టోర్ చేయడానికి యాప్‌ను అప్‌డేట్ చేయండి.</string>
+    <string name="err_ux3_backup_not_a_document">ఈ బ్యాకప్‌లో టూల్ ఫలితాలు ఉన్నాయి, పత్రం కాదు.</string>
+</resources>

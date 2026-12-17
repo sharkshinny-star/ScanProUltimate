@@ -27,6 +27,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import android.graphics.Bitmap
 import com.example.scanpro.core.text.isOutOfSpace
+import com.example.scanpro.core.text.UserFacingException
+import com.example.scanpro.core.util.StorageSpace
 import com.example.scanpro.imaging.PdfShare
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
@@ -193,18 +195,21 @@ internal class DocumentExporter(
             try { EncryptedDocumentPackage.prepareKey(chars) } finally { chars.fill('\u0000') }
         }
         val stamp = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(now()))
+        // U32: the files the tools made go in too, in packages of their own after the documents (see toolResultBundles).
+        val (bundles, tooLarge) = toolResultBundles(toolResultFiles())
+        val total = ids.size + bundles.size
         // Documents written before the stop count towards this run's total.
         var written = ids.count { it in alreadyDone }
-        var skipped = 0
+        var skipped = tooLarge
         ids.forEachIndexed { index, id ->
             if (id in alreadyDone) {
-                onProgress(index + 1, ids.size)
+                onProgress(index + 1, total)
                 return@forEachIndexed
             }
             // Deleted or moved to the recycle bin while the backup was running: nothing to write.
             val doc = db.loadDocument(id)?.takeIf { it.trashedAt == 0L }
             if (doc == null) {
-                onProgress(index + 1, ids.size)
+                onProgress(index + 1, total)
                 return@forEachIndexed
             }
             val temp = File(context.cacheDir, "backup_${UUID.randomUUID()}.scanpro")
@@ -218,31 +223,77 @@ internal class DocumentExporter(
                 } catch (error: Exception) {
                     if (isOutOfSpace(error)) throw error
                     skipped++
-                    onProgress(index + 1, ids.size)
+                    onProgress(index + 1, total)
                     return@forEachIndexed
                 }
-                val name = "${safeName(doc.title)}_$stamp.scanpro"
-                val target = DocumentsContract.createDocument(context.contentResolver, parent, "application/octet-stream", name)
-                    ?: userError(R.string.err_could_not_create_file_in_folder)
-                resume?.writing(target)
-                try {
-                    context.contentResolver.openOutputStream(target, "wt")?.use { out -> temp.inputStream().use { it.copyTo(out) } }
-                        ?: userError(R.string.err_could_not_write_to_folder)
-                } catch (error: Throwable) {
-                    // Don't leave an empty or partial package in the user's folder.
-                    runCatching { DocumentsContract.deleteDocument(context.contentResolver, target) }.onSuccess { resume?.writing(null) }
-                    throw EncryptedDocumentPackage.asUserFacing(error)
-                }
+                copyIntoFolder(temp, parent, "${safeName(doc.title)}_$stamp.scanpro", resume)
                 written++
                 // Only once the package is whole in the folder: a document that was being written at a stop is written again.
                 resume?.finished(id)
             } finally {
                 temp.delete()
             }
-            onProgress(index + 1, ids.size)
+            onProgress(index + 1, total)
         }
-        BackupOutcome(written, skipped)
+        var toolResults = 0
+        bundles.forEachIndexed { index, bundle ->
+            // A bundle is known by its files (names, sizes, times), so a resumed run writes again any bundle whose files changed.
+            val bundleId = bundleId(bundle)
+            if (bundleId in alreadyDone) {
+                toolResults += bundle.size
+                onProgress(ids.size + index + 1, total)
+                return@forEachIndexed
+            }
+            val temp = File(context.cacheDir, "backup_${UUID.randomUUID()}.scanpro")
+            try {
+                // The package is staged in the cache like a document's: room for it is checked first, so a full phone
+                // stops the run with the backup's own message instead of a half-written file.
+                try {
+                    StorageSpace.requireFree(context.cacheDir, bundle.sumOf { it.length() })
+                } catch (full: UserFacingException) {
+                    throw UserFacingException(R.string.err_backup_no_space, cause = full)
+                }
+                try {
+                    encryptedPackages.exportToolResults(bundle, key, temp)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    if (isOutOfSpace(error)) throw error
+                    // A result deleted while the backup ran: counted as skipped, like an unreadable document.
+                    skipped++
+                    onProgress(ids.size + index + 1, total)
+                    return@forEachIndexed
+                }
+                val base = safeName(context.getString(R.string.toolbackup_ux3_file_name)) + if (index == 0) "" else " ${index + 1}"
+                copyIntoFolder(temp, parent, "${base}_$stamp.scanpro", resume)
+                toolResults += bundle.size
+                resume?.finished(bundleId)
+            } finally {
+                temp.delete()
+            }
+            onProgress(ids.size + index + 1, total)
+        }
+        BackupOutcome(written, skipped, toolResults)
     }
+
+    /** Copies a finished package from the cache into the picked folder; a failed copy leaves nothing behind there. */
+    private fun copyIntoFolder(temp: File, parent: Uri, name: String, resume: BackupResume?) {
+        val target = DocumentsContract.createDocument(context.contentResolver, parent, "application/octet-stream", name)
+            ?: userError(R.string.err_could_not_create_file_in_folder)
+        resume?.writing(target)
+        try {
+            context.contentResolver.openOutputStream(target, "wt")?.use { out -> temp.inputStream().use { it.copyTo(out) } }
+                ?: userError(R.string.err_could_not_write_to_folder)
+        } catch (error: Throwable) {
+            // Don't leave an empty or partial package in the user's folder.
+            runCatching { DocumentsContract.deleteDocument(context.contentResolver, target) }.onSuccess { resume?.writing(null) }
+            throw EncryptedDocumentPackage.asUserFacing(error)
+        }
+    }
+
+    /** The files the tools made (ToolResultsStore's folder), oldest name first; hidden working files are left out. */
+    private fun toolResultFiles(): List<File> =
+        File(context.filesDir, ToolResultsStore.DIR).listFiles { f -> f.isFile && !f.name.startsWith(".") }.orEmpty().sortedBy { it.name }
 
     private fun folderExists(folder: Uri): Boolean = runCatching {
         context.contentResolver.query(folder, arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID), null, null, null)?.use { it.moveToFirst() } ?: false
@@ -282,5 +333,41 @@ interface BackupResume {
     fun finished(id: String)
 }
 
-/** Back up all: documents written, and those skipped because their pages could not be read. */
-data class BackupOutcome(val written: Int, val skipped: Int)
+/**
+ * Back up all: documents written, and those skipped because their pages could not be read (or, U32, tool results that
+ * could not be packed); [toolResults] is how many files the tools had made went in too.
+ */
+data class BackupOutcome(val written: Int, val skipped: Int, val toolResults: Int = 0)
+
+/** Largest set of tool results put in one package: a restore stages about four times a package in the cache. */
+internal const val TOOL_BUNDLE_MAX_BYTES = 256L * 1024 * 1024
+
+/** A single file larger than this cannot be restored (the restore's unpacked limit), so it is not backed up but counted. */
+internal const val TOOL_RESULT_MAX_BYTES = 2L * 1024 * 1024 * 1024 - 64L * 1024 * 1024
+
+/**
+ * Splits tool results into packages of at most [maxBytes] each (a larger file gets one of its own), in order. Returns the
+ * packages and how many files were left out because they are too large to restore.
+ */
+internal fun toolResultBundles(files: List<File>, maxBytes: Long = TOOL_BUNDLE_MAX_BYTES): Pair<List<List<File>>, Int> {
+    val bundles = mutableListOf<MutableList<File>>()
+    var size = 0L
+    var tooLarge = 0
+    for (file in files) {
+        val length = file.length()
+        if (length > TOOL_RESULT_MAX_BYTES) { tooLarge++; continue }
+        if (bundles.isEmpty() || (size + length > maxBytes && bundles.last().isNotEmpty())) {
+            bundles += mutableListOf<File>()
+            size = 0L
+        }
+        bundles.last() += file
+        size += length
+    }
+    return bundles to tooLarge
+}
+
+/** How a resumed scheduled run recognises a tool-results package it already wrote: by the files in it. */
+internal fun bundleId(bundle: List<File>): String =
+    "tool_results:" + java.security.MessageDigest.getInstance("SHA-256")
+        .digest(bundle.joinToString("\n") { "${it.name}:${it.length()}:${it.lastModified()}" }.toByteArray(Charsets.UTF_8))
+        .take(12).joinToString("") { "%02x".format(it) }

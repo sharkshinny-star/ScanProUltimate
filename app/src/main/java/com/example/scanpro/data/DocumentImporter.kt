@@ -281,14 +281,94 @@ internal class DocumentImporter(private val store: DocumentStore) {
             password.length >= EncryptedDocumentPackage.MIN_RESTORE_PASSWORD_LENGTH,
             R.string.err_backup_password_too_short, EncryptedDocumentPackage.MIN_RESTORE_PASSWORD_LENGTH
         )
-        val restored = encryptedPackages.import(source, password.toCharArray())
+        restoreDocument(encryptedPackages.import(source, password.toCharArray()))
+    }
+
+    /**
+     * Restore from Settings: a document package becomes a new document, as before; a tool-results package (U32) puts
+     * its files back among the tool results.
+     */
+    suspend fun restoreBackup(source: Uri, password: String): RestoreOutcome = withContext(Dispatchers.IO) {
+        userRequire(
+            password.length >= EncryptedDocumentPackage.MIN_RESTORE_PASSWORD_LENGTH,
+            R.string.err_backup_password_too_short, EncryptedDocumentPackage.MIN_RESTORE_PASSWORD_LENGTH
+        )
+        when (val restored = encryptedPackages.importAny(source, password.toCharArray())) {
+            is EncryptedDocumentPackage.RestoredDocument -> RestoreOutcome.Document(restoreDocument(restored))
+            is EncryptedDocumentPackage.RestoredToolResults -> restoreToolResults(restored)
+        }
+    }
+
+    /**
+     * Puts restored tool results into filesDir/tool_results. A file already there with the same name and the same bytes
+     * is not copied again (restoring one backup twice adds nothing); any other name clash gets " (2)", so nothing that is
+     * there is ever replaced. Each file is written under a hidden name and renamed when whole.
+     */
+    private fun restoreToolResults(restored: EncryptedDocumentPackage.RestoredToolResults): RestoreOutcome.ToolResults {
+        val dir = File(context.filesDir, ToolResultsStore.DIR).apply { mkdirs() }
+        var added = 0
+        var alreadyThere = 0
+        try {
+            for (item in restored.files) {
+                val existing = File(dir, item.name)
+                if (existing.isFile && sameBytes(existing, item.file)) {
+                    alreadyThere++
+                    continue
+                }
+                val partial = File(dir, ".restoring_${UUID.randomUUID()}")
+                try {
+                    item.file.copyTo(partial)
+                    val target = ToolResultsStore.freeName(dir, item.name)
+                    if (!partial.renameTo(target)) {
+                        partial.copyTo(target)
+                    }
+                    if (item.modifiedAt > 0) target.setLastModified(item.modifiedAt)
+                    added++
+                } finally {
+                    partial.delete()
+                }
+            }
+        } finally {
+            restored.tempDir.deleteRecursively()
+        }
+        return RestoreOutcome.ToolResults(added = added, alreadyThere = alreadyThere)
+    }
+
+    private fun sameBytes(a: File, b: File): Boolean {
+        if (a.length() != b.length()) return false
+        a.inputStream().use { x ->
+            b.inputStream().use { y ->
+                val bx = ByteArray(64 * 1024)
+                val by = ByteArray(64 * 1024)
+                while (true) {
+                    val n = x.readNBytesCompat(bx)
+                    if (n != y.readNBytesCompat(by)) return false
+                    if (n <= 0) return true
+                    if (!bx.copyOf(n).contentEquals(by.copyOf(n))) return false
+                }
+            }
+        }
+    }
+
+    /** Fills [buffer] as far as the stream allows; returns how many bytes were read (0 at the end). */
+    private fun java.io.InputStream.readNBytesCompat(buffer: ByteArray): Int {
+        var total = 0
+        while (total < buffer.size) {
+            val read = read(buffer, total, buffer.size - total)
+            if (read < 0) break
+            total += read
+        }
+        return total
+    }
+
+    private fun restoreDocument(restored: EncryptedDocumentPackage.RestoredDocument): ScanDocument {
         val created = now()
         val id = UUID.randomUUID().toString()
         val folder = File(rootDir, id).apply { mkdirs() }
         ImportMarker.start(folder)
         val sourceDir = File(folder, "source").apply { mkdirs() }
         val renderedDir = File(folder, "rendered").apply { mkdirs() }
-        try {
+        return try {
             val pages = restored.pages.mapIndexed { index, restoredPage ->
                 val pageId = UUID.randomUUID().toString()
                 val sourceFile = File(sourceDir, "source_${index.toString().padStart(3, '0')}_$pageId.jpg")
@@ -634,4 +714,11 @@ internal class TextPending(val title: String, val rename: Boolean, val autoTitle
         }
         fun clear(folder: File) { File(folder, NAME).delete() }
     }
+}
+
+/** What Restore brought back: a document, or (U32) files the tools had made. */
+sealed interface RestoreOutcome {
+    data class Document(val document: ScanDocument) : RestoreOutcome
+    /** [added] files put back; [alreadyThere] were on the phone already, byte for byte, and were not copied again. */
+    data class ToolResults(val added: Int, val alreadyThere: Int) : RestoreOutcome
 }

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="toolbackup_ux3_file_name">टूल के नतीजे</string>
+    <plurals name="toolbackup_ux3_restored">
+        <item quantity="one">%d टूल नतीजा वापस लाया गया</item>
+        <item quantity="other">%d टूल नतीजे वापस लाए गए</item>
+    </plurals>
+    <string name="toolbackup_ux3_all_present">ये टूल नतीजे पहले से इस फ़ोन पर हैं</string>
+    <plurals name="toolbackup_ux3_backed_up_too">
+        <item quantity="one">टूल से बनी %d फ़ाइल भी।</item>
+        <item quantity="other">टूल से बनी %d फ़ाइलें भी।</item>
+    </plurals>
+    <string name="err_ux3_backup_newer">यह बैकअप ScanAnyTime के नए वर्ज़न से बना है। इसे रीस्टोर करने के लिए ऐप अपडेट करें।</string>
+    <string name="err_ux3_backup_not_a_document">इस बैकअप में टूल के नतीजे हैं, कोई दस्तावेज़ नहीं।</string>
+</resources>

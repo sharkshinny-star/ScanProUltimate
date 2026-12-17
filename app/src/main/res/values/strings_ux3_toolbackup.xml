@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="toolbackup_ux3_file_name">Tool results</string>
+    <plurals name="toolbackup_ux3_restored">
+        <item quantity="one">%d tool result restored</item>
+        <item quantity="other">%d tool results restored</item>
+    </plurals>
+    <string name="toolbackup_ux3_all_present">These tool results are already on this phone</string>
+    <plurals name="toolbackup_ux3_backed_up_too">
+        <item quantity="one">%d file made with the tools too.</item>
+        <item quantity="other">%d files made with the tools too.</item>
+    </plurals>
+    <string name="err_ux3_backup_newer">This backup was made by a newer version of ScanAnyTime. Update the app to restore it.</string>
+    <string name="err_ux3_backup_not_a_document">This backup holds tool results, not a document.</string>
+</resources>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="toolbackup_ux3_file_name">கருவி முடிவுகள்</string>
+    <plurals name="toolbackup_ux3_restored">
+        <item quantity="one">%d கருவி முடிவு மீட்டெடுக்கப்பட்டது</item>
+        <item quantity="other">%d கருவி முடிவுகள் மீட்டெடுக்கப்பட்டன</item>
+    </plurals>
+    <string name="toolbackup_ux3_all_present">இந்தக் கருவி முடிவுகள் ஏற்கெனவே இந்த ஃபோனில் உள்ளன</string>
+    <plurals name="toolbackup_ux3_backed_up_too">
+        <item quantity="one">கருவிகளால் உருவான %d கோப்பும்.</item>
+        <item quantity="other">கருவிகளால் உருவான %d கோப்புகளும்.</item>
+    </plurals>
+    <string name="err_ux3_backup_newer">இந்தக் காப்புப்பிரதி ScanAnyTime-இன் புதிய பதிப்பில் உருவானது. மீட்டெடுக்க ஆப்பைப் புதுப்பிக்கவும்.</string>
+    <string name="err_ux3_backup_not_a_document">இந்தக் காப்புப்பிரதியில் கருவி முடிவுகள் உள்ளன, ஆவணம் இல்லை.</string>
+</resources>

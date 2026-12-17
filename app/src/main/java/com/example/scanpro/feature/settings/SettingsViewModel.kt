@@ -19,6 +19,8 @@ import com.example.scanpro.data.DEFAULT_HYDRATION_REMINDERS
 import com.example.scanpro.data.DocumentLibrary
 import com.example.scanpro.data.DocumentRepository
 import com.example.scanpro.data.UnfinishedImports
+import com.example.scanpro.data.RestoreOutcome
+import com.example.scanpro.data.ToolResultsStore
 import com.example.scanpro.LockAfter
 import com.example.scanpro.model.OcrScript
 import com.example.scanpro.data.OversizedPdfs
@@ -60,6 +62,7 @@ class SettingsViewModel @Inject constructor(
     private val operations: OperationRunner,
     private val notifications: AppNotifications,
     private val hydration: HydrationReminders,
+    private val toolResults: ToolResultsStore,
     library: DocumentLibrary
 ) : ViewModel() {
     val busy: StateFlow<Boolean> = operations.busy
@@ -135,7 +138,9 @@ class SettingsViewModel @Inject constructor(
             val count = outcome.written
             // An empty library writes nothing, so it must not show "backed up".
             if (count > 0) settings.recordBackup()
-            val done = context.resources.getQuantityString(R.plurals.settings_backup_done, count, count)
+            val done = context.resources.getQuantityString(R.plurals.settings_backup_done, count, count) +
+                // U32: the tool results went in too.
+                if (outcome.toolResults > 0) " " + context.resources.getQuantityString(R.plurals.toolbackup_ux3_backed_up_too, outcome.toolResults, outcome.toolResults) else ""
             operations.showMessage(
                 if (outcome.skipped == 0) done
                 else done + " " + context.resources.getQuantityString(R.plurals.settings_backup_skipped, outcome.skipped, outcome.skipped)
@@ -157,15 +162,27 @@ class SettingsViewModel @Inject constructor(
     /** Restores one encrypted package as a new document, with a snackbar action that opens it. */
     fun restoreBackup(file: Uri, password: String) {
         operations.enqueue(context.getString(R.string.settings_restore_running), null) {
-            val restored = repository.importEncryptedBackup(file, password)
-            operations.showMessage(
-                UiMessage(
-                    context.getString(R.string.settings_restore_done, restored.title),
-                    actionLabel = context.getString(R.string.lib_card_open),
-                    // Named: a trailing lambda would bind to onDismiss, the last parameter.
-                    onAction = { operations.requestOpenDocument(restored.id) }
-                )
-            )
+            when (val outcome = repository.restoreBackup(file, password)) {
+                is RestoreOutcome.Document -> {
+                    val restored = outcome.document
+                    operations.showMessage(
+                        UiMessage(
+                            context.getString(R.string.settings_restore_done, restored.title),
+                            actionLabel = context.getString(R.string.lib_card_open),
+                            // Named: a trailing lambda would bind to onDismiss, the last parameter.
+                            onAction = { operations.requestOpenDocument(restored.id) }
+                        )
+                    )
+                }
+                // U32: the files the tools had made, back in the tool results list.
+                is RestoreOutcome.ToolResults -> {
+                    toolResults.refresh()
+                    operations.showMessage(
+                        if (outcome.added == 0) context.getString(R.string.toolbackup_ux3_all_present)
+                        else context.resources.getQuantityString(R.plurals.toolbackup_ux3_restored, outcome.added, outcome.added)
+                    )
+                }
+            }
         }
     }
 
