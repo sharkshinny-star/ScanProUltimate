@@ -107,6 +107,8 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.material3.Surface
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.requiredHeight
+import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -845,3 +847,52 @@ internal fun nextReviewAdjustments(
     val next = reviewAdjustments(bri, con, sat, removeShadows = removeShadows, removeFingers = removeFingers).copy(enhance = enhance)
     return next.takeIf { it != newPage }
 }
+
+internal const val REVIEW_UNDO_CHIP_TAG = "review_undo_chip"
+
+/** How long the Undo chip stays after the last change to the page (W2-A). */
+internal const val REVIEW_UNDO_CHIP_MS = 5_000L
+
+/**
+ * W2-A: a small "Undo" chip at the foot of the page, shown for a few seconds after each change to the page (crop,
+ * filter, sliders) so the last change can be taken back without reaching for the top bar. Fixed 48 dp tall, as wide as
+ * its label (never wider than [maxWidth]); a polite live region, so TalkBack says "Undo last change" when it appears.
+ */
+@Composable
+internal fun ReviewUndoChip(visible: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, maxWidth: androidx.compose.ui.unit.Dp = 200.dp) {
+    val label = stringResource(R.string.common_undo)
+    val spoken = stringResource(R.string.ux3_review_undo_chip_cd)
+    androidx.compose.animation.AnimatedVisibility(
+        visible = visible,
+        enter = androidx.compose.animation.fadeIn(tween(MotionTokens.SMALL_MS)),
+        exit = androidx.compose.animation.fadeOut(tween(120)),
+        modifier = modifier
+    ) {
+        androidx.compose.material3.Surface(
+            shape = RoundedCornerShape(50),
+            color = MaterialTheme.colorScheme.inverseSurface,
+            contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+            shadowElevation = 4.dp,
+            modifier = Modifier
+                .requiredHeight(48.dp)
+                .widthIn(min = 88.dp, max = maxWidth)
+                .testTag(REVIEW_UNDO_CHIP_TAG)
+                .semantics(mergeDescendants = true) {
+                    contentDescription = spoken
+                    liveRegion = LiveRegionMode.Polite
+                }
+                .clip(RoundedCornerShape(50))
+                .clickable(role = Role.Button, onClick = onClick)
+        ) {
+            Row(
+                Modifier.padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
+            ) {
+                Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = null, modifier = Modifier.size(18.dp))
+                Text(label, style = MaterialTheme.typography.labelLarge.cappedFontScale(), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+}
+

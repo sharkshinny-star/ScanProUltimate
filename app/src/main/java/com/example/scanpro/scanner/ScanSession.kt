@@ -193,7 +193,47 @@ internal fun writeSessionPageOrder(session: File, names: List<String>): Boolean 
 internal fun stashIdSides(session: File, vararg sides: File): Boolean {
     val folder = File(session, SESSION_ID_SIDES)
     if (!folder.isDirectory && !folder.mkdirs()) return false
-    return sides.map { it.renameTo(File(folder, it.name)) }.all { it }
+    val moved = sides.map { it.renameTo(File(folder, it.name)) }.all { it }
+    // Which side is which (front first), so one side can be shot again later (W2-A). Not a photo, so a session that is
+    // picked up again never lists it as a page.
+    if (moved) runCatching { File(folder, SESSION_ID_SIDES_ORDER).writeText(sides.joinToString("\n", postfix = "\n") { it.name }) }
+    return moved
+}
+
+internal const val SESSION_ID_SIDES_ORDER = "order.txt"
+
+/** Whether [session] holds both side photos of a composed ID card, with their order, so either can be shot again. */
+internal fun idSidesOnFile(session: File): Boolean = idSideFiles(File(session, SESSION_ID_SIDES)) != null
+
+private fun idSideFiles(folder: File): List<File>? {
+    val names = runCatching { File(folder, SESSION_ID_SIDES_ORDER).takeIf { it.isFile }?.readLines() }.getOrNull().orEmpty()
+        .map { it.trim() }.filter { it.isNotEmpty() }
+    if (names.size != 2 || names.any { !isPlainFileName(it) } || names[0] == names[1]) return null
+    val files = names.map { File(folder, it) }
+    return files.takeIf { list -> list.all { it.isFile } }
+}
+
+/**
+ * Brings the two side photos of a composed ID card back out of [SESSION_ID_SIDES] into [session], front first, so the
+ * camera can replace one of them. Null (nothing moved) when they are not both there or a move fails.
+ */
+internal fun restoreIdSides(session: File): List<File>? {
+    val folder = File(session, SESSION_ID_SIDES)
+    val sides = idSideFiles(folder) ?: return null
+    val back = sides.map { File(session, it.name) }
+    if (back.any { it.exists() }) return null
+    val done = mutableListOf<Int>()
+    sides.forEachIndexed { i, file ->
+        if (file.renameTo(back[i])) done += i
+        else {
+            // Put back what was moved: all or nothing.
+            done.forEach { back[it].renameTo(sides[it]) }
+            return null
+        }
+    }
+    File(folder, SESSION_ID_SIDES_ORDER).delete()
+    folder.delete() // only if empty
+    return back
 }
 
 /**

@@ -2,6 +2,7 @@ package com.example.scanpro.scanner
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -82,5 +83,36 @@ class ScanSessionTest {
         // Kept, not deleted.
         assertTrue(File(File(dir, SESSION_ID_SIDES), "raw_front.jpg").isFile)
         assertTrue(File(File(dir, SESSION_ID_SIDES), "raw_back.jpg").isFile)
+    }
+
+    @Test fun idSidesComeBackFrontFirstSoEitherCanBeShotAgain() {
+        val dir = temp.newFolder("sides1")
+        // Names that would sort the wrong way round: the order comes from the order file, not from the names.
+        val front = photo(dir, "z_front.jpg", 1_000)
+        val back = photo(dir, "a_back.jpg", 2_000)
+        photo(dir, "id_composed.jpg", 3_000)
+        assertFalse(idSidesOnFile(dir))
+        assertTrue(stashIdSides(dir, front, back))
+        assertTrue(idSidesOnFile(dir))
+        assertEquals(listOf("id_composed.jpg"), sessionPhotos(dir).map { it.name })
+
+        val restored = restoreIdSides(dir)
+        assertEquals(listOf("z_front.jpg", "a_back.jpg"), restored?.map { it.name })
+        assertTrue(restored!!.all { it.isFile && it.parentFile == dir })
+        assertFalse(idSidesOnFile(dir))
+        assertFalse(File(dir, SESSION_ID_SIDES).exists())
+    }
+
+    @Test fun idSidesAreNotRestoredWhenOneIsMissingOrNothingWasStashed() {
+        val dir = temp.newFolder("sides2")
+        assertNull(restoreIdSides(dir))
+        val front = photo(dir, "f.jpg", 1_000)
+        val back = photo(dir, "b.jpg", 2_000)
+        assertTrue(stashIdSides(dir, front, back))
+        File(File(dir, SESSION_ID_SIDES), "b.jpg").delete()
+        assertFalse(idSidesOnFile(dir))
+        assertNull(restoreIdSides(dir))
+        // Nothing was moved.
+        assertTrue(File(File(dir, SESSION_ID_SIDES), "f.jpg").isFile)
     }
 }

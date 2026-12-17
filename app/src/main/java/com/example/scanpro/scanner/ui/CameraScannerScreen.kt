@@ -38,6 +38,8 @@ import com.example.scanpro.scanner.PreShutterFocus
 import com.example.scanpro.scanner.RegionalShutterSound
 import com.example.scanpro.scanner.ScanSessionClaims
 import com.example.scanpro.scanner.isSessionId
+import com.example.scanpro.scanner.idSidesOnFile
+import com.example.scanpro.scanner.restoreIdSides
 import com.example.scanpro.scanner.sessionPhotos
 import com.example.scanpro.scanner.stashIdSides
 import com.example.scanpro.scanner.writeSessionPageOrder
@@ -150,6 +152,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
@@ -1936,6 +1939,32 @@ fun CameraScannerScreen(
         )
         // Macrobenchmark only: marks the review as shown (a trace section, no behaviour).
         LaunchedEffect(Unit) { ShutterTrace.end(ShutterTrace.TO_REVIEW) }
+        // W2-A: the two side photos of a composed ID card are kept in the session folder, so either can be shot again alone.
+        val idSidesKept by produceState(false, scanState.idComposite) {
+            value = scanState.idComposite != null && withContext(Dispatchers.IO) { idSidesOnFile(sessionDir) }
+        }
+        val composedKey = scanState.idComposite
+        val onRetakeIdSide: ((Boolean) -> Unit)? = if (!reviewViaGoogle && idSidesKept && composedKey != null &&
+            pages.getOrNull(scanState.reviewIndex)?.toString() == composedKey
+        ) { front ->
+            scope.launch {
+                val sides = withContext(Dispatchers.IO) { restoreIdSides(sessionDir) } ?: return@launch
+                val composed = pages.firstOrNull { it.toString() == composedKey }
+                // The two sides are the pages again (front, back) and the next shot replaces the chosen one in place;
+                // Done puts the pair on one page as before.
+                pages.clear()
+                pages.addAll(sides.map { Uri.fromFile(it) })
+                if (composed != null) {
+                    quads.remove(composed.toString()); filters.remove(composed.toString()); adjustments.remove(composed.toString())
+                    deleteInBackground(File(composed.path.orEmpty()))
+                }
+                scanState.idComposite = null
+                scanState.retakeIndex = if (front) 0 else 1
+                status = resources.getString(if (front) R.string.ux3_review_status_retake_front else R.string.ux3_review_status_retake_back)
+                scanState.reviewing = false
+            }
+            Unit
+        } else null
         ScanReviewScreen(
             pages = pages,
             quads = quads,
@@ -1961,6 +1990,7 @@ fun CameraScannerScreen(
             backToCamera = reviewBackToCamera,
             onDone = ::saveReviewed,
             saveAnyway = openedForFlagged && pages.any { quality[it.toString()].orEmpty().isNotEmpty() },
+            onRetakeIdSide = onRetakeIdSide,
             onRetake = {
                 if (reviewViaGoogle) {
                     onGoogleScanForReview?.invoke(GoogleReviewRequest.Retake(scanState.reviewIndex.coerceIn(0, pages.lastIndex)))

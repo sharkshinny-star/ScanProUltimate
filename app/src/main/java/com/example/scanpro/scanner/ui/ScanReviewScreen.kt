@@ -245,6 +245,11 @@ fun ScanReviewScreen(
     onDone: () -> Unit,
     /** Returns to the camera to shoot this page again; the next capture replaces it in place. */
     onRetake: (() -> Unit)? = null,
+    /**
+     * W2-A: set only while the page shown is a composed both-sides ID card whose two side photos are still on file: Retake
+     * then offers "Retake front", "Retake back" and "Retake both sides" ([onRetake]); this is called with true for the front.
+     */
+    onRetakeIdSide: ((front: Boolean) -> Unit)? = null,
     /** T107: called with the page's key when the user sets its crop by hand (handles, Auto-detect, No crop, straighten), which settles a [PageIssue.CHECK_EDGES] note. */
     onCropEdited: ((String) -> Unit)? = null,
     /** The name typed for the new document; blank leaves it to the automatic title. */
@@ -325,6 +330,8 @@ fun ScanReviewScreen(
     var naming by rememberSaveable { mutableStateOf(false) }
     var choosingFolder by rememberSaveable { mutableStateOf(false) }
     var panel by rememberSaveable { mutableIntStateOf(PANEL_FILTERS) }
+    // The Reorder panel opens from the overflow menu; with one page left there is nothing to reorder.
+    LaunchedEffect(pages.size) { if (pages.size <= 1 && panel == PANEL_REORDER) panel = PANEL_FILTERS }
     // Bumped after a rotation so the page is decoded again from the same file.
     var rotationTick by remember { mutableIntStateOf(0) }
     val blocked = working || processing
@@ -489,12 +496,34 @@ fun ScanReviewScreen(
         if (snapshot == null) snapshot = ReviewSnapshot(quad, filters[key], adjustments[key])
     }
     val canUndo = snapshot?.let { (it.quad != quads[key]) || (it.filter != filters[key]) || (it.adjustments != adjustments[key]) } == true
-    fun undo() {
-        val start = snapshot ?: return
+    // W2-A: the page as it was before the latest change, offered as a chip above the tool tabs for a few seconds. [settled]
+    // is the page as last seen; a change moves it on, and the first change of a burst (a drag, a run of slider steps)
+    // remembers where the burst began, so one tap takes back all of it. The timer restarts with each change.
+    var settled by remember(key) { mutableStateOf<ReviewSnapshot?>(null) }
+    var undoTo by remember(key) { mutableStateOf<ReviewSnapshot?>(null) }
+    val liveLook = quads[key]?.let { ReviewSnapshot(it, filters[key], adjustments[key]) }
+    LaunchedEffect(key, liveLook) {
+        val now = liveLook ?: return@LaunchedEffect
+        val before = settled
+        if (before == null) { settled = now; return@LaunchedEffect }
+        if (before == now) return@LaunchedEffect
+        if (undoTo == null) undoTo = before
+        settled = now
+        delay(REVIEW_UNDO_CHIP_MS)
+        undoTo = null
+    }
+    fun restore(start: ReviewSnapshot) {
+        // Moved on first, so the change below is not mistaken for a new one that deserves its own chip.
+        settled = start
+        undoTo = null
         quads[key] = start.quad
         if (start.filter == null) filters.remove(key) else filters[key] = start.filter
         if (start.adjustments == null) adjustments.remove(key) else adjustments[key] = start.adjustments
         if (!start.quad.isCurved) curveMode = false
+    }
+    fun undo() {
+        val start = snapshot ?: return
+        restore(start)
     }
 
     fun rotate(clockwise: Boolean) {
@@ -514,6 +543,10 @@ fun ScanReviewScreen(
                 quads[key]?.let { quads[key] = rotateQuad(it, clockwise) }
                 // The starting outline turns too, so Undo after a rotation still fits the page.
                 snapshot = snapshot?.let { it.copy(quad = rotateQuad(it.quad, clockwise)) }
+                // A turn is in the photo itself and cannot be undone by the chip: it turns the chip's outlines with it
+                // and offers nothing for the turn.
+                settled = settled?.let { it.copy(quad = rotateQuad(it.quad, clockwise)) }
+                undoTo = undoTo?.let { it.copy(quad = rotateQuad(it.quad, clockwise)) }
                 // Previews made before the turn are of the photo as it was: a full-frame outline is the same after a
                 // turn, so a review opened again would have shown them (T55-09).
                 FilterPreviewMemory.clear()
@@ -700,6 +733,16 @@ fun ScanReviewScreen(
                             leadingIcon = { Icon(RotateRightIcon, contentDescription = null) },
                             enabled = !blocked,
                             onClick = { menu = false; rotateAll() }
+                        )
+                    }
+                    if (pages.size > 1) {
+                        // W2-A: the strip reorders by dragging; this opens the buttons panel for long scans and TalkBack.
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.ux3_review_reorder_pages)) },
+                            leadingIcon = { Icon(Icons.Default.SwapHoriz, contentDescription = null) },
+                            enabled = !blocked,
+                            modifier = Modifier.testTag(REVIEW_MENU_REORDER_TAG),
+                            onClick = { menu = false; panel = PANEL_REORDER }
                         )
                     }
                     DropdownMenuItem(
@@ -929,6 +972,16 @@ fun ScanReviewScreen(
                 )
             }
         }
+        // W2-A: the Undo chip, bottom left of the page (Original sits bottom right), clear of the brightness slider.
+        ReviewUndoChip(
+            visible = undoTo != null && !blocked,
+            onClick = { undoTo?.let { restore(it) } },
+            // At a large text size the Original chip is too wide to share the row, so Undo sits above it.
+            modifier = Modifier.align(Alignment.BottomStart).padding(
+                start = if (sideSliders) 52.dp else 12.dp,
+                bottom = if (LocalDensity.current.fontScale >= 1.3f) 72.dp else 12.dp
+            )
+        )
         } }
 
         // Thumbnails, filters and sliders; below the page, or beside it in landscape.
@@ -958,7 +1011,6 @@ fun ScanReviewScreen(
                 add(ReviewTool(PANEL_CROP, Icons.Default.Crop, stringResource(R.string.doc_crop)))
                 add(ReviewTool(PANEL_FILTERS, Icons.Default.ColorLens, stringResource(R.string.doc_filters)))
                 add(ReviewTool(PANEL_ADJUST, Icons.Default.Tune, stringResource(R.string.scan_review_adjust), marked = adjustments[key] != null))
-                if (pages.size > 1) add(ReviewTool(PANEL_REORDER, Icons.Default.SwapHoriz, stringResource(R.string.scan_review_reorder)))
             },
             selected = panel,
             onSelect = { panel = it },
@@ -1282,7 +1334,30 @@ fun ScanReviewScreen(
         }
         // Retake (a camera, not a circular arrow: the arrow read as Rotate) and Delete, round like Rotate.
         val retakeButton: @Composable () -> Unit = {
-            if (onRetake != null) RoundOutlineButton(Icons.Default.CameraAlt, stringResource(R.string.scan_review_retake_page), !blocked, primary, onRetake)
+            if (onRetake != null && onRetakeIdSide != null) {
+                // A composed ID card: either side can be shot again alone (W2-A), or both.
+                var sideMenu by remember { mutableStateOf(false) }
+                Box {
+                    RoundOutlineButton(Icons.Default.CameraAlt, stringResource(R.string.scan_review_retake_page), !blocked, primary) { sideMenu = true }
+                    DropdownMenu(expanded = sideMenu, onDismissRequest = { sideMenu = false }) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.ux3_review_retake_front)) },
+                            modifier = Modifier.testTag(REVIEW_RETAKE_FRONT_TAG),
+                            onClick = { sideMenu = false; onRetakeIdSide(true) }
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.ux3_review_retake_back)) },
+                            modifier = Modifier.testTag(REVIEW_RETAKE_BACK_TAG),
+                            onClick = { sideMenu = false; onRetakeIdSide(false) }
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.ux3_review_retake_both)) },
+                            modifier = Modifier.testTag(REVIEW_RETAKE_BOTH_TAG),
+                            onClick = { sideMenu = false; onRetake() }
+                        )
+                    }
+                }
+            } else if (onRetake != null) RoundOutlineButton(Icons.Default.CameraAlt, stringResource(R.string.scan_review_retake_page), !blocked, primary, onRetake)
         }
         val deleteButton: @Composable () -> Unit = {
             RoundOutlineButton(Icons.Default.Delete, stringResource(R.string.scan_review_delete_page), !blocked, MaterialTheme.colorScheme.error) { removePage() }
@@ -1381,6 +1456,10 @@ fun ScanReviewScreen(
 private val PREVIEW_REST = 40.milliseconds
 
 internal const val REVIEW_SAVE_BUTTON_TAG = "review_save_button"
+internal const val REVIEW_MENU_REORDER_TAG = "review_menu_reorder"
+internal const val REVIEW_RETAKE_FRONT_TAG = "review_retake_front"
+internal const val REVIEW_RETAKE_BACK_TAG = "review_retake_back"
+internal const val REVIEW_RETAKE_BOTH_TAG = "review_retake_both"
 internal const val REVIEW_LANDSCAPE_TOOLS_TAG = "review_landscape_tools"
 internal const val REVIEW_TOOLS_SCROLL_TAG = "review_tools_scroll"
 

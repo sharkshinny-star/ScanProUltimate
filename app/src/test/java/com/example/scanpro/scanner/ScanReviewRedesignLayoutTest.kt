@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -41,7 +42,13 @@ import com.example.scanpro.model.CropQuad
 import com.example.scanpro.model.PageAdjustments
 import com.example.scanpro.model.PageFilter
 import com.example.scanpro.model.ThemeMode
+import com.example.scanpro.scanner.ui.REVIEW_MENU_REORDER_TAG
 import com.example.scanpro.scanner.ui.REVIEW_NOTE_CHIP_TAG
+import com.example.scanpro.scanner.ui.REVIEW_RETAKE_BACK_TAG
+import com.example.scanpro.scanner.ui.REVIEW_RETAKE_BOTH_TAG
+import com.example.scanpro.scanner.ui.REVIEW_RETAKE_FRONT_TAG
+import com.example.scanpro.scanner.ui.REVIEW_UNDO_CHIP_MS
+import com.example.scanpro.scanner.ui.REVIEW_UNDO_CHIP_TAG
 import com.example.scanpro.scanner.ui.REVIEW_PAGE_AREA_TAG
 import com.example.scanpro.scanner.ui.REVIEW_SAVE_BUTTON_TAG
 import com.example.scanpro.scanner.ui.REVIEW_SIDE_BRIGHTNESS_TAG
@@ -49,6 +56,7 @@ import com.example.scanpro.scanner.ui.REVIEW_SIDE_CONTRAST_TAG
 import com.example.scanpro.scanner.ui.ScanReviewScreen
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -80,6 +88,8 @@ class ScanReviewRedesignLayoutTest {
     private val app = ApplicationProvider.getApplicationContext<Application>()
     private val adjustments = mutableStateMapOf<String, PageAdjustments>()
     private var retakes = 0
+    private val sideRetakes = mutableListOf<Boolean>()
+    private val filters = mutableStateMapOf<String, PageFilter>()
     private lateinit var firstPage: Uri
 
     private fun photo(name: String): Uri {
@@ -89,7 +99,7 @@ class ScanReviewRedesignLayoutTest {
         return Uri.fromFile(file)
     }
 
-    private fun show(pageCount: Int = 3, issues: Set<PageIssue> = emptySet(), folderName: String = "Work", waitForPage: Boolean = true) {
+    private fun show(pageCount: Int = 3, issues: Set<PageIssue> = emptySet(), folderName: String = "Work", waitForPage: Boolean = true, idSides: Boolean = false) {
         val pages = (0 until pageCount).map { photo("p$it") }
         firstPage = pages.first()
         compose.setContent {
@@ -97,11 +107,12 @@ class ScanReviewRedesignLayoutTest {
                 ScanReviewScreen(
                     pages = remember { mutableStateListOf(*pages.toTypedArray()) },
                     quads = remember { mutableStateMapOf<String, CropQuad>().apply { pages.forEach { put(it.toString(), CropQuad.DEFAULT) } } },
-                    filters = remember { mutableStateMapOf<String, PageFilter>() },
+                    filters = filters,
                     adjustments = adjustments,
                     quality = pages.associate { it.toString() to issues },
                     defaultFilter = PageFilter.ORIGINAL, onDefaultFilterChange = {},
                     index = 0, processing = false, onIndexChange = {}, onAdd = {}, onBack = {}, onDone = {}, onRetake = { retakes++ },
+                    onRetakeIdSide = if (idSides) ({ front -> sideRetakes += front }) else null,
                     name = "", onNameChange = {}, folder = folderName, folders = listOf("Work"), onFolderChange = {}
                 )
             }
@@ -109,6 +120,13 @@ class ScanReviewRedesignLayoutTest {
         compose.waitForIdle()
         // The sliders (like the page) appear once the photo is decoded.
         if (waitForPage) compose.waitUntil(10_000) { compose.onAllNodes(hasTestTag(REVIEW_SIDE_BRIGHTNESS_TAG)).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    private fun openReorderFromMenu() {
+        compose.onNode(hasContentDescription(app.getString(R.string.scan_review_more))).performClick()
+        compose.waitForIdle()
+        compose.onNode(hasTestTag(REVIEW_MENU_REORDER_TAG)).performClick()
+        compose.waitForIdle()
     }
 
     private fun pageArea() = compose.onNode(hasTestTag(REVIEW_PAGE_AREA_TAG)).getUnclippedBoundsInRoot()
@@ -199,8 +217,7 @@ class ScanReviewRedesignLayoutTest {
         compose.waitForIdle()
         compose.onAllNodes(hasTestTag(REVIEW_SIDE_BRIGHTNESS_TAG)).assertCountEquals(0)
         compose.onAllNodes(hasTestTag(REVIEW_SIDE_CONTRAST_TAG)).assertCountEquals(0)
-        tab(R.string.scan_review_reorder).performClick()
-        compose.waitForIdle()
+        openReorderFromMenu()
         compose.onAllNodes(hasTestTag(REVIEW_SIDE_BRIGHTNESS_TAG)).assertCountEquals(0)
         compose.onAllNodes(hasTestTag(REVIEW_SIDE_CONTRAST_TAG)).assertCountEquals(0)
         tab(R.string.doc_filters).performClick()
@@ -435,5 +452,164 @@ class ScanReviewRedesignLayoutTest {
         assertEquals(R.string.scan_quality_chip_several, label(setOf(PageIssue.BLURRY, PageIssue.DARK), false))
         assertEquals(R.string.scan_quality_chip_several, label(setOf(PageIssue.GLARE), true))
         assertEquals(R.string.scan_duplicate_chip, label(emptySet(), true))
+    }
+
+    // ---- W2-A: Undo chip, Reorder in the menu, Retake front / back --------------------------------------------------
+
+    private fun undoChip() = compose.onAllNodes(hasTestTag(REVIEW_UNDO_CHIP_TAG), useUnmergedTree = true)
+
+    private fun changeTheLook() {
+        val tile = compose.onAllNodes(hasTestTag("filter_tile"), useUnmergedTree = true)[1]
+        tile.performClick()
+        compose.waitForIdle()
+    }
+
+    private fun assertChipBounded() {
+        undoChip().assertCountEquals(1)
+        val chip = compose.onNode(hasTestTag(REVIEW_UNDO_CHIP_TAG), useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val root = rootBounds()
+        val page = pageArea()
+        assertEquals("chip height", 48.dp.value, (chip.bottom - chip.top).value, 0.5f)
+        assertTrue("chip ${chip.right - chip.left} wide", chip.right - chip.left in 88.dp..200.dp)
+        assertTrue("chip $chip on screen $root", chip.left >= root.left && chip.right <= root.right && chip.top >= root.top && chip.bottom <= root.bottom)
+        // At the foot of the page, above the tool tabs and never over the filter tiles.
+        assertTrue("chip $chip inside the page area $page", chip.left >= page.left && chip.bottom <= page.bottom && chip.top >= page.top)
+        // Not over the "Original" chip that sits at the page's other corner.
+        compose.onAllNodes(hasContentDescription(app.getString(R.string.img_tool_original)) and hasClickAction()).fetchSemanticsNodes().takeIf { it.isNotEmpty() }?.let {
+            val original = compose.onNode(hasContentDescription(app.getString(R.string.img_tool_original)) and hasClickAction()).getUnclippedBoundsInRoot()
+            val apart = chip.right <= original.left || chip.left >= original.right || chip.bottom <= original.top || chip.top >= original.bottom
+            assertTrue("chip $chip overlaps the Original chip $original", apart)
+        }
+        val tabs = tab(R.string.doc_crop).getUnclippedBoundsInRoot()
+        assertTrue("chip $chip above the tabs $tabs", chip.bottom <= tabs.top)
+        compose.onAllNodes(hasTestTag("filter_tile"), useUnmergedTree = true).fetchSemanticsNodes().indices.forEach { i ->
+            val tile = compose.onAllNodes(hasTestTag("filter_tile"), useUnmergedTree = true)[i].getUnclippedBoundsInRoot()
+            assertTrue("chip $chip over filter tile $tile", chip.bottom <= tile.top || chip.top >= tile.bottom)
+        }
+    }
+
+    @Test
+    fun noUndoChipUntilThePageChanges() {
+        show()
+        undoChip().assertCountEquals(0)
+    }
+
+    @Test
+    fun aChangeShowsABoundedUndoChipThatTakesItBackAndGoesAfterFiveSeconds() {
+        show()
+        compose.mainClock.autoAdvance = true
+        changeTheLook()
+        assertNotNull(filters[firstPage.toString()])
+        assertChipBounded()
+        shoot("review_undo_chip_360x800")
+        // A polite live region, spoken as "Undo last change".
+        val chipNode = compose.onNode(hasTestTag(REVIEW_UNDO_CHIP_TAG), useUnmergedTree = true).fetchSemanticsNode()
+        assertEquals(LiveRegionMode.Polite, chipNode.config[SemanticsProperties.LiveRegion])
+        assertEquals(app.getString(R.string.ux3_review_undo_chip_cd), chipNode.config[SemanticsProperties.ContentDescription].first())
+        // One tap takes the change back, and the chip goes.
+        compose.onNode(hasTestTag(REVIEW_UNDO_CHIP_TAG), useUnmergedTree = true).performClick()
+        compose.waitForIdle()
+        assertNull(filters[firstPage.toString()])
+        compose.mainClock.advanceTimeBy(500)
+        undoChip().assertCountEquals(0)
+    }
+
+    @Test
+    fun theUndoChipGoesAfterFiveSecondsOfNoChange() {
+        show()
+        changeTheLook()
+        undoChip().assertCountEquals(1)
+        compose.mainClock.advanceTimeBy(REVIEW_UNDO_CHIP_MS - 1_000)
+        undoChip().assertCountEquals(1)
+        compose.mainClock.advanceTimeBy(1_500)
+        compose.waitForIdle()
+        undoChip().assertCountEquals(0)
+        // The change itself stays.
+        assertNotNull(filters[firstPage.toString()])
+    }
+
+    @Test
+    fun aRunOfChangesIsOneUndoBackToWhereTheRunBegan() {
+        show()
+        changeTheLook()
+        val first = filters[firstPage.toString()]
+        compose.onAllNodes(hasTestTag("filter_tile"), useUnmergedTree = true)[2].performClick()
+        compose.waitForIdle()
+        assertNotEquals(first, filters[firstPage.toString()])
+        compose.onNode(hasTestTag(REVIEW_UNDO_CHIP_TAG), useUnmergedTree = true).performClick()
+        compose.waitForIdle()
+        assertNull(filters[firstPage.toString()])
+    }
+
+    @Test
+    @Config(fontScale = 2.0f)
+    fun theUndoChipStaysBoundedAt200PercentText() {
+        show()
+        changeTheLook()
+        assertChipBounded()
+        shoot("review_undo_chip_text200")
+    }
+
+    @Test
+    @Config(qualifiers = "ta-w320dp-h568dp-xhdpi", fontScale = 2.0f)
+    fun theUndoChipStaysBoundedInTamilAt200PercentOnASmallPhone() {
+        show()
+        changeTheLook()
+        assertChipBounded()
+    }
+
+    @Test
+    fun theToolTabsAreAlwaysCropFiltersAdjustAndReorderIsInTheMenu() {
+        show(pageCount = 3)
+        listOf(R.string.doc_crop, R.string.doc_filters, R.string.scan_review_adjust).forEach { tab(it).assertExists() }
+        // Reorder is no tab (not a clickable tab with that label before the menu is opened).
+        assertEquals(0, compose.onAllNodes(hasText(app.getString(R.string.scan_review_reorder)) and hasClickAction()).fetchSemanticsNodes().size)
+        compose.onNode(hasContentDescription(app.getString(R.string.scan_review_more))).performClick()
+        compose.waitForIdle()
+        compose.onNode(hasTestTag(REVIEW_MENU_REORDER_TAG)).assertExists()
+        compose.onNode(hasText(app.getString(R.string.ux3_review_reorder_pages))).assertExists()
+        compose.onNode(hasTestTag(REVIEW_MENU_REORDER_TAG)).performClick()
+        compose.waitForIdle()
+        // The old panel: a "move earlier / later" pair per page, still there for long scans.
+        assertTrue(compose.onAllNodes(hasContentDescription(app.getString(R.string.scan_review_move_later))).fetchSemanticsNodes().isNotEmpty())
+        listOf(R.string.doc_crop, R.string.doc_filters, R.string.scan_review_adjust).forEach { tab(it).assertExists() }
+        shoot("review_reorder_panel_from_menu")
+    }
+
+    @Test
+    fun aSinglePageHasNoReorderInTheMenu() {
+        show(pageCount = 1)
+        compose.onNode(hasContentDescription(app.getString(R.string.scan_review_more))).performClick()
+        compose.waitForIdle()
+        compose.onAllNodes(hasTestTag(REVIEW_MENU_REORDER_TAG)).assertCountEquals(0)
+    }
+
+    @Test
+    fun aComposedIdPageOffersRetakeFrontBackOrBoth() {
+        show(pageCount = 1, idSides = true)
+        val retake = compose.onNode(hasContentDescription(app.getString(R.string.scan_review_retake_page)))
+        retake.performClick()
+        compose.waitForIdle()
+        compose.onNode(hasTestTag(REVIEW_RETAKE_FRONT_TAG)).performClick()
+        compose.waitForIdle()
+        retake.performClick()
+        compose.waitForIdle()
+        compose.onNode(hasTestTag(REVIEW_RETAKE_BACK_TAG)).performClick()
+        compose.waitForIdle()
+        retake.performClick()
+        compose.waitForIdle()
+        compose.onNode(hasTestTag(REVIEW_RETAKE_BOTH_TAG)).performClick()
+        compose.waitForIdle()
+        assertEquals(listOf(true, false), sideRetakes)
+        assertEquals(1, retakes)
+    }
+
+    @Test
+    fun anOrdinaryPageRetakesAtOnce() {
+        show(pageCount = 1)
+        compose.onNode(hasContentDescription(app.getString(R.string.scan_review_retake_page))).performClick()
+        compose.waitForIdle()
+        assertEquals(1, retakes)
+        compose.onAllNodes(hasTestTag(REVIEW_RETAKE_FRONT_TAG)).assertCountEquals(0)
     }
 }
