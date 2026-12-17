@@ -87,6 +87,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -184,7 +185,11 @@ internal fun PageNumbersPdfDialog(
     val pages = loaded?.pageCount
     val batesFirst = batesStart.toIntOrNull()?.takeIf { it >= 0 }
     val bates = if (batesOn) BatesConfig(batesPrefix, batesFirst ?: 1, batesDigits) else null
+    // "Page N of M" in the app's language (#31); the engine runs off the UI thread, so the words are passed in.
+    val configuration = LocalConfiguration.current
+    val pageOf: (Int, Int) -> String = remember(context, configuration) { { page, total -> context.getString(R.string.pn_page_of, page, total) } }
     val config = PageNumbersConfig(
+        pageOf = pageOf,
         position = position, format = format, skipFirstPage = skipCover, countCover = countCover, fontSizePt = sizePt,
         colourArgb = colourArgb, font = font, bold = bold, italic = italic, underline = underline,
         replaceExisting = existingFound != null && existingChoice == EXISTING_REPLACE,
@@ -226,7 +231,7 @@ internal fun PageNumbersPdfDialog(
     )
 
     // What the first numbered page gets: the Bates stamp, or the chosen format.
-    val shownLabel = bates?.label(0) ?: PageNumberGeometry.text(format, shownPage, total)
+    val shownLabel = bates?.label(0) ?: PageNumberGeometry.text(format, shownPage, total, pageOf)
 
     val problem = when {
         loaded == null -> stringResource(R.string.pages_reading_pdf)
@@ -349,7 +354,7 @@ internal fun PageNumbersPdfDialog(
                 PageNumberFormat.entries.forEach { item ->
                     ChoiceCard(
                         selected = !batesOn && format == item,
-                        title = PageNumberGeometry.text(item, shownPage, total),
+                        title = PageNumberGeometry.text(item, shownPage, total, pageOf),
                         onClick = { format = item; batesOn = false }
                     )
                 }

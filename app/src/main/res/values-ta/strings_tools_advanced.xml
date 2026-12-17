@@ -59,6 +59,7 @@
     <string name="pn_bates_run">பக்கங்களுக்கு %1$s முதல் %2$s வரை</string>
     <string name="pn_bates_need_start">தொடக்க எண்ணை உள்ளிடவும்</string>
     <string name="pn_bates_success">பேட்ஸ் எண்கள் %1$s முதல் %2$s வரை சேர்க்கப்பட்டன</string>
+    <string name="pn_page_of">%2$d இல் பக்கம் %1$d</string>
     <string name="pdfa_unprotected_note">PDF/A கடவுச்சொற்களை அனுமதிக்காது: இந்த நகல் கடவுச்சொல் இல்லாமல் திறக்கும்.</string>
     <string name="bookmarks_discard_title">புக்மார்க் மாற்றங்களைக் கைவிடவா?</string>
     <string name="bookmarks_discard_body">நீங்கள் சேர்த்த, பெயர் மாற்றிய அல்லது நகர்த்திய புக்மார்க்குகள் இன்னும் சேமிக்கப்படவில்லை.</string>

@@ -27,7 +27,15 @@ internal object PdfTextImage {
     fun canEncode(font: PDFont, text: String): Boolean = runCatching { font.encode(text); true }.getOrDefault(false)
 
     /** A picture of some text, [width] x [height] in PDF points, to be centred on the point it stamps. */
-    class Stamp(val image: PDImageXObject, val width: Float, val height: Float)
+    class Stamp(
+        val image: PDImageXObject,
+        val width: Float,
+        val height: Float,
+        /** Distance in points from the picture's left edge to where the text starts (the padding). */
+        val padPt: Float = 0f,
+        /** Distance in points from the picture's bottom edge up to the text's baseline. */
+        val baselinePt: Float = 0f
+    )
 
     private fun paint(fontSizePt: Float, colourArgb: Int, bold: Boolean) = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
         color = colourArgb
@@ -55,7 +63,7 @@ internal object PdfTextImage {
         try {
             Canvas(bitmap).drawText(text, pad, pad - metrics.ascent, paint)
             val image = LosslessFactory.createFromImage(doc, bitmap)
-            return Stamp(image, widthPx / PX_PER_PT, heightPx / PX_PER_PT)
+            return Stamp(image, widthPx / PX_PER_PT, heightPx / PX_PER_PT, padPt = pad / PX_PER_PT, baselinePt = (metrics.descent + pad) / PX_PER_PT)
         } finally {
             bitmap.recycle()
         }

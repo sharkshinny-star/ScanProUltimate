@@ -1122,13 +1122,17 @@ object PdfToolsEngine {
                     val box = page.cropBox
 
                     val (pageNum, shownTotal) = PageNumberGeometry.numberFor(i, totalPages, config.skipFirstPage, config.countCover)
-                    val text = config.bates?.label(numberedCount) ?: PageNumberGeometry.text(config.format, pageNum, shownTotal)
+                    val text = config.bates?.label(numberedCount) ?: PageNumberGeometry.text(config.format, pageNum, shownTotal, config.pageOf)
 
                     // Sized to the page as seen (F210), and never wider than the page between its margins.
                     val (seenW, seenH) = WatermarkGeometry.seenSize(box.width, box.height, page.rotation)
                     val grow = PageNumberGeometry.sizeScale(seenW, seenH)
                     val margin = baseMargin * grow
-                    val widthPerPoint = font.getStringWidth(text) / 1000f
+                    // A number the PDF font cannot write (the Hindi or Tamil words of "Page N of M") is drawn as a picture.
+                    val asPicture = !PdfTextImage.canEncode(font, text)
+                    val widthPerPoint = if (asPicture) {
+                        (PdfTextImage.widthPt(text, 10f, config.bold) - 2f) / 10f
+                    } else font.getStringWidth(text) / 1000f
                     val fontSize = PageNumberGeometry.fittedFontSize(baseFontSize * grow, widthPerPoint, margin, seenW)
                     val textWidth = widthPerPoint * fontSize
 
@@ -1144,11 +1148,16 @@ object PdfToolsEngine {
                         cs.saveGraphicsState()
                         cs.transform(Matrix(cos, sin, -sin, cos, box.lowerLeftX + spot.x, box.lowerLeftY + spot.y))
                         cs.setNonStrokingColor(red, green, blue)
-                        cs.beginText()
-                        cs.setFont(font, fontSize)
-                        cs.newLineAtOffset(0f, 0f)
-                        cs.showText(text)
-                        cs.endText()
+                        if (asPicture) {
+                            val stamp = PdfTextImage.create(doc, text, fontSize, config.colourArgb or 0xFF000000.toInt(), config.bold)
+                            cs.drawImage(stamp.image, -stamp.padPt, -stamp.baselinePt, stamp.width, stamp.height)
+                        } else {
+                            cs.beginText()
+                            cs.setFont(font, fontSize)
+                            cs.newLineAtOffset(0f, 0f)
+                            cs.showText(text)
+                            cs.endText()
+                        }
                         if (config.underline) {
                             val y = -fontSize * UNDERLINE_DROP
                             cs.setStrokingColor(red, green, blue)

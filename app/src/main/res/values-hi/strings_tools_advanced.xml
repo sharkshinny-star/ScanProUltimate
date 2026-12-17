@@ -59,6 +59,7 @@
     <string name="pn_bates_run">पेजों पर %1$s से %2$s तक</string>
     <string name="pn_bates_need_start">शुरुआती नंबर डालें</string>
     <string name="pn_bates_success">बेट्स नंबर %1$s से %2$s तक जोड़े गए</string>
+    <string name="pn_page_of">%2$d में से पृष्ठ %1$d</string>
     <string name="pdfa_unprotected_note">PDF/A में पासवर्ड की अनुमति नहीं है: यह कॉपी बिना पासवर्ड के खुलती है।</string>
     <string name="bookmarks_discard_title">बुकमार्क में किए बदलाव हटाएँ?</string>
     <string name="bookmarks_discard_body">आपके जोड़े, नाम बदले या खिसकाए गए बुकमार्क अभी सहेजे नहीं गए हैं।</string>

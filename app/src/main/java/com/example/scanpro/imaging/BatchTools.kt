@@ -272,7 +272,7 @@ object BatchTools {
             BatchStep.RemoveWatermark -> passThroughWhen(R.string.tools_watermark_none_found, input, out) {
                 PdfStampTools.removeWatermarkFile(context, uri, out)
             }
-            is BatchStep.PageNumbers -> PdfToolsEngine.addPageNumbers(context, uri, PageNumbersConfig(position = step.position, format = step.format), out)
+            is BatchStep.PageNumbers -> PdfToolsEngine.addPageNumbers(context, uri, PageNumbersConfig(position = step.position, format = step.format, pageOf = { page, total -> AppStrings.get(R.string.pn_page_of, page, total) }), out)
             BatchStep.Greyscale -> PdfCleanupTools.greyscale(context, uri, out)
             BatchStep.Flatten -> passThroughWhen(R.string.tools_flatten_nothing, input, out) {
                 PdfCleanupTools.flatten(context, uri, out)

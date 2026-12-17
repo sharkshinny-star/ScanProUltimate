@@ -59,6 +59,7 @@
     <string name="pn_bates_run">ಪುಟಗಳಿಗೆ %1$s ರಿಂದ %2$s ವರೆಗೆ</string>
     <string name="pn_bates_need_start">ಆರಂಭದ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ</string>
     <string name="pn_bates_success">ಬೇಟ್ಸ್ ಸಂಖ್ಯೆಗಳು %1$s ರಿಂದ %2$s ವರೆಗೆ ಸೇರಿಸಲಾಗಿದೆ</string>
+    <string name="pn_page_of">%2$d ರಲ್ಲಿ ಪುಟ %1$d</string>
     <string name="pdfa_unprotected_note">PDF/A ಪಾಸ್‌ವರ್ಡ್‌ಗಳನ್ನು ಅನುಮತಿಸುವುದಿಲ್ಲ: ಈ ಪ್ರತಿ ಪಾಸ್‌ವರ್ಡ್ ಇಲ್ಲದೆ ತೆರೆಯುತ್ತದೆ.</string>
     <string name="bookmarks_discard_title">ಬುಕ್‌ಮಾರ್ಕ್ ಬದಲಾವಣೆಗಳನ್ನು ತ್ಯಜಿಸುವುದೇ?</string>
     <string name="bookmarks_discard_body">ನೀವು ಸೇರಿಸಿದ, ಹೆಸರು ಬದಲಿಸಿದ ಅಥವಾ ಸ್ಥಳಾಂತರಿಸಿದ ಬುಕ್‌ಮಾರ್ಕ್‌ಗಳನ್ನು ಇನ್ನೂ ಉಳಿಸಿಲ್ಲ.</string>

@@ -335,7 +335,7 @@ private fun stepSummary(step: BatchStep): String = when (step) {
     BatchStep.RemoveWatermark -> stringResource(R.string.tools_batch_sum_remove_watermark)
     is BatchStep.PageNumbers -> stringResource(
         R.string.tools_batch_sum_page_numbers,
-        PageNumberGeometry.text(step.format, 1, 3),
+        PageNumberGeometry.text(step.format, 1, 3, localisedPageOf()),
         stringResource(if (step.position.atTop) R.string.pages_numbers_edge_top else R.string.pages_numbers_edge_bottom),
         stringResource(ALIGN_LABELS[step.position.column])
     )
@@ -418,7 +418,7 @@ private fun StepSettingsDialog(step: BatchStep, onDismiss: () -> Unit, onDone: (
                         Text(stringResource(R.string.tools_page_numbers_format_label), style = MaterialTheme.typography.titleSmall)
                         ChoiceGroup {
                             PageNumberFormat.entries.forEach { format ->
-                                ChoiceCard(selected = current.format == format, title = PageNumberGeometry.text(format, 1, 3), onClick = { draft = current.copy(format = format) })
+                                ChoiceCard(selected = current.format == format, title = PageNumberGeometry.text(format, 1, 3, localisedPageOf()), onClick = { draft = current.copy(format = format) })
                             }
                         }
                         Text(stringResource(R.string.tools_page_numbers_position_label), style = MaterialTheme.typography.titleSmall)
@@ -446,4 +446,12 @@ private fun StepSettingsDialog(step: BatchStep, onDismiss: () -> Unit, onDone: (
             }
         }
     )
+}
+
+/** The "Page N of M" words in the app's language, for the previews of the batch page's page-number step (#31). */
+@androidx.compose.runtime.Composable
+private fun localisedPageOf(): (Int, Int) -> String {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val configuration = androidx.compose.ui.platform.LocalConfiguration.current
+    return androidx.compose.runtime.remember(context, configuration) { { page: Int, total: Int -> context.getString(R.string.pn_page_of, page, total) } }
 }

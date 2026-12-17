@@ -18,6 +18,7 @@ import com.tom_roush.pdfbox.text.TextPosition
 import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -157,6 +158,34 @@ class PageToolsUpgradeTest {
         val spot = PageNumberGeometry.place(PageNumberPosition.TOP_LEFT, 40f, 11f, 36f, 612f, 792f, 0)
         assertEquals(36f, spot.x, 0.01f)
         assertEquals(792f - 36f - 11f, spot.y, 0.01f)
+    }
+
+    // #31: the words of "Page N of M" come from the app's strings, not a fixed English sentence.
+    @Test
+    fun pageOfWordsComeFromTheCallersTemplate() {
+        val hindi: (Int, Int) -> String = { p, t -> "$t \u092E\u0947\u0902 \u0938\u0947 \u092A\u0943\u0937\u094D\u0920 $p" }
+        assertEquals("12 \u092E\u0947\u0902 \u0938\u0947 \u092A\u0943\u0937\u094D\u0920 3", PageNumberGeometry.text(PageNumberFormat.PAGE_N_OF_M, 3, 12, hindi))
+        // The other formats have no words, so the template is not used.
+        assertEquals("3 / 12", PageNumberGeometry.text(PageNumberFormat.N_SLASH_M, 3, 12, hindi))
+    }
+
+    @Test
+    fun aPageNumberInAScriptThePdfFontLacksIsDrawnAsAPicture() = runBlocking {
+        val hindi: (Int, Int) -> String = { p, t -> "$t \u092E\u0947\u0902 \u0938\u0947 \u092A\u0943\u0937\u094D\u0920 $p" }
+        val out = File(dir, "hindi-numbers.pdf")
+        PdfToolsEngine.addPageNumbers(context, Uri.fromFile(pagesWithText(2, PDRectangle.A4, "hindi")), PageNumbersConfig(pageOf = hindi, underline = true), out)
+        PDDocument.load(out).use { doc ->
+            assertEquals(2, doc.numberOfPages)
+            assertTrue("no picture of the localised number", PageTextRules.pageHasImage(doc.getPage(0)))
+            assertTrue("the page's own text is untouched", PDFTextStripper().apply { startPage = 1; endPage = 1 }.getText(doc).contains("Original page 1"))
+        }
+        // The default (no template) is the English words as text, with no picture.
+        val english = File(dir, "english-numbers.pdf")
+        PdfToolsEngine.addPageNumbers(context, Uri.fromFile(pagesWithText(2, PDRectangle.A4, "english")), PageNumbersConfig(), english)
+        PDDocument.load(english).use { doc ->
+            assertFalse(PageTextRules.pageHasImage(doc.getPage(0)))
+            assertTrue(PDFTextStripper().getText(doc).contains("Page 1 of 2"))
+        }
     }
 
     @Test

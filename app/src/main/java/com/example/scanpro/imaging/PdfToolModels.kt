@@ -210,9 +210,13 @@ internal object PageNumberGeometry {
         return (index + 1 - offset) to (pageCount - offset).coerceAtLeast(1)
     }
 
-    /** The text written for page [page] of [total] (both from 1). The words are the same in every language: the PDF font has Latin letters only. */
-    fun text(format: PageNumberFormat, page: Int, total: Int): String = when (format) {
-        PageNumberFormat.PAGE_N_OF_M -> "Page $page of $total"
+    /**
+     * The text written for page [page] of [total] (both from 1). The "Page N of M" words come from [pageOf] (the app's
+     * language, from its strings; #31), English when it is null. The PDF fonts have Latin letters only, so the engine
+     * draws any other script as a picture (see PdfToolsEngine.addPageNumbers).
+     */
+    fun text(format: PageNumberFormat, page: Int, total: Int, pageOf: ((Int, Int) -> String)? = null): String = when (format) {
+        PageNumberFormat.PAGE_N_OF_M -> pageOf?.invoke(page, total) ?: "Page $page of $total"
         PageNumberFormat.N_SLASH_M -> "$page / $total"
         PageNumberFormat.DASH -> "- $page -"
         PageNumberFormat.SIMPLE -> "$page"
@@ -294,6 +298,8 @@ data class PageNumbersConfig(
     val replaceExisting: Boolean = false,
     /** Bates numbers (N11) in place of [format]: every numbered page gets the next number of the run. */
     val bates: BatesConfig? = null,
+    /** Writes the "Page N of M" format in the app's language; the caller passes it in because the engine runs off the UI thread. Null is English. */
+    val pageOf: ((Int, Int) -> String)? = null,
 )
 
 /**

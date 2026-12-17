@@ -60,6 +60,7 @@
     <string name="pn_bates_run">Pages get %1$s to %2$s</string>
     <string name="pn_bates_need_start">Enter the number to start at</string>
     <string name="pn_bates_success">Bates numbers %1$s to %2$s added</string>
+    <string name="pn_page_of">Page %1$d of %2$d</string>
     <string name="pdfa_unprotected_note">PDF/A does not allow passwords: this copy opens without one.</string>
     <string name="bookmarks_discard_title">Discard your bookmark changes?</string>
     <string name="bookmarks_discard_body">The bookmarks you added, renamed or moved have not been saved yet.</string>
