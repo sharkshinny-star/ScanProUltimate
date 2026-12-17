@@ -148,7 +148,7 @@ internal fun ProcessingOverlay(
                             modifier = Modifier.weight(1f).animateContentSize(),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            ProgressText(title, subtitle, if (finishing) total else current, total)
+                            ProgressText(title, subtitle, if (finishing) total else current, total, finishing)
                             Spacer(Modifier.height(14.dp))
                             CancelButton(visible = !finishing, onClick = { confirmStop = true })
                         }
@@ -160,7 +160,7 @@ internal fun ProcessingOverlay(
                     ) {
                         ProgressDial(reported, finishMillis, layout.dial)
                         Spacer(Modifier.height(6.dp))
-                        ProgressText(title, subtitle, if (finishing) total else current, total)
+                        ProgressText(title, subtitle, if (finishing) total else current, total, finishing)
                         Spacer(Modifier.height(20.dp))
                         CancelButton(visible = !finishing, onClick = { confirmStop = true })
                     }
@@ -210,7 +210,7 @@ private fun ProgressDial(reported: Float?, finishMillis: Int, size: Dp) {
 }
 
 @Composable
-private fun ProgressText(title: String, subtitle: String?, current: Int, total: Int) {
+private fun ProgressText(title: String, subtitle: String?, current: Int, total: Int, finishing: Boolean) {
     Text(
         text = title,
         style = MaterialTheme.typography.titleMedium,
@@ -220,7 +220,8 @@ private fun ProgressText(title: String, subtitle: String?, current: Int, total: 
         overflow = TextOverflow.Ellipsis
     )
 
-    val showSubtitle = !subtitle.isNullOrBlank() && subtitle != title
+    // While the card closes at 100% the last subtitle ("file 2 of 11") would be stale, so the count takes its place.
+    val showSubtitle = !finishing && !subtitle.isNullOrBlank() && subtitle != title
     if (total > 0 && showSubtitle) {
         Spacer(modifier = Modifier.height(6.dp))
         Text(
@@ -234,7 +235,9 @@ private fun ProgressText(title: String, subtitle: String?, current: Int, total: 
         )
     }
 
-    if (total > 0) {
+    // Progress is stated once: the ring's percentage plus the subtitle ("Merging file 2 of 11…"). The "2 / 11" count
+    // only stands in when a tool gives no subtitle of its own.
+    if (total > 0 && !showSubtitle) {
         Spacer(modifier = Modifier.height(8.dp))
         Text(
             text = stringResource(R.string.tools_progress_count, current, total),

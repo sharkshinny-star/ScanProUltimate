@@ -98,9 +98,31 @@ class ToolProgressCardTest {
     fun `on a phone the dial, text and Cancel are centred in the window`() {
         show()
         val middle = compose.onRoot().fetchSemanticsNode().size.width / 2f
-        for (text in listOf("18%", "Merging 11 PDFs…", "Merging file 2 of 11…", "2 / 11", "Cancel")) {
+        for (text in listOf("18%", "Merging 11 PDFs…", "Merging file 2 of 11…", "Cancel")) {
             assertTrue("$text is centred (at ${centreOf(text)}, middle $middle)", abs(centreOf(text) - middle) <= 1.5f)
         }
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h800dp-xhdpi")
+    fun `progress is stated once while the tool runs, as a percentage and one line`() {
+        show()
+        compose.onNodeWithText("18%").assertExists()
+        compose.onNodeWithText("Merging file 2 of 11…").assertExists()
+        compose.onNodeWithText("2 / 11").assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h800dp-xhdpi")
+    fun `a tool with no subtitle still shows its count once`() {
+        compose.setContent {
+            ScanProTheme(themeMode = ThemeMode.LIGHT) {
+                ProcessingOverlay(current = 2, total = 11, title = "Merging 11 PDFs…", subtitle = null, onCancel = {})
+            }
+        }
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.waitForIdle()
+        compose.onNodeWithText("2 / 11").assertExists()
     }
 
     @Test
