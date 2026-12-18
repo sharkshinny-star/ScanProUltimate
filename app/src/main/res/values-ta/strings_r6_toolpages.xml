@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Tool pages (W4-B), the rest of the tools: the button that names the job before a file is chosen, where the tool's name does not say it. -->
+    <string name="r6_tool_page_action_convert">PDF ஐ மாற்று</string>
+    <string name="r6_tool_page_action_unlock">PDF ஐ அன்லாக் செய்</string>
+    <string name="r6_tool_page_action_info">கோப்புத் தகவலைக் காட்டு</string>
+</resources>

@@ -8,6 +8,7 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onRoot
 import org.junit.Assume.assumeTrue
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -23,7 +24,11 @@ import androidx.compose.ui.unit.Density
 import androidx.test.core.app.ApplicationProvider
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.ScanProTheme
+import com.example.scanpro.feature.tools.convert.PdfAExportPage
+import com.example.scanpro.feature.tools.edit.HeaderFooterDialog
+import com.example.scanpro.feature.tools.edit.RecolourPdfPage
 import com.example.scanpro.feature.tools.pages.SplitDialog
+import com.example.scanpro.feature.tools.redact.RedactDialog
 import com.example.scanpro.model.ThemeMode
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.pdmodel.PDDocument
@@ -104,9 +109,9 @@ class ToolPageLayoutTest {
         assertTrue("$label: description sits above the button", description.bottom <= action.top)
     }
 
-    private fun checkStart(fontScale: Float) {
+    private fun checkStart(fontScale: Float, groups: List<Collection<String>> = listOf(PAGE_TOOL_IDS)) {
         showStart(fontScale, listOf(file("First file with a rather long name.pdf", 2_000), file("Second file.pdf", 1_000)))
-        PAGE_TOOL_IDS.forEach { id ->
+        groups.flatten().forEach { id ->
             rule.runOnUiThread { current.value = id }
             rule.waitForIdle()
             assertPageShape("$id at x$fontScale")
@@ -126,10 +131,45 @@ class ToolPageLayoutTest {
         }
     }
 
-    @Test fun startPagesAtNormalText() = checkStart(1f)
-    @Test fun startPagesAtDoubleText() = checkStart(2f)
-    @Config(qualifiers = "ta-w360dp-h640dp-xxhdpi") @Test fun startPagesInTamil() = checkStart(1f)
-    @Config(qualifiers = "ta-w360dp-h640dp-xxhdpi") @Test fun startPagesInTamilAtDoubleText() = checkStart(2f)
+    /** The tools by group, so a failure names the group; together they are every tool with a first page. */
+    private val first = listOf("compress", "merge", "split", "protect", "page_numbers", "watermark")
+    private val pages = listOf("organize", "delete_pages", "rotate", "extract", "blank_pages", "nup", "crop_pdf", "add_scan", "bookmarks")
+    private val edit = listOf("edit_pdf", "sign", "annotate", "fill", "add_image", "fill_scan", "header_footer", "redact", "redact_box")
+    private val improve = listOf("ocr", "straighten", "greyscale", "invert_pdf", "flatten", "repair")
+    private val convert = listOf("pdf2img", "pdf2text", "pdf2excel", "extract_images", "pdfa", TRANSLATE_ID)
+    private val others = listOf("compare", "batch", "unlock", "pdf_info", "sanitise")
+
+    @Test fun theGroupsAreEveryToolWithAFirstPage() {
+        assertEquals(PAGE_TOOL_IDS.toSet(), (first + pages + edit + improve + convert + others).toSet())
+        assertEquals(PAGE_TOOL_IDS.size, (first + pages + edit + improve + convert + others).size)
+    }
+
+    private fun everyGroup(fontScale: Float) {
+        checkStart(fontScale, listOf(first, pages, edit, improve, convert, others))
+    }
+
+    @Test fun startPagesAtNormalText() = everyGroup(1f)
+    @Test fun startPagesAtDoubleText() = everyGroup(2f)
+    @Config(qualifiers = "ta-w360dp-h640dp-xxhdpi") @Test fun startPagesInTamil() = everyGroup(1f)
+    @Config(qualifiers = "ta-w360dp-h640dp-xxhdpi") @Test fun startPagesInTamilAtDoubleText() = everyGroup(2f)
+
+    /** Every tool that starts from a PDF has a page; the ones that start from pictures, Office files or a QR code keep their own first step. */
+    @Test fun onlyToolsThatDoNotStartFromAPdfKeepTheirOwnFirstStep() {
+        val own = ALL_TOOLS.filter { it.id !in PAGE_TOOL_IDS }.map { it.id }.toSet()
+        assertEquals(
+            setOf("viewer", "img2pdf", "office", CONVERT_TO_PDF_ID, QR_GENERATOR_ID, "crop_img", "compress_img", "resize_img", "enhance_img", "img2text", "convert_img"),
+            own
+        )
+        own.filter { it != "viewer" }.forEach { assertEquals("$it has no PDF pick kind", null, pickKindFor(it)) }
+    }
+
+    @Test fun everyFirstPageButtonNamesItsJob() {
+        PAGE_TOOL_IDS.forEach { id ->
+            val label = context.getString(startActionLabelRes(id))
+            assertTrue("$id has a button label", label.isNotBlank())
+            assertTrue("$id: '$label' fits a button", label.length <= 30)
+        }
+    }
 
     /** M4 (round 5): the first page is a window over the screen's snackbar, so a message for it is said inside it. */
     @Test fun aMessageForTheFirstPageIsShownInsideIt() {
@@ -186,6 +226,37 @@ class ToolPageLayoutTest {
         rule.waitForIdle()
         assertPageShape("protect options at x2")
     }
+
+    /** Options pages of the tools moved later: each wears its tool's name, description and one sticky button inside the window. */
+    private fun checkMoreOptionsPages(fontScale: Float) {
+        val uri = pdf()
+        val pages: List<Pair<String, @Composable () -> Unit>> = listOf(
+            "pdfa" to { PdfAExportPage(fileName = "Lease agreement.pdf", onDismiss = {}, onConfirm = {}) },
+            "redact" to { RedactDialog(uri, onDismiss = {}, onConfirm = { _, _, _ -> }) },
+            "header_footer" to { HeaderFooterDialog(uri, onDismiss = {}, onConfirm = {}) },
+            "greyscale" to { RecolourPdfPage(uri = uri, invert = false, onDismiss = {}, onConfirm = {}) },
+            "invert_pdf" to { RecolourPdfPage(uri = uri, invert = true, onDismiss = {}, onConfirm = {}) }
+        )
+        val showing = mutableStateOf(0)
+        rule.setContent {
+            val base = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(base.density, fontScale)) {
+                MaterialTheme {
+                    key(showing.value) { ProvideToolPageHeader(pages[showing.value].first) { pages[showing.value].second() } }
+                }
+            }
+        }
+        pages.forEachIndexed { index, (id, _) ->
+            rule.runOnUiThread { showing.value = index }
+            rule.waitForIdle()
+            rule.waitUntil(15_000) { rule.onAllNodes(hasTestTag("tool-page-action")).fetchSemanticsNodes().isNotEmpty() }
+            assertPageShape("$id options at x$fontScale")
+        }
+    }
+
+    @Test fun laterToolsOptionsPagesWearTheHeader() = checkMoreOptionsPages(1f)
+    @Test fun laterToolsOptionsPagesWearTheHeaderAtDoubleText() = checkMoreOptionsPages(2f)
+    @Config(qualifiers = "ta-w360dp-h640dp-xxhdpi") @Test fun laterToolsOptionsPagesWearTheHeaderInTamil() = checkMoreOptionsPages(1f)
 
     /** Pictures for review (run with -Pscanpro.screenshots=true); not asserted on. */
     private fun render(name: String) {

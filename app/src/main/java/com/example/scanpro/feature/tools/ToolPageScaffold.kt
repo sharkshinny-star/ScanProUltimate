@@ -26,11 +26,27 @@ import com.example.scanpro.data.RecentPdf
 
 /**
  * Tools that open on a page of their own (W4-B, U34): tapping the tile shows the tool's name, what it does in one line,
- * the file step (the "Choose a file" list, drawn in the page) and the button that names the job, with no chooser or
- * introduction dialog and no system picker in front of it. The options page that follows a chosen file wears the same
- * header. Tools are moved here one at a time; the others keep their old start (introduction, then picker).
+ * the file step (the "Choose a file" list, drawn in the page) and the button that names the job, with no introduction
+ * dialog and no system picker in front of it. The options page that follows a chosen file wears the same header.
+ * Every tool that starts from a PDF is here; the ones that start from pictures, an Office file or the camera (Images to
+ * PDF, Convert to PDF, Office to PDF, Make a QR code and the image tools of the Images tab) keep their own first step.
+ * (A tile that stands for two tools still opens its short chooser first; the tool picked then opens its page.)
  */
-internal val PAGE_TOOL_IDS: Set<String> = linkedSetOf("compress", "merge", "split", "protect", "page_numbers", "watermark")
+internal val PAGE_TOOL_IDS: Set<String> = linkedSetOf(
+    "compress", "merge", "split", "protect", "page_numbers", "watermark",
+    // Pages
+    "organize", "delete_pages", "rotate", "extract", "blank_pages", "nup", "crop_pdf", "add_scan", "bookmarks",
+    // Edit
+    "edit_pdf", "sign", "annotate", "fill", "add_image", "fill_scan", "header_footer", "redact", "redact_box",
+    // Improve and convert
+    "ocr", "straighten", "greyscale", "invert_pdf", "flatten", "repair", "pdf2img", "pdf2text", "pdf2excel",
+    "extract_images", "pdfa", "translate",
+    // Several files, protection and information
+    "compare", "batch", "unlock", "pdf_info", "sanitise"
+)
+
+/** How many files the first page needs ticked before its button works, for a tool that takes several: Merge two, the others one. */
+internal fun minFilesFor(toolId: String): Int = if (toolId == "merge") 2 else 1
 
 /** Whether [toolId] starts on a tool page rather than with the introduction dialog and the picker. */
 internal fun usesToolPage(toolId: String): Boolean = toolId in PAGE_TOOL_IDS
@@ -64,21 +80,57 @@ internal fun ToolPageDescription(text: String, modifier: Modifier = Modifier) {
 
 /** The job the page's button names before a file is chosen: the same words the options page's button carries. */
 @Composable
-private fun startActionLabel(toolId: String): String = stringResource(
-    when (toolId) {
-        "compress" -> R.string.tools_compress_pdf
-        "split" -> R.string.tools_split_pdf
-        "protect" -> R.string.tools_protect_pdf
-        "page_numbers" -> R.string.tools_page_numbers_action
-        "watermark" -> R.string.tools_card_watermark
-        else -> R.string.tools_card_merge
-    }
-)
+internal fun startActionLabel(toolId: String): String = stringResource(startActionLabelRes(toolId))
+
+internal fun startActionLabelRes(toolId: String): Int = when (toolId) {
+    "compress" -> R.string.tools_compress_pdf
+    "split" -> R.string.tools_split_pdf
+    "protect" -> R.string.tools_protect_pdf
+    "page_numbers" -> R.string.tools_page_numbers_action
+    "watermark" -> R.string.tools_card_watermark
+    "merge" -> R.string.tools_card_merge
+    "organize" -> R.string.tools_card_organize
+    "delete_pages" -> R.string.tools_card_delete_pages
+    "rotate" -> R.string.tools_card_rotate
+    "extract" -> R.string.tools_card_extract
+    "blank_pages" -> R.string.tools_card_blank_pages
+    "nup" -> R.string.tools_nup_action
+    "crop_pdf" -> R.string.tools_crop_pdf_action
+    "add_scan" -> R.string.tools_card_add_scan
+    "bookmarks" -> R.string.tools_card_bookmarks
+    "edit_pdf" -> R.string.tools_card_edit_pdf
+    "sign" -> R.string.tools_card_sign
+    "annotate" -> R.string.tools_card_annotate
+    "fill" -> R.string.tools_card_fill
+    "add_image" -> R.string.tools_card_add_image
+    "fill_scan" -> R.string.tools_card_fill_scan
+    "header_footer" -> R.string.tools_card_header_footer
+    "redact" -> R.string.tools_card_redact
+    "redact_box" -> R.string.tools_card_redact_box
+    "ocr" -> R.string.tools_card_ocr
+    "straighten" -> R.string.tools_card_straighten
+    "greyscale" -> R.string.tools_grey_confirm_action
+    "invert_pdf" -> R.string.tools_invert_confirm_action
+    "flatten" -> R.string.tools_card_flatten
+    "repair" -> R.string.tools_card_repair
+    "pdf2img" -> R.string.tools_card_pdf2img
+    "pdf2text" -> R.string.r6_tool_page_action_convert
+    "pdf2excel" -> R.string.tools_pdf2text_action_excel
+    "extract_images" -> R.string.tools_card_extract_images
+    "pdfa" -> R.string.tools_card_pdfa
+    TRANSLATE_ID -> R.string.tools_card_translate
+    "compare" -> R.string.tools_card_compare
+    "batch" -> R.string.tools_card_batch
+    "unlock" -> R.string.r6_tool_page_action_unlock
+    "pdf_info" -> R.string.r6_tool_page_action_info
+    "sanitise" -> R.string.tools_card_sanitise
+    else -> R.string.tools_card_merge
+}
 
 /**
  * The first page of a tool in [PAGE_TOOL_IDS]: header, the file step and the sticky button. One file: tapping a recent
  * file (or Browse files) goes on to the options at once and the button, disabled, says what the tool will do. Several
- * files (Merge): tick them, then the button, "Use 3 files", goes on to arranging them.
+ * files (Merge, Compare, Batch): tick them, then the button, "Use 3 files", goes on (Merge needs two).
  */
 @Composable
 internal fun ToolStartPage(
@@ -95,8 +147,9 @@ internal fun ToolStartPage(
     windowed: Boolean = true
 ) {
     val several = kind == PickKind.SEVERAL
+    val minFiles = minFilesFor(tool.id)
     var chosen by remember { mutableStateOf(emptyList<PickFile>()) }
-    val ready = several && chosen.size >= 2
+    val ready = several && chosen.size >= minFiles
     ProvideToolPageHeader(tool.id) {
         ToolPage(
             title = stringResource(tool.title),
@@ -105,7 +158,7 @@ internal fun ToolStartPage(
             else startActionLabel(tool.id),
             onAction = { onUse(chosen) },
             actionEnabled = ready,
-            actionSupport = stringResource(if (several) R.string.tools_merge_need_two else R.string.r5_tool_page_choose_first).takeIf { !ready },
+            actionSupport = stringResource(if (several && minFiles > 1) R.string.tools_merge_need_two else R.string.r5_tool_page_choose_first).takeIf { !ready },
             actionSupportIsHint = true,
             demoToolId = tool.id,
             windowed = windowed

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Tool pages (W4-B), the rest of the tools: the button that names the job before a file is chosen, where the tool's name does not say it. -->
+    <string name="r6_tool_page_action_convert">Convert PDF</string>
+    <string name="r6_tool_page_action_unlock">Unlock PDF</string>
+    <string name="r6_tool_page_action_info">Show file info</string>
+</resources>

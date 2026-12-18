@@ -479,7 +479,7 @@ fun PdfToolsScreen(
     // File info and metadata (F243) takes any file, not only PDFs, and opens it straight away.
     val anyFilePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         // Retry and Repair after a failure act on pendingUri: without this they ran on the previous tool's file (F290).
-        if (uri != null) { ui.pendingUri = uri; viewModel.forgetUnlockedSource(); viewModel.openFileInfo(uri) }
+        if (uri != null) { ui.toolPageId?.let(ui::startPageDone); ui.pendingUri = uri; viewModel.forgetUnlockedSource(); viewModel.openFileInfo(uri) }
     }
     val printFallback by viewModel.printFallback.collectAsStateWithLifecycle()
     val activityContext = LocalContext.current
@@ -492,6 +492,8 @@ fun PdfToolsScreen(
         val tool = ui.selectedTool
         if (uri == null) ui.repeatPending = null
         if (uri == null || tool == null) return@rememberLauncherForActivityResult
+        // A file from the system picker (Browse files on a tool's first page) closes that page, as a recent file does.
+        ui.toolPageId?.let(ui::startPageDone)
         viewModel.rememberPdfs(listOf(uri))
         startTool(tool, uri)
     }
@@ -517,6 +519,7 @@ fun PdfToolsScreen(
         }
     }
     val multiPdfPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        if (uris.isNotEmpty()) ui.toolPageId?.let(ui::startPageDone)
         usePickedPdfs(ui.selectedTool, uris)
     }
     val compareSlotPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -576,7 +579,7 @@ fun PdfToolsScreen(
             BatchDialog(
                 fileNames = names,
                 trimmed = ui.batchTrimmed,
-                onDismiss = { ui.batchFiles = null },
+                onDismiss = { ui.batchFiles = null; ui.backToStartPage() },
                 onConfirm = { steps, password ->
                     ui.batchFiles = null
                     viewModel.forgetUnlockedSource()
@@ -775,7 +778,7 @@ fun PdfToolsScreen(
                 viewModel = signViewModel,
                 busy = toolRunning,
                 onSign = { source, placements, name -> viewModel.signPdf(source, placements, name) },
-                onClosed = viewModel::forgetUnlockedSource
+                onClosed = { viewModel.forgetUnlockedSource(); ui.backToStartPage() }
             )
 
             editSessionState?.let { session ->
@@ -801,7 +804,7 @@ fun PdfToolsScreen(
                             ui.savingEditor = EDITOR_EDIT_SESSION
                             viewModel.saveEditSession(Uri.parse(state.base), pending, name, state.locked, state.notes, editSession::write)
                         },
-                        onClosed = viewModel::forgetUnlockedSource,
+                        onClosed = { viewModel.forgetUnlockedSource(); ui.backToStartPage() },
                         onSaveToOriginal = original?.let { target ->
                             { state, pending ->
                                 ui.savingEditor = EDITOR_EDIT_SESSION
@@ -818,7 +821,7 @@ fun PdfToolsScreen(
             if (fillScanState.uri != null && ui.savingEditor != EDITOR_FILL_SCAN) {
                 FillScanEditor(
                     viewModel = fillScanViewModel,
-                    onDismiss = fillScanViewModel::close,
+                    onDismiss = { fillScanViewModel.close(); ui.backToStartPage() },
                     onConfirm = { source, entries -> ui.savingEditor = EDITOR_FILL_SCAN; viewModel.fillScannedForm(source, entries) }
                 )
             }
@@ -826,7 +829,7 @@ fun PdfToolsScreen(
             ui.straightenUri?.let { source ->
                 StraightenPagesEditor(
                     uri = source,
-                    onDismiss = { ui.straightenUri = null },
+                    onDismiss = { ui.straightenUri = null; ui.backToStartPage() },
                     onConfirm = { angles -> ui.straightenUri = null; viewModel.straightenPages(source, angles) }
                 )
             }
@@ -834,7 +837,7 @@ fun PdfToolsScreen(
                 BookmarksEditorPage(
                     state = bookmarksState,
                     actions = bookmarksViewModel.actions(),
-                    onDismiss = bookmarksViewModel::close,
+                    onDismiss = { bookmarksViewModel.close(); ui.backToStartPage() },
                     onSave = {
                         val source = bookmarksState.uri
                         if (source != null) {
@@ -1092,7 +1095,7 @@ fun PdfToolsScreen(
             if (ui.showExtractImagesPage && uri != null) {
                 ExtractImagesPage(
                     uri = uri,
-                    onDismiss = { ui.showExtractImagesPage = false; viewModel.forgetUnlockedSource() },
+                    onDismiss = { ui.showExtractImagesPage = false; viewModel.forgetUnlockedSource(); ui.backToStartPage() },
                     onConfirm = { ui.showExtractImagesPage = false; viewModel.extractImages(uri) },
                     onConfirmChosen = { dir, chosen -> ui.showExtractImagesPage = false; viewModel.saveChosenImages(uri, dir, chosen) }
                 )
@@ -1101,7 +1104,7 @@ fun PdfToolsScreen(
             if (ui.showRepairPage && uri != null) {
                 RepairPage(
                     uri = uri,
-                    onDismiss = { ui.showRepairPage = false },
+                    onDismiss = { ui.showRepairPage = false; ui.backToStartPage() },
                     onConfirm = { ui.showRepairPage = false; viewModel.repair(uri) }
                 )
             }
@@ -1110,7 +1113,7 @@ fun PdfToolsScreen(
                 optionsMemory.SaveableStateProvider("showPdfToImagesDialog") {
                     PdfToImagesDialog(
                         uri = uri,
-                        onDismiss = { ui.showPdfToImagesDialog = false; viewModel.forgetUnlockedSource() },
+                        onDismiss = { ui.showPdfToImagesDialog = false; viewModel.forgetUnlockedSource(); ui.backToStartPage() },
                         onConfirm = { format, pages, scale ->
                             ui.showPdfToImagesDialog = false
                             viewModel.pdfToImages(uri, format, pages, scale)
@@ -1122,7 +1125,7 @@ fun PdfToolsScreen(
             unlockNotice?.let { (noticeUri, protection) ->
                 val restricted = protection == PdfProtection.RESTRICTED_ONLY
                 AlertDialog(
-                    onDismissRequest = viewModel::clearUnlockNotice,
+                    onDismissRequest = { viewModel.clearUnlockNotice(); ui.backToStartPage() },
                     icon = { Icon(Icons.Default.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
                     title = { Text(stringResource(if (restricted) R.string.tools_unlock_no_open_password_title else R.string.tools_unlock_no_password_title)) },
                     text = {
@@ -1146,7 +1149,7 @@ fun PdfToolsScreen(
                                 viewModel.clearUnlockNotice()
                                 onOpenPdfViewer(noticeUri, pdfDocumentTitle)
                             }) { Text(stringResource(R.string.tools_view_pdf)) }
-                            TextButton(onClick = viewModel::clearUnlockNotice) { Text(stringResource(R.string.common_cancel)) }
+                            TextButton(onClick = { viewModel.clearUnlockNotice(); ui.backToStartPage() }) { Text(stringResource(R.string.common_cancel)) }
                         }
                     }
                 )
@@ -1186,7 +1189,7 @@ fun PdfToolsScreen(
                 key(request.attempt) {
                     SourcePasswordDialog(
                         request = request,
-                        onDismiss = { ui.repeatPending = null; viewModel.cancelSourcePassword() },
+                        onDismiss = { ui.repeatPending = null; viewModel.cancelSourcePassword(); ui.backToStartPage() },
                         onConfirm = viewModel::submitSourcePassword
                     )
                 }
@@ -1197,7 +1200,7 @@ fun PdfToolsScreen(
                     PdfToTextDialog(
                         uri = uri,
                         initialFormat = ui.pdfTextFormat,
-                        onDismiss = { ui.showPdfToTextDialog = false },
+                        onDismiss = { ui.showPdfToTextDialog = false; ui.backToStartPage() },
                         onConfirm = { format, script, oneSheet ->
                             ui.showPdfToTextDialog = false
                             viewModel.pdfToText(uri, format, script, oneSheet = oneSheet)
@@ -1210,7 +1213,7 @@ fun PdfToolsScreen(
                 optionsMemory.SaveableStateProvider("showOcrDialog") {
                     OcrScriptDialog(
                         uri = uri,
-                        onDismiss = { ui.showOcrDialog = false; viewModel.forgetUnlockedSource() },
+                        onDismiss = { ui.showOcrDialog = false; viewModel.forgetUnlockedSource(); ui.backToStartPage() },
                         onConfirm = { script ->
                             ui.showOcrDialog = false
                             viewModel.makeSearchable(uri, script)
@@ -1221,7 +1224,7 @@ fun PdfToolsScreen(
 
             formWithoutFields?.let { uri ->
                 AlertDialog(
-                    onDismissRequest = { viewModel.dismissFormWithoutFields() },
+                    onDismissRequest = { viewModel.dismissFormWithoutFields(); ui.backToStartPage() },
                     icon = { Icon(Icons.Default.EditNote, contentDescription = null) },
                     title = { Text(stringResource(R.string.tools_fill_no_fields_title)) },
                     text = { Text(stringResource(R.string.tools_fill_no_fields_body_scan)) },
@@ -1251,12 +1254,12 @@ fun PdfToolsScreen(
                     session = session,
                     onValueChange = viewModel::updateFormValue,
                     onSave = viewModel::saveForm,
-                    onClose = viewModel::closeForm
+                    onClose = { viewModel.closeForm(); ui.backToStartPage() }
                 )
             }
 
             blankPagesFound?.let { found ->
-                BlankPagesDialog(found = found, onDismiss = viewModel::clearBlankPages, onRemove = { ticked -> viewModel.removeBlankPages(found.copy(blankPages = ticked)) })
+                BlankPagesDialog(found = found, onDismiss = { viewModel.clearBlankPages(); ui.backToStartPage() }, onRemove = { ticked -> viewModel.removeBlankPages(found.copy(blankPages = ticked)) })
             }
 
             if (ui.showGreyscaleDialog && uri != null) {
@@ -1264,7 +1267,7 @@ fun PdfToolsScreen(
                     RecolourPdfPage(
                         uri = uri,
                         invert = false,
-                        onDismiss = { ui.showGreyscaleDialog = false; viewModel.forgetUnlockedSource() },
+                        onDismiss = { ui.showGreyscaleDialog = false; viewModel.forgetUnlockedSource(); ui.backToStartPage() },
                         onConfirm = { ui.showGreyscaleDialog = false; viewModel.greyscale(uri) }
                     )
                 }
@@ -1273,7 +1276,7 @@ fun PdfToolsScreen(
             if (ui.showRedactBoxesEditor && uri != null) {
                 RedactBoxesEditor(
                     uri = uri,
-                    onDismiss = { ui.showRedactBoxesEditor = false; viewModel.forgetUnlockedSource() },
+                    onDismiss = { ui.showRedactBoxesEditor = false; viewModel.forgetUnlockedSource(); ui.backToStartPage() },
                     onConfirm = { boxes -> ui.showRedactBoxesEditor = false; viewModel.redactBoxes(uri, boxes) }
                 )
             }
@@ -1282,7 +1285,7 @@ fun PdfToolsScreen(
                 optionsMemory.SaveableStateProvider("showNupDialog") {
                     NupDialog(
                         uri = uri,
-                        onDismiss = { ui.showNupDialog = false; viewModel.forgetUnlockedSource() },
+                        onDismiss = { ui.showNupDialog = false; viewModel.forgetUnlockedSource(); ui.backToStartPage() },
                         onConfirm = { perSheet -> ui.showNupDialog = false; viewModel.nup(uri, perSheet) }
                     )
                 }
@@ -1295,7 +1298,7 @@ fun PdfToolsScreen(
                     }
                     PdfAExportPage(
                         fileName = name,
-                        onDismiss = { ui.showPdfADialog = false },
+                        onDismiss = { ui.showPdfADialog = false; ui.backToStartPage() },
                         onConfirm = { ui.showPdfADialog = false; viewModel.exportPdfA(uri) }
                     )
                 }
@@ -1308,7 +1311,7 @@ fun PdfToolsScreen(
                         displayName = viewModel::displayName,
                         onPick = { slot -> ui.compareSlot = slot; compareSlotPicker.launchOrExplain(context, arrayOf("application/pdf")) },
                         onSwap = { ui.compareFiles = listOf(files.getOrNull(1), files.getOrNull(0)) },
-                        onDismiss = { ui.compareFiles = null },
+                        onDismiss = { ui.compareFiles = null; ui.backToStartPage() },
                         onConfirm = { original, changed, ignoreCase ->
                             ui.compareConfirmed(original, changed)
                             viewModel.forgetUnlockedSource()
@@ -1320,7 +1323,7 @@ fun PdfToolsScreen(
 
             if (ui.showTranslatePage && uri != null) {
                 optionsMemory.SaveableStateProvider("showTranslatePage") {
-                    TranslatePdfPage(uri = uri, onDismiss = { ui.showTranslatePage = false; viewModel.forgetUnlockedSource() })
+                    TranslatePdfPage(uri = uri, onDismiss = { ui.showTranslatePage = false; viewModel.forgetUnlockedSource(); ui.backToStartPage() })
                 }
             }
 
@@ -1328,7 +1331,7 @@ fun PdfToolsScreen(
                 optionsMemory.SaveableStateProvider("showSanitisePage") {
                     SanitisePdfPage(
                         uri = uri,
-                        onDismiss = { ui.showSanitisePage = false },
+                        onDismiss = { ui.showSanitisePage = false; ui.backToStartPage() },
                         onConfirm = { chosen -> ui.showSanitisePage = false; viewModel.sanitise(uri, chosen) }
                     )
                 }
@@ -1338,7 +1341,7 @@ fun PdfToolsScreen(
                 optionsMemory.SaveableStateProvider("showHeaderFooterDialog") {
                     HeaderFooterDialog(
                         uri = uri,
-                        onDismiss = { ui.showHeaderFooterDialog = false },
+                        onDismiss = { ui.showHeaderFooterDialog = false; ui.backToStartPage() },
                         onConfirm = { config -> ui.showHeaderFooterDialog = false; viewModel.headerFooter(uri, config) }
                     )
                 }
@@ -1348,7 +1351,7 @@ fun PdfToolsScreen(
                 optionsMemory.SaveableStateProvider("showCropPdfDialog") {
                     CropPdfDialog(
                         uri = uri,
-                        onDismiss = { ui.showCropPdfDialog = false },
+                        onDismiss = { ui.showCropPdfDialog = false; ui.backToStartPage() },
                         onConfirm = { options -> ui.showCropPdfDialog = false; viewModel.cropPdf(uri, options) },
                         onConfirmPlan = { plan -> ui.showCropPdfDialog = false; viewModel.cropPdfPlan(uri, plan) }
                     )
@@ -1359,7 +1362,7 @@ fun PdfToolsScreen(
                 optionsMemory.SaveableStateProvider("showRedactDialog") {
                     RedactDialog(
                         uri = uri,
-                        onDismiss = { ui.showRedactDialog = false },
+                        onDismiss = { ui.showRedactDialog = false; ui.backToStartPage() },
                         onConfirm = { terms, matchCase, wholeWords -> ui.showRedactDialog = false; viewModel.redact(uri, terms, matchCase, wholeWords) }
                     )
                 }
@@ -1370,7 +1373,7 @@ fun PdfToolsScreen(
                     RecolourPdfPage(
                         uri = uri,
                         invert = true,
-                        onDismiss = { ui.showInvertDialog = false; viewModel.forgetUnlockedSource() },
+                        onDismiss = { ui.showInvertDialog = false; viewModel.forgetUnlockedSource(); ui.backToStartPage() },
                         onConfirm = { ui.showInvertDialog = false; viewModel.invertColors(uri) }
                     )
                 }
@@ -1380,7 +1383,7 @@ fun PdfToolsScreen(
                 optionsMemory.SaveableStateProvider("showFlattenDialog") {
                     FlattenPage(
                         uri = uri,
-                        onDismiss = { ui.showFlattenDialog = false },
+                        onDismiss = { ui.showFlattenDialog = false; ui.backToStartPage() },
                         onConfirm = { ui.showFlattenDialog = false; viewModel.flatten(uri) }
                     )
                 }
@@ -1391,7 +1394,7 @@ fun PdfToolsScreen(
                 key(session.uri) {
                     FileInfoScreen(
                         session = session,
-                        onDismiss = viewModel::closeFileInfo,
+                        onDismiss = { viewModel.closeFileInfo(); ui.backToStartPage() },
                         onSave = { edit -> viewModel.saveFileInfo(session, edit) },
                         onExport = { json -> viewModel.exportFileInfo(session, json) },
                         onCheckSignatures = viewModel::checkSignaturesWithPassword
@@ -1418,7 +1421,7 @@ fun PdfToolsScreen(
                     uri = uri,
                     mode = ui.organizerMode,
                     onModeChange = { ui.organizerMode = it },
-                    onClose = { ui.showOrganizerSheet = false; viewModel.forgetUnlockedSource() },
+                    onClose = { ui.showOrganizerSheet = false; viewModel.forgetUnlockedSource(); ui.backToStartPage() },
                     onApply = { pageSpecs, extractedIndices, rotationsMap ->
                         ui.showOrganizerSheet = false
                         viewModel.organize(ui.organizerMode, uri, pageSpecs, extractedIndices, rotationsMap)

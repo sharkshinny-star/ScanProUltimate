@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Tool pages (W4-B), the rest of the tools: the button that names the job before a file is chosen, where the tool's name does not say it. -->
+    <string name="r6_tool_page_action_convert">PDF మార్చండి</string>
+    <string name="r6_tool_page_action_unlock">PDF అన్‌లాక్ చేయండి</string>
+    <string name="r6_tool_page_action_info">ఫైల్ సమాచారం చూపండి</string>
+</resources>

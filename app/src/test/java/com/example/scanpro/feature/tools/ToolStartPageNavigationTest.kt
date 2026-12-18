@@ -121,4 +121,48 @@ class ToolStartPageNavigationTest : RepositoryTestBase() {
         restored.backToStartPage()
         assertEquals("merge", restored.toolPageId)
     }
+
+    /** The tools moved to first pages later keep the way back: Cancel on their options, prompts and editors returns to the page. */
+    @Test fun cancelGoesBackToTheFirstPageForTheLaterTools() {
+        listOf("ocr", "greyscale", "redact", "organize", "unlock", "pdf_info", "compare", "sign", "translate", "pdf2text").forEach { id ->
+            assertTrue("$id has a first page", usesToolPage(id))
+            val ui = PdfToolsUiState().apply { selectedTool = id; toolPageId = id }
+            ui.startPageDone(id)                     // a file was chosen: the page gives way
+            assertNull(ui.toolPageId)
+            ui.backToStartPage()                      // Cancel on whatever opened
+            assertEquals(id, ui.toolPageId)
+            assertEquals(id, ui.selectedTool)
+        }
+    }
+
+    @Test fun aJobThatRunsEndsTheWayBackForLaterTools() {
+        val ui = PdfToolsUiState().apply { selectedTool = "flatten"; toolPageId = "flatten" }
+        ui.startPageDone("flatten")
+        ui.returnToolPage = null                     // what the screen does once the job is running
+        ui.backToStartPage()
+        assertNull(ui.toolPageId)
+    }
+
+    @Test fun aGoneFileOnALaterToolsPageIsSaidInsideItAndAReadableOneClosesIt() = runBlocking {
+        val viewModel = viewModel()
+        val ui = PdfToolsUiState().apply { selectedTool = "rotate"; toolPageId = "rotate" }
+        val gone = pick(File(context.cacheDir, "gone-since-the-list-was-made-2.pdf"))
+        assertTrue(chooseOnStartPage(ui, "rotate", listOf(gone)) { viewModel.checkRecent(it) }.isEmpty())
+        assertEquals("rotate", ui.toolPageId)
+        assertTrue(ui.showOnStartPage(viewModel.message.value!!))
+
+        val file = File(context.cacheDir, "readable-2.pdf").apply { writeText("%PDF-1.4") }
+        assertEquals(1, chooseOnStartPage(ui, "rotate", listOf(pick(file))) { true }.size)
+        assertNull(ui.toolPageId)
+        assertEquals("rotate", ui.returnToolPage)
+    }
+
+    @Test fun compareAndBatchNeedOneFileAndMergeTwo() {
+        assertEquals(2, minFilesFor("merge"))
+        assertEquals(1, minFilesFor("compare"))
+        assertEquals(1, minFilesFor("batch"))
+        assertEquals(PickKind.SEVERAL, pickKindFor("compare"))
+        assertEquals(PickKind.SEVERAL, pickKindFor("batch"))
+        assertEquals(PickKind.ONE_ANY_FILE, pickKindFor("pdf_info"))
+    }
 }
