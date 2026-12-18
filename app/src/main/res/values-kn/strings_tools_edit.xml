@@ -95,4 +95,13 @@
         <item quantity="one">%2$d ಪುಟದಲ್ಲಿ %1$d ಕ್ರಾಪ್ ಆಗುತ್ತದೆ</item>
         <item quantity="other">%2$d ಪುಟಗಳಲ್ಲಿ %1$d ಕ್ರಾಪ್ ಆಗುತ್ತವೆ</item>
     </plurals>
+    <string name="tools_room_shrunk">ಜಾಗ ಮಾಡಲು ಪುಟದ ವಿಷಯವನ್ನು %1$d%% ಚಿಕ್ಕದಾಗಿಸಲಾಗಿದೆ.</string>
+    <string name="tools_room_extended">ಜಾಗ ಮಾಡಲು ಪುಟಗಳನ್ನು %1$d pt ಉದ್ದ ಮಾಡಲಾಗಿದೆ.</string>
+    <string name="edit_hf_room_section">ಹೆಡರ್ ಮತ್ತು ಫುಟರ್‌ಗೆ ಜಾಗ</string>
+    <string name="edit_hf_room_auto">ಸ್ವಯಂ</string>
+    <string name="edit_hf_room_shrink">ಪುಟ ಚಿಕ್ಕದು ಮಾಡಿ</string>
+    <string name="edit_hf_room_margin">ಅಂಚು ಸೇರಿಸಿ</string>
+    <string name="edit_hf_room_overlay">ಮೇಲೆ ಮುದ್ರಿಸಿ</string>
+    <string name="edit_hf_room_hint">ಹೆಡರ್ ಅಥವಾ ಫುಟರ್ ಹೋಗುವ ಜಾಗದಲ್ಲಿ ಪುಟದಲ್ಲಿ ಈಗಾಗಲೇ ಪಠ್ಯವಿದ್ದರೆ, ಸ್ವಯಂ ಪುಟವನ್ನು ಸ್ವಲ್ಪ ಚಿಕ್ಕದಾಗಿಸುತ್ತದೆ (10% ವರೆಗೆ) ಅಥವಾ ಪುಟಕ್ಕೆ ಪಟ್ಟಿ ಸೇರಿಸುತ್ತದೆ. ಮೇಲೆ ಮುದ್ರಿಸಿ ಅದರ ಮೇಲೆಯೇ ಮುದ್ರಿಸುತ್ತದೆ.</string>
+    <string name="edit_hf_placeholders_more">{date} ಇಂದಿನ ದಿನಾಂಕವಾಗುತ್ತದೆ, {name} ಫೈಲ್ ಹೆಸರು.</string>
 </resources>

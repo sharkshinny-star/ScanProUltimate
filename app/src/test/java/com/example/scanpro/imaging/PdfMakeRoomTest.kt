@@ -1,0 +1,210 @@
+package com.example.scanpro.imaging
+
+import android.app.Application
+import android.content.Context
+import android.net.Uri
+import androidx.test.core.app.ApplicationProvider
+import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
+import com.tom_roush.pdfbox.pdmodel.PDDocument
+import com.tom_roush.pdfbox.pdmodel.PDPage
+import com.tom_roush.pdfbox.pdmodel.PDPageContentStream
+import com.tom_roush.pdfbox.pdmodel.common.PDRectangle
+import com.tom_roush.pdfbox.pdmodel.font.PDType1Font
+import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationLink
+import com.tom_roush.pdfbox.text.PDFTextStripper
+import com.tom_roush.pdfbox.text.TextPosition
+import java.io.File
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** "Make room": a header, footer or page number must not print over text the page already has. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], application = Application::class)
+class PdfMakeRoomTest {
+    private val context: Context = ApplicationProvider.getApplicationContext()
+    private lateinit var dir: File
+
+    @Before
+    fun setUp() {
+        PDFBoxResourceLoader.init(context)
+        dir = File(context.cacheDir, "room-test").apply { deleteRecursively(); mkdirs() }
+    }
+
+    /** A one-page A4 PDF with the line "ORIGFOOT ..." whose baseline is [y] points above the bottom, and a body line mid-page. */
+    private fun pdfWithLine(y: Float, link: Boolean = false): File {
+        val file = File(dir, "in-${System.nanoTime()}.pdf")
+        PDDocument().use { doc ->
+            val page = PDPage(PDRectangle.A4)
+            doc.addPage(page)
+            PDPageContentStream(doc, page).use { cs ->
+                cs.beginText(); cs.setFont(PDType1Font.HELVETICA, 10f); cs.newLineAtOffset(72f, 400f); cs.showText("BODYLINE in the middle"); cs.endText()
+                cs.beginText(); cs.setFont(PDType1Font.HELVETICA, 10f); cs.newLineAtOffset(72f, y); cs.showText("ORIGFOOT c. Additional platform charge of 20 per passenger"); cs.endText()
+            }
+            if (link) {
+                val l = PDAnnotationLink()
+                l.rectangle = PDRectangle(100f, 15f, 200f, 20f)
+                page.annotations = listOf(l)
+            }
+            doc.save(file)
+        }
+        return file
+    }
+
+    private class Line(val text: String, val x0: Float, val x1: Float, val top: Float, val bottom: Float) {
+        fun overlaps(o: Line) = x0 < o.x1 && o.x0 < x1 && top < o.bottom && o.top < bottom
+    }
+
+    private fun lines(file: File): List<Line> = PDDocument.load(file).use { doc ->
+        val out = ArrayList<Line>()
+        val s = object : PDFTextStripper() {
+            override fun writeString(string: String, textPositions: List<TextPosition>) {
+                val p = textPositions
+                out.add(Line(string, p.minOf { it.xDirAdj }, p.maxOf { it.xDirAdj + it.widthDirAdj }, p.minOf { it.yDirAdj - it.heightDir }, p.maxOf { it.yDirAdj }))
+            }
+        }
+        s.startPage = 1; s.endPage = 1
+        s.getText(doc)
+        out
+    }
+
+    private fun footer(config: PdfHeaderFooterTools.HeaderFooterConfig, input: File): File {
+        val out = File(dir, "out-${System.nanoTime()}.pdf")
+        runBlocking { PdfHeaderFooterTools.headerFooter(context, Uri.fromFile(input), config, out) }
+        return out
+    }
+
+    private fun Line.isOriginal() = text.contains("ORIGFOOT")
+    private fun mediaHeight(f: File) = PDDocument.load(f).use { it.getPage(0).mediaBox.height }
+    private fun mediaWidth(f: File) = PDDocument.load(f).use { it.getPage(0).mediaBox.width }
+
+    @Test
+    fun autoShrinksTheContentToClearTheFooterAndKeepsThePaperSize() {
+        val input = pdfWithLine(20f)
+        val before = lines(input).first { it.isOriginal() }
+        val out = footer(PdfHeaderFooterTools.HeaderFooterConfig(footerText = "FOOTERNEW"), input)
+        val all = lines(out)
+        val orig = all.first { it.isOriginal() }
+        val foot = all.first { it.text.contains("FOOTERNEW") }
+        val ratio = (orig.x1 - orig.x0) / (before.x1 - before.x0)
+        assertTrue("shrunk to $ratio", ratio < 0.995f && ratio >= 0.9f)
+        assertFalse("footer overlaps old text", foot.overlaps(orig))
+        assertEquals(PDRectangle.A4.height, mediaHeight(out), 0.01f)
+        assertEquals(PDRectangle.A4.width, mediaWidth(out), 0.01f)
+    }
+
+    @Test
+    fun moreThanTenPercentGrowsThePageInstead() {
+        // Margin mode always adds a strip; Auto does the same when more than 10 % would be needed (see the plan test).
+        val input = pdfWithLine(20f)
+        val before = lines(input).first { it.isOriginal() }
+        val config = PdfHeaderFooterTools.HeaderFooterConfig(footerText = "FOOTERNEW", roomMode = RoomMode.MARGIN)
+        val out = footer(config, input)
+        val all = lines(out)
+        val orig = all.first { it.isOriginal() }
+        val foot = all.first { it.text.contains("FOOTERNEW") }
+        assertTrue("page grew: ${mediaHeight(out)}", mediaHeight(out) > PDRectangle.A4.height + 10f)
+        assertEquals("content stays at 100 %", before.x1 - before.x0, orig.x1 - orig.x0, 0.05f)
+        assertFalse(foot.overlaps(orig))
+    }
+
+    @Test
+    fun autoFallsBackToAStripWhenMoreThanTenPercentIsNeeded() {
+        // A 200 pt tall page with text 20 pt from the bottom and a stamp zone reaching 50 pt in: 57 % would be needed.
+        val page = PageRoomInput(200f, listOf(SeenBox(170f, 180f)), null, Zone(20f, 50f))
+        val plan = PdfMakeRoom.plan(RoomMode.AUTO, listOf(page))
+        assertFalse(plan.shrinks)
+        assertEquals(54f - 20f, plan.extendBottomPt, 0.01f)
+        assertEquals(0f, plan.extendTopPt, 0.01f)
+        // A 5 % need shrinks, and Overlay never moves anything.
+        val small = PageRoomInput(842f, listOf(SeenBox(810f, 822f)), null, Zone(10f, 34f))
+        assertTrue(PdfMakeRoom.plan(RoomMode.AUTO, listOf(small)).shrinks)
+        assertFalse(PdfMakeRoom.plan(RoomMode.OVERLAY, listOf(page)).any)
+    }
+
+    @Test
+    fun overlayKeepsTheOldBehaviour() {
+        val input = pdfWithLine(20f)
+        val before = lines(input).first { it.isOriginal() }
+        val out = footer(PdfHeaderFooterTools.HeaderFooterConfig(footerText = "FOOTERNEW", roomMode = RoomMode.OVERLAY), input)
+        val all = lines(out)
+        val orig = all.first { it.isOriginal() }
+        assertEquals(before.x1 - before.x0, orig.x1 - orig.x0, 0.05f)
+        assertEquals(before.bottom, orig.bottom, 0.05f)
+        assertEquals(PDRectangle.A4.height, mediaHeight(out), 0.01f)
+        assertTrue("overlay does overlap", all.first { it.text.contains("FOOTERNEW") }.overlaps(orig))
+    }
+
+    @Test
+    fun aFreeBandChangesNothingExceptTheFooter() {
+        val input = pdfWithLine(300f)
+        val before = lines(input).first { it.isOriginal() }
+        val out = footer(PdfHeaderFooterTools.HeaderFooterConfig(footerText = "FOOTERNEW"), input)
+        val orig = lines(out).first { it.isOriginal() }
+        assertEquals(before.x1 - before.x0, orig.x1 - orig.x0, 0.05f)
+        assertEquals(before.bottom, orig.bottom, 0.05f)
+        assertEquals(PDRectangle.A4.height, mediaHeight(out), 0.01f)
+    }
+
+    @Test
+    fun linkRectanglesFollowTheScale() {
+        val input = pdfWithLine(20f, link = true)
+        val before = lines(input).first { it.isOriginal() }
+        val out = footer(PdfHeaderFooterTools.HeaderFooterConfig(footerText = "FOOTERNEW"), input)
+        val s = (lines(out).first { it.isOriginal() }.let { it.x1 - it.x0 }) / (before.x1 - before.x0)
+        PDDocument.load(out).use { doc ->
+            val rect = doc.getPage(0).annotations.single().rectangle
+            val cx = PDRectangle.A4.width / 2f
+            val cy = PDRectangle.A4.height / 2f
+            assertEquals(cx * (1 - s) + 100f * s, rect.lowerLeftX, 0.2f)
+            assertEquals(cy * (1 - s) + 15f * s, rect.lowerLeftY, 0.2f)
+            assertEquals(200f * s, rect.width, 0.2f)
+        }
+    }
+
+    @Test
+    fun pageNumbersAtTheBottomDoNotOverlapAnExistingFooterLine() {
+        val input = pdfWithLine(20f)
+        val out = File(dir, "pn.pdf")
+        runBlocking { PdfToolsEngine.addPageNumbers(context, Uri.fromFile(input), PageNumbersConfig(format = PageNumberFormat.SIMPLE), out) }
+        val all = lines(out)
+        val orig = all.first { it.isOriginal() }
+        val number = all.first { !it.isOriginal() && !it.text.contains("BODYLINE") }
+        assertFalse("number overlaps old footer", number.overlaps(orig))
+        assertEquals(PDRectangle.A4.height, mediaHeight(out), 0.01f)
+    }
+
+    @Test
+    fun theSameScaleApplyToEveryPageWhenOneNeedsIt() {
+        val a = pdfWithLine(20f)
+        val b = pdfWithLine(300f)
+        val merged = File(dir, "two.pdf")
+        PDDocument().use { doc ->
+            for (f in listOf(a, b)) PDDocument.load(f).use { src -> doc.importPage(src.getPage(0)) }
+            doc.save(merged)
+        }
+        val out = footer(PdfHeaderFooterTools.HeaderFooterConfig(footerText = "FOOTERNEW"), merged)
+        PDDocument.load(out).use { doc ->
+            fun width(index: Int): Float {
+                var w = 0f
+                val s = object : PDFTextStripper() {
+                    override fun writeString(string: String, textPositions: List<TextPosition>) {
+                        if (string.contains("ORIGFOOT")) w = textPositions.maxOf { it.xDirAdj + it.widthDirAdj } - textPositions.minOf { it.xDirAdj }
+                    }
+                }
+                s.startPage = index + 1; s.endPage = index + 1
+                s.getText(doc)
+                return w
+            }
+            assertEquals(width(0), width(1), 0.05f)
+        }
+    }
+}

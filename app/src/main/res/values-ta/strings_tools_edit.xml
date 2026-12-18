@@ -95,4 +95,13 @@
         <item quantity="one">%2$d பக்கத்தில் %1$d செதுக்கப்படும்</item>
         <item quantity="other">%2$d பக்கங்களில் %1$d செதுக்கப்படும்</item>
     </plurals>
+    <string name="tools_room_shrunk">இடம் உருவாக்க பக்க உள்ளடக்கம் %1$d%% சிறிதாக்கப்பட்டது.</string>
+    <string name="tools_room_extended">இடம் உருவாக்க பக்கங்கள் %1$d pt நீளமாக்கப்பட்டன.</string>
+    <string name="edit_hf_room_section">தலைப்பு, அடிக்குறிப்புக்கான இடம்</string>
+    <string name="edit_hf_room_auto">தானியங்கி</string>
+    <string name="edit_hf_room_shrink">பக்கத்தைச் சிறிதாக்கு</string>
+    <string name="edit_hf_room_margin">ஓரம் சேர்</string>
+    <string name="edit_hf_room_overlay">மேலே அச்சிடு</string>
+    <string name="edit_hf_room_hint">தலைப்பு அல்லது அடிக்குறிப்பு வரும் இடத்தில் பக்கத்தில் ஏற்கெனவே உரை இருந்தால், தானியங்கி பக்கத்தைச் சிறிது சிறிதாக்கும் (10% வரை) அல்லது பக்கத்தில் ஒரு பட்டையைச் சேர்க்கும். மேலே அச்சிடு அதன் மீதே அச்சிடும்.</string>
+    <string name="edit_hf_placeholders_more">{date} இன்றைய தேதியாகும், {name} கோப்பின் பெயர்.</string>
 </resources>

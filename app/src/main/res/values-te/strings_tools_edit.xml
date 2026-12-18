@@ -95,4 +95,13 @@
         <item quantity="one">%2$d పేజీలో %1$d క్రాప్ అవుతుంది</item>
         <item quantity="other">%2$d పేజీలలో %1$d క్రాప్ అవుతాయి</item>
     </plurals>
+    <string name="tools_room_shrunk">స్థలం కోసం పేజీ కంటెంట్ %1$d%% చిన్నదైంది.</string>
+    <string name="tools_room_extended">స్థలం కోసం పేజీలు %1$d pt పొడవయ్యాయి.</string>
+    <string name="edit_hf_room_section">హెడర్, ఫుటర్ కోసం స్థలం</string>
+    <string name="edit_hf_room_auto">ఆటో</string>
+    <string name="edit_hf_room_shrink">పేజీ చిన్నది చేయి</string>
+    <string name="edit_hf_room_margin">మార్జిన్ జోడించు</string>
+    <string name="edit_hf_room_overlay">పైన ముద్రించు</string>
+    <string name="edit_hf_room_hint">హెడర్ లేదా ఫుటర్ వెళ్లే చోట పేజీలో ఇప్పటికే వచనం ఉంటే, ఆటో పేజీని కొద్దిగా చిన్నది చేస్తుంది (10% వరకు) లేదా పేజీకి ఒక పట్టీ జోడిస్తుంది. పైన ముద్రించు దానిపైనే ముద్రిస్తుంది.</string>
+    <string name="edit_hf_placeholders_more">{date} నేటి తేదీ అవుతుంది, {name} ఫైల్ పేరు.</string>
 </resources>

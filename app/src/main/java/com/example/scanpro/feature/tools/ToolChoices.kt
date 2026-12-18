@@ -96,6 +96,7 @@ internal const val PREF_HF_FOOTER = "header_footer_footer"
 internal const val PREF_HF_ALIGN = "header_footer_align"
 internal const val PREF_HF_SKIP_FIRST = "header_footer_skip_first"
 internal const val PREF_HF_SIZE = "header_footer_size"
+internal const val PREF_HF_ROOM = "header_footer_room"
 internal const val PREF_MERGE_INTERLEAVE = "merge_interleave"
 internal const val PREF_MERGE_REVERSE = "merge_reverse_second"
 

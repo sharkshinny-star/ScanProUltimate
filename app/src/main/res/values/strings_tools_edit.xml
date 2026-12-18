@@ -95,4 +95,13 @@
         <item quantity="one">%1$d signature or text</item>
         <item quantity="other">%1$d signatures or texts</item>
     </plurals>
+    <string name="tools_room_shrunk">Page content was made %1$d%% smaller to make room.</string>
+    <string name="tools_room_extended">Pages were made %1$d pt taller to make room.</string>
+    <string name="edit_hf_room_section">Space for header and footer</string>
+    <string name="edit_hf_room_auto">Auto</string>
+    <string name="edit_hf_room_shrink">Shrink page</string>
+    <string name="edit_hf_room_margin">Add margin</string>
+    <string name="edit_hf_room_overlay">Overlay</string>
+    <string name="edit_hf_room_hint">If the page already has text where the header or footer goes, Auto shrinks the page a little (up to 10%), or adds a strip to the page. Overlay prints over it.</string>
+    <string name="edit_hf_placeholders_more">{date} becomes today\'s date, {name} the file name.</string>
 </resources>

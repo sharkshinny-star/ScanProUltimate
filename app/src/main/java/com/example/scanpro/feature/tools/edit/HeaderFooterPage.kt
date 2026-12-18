@@ -16,6 +16,7 @@ import com.example.scanpro.feature.tools.PREF_HF_FOOTER
 import com.example.scanpro.feature.tools.PREF_HF_ALIGN
 import com.example.scanpro.feature.tools.PREF_HF_SKIP_FIRST
 import com.example.scanpro.feature.tools.PREF_HF_SIZE
+import com.example.scanpro.feature.tools.PREF_HF_ROOM
 import com.example.scanpro.feature.tools.readToolBool
 import com.example.scanpro.feature.tools.readToolFloat
 import com.example.scanpro.feature.tools.saveToolBool
@@ -58,11 +59,37 @@ import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
 import com.example.scanpro.imaging.PdfHeaderFooterTools
 import com.example.scanpro.imaging.PdfTextImage
+import com.example.scanpro.imaging.RoomMode
+import com.example.scanpro.imaging.RoomPlan
+import androidx.compose.runtime.produceState
+import kotlinx.coroutines.delay
+import androidx.compose.ui.graphics.Color
 import com.tom_roush.pdfbox.pdmodel.font.PDType1Font
 import kotlin.math.roundToInt
 
 /** The text sizes offered, in points; the tool's default is the middle one. */
 private val HF_SIZES = listOf(8f, 10f, 13f)
+
+/** "Space for header/footer": what to do when the page already has text where the line goes. Wraps on narrow screens. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun HeaderFooterRoomRow(selected: RoomMode, onSelect: (RoomMode) -> Unit) {
+    val labels = listOf(
+        RoomMode.AUTO to stringResource(R.string.edit_hf_room_auto),
+        RoomMode.SHRINK to stringResource(R.string.edit_hf_room_shrink),
+        RoomMode.MARGIN to stringResource(R.string.edit_hf_room_margin),
+        RoomMode.OVERLAY to stringResource(R.string.edit_hf_room_overlay)
+    )
+    androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(stringResource(R.string.edit_hf_room_section), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
+            labels.forEach { (mode, label) ->
+                FilterChip(selected = selected == mode, onClick = { onSelect(mode) }, label = { Text(label, maxLines = 1) })
+            }
+        }
+        ToolHint(stringResource(R.string.edit_hf_room_hint))
+    }
+}
 
 /** One header or footer line on the first page, as the tool will place it (display points, top-left origin). */
 internal class PlacedLine(val text: String, val sizePt: Float, val xPt: Float, val baselinePt: Float, val widthPt: Float, val picture: Boolean)
@@ -71,12 +98,12 @@ internal class PlacedLine(val text: String, val sizePt: Float, val xPt: Float, v
  * Where [raw] lands on a page [seenWidth] × [seenHeight] points as shown: the same substitution, font, shrink-to-fit
  * and placement the tool uses ([PdfHeaderFooterTools.edgeStamp] works in this same "as shown" space).
  */
-internal fun placeLine(raw: String, top: Boolean, config: PdfHeaderFooterTools.HeaderFooterConfig, seenWidth: Float, seenHeight: Float, page: Int, total: Int): PlacedLine? {
+internal fun placeLine(raw: String, top: Boolean, config: PdfHeaderFooterTools.HeaderFooterConfig, seenWidth: Float, seenHeight: Float, page: Int, total: Int, sizedForHeight: Float = seenHeight): PlacedLine? {
     if (raw.isBlank()) return null
-    val text = PdfHeaderFooterTools.substitute(raw.trim(), page, total)
+    val text = PdfHeaderFooterTools.substitute(raw.trim(), page, total, PdfHeaderFooterTools.todayText(), "{name}")
     val font = PDType1Font.HELVETICA
     // Grown with the page as the tool does it (A03), from the same function.
-    val (fontSize, margin) = PdfHeaderFooterTools.sizeAndMargin(config, seenWidth, seenHeight)
+    val (fontSize, margin) = PdfHeaderFooterTools.sizeAndMargin(config, seenWidth, sizedForHeight)
     val encodable = PdfTextImage.canEncode(font, text)
     fun widthAt(size: Float) = if (encodable) font.getStringWidth(text) / 1000f * size else PdfTextImage.widthPt(text, size, bold = false)
     val size = PdfHeaderFooterTools.fittedFontSize(fontSize, widthAt(fontSize), seenWidth - 2f * margin)
@@ -114,8 +141,10 @@ internal fun HeaderFooterDialog(uri: Uri, onDismiss: () -> Unit, onConfirm: (Pdf
     var align by rememberSaveable { mutableStateOf(startAlign) }
     var skipFirst by rememberSaveable { mutableStateOf(startSkip) }
     var sizePt by rememberSaveable { mutableFloatStateOf(startSize) }
+    val startRoom = remember { RoomMode.entries.firstOrNull { it.name == prefs.getString(PREF_HF_ROOM, null) } ?: RoomMode.AUTO }
+    var room by rememberSaveable { mutableStateOf(startRoom) }
     // Back or Close after changing the text or style asks before throwing it away, as the other editors do.
-    val changed = header != startHeader || footer != startFooter || align != startAlign || skipFirst != startSkip || sizePt != startSize
+    val changed = header != startHeader || footer != startFooter || align != startAlign || skipFirst != startSkip || sizePt != startSize || room != startRoom
     var confirmClose by rememberSaveable { mutableStateOf(false) }
     val requestClose = { if (changed) confirmClose = true else onDismiss() }
     if (confirmClose) {
@@ -126,20 +155,30 @@ internal fun HeaderFooterDialog(uri: Uri, onDismiss: () -> Unit, onConfirm: (Pdf
         footerText = footer,
         align = PdfHeaderFooterTools.Align.valueOf(align),
         fontSizePt = sizePt,
-        skipFirstPage = skipFirst
+        skipFirstPage = skipFirst,
+        roomMode = room
     )
     val facts by rememberPdfFacts(uri)
     val f = facts
     val pages = f?.pageCount
     val widthPt = f?.pageWidthPt?.toFloat() ?: 0f
     val heightPt = f?.pageHeightPt?.toFloat() ?: 0f
+    // Whether existing text is in the way, and what making room does about it (the same plan the tool will use).
+    val plan by produceState<RoomPlan?>(null, uri, config) {
+        value = null
+        if (!config.hasAny || config.roomMode == RoomMode.OVERLAY) { value = RoomPlan(); return@produceState }
+        delay(300)
+        value = PdfHeaderFooterTools.planRoom(context, uri, config)
+    }
+    val roomPlan = plan ?: RoomPlan()
+    val newHeight = heightPt + roomPlan.extendTopPt + roomPlan.extendBottomPt
     // Placed with Helvetica's widths, which waited for PDFBox's fonts to load on the first keystroke; until they have
     // loaded (see rememberWithStandardFonts) nothing is drawn.
-    val lines = rememberWithStandardFonts<List<PlacedLine>>(listOf(config, widthPt, heightPt, pages), fallback = emptyList()) {
+    val lines = rememberWithStandardFonts<List<PlacedLine>>(listOf(config, widthPt, heightPt, pages, roomPlan), fallback = emptyList()) {
         if (widthPt <= 0f || heightPt <= 0f) emptyList()
         else listOfNotNull(
-            placeLine(config.headerText, true, config, widthPt, heightPt, 1, pages ?: 1),
-            placeLine(config.footerText, false, config, widthPt, heightPt, 1, pages ?: 1)
+            placeLine(config.headerText, true, config, widthPt, newHeight, 1, pages ?: 1, sizedForHeight = heightPt),
+            placeLine(config.footerText, false, config, widthPt, newHeight, 1, pages ?: 1, sizedForHeight = heightPt)
         )
     }
     val onlyPageSkipped = skipFirst && pages == 1
@@ -158,6 +197,7 @@ internal fun HeaderFooterDialog(uri: Uri, onDismiss: () -> Unit, onConfirm: (Pdf
             prefs.putString(PREF_HF_HEADER, config.headerText)
             prefs.putString(PREF_HF_FOOTER, config.footerText)
             prefs.putString(PREF_HF_ALIGN, config.align.name)
+            prefs.putString(PREF_HF_ROOM, config.roomMode.name)
             saveToolBool(context, PREF_HF_SKIP_FIRST, config.skipFirstPage)
             saveToolFloat(context, PREF_HF_SIZE, config.fontSizePt)
             onConfirm(config)
@@ -175,8 +215,23 @@ internal fun HeaderFooterDialog(uri: Uri, onDismiss: () -> Unit, onConfirm: (Pdf
     ) {
         PickedFileRow(uri)
         val ink = remember { Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.SANS_SERIF; color = 0xFF404040.toInt() } }
+        val first = f?.firstPage
         val marks: (DrawScope.(Rect) -> Unit)? = if (lines.isEmpty() || skipFirst || widthPt <= 0f) null else fun DrawScope.(page: Rect) {
-            val s = page.width / widthPt
+            // The paper as it will be: the page content smaller, or the page taller, before the lines go on.
+            var s = page.width / widthPt
+            var left = page.left
+            if (roomPlan.any && first != null) {
+                s = if (roomPlan.extends) page.height / newHeight else s * roomPlan.scale
+                val contentW = widthPt * s
+                val contentH = heightPt * s
+                val x = page.left + (page.width - contentW) / 2f
+                val y = if (roomPlan.extends) page.top + roomPlan.extendTopPt * s else page.top + (page.height - contentH) / 2f
+                drawRect(Color.White, page.topLeft, page.size)
+                drawIntoCanvas { it.nativeCanvas.drawBitmap(first, null, android.graphics.RectF(x, y, x + contentW, y + contentH), null) }
+                // Lines are placed on the new paper: its size is the content's, or the content's plus the strip.
+                if (roomPlan.shrinks) s = page.width / widthPt
+                left = if (roomPlan.extends) x else page.left
+            }
             drawIntoCanvas { canvas ->
                 lines.forEach { line ->
                     ink.textScaleX = 1f
@@ -184,12 +239,14 @@ internal fun HeaderFooterDialog(uri: Uri, onDismiss: () -> Unit, onConfirm: (Pdf
                     val measured = ink.measureText(line.text)
                     // Stretched to the width Helvetica gives it in the PDF, so the preview is as wide as the result.
                     if (measured > 0f && !line.picture) ink.textScaleX = (line.widthPt * s / measured).coerceIn(0.6f, 1.6f)
-                    canvas.nativeCanvas.drawText(line.text, page.left + line.xPt * s, page.top + line.baselinePt * s, ink)
+                    canvas.nativeCanvas.drawText(line.text, left + line.xPt * s, page.top + line.baselinePt * s, ink)
                 }
             }
         }
         PdfResultPreview(f, result = marks)
         if (skipFirst && config.hasAny && !onlyPageSkipped) ToolHint(stringResource(R.string.edit_hf_first_skipped))
+        if (plan != null && roomPlan.shrinks) ImageToolNotice(stringResource(R.string.tools_room_shrunk, ((1f - roomPlan.scale) * 100f).roundToInt().coerceAtLeast(1)))
+        else if (plan != null && roomPlan.extends) ImageToolNotice(stringResource(R.string.tools_room_extended, kotlin.math.ceil(roomPlan.extendPt).toInt()))
         if (shrunk != null) ImageToolNotice(stringResource(R.string.edit_hf_shrunk, shrunk.roundToInt().coerceAtLeast(1)))
 
         ToolSection(stringResource(R.string.edit_hf_section_text)) {
@@ -207,7 +264,7 @@ internal fun HeaderFooterDialog(uri: Uri, onDismiss: () -> Unit, onConfirm: (Pdf
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
-            ToolHint(stringResource(R.string.tools_hf_placeholders_hint))
+            ToolHint(stringResource(R.string.tools_hf_placeholders_hint) + " " + stringResource(R.string.edit_hf_placeholders_more))
             Text(stringResource(R.string.edit_hf_quick_footer), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 listOf(stringResource(R.string.edit_hf_quick_page_of), "{page} / {total}", "{page}").forEach { pattern ->
@@ -237,6 +294,7 @@ internal fun HeaderFooterDialog(uri: Uri, onDismiss: () -> Unit, onConfirm: (Pdf
                     selected = sizePt,
                     onSelect = { sizePt = it }
                 )
+                HeaderFooterRoomRow(room) { room = it }
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier

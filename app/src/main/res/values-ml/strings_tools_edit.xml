@@ -95,4 +95,13 @@
         <item quantity="one">%2$d പേജിൽ %1$d ക്രോപ്പ് ചെയ്യും</item>
         <item quantity="other">%2$d പേജുകളിൽ %1$d എണ്ണം ക്രോപ്പ് ചെയ്യും</item>
     </plurals>
+    <string name="tools_room_shrunk">ഇടം ഉണ്ടാക്കാൻ പേജ് ഉള്ളടക്കം %1$d%% ചെറുതാക്കി.</string>
+    <string name="tools_room_extended">ഇടം ഉണ്ടാക്കാൻ പേജുകൾ %1$d pt നീളം കൂട്ടി.</string>
+    <string name="edit_hf_room_section">ഹെഡറിനും ഫൂട്ടറിനും സ്ഥലം</string>
+    <string name="edit_hf_room_auto">ഓട്ടോ</string>
+    <string name="edit_hf_room_shrink">പേജ് ചെറുതാക്കുക</string>
+    <string name="edit_hf_room_margin">മാർജിൻ ചേർക്കുക</string>
+    <string name="edit_hf_room_overlay">മുകളിൽ അച്ചടിക്കുക</string>
+    <string name="edit_hf_room_hint">ഹെഡറോ ഫൂട്ടറോ വരുന്നിടത്ത് പേജിൽ ഇതിനകം ടെക്സ്റ്റ് ഉണ്ടെങ്കിൽ, ഓട്ടോ പേജ് അല്പം ചെറുതാക്കും (10% വരെ) അല്ലെങ്കിൽ പേജിൽ ഒരു സ്ട്രിപ്പ് ചേർക്കും. മുകളിൽ അച്ചടിക്കുക അതിന് മുകളിൽത്തന്നെ അച്ചടിക്കും.</string>
+    <string name="edit_hf_placeholders_more">{date} ഇന്നത്തെ തീയതിയാകും, {name} ഫയലിന്റെ പേര്.</string>
 </resources>

@@ -218,7 +218,9 @@ object PdfHeaderFooterTools {
         val align: Align = Align.CENTER,
         val fontSizePt: Float = 10f,
         val marginPt: Float = 24f,
-        val skipFirstPage: Boolean = false
+        val skipFirstPage: Boolean = false,
+        /** What to do when the page already has text where the header or footer goes (see [RoomMode]). */
+        val roomMode: RoomMode = RoomMode.AUTO
     ) {
         val hasAny: Boolean get() = headerText.isNotBlank() || footerText.isNotBlank()
     }
@@ -239,8 +241,54 @@ object PdfHeaderFooterTools {
         if (widthAtSize <= 0f || widthAtSize <= available) fontSize
         else (fontSize * available / widthAtSize).coerceIn(MIN_FONT_SIZE_PT, fontSize)
 
-    internal fun substitute(text: String, page: Int, total: Int): String =
+    internal fun substitute(text: String, page: Int, total: Int, date: String = "", name: String = ""): String =
         text.replace("{page}", page.toString()).replace("{total}", total.toString())
+            .replace("{date}", date).replace("{name}", name)
+
+    /** Today's date in the phone's format, for `{date}`. */
+    internal fun todayText(): String = java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(java.util.Date())
+
+    /** What [prepareRoom] works out: the plan for the document and, per stamped page, the text size and margin chosen for the page as it was. */
+    internal class RoomPrep(val plan: RoomPlan, val sizes: Map<Int, Pair<Float, Float>>)
+
+    /**
+     * Takes out this tool's earlier lines from the pages to be stamped, then finds out whether the text already on them
+     * collides with the new header or footer, and what [PdfMakeRoom] would do about it. Nothing is moved here.
+     */
+    internal fun prepareRoom(doc: PDDocument, config: HeaderFooterConfig): RoomPrep {
+        val sizes = HashMap<Int, Pair<Float, Float>>()
+        val inputs = ArrayList<PageRoomInput>()
+        for (i in 0 until doc.numberOfPages) {
+            if (config.skipFirstPage && i == 0) continue
+            val page = doc.getPage(i)
+            PdfStampTools.removeEdgeStamps(doc, page, header = config.headerText.isNotBlank(), footer = config.footerText.isNotBlank())
+            val box = page.cropBox
+            val (seenW, seenH) = WatermarkGeometry.seenSize(box.width, box.height, page.rotation)
+            val (fontSize, margin) = sizeAndMargin(config, seenW, seenH)
+            sizes[i] = fontSize to margin
+            if (config.roomMode == RoomMode.OVERLAY) continue
+            val zone = PdfMakeRoom.zone(margin, fontSize)
+            inputs.add(
+                PageRoomInput(
+                    seenH, PdfMakeRoom.textBoxes(doc, i),
+                    if (config.headerText.isNotBlank()) zone else null,
+                    if (config.footerText.isNotBlank()) zone else null
+                )
+            )
+        }
+        return RoomPrep(PdfMakeRoom.plan(config.roomMode, inputs), sizes)
+    }
+
+    /** The plan the PDF at [inputUri] would get (read only), for the screen's notice and preview. Null if it cannot be read. */
+    suspend fun planRoom(context: Context, inputUri: Uri, config: HeaderFooterConfig, password: String = ""): RoomPlan? = withContext(BackgroundWork.tools) {
+        if (!config.hasAny || config.roomMode == RoomMode.OVERLAY) return@withContext RoomPlan()
+        val temp = PdfToolsEngine.copyUriToTemp(context, inputUri, "hf_plan_${UUID.randomUUID()}.pdf")
+        try {
+            PdfToolsEngine.openPdf(temp, password).use { doc -> runCatching { prepareRoom(doc, config).plan }.getOrNull() }
+        } finally {
+            temp.delete()
+        }
+    }
 
     /** Where the text's baseline starts, in page coordinates, upright for the reader whatever the page's /Rotate. */
     internal fun edgeStamp(
@@ -278,9 +326,16 @@ object PdfHeaderFooterTools {
             val stamped: Int
             val total: Int
             val longPages: Int
+            val roomPlan: RoomPlan
+            val dateText = todayText()
+            val nameText = PdfToolsEngine.sourceBaseName(context, inputUri, "")
             PdfToolsEngine.openPdf(temp, password).use { doc ->
                 total = doc.numberOfPages
                 userRequire(total > 0, R.string.tools_err_no_pages)
+                // Text already where the lines go is moved out of the way first ("make room"), the same for every page.
+                val prep = prepareRoom(doc, config)
+                roomPlan = prep.plan
+                if (roomPlan.any) for (i in 0 until total) if (!(config.skipFirstPage && i == 0)) PdfMakeRoom.apply(doc, doc.getPage(i), roomPlan)
                 val font = PDType1Font.HELVETICA
                 // Size and margin are chosen for A4; each page gets them grown or shrunk to its own size (A03).
                 var count = 0
@@ -295,18 +350,16 @@ object PdfHeaderFooterTools {
                     if (config.skipFirstPage && i == 0) continue
                     val page = doc.getPage(i)
                     val box = page.cropBox
-                    val (seenWidth, seenHeight) = WatermarkGeometry.seenSize(box.width, box.height, page.rotation)
-                    val (fontSize, margin) = sizeAndMargin(config, seenWidth, seenHeight)
+                    val (seenWidth, _) = WatermarkGeometry.seenSize(box.width, box.height, page.rotation)
+                    // Chosen for the page as it was, before a strip was added to it.
+                    val (fontSize, margin) = prep.sizes.getValue(i)
                     var overflows = false
-                    // A header or footer this tool added before is replaced, not printed over (A07); only the edge
-                    // being written now, so adding a footer later keeps the header.
-                    PdfStampTools.removeEdgeStamps(doc, page, header = config.headerText.isNotBlank(), footer = config.footerText.isNotBlank())
                     PDPageContentStream(doc, page, PDPageContentStream.AppendMode.APPEND, true, true).use { cs ->
                         cs.setNonStrokingColor(0.25f, 0.25f, 0.25f)
                         for (top in listOf(true, false)) {
                             val raw = if (top) config.headerText else config.footerText
                             if (raw.isBlank()) continue
-                            val text = substitute(raw.trim(), i + 1, total)
+                            val text = substitute(raw.trim(), i + 1, total, dateText, nameText)
                             // Text Helvetica cannot write (Hindi, Tamil, ...) goes on as a picture of the text, the
                             // way the Watermark tool does. Pages with the same words share one picture; {page}
                             // makes the words, and so the picture, differ from page to page.
@@ -355,7 +408,9 @@ object PdfHeaderFooterTools {
                 originalSizeBytes = temp.length(),
                 outputSizeBytes = outputFile.length(),
                 message = AppStrings.plural(R.plurals.tools_hf_done, stamped, stamped) +
-                    if (longPages > 0) " " + AppStrings.plural(R.plurals.tools_hf_too_long, longPages, longPages) else ""
+                    (if (longPages > 0) " " + AppStrings.plural(R.plurals.tools_hf_too_long, longPages, longPages) else "") +
+                    (if (roomPlan.shrinks) " " + AppStrings.get(R.string.tools_room_shrunk, ((1f - roomPlan.scale) * 100f).toInt().coerceAtLeast(1))
+                    else if (roomPlan.extends) " " + AppStrings.get(R.string.tools_room_extended, Math.ceil(roomPlan.extendPt.toDouble()).toInt()) else "")
             )
         } catch (error: Throwable) {
             outputFile.delete()

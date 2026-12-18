@@ -308,6 +308,8 @@ data class PageNumbersConfig(
     val bates: BatesConfig? = null,
     /** Writes the "Page N of M" format in the app's language; the caller passes it in because the engine runs off the UI thread. Null is English. */
     val pageOf: ((Int, Int) -> String)? = null,
+    /** What to do when the page already has text where the number goes (see [RoomMode]); the Top or Bottom positions only. */
+    val roomMode: RoomMode = RoomMode.AUTO,
 )
 
 /**

@@ -1123,6 +1123,7 @@ object PdfToolsEngine {
         val tempFile = copyUriToTemp(context, inputUri, "num_in_${UUID.randomUUID()}.pdf")
         try {
             val originalSize = tempFile.length()
+            var roomUsed = RoomPlan()
             val (totalPages, numberedCount) = openPdf(tempFile, password).use { doc ->
                 val totalPages = doc.numberOfPages
                 userRequire(totalPages > 0, R.string.tools_err_no_pages)
@@ -1137,6 +1138,24 @@ object PdfToolsEngine {
                 val green = ((config.colourArgb shr 8) and 0xFF) / 255f
                 val blue = (config.colourArgb and 0xFF) / 255f
                 val baseMargin = config.marginPt.coerceIn(12f, 100f)
+
+                // Text already where the numbers go is moved out of the way first ("make room"), the same for every page.
+                val atTop = config.position.name.startsWith("TOP")
+                val grows = HashMap<Int, Float>()
+                val roomInputs = ArrayList<PageRoomInput>()
+                for (i in 0 until totalPages) {
+                    if (config.skipFirstPage && i == 0) continue
+                    val box = doc.getPage(i).cropBox
+                    val (w, h) = WatermarkGeometry.seenSize(box.width, box.height, doc.getPage(i).rotation)
+                    val grow = PageNumberGeometry.sizeScale(w, h)
+                    grows[i] = grow
+                    if (config.roomMode == RoomMode.OVERLAY) continue
+                    val zone = PdfMakeRoom.zone(baseMargin * grow, baseFontSize * grow)
+                    roomInputs.add(PageRoomInput(h, PdfMakeRoom.textBoxes(doc, i), if (atTop) zone else null, if (atTop) null else zone))
+                }
+                val roomPlan = PdfMakeRoom.plan(config.roomMode, roomInputs)
+                roomUsed = roomPlan
+                if (roomPlan.any) for (i in grows.keys) PdfMakeRoom.apply(doc, doc.getPage(i), roomPlan)
 
                 var numberedCount = 0
                 val label = AppStrings.get(R.string.tools_progress_page_numbers)
@@ -1155,8 +1174,9 @@ object PdfToolsEngine {
                     val text = config.bates?.label(numberedCount) ?: PageNumberGeometry.text(config.format, pageNum, shownTotal, config.pageOf)
 
                     // Sized to the page as seen (F210), and never wider than the page between its margins.
-                    val (seenW, seenH) = WatermarkGeometry.seenSize(box.width, box.height, page.rotation)
-                    val grow = PageNumberGeometry.sizeScale(seenW, seenH)
+                    val (seenW, _) = WatermarkGeometry.seenSize(box.width, box.height, page.rotation)
+                    // From the page as it was, before a strip was added to it.
+                    val grow = grows.getValue(i)
                     val margin = baseMargin * grow
                     // A number the PDF font cannot write (the Hindi or Tamil words of "Page N of M") is drawn as a picture.
                     val asPicture = !PdfTextImage.canEncode(font, text)
@@ -1210,12 +1230,14 @@ object PdfToolsEngine {
             val bates = config.bates
             val msg = if (bates != null && numberedCount > 0) AppStrings.get(R.string.pn_bates_success, bates.label(0), bates.label(numberedCount - 1))
             else AppStrings.plural(R.plurals.tools_page_numbers_success, numberedCount, numberedCount)
+            val roomNote = if (roomUsed.shrinks) " " + AppStrings.get(R.string.tools_room_shrunk, ((1f - roomUsed.scale) * 100f).toInt().coerceAtLeast(1))
+            else if (roomUsed.extends) " " + AppStrings.get(R.string.tools_room_extended, Math.ceil(roomUsed.extendPt.toDouble()).toInt()) else ""
             return@withContext PdfToolResult(
                 outputFile = outputFile,
                 pageCount = totalPages,
                 originalSizeBytes = originalSize,
                 outputSizeBytes = outputSize,
-                message = msg
+                message = msg + roomNote
             )
         } finally {
             tempFile.delete()

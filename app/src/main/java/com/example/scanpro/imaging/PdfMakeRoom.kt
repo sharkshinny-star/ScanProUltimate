@@ -1,0 +1,174 @@
+package com.example.scanpro.imaging
+
+import com.tom_roush.pdfbox.cos.COSArray
+import com.tom_roush.pdfbox.cos.COSName
+import com.tom_roush.pdfbox.cos.COSNumber
+import com.tom_roush.pdfbox.cos.COSStream
+import com.tom_roush.pdfbox.pdmodel.PDDocument
+import com.tom_roush.pdfbox.pdmodel.PDPage
+import com.tom_roush.pdfbox.pdmodel.common.PDRectangle
+import com.tom_roush.pdfbox.pdmodel.common.PDStream
+import com.tom_roush.pdfbox.text.PDFTextStripper
+import com.tom_roush.pdfbox.text.TextPosition
+import kotlin.math.max
+import kotlin.math.min
+
+/** What a header, footer or page number does when the page already has content where it would go. */
+enum class RoomMode {
+    /** Shrink the page content by up to 10 %, otherwise add a strip to the page. */
+    AUTO,
+
+    /** Shrink the page content (up to 30 %) and only add a strip when that is not enough. */
+    SHRINK,
+
+    /** Always add a strip to the page; the content stays at 100 %. */
+    MARGIN,
+
+    /** Print over whatever is there (the behaviour before "make room"). */
+    OVERLAY
+}
+
+/** What was done to the pages to make room: content [scale] (1 = none) and a strip [extendTopPt]/[extendBottomPt] added to the page as seen. */
+data class RoomPlan(val scale: Float = 1f, val extendTopPt: Float = 0f, val extendBottomPt: Float = 0f) {
+    val shrinks: Boolean get() = scale < 0.9995f
+    val extends: Boolean get() = extendTopPt > 0.01f || extendBottomPt > 0.01f
+    val any: Boolean get() = shrinks || extends
+    /** The strip added, in points (the larger of top and bottom), for the notice. */
+    val extendPt: Float get() = max(extendTopPt, extendBottomPt)
+}
+
+/** A run of existing text on a page as seen: [top] and [bottom] in points down from the top edge. */
+internal class SeenBox(val top: Float, val bottom: Float)
+
+/** Where a header/footer/number will sit on one page: [seenHeight] and, for each edge in use, the distance from that edge to the far side of the stamp (plus its lower side [lo]). */
+internal class PageRoomInput(val seenHeight: Float, val text: List<SeenBox>, val topZone: Zone?, val bottomZone: Zone?)
+
+/** The stamp occupies [lo]..[hi] points in from its page edge. */
+internal class Zone(val lo: Float, val hi: Float)
+
+/**
+ * "Make room" for header, footer and page-number text (see [RoomMode]). The existing content is only moved when its
+ * text would collide with the new line; everything is worked out in the page as seen, so /Rotate is respected.
+ */
+internal object PdfMakeRoom {
+    /** Clear space kept between the old content and the new line. */
+    const val GAP_PT = 4f
+    const val AUTO_FLOOR = 0.9f
+    const val SHRINK_FLOOR = 0.7f
+
+    /** The zone a line of [fontSize] whose baseline is [margin] from the edge uses. */
+    fun zone(margin: Float, fontSize: Float): Zone = Zone((margin - 0.25f * fontSize).coerceAtLeast(0f), margin + fontSize)
+
+    /** Existing text boxes of page [index] (0-based), in points down from the top of the page as seen. Empty if unreadable. */
+    fun textBoxes(doc: PDDocument, index: Int): List<SeenBox> = runCatching {
+        val out = ArrayList<SeenBox>()
+        val stripper = object : PDFTextStripper() {
+            override fun processTextPosition(text: TextPosition) {
+                val s = text.unicode
+                if (s.isNullOrBlank()) return
+                val h = text.heightDir.takeIf { it > 0f } ?: text.fontSizeInPt
+                out.add(SeenBox(text.yDirAdj - h, text.yDirAdj + 0.2f * h))
+            }
+        }
+        stripper.startPage = index + 1
+        stripper.endPage = index + 1
+        stripper.getText(doc)
+        out
+    }.getOrDefault(emptyList())
+
+    /** Distances (near, far) from an edge, for the top or bottom edge. */
+    private fun near(b: SeenBox, top: Boolean, h: Float) = if (top) b.top else h - b.bottom
+    private fun far(b: SeenBox, top: Boolean, h: Float) = if (top) b.bottom else h - b.top
+
+    /** Whether some text on [page] overlaps [zone] at one edge, and the distance of the text nearest that edge (among the text that reaches into the zone). */
+    private fun nearest(page: PageRoomInput, top: Boolean, zone: Zone): Float? {
+        val h = page.seenHeight
+        val reaching = page.text.filter { near(it, top, h) < zone.hi + GAP_PT }
+        val collides = reaching.any { far(it, top, h) > zone.lo - GAP_PT }
+        return if (collides) reaching.minOf { near(it, top, h) } else null
+    }
+
+    /** The plan for the whole document: one scale or strip for every page, however few collide. */
+    fun plan(mode: RoomMode, pages: List<PageRoomInput>): RoomPlan {
+        if (mode == RoomMode.OVERLAY) return RoomPlan()
+        var scale = 1f
+        var extTop = 0f
+        var extBottom = 0f
+        for (p in pages) {
+            for (top in listOf(true, false)) {
+                val zone = (if (top) p.topZone else p.bottomZone) ?: continue
+                val n = nearest(p, top, zone) ?: continue
+                val clearAt = zone.hi + GAP_PT
+                val half = p.seenHeight / 2f
+                // New nearest distance after scaling about the centre: half - (half - n) * s >= clearAt.
+                val s = if (half - n <= 0f) 1f else ((half - clearAt) / (half - n)).coerceAtLeast(0f)
+                scale = min(scale, s)
+                val need = clearAt - n
+                if (top) extTop = max(extTop, need) else extBottom = max(extBottom, need)
+            }
+        }
+        if (extTop <= 0f && extBottom <= 0f) return RoomPlan()
+        val floor = when (mode) {
+            RoomMode.AUTO -> AUTO_FLOOR
+            RoomMode.SHRINK -> SHRINK_FLOOR
+            else -> 2f
+        }
+        return if (scale >= floor) RoomPlan(scale = scale.coerceAtMost(1f))
+        else RoomPlan(extendTopPt = extTop, extendBottomPt = extBottom)
+    }
+
+    /** Applies [plan] to [page] in [doc]: scales the content and its annotations about the visible centre, or grows the page boxes. */
+    fun apply(doc: PDDocument, page: PDPage, plan: RoomPlan) {
+        if (plan.shrinks) shrink(doc, page, plan.scale)
+        if (plan.extends) extend(page, plan)
+    }
+
+    private fun shrink(doc: PDDocument, page: PDPage, s: Float) {
+        val box = page.cropBox
+        val cx = (box.lowerLeftX + box.upperRightX) / 2f
+        val cy = (box.lowerLeftY + box.upperRightY) / 2f
+        val e = cx * (1 - s)
+        val f = cy * (1 - s)
+        val pre = COSStream().also { st -> st.createOutputStream().use { it.write("q\n$s 0 0 $s $e $f cm\n".toByteArray()) } }
+        val post = COSStream().also { st -> st.createOutputStream().use { it.write("\nQ\n".toByteArray()) } }
+        val streams = ArrayList<PDStream>()
+        streams.add(PDStream(pre))
+        page.contentStreams.forEach { streams.add(it) }
+        streams.add(PDStream(post))
+        page.setContents(streams)
+        for (annot in page.annotations) {
+            annot.rectangle?.let {
+                annot.rectangle = PDRectangle(
+                    e + it.lowerLeftX * s, f + it.lowerLeftY * s,
+                    (it.upperRightX - it.lowerLeftX) * s, (it.upperRightY - it.lowerLeftY) * s
+                )
+            }
+            val quads = annot.cosObject.getDictionaryObject(COSName.getPDFName("QuadPoints")) as? COSArray
+            if (quads != null) for (i in 0 until quads.size()) {
+                val v = (quads.getObject(i) as? COSNumber)?.floatValue() ?: continue
+                quads.set(i, com.tom_roush.pdfbox.cos.COSFloat(if (i % 2 == 0) e + v * s else f + v * s))
+            }
+        }
+    }
+
+    private fun extend(page: PDPage, plan: RoomPlan) {
+        val rot = ((page.rotation % 360) + 360) % 360
+        val crop = page.cropBox
+        var llx = crop.lowerLeftX; var lly = crop.lowerLeftY; var urx = crop.upperRightX; var ury = crop.upperRightY
+        val t = plan.extendTopPt
+        val b = plan.extendBottomPt
+        when (rot) {
+            90 -> { llx -= t; urx += b }
+            180 -> { lly -= t; ury += b }
+            270 -> { urx += t; llx -= b }
+            else -> { ury += t; lly -= b }
+        }
+        val grown = PDRectangle(llx, lly, urx - llx, ury - lly)
+        val media = page.mediaBox
+        page.mediaBox = PDRectangle(
+            min(media.lowerLeftX, llx), min(media.lowerLeftY, lly),
+            max(media.upperRightX, urx) - min(media.lowerLeftX, llx), max(media.upperRightY, ury) - min(media.lowerLeftY, lly)
+        )
+        page.cropBox = grown
+    }
+}

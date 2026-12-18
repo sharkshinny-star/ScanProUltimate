@@ -95,4 +95,13 @@
         <item quantity="one">%2$d में से %1$d पेज क्रॉप होगा</item>
         <item quantity="other">%2$d में से %1$d पेज क्रॉप होंगे</item>
     </plurals>
+    <string name="tools_room_shrunk">जगह बनाने के लिए पेज की सामग्री %1$d%% छोटी की गई।</string>
+    <string name="tools_room_extended">जगह बनाने के लिए पेज %1$d pt लंबे किए गए।</string>
+    <string name="edit_hf_room_section">हेडर और फ़ुटर के लिए जगह</string>
+    <string name="edit_hf_room_auto">ऑटो</string>
+    <string name="edit_hf_room_shrink">पेज छोटा करें</string>
+    <string name="edit_hf_room_margin">मार्जिन जोड़ें</string>
+    <string name="edit_hf_room_overlay">ऊपर छापें</string>
+    <string name="edit_hf_room_hint">अगर पेज पर हेडर या फ़ुटर की जगह पहले से टेक्स्ट है, तो ऑटो पेज को थोड़ा छोटा करता है (10% तक) या पेज में एक पट्टी जोड़ता है। \"ऊपर छापें\" उसी के ऊपर छापता है।</string>
+    <string name="edit_hf_placeholders_more">{date} आज की तारीख बन जाता है, {name} फ़ाइल का नाम।</string>
 </resources>
