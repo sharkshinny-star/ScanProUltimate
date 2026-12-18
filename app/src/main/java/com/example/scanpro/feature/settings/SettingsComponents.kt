@@ -61,6 +61,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
+import com.example.scanpro.feature.tools.ChoiceCards
+import com.example.scanpro.feature.tools.ChoiceOption
+import com.example.scanpro.feature.tools.ChoiceSheet
 import com.example.scanpro.core.designsystem.IconTile
 import com.example.scanpro.core.designsystem.Spacing
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
@@ -294,8 +297,9 @@ internal fun <T> SettingsMenuRow(
 }
 
 /**
- * A row whose summary is its current value; a tap opens a dialog with the explanation (what used to be a paragraph
- * under the row) and the choices as radio buttons. Picking one applies it and closes the dialog.
+ * A row whose summary is its current value; a tap opens a [ChoiceSheet] with the explanation as its question (what used
+ * to be a paragraph under the row) and each choice as a card with an optional one-line [example]. Picking one applies it
+ * and closes the sheet; the X in the corner closes it without a change.
  */
 @Composable
 internal fun <T> SettingsChoiceDialogRow(
@@ -308,92 +312,35 @@ internal fun <T> SettingsChoiceDialogRow(
     /** Options that cannot be chosen here, shown greyed out with [disabledReason] under them (T54-02). */
     disabledOptions: Set<T> = emptySet(),
     disabledReason: String? = null,
+    /** A one-line example of what each option means ("About 1.2 MB per page"); null for none. */
+    example: (@Composable (T) -> String?)? = null,
     label: @Composable (T) -> String
 ) {
     var open by rememberSaveable { mutableStateOf(false) }
     SettingsRow(title = title, icon = icon, summary = label(selected), onClick = { open = true })
     if (open) {
-        AlertDialog(
-            onDismissRequest = { open = false },
-            title = { Text(title) },
-            text = {
-                Column(Modifier.verticalScroll(rememberScrollState())) {
-                    if (explanation != null) {
-                        Text(explanation, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Spacer(Modifier.height(12.dp))
-                    }
-                    Column(Modifier.selectableGroup()) {
-                        options.forEach { option ->
-                            val disabled = option in disabledOptions
-                            Row(
-                                Modifier
-                                    .fillMaxWidth()
-                                    .heightIn(min = 48.dp)
-                                    .selectable(selected = option == selected, enabled = !disabled, role = Role.RadioButton, onClick = { open = false; onSelect(option) }),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                RadioButton(selected = option == selected, onClick = null, enabled = !disabled)
-                                Spacer(Modifier.width(12.dp))
-                                Column {
-                                    Text(
-                                        label(option), style = MaterialTheme.typography.bodyLarge,
-                                        color = if (disabled) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f) else MaterialTheme.colorScheme.onSurface
-                                    )
-                                    if (disabled && disabledReason != null) {
-                                        Text(disabledReason, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
+        ChoiceSheet(
+            title = title,
+            question = explanation,
+            options = options.map { option ->
+                val disabled = option in disabledOptions
+                ChoiceOption(option, label(option), example = example?.invoke(option), enabled = !disabled, disabledReason = disabledReason.takeIf { disabled })
             },
-            confirmButton = { TextButton(onClick = { open = false }) { Text(stringResource(R.string.common_cancel)) } }
+            selected = selected,
+            onSelect = onSelect,
+            onDismiss = { open = false }
         )
     }
 }
 
 /**
- * A short pick-one list right under its row. Side by side as segments normally; as a vertical list of radio rows when
- * the text is large, because three segments a third of a phone wide break words in the middle ("Alway/s", R43).
+ * A short pick-one list right under its row, on [ChoiceCards]: pills side by side for two or three options, vertical
+ * option cards at four or more or when the text is large (three segments a third of a phone wide broke words, R43).
  */
 @Composable
 internal fun <T> SettingsSegmentedChoice(options: List<T>, selected: T, onSelect: (T) -> Unit, label: @Composable (T) -> String) {
-    if (LocalDensity.current.fontScale > 1.15f) {
-        Column(Modifier.fillMaxWidth().selectableGroup().padding(horizontal = Spacing.RowInset, vertical = Spacing.Small)) {
-            options.forEach { option ->
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp)
-                        .selectable(selected = option == selected, onClick = { onSelect(option) }, role = Role.RadioButton)
-                        .padding(horizontal = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    RadioButton(selected = option == selected, onClick = null)
-                    Spacer(Modifier.width(12.dp))
-                    Text(label(option), style = MaterialTheme.typography.bodyLarge)
-                }
-            }
-        }
-    } else {
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(horizontal = Spacing.RowInset, vertical = Spacing.Medium)) {
-            options.forEachIndexed { index, option ->
-                SegmentedButton(
-                    selected = option == selected,
-                    onClick = { onSelect(option) },
-                    shape = SegmentedButtonDefaults.itemShape(index, options.size),
-                    // Every segment as tall as the tallest, so a label that wraps ("System default" on a narrow phone)
-                    // doesn't leave the outline stepped.
-                    modifier = Modifier.fillMaxHeight(),
-                    colors = SegmentedButtonDefaults.colors(
-                        activeContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                        activeContentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                    )
-                ) { Text(label(option)) }
-            }
-        }
-    }
+    val items = options.map { ChoiceOption(it, label(it)) }
+    ChoiceCards(items, selected, onSelect, Modifier.padding(horizontal = Spacing.RowInset, vertical = Spacing.Medium))
 }
 
 /** The page's groups, evenly spaced. */

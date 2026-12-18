@@ -250,22 +250,13 @@ internal fun ChoiceGroup(modifier: Modifier = Modifier, content: @Composable Col
     Column(modifier.fillMaxWidth().selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
 }
 
-/** A short single choice (two to four options) as Material segmented buttons, e.g. JPG / PNG / WebP. */
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * A short single choice, e.g. JPG / PNG / WebP. Now built on [ChoiceCards] (A1): fill-only selection, labels up to two
+ * lines, and a column of option cards at four or more options or when text is larger than 115 %.
+ */
 @Composable
 internal fun <T> SegmentedChoice(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit, modifier: Modifier = Modifier) {
-    SingleChoiceSegmentedButtonRow(modifier.fillMaxWidth().widthIn(max = 560.dp)) {
-        options.forEachIndexed { index, (value, label) ->
-            SegmentedButton(
-                selected = value == selected,
-                onClick = { onSelect(value) },
-                shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
-                // The selected segment is shown by its fill alone: the default tick squeezed the label off centre.
-                icon = {},
-                label = { Text(label, maxLines = 1, textAlign = TextAlign.Center) }
-            )
-        }
-    }
+    ChoiceCards(options.map { (value, label) -> ChoiceOption(value, label) }, selected, onSelect, modifier)
 }
 
 /**

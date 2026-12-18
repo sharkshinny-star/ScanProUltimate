@@ -72,7 +72,8 @@ internal fun ScanningPage(
             explanation = stringResource(R.string.settings_scanner_engine_subtitle),
             // Without Google Play services ML Kit cannot run: it stays visible but cannot be picked, with the reason (T54-02).
             disabledOptions = if (mlKitAvailable) emptySet() else setOf(ScannerEngine.GOOGLE_ML_KIT),
-            disabledReason = stringResource(R.string.settings_scanner_engine_mlkit_unavailable)
+            disabledReason = stringResource(R.string.settings_scanner_engine_mlkit_unavailable),
+            example = { stringResource(it.subtitleRes) }
         ) { stringResource(it.labelRes) }
 
         // Camera start mode: every mode in the camera's strip, QR code last.
@@ -102,7 +103,16 @@ internal fun ScanningPage(
             options = ReviewMode.entries,
             selected = reviewMode,
             onSelect = onReviewModeChange,
-            explanation = stringResource(R.string.settings_review_mode_subtitle)
+            explanation = stringResource(R.string.settings_review_mode_subtitle),
+            example = {
+                stringResource(
+                    when (it) {
+                        ReviewMode.ALWAYS -> R.string.settings_example_review_always
+                        ReviewMode.WHEN_NEEDED -> R.string.settings_example_review_when_needed
+                        ReviewMode.NEVER -> R.string.settings_example_review_never
+                    }
+                )
+            }
         ) { stringResource(it.labelRes) }
     }
 
@@ -113,7 +123,16 @@ internal fun ScanningPage(
             options = PdfQuality.entries,
             selected = pdfQuality,
             onSelect = onPdfQualityChange,
-            explanation = stringResource(R.string.settings_pdf_quality_body)
+            explanation = stringResource(R.string.settings_pdf_quality_body),
+            example = {
+                stringResource(
+                    when (it) {
+                        PdfQuality.HIGH -> R.string.settings_example_quality_high
+                        PdfQuality.BALANCED -> R.string.settings_example_quality_balanced
+                        PdfQuality.SMALL -> R.string.settings_example_quality_small
+                    }
+                )
+            }
         ) { stringResource(it.labelRes) }
         SettingsSwitchRow(
             title = stringResource(R.string.settings_smart_titles_title),

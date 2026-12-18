@@ -1,6 +1,8 @@
 package com.example.scanpro.feature.tools.convert
 
 import com.example.scanpro.feature.tools.MoreOptions
+import com.example.scanpro.feature.tools.PageSizeCards
+import com.example.scanpro.feature.tools.PageSizeOption
 import com.example.scanpro.feature.tools.SegmentedChoice
 import com.example.scanpro.feature.tools.ToolHint
 import com.example.scanpro.feature.tools.ToolPage
@@ -190,8 +192,15 @@ internal fun ImagesToPdfDialog(
         if (soft > 0) ImageToolNotice(pluralStringResource(R.plurals.cvt_img2pdf_soft, soft, soft, SOFT_PRINT_DPI))
 
         ToolSection(stringResource(R.string.tools_img2pdf_page_size)) {
-            SegmentedChoice(
-                options = PdfPageSize.entries.map { it to stringResource(it.labelRes) },
+            PageSizeCards(
+                options = PdfPageSize.entries.map {
+                    when (it) {
+                        PdfPageSize.A4 -> PageSizeOption(it, stringResource(it.labelRes), 210, 297)
+                        PdfPageSize.LETTER -> PageSizeOption(it, stringResource(it.labelRes), 216, 279)
+                        PdfPageSize.LEGAL -> PageSizeOption(it, stringResource(it.labelRes), 216, 356)
+                        PdfPageSize.AUTO -> PageSizeOption(it, stringResource(it.labelRes))
+                    }
+                },
                 selected = size,
                 onSelect = { size = it }
             )

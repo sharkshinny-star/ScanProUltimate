@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="choice_page_dimensions">%1$d × %2$d mm</string>
+    <string name="pages_nup_custom">Custom</string>
+    <string name="pages_nup_custom_label">Pages per sheet (1–%d)</string>
+    <string name="pages_nup_custom_error">Type a number from 1 to %d.</string>
+    <string name="pages_nup_custom_grid">%1$d across, %2$d down</string>
+    <plurals name="pages_nup_option">
+        <item quantity="one">%d page per sheet</item>
+        <item quantity="other">%d pages per sheet</item>
+    </plurals>
+    <string name="settings_example_quality_high">About 2 MB per page. Every detail kept.</string>
+    <string name="settings_example_quality_balanced">About 1.2 MB per page. Good for most scans.</string>
+    <string name="settings_example_quality_small">About 0.5 MB per page. Easy to share.</string>
+    <string name="settings_example_review_always">Always: you check every scan before it is saved.</string>
+    <string name="settings_example_review_when_needed">If needed: only when a page looks wrong.</string>
+    <string name="settings_example_review_never">Never: Done saves straight away.</string>
+</resources>

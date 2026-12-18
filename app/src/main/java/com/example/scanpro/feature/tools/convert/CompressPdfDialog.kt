@@ -17,7 +17,9 @@ import android.content.Context
 import android.net.Uri
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -216,11 +218,7 @@ internal fun CompressPdfDialog(
                 )
             }
             if (isCustomTarget) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.Top,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = targetInput,
                         onValueChange = { text ->
@@ -239,14 +237,14 @@ internal fun CompressPdfDialog(
                             }
                         },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.fillMaxWidth()
                     )
-                    SegmentedChoice(
-                        options = listOf("KB" to stringResource(R.string.tools_compress_unit_kb), "MB" to stringResource(R.string.tools_compress_unit_mb)),
-                        selected = targetUnit,
-                        onSelect = { targetUnit = it },
-                        modifier = Modifier.width(132.dp).padding(top = 8.dp)
-                    )
+                    // T23: the unit as two chips under the field, not a cramped segmented control beside it.
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        listOf("KB" to R.string.tools_compress_unit_kb, "MB" to R.string.tools_compress_unit_mb).forEach { (unit, label) ->
+                            FilterChip(selected = targetUnit == unit, onClick = { targetUnit = unit }, label = { Text(stringResource(label)) }, modifier = Modifier.heightIn(min = 48.dp))
+                        }
+                    }
                 }
                 // Sizes a person can pick without typing: the levels' own estimates, below the file's size.
                 val suggestions = compressSizeSuggestions(displayedKiloByte())

@@ -1,5 +1,7 @@
 package com.example.scanpro.feature.tools.redact
 
+import com.example.scanpro.feature.tools.PageSizeCards
+import com.example.scanpro.feature.tools.PageSizeOption
 import com.example.scanpro.feature.tools.SegmentedChoice
 import com.example.scanpro.feature.tools.ToolHint
 import com.example.scanpro.feature.tools.ToolSection
@@ -166,12 +168,12 @@ internal fun ManualCropSection(
     var landscape by rememberSaveable { mutableStateOf(false) }
     val ratio = shape.fractionRatio(landscape, widthPt.toFloat(), heightPt.toFloat())
     ToolSection(stringResource(R.string.edit_crop_shape)) {
-        SegmentedChoice(
+        PageSizeCards(
             options = listOf(
-                CropShape.FREE to stringResource(R.string.img_crop_free),
-                CropShape.A4 to stringResource(R.string.data_page_size_a4),
-                CropShape.LETTER to stringResource(R.string.data_page_size_letter),
-                CropShape.LEGAL to stringResource(R.string.data_page_size_legal)
+                PageSizeOption(CropShape.FREE, stringResource(R.string.img_crop_free)),
+                PageSizeOption(CropShape.A4, stringResource(R.string.data_page_size_a4), 210, 297),
+                PageSizeOption(CropShape.LETTER, stringResource(R.string.data_page_size_letter), 216, 279),
+                PageSizeOption(CropShape.LEGAL, stringResource(R.string.data_page_size_legal), 216, 356)
             ),
             selected = shape,
             onSelect = { picked ->

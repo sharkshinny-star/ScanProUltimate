@@ -37,6 +37,15 @@ object PdfNupTools {
     /** Pages per sheet the tool offers (F210: 6 and 9 added). */
     val PER_SHEET_CHOICES = listOf(2, 4, 6, 9)
 
+    /** Any whole number from 1 to this can be typed as "Custom" (owner, 2026-12-18). */
+    const val CUSTOM_MAX_PER_SHEET = 16
+
+    /** Longer and shorter number of cells for [perSheet] cells: 2 -> 2 x 1, 6 -> 3 x 2, 9 -> 3 x 3, 12 -> 4 x 3. */
+    internal fun squareish(perSheet: Int): Pair<Int, Int> {
+        val longer = kotlin.math.ceil(kotlin.math.sqrt(perSheet.toDouble())).toInt().coerceAtLeast(1)
+        return longer to ((perSheet + longer - 1) / longer)
+    }
+
     /** A cell on the sheet: lower-left corner and size, in sheet points. */
     internal class Cell(val x: Float, val y: Float, val width: Float, val height: Float)
 
@@ -48,7 +57,7 @@ object PdfNupTools {
      * 2 and 6 a sheet (an odd number of rows and columns would otherwise squash the pages), kept as it is for 4 and 9.
      */
     internal fun sheetSize(perSheet: Int, firstWidth: Float, firstHeight: Float): Pair<Float, Float> =
-        if (perSheet == 2 || perSheet == 6) firstHeight to firstWidth else firstWidth to firstHeight
+        squareish(perSheet).let { (longer, shorter) -> if (longer != shorter) firstHeight to firstWidth else firstWidth to firstHeight }
 
     /**
      * Columns and rows: the longer side of the sheet gets more of them. A landscape page used to be put two side by
@@ -57,13 +66,9 @@ object PdfNupTools {
      */
     internal fun grid(perSheet: Int, sheetWidth: Float, sheetHeight: Float): Pair<Int, Int> {
         val wide = sheetWidth > sheetHeight
-        return when (perSheet) {
-            2 -> if (wide) 2 to 1 else 1 to 2
-            4 -> 2 to 2
-            6 -> if (wide) 3 to 2 else 2 to 3
-            9 -> 3 to 3
-            else -> throw IllegalArgumentException("perSheet must be one of $PER_SHEET_CHOICES")
-        }
+        require(perSheet in 1..CUSTOM_MAX_PER_SHEET) { "perSheet must be 1 to $CUSTOM_MAX_PER_SHEET" }
+        val (longer, shorter) = squareish(perSheet)
+        return if (wide) longer to shorter else shorter to longer
     }
 
     /**
@@ -119,7 +124,7 @@ object PdfNupTools {
         onProgress: (current: Int, total: Int, label: String) -> Unit = { _, _, _ -> },
         password: String = ""
     ): PdfToolResult = withContext(BackgroundWork.tools) {
-        require(perSheet in PER_SHEET_CHOICES) { "perSheet must be one of $PER_SHEET_CHOICES" }
+        require(perSheet in 1..CUSTOM_MAX_PER_SHEET) { "perSheet must be 1 to $CUSTOM_MAX_PER_SHEET" }
         val temp = PdfToolsEngine.copyUriToTemp(context, inputUri, "nup_in_${UUID.randomUUID()}.pdf")
         try {
             PdfToolsEngine.openPdf(temp, password).use { source ->

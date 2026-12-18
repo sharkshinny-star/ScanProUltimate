@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="choice_page_dimensions">%1$d × %2$d మి.మీ</string>
+    <string name="pages_nup_custom">ఇష్టమైనది</string>
+    <string name="pages_nup_custom_label">ఒక షీట్‌కు పేజీలు (1–%d)</string>
+    <string name="pages_nup_custom_error">1 నుండి %d మధ్య సంఖ్యను టైప్ చేయండి.</string>
+    <string name="pages_nup_custom_grid">%1$d అడ్డంగా, %2$d నిలువుగా</string>
+    <plurals name="pages_nup_option">
+        <item quantity="one">ఒక షీట్‌కు %d పేజీ</item>
+        <item quantity="other">ఒక షీట్‌కు %d పేజీలు</item>
+    </plurals>
+    <string name="settings_example_quality_high">పేజీకి సుమారు 2 MB. ప్రతి వివరం అలాగే ఉంటుంది.</string>
+    <string name="settings_example_quality_balanced">పేజీకి సుమారు 1.2 MB. చాలా స్కాన్‌లకు సరిపోతుంది.</string>
+    <string name="settings_example_quality_small">పేజీకి సుమారు 0.5 MB. పంపడం సులభం.</string>
+    <string name="settings_example_review_always">ఎల్లప్పుడూ: సేవ్ చేసే ముందు ప్రతి స్కాన్‌ను మీరు చూస్తారు.</string>
+    <string name="settings_example_review_when_needed">అవసరమైతే: పేజీ సరిగా కనిపించనప్పుడు మాత్రమే.</string>
+    <string name="settings_example_review_never">ఎప్పుడూ కాదు: పూర్తయింది నొక్కగానే సేవ్ అవుతుంది.</string>
+</resources>

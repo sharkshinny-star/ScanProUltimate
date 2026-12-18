@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="choice_page_dimensions">%1$d × %2$d ಮಿ.ಮೀ</string>
+    <string name="pages_nup_custom">ಕಸ್ಟಮ್</string>
+    <string name="pages_nup_custom_label">ಪ್ರತಿ ಹಾಳೆಗೆ ಪುಟಗಳು (1–%d)</string>
+    <string name="pages_nup_custom_error">1 ರಿಂದ %d ರ ನಡುವಿನ ಸಂಖ್ಯೆಯನ್ನು ಟೈಪ್ ಮಾಡಿ.</string>
+    <string name="pages_nup_custom_grid">%1$d ಅಡ್ಡ, %2$d ನೇರ</string>
+    <plurals name="pages_nup_option">
+        <item quantity="one">ಪ್ರತಿ ಹಾಳೆಗೆ %d ಪುಟ</item>
+        <item quantity="other">ಪ್ರತಿ ಹಾಳೆಗೆ %d ಪುಟಗಳು</item>
+    </plurals>
+    <string name="settings_example_quality_high">ಪ್ರತಿ ಪುಟಕ್ಕೆ ಸುಮಾರು 2 MB. ಪ್ರತಿ ವಿವರವೂ ಉಳಿಯುತ್ತದೆ.</string>
+    <string name="settings_example_quality_balanced">ಪ್ರತಿ ಪುಟಕ್ಕೆ ಸುಮಾರು 1.2 MB. ಹೆಚ್ಚಿನ ಸ್ಕ್ಯಾನ್‌ಗಳಿಗೆ ಸೂಕ್ತ.</string>
+    <string name="settings_example_quality_small">ಪ್ರತಿ ಪುಟಕ್ಕೆ ಸುಮಾರು 0.5 MB. ಹಂಚಲು ಸುಲಭ.</string>
+    <string name="settings_example_review_always">ಯಾವಾಗಲೂ: ಉಳಿಸುವ ಮೊದಲು ಪ್ರತಿ ಸ್ಕ್ಯಾನ್ ಅನ್ನು ನೀವು ನೋಡುತ್ತೀರಿ.</string>
+    <string name="settings_example_review_when_needed">ಅಗತ್ಯವಿದ್ದರೆ: ಪುಟ ಸರಿಯಾಗಿ ಕಾಣದಿದ್ದಾಗ ಮಾತ್ರ.</string>
+    <string name="settings_example_review_never">ಎಂದಿಗೂ ಇಲ್ಲ: ಮುಗಿಯಿತು ಒತ್ತಿದ ತಕ್ಷಣ ಉಳಿಯುತ್ತದೆ.</string>
+</resources>

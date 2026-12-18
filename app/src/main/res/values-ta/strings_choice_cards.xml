@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="choice_page_dimensions">%1$d × %2$d மிமீ</string>
+    <string name="pages_nup_custom">தனிப்பயன்</string>
+    <string name="pages_nup_custom_label">ஒரு தாளுக்கு பக்கங்கள் (1–%d)</string>
+    <string name="pages_nup_custom_error">1 முதல் %d வரை ஒரு எண்ணை உள்ளிடுங்கள்.</string>
+    <string name="pages_nup_custom_grid">%1$d குறுக்கே, %2$d கீழே</string>
+    <plurals name="pages_nup_option">
+        <item quantity="one">ஒரு தாளுக்கு %d பக்கம்</item>
+        <item quantity="other">ஒரு தாளுக்கு %d பக்கங்கள்</item>
+    </plurals>
+    <string name="settings_example_quality_high">பக்கத்துக்கு சுமார் 2 MB. ஒவ்வொரு விவரமும் இருக்கும்.</string>
+    <string name="settings_example_quality_balanced">பக்கத்துக்கு சுமார் 1.2 MB. பெரும்பாலான ஸ்கேன்களுக்கு ஏற்றது.</string>
+    <string name="settings_example_quality_small">பக்கத்துக்கு சுமார் 0.5 MB. பகிர எளிது.</string>
+    <string name="settings_example_review_always">எப்போதும்: சேமிக்கும் முன் ஒவ்வொரு ஸ்கேனையும் நீங்கள் பார்ப்பீர்கள்.</string>
+    <string name="settings_example_review_when_needed">தேவைப்பட்டால்: ஒரு பக்கம் சரியாகத் தெரியாதபோது மட்டும்.</string>
+    <string name="settings_example_review_never">ஒருபோதும் இல்லை: முடிந்தது அழுத்தியதும் உடனே சேமிக்கப்படும்.</string>
+</resources>

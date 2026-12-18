@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="choice_page_dimensions">%1$d × %2$d മി.മീ</string>
+    <string name="pages_nup_custom">ഇഷ്ടാനുസൃതം</string>
+    <string name="pages_nup_custom_label">ഒരു ഷീറ്റിൽ പേജുകൾ (1–%d)</string>
+    <string name="pages_nup_custom_error">1 മുതൽ %d വരെയുള്ള ഒരു സംഖ്യ ടൈപ്പ് ചെയ്യുക.</string>
+    <string name="pages_nup_custom_grid">%1$d കുറുകെ, %2$d താഴേക്ക്</string>
+    <plurals name="pages_nup_option">
+        <item quantity="one">ഒരു ഷീറ്റിൽ %d പേജ്</item>
+        <item quantity="other">ഒരു ഷീറ്റിൽ %d പേജുകൾ</item>
+    </plurals>
+    <string name="settings_example_quality_high">ഒരു പേജിന് ഏകദേശം 2 MB. എല്ലാ വിശദാംശവും നിലനിൽക്കും.</string>
+    <string name="settings_example_quality_balanced">ഒരു പേജിന് ഏകദേശം 1.2 MB. മിക്ക സ്കാനുകൾക്കും അനുയോജ്യം.</string>
+    <string name="settings_example_quality_small">ഒരു പേജിന് ഏകദേശം 0.5 MB. പങ്കിടാൻ എളുപ്പം.</string>
+    <string name="settings_example_review_always">എപ്പോഴും: സേവ് ചെയ്യുന്നതിനു മുമ്പ് ഓരോ സ്കാനും നിങ്ങൾ പരിശോധിക്കും.</string>
+    <string name="settings_example_review_when_needed">ആവശ്യമെങ്കിൽ: ഒരു പേജ് ശരിയല്ലെന്നു തോന്നുമ്പോൾ മാത്രം.</string>
+    <string name="settings_example_review_never">ഒരിക്കലും വേണ്ട: പൂർത്തിയായി അമർത്തിയാൽ ഉടൻ സേവ് ചെയ്യും.</string>
+</resources>

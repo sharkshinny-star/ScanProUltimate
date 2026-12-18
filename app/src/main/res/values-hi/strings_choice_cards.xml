@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="choice_page_dimensions">%1$d × %2$d मिमी</string>
+    <string name="pages_nup_custom">अपनी पसंद</string>
+    <string name="pages_nup_custom_label">प्रति शीट पेज (1–%d)</string>
+    <string name="pages_nup_custom_error">1 से %d के बीच की संख्या लिखें।</string>
+    <string name="pages_nup_custom_grid">%1$d आड़े, %2$d खड़े</string>
+    <plurals name="pages_nup_option">
+        <item quantity="one">प्रति शीट %d पेज</item>
+        <item quantity="other">प्रति शीट %d पेज</item>
+    </plurals>
+    <string name="settings_example_quality_high">लगभग 2 MB प्रति पेज। हर बारीकी सुरक्षित।</string>
+    <string name="settings_example_quality_balanced">लगभग 1.2 MB प्रति पेज। ज़्यादातर स्कैन के लिए ठीक।</string>
+    <string name="settings_example_quality_small">लगभग 0.5 MB प्रति पेज। भेजना आसान।</string>
+    <string name="settings_example_review_always">हमेशा: सहेजने से पहले आप हर स्कैन देखते हैं।</string>
+    <string name="settings_example_review_when_needed">ज़रूरत हो तो: सिर्फ़ जब कोई पेज ठीक न दिखे।</string>
+    <string name="settings_example_review_never">कभी नहीं: "हो गया" दबाते ही सहेज लिया जाता है।</string>
+</resources>
