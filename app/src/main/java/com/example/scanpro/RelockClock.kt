@@ -77,7 +77,9 @@ class RelockClock {
          * change a setting. Longer, and the user may have gone elsewhere from there (Home inside the picker cannot be
          * seen by the app), so it counts as a leave.
          */
-        const val OWN_TRIP_MAX_MS = 5 * 60_000L
+        // One minute (not five): a longer trip just asks for one more unlock, and a Home press hidden inside the picker
+        // leaves the app open for at most this long.
+        const val OWN_TRIP_MAX_MS = 60_000L
 
         /**
          * How soon after the app starts an activity the app must stop for the stop to count as that trip. A launch that
