@@ -269,4 +269,221 @@ class PdfAnnotateToolsTest {
         assertEquals(-1, PdfAnnotateTools.hitTest(listOf(ring), 0, 0.5f, 0.5f))
         assertEquals(-1, PdfAnnotateTools.hitTest(listOf(ring), 1, 0.7f, 0.5f))
     }
+
+    // ------------------------------------------------------------------ Edit PDF round 2 (W2-B)
+
+    private val ink = 0xFF212121.toInt()
+
+    /** A saved PDF holding [items] on a Letter page, read back as the editor reads the file's own annotations. */
+    private fun savedWith(vararg items: PageAnnotation, rotation: Int = 0): Pair<File, List<PdfAnnotateTools.ExistingAnnotation>> {
+        val file = File(context.cacheDir, "annot_saved_${System.nanoTime()}.pdf")
+        doc(rotation).use { d ->
+            PdfAnnotateTools.writeAnnotations(d, items.toList(), author, Calendar.getInstance())
+            d.save(file)
+        }
+        return file to PdfAnnotateTools.readAnnotations(file)
+    }
+
+    /** Writes [items] on the PDF [file] the way saving does, and opens the result. */
+    private fun rewrite(file: File, vararg items: PageAnnotation): PDDocument {
+        val out = File(context.cacheDir, "annot_rewritten_${System.nanoTime()}.pdf")
+        PDDocument.load(file).use { d ->
+            PdfAnnotateTools.writeAnnotations(d, items.toList(), author, Calendar.getInstance())
+            d.save(out)
+        }
+        return PDDocument.load(out)
+    }
+
+    @Test fun everyNewShapeIsAStandardAnnotationWithAnAppearanceThatPrints() {
+        val items = listOf(
+            PageAnnotation(0, Kind.ELLIPSE, ink, 2.5f, listOf(0.1f, 0.1f, 0.4f, 0.3f)),
+            PageAnnotation(0, Kind.LINE, ink, 2.5f, listOf(0.1f, 0.5f, 0.6f, 0.6f)),
+            PageAnnotation(0, Kind.TEXTBOX, 0xFFE53935.toInt(), 0f, listOf(0.1f, 0.7f, 0.6f, 0.75f), "Pay by Friday", fontSize = 14f)
+        )
+        val (file, back) = savedWith(*items.toTypedArray())
+        PDDocument.load(file).use { d ->
+            val written = d.getPage(0).annotations
+            assertEquals(listOf("Circle", "Line", "FreeText"), written.map { it.subtype })
+            for (a in written) {
+                assertTrue("${a.subtype} prints", a.isPrinted)
+                assertTrue("${a.subtype} has an appearance stream", a.appearance?.normalAppearance?.isStream == true)
+            }
+            // A line has no arrow head; the text box keeps its text colour and size where a viewer reads them.
+            assertEquals(PDAnnotationLine.LE_NONE, (written[1] as PDAnnotationLine).endPointEndingStyle)
+            assertEquals("Pay by Friday", written[2].contents)
+            val da = written[2].cosObject.getString(com.tom_roush.pdfbox.cos.COSName.DA)
+            assertTrue("DA is $da", da.contains("14.0 Tf") && da.contains("0.89"))
+        }
+        assertEquals(listOf(Kind.ELLIPSE, Kind.LINE, Kind.TEXTBOX), back.map { it.annotation.kind })
+        val box = back.last().annotation
+        assertEquals("Pay by Friday", box.text)
+        assertEquals(14f, box.fontSize, 0.01f)
+        assertEquals(0xFFE53935.toInt(), box.colour)
+        items[2].points.zip(box.points).forEachIndexed { i, (e, a) -> if (i != 3) assertNear(e, a, 0.003f) }
+    }
+
+    @Test fun aTextBoxGrowsToHoldItsTextAndStaysUprightOnATurnedPage() {
+        val long = "A text box that is much too small for all of the words typed into it so it must grow downwards"
+        for (rotation in listOf(0, 90, 270)) {
+            val (file, back) = savedWith(PageAnnotation(0, Kind.TEXTBOX, ink, 0f, listOf(0.1f, 0.1f, 0.4f, 0.12f), long, fontSize = 12f), rotation = rotation)
+            val box = back.single().annotation
+            assertTrue("rotation $rotation: the box grew to ${box.points}", box.points[3] - box.points[1] > 0.05f)
+            PDDocument.load(file).use { d ->
+                val stream = d.getPage(0).annotations.single().appearance.normalAppearance.appearanceStream.contents.readBytes().decodeToString()
+                assertTrue("rotation $rotation: text is drawn: $stream", stream.contains("Tj") && stream.contains("Tf"))
+            }
+        }
+    }
+
+    @Test fun textAHelveticaCannotWriteIsDrawnAsAPictureNotLost() {
+        val (file, back) = savedWith(PageAnnotation(0, Kind.TEXTBOX, ink, 0f, listOf(0.1f, 0.1f, 0.6f, 0.2f), "வணக்கம் உலகம்", fontSize = 14f))
+        assertEquals("வணக்கம் உலகம்", back.single().annotation.text)
+        PDDocument.load(file).use { d ->
+            val resources = d.getPage(0).annotations.single().appearance.normalAppearance.appearanceStream.resources
+            assertTrue("the appearance holds a picture of the text", resources.xObjectNames.iterator().hasNext())
+        }
+    }
+
+    @Test fun wrappingBreaksAtSpacesAndNewlinesAndLongWords() {
+        val measure: (String) -> Float = { it.length * 10f }
+        assertEquals(listOf("aaa bbb", "ccc"), PdfAnnotateTools.wrapLines("aaa bbb ccc", 70f, measure))
+        assertEquals(listOf("one", "two"), PdfAnnotateTools.wrapLines("one\ntwo", 200f, measure))
+        assertEquals(listOf("abcde", "fghij", "k"), PdfAnnotateTools.wrapLines("abcdefghijk", 50f, measure))
+        assertEquals(listOf(""), PdfAnnotateTools.wrapLines("", 50f, measure))
+    }
+
+    @Test fun anExistingAnnotationIsReadWithItsPlaceInTheFileAndCanBeMovedAndSavedAtTheNewPlace() {
+        val rect = PageAnnotation(0, Kind.RECTANGLE, ink, 2f, listOf(0.2f, 0.3f, 0.5f, 0.4f))
+        val (file, back) = savedWith(rect)
+        val existing = back.single()
+        assertEquals(0, existing.annotation.source)
+        assertTrue(existing.editable)
+        val moved = PdfAnnotateTools.translate(existing.annotation, 0.2f, 0.25f)
+        rewrite(file, moved).use { d ->
+            val all = d.getPage(0).annotations
+            assertEquals("moved, not copied", 1, all.size)
+            assertTrue(all.single().isPrinted)
+            assertTrue(all.single().appearance.normalAppearance.isStream)
+            val read = PdfAnnotateTools.readAnnotations(d).single().annotation
+            listOf(0.4f, 0.55f, 0.7f, 0.65f).zip(read.points).forEach { (e, a) -> assertNear(e, a, 0.003f) }
+        }
+    }
+
+    @Test fun anExistingAnnotationCanBeRecolouredResizedAndDeletedWhileTheOthersAreKept() {
+        val items = arrayOf(
+            PageAnnotation(0, Kind.ELLIPSE, ink, 2f, listOf(0.1f, 0.1f, 0.3f, 0.2f)),
+            PageAnnotation(0, Kind.LINE, ink, 2f, listOf(0.1f, 0.5f, 0.6f, 0.6f)),
+            PageAnnotation(0, Kind.HIGHLIGHT, 0xFFFFD600.toInt(), 1f, listOf(0.1f, 0.7f, 0.4f, 0.73f)),
+            PageAnnotation(0, Kind.NOTE, 0xFFFFD600.toInt(), 1f, listOf(0.8f, 0.2f), "Keep me")
+        )
+        val (file, back) = savedWith(*items)
+        val (ellipse, line, highlight, note) = back.map { it.annotation }
+        val red = 0xFFE53935.toInt()
+        val resized = PdfAnnotateTools.dragHandle(ellipse, 3, 0.5f, 0.4f).copy(colour = red)
+        val gone = line.copy(removed = true)
+        rewrite(file, resized, gone, highlight.copy(colour = red)).use { d ->
+            val read = PdfAnnotateTools.readAnnotations(d).map { it.annotation }
+            // The line is gone, the note was not touched, nothing was duplicated.
+            assertEquals(setOf(Kind.ELLIPSE, Kind.HIGHLIGHT, Kind.NOTE), read.map { it.kind }.toSet())
+            assertEquals(3, d.getPage(0).annotations.size)
+            val e = read.first { it.kind == Kind.ELLIPSE }
+            assertEquals(red, e.colour)
+            listOf(0.1f, 0.1f, 0.5f, 0.4f).zip(e.points).forEach { (x, a) -> assertNear(x, a, 0.003f) }
+            assertEquals(red, read.first { it.kind == Kind.HIGHLIGHT }.colour)
+            assertEquals("Keep me", read.first { it.kind == Kind.NOTE }.text)
+            note.points.zip(read.first { it.kind == Kind.NOTE }.points).forEach { (x, a) -> assertNear(x, a, 0.003f) }
+        }
+    }
+
+    @Test fun anAnnotationLeftAsItWasIsNotRewritten() {
+        val (file, back) = savedWith(PageAnnotation(0, Kind.RECTANGLE, ink, 2f, listOf(0.2f, 0.3f, 0.5f, 0.4f)))
+        val before = PDDocument.load(file).use { it.getPage(0).annotations.single().annotationName }
+        rewrite(file, back.single().annotation).use { d ->
+            assertEquals(before, d.getPage(0).annotations.single().annotationName)
+        }
+    }
+
+    @Test fun annotationsThisEditorCannotRewriteAreShownAndKeptNotEdited() {
+        val file = File(context.cacheDir, "annot_multi_${System.nanoTime()}.pdf")
+        doc().use { d ->
+            val twoStrokes = PDAnnotationMarkup().apply {
+                cosObject.setName(com.tom_roush.pdfbox.cos.COSName.SUBTYPE, "Ink")
+                inkList = arrayOf(floatArrayOf(100f, 100f, 200f, 200f), floatArrayOf(300f, 300f, 400f, 400f))
+                rectangle = PDRectangle(90f, 90f, 320f, 320f)
+            }
+            val link = com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationLink().apply { rectangle = PDRectangle(10f, 10f, 50f, 20f) }
+            d.getPage(0).annotations = listOf(link, twoStrokes)
+            d.save(file)
+        }
+        val read = PdfAnnotateTools.readAnnotations(file)
+        // The link is not an annotation this editor knows, so it is neither shown nor touched; the two-stroke ink is shown, not editable.
+        assertEquals(listOf(Kind.INK), read.map { it.annotation.kind })
+        assertEquals(1, read.single().annotation.source)
+        assertEquals(false, read.single().editable)
+        val newOne = PageAnnotation(0, Kind.LINE, ink, 1f, listOf(0.1f, 0.1f, 0.2f, 0.2f))
+        rewrite(file, newOne).use { d -> assertEquals(listOf("Link", "Ink", "Line"), d.getPage(0).annotations.map { it.subtype }) }
+    }
+
+    @Test fun anExistingNotesPopupGoesWithItWhenItIsDeleted() {
+        val file = File(context.cacheDir, "annot_popup_${System.nanoTime()}.pdf")
+        doc().use { d ->
+            val note = PDAnnotationText().apply { contents = "Hi"; rectangle = PDRectangle(100f, 600f, 20f, 20f) }
+            val popup = com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationPopup().apply { rectangle = PDRectangle(120f, 600f, 100f, 50f) }
+            note.popup = popup
+            d.getPage(0).annotations = listOf(note, popup)
+            d.save(file)
+        }
+        val existing = PdfAnnotateTools.readAnnotations(file).single()
+        rewrite(file, existing.annotation.copy(removed = true)).use { d -> assertEquals(0, d.getPage(0).annotations.size) }
+    }
+
+    @Test fun movesAndResizesStayOnThePageAndKeepStrokeShape() {
+        val stroke = PageAnnotation(0, Kind.INK, ink, 2f, listOf(0.1f, 0.1f, 0.2f, 0.3f, 0.3f, 0.1f))
+        val moved = PdfAnnotateTools.translate(stroke, 5f, -5f)
+        val b = PdfAnnotateTools.bounds(moved)
+        assertTrue(b[2] <= 1.0001f && b[1] >= -0.0001f)
+        // Dragging the bottom right handle out doubles the stroke's size, shape kept, top left corner fixed.
+        val old = PdfAnnotateTools.bounds(stroke)
+        val bigger = PdfAnnotateTools.dragHandle(stroke, 3, old[0] + (old[2] - old[0]) * 2f, old[1] + (old[3] - old[1]) * 2f)
+        assertNear(old[0], PdfAnnotateTools.bounds(bigger)[0], 0.0001f)
+        assertNear(old[1], PdfAnnotateTools.bounds(bigger)[1], 0.0001f)
+        assertNear((old[2] - old[0]) * 2f, PdfAnnotateTools.bounds(bigger).let { it[2] - it[0] }, 0.0005f)
+        assertNear(old[0] + (stroke.points[2] - old[0]) * 2f, bigger.points[2], 0.0005f)
+        // A box cannot be dragged smaller than a slip of the finger, and a line end follows the point.
+        val box = PageAnnotation(0, Kind.RECTANGLE, ink, 1f, listOf(0.2f, 0.2f, 0.4f, 0.4f))
+        val tiny = PdfAnnotateTools.dragHandle(box, 3, 0.2f, 0.2f)
+        assertTrue(tiny.points[2] - tiny.points[0] >= PdfAnnotateTools.MIN_BOX_SHARE - 1e-6f)
+        val line = PageAnnotation(0, Kind.ARROW, ink, 1f, listOf(0.1f, 0.1f, 0.5f, 0.5f))
+        assertEquals(listOf(0.1f, 0.1f, 0.7f, 0.2f), PdfAnnotateTools.dragHandle(line, 1, 0.7f, 0.2f).points)
+        assertEquals(emptyList<Float>(), PdfAnnotateTools.handles(PageAnnotation(0, Kind.NOTE, ink, 1f, listOf(0.5f, 0.5f))))
+        assertEquals(emptyList<Float>(), PdfAnnotateTools.handles(PageAnnotation(0, Kind.HIGHLIGHT, ink, 1f, listOf(0.1f, 0.1f, 0.3f, 0.12f))))
+    }
+
+    @Test fun theEraserTakesWholeInkStrokesItCrossesAndNothingElse() {
+        val a = PageAnnotation(0, Kind.INK, ink, 2f, listOf(0.1f, 0.5f, 0.5f, 0.5f, 0.9f, 0.5f))
+        val b = PageAnnotation(0, Kind.INK, ink, 2f, listOf(0.1f, 0.8f, 0.9f, 0.8f))
+        val box = PageAnnotation(0, Kind.RECTANGLE, ink, 2f, listOf(0.3f, 0.4f, 0.6f, 0.6f))
+        val other = PageAnnotation(1, Kind.INK, ink, 2f, listOf(0.1f, 0.5f, 0.9f, 0.5f))
+        val all = listOf(a, b, box, other)
+        // A fast drag straight down across the first stroke, with no sample near it: the segment crosses it.
+        assertEquals(listOf(0), PdfAnnotateTools.inkTouchedBy(all, 0, listOf(0.5f, 0.2f, 0.5f, 0.7f)))
+        // A tap near the second one.
+        assertEquals(listOf(1), PdfAnnotateTools.inkTouchedBy(all, 0, listOf(0.3f, 0.805f)))
+        // A drag over both, but the box and the other page's stroke stay.
+        assertEquals(listOf(0, 1), PdfAnnotateTools.inkTouchedBy(all, 0, listOf(0.2f, 0.4f, 0.2f, 0.9f)))
+        assertEquals(emptyList<Int>(), PdfAnnotateTools.inkTouchedBy(all, 0, listOf(0.5f, 0.1f)))
+        assertEquals(emptyList<Int>(), PdfAnnotateTools.inkTouchedBy(listOf(a.copy(removed = true)), 0, listOf(0.5f, 0.5f)))
+    }
+
+    @Test fun ellipsesAndLinesAreHitOnTheLineAndTextBoxesInsideTheBox() {
+        val ellipse = PageAnnotation(0, Kind.ELLIPSE, ink, 2f, listOf(0.2f, 0.2f, 0.6f, 0.4f))
+        assertEquals(0, PdfAnnotateTools.hitTest(listOf(ellipse), 0, 0.6f, 0.3f))
+        assertEquals(-1, PdfAnnotateTools.hitTest(listOf(ellipse), 0, 0.4f, 0.3f))
+        // The corner of the box is not on the ellipse.
+        assertEquals(-1, PdfAnnotateTools.hitTest(listOf(ellipse), 0, 0.21f, 0.21f))
+        val textBox = PageAnnotation(0, Kind.TEXTBOX, ink, 0f, listOf(0.2f, 0.5f, 0.6f, 0.6f), "Hi")
+        assertEquals(0, PdfAnnotateTools.hitTest(listOf(textBox), 0, 0.4f, 0.55f))
+        val gone = textBox.copy(removed = true)
+        assertEquals(-1, PdfAnnotateTools.hitTest(listOf(gone), 0, 0.4f, 0.55f))
+    }
 }

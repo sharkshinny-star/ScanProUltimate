@@ -44,13 +44,19 @@ import com.tom_roush.pdfbox.pdmodel.PDResources
  */
 object PdfAnnotateTools {
 
-    enum class Kind { HIGHLIGHT, UNDERLINE, STRIKEOUT, INK, RECTANGLE, ARROW, NOTE }
+    enum class Kind { HIGHLIGHT, UNDERLINE, STRIKEOUT, INK, RECTANGLE, ARROW, NOTE, ELLIPSE, LINE, TEXTBOX }
 
     /**
      * One annotation on [page]. [points] by kind, all normalised display coordinates:
      * text markup: one rectangle (left, top, right, bottom) per line; [Kind.INK]: x, y pairs of one stroke;
-     * [Kind.RECTANGLE]: left, top, right, bottom; [Kind.ARROW]: start x, y, end x, y; [Kind.NOTE]: x, y of the icon's
-     * centre. [colour] is ARGB; [width] is the stroke width in points; [text] is a note's contents (or the words marked).
+     * [Kind.RECTANGLE], [Kind.ELLIPSE] and [Kind.TEXTBOX]: left, top, right, bottom; [Kind.ARROW] and [Kind.LINE]: start
+     * x, y, end x, y; [Kind.NOTE]: x, y of the icon's centre. [colour] is ARGB (a text box's text colour); [width] is the
+     * stroke width in points; [text] is a note's or text box's contents (or the words marked).
+     *
+     * [fontSize] (points) is a text box's text size. [source] is -1 for an annotation made in this session; for one the
+     * file already had it is that annotation's position in its page's /Annots, so saving replaces it rather than adding
+     * a second one. [removed] marks an annotation the file had that the user deleted; it is drawn and counted nowhere and
+     * only tells the writer to take the original out.
      */
     data class PageAnnotation(
         val page: Int,
@@ -58,11 +64,18 @@ object PdfAnnotateTools {
         val colour: Int,
         val width: Float,
         val points: List<Float>,
-        val text: String = ""
+        val text: String = "",
+        val fontSize: Float = 0f,
+        val source: Int = -1,
+        val removed: Boolean = false
     )
 
-    /** An annotation already in the file, read back for display; [hasAppearance] when the page preview draws it. */
-    data class ExistingAnnotation(val annotation: PageAnnotation, val hasAppearance: Boolean)
+    /**
+     * An annotation already in the file, read back for display; [hasAppearance] when the page preview draws it.
+     * [editable] is false for one this editor cannot rewrite without losing something (ink with several strokes, a
+     * text box with a callout line): it is shown and kept, not selected.
+     */
+    data class ExistingAnnotation(val annotation: PageAnnotation, val hasAppearance: Boolean, val editable: Boolean = true)
 
     /** A word on a page and its box, in normalised display coordinates. */
     data class WordBox(val text: String, val left: Float, val top: Float, val right: Float, val bottom: Float)
@@ -73,6 +86,85 @@ object PdfAnnotateTools {
     const val NOTE_SIZE_PT = 20f
     /** How far (share of the page) a drag's ends may be from a word and still snap to the text. */
     private const val SNAP_REACH = 0.025f
+
+    /** The PDF subtype of a text box; PDFBox 2.0 has no class for it. */
+    const val SUB_TYPE_FREE_TEXT = "FreeText"
+    /** A text box's text size when none is set, in points. */
+    const val DEFAULT_FONT_SIZE_PT = 14f
+    /** Space kept between a text box's edge and its text, in points. */
+    private const val TEXT_PADDING_PT = 2f
+    /** Line height as a multiple of the font size. */
+    private const val LINE_SPACING = 1.2f
+
+    internal fun fontSizeOf(item: PageAnnotation): Float = if (item.fontSize > 0f) item.fontSize else DEFAULT_FONT_SIZE_PT
+
+    // ------------------------------------------------------------------ text boxes
+
+    /**
+     * A text box's text broken into [lines] to fit a box [widthPt] wide. [latin] when the PDF's built-in Helvetica can
+     * write all of it as real text; otherwise (Hindi, Tamil, Telugu...) each line is drawn as a picture with the
+     * phone's own font, as the other tools do. The editor draws these same lines, so what is shown is where the
+     * lines break in the saved file.
+     */
+    class TextLayout(val lines: List<String>, val fontSize: Float, val latin: Boolean) {
+        val lineHeight: Float get() = fontSize * LINE_SPACING
+        val padding: Float get() = TEXT_PADDING_PT
+        /** The box height the lines need, in points. */
+        val heightPt: Float get() = lines.size * lineHeight + 2f * padding
+    }
+
+    /** [text] laid out at [fontSize] points in a box [widthPt] wide. */
+    fun layoutText(text: String, fontSize: Float, widthPt: Float): TextLayout {
+        val latin = text.isEmpty() || PdfTextImage.canEncode(com.tom_roush.pdfbox.pdmodel.font.PDType1Font.HELVETICA, text.replace('\n', ' '))
+        val measure: (String) -> Float = if (latin) {
+            { line -> com.tom_roush.pdfbox.pdmodel.font.PDType1Font.HELVETICA.getStringWidth(line) / 1000f * fontSize }
+        } else {
+            { line -> PdfTextImage.widthPt(line, fontSize, bold = false) }
+        }
+        return TextLayout(wrapLines(text, (widthPt - 2f * TEXT_PADDING_PT).coerceAtLeast(fontSize), measure), fontSize, latin)
+    }
+
+    /**
+     * [text] broken into lines no wider than [maxWidth] by [measure]: at the newlines the user typed, then at spaces; a
+     * word wider than a line is broken between letters. An empty text is one empty line.
+     */
+    fun wrapLines(text: String, maxWidth: Float, measure: (String) -> Float): List<String> {
+        val out = ArrayList<String>()
+        for (paragraph in text.split('\n')) {
+            var line = ""
+            for (word in paragraph.split(' ')) {
+                val candidate = if (line.isEmpty()) word else "$line $word"
+                if (measure(candidate) <= maxWidth) { line = candidate; continue }
+                if (line.isNotEmpty()) { out += line; line = "" }
+                // A word wider than the box: broken between letters (by code points, so no pair is cut in two).
+                var rest = word
+                while (rest.isNotEmpty() && measure(rest) > maxWidth) {
+                    var cut = 0
+                    var next = 0
+                    while (next < rest.length) {
+                        val end = rest.offsetByCodePoints(next, 1)
+                        if (cut > 0 && measure(rest.substring(0, end)) > maxWidth) break
+                        cut = end
+                        next = end
+                    }
+                    out += rest.substring(0, cut)
+                    rest = rest.substring(cut)
+                }
+                line = rest
+            }
+            out += line
+        }
+        return out
+    }
+
+    /** [item] with its box made tall enough for its text on a page [pageWidthPt] x [pageHeightPt]; never shorter than drawn. */
+    fun fitTextBox(item: PageAnnotation, pageWidthPt: Float, pageHeightPt: Float): PageAnnotation {
+        val p = item.points
+        if (item.kind != Kind.TEXTBOX || p.size < 4 || pageWidthPt <= 0f || pageHeightPt <= 0f) return item
+        val layout = layoutText(item.text, fontSizeOf(item), (p[2] - p[0]) * pageWidthPt)
+        val bottom = maxOf(p[3], minOf(1f, p[1] + layout.heightPt / pageHeightPt))
+        return if (bottom == p[3]) item else item.copy(points = listOf(p[0], p[1], p[2], bottom))
+    }
 
     // ------------------------------------------------------------------ geometry
 
@@ -119,6 +211,12 @@ object PdfAnnotateTools {
         }
     }
 
+    /** The kinds whose points are one box: left, top, right, bottom. */
+    private fun isBox(kind: Kind) = kind == Kind.RECTANGLE || kind == Kind.ELLIPSE || kind == Kind.TEXTBOX
+
+    /** The kinds whose points are one straight line: start x, y, end x, y. */
+    private fun isLine(kind: Kind) = kind == Kind.ARROW || kind == Kind.LINE
+
     /** The smallest rectangle (left, top, right, bottom, normalised) holding [annotation]; for hit tests and selection. */
     fun bounds(annotation: PageAnnotation): FloatArray {
         val p = annotation.points
@@ -127,7 +225,7 @@ object PdfAnnotateTools {
             return floatArrayOf(p[0] - half, p[1] - half, p[0] + half, p[1] + half)
         }
         if (annotation.kind == Kind.HIGHLIGHT || annotation.kind == Kind.UNDERLINE || annotation.kind == Kind.STRIKEOUT ||
-            annotation.kind == Kind.RECTANGLE
+            isBox(annotation.kind)
         ) {
             var l = 1f; var t = 1f; var r = 0f; var b = 0f
             for (i in 0 until p.size / 4) {
@@ -147,22 +245,32 @@ object PdfAnnotateTools {
     /**
      * Which of [annotations] on [page] a tap at ([x], [y]) touches, the top-most first; -1 for none. Strokes and lines
      * count within [reach] of the line itself, not anywhere in their bounding box, so a tap inside a drawn circle of
-     * ink does not pick it.
+     * ink does not pick it. Deleted ones ([PageAnnotation.removed]) are not there to touch.
      */
     fun hitTest(annotations: List<PageAnnotation>, page: Int, x: Float, y: Float, reach: Float = 0.02f): Int {
         for (i in annotations.indices.reversed()) {
             val a = annotations[i]
-            if (a.page != page) continue
+            if (a.page != page || a.removed) continue
             val hit = when (a.kind) {
                 Kind.INK -> (0 until a.points.size / 2 - 1).any { s ->
                     segmentDistance(x, y, a.points[s * 2], a.points[s * 2 + 1], a.points[s * 2 + 2], a.points[s * 2 + 3]) <= reach
                 } || (a.points.size == 2 && hypot(x - a.points[0], y - a.points[1]) <= reach)
-                Kind.ARROW -> a.points.size >= 4 && segmentDistance(x, y, a.points[0], a.points[1], a.points[2], a.points[3]) <= reach
+                Kind.ARROW, Kind.LINE -> a.points.size >= 4 && segmentDistance(x, y, a.points[0], a.points[1], a.points[2], a.points[3]) <= reach
                 Kind.RECTANGLE -> {
                     val (l, t, r, b) = bounds(a).toList()
                     val inside = x in l - reach..r + reach && y in t - reach..b + reach
                     val deep = x in l + reach..r - reach && y in t + reach..b - reach
                     inside && !deep
+                }
+                Kind.ELLIPSE -> {
+                    val (l, t, r, b) = bounds(a).toList()
+                    val rx = (r - l) / 2f
+                    val ry = (b - t) / 2f
+                    if (rx <= 1e-4f || ry <= 1e-4f) x in l - reach..r + reach && y in t - reach..b + reach
+                    else {
+                        val k = hypot((x - (l + r) / 2f) / rx, (y - (t + b) / 2f) / ry)
+                        kotlin.math.abs(k - 1f) * minOf(rx, ry) <= reach
+                    }
                 }
                 else -> {
                     val (l, t, r, b) = bounds(a).toList()
@@ -172,6 +280,116 @@ object PdfAnnotateTools {
             if (hit) return i
         }
         return -1
+    }
+
+    /**
+     * The indexes in [annotations] of the ink strokes on [page] that the path [path] (x, y pairs, a finger dragged or
+     * tapped with the eraser) touches, within [reach] of the stroke. Whole strokes only; other kinds are left alone.
+     * Segments of the path are tested, not only its samples, so a fast drag cannot jump over a thin line.
+     */
+    fun inkTouchedBy(annotations: List<PageAnnotation>, page: Int, path: List<Float>, reach: Float = 0.015f): List<Int> {
+        if (path.size < 2) return emptyList()
+        val out = ArrayList<Int>()
+        for ((i, a) in annotations.withIndex()) {
+            if (a.page != page || a.removed || a.kind != Kind.INK || a.points.size < 2) continue
+            val strokeSegments = maxOf(a.points.size / 2 - 1, 1)
+            val pathSegments = maxOf(path.size / 2 - 1, 1)
+            var touched = false
+            loop@ for (s in 0 until strokeSegments) {
+                val ax = a.points[s * 2]; val ay = a.points[s * 2 + 1]
+                val bx = a.points.getOrElse(s * 2 + 2) { ax }; val by = a.points.getOrElse(s * 2 + 3) { ay }
+                for (q in 0 until pathSegments) {
+                    val cx = path[q * 2]; val cy = path[q * 2 + 1]
+                    val dx = path.getOrElse(q * 2 + 2) { cx }; val dy = path.getOrElse(q * 2 + 3) { cy }
+                    if (segmentsDistance(ax, ay, bx, by, cx, cy, dx, dy) <= reach) { touched = true; break@loop }
+                }
+            }
+            if (touched) out += i
+        }
+        return out
+    }
+
+    /** The least distance between the segments A-B and C-D: zero when they cross. */
+    private fun segmentsDistance(ax: Float, ay: Float, bx: Float, by: Float, cx: Float, cy: Float, dx: Float, dy: Float): Float {
+        fun side(px: Float, py: Float, qx: Float, qy: Float, rx: Float, ry: Float) = (qx - px) * (ry - py) - (qy - py) * (rx - px)
+        val d1 = side(ax, ay, bx, by, cx, cy)
+        val d2 = side(ax, ay, bx, by, dx, dy)
+        val d3 = side(cx, cy, dx, dy, ax, ay)
+        val d4 = side(cx, cy, dx, dy, bx, by)
+        if (((d1 > 0f && d2 < 0f) || (d1 < 0f && d2 > 0f)) && ((d3 > 0f && d4 < 0f) || (d3 < 0f && d4 > 0f))) return 0f
+        return minOf(
+            minOf(segmentDistance(ax, ay, cx, cy, dx, dy), segmentDistance(bx, by, cx, cy, dx, dy)),
+            minOf(segmentDistance(cx, cy, ax, ay, bx, by), segmentDistance(dx, dy, ax, ay, bx, by))
+        )
+    }
+
+    // ------------------------------------------------------------------ moving and resizing
+
+    /** The share of the page a box may shrink to when resized: smaller than this is a slip of the finger. */
+    const val MIN_BOX_SHARE = 0.012f
+
+    /** Whether the user may drag [kind]'s handles: notes and text markup (which follow the words) only move. */
+    fun canResize(kind: Kind): Boolean = kind == Kind.INK || isBox(kind) || isLine(kind)
+
+    /** [annotation] moved by ([dx], [dy]) (shares of the page), stopped at the page's edges so it never leaves it. */
+    fun translate(annotation: PageAnnotation, dx: Float, dy: Float): PageAnnotation {
+        val p = annotation.points
+        // A note's icon may overhang the edge a little; its centre is what stays on the page.
+        val b = if (annotation.kind == Kind.NOTE && p.size >= 2) floatArrayOf(p[0], p[1], p[0], p[1]) else bounds(annotation)
+        fun limit(d: Float, low: Float, high: Float) = if (low > high) 0f else d.coerceIn(low, high)
+        val mx = limit(dx, -b[0], 1f - b[2])
+        val my = limit(dy, -b[1], 1f - b[3])
+        return annotation.copy(points = p.mapIndexed { i, v -> v + if (i % 2 == 0) mx else my })
+    }
+
+    /**
+     * The handles of [annotation] as x, y pairs: its two ends for a line or arrow (0 start, 1 end), its corners for
+     * anything else that can be resized (0 top left, 1 top right, 2 bottom left, 3 bottom right). Empty when it cannot.
+     */
+    fun handles(annotation: PageAnnotation): List<Float> {
+        if (!canResize(annotation.kind) || annotation.points.size < 2) return emptyList()
+        if (isLine(annotation.kind)) return annotation.points.take(4)
+        val (l, t, r, b) = bounds(annotation).toList()
+        return listOf(l, t, r, t, l, b, r, b)
+    }
+
+    /**
+     * [annotation] with handle [index] (see [handles]) dragged to ([x], [y]). A line end follows the point; a box,
+     * ink stroke or text box keeps the opposite corner still and is stretched to the point, never smaller than
+     * [MIN_BOX_SHARE]. A stroke is scaled point by point, so its shape is kept.
+     */
+    fun dragHandle(annotation: PageAnnotation, index: Int, x: Float, y: Float): PageAnnotation {
+        val px = x.coerceIn(0f, 1f)
+        val py = y.coerceIn(0f, 1f)
+        if (isLine(annotation.kind)) {
+            if (annotation.points.size < 4) return annotation
+            val moved = annotation.points.toMutableList()
+            moved[index * 2] = px; moved[index * 2 + 1] = py
+            return annotation.copy(points = moved)
+        }
+        if (!canResize(annotation.kind)) return annotation
+        val old = bounds(annotation)
+        // The corner that stays: the one across from the handle.
+        val fixedX = if (index % 2 == 0) old[2] else old[0]
+        val fixedY = if (index < 2) old[3] else old[1]
+        var nl = minOf(px, fixedX); var nr = maxOf(px, fixedX)
+        var nt = minOf(py, fixedY); var nb = maxOf(py, fixedY)
+        if (nr - nl < MIN_BOX_SHARE) { if (px < fixedX) nl = nr - MIN_BOX_SHARE else nr = nl + MIN_BOX_SHARE }
+        if (nb - nt < MIN_BOX_SHARE) { if (py < fixedY) nt = nb - MIN_BOX_SHARE else nb = nt + MIN_BOX_SHARE }
+        return withBounds(annotation, nl, nt, nr, nb)
+    }
+
+    /** [annotation] stretched so its [bounds] become the given box; a stroke's points are scaled into it. */
+    fun withBounds(annotation: PageAnnotation, l: Float, t: Float, r: Float, b: Float): PageAnnotation {
+        if (isBox(annotation.kind)) return annotation.copy(points = listOf(l, t, r, b))
+        val old = bounds(annotation)
+        val ow = old[2] - old[0]
+        val oh = old[3] - old[1]
+        val pts = annotation.points.mapIndexed { i, v ->
+            if (i % 2 == 0) (if (ow < 1e-4f) (l + r) / 2f else l + (v - old[0]) / ow * (r - l))
+            else (if (oh < 1e-4f) (t + b) / 2f else t + (v - old[1]) / oh * (b - t))
+        }
+        return annotation.copy(points = pts)
     }
 
     private fun segmentDistance(px: Float, py: Float, ax: Float, ay: Float, bx: Float, by: Float): Float {
@@ -357,21 +575,62 @@ object PdfAnnotateTools {
         }
     }
 
-    /** Adds [items] to [doc]'s pages as PDF annotations with appearance streams; returns how many were added. */
+    /**
+     * Writes [items] into [doc]'s pages as PDF annotations with appearance streams; returns how many were written.
+     * An item that carries a [PageAnnotation.source] stands for an annotation the file already had: the original is
+     * taken out (with its pop-up) and, unless the item is [PageAnnotation.removed], the item is written in its place;
+     * an item identical to what the file has is left alone, untouched. Everything else the file has is kept.
+     */
     internal fun writeAnnotations(doc: PDDocument, items: List<PageAnnotation>, author: String, now: Calendar): Int {
+        // First what the user replaced or deleted. Indexes in /Annots are read before anything is added or taken out.
+        val originals = HashMap<Pair<Int, Int>, PDAnnotation>()
+        val leave = HashSet<Int>()
+        val sourced = items.withIndex().filter { it.value.source >= 0 && it.value.page in 0 until doc.numberOfPages }
+        for ((pageIndex, onPage) in sourced.groupBy { it.value.page }) {
+            val page = doc.getPage(pageIndex)
+            val list = runCatching { page.annotations }.getOrNull() ?: continue
+            val shape = Shape.of(page)
+            val drop = java.util.TreeSet<Int>(java.util.Collections.reverseOrder())
+            for ((at, item) in onPage) {
+                val original = list.getOrNull(item.source) ?: continue
+                val same = !item.removed && runCatching { readOne(original, pageIndex, shape)?.copy(source = item.source) }.getOrNull() == item
+                if (same) { leave += at; continue }
+                originals[pageIndex to item.source] = original
+                drop += item.source
+            }
+            if (drop.isEmpty()) continue
+            // A removed annotation's pop-up window goes with it (found by position: COSArrayList removes by index).
+            val popups = drop.mapNotNull { runCatching { (list[it] as? PDAnnotationMarkup)?.popup?.cosObject }.getOrNull() }
+            val withPopups = java.util.TreeSet<Int>(java.util.Collections.reverseOrder())
+            withPopups += drop
+            list.forEachIndexed { index, annotation -> if (popups.any { it === annotation.cosObject }) withPopups += index }
+            for (index in withPopups) list.removeAt(index)
+            page.annotations = list
+        }
         var added = 0
-        for (item in items) {
-            if (item.page !in 0 until doc.numberOfPages) continue
-            val page = doc.getPage(item.page)
-            val annotation = build(item, Shape.of(page), author, now) ?: continue
-            runCatching { annotation.constructAppearances(doc) }
-            if (annotation.appearance?.normalAppearance?.isStream != true) drawAppearance(doc, annotation, item, Shape.of(page))
+        for ((at, raw) in items.withIndex()) {
+            if (raw.removed || at in leave || raw.page !in 0 until doc.numberOfPages) continue
+            val page = doc.getPage(raw.page)
+            val shape = Shape.of(page)
+            val item = if (raw.kind == Kind.TEXTBOX) fitTextBox(raw, shape.displayWidth, shape.displayHeight) else raw
+            val annotation = build(item, shape, author, now) ?: continue
+            originals[raw.page to raw.source]?.let { carryOver(it, annotation) }
+            if (item.kind != Kind.TEXTBOX) runCatching { annotation.constructAppearances(doc) }
+            if (annotation.appearance?.normalAppearance?.isStream != true) drawAppearance(doc, annotation, item, shape)
             val list = page.annotations
             list.add(annotation)
             page.annotations = list
             added++
         }
         return added
+    }
+
+    /** What a rewritten annotation keeps of the one it replaces: its author, date made and name. */
+    private fun carryOver(original: PDAnnotation, rewritten: PDAnnotationMarkup) = runCatching {
+        val from = original as? PDAnnotationMarkup
+        from?.titlePopup?.let { rewritten.titlePopup = it }
+        from?.creationDate?.let { rewritten.creationDate = it }
+        original.annotationName?.let { rewritten.annotationName = it }
     }
 
     private fun rgb(colour: Int): PDColor = PDColor(
@@ -432,26 +691,40 @@ object PdfAnnotateTools {
                     rectangle = boundsOf(path, item.width)
                 }
             }
-            Kind.RECTANGLE -> {
+            Kind.RECTANGLE, Kind.ELLIPSE -> {
                 if (p.size < 4) return null
                 val corners = quad(shape, p[0], p[1], p[2], p[3])
-                PDAnnotationSquareCircle(PDAnnotationSquareCircle.SUB_TYPE_SQUARE).apply {
+                PDAnnotationSquareCircle(if (item.kind == Kind.ELLIPSE) PDAnnotationSquareCircle.SUB_TYPE_CIRCLE else PDAnnotationSquareCircle.SUB_TYPE_SQUARE).apply {
                     borderStyle = border(item.width)
                     // The stroke runs along the drawn edge: the rectangle grows by half a stroke each way (PDFBox's
                     // appearance then adds the same again as /RD, inside which the stroke is drawn).
                     rectangle = boundsOf(corners, item.width / 2f)
                 }
             }
-            Kind.ARROW -> {
+            Kind.ARROW, Kind.LINE -> {
                 if (p.size < 4) return null
                 val (x1, y1) = shape.toUser(p[0], p[1])
                 val (x2, y2) = shape.toUser(p[2], p[3])
+                val arrow = item.kind == Kind.ARROW
                 PDAnnotationLine().apply {
                     line = floatArrayOf(x1, y1, x2, y2)
-                    endPointEndingStyle = PDAnnotationLine.LE_OPEN_ARROW
+                    endPointEndingStyle = if (arrow) PDAnnotationLine.LE_OPEN_ARROW else PDAnnotationLine.LE_NONE
                     startPointEndingStyle = PDAnnotationLine.LE_NONE
                     borderStyle = border(item.width)
-                    rectangle = boundsOf(floatArrayOf(x1, y1, x2, y2), item.width * 6f + 4f)
+                    rectangle = boundsOf(floatArrayOf(x1, y1, x2, y2), if (arrow) item.width * 6f + 4f else item.width + 2f)
+                }
+            }
+            Kind.TEXTBOX -> {
+                if (p.size < 4) return null
+                val corners = quad(shape, p[0], p[1], p[2], p[3])
+                val (red, green, blue) = rgb(item.colour).components.let { Triple(it[0], it[1], it[2]) }
+                PDAnnotationMarkup().apply {
+                    cosObject.setName(COSName.SUBTYPE, SUB_TYPE_FREE_TEXT)
+                    rectangle = boundsOf(corners)
+                    contents = item.text
+                    // The text colour and size, as a viewer that redraws the box reads them (no /C: that is the fill).
+                    cosObject.setString(COSName.DA, "$red $green $blue rg /Helv ${fontSizeOf(item)} Tf")
+                    borderStyle = border(0f)
                 }
             }
             Kind.NOTE -> {
@@ -465,7 +738,7 @@ object PdfAnnotateTools {
                 }
             }
         }
-        annotation.color = rgb(item.colour)
+        if (item.kind != Kind.TEXTBOX) annotation.color = rgb(item.colour)
         annotation.titlePopup = author
         annotation.creationDate = now
         annotation.setModifiedDate(now)
@@ -523,6 +796,29 @@ object PdfAnnotateTools {
                     cs.moveTo(q[0], q[1]); cs.lineTo(q[2], q[3]); cs.lineTo(q[6], q[7]); cs.lineTo(q[4], q[5]); cs.closePath()
                     cs.stroke()
                 }
+                Kind.ELLIPSE -> {
+                    val box = boundsOf(quad(shape, p[0], p[1], p[2], p[3]))
+                    val rx = box.width / 2f
+                    val ry = box.height / 2f
+                    val cx = box.lowerLeftX + rx
+                    val cy = box.lowerLeftY + ry
+                    val kx = rx * KAPPA
+                    val ky = ry * KAPPA
+                    cs.moveTo(cx + rx, cy)
+                    cs.curveTo(cx + rx, cy + ky, cx + kx, cy + ry, cx, cy + ry)
+                    cs.curveTo(cx - kx, cy + ry, cx - rx, cy + ky, cx - rx, cy)
+                    cs.curveTo(cx - rx, cy - ky, cx - kx, cy - ry, cx, cy - ry)
+                    cs.curveTo(cx + kx, cy - ry, cx + rx, cy - ky, cx + rx, cy)
+                    cs.closePath()
+                    cs.stroke()
+                }
+                Kind.LINE -> {
+                    val (x1, y1) = user(0)
+                    val (x2, y2) = user(2)
+                    cs.moveTo(x1, y1); cs.lineTo(x2, y2)
+                    cs.stroke()
+                }
+                Kind.TEXTBOX -> drawTextBox(doc, cs, stream, item, shape)
                 Kind.ARROW -> {
                     val (x1, y1) = user(0)
                     val (x2, y2) = user(2)
@@ -544,6 +840,49 @@ object PdfAnnotateTools {
         annotation.appearance = PDAppearanceDictionary().apply { setNormalAppearance(stream) }
     }
 
+    /** The control-point distance that makes a Bezier curve a quarter of an ellipse. */
+    private const val KAPPA = 0.5522848f
+
+    /**
+     * A text box's lines in the appearance stream, upright as the page is shown: the page's turn is undone by turning
+     * the text, so a box on a page rotated by 90 still reads left to right.
+     */
+    private fun drawTextBox(doc: PDDocument, cs: PDPageContentStream, stream: PDAppearanceStream, item: PageAnnotation, shape: Shape) {
+        val p = item.points
+        val dw = shape.displayWidth
+        val dh = shape.displayHeight
+        val layout = layoutText(item.text, fontSizeOf(item), (p[2] - p[0]) * dw)
+        val (ox, oy) = shape.toUser(p[0], p[1])
+        // One point along and down the page as shown, in the page's own coordinates.
+        val (ax, ay) = shape.toUser(p[0] + 1f / dw, p[1])
+        val (bx, by) = shape.toUser(p[0], p[1] + 1f / dh)
+        val ux = ax - ox; val uy = ay - oy
+        val vx = bx - ox; val vy = by - oy
+        val (r, g, b) = rgb(item.colour).components.let { Triple(it[0], it[1], it[2]) }
+        val font = com.tom_roush.pdfbox.pdmodel.font.PDType1Font.HELVETICA
+        val ascent = layout.fontSize * 0.8f
+        layout.lines.forEachIndexed { i, line ->
+            if (line.isEmpty()) return@forEachIndexed
+            val down = layout.padding + ascent + i * layout.lineHeight
+            val baseX = ox + ux * layout.padding + vx * down
+            val baseY = oy + uy * layout.padding + vy * down
+            if (layout.latin) {
+                cs.setNonStrokingColor(r, g, b)
+                cs.beginText()
+                cs.setFont(font, layout.fontSize)
+                cs.setTextMatrix(com.tom_roush.pdfbox.util.Matrix(ux, uy, -uy, ux, baseX, baseY))
+                cs.showText(line)
+                cs.endText()
+            } else {
+                val stamp = PdfTextImage.create(doc, line, layout.fontSize, item.colour, bold = false)
+                // The picture's own corner sits below and left of the baseline start by its padding.
+                val ex = baseX - ux * stamp.padPt + uy * stamp.baselinePt
+                val ey = baseY - uy * stamp.padPt - ux * stamp.baselinePt
+                cs.drawImage(stamp.image, com.tom_roush.pdfbox.util.Matrix(stamp.width * ux, stamp.width * uy, -stamp.height * uy, stamp.height * ux, ex, ey))
+            }
+        }
+    }
+
     // ------------------------------------------------------------------ reading
 
     /** The markup annotations already in the PDF at [uri], for display while editing; empty when it cannot be read. */
@@ -561,17 +900,27 @@ object PdfAnnotateTools {
     internal fun readAnnotations(file: File): List<ExistingAnnotation> =
         runCatching { PdfToolsEngine.openPdf(file).use { readAnnotations(it) } }.getOrDefault(emptyList())
 
-    /** The highlight, underline, strike-through, ink, square, line and note annotations in [doc], in display terms. */
+    /**
+     * Whether rewriting [a] from what [readOne] makes of it loses nothing: false for ink with more than one stroke and
+     * for a text box with a callout line, which are shown and kept but not edited.
+     */
+    private fun rewritable(a: PDAnnotation): Boolean = when (a.subtype) {
+        PDAnnotationMarkup.SUB_TYPE_INK -> ((a as? PDAnnotationMarkup)?.inkList?.count { it.size >= 2 } ?: 0) == 1
+        SUB_TYPE_FREE_TEXT -> !a.cosObject.containsKey(COSName.getPDFName("CL"))
+        else -> true
+    }
+
+    /** The highlight, underline, strike-through, ink, square, circle, line, text box and note annotations in [doc], in display terms. */
     internal fun readAnnotations(doc: PDDocument): List<ExistingAnnotation> {
         val out = ArrayList<ExistingAnnotation>()
         for (index in 0 until doc.numberOfPages) {
             val page = doc.getPage(index)
             val shape = Shape.of(page)
             val annotations = runCatching { page.annotations }.getOrNull() ?: continue
-            for (a in annotations) {
+            for ((at, a) in annotations.withIndex()) {
                 val read = runCatching { readOne(a, index, shape) }.getOrNull() ?: continue
                 val hasAppearance = runCatching { a.appearance?.normalAppearance != null }.getOrDefault(false)
-                out += ExistingAnnotation(read, hasAppearance)
+                out += ExistingAnnotation(read.copy(source = at), hasAppearance, editable = runCatching { rewritable(a) }.getOrDefault(false))
             }
         }
         return out
@@ -613,19 +962,46 @@ object PdfAnnotateTools {
                 val pts = paths.firstOrNull { it.size >= 2 } ?: return null
                 PageAnnotation(page, Kind.INK, colour, width, (0 until pts.size / 2).flatMap { display(pts[it * 2], pts[it * 2 + 1]) })
             }
-            PDAnnotationSquareCircle.SUB_TYPE_SQUARE -> {
+            PDAnnotationSquareCircle.SUB_TYPE_SQUARE, PDAnnotationSquareCircle.SUB_TYPE_CIRCLE -> {
                 val r = a.rectangle ?: return null
                 // The stroke runs half its width inside the rectangle less its /RD margins (left, top, right, bottom).
                 val half = width / 2f
                 val rd = runCatching { (a as? PDAnnotationSquareCircle)?.rectDifferences }.getOrNull()?.takeIf { it.size == 4 } ?: FloatArray(4)
                 val c1 = shape.toDisplay(r.lowerLeftX + rd[0] + half, r.lowerLeftY + rd[3] + half)
                 val c2 = shape.toDisplay(r.upperRightX - rd[2] - half, r.upperRightY - rd[1] - half)
-                PageAnnotation(page, Kind.RECTANGLE, colour, width, listOf(minOf(c1.first, c2.first), minOf(c1.second, c2.second), maxOf(c1.first, c2.first), maxOf(c1.second, c2.second)))
+                val box = listOf(minOf(c1.first, c2.first), minOf(c1.second, c2.second), maxOf(c1.first, c2.first), maxOf(c1.second, c2.second))
+                PageAnnotation(page, if (a.subtype == PDAnnotationSquareCircle.SUB_TYPE_CIRCLE) Kind.ELLIPSE else Kind.RECTANGLE, colour, width, box)
             }
             PDAnnotationLine.SUB_TYPE -> {
                 val l = (a as? PDAnnotationLine)?.line ?: return null
                 if (l.size < 4) return null
-                PageAnnotation(page, Kind.ARROW, colour, width, display(l[0], l[1]) + display(l[2], l[3]))
+                val line = a as PDAnnotationLine
+                fun arrowhead(style: String?) = style?.contains("Arrow") == true
+                val head = arrowhead(runCatching { line.endPointEndingStyle }.getOrNull())
+                val tail = arrowhead(runCatching { line.startPointEndingStyle }.getOrNull())
+                when {
+                    head -> PageAnnotation(page, Kind.ARROW, colour, width, display(l[0], l[1]) + display(l[2], l[3]))
+                    // The head is at the start: the arrow is stored from the head back, so turn it round.
+                    tail -> PageAnnotation(page, Kind.ARROW, colour, width, display(l[2], l[3]) + display(l[0], l[1]))
+                    else -> PageAnnotation(page, Kind.LINE, colour, width, display(l[0], l[1]) + display(l[2], l[3]))
+                }
+            }
+            SUB_TYPE_FREE_TEXT -> {
+                val r = a.rectangle ?: return null
+                val c1 = shape.toDisplay(r.lowerLeftX, r.lowerLeftY)
+                val c2 = shape.toDisplay(r.upperRightX, r.upperRightY)
+                val da = runCatching { a.cosObject.getString(COSName.DA) }.getOrNull().orEmpty()
+                val size = Regex("""([0-9.]+)\s+Tf""").find(da)?.groupValues?.get(1)?.toFloatOrNull()?.takeIf { it > 0f } ?: DEFAULT_FONT_SIZE_PT
+                val rgb = Regex("""([0-9.]+)\s+([0-9.]+)\s+([0-9.]+)\s+rg""").find(da)?.groupValues
+                val grey = Regex("""([0-9.]+)\s+g\b""").find(da)?.groupValues?.get(1)?.toFloatOrNull()
+                fun byte(v: Float) = (v.coerceIn(0f, 1f) * 255f + 0.5f).toInt()
+                val ink = when {
+                    rgb != null -> (0xFF shl 24) or (byte(rgb[1].toFloatOrNull() ?: 0f) shl 16) or (byte(rgb[2].toFloatOrNull() ?: 0f) shl 8) or byte(rgb[3].toFloatOrNull() ?: 0f)
+                    grey != null -> (0xFF shl 24) or (byte(grey) shl 16) or (byte(grey) shl 8) or byte(grey)
+                    else -> 0xFF000000.toInt()
+                }
+                val box = listOf(minOf(c1.first, c2.first), minOf(c1.second, c2.second), maxOf(c1.first, c2.first), maxOf(c1.second, c2.second))
+                PageAnnotation(page, Kind.TEXTBOX, ink, 0f, box, a.contents.orEmpty(), fontSize = size)
             }
             PDAnnotationText.SUB_TYPE -> {
                 val r = a.rectangle ?: return null
