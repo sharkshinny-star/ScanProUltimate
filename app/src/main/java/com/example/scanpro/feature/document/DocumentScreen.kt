@@ -1412,7 +1412,9 @@ internal fun DocumentDetailScreen(
             busy = busy,
             onEstimate = onEstimatePdfSizes,
             onShare = onSharePdfSelection,
-            onDismiss = { dialogs.sharePdfOpen = false }
+            onDismiss = { dialogs.sharePdfOpen = false },
+            fileName = "${fileSafeName(document.title)}.pdf",
+            onSave = { savePdfLauncher.launchOrExplain(context, "${fileSafeName(document.title)}.pdf") }
         )
     }
 
