@@ -63,7 +63,6 @@
     <string name="img_tool_unreadable">यह तस्वीर खोली नहीं जा सकी। इसे बंद करके फिर से चुनें, या कोई दूसरी तस्वीर आज़माएँ।</string>
     <string name="img_tool_unreadable_short">तस्वीर खोली नहीं जा सकी</string>
     <string name="tools_card_enhance_img">फ़ोटो सुधारें</string>
-    <string name="tools_tile_enhance_img">सुधारें</string>
     <string name="tools_desc_enhance_img">फ़ोटो साफ़ करें, छाया हटाएँ, घुमाएँ या मिरर करें</string>
     <string name="tools_enhance_img_action">फ़ोटो सेव करें</string>
     <string name="tools_enhance_img_section_look">रूप</string>

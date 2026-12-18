@@ -63,7 +63,6 @@
     <string name="img_tool_unreadable">ഈ ചിത്രം തുറക്കാനായില്ല. ഇത് അടച്ച് വീണ്ടും തിരഞ്ഞെടുക്കുക, അല്ലെങ്കിൽ മറ്റൊരു ചിത്രം ശ്രമിക്കുക.</string>
     <string name="img_tool_unreadable_short">ചിത്രം തുറക്കാനായില്ല</string>
     <string name="tools_card_enhance_img">ഫോട്ടോ മെച്ചപ്പെടുത്തുക</string>
-    <string name="tools_tile_enhance_img">മെച്ചപ്പെടുത്തുക</string>
     <string name="tools_desc_enhance_img">ഫോട്ടോ വൃത്തിയാക്കുക, നിഴൽ നീക്കുക, തിരിക്കുക അല്ലെങ്കിൽ മിറർ ചെയ്യുക</string>
     <string name="tools_enhance_img_action">ഫോട്ടോ സേവ് ചെയ്യുക</string>
     <string name="tools_enhance_img_section_look">രൂപം</string>

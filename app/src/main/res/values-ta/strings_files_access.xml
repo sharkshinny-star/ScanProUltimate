@@ -65,8 +65,6 @@
     <string name="import_tip_cancel">ரத்துசெய்</string>
     <string name="import_tip_import">இறக்கு</string>
     <string name="phone_files_folders">கோப்புறைகள்</string>
-    <string name="phone_files_show_grid">கட்டமாகக் காட்டு</string>
-    <string name="phone_files_show_list">பட்டியலாகக் காட்டு</string>
     <string name="phone_files_my_storage">என் சேமிப்பகம்</string>
     <string name="phone_files_internal_storage">உள் சேமிப்பகம்</string>
     <string name="phone_files_downloads">பதிவிறக்கங்கள்</string>

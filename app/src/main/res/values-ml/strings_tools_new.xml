@@ -358,7 +358,6 @@
 
     <!-- F297 Annotate PDF -->
     <string name="tools_card_annotate">PDF-ൽ കുറിപ്പുകൾ ചേർക്കുക</string>
-    <string name="tools_tile_annotate">അടയാളപ്പെടുത്തുക</string>
     <string name="tools_desc_annotate">ഹൈലൈറ്റ് ചെയ്യുക, വരയ്ക്കുക, കുറിപ്പുകൾ ചേർക്കുക</string>
     <string name="hint_tool_annotate">ടെക്സ്റ്റ് ഹൈലൈറ്റ് ചെയ്യുക, അടിവരയിടുക അല്ലെങ്കിൽ വെട്ടുക, പേന കൊണ്ട് വരയ്ക്കുക, ബോക്സുകൾ, അമ്പുകൾ, സ്റ്റിക്കി നോട്ടുകൾ എന്നിവ ചേർക്കുക. ഇവ യഥാർത്ഥ PDF അനോട്ടേഷനുകളായി സേവ് ചെയ്യപ്പെടും; മറ്റ് റീഡറുകൾക്ക് അവ മാറ്റാനോ നീക്കാനോ കഴിയും.</string>
     <string name="annotate_progress">അനോട്ടേഷനുകൾ ചേർക്കുന്നു…</string>

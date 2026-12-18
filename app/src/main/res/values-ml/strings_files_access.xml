@@ -65,8 +65,6 @@
     <string name="import_tip_cancel">റദ്ദാക്കുക</string>
     <string name="import_tip_import">ഇമ്പോർട്ട് ചെയ്യുക</string>
     <string name="phone_files_folders">ഫോൾഡറുകൾ</string>
-    <string name="phone_files_show_grid">ഗ്രിഡായി കാണിക്കുക</string>
-    <string name="phone_files_show_list">ലിസ്റ്റായി കാണിക്കുക</string>
     <string name="phone_files_my_storage">എന്റെ സ്റ്റോറേജ്</string>
     <string name="phone_files_internal_storage">ഇന്റേണൽ സ്റ്റോറേജ്</string>
     <string name="phone_files_downloads">ഡൗൺലോഡുകൾ</string>

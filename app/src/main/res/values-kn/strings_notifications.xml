@@ -21,7 +21,6 @@
     <string name="notify_backup_body">ಒಂದು ತಿಂಗಳಿಂದ ನಿಮ್ಮ ಡಾಕ್ಯುಮೆಂಟ್‌ಗಳ ಬ್ಯಾಕಪ್ ಮಾಡಿಲ್ಲ</string>
     <string name="settings_section_notifications">ಅಧಿಸೂಚನೆಗಳು</string>
     <string name="settings_notifications_off_title">ಅಧಿಸೂಚನೆಗಳು ಆಫ್ ಆಗಿವೆ</string>
-    <string name="settings_notifications_off_body">ಕೆಲಸ ಮುಗಿದಾಗ ScanAnyTime ನಿಮಗೆ ತಿಳಿಸಲು, ಅನುಮತಿಸಲು ಟ್ಯಾಪ್ ಮಾಡಿ</string>
     <string name="settings_notify_finished_title">ಮುಗಿದ ಕೆಲಸಗಳು</string>
     <string name="settings_notify_finished_body">ನೀವು ಬೇರೆ ಆ್ಯಪ್‌ನಲ್ಲಿದ್ದಾಗ ಸ್ಕ್ಯಾನ್, ಎಕ್ಸ್‌ಪೋರ್ಟ್ ಅಥವಾ PDF ಟೂಲ್ ಮುಗಿದಾಗ</string>
     <string name="settings_notify_failures_title">ವಿಫಲವಾದ ಕೆಲಸಗಳು</string>

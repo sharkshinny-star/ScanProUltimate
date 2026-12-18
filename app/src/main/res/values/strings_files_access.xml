@@ -67,8 +67,6 @@
     <string name="import_tip_cancel">Cancel</string>
     <string name="import_tip_import">Import</string>
     <string name="phone_files_folders">Folders</string>
-    <string name="phone_files_show_grid">Show as grid</string>
-    <string name="phone_files_show_list">Show as list</string>
     <string name="phone_files_my_storage">My storage</string>
     <string name="phone_files_internal_storage">Internal storage</string>
     <string name="phone_files_downloads">Downloads</string>

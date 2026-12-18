@@ -370,7 +370,6 @@
 
     <!-- F297 Annotate PDF -->
     <string name="tools_card_annotate">Annotate PDF</string>
-    <string name="tools_tile_annotate">Annotate</string>
     <string name="tools_desc_annotate">Highlight, draw and add notes</string>
     <string name="hint_tool_annotate">Highlight, underline or strike through text, draw with a pen, and add boxes, arrows and sticky notes. They are saved as real PDF annotations that other readers can edit or remove.</string>
     <string name="annotate_progress">Adding annotations…</string>

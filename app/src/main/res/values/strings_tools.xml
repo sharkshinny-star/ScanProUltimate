@@ -290,7 +290,6 @@
     <string name="tools_card_convert_img">Convert Image</string>
     <string name="tools_tile_convert_img">Convert</string>
     <string name="tools_card_resize_img">Resize Image</string>
-    <string name="tools_tile_resize_img">Resize</string>
 
     <string name="tools_compress_img_target_kb">Target size (KB)</string>
     <string name="tools_compress_img_custom_size">Custom</string>
@@ -401,7 +400,6 @@
         <item quantity="other">%d words</item>
     </plurals>
     <string name="tools_pdf2text_empty_warning">No selectable text found in this PDF. Try \'Make searchable\' (OCR) first.</string>
-    <string name="tools_err_pdf2text">Could not extract text from PDF</string>
     <string name="tools_search_placeholder">Search tools</string>
     <string name="tools_search_clear">Clear search</string>
     <string name="tools_category_all">All</string>
@@ -429,7 +427,6 @@
     <string name="tools_page_removed_label">Removed</string>
     <string name="tools_page_turned_state">Turned %1$d degrees</string>
     <string name="tools_page_position">Position %1$d of %2$d</string>
-    <string name="tools_organizer_drag_hint">Hold a page and drag it to reorder. Tap a page for more options.</string>
     <string name="tools_organizer_rotate_hint">Tap a page to turn it 90°.</string>
     <string name="tools_extract_all_selected">That is the whole document. Select fewer pages to extract.</string>
     <string name="tools_img2pdf_drag_hint">Hold a page and drag it to reorder. Tap a page to crop, rotate or remove it.</string>
@@ -491,7 +488,6 @@
     <string name="tools_results_delete">Delete</string>
     <string name="tools_results_delete_title">Delete this file?</string>
     <string name="tools_results_delete_body">%1$s will be removed from ScanAnyTime. Copies you saved or shared are not affected.</string>
-    <string name="tools_result_kept_note">Kept in Files › Made with tools until you delete it</string>
     <!-- F140: one line under each tool on the Tools page -->
     <string name="tools_desc_merge">Combine PDFs into one</string>
     <string name="tools_desc_split">Separate pages into files</string>
@@ -536,7 +532,6 @@
         <item quantity="other">Inverted colours on %1$d pages.</item>
     </plurals>
     <string name="tools_card_edit_pdf">Edit PDF text</string>
-    <string name="tools_tile_edit_pdf">Edit PDF</string>
     <string name="tools_desc_edit_pdf">Change words, font, bold and size</string>
     <string name="hint_tool_edit_pdf">Tap any line of text to change its words, font, bold, italic, size or colour, or use Add text to write new words anywhere on the page. The PDF\'s own font is kept whenever it has the letters you type. Save a copy, or replace the original (the version before your edits is kept in Files › Made with tools).</string>
     <string name="tools_edit_save">Save PDF</string>
@@ -650,8 +645,6 @@
     <string name="tools_edit_status">Editing · %1$s</string>
     <string name="tools_edit_status_none">Editing · no changes yet</string>
     <string name="tools_edit_mode">Edit text mode</string>
-    <string name="tools_edit_panel_title">Text formatting</string>
-    <string name="tools_edit_active">Text selected</string>
     <string name="tools_edit_select_hint">Tap a line on the page to select it. Drag a selected line to move it.</string>
     <string name="tools_edit_tab_home">Home</string>
     <string name="tools_edit_tab_insert">Insert</string>

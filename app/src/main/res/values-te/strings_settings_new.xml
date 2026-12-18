@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="settings_section_shortcuts">షార్ట్‌కట్‌లు &amp; డిఫాల్ట్ యాప్</string>
-    <string name="settings_shortcuts_summary">డిఫాల్ట్ PDF యాప్ · విడ్జెట్ · స్కాన్ షార్ట్‌కట్</string>
 
     <string name="settings_open_by_default_title">PDFలను ఎల్లప్పుడూ ScanAnyTimeలో తెరవండి</string>
     <string name="settings_open_by_default_subtitle">Android సెట్టింగ్‌లలో PDF ఫైల్‌ల కోసం ScanAnyTimeను ఎంచుకోండి</string>

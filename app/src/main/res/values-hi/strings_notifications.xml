@@ -21,7 +21,6 @@
     <string name="notify_backup_body">आपने एक महीने से अपने डॉक्यूमेंट का बैकअप नहीं लिया है</string>
     <string name="settings_section_notifications">नोटिफ़िकेशन</string>
     <string name="settings_notifications_off_title">नोटिफ़िकेशन बंद हैं</string>
-    <string name="settings_notifications_off_body">इन्हें चालू करने के लिए टैप करें, ताकि काम पूरा होने पर ScanAnyTime आपको बता सके</string>
     <string name="settings_notify_finished_title">पूरे हुए काम</string>
     <string name="settings_notify_finished_body">जब आप किसी दूसरे ऐप में हों और कोई स्कैन, एक्सपोर्ट या PDF टूल पूरा हो जाए</string>
     <string name="settings_notify_failures_title">अधूरे रहे काम</string>

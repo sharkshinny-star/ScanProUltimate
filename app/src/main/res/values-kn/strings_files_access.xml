@@ -65,8 +65,6 @@
     <string name="import_tip_cancel">ರದ್ದುಮಾಡಿ</string>
     <string name="import_tip_import">ಆಮದು ಮಾಡಿ</string>
     <string name="phone_files_folders">ಫೋಲ್ಡರ್‌ಗಳು</string>
-    <string name="phone_files_show_grid">ಗ್ರಿಡ್ ಆಗಿ ತೋರಿಸಿ</string>
-    <string name="phone_files_show_list">ಪಟ್ಟಿಯಾಗಿ ತೋರಿಸಿ</string>
     <string name="phone_files_my_storage">ನನ್ನ ಸಂಗ್ರಹಣೆ</string>
     <string name="phone_files_internal_storage">ಆಂತರಿಕ ಸಂಗ್ರಹಣೆ</string>
     <string name="phone_files_downloads">ಡೌನ್‌ಲೋಡ್‌ಗಳು</string>

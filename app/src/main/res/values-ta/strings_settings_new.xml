@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="settings_section_shortcuts">ஷார்ட்கட்கள் &amp; இயல்பு ஆப்ஸ்</string>
-    <string name="settings_shortcuts_summary">இயல்பு PDF ஆப்ஸ் · விட்ஜெட் · ஸ்கேன் ஷார்ட்கட்</string>
 
     <string name="settings_open_by_default_title">PDFகளை எப்போதும் ScanAnyTime-வில் திற</string>
     <string name="settings_open_by_default_subtitle">Android அமைப்புகளில் PDF கோப்புகளுக்கு ScanAnyTime-வைத் தேர்ந்தெடுக்கவும்</string>

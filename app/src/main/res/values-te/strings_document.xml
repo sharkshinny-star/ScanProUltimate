@@ -68,7 +68,6 @@
     <string name="doc_no_tags_yet">ఇంకా ట్యాగ్‌లు లేవు</string>
     <string name="doc_tags_in_use">వాడుకలో ఉన్న ట్యాగ్‌లు</string>
     <string name="doc_remove_tag">%1$s తీసివేయి</string>
-    <string name="doc_folder_name">ఫోల్డర్ పేరు</string>
     <string name="doc_rotate">తిప్పండి</string>
     <string name="doc_move_left">ఎడమకు జరపండి</string>
     <string name="doc_move_right">కుడికి జరపండి</string>

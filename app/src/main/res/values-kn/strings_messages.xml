@@ -23,7 +23,6 @@
     <string name="msg_document_permanently_deleted">ಡಾಕ್ಯುಮೆಂಟ್ ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಲಾಗಿದೆ</string>
     <string name="msg_emptying_recycle_bin">ರೀಸೈಕಲ್ ಬಿನ್ ಖಾಲಿ ಮಾಡಲಾಗುತ್ತಿದೆ…</string>
     <string name="msg_recycle_bin_emptied">ರೀಸೈಕಲ್ ಬಿನ್ ಖಾಲಿ ಮಾಡಲಾಗಿದೆ</string>
-    <string name="msg_import_scan_progress">ಪುಟಗಳನ್ನು ಸುಧಾರಿಸಲಾಗುತ್ತಿದೆ, OCR ಮಾಡಲಾಗುತ್ತಿದೆ ಮತ್ತು ಹುಡುಕಬಹುದಾದ PDF ರಚಿಸಲಾಗುತ್ತಿದೆ…</string>
     <plurals name="msg_import_images_limit">
         <item quantity="one">ಒಮ್ಮೆಗೆ %1$d ಚಿತ್ರದವರೆಗೆ ಇಂಪೋರ್ಟ್ ಮಾಡಿ</item>
         <item quantity="other">ಒಮ್ಮೆಗೆ %1$d ಚಿತ್ರಗಳವರೆಗೆ ಇಂಪೋರ್ಟ್ ಮಾಡಿ</item>

@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="settings_section_shortcuts">കുറുക്കുവഴികളും ഡിഫോൾട്ട് ആപ്പും</string>
-    <string name="settings_shortcuts_summary">ഡിഫോൾട്ട് PDF ആപ്പ് · വിജറ്റ് · സ്കാൻ കുറുക്കുവഴി</string>
 
     <string name="settings_open_by_default_title">PDF-കൾ എപ്പോഴും ScanAnyTime-യിൽ തുറക്കുക</string>
     <string name="settings_open_by_default_subtitle">Android ക്രമീകരണങ്ങളിൽ PDF ഫയലുകൾക്കായി ScanAnyTime തിരഞ്ഞെടുക്കുക</string>

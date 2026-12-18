@@ -2,7 +2,6 @@
 <!-- Settings redesign: group headings, value summaries and the Shortcuts & default app page. -->
 <resources>
     <string name="settings_section_shortcuts">Shortcuts &amp; default app</string>
-    <string name="settings_shortcuts_summary">Default PDF app · Widget · Scan shortcut</string>
 
     <string name="settings_open_by_default_title">Open PDFs with ScanAnyTime by default</string>
     <string name="settings_open_by_default_subtitle">Choose ScanAnyTime for PDF files in Android settings</string>

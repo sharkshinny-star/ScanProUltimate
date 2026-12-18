@@ -256,7 +256,6 @@
     <string name="tools_card_convert_img">చిత్రాన్ని మార్చు</string>
     <string name="tools_tile_convert_img">కన్వర్ట్</string>
     <string name="tools_card_resize_img">చిత్ర పరిమాణం మార్చు</string>
-    <string name="tools_tile_resize_img">రీసైజ్</string>
 
     <string name="tools_compress_img_target_kb">లక్ష్య పరిమాణం (KB)</string>
     <string name="tools_compress_img_custom_size">అనుకూల</string>
@@ -360,7 +359,6 @@
         <item quantity="other">%d పదాలు</item>
     </plurals>
     <string name="tools_pdf2text_empty_warning">వచనం కనుగొనబడలేదు. ముందుగా OCRని అమలు చేయండి.</string>
-    <string name="tools_err_pdf2text">వచనాన్ని సంగ్రహించలేకపోయాం</string>
     <string name="tools_search_placeholder">టూల్స్ వెతకండి</string>
     <string name="tools_search_clear">శోధనను క్లియర్ చేయండి</string>
     <string name="tools_category_all">అన్నీ</string>
@@ -389,7 +387,6 @@
     <!-- Machine translation, to be reviewed by a native speaker. -->
     <string name="tools_page_turned_state">%1$d డిగ్రీలు తిప్పబడింది</string>
     <string name="tools_page_position">స్థానం %1$d / %2$d</string>
-    <string name="tools_organizer_drag_hint">పేజీని నొక్కి పట్టి లాగి క్రమం మార్చండి. మరిన్ని ఎంపికల కోసం పేజీని తట్టండి.</string>
     <string name="tools_organizer_rotate_hint">పేజీని 90° తిప్పడానికి దానిపై నొక్కండి.</string>
     <string name="tools_extract_all_selected">ఇది మొత్తం డాక్యుమెంట్. సంగ్రహించడానికి తక్కువ పేజీలను ఎంచుకోండి.</string>
     <string name="tools_img2pdf_drag_hint">పేజీని నొక్కి పట్టి లాగి క్రమం మార్చండి. కత్తిరించడానికి, తిప్పడానికి లేదా తొలగించడానికి పేజీని తట్టండి.</string>
@@ -451,7 +448,6 @@
     <string name="tools_results_delete">తొలగించు</string>
     <string name="tools_results_delete_title">ఈ ఫైల్‌ను తొలగించాలా?</string>
     <string name="tools_results_delete_body">%1$s ScanAnyTime నుండి తీసివేయబడుతుంది. మీరు సేవ్ చేసిన లేదా షేర్ చేసిన కాపీలకు ఏమీ కాదు.</string>
-    <string name="tools_result_kept_note">మీరు తొలగించే వరకు ఫైల్స్ › టూల్స్‌తో చేసినవి విభాగంలో ఉంచబడుతుంది</string>
     <!-- F140: one line under each tool on the Tools page -->
     <string name="tools_desc_merge">PDFలను ఒకటిగా కలపండి</string>
     <string name="tools_desc_split">పేజీలను వేర్వేరు ఫైళ్లుగా విభజించండి</string>
@@ -501,7 +497,6 @@
     <string name="tools_crop_img_done">%1$d × %2$d px కి క్రాప్ చేయబడింది (%3$s)</string>
     <string name="tools_compress_img_target_missed">చదవగలిగేలా ఉంచుతూ %1$s కంటే తగ్గించలేకపోయాం. అతి చిన్న వెర్షన్ %2$s (%3$d%% చిన్నది).</string>
     <string name="tools_card_edit_pdf">PDF టెక్స్ట్ మార్చండి</string>
-    <string name="tools_tile_edit_pdf">PDF మార్చండి</string>
     <string name="tools_desc_edit_pdf">పదాలు, ఫాంట్, బోల్డ్, పరిమాణం మార్చండి</string>
     <string name="hint_tool_edit_pdf">టెక్స్ట్‌లోని ఏ వరుసనైనా ట్యాప్ చేసి దాని పదాలు, ఫాంట్, బోల్డ్, ఇటాలిక్ లేదా పరిమాణం మార్చండి. మీరు టైప్ చేసే అక్షరాలు PDF ఫాంట్‌లో ఉంటే అదే ఫాంట్ ఉంటుంది. కాపీగా సేవ్ చేయండి లేదా అసలు ఫైల్‌ను మార్చండి (మార్పులకు ముందు వెర్షన్ ఫైల్స్ › టూల్స్‌తో చేసినవి విభాగంలో ఉంటుంది).</string>
     <string name="tools_edit_save">PDF సేవ్ చేయండి</string>
@@ -615,8 +610,6 @@
     <string name="tools_edit_status">సవరిస్తోంది · %1$s</string>
     <string name="tools_edit_status_none">సవరిస్తోంది · ఇంకా మార్పులు లేవు</string>
     <string name="tools_edit_mode">టెక్స్ట్ సవరణ మోడ్</string>
-    <string name="tools_edit_panel_title">టెక్స్ట్ ఫార్మాటింగ్</string>
-    <string name="tools_edit_active">టెక్స్ట్ ఎంచుకోబడింది</string>
     <string name="tools_edit_select_hint">ఎంచుకోవడానికి పేజీలోని ఒక లైన్‌పై నొక్కండి. ఎంచుకున్న లైన్‌ను జరపడానికి లాగండి.</string>
     <string name="tools_edit_tab_home">హోమ్</string>
     <string name="tools_edit_tab_insert">చేర్చు</string>

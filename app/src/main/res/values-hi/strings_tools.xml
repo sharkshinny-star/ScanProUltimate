@@ -256,7 +256,6 @@
     <string name="tools_card_convert_img">इमेज कनवर्ट करें</string>
     <string name="tools_tile_convert_img">कनवर्ट</string>
     <string name="tools_card_resize_img">इमेज रीसाइज़ करें</string>
-    <string name="tools_tile_resize_img">रीसाइज़</string>
 
     <string name="tools_compress_img_target_kb">टारगेट साइज़ (KB)</string>
     <string name="tools_compress_img_custom_size">कस्टम</string>
@@ -360,7 +359,6 @@
         <item quantity="other">%d शब्द</item>
     </plurals>
     <string name="tools_pdf2text_empty_warning">इस PDF में कोई टेक्स्ट नहीं मिला। पहले \'खोजने लायक बनाएं\' (OCR) आज़माएं।</string>
-    <string name="tools_err_pdf2text">PDF से टेक्स्ट नहीं निकाला जा सका</string>
     <string name="tools_search_placeholder">टूल खोजें</string>
     <string name="tools_search_clear">खोज साफ़ करें</string>
     <string name="tools_category_all">सभी</string>
@@ -389,7 +387,6 @@
     <!-- Machine translation, to be reviewed by a native speaker. -->
     <string name="tools_page_turned_state">%1$d डिग्री घुमाया गया</string>
     <string name="tools_page_position">स्थिति %1$d / %2$d</string>
-    <string name="tools_organizer_drag_hint">किसी पेज को दबाकर रखें और खींचकर क्रम बदलें। और विकल्पों के लिए पेज पर टैप करें।</string>
     <string name="tools_organizer_rotate_hint">पेज को 90° घुमाने के लिए उस पर टैप करें।</string>
     <string name="tools_extract_all_selected">यह पूरा दस्तावेज़ है। निकालने के लिए कम पेज चुनें।</string>
     <string name="tools_img2pdf_drag_hint">किसी पेज को दबाकर रखें और खींचकर क्रम बदलें। क्रॉप, घुमाने या हटाने के लिए पेज पर टैप करें।</string>
@@ -451,7 +448,6 @@
     <string name="tools_results_delete">हटाएँ</string>
     <string name="tools_results_delete_title">यह फ़ाइल हटाएँ?</string>
     <string name="tools_results_delete_body">%1$s को ScanAnyTime से हटा दिया जाएगा। आपने जो प्रतियाँ सहेजी या साझा की हैं, उन पर कोई असर नहीं होगा।</string>
-    <string name="tools_result_kept_note">फ़ाइलें › टूल से बनी फ़ाइलें में तब तक रखा जाएगा जब तक आप इसे न हटाएँ</string>
     <!-- F140: one line under each tool on the Tools page -->
     <string name="tools_desc_merge">PDF को एक में जोड़ें</string>
     <string name="tools_desc_split">पेजों को अलग फ़ाइलों में बाँटें</string>
@@ -501,7 +497,6 @@
     <string name="tools_crop_img_done">%1$d × %2$d px में क्रॉप किया गया (%3$s)</string>
     <string name="tools_compress_img_target_missed">इसे पढ़ने लायक रखते हुए %1$s से कम नहीं किया जा सका। सबसे छोटा वर्ज़न %2$s है (%3$d%% छोटा)।</string>
     <string name="tools_card_edit_pdf">PDF टेक्स्ट बदलें</string>
-    <string name="tools_tile_edit_pdf">PDF बदलें</string>
     <string name="tools_desc_edit_pdf">शब्द, फ़ॉन्ट, बोल्ड और आकार बदलें</string>
     <string name="hint_tool_edit_pdf">टेक्स्ट की किसी भी पंक्ति पर टैप करके उसके शब्द, फ़ॉन्ट, बोल्ड, इटैलिक या आकार बदलें। आपके लिखे अक्षर PDF के अपने फ़ॉन्ट में हों तो वही फ़ॉन्ट रहता है। कॉपी सेव करें या मूल फ़ाइल बदलें (बदलाव से पहले का संस्करण फ़ाइलें › टूल से बनी फ़ाइलें में रहता है)।</string>
     <string name="tools_edit_save">PDF सेव करें</string>
@@ -615,8 +610,6 @@
     <string name="tools_edit_status">संपादन · %1$s</string>
     <string name="tools_edit_status_none">संपादन · अभी कोई बदलाव नहीं</string>
     <string name="tools_edit_mode">टेक्स्ट संपादन मोड</string>
-    <string name="tools_edit_panel_title">टेक्स्ट फ़ॉर्मैटिंग</string>
-    <string name="tools_edit_active">टेक्स्ट चुना गया</string>
     <string name="tools_edit_select_hint">चुनने के लिए पेज पर किसी पंक्ति पर टैप करें। चुनी हुई पंक्ति को खिसकाने के लिए खींचें।</string>
     <string name="tools_edit_tab_home">होम</string>
     <string name="tools_edit_tab_insert">जोड़ें</string>

@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="settings_section_shortcuts">शॉर्टकट और डिफ़ॉल्ट ऐप</string>
-    <string name="settings_shortcuts_summary">डिफ़ॉल्ट PDF ऐप · विजेट · स्कैन शॉर्टकट</string>
 
     <string name="settings_open_by_default_title">PDF हमेशा ScanAnyTime में खोलें</string>
     <string name="settings_open_by_default_subtitle">Android सेटिंग में PDF फ़ाइलों के लिए ScanAnyTime चुनें</string>

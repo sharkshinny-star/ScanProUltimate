@@ -23,7 +23,6 @@
     <string name="msg_document_permanently_deleted">ஆவணம் நிரந்தரமாக நீக்கப்பட்டது</string>
     <string name="msg_emptying_recycle_bin">குப்பைத் தொட்டி காலி செய்யப்படுகிறது…</string>
     <string name="msg_recycle_bin_emptied">குப்பைத் தொட்டி காலி செய்யப்பட்டது</string>
-    <string name="msg_import_scan_progress">பக்கங்கள் மேம்படுத்தப்பட்டு, OCR உருவாக்கப்பட்டு, தேடக்கூடிய PDF தயாராகிறது…</string>
     <plurals name="msg_import_images_limit">
         <item quantity="one">ஒரே நேரத்தில் %1$d படம் வரை இறக்குமதி செய்யலாம்</item>
         <item quantity="other">ஒரே நேரத்தில் %1$d படங்கள் வரை இறக்குமதி செய்யலாம்</item>

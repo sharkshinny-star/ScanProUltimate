@@ -26,7 +26,6 @@
     <!-- Settings, Notifications section. -->
     <string name="settings_section_notifications">Notifications</string>
     <string name="settings_notifications_off_title">Notifications are off</string>
-    <string name="settings_notifications_off_body">Tap to allow them, so ScanAnyTime can tell you when a task finishes</string>
     <string name="settings_notify_finished_title">Finished tasks</string>
     <string name="settings_notify_finished_body">When a scan, export or PDF tool finishes while you\'re in another app</string>
     <string name="settings_notify_failures_title">Failed tasks</string>

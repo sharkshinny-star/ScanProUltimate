@@ -23,7 +23,6 @@
     <string name="msg_document_permanently_deleted">డాక్యుమెంట్ శాశ్వతంగా తొలగించబడింది</string>
     <string name="msg_emptying_recycle_bin">రీసైకిల్ బిన్ ఖాళీ చేస్తోంది…</string>
     <string name="msg_recycle_bin_emptied">రీసైకిల్ బిన్ ఖాళీ అయింది</string>
-    <string name="msg_import_scan_progress">పేజీలను మెరుగుపరుస్తోంది, OCR చేస్తోంది, సెర్చ్ చేయగల PDF తయారు చేస్తోంది…</string>
     <plurals name="msg_import_images_limit">
         <item quantity="one">ఒకేసారి గరిష్ఠంగా %1$d చిత్రం ఇంపోర్ట్ చేయండి</item>
         <item quantity="other">ఒకేసారి గరిష్ఠంగా %1$d చిత్రాలు ఇంపోర్ట్ చేయండి</item>

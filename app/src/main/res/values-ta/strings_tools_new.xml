@@ -358,7 +358,6 @@
 
     <!-- F297 Annotate PDF -->
     <string name="tools_card_annotate">PDF-இல் குறிப்பு சேர்</string>
-    <string name="tools_tile_annotate">குறிப்பிடு</string>
     <string name="tools_desc_annotate">ஹைலைட் செய், வரை, குறிப்புகள் சேர்</string>
     <string name="hint_tool_annotate">உரையை ஹைலைட் செய்யவும், அடிக்கோடிடவும் அல்லது அடித்துவிடவும், பேனாவால் வரையவும், பெட்டிகள், அம்புகள், ஒட்டும் குறிப்புகளைச் சேர்க்கவும். இவை உண்மையான PDF குறிப்புகளாகச் சேமிக்கப்படும்; மற்ற ரீடர்கள் அவற்றைத் திருத்தலாம் அல்லது நீக்கலாம்.</string>
     <string name="annotate_progress">குறிப்புகள் சேர்க்கப்படுகின்றன…</string>

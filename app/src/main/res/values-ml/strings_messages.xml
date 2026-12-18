@@ -23,7 +23,6 @@
     <string name="msg_document_permanently_deleted">ഡോക്യുമെന്റ് എന്നേക്കുമായി ഡിലീറ്റ് ചെയ്തു</string>
     <string name="msg_emptying_recycle_bin">റീസൈക്കിൾ ബിൻ ശൂന്യമാക്കുന്നു…</string>
     <string name="msg_recycle_bin_emptied">റീസൈക്കിൾ ബിൻ ശൂന്യമാക്കി</string>
-    <string name="msg_import_scan_progress">പേജുകൾ മെച്ചപ്പെടുത്തി, OCR ചെയ്ത്, തിരയാവുന്ന PDF ഉണ്ടാക്കുന്നു…</string>
     <plurals name="msg_import_images_limit">
         <item quantity="one">ഒരേസമയം %1$d ചിത്രം വരെ ഇംപോർട്ട് ചെയ്യാം</item>
         <item quantity="other">ഒരേസമയം %1$d ചിത്രങ്ങൾ വരെ ഇംപോർട്ട് ചെയ്യാം</item>

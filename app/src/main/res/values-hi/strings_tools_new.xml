@@ -358,7 +358,6 @@
 
     <!-- F297 Annotate PDF -->
     <string name="tools_card_annotate">PDF पर टिप्पणी करें</string>
-    <string name="tools_tile_annotate">टिप्पणी</string>
     <string name="tools_desc_annotate">हाइलाइट करें, ड्रॉ करें और नोट जोड़ें</string>
     <string name="hint_tool_annotate">टेक्स्ट को हाइलाइट, अंडरलाइन या काटें, पेन से ड्रॉ करें, और बॉक्स, तीर और स्टिकी नोट जोड़ें। ये असली PDF टिप्पणियों के रूप में सेव होते हैं, जिन्हें दूसरे रीडर बदल या हटा सकते हैं।</string>
     <string name="annotate_progress">टिप्पणियाँ जोड़ी जा रही हैं…</string>

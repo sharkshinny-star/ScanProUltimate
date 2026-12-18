@@ -21,7 +21,6 @@
     <string name="notify_backup_body">ஒரு மாதமாக உங்கள் ஆவணங்களை பேக்கப் எடுக்கவில்லை</string>
     <string name="settings_section_notifications">அறிவிப்புகள்</string>
     <string name="settings_notifications_off_title">அறிவிப்புகள் ஆஃப் செய்யப்பட்டுள்ளன</string>
-    <string name="settings_notifications_off_body">வேலை முடிந்ததும் ScanAnyTime உங்களுக்குத் தெரிவிக்க, அவற்றை அனுமதிக்கத் தட்டவும்</string>
     <string name="settings_notify_finished_title">முடிந்த வேலைகள்</string>
     <string name="settings_notify_finished_body">நீங்கள் வேறு ஆப்பில் இருக்கும்போது ஸ்கேன், ஏற்றுமதி அல்லது PDF கருவி முடிந்தால்</string>
     <string name="settings_notify_failures_title">தோல்வியடைந்த வேலைகள்</string>

@@ -3,7 +3,6 @@
 <resources>
     <string name="tools_tab_pdf">PDF</string>
     <string name="tools_tab_images">చిత్రాలు</string>
-    <string name="tools_most_used">ఎక్కువగా వాడేవి</string>
     <string name="tools_section_advanced">అధునాతన</string>
     <string name="tools_subtitle_advanced">అరుదుగా అవసరమయ్యే పనులు</string>
     <string name="tools_advanced_show">అధునాతన సాధనాలను చూపించు</string>

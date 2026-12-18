@@ -22,7 +22,6 @@
     <string name="ui_welcome_get_started">ಶುರು ಮಾಡಿ</string>
     <string name="welcome_scan_first">ನಿಮ್ಮ ಮೊದಲ ಪುಟವನ್ನು ಸ್ಕ್ಯಾನ್ ಮಾಡಿ</string>
     <string name="ui_permissions_title">ಅನುಮತಿ ನೀಡಿ</string>
-    <string name="ui_permissions_body">ScanAnyTime ಅಗತ್ಯವಿರುವುದನ್ನು ಮಾತ್ರ ಕೇಳುತ್ತದೆ, ಮತ್ತು ನಿಮ್ಮ ಡಾಕ್ಯುಮೆಂಟ್‌ಗಳು ನಿಮ್ಮ ಫೋನ್‌ನಲ್ಲೇ ಇರುತ್ತವೆ. ಇದನ್ನು ಯಾವಾಗ ಬೇಕಾದರೂ ಫೋನ್‌ನ ಸೆಟ್ಟಿಂಗ್‌ಗಳಲ್ಲಿ ಬದಲಾಯಿಸಬಹುದು.</string>
     <string name="ui_permission_camera_title">ಕ್ಯಾಮೆರಾ</string>
     <string name="ui_permission_camera_body">ಡಾಕ್ಯುಮೆಂಟ್‌ಗಳು, ID ಕಾರ್ಡ್‌ಗಳು ಮತ್ತು QR ಕೋಡ್‌ಗಳನ್ನು ಸ್ಕ್ಯಾನ್ ಮಾಡಲು</string>
     <string name="ui_permission_notifications_title">ಅಧಿಸೂಚನೆಗಳು</string>
@@ -153,7 +152,6 @@
     <string name="scan_guidance_auto_first">ಹಿಡಿದಿರಿ: ತಾನಾಗಿ ತೆಗೆಯಲಾಗುತ್ತಿದೆ · ಯಾವಾಗ ಬೇಕಾದರೂ ಶಟರ್ ಒತ್ತಬಹುದು</string>
     <string name="scan_quit_title">ಸ್ಕ್ಯಾನ್ ನಿಲ್ಲಿಸಬೇಕೇ?</string>
     <string name="scan_importing_photos">ಫೋಟೋಗಳನ್ನು ನಕಲಿಸಲಾಗುತ್ತಿದೆ…</string>
-    <string name="scan_quit_body">ಈಗ ನಿಲ್ಲಿಸಿದರೆ, ನೀವು ತೆಗೆದ ಫೋಟೋಗಳನ್ನು ತ್ಯಜಿಸಲಾಗುತ್ತದೆ.</string>
     <string name="scan_quit_discard">ತ್ಯಜಿಸಿ</string>
     <string name="scan_detection_mode">ಆಟೋ ಕ್ಯಾಪ್ಚರ್</string>
     <string name="scan_detect_edges">ಪುಟದ ಅಂಚು ಪತ್ತೆಮಾಡಿ</string>

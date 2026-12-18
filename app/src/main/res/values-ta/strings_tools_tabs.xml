@@ -3,7 +3,6 @@
 <resources>
     <string name="tools_tab_pdf">PDF</string>
     <string name="tools_tab_images">படங்கள்</string>
-    <string name="tools_most_used">அதிகம் பயன்படுத்துபவை</string>
     <string name="tools_section_advanced">மேம்பட்டவை</string>
     <string name="tools_subtitle_advanced">அரிதாகத் தேவைப்படும் வேலைகள்</string>
     <string name="tools_advanced_show">மேம்பட்ட கருவிகளைக் காட்டு</string>

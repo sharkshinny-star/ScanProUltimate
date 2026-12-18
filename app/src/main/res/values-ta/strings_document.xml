@@ -68,7 +68,6 @@
     <string name="doc_no_tags_yet">இன்னும் குறிச்சொற்கள் இல்லை</string>
     <string name="doc_tags_in_use">பயன்பாட்டில் உள்ள குறிச்சொற்கள்</string>
     <string name="doc_remove_tag">%1$s ஐ நீக்கு</string>
-    <string name="doc_folder_name">ஃபோல்டர் பெயர்</string>
     <string name="doc_rotate">சுழற்று</string>
     <string name="doc_move_left">இடப்புறம் நகர்த்து</string>
     <string name="doc_move_right">வலப்புறம் நகர்த்து</string>

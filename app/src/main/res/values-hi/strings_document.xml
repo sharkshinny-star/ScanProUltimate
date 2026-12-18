@@ -68,7 +68,6 @@
     <string name="doc_no_tags_yet">अभी कोई टैग नहीं</string>
     <string name="doc_tags_in_use">इस्तेमाल में टैग</string>
     <string name="doc_remove_tag">%1$s हटाएं</string>
-    <string name="doc_folder_name">फ़ोल्डर का नाम</string>
     <string name="doc_rotate">घुमाएं</string>
     <string name="doc_move_left">बाईं ओर ले जाएं</string>
     <string name="doc_move_right">दाईं ओर ले जाएं</string>

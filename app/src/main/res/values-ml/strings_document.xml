@@ -68,7 +68,6 @@
     <string name="doc_no_tags_yet">ഇതുവരെ ടാഗുകളില്ല</string>
     <string name="doc_tags_in_use">ഉപയോഗത്തിലുള്ള ടാഗുകൾ</string>
     <string name="doc_remove_tag">%1$s നീക്കം ചെയ്യുക</string>
-    <string name="doc_folder_name">ഫോൾഡറിന്റെ പേര്</string>
     <string name="doc_rotate">തിരിക്കുക</string>
     <string name="doc_move_left">ഇടത്തേക്ക് നീക്കുക</string>
     <string name="doc_move_right">വലത്തേക്ക് നീക്കുക</string>

@@ -256,7 +256,6 @@
     <string name="tools_card_convert_img">ಚಿತ್ರ ಪರಿವರ್ತಿಸಿ</string>
     <string name="tools_tile_convert_img">ಪರಿವರ್ತಿಸಿ</string>
     <string name="tools_card_resize_img">ಚಿತ್ರ ಮರುಗಾತ್ರಗೊಳಿಸಿ</string>
-    <string name="tools_tile_resize_img">ಮರುಗಾತ್ರಗೊಳಿಸಿ</string>
 
     <string name="tools_compress_img_target_kb">ಗುರಿ ಗಾತ್ರ (KB)</string>
     <string name="tools_compress_img_custom_size">ಕಸ್ಟಮ್</string>
@@ -360,7 +359,6 @@
         <item quantity="other">%d ಪದಗಳು</item>
     </plurals>
     <string name="tools_pdf2text_empty_warning">ಯಾವುದೇ ಪಠ್ಯ ಕಂಡುಬಂದಿಲ್ಲ. ಮೊದಲು OCR ರನ್ ಮಾಡಿ.</string>
-    <string name="tools_err_pdf2text">ಪಠ್ಯ ಹೊರತೆಗೆಯಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ</string>
     <string name="tools_search_placeholder">ಟೂಲ್‌ಗಳನ್ನು ಹುಡುಕಿ</string>
     <string name="tools_search_clear">ಹುಡುಕಾಟ ತೆರವುಗೊಳಿಸಿ</string>
     <string name="tools_category_all">ಎಲ್ಲವೂ</string>
@@ -389,7 +387,6 @@
     <!-- Machine translation, to be reviewed by a native speaker. -->
     <string name="tools_page_turned_state">%1$d ಡಿಗ್ರಿ ತಿರುಗಿಸಲಾಗಿದೆ</string>
     <string name="tools_page_position">ಸ್ಥಾನ %1$d / %2$d</string>
-    <string name="tools_organizer_drag_hint">ಪುಟವನ್ನು ಒತ್ತಿ ಹಿಡಿದು ಎಳೆದು ಕ್ರಮ ಬದಲಿಸಿ. ಇನ್ನಷ್ಟು ಆಯ್ಕೆಗಳಿಗೆ ಪುಟವನ್ನು ಟ್ಯಾಪ್ ಮಾಡಿ.</string>
     <string name="tools_organizer_rotate_hint">ಪುಟವನ್ನು 90° ತಿರುಗಿಸಲು ಅದರ ಮೇಲೆ ಟ್ಯಾಪ್ ಮಾಡಿ.</string>
     <string name="tools_extract_all_selected">ಇದು ಇಡೀ ದಾಖಲೆ. ಹೊರತೆಗೆಯಲು ಕಡಿಮೆ ಪುಟಗಳನ್ನು ಆಯ್ಕೆಮಾಡಿ.</string>
     <string name="tools_img2pdf_drag_hint">ಪುಟವನ್ನು ಒತ್ತಿ ಹಿಡಿದು ಎಳೆದು ಕ್ರಮ ಬದಲಿಸಿ. ಕ್ರಾಪ್, ತಿರುಗಿಸಲು ಅಥವಾ ತೆಗೆಯಲು ಪುಟವನ್ನು ಟ್ಯಾಪ್ ಮಾಡಿ.</string>
@@ -451,7 +448,6 @@
     <string name="tools_results_delete">ಅಳಿಸಿ</string>
     <string name="tools_results_delete_title">ಈ ಫೈಲ್ ಅಳಿಸಬೇಕೇ?</string>
     <string name="tools_results_delete_body">%1$s ಅನ್ನು ScanAnyTime ನಿಂದ ತೆಗೆದುಹಾಕಲಾಗುತ್ತದೆ. ನೀವು ಉಳಿಸಿದ ಅಥವಾ ಹಂಚಿಕೊಂಡ ಪ್ರತಿಗಳಿಗೆ ಏನೂ ಆಗುವುದಿಲ್ಲ.</string>
-    <string name="tools_result_kept_note">ನೀವು ಅಳಿಸುವವರೆಗೆ ಫೈಲ್‌ಗಳು › ಟೂಲ್‌ಗಳಿಂದ ಮಾಡಿದ್ದು ವಿಭಾಗದಲ್ಲಿ ಇರುತ್ತದೆ</string>
     <!-- F140: one line under each tool on the Tools page -->
     <string name="tools_desc_merge">PDFಗಳನ್ನು ಒಂದಾಗಿ ಸೇರಿಸಿ</string>
     <string name="tools_desc_split">ಪುಟಗಳನ್ನು ಬೇರೆ ಫೈಲ್‌ಗಳಾಗಿ ವಿಭಜಿಸಿ</string>
@@ -501,7 +497,6 @@
     <string name="tools_crop_img_done">%1$d × %2$d px ಗೆ ಕ್ರಾಪ್ ಮಾಡಲಾಗಿದೆ (%3$s)</string>
     <string name="tools_compress_img_target_missed">ಓದಲು ಸಾಧ್ಯವಾಗುವಂತೆ ಉಳಿಸಿ %1$s ಗಿಂತ ಕಡಿಮೆ ಮಾಡಲಾಗಲಿಲ್ಲ. ಅತಿ ಚಿಕ್ಕ ಆವೃತ್ತಿ %2$s (%3$d%% ಚಿಕ್ಕದು).</string>
     <string name="tools_card_edit_pdf">PDF ಪಠ್ಯ ಬದಲಿಸಿ</string>
-    <string name="tools_tile_edit_pdf">PDF ಬದಲಿಸಿ</string>
     <string name="tools_desc_edit_pdf">ಪದಗಳು, ಫಾಂಟ್, ಬೋಲ್ಡ್ ಮತ್ತು ಗಾತ್ರ ಬದಲಿಸಿ</string>
     <string name="hint_tool_edit_pdf">ಪಠ್ಯದ ಯಾವುದೇ ಸಾಲಿನ ಮೇಲೆ ಟ್ಯಾಪ್ ಮಾಡಿ ಅದರ ಪದಗಳು, ಫಾಂಟ್, ಬೋಲ್ಡ್, ಇಟಾಲಿಕ್ ಅಥವಾ ಗಾತ್ರ ಬದಲಿಸಿ. ನೀವು ಬರೆಯುವ ಅಕ್ಷರಗಳು PDF ನ ಫಾಂಟ್‌ನಲ್ಲಿ ಇದ್ದರೆ ಅದೇ ಫಾಂಟ್ ಉಳಿಯುತ್ತದೆ. ಪ್ರತಿಯಾಗಿ ಉಳಿಸಿ ಅಥವಾ ಮೂಲ ಫೈಲ್ ಬದಲಿಸಿ (ಬದಲಾವಣೆಗಳ ಮೊದಲಿನ ಆವೃತ್ತಿ ಫೈಲ್‌ಗಳು › ಟೂಲ್‌ಗಳಿಂದ ಮಾಡಿದ್ದು ವಿಭಾಗದಲ್ಲಿ ಇರುತ್ತದೆ).</string>
     <string name="tools_edit_save">PDF ಉಳಿಸಿ</string>
@@ -615,8 +610,6 @@
     <string name="tools_edit_status">ಸಂಪಾದನೆ · %1$s</string>
     <string name="tools_edit_status_none">ಸಂಪಾದನೆ · ಇನ್ನೂ ಬದಲಾವಣೆಗಳಿಲ್ಲ</string>
     <string name="tools_edit_mode">ಪಠ್ಯ ಸಂಪಾದನೆ ಮೋಡ್</string>
-    <string name="tools_edit_panel_title">ಪಠ್ಯ ಫಾರ್ಮ್ಯಾಟಿಂಗ್</string>
-    <string name="tools_edit_active">ಪಠ್ಯ ಆಯ್ಕೆಯಾಗಿದೆ</string>
     <string name="tools_edit_select_hint">ಆಯ್ಕೆ ಮಾಡಲು ಪುಟದ ಸಾಲಿನ ಮೇಲೆ ಟ್ಯಾಪ್ ಮಾಡಿ. ಆಯ್ಕೆ ಮಾಡಿದ ಸಾಲನ್ನು ಸರಿಸಲು ಎಳೆಯಿರಿ.</string>
     <string name="tools_edit_tab_home">ಮುಖ್ಯ</string>
     <string name="tools_edit_tab_insert">ಸೇರಿಸಿ</string>

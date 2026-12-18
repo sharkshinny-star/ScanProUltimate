@@ -21,7 +21,6 @@
     <string name="notify_backup_body">ഒരു മാസമായി നിങ്ങൾ ഡോക്യുമെന്റുകളുടെ ബാക്കപ്പ് എടുത്തിട്ടില്ല</string>
     <string name="settings_section_notifications">അറിയിപ്പുകൾ</string>
     <string name="settings_notifications_off_title">അറിയിപ്പുകൾ ഓഫാണ്</string>
-    <string name="settings_notifications_off_body">ഒരു ജോലി പൂർത്തിയാകുമ്പോൾ ScanAnyTime-യ്ക്ക് അറിയിക്കാൻ, അനുവദിക്കാൻ ടാപ്പ് ചെയ്യുക</string>
     <string name="settings_notify_finished_title">പൂർത്തിയായ ജോലികൾ</string>
     <string name="settings_notify_finished_body">നിങ്ങൾ മറ്റൊരു ആപ്പിലായിരിക്കുമ്പോൾ ഒരു സ്കാൻ, എക്സ്പോർട്ട് അല്ലെങ്കിൽ PDF ടൂൾ പൂർത്തിയാകുമ്പോൾ</string>
     <string name="settings_notify_failures_title">പരാജയപ്പെട്ട ജോലികൾ</string>

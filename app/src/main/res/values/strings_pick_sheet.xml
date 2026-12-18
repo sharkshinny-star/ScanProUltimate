@@ -11,5 +11,4 @@
     <string name="tools_pick_clear_recent">Clear recent PDFs</string>
     <string name="home_recent_more_actions">More actions</string>
     <string name="processed_empty_results">Files made by the tools appear here.</string>
-    <string name="processed_empty_opened">PDFs you open in ScanAnyTime appear here.</string>
 </resources>

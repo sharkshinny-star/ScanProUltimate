@@ -358,7 +358,6 @@
 
     <!-- F297 Annotate PDF -->
     <string name="tools_card_annotate">PDF ಗೆ ಟಿಪ್ಪಣಿ ಮಾಡಿ</string>
-    <string name="tools_tile_annotate">ಟಿಪ್ಪಣಿ</string>
     <string name="tools_desc_annotate">ಹೈಲೈಟ್ ಮಾಡಿ, ಚಿತ್ರಿಸಿ ಮತ್ತು ಟಿಪ್ಪಣಿ ಸೇರಿಸಿ</string>
     <string name="hint_tool_annotate">ಪಠ್ಯವನ್ನು ಹೈಲೈಟ್, ಅಂಡರ್‌ಲೈನ್ ಅಥವಾ ಹೊಡೆದುಹಾಕಿ, ಪೆನ್‌ನಿಂದ ಚಿತ್ರಿಸಿ, ಮತ್ತು ಬಾಕ್ಸ್‌ಗಳು, ಬಾಣಗಳು ಮತ್ತು ಸ್ಟಿಕಿ ನೋಟ್‌ಗಳನ್ನು ಸೇರಿಸಿ. ಇವು ನಿಜವಾದ PDF ಟಿಪ್ಪಣಿಗಳಾಗಿ ಉಳಿಸಲ್ಪಡುತ್ತವೆ; ಬೇರೆ ರೀಡರ್‌ಗಳು ಅವನ್ನು ಬದಲಿಸಬಹುದು ಅಥವಾ ತೆಗೆಯಬಹುದು.</string>
     <string name="annotate_progress">ಟಿಪ್ಪಣಿಗಳನ್ನು ಸೇರಿಸಲಾಗುತ್ತಿದೆ…</string>

@@ -256,7 +256,6 @@
     <string name="tools_card_convert_img">ചിത്രം മാറ്റുക</string>
     <string name="tools_tile_convert_img">കൺവെർട്ട്</string>
     <string name="tools_card_resize_img">ചിത്രം റീസൈസ് ചെയ്യുക</string>
-    <string name="tools_tile_resize_img">റീസൈസ്</string>
 
     <string name="tools_compress_img_target_kb">ലക്ഷ്യ വലിപ്പം (KB)</string>
     <string name="tools_compress_img_custom_size">ഇഷ്‌ടാനുസൃതം</string>
@@ -360,7 +359,6 @@
         <item quantity="other">%d വാക്കുകൾ</item>
     </plurals>
     <string name="tools_pdf2text_empty_warning">ടെക്സ്റ്റ് കണ്ടെത്താനായില്ല. ആദ്യം OCR പ്രവർത്തിപ്പിക്കുക.</string>
-    <string name="tools_err_pdf2text">ടെക്സ്റ്റ് വേർതിരിച്ചെടുക്കാനായില്ല</string>
     <string name="tools_search_placeholder">ടൂളുകൾ തിരയുക</string>
     <string name="tools_search_clear">തിരയൽ മായ്ക്കുക</string>
     <string name="tools_category_all">എല്ലാം</string>
@@ -389,7 +387,6 @@
     <!-- Machine translation, to be reviewed by a native speaker. -->
     <string name="tools_page_turned_state">%1$d ഡിഗ്രി തിരിച്ചു</string>
     <string name="tools_page_position">സ്ഥാനം %1$d / %2$d</string>
-    <string name="tools_organizer_drag_hint">പേജ് അമർത്തിപ്പിടിച്ച് വലിച്ച് ക്രമം മാറ്റുക. കൂടുതൽ ഓപ്ഷനുകൾക്ക് പേജിൽ ടാപ്പ് ചെയ്യുക.</string>
     <string name="tools_organizer_rotate_hint">പേജ് 90° തിരിക്കാൻ അതിൽ ടാപ്പ് ചെയ്യുക.</string>
     <string name="tools_extract_all_selected">ഇത് മുഴുവൻ ഡോക്യുമെന്റാണ്. എടുക്കാൻ കുറച്ച് പേജുകൾ തിരഞ്ഞെടുക്കുക.</string>
     <string name="tools_img2pdf_drag_hint">പേജ് അമർത്തിപ്പിടിച്ച് വലിച്ച് ക്രമം മാറ്റുക. ക്രോപ്പ് ചെയ്യാനോ തിരിക്കാനോ നീക്കം ചെയ്യാനോ പേജിൽ ടാപ്പ് ചെയ്യുക.</string>
@@ -451,7 +448,6 @@
     <string name="tools_results_delete">ഇല്ലാതാക്കുക</string>
     <string name="tools_results_delete_title">ഈ ഫയൽ ഇല്ലാതാക്കണോ?</string>
     <string name="tools_results_delete_body">%1$s ScanAnyTime-യിൽ നിന്ന് നീക്കം ചെയ്യും. നിങ്ങൾ സേവ് ചെയ്തതോ പങ്കിട്ടതോ ആയ പകർപ്പുകളെ ഇത് ബാധിക്കില്ല.</string>
-    <string name="tools_result_kept_note">നിങ്ങൾ ഇല്ലാതാക്കുന്നത് വരെ ഫയലുകൾ › ടൂളുകൾ കൊണ്ട് ഉണ്ടാക്കിയവ വിഭാഗത്തിൽ സൂക്ഷിക്കും</string>
     <!-- F140: one line under each tool on the Tools page -->
     <string name="tools_desc_merge">PDF-കൾ ഒന്നാക്കി ചേർക്കുക</string>
     <string name="tools_desc_split">പേജുകൾ വേറെ ഫയലുകളാക്കുക</string>
@@ -501,7 +497,6 @@
     <string name="tools_crop_img_done">%1$d × %2$d px ആയി ക്രോപ്പ് ചെയ്തു (%3$s)</string>
     <string name="tools_compress_img_target_missed">വായിക്കാൻ കഴിയുന്ന വിധം നിലനിർത്തി %1$s-ൽ താഴെയാക്കാൻ കഴിഞ്ഞില്ല. ഏറ്റവും ചെറിയ പതിപ്പ് %2$s ആണ് (%3$d%% ചെറുത്).</string>
     <string name="tools_card_edit_pdf">PDF ടെക്സ്റ്റ് മാറ്റുക</string>
-    <string name="tools_tile_edit_pdf">PDF മാറ്റുക</string>
     <string name="tools_desc_edit_pdf">വാക്കുകൾ, ഫോണ്ട്, ബോൾഡ്, വലുപ്പം മാറ്റുക</string>
     <string name="hint_tool_edit_pdf">ടെക്സ്റ്റിന്റെ ഏത് വരിയിലും ടാപ്പ് ചെയ്ത് വാക്കുകൾ, ഫോണ്ട്, ബോൾഡ്, ഇറ്റാലിക് അല്ലെങ്കിൽ വലുപ്പം മാറ്റാം. നിങ്ങൾ ടൈപ്പ് ചെയ്യുന്ന അക്ഷരങ്ങൾ PDF-ന്റെ ഫോണ്ടിൽ ഉണ്ടെങ്കിൽ അതേ ഫോണ്ട് നിലനിൽക്കും. പകർപ്പായി സേവ് ചെയ്യാം, അല്ലെങ്കിൽ ഒറിജിനൽ മാറ്റാം (മാറ്റങ്ങൾക്ക് മുമ്പുള്ള പതിപ്പ് ഫയലുകൾ › ടൂളുകൾ കൊണ്ട് ഉണ്ടാക്കിയവ വിഭാഗത്തിൽ ഉണ്ടാകും).</string>
     <string name="tools_edit_save">PDF സേവ് ചെയ്യുക</string>
@@ -615,8 +610,6 @@
     <string name="tools_edit_status">എഡിറ്റിംഗ് · %1$s</string>
     <string name="tools_edit_status_none">എഡിറ്റിംഗ് · ഇതുവരെ മാറ്റങ്ങളില്ല</string>
     <string name="tools_edit_mode">ടെക്സ്റ്റ് എഡിറ്റ് മോഡ്</string>
-    <string name="tools_edit_panel_title">ടെക്സ്റ്റ് ഫോർമാറ്റിംഗ്</string>
-    <string name="tools_edit_active">ടെക്സ്റ്റ് തിരഞ്ഞെടുത്തു</string>
     <string name="tools_edit_select_hint">തിരഞ്ഞെടുക്കാൻ പേജിലെ ഒരു വരിയിൽ ടാപ്പ് ചെയ്യുക. തിരഞ്ഞെടുത്ത വരി നീക്കാൻ വലിക്കുക.</string>
     <string name="tools_edit_tab_home">ഹോം</string>
     <string name="tools_edit_tab_insert">ചേർക്കുക</string>

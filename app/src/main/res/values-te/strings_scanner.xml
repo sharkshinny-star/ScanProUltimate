@@ -22,7 +22,6 @@
     <string name="ui_welcome_get_started">మొదలుపెట్టండి</string>
     <string name="welcome_scan_first">మీ మొదటి పేజీని స్కాన్ చేయండి</string>
     <string name="ui_permissions_title">అనుమతి ఇవ్వండి</string>
-    <string name="ui_permissions_body">ScanAnyTime అవసరమైనవి మాత్రమే అడుగుతుంది, మీ డాక్యుమెంట్‌లు మీ ఫోన్‌లోనే ఉంటాయి. దీన్ని ఎప్పుడైనా ఫోన్ సెట్టింగ్‌లలో మార్చవచ్చు.</string>
     <string name="ui_permission_camera_title">కెమెరా</string>
     <string name="ui_permission_camera_body">డాక్యుమెంట్‌లు, ID కార్డ్‌లు, QR కోడ్‌లను స్కాన్ చేయడానికి</string>
     <string name="ui_permission_notifications_title">నోటిఫికేషన్‌లు</string>
@@ -153,7 +152,6 @@
     <string name="scan_guidance_auto_first">అలాగే ఉంచండి: ఆటోమేటిక్‌గా క్యాప్చర్ చేస్తోంది · ఎప్పుడైనా షట్టర్ నొక్కవచ్చు</string>
     <string name="scan_quit_title">స్కానింగ్ ఆపేయాలా?</string>
     <string name="scan_importing_photos">ఫోటోలు కాపీ అవుతున్నాయి…</string>
-    <string name="scan_quit_body">ఇప్పుడు ఆపేస్తే, మీరు తీసిన ఫోటోలు తీసేయబడతాయి.</string>
     <string name="scan_quit_discard">తీసేయండి</string>
     <string name="scan_detection_mode">ఆటో క్యాప్చర్</string>
     <string name="scan_detect_edges">పేజీ అంచులను గుర్తించండి</string>

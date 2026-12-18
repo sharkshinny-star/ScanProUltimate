@@ -256,7 +256,6 @@
     <string name="tools_card_convert_img">படத்தை மாற்று</string>
     <string name="tools_tile_convert_img">மாற்று</string>
     <string name="tools_card_resize_img">பட அளவை மாற்று</string>
-    <string name="tools_tile_resize_img">மறுஅளவிடு</string>
 
     <string name="tools_compress_img_target_kb">இலக்கு அளவு (KB)</string>
     <string name="tools_compress_img_custom_size">விருப்ப அளவு</string>
@@ -360,7 +359,6 @@
         <item quantity="other">%d சொற்கள்</item>
     </plurals>
     <string name="tools_pdf2text_empty_warning">உரை எதுவும் காணப்படவில்லை. முதலில் OCR செய்யவும்.</string>
-    <string name="tools_err_pdf2text">உரையைப் பிரித்தெடுக்க முடியவில்லை</string>
     <string name="tools_search_placeholder">கருவிகளைத் தேடு</string>
     <string name="tools_search_clear">தேடலை அழி</string>
     <string name="tools_category_all">அனைத்தும்</string>
@@ -389,7 +387,6 @@
     <!-- Machine translation, to be reviewed by a native speaker. -->
     <string name="tools_page_turned_state">%1$d டிகிரி திருப்பப்பட்டது</string>
     <string name="tools_page_position">நிலை %1$d / %2$d</string>
-    <string name="tools_organizer_drag_hint">ஒரு பக்கத்தை அழுத்திப் பிடித்து இழுத்து வரிசையை மாற்றுங்கள். மேலும் விருப்பங்களுக்கு பக்கத்தைத் தட்டவும்.</string>
     <string name="tools_organizer_rotate_hint">பக்கத்தை 90° சுழற்ற அதைத் தட்டுங்கள்.</string>
     <string name="tools_extract_all_selected">இது முழு ஆவணம். பிரித்தெடுக்க குறைவான பக்கங்களைத் தேர்ந்தெடுங்கள்.</string>
     <string name="tools_img2pdf_drag_hint">ஒரு பக்கத்தை அழுத்திப் பிடித்து இழுத்து வரிசையை மாற்றுங்கள். வெட்ட, சுழற்ற அல்லது நீக்க பக்கத்தைத் தட்டவும்.</string>
@@ -451,7 +448,6 @@
     <string name="tools_results_delete">நீக்கு</string>
     <string name="tools_results_delete_title">இந்தக் கோப்பை நீக்கவா?</string>
     <string name="tools_results_delete_body">%1$s ScanAnyTime-இலிருந்து அகற்றப்படும். நீங்கள் சேமித்த அல்லது பகிர்ந்த நகல்களுக்கு எதுவும் ஆகாது.</string>
-    <string name="tools_result_kept_note">நீங்கள் நீக்கும் வரை ஃபைல்கள் › கருவிகளால் உருவானவை பகுதியில் வைக்கப்படும்</string>
     <!-- F140: one line under each tool on the Tools page -->
     <string name="tools_desc_merge">PDF-களை ஒன்றாக இணைக்கவும்</string>
     <string name="tools_desc_split">பக்கங்களைத் தனிக் கோப்புகளாகப் பிரிக்கவும்</string>
@@ -501,7 +497,6 @@
     <string name="tools_crop_img_done">%1$d × %2$d px ஆகச் செதுக்கப்பட்டது (%3$s)</string>
     <string name="tools_compress_img_target_missed">படிக்கக்கூடியதாக வைத்து %1$s-க்குக் கீழே குறைக்க முடியவில்லை. மிகச் சிறிய பதிப்பு %2$s (%3$d%% சிறியது).</string>
     <string name="tools_card_edit_pdf">PDF உரையைத் திருத்து</string>
-    <string name="tools_tile_edit_pdf">PDF திருத்து</string>
     <string name="tools_desc_edit_pdf">சொற்கள், எழுத்துரு, தடிமன், அளவை மாற்று</string>
     <string name="hint_tool_edit_pdf">எந்த உரை வரியையும் தட்டி அதன் சொற்கள், எழுத்துரு, தடிமன், சாய்வு அல்லது அளவை மாற்றலாம். நீங்கள் தட்டச்சு செய்யும் எழுத்துகள் PDF-இன் எழுத்துருவில் இருந்தால் அதே எழுத்துரு வைக்கப்படும். நகலாகச் சேமிக்கலாம் அல்லது மூலக் கோப்பை மாற்றலாம் (மாற்றங்களுக்கு முந்தைய பதிப்பு ஃபைல்கள் › கருவிகளால் உருவானவை பகுதியில் இருக்கும்).</string>
     <string name="tools_edit_save">PDF-ஐச் சேமி</string>
@@ -615,8 +610,6 @@
     <string name="tools_edit_status">திருத்துகிறது · %1$s</string>
     <string name="tools_edit_status_none">திருத்துகிறது · இன்னும் மாற்றங்கள் இல்லை</string>
     <string name="tools_edit_mode">உரை திருத்தும் முறை</string>
-    <string name="tools_edit_panel_title">உரை வடிவமைப்பு</string>
-    <string name="tools_edit_active">உரை தேர்ந்தெடுக்கப்பட்டது</string>
     <string name="tools_edit_select_hint">தேர்ந்தெடுக்க பக்கத்தில் ஒரு வரியைத் தட்டவும். தேர்ந்தெடுத்த வரியை நகர்த்த இழுக்கவும்.</string>
     <string name="tools_edit_tab_home">முகப்பு</string>
     <string name="tools_edit_tab_insert">சேர்</string>

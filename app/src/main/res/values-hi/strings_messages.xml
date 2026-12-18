@@ -23,7 +23,6 @@
     <string name="msg_document_permanently_deleted">डॉक्यूमेंट हमेशा के लिए डिलीट हो गया</string>
     <string name="msg_emptying_recycle_bin">रीसायकल बिन खाली हो रहा है…</string>
     <string name="msg_recycle_bin_emptied">रीसायकल बिन खाली हो गया</string>
-    <string name="msg_import_scan_progress">पेज बेहतर किए जा रहे हैं, OCR हो रहा है और खोजने लायक PDF बन रही है…</string>
     <plurals name="msg_import_images_limit">
         <item quantity="one">एक बार में ज़्यादा से ज़्यादा %1$d इमेज इंपोर्ट करें</item>
         <item quantity="other">एक बार में ज़्यादा से ज़्यादा %1$d इमेज इंपोर्ट करें</item>
