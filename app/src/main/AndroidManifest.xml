@@ -37,6 +37,14 @@
 
     <!-- allowBackup stays true only so the device-transfer rules apply; backup_rules.xml and data_extraction_rules.xml
          exclude every cloud backup, so nothing leaves the phone. Keep both files in step with any new storage. -->
+    <!-- The first-time tour on the result card shows a few apps that take a shared PDF (as the share sheet does). -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.SEND" />
+            <data android:mimeType="application/pdf" />
+        </intent>
+    </queries>
+
     <application
         android:name=".ScanProApplication"
         android:allowBackup="true"

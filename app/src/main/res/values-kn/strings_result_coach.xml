@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="coach_save_body">ಸಾಧನದಲ್ಲಿ ಉಳಿಸಿ ನೀವು ಆಯ್ಕೆ ಮಾಡಿದ ಫೋಲ್ಡರ್‌ನಲ್ಲಿ (ಉದಾಹರಣೆಗೆ ಡೌನ್‌ಲೋಡ್ಸ್) ಒಂದು ಪ್ರತಿಯನ್ನು ಇಡುತ್ತದೆ, ಅಲ್ಲಿ ಇತರ ಅಪ್ಲಿಕೇಶನ್‌ಗಳು ಮತ್ತು ನಿಮ್ಮ ಫೈಲ್ ಮ್ಯಾನೇಜರ್ ಅದನ್ನು ಕಂಡುಕೊಳ್ಳಬಹುದು.</string>
+    <string name="coach_save_more">ನೀವು ಹಾಗೆ ಮಾಡದಿದ್ದರೆ, ನೀವು ಅಳಿಸುವವರೆಗೆ ಫೈಲ್ ScanAnyTime (ಟೂಲ್‌ಗಳು › ನಿಮ್ಮ ಫಲಿತಾಂಶಗಳು) ಒಳಗೆ ಸುರಕ್ಷಿತವಾಗಿ ಇರುತ್ತದೆ. ಇತರ ಅಪ್ಲಿಕೇಶನ್‌ಗಳಿಗೆ ಅಲ್ಲಿ ಅದು ಕಾಣಿಸುವುದಿಲ್ಲ.</string>
+    <string name="coach_share_body">ಹಂಚಿಕೊಳ್ಳಿ ಫೈಲ್ ಅನ್ನು ನೇರವಾಗಿ ಒಂದು ಅಪ್ಲಿಕೇಶನ್‌ಗೆ ಕಳುಹಿಸುತ್ತದೆ, ಉದಾಹರಣೆಗೆ ಚಾಟ್, ಇಮೇಲ್ ಅಥವಾ ಕ್ಲೌಡ್ ಡ್ರೈವ್.</string>
+    <string name="coach_preview_body">ಉಳಿಸುವ ಅಥವಾ ಹಂಚಿಕೊಳ್ಳುವ ಮೊದಲು ಪ್ರತಿ ಪುಟವನ್ನು ಪರಿಶೀಲಿಸಿ.</string>
+    <string name="coach_next">ಮುಂದೆ</string>
+    <string name="coach_skip">ಬಿಟ್ಟುಬಿಡಿ</string>
+    <string name="coach_got_it">ಅರ್ಥವಾಯಿತು</string>
+    <string name="coach_step_of">%1$d / %2$d</string>
+    <string name="coach_generic_chat">ಚಾಟ್</string>
+    <string name="coach_generic_mail">ಇಮೇಲ್</string>
+    <string name="coach_generic_cloud">ಕ್ಲೌಡ್ ಡ್ರೈವ್</string>
+    <string name="result_save_hint">ScanAnyTime ನಲ್ಲಿ ಉಳಿಸಲಾಗಿದೆ · ಇತರ ಅಪ್ಲಿಕೇಶನ್‌ಗಳಿಗೆ ಸಾಧನದಲ್ಲಿ ಉಳಿಸಿ</string>
+</resources>

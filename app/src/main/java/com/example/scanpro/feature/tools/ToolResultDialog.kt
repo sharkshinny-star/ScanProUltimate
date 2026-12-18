@@ -85,6 +85,7 @@ import com.example.scanpro.R
 import com.example.scanpro.core.ui.GallerySaver
 import com.example.scanpro.core.util.formatBytes
 import com.example.scanpro.core.ui.shareFile
+import com.example.scanpro.core.ui.coachTarget
 import com.example.scanpro.core.ui.copyText
 import com.example.scanpro.core.ui.MAX_INLINE_TEXT_CHARS
 import androidx.compose.material.icons.filled.ContentCopy
@@ -250,7 +251,9 @@ internal fun ResultDialog(
     /** True for tools that make pictures (PDF to images, Extract images): the card then offers Save to Photos. */
     offerSaveToPhotos: Boolean = false,
     /** Whether this phone can save to the gallery without a permission; a parameter so tests can check older Android. */
-    gallerySupported: Boolean = GallerySaver.isSupported
+    gallerySupported: Boolean = GallerySaver.isSupported,
+    /** Test hooks for the first-time tour (TalkBack, announcements, share apps). */
+    coachEnv: ResultCoachEnv = ResultCoachEnv()
 ) {
     val context = LocalContext.current
     val file = result.outputFile
@@ -259,6 +262,8 @@ internal fun ResultDialog(
     val parts = result.parts.takeIf { it.size > 1 }.orEmpty()
     val multi = parts.isNotEmpty()
     val scope = rememberCoroutineScope()
+    val coach = rememberResultCoach(file, multi, coachEnv)
+    var saveHintUsed by remember { mutableStateOf(ResultSaveHint.used(context)) }
     var preparingShare by remember { mutableStateOf(false) }
     val shareResult: () -> Unit = {
         if (multi) {
@@ -330,6 +335,7 @@ internal fun ResultDialog(
         onDismissRequest = onDismiss,
         shape = RoundedCornerShape(28.dp),
         text = {
+          Box {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
@@ -492,15 +498,17 @@ internal fun ResultDialog(
                 Spacer(Modifier.height(18.dp))
                 // Open and Share are the two actions most people want; the rest sit under "More", which unfolds in place.
                 var moreOpen by rememberSaveable { mutableStateOf(false) }
+                // The tour's first step points at Save to device, which lives under More: unfold it.
+                LaunchedEffect(coach.currentKey) { if (coach.currentKey == "save") moreOpen = true }
                 // At a large text size the pair stacks (Open on top), so neither label is cut short; otherwise side by side
                 // at the same height.
                 val labelStyle = MaterialTheme.typography.labelLarge
                 val stacked = LocalDensity.current.fontScale >= 1.5f
                 val openButton: @Composable (Modifier) -> Unit = { modifier ->
                     Button(
-                        onClick = if (multi) onSaveAll else onView,
+                        onClick = { coach.finish(); if (multi) onSaveAll() else onView() },
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-                        modifier = modifier.heightIn(min = 48.dp).testTag(if (multi) "result-save-all" else "result-open"),
+                        modifier = modifier.heightIn(min = 48.dp).coachTarget(coach.state, "open").testTag(if (multi) "result-save-all" else "result-open"),
                         shape = RoundedCornerShape(14.dp)
                     ) {
                         Icon(if (multi) Icons.Default.Download else Icons.Default.Visibility, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -519,10 +527,10 @@ internal fun ResultDialog(
                 }
                 val shareButton: @Composable (Modifier) -> Unit = { modifier ->
                     FilledTonalButton(
-                        onClick = shareResult,
+                        onClick = { coach.finish(); shareResult() },
                         enabled = !preparingShare,
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-                        modifier = modifier.heightIn(min = 48.dp).testTag("result-share"),
+                        modifier = modifier.heightIn(min = 48.dp).coachTarget(coach.state, "share").testTag("result-share"),
                         shape = RoundedCornerShape(14.dp)
                     ) {
                         Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -547,6 +555,13 @@ internal fun ResultDialog(
                         shareButton(Modifier.weight(1f).fillMaxHeight())
                     }
                 }
+                if (!saveHintUsed && !multi) Text(
+                    stringResource(R.string.result_save_hint),
+                    modifier = Modifier.padding(top = 6.dp).testTag("result-save-hint"),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
                 TextButton(
                     onClick = { moreOpen = !moreOpen },
                     modifier = Modifier.heightIn(min = 48.dp).testTag("result-more")
@@ -562,9 +577,9 @@ internal fun ResultDialog(
                 if (moreOpen) {
                     Column(Modifier.fillMaxWidth().animateContentSize(), horizontalAlignment = Alignment.CenterHorizontally) {
                         if (!multi) OutlinedButton(
-                            onClick = onSaveAs,
+                            onClick = { coach.finish(); ResultSaveHint.markUsed(context); saveHintUsed = true; onSaveAs() },
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics { contentDescription = saveLabel },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).coachTarget(coach.state, "save").testTag("result-save").semantics { contentDescription = saveLabel },
                             shape = RoundedCornerShape(14.dp)
                         ) {
                             Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -643,6 +658,8 @@ internal fun ResultDialog(
                     NextToolsRow(nextTools, onContinue)
                 }
             }
+            ResultCoachOverlay(coach, Modifier.matchParentSize())
+          }
         },
         confirmButton = {
             // Done is the quiet way out; Open is the one filled button (W1-D).

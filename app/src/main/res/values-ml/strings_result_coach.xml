@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="coach_save_body">ഉപകരണത്തിൽ സേവ് ചെയ്യുക നിങ്ങൾ തിരഞ്ഞെടുക്കുന്ന ഫോൾഡറിൽ (ഉദാഹരണത്തിന് ഡൗൺലോഡ്സ്) ഒരു പകർപ്പ് സൂക്ഷിക്കും; അവിടെ മറ്റ് ആപ്പുകൾക്കും നിങ്ങളുടെ ഫയൽ മാനേജറിനും അത് കണ്ടെത്താം.</string>
+    <string name="coach_save_more">നിങ്ങൾ അങ്ങനെ ചെയ്യുന്നില്ലെങ്കിൽ, നിങ്ങൾ ഇല്ലാതാക്കുന്നതുവരെ ഫയൽ ScanAnyTime-ന് (ടൂളുകൾ › നിങ്ങളുടെ ഫലങ്ങൾ) ഉള്ളിൽ സുരക്ഷിതമായി ഉണ്ടാകും. മറ്റ് ആപ്പുകൾക്ക് അവിടെ അത് കാണാൻ കഴിയില്ല.</string>
+    <string name="coach_share_body">ഷെയർ ഫയൽ നേരിട്ട് ഒരു ആപ്പിലേക്ക് അയയ്ക്കുന്നു, ഉദാഹരണത്തിന് ചാറ്റ്, ഇമെയിൽ അല്ലെങ്കിൽ ക്ലൗഡ് ഡ്രൈവ്.</string>
+    <string name="coach_preview_body">സേവ് ചെയ്യുന്നതിനോ ഷെയർ ചെയ്യുന്നതിനോ മുമ്പ് ഓരോ പേജും പരിശോധിക്കുക.</string>
+    <string name="coach_next">അടുത്തത്</string>
+    <string name="coach_skip">ഒഴിവാക്കുക</string>
+    <string name="coach_got_it">മനസ്സിലായി</string>
+    <string name="coach_step_of">%1$d / %2$d</string>
+    <string name="coach_generic_chat">ചാറ്റ്</string>
+    <string name="coach_generic_mail">ഇമെയിൽ</string>
+    <string name="coach_generic_cloud">ക്ലൗഡ് ഡ്രൈവ്</string>
+    <string name="result_save_hint">ScanAnyTime-ൽ സേവ് ചെയ്തു · മറ്റ് ആപ്പുകൾക്കായി ഉപകരണത്തിൽ സേവ് ചെയ്യുക</string>
+</resources>

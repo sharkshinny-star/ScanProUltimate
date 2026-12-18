@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="coach_save_body">Save to device puts a copy in a folder you choose (for example Downloads), where other apps and your file manager can find it.</string>
+    <string name="coach_save_more">If you don\'t, the file stays safely inside ScanAnyTime (Tools › Your results) until you delete it. Other apps can\'t see it there.</string>
+    <string name="coach_share_body">Share sends the file straight to an app, such as a chat, email or cloud drive.</string>
+    <string name="coach_preview_body">Check every page before you save or share.</string>
+    <string name="coach_next">Next</string>
+    <string name="coach_skip">Skip</string>
+    <string name="coach_got_it">Got it</string>
+    <string name="coach_step_of">%1$d of %2$d</string>
+    <string name="coach_generic_chat">Chat</string>
+    <string name="coach_generic_mail">Email</string>
+    <string name="coach_generic_cloud">Cloud drive</string>
+    <string name="result_save_hint">Saved in ScanAnyTime · Save to device for other apps</string>
+</resources>

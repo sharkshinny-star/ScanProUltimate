@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="coach_save_body">పరికరంలో సేవ్ చేయండి మీరు ఎంచుకున్న ఫోల్డర్‌లో (ఉదాహరణకు డౌన్‌లోడ్స్) ఒక కాపీని ఉంచుతుంది, అక్కడ ఇతర యాప్‌లు మరియు మీ ఫైల్ మేనేజర్ దాన్ని కనుగొనగలవు.</string>
+    <string name="coach_save_more">మీరు అలా చేయకపోతే, మీరు తొలగించే వరకు ఫైల్ ScanAnyTime (టూల్స్ › మీ ఫలితాలు) లోపల సురక్షితంగా ఉంటుంది. ఇతర యాప్‌లు దాన్ని అక్కడ చూడలేవు.</string>
+    <string name="coach_share_body">షేర్ ఫైల్‌ను నేరుగా ఒక యాప్‌కు పంపుతుంది, ఉదాహరణకు చాట్, ఇమెయిల్ లేదా క్లౌడ్ డ్రైవ్.</string>
+    <string name="coach_preview_body">సేవ్ లేదా షేర్ చేసే ముందు ప్రతి పేజీని చూడండి.</string>
+    <string name="coach_next">తదుపరి</string>
+    <string name="coach_skip">దాటవేయి</string>
+    <string name="coach_got_it">అర్థమైంది</string>
+    <string name="coach_step_of">%1$d / %2$d</string>
+    <string name="coach_generic_chat">చాట్</string>
+    <string name="coach_generic_mail">ఇమెయిల్</string>
+    <string name="coach_generic_cloud">క్లౌడ్ డ్రైవ్</string>
+    <string name="result_save_hint">ScanAnyTime లో సేవ్ చేయబడింది · ఇతర యాప్‌ల కోసం పరికరంలో సేవ్ చేయండి</string>
+</resources>
