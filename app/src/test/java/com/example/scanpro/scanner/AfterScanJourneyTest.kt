@@ -16,11 +16,11 @@ import org.robolectric.annotation.Config
 class AfterScanJourneyTest {
     private fun uris(vararg n: String) = n.map { Uri.parse("file:///$it.jpg") }
 
-    @Test fun cancellingOrAnErrorSaysNoPagesCameBackAndAddsNothing() {
+    @Test fun cancellingSaysNothingAndAddsNothing() {
         var said = 0
         var imported = false
         handleScannerResult(resultOk = false, pages = uris("a"), noPages = { said++ }, submit = { it() }, import = { imported = true })
-        assertEquals("cancel and error are told the same way", 1, said)
+        assertEquals("backing out of the scanner is not reported as a problem", 0, said)
         assertFalse("pages of a cancelled scan are never saved", imported)
     }
 

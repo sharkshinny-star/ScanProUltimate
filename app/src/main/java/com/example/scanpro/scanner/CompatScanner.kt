@@ -290,8 +290,10 @@ internal fun handleScannerResult(
     submit: (() -> Unit) -> Unit,
     import: (List<Uri>) -> Unit
 ) {
-    // Cancelled, or closed by an error of its own: the result cannot tell which, and in both no page came back (problem 11).
-    if (!resultOk) noPages() else importScannerResult(pages, noPages, submit, import)
+    // Cancelled (Back) or closed by an error of its own: the result cannot tell which. Leaving the scanner on purpose is
+    // the common case, so it says nothing (owner, 2026-12-18: the "no pages" message after simply backing out looked like
+    // a fault). An OK result that brings no pages still says so, with Scan again.
+    if (resultOk) importScannerResult(pages, noPages, submit, import)
 }
 
 internal fun importScannerResult(
