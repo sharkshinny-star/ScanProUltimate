@@ -125,9 +125,13 @@ object DocumentIntelligenceEngine {
             return Regex(head + Regex.escape(t) + tail).containsMatchIn(lower)
         }
         fun score(vararg terms: String) = terms.count { hasTerm(it) }
-        // A business card is short and carries a way to reach someone. One word such as "email" or "manager" on a
-        // laptop screen or a menu is not enough, and the label offers "Add to contacts", so it must not misfire.
-        val looksLikeCard = lower.length <= CARD_MAX_CHARS && (EMAIL.containsMatchIn(lower) || PHONE.containsMatchIn(lower))
+        // A business card is short and carries two ways to reach someone. One word such as "email" or "manager" on a
+        // laptop screen or a menu is not enough, nor one number that looks like a phone in a certificate's misread text
+        // (phone test, 2026-12-17), and the label offers "Add to contacts", so it must not misfire.
+        val email = EMAIL.containsMatchIn(lower)
+        val phone = PHONE.containsMatchIn(lower)
+        val web = WEB.containsMatchIn(lower)
+        val looksLikeCard = lower.length <= CARD_MAX_CHARS && listOf(email, phone, web).count { it } >= 2 && (email || phone)
         val scores = mapOf(
             DocumentKind.INVOICE to score("invoice", "gstin", "subtotal", "tax invoice", "amount due"),
             DocumentKind.RECEIPT to score("receipt", "cash", "change", "total", "thank you"),
@@ -339,6 +343,8 @@ object DocumentIntelligenceEngine {
     /** Longest text still read as a business card. */
     private const val CARD_MAX_CHARS = 700
     private val EMAIL = Regex("[\\w.+-]+@[\\w-]+\\.[\\w.-]+")
+    /** A website outside an email address: "www." or a scheme. */
+    private val WEB = Regex("(?<![@\\w.])(?:https?://|www\\.)[\\w-]+\\.[\\w.-]+")
 
     /** A phone-like number: groups of at least two digits, so a keyboard's row of single digits does not count. */
     private val PHONE = Regex("(?<!\\d)(?:\\+\\d{1,3}[\\s-]?)?\\(?\\d{2,5}\\)?[\\s-]?\\d{3,5}[\\s-]?\\d{3,5}(?!\\d)")

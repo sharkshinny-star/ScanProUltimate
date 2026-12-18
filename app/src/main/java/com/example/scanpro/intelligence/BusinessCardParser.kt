@@ -1,5 +1,6 @@
 package com.example.scanpro.intelligence
 
+import com.example.scanpro.model.ScanMode
 import java.util.Locale
 
 /** The fields of a business card, each taken word for word from the recognised text. */
@@ -114,6 +115,37 @@ object BusinessCardParser {
             address = addressLines.takeIf { it.isNotEmpty() }?.joinToString(", ")
         )
     }
+
+    /**
+     * Whether a scan whose text gave [card] is a business card, so "Business card · Add to contacts" may be offered.
+     * The text alone is not enough (phone test, 2026-12-17: a full-page income certificate, its text read with errors,
+     * was offered as a business card because one number looked like a phone): the scan must be shaped like a card
+     * ([pageAspect], the long side over the short side of its first page as cropped, from [CARD_ASPECT_MIN] to
+     * [CARD_ASPECT_MAX]; A4 is 1.41) or scanned in ID card mode, have at most [CARD_MAX_PAGES] pages (a card's two
+     * sides) and little text ([CARD_MAX_CHARS], [CARD_MAX_LINES]), and carry two ways to reach someone: a phone and an
+     * email or website, or an email and a website.
+     */
+    fun isCardScan(card: BusinessCard, text: String, pages: Int, pageAspect: Float?, scanMode: ScanMode): Boolean {
+        if (pages !in 1..CARD_MAX_PAGES) return false
+        val shapedLikeCard = scanMode == ScanMode.ID_CARD || (pageAspect != null && pageAspect in CARD_ASPECT_MIN..CARD_ASPECT_MAX)
+        if (!shapedLikeCard) return false
+        val trimmed = text.trim()
+        if (trimmed.length > CARD_MAX_CHARS || trimmed.lineSequence().count { it.isNotBlank() } > CARD_MAX_LINES) return false
+        val reach = listOf(card.phones.isNotEmpty(), card.emails.isNotEmpty(), card.website != null).count { it }
+        return reach >= 2 && (card.phones.isNotEmpty() || card.emails.isNotEmpty())
+    }
+
+    /** Long side over short side of a [width] × [height] page; null when either is unknown. */
+    fun aspectOf(width: Int, height: Int): Float? =
+        if (width <= 0 || height <= 0) null else maxOf(width, height).toFloat() / minOf(width, height)
+
+    /** Cards run from 1.55 (85 × 55 mm) and 1.59 (ID-1, 85.6 × 54) to 1.75 (US, 3.5 × 2 in); a loose crop adds a little. */
+    const val CARD_ASPECT_MIN = 1.45f
+    const val CARD_ASPECT_MAX = 1.95f
+    const val CARD_MAX_PAGES = 2
+    /** The same as [DocumentIntelligenceEngine]'s longest card text. */
+    const val CARD_MAX_CHARS = 700
+    const val CARD_MAX_LINES = 20
 
     private val GENERIC_MAIL_DOMAINS = setOf("gmail", "yahoo", "outlook", "hotmail", "icloud", "proton", "protonmail", "rediffmail", "live", "aol")
 }

@@ -521,6 +521,22 @@ internal fun DocumentDetailScreen(
             BusinessCardParser.parse(ocrText).takeIf { it.isUseful }
         }
     }
+    // Offered as a business card ("Add to contacts") only when the scan is one: shaped like a card, short, with two ways
+    // to reach someone (BusinessCardParser.isCardScan). The first page's size is read from its file header only.
+    val firstPageImage = document.pages.firstOrNull()?.imagePath
+    val cardScan: BusinessCard? by produceState<BusinessCard?>(initialValue = null, businessCard, firstPageImage, document.pages.size, document.scanMode) {
+        val card = businessCard
+        value = if (card == null) null else withContext(Dispatchers.IO) {
+            val aspect = firstPageImage?.let { path ->
+                runCatching {
+                    val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    android.graphics.BitmapFactory.decodeFile(path, bounds)
+                    BusinessCardParser.aspectOf(bounds.outWidth, bounds.outHeight)
+                }.getOrNull()
+            }
+            card.takeIf { BusinessCardParser.isCardScan(it, ocrText, document.pages.size, aspect, document.scanMode) }
+        }
+    }
     val addContact: (BusinessCard) -> Unit = { card ->
         openNewContactForm(
             context,
@@ -625,8 +641,8 @@ internal fun DocumentDetailScreen(
             onSaveToDrive = saveToDrive,
             onPrint = { title -> onWithFreshPdf({}) { fresh, host -> printPdf(host, fresh.copy(title = title)) } },
             onDismiss = onDismissScanSaved,
-            highlight = scanHighlight(insights, businessCard, ocrText),
-            onAddContact = { businessCard?.let(addContact) },
+            highlight = scanHighlight(insights, cardScan, ocrText),
+            onAddContact = { cardScan?.let(addContact) },
             onCopy = { copyText(context, it) },
             onAddPages = onAddPagesWithCamera,
             onScanAnother = onScanAnother,
@@ -1094,24 +1110,26 @@ internal fun DocumentDetailScreen(
                             Text(stringResource(insights.kind.labelRes), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
                         }
                         val card = businessCard
+                        // Name, role, company and address are a card's reading of the text: only for a card scan.
+                        val isCard = card != null && cardScan === card
                         val facts = buildList {
                             insights.amounts.forEach { add(R.string.doc_fact_label_amount to it) }
                             insights.dates.forEach { add(R.string.doc_fact_label_date to it) }
                             insights.references.forEach { add(R.string.doc_fact_label_reference to it) }
                             if (card != null) {
-                                card.name?.let { add(R.string.doc_fact_label_name to it) }
-                                card.jobTitle?.let { add(R.string.doc_fact_label_role to it) }
-                                card.company?.let { add(R.string.doc_fact_label_company to it) }
+                                if (isCard) card.name?.let { add(R.string.doc_fact_label_name to it) }
+                                if (isCard) card.jobTitle?.let { add(R.string.doc_fact_label_role to it) }
+                                if (isCard) card.company?.let { add(R.string.doc_fact_label_company to it) }
                                 card.phones.forEach { add(R.string.doc_fact_label_phone to it) }
                                 card.emails.forEach { add(R.string.doc_fact_label_email to it) }
                                 card.website?.let { add(R.string.doc_fact_label_website to it) }
-                                card.address?.let { add(R.string.doc_fact_label_address to it) }
+                                if (isCard) card.address?.let { add(R.string.doc_fact_label_address to it) }
                             }
                         }
                         if (facts.isNotEmpty()) {
                             InsightCard(stringResource(R.string.doc_found_in_text)) {
                                 facts.forEach { (labelRes, value) -> FactRow(stringResource(labelRes), value) }
-                                if (card != null) {
+                                if (card != null && isCard) {
                                     FilledTonalButton(onClick = { addContact(card) }, modifier = Modifier.padding(top = 6.dp)) {
                                         Text(stringResource(R.string.doc_add_to_contacts))
                                     }
