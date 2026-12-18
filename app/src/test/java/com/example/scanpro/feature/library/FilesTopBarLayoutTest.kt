@@ -14,6 +14,7 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -74,7 +75,7 @@ class FilesTopBarLayoutTest {
                 )
             }
         }
-        rule.onNodeWithText("On this phone").performClick()
+        rule.onNodeWithTag(filesSegmentTag(FilesSegment.PHONE)).performClick()
         rule.onNode(hasSetTextAction()).performClick()
         rule.waitForIdle()
         val px = rule.density.density
@@ -100,7 +101,7 @@ class FilesTopBarLayoutTest {
                 )
             }
         }
-        rule.onNodeWithText("Made with tools").performClick()
+        rule.onNodeWithTag(filesSegmentTag(FilesSegment.TOOLS)).performClick()
         rule.onNodeWithText("made-pane").assertExists()
         rule.onNode(hasSetTextAction()).performClick()
         rule.onNode(hasSetTextAction()).performTextInput("merge")

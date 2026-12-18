@@ -49,6 +49,10 @@ import com.example.scanpro.core.ui.FileItemRow
 import com.example.scanpro.data.RecentPdf
 import com.example.scanpro.data.ToolResultFile
 import com.example.scanpro.feature.library.FilesControlRow
+import com.example.scanpro.feature.library.FilesEmptyState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Handyman
+import androidx.compose.material.icons.rounded.SearchOff
 import com.example.scanpro.feature.library.SortButton
 import com.example.scanpro.feature.tools.FileThumbnail
 import com.example.scanpro.feature.tools.PDF_TOOLS
@@ -151,16 +155,19 @@ internal fun MadeWithToolsPane(
         }
         if (kindOpened) RecentPdfsHeader(onClear = onClearRecent)
         when {
-            total == 0 -> Column(Modifier.fillMaxWidth().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(stringResource(R.string.processed_empty_results), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.testTag("processed-empty"))
-                TextButton(onClick = onOpenTools) { Text(stringResource(R.string.nav_tab_tools)) }
-            }
-            count == 0 -> Text(
-                stringResource(R.string.phone_pdfs_no_match, query.trim()),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(top = 48.dp, start = 16.dp, end = 16.dp)
+            total == 0 -> FilesEmptyState(
+                icon = Icons.Rounded.Handyman,
+                title = stringResource(R.string.files_empty_tools_title),
+                hint = stringResource(R.string.files_empty_tools_hint),
+                actionLabel = stringResource(R.string.files_empty_open_tools),
+                onAction = onOpenTools,
+                modifier = Modifier.weight(1f).testTag("processed-empty")
+            )
+            count == 0 -> FilesEmptyState(
+                icon = Icons.Rounded.SearchOff,
+                title = stringResource(R.string.files_empty_no_match_title),
+                hint = stringResource(R.string.phone_pdfs_no_match, query.trim()),
+                modifier = Modifier.weight(1f)
             )
             grid -> LazyVerticalGrid(
                 columns = GridCells.Adaptive(140.dp),

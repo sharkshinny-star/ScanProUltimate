@@ -41,7 +41,7 @@ class FolderTilesReviewTest {
         rule.onNodeWithTag(folderTileTag("Receipts")).assertExists()
         rule.onNodeWithTag(FOLDER_NEW_TILE_TAG).assertExists()
         // The empty library's own way in is still there below it.
-        rule.onNodeWithText("Scan").assertExists()
+        rule.onNodeWithText("Scan a document").assertExists()
     }
 
     @Test

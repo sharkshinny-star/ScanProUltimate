@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="files_seg_phone">ഫോൺ</string>
+    <string name="files_empty_scan_cta">ഡോക്യുമെന്റ് സ്കാൻ ചെയ്യൂ</string>
+    <string name="files_empty_tools_title">ടൂളുകൾ കൊണ്ട് ഇതുവരെ ഒന്നും ഉണ്ടാക്കിയിട്ടില്ല</string>
+    <string name="files_empty_tools_hint">PDF ലയിപ്പിക്കൂ, കംപ്രസ് ചെയ്യൂ അല്ലെങ്കിൽ വിഭജിക്കൂ; ഫലം ഇവിടെ സൂക്ഷിക്കും.</string>
+    <string name="files_empty_open_tools">ടൂളുകൾ തുറക്കുക</string>
+    <string name="files_empty_phone_title">ഫയലുകളൊന്നും കണ്ടില്ല</string>
+    <string name="files_empty_phone_hint">മറ്റൊരു ആപ്പിൽ നിന്ന് ഫയൽ പങ്കിടൂ, അല്ലെങ്കിൽ വീണ്ടും നോക്കാൻ പുതുക്കൂ.</string>
+    <string name="files_empty_no_match_title">പൊരുത്തങ്ങളില്ല</string>
+</resources>

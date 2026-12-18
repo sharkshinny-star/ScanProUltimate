@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="files_seg_phone">ఫోన్</string>
+    <string name="files_empty_scan_cta">డాక్యుమెంట్ స్కాన్ చేయండి</string>
+    <string name="files_empty_tools_title">టూల్స్‌తో ఇంకా ఏమీ చేయలేదు</string>
+    <string name="files_empty_tools_hint">PDFను విలీనం, కంప్రెస్ లేదా విభజించండి, ఫలితం ఇక్కడ ఉంటుంది.</string>
+    <string name="files_empty_open_tools">టూల్స్ తెరవండి</string>
+    <string name="files_empty_phone_title">ఫైళ్లు కనిపించలేదు</string>
+    <string name="files_empty_phone_hint">మరొక యాప్ నుండి ఫైల్ షేర్ చేయండి, లేదా మళ్లీ చూడటానికి రిఫ్రెష్ చేయండి.</string>
+    <string name="files_empty_no_match_title">సరిపోలినవి లేవు</string>
+</resources>

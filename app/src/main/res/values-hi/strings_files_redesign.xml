@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="files_seg_phone">फ़ोन</string>
+    <string name="files_empty_scan_cta">डॉक्यूमेंट स्कैन करें</string>
+    <string name="files_empty_tools_title">टूल से अभी कुछ नहीं बना</string>
+    <string name="files_empty_tools_hint">PDF मर्ज, कंप्रेस या स्प्लिट करें, नतीजा यहाँ रखा जाएगा।</string>
+    <string name="files_empty_open_tools">टूल खोलें</string>
+    <string name="files_empty_phone_title">कोई फ़ाइल नहीं मिली</string>
+    <string name="files_empty_phone_hint">किसी दूसरे ऐप से फ़ाइल शेयर करें, या दोबारा देखने के लिए रिफ़्रेश करें।</string>
+    <string name="files_empty_no_match_title">कोई मेल नहीं मिला</string>
+</resources>

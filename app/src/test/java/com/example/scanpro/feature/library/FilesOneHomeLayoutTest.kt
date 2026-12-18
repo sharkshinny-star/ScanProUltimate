@@ -116,15 +116,16 @@ abstract class FilesOneHomeLayoutBase {
     /** The first node with [label]: the segment button, which comes before any list item or chip that says the same. */
     private fun boundsOf(label: String) = rule.onAllNodes(hasText(label), useUnmergedTree = true)[0].fetchSemanticsNode().boundsInRoot
     private val px get() = rule.density.density
+    private val allSegments = FilesSegment.entries
+    private fun segmentBounds(segment: FilesSegment) = rule.onNodeWithTag(filesSegmentTag(segment)).fetchSemanticsNode().boundsInRoot
 
     private fun assertSegmentsFit() {
+        // The first segment is inside the screen; the row scrolls sideways when the others do not fit (a long script, 200 % font).
         val width = rule.onRoot().fetchSemanticsNode().boundsInRoot.width
-        listOf(R.string.phone_files_tab_mine, R.string.phone_files_processed, R.string.phone_files_tab_phone).map(::text).forEach { label ->
-            val b = boundsOf(label)
-            assertTrue("segment '$label' inside the screen: $b", b.left >= 0f && b.right <= width + 0.5f)
-        }
-        // The three segments are one row: the same width each, side by side.
-        val lefts = listOf(R.string.phone_files_tab_mine, R.string.phone_files_processed, R.string.phone_files_tab_phone).map { boundsOf(text(it)).left }
+        val first = segmentBounds(FilesSegment.SCANS)
+        assertTrue("first segment inside the screen: $first", first.left >= 0f && first.left < width)
+        // The three segments are one row: side by side, left to right.
+        val lefts = allSegments.map { segmentBounds(it).left }
         assertTrue("segments run left to right: $lefts", lefts == lefts.sorted())
     }
 
@@ -137,7 +138,7 @@ abstract class FilesOneHomeLayoutBase {
 
     private fun assertBarBounded() {
         // The bar stays 56 dp whatever the segment shows in it; the segment row sits directly under it.
-        val segmentTop = boundsOf(text(R.string.phone_files_tab_mine)).top / px
+        val segmentTop = segmentBounds(FilesSegment.SCANS).top / px
         assertTrue("segments start under a bar of about 56 dp: $segmentTop", segmentTop in 40f..130f)
     }
 
@@ -162,7 +163,7 @@ abstract class FilesOneHomeLayoutBase {
         assertControlRowFits()
         snap("files-scans-list")
         // Made with tools: its list, the pill in the bar and the same control row.
-        rule.onAllNodes(hasText(text(R.string.phone_files_processed)))[0].performClick()
+        rule.onNodeWithTag(filesSegmentTag(FilesSegment.TOOLS)).performClick()
         rule.waitForIdle()
         rule.onNodeWithTag(MADE_PANE_TAG).assertExists()
         assertEquals(2, rule.onAllNodesWithTag(MADE_ITEM_TAG).fetchSemanticsNodes().size)
@@ -179,7 +180,7 @@ abstract class FilesOneHomeLayoutBase {
         assertTrue("pill inside the 56 dp bar: ${pillBounds.top / px}", pillBounds.top / px < 56f && pillBounds.bottom / px <= 64f)
         assertSegmentsFit()
         // On this phone: the same bar, the pill and the segment row.
-        rule.onNodeWithText(text(R.string.phone_files_tab_phone)).performClick()
+        rule.onNodeWithTag(filesSegmentTag(FilesSegment.PHONE)).performClick()
         rule.waitForIdle()
         rule.onNodeWithText("phone-pane").assertExists()
         snap("files-on-this-phone")
@@ -189,18 +190,18 @@ abstract class FilesOneHomeLayoutBase {
 
     /** Every segment label is whole: no ellipsis, no break inside a word, and the row stays bounded. */
     private fun assertSegmentLabelsWhole() {
-        listOf(R.string.phone_files_tab_mine, R.string.phone_files_processed, R.string.phone_files_tab_phone).map(::text).forEach { label ->
-            val node = rule.onAllNodes(hasText(label), useUnmergedTree = true)[0]
+        allSegments.forEach { segment ->
+            val tag = filesSegmentTag(segment)
+            val node = rule.onNode(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult) and androidx.compose.ui.test.hasAnyAncestor(hasTestTag(tag)), useUnmergedTree = true)
             val results = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
             node.fetchSemanticsNode().config.getOrNull(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult)!!.action!!(results)
             val r = results.first()
-            val last = r.lineCount - 1
-            assertTrue("'$label' has at most two lines: ${r.lineCount}", r.lineCount <= 2)
-            assertTrue("'$label' ends in an ellipsis", !r.isLineEllipsized(last))
-            for (line in 0 until last) assertTrue("'$label' breaks inside a word", !com.example.scanpro.core.designsystem.breaksWord(label, r.getLineEnd(line)))
+            assertTrue("$tag label is on one line: ${r.lineCount}", r.lineCount == 1)
+            assertTrue("$tag label ends in an ellipsis", !r.isLineEllipsized(0))
+            assertTrue("$tag label is cut", node.fetchSemanticsNode().size.width + 1f >= r.getLineRight(0) - r.getLineLeft(0))
         }
-        val tops = listOf(R.string.phone_files_tab_mine, R.string.phone_files_processed, R.string.phone_files_tab_phone).map { boundsOf(text(it)) }
-        assertTrue("segment row is bounded: ${tops.maxOf { it.height } / px} dp", tops.all { it.height / px <= 80f })
+        val heights = allSegments.map { segmentBounds(it).height }
+        assertTrue("segment row is bounded: ${heights.max() / px} dp", heights.all { it / px <= 56f })
     }
 
     @Test fun segmentLabelsAreWholeAtNormalSize() { show(); assertSegmentLabelsWhole() }
@@ -216,7 +217,7 @@ abstract class FilesOneHomeLayoutBase {
         snap("files-scans-grid")
         // The folders block heads the list, so the headers are scrolled into view.
         for (header in listOf(R.string.files_hdr_today, R.string.files_hdr_yesterday)) {
-            rule.onNode(androidx.compose.ui.test.hasScrollAction()).performScrollToNode(androidx.compose.ui.test.hasText(text(header)))
+            rule.onNode(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsActions.ScrollToIndex)).performScrollToNode(androidx.compose.ui.test.hasText(text(header)))
             rule.onNodeWithText(text(header)).assertExists()
         }
     }
@@ -274,17 +275,15 @@ abstract class FilesOneHomeLayoutBase {
     @Test fun threeSegmentsInEveryBuild() {
         // R3-m9: On this phone is a segment of Files in every build (without All files access it asks for it first).
         show()
-        listOf(R.string.phone_files_tab_mine, R.string.phone_files_processed, R.string.phone_files_tab_phone).forEach {
-            rule.onNodeWithText(text(it)).assertExists()
-        }
+        allSegments.forEach { rule.onNodeWithTag(filesSegmentTag(it)).assertExists() }
     }
 
     @Test fun twoSegmentsWithoutFilesAccess() {
         // The Play build: no On this phone, but Scans and Made with tools are still there.
         show(withPhone = false)
-        rule.onNodeWithText(text(R.string.phone_files_tab_mine)).assertExists()
-        rule.onNodeWithText(text(R.string.phone_files_processed)).assertExists()
-        assertTrue(rule.onAllNodes(hasText(text(R.string.phone_files_tab_phone))).fetchSemanticsNodes().isEmpty())
+        rule.onNodeWithTag(filesSegmentTag(FilesSegment.SCANS)).assertExists()
+        rule.onNodeWithTag(filesSegmentTag(FilesSegment.TOOLS)).assertExists()
+        rule.onNodeWithTag(filesSegmentTag(FilesSegment.PHONE)).assertDoesNotExist()
     }
 
     @Test fun cloudDrivesAreInTheMenu() {

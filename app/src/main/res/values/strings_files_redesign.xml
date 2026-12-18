@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="files_seg_phone">Phone</string>
+    <string name="files_empty_scan_cta">Scan a document</string>
+    <string name="files_empty_tools_title">Nothing made with tools yet</string>
+    <string name="files_empty_tools_hint">Merge, compress or split a PDF and the result is kept here.</string>
+    <string name="files_empty_open_tools">Open Tools</string>
+    <string name="files_empty_phone_title">No files found</string>
+    <string name="files_empty_phone_hint">Share a file from another app, or refresh to look again.</string>
+    <string name="files_empty_no_match_title">No matches</string>
+</resources>

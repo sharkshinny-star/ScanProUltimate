@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.IntrinsicSize
 import com.example.scanpro.feature.library.FilesControlRow
+import com.example.scanpro.feature.library.FilesEmptyState
 import com.example.scanpro.feature.library.SortButton
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Column
@@ -62,6 +63,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
@@ -587,13 +589,16 @@ internal fun PhoneFilesList(
                         FolderRow(folder = folder, onClick = { onOpenFolder(folder.path) })
                     }
                     if (shown.isEmpty() && state.folders.isEmpty()) item(span = wide) {
-                        Text(
-                            if (state.query.isBlank()) stringResource(R.string.phone_pdfs_empty)
-                            else stringResource(R.string.phone_pdfs_no_match, state.query.trim()),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth().padding(top = 48.dp, start = 16.dp, end = 16.dp)
+                        // A fixed height: a lazy item has no bounded height of its own, and the state scrolls inside it if a big font needs more.
+                        val searching = state.query.isNotBlank()
+                        FilesEmptyState(
+                            icon = if (searching) Icons.Rounded.SearchOff else Icons.Rounded.PhoneAndroid,
+                            title = stringResource(if (searching) R.string.files_empty_no_match_title else R.string.files_empty_phone_title),
+                            hint = if (searching) stringResource(R.string.phone_pdfs_no_match, state.query.trim())
+                            else stringResource(R.string.files_empty_phone_hint),
+                            actionLabel = stringResource(if (searching) R.string.phone_pdfs_clear_search else R.string.phone_pdfs_refresh),
+                            onAction = if (searching) { { onQueryChange("") } } else onRefresh,
+                            modifier = Modifier.height(400.dp)
                         )
                     }
                     items(shown, key = { it.uri.toString() }, contentType = { if (state.grid) "phone_file_cell" else "phone_file" }) { file ->

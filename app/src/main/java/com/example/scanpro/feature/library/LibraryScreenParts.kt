@@ -249,18 +249,14 @@ internal fun EmptyLibrary(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier.widthIn(max = 360.dp).verticalScroll(rememberScrollState()).padding(vertical = 16.dp)
         ) {
-            IconTile(
-                icon = when {
+            EmptyIllustration(
+                when {
                     searching -> Icons.Rounded.Search
                     favoritesOnly -> Icons.Rounded.Star
                     folder.isNotBlank() -> Icons.Rounded.Folder
                     tag.isNotBlank() -> Icons.Rounded.Tag
                     else -> Icons.Rounded.Description
-                },
-                tone = TileTone.Indigo,
-                size = 84.dp,
-                corner = 28.dp,
-                iconSize = 40.dp
+                }
             )
             Spacer(Modifier.height(20.dp))
             Text(
@@ -302,7 +298,7 @@ internal fun EmptyLibrary(
                     Button(onClick = onStartScan, enabled = !busy) {
                         Icon(Icons.Rounded.CameraAlt, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text(stringResource(R.string.lib_scan))
+                        Text(stringResource(R.string.files_empty_scan_cta))
                     }
                     FilledTonalButton(onClick = onImportImages, enabled = !busy) { Text(stringResource(R.string.lib_photos)) }
                     FilledTonalButton(onClick = onImportPdf, enabled = !busy) { Text(stringResource(R.string.lib_pdf)) }

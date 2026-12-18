@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="files_seg_phone">ಫೋನ್</string>
+    <string name="files_empty_scan_cta">ಡಾಕ್ಯುಮೆಂಟ್ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ</string>
+    <string name="files_empty_tools_title">ಟೂಲ್‌ಗಳಿಂದ ಇನ್ನೂ ಏನೂ ಮಾಡಿಲ್ಲ</string>
+    <string name="files_empty_tools_hint">PDF ವಿಲೀನ, ಕುಗ್ಗಿಸಿ ಅಥವಾ ವಿಭಜಿಸಿ; ಫಲಿತಾಂಶ ಇಲ್ಲಿ ಇರುತ್ತದೆ.</string>
+    <string name="files_empty_open_tools">ಟೂಲ್‌ಗಳನ್ನು ತೆರೆಯಿರಿ</string>
+    <string name="files_empty_phone_title">ಯಾವುದೇ ಫೈಲ್ ಸಿಗಲಿಲ್ಲ</string>
+    <string name="files_empty_phone_hint">ಬೇರೆ ಆ್ಯಪ್‌ನಿಂದ ಫೈಲ್ ಹಂಚಿಕೊಳ್ಳಿ, ಅಥವಾ ಮತ್ತೆ ನೋಡಲು ರಿಫ್ರೆಶ್ ಮಾಡಿ.</string>
+    <string name="files_empty_no_match_title">ಹೊಂದಾಣಿಕೆ ಇಲ್ಲ</string>
+</resources>

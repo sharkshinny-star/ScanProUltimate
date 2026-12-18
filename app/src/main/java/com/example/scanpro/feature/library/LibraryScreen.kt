@@ -835,36 +835,7 @@ internal fun LibraryScreen(
                     // Kept while selecting, only disabled (2026-11-18): hiding it moved the list 48dp up under the finger
                     // that had just long-pressed a document.
                     if (segments.size > 1) {
-                        SingleChoiceSegmentedButtonRow(
-                            // Equal heights whichever label takes two lines: the row is as tall as its tallest button.
-                            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).height(androidx.compose.foundation.layout.IntrinsicSize.Min)
-                        ) {
-                            segments.forEachIndexed { index, option ->
-                                SegmentedButton(
-                                    selected = segment == option,
-                                    enabled = !selecting,
-                                    onClick = { segmentName = option.name },
-                                    modifier = Modifier.fillMaxHeight(),
-                                    shape = SegmentedButtonDefaults.itemShape(index, segments.size),
-                                    label = {
-                                        // Shrinks until each label is whole on at most two lines: no "…" and no break inside a word,
-                                        // even in Tamil at 200 % (R6 polish).
-                                        com.example.scanpro.core.designsystem.FitTextLines(
-                                            stringResource(when (option) {
-                                                FilesSegment.SCANS -> R.string.phone_files_tab_mine
-                                                FilesSegment.TOOLS -> R.string.phone_files_processed
-                                                FilesSegment.PHONE -> R.string.phone_files_tab_phone
-                                            }),
-                                            // A control label in fixed chrome: capped at 130 % so "Made with tools" is not cut at 200 %.
-                                            style = MaterialTheme.typography.labelLarge.cappedFontScale(),
-                                            maxLines = 2,
-                                            minScale = 0.6f,
-                                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                                        )
-                                    }
-                                )
-                            }
-                        }
+                        FilesSegmentRow(segments = segments, selected = segment, enabled = !selecting, onSelect = { segmentName = it.name })
                     }
                     if (segment == FilesSegment.PHONE && !selecting) {
                         phoneFilesPane?.invoke()
