@@ -4,6 +4,12 @@
     <string name="sign_unprotected_note">ఈ PDF రక్షితమైనది. సంతకం చేసిన కాపీ రక్షణ లేకుండా సేవ్ అవుతుంది.</string>
     <string name="sign_hint">సంతకం లేదా వచనాన్ని జోడించి, ఆపై సరైన చోటికి లాగండి.</string>
     <string name="sign_page_of" tools:ignore="PluralsCandidate">పేజీ %1$d / %2$d</string>
+    <string name="sign_font_match">PDF లాగా</string>
+    <string name="stamp_rotate">తిప్పండి</string>
+    <string name="stamp_rotate_left">ఎడమకు 15° తిప్పండి</string>
+    <string name="stamp_rotate_right">కుడికి 15° తిప్పండి</string>
+    <string name="stamp_bigger">పెద్దది చేయండి</string>
+    <string name="stamp_smaller">చిన్నది చేయండి</string>
     <string name="sign_page_of_signed" tools:ignore="PluralsCandidate">పేజీ %1$d / %2$d · సంతకం చేసింది</string>
     <string name="sign_previous_page">మునుపటి పేజీ</string>
     <string name="sign_next_page">తదుపరి పేజీ</string>

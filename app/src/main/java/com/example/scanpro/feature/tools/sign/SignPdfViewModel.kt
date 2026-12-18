@@ -20,6 +20,7 @@ import com.example.scanpro.imaging.ImageProcessor
 import com.example.scanpro.imaging.PdfToolsEngine
 import com.example.scanpro.imaging.SignPdfEngine
 import com.example.scanpro.imaging.SignPlacement
+import com.example.scanpro.imaging.StampGesture
 import com.tom_roush.pdfbox.pdmodel.encryption.InvalidPasswordException
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -114,6 +115,8 @@ class SignPdfViewModel @Inject constructor(
                 saved[KEY_SIGNED] = st.digitallySigned
                 saved[KEY_PAGE] = st.page
                 saved[KEY_STAMPS] = ArrayList(st.placements.map { it.imageFile.absolutePath })
+                saved[KEY_TEXTS] = ArrayList(st.placements.map { it.text.orEmpty() })
+                saved[KEY_TEXT_INFO] = st.placements.flatMap { listOf(it.textArgb, if (it.textBold) 1 else 0) }.toIntArray()
                 saved[KEY_GEOMETRY] = st.placements.flatMap {
                     listOf(it.pageIndex.toFloat(), it.centerX, it.centerY, it.widthFraction, it.rotationDegrees)
                 }.toFloatArray()
@@ -128,10 +131,16 @@ class SignPdfViewModel @Inject constructor(
         val stamps = saved.get<ArrayList<String>>(KEY_STAMPS).orEmpty()
         val geometry = saved.get<FloatArray>(KEY_GEOMETRY) ?: FloatArray(0)
         if (geometry.size != stamps.size * 5) return null
+        val texts = saved.get<ArrayList<String>>(KEY_TEXTS).orEmpty()
+        val info = saved.get<IntArray>(KEY_TEXT_INFO) ?: IntArray(0)
         val placements = stamps.mapIndexedNotNull { i, stamp ->
             val image = File(stamp).takeIf { it.isFile } ?: return@mapIndexedNotNull null
             val g = i * 5
-            SignPlacement(geometry[g].toInt(), image, geometry[g + 1], geometry[g + 2], geometry[g + 3], geometry[g + 4])
+            val words = texts.getOrNull(i)?.takeIf { it.isNotEmpty() && info.size > i * 2 + 1 }
+            SignPlacement(
+                geometry[g].toInt(), image, geometry[g + 1], geometry[g + 2], geometry[g + 3], geometry[g + 4],
+                words, if (words != null) info[i * 2] else 0xFF111111.toInt(), words != null && info[i * 2 + 1] == 1
+            )
         }
         val pages = saved.get<Int>(KEY_PAGES) ?: return null
         return SignUiState(
@@ -244,22 +253,63 @@ class SignPdfViewModel @Inject constructor(
         }
     }
 
-    /** A typed stamp, such as a date, drawn to a transparent picture so any script the phone can show is kept. */
-    fun addText(text: String, color: androidx.compose.ui.graphics.Color = androidx.compose.ui.graphics.Color(0xFF111111), typeface: Typeface? = Typeface.DEFAULT) {
+    /**
+     * The look of the PDF's own text near where a new stamp goes: a screen font of its family (serif, monospaced, sans)
+     * and its weight, so the dialog's preview and the stamp's picture look roughly like what is saved. Plain sans when
+     * the page has no text or cannot be read.
+     */
+    suspend fun matchedLook(): Pair<Typeface, Boolean> = withContext(Dispatchers.IO) {
+        val s = _state.value
+        val file = s.file ?: return@withContext Typeface.DEFAULT to false
+        try {
+            PdfToolsEngine.loadPdf(file).use { doc ->
+                val page = doc.getPage(s.page.coerceIn(0, doc.numberOfPages - 1))
+                val (w, h) = com.example.scanpro.imaging.PdfTextLayerMath.shownSize(page.cropBox.width, page.cropBox.height, page.rotation)
+                val spans = com.example.scanpro.imaging.PdfTextEditor.spans(doc, s.page.coerceIn(0, doc.numberOfPages - 1)).filter { !it.invisible }
+                // Where a new stamp starts (SIGNATURE/TEXT placement: centre 0.5, 0.8).
+                val near = spans.minByOrNull { val dx = (it.left + it.right) / 2f - 0.5f * w; val dy = (it.top + it.bottom) / 2f - 0.8f * h; dx * dx + dy * dy }
+                    ?: return@use Typeface.DEFAULT to false
+                val family = com.example.scanpro.imaging.PdfTextEditor.familyOfName(near.fontName)
+                val face = when (family) {
+                    com.example.scanpro.imaging.PdfTextEditor.Family.SERIF -> Typeface.SERIF
+                    com.example.scanpro.imaging.PdfTextEditor.Family.MONO -> Typeface.MONOSPACE
+                    else -> Typeface.DEFAULT
+                }
+                Typeface.create(face, if (near.bold) Typeface.BOLD else Typeface.NORMAL) to near.bold
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            Typeface.DEFAULT to false
+        }
+    }
+
+    /**
+     * A typed stamp, such as a date, drawn to a transparent picture so any script the phone can show is kept. With
+     * [match] the saved copy gets the words as real text in the PDF's own font; the picture is the preview and fallback.
+     */
+    fun addText(
+        text: String,
+        color: androidx.compose.ui.graphics.Color = androidx.compose.ui.graphics.Color(0xFF111111),
+        typeface: Typeface? = Typeface.DEFAULT,
+        match: Boolean = false
+    ) {
         val clean = text.replace('\n', ' ').trim().take(MAX_TEXT_LENGTH)
         if (clean.isEmpty()) return
         val target = _state.value.target()
         viewModelScope.launch(Dispatchers.IO) {
+            val look = if (match) matchedLook() else null
+            val face = look?.first ?: typeface
             val stamp = newStampFile()
             val made = makeStamp(stamp, target) {
-                val bitmap = textStampBitmap(clean, color.toArgb(), typeface)
+                val bitmap = textStampBitmap(clean, color.toArgb(), face)
                 try {
                     ImageProcessor.saveSignature(bitmap, stamp)
                 } finally {
                     bitmap.recycle()
                 }
             }
-            if (made) addPlacement(stamp, TEXT_WIDTH, target)
+            if (made) addPlacement(stamp, TEXT_WIDTH, target, if (match) Triple(clean, color.toArgb(), look?.second == true) else null)
         }
     }
 
@@ -297,14 +347,14 @@ class SignPdfViewModel @Inject constructor(
     }
 
     /** Adds the stamp to the page it was requested for; if the tool was closed or reopened meanwhile, deletes it. */
-    private fun addPlacement(file: File, widthFraction: Float, target: StampTarget) {
+    private fun addPlacement(file: File, widthFraction: Float, target: StampTarget, matched: Triple<String, Int, Boolean>? = null) {
         var added = false
         _state.update { s ->
             added = false
             if (!s.visible || target.file == null || s.file != target.file) s
             else {
                 added = true
-                val placed = SignPlacement(target.page, file, 0.5f, 0.8f, widthFraction, 0f)
+                val placed = SignPlacement(target.page, file, 0.5f, 0.8f, widthFraction, 0f, matched?.first, matched?.second ?: 0xFF111111.toInt(), matched?.third ?: false)
                 s.copy(placements = s.placements + placed, selected = s.placements.size)
             }
         }
@@ -322,6 +372,19 @@ class SignPdfViewModel @Inject constructor(
 
     fun resize(index: Int, widthFraction: Float) = edit(index) {
         fitted(it.copy(widthFraction = widthFraction.coerceIn(MIN_WIDTH, MAX_WIDTH)))
+    }
+
+    /**
+     * Two fingers (or a TalkBack action) on stamp [index]: grows it by [zoom] and turns it by [twist] degrees from
+     * [rawTurn], the angle before it clung to a quarter turn. True when the turn has just clung to one (a tick).
+     */
+    fun pinch(index: Int, zoom: Float, twist: Float, rawTurn: Float): Boolean {
+        val now = _state.value.placements.getOrNull(index) ?: return false
+        val step = StampGesture.step(
+            StampGesture.Pose(now.centerX, now.centerY, now.widthFraction, now.rotationDegrees), rawTurn, 0f, 0f, zoom, twist, MIN_WIDTH, MAX_WIDTH
+        )
+        edit(index) { fitted(it.copy(widthFraction = step.pose.width, rotationDegrees = step.pose.rotation)) }
+        return step.ticked
     }
 
     /** Turns a stamp; within a few degrees of straight or a quarter turn it snaps there, so 0 is easy to get back to. */
@@ -491,7 +554,7 @@ class SignPdfViewModel @Inject constructor(
             )
         }
         /** How close (in degrees) a turn must come to straight or a quarter turn to snap to it. */
-        private const val SNAP_DEGREES = 3f
+        private const val SNAP_DEGREES = StampGesture.SNAP_DEGREES
 
         /** [degrees] snapped to -180, -90, 0, 90 or 180 when within [SNAP_DEGREES] of one, otherwise unchanged. */
         internal fun snapRotation(degrees: Float): Float =
@@ -499,7 +562,7 @@ class SignPdfViewModel @Inject constructor(
 
         private const val MAX_TEXT_LENGTH = 80
         private const val MAX_PAGE_HEIGHT = 4000
-        private const val TEXT_SIZE = 96f
+        private const val TEXT_SIZE = com.example.scanpro.imaging.SignGeometry.TEXT_STAMP_SIZE
         private const val TEXT_PADDING = 16
         private const val KEY_FILE = "sign_file"
         private const val KEY_NAME = "sign_name"
@@ -508,5 +571,7 @@ class SignPdfViewModel @Inject constructor(
         private const val KEY_PAGE = "sign_page"
         private const val KEY_STAMPS = "sign_stamps"
         private const val KEY_GEOMETRY = "sign_geometry"
+        private const val KEY_TEXTS = "sign_texts"
+        private const val KEY_TEXT_INFO = "sign_text_info"
     }
 }

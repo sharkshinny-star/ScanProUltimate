@@ -27,6 +27,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.example.scanpro.imaging.PdfAddImageTools
 import com.example.scanpro.imaging.PdfAddImageTools.Mark
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
+import androidx.compose.ui.semantics.getOrNull
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -165,5 +166,17 @@ class AddImagePageTest {
         rule.waitForIdle()
         action().performClick()
         assertEquals(setOf(2), confirmed!!.pages)
+    }
+
+    /** Rotate: its slider sits on screen at 360 dp, and the preview offers TalkBack actions to turn and resize. */
+    @Config(qualifiers = "w360dp-h740dp-xxhdpi")
+    @Test
+    fun theRotateSliderFitsAt360DpAndThePreviewOffersTurnAndSizeActions() {
+        show()
+        rule.onNodeWithText("Rotate").performScrollTo().assertOnScreen()
+        val actions = rule.onNodeWithTag(ADD_IMAGE_PREVIEW_TAG).fetchSemanticsNode().children
+            .flatMap { it.config.getOrNull(androidx.compose.ui.semantics.SemanticsActions.CustomActions).orEmpty() }
+            .map { it.label }
+        assertEquals(listOf("Rotate left 15°", "Rotate right 15°", "Bigger", "Smaller"), actions)
     }
 }

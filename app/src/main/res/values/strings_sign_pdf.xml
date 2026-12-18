@@ -4,6 +4,12 @@
     <string name="sign_unprotected_note">This PDF is protected. The signed copy is saved without protection.</string>
     <string name="sign_hint">Add a signature or text, then drag it into place.</string>
     <string name="sign_page_of" tools:ignore="PluralsCandidate">Page %1$d of %2$d</string>
+    <string name="sign_font_match">Match PDF</string>
+    <string name="stamp_rotate">Rotate</string>
+    <string name="stamp_rotate_left">Rotate left 15°</string>
+    <string name="stamp_rotate_right">Rotate right 15°</string>
+    <string name="stamp_bigger">Bigger</string>
+    <string name="stamp_smaller">Smaller</string>
     <string name="sign_page_of_signed" tools:ignore="PluralsCandidate">Page %1$d of %2$d · signed</string>
     <string name="sign_previous_page">Previous page</string>
     <string name="sign_next_page">Next page</string>

@@ -216,7 +216,7 @@ class EditPdfSessionViewModel @Inject constructor(
     private suspend fun signStamp(base: Uri, placements: List<SignPlacement>, out: File): PdfToolResult {
         val copy = PdfToolsEngine.copyUriToTemp(context, base, "edit_sign_in_${UUID.randomUUID()}.pdf")
         try {
-            return SignPdfEngine.stamp(copy, placements, out)
+            return SignPdfEngine.stamp(copy, placements, out, context = context)
         } finally {
             copy.delete()
         }

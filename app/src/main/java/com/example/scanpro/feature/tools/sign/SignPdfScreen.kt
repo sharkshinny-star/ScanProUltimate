@@ -46,6 +46,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import com.example.scanpro.imaging.StampGesture
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
@@ -323,8 +336,10 @@ fun SignPdfScreen(
     if (textOpen) {
         SignTextDialog(
             onDismiss = { textOpen = false },
-            onConfirm = { text, color, tf ->
-                viewModel.addText(text, color, tf)
+            offerMatch = true,
+            matchLook = { viewModel.matchedLook().first },
+            onConfirm = { text, color, tf, match ->
+                viewModel.addText(text, color, tf, match)
                 textOpen = false
             }
         )
@@ -378,6 +393,7 @@ private fun SignPagePreview(
     LaunchedEffect(pagerState) {
         snapshotFlow { pagerState.settledPage }.collect { settled -> if (settled != viewModel.state.value.page) viewModel.showPage(settled) }
     }
+    val haptic = LocalHapticFeedback.current
     val announce = stringResource(R.string.sign_page_of, state.page + 1, state.pageCount)
     HorizontalPager(
         state = pagerState,
@@ -404,7 +420,11 @@ private fun SignPagePreview(
                     onSelect = viewModel::select,
                     onMove = viewModel::move,
                     onDragStart = { stampDragging = true },
-                    onDragEnd = { stampDragging = false }
+                    onDragEnd = { stampDragging = false },
+                    onPinch = { index, zoom, twist, raw ->
+                        val tick = viewModel.pinch(index, zoom, twist, raw)
+                        if (tick) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    }
                 )
             }
         }
@@ -427,7 +447,9 @@ internal fun SignPageSurface(
     onMove: (index: Int, dx: Float, dy: Float) -> Unit,
     modifier: Modifier = Modifier,
     onDragStart: (Int) -> Unit = {},
-    onDragEnd: () -> Unit = {}
+    onDragEnd: () -> Unit = {},
+    // Two fingers on a stamp: pinch (zoom factor) and twist (degrees clockwise) at once, cling to quarter turns. Null: drag only.
+    onPinch: ((index: Int, zoom: Float, twist: Float, rawTurn: Float) -> Unit)? = null
 ) {
     // Wrapped once per page picture: this recomposes on every frame of a stamp drag, and a new wrapper each time gave
     // the page's Image a new painter and redrew it.
@@ -463,7 +485,8 @@ internal fun SignPageSurface(
                         onSelect = { onSelect(index) },
                         onDragStart = { onDragStart(index) },
                         onDragEnd = onDragEnd,
-                        onMove = { dx, dy -> onMove(index, dx / pageWidthPx, dy / pageHeightPx) }
+                        onMove = { dx, dy -> onMove(index, dx / pageWidthPx, dy / pageHeightPx) },
+                        onPinch = onPinch?.let { pinch -> { zoom, twist, raw -> pinch(index, zoom, twist, raw) } }
                     )
                 }
             }
@@ -481,7 +504,8 @@ private fun SignStamp(
     onSelect: () -> Unit,
     onMove: (dx: Float, dy: Float) -> Unit,
     onDragStart: () -> Unit = {},
-    onDragEnd: () -> Unit = {}
+    onDragEnd: () -> Unit = {},
+    onPinch: ((zoom: Float, twist: Float, rawTurn: Float) -> Unit)? = null
 ) {
     val picture by produceState<Bitmap?>(null, placement.imageFile) {
         value = withContext(Dispatchers.IO) { ImageProcessor.decodeScaled(placement.imageFile.absolutePath, 600) }
@@ -495,25 +519,59 @@ private fun SignStamp(
     val currentOnMove by rememberUpdatedState(onMove)
     val currentOnDragStart by rememberUpdatedState(onDragStart)
     val currentOnDragEnd by rememberUpdatedState(onDragEnd)
+    val currentOnPinch by rememberUpdatedState(onPinch)
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    // The twist before it clings to a quarter turn, so the stamp can be turned out of a snap again.
+    var rawTurn by remember { androidx.compose.runtime.mutableFloatStateOf(placement.rotationDegrees) }
+    val currentTurn by rememberUpdatedState(placement.rotationDegrees)
     val widthPx = placement.widthFraction * pageWidthPx
     val heightPx = widthPx * bitmap.height.toFloat() / bitmap.width.toFloat()
     val left = placement.centerX * pageWidthPx - widthPx / 2f
     val top = placement.centerY * pageHeightPx - heightPx / 2f
     val outline = MaterialTheme.colorScheme.primary
+    val turnLeft = stringResource(R.string.stamp_rotate_left)
+    val turnRight = stringResource(R.string.stamp_rotate_right)
+    val bigger = stringResource(R.string.stamp_bigger)
+    val smaller = stringResource(R.string.stamp_smaller)
     Box(
         modifier = Modifier
             .offset { IntOffset(left.roundToInt(), top.roundToInt()) }
             .size(with(density) { widthPx.toDp() }, with(density) { heightPx.toDp() })
             .semantics { contentDescription = description }
+            .semantics {
+                if (onPinch != null) {
+                    customActions = listOf(
+                        CustomAccessibilityAction(turnLeft) { currentOnPinch?.invoke(1f, -15f, currentTurn); true },
+                        CustomAccessibilityAction(turnRight) { currentOnPinch?.invoke(1f, 15f, currentTurn); true },
+                        CustomAccessibilityAction(bigger) { currentOnPinch?.invoke(1.1f, 0f, currentTurn); true },
+                        CustomAccessibilityAction(smaller) { currentOnPinch?.invoke(1f / 1.1f, 0f, currentTurn); true }
+                    )
+                }
+            }
             .pointerInput(Unit) { detectTapGestures { currentOnSelect() } }
+            // Watches the fingers without taking the gesture: the page's pager is held still from the first touch on the
+            // stamp until the last finger lifts, and the running angle starts from the stamp's own.
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false)
+                    rawTurn = currentTurn
+                    currentOnSelect()
+                    currentOnDragStart()
+                    do {
+                        val event = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Final)
+                    } while (event.changes.any { it.pressed })
+                    currentOnDragEnd()
+                }
+            }
             .pointerInput(pageWidthPx, pageHeightPx) {
-                detectDragGestures(
-                    onDragStart = { currentOnSelect(); currentOnDragStart() },
-                    onDragEnd = { currentOnDragEnd() },
-                    onDragCancel = { currentOnDragEnd() }
-                ) { change, drag ->
-                    change.consume()
-                    currentOnMove(drag.x, drag.y)
+                // One finger drags; with [onPinch] two fingers also resize and turn it. Consumed here: the page does not swipe.
+                detectTransformGestures { _, pan, zoom, twist ->
+                    currentOnMove(pan.x, pan.y)
+                    val pinch = currentOnPinch
+                    if (pinch != null && (zoom != 1f || twist != 0f)) {
+                        pinch(zoom, twist, rawTurn)
+                        rawTurn = StampGesture.normalise(rawTurn + twist)
+                    }
                 }
             }
     ) {
@@ -569,13 +627,19 @@ private fun SignPasswordDialog(wrong: Boolean, onDismiss: () -> Unit, onConfirm:
 @Composable
 internal fun SignTextDialog(
     onDismiss: () -> Unit,
-    onConfirm: (String, Color, Typeface?) -> Unit,
+    onConfirm: (String, Color, Typeface?, Boolean) -> Unit,
     // Starts as today's date, the usual thing to put beside a signature (Edit PDF's Sign mode starts empty: a typed name).
-    initial: String = DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date())
+    initial: String = DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date()),
+    // Sign PDF only: offers "Match PDF" (first, chosen at the start); [matchLook] is the PDF's own look as a screen font.
+    offerMatch: Boolean = false,
+    matchLook: suspend () -> Typeface = { Typeface.DEFAULT }
 ) {
     var text by remember { mutableStateOf(initial) }
     var color by remember { mutableStateOf(InkColors.first().second) }
     var typeface by remember { mutableStateOf<Typeface?>(Typeface.DEFAULT) }
+    var match by rememberSaveable { mutableStateOf(offerMatch) }
+    val matched by produceState<Typeface?>(null, offerMatch) { if (offerMatch) value = matchLook() }
+    val shown = if (match) (matched ?: Typeface.DEFAULT) else typeface
     val fonts = listOf(
         stringResource(R.string.tools_edit_font_sans) to Typeface.DEFAULT,
         stringResource(R.string.tools_edit_font_serif) to Typeface.SERIF,
@@ -586,36 +650,66 @@ internal fun SignTextDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.sign_text_title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                OutlinedTextField(
-                    value = text,
-                    onValueChange = { text = it.take(80) },
-                    singleLine = true,
-                    label = { Text(stringResource(R.string.sign_text_label)) },
-                    modifier = Modifier.fillMaxWidth()
-                )
-                InkColourRow(
-                    presets = InkColors,
-                    selected = color,
-                    onSelect = { color = it }
-                )
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    // Stable keys by position: translated font names could coincide.
-                    itemsIndexed(fonts, key = { index, _ -> index }) { _, (name, tf) ->
-                        FilterChip(
-                            selected = typeface == tf,
-                            onClick = { typeface = tf },
-                            label = { Text(name) }
-                        )
-                    }
-                }
-            }
+            SignTextFields(
+                text, { text = it }, color, { color = it }, typeface, { typeface = it }, match, { match = it }, offerMatch, shown,
+                fonts = fonts
+            )
         },
         confirmButton = {
-            TextButton(enabled = text.isNotBlank(), onClick = { onConfirm(text, color, typeface) }) {
+            TextButton(enabled = text.isNotBlank(), onClick = { onConfirm(text, color, typeface, match) }) {
                 Text(stringResource(R.string.sign_text_add))
             }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } }
     )
+}
+
+/** The body of [SignTextDialog] (its text, preview, colours and font chips), apart from the dialog window so a test can render it. */
+@Composable
+internal fun SignTextFields(
+    text: String,
+    onText: (String) -> Unit,
+    color: Color,
+    onColor: (Color) -> Unit,
+    typeface: Typeface?,
+    onTypeface: (Typeface?) -> Unit,
+    match: Boolean,
+    onMatch: (Boolean) -> Unit,
+    offerMatch: Boolean,
+    shown: Typeface?,
+    fonts: List<Pair<String, Typeface>>
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.verticalScroll(rememberScrollState())) {
+        OutlinedTextField(
+            value = text,
+            onValueChange = { onText(it.take(80)) },
+            singleLine = true,
+            label = { Text(stringResource(R.string.sign_text_label)) },
+            modifier = Modifier.fillMaxWidth()
+        )
+        if (text.isNotBlank()) {
+            // What the words will roughly look like: the chosen font, or the PDF's own family for Match PDF.
+            Text(
+                text,
+                style = MaterialTheme.typography.titleLarge.copy(fontFamily = shown?.let { FontFamily(it) }),
+                color = color,
+                maxLines = 2
+            )
+        }
+        InkColourRow(presets = InkColors, selected = color, onSelect = onColor)
+        // Wraps onto further rows, so no chip is cut off at the right on a narrow screen or a large font.
+        @OptIn(ExperimentalLayoutApi::class)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (offerMatch) {
+                FilterChip(selected = match, onClick = { onMatch(true) }, label = { Text(stringResource(R.string.sign_font_match)) })
+            }
+            fonts.forEach { (name, tf) ->
+                FilterChip(
+                    selected = !match && typeface == tf,
+                    onClick = { onMatch(false); onTypeface(tf) },
+                    label = { Text(name) }
+                )
+            }
+        }
+    }
 }

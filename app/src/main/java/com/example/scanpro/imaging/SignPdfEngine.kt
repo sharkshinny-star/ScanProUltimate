@@ -30,7 +30,14 @@ data class SignPlacement(
     val centerX: Float,
     val centerY: Float,
     val widthFraction: Float,
-    val rotationDegrees: Float = 0f
+    val rotationDegrees: Float = 0f,
+    /**
+     * Set for text written in the PDF's own font ("Match PDF"): the words, their colour (ARGB) and weight. The
+     * picture in [imageFile] is then only the screen preview and the fallback, and the saved copy gets real text.
+     */
+    val text: String? = null,
+    val textArgb: Int = 0xFF111111.toInt(),
+    val textBold: Boolean = false
 )
 
 /** A copy of the picked PDF in app cache, with any password or restriction removed so it can be rendered and stamped. */
@@ -38,6 +45,9 @@ class SignWorkingCopy(val file: File, val wasProtected: Boolean)
 
 /** Pure geometry for stamping: from the shown page to PDF user space. */
 internal object SignGeometry {
+    /** Text size, in pixels, a text stamp's picture is drawn at: its width in the picture says how big the real text is. */
+    const val TEXT_STAMP_SIZE = 96f
+
     /**
      * The six numbers of the `cm` matrix (a, b, c, d, e, f) that draws a 1 x 1 image so it lands where a [SignPlacement]
      * says on a page with the given [pageRotation] and crop box ([x0], [y0], [boxWidth], [boxHeight]) in user space.
@@ -126,7 +136,9 @@ object SignPdfEngine {
         source: File,
         placements: List<SignPlacement>,
         output: File,
-        onProgress: (current: Int, total: Int, label: String) -> Unit = { _, _, _ -> }
+        onProgress: (current: Int, total: Int, label: String) -> Unit = { _, _, _ -> },
+        /** With it, Match PDF text can use the phone's wider fonts and shaping; without, only the standard fonts. */
+        context: Context? = null
     ): PdfToolResult = withContext(BackgroundWork.tools) {
         userRequire(placements.isNotEmpty(), R.string.sign_err_nothing_placed)
         output.parentFile?.mkdirs()
@@ -147,8 +159,10 @@ object SignPdfEngine {
                     val box = page.cropBox
                     // Appended after the page's own content, with its graphics state reset so nothing it left behind
                     // (a scale, a clip) moves or hides the stamp.
+                    val written = byPage.getValue(pageIndex).filter { writeMatchedText(document, pageIndex, it, context) }
                     PDPageContentStream(document, page, PDPageContentStream.AppendMode.APPEND, true, true).use { stream ->
                         for (placement in byPage.getValue(pageIndex)) {
+                            if (written.any { it === placement }) continue
                             val key = placement.imageFile.absolutePath
                             val image = images.getOrPut(key) { loadImage(document, placement.imageFile) }
                             val m = SignGeometry.imageMatrix(
@@ -174,6 +188,38 @@ object SignPdfEngine {
             outputSizeBytes = output.length(),
             message = ""
         )
+    }
+
+    /**
+     * Writes a Match PDF text stamp as real text in the PDF's own font (the nearest line's, as Edit PDF's new text
+     * does). False when the stamp is a picture, is turned (text here is drawn upright), or no font can show it: the
+     * caller then draws the stamp's picture, so there are never missing-glyph boxes.
+     */
+    private fun writeMatchedText(document: PDDocument, pageIndex: Int, p: SignPlacement, context: Context?): Boolean {
+        val text = p.text?.takeIf { it.isNotBlank() } ?: return false
+        if (p.rotationDegrees != 0f) return false
+        return try {
+            val page = document.getPage(pageIndex)
+            val box = page.cropBox
+            val (shownW, shownH) = PdfTextLayerMath.shownSize(box.width, box.height, page.rotation)
+            val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            android.graphics.BitmapFactory.decodeFile(p.imageFile.absolutePath, bounds)
+            if (bounds.outWidth <= 0) return false
+            val size = SignGeometry.TEXT_STAMP_SIZE * p.widthFraction * shownW / bounds.outWidth
+            val edit = PdfTextEditor.Edit(
+                page = pageIndex, index = PdfTextEditor.NEW, text = text, family = PdfTextEditor.Family.ORIGINAL,
+                bold = p.textBold, italic = false, size = size, colour = p.textArgb and 0xFFFFFF,
+                x = p.centerX * shownW, y = p.centerY * shownH + 0.35f * size, align = PdfTextEditor.Align.CENTRE
+            )
+            val outcome = if (context != null) {
+                PdfTextEditor.apply(document, listOf(edit), ::phoneUnicodeFont, PhoneTextShaper, CarriedFonts(context))
+            } else PdfTextEditor.apply(document, listOf(edit))
+            outcome.applied == 1 && outcome.skipped == 0
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            false
+        }
     }
 
     /** The picture as a PDF image with its transparency kept (a signature has none of the page's white around it). */

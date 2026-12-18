@@ -620,9 +620,9 @@ class PdfToolsViewModel @Inject constructor(
     fun signPdf(source: File, placements: List<SignPlacement>, name: String) =
         launchTool(R.string.msg_sign_saving, R.string.msg_sign_failed) {
             val out = PdfToolsEngine.outputLocation(context, "$name signed.pdf")
-            val result = SignPdfEngine.stamp(source, placements, out) { current, total, _ ->
+            val result = SignPdfEngine.stamp(source, placements, out, onProgress = { current, total, _ ->
                 report(current, total, context.getString(R.string.msg_sign_progress, current, total))
-            }
+            }, context = context)
             result.copy(message = context.getString(R.string.msg_sign_done, placements.size))
         }
 

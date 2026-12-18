@@ -2079,13 +2079,16 @@ internal object PdfTextEditor {
     }
 
     /** A standard family that looks like [font]: serif for Times-like names, monospaced for Courier-like ones. */
-    internal fun guessFamily(font: PDFont?): Family {
-        val name = baseName(font?.name).lowercase()
-        val descriptor = font?.fontDescriptor
+    internal fun guessFamily(font: PDFont?): Family =
+        familyOfName(font?.name, font?.fontDescriptor?.isFixedPitch == true, font?.fontDescriptor?.isSerif == true)
+
+    /** [guessFamily] from a font's name (and what its descriptor says, when known): for a preview that has no font object. */
+    internal fun familyOfName(fontName: String?, fixedPitch: Boolean = false, serif: Boolean = false): Family {
+        val name = baseName(fontName).lowercase()
         return when {
-            listOf("courier", "mono", "consol", "menlo", "typewriter").any { it in name } || descriptor?.isFixedPitch == true -> Family.MONO
+            listOf("courier", "mono", "consol", "menlo", "typewriter").any { it in name } || fixedPitch -> Family.MONO
             listOf("times", "serif", "roman", "georgia", "garamond", "cambria", "book", "minion", "palatino").any { it in name && "sans" !in name } ||
-                descriptor?.isSerif == true -> Family.SERIF
+                serif -> Family.SERIF
             else -> Family.SANS
         }
     }

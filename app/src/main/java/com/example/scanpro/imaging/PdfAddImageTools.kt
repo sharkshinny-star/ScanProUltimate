@@ -48,8 +48,8 @@ object PdfAddImageTools {
     /** Longest side a picture is kept at: sharp on a printed page, small in the file. */
     const val MAX_PICTURE_EDGE = 2400
 
-    /** Where the mark goes: its centre and its width as shares of the shown page. */
-    data class Placement(val centreX: Float, val centreY: Float, val width: Float)
+    /** Where the mark goes: its centre and its width as shares of the shown page, and its turn in degrees clockwise (as seen). */
+    data class Placement(val centreX: Float, val centreY: Float, val width: Float, val rotationDegrees: Float = 0f)
 
     sealed class Mark {
         /** A picture, read from [uri] when the tool runs (downscaled, turned upright by its EXIF tag). */
@@ -270,6 +270,8 @@ object PdfAddImageTools {
     internal fun addToDocument(doc: PDDocument, options: Options, picture: Bitmap? = null): Int {
         val prepared = prepare(doc, options.mark, picture)
         val tilt = (options.mark as? Mark.Stamp)?.tiltDegrees ?: 0f
+        // The stamp's own tilt is anticlockwise; the person's turn is clockwise as seen. PDF angles are anticlockwise.
+        val turn = tilt - options.placement.rotationDegrees
         val opacity = options.opacity.coerceIn(0.05f, 1f)
         var marked = 0
         for (index in 0 until doc.numberOfPages) {
@@ -297,7 +299,7 @@ object PdfAddImageTools {
                 }
                 cs.transform(displayToUser(page))
                 cs.transform(Matrix.getTranslateInstance(cx, cy))
-                if (tilt != 0f) cs.transform(Matrix.getRotateInstance(Math.toRadians(tilt.toDouble()), 0f, 0f))
+                if (turn != 0f) cs.transform(Matrix.getRotateInstance(Math.toRadians(turn.toDouble()), 0f, 0f))
                 cs.transform(Matrix.getScaleInstance(scale, scale))
                 prepared.draw(cs)
                 cs.endMarkedContent()
@@ -370,7 +372,8 @@ object PdfAddImageTools {
         return Placement(
             centreX = placement.centreX.coerceIn(halfW, (1f - halfW).coerceAtLeast(halfW)),
             centreY = placement.centreY.coerceIn(halfH.coerceAtMost(0.5f), (1f - halfH).coerceAtLeast(0.5f)),
-            width = width
+            width = width,
+            rotationDegrees = placement.rotationDegrees
         )
     }
 }

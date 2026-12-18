@@ -26,6 +26,11 @@ import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import com.example.scanpro.imaging.StampGesture
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -191,6 +196,10 @@ internal fun AddImagePageContent(
     var centreX by rememberSaveable { mutableFloatStateOf(0.72f) }
     var centreY by rememberSaveable { mutableFloatStateOf(0.16f) }
     var width by rememberSaveable { mutableFloatStateOf(PdfAddImageTools.DEFAULT_WIDTH) }
+    // Degrees clockwise as seen; [rawTurn] is the twist before it clings to a quarter turn, so a snap can be left again.
+    var rotation by rememberSaveable { mutableFloatStateOf(0f) }
+    var rawTurn by remember { mutableFloatStateOf(0f) }
+    val haptic = LocalHapticFeedback.current
 
     val presetText = if (preset in STAMP_PRESETS.indices) stringResource(STAMP_PRESETS[preset]) else null
     val stampText = (presetText ?: custom).trim()
@@ -220,7 +229,7 @@ internal fun AddImagePageContent(
     val markAspect = aspect.takeIf { it > 0f } ?: 0.3f
     // Read where it is used (as the preview draws, as a move is applied, when the action runs), not here: a drag changes
     // it on every touch event, and reading it here composed the whole page again for each one.
-    val placement = { PdfAddImageTools.clamp(Placement(centreX, centreY, width), markAspect, pageAspect) }
+    val placement = { PdfAddImageTools.clamp(Placement(centreX, centreY, width, rotation), markAspect, pageAspect) }
     // The size slider follows a pinch; a drag leaves the width as it is, so the slider is not composed again for it.
     val markWidth by remember(markAspect, pageAspect) { derivedStateOf { placement().width } }
 
@@ -276,13 +285,23 @@ internal fun AddImagePageContent(
             opacity = opacity,
             stamp = if (picture) null else (mark as? Mark.Stamp)?.let { it to layout },
             picture = if (picture) previewPicture else null,
-            onMove = { dx, dy, zoom ->
+            onMove = { dx, dy, zoom, twist ->
                 val now = placement()
-                val moved = PdfAddImageTools.clamp(
-                    Placement(now.centreX + dx, now.centreY + dy, now.width * zoom),
-                    markAspect, pageAspect
+                val step = StampGesture.step(
+                    StampGesture.Pose(now.centreX, now.centreY, now.width, now.rotationDegrees), rawTurn,
+                    dx, dy, zoom, twist, PdfAddImageTools.MIN_WIDTH, PdfAddImageTools.MAX_WIDTH
                 )
+                val moved = PdfAddImageTools.clamp(Placement(step.pose.centreX, step.pose.centreY, step.pose.width, step.pose.rotation), markAspect, pageAspect)
                 centreX = moved.centreX; centreY = moved.centreY; width = moved.width
+                rotation = moved.rotationDegrees
+                rawTurn = step.raw
+                if (step.ticked) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            },
+            // The same changes for TalkBack and other switch users, as custom actions on the preview.
+            onNudge = { turn, scale ->
+                rawTurn = StampGesture.normalise(rawTurn + turn)
+                rotation = StampGesture.snap(rawTurn)
+                width = (width * scale).coerceIn(PdfAddImageTools.MIN_WIDTH, PdfAddImageTools.MAX_WIDTH)
             }
         )
         ToolHint(stringResource(R.string.add_image_drag_hint))
@@ -294,6 +313,17 @@ internal fun AddImagePageContent(
                 onValueChange = { width = it },
                 valueRange = PdfAddImageTools.MIN_WIDTH..PdfAddImageTools.MAX_WIDTH,
                 modifier = Modifier.weight(1f).semantics { contentDescription = sizeName }
+            )
+        }
+
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            val turnName = stringResource(R.string.stamp_rotate)
+            Text(turnName, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.width(96.dp))
+            Slider(
+                value = rotation.coerceIn(-180f, 180f),
+                onValueChange = { rawTurn = it; rotation = StampGesture.snap(it) },
+                valueRange = -180f..180f,
+                modifier = Modifier.weight(1f).semantics { contentDescription = turnName }
             )
         }
 
@@ -410,7 +440,8 @@ private fun PlacementPreview(
     opacity: Float,
     stamp: Pair<Mark.Stamp, PdfAddImageTools.StampLayout?>?,
     picture: Bitmap?,
-    onMove: (dx: Float, dy: Float, zoom: Float) -> Unit
+    onMove: (dx: Float, dy: Float, zoom: Float, twist: Float) -> Unit,
+    onNudge: (turnDegrees: Float, scale: Float) -> Unit
 ) {
     val description = stringResource(R.string.add_image_preview_label)
     val pageImage = remember(page) { page?.asImageBitmap() }
@@ -418,6 +449,11 @@ private fun PlacementPreview(
     val outlineColour = MaterialTheme.colorScheme.outlineVariant
     val handle = MaterialTheme.colorScheme.primary
     val move by rememberUpdatedState(onMove)
+    val nudge by rememberUpdatedState(onNudge)
+    val turnLeft = stringResource(R.string.stamp_rotate_left)
+    val turnRight = stringResource(R.string.stamp_rotate_right)
+    val bigger = stringResource(R.string.stamp_bigger)
+    val smaller = stringResource(R.string.stamp_smaller)
     var pageRect by remember { mutableStateOf(Rect.Zero) }
     val ink = remember { Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD) } }
     val line = remember { Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE } }
@@ -437,11 +473,21 @@ private fun PlacementPreview(
         Canvas(
             Modifier
                 .fillMaxSize()
-                .semantics { contentDescription = description }
+                .semantics {
+                    contentDescription = description
+                    customActions = listOf(
+                        CustomAccessibilityAction(turnLeft) { nudge(-15f, 1f); true },
+                        CustomAccessibilityAction(turnRight) { nudge(15f, 1f); true },
+                        CustomAccessibilityAction(bigger) { nudge(0f, 1.1f); true },
+                        CustomAccessibilityAction(smaller) { nudge(0f, 1f / 1.1f); true }
+                    )
+                }
                 .pointerInput(Unit) {
-                    detectTransformGestures { _, pan, zoom, _ ->
+                    // One finger drags; two pinch (zoom) and twist (rotation) together. The changes are consumed here,
+                    // so the page behind does not scroll under the fingers.
+                    detectTransformGestures { _, pan, zoom, twist ->
                         val r = pageRect
-                        if (r.width > 0f && r.height > 0f) move(pan.x / r.width, pan.y / r.height, zoom)
+                        if (r.width > 0f && r.height > 0f) move(pan.x / r.width, pan.y / r.height, zoom, twist)
                     }
                 }
         ) {
@@ -459,6 +505,7 @@ private fun PlacementPreview(
             val centre = Offset(rect.left + spot.centreX * rect.width, rect.top + spot.centreY * rect.height)
             val box = Rect(centre.x - boxW / 2f, centre.y - boxH / 2f, centre.x + boxW / 2f, centre.y + boxH / 2f)
             val alpha = (opacity * 255).roundToInt().coerceIn(0, 255)
+            rotate(spot.rotationDegrees, centre) {
             if (pictureImage != null) {
                 drawImage(
                     pictureImage,
@@ -498,6 +545,7 @@ private fun PlacementPreview(
             drawRect(handle.copy(alpha = 0.8f), box.topLeft, box.size, style = Stroke(2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 8f))))
             listOf(box.topLeft, Offset(box.right, box.top), Offset(box.left, box.bottom), box.bottomRight).forEach {
                 drawCircle(handle, radius = 5.dp.toPx(), center = it)
+            }
             }
         }
     }

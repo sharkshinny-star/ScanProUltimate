@@ -264,7 +264,7 @@ internal fun SignModePage(
     if (typeOpen) {
         SignTextDialog(
             onDismiss = { typeOpen = false },
-            onConfirm = { text, colour, typeface: Typeface? -> draft.addText(text, colour, typeface); typeOpen = false },
+            onConfirm = { text, colour, typeface: Typeface?, _ -> draft.addText(text, colour, typeface); typeOpen = false },
             initial = ""
         )
     }
