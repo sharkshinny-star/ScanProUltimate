@@ -103,6 +103,7 @@ fun SettingsRoute(
     val accentPalette by viewModel.accentPalette.collectAsStateWithLifecycle()
     val homeTips by viewModel.homeTips.collectAsStateWithLifecycle()
     val documentCount by viewModel.documentCount.collectAsStateWithLifecycle()
+    val pendingFolderRestore by viewModel.folderRestore.collectAsStateWithLifecycle()
     val trashCount by viewModel.trashCount.collectAsStateWithLifecycle()
     val storageBytes by viewModel.storageBytes.collectAsStateWithLifecycle()
     val trashRetentionDays by viewModel.trashRetentionDays.collectAsStateWithLifecycle()
@@ -188,6 +189,13 @@ fun SettingsRoute(
         homeTips = homeTips,
         onHomeTipsChange = viewModel::setHomeTips,
         onRestoreBackup = viewModel::restoreBackup,
+        folderRestore = FolderRestoreUi(
+            libraryBytes = storageBytes,
+            pending = pendingFolderRestore,
+            onPreview = viewModel::previewBackupFolder,
+            onConfirm = viewModel::restoreBackupFolder,
+            onCancel = viewModel::cancelFolderRestore
+        ),
         reclaimable = reclaimable,
         freeingUp = freeingUp,
         onFreeUpSpace = viewModel::freeUpSpace,
@@ -234,6 +242,7 @@ fun SettingsScreen(
     homeTips: Boolean = true,
     onHomeTipsChange: (Boolean) -> Unit = {},
     onRestoreBackup: (Uri, String) -> Unit = { _, _ -> },
+    folderRestore: FolderRestoreUi = FolderRestoreUi(),
     onRecoverLibrary: () -> Unit = {},
     unfinishedImports: UnfinishedImports? = null,
     onDeleteUnfinishedImports: () -> Unit = {},
@@ -450,6 +459,7 @@ fun SettingsScreen(
                                 snackbarHostState = snackbarHostState,
                                 onBackupAll = onBackupAll,
                                 onRestoreBackup = onRestoreBackup,
+                                folderRestore = folderRestore,
                                 onRecoverLibrary = onRecoverLibrary,
                                 unfinishedImports = unfinishedImports,
                                 onDeleteUnfinishedImports = onDeleteUnfinishedImports,

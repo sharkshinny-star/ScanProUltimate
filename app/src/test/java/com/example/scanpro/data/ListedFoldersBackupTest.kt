@@ -44,7 +44,7 @@ class ListedFoldersBackupTest : RepositoryTestBase() {
 
         assertEquals(BackupOutcome(written = 1, skipped = 0, toolResults = 0, folders = 2), outcome)
         assertEquals(listOf(1 to 2, 2 to 2), progress)
-        assertEquals(2, folder.files.size)
+        assertEquals(2, folder.packages.size)
         val id = foldersPackage().keys.single()
         val restored = repository.restoreBackup(packageUri(id), password)
         assertEquals(RestoreOutcome.Folders(listOf("Receipts", "taxes")), restored)
@@ -55,14 +55,14 @@ class ListedFoldersBackupTest : RepositoryTestBase() {
         newDocument(1, title = "Letter")
         val outcome = repository.backupAll(tree, password)
         assertEquals(BackupOutcome(written = 1, skipped = 0), outcome)
-        assertEquals(1, folder.files.size)
+        assertEquals(1, folder.packages.size)
         assertTrue(foldersPackage().isEmpty())
     }
 
     @Test fun documentPackagesAreUnchangedBesideTheFolderPackage() = runBlocking {
         val doc = newDocument(2, title = "Kept")
         repository.backupAll(tree, password, listedFolders = listOf("Empty"))
-        val docPackage = folder.files.entries.single { !it.value.startsWith(context.getString(R.string.r4x_folders_file_name)) }.key
+        val docPackage = folder.packages.entries.single { !it.value.startsWith(context.getString(R.string.r4x_folders_file_name)) }.key
         val restored = restoreDocumentBackup(packageUri(docPackage), password)
         assertEquals(doc.title, restored.title)
         assertEquals(2, restored.pages.size)

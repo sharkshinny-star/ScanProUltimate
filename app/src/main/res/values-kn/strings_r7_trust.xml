@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- R7-a (T4, T8, T24, H12): trust, privacy and backup. -->
+<resources>
+    <string name="r7_protect_err_same_passwords">ಅನುಮತಿಗಳಿಗೆ ತೆರೆಯುವ ಪಾಸ್‌ವರ್ಡ್‌ಗಿಂತ ಬೇರೆ ಪಾಸ್‌ವರ್ಡ್ ಬಳಸಿ.</string>
+    <string name="r7_protect_option_open">ತೆರೆಯಲು ಪಾಸ್‌ವರ್ಡ್ ಬೇಕು</string>
+    <string name="r7_protect_option_open_example">ಅದಿಲ್ಲದೆ ಯಾರೂ ಪುಟಗಳನ್ನು ನೋಡಲಾಗದು.</string>
+    <string name="r7_protect_option_restrict">ತೆರೆಯುತ್ತದೆ, ಆದರೆ ಮುದ್ರಿಸಲು, ನಕಲಿಸಲು ಅಥವಾ ಸಂಪಾದಿಸಲು ಆಗದು</string>
+    <string name="r7_protect_option_restrict_example">ಯಾರಾದರೂ ಓದಬಹುದು; ಅನುಮತಿ ಪಾಸ್‌ವರ್ಡ್ ಮಿತಿಗಳನ್ನು ತೆಗೆಯುತ್ತದೆ.</string>
+    <string name="r7_protect_permissions_label">ಅನುಮತಿ ಪಾಸ್‌ವರ್ಡ್</string>
+    <string name="r7_protect_permissions_confirm">ಅನುಮತಿ ಪಾಸ್‌ವರ್ಡ್ ದೃಢೀಕರಿಸಿ</string>
+    <string name="r7_protect_choose_one">ಕನಿಷ್ಠ ಒಂದನ್ನು ಆರಿಸಿ.</string>
+    <string name="r7_protect_restrict_note">ಹೆಚ್ಚಿನ PDF ಆ್ಯಪ್‌ಗಳು ಈ ಮಿತಿಗಳನ್ನು ಪಾಲಿಸುತ್ತವೆ, ಕೆಲವು ಕಡೆಗಣಿಸುತ್ತವೆ. ನಿಜವಾದ ಗೌಪ್ಯತೆಗೆ ತೆರೆಯುವ ಪಾಸ್‌ವರ್ಡ್ ಸಹ ಆರಿಸಿ.</string>
+    <string name="r7_sanitise_example">%1$s: %2$s</string>
+    <string name="r7_meta_privacy_hint">ತೆಗೆಯಬೇಕಾದುದನ್ನು ಗುರುತಿಸಲು ಟ್ಯಾಪ್ ಮಾಡಿ; ಇಡಲು ಮತ್ತೆ ಟ್ಯಾಪ್ ಮಾಡಿ. ನಕಲು ಉಳಿಸುವವರೆಗೆ ಏನೂ ಬದಲಾಗದು, ಮೂಲ ಹಾಗೆಯೇ ಇರುತ್ತದೆ.</string>
+    <string name="r7_meta_before_after">ಮೊದಲು: %1$d ವಿವರಗಳು. ನಂತರ: %2$d.</string>
+    <string name="r7_meta_original_kept">ಒಂದು ನಕಲು ಉಳಿಸಲಾಗುತ್ತದೆ; ಮೂಲ ಹಾಗೆಯೇ ಇರುತ್ತದೆ.</string>
+    <string name="r7_meta_remove_confirm">ತೆಗೆದು ನಕಲು ಉಳಿಸಿ</string>
+    <string name="r7_restore_err_summary_file">ಈ ಫೈಲ್ ಬ್ಯಾಕಪ್‌ನ ಸಾರಾಂಶ. ಮರುಸ್ಥಾಪಿಸಲು ಪೂರ್ಣ ಬ್ಯಾಕಪ್ ಫೋಲ್ಡರ್ ಆರಿಸಿ.</string>
+    <string name="r7_restore_err_no_backup">ಈ ಫೋಲ್ಡರ್‌ನಲ್ಲಿ ScanPro ಬ್ಯಾಕಪ್ ಇಲ್ಲ.</string>
+    <string name="r7_restore_reading">ಬ್ಯಾಕಪ್ ಓದಲಾಗುತ್ತಿದೆ…</string>
+    <string name="r7_restore_folder_password_message">ಬ್ಯಾಕಪ್ ಮಾಡಿದಾಗಿನ ಪಾಸ್‌ವರ್ಡ್ ನಮೂದಿಸಿ. ಮೊದಲು ಬ್ಯಾಕಪ್ ಓದಲಾಗುತ್ತದೆ; ನೀವು ಹೇಳುವವರೆಗೆ ಏನೂ ಮರುಸ್ಥಾಪಿಸಲಾಗದು.</string>
+    <string name="r7_restore_what_title">ನೀವು ಏನನ್ನು ಮರುಸ್ಥಾಪಿಸಲು ಬಯಸುತ್ತೀರಿ?</string>
+    <string name="r7_restore_what_folder">ಪೂರ್ಣ ಬ್ಯಾಕಪ್ ಫೋಲ್ಡರ್</string>
+    <string name="r7_restore_what_file">ಒಂದು ಬ್ಯಾಕಪ್ ಫೈಲ್</string>
+    <string name="r7_restore_summary_old_body">ಈ ಬ್ಯಾಕಪ್ ಹಳೆಯ ಆವೃತ್ತಿಯಿಂದ ಮಾಡಲಾಗಿದೆ, ಸಾರಾಂಶ ಇಲ್ಲ. ಮುಗಿದಾಗ ಏನು ಮರುಸ್ಥಾಪಿಸಲಾಯಿತು ಎಂದು ತೋರಿಸುತ್ತೇವೆ.</string>
+    <string name="r7_restore_summary_no_duplicates">ಇವುಗಳಲ್ಲಿ ಯಾವುದೂ ಇನ್ನೂ ನಿಮ್ಮ ಲೈಬ್ರರಿಯಲ್ಲಿ ಇಲ್ಲ.</string>
+    <string name="r7_restore_skip">ನಕಲುಗಳನ್ನು ಬಿಡಿ</string>
+    <string name="r7_restore_skip_example">ಈಗಾಗಲೇ ಇರುವ ದಾಖಲೆಗಳು ಹಾಗೆಯೇ ಇರುತ್ತವೆ.</string>
+    <string name="r7_restore_replace">ಬದಲಿಸಿ</string>
+    <string name="r7_restore_replace_example">ಬ್ಯಾಕಪ್‌ನ ನಕಲು ಬಳಸಲಾಗುತ್ತದೆ; ಇಲ್ಲಿರುವುದು ರಿಸೈಕಲ್ ಬಿನ್‌ಗೆ ಹೋಗುತ್ತದೆ.</string>
+    <plurals name="r7_sanitise_action_count">
+        <item quantity="one">%1$d ಐಟಂ ತೆಗೆಯಿರಿ</item>
+        <item quantity="other">%1$d ಐಟಂಗಳನ್ನು ತೆಗೆಯಿರಿ</item>
+    </plurals>
+    <plurals name="r7_meta_remove_title">
+        <item quantity="one">%1$d ಕ್ಷೇತ್ರ ತೆಗೆಯಬೇಕೇ?</item>
+        <item quantity="other">%1$d ಕ್ಷೇತ್ರಗಳನ್ನು ತೆಗೆಯಬೇಕೇ?</item>
+    </plurals>
+    <plurals name="r7_restore_done_restored">
+        <item quantity="one">%1$d ದಾಖಲೆ ಮರುಸ್ಥಾಪಿಸಲಾಗಿದೆ.</item>
+        <item quantity="other">%1$d ದಾಖಲೆಗಳನ್ನು ಮರುಸ್ಥಾಪಿಸಲಾಗಿದೆ.</item>
+    </plurals>
+    <plurals name="r7_restore_done_replaced">
+        <item quantity="one">%1$d ಬದಲಿಸಲಾಗಿದೆ (ಹಳೆಯ ನಕಲು ರಿಸೈಕಲ್ ಬಿನ್‌ನಲ್ಲಿದೆ).</item>
+        <item quantity="other">%1$d ಬದಲಿಸಲಾಗಿದೆ (ಹಳೆಯ ನಕಲುಗಳು ರಿಸೈಕಲ್ ಬಿನ್‌ನಲ್ಲಿವೆ).</item>
+    </plurals>
+    <plurals name="r7_restore_done_skipped">
+        <item quantity="one">%1$d ಈಗಾಗಲೇ ಲೈಬ್ರರಿಯಲ್ಲಿತ್ತು, ಬಿಡಲಾಗಿದೆ.</item>
+        <item quantity="other">%1$d ಈಗಾಗಲೇ ಲೈಬ್ರರಿಯಲ್ಲಿದ್ದವು, ಬಿಡಲಾಗಿದೆ.</item>
+    </plurals>
+    <plurals name="r7_restore_done_failed">
+        <item quantity="one">%1$d ಫೈಲ್ ಓದಲಾಗಲಿಲ್ಲ.</item>
+        <item quantity="other">%1$d ಫೈಲ್‌ಗಳನ್ನು ಓದಲಾಗಲಿಲ್ಲ.</item>
+    </plurals>
+    <plurals name="r7_backup_size_line">
+        <item quantity="one">%1$d ದಾಖಲೆ, ಸುಮಾರು %2$s</item>
+        <item quantity="other">%1$d ದಾಖಲೆಗಳು, ಸುಮಾರು %2$s</item>
+    </plurals>
+    <plurals name="r7_restore_summary_title">
+        <item quantity="one">%3$s ರ %1$d ದಾಖಲೆಯನ್ನು (%2$s) ಮರುಸ್ಥಾಪಿಸಿ</item>
+        <item quantity="other">%3$s ರ %1$d ದಾಖಲೆಗಳನ್ನು (%2$s) ಮರುಸ್ಥಾಪಿಸಿ</item>
+    </plurals>
+    <plurals name="r7_restore_summary_title_old">
+        <item quantity="one">%1$d ಬ್ಯಾಕಪ್ ಫೈಲ್ (%2$s) ಮರುಸ್ಥಾಪಿಸಿ</item>
+        <item quantity="other">%1$d ಬ್ಯಾಕಪ್ ಫೈಲ್‌ಗಳನ್ನು (%2$s) ಮರುಸ್ಥಾಪಿಸಿ</item>
+    </plurals>
+    <plurals name="r7_restore_summary_duplicates">
+        <item quantity="one">ಇವುಗಳಲ್ಲಿ %1$d ಈಗಾಗಲೇ ನಿಮ್ಮ ಲೈಬ್ರರಿಯಲ್ಲಿದೆ.</item>
+        <item quantity="other">ಇವುಗಳಲ್ಲಿ %1$d ಈಗಾಗಲೇ ನಿಮ್ಮ ಲೈಬ್ರರಿಯಲ್ಲಿವೆ.</item>
+    </plurals>
+</resources>

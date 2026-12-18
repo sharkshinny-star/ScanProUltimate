@@ -293,7 +293,102 @@ internal class DocumentImporter(private val store: DocumentStore) {
                 restored.tempDir.deleteRecursively()
                 RestoreOutcome.Folders(restored.listedFolders)
             }
+            // H12: the summary alone restores nothing; the whole folder is what the person wants.
+            is EncryptedDocumentPackage.RestoredBackupIndex -> {
+                restored.tempDir.deleteRecursively()
+                userError(R.string.r7_restore_err_summary_file)
+            }
         }
+    }
+
+    /**
+     * H12: what a backup folder holds, read before anything is restored. The size is the folder's own; the date, the
+     * document count and how many are already in the library come from the summary package when the backup has one
+     * (made by this version on). An older backup has none: the counts are then given once the restore has read it.
+     */
+    suspend fun previewBackupFolder(files: List<BackupFile>, password: String): BackupPreview = withContext(Dispatchers.IO) {
+        userRequire(
+            password.length >= EncryptedDocumentPackage.MIN_RESTORE_PASSWORD_LENGTH,
+            R.string.err_backup_password_too_short, EncryptedDocumentPackage.MIN_RESTORE_PASSWORD_LENGTH
+        )
+        val packages = files.filter { it.name.endsWith(".scanpro", ignoreCase = true) }
+        userRequire(packages.isNotEmpty(), R.string.r7_restore_err_no_backup)
+        val (summaries, contents) = packages.partition { it.name.startsWith(BACKUP_INDEX_PREFIX) }
+        val bytes = contents.sumOf { it.size.coerceAtLeast(0L) }
+        // The newest summary, if a resumed run left two; its name ends with the run's date.
+        val summary = summaries.maxByOrNull { it.name }
+            ?: return@withContext BackupPreview(contents, bytes, createdAt = 0L, documents = -1, duplicates = -1)
+        val index = when (val restored = encryptedPackages.importAny(summary.uri, password.toCharArray())) {
+            is EncryptedDocumentPackage.RestoredBackupIndex -> restored.also { it.tempDir.deleteRecursively() }.index
+            else -> {
+                restored.tempDir.deleteRecursively()
+                return@withContext BackupPreview(contents, bytes, createdAt = 0L, documents = -1, duplicates = -1)
+            }
+        }
+        val library = db.loadSummaries()
+        val duplicates = index.documents.count { entry -> library.any { sameDocument(it.title, it.createdAt, entry.title, entry.createdAt) } }
+        BackupPreview(contents, bytes, index.createdAt, index.documents.size, duplicates)
+    }
+
+    /**
+     * H12: restores every package of a backup folder. A document already in the library (same name, made at the same
+     * moment) is skipped with [DuplicateChoice.SKIP]; with [DuplicateChoice.REPLACE] the backup's copy is restored first
+     * and only then the one in the library goes to the Recycle bin through [moveToTrash], so it can still be brought
+     * back and nothing is lost if the restore fails half-way. A wrong password or a full phone stops the run; any other
+     * damaged package is counted and the rest go on.
+     */
+    suspend fun restoreBackupFolder(
+        files: List<BackupFile>,
+        password: String,
+        choice: DuplicateChoice,
+        moveToTrash: suspend (String) -> Unit,
+        onProgress: (Int, Int) -> Unit = { _, _ -> }
+    ): FolderRestoreOutcome = withContext(Dispatchers.IO) {
+        userRequire(
+            password.length >= EncryptedDocumentPackage.MIN_RESTORE_PASSWORD_LENGTH,
+            R.string.err_backup_password_too_short, EncryptedDocumentPackage.MIN_RESTORE_PASSWORD_LENGTH
+        )
+        val packages = files.filter { it.name.endsWith(".scanpro", ignoreCase = true) && !it.name.startsWith(BACKUP_INDEX_PREFIX) }
+        userRequire(packages.isNotEmpty(), R.string.r7_restore_err_no_backup)
+        var restoredCount = 0
+        var skipped = 0
+        var replaced = 0
+        var failed = 0
+        var toolResults = 0
+        val folders = LinkedHashSet<String>()
+        packages.forEachIndexed { i, file ->
+            val restored = try {
+                encryptedPackages.importAny(file.uri, password.toCharArray())
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                val wrongPassword = (error as? UserFacingException)?.messageRes == R.string.err_backup_wrong_password
+                if (wrongPassword || EncryptedDocumentPackage.isOutOfSpace(error) || error.cause?.let(EncryptedDocumentPackage::isOutOfSpace) == true) throw error
+                failed++
+                onProgress(i + 1, packages.size)
+                return@forEachIndexed
+            }
+            when (restored) {
+                is EncryptedDocumentPackage.RestoredDocument -> {
+                    // Looked up again for each package: two copies of one document in the same backup count once.
+                    val existing = db.loadSummaries().firstOrNull { sameDocument(it.title, it.createdAt, restored.title, restored.createdAt) }
+                    when {
+                        existing == null -> { restoreDocument(restored); restoredCount++ }
+                        choice == DuplicateChoice.SKIP -> { restored.tempDir.deleteRecursively(); skipped++ }
+                        else -> {
+                            restoreDocument(restored)
+                            moveToTrash(existing.id)
+                            replaced++
+                        }
+                    }
+                }
+                is EncryptedDocumentPackage.RestoredToolResults -> toolResults += restoreToolResults(restored).added
+                is EncryptedDocumentPackage.RestoredLibraryState -> { restored.tempDir.deleteRecursively(); folders += restored.listedFolders }
+                is EncryptedDocumentPackage.RestoredBackupIndex -> restored.tempDir.deleteRecursively()
+            }
+            onProgress(i + 1, packages.size)
+        }
+        FolderRestoreOutcome(restoredCount, skipped, replaced, failed, toolResults, folders.toList())
     }
 
     /**
@@ -726,6 +821,38 @@ internal class TextPending(val title: String, val rename: Boolean, val autoTitle
         fun clear(folder: File) { File(folder, NAME).delete() }
     }
 }
+
+/** H12: one file in a backup folder, as the folder lists it (nothing is read from it yet). */
+data class BackupFile(val uri: Uri, val name: String, val size: Long)
+
+/** H12: what to do with a backed-up document that is already in the library. */
+enum class DuplicateChoice { SKIP, REPLACE }
+
+/**
+ * H12: a backup folder before it is restored. [files] are its packages (the summary left out) and [bytes] their size.
+ * [createdAt], [documents] and [duplicates] come from the backup's summary; 0, -1 and -1 when it has none (a backup
+ * made before the summary existed), in which case the counts are given after the restore.
+ */
+data class BackupPreview(val files: List<BackupFile>, val bytes: Long, val createdAt: Long, val documents: Int, val duplicates: Int) {
+    val hasSummary: Boolean get() = documents >= 0
+}
+
+/** H12: what a folder restore did, counted, for the message at the end. */
+data class FolderRestoreOutcome(
+    val restored: Int,
+    val skippedDuplicates: Int,
+    val replaced: Int,
+    val failed: Int,
+    val toolResults: Int,
+    val folders: List<String>
+)
+
+/**
+ * H12: the same document in the library and in a backup: the same name (ignoring case and spaces at the ends) and made
+ * at the same moment. A restore keeps the date a document was made, so restoring one backup twice finds them all.
+ */
+internal fun sameDocument(titleA: String, createdA: Long, titleB: String, createdB: Long): Boolean =
+    createdA > 0 && createdA == createdB && titleA.trim().equals(titleB.trim(), ignoreCase = true)
 
 /** What Restore brought back: a document, or (U32) files the tools had made. */
 sealed interface RestoreOutcome {

@@ -12,7 +12,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
-import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.isToggleable
@@ -46,7 +46,7 @@ class SanitisePdfPageTest {
         assertTrue("$bounds has no size", bounds.width > 0f && bounds.height > 0f)
     }
 
-    private fun action() = rule.onNode(hasText("Remove hidden data") and hasClickAction())
+    private fun action() = rule.onNodeWithTag("tool-page-action")
     private fun row(title: String) = rule.onNode(isToggleable() and hasText(title, substring = true))
 
     private val findings = PdfSanitiseTools.Findings(

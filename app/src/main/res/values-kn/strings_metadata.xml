@@ -29,7 +29,6 @@
     <string name="meta_group_video">ವೀಡಿಯೊ</string>
     <string name="meta_is_location">ಸ್ಥಳ</string>
     <string name="meta_is_personal">ವೈಯಕ್ತಿಕ ವಿವರ</string>
-    <string name="meta_privacy_hint">ಪ್ರತಿಯೊಂದೂ ತಕ್ಷಣ ಪ್ರತಿ ಮಾಡುತ್ತದೆ; ಮೂಲ ಫೈಲ್ ಹಾಗೆಯೇ ಇರುತ್ತದೆ. ಚಿತ್ರ, ಪಠ್ಯ ಅಥವಾ ಧ್ವನಿ ಬದಲಾಗುವುದಿಲ್ಲ.</string>
     <string name="meta_progress_exporting">ವಿವರಗಳನ್ನು ಎಕ್ಸ್‌ಪೋರ್ಟ್ ಮಾಡಲಾಗುತ್ತಿದೆ…</string>
     <string name="meta_progress_reading">ಫೈಲ್‌ನ ವಿವರಗಳನ್ನು ಓದಲಾಗುತ್ತಿದೆ…</string>
     <string name="meta_progress_saving">ಪ್ರತಿಯನ್ನು ಉಳಿಸಲಾಗುತ್ತಿದೆ…</string>

@@ -20,6 +20,9 @@ import com.example.scanpro.data.DocumentLibrary
 import com.example.scanpro.data.DocumentRepository
 import com.example.scanpro.data.UnfinishedImports
 import com.example.scanpro.data.RestoreOutcome
+import com.example.scanpro.data.BackupPreview
+import com.example.scanpro.data.DuplicateChoice
+import com.example.scanpro.data.FolderRestoreOutcome
 import com.example.scanpro.data.ToolResultsStore
 import com.example.scanpro.LockAfter
 import com.example.scanpro.model.OcrScript
@@ -197,6 +200,46 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    /**
+     * H12: a backup folder read and waiting for the person's answer ("Restore 42 documents (180 MB) from 12 Dec 2026"),
+     * with the password typed for it; null when no restore is being asked about. Cleared when it is answered or closed.
+     */
+    private val _folderRestore = MutableStateFlow<PendingFolderRestore?>(null)
+    val folderRestore: StateFlow<PendingFolderRestore?> = _folderRestore
+
+    /** H12: lists the picked folder and reads its summary; the answer comes back as [folderRestore]. */
+    fun previewBackupFolder(folder: Uri, password: String) {
+        operations.enqueue(context.getString(R.string.r7_restore_reading), null) {
+            val files = repository.listBackupFolder(folder)
+            val preview = repository.previewBackupFolder(files, password)
+            _folderRestore.value = PendingFolderRestore(preview, password)
+        }
+    }
+
+    fun cancelFolderRestore() { _folderRestore.value = null }
+
+    /** H12: restores the folder read by [previewBackupFolder], then says what happened, counted. */
+    fun restoreBackupFolder(choice: DuplicateChoice) {
+        val pending = _folderRestore.value ?: return
+        _folderRestore.value = null
+        operations.enqueue(context.getString(R.string.settings_restore_running), null) {
+            val outcome = repository.restoreBackupFolder(pending.preview.files, pending.password, choice)
+            if (outcome.folders.isNotEmpty()) outcome.folders.forEach { settings.addListedFolder(it) }
+            if (outcome.toolResults > 0) toolResults.refresh()
+            operations.showMessage(folderRestoreMessage(outcome))
+        }
+    }
+
+    private fun folderRestoreMessage(outcome: FolderRestoreOutcome): String {
+        val res = context.resources
+        val parts = mutableListOf(res.getQuantityString(R.plurals.r7_restore_done_restored, outcome.restored, outcome.restored))
+        if (outcome.replaced > 0) parts += res.getQuantityString(R.plurals.r7_restore_done_replaced, outcome.replaced, outcome.replaced)
+        if (outcome.skippedDuplicates > 0) parts += res.getQuantityString(R.plurals.r7_restore_done_skipped, outcome.skippedDuplicates, outcome.skippedDuplicates)
+        if (outcome.toolResults > 0) parts += res.getQuantityString(R.plurals.toolbackup_ux3_restored, outcome.toolResults, outcome.toolResults)
+        if (outcome.failed > 0) parts += res.getQuantityString(R.plurals.r7_restore_done_failed, outcome.failed, outcome.failed)
+        return parts.joinToString(" ")
+    }
+
     /** When the library was last backed up (0 if never), for the line at the top of Backup. */
     val lastBackupAt: StateFlow<Long> = settings.lastBackupAt.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0L)
     val pdfQuality = settings.pdfQuality.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PdfQuality.HIGH)
@@ -256,4 +299,9 @@ class SettingsViewModel @Inject constructor(
     /** Whether Android lets the app post notifications at all (permission and the app-wide switch). */
     fun canPostNotifications(): Boolean = notifications.canPost()
     fun notificationSettingsIntent() = notifications.systemSettingsIntent()
+}
+
+/** H12: a read backup folder and the password typed for it, kept only until the person answers. */
+data class PendingFolderRestore(val preview: BackupPreview, val password: String) {
+    override fun toString() = "PendingFolderRestore(files=${preview.files.size})"
 }

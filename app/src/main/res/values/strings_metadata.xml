@@ -25,7 +25,6 @@
     <string name="meta_remove_location">Remove location</string>
     <string name="meta_remove_personal">Remove personal details</string>
     <string name="meta_remove_all">Remove all metadata</string>
-    <string name="meta_privacy_hint">Each makes a copy at once; the original stays as it is. The picture, text or sound itself is not changed.</string>
 
     <string name="meta_search_hint">Search the details</string>
     <string name="meta_clear_search">Clear the search</string>

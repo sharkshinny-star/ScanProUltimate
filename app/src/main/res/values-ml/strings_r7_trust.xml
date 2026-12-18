@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- R7-a (T4, T8, T24, H12): trust, privacy and backup. -->
+<resources>
+    <string name="r7_protect_err_same_passwords">അനുമതികൾക്ക് തുറക്കാനുള്ള പാസ്‌വേഡിൽ നിന്ന് വ്യത്യസ്തമായ പാസ്‌വേഡ് ഉപയോഗിക്കുക.</string>
+    <string name="r7_protect_option_open">തുറക്കാൻ പാസ്‌വേഡ് വേണം</string>
+    <string name="r7_protect_option_open_example">അതില്ലാതെ ആർക്കും പേജുകൾ കാണാനാവില്ല.</string>
+    <string name="r7_protect_option_restrict">തുറക്കും, പക്ഷേ പ്രിന്റ് ചെയ്യാനോ പകർത്താനോ തിരുത്താനോ കഴിയില്ല</string>
+    <string name="r7_protect_option_restrict_example">ആർക്കും വായിക്കാം; അനുമതി പാസ്‌വേഡ് നിയന്ത്രണങ്ങൾ നീക്കും.</string>
+    <string name="r7_protect_permissions_label">അനുമതി പാസ്‌വേഡ്</string>
+    <string name="r7_protect_permissions_confirm">അനുമതി പാസ്‌വേഡ് സ്ഥിരീകരിക്കുക</string>
+    <string name="r7_protect_choose_one">കുറഞ്ഞത് ഒന്ന് തിരഞ്ഞെടുക്കുക.</string>
+    <string name="r7_protect_restrict_note">മിക്ക PDF ആപ്പുകളും ഈ നിയന്ത്രണങ്ങൾ പാലിക്കും, ചിലത് അവഗണിക്കും. യഥാർത്ഥ സ്വകാര്യതയ്ക്ക് തുറക്കാനുള്ള പാസ്‌വേഡും തിരഞ്ഞെടുക്കുക.</string>
+    <string name="r7_sanitise_example">%1$s: %2$s</string>
+    <string name="r7_meta_privacy_hint">നീക്കേണ്ടവ അടയാളപ്പെടുത്താൻ ടാപ്പ് ചെയ്യുക; സൂക്ഷിക്കാൻ വീണ്ടും ടാപ്പ് ചെയ്യുക. പകർപ്പ് സേവ് ചെയ്യുന്നത് വരെ ഒന്നും മാറില്ല, ഒറിജിനൽ അതുപോലെ തുടരും.</string>
+    <string name="r7_meta_before_after">മുമ്പ്: %1$d വിവരങ്ങൾ. ശേഷം: %2$d.</string>
+    <string name="r7_meta_original_kept">ഒരു പകർപ്പ് സേവ് ചെയ്യും; ഒറിജിനൽ അതുപോലെ തുടരും.</string>
+    <string name="r7_meta_remove_confirm">നീക്കി പകർപ്പ് സേവ് ചെയ്യുക</string>
+    <string name="r7_restore_err_summary_file">ഈ ഫയൽ ബാക്കപ്പിന്റെ സംഗ്രഹമാണ്. പുനഃസ്ഥാപിക്കാൻ മുഴുവൻ ബാക്കപ്പ് ഫോൾഡറും തിരഞ്ഞെടുക്കുക.</string>
+    <string name="r7_restore_err_no_backup">ഈ ഫോൾഡറിൽ ScanPro ബാക്കപ്പ് ഇല്ല.</string>
+    <string name="r7_restore_reading">ബാക്കപ്പ് വായിക്കുന്നു…</string>
+    <string name="r7_restore_folder_password_message">ബാക്കപ്പ് എടുത്തപ്പോഴുള്ള പാസ്‌വേഡ് നൽകുക. ആദ്യം ബാക്കപ്പ് വായിക്കും; നിങ്ങൾ പറയുന്നത് വരെ ഒന്നും പുനഃസ്ഥാപിക്കില്ല.</string>
+    <string name="r7_restore_what_title">എന്താണ് പുനഃസ്ഥാപിക്കേണ്ടത്?</string>
+    <string name="r7_restore_what_folder">മുഴുവൻ ബാക്കപ്പ് ഫോൾഡർ</string>
+    <string name="r7_restore_what_file">ഒരു ബാക്കപ്പ് ഫയൽ</string>
+    <string name="r7_restore_summary_old_body">ഈ ബാക്കപ്പ് പഴയ പതിപ്പിൽ ഉണ്ടാക്കിയതാണ്, സംഗ്രഹമില്ല. പൂർത്തിയാകുമ്പോൾ എന്ത് പുനഃസ്ഥാപിച്ചു എന്ന് കാണിക്കും.</string>
+    <string name="r7_restore_summary_no_duplicates">ഇവയിൽ ഒന്നും ഇതുവരെ നിങ്ങളുടെ ലൈബ്രറിയിൽ ഇല്ല.</string>
+    <string name="r7_restore_skip">ഇരട്ടകൾ ഒഴിവാക്കുക</string>
+    <string name="r7_restore_skip_example">ഇതിനകം ഉള്ള രേഖകൾ അതുപോലെ തുടരും.</string>
+    <string name="r7_restore_replace">മാറ്റിസ്ഥാപിക്കുക</string>
+    <string name="r7_restore_replace_example">ബാക്കപ്പിലെ പകർപ്പ് ഉപയോഗിക്കും; ഇവിടെയുള്ളത് റീസൈക്കിൾ ബിന്നിലേക്ക് പോകും.</string>
+    <plurals name="r7_sanitise_action_count">
+        <item quantity="one">%1$d ഇനം നീക്കുക</item>
+        <item quantity="other">%1$d ഇനങ്ങൾ നീക്കുക</item>
+    </plurals>
+    <plurals name="r7_meta_remove_title">
+        <item quantity="one">%1$d ഫീൽഡ് നീക്കണോ?</item>
+        <item quantity="other">%1$d ഫീൽഡുകൾ നീക്കണോ?</item>
+    </plurals>
+    <plurals name="r7_restore_done_restored">
+        <item quantity="one">%1$d രേഖ പുനഃസ്ഥാപിച്ചു.</item>
+        <item quantity="other">%1$d രേഖകൾ പുനഃസ്ഥാപിച്ചു.</item>
+    </plurals>
+    <plurals name="r7_restore_done_replaced">
+        <item quantity="one">%1$d മാറ്റിസ്ഥാപിച്ചു (പഴയ പകർപ്പ് റീസൈക്കിൾ ബിന്നിലുണ്ട്).</item>
+        <item quantity="other">%1$d മാറ്റിസ്ഥാപിച്ചു (പഴയ പകർപ്പുകൾ റീസൈക്കിൾ ബിന്നിലുണ്ട്).</item>
+    </plurals>
+    <plurals name="r7_restore_done_skipped">
+        <item quantity="one">%1$d ഇതിനകം ലൈബ്രറിയിൽ ഉണ്ടായിരുന്നു, ഒഴിവാക്കി.</item>
+        <item quantity="other">%1$d ഇതിനകം ലൈബ്രറിയിൽ ഉണ്ടായിരുന്നു, ഒഴിവാക്കി.</item>
+    </plurals>
+    <plurals name="r7_restore_done_failed">
+        <item quantity="one">%1$d ഫയൽ വായിക്കാനായില്ല.</item>
+        <item quantity="other">%1$d ഫയലുകൾ വായിക്കാനായില്ല.</item>
+    </plurals>
+    <plurals name="r7_backup_size_line">
+        <item quantity="one">%1$d രേഖ, ഏകദേശം %2$s</item>
+        <item quantity="other">%1$d രേഖകൾ, ഏകദേശം %2$s</item>
+    </plurals>
+    <plurals name="r7_restore_summary_title">
+        <item quantity="one">%3$s-ലെ %1$d രേഖ (%2$s) പുനഃസ്ഥാപിക്കുക</item>
+        <item quantity="other">%3$s-ലെ %1$d രേഖകൾ (%2$s) പുനഃസ്ഥാപിക്കുക</item>
+    </plurals>
+    <plurals name="r7_restore_summary_title_old">
+        <item quantity="one">%1$d ബാക്കപ്പ് ഫയൽ (%2$s) പുനഃസ്ഥാപിക്കുക</item>
+        <item quantity="other">%1$d ബാക്കപ്പ് ഫയലുകൾ (%2$s) പുനഃസ്ഥാപിക്കുക</item>
+    </plurals>
+    <plurals name="r7_restore_summary_duplicates">
+        <item quantity="one">ഇവയിൽ %1$d ഇതിനകം നിങ്ങളുടെ ലൈബ്രറിയിലുണ്ട്.</item>
+        <item quantity="other">ഇവയിൽ %1$d ഇതിനകം നിങ്ങളുടെ ലൈബ്രറിയിലുണ്ട്.</item>
+    </plurals>
+</resources>

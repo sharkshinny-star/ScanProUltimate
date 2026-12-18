@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- R7-a (T4, T8, T24, H12): trust, privacy and backup. -->
+<resources>
+    <string name="r7_protect_err_same_passwords">अनुमतियों के लिए खोलने वाले पासवर्ड से अलग पासवर्ड रखें।</string>
+    <string name="r7_protect_option_open">खोलने के लिए पासवर्ड चाहिए</string>
+    <string name="r7_protect_option_open_example">इसके बिना कोई पेज नहीं देख सकता।</string>
+    <string name="r7_protect_option_restrict">खुलेगा, पर प्रिंट, कॉपी या संपादन नहीं हो सकेगा</string>
+    <string name="r7_protect_option_restrict_example">कोई भी पढ़ सकता है; अनुमति पासवर्ड से रोक हटती है।</string>
+    <string name="r7_protect_permissions_label">अनुमति पासवर्ड</string>
+    <string name="r7_protect_permissions_confirm">अनुमति पासवर्ड की पुष्टि करें</string>
+    <string name="r7_protect_choose_one">कम से कम एक चुनें।</string>
+    <string name="r7_protect_restrict_note">ज़्यादातर PDF ऐप ये रोक मानते हैं, पर कुछ नहीं मानते। असली गोपनीयता के लिए खोलने का पासवर्ड भी चुनें।</string>
+    <string name="r7_sanitise_example">%1$s: %2$s</string>
+    <string name="r7_meta_privacy_hint">हटाने के लिए टैप करें; रखने के लिए फिर टैप करें। कॉपी सहेजने तक कुछ नहीं बदलता, और मूल फ़ाइल वैसी ही रहती है।</string>
+    <string name="r7_meta_before_after">पहले: %1$d विवरण। बाद में: %2$d।</string>
+    <string name="r7_meta_original_kept">एक कॉपी सहेजी जाती है; मूल फ़ाइल वैसी ही रहती है।</string>
+    <string name="r7_meta_remove_confirm">हटाएँ और कॉपी सहेजें</string>
+    <string name="r7_restore_err_summary_file">यह फ़ाइल बैकअप का सारांश है। रीस्टोर करने के लिए पूरा बैकअप फ़ोल्डर चुनें।</string>
+    <string name="r7_restore_err_no_backup">इस फ़ोल्डर में कोई ScanPro बैकअप नहीं है।</string>
+    <string name="r7_restore_reading">बैकअप पढ़ा जा रहा है…</string>
+    <string name="r7_restore_folder_password_message">बैकअप बनाते समय का पासवर्ड डालें। पहले बैकअप पढ़ा जाता है; आपके कहने तक कुछ रीस्टोर नहीं होता।</string>
+    <string name="r7_restore_what_title">आप क्या रीस्टोर करना चाहते हैं?</string>
+    <string name="r7_restore_what_folder">पूरा बैकअप फ़ोल्डर</string>
+    <string name="r7_restore_what_file">एक बैकअप फ़ाइल</string>
+    <string name="r7_restore_summary_old_body">यह बैकअप पुराने संस्करण से बना है और इसमें सारांश नहीं है। पूरा होने पर दिखेगा कि क्या रीस्टोर हुआ।</string>
+    <string name="r7_restore_summary_no_duplicates">इनमें से कोई भी अभी आपकी लाइब्रेरी में नहीं है।</string>
+    <string name="r7_restore_skip">डुप्लिकेट छोड़ें</string>
+    <string name="r7_restore_skip_example">जो दस्तावेज़ पहले से हैं, वैसे ही रहेंगे।</string>
+    <string name="r7_restore_replace">बदलें</string>
+    <string name="r7_restore_replace_example">बैकअप की कॉपी ली जाएगी; यहाँ वाली रीसायकल बिन में जाएगी।</string>
+    <plurals name="r7_sanitise_action_count">
+        <item quantity="one">%1$d आइटम हटाएँ</item>
+        <item quantity="other">%1$d आइटम हटाएँ</item>
+    </plurals>
+    <plurals name="r7_meta_remove_title">
+        <item quantity="one">%1$d फ़ील्ड हटाएँ?</item>
+        <item quantity="other">%1$d फ़ील्ड हटाएँ?</item>
+    </plurals>
+    <plurals name="r7_restore_done_restored">
+        <item quantity="one">%1$d दस्तावेज़ रीस्टोर हुआ।</item>
+        <item quantity="other">%1$d दस्तावेज़ रीस्टोर हुए।</item>
+    </plurals>
+    <plurals name="r7_restore_done_replaced">
+        <item quantity="one">%1$d बदला गया (पुरानी कॉपी रीसायकल बिन में है)।</item>
+        <item quantity="other">%1$d बदले गए (पुरानी कॉपियाँ रीसायकल बिन में हैं)।</item>
+    </plurals>
+    <plurals name="r7_restore_done_skipped">
+        <item quantity="one">%1$d पहले से लाइब्रेरी में था, छोड़ दिया गया।</item>
+        <item quantity="other">%1$d पहले से लाइब्रेरी में थे, छोड़ दिए गए।</item>
+    </plurals>
+    <plurals name="r7_restore_done_failed">
+        <item quantity="one">%1$d फ़ाइल पढ़ी नहीं जा सकी।</item>
+        <item quantity="other">%1$d फ़ाइलें पढ़ी नहीं जा सकीं।</item>
+    </plurals>
+    <plurals name="r7_backup_size_line">
+        <item quantity="one">%1$d दस्तावेज़, लगभग %2$s</item>
+        <item quantity="other">%1$d दस्तावेज़, लगभग %2$s</item>
+    </plurals>
+    <plurals name="r7_restore_summary_title">
+        <item quantity="one">%3$s का %1$d दस्तावेज़ (%2$s) रीस्टोर करें</item>
+        <item quantity="other">%3$s के %1$d दस्तावेज़ (%2$s) रीस्टोर करें</item>
+    </plurals>
+    <plurals name="r7_restore_summary_title_old">
+        <item quantity="one">%1$d बैकअप फ़ाइल (%2$s) रीस्टोर करें</item>
+        <item quantity="other">%1$d बैकअप फ़ाइलें (%2$s) रीस्टोर करें</item>
+    </plurals>
+    <plurals name="r7_restore_summary_duplicates">
+        <item quantity="one">इनमें से %1$d पहले से आपकी लाइब्रेरी में है।</item>
+        <item quantity="other">इनमें से %1$d पहले से आपकी लाइब्रेरी में हैं।</item>
+    </plurals>
+</resources>

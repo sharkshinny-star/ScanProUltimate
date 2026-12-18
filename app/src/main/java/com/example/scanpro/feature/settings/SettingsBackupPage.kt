@@ -40,6 +40,19 @@ import com.example.scanpro.backup.EncryptedDocumentPackage
 import com.example.scanpro.core.designsystem.PasswordInputDialog
 import com.example.scanpro.data.TRASH_RETENTION_CHOICES
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Immutable
+import com.example.scanpro.core.ui.DecisionAction
+import com.example.scanpro.core.ui.DecisionSheet
+import com.example.scanpro.core.ui.DecisionStyle
+import com.example.scanpro.data.BackupPreview
+import com.example.scanpro.data.DuplicateChoice
+import com.example.scanpro.feature.tools.ChoiceCards
+import com.example.scanpro.feature.tools.ChoiceOption
+import com.example.scanpro.feature.tools.choiceUsesCards
+import androidx.compose.ui.platform.LocalDensity
+import java.text.DateFormat
+import java.util.Date
 
 /**
  * Backup: every document as its own encrypted file in a folder the user picks (a cloud drive works too); restore reads
@@ -59,7 +72,9 @@ internal fun BackupPage(
     /** Deletes them; only ever called from the confirmation dialog. */
     onDeleteUnfinishedImports: () -> Unit = {},
     /** The Backup reminder switch lives here (it was on the Notifications page); the permission flow is shared with that page. */
-    notifications: NotificationSettings = NotificationSettings()
+    notifications: NotificationSettings = NotificationSettings(),
+    /** H12: restoring a whole backup folder, with its summary first, and the size line before a backup. */
+    folderRestore: FolderRestoreUi = FolderRestoreUi()
 ) = SettingsPageColumn {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -67,6 +82,11 @@ internal fun BackupPage(
     var backupFolder by rememberSaveable { mutableStateOf<Uri?>(null) }
     var backupIntroOpen by rememberSaveable { mutableStateOf(false) }
     var backupToRestore by rememberSaveable { mutableStateOf<Uri?>(null) }
+    var folderToRestore by rememberSaveable { mutableStateOf<Uri?>(null) }
+    var restoreChoiceOpen by rememberSaveable { mutableStateOf(false) }
+    val pickRestoreFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) folderToRestore = uri
+    }
     val pickBackupFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         uri?.let {
             runCatching { context.contentResolver.takePersistableUriPermission(it, Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION) }
@@ -85,7 +105,9 @@ internal fun BackupPage(
     backupFolder?.let { folder ->
         PasswordInputDialog(
             title = stringResource(R.string.settings_backup_all),
-            message = stringResource(R.string.settings_backup_password_message),
+            // H12: what is about to be written, before anything is ("42 documents, about 180 MB").
+            message = stringResource(R.string.settings_backup_password_message) + "\n\n" +
+                backupSizeLine(documentCount, folderRestore.libraryBytes),
             minimumLength = EncryptedDocumentPackage.MIN_NEW_PASSWORD_LENGTH,
             confirmLabel = stringResource(R.string.settings_backup_start),
             onDismiss = { backupFolder = null },
@@ -107,6 +129,38 @@ internal fun BackupPage(
             backupToRestore = null
             onRestoreBackup(uri, password)
         }
+    }
+    folderToRestore?.let { folder ->
+        PasswordInputDialog(
+            title = stringResource(R.string.settings_restore_backup),
+            message = stringResource(R.string.r7_restore_folder_password_message),
+            minimumLength = EncryptedDocumentPackage.MIN_RESTORE_PASSWORD_LENGTH,
+            confirmLabel = stringResource(R.string.common_continue),
+            onDismiss = { folderToRestore = null }
+        ) { password ->
+            folderToRestore = null
+            folderRestore.onPreview(folder, password)
+        }
+    }
+    if (restoreChoiceOpen) {
+        // H12: a whole backup folder (with its summary) is the usual case; one file stays for a shared single document.
+        DecisionSheet(
+            title = stringResource(R.string.r7_restore_what_title),
+            actions = listOf(
+                DecisionAction(stringResource(R.string.r7_restore_what_folder), DecisionStyle.PRIMARY, RESTORE_FOLDER_ACTION_TAG) {
+                    restoreChoiceOpen = false
+                    pickRestoreFolder.launchOrExplain(context, documentsFolderUri())
+                },
+                DecisionAction(stringResource(R.string.r7_restore_what_file)) {
+                    restoreChoiceOpen = false
+                    backupPicker.launchOrExplain(context, arrayOf("*/*"))
+                }
+            ),
+            onDismiss = { restoreChoiceOpen = false }
+        )
+    }
+    folderRestore.pending?.let { pending ->
+        FolderRestoreSheet(pending.preview, onConfirm = folderRestore.onConfirm, onDismiss = folderRestore.onCancel)
     }
     val nothingToBackUp = stringResource(R.string.settings_backup_nothing)
 
@@ -132,7 +186,7 @@ internal fun BackupPage(
             // Plain words, no file extension (D10).
             summary = stringResource(R.string.settings_ux3_restore_subtitle),
             enabled = !busy,
-            onClick = { backupPicker.launchOrExplain(context, arrayOf("*/*")) }
+            onClick = { restoreChoiceOpen = true }
         )
     }
 
@@ -161,6 +215,79 @@ internal fun BackupPage(
         )
         if (unfinishedImports != null) UnfinishedImportsRow(unfinishedImports, busy, onDeleteUnfinishedImports)
     }
+}
+
+internal const val RESTORE_FOLDER_ACTION_TAG = "restore-folder-action"
+internal const val RESTORE_CONFIRM_TAG = "restore-folder-confirm"
+
+/** H12: what the Backup page needs for a folder restore; defaults do nothing (previews and tests). */
+@Immutable
+data class FolderRestoreUi(
+    /** About how much a backup of the library writes, for the size line before it starts. */
+    val libraryBytes: Long = 0L,
+    val pending: PendingFolderRestore? = null,
+    val onPreview: (Uri, String) -> Unit = { _, _ -> },
+    val onConfirm: (DuplicateChoice) -> Unit = {},
+    val onCancel: () -> Unit = {}
+)
+
+/** "42 documents, about 180 MB": shown before a backup writes anything. */
+@Composable
+internal fun backupSizeLine(documents: Int, bytes: Long): String =
+    pluralStringResource(R.plurals.r7_backup_size_line, documents, documents, formatBytes(LocalContext.current, bytes))
+
+/**
+ * H12: the backup folder, read, before anything is restored: "Restore 42 documents (180 MB) from 12 Dec 2026", how
+ * many are already in the library, and what to do with those (skip them, the default, or replace them; replaced ones
+ * go to the Recycle bin). A backup made before summaries existed shows its file count and size, and says the counts
+ * come after the restore.
+ */
+@Composable
+internal fun FolderRestoreSheet(preview: BackupPreview, onConfirm: (DuplicateChoice) -> Unit, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    var choice by rememberSaveable { mutableStateOf(DuplicateChoice.SKIP) }
+    val size = formatBytes(context, preview.bytes)
+    val title = if (preview.hasSummary) {
+        val date = DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(preview.createdAt))
+        pluralStringResource(R.plurals.r7_restore_summary_title, preview.documents, preview.documents, size, date)
+    } else {
+        pluralStringResource(R.plurals.r7_restore_summary_title_old, preview.files.size, preview.files.size, size)
+    }
+    val body = when {
+        !preview.hasSummary -> stringResource(R.string.r7_restore_summary_old_body)
+        preview.duplicates == 0 -> stringResource(R.string.r7_restore_summary_no_duplicates)
+        else -> pluralStringResource(R.plurals.r7_restore_summary_duplicates, preview.duplicates, preview.duplicates)
+    }
+    // The choice only matters when some are, or may be, here already.
+    val askDuplicates = !preview.hasSummary || preview.duplicates > 0
+    DecisionSheet(
+        title = title,
+        body = body,
+        header = if (!askDuplicates) null else ({
+            ChoiceCards(
+                options = listOf(
+                    ChoiceOption(DuplicateChoice.SKIP, stringResource(R.string.r7_restore_skip), stringResource(R.string.r7_restore_skip_example)),
+                    ChoiceOption(DuplicateChoice.REPLACE, stringResource(R.string.r7_restore_replace), stringResource(R.string.r7_restore_replace_example))
+                ),
+                selected = choice,
+                onSelect = { choice = it }
+            )
+            // Side-by-side pills show no example: the chosen one's is said under them.
+            if (!choiceUsesCards(2, LocalDensity.current.fontScale)) {
+                Text(
+                    stringResource(if (choice == DuplicateChoice.REPLACE) R.string.r7_restore_replace_example else R.string.r7_restore_skip_example),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 4.dp)
+                )
+            }
+        }),
+        actions = listOf(
+            DecisionAction(stringResource(R.string.settings_restore_start), DecisionStyle.PRIMARY, RESTORE_CONFIRM_TAG) { onConfirm(choice) },
+            DecisionAction(stringResource(R.string.common_cancel)) { onDismiss() }
+        ),
+        onDismiss = onDismiss
+    )
 }
 
 /**

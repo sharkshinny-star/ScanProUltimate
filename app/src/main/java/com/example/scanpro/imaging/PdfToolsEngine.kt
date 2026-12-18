@@ -687,6 +687,14 @@ object PdfToolsEngine {
         inputUri: Uri,
         password: String,
         outputFile: File
+    ): PdfToolResult = protectPdf(context, inputUri, ProtectRequest(openPassword = password), outputFile)
+
+    /** T8: Protect with a password to open, restrictions (an owner password), or both; see [PdfSecurity.protect]. */
+    suspend fun protectPdf(
+        context: Context,
+        inputUri: Uri,
+        request: ProtectRequest,
+        outputFile: File
     ): PdfToolResult = withContext(BackgroundWork.tools) {
         val tempFile = copyUriToTemp(context, inputUri, "protect_in_${UUID.randomUUID()}.pdf")
         try {
@@ -696,7 +704,7 @@ object PdfToolsEngine {
             }
             // The page count comes back from the write itself: reopening and parsing the finished file just to count
             // its pages used to cost a second full read of a large PDF (F172).
-            val pageCount = outputFile.deleteIfFails { PdfSecurity.protect(tempFile, outputFile, password) }
+            val pageCount = outputFile.deleteIfFails { PdfSecurity.protect(tempFile, outputFile, request) }
             return@withContext PdfToolResult(
                 outputFile = outputFile,
                 pageCount = pageCount,

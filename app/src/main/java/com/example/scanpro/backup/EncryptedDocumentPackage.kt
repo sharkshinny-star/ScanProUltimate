@@ -65,6 +65,20 @@ class EncryptedDocumentPackage(private val context: Context) {
      */
     data class RestoredLibraryState(val listedFolders: List<String>, override val tempDir: File) : Restored
 
+    /** H12: the summary of a whole backup run (kind "backupIndex"), read before a folder is restored. */
+    data class RestoredBackupIndex(val index: BackupIndex, override val tempDir: File) : Restored
+
+    /** One document as the backup summary lists it: enough to say how many there are and which are already here. */
+    data class BackupIndexEntry(val title: String, val createdAt: Long, val pages: Int)
+
+    /** H12: what one backup run wrote, written last into the run's folder as its own encrypted package. */
+    data class BackupIndex(
+        val createdAt: Long,
+        val documents: List<BackupIndexEntry>,
+        val toolResults: Int = 0,
+        val folders: Int = 0
+    )
+
     data class RestoredPage(
         val file: File,
         val ocrText: String,
@@ -132,6 +146,16 @@ class EncryptedDocumentPackage(private val context: Context) {
         }
     }
 
+    /** H12: like [exportToolResults], for the backup's summary (see [BackupIndex]). */
+    fun exportBackupIndex(index: BackupIndex, key: PreparedKey, destination: File) {
+        try {
+            writeBackupIndex(index, key, destination)
+        } catch (error: Throwable) {
+            destination.delete()
+            throw asUserFacing(error)
+        }
+    }
+
     /** Like [exportToolResults], for the names of the empty "New folder" folders (see [RestoredLibraryState]). */
     fun exportLibraryState(listedFolders: List<String>, key: PreparedKey, destination: File) {
         try {
@@ -145,7 +169,7 @@ class EncryptedDocumentPackage(private val context: Context) {
     /** A document package, as before U32; a tool-results package is refused here (callers that take both use [importAny]). */
     fun import(source: Uri, password: CharArray): RestoredDocument = when (val restored = importAny(source, password)) {
         is RestoredDocument -> restored
-        is RestoredToolResults, is RestoredLibraryState -> {
+        is RestoredToolResults, is RestoredLibraryState, is RestoredBackupIndex -> {
             restored.tempDir.deleteRecursively()
             userError(R.string.err_ux3_backup_not_a_document)
         }
@@ -332,6 +356,36 @@ class EncryptedDocumentPackage(private val context: Context) {
             }
         }
 
+        /**
+         * H12: the summary of a backup run (manifest version 1, kind "backupIndex", no "pages"), so a restore can say
+         * "Restore 42 documents (180 MB) from 12 Dec 2026" before it reads every file. Every other package is written
+         * and read as before; an app that does not know this kind refuses the file with its "newer backup" message, and
+         * a backup made before the summary existed is restored without one (the counts are then given afterwards).
+         */
+        fun writeBackupIndex(index: BackupIndex, prepared: PreparedKey, destination: File) {
+            writeEnvelope(prepared, destination) { zip ->
+                val manifest = JSONObject().apply {
+                    put("version", BACKUP_INDEX_VERSION)
+                    put("kind", KIND_BACKUP_INDEX)
+                    put("createdAt", index.createdAt)
+                    put("toolResults", index.toolResults)
+                    put("folders", index.folders)
+                    put("documents", JSONArray().apply {
+                        index.documents.forEach { entry ->
+                            put(JSONObject().apply {
+                                put("title", entry.title)
+                                put("createdAt", entry.createdAt)
+                                put("pages", entry.pages)
+                            })
+                        }
+                    })
+                }
+                zip.putNextEntry(ZipEntry("manifest.json"))
+                zip.write(manifest.toString().toByteArray(Charsets.UTF_8))
+                zip.closeEntry()
+            }
+        }
+
         private fun writePackage(document: ScanDocument, prepared: PreparedKey, destination: File) {
             val sortedPages = document.pages.sortedBy(ScanPage::position)
             fun pageEntry(index: Int) = "pages/${index.toString().padStart(4, '0')}.jpg"
@@ -414,7 +468,7 @@ class EncryptedDocumentPackage(private val context: Context) {
          */
         fun read(encrypted: File, outDir: File, password: CharArray): RestoredDocument = when (val restored = readAny(encrypted, outDir, password)) {
             is RestoredDocument -> restored
-            is RestoredToolResults, is RestoredLibraryState -> {
+            is RestoredToolResults, is RestoredLibraryState, is RestoredBackupIndex -> {
                 restored.tempDir.deleteRecursively()
                 userError(R.string.err_ux3_backup_not_a_document)
             }
@@ -503,6 +557,7 @@ class EncryptedDocumentPackage(private val context: Context) {
                     "" -> Unit
                     KIND_TOOL_RESULTS -> return readToolResults(manifest, outDir)
                     KIND_LIBRARY_STATE -> return readLibraryState(manifest, outDir)
+                    KIND_BACKUP_INDEX -> return readBackupIndex(manifest, outDir)
                     // A kind this version does not know: made by a newer app. Said plainly, never read as a document.
                     else -> throw NewerBackupException()
                 }
@@ -597,6 +652,36 @@ class EncryptedDocumentPackage(private val context: Context) {
         const val TOOL_RESULTS_VERSION = 2
         const val KIND_LIBRARY_STATE = "libraryState"
         const val LIBRARY_STATE_VERSION = 2
+        const val KIND_BACKUP_INDEX = "backupIndex"
+        const val BACKUP_INDEX_VERSION = 1
+        /** Most documents a summary lists; the counts of a larger one are given after the restore instead. */
+        private const val MAX_INDEX_DOCUMENTS = 100_000
+
+        private fun readBackupIndex(manifest: JSONObject, outDir: File): RestoredBackupIndex {
+            if (manifest.optInt("version", 0) > BACKUP_INDEX_VERSION) throw NewerBackupException()
+            val array = manifest.optJSONArray("documents") ?: JSONArray()
+            val documents = buildList {
+                for (index in 0 until minOf(array.length(), MAX_INDEX_DOCUMENTS)) {
+                    val item = array.optJSONObject(index) ?: continue
+                    add(
+                        BackupIndexEntry(
+                            title = item.optString("title", "").take(MAX_INDEX_TITLE),
+                            createdAt = item.optLong("createdAt", 0L).coerceAtLeast(0L),
+                            pages = item.optInt("pages", 0).coerceAtLeast(0)
+                        )
+                    )
+                }
+            }
+            val index = BackupIndex(
+                createdAt = manifest.optLong("createdAt", 0L).coerceAtLeast(0L),
+                documents = documents,
+                toolResults = manifest.optInt("toolResults", 0).coerceAtLeast(0),
+                folders = manifest.optInt("folders", 0).coerceAtLeast(0)
+            )
+            return RestoredBackupIndex(index, outDir)
+        }
+
+        private const val MAX_INDEX_TITLE = 500
 
         /** Longest folder name and most folder names a restore takes from a package (the app itself allows 80 characters). */
         private const val MAX_FOLDER_NAME = 80

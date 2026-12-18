@@ -69,7 +69,7 @@ class ToolResultsBackupTest : RepositoryTestBase() {
 
         assertEquals(BackupOutcome(written = 1, skipped = 0, toolResults = 2), outcome)
         assertEquals(listOf(1 to 2, 2 to 2), progress)
-        assertEquals(2, folder.files.size)
+        assertEquals(2, folder.packages.size)
         val tools = toolPackages()
         assertEquals(1, tools.size)
         assertTrue(tools.values.single().endsWith(".scanpro"))
@@ -108,7 +108,7 @@ class ToolResultsBackupTest : RepositoryTestBase() {
         val doc = newDocument(2, title = "Unchanged")
         result("Extra.pdf", byteArrayOf(3))
         repository.backupAll(tree, password)
-        val documentId = folder.files.keys.single { it !in toolPackages().keys }
+        val documentId = folder.packages.keys.single { it !in toolPackages().keys }
 
         val outcome = repository.restoreBackup(packageUri(documentId), password)
         assertTrue(outcome is RestoreOutcome.Document)

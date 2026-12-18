@@ -29,7 +29,6 @@
     <string name="meta_group_video">వీడియో</string>
     <string name="meta_is_location">లొకేషన్</string>
     <string name="meta_is_personal">వ్యక్తిగత వివరం</string>
-    <string name="meta_privacy_hint">ప్రతిదీ వెంటనే ఒక కాపీని తయారు చేస్తుంది; అసలు ఫైల్ అలాగే ఉంటుంది. చిత్రం, టెక్స్ట్ లేదా శబ్దం మారవు.</string>
     <string name="meta_progress_exporting">వివరాలను ఎగుమతి చేస్తోంది…</string>
     <string name="meta_progress_reading">ఫైల్ వివరాలను చదువుతోంది…</string>
     <string name="meta_progress_saving">కాపీని సేవ్ చేస్తోంది…</string>

@@ -608,8 +608,11 @@ class PdfToolsViewModel @Inject constructor(
         }
     }
 
-    fun protect(uri: Uri, password: String) = launchTool(R.string.msg_encrypting_pdf, R.string.msg_tools_protect_failed) {
-        PdfToolsEngine.protectPdf(context, uri, password, named(uri, "protected"))
+    fun protect(uri: Uri, password: String) = protect(uri, com.example.scanpro.imaging.ProtectRequest(openPassword = password))
+
+    /** T8: a password to open, restrictions on printing, copying and editing, or both. */
+    fun protect(uri: Uri, request: com.example.scanpro.imaging.ProtectRequest) = launchTool(R.string.msg_encrypting_pdf, R.string.msg_tools_protect_failed) {
+        PdfToolsEngine.protectPdf(context, uri, request, named(uri, "protected"))
     }
 
     fun repair(uri: Uri) = launchTool(R.string.msg_tools_repairing, R.string.msg_tools_repair_failed) {

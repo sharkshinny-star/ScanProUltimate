@@ -29,7 +29,6 @@
     <string name="meta_group_video">वीडियो</string>
     <string name="meta_is_location">स्थान</string>
     <string name="meta_is_personal">निजी जानकारी</string>
-    <string name="meta_privacy_hint">हर विकल्प तुरंत कॉपी बनाता है; मूल फ़ाइल जैसी है वैसी रहती है। तस्वीर, टेक्स्ट या आवाज़ खुद नहीं बदलती।</string>
     <string name="meta_progress_exporting">जानकारी एक्सपोर्ट हो रही है…</string>
     <string name="meta_progress_reading">फ़ाइल की जानकारी पढ़ी जा रही है…</string>
     <string name="meta_progress_saving">कॉपी सेव हो रही है…</string>

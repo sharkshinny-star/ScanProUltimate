@@ -33,6 +33,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -77,10 +81,12 @@ internal fun SanitisePdfContent(uri: Uri?, scan: SanitiseScan, onDismiss: () -> 
     val findings = (scan as? SanitiseScan.Found)?.findings
     val chosen = Category.values().filter { it.name in ticked && (findings?.count(it) ?: 0) > 0 }.toSet()
     val anything = chosen.isNotEmpty() || (findings?.earlierVersions ?: 0) > 0
+    // T24: the button says how much goes ("Remove 5 items"), counted from what is ticked.
+    val items = findings?.let { f -> chosen.sumOf { f.count(it) } } ?: 0
     ToolPage(
         title = stringResource(R.string.tools_card_sanitise),
         onClose = onDismiss,
-        actionLabel = stringResource(R.string.sanitise_action),
+        actionLabel = if (items > 0) pluralStringResource(R.plurals.r7_sanitise_action_count, items, items) else stringResource(R.string.sanitise_action),
         actionIcon = Icons.Default.CleaningServices,
         onAction = { onConfirm(chosen) },
         actionEnabled = findings != null && anything,
@@ -108,6 +114,7 @@ internal fun SanitisePdfContent(uri: Uri?, scan: SanitiseScan, onDismiss: () -> 
                             title = stringResource(PdfSanitiseTools.labelOf(category)),
                             hint = stringResource(PdfSanitiseTools.hintOf(category)),
                             count = count,
+                            examples = scan.findings.examples(category).map { exampleText(it) },
                             checked = count > 0 && category.name in ticked,
                             onChange = { on -> ticked = if (on) ticked + category.name else ticked - category.name }
                         )
@@ -130,10 +137,36 @@ internal fun SanitisePdfContent(uri: Uri?, scan: SanitiseScan, onDismiss: () -> 
     }
 }
 
+/** "Author: J. Smith" for document details whose key the app can name; the value alone for the other kinds. */
 @Composable
-private fun CategoryRow(title: String, hint: String, count: Int, checked: Boolean, onChange: (Boolean) -> Unit) {
+private fun exampleText(example: PdfSanitiseTools.Example): String {
+    val label = when (example.key) {
+        "" -> return example.value
+        "Author" -> stringResource(R.string.meta_field_author)
+        "Creator" -> stringResource(R.string.meta_field_created_with)
+        "Producer" -> stringResource(R.string.meta_field_pdf_producer)
+        "Title" -> stringResource(R.string.meta_field_title)
+        "Subject" -> stringResource(R.string.meta_field_subject)
+        "Keywords" -> stringResource(R.string.meta_field_keywords)
+        else -> example.key
+    }
+    return stringResource(R.string.r7_sanitise_example, label, example.value)
+}
+
+/**
+ * One kind of hidden data (T24): a tinted, outlined card when ticked, with up to three real values found in the file
+ * under its explanation, so the person sees what will go before choosing.
+ */
+@Composable
+private fun CategoryRow(title: String, hint: String, count: Int, examples: List<String>, checked: Boolean, onChange: (Boolean) -> Unit) {
     val found = count > 0
-    Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = if (checked) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
+        contentColor = if (checked) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+        border = BorderStroke(if (checked) 2.dp else 1.dp, if (checked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier.fillMaxWidth()
+    ) {
         Row(
             Modifier
                 .fillMaxWidth()
@@ -148,9 +181,20 @@ private fun CategoryRow(title: String, hint: String, count: Int, checked: Boolea
                 Text(
                     title,
                     style = MaterialTheme.typography.bodyLarge,
-                    color = if (found) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+                    fontWeight = if (checked) FontWeight.SemiBold else FontWeight.Normal,
+                    color = if (found) LocalContentColor.current else MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (found) examples.forEach { example ->
+                    Text(
+                        example,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontStyle = FontStyle.Italic,
+                        color = LocalContentColor.current,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
             Spacer(Modifier.width(8.dp))
             Text(

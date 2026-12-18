@@ -49,11 +49,24 @@ import com.example.scanpro.imaging.PdfSecurity
 import com.example.scanpro.core.designsystem.scenes.ProcessingDots
 import com.example.scanpro.imaging.PdfToolsEngine
 import kotlin.math.ln
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Checkbox
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import com.example.scanpro.imaging.ProtectRequest
 
 // PDF to images and Images to PDF moved to ConvertToolPages.kt (F211).
 
 internal const val TOOL_PASSWORD_FIELD_TAG = "tool-password-field"
 internal const val TOOL_PASSWORD_CONFIRM_FIELD_TAG = "tool-password-confirm-field"
+internal const val TOOL_PERMISSIONS_FIELD_TAG = "tool-permissions-field"
+internal const val TOOL_PERMISSIONS_CONFIRM_FIELD_TAG = "tool-permissions-confirm-field"
+internal const val PROTECT_OPEN_CARD_TAG = "protect-option-open"
+internal const val PROTECT_RESTRICT_CARD_TAG = "protect-option-restrict"
 
 @Composable
 internal fun PasswordDialog(
@@ -66,6 +79,8 @@ internal fun PasswordDialog(
     /** Protect only: the picked file already needs a password, and the person chose to remove it first. */
     onUnlockInstead: (() -> Unit)? = null,
     onDismiss: () -> Unit,
+    /** T8, Protect: called instead of [onConfirm] with what was chosen (open password, restrictions or both). */
+    onConfirmProtect: ((ProtectRequest) -> Unit)? = null,
     onConfirm: (String) -> Unit
 ) {
     val context = LocalContext.current
@@ -87,6 +102,13 @@ internal fun PasswordDialog(
     var password by remember { mutableStateOf("") }
     var confirm by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
+    // T8: the two kinds of protection, as option cards; a password to open is the default, as before.
+    val choosing = isProtect && mergeFileName == null && onConfirmProtect != null
+    var needOpen by rememberSaveable { mutableStateOf(true) }
+    var restrict by rememberSaveable { mutableStateOf(false) }
+    var permissions by remember { mutableStateOf("") }
+    var permissionsConfirm by remember { mutableStateOf("") }
+    val both = choosing && needOpen && restrict
     var errorText by remember(initialError) { mutableStateOf(initialError) }
     // Unlocking must accept whatever password the file already has, however short.
     val minimum = if (isProtect) PdfSecurity.MIN_PASSWORD_LENGTH else 1
@@ -94,6 +116,7 @@ internal fun PasswordDialog(
     val tooShortError = pluralStringResource(R.plurals.tools_password_too_short, minimum, minimum)
     val enterPasswordError = stringResource(R.string.tools_password_enter)
     val mismatchError = stringResource(R.string.tools_password_mismatch)
+    val samePasswordsError = stringResource(R.string.r7_protect_err_same_passwords)
 
     // One check for the button and for the keyboard's Done key (F427).
     val submit: () -> Unit = {
@@ -105,7 +128,20 @@ internal fun PasswordDialog(
             errorText = if (isProtect) tooShortError else enterPasswordError
         } else if (isProtect && confirm != password) {
             errorText = mismatchError
-        } else {
+        } else if (both && permissions.length < minimum) {
+            errorText = tooShortError
+        } else if (both && permissionsConfirm != permissions) {
+            errorText = mismatchError
+        } else if (both && permissions == password) {
+            errorText = samePasswordsError
+        } else if (choosing && (needOpen || restrict)) {
+            onConfirmProtect!!.invoke(
+                ProtectRequest(
+                    openPassword = password.takeIf { needOpen },
+                    permissionsPassword = if (!restrict) null else if (needOpen) permissions else password
+                )
+            )
+        } else if (!choosing) {
             onConfirm(password)
         }
     }
@@ -131,7 +167,7 @@ internal fun PasswordDialog(
         ),
         onAction = submit,
         // Waits the moment the check takes, so a protected file is never sent to be protected again.
-        actionEnabled = alreadyProtected != null,
+        actionEnabled = alreadyProtected != null && (!choosing || needOpen || restrict),
         actionSupport = null,
         // Merge asks for a password on its own behalf: no demonstration of Protect or Unlock there.
         demoToolId = if (mergeFileName != null) null else if (isProtect) "protect" else "unlock"
@@ -174,11 +210,43 @@ internal fun PasswordDialog(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+                if (choosing) {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    ProtectOptionCard(
+                        title = stringResource(R.string.r7_protect_option_open),
+                        example = stringResource(R.string.r7_protect_option_open_example),
+                        checked = needOpen,
+                        onChange = { needOpen = it; errorText = null },
+                        modifier = Modifier.testTag(PROTECT_OPEN_CARD_TAG)
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    ProtectOptionCard(
+                        title = stringResource(R.string.r7_protect_option_restrict),
+                        example = stringResource(R.string.r7_protect_option_restrict_example),
+                        checked = restrict,
+                        onChange = { restrict = it; errorText = null },
+                        modifier = Modifier.testTag(PROTECT_RESTRICT_CARD_TAG)
+                    )
+                    if (!needOpen && !restrict) {
+                        Text(
+                            stringResource(R.string.r7_protect_choose_one),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
+                    }
+                    if (restrict) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        ToolHint(stringResource(R.string.r7_protect_restrict_note))
+                    }
+                }
                 Spacer(modifier = Modifier.height(12.dp))
                 OutlinedTextField(
                     value = password,
                     onValueChange = { password = it; errorText = null },
-                    label = { Text(stringResource(R.string.tools_password_label)) },
+                    label = {
+                        Text(stringResource(if (choosing && !needOpen && restrict) R.string.r7_protect_permissions_label else R.string.tools_password_label))
+                    },
                     singleLine = true,
                     isError = errorText != null,
                     visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
@@ -207,6 +275,32 @@ internal fun PasswordDialog(
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
                         keyboardActions = KeyboardActions(onDone = { submit() }),
                         modifier = Modifier.fillMaxWidth().testTag(TOOL_PASSWORD_CONFIRM_FIELD_TAG)
+                    )
+                }
+                if (both) {
+                    // Both chosen: the permissions password must differ, or opening the file would lift the limits.
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = permissions,
+                        onValueChange = { permissions = it; errorText = null },
+                        label = { Text(stringResource(R.string.r7_protect_permissions_label)) },
+                        singleLine = true,
+                        isError = errorText != null,
+                        visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Next),
+                        modifier = Modifier.fillMaxWidth().testTag(TOOL_PERMISSIONS_FIELD_TAG)
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = permissionsConfirm,
+                        onValueChange = { permissionsConfirm = it; errorText = null },
+                        label = { Text(stringResource(R.string.r7_protect_permissions_confirm)) },
+                        singleLine = true,
+                        isError = errorText != null,
+                        visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = { submit() }),
+                        modifier = Modifier.fillMaxWidth().testTag(TOOL_PERMISSIONS_CONFIRM_FIELD_TAG)
                     )
                 }
                 // The error sits right under the fields it is about.
@@ -267,9 +361,10 @@ private fun PasswordStrength(password: String) {
     val bits = passwordBits(password)
     val (label, colour) = when {
         bits < 45 -> R.string.edit_protect_strength_weak to MaterialTheme.colorScheme.error
-        bits < 60 -> R.string.edit_protect_strength_fair to androidx.compose.ui.graphics.Color(0xFFB26A00)
-        bits < 80 -> R.string.edit_protect_strength_good to androidx.compose.ui.graphics.Color(0xFF1B7F4B)
-        else -> R.string.edit_protect_strength_strong to androidx.compose.ui.graphics.Color(0xFF1B7F4B)
+        // Theme colours (T8), so the bar follows light, dark and dynamic colour instead of fixed hex.
+        bits < 60 -> R.string.edit_protect_strength_fair to MaterialTheme.colorScheme.tertiary
+        bits < 80 -> R.string.edit_protect_strength_good to MaterialTheme.colorScheme.primary
+        else -> R.string.edit_protect_strength_strong to MaterialTheme.colorScheme.primary
     }
     val share = (bits / 100f).coerceIn(0.05f, 1f)
     Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
@@ -288,6 +383,33 @@ private fun PasswordStrength(password: String) {
             style = MaterialTheme.typography.bodySmall,
             color = colour
         )
+    }
+}
+
+/**
+ * T8: one kind of protection as a card that can be ticked on its own or with the other one. Same look as the
+ * [ChoiceOptionCard]s (fill and heavier outline when on), but a checkbox role, since both can be chosen together.
+ */
+@Composable
+private fun ProtectOptionCard(title: String, example: String, checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = if (checked) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
+        contentColor = if (checked) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+        border = BorderStroke(if (checked) 2.dp else 1.dp, if (checked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .toggleable(value = checked, role = Role.Checkbox, onValueChange = onChange)
+    ) {
+        Row(Modifier.padding(horizontal = 10.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Checkbox(checked = checked, onCheckedChange = null, modifier = Modifier.wrapContentSize())
+            Spacer(Modifier.width(8.dp))
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = if (checked) FontWeight.SemiBold else FontWeight.Medium)
+                Text(example, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
     }
 }
 

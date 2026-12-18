@@ -61,9 +61,27 @@ object PdfSanitiseTools {
      * What a scan found: a count per kind, how many earlier versions the file still holds, and how many digital
      * signatures it carries (saving the file afresh makes them no longer valid, so the page warns first).
      */
-    data class Findings(val counts: Map<Category, Int>, val earlierVersions: Int, val pageCount: Int, val signatures: Int = 0) {
+    data class Findings(
+        val counts: Map<Category, Int>,
+        val earlierVersions: Int,
+        val pageCount: Int,
+        val signatures: Int = 0,
+        /** T24: up to [MAX_EXAMPLES] real values per kind, so the person sees what goes ("Author: J. Smith"). */
+        val examples: Map<Category, List<Example>> = emptyMap()
+    ) {
         fun count(category: Category) = counts[category] ?: 0
+        fun examples(category: Category): List<Example> = examples[category].orEmpty()
     }
+
+    /**
+     * One value found in the file. [key] is the Info entry's name for document details ("Author", "Creator"), which the
+     * screen names in the phone's language when it knows it; empty for other kinds, where [value] says it all.
+     */
+    data class Example(val key: String, val value: String)
+
+    /** Examples shown per kind, and how long each value may be before it is cut with an ellipsis. */
+    const val MAX_EXAMPLES = 3
+    private const val MAX_EXAMPLE_CHARS = 40
 
     private val JAVASCRIPT = COSName.getPDFName("JavaScript")
     private val EMBEDDED_FILES = COSName.getPDFName("EmbeddedFiles")
@@ -106,7 +124,7 @@ object PdfSanitiseTools {
             val versions = earlierVersions(temp)
             PdfToolsEngine.loadPdf(temp).use { doc ->
                 requireOpen(doc)
-                Findings(scan(doc), versions, doc.numberOfPages, signatureCount(doc))
+                Findings(scan(doc), versions, doc.numberOfPages, signatureCount(doc), runCatching { examples(doc) }.getOrDefault(emptyMap()))
             }
         } finally {
             temp.delete()
@@ -152,6 +170,59 @@ object PdfSanitiseTools {
         counts[Category.PIECE_INFO] = (if (catalog.containsKey(PIECE_INFO)) 1 else 0) + doc.pages.count { it.cosObject.containsKey(PIECE_INFO) } +
             placedObjects(doc).count { it.containsKey(PIECE_INFO) }
         return counts
+    }
+
+    /** T24: a few real values for each kind that has readable ones; only shown on the screen, never written anywhere. */
+    internal fun examples(doc: PDDocument): Map<Category, List<Example>> {
+        fun clip(text: String): String {
+            val flat = text.replace(Regex("\\s+"), " ").trim()
+            return if (flat.length <= MAX_EXAMPLE_CHARS) flat else flat.take(MAX_EXAMPLE_CHARS - 1).trimEnd() + "\u2026"
+        }
+        val found = LinkedHashMap<Category, MutableList<Example>>()
+        fun add(category: Category, key: String, value: String?) {
+            val text = value?.let(::clip).orEmpty()
+            if (text.isEmpty()) return
+            val list = found.getOrPut(category) { mutableListOf() }
+            if (list.size < MAX_EXAMPLES && list.none { it.key == key && it.value == text }) list += Example(key, text)
+        }
+        // Document details: the people and programs first, as they say most about where the file came from.
+        val info = doc.documentInformation.cosObject
+        val order = listOf("Author", "Creator", "Producer", "Title", "Subject", "Keywords")
+        val keys = info.keySet().map { it.name }.sortedBy { order.indexOf(it).let { i -> if (i < 0) order.size else i } }
+        for (key in keys) {
+            if (key in setOf("CreationDate", "ModDate", "Trapped")) continue
+            (info.getDictionaryObject(COSName.getPDFName(key)) as? COSString)?.let { add(Category.METADATA, key, it.string) }
+        }
+        // Attachments: their file names.
+        fun names(node: COSDictionary?, depth: Int = 0) {
+            if (node == null || depth > 8) return
+            node.getCOSArray(COSName.NAMES)?.let { array ->
+                for (i in 0 until array.size() step 2) (array.getObject(i) as? COSString)?.let { add(Category.ATTACHMENTS, "", it.string) }
+            }
+            val kids = node.getCOSArray(COSName.KIDS) ?: return
+            for (i in 0 until kids.size()) names(kids.getObject(i) as? COSDictionary, depth + 1)
+        }
+        names(doc.documentCatalog.cosObject.getCOSDictionary(COSName.NAMES)?.getCOSDictionary(EMBEDDED_FILES))
+        for (page in doc.pages) for (annotation in annotations(page)) {
+            when (annotation.getCOSName(COSName.SUBTYPE)?.name) {
+                "FileAttachment" -> (annotation.getDictionaryObject(COSName.getPDFName("FS")) as? COSDictionary)?.let { fs ->
+                    add(Category.ATTACHMENTS, "", (fs.getDictionaryObject(COSName.UF) as? COSString)?.string ?: fs.getString(COSName.F))
+                }
+                in COMMENT_SUBTYPES -> add(Category.COMMENTS, "", annotation.getString(COSName.CONTENTS))
+            }
+        }
+        // Links: where they go.
+        forEachAction(doc) { action -> if (action.getCOSName(COSName.S)?.name == "URI") add(Category.LINKS, "", action.getString(COSName.URI)) }
+        // Hidden layers: their names.
+        hiddenGroups(doc).forEach { add(Category.HIDDEN_LAYERS, "", it.getString(COSName.NAME)) }
+        // Form data: "Field: value".
+        doc.documentCatalog.acroForm?.fieldTree?.forEach { field ->
+            if (field !is PDNonTerminalField && field !is PDSignatureField && hasValue(field)) {
+                val value = runCatching { field.valueAsString }.getOrNull()
+                if (!value.isNullOrBlank()) add(Category.FORM_DATA, field.partialName.orEmpty(), value)
+            }
+        }
+        return found
     }
 
     /**

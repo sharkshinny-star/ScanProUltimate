@@ -18,6 +18,7 @@ import android.net.Uri
 import com.example.scanpro.imaging.OcrEngine
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
+import android.provider.DocumentsContract
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
@@ -179,6 +180,35 @@ class DocumentRepository @Inject constructor(
         importer.importPdf(pdfUri, quality, autoTitle, password)
     /** Restore from Settings: a document, or (U32) the tool results of a backup. */
     suspend fun restoreBackup(source: Uri, password: String): RestoreOutcome = importer.restoreBackup(source, password)
+
+    /** H12: lists a picked backup folder's files (names and sizes only; nothing is read). */
+    suspend fun listBackupFolder(treeUri: Uri): List<BackupFile> = withContext(Dispatchers.IO) {
+        val resolver = store.context.contentResolver
+        val children = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, DocumentsContract.getTreeDocumentId(treeUri))
+        val columns = arrayOf(
+            DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+            DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+            DocumentsContract.Document.COLUMN_SIZE,
+            DocumentsContract.Document.COLUMN_MIME_TYPE
+        )
+        buildList {
+            resolver.query(children, columns, null, null, null)?.use { cursor ->
+                while (cursor.moveToNext()) {
+                    if (cursor.getString(3) == DocumentsContract.Document.MIME_TYPE_DIR) continue
+                    val name = cursor.getString(1) ?: continue
+                    add(BackupFile(DocumentsContract.buildDocumentUriUsingTree(treeUri, cursor.getString(0)), name, if (cursor.isNull(2)) 0L else cursor.getLong(2)))
+                }
+            }
+        }
+    }
+
+    /** H12: see [DocumentImporter.previewBackupFolder]. */
+    suspend fun previewBackupFolder(files: List<BackupFile>, password: String): BackupPreview = importer.previewBackupFolder(files, password)
+
+    /** H12: see [DocumentImporter.restoreBackupFolder]; a replaced document goes to the Recycle bin. */
+    suspend fun restoreBackupFolder(
+        files: List<BackupFile>, password: String, choice: DuplicateChoice, onProgress: (Int, Int) -> Unit = { _, _ -> }
+    ): FolderRestoreOutcome = importer.restoreBackupFolder(files, password, choice, moveToTrash = { id -> trash.moveToTrash(id) }, onProgress = onProgress)
 
     /** Rebuilds documents whose files are on the device but whose records are gone; returns how many came back. */
     suspend fun recoverOrphanedDocuments(): Int = recovery.recoverOrphanedDocuments()

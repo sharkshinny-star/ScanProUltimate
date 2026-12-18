@@ -43,6 +43,13 @@ import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import com.example.scanpro.imaging.PdfSignatureCheck
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextDecoration
+import com.example.scanpro.core.ui.DecisionAction
+import com.example.scanpro.core.ui.DecisionSheet
+import com.example.scanpro.core.ui.DecisionStyle
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -74,6 +81,7 @@ import com.example.scanpro.core.designsystem.TextInputDialog
 import com.example.scanpro.core.util.formatBytes
 import com.example.scanpro.imaging.metadata.FileFamily
 import com.example.scanpro.imaging.metadata.FileFormat
+import com.example.scanpro.imaging.metadata.FileMetadata
 import com.example.scanpro.imaging.metadata.MetaField
 import com.example.scanpro.imaging.metadata.MetaGroup
 import com.example.scanpro.imaging.metadata.MetadataEdit
@@ -83,6 +91,11 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import java.text.DateFormat
+
+internal const val FILE_INFO_STAGE_LOCATION_TAG = "file-info-stage-location"
+internal const val FILE_INFO_STAGE_PERSONAL_TAG = "file-info-stage-personal"
+internal const val FILE_INFO_STAGE_ALL_TAG = "file-info-stage-all"
+internal const val FILE_INFO_CONFIRM_TAG = "file-info-confirm-remove"
 
 /** Groups with more rows than this start folded, showing the first few. */
 private const val FOLDED_ROWS = 8
@@ -97,6 +110,40 @@ internal fun encodePendingMetadata(pending: Map<String, String>): List<String> =
 
 internal fun decodePendingMetadata(saved: List<String>): Map<String, String> =
     saved.chunked(2).mapNotNull { chunk -> if (chunk.size == 2) chunk[0] to chunk[1] else null }.toMap()
+
+/**
+ * T4: the privacy actions waiting to be saved. Nothing is written when a chip is tapped; the rows they would take out
+ * are struck through, and the save asks first ("Remove 7 fields?").
+ */
+internal data class PrivacyStage(val location: Boolean = false, val personal: Boolean = false, val all: Boolean = false) {
+    val isEmpty: Boolean get() = !location && !personal && !all
+}
+
+/**
+ * The ids of the fields [stage] would take out of [meta], as [FileMetadataEngine.write] does: Remove all takes every
+ * detail the file carries (not the file's own facts or its counted contents); personal details on a picture take its
+ * location too, as the writer drops GPS with them.
+ */
+internal fun stagedRemovalIds(meta: FileMetadata, stage: PrivacyStage): Set<String> {
+    if (stage.isEmpty) return emptySet()
+    val image = meta.format.family == FileFamily.IMAGE
+    return meta.fields.filter { field ->
+        when {
+            field.value.isEmpty() -> false
+            stage.all && meta.abilities.canRemoveAll -> field.group != MetaGroup.FILE && field.group != MetaGroup.CONTENTS
+            else -> (stage.location && field.sensitivity == Sensitivity.LOCATION) ||
+                (stage.personal && (field.sensitivity == Sensitivity.PERSONAL || (image && field.sensitivity == Sensitivity.LOCATION)))
+        }
+    }.map { it.id }.toSet()
+}
+
+/** The one edit the save writes: the typed changes and the staged privacy actions together. */
+internal fun stagedEdit(pending: Map<String, String>, stage: PrivacyStage): MetadataEdit = MetadataEdit(
+    values = pending.mapValues { it.value.ifEmpty { null } },
+    removeLocation = stage.location,
+    removePersonal = stage.personal,
+    removeAll = stage.all
+)
 
 private val MetadataPendingSaver = listSaver<Map<String, String>, String>(
     save = { encodePendingMetadata(it) },
@@ -119,14 +166,22 @@ internal fun FileInfoScreen(
     var pending by rememberSaveable(session.uri.toString(), stateSaver = MetadataPendingSaver) { mutableStateOf(emptyMap()) }
     var query by rememberSaveable(session.uri.toString()) { mutableStateOf("") }
     var editing by rememberSaveable(session.uri.toString()) { mutableStateOf<String?>(null) }
+    var stageLocation by rememberSaveable(session.uri.toString()) { mutableStateOf(false) }
+    var stagePersonal by rememberSaveable(session.uri.toString()) { mutableStateOf(false) }
+    var stageAll by rememberSaveable(session.uri.toString()) { mutableStateOf(false) }
+    var confirming by rememberSaveable(session.uri.toString()) { mutableStateOf(false) }
+    val stage = PrivacyStage(stageLocation, stagePersonal, stageAll)
+    val removals = stagedRemovalIds(meta, stage)
+    // Every field the save would change once: typed edits, plus the rows the staged actions strike through.
+    val changeCount = (pending.keys + removals).size
     val shown = meta.search(query)
 
     ToolPage(
         title = stringResource(R.string.tools_card_pdf_info),
         onClose = onDismiss,
-        actionLabel = if (pending.isEmpty()) stringResource(R.string.meta_action_save) else pluralStringResource(R.plurals.meta_action_save_changes, pending.size, pending.size),
-        onAction = { onSave(MetadataEdit(values = pending.mapValues { it.value.ifEmpty { null } })) },
-        actionEnabled = pending.isNotEmpty(),
+        actionLabel = if (changeCount == 0) stringResource(R.string.meta_action_save) else pluralStringResource(R.plurals.meta_action_save_changes, changeCount, changeCount),
+        onAction = { if (stage.isEmpty) onSave(stagedEdit(pending, stage)) else confirming = true },
+        actionEnabled = pending.isNotEmpty() || !stage.isEmpty,
         actionSupport = if (pending.isEmpty() && abilities.canEdit) stringResource(R.string.meta_action_hint) else null,
         demoToolId = null
     ) {
@@ -140,24 +195,45 @@ internal fun FileInfoScreen(
         val removePersonal = abilities.canRemovePersonal && meta.hasPersonal
         if (removeLocation || removePersonal || abilities.canRemoveAll) {
             ToolSection(stringResource(R.string.meta_section_privacy)) {
+                // T4: each chip only marks what would go (tap again to keep it); the save button asks first.
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    if (removeLocation) AssistChip(
-                        onClick = { onSave(MetadataEdit(removeLocation = true)) },
+                    if (removeLocation) FilterChip(
+                        selected = stageLocation || stageAll,
+                        enabled = !stageAll,
+                        onClick = { stageLocation = !stageLocation },
                         label = { Text(stringResource(R.string.meta_remove_location)) },
-                        leadingIcon = { Icon(Icons.Default.LocationOff, contentDescription = null, modifier = Modifier.size(18.dp)) }
+                        leadingIcon = { Icon(Icons.Default.LocationOff, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                        modifier = Modifier.testTag(FILE_INFO_STAGE_LOCATION_TAG)
                     )
-                    if (removePersonal) AssistChip(
-                        onClick = { onSave(MetadataEdit(removePersonal = true)) },
+                    if (removePersonal) FilterChip(
+                        selected = stagePersonal || stageAll,
+                        enabled = !stageAll,
+                        onClick = { stagePersonal = !stagePersonal },
                         label = { Text(stringResource(R.string.meta_remove_personal)) },
-                        leadingIcon = { Icon(Icons.Default.PersonOff, contentDescription = null, modifier = Modifier.size(18.dp)) }
+                        leadingIcon = { Icon(Icons.Default.PersonOff, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                        modifier = Modifier.testTag(FILE_INFO_STAGE_PERSONAL_TAG)
                     )
-                    if (abilities.canRemoveAll) AssistChip(
-                        onClick = { onSave(MetadataEdit(removeAll = true)) },
+                    // Remove all is the destructive one: red outline and text, red fill when chosen.
+                    if (abilities.canRemoveAll) FilterChip(
+                        selected = stageAll,
+                        onClick = { stageAll = !stageAll },
                         label = { Text(stringResource(R.string.meta_remove_all)) },
-                        leadingIcon = { Icon(Icons.Default.DeleteSweep, contentDescription = null, modifier = Modifier.size(18.dp)) }
+                        leadingIcon = { Icon(Icons.Default.DeleteSweep, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            labelColor = MaterialTheme.colorScheme.error,
+                            iconColor = MaterialTheme.colorScheme.error,
+                            selectedContainerColor = MaterialTheme.colorScheme.errorContainer,
+                            selectedLabelColor = MaterialTheme.colorScheme.onErrorContainer,
+                            selectedLeadingIconColor = MaterialTheme.colorScheme.onErrorContainer
+                        ),
+                        border = FilterChipDefaults.filterChipBorder(
+                            enabled = true, selected = stageAll,
+                            borderColor = MaterialTheme.colorScheme.error, selectedBorderColor = MaterialTheme.colorScheme.error
+                        ),
+                        modifier = Modifier.testTag(FILE_INFO_STAGE_ALL_TAG)
                     )
                 }
-                ToolHint(stringResource(R.string.meta_privacy_hint))
+                ToolHint(stringResource(R.string.r7_meta_privacy_hint))
             }
         }
 
@@ -185,6 +261,7 @@ internal fun FileInfoScreen(
                     // While searching, every match shows.
                     foldable = query.isBlank(),
                     pending = pending,
+                    removals = removals,
                     showLocks = abilities.canEdit,
                     onEdit = { editing = it.id }
                 )
@@ -199,6 +276,25 @@ internal fun FileInfoScreen(
             ToolHint(stringResource(R.string.meta_export_hint, meta.fields.size))
         }
         ToolHint(stringResource(R.string.meta_formats_note, FileFormat.knownExtensionCount))
+    }
+
+    if (confirming) {
+        // "Remove 7 fields?" with the count before and after, so the person sees how much goes before anything is written.
+        val before = meta.fields.count { it.value.isNotEmpty() }
+        val gone = removals.size
+        DecisionSheet(
+            title = pluralStringResource(R.plurals.r7_meta_remove_title, gone, gone),
+            body = stringResource(R.string.r7_meta_before_after, before, (before - gone).coerceAtLeast(0)) + " " +
+                stringResource(R.string.r7_meta_original_kept),
+            actions = listOf(
+                DecisionAction(stringResource(R.string.r7_meta_remove_confirm), DecisionStyle.DESTRUCTIVE_FILLED, FILE_INFO_CONFIRM_TAG) {
+                    confirming = false
+                    onSave(stagedEdit(pending, stage))
+                },
+                DecisionAction(stringResource(R.string.tools_form_keep_editing)) { confirming = false }
+            ),
+            onDismiss = { confirming = false }
+        )
     }
 
     editing?.let { fieldId ->
@@ -267,6 +363,7 @@ private fun FieldGroup(
     rows: List<MetaField>,
     foldable: Boolean,
     pending: Map<String, String>,
+    removals: Set<String>,
     showLocks: Boolean,
     onEdit: (MetaField) -> Unit,
 ) {
@@ -278,7 +375,7 @@ private fun FieldGroup(
             Column {
                 visible.forEachIndexed { i, field ->
                     if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                    FieldRow(field, pending[field.id], showLocks, onEdit)
+                    FieldRow(field, pending[field.id], field.id in removals, showLocks, onEdit)
                 }
                 if (foldable && rows.size > FOLDED_ROWS) {
                     TextButton(onClick = { open = !open }, modifier = Modifier.padding(horizontal = 4.dp)) {
@@ -295,7 +392,7 @@ private fun FieldGroup(
 private fun fieldName(field: MetaField): String = if (field.label != 0) stringResource(field.label) else field.name
 
 @Composable
-private fun FieldRow(field: MetaField, pendingValue: String?, showLocks: Boolean, onEdit: (MetaField) -> Unit) {
+private fun FieldRow(field: MetaField, pendingValue: String?, removing: Boolean, showLocks: Boolean, onEdit: (MetaField) -> Unit) {
     val changed = pendingValue != null
     val value = pendingValue ?: field.value
     val readOnly = stringResource(R.string.meta_read_only)
@@ -329,7 +426,10 @@ private fun FieldRow(field: MetaField, pendingValue: String?, showLocks: Boolean
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = if (changed) FontWeight.SemiBold else FontWeight.Normal,
+                // T4: a staged privacy action strikes the row through in red until it is saved or undone.
+                textDecoration = if (removing) TextDecoration.LineThrough else null,
                 color = when {
+                    removing -> MaterialTheme.colorScheme.error
                     changed -> MaterialTheme.colorScheme.primary
                     value.isEmpty() -> MaterialTheme.colorScheme.outline
                     else -> MaterialTheme.colorScheme.onSurface

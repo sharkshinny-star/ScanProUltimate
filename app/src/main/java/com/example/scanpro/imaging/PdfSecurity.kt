@@ -7,8 +7,17 @@ import java.io.File
 import com.example.scanpro.R
 import com.example.scanpro.core.text.UserFacingPluralException
 import com.example.scanpro.core.text.userError
+import com.example.scanpro.core.text.userRequire
 import com.tom_roush.pdfbox.io.MemoryUsageSetting
 import com.tom_roush.pdfbox.pdmodel.encryption.InvalidPasswordException
+
+/**
+ * T8: how Protect locks a file. [openPassword]: needed to open it; [permissionsPassword]: set to restrict printing,
+ * copying and editing (an owner password). At least one is set; with both they must differ.
+ */
+data class ProtectRequest(val openPassword: String? = null, val permissionsPassword: String? = null) {
+    override fun toString() = "ProtectRequest(open=${openPassword != null}, restrict=${permissionsPassword != null})"
+}
 
 object PdfSecurity {
     /**
@@ -18,20 +27,36 @@ object PdfSecurity {
     const val MIN_PASSWORD_LENGTH = 8
 
     /** Writes [destination] encrypted with [password] and returns its page count, so callers need not reopen it. */
-    fun protect(source: File, destination: File, password: String, enforceMinimum: Boolean = true): Int {
+    fun protect(source: File, destination: File, password: String, enforceMinimum: Boolean = true): Int =
+        protect(source, destination, ProtectRequest(openPassword = password), enforceMinimum)
+
+    /**
+     * T8: writes [destination] protected as [request] asks and returns its page count.
+     *
+     * - A password to open only: that password is also the owner password, so whoever has it can print, copy, edit and
+     *   fill the file (a random owner password would make the restrictions impossible for the user to lift later).
+     * - Restrictions only: the file opens without a password; printing, copying, editing, commenting, form filling and
+     *   page assembly are denied, and the permissions password lifts them.
+     * - Both: the open password opens the file with those restrictions; the (different) permissions password lifts them.
+     */
+    fun protect(source: File, destination: File, request: ProtectRequest, enforceMinimum: Boolean = true): Int {
+        val open = request.openPassword
+        val owner = request.permissionsPassword
+        require(open != null || owner != null) { "Nothing to protect with" }
         // Re-protecting a result with the password the user already typed to open the file must not refuse a short one.
-        if (enforceMinimum && password.length < MIN_PASSWORD_LENGTH) throw UserFacingPluralException(R.plurals.err_pdf_password_too_short, MIN_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH)
+        if (enforceMinimum && listOfNotNull(open, owner).any { it.length < MIN_PASSWORD_LENGTH }) {
+            throw UserFacingPluralException(R.plurals.err_pdf_password_too_short, MIN_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH)
+        }
+        // With both, the same word for both would open the file with every right: the restrictions would mean nothing.
+        userRequire(open == null || owner == null || open != owner, R.string.r7_protect_err_same_passwords)
         destination.parentFile?.mkdirs()
         // AES-256 first; a device whose crypto provider rejects it still gets AES-128 rather than a failure.
         var failure: Exception? = null
         for (keyLength in intArrayOf(256, 128)) {
             try {
                 PDDocument.load(source, SCRATCH()).use { document ->
-                    // The screen promises a password to open the file and nothing else, so whoever has the
-                    // password can print, copy, edit and fill it. The same password is the owner password:
-                    // a random one would make the restrictions impossible for the user to lift later.
-                    val permissions = AccessPermission()
-                    val policy = StandardProtectionPolicy(password, password, permissions).apply {
+                    val permissions = if (owner == null) AccessPermission() else restrictedPermissions()
+                    val policy = StandardProtectionPolicy(owner ?: open, open ?: "", permissions).apply {
                         encryptionKeyLength = keyLength
                         isPreferAES = true
                     }
@@ -47,6 +72,19 @@ object PdfSecurity {
         // The library's own message is English parser text, so the user gets the plain translated reason and the
         // detail stays in the cause.
         userError(R.string.err_could_not_protect_pdf_unsupported, cause = failure)
+    }
+
+    /** Opens, but cannot be printed, copied or edited: every right off, except reading with assistive technology. */
+    private fun restrictedPermissions() = AccessPermission().apply {
+        setCanPrint(false)
+        setCanPrintFaithful(false)
+        setCanExtractContent(false)
+        setCanModify(false)
+        setCanModifyAnnotations(false)
+        setCanFillInForm(false)
+        setCanAssembleDocument(false)
+        // Screen readers may still read the text aloud (accessibility is not a way to copy the file).
+        setCanExtractForAccessibility(true)
     }
 
     /**

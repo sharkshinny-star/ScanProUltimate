@@ -29,7 +29,6 @@
     <string name="meta_group_video">വീഡിയോ</string>
     <string name="meta_is_location">ലൊക്കേഷൻ</string>
     <string name="meta_is_personal">വ്യക്തിഗത വിവരം</string>
-    <string name="meta_privacy_hint">ഓരോന്നും ഉടൻ ഒരു പകർപ്പ് ഉണ്ടാക്കുന്നു; ഒറിജിനൽ അതേപടി നിൽക്കും. ചിത്രം, ടെക്സ്റ്റ് അല്ലെങ്കിൽ ശബ്ദം മാറില്ല.</string>
     <string name="meta_progress_exporting">വിശദാംശങ്ങൾ എക്സ്പോർട്ട് ചെയ്യുന്നു…</string>
     <string name="meta_progress_reading">ഫയലിന്റെ വിശദാംശങ്ങൾ വായിക്കുന്നു…</string>
     <string name="meta_progress_saving">ഒരു പകർപ്പ് സേവ് ചെയ്യുന്നു…</string>

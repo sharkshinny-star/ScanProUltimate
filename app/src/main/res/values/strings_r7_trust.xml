@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- R7-a (T4, T8, T24, H12): trust, privacy and backup. -->
+<resources>
+    <string name="r7_protect_err_same_passwords">Use a different password for permissions than for opening.</string>
+    <string name="r7_protect_option_open">Needs a password to open</string>
+    <string name="r7_protect_option_open_example">Nobody can see the pages without it.</string>
+    <string name="r7_protect_option_restrict">Opens, but can\'t be printed, copied or edited</string>
+    <string name="r7_protect_option_restrict_example">Anyone can read it; a permissions password lifts the limits.</string>
+    <string name="r7_protect_permissions_label">Permissions password</string>
+    <string name="r7_protect_permissions_confirm">Confirm permissions password</string>
+    <string name="r7_protect_choose_one">Choose at least one.</string>
+    <string name="r7_protect_restrict_note">Most PDF apps respect these limits, but some ignore them. For real privacy, also choose a password to open.</string>
+    <string name="r7_sanitise_example">%1$s: %2$s</string>
+    <string name="r7_meta_privacy_hint">Tap to mark what goes; tap again to keep it. Nothing changes until you save a copy, and the original stays as it is.</string>
+    <string name="r7_meta_before_after">Before: %1$d details. After: %2$d.</string>
+    <string name="r7_meta_original_kept">A copy is saved; the original stays as it is.</string>
+    <string name="r7_meta_remove_confirm">Remove and save a copy</string>
+    <string name="r7_restore_err_summary_file">This file is the backup\'s summary. To restore, choose the whole backup folder.</string>
+    <string name="r7_restore_err_no_backup">There is no ScanPro backup in this folder.</string>
+    <string name="r7_restore_reading">Reading the backup…</string>
+    <string name="r7_restore_folder_password_message">Enter the password the backup was made with. The backup is read first; nothing is restored until you say so.</string>
+    <string name="r7_restore_what_title">What do you want to restore?</string>
+    <string name="r7_restore_what_folder">A whole backup folder</string>
+    <string name="r7_restore_what_file">One backup file</string>
+    <string name="r7_restore_summary_old_body">This backup was made by an older version and has no summary. You\'ll see what was restored when it\'s done.</string>
+    <string name="r7_restore_summary_no_duplicates">None of them are in your library yet.</string>
+    <string name="r7_restore_skip">Skip duplicates</string>
+    <string name="r7_restore_skip_example">Documents already here stay as they are.</string>
+    <string name="r7_restore_replace">Replace</string>
+    <string name="r7_restore_replace_example">The backup\'s copy is used; the one here goes to the Recycle bin.</string>
+    <plurals name="r7_sanitise_action_count">
+        <item quantity="one">Remove %1$d item</item>
+        <item quantity="other">Remove %1$d items</item>
+    </plurals>
+    <plurals name="r7_meta_remove_title">
+        <item quantity="one">Remove %1$d field?</item>
+        <item quantity="other">Remove %1$d fields?</item>
+    </plurals>
+    <plurals name="r7_restore_done_restored">
+        <item quantity="one">Restored %1$d document.</item>
+        <item quantity="other">Restored %1$d documents.</item>
+    </plurals>
+    <plurals name="r7_restore_done_replaced">
+        <item quantity="one">%1$d replaced (the old copy is in the Recycle bin).</item>
+        <item quantity="other">%1$d replaced (the old copies are in the Recycle bin).</item>
+    </plurals>
+    <plurals name="r7_restore_done_skipped">
+        <item quantity="one">%1$d was already in your library and was skipped.</item>
+        <item quantity="other">%1$d were already in your library and were skipped.</item>
+    </plurals>
+    <plurals name="r7_restore_done_failed">
+        <item quantity="one">%1$d file could not be read.</item>
+        <item quantity="other">%1$d files could not be read.</item>
+    </plurals>
+    <plurals name="r7_backup_size_line">
+        <item quantity="one">%1$d document, about %2$s</item>
+        <item quantity="other">%1$d documents, about %2$s</item>
+    </plurals>
+    <plurals name="r7_restore_summary_title">
+        <item quantity="one">Restore %1$d document (%2$s) from %3$s</item>
+        <item quantity="other">Restore %1$d documents (%2$s) from %3$s</item>
+    </plurals>
+    <plurals name="r7_restore_summary_title_old">
+        <item quantity="one">Restore %1$d backup file (%2$s)</item>
+        <item quantity="other">Restore %1$d backup files (%2$s)</item>
+    </plurals>
+    <plurals name="r7_restore_summary_duplicates">
+        <item quantity="one">%1$d of them is already in your library.</item>
+        <item quantity="other">%1$d of them are already in your library.</item>
+    </plurals>
+</resources>

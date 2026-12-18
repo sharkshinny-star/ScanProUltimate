@@ -206,7 +206,12 @@ internal class DocumentExporter(
         val alreadyDone: Set<String> = if (resumed != null) resume?.done.orEmpty() else emptySet()
         // Only the ids up front: loading every document first would hold all pages with their recognised text and word
         // positions in memory at once. Each one is read when its turn comes and released after it is written.
-        val ids = db.loadSummaries().map { it.id }
+        val summaries = db.loadSummaries()
+        val ids = summaries.map { it.id }
+        // H12: what the run holds, for the summary package written last.
+        val inBackup = ArrayList<EncryptedDocumentPackage.BackupIndexEntry>()
+        val byId = summaries.associateBy { it.id }
+        fun listed(id: String) { byId[id]?.let { inBackup += EncryptedDocumentPackage.BackupIndexEntry(it.title, it.createdAt, it.pageCount) } }
         // One key for the whole run: deriving it per document cost about a second each (see prepareKey).
         val key = password.toCharArray().let { chars ->
             try { EncryptedDocumentPackage.prepareKey(chars) } finally { chars.fill('\u0000') }
@@ -221,6 +226,7 @@ internal class DocumentExporter(
         var skipped = tooLarge
         ids.forEachIndexed { index, id ->
             if (id in alreadyDone) {
+                listed(id)
                 onProgress(index + 1, total)
                 return@forEachIndexed
             }
@@ -246,6 +252,7 @@ internal class DocumentExporter(
                 }
                 copyIntoFolder(temp, parent, "${safeName(doc.title)}_$stamp.scanpro", resume)
                 written++
+                inBackup += EncryptedDocumentPackage.BackupIndexEntry(doc.title, doc.createdAt, doc.pages.size)
                 // Only once the package is whole in the folder: a document that was being written at a stop is written again.
                 resume?.finished(id)
             } finally {
@@ -316,6 +323,22 @@ internal class DocumentExporter(
             }
             onProgress(total, total)
         }
+        // H12: the summary goes last, once everything it lists is in the folder. It is a help for the restore, not part
+        // of the backup's content: if it cannot be written the backup is still whole (a restore then counts afterwards).
+        if (inBackup.isNotEmpty()) {
+            val temp = File(context.cacheDir, "backup_${UUID.randomUUID()}.scanpro")
+            try {
+                val index = EncryptedDocumentPackage.BackupIndex(now(), inBackup, toolResults, folders)
+                encryptedPackages.exportBackupIndex(index, key, temp)
+                copyIntoFolder(temp, parent, "$BACKUP_INDEX_PREFIX$stamp.scanpro", resume)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                if (isOutOfSpace(error)) throw error
+            } finally {
+                temp.delete()
+            }
+        }
         BackupOutcome(written, skipped, toolResults, folders)
     }
 
@@ -380,6 +403,12 @@ interface BackupResume {
  * Back up all: documents written, and those skipped because their pages could not be read (or, U32, tool results that
  * could not be packed); [toolResults] is how many files the tools had made went in too.
  */
+/**
+ * H12: the name the backup summary starts with in the backup folder. Not translated: a restore finds the summary by
+ * this name, whatever language the phone was in when the backup was made.
+ */
+const val BACKUP_INDEX_PREFIX = "ScanPro backup summary_"
+
 data class BackupOutcome(val written: Int, val skipped: Int, val toolResults: Int = 0, val folders: Int = 0)
 
 /** Largest set of tool results put in one package: a restore stages about four times a package in the cache. */

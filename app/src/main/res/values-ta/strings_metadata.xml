@@ -29,7 +29,6 @@
     <string name="meta_group_video">வீடியோ</string>
     <string name="meta_is_location">இருப்பிடம்</string>
     <string name="meta_is_personal">தனிப்பட்ட விவரம்</string>
-    <string name="meta_privacy_hint">ஒவ்வொன்றும் உடனே ஒரு நகலை உருவாக்கும்; அசல் அப்படியே இருக்கும். படம், உரை அல்லது ஒலி மாறாது.</string>
     <string name="meta_progress_exporting">விவரங்களை ஏற்றுமதி செய்கிறது…</string>
     <string name="meta_progress_reading">கோப்பின் விவரங்களைப் படிக்கிறது…</string>
     <string name="meta_progress_saving">நகலைச் சேமிக்கிறது…</string>

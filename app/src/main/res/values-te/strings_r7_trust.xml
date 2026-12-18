@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- R7-a (T4, T8, T24, H12): trust, privacy and backup. -->
+<resources>
+    <string name="r7_protect_err_same_passwords">అనుమతుల కోసం తెరిచే పాస్‌వర్డ్ కాకుండా వేరే పాస్‌వర్డ్ వాడండి.</string>
+    <string name="r7_protect_option_open">తెరవడానికి పాస్‌వర్డ్ అవసరం</string>
+    <string name="r7_protect_option_open_example">అది లేకుండా ఎవరూ పేజీలను చూడలేరు.</string>
+    <string name="r7_protect_option_restrict">తెరుచుకుంటుంది, కానీ ప్రింట్, కాపీ లేదా సవరణ చేయలేరు</string>
+    <string name="r7_protect_option_restrict_example">ఎవరైనా చదవగలరు; అనుమతుల పాస్‌వర్డ్ పరిమితులను తొలగిస్తుంది.</string>
+    <string name="r7_protect_permissions_label">అనుమతుల పాస్‌వర్డ్</string>
+    <string name="r7_protect_permissions_confirm">అనుమతుల పాస్‌వర్డ్‌ను నిర్ధారించండి</string>
+    <string name="r7_protect_choose_one">కనీసం ఒకటి ఎంచుకోండి.</string>
+    <string name="r7_protect_restrict_note">చాలా PDF యాప్‌లు ఈ పరిమితులను పాటిస్తాయి, కొన్ని పట్టించుకోవు. నిజమైన గోప్యత కోసం తెరిచే పాస్‌వర్డ్ కూడా ఎంచుకోండి.</string>
+    <string name="r7_sanitise_example">%1$s: %2$s</string>
+    <string name="r7_meta_privacy_hint">తీసివేయాల్సిన వాటిని గుర్తించడానికి నొక్కండి; ఉంచడానికి మళ్లీ నొక్కండి. కాపీ సేవ్ చేసే వరకు ఏదీ మారదు, అసలు ఫైల్ అలాగే ఉంటుంది.</string>
+    <string name="r7_meta_before_after">ముందు: %1$d వివరాలు. తర్వాత: %2$d.</string>
+    <string name="r7_meta_original_kept">ఒక కాపీ సేవ్ అవుతుంది; అసలు ఫైల్ అలాగే ఉంటుంది.</string>
+    <string name="r7_meta_remove_confirm">తీసివేసి కాపీ సేవ్ చేయండి</string>
+    <string name="r7_restore_err_summary_file">ఈ ఫైల్ బ్యాకప్ సారాంశం. పునరుద్ధరించడానికి మొత్తం బ్యాకప్ ఫోల్డర్‌ను ఎంచుకోండి.</string>
+    <string name="r7_restore_err_no_backup">ఈ ఫోల్డర్‌లో ScanPro బ్యాకప్ లేదు.</string>
+    <string name="r7_restore_reading">బ్యాకప్ చదువుతోంది…</string>
+    <string name="r7_restore_folder_password_message">బ్యాకప్ చేసినప్పటి పాస్‌వర్డ్ నమోదు చేయండి. ముందు బ్యాకప్ చదువుతాం; మీరు చెప్పే వరకు ఏదీ పునరుద్ధరించబడదు.</string>
+    <string name="r7_restore_what_title">మీరు ఏమి పునరుద్ధరించాలనుకుంటున్నారు?</string>
+    <string name="r7_restore_what_folder">మొత్తం బ్యాకప్ ఫోల్డర్</string>
+    <string name="r7_restore_what_file">ఒక బ్యాకప్ ఫైల్</string>
+    <string name="r7_restore_summary_old_body">ఈ బ్యాకప్ పాత వెర్షన్‌తో చేసినది, దీనికి సారాంశం లేదు. పూర్తయ్యాక ఏమి పునరుద్ధరించబడిందో చూపిస్తాం.</string>
+    <string name="r7_restore_summary_no_duplicates">వీటిలో ఏదీ ఇంకా మీ లైబ్రరీలో లేదు.</string>
+    <string name="r7_restore_skip">నకిలీలను వదిలేయండి</string>
+    <string name="r7_restore_skip_example">ఇప్పటికే ఉన్న పత్రాలు అలాగే ఉంటాయి.</string>
+    <string name="r7_restore_replace">మార్చండి</string>
+    <string name="r7_restore_replace_example">బ్యాకప్ కాపీ వాడబడుతుంది; ఇక్కడ ఉన్నది రీసైకిల్ బిన్‌కి వెళ్తుంది.</string>
+    <plurals name="r7_sanitise_action_count">
+        <item quantity="one">%1$d అంశాన్ని తీసివేయండి</item>
+        <item quantity="other">%1$d అంశాలను తీసివేయండి</item>
+    </plurals>
+    <plurals name="r7_meta_remove_title">
+        <item quantity="one">%1$d ఫీల్డ్‌ను తీసివేయాలా?</item>
+        <item quantity="other">%1$d ఫీల్డ్‌లను తీసివేయాలా?</item>
+    </plurals>
+    <plurals name="r7_restore_done_restored">
+        <item quantity="one">%1$d పత్రం పునరుద్ధరించబడింది.</item>
+        <item quantity="other">%1$d పత్రాలు పునరుద్ధరించబడ్డాయి.</item>
+    </plurals>
+    <plurals name="r7_restore_done_replaced">
+        <item quantity="one">%1$d మార్చబడింది (పాత కాపీ రీసైకిల్ బిన్‌లో ఉంది).</item>
+        <item quantity="other">%1$d మార్చబడ్డాయి (పాత కాపీలు రీసైకిల్ బిన్‌లో ఉన్నాయి).</item>
+    </plurals>
+    <plurals name="r7_restore_done_skipped">
+        <item quantity="one">%1$d ఇప్పటికే లైబ్రరీలో ఉంది, వదిలేశాం.</item>
+        <item quantity="other">%1$d ఇప్పటికే లైబ్రరీలో ఉన్నాయి, వదిలేశాం.</item>
+    </plurals>
+    <plurals name="r7_restore_done_failed">
+        <item quantity="one">%1$d ఫైల్ చదవలేకపోయాం.</item>
+        <item quantity="other">%1$d ఫైళ్లు చదవలేకపోయాం.</item>
+    </plurals>
+    <plurals name="r7_backup_size_line">
+        <item quantity="one">%1$d పత్రం, సుమారు %2$s</item>
+        <item quantity="other">%1$d పత్రాలు, సుమారు %2$s</item>
+    </plurals>
+    <plurals name="r7_restore_summary_title">
+        <item quantity="one">%3$s నాటి %1$d పత్రాన్ని (%2$s) పునరుద్ధరించాలా</item>
+        <item quantity="other">%3$s నాటి %1$d పత్రాలను (%2$s) పునరుద్ధరించాలా</item>
+    </plurals>
+    <plurals name="r7_restore_summary_title_old">
+        <item quantity="one">%1$d బ్యాకప్ ఫైల్‌ను (%2$s) పునరుద్ధరించండి</item>
+        <item quantity="other">%1$d బ్యాకప్ ఫైళ్లను (%2$s) పునరుద్ధరించండి</item>
+    </plurals>
+    <plurals name="r7_restore_summary_duplicates">
+        <item quantity="one">వీటిలో %1$d ఇప్పటికే మీ లైబ్రరీలో ఉంది.</item>
+        <item quantity="other">వీటిలో %1$d ఇప్పటికే మీ లైబ్రరీలో ఉన్నాయి.</item>
+    </plurals>
+</resources>

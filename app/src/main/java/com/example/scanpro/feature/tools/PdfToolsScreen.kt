@@ -1210,6 +1210,11 @@ fun PdfToolsScreen(
                     // The same file, now in Unlock: once unlocked, the copy can be protected with a new password.
                     onUnlockInstead = if (isProtect) ({ ui.selectedTool = "unlock" }) else null,
                     onDismiss = { ui.showPasswordDialog = false; viewModel.clearWrongPassword(); ui.backToStartPage() },
+                    onConfirmProtect = if (isProtect) ({ request ->
+                        ui.showPasswordDialog = false
+                        viewModel.clearWrongPassword()
+                        viewModel.protect(uri, request)
+                    }) else null,
                     onConfirm = { pwd ->
                         ui.showPasswordDialog = false
                         viewModel.clearWrongPassword()

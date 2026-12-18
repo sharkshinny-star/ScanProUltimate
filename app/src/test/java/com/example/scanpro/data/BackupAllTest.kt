@@ -27,6 +27,8 @@ import org.robolectric.Robolectric
 class FakeTreeProvider : ContentProvider() {
     lateinit var dir: File
     val files = LinkedHashMap<String, String>()
+    /** The packages the backup wrote, without its summary (H12), which the tests of the packages themselves leave out. */
+    val packages: Map<String, String> get() = files.filterValues { !it.startsWith(BACKUP_INDEX_PREFIX) }
     var refuseCreate = false
     var failOpenFor: (String) -> Boolean = { false }
     private var counter = 0
@@ -98,10 +100,10 @@ class BackupAllTest : RepositoryTestBase() {
 
         assertEquals(BackupOutcome(written = 2, skipped = 0), written)
         assertEquals(listOf(1 to 2, 2 to 2), progress)
-        assertEquals(2, folder.files.size)
-        assertTrue(folder.files.values.all { it.endsWith(".scanpro") })
-        assertEquals(setOf("First", "Second"), folder.files.keys.map(::titleOf).toSet())
-        assertTrue(folder.files.values.none { it.startsWith("Gone") })
+        assertEquals(2, folder.packages.size)
+        assertTrue(folder.packages.values.all { it.endsWith(".scanpro") })
+        assertEquals(setOf("First", "Second"), folder.packages.keys.map(::titleOf).toSet())
+        assertTrue(folder.packages.values.none { it.startsWith("Gone") })
         assertTrue(cacheLeftovers().isEmpty())
         assertNotNull(first); assertNotNull(second)
     }
@@ -117,7 +119,7 @@ class BackupAllTest : RepositoryTestBase() {
         val outcome = repository.backupAll(tree, password)
 
         assertEquals(BackupOutcome(written = 2, skipped = 1), outcome)
-        assertEquals(setOf("Fallback", "Fine"), folder.files.keys.map(::titleOf).toSet())
+        assertEquals(setOf("Fallback", "Fine"), folder.packages.keys.map(::titleOf).toSet())
         assertTrue(cacheLeftovers().isEmpty())
     }
 
