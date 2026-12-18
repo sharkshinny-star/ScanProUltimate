@@ -264,7 +264,13 @@ class AppViewModel @Inject constructor(
     fun markUnlocked() { _sessionUnlocked.value = true; relockClock.unlocked() }
 
     /** The app was left; [ownLaunch] when for an activity it had just started itself (picker, share, settings: L1). */
-    fun onAppStopped(nowMs: Long, ownLaunch: Boolean = false) = relockClock.stopped(nowMs, ownLaunch)
+    fun onAppStopped(nowMs: Long, ownLaunch: Boolean = false) {
+        lastStopMs = nowMs
+        relockClock.stopped(nowMs, ownLaunch)
+    }
+
+    /** When the app was last left, for locked folders, which never take the own-trip exemption (review round 6, finding 2). */
+    private var lastStopMs = -1L
 
     /** L1: the activity stops only to be recreated for a configuration change; that is not a leave. */
     fun onStoppedForConfigurationChange() = relockClock.stoppedForConfiguration()
@@ -276,6 +282,9 @@ class AppViewModel @Inject constructor(
     fun onAppStarted(nowMs: Long, timeoutMs: Long = appLockAfter.value.ms) {
         if (relockClock.started(nowMs, relockTimeoutMs(appLockEnabled.value, timeoutMs))) {
             _sessionUnlocked.value = false
+            folderLock.relockAll()
+        } else if (lastStopMs >= 0 && nowMs - lastStopMs > relockTimeoutMs(appLockEnabled.value, timeoutMs)) {
+            // Away longer than the folder timeout (an own trip that the app lock let pass): folders still lock.
             folderLock.relockAll()
         }
     }

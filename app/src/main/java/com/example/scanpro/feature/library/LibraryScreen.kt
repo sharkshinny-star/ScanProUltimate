@@ -858,7 +858,7 @@ internal fun LibraryScreen(
                                             // A control label in fixed chrome: capped at 130 % so "Made with tools" is not cut at 200 %.
                                             style = MaterialTheme.typography.labelLarge.cappedFontScale(),
                                             maxLines = 2,
-                                            minScale = 0.5f,
+                                            minScale = 0.6f,
                                             textAlign = androidx.compose.ui.text.style.TextAlign.Center
                                         )
                                     }

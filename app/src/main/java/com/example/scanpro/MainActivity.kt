@@ -641,7 +641,10 @@ class MainActivity : FragmentActivity() {
         val now = SystemClock.elapsedRealtime()
         // L1: a recreation for a configuration change, or a trip to an activity this app just started (picker, share
         // sheet, settings, permission dialog), is not a leave; Home, Recents and screen off still are.
-        val ownTrip = ownLaunches.stopIsOwnTrip(now)
+        // A screen turned off during a translucent launch (permission dialog, share sheet) can reach us before this stop;
+        // a screen that is off now is never an own trip (review round 6, finding 1).
+        val interactive = (getSystemService(POWER_SERVICE) as? android.os.PowerManager)?.isInteractive ?: true
+        val ownTrip = ownLaunches.stopIsOwnTrip(now) && interactive
         if (isChangingConfigurations) viewModel.onStoppedForConfigurationChange()
         else viewModel.onAppStopped(now, ownLaunch = ownTrip)
         notifications.appVisible = false
