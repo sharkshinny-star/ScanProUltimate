@@ -26,4 +26,10 @@
     </plurals>
     <string name="orgp_new">కొత్త</string>
     <string name="orgp_restore_short">తిరిగి ఉంచు</string>
+    <string name="orgp_place_title">కొత్త పేజీలను ఉంచండి</string>
+    <string name="orgp_place_hint">కొత్త పేజీలు చివరి పేజీ తర్వాత చేరతాయి. వాటిని మొదట, చివర లేదా ఒక పేజీ తర్వాత ఉంచండి, లేదా ప్రతి పేజీని జరపండి; తర్వాత ఫలితం చూసి సేవ్ చేయండి.</string>
+    <string name="orgp_place_start">మొదట</string>
+    <string name="orgp_place_after">పేజీ తర్వాత…</string>
+    <string name="orgp_place_end">చివర</string>
+    <string name="orgp_save_with_new">PDF సేవ్ చేయండి (%1$d పేజీలు, %2$d కొత్తవి)</string>
 </resources>

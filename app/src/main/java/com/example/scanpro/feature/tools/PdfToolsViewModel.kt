@@ -1098,7 +1098,7 @@ class PdfToolsViewModel @Inject constructor(
      * exist nowhere else, so the session is marked as an unsaved scan before the run starts (the saved-state copy is
      * gone by then, and a killed process never reaches the catch below); only once the PDF is written is it removed.
      */
-    fun addScanToPdf(baseUri: Uri, scan: ToolScanPages) {
+    fun addScanToPdf(baseUri: Uri, scan: ToolScanPages, order: List<PageSpec>? = null) {
         if (job?.isActive == true) {
             keepScanUnsaved(scan)
             return
@@ -1107,22 +1107,8 @@ class PdfToolsViewModel @Inject constructor(
             withContext(NonCancellable + Dispatchers.IO) { ImportScanWorker.keepUnsaved(scan.toImportRequest(), null) }
             val dir = File(context.cacheDir, "add_scan_pages_${UUID.randomUUID()}").apply { mkdirs() }
             try {
-                val pages = scan.uris.mapIndexed { index, uri ->
-                    currentCoroutineContext().ensureActive()
-                    report(index + 1, scan.uris.size, context.getString(R.string.msg_tools_adding_scan))
-                    val source = uri.takeIf { it.scheme == "file" }?.path?.let(::File)?.takeIf { it.isFile }
-                        ?: PdfToolsEngine.copyUriToTemp(context, uri, "page_$index.jpg").let { temp -> File(dir, temp.name).takeIf { temp.renameTo(it) } ?: temp }
-                    val drawn = File(dir, "scan_${index.toString().padStart(3, '0')}.jpg")
-                    ImageProcessor.renderPage(
-                        source, drawn,
-                        scan.filters.getOrNull(index) ?: PageFilter.ORIGINAL,
-                        0,
-                        scan.crops.getOrNull(index) ?: CropQuad.DEFAULT,
-                        scan.adjustments.getOrNull(index)?.normalized() ?: PageAdjustments.DEFAULT
-                    )
-                    Uri.fromFile(drawn)
-                }
-                AddScanEngine.appendImages(context, baseUri, pages, named(baseUri, "with scan"), ::report)
+                val pages = drawScanPages(scan, dir, withProgress = true)
+                AddScanEngine.appendImages(context, baseUri, pages, named(baseUri, "with scan"), ::report, order)
                     .also { withContext(NonCancellable + Dispatchers.IO) { deleteScanSession(scan) } }
             } catch (error: Throwable) {
                 withContext(NonCancellable + Dispatchers.IO) {
@@ -1132,6 +1118,39 @@ class PdfToolsViewModel @Inject constructor(
             } finally {
                 withContext(NonCancellable + Dispatchers.IO) { dir.deleteRecursively() }
             }
+        }
+    }
+
+    /** The scanned pages drawn with the crop, filter and sliders chosen for each, as files in [dir] (for the placement preview and the save). */
+    private suspend fun drawScanPages(scan: ToolScanPages, dir: File, withProgress: Boolean = false): List<Uri> =
+        scan.uris.mapIndexed { index, uri ->
+            currentCoroutineContext().ensureActive()
+            if (withProgress) report(index + 1, scan.uris.size, context.getString(R.string.msg_tools_adding_scan))
+            val source = uri.takeIf { it.scheme == "file" }?.path?.let(::File)?.takeIf { it.isFile }
+                ?: PdfToolsEngine.copyUriToTemp(context, uri, "page_$index.jpg").let { temp -> File(dir, temp.name).takeIf { temp.renameTo(it) } ?: temp }
+            val drawn = File(dir, "scan_${index.toString().padStart(3, '0')}.jpg")
+            ImageProcessor.renderPage(
+                source, drawn,
+                scan.filters.getOrNull(index) ?: PageFilter.ORIGINAL,
+                0,
+                scan.crops.getOrNull(index) ?: CropQuad.DEFAULT,
+                scan.adjustments.getOrNull(index)?.normalized() ?: PageAdjustments.DEFAULT
+            )
+            Uri.fromFile(drawn)
+        }
+
+    /**
+     * Add scan to PDF, before the placement screen: keeps the photos as an unsaved scan (so closing the app now loses
+     * nothing) and draws them into a cache folder for the preview. Returns the folder and the pictures; the caller deletes the folder.
+     */
+    suspend fun prepareScanPlacement(scan: ToolScanPages): Pair<File, List<Uri>> = withContext(Dispatchers.IO) {
+        withContext(NonCancellable) { ImportScanWorker.keepUnsaved(scan.toImportRequest(), null) }
+        val dir = File(context.cacheDir, "add_scan_preview_${UUID.randomUUID()}").apply { mkdirs() }
+        try {
+            dir to drawScanPages(scan, dir)
+        } catch (error: Throwable) {
+            dir.deleteRecursively()
+            throw error
         }
     }
 

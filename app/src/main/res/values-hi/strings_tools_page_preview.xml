@@ -26,4 +26,10 @@
     </plurals>
     <string name="orgp_new">नया</string>
     <string name="orgp_restore_short">वापस लाएँ</string>
+    <string name="orgp_place_title">नए पेज कहाँ रखें</string>
+    <string name="orgp_place_hint">नए पेज आख़िरी पेज के बाद जुड़ते हैं। उन्हें शुरू में, अंत में या किसी पेज के बाद रखें, या हर पेज खिसकाएँ; फिर नतीजा जाँचकर सहेजें।</string>
+    <string name="orgp_place_start">शुरू में</string>
+    <string name="orgp_place_after">पेज के बाद…</string>
+    <string name="orgp_place_end">अंत में</string>
+    <string name="orgp_save_with_new">PDF सहेजें (%1$d पेज, %2$d नए)</string>
 </resources>

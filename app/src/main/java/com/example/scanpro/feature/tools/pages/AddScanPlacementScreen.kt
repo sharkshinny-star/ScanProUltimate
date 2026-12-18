@@ -1,0 +1,278 @@
+package com.example.scanpro.feature.tools.pages
+
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
+import androidx.collection.LruCache
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Undo
+import androidx.compose.material.icons.filled.VerticalAlignBottom
+import androidx.compose.material.icons.filled.VerticalAlignTop
+import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.example.scanpro.R
+import com.example.scanpro.core.designsystem.scenes.FileLoadingState
+import com.example.scanpro.feature.tools.ToolScanPages
+import com.example.scanpro.imaging.PageSpec
+import com.example.scanpro.imaging.PdfPreviewSession
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+
+/**
+ * The pages as arranged when the scanned pages are placed: the PDF's own pages (below [newFrom]) and the new ones
+ * (from [newFrom] up) in their current order, with the new pages together after the [after]-th of the PDF's own
+ * pages: 0 is the start, the PDF's page count the end. Removed pages stay where they are, still removed.
+ */
+internal fun placeNewPages(pages: List<ThumbnailPageModel>, newFrom: Int, after: Int): List<ThumbnailPageModel> {
+    val own = pages.filter { it.index < newFrom }
+    val added = pages.filter { it.index >= newFrom }
+    val at = after.coerceIn(0, own.size)
+    return own.take(at) + added + own.drop(at)
+}
+
+/** What a placement offers a page of the PDF: "after page n" counts only the PDF's own pages that are kept. */
+internal fun keptOwnPages(pages: List<ThumbnailPageModel>, newFrom: Int): List<ThumbnailPageModel> = pages.filter { it.index < newFrom && it.selected }
+
+/** The count for the Save button: pages in the file and how many of them are new. */
+internal fun newPageCount(pages: List<ThumbnailPageModel>, newFrom: Int): Int = pages.count { it.index >= newFrom && it.selected }
+
+/**
+ * Add scan to PDF, after scanning: the PDF's pages and the new ones (marked "New") in the shared preview, with quick
+ * placement (start, end, after a page), Move up and down, turn and remove per page, Undo, and the final Save, which
+ * writes the pages in this order. The photos are kept as an unsaved scan until then, and when the user leaves.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun AddScanPlacementScreen(
+    baseUri: Uri,
+    scan: ToolScanPages,
+    prepare: suspend (ToolScanPages) -> Pair<File, List<Uri>>,
+    onSave: (order: List<PageSpec>) -> Unit,
+    onCancel: () -> Unit
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var session by remember { mutableStateOf<PdfPreviewSession?>(null) }
+    var drawn by remember { mutableStateOf<List<Uri>?>(null) }
+    var failed by remember { mutableStateOf(false) }
+    val pages = remember { mutableStateListOf<ThumbnailPageModel>() }
+    val undoStack = remember { mutableStateListOf<List<ThumbnailPageModel>>() }
+    val snackbar = remember { SnackbarHostState() }
+    var newFrom by remember { mutableStateOf(0) }
+    var pickAfter by remember { mutableStateOf(false) }
+    var viewerId by remember { mutableStateOf<Int?>(null) }
+    val cache = remember { object : LruCache<Int, Bitmap>(24 * 1024 * 1024) { override fun sizeOf(key: Int, value: Bitmap) = value.byteCount } }
+
+    DisposableEffect(baseUri) {
+        var folder: File? = null
+        var opened: PdfPreviewSession? = null
+        val job = scope.launch {
+            try {
+                val preview = withContext(NonCancellable + Dispatchers.IO) { PdfPreviewSession.open(context, baseUri) }
+                opened = preview
+                val (dir, files) = prepare(scan)
+                folder = dir
+                session = preview
+                drawn = files
+                newFrom = preview.pageCount
+                // The new pages go after the last page, already kept; the user moves them from here.
+                pages.addAll((0 until preview.pageCount + files.size).map { ThumbnailPageModel(it) })
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                failed = true
+            }
+        }
+        onDispose {
+            job.cancel()
+            val toClose = opened
+            val toDelete = folder
+            session = null
+            Thread { toClose?.close(); toDelete?.deleteRecursively() }.start()
+        }
+    }
+
+    fun change(next: List<ThumbnailPageModel>) {
+        undoStack.add(pages.toList())
+        if (undoStack.size > 50) undoStack.removeAt(0)
+        pages.clear(); pages.addAll(next)
+    }
+    fun undo() {
+        val previous = undoStack.removeLastOrNull() ?: return
+        pages.clear(); pages.addAll(previous)
+    }
+    fun say(message: String, action: String? = null, onAction: () -> Unit = {}) {
+        scope.launch {
+            snackbar.currentSnackbarData?.dismiss()
+            if (snackbar.showSnackbar(message, actionLabel = action, duration = SnackbarDuration.Short) == SnackbarResult.ActionPerformed) onAction()
+        }
+    }
+    val undoLabel = stringResource(R.string.common_undo)
+    val render: suspend (Int, Int) -> Bitmap? = { index, width ->
+        if (index < newFrom) session?.render(index, width)
+        else drawn?.getOrNull(index - newFrom)?.path?.let { path ->
+            cache.get(index)?.takeIf { it.width >= width * 0.9f } ?: decodeScaled(path, width)?.also { cache.put(index, it) }
+        }
+    }
+    val edits = PageEdits(
+        capabilities = previewCapabilitiesFor("organize"),
+        onMove = { index, delta -> change(movePageBy("organize", pages.toList(), index, delta)) },
+        onTurn = { index, quarters -> change(turnPageBy(pages.toList(), index, quarters)) },
+        onRemove = { index ->
+            val number = resultOf("organize", pages).indexOfFirst { it.index == index } + 1
+            change(keepPage(pages.toList(), index, false))
+            val steps = undoStack.size
+            say(context.getString(R.string.orgp_removed_snackbar, number), undoLabel) { if (undoStack.size == steps) undo() }
+        }
+    )
+    val total = resultOf("organize", pages).size
+    val added = newPageCount(pages, newFrom)
+
+    Dialog(onDismissRequest = onCancel, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(Modifier.fillMaxSize()) {
+            Scaffold(
+                modifier = Modifier.statusBarsPadding().navigationBarsPadding(),
+                snackbarHost = { SnackbarHost(snackbar) },
+                topBar = {
+                    TopAppBar(
+                        title = { Text(stringResource(R.string.orgp_place_title), maxLines = 1) },
+                        navigationIcon = {
+                            IconButton(onClick = onCancel) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_close)) }
+                        },
+                        actions = {
+                            IconButton(onClick = ::undo, enabled = undoStack.isNotEmpty()) {
+                                Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = stringResource(R.string.common_undo))
+                            }
+                        }
+                    )
+                }
+            ) { inner ->
+                Column(Modifier.fillMaxSize().padding(inner)) {
+                    when {
+                        failed -> Text(stringResource(R.string.tools_organizer_open_failed), color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(24.dp))
+                        pages.isEmpty() -> FileLoadingState(stringResource(R.string.tools_organizer_opening), Modifier.fillMaxSize())
+                        else -> {
+                            Text(
+                                stringResource(R.string.orgp_place_hint),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                            )
+                            // Quick placement of the new pages as a group; each page can still be moved by itself below.
+                            Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                PlacementChip(Icons.Default.VerticalAlignTop, stringResource(R.string.orgp_place_start)) { change(placeNewPages(pages.toList(), newFrom, 0)) }
+                                PlacementChip(Icons.Default.MoreHoriz, stringResource(R.string.orgp_place_after)) { pickAfter = true }
+                                PlacementChip(Icons.Default.VerticalAlignBottom, stringResource(R.string.orgp_place_end)) { change(placeNewPages(pages.toList(), newFrom, Int.MAX_VALUE)) }
+                            }
+                            OrganizerPreviewPane(
+                                mode = "organize",
+                                pages = pages,
+                                render = render,
+                                edits = edits,
+                                onRestore = { index -> change(keepPage(pages.toList(), index, true)) },
+                                onOpen = { viewerId = it },
+                                saveLabel = stringResource(R.string.orgp_save_with_new, total, added),
+                                saveEnabled = total > 0,
+                                saveReason = if (total == 0) stringResource(R.string.orgp_empty) else null,
+                                reasonIsError = true,
+                                onSave = { onSave(pageSpecsOf("organize", pages)) },
+                                modifier = Modifier.weight(1f),
+                                isNew = { it >= newFrom }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if (pickAfter) {
+        val own = keptOwnPages(pages, newFrom)
+        AlertDialog(
+            onDismissRequest = { pickAfter = false },
+            title = { Text(stringResource(R.string.orgp_place_after)) },
+            text = {
+                LazyColumn(Modifier.heightIn(max = 360.dp)) {
+                    items(own, key = { it.index }) { page ->
+                        val position = own.indexOfFirst { it.index == page.index } + 1
+                        Text(
+                            stringResource(R.string.tools_page_number, position),
+                            style = MaterialTheme.typography.bodyLarge,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { pickAfter = false; change(placeNewPages(pages.toList(), newFrom, position)) }.padding(horizontal = 8.dp, vertical = 12.dp)
+                        )
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { pickAfter = false }) { Text(stringResource(R.string.common_cancel)) } }
+        )
+    }
+    viewerId?.let { id -> OrganizerPageViewer(resultOf("organize", pages), id, render, edits) { viewerId = null } }
+}
+
+@Composable
+private fun PlacementChip(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
+    FilterChip(
+        selected = false,
+        onClick = onClick,
+        label = { Text(label, maxLines = 1) },
+        leadingIcon = { Icon(icon, contentDescription = null, modifier = Modifier.padding(0.dp).heightIn(max = 18.dp)) }
+    )
+}
+
+/** A picture file decoded no wider than needed for [width] pixels. */
+private fun decodeScaled(path: String, width: Int): Bitmap? {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeFile(path, bounds)
+    if (bounds.outWidth <= 0) return null
+    var sample = 1
+    while (bounds.outWidth / (sample * 2) >= width) sample *= 2
+    return BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = sample })
+}

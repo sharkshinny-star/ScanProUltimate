@@ -24,7 +24,13 @@ object AddScanEngine {
         baseUri: Uri,
         images: List<Uri>,
         outputFile: File,
-        onProgress: (current: Int, total: Int, label: String) -> Unit = { _, _, _ -> }
+        onProgress: (current: Int, total: Int, label: String) -> Unit = { _, _, _ -> },
+        /**
+         * The pages in the order to write them, with a turn each: an index below the PDF's own page count is one of its
+         * pages, above that the scanned picture at (index - page count). Null: the PDF's pages, then the scan's.
+         * A page left out of the list is left out of the PDF.
+         */
+        order: List<PageSpec>? = null
     ): PdfToolResult = withContext(BackgroundWork.tools) {
         userRequire(images.isNotEmpty(), R.string.tools_err_no_images)
         outputFile.parentFile?.mkdirs()
@@ -40,8 +46,11 @@ object AddScanEngine {
             val scanned = PdfToolsEngine.loadPdf(scanFile).also { scan = it }
             InsertPagesEngine.requireWithinLimit(opened.numberOfPages, scanned.numberOfPages)
             with(PdfToolsEngine) {
-                for (page in opened.pages + scanned.pages) {
+                val all = opened.pages.toList() + scanned.pages.toList()
+                for (spec in order ?: all.indices.map { PageSpec(it) }) {
                     currentCoroutineContext().ensureActive()
+                    val page = all.getOrNull(spec.originalIndex) ?: continue
+                    if (spec.rotationDegrees != 0) page.rotation = Math.floorMod(page.rotation + spec.rotationDegrees, 360)
                     result.addImportedPage(page)
                 }
             }

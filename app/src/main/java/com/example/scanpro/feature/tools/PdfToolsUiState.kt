@@ -65,6 +65,8 @@ internal class PdfToolsUiState {
     var showPasswordDialog by mutableStateOf(false)
     var showSplitDialog by mutableStateOf(false)
     var showOrganizerSheet by mutableStateOf(false)
+    /** Add scan to PDF: the pages just scanned, while the user chooses where they go (the photos are kept as an unsaved scan meanwhile). */
+    var scanPlacement by mutableStateOf<ToolScanPages?>(null)
     /** Arrange, Rotate or Extract: one Organise screen, switched at its top. */
     var organizerMode by mutableStateOf("organize")
     var showWatermarkDialog by mutableStateOf(false)

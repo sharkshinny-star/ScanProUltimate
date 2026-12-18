@@ -26,4 +26,10 @@
     </plurals>
     <string name="orgp_new">പുതിയത്</string>
     <string name="orgp_restore_short">തിരികെ ചേർക്കുക</string>
+    <string name="orgp_place_title">പുതിയ പേജുകൾ സ്ഥാപിക്കുക</string>
+    <string name="orgp_place_hint">പുതിയ പേജുകൾ അവസാന പേജിന് ശേഷം ചേർക്കപ്പെടും. അവ തുടക്കത്തിലോ അവസാനത്തിലോ ഒരു പേജിന് ശേഷമോ വയ്ക്കുക, അല്ലെങ്കിൽ ഓരോ പേജും നീക്കുക; തുടർന്ന് ഫലം പരിശോധിച്ച് സേവ് ചെയ്യുക.</string>
+    <string name="orgp_place_start">തുടക്കത്തിൽ</string>
+    <string name="orgp_place_after">പേജിന് ശേഷം…</string>
+    <string name="orgp_place_end">അവസാനത്തിൽ</string>
+    <string name="orgp_save_with_new">PDF സേവ് ചെയ്യുക (%1$d പേജുകൾ, %2$d പുതിയത്)</string>
 </resources>

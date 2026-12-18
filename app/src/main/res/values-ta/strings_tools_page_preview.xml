@@ -26,4 +26,10 @@
     </plurals>
     <string name="orgp_new">புதிய</string>
     <string name="orgp_restore_short">மீட்டெடு</string>
+    <string name="orgp_place_title">புதிய பக்கங்களை வையுங்கள்</string>
+    <string name="orgp_place_hint">புதிய பக்கங்கள் கடைசி பக்கத்திற்குப் பின் சேரும். அவற்றை தொடக்கத்தில், இறுதியில் அல்லது ஒரு பக்கத்திற்குப் பின் வையுங்கள், அல்லது ஒவ்வொரு பக்கத்தையும் நகர்த்துங்கள்; பிறகு முடிவைச் சரிபார்த்து சேமியுங்கள்.</string>
+    <string name="orgp_place_start">தொடக்கத்தில்</string>
+    <string name="orgp_place_after">பக்கத்திற்குப் பின்…</string>
+    <string name="orgp_place_end">இறுதியில்</string>
+    <string name="orgp_save_with_new">PDF சேமி (%1$d பக்கங்கள், %2$d புதியவை)</string>
 </resources>

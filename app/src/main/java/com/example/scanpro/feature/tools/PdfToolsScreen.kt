@@ -41,6 +41,7 @@ import com.example.scanpro.feature.tools.pages.InsertPagesDialog
 import com.example.scanpro.feature.tools.pages.MergeEditor
 import com.example.scanpro.feature.tools.pages.NupDialog
 import com.example.scanpro.feature.tools.pages.PageNumbersPdfDialog
+import com.example.scanpro.feature.tools.pages.AddScanPlacementScreen
 import com.example.scanpro.feature.tools.pages.PdfPageOrganizerSheet
 import com.example.scanpro.feature.tools.pages.SplitDialog
 import com.example.scanpro.feature.tools.pages.actions
@@ -464,7 +465,8 @@ fun PdfToolsScreen(
         onScannedPagesTaken()
         val base = ui.pendingUri?.takeIf { ui.selectedTool == ADD_SCAN_ID }
             ?.takeIf { it.scheme != "file" || it.path?.let { path -> File(path).exists() } == true }
-        if (base != null) viewModel.addScanToPdf(base, scan) else viewModel.keepScanUnsaved(scan)
+        // The user places the new pages (and checks the result) before anything is written.
+        if (base != null) ui.scanPlacement = scan else viewModel.keepScanUnsaved(scan)
     }
     // The viewer's Sign, Fill form and other menu items: the request is taken first, so a screen turn or a return to
     // this tab does not open the tool a second time. A file that can no longer be read (its grant from another app
@@ -1436,6 +1438,17 @@ fun PdfToolsScreen(
                 }
             }
 
+            val placing = ui.scanPlacement
+            if (placing != null && uri != null) {
+                AddScanPlacementScreen(
+                    baseUri = uri,
+                    scan = placing,
+                    prepare = viewModel::prepareScanPlacement,
+                    onSave = { order -> ui.scanPlacement = null; viewModel.addScanToPdf(uri, placing, order) },
+                    // Leaving keeps the photos under "Unsaved scans": nothing is lost.
+                    onCancel = { ui.scanPlacement = null; viewModel.keepScanUnsaved(placing) }
+                )
+            }
             val tool = ui.selectedTool
             if (ui.showOrganizerSheet && uri != null && tool != null) {
                 PdfPageOrganizerSheet(

@@ -26,4 +26,10 @@
     </plurals>
     <string name="orgp_new">ಹೊಸ</string>
     <string name="orgp_restore_short">ಮರಳಿ ಇಡಿ</string>
+    <string name="orgp_place_title">ಹೊಸ ಪುಟಗಳನ್ನು ಇಡಿ</string>
+    <string name="orgp_place_hint">ಹೊಸ ಪುಟಗಳು ಕೊನೆಯ ಪುಟದ ನಂತರ ಸೇರುತ್ತವೆ. ಅವನ್ನು ಆರಂಭದಲ್ಲಿ, ಕೊನೆಯಲ್ಲಿ ಅಥವಾ ಒಂದು ಪುಟದ ನಂತರ ಇಡಿ, ಅಥವಾ ಪ್ರತಿ ಪುಟವನ್ನು ಸರಿಸಿ; ನಂತರ ಫಲಿತಾಂಶ ಪರಿಶೀಲಿಸಿ ಉಳಿಸಿ.</string>
+    <string name="orgp_place_start">ಆರಂಭದಲ್ಲಿ</string>
+    <string name="orgp_place_after">ಪುಟದ ನಂತರ…</string>
+    <string name="orgp_place_end">ಕೊನೆಯಲ್ಲಿ</string>
+    <string name="orgp_save_with_new">PDF ಉಳಿಸಿ (%1$d ಪುಟಗಳು, %2$d ಹೊಸವು)</string>
 </resources>
