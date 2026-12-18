@@ -91,7 +91,8 @@ object JsonCodec {
             saturation = json.optDouble("saturation", 1.0).toFloat(),
             removeShadows = json.optBoolean("shadows", false),
             removeFingers = json.optBoolean("fingers", false),
-            enhance = json.optBoolean("enhance", false),
+            // An old page may hold "enhance": true; pages no longer get that pass, so it is read as off.
+            enhance = false,
             penInk = runCatching { PenInk.valueOf(json.optString("ink", PenInk.NONE.name)) }.getOrDefault(PenInk.NONE)
         ).normalized()
     }.getOrDefault(LEGACY_ADJUSTMENTS)

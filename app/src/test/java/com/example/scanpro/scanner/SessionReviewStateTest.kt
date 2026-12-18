@@ -20,7 +20,7 @@ class SessionReviewStateTest {
     @get:Rule val temp = TemporaryFolder()
 
     private val quad = CropQuad(NormalizedPoint(0.1f, 0.1f), NormalizedPoint(0.9f, 0.12f), NormalizedPoint(0.88f, 0.9f), NormalizedPoint(0.12f, 0.85f))
-    private val inked = PageAdjustments(brightness = 0.2f, contrast = 1.3f, removeShadows = true, enhance = true, penInk = PenInk.entries.last())
+    private val inked = PageAdjustments(brightness = 0.2f, contrast = 1.3f, removeShadows = true, penInk = PenInk.entries.last())
 
     private val full = SessionReviewState(
         pages = linkedMapOf(
@@ -33,7 +33,7 @@ class SessionReviewStateTest {
         folder = "Home/Bills",
         sessionFilter = PageFilter.ORIGINAL,
         fallbackFilter = PageFilter.entries.last(),
-        fallbackAdjustments = PageAdjustments(enhance = true),
+        fallbackAdjustments = PageAdjustments(brightness = 0.1f),
         idKind = "PASSPORT",
         idComposite = "id_1.jpg",
         bookLayout = 2,

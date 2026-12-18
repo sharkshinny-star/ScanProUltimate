@@ -41,8 +41,7 @@ class SettingsDefaultsTest {
         assertEquals(ThemeMode.LIGHT, store.themeMode.first())
     }
 
-    @Test fun defaultPdfQualityIsHighAndEnhanceNewPagesIsEnabled() = runBlocking {
+    @Test fun defaultPdfQualityIsHigh() = runBlocking {
         assertEquals(PdfQuality.HIGH, store.pdfQuality.first())
-        assertEquals(true, store.enhanceNewPages.first())
     }
 }

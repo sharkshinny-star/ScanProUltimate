@@ -226,8 +226,6 @@
     <string name="scan_review_move_later">Move page later</string>
     <string name="scan_review_delete_page">Delete page</string>
     <string name="scan_review_use_on_all">Use %1$s on all pages</string>
-    <string name="scan_review_enhance">Enhance</string>
-    <string name="scan_review_enhance_original">Original always shows the photo as taken.</string>
     <string name="scan_review_previous_page">Previous page</string>
     <string name="scan_review_next_page">Next page</string>
     <string name="scan_review_rotate">Rotate</string>
@@ -244,7 +242,6 @@
     <string name="scan_review_save_page">Save page</string>
     <string name="scan_review_add_another_page">Add another page</string>
     <!-- Added by the compassionate-turing merge -->
-    <string name="scan_review_retake_page">Retake page</string>
     <string name="scan_status_page_retaken" tools:ignore="PluralsCandidate">Page %1$d retaken</string>
     <string name="scan_status_retaking_page">Retaking page %1$d · the next shot replaces it</string>
     <string name="scan_retaking_page">Retaking page %1$d · the shot replaces it</string>
@@ -302,10 +299,8 @@
     <string name="scan_review_name_label">Name</string>
     <string name="scan_review_name_auto">Automatic</string>
     <string name="scan_review_name_dialog_title">Name this scan</string>
-    <string name="scan_review_adjust_use_on_all">Apply to all pages</string>
     <string name="scan_review_folder_label">Folder</string>
     <string name="scan_review_folder_dialog_title">Save in a folder</string>
-    <string name="scan_review_adjust">Adjust</string>
     <string name="scan_review_reorder">Reorder</string>
     <!-- Page quality: live glare hint and the review notice (scanner/PageQuality.kt) -->
     <string name="scan_guidance_glare">Glare on the page · tilt the phone a little</string>
@@ -321,4 +316,14 @@
     <string name="scan_quality_page_flagged">Page %1$d, may need a retake</string>
     <!-- Captured strip: R30 quick delete -->
     <string name="scan_strip_delete_hint">Long-press to delete</string>
+    <string name="scan_review_action_delete">Delete</string>
+    <string name="scan_review_action_retake">Retake</string>
+    <string name="scan_review_next">Next</string>
+    <string name="scan_review_apply_all">Apply to all pages</string>
+    <string name="scan_review_save_title">Save document</string>
+    <string name="scan_review_format_label">Format</string>
+    <string name="scan_review_editor_cancel">Cancel editing</string>
+    <string name="scan_review_editor_done">Apply and close</string>
+    <string name="scan_review_editor_title">Edit filters</string>
+    <string name="scan_review_format_value" translatable="false">PDF</string>
 </resources>

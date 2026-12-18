@@ -84,6 +84,7 @@ class ReviewFolderSuggestionTest {
     @Test fun oneTapAppliesTheSuggestedFolderAndTheChipGoes() {
         suggested = "Work"
         show()
+        compose.openReviewSaveStep()
         compose.onNodeWithText(chipText("Work")).assertExists()
         compose.onNodeWithText(chipText("Work")).performClick()
         compose.waitForIdle()
@@ -97,6 +98,7 @@ class ReviewFolderSuggestionTest {
     @Test fun nothingIsOfferedForAFolderThatDoesNotExistOrIsAlreadyChosen() {
         suggested = "Secret"
         show()
+        compose.openReviewSaveStep()
         compose.onNodeWithTag(SUGGESTED_FOLDER_CHIP_TAG).assertDoesNotExist()
         suggested = "Work"
         compose.onNodeWithTag(SUGGESTED_FOLDER_CHIP_TAG).assertExists()
@@ -129,6 +131,7 @@ class ReviewFolderSuggestionTest {
         offered = listOf("Tax", long)
         suggested = long
         show()
+        compose.openReviewSaveStep()
         compose.waitForIdle()
         val density = app.resources.displayMetrics.density
         val chip = compose.onNodeWithTag(SUGGESTED_FOLDER_CHIP_TAG).fetchSemanticsNode().boundsInRoot
@@ -179,6 +182,7 @@ class ReviewFolderSuggestionTest {
     @Test fun theChipLooksRightOnTheReview() {
         suggested = "Work"
         show()
+        compose.openReviewSaveStep()
         compose.waitForIdle()
         val dir = System.getenv("SCANPRO_SHOTS") ?: return
         val shot = compose.onRoot().captureToImage().asAndroidBitmap()

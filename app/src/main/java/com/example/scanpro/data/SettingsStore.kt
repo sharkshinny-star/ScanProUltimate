@@ -103,17 +103,8 @@ class SettingsStore @Inject constructor(@ApplicationContext private val context:
         context.scanProSettings.edit { if (value == null) it.remove(keyDefaultFilter) else it[keyDefaultFilter] = value.name }
     }
 
-    private val keyEnhanceNewPages = booleanPreferencesKey("enhance_new_pages")
-
-    /** "Enhance photos automatically" (T50): whether new pages start with auto-enhance on. On by default. */
-    val enhanceNewPages: Flow<Boolean> = preferences.map { it[keyEnhanceNewPages] ?: true }
-
-    suspend fun setEnhanceNewPages(value: Boolean) {
-        context.scanProSettings.edit { it[keyEnhanceNewPages] = value }
-    }
-
-    /** The adjustments a new page starts with: untouched, with auto-enhance as Settings › Scanning says. */
-    suspend fun newPageAdjustments(): PageAdjustments = PageAdjustments(enhance = enhanceNewPages.first())
+    /** The adjustments a new page starts with: untouched. (The old "enhance_new_pages" key may still be stored; it is ignored.) */
+    suspend fun newPageAdjustments(): PageAdjustments = PageAdjustments.DEFAULT
 
     /**
      * The look a new page starts with when nobody picked one: the default filter, else the Document mode's own, as for

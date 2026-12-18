@@ -168,7 +168,7 @@ class ScanReviewDuplicateNoticeLayoutTest {
     @Test
     fun theLastPageStillAsksFirst() {
         show(1)
-        compose.onNode(androidx.compose.ui.test.hasContentDescription(app.getString(R.string.scan_review_delete_page)) and hasClickAction()).performClick()
+        compose.onNode(androidx.compose.ui.test.hasTestTag(com.example.scanpro.scanner.ui.REVIEW_ACTION_DELETE_TAG)).performClick()
         compose.waitForIdle()
         compose.onNodeWithText(app.getString(R.string.scan_review_delete_confirm)).assertExists()
         assertEquals(1, pages.size)

@@ -75,10 +75,8 @@ fun AdjustmentsDialog(
     var saturation by rememberSaveable(page.id, page.adjustments) { mutableFloatStateOf(page.adjustments.saturation) }
     var removeShadows by rememberSaveable(page.id, page.adjustments) { mutableStateOf(page.adjustments.removeShadows) }
     var removeFingers by rememberSaveable(page.id, page.adjustments) { mutableStateOf(page.adjustments.removeFingers) }
-    var enhance by rememberSaveable(page.id, page.adjustments) { mutableStateOf(page.adjustments.enhance) }
     var penInk by rememberSaveable(page.id, page.adjustments) { mutableStateOf(page.adjustments.penInk) }
-    val enhanceOriginal = page.filter == PageFilter.ORIGINAL
-    val adjustments = PageAdjustments(brightness, contrast, saturation, removeShadows, removeFingers, enhance = enhance, penInk = penInk).normalized()
+    val adjustments = PageAdjustments(brightness, contrast, saturation, removeShadows, removeFingers, penInk = penInk).normalized()
 
     val base by produceState<Bitmap?>(
         initialValue = null,
@@ -147,13 +145,6 @@ fun AdjustmentsDialog(
                 }
 
                 Spacer(Modifier.height(8.dp))
-                CleanupSwitch(
-                    title = stringResource(R.string.settings_enhance_title),
-                    subtitle = stringResource(if (enhanceOriginal) R.string.scan_review_enhance_original else R.string.settings_enhance_body),
-                    checked = enhance && !enhanceOriginal,
-                    enabled = !enhanceOriginal,
-                    modifier = Modifier.testTag("adjustments_enhance")
-                ) { enhance = it }
                 CleanupSwitch(stringResource(R.string.doc_remove_shadows), stringResource(R.string.doc_remove_shadows_hint), removeShadows) { removeShadows = it }
                 CleanupSwitch(stringResource(R.string.doc_remove_fingers), stringResource(R.string.doc_remove_fingers_hint), removeFingers) { removeFingers = it }
                 PenInkRow(penInk, Modifier.testTag("adjustments_pen_ink")) { penInk = it }
@@ -176,7 +167,6 @@ fun AdjustmentsDialog(
                 removeShadows = false
                 removeFingers = false
                 penInk = PenInk.NONE
-                enhance = PageAdjustments.DEFAULT.enhance
             }) { Text(stringResource(R.string.common_reset)) }
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) }
         }

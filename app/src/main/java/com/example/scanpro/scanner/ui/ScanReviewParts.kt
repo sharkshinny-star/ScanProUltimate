@@ -371,81 +371,6 @@ internal fun SaveOptionCell(
     }
 }
 
-/** One of the review's tools: which panel it opens, and whether it carries a dot (this page's sliders have moved). */
-internal class ReviewTool(val panel: Int, val icon: ImageVector, val label: String, val marked: Boolean = false)
-
-/**
- * The review's tools as one segmented control: every tool gets the same share of the width, so three or four fit on
- * any phone, in any language and at any font size (the label shrinks before it is cut, and never wraps).
- */
-@Composable
-internal fun ReviewToolTabs(tools: List<ReviewTool>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
-    val scheme = MaterialTheme.colorScheme
-    // One size for every label (design review 2026-12-16: at a 200 % font size "Reorder" alone shrank to fit and read
-    // smaller than Crop, Filters and Adjust). Grown to 130 % at most, then shrunk together until the longest label
-    // fits its tab, measured bold as the selected tab draws it.
-    val baseStyle = MaterialTheme.typography.labelSmall.cappedFontScale()
-    val measurer = rememberTextMeasurer()
-    BoxWithConstraints(modifier) {
-    val density = LocalDensity.current
-    val labels = tools.map { it.label }
-    val tabWidth = with(density) {
-        // Row padding 2 dp a side, 3 dp gaps, 4 dp padding a side in each tab.
-        ((constraints.maxWidth - (4 + 3 * (tools.size - 1)).dp.roundToPx()) / tools.size.coerceAtLeast(1) - 8.dp.roundToPx()).coerceAtLeast(1)
-    }
-    val labelStyle = remember(labels, baseStyle, tabWidth, density) {
-        val widest = labels.maxOfOrNull {
-            measurer.measure(it, baseStyle.copy(fontWeight = FontWeight.Bold), maxLines = 1, softWrap = false, density = density).size.width
-        } ?: 0
-        val scale = if (widest <= tabWidth) 1f else (tabWidth.toFloat() / widest).coerceAtLeast(0.6f) * 0.98f
-        baseStyle.copy(fontSize = baseStyle.fontSize * scale)
-    }
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(scheme.surfaceContainerHigh)
-            .padding(2.dp),
-        horizontalArrangement = Arrangement.spacedBy(3.dp)
-    ) {
-        tools.forEach { tool ->
-            val isSelected = tool.panel == selected
-            val container by androidx.compose.animation.animateColorAsState(
-                if (isSelected) scheme.secondaryContainer else Color.Transparent, tween(MotionTokens.SMALL_MS), label = "toolTab"
-            )
-            val content by androidx.compose.animation.animateColorAsState(
-                if (isSelected) scheme.onSecondaryContainer else scheme.onSurfaceVariant, tween(MotionTokens.SMALL_MS), label = "toolTabContent"
-            )
-            Column(
-                Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(container)
-                    .selectable(selected = isSelected, role = Role.Tab, onClick = { onSelect(tool.panel) })
-                    .heightIn(min = 48.dp) // a full 48 dp touch target
-                    .padding(horizontal = 4.dp, vertical = 3.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                Box {
-                    Icon(tool.icon, contentDescription = null, tint = content, modifier = Modifier.size(18.dp))
-                    if (tool.marked) {
-                        Box(Modifier.align(Alignment.TopEnd).offset(x = 4.dp, y = (-2).dp).size(6.dp).background(scheme.primary, CircleShape))
-                    }
-                }
-                Spacer(Modifier.height(1.dp))
-                FitText(
-                    tool.label,
-                    style = labelStyle,
-                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                    color = content
-                )
-            }
-        }
-    }
-    }
-}
-
 /** How far (px) a sideways swipe on the review stage must travel to turn the page; shorter swipes ease back. */
 private const val SWIPE_TURN_PX = 120f
 
@@ -460,10 +385,11 @@ internal fun swipeTurn(travel: Float, current: Int, lastIndex: Int, blocked: Boo
     travel > SWIPE_TURN_PX && current > 0 -> -1
     else -> 0
 }
+/** Panels: the Filters editor's controls (step [STEP_EDITOR]); Crop and Reorder; and none (the plain review). */
 internal const val PANEL_FILTERS = 0
-internal const val PANEL_ADJUST = 1
 internal const val PANEL_CROP = 2
 internal const val PANEL_REORDER = 3
+internal const val PANEL_MAIN = 4
 
 /** One slider row: label · slider · value, with the value as a whole number from −50 to 50. */
 @Composable
@@ -763,88 +689,17 @@ internal fun detectQuad(image: Bitmap): CropQuad {
 /** Memory the review filmstrip may spend on page thumbnails. */
 private const val THUMBNAIL_CACHE_BYTES = 8 * 1024 * 1024
 
-/**
- * The review's per-page "Enhance" switch (T52), one row under the filter strip, at least 48 dp high. On Original its
- * caption sits beside the label; when that leaves it too narrow (more than two lines, as at a 200 % font size, where
- * it ended "photo as t…"), the caption takes its own full-width line under the row (design review 2026-12-16).
- */
-@Composable
-internal fun ReviewEnhanceRow(enhance: Boolean, original: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
-    val label = stringResource(R.string.scan_review_enhance)
-    val caption = if (original) stringResource(R.string.scan_review_enhance_original) else null
-    val labelStyle = MaterialTheme.typography.labelLarge
-    val captionStyle = MaterialTheme.typography.bodySmall
-    val measurer = rememberTextMeasurer()
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val density = LocalDensity.current
-        val width = constraints.maxWidth
-        val stacked = caption != null && remember(label, caption, labelStyle, captionStyle, width, density) {
-            val labelWidth = measurer.measure(label, labelStyle, maxLines = 1, softWrap = false, density = density).size.width
-            // Padding, icon, the gaps and the 52 dp switch around the caption.
-            val fixed = with(density) { (16.dp + 18.dp + 8.dp + 8.dp + 8.dp + 52.dp + 16.dp).roundToPx() }
-            val room = width - fixed - labelWidth
-            room < with(density) { 96.dp.roundToPx() } ||
-                measurer.measure(caption, captionStyle, constraints = Constraints(maxWidth = room), density = density).lineCount > 2
-        }
-        val captionText: @Composable (Modifier) -> Unit = { modifier ->
-            Text(
-                caption.orEmpty(),
-                style = captionStyle,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                // Four lines beside the label; on its own line it has the full width.
-                maxLines = if (stacked) Int.MAX_VALUE else 4,
-                overflow = TextOverflow.Ellipsis,
-                modifier = modifier
-            )
-        }
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                // Enhance does nothing to Original (the photo as taken): the switch is shown greyed there, its setting
-                // kept for the other filters (T54-07).
-                .toggleable(value = enhance, enabled = enabled && !original, role = Role.Switch, onValueChange = onChange)
-                .testTag("review_enhance")
-        ) {
-            Row(
-                // At least one touch-target high, and taller when large text wraps the hint (T54-06).
-                Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(label, style = labelStyle, maxLines = 1)
-                if (caption != null && !stacked) {
-                    Spacer(Modifier.width(8.dp))
-                    captionText(Modifier.weight(1f))
-                } else {
-                    Spacer(Modifier.weight(1f))
-                }
-                // The disabled switch drew its thumb in the page colour in dark, so it read as a hole (audit 2026-12-11, D5).
-                Switch(
-                    checked = enhance, onCheckedChange = null, enabled = enabled && !original,
-                    colors = SwitchDefaults.colors(
-                        disabledUncheckedThumbColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
-                        disabledUncheckedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.6f),
-                    )
-                )
-            }
-            if (stacked) captionText(Modifier.fillMaxWidth().padding(bottom = 8.dp))
-        }
-    }
-}
-
 /** Longest side of the review's finished-page preview (T52: previews are made from a copy of at most 1,280 px). */
 internal const val REVIEW_PREVIEW_MAX_SIDE = 1280
 
 /**
- * A page's adjustments after a review slider, clean-up chip or the Enhance switch (T52), or null when they equal
- * [newPage] (the page then keeps no entry). The enhance switch is carried through: a slider step used to turn it on.
+ * A page's adjustments after a review slider or clean-up chip, or null when they equal [newPage] (the page then keeps no
+ * entry). [now] is what the page had: the pen-ink choice (set elsewhere) is carried through, a slider step used to drop it.
  */
 internal fun nextReviewAdjustments(
-    bri: Int, con: Int, sat: Int, removeShadows: Boolean, removeFingers: Boolean, enhance: Boolean, newPage: PageAdjustments
+    bri: Int, con: Int, sat: Int, removeShadows: Boolean, removeFingers: Boolean, now: PageAdjustments, newPage: PageAdjustments
 ): PageAdjustments? {
-    val next = reviewAdjustments(bri, con, sat, removeShadows = removeShadows, removeFingers = removeFingers).copy(enhance = enhance)
+    val next = reviewAdjustments(bri, con, sat, removeShadows = removeShadows, removeFingers = removeFingers).copy(penInk = now.penInk)
     return next.takeIf { it != newPage }
 }
 

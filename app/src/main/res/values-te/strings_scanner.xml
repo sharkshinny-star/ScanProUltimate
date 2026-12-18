@@ -202,8 +202,6 @@
     <string name="scan_review_move_later">పేజీని వెనక్కి జరపండి</string>
     <string name="scan_review_delete_page">పేజీ తొలగించండి</string>
     <string name="scan_review_use_on_all">అన్ని పేజీలకు %1$s వాడండి</string>
-    <string name="scan_review_enhance">మెరుగుపరచు</string>
-    <string name="scan_review_enhance_original">ఒరిజినల్ ఎప్పుడూ తీసిన విధంగానే ఫోటోను చూపిస్తుంది.</string>
     <string name="scan_review_previous_page">మునుపటి పేజీ</string>
     <string name="scan_review_next_page">తర్వాతి పేజీ</string>
     <string name="scan_review_rotate">తిప్పండి</string>
@@ -219,7 +217,6 @@
     <string name="scan_review_auto_detect">ఆటో గుర్తింపు</string>
     <string name="scan_review_save_page">పేజీ సేవ్ చేయండి</string>
     <string name="scan_review_add_another_page">ఇంకో పేజీ జోడించండి</string>
-    <string name="scan_review_retake_page">పేజీ మళ్లీ తీయండి</string>
     <string name="scan_status_page_retaken">పేజీ %1$dని మళ్లీ తీశాం</string>
     <string name="scan_status_retaking_page">పేజీ %1$dని మళ్లీ తీస్తోంది · తర్వాతి ఫోటో దాని స్థానంలో వస్తుంది</string>
     <string name="scan_retaking_page">పేజీ %1$dని మళ్లీ తీస్తోంది · ఈ ఫోటో దాని స్థానంలో వస్తుంది</string>
@@ -280,10 +277,8 @@
     <string name="scan_review_name_label">పేరు</string>
     <string name="scan_review_name_auto">ఆటోమేటిక్</string>
     <string name="scan_review_name_dialog_title">ఈ స్కాన్‌కు పేరు పెట్టండి</string>
-    <string name="scan_review_adjust_use_on_all">అన్ని పేజీలకు వర్తింపజేయి</string>
     <string name="scan_review_folder_label">ఫోల్డర్</string>
     <string name="scan_review_folder_dialog_title">ఫోల్డర్‌లో సేవ్ చేయి</string>
-    <string name="scan_review_adjust">సర్దుబాటు</string>
     <string name="scan_review_reorder">క్రమం మార్చు</string>
     <string name="scan_guidance_glare">పేజీపై మెరుపు ఉంది · ఫోన్‌ను కొంచెం వంచండి</string>
     <string name="scan_quality_blurry">ఈ పేజీ మసకగా ఉంది: చిన్న టెక్స్ట్ చదవడం కష్టం కావచ్చు</string>
@@ -297,4 +292,13 @@
     <string name="scan_quality_retake">మళ్లీ తీయండి</string>
     <string name="scan_quality_page_flagged">పేజీ %1$d, మళ్లీ తీయవలసి రావచ్చు</string>
     <string name="scan_strip_delete_hint">తొలగించడానికి ఎక్కువసేపు నొక్కండి</string>
+    <string name="scan_review_action_delete">తొలగించండి</string>
+    <string name="scan_review_action_retake">మళ్లీ తీయండి</string>
+    <string name="scan_review_next">తరువాత</string>
+    <string name="scan_review_apply_all">అన్ని పేజీలకు వర్తింపజేయండి</string>
+    <string name="scan_review_save_title">పత్రాన్ని సేవ్ చేయండి</string>
+    <string name="scan_review_format_label">ఫార్మాట్</string>
+    <string name="scan_review_editor_cancel">మార్పులను రద్దు చేయండి</string>
+    <string name="scan_review_editor_done">వర్తింపజేసి మూసివేయండి</string>
+    <string name="scan_review_editor_title">ఫిల్టర్లను మార్చండి</string>
 </resources>

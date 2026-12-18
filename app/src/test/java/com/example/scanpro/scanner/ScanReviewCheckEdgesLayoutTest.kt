@@ -95,7 +95,7 @@ class ScanReviewCheckEdgesLayoutTest {
         val adjust = compose.onNode(hasText(app.getString(R.string.scan_quality_adjust_crop)) and hasClickAction())
         val b1 = adjust.getUnclippedBoundsInRoot()
         assertTrue("Adjust crop height ${b1.bottom - b1.top}", (b1.bottom - b1.top) in 47.dp..64.dp && b1.right <= 360.dp)
-        compose.onNode(hasText(app.getString(R.string.scan_quality_retake)) and hasClickAction()).assertExists()
+        compose.onNode(sheetRetake(app) and hasClickAction()).assertExists()
         adjust.performClick()
         compose.waitUntil(5_000) { cropPanelOpen() }
     }

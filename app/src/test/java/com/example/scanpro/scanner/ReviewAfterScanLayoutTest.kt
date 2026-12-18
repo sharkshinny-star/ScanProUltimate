@@ -40,8 +40,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * The review opened because a page was flagged: "Save anyway (n)" with Retake beside it, whole at 200 % text on a 320 dp
- * phone; and what TalkBack reads for the page shown. Real screen, no OpenCV.
+ * The review opened because a page was flagged: Retake is one of the main review's actions and the Save step's button reads
+ * "Save anyway (n)", whole at 200 % text on a 320 dp phone; and what TalkBack reads for the page shown. Real screen, no OpenCV.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -85,6 +85,10 @@ class ReviewAfterScanLayoutTest {
     }
 
     private fun assertSaveAnywayWhole(count: Int) {
+        // Retake is in the main review's action row, Save anyway on the Save step that Next opens.
+        compose.waitForReviewPage()
+        compose.onNode(hasTestTag(com.example.scanpro.scanner.ui.REVIEW_ACTION_RETAKE_TAG)).assertExists()
+        compose.openReviewSaveStep()
         val label = app.getString(R.string.scan_review_save_anyway, count)
         val button = compose.onNode(hasTestTag(REVIEW_SAVE_BUTTON_TAG)).getUnclippedBoundsInRoot()
         assertTrue("Save target ${button.bottom - button.top} high", button.bottom - button.top >= 47.5.dp)
@@ -95,16 +99,12 @@ class ReviewAfterScanLayoutTest {
         assertTrue("label $t inside the button $button", t.left >= button.left && t.right <= button.right && t.top >= button.top && t.bottom <= button.bottom)
         val root = compose.onRoot().getUnclippedBoundsInRoot()
         assertTrue("Save $button on screen $root", button.bottom <= root.bottom && button.right <= root.right)
-        // Retake sits beside it, on screen and left of Save.
-        val retake = compose.onNode(androidx.compose.ui.test.hasContentDescription(app.getString(R.string.scan_review_retake_page)), useUnmergedTree = true).getUnclippedBoundsInRoot()
-        assertTrue("Retake $retake beside Save $button", retake.right <= button.left && retake.bottom <= root.bottom)
     }
 
     @Test fun saveAnywayShowsWithRetakeBesideIt() {
         show(3, saveAnyway = true, issues = setOf(PageIssue.BLURRY))
-        compose.onNode(hasText(app.getString(R.string.scan_review_save_anyway, 3)), useUnmergedTree = true).assertExists()
-        compose.onNode(hasText(app.getString(R.string.scan_review_save_all, 3)), useUnmergedTree = true).assertDoesNotExist()
         assertSaveAnywayWhole(3)
+        compose.onNode(hasText(app.getString(R.string.scan_review_save_all, 3)), useUnmergedTree = true).assertDoesNotExist()
     }
 
     @Test
@@ -116,6 +116,8 @@ class ReviewAfterScanLayoutTest {
 
     @Test fun withoutAFlaggedPageTheButtonIsSaveAllAsBefore() {
         show(3, saveAnyway = false)
+        compose.waitForReviewPage()
+        compose.openReviewSaveStep()
         compose.onNode(hasText(app.getString(R.string.scan_review_save_all, 3)), useUnmergedTree = true).assertExists()
     }
 

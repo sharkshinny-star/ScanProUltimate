@@ -99,7 +99,7 @@ class ScanReviewRedesignLayoutTest {
         return Uri.fromFile(file)
     }
 
-    private fun show(pageCount: Int = 3, issues: Set<PageIssue> = emptySet(), folderName: String = "Work", waitForPage: Boolean = true, idSides: Boolean = false) {
+    private fun show(pageCount: Int = 3, issues: Set<PageIssue> = emptySet(), folderName: String = "Work", waitForPage: Boolean = true, idSides: Boolean = false, editor: Boolean = false) {
         val pages = (0 until pageCount).map { photo("p$it") }
         firstPage = pages.first()
         compose.setContent {
@@ -118,8 +118,8 @@ class ScanReviewRedesignLayoutTest {
             }
         }
         compose.waitForIdle()
-        // The sliders (like the page) appear once the photo is decoded.
-        if (waitForPage) compose.waitUntil(10_000) { compose.onAllNodes(hasTestTag(REVIEW_SIDE_BRIGHTNESS_TAG)).fetchSemanticsNodes().isNotEmpty() }
+        // The page is decoded a moment after the screen appears; the sliders are in the Filters editor.
+        if (waitForPage) { if (editor) compose.openReviewEditor() else compose.waitForReviewPage() }
     }
 
     private fun openReorderFromMenu() {
@@ -132,6 +132,7 @@ class ScanReviewRedesignLayoutTest {
     private fun pageArea() = compose.onNode(hasTestTag(REVIEW_PAGE_AREA_TAG)).getUnclippedBoundsInRoot()
     private fun rootBounds() = compose.onRoot().getUnclippedBoundsInRoot()
     private fun tab(label: Int) = compose.onNode(hasText(app.getString(label), substring = true) and hasClickAction())
+    private fun openEditor() = compose.openReviewEditor()
     private fun brightness() = compose.onNode(hasTestTag(REVIEW_SIDE_BRIGHTNESS_TAG))
     private fun contrast() = compose.onNode(hasTestTag(REVIEW_SIDE_CONTRAST_TAG))
 
@@ -154,8 +155,8 @@ class ScanReviewRedesignLayoutTest {
 
     private fun assertSaveOnScreen() {
         val root = rootBounds()
-        val save = compose.onNode(hasTestTag(REVIEW_SAVE_BUTTON_TAG)).getUnclippedBoundsInRoot()
-        assertTrue("Save $save outside $root", save.top >= root.top && save.bottom <= root.bottom && save.left >= root.left && save.right <= root.right)
+        val save = compose.onNode(hasTestTag(com.example.scanpro.scanner.ui.REVIEW_NEXT_BUTTON_TAG)).getUnclippedBoundsInRoot()
+        assertTrue("Next $save outside $root", save.top >= root.top && save.bottom <= root.bottom && save.left >= root.left && save.right <= root.right)
     }
 
     private fun shoot(name: String) {
@@ -188,8 +189,7 @@ class ScanReviewRedesignLayoutTest {
 
     @Test
     fun slidersLieAlongTheEdgesInFiltersAndAdjustWithA48dpTouchWidth() {
-        show()
-        // Filters is the tab the review opens on.
+        show(editor = true)
         listOf(brightness() to true, contrast() to false).forEach { (slider, onLeft) ->
             slider.assertExists()
             val b = slider.getUnclippedBoundsInRoot()
@@ -203,31 +203,28 @@ class ScanReviewRedesignLayoutTest {
         }
         brightness().assert(hasContentDescription(app.getString(R.string.scan_review_side_brightness)))
         contrast().assert(hasContentDescription(app.getString(R.string.scan_review_side_contrast)))
-        tab(R.string.scan_review_adjust).performClick()
-        compose.waitForIdle()
-        brightness().assertExists()
-        contrast().assertExists()
-        assertTrue(brightness().getUnclippedBoundsInRoot().let { it.right - it.left >= 47.5.dp })
     }
 
     @Test
-    fun slidersAreGoneInCropAndReorder() {
-        show()
-        tab(R.string.doc_crop).performClick()
+    fun slidersAreOnlyInTheFiltersEditorNotInTheMainReviewCropOrReorder() {
+        show(editor = true)
+        brightness().assertExists()
+        compose.closeReviewEditor()
+        compose.onAllNodes(hasTestTag(REVIEW_SIDE_BRIGHTNESS_TAG)).assertCountEquals(0)
+        compose.onNode(hasTestTag(com.example.scanpro.scanner.ui.REVIEW_ACTION_CROP_TAG)).performClick()
         compose.waitForIdle()
         compose.onAllNodes(hasTestTag(REVIEW_SIDE_BRIGHTNESS_TAG)).assertCountEquals(0)
         compose.onAllNodes(hasTestTag(REVIEW_SIDE_CONTRAST_TAG)).assertCountEquals(0)
+        compose.onNode(hasTestTag(com.example.scanpro.scanner.ui.REVIEW_PANEL_DONE_TAG)).performClick()
+        compose.waitForIdle()
         openReorderFromMenu()
         compose.onAllNodes(hasTestTag(REVIEW_SIDE_BRIGHTNESS_TAG)).assertCountEquals(0)
         compose.onAllNodes(hasTestTag(REVIEW_SIDE_CONTRAST_TAG)).assertCountEquals(0)
-        tab(R.string.doc_filters).performClick()
-        compose.waitForIdle()
-        brightness().assertExists()
     }
 
     @Test
     fun draggingTheEdgeSlidersChangesThePagesAdjustmentsAndDoubleTapResets() {
-        show()
+        show(editor = true)
         val b = brightness().getUnclippedBoundsInRoot()
         val height = (b.bottom - b.top).value * app.resources.displayMetrics.density
         val x = 18f * app.resources.displayMetrics.density
@@ -237,14 +234,8 @@ class ScanReviewRedesignLayoutTest {
         assertNotNull("a drag up sets this page's brightness", after)
         val moved = reviewSliders(after!!).first
         assertTrue("brightness $moved after dragging up", moved > 0)
-        // The same state as the Adjust tab's own brightness row.
-        tab(R.string.scan_review_adjust).performClick()
-        compose.waitForIdle()
-        compose.onNode(hasContentDescription(app.getString(R.string.doc_brightness)) and SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo))
-            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, moved.toString()))
         brightness().assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, moved.toString()))
         // Double tap puts it back to the neutral value, and the page keeps no entry.
-        // The Adjust tab's panel is taller, so the page and its sliders are shorter: aim by the track's present height.
         val now = brightness().getUnclippedBoundsInRoot()
         val mid = (now.bottom - now.top).value * app.resources.displayMetrics.density * 0.5f
         brightness().performTouchInput { doubleClick(Offset(x, mid)) }
@@ -255,7 +246,7 @@ class ScanReviewRedesignLayoutTest {
 
     @Test
     fun theContrastSliderIsTheContrastAndShowsThroughTalkBackActions() {
-        show()
+        show(editor = true)
         contrast().performSemanticsAction(SemanticsActions.SetProgress) { it(20f) }
         compose.waitForIdle()
         assertEquals(20, reviewSliders(adjustments[firstPage.toString()]!!).second)
@@ -290,7 +281,7 @@ class ScanReviewRedesignLayoutTest {
         assertTrue("chip $chip sits in the top bar above the page $page", chip.bottom <= page.top)
         // No box with the sentence and its buttons over or above the page, until the chip is opened.
         compose.onAllNodesWithText(app.getString(R.string.scan_quality_blurry), substring = true).assertCountEquals(0)
-        compose.onAllNodesWithText(app.getString(R.string.scan_quality_retake)).assertCountEquals(0)
+        compose.onAllNodes(sheetRetake(app)).assertCountEquals(0)
         compose.onNodeWithText(app.getString(R.string.scan_quality_chip_blurry), useUnmergedTree = true).assertExists()
         shoot("review_redesign_chip")
         // The page is as big as without a note.
@@ -311,7 +302,7 @@ class ScanReviewRedesignLayoutTest {
         assertTrue(polite.fetchSemanticsNodes().isNotEmpty())
         compose.onNode(hasTestTag(REVIEW_NOTE_CHIP_TAG), useUnmergedTree = true).performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithText(app.getString(R.string.scan_quality_blurry), substring = true).fetchSemanticsNodes().isNotEmpty() }
-        compose.onNode(hasText(app.getString(R.string.scan_quality_retake)) and hasClickAction()).assertExists()
+        compose.onNode(sheetRetake(app) and hasClickAction()).assertExists()
         compose.onNode(hasText(app.getString(R.string.scan_duplicate_keep)) and hasClickAction()).performClick()
         compose.waitForIdle()
         compose.onAllNodes(hasTestTag(REVIEW_NOTE_CHIP_TAG), useUnmergedTree = true).assertCountEquals(0)
@@ -323,25 +314,22 @@ class ScanReviewRedesignLayoutTest {
 
     private fun assertNothingCutOff() {
         assertSaveOnScreen()
-        // Tool tab labels, the Enhance chip's label and the visible filter names are whole.
-        listOf(R.string.doc_crop, R.string.doc_filters, R.string.scan_review_adjust).forEach {
-            assertWhole(app.getString(it), compose.onNode(hasText(app.getString(it)), useUnmergedTree = true))
+        // The action labels and the visible filter names are whole.
+        listOf(R.string.doc_crop, R.string.doc_filters).forEach {
+            val l = layoutOf(compose.onNode(hasText(app.getString(it)), useUnmergedTree = true))
+            assertTrue("\"${app.getString(it)}\" is one whole line", l.lineCount == 1 && !l.isLineEllipsized(0))
         }
-        assertWhole("Enhance", compose.onNode(hasText(app.getString(R.string.scan_review_enhance)), useUnmergedTree = true))
-        PageFilter.entries.forEach { filter ->
-            val nodes = compose.onAllNodes(hasText(app.getString(filter.labelRes)), useUnmergedTree = true)
-            if (nodes.fetchSemanticsNodes().isNotEmpty()) assertWhole(app.getString(filter.labelRes), nodes[0])
-        }
-        // Name and Folder can be reached (the tools scroll) and sit fully on screen.
+        // Name and Folder are on the Save step, which Next opens, fully on screen.
+        compose.openReviewSaveStep()
         val root = rootBounds()
         listOf(R.string.scan_review_name_label, R.string.scan_review_folder_label).forEach {
             val cell = compose.onNode(hasText(app.getString(it), substring = true) and hasClickAction())
-            // Pinned in the save area at normal text; scrolled with the tools at large text.
             val before = cell.getUnclippedBoundsInRoot()
             if (before.bottom > root.bottom || before.top < root.top) cell.performScrollTo()
             val b = cell.getUnclippedBoundsInRoot()
             assertTrue("${app.getString(it)} $b on screen $root", b.top >= root.top && b.bottom <= root.bottom && b.left >= root.left && b.right <= root.right)
         }
+        assertTrue("Save on screen", compose.onNode(hasTestTag(REVIEW_SAVE_BUTTON_TAG)).getUnclippedBoundsInRoot().let { it.bottom <= root.bottom && it.right <= root.right })
     }
 
     @Test
@@ -391,7 +379,7 @@ class ScanReviewRedesignLayoutTest {
     @Test
     @Config(qualifiers = "w800dp-h360dp-land-xxhdpi")
     fun landscapeKeepsPageLeftToolsRightWithTheSlidersOnThePage() {
-        show()
+        show(editor = true)
         val page = pageArea()
         val tools = compose.onNode(hasTestTag(com.example.scanpro.scanner.ui.REVIEW_LANDSCAPE_TOOLS_TAG)).getUnclippedBoundsInRoot()
         assertTrue("page $page left of the tools $tools", page.right <= tools.left)
@@ -400,19 +388,16 @@ class ScanReviewRedesignLayoutTest {
         val c = contrast().getUnclippedBoundsInRoot()
         assertTrue("brightness $b on the page's left edge, contrast $c on its right", b.left <= page.left + 12.dp && c.right >= page.right - 12.dp)
         assertTrue(b.right - b.left >= 47.5.dp && c.right - c.left >= 47.5.dp)
-        assertSaveOnScreen()
         shoot("review_redesign_landscape")
     }
 
     // ---- compact tools --------------------------------------------------------------------------------------------
 
     @Test
-    fun filterTilesAreAbout72dpTallWithTheirNamesWholeAndEnhanceIsAChipBesideThem() {
-        show()
+    fun filterTilesAreAbout72dpTallWithTheirNamesWhole() {
+        show(editor = true)
         val tile = compose.onAllNodes(hasTestTag("filter_tile"), useUnmergedTree = true)[0].getUnclippedBoundsInRoot()
         assertTrue("tile ${tile.bottom - tile.top} high", (tile.bottom - tile.top) in 70.dp..74.dp)
-        val enhance = compose.onNode(hasTestTag("review_enhance"), useUnmergedTree = true).getUnclippedBoundsInRoot()
-        assertTrue("Enhance chip $enhance level with the tiles $tile", enhance.top >= tile.top - 2.dp && enhance.bottom <= tile.bottom + 2.dp && enhance.right <= tile.left)
         PageFilter.entries.forEach { f ->
             val nodes = compose.onAllNodes(hasText(app.getString(f.labelRes)), useUnmergedTree = true)
             if (nodes.fetchSemanticsNodes().isNotEmpty()) assertWhole(app.getString(f.labelRes), nodes[0])
@@ -422,6 +407,7 @@ class ScanReviewRedesignLayoutTest {
     @Test
     fun nameAndFolderShareOneLine() {
         show()
+        compose.openReviewSaveStep()
         val name = compose.onNode(hasText(app.getString(R.string.scan_review_name_label), substring = true) and hasClickAction()).getUnclippedBoundsInRoot()
         val folderCell = compose.onNode(hasText(app.getString(R.string.scan_review_folder_label), substring = true) and hasClickAction()).getUnclippedBoundsInRoot()
         assertEquals(name.top, folderCell.top)
@@ -480,8 +466,6 @@ class ScanReviewRedesignLayoutTest {
             val apart = chip.right <= original.left || chip.left >= original.right || chip.bottom <= original.top || chip.top >= original.bottom
             assertTrue("chip $chip overlaps the Original chip $original", apart)
         }
-        val tabs = tab(R.string.doc_crop).getUnclippedBoundsInRoot()
-        assertTrue("chip $chip above the tabs $tabs", chip.bottom <= tabs.top)
         compose.onAllNodes(hasTestTag("filter_tile"), useUnmergedTree = true).fetchSemanticsNodes().indices.forEach { i ->
             val tile = compose.onAllNodes(hasTestTag("filter_tile"), useUnmergedTree = true)[i].getUnclippedBoundsInRoot()
             assertTrue("chip $chip over filter tile $tile", chip.bottom <= tile.top || chip.top >= tile.bottom)
@@ -490,13 +474,13 @@ class ScanReviewRedesignLayoutTest {
 
     @Test
     fun noUndoChipUntilThePageChanges() {
-        show()
+        show(editor = true)
         undoChip().assertCountEquals(0)
     }
 
     @Test
     fun aChangeShowsABoundedUndoChipThatTakesItBackAndGoesAfterFiveSeconds() {
-        show()
+        show(editor = true)
         compose.mainClock.autoAdvance = true
         changeTheLook()
         assertNotNull(filters[firstPage.toString()])
@@ -516,7 +500,7 @@ class ScanReviewRedesignLayoutTest {
 
     @Test
     fun theUndoChipGoesAfterFiveSecondsOfNoChange() {
-        show()
+        show(editor = true)
         changeTheLook()
         undoChip().assertCountEquals(1)
         compose.mainClock.advanceTimeBy(REVIEW_UNDO_CHIP_MS - 1_000)
@@ -530,7 +514,7 @@ class ScanReviewRedesignLayoutTest {
 
     @Test
     fun aRunOfChangesIsOneUndoBackToWhereTheRunBegan() {
-        show()
+        show(editor = true)
         changeTheLook()
         val first = filters[firstPage.toString()]
         compose.onAllNodes(hasTestTag("filter_tile"), useUnmergedTree = true)[2].performClick()
@@ -544,7 +528,7 @@ class ScanReviewRedesignLayoutTest {
     @Test
     @Config(fontScale = 2.0f)
     fun theUndoChipStaysBoundedAt200PercentText() {
-        show()
+        show(editor = true)
         changeTheLook()
         assertChipBounded()
         shoot("review_undo_chip_text200")
@@ -553,16 +537,17 @@ class ScanReviewRedesignLayoutTest {
     @Test
     @Config(qualifiers = "ta-w320dp-h568dp-xhdpi", fontScale = 2.0f)
     fun theUndoChipStaysBoundedInTamilAt200PercentOnASmallPhone() {
-        show()
+        show(editor = true)
         changeTheLook()
         assertChipBounded()
     }
 
     @Test
-    fun theToolTabsAreAlwaysCropFiltersAdjustAndReorderIsInTheMenu() {
+    fun theActionsAreCropFiltersRotateDeleteRetakeAndReorderIsInTheMenu() {
         show(pageCount = 3)
-        listOf(R.string.doc_crop, R.string.doc_filters, R.string.scan_review_adjust).forEach { tab(it).assertExists() }
-        // Reorder is no tab (not a clickable tab with that label before the menu is opened).
+        listOf(R.string.doc_crop, R.string.doc_filters, R.string.scan_review_rotate, R.string.scan_review_action_delete, R.string.scan_review_action_retake)
+            .forEach { tab(it).assertExists() }
+        // Reorder is no action (not a clickable with that label before the menu is opened).
         assertEquals(0, compose.onAllNodes(hasText(app.getString(R.string.scan_review_reorder)) and hasClickAction()).fetchSemanticsNodes().size)
         compose.onNode(hasContentDescription(app.getString(R.string.scan_review_more))).performClick()
         compose.waitForIdle()
@@ -572,7 +557,6 @@ class ScanReviewRedesignLayoutTest {
         compose.waitForIdle()
         // The old panel: a "move earlier / later" pair per page, still there for long scans.
         assertTrue(compose.onAllNodes(hasContentDescription(app.getString(R.string.scan_review_move_later))).fetchSemanticsNodes().isNotEmpty())
-        listOf(R.string.doc_crop, R.string.doc_filters, R.string.scan_review_adjust).forEach { tab(it).assertExists() }
         shoot("review_reorder_panel_from_menu")
     }
 
@@ -587,7 +571,7 @@ class ScanReviewRedesignLayoutTest {
     @Test
     fun aComposedIdPageOffersRetakeFrontBackOrBoth() {
         show(pageCount = 1, idSides = true)
-        val retake = compose.onNode(hasContentDescription(app.getString(R.string.scan_review_retake_page)))
+        val retake = compose.onNode(hasTestTag(com.example.scanpro.scanner.ui.REVIEW_ACTION_RETAKE_TAG))
         retake.performClick()
         compose.waitForIdle()
         compose.onNode(hasTestTag(REVIEW_RETAKE_FRONT_TAG)).performClick()
@@ -607,7 +591,7 @@ class ScanReviewRedesignLayoutTest {
     @Test
     fun anOrdinaryPageRetakesAtOnce() {
         show(pageCount = 1)
-        compose.onNode(hasContentDescription(app.getString(R.string.scan_review_retake_page))).performClick()
+        compose.onNode(hasTestTag(com.example.scanpro.scanner.ui.REVIEW_ACTION_RETAKE_TAG)).performClick()
         compose.waitForIdle()
         assertEquals(1, retakes)
         compose.onAllNodes(hasTestTag(REVIEW_RETAKE_FRONT_TAG)).assertCountEquals(0)

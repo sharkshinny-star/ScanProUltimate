@@ -419,17 +419,13 @@ fun CameraScannerScreen(
     qrScans: QrScanViewModel = hiltViewModel(),
     /** W5-B: where earlier scans went, to suggest an existing folder for a new one. */
     folderSuggestions: FolderSuggestionViewModel = hiltViewModel(),
-    /** Tests: whether new pages are enhanced, instead of Settings › Scanning › Enhance photos automatically. */
-    enhanceNewPages: Boolean? = null,
     /** Tests: whether the compatibility scanner can run, instead of asking Google Play services (T51, T52). */
     compatScannerAvailable: Boolean? = null
 ) {
     val context = LocalContext.current
-    // T52: what a new page starts from. Settings › Scanning › "Enhance photos automatically" decides its enhance switch;
-    // a page left without adjustments was imported enhanced whatever the setting said.
     val settingsStore = remember(context) { SettingsStore(context.applicationContext) }
-    val enhanceSetting by settingsStore.enhanceNewPages.collectAsState(initial = true)
-    val newPageAdjustments = PageAdjustments(enhance = enhanceNewPages ?: enhanceSetting)
+    // What a new page starts from: untouched (the Enhance pass was removed, owner 2026-12-18).
+    val newPageAdjustments = PageAdjustments.DEFAULT
     // The compatibility scanner needs Google Play services: on phones without them (Huawei, some other makers) its
     // buttons are hidden rather than offering a scanner that can only say it is missing (T51 finding, T52).
     val showCompatScanner = remember(context, compatScannerAvailable) { compatScannerAvailable ?: playServicesReady(context) }
@@ -794,11 +790,11 @@ fun CameraScannerScreen(
     // Photos another app sent: copied in once (a screen turn keeps the pages, not the job), then straight to the review.
     // Until they are in, a plain progress screen stands in for the camera and its permission panel.
     var incomingTaken by rememberSaveable { mutableStateOf(false) }
-    // Google's scanner has already cleaned its pages, so they start as Original with Enhance off (F647): the same
+    // Google's scanner has already cleaned its pages, so they start as Original (F647): the same
     // start the no-review path gives them in AppViewModel.importScan, so the page is not cleaned twice.
     fun startAsGooglePages(keys: List<String>) = keys.forEach { key ->
         filters[key] = com.example.scanpro.scanner.GOOGLE_PAGE_FILTER
-        adjustments[key] = newPageAdjustments.copy(enhance = false)
+        adjustments[key] = newPageAdjustments
         // A note worked out before the page was known to be Google's loses what does not apply to it.
         quality[key]?.let { quality[key] = PageQuality.forGooglePage(it) }
     }

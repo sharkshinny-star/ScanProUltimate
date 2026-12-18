@@ -86,9 +86,11 @@ class ScanReviewCropControlsTest {
     }
 
     @Test
-    fun `rotate button and save button are present on the bottom bar`() {
+    fun `rotate and next are present on the main review and crop is its own screen`() {
         show()
-        compose.onNode(hasContentDescription(app.getString(R.string.scan_review_rotate)) and hasClickAction()).assertExists()
+        compose.onNode(hasText(app.getString(R.string.scan_review_rotate)) and hasClickAction()).assertExists()
         compose.onNode(hasText(app.getString(R.string.scan_review_save_all, 2), substring = true) and hasClickAction()).assertExists()
+        compose.onNode(hasText(app.getString(R.string.doc_crop), substring = true) and hasClickAction()).performClick()
+        compose.onNode(hasText(app.getString(R.string.scan_review_save_all, 2), substring = true) and hasClickAction()).assertDoesNotExist()
     }
 }

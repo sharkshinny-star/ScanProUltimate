@@ -54,7 +54,10 @@ class ScanReviewSlidersTest {
             }
         }
         if (openAdjust) {
-            compose.onNode(hasText(app.getString(R.string.scan_review_adjust), substring = true) and hasClickAction()).performClick()
+            // The pages here are not real photos, so the side sliders never appear: only the editor's own controls are used.
+            compose.waitForReviewPage()
+            compose.onNode(androidx.compose.ui.test.hasTestTag(com.example.scanpro.scanner.ui.REVIEW_ACTION_FILTERS_TAG)).performClick()
+            compose.waitForIdle()
         }
     }
 
@@ -62,10 +65,10 @@ class ScanReviewSlidersTest {
     fun `apply to all pages copies this page's sliders to every page`() {
         adjustments[a.toString()] = brighter
         show()
-        compose.onNodeWithText(app.getString(R.string.scan_review_adjust_use_on_all)).performClick()
+        compose.onNodeWithText(app.getString(R.string.scan_review_apply_all)).performClick()
         compose.runOnIdle { listOf(a, b, c).forEach { assertEquals(brighter, adjustments[it.toString()]) } }
         // Every page now matches, so the action has nothing left to do and goes away.
-        compose.onNodeWithText(app.getString(R.string.scan_review_adjust_use_on_all)).assertDoesNotExist()
+        compose.onNodeWithText(app.getString(R.string.scan_review_apply_all)).assertDoesNotExist()
     }
 
     @Test
@@ -84,14 +87,14 @@ class ScanReviewSlidersTest {
     fun `nothing to offer when no slider has moved on any page`() {
         show()
         compose.onNodeWithText(app.getString(R.string.common_reset)).assertDoesNotExist()
-        compose.onNodeWithText(app.getString(R.string.scan_review_adjust_use_on_all)).assertDoesNotExist()
+        compose.onNodeWithText(app.getString(R.string.scan_review_apply_all)).assertDoesNotExist()
     }
 
     @Test
-    fun `the sliders stay folded away until Adjust is opened`() {
+    fun `the saturation row stays out of the main review until the Filters editor is opened`() {
         show(openAdjust = false)
-        compose.onNodeWithText(app.getString(R.string.doc_brightness)).assertDoesNotExist()
-        compose.onNode(hasText(app.getString(R.string.scan_review_adjust), substring = true) and hasClickAction()).performClick()
-        compose.onNodeWithText(app.getString(R.string.doc_brightness)).assertExists()
+        compose.onNodeWithText(app.getString(R.string.doc_saturation)).assertDoesNotExist()
+        compose.onNode(hasText(app.getString(R.string.doc_filters), substring = true) and hasClickAction()).performClick()
+        compose.onNodeWithText(app.getString(R.string.doc_saturation)).assertExists()
     }
 }

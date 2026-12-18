@@ -202,8 +202,6 @@
     <string name="scan_review_move_later">ಪುಟವನ್ನು ಹಿಂದಕ್ಕೆ ಸರಿಸಿ</string>
     <string name="scan_review_delete_page">ಪುಟ ಅಳಿಸಿ</string>
     <string name="scan_review_use_on_all">%1$s ಎಲ್ಲಾ ಪುಟಗಳಿಗೂ ಬಳಸಿ</string>
-    <string name="scan_review_enhance">ಸುಧಾರಿಸಿ</string>
-    <string name="scan_review_enhance_original">ಮೂಲ ಯಾವಾಗಲೂ ತೆಗೆದಂತೆಯೇ ಫೋಟೋವನ್ನು ತೋರಿಸುತ್ತದೆ.</string>
     <string name="scan_review_previous_page">ಹಿಂದಿನ ಪುಟ</string>
     <string name="scan_review_next_page">ಮುಂದಿನ ಪುಟ</string>
     <string name="scan_review_rotate">ತಿರುಗಿಸಿ</string>
@@ -219,7 +217,6 @@
     <string name="scan_review_auto_detect">ಆಟೋ ಪತ್ತೆ</string>
     <string name="scan_review_save_page">ಪುಟ ಉಳಿಸಿ</string>
     <string name="scan_review_add_another_page">ಇನ್ನೊಂದು ಪುಟ ಸೇರಿಸಿ</string>
-    <string name="scan_review_retake_page">ಪುಟ ಮತ್ತೆ ತೆಗೆಯಿರಿ</string>
     <string name="scan_status_page_retaken">ಪುಟ %1$d ಮತ್ತೆ ತೆಗೆಯಲಾಗಿದೆ</string>
     <string name="scan_status_retaking_page">ಪುಟ %1$d ಮತ್ತೆ ತೆಗೆಯಲಾಗುತ್ತಿದೆ · ಮುಂದಿನ ಫೋಟೋ ಅದನ್ನು ಬದಲಿಸುತ್ತದೆ</string>
     <string name="scan_retaking_page">ಪುಟ %1$d ಮತ್ತೆ ತೆಗೆಯಲಾಗುತ್ತಿದೆ · ಈ ಫೋಟೋ ಅದನ್ನು ಬದಲಿಸುತ್ತದೆ</string>
@@ -280,10 +277,8 @@
     <string name="scan_review_name_label">ಹೆಸರು</string>
     <string name="scan_review_name_auto">ಸ್ವಯಂಚಾಲಿತ</string>
     <string name="scan_review_name_dialog_title">ಈ ಸ್ಕ್ಯಾನ್‌ಗೆ ಹೆಸರಿಡಿ</string>
-    <string name="scan_review_adjust_use_on_all">ಎಲ್ಲ ಪುಟಗಳಿಗೆ ಅನ್ವಯಿಸಿ</string>
     <string name="scan_review_folder_label">ಫೋಲ್ಡರ್</string>
     <string name="scan_review_folder_dialog_title">ಫೋಲ್ಡರ್‌ನಲ್ಲಿ ಉಳಿಸಿ</string>
-    <string name="scan_review_adjust">ಹೊಂದಿಸಿ</string>
     <string name="scan_review_reorder">ಕ್ರಮ ಬದಲಿಸಿ</string>
     <string name="scan_guidance_glare">ಪುಟದ ಮೇಲೆ ಹೊಳಪು ಇದೆ · ಫೋನ್ ಸ್ವಲ್ಪ ಓರೆಯಾಗಿಸಿ</string>
     <string name="scan_quality_blurry">ಈ ಪುಟ ಮಸುಕಾಗಿ ಕಾಣುತ್ತದೆ: ಚಿಕ್ಕ ಪಠ್ಯ ಓದಲು ಕಷ್ಟವಾಗಬಹುದು</string>
@@ -297,4 +292,13 @@
     <string name="scan_quality_retake">ಮತ್ತೆ ತೆಗೆಯಿರಿ</string>
     <string name="scan_quality_page_flagged">ಪುಟ %1$d, ಮತ್ತೆ ತೆಗೆಯಬೇಕಾಗಬಹುದು</string>
     <string name="scan_strip_delete_hint">ಅಳಿಸಲು ದೀರ್ಘವಾಗಿ ಒತ್ತಿರಿ</string>
+    <string name="scan_review_action_delete">ಅಳಿಸಿ</string>
+    <string name="scan_review_action_retake">ಮತ್ತೆ ತೆಗೆಯಿರಿ</string>
+    <string name="scan_review_next">ಮುಂದೆ</string>
+    <string name="scan_review_apply_all">ಎಲ್ಲಾ ಪುಟಗಳಿಗೆ ಅನ್ವಯಿಸಿ</string>
+    <string name="scan_review_save_title">ದಸ್ತಾವೇಜನ್ನು ಉಳಿಸಿ</string>
+    <string name="scan_review_format_label">ಫಾರ್ಮ್ಯಾಟ್</string>
+    <string name="scan_review_editor_cancel">ಬದಲಾವಣೆಗಳನ್ನು ರದ್ದುಗೊಳಿಸಿ</string>
+    <string name="scan_review_editor_done">ಅನ್ವಯಿಸಿ ಮತ್ತು ಮುಚ್ಚಿ</string>
+    <string name="scan_review_editor_title">ಫಿಲ್ಟರ್‌ಗಳನ್ನು ಬದಲಿಸಿ</string>
 </resources>

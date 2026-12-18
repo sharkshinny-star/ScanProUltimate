@@ -248,7 +248,6 @@ import com.example.scanpro.imaging.PageTextSource
 import com.example.scanpro.imaging.PdfTextPage
 import com.example.scanpro.imaging.PdfToTextEngine
 import com.example.scanpro.imaging.TextExportFormat
-import com.example.scanpro.scanner.ui.ReviewEnhanceRow
 
 /** Rotation is a physical direction, so this icon must not flip in right-to-left layouts (the AutoMirrored one would). */
 @Suppress("DEPRECATION")
@@ -1340,13 +1339,6 @@ internal fun DocumentDetailScreen(
                     enabled = !busy,
                     onSelect = { filter -> if (filter != currentPage.filter) onApplyFilter(currentPage.id, filter) },
                     modifier = Modifier.padding(horizontal = 16.dp)
-                )
-                // T52: the page's own auto-enhance switch, as in the scanner's review; the previews above follow it.
-                ReviewEnhanceRow(
-                    enhance = currentPage.adjustments.enhance,
-                    original = currentPage.filter == PageFilter.ORIGINAL,
-                    enabled = !busy,
-                    onChange = { on -> onAdjustments(currentPage.id, currentPage.adjustments.copy(enhance = on), false) }
                 )
                 if (pages.size > 1 && pages.any { it.filter != currentPage.filter }) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.End) {

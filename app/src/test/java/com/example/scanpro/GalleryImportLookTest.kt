@@ -52,7 +52,7 @@ class GalleryImportLookTest : RepositoryTestBase() {
         Dispatchers.setMain(Dispatchers.Unconfined)
         vmScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         settings = SettingsStore(context)
-        runBlocking { settings.setDefaultFilter(null); settings.setEnhanceNewPages(true) }
+        runBlocking { settings.setDefaultFilter(null) }
         val library = DocumentLibrary(repository, vmScope)
         val operations = OperationRunner(context, library, vmScope, AppNotifications(context, settings))
         appViewModel = AppViewModel(FolderLock(settings, vmScope), context, repository, settings, operations, library)
@@ -86,11 +86,11 @@ class GalleryImportLookTest : RepositoryTestBase() {
     private fun ImportRequest.files() = getNullableStringArray(ImportScanWorker.KEY_URIS)!!.map { File(Uri.parse(it!!).path!!) }
 
     @Test
-    fun `gallery photos start with Document's own look and Enhance, not Original`() {
+    fun `gallery photos start with Document's own look, with no Enhance pass, not Original`() {
         appViewModel.importImages(photos("a.jpg", "b.jpg"))
         val request = handedOnRequest()
         assertEquals(List(2) { PageFilter.AUTO }, request.filters())
-        assertEquals(List(2) { true }, request.enhance())
+        assertEquals(List(2) { false }, request.enhance())
     }
 
     @Test
@@ -107,8 +107,8 @@ class GalleryImportLookTest : RepositoryTestBase() {
     }
 
     @Test
-    fun `the chosen default filter and Enhance off are followed`() {
-        runBlocking { settings.setDefaultFilter(PageFilter.BW); settings.setEnhanceNewPages(false) }
+    fun `the chosen default filter is followed and Enhance stays off`() {
+        runBlocking { settings.setDefaultFilter(PageFilter.BW) }
         appViewModel.importImages(photos("c.jpg"))
         val request = handedOnRequest()
         assertEquals(listOf(PageFilter.BW), request.filters())

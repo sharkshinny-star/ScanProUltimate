@@ -7,6 +7,7 @@ import android.net.Uri
 import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -24,11 +25,11 @@ class ImportScanPipelineTest : RepositoryTestBase() {
         assertTrue("every page was drawn with that look", renders.filter { it.file.name.startsWith("page_") }.all { it.filter == PageFilter.AUTO })
     }
 
-    /** Auto-enhance runs inside the page renderer for every page whose `enhance` is on (T50), so these pages get it like camera pages. */
-    @Test fun pagesCarryTheEnhanceSwitchOnLikeCameraPages() = runBlocking {
+    /** The Enhance pass was removed from pages (owner, 2026-12-18): a page that is given no adjustments starts with it off. */
+    @Test fun pagesStartWithEnhanceOff() = runBlocking {
         val doc = repository.importScan(null, delivered("g.jpg"), PdfQuality.BALANCED, autoTitle = false, filters = listOf(PageFilter.AUTO))
-        assertTrue(doc.pages.single().adjustments.enhance)
-        assertTrue(renders.filter { it.file.name.startsWith("page_") }.all { it.adjustments.enhance })
+        assertFalse(doc.pages.single().adjustments.enhance)
+        assertTrue(renders.filter { it.file.name.startsWith("page_") }.all { !it.adjustments.enhance })
     }
 
     /** T51b: Settings' "Enhance photos automatically" reaches pages from the Google ML Kit AI Scanner. */

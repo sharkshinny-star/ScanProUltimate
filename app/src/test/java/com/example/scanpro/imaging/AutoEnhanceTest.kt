@@ -4,6 +4,7 @@ import com.example.scanpro.model.PageAdjustments
 import com.example.scanpro.model.PageFilter
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -62,8 +63,8 @@ class AutoEnhanceTest {
     private fun bytesOf(m: Mat): ByteArray = ByteArray((m.total() * m.channels()).toInt()).also { m.get(0, 0, it); m.release() }
 
     @Test
-    fun enhanceIsOnForNewPages() {
-        assertTrue(PageAdjustments().enhance)
+    fun enhanceIsOffForNewPages() {
+        assertFalse(PageAdjustments().enhance)
     }
 
     @Test

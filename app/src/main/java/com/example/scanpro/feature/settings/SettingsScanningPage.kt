@@ -95,8 +95,6 @@ internal fun ScanningPage(
             selected = defaultFilter,
             onSelect = onDefaultFilterChange
         ) { filter -> filter?.let { stringResource(it.labelRes) } ?: automatic }
-        // Auto-enhance for new pages (T50). Read and written here, from the settings store itself.
-        EnhanceNewPagesRow()
         // Fast save (R26): Done in the camera saves straight away unless a page needs a look.
         SettingsChoiceDialogRow(
             title = stringResource(R.string.settings_review_mode_title),
@@ -164,25 +162,6 @@ internal fun ScanningPage(
 internal fun rememberMlKitAvailable(): Boolean {
     val context = LocalContext.current
     return remember { googlePlayServicesAvailable(context) }
-}
-
-/**
- * "Enhance photos automatically" (T50): whether new pages start with auto-enhance on (light, shadows and colour casts
- * evened out under every filter except Original). Each page keeps its own switch, so this changes no saved page.
- */
-@Composable
-internal fun EnhanceNewPagesRow(store: SettingsStore? = null) {
-    val context = LocalContext.current
-    val settings = store ?: remember(context) { SettingsStore(context.applicationContext) }
-    val enhance by settings.enhanceNewPages.collectAsStateWithLifecycle(initialValue = true)
-    val scope = rememberCoroutineScope()
-    SettingsSwitchRow(
-        title = stringResource(R.string.settings_enhance_title),
-        icon = Icons.Rounded.WbSunny,
-        summary = stringResource(R.string.settings_enhance_body),
-        checked = enhance,
-        onCheckedChange = { on -> scope.launchPreferenceWrite { settings.setEnhanceNewPages(on) } }
-    )
 }
 
 /** A language name in the OCR picker, followed by its measured tier when there is one ("Latin · Experimental"). */

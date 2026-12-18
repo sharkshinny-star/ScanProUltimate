@@ -95,7 +95,7 @@ class ScanReviewQualityTest {
                 bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
             }
         }
-        compose.onNode(androidx.compose.ui.test.hasText(app.getString(R.string.scan_quality_retake)) and androidx.compose.ui.test.hasClickAction()).performClick()
+        compose.onNode(sheetRetake(app) and androidx.compose.ui.test.hasClickAction()).performClick()
         assertEquals(1, retakes)
         compose.onAllNodesWithContentDescription(app.getString(R.string.scan_quality_page_flagged, 1)).assertCountEquals(1)
     }
@@ -106,7 +106,7 @@ class ScanReviewQualityTest {
         val bad = photo("bad")
         show(mapOf(good.toString() to emptySet(), bad.toString() to setOf(PageIssue.DARK)), listOf(good, bad))
         compose.waitForIdle()
-        compose.onAllNodesWithText(app.getString(R.string.scan_quality_retake)).assertCountEquals(0)
+        compose.onAllNodes(sheetRetake(app)).assertCountEquals(0)
         compose.onAllNodesWithText(app.getString(R.string.scan_quality_dark)).assertCountEquals(0)
         // The strip still marks the other page.
         compose.onAllNodesWithContentDescription(app.getString(R.string.scan_quality_page_flagged, 2)).assertCountEquals(1)
@@ -120,7 +120,7 @@ class ScanReviewQualityTest {
         show(mapOf(page.toString() to setOf(PageIssue.NOT_CHECKED)), listOf(page))
         openChip()
         compose.waitUntil(5_000) { compose.onAllNodesWithText(app.getString(R.string.scan_quality_not_checked)).fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithText(app.getString(R.string.scan_quality_retake)).assertExists()
+        compose.onNode(sheetRetake(app)).assertExists()
         compose.onAllNodesWithContentDescription(app.getString(R.string.scan_quality_page_flagged, 1)).assertCountEquals(1)
         compose.onRoot().captureToImage().asAndroidBitmap().let { bitmap ->
             java.io.File("build/screenshots").apply { mkdirs() }.resolve("review_quality_not_checked.png").outputStream().use {
@@ -135,7 +135,7 @@ class ScanReviewQualityTest {
         show(mapOf(page.toString() to setOf(PageIssue.DARK)), listOf(page), retake = false)
         openChip()
         compose.waitUntil(5_000) { compose.onAllNodesWithText(app.getString(R.string.scan_quality_dark)).fetchSemanticsNodes().isNotEmpty() }
-        compose.onAllNodesWithText(app.getString(R.string.scan_quality_retake)).assertCountEquals(0)
+        compose.onAllNodes(sheetRetake(app)).assertCountEquals(0)
     }
 
     @Test

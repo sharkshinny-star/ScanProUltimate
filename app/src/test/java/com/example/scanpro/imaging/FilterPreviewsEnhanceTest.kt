@@ -32,4 +32,23 @@ class FilterPreviewsEnhanceTest {
         assertTrue("the base is left as it was", before.contentEquals(bytes(base)))
         base.release()
     }
+
+    /**
+     * The filter strip's tile, the big preview and the saved page are one pipeline (owner, 2026-12-18: a filter's tile looked
+     * normal and the big preview was almost white): each tile is exactly what [MatFilters.look] gives that filter, with the
+     * page's clean-ups and tonal adjustments, at preview size.
+     */
+    @Test
+    fun everyTileIsTheSameLookTheBigPreviewAndTheSavedPageGet() {
+        val adjustments = PageAdjustments(brightness = 0.3f, contrast = 1.2f, saturation = 1.3f, removeShadows = true)
+        val base = SyntheticPage.create()
+        val cleaned = MatFilters.cleanUp(base.clone(), adjustments)
+        val tiles = ImageProcessor.eachLook(cleaned, adjustments, preview = true) { bytes(it) }
+        for (filter in PageFilter.entries) {
+            val big = MatFilters.look(base.clone(), filter, adjustments, preview = true)
+            assertArrayEquals("$filter", bytes(big), tiles.getValue(filter))
+            big.release()
+        }
+        base.release()
+    }
 }

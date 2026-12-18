@@ -66,6 +66,7 @@ class ScanReviewNamingTest {
     @Test
     fun `the row reads Automatic until there is a name, then shows the name`() {
         show()
+        compose.openReviewSaveStep()
         compose.onNodeWithText(automatic).assertExists()
         name = "Tax return 2026"
         compose.onNodeWithText("Tax return 2026").assertExists()
@@ -76,6 +77,7 @@ class ScanReviewNamingTest {
     @Test
     fun `the row shows the automatic name once it is known, and a typed name still wins`() {
         show()
+        compose.openReviewSaveStep()
         compose.onNodeWithText(automatic).assertExists()
         suggested = "Invoice – Acme Traders – 2026-12-16"
         compose.onNodeWithText("Invoice – Acme Traders – 2026-12-16").assertExists()
@@ -110,6 +112,7 @@ class ScanReviewNamingTest {
     fun `a long automatic name stays inside its cell at 320 dp and double text`() {
         suggested = "Statement – The Hongkong and Shanghai Banking Corporation – 2026-12-16"
         show()
+        compose.openReviewSaveStep()
         compose.waitForIdle()
         val density = app.resources.displayMetrics.density
         val width = 320f * density
@@ -128,6 +131,7 @@ class ScanReviewNamingTest {
     @Test
     fun `the folder reads No folder until one is chosen, then shows it`() {
         show()
+        compose.openReviewSaveStep()
         compose.onNodeWithText(noFolder).assertExists()
         folder = "Tax"
         compose.onNodeWithText("Tax").assertExists()

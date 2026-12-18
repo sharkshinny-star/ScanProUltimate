@@ -44,6 +44,12 @@ object BackgroundWork {
      */
     val previews: CoroutineDispatcher by lazy { pool("scanpro-preview", threads = 1) }
 
+    /**
+     * The review's big preview of the page being edited: its own thread, so the filter strip's six renders (a second or
+     * more after each slider stop) never hold a slider drag's next picture back, which looked like a slider that did nothing.
+     */
+    val livePreview: CoroutineDispatcher by lazy { pool("scanpro-live-preview", threads = 1) }
+
     private val closer: ExecutorCoroutineDispatcher by lazy { pool("scanpro-close", threads = 1) }
 
     /**

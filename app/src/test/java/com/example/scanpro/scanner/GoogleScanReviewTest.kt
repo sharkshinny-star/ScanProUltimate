@@ -140,7 +140,6 @@ class GoogleScanReviewTest {
                     offerGoogleScanner = false,
                     qrScans = qrScans,
                     folderSuggestions = folderSuggestions,
-                    enhanceNewPages = true,
                     compatScannerAvailable = false
                 )
             }
@@ -162,9 +161,8 @@ class GoogleScanReviewTest {
 
     @Test fun withAlwaysTheReturnedPagesOpenInTheReview() {
         render(ReviewMode.ALWAYS)
-        val saveAll = app.getString(R.string.scan_review_save_all, 2)
-        waitFor("the review") { compose.onAllNodesWithTextCount(saveAll) > 0 }
-        compose.onNodeWithText(saveAll).assertExists()
+        waitFor("the review") { compose.reviewPages(2) > 0 }
+        compose.onNodeWithText(app.getString(R.string.scan_review_next)).assertExists()
         // Its arrow is a plain Back (it asks before discarding), not "Back to camera": no camera was used for these pages.
         compose.onNodeWithContentDescription(app.getString(R.string.common_back)).assertExists()
         compose.onNodeWithContentDescription(app.getString(R.string.scan_review_back_to_camera)).assertDoesNotExist()
@@ -172,13 +170,15 @@ class GoogleScanReviewTest {
         waitFor("the discard question") { compose.onAllNodesWithTextCount(app.getString(R.string.scan_quit_title)) > 0 }
         compose.onNodeWithText(app.getString(R.string.scan_quit_keep)).performClick()
         waitFor("the review again, pages kept") { compose.onAllNodesWithTextCount(app.getString(R.string.scan_quit_title)) == 0 }
-        compose.onNodeWithText(saveAll).assertExists()
+        compose.onNodeWithText(app.getString(R.string.scan_review_next)).assertExists()
     }
 
     /** The Google AI Scanner's pages get the same Name row as camera pages: the automatic name is shown, and saved as shown. */
     @Test fun theReviewShowsTheAutomaticNameAndSavesItAsShown() {
         var saved: Saved? = null
         render(ReviewMode.ALWAYS, suggestedName = "Invoice – Acme Traders") { saved = it }
+        waitFor("the review") { compose.reviewPages(2) > 0 }
+        compose.onNodeWithText(app.getString(R.string.scan_review_next)).performClick()
         waitFor("the automatic name in the Name row") { compose.onAllNodesWithTextCount("Invoice – Acme Traders") > 0 }
         compose.onNodeWithText(app.getString(R.string.scan_review_name_auto)).assertDoesNotExist()
         compose.onNodeWithText(app.getString(R.string.scan_review_save_all, 2)).performClick()
@@ -207,6 +207,10 @@ class GoogleScanReviewTest {
         assertEquals("Bills", result.folder)
     }
 
+    /** How many nodes say "Page 1 of [pages]": the review is up with that many pages (the main review's button no longer counts them). */
+    private fun androidx.compose.ui.test.junit4.ComposeContentTestRule.reviewPages(pages: Int) =
+        onAllNodes(androidx.compose.ui.test.hasContentDescription(" of $pages", substring = true)).fetchSemanticsNodes().size
+
     private fun androidx.compose.ui.test.junit4.ComposeContentTestRule.onAllNodesWithTextCount(text: String) =
         onAllNodes(androidx.compose.ui.test.hasText(text)).fetchSemanticsNodes().size
 
@@ -219,7 +223,7 @@ class GoogleScanReviewTest {
 
     private fun openQuitDialog() {
         render(ReviewMode.ALWAYS)
-        waitFor("the review") { compose.onAllNodesWithTextCount(app.getString(R.string.scan_review_save_all, 2)) > 0 }
+        waitFor("the review") { compose.reviewPages(2) > 0 }
         compose.onNodeWithContentDescription(app.getString(R.string.common_back)).performClick()
         waitFor("the quit question") { compose.onAllNodesWithTextCount(app.getString(R.string.scan_quit_title)) > 0 }
     }
@@ -249,7 +253,7 @@ class GoogleScanReviewTest {
     @Test fun savePagesInTheQuitQuestionSavesTheScan() {
         var saved: Saved? = null
         render(ReviewMode.ALWAYS) { saved = it }
-        waitFor("the review") { compose.onAllNodesWithTextCount(app.getString(R.string.scan_review_save_all, 2)) > 0 }
+        waitFor("the review") { compose.reviewPages(2) > 0 }
         compose.onNodeWithContentDescription(app.getString(R.string.common_back)).performClick()
         waitFor("the quit question") { compose.onAllNodesWithTextCount(app.getString(R.string.scan_quit_title)) > 0 }
         compose.onNodeWithText(app.resources.getQuantityString(R.plurals.scan_quit_save_pages, 2, 2)).performClick()
@@ -260,8 +264,8 @@ class GoogleScanReviewTest {
     /** Owner's decision 2026-12-17: Add page and Retake on Google pages reopen Google's scanner, not the camera. */
     @Test fun addPageAndRetakeOnGooglePagesAskForGoogleNotTheCamera() {
         render(ReviewMode.ALWAYS)
-        waitFor("the review") { compose.onAllNodesWithTextCount(app.getString(R.string.scan_review_save_all, 2)) > 0 }
-        compose.onNodeWithContentDescription(app.getString(R.string.scan_review_retake_page)).performClick()
+        waitFor("the review") { compose.reviewPages(2) > 0 }
+        compose.onNode(androidx.compose.ui.test.hasTestTag(com.example.scanpro.scanner.ui.REVIEW_ACTION_RETAKE_TAG)).performClick()
         waitFor("the retake request") { googleRequests.isNotEmpty() }
         // Google pages open the review at the page that looks wrong (owner, 2026-12-17), so the retake is for that page.
         assertTrue(googleRequests.single() is GoogleReviewRequest.Retake)
@@ -269,18 +273,18 @@ class GoogleScanReviewTest {
 
     @Test fun pagesGoogleReturnsForAddPageJoinTheReviewInOrder() {
         render(ReviewMode.ALWAYS)
-        waitFor("the review") { compose.onAllNodesWithTextCount(app.getString(R.string.scan_review_save_all, 2)) > 0 }
+        waitFor("the review") { compose.reviewPages(2) > 0 }
         googleResult.value = GoogleReviewResult(GoogleReviewRequest.Append(5), scannerPages())
-        waitFor("four pages") { compose.onAllNodesWithTextCount(app.getString(R.string.scan_review_save_all, 4)) > 0 }
+        waitFor("four pages") { compose.reviewPages(4) > 0 }
     }
 
     @Test fun theFirstPageGoogleReturnsForRetakeReplacesThatPage() {
         render(ReviewMode.ALWAYS)
-        waitFor("the review") { compose.onAllNodesWithTextCount(app.getString(R.string.scan_review_save_all, 2)) > 0 }
+        waitFor("the review") { compose.reviewPages(2) > 0 }
         googleResult.value = GoogleReviewResult(GoogleReviewRequest.Retake(0), scannerPages())
         waitFor("the result taken") { googleResult.value == null }
         // Still two pages: the one at the retaken position was replaced, not added to.
         shadowOf(Looper.getMainLooper()).idle()
-        compose.onNodeWithText(app.getString(R.string.scan_review_save_all, 2)).assertExists()
+        assertTrue(compose.reviewPages(2) > 0)
     }
 }

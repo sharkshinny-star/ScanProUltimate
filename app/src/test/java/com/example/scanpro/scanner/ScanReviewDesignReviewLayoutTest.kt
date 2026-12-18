@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -91,6 +92,8 @@ class ScanReviewDesignReviewLayoutTest {
     }
 
     private fun assertSaveLabelWhole() {
+        compose.waitForReviewPage()
+        compose.openReviewSaveStep()
         val label = app.getString(R.string.scan_review_save_all, 3)
         val button = compose.onNode(hasTestTag(REVIEW_SAVE_BUTTON_TAG)).getUnclippedBoundsInRoot()
         assertTrue("Save target ${button.bottom - button.top} high", button.bottom - button.top >= 47.5.dp)
@@ -123,48 +126,30 @@ class ScanReviewDesignReviewLayoutTest {
         assertSaveLabelWhole()
     }
 
-    // 2026-12-17: Enhance is a switch chip beside the filter tiles. Its label stays whole at 200 % text and sits inside
-    // the chip; on Original (greyed) it says why to screen readers instead of with a caption line.
-    @Test
-    @Config(fontScale = 2.0f)
-    fun enhanceChipLabelIsWholeAtLargeTextAndSaysWhyOnOriginal() {
-        show()
-        val label = app.getString(R.string.scan_review_enhance)
-        val node = compose.onNode(hasText(label), useUnmergedTree = true)
-        assertWhole(label, node)
-        val c = node.getUnclippedBoundsInRoot()
-        val chip = compose.onNode(hasTestTag("review_enhance"), useUnmergedTree = true).getUnclippedBoundsInRoot()
-        assertTrue("label $c inside the Enhance chip $chip", c.top >= chip.top && c.bottom <= chip.bottom && c.right <= chip.right && c.left >= chip.left)
-        compose.onNode(hasTestTag("review_enhance"), useUnmergedTree = true).assert(
-            androidx.compose.ui.test.SemanticsMatcher.expectValue(
-                androidx.compose.ui.semantics.SemanticsProperties.StateDescription, app.getString(R.string.scan_review_enhance_original)
-            )
-        )
-    }
-
     // "Reorder" alone shrank to fit at 200 %, so it read smaller than the other tabs. W2-A moved Reorder into the overflow menu;
     // the three that remain still share one size.
     @Test
     @Config(fontScale = 2.0f)
     fun toolTabLabelsShareOneSizeAtLargeText() {
         show()
-        val labels = listOf(R.string.doc_crop, R.string.doc_filters, R.string.scan_review_adjust).map { app.getString(it) }
+        val labels = listOf(R.string.doc_crop, R.string.doc_filters, R.string.scan_review_rotate, R.string.scan_review_action_delete, R.string.scan_review_action_retake).map { app.getString(it) }
         val sizes = labels.map { label ->
             val node = compose.onNode(hasText(label), useUnmergedTree = true)
-            assertWhole(label, node)
+            layoutOf(node).also { l -> assertTrue("$label on one whole line", l.lineCount == 1 && !l.isLineEllipsized(0)) }
             layoutOf(node).layoutInput.style.fontSize.value
         }
         assertEquals("tab label sizes $sizes", 1, sizes.distinct().size)
     }
 
-    // The Name and Folder panel took the right column's room and cut the filter tiles in half.
+    // Landscape: the Filters editor keeps the filter tiles whole inside the tools column, with no save panel to cut them.
     @Test
     @Config(qualifiers = "w800dp-h360dp-land-xxhdpi")
-    fun landscapeFilterTilesAreNotCutBySavePanel() {
+    fun landscapeFilterTilesAreWholeInTheFiltersEditor() {
         show()
-        val area = compose.onNode(hasTestTag("review_save_area")).getUnclippedBoundsInRoot()
+        compose.openReviewEditor()
+        val root = compose.onRoot().getUnclippedBoundsInRoot()
         val tile = compose.onNode(hasText(app.getString(R.string.data_filter_auto)), useUnmergedTree = true).getUnclippedBoundsInRoot()
-        assertTrue("filter tile label $tile ends above the save panel $area", tile.bottom <= area.top)
-        assertSaveLabelWhole()
+        assertTrue("filter tile label $tile inside the screen $root", tile.bottom <= root.bottom && tile.right <= root.right)
+        compose.onAllNodes(hasTestTag("review_save_area")).assertCountEquals(0)
     }
 }

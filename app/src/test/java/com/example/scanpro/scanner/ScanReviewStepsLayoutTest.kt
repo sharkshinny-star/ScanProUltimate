@@ -1,0 +1,334 @@
+package com.example.scanpro.scanner
+
+import android.app.Application
+import android.graphics.Bitmap
+import android.graphics.Color
+import android.net.Uri
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
+import androidx.compose.ui.test.junit4.StateRestorationTester
+import androidx.compose.ui.unit.DpRect
+import androidx.compose.ui.unit.dp
+import androidx.test.core.app.ApplicationProvider
+import com.example.scanpro.R
+import com.example.scanpro.core.designsystem.ScanProTheme
+import com.example.scanpro.model.CropQuad
+import com.example.scanpro.model.PageAdjustments
+import com.example.scanpro.model.PageFilter
+import com.example.scanpro.model.ThemeMode
+import com.example.scanpro.scanner.ui.REVIEW_ACTION_CROP_TAG
+import com.example.scanpro.scanner.ui.REVIEW_ACTION_DELETE_TAG
+import com.example.scanpro.scanner.ui.REVIEW_ACTION_FILTERS_TAG
+import com.example.scanpro.scanner.ui.REVIEW_ACTION_RETAKE_TAG
+import com.example.scanpro.scanner.ui.REVIEW_ACTION_ROTATE_TAG
+import com.example.scanpro.scanner.ui.REVIEW_ACTION_ROW_TAG
+import com.example.scanpro.scanner.ui.REVIEW_EDITOR_CANCEL_TAG
+import com.example.scanpro.scanner.ui.REVIEW_NEXT_BUTTON_TAG
+import com.example.scanpro.scanner.ui.REVIEW_PAGE_AREA_TAG
+import com.example.scanpro.scanner.ui.REVIEW_PANEL_DONE_TAG
+import com.example.scanpro.scanner.ui.REVIEW_SAVE_BUTTON_TAG
+import com.example.scanpro.scanner.ui.REVIEW_SAVE_STEP_TAG
+import com.example.scanpro.scanner.ui.REVIEW_SIDE_BRIGHTNESS_TAG
+import com.example.scanpro.scanner.ui.REVIEW_SIDE_CONTRAST_TAG
+import com.example.scanpro.scanner.ui.ScanReviewScreen
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/**
+ * The review in three steps (owner, 2026-12-18), on the real screen with no OpenCV: the main review (a big page, its strip,
+ * Crop, Filters, Rotate, Delete, Retake, Next), the Filters editor (sliders at the page's sides, the strip, Apply to all
+ * pages, Cancel and Done) and the Save step (name, folder, format, Save). Crop is its own screen too. Sizes at 360 dp wide,
+ * also at 200 % text: nothing overlaps, nothing is cut off.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = "w360dp-h800dp-xxhdpi", application = Application::class)
+class ScanReviewStepsLayoutTest {
+    @Suppress("DEPRECATION")
+    @get:Rule
+    val compose = createComposeRule()
+
+    @get:Rule
+    val folder = TemporaryFolder()
+
+    private val app = ApplicationProvider.getApplicationContext<Application>()
+    private val adjustments = mutableStateMapOf<String, PageAdjustments>()
+    private val filters = mutableStateMapOf<String, PageFilter>()
+    private var saved = 0
+    private var defaultFilterSet: PageFilter? = null
+
+    private fun photo(name: String): Uri {
+        val file = folder.newFile("$name.jpg")
+        val bitmap = Bitmap.createBitmap(300, 400, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.LTGRAY) }
+        file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 90, it) }
+        return Uri.fromFile(file)
+    }
+
+    private fun show(pageCount: Int = 3, defaultFilter: PageFilter = PageFilter.ORIGINAL) {
+        val pages = (0 until pageCount).map { photo("p$it") }
+        compose.setContent { content(pages, defaultFilter) }
+        compose.waitForIdle()
+    }
+
+    @androidx.compose.runtime.Composable
+    private fun content(pages: List<Uri>, defaultFilter: PageFilter) {
+        ScanProTheme(themeMode = ThemeMode.LIGHT) {
+            ScanReviewScreen(
+                pages = remember { mutableStateListOf(*pages.toTypedArray()) },
+                quads = remember { mutableStateMapOf<String, CropQuad>().apply { pages.forEach { put(it.toString(), CropQuad.DEFAULT) } } },
+                filters = filters,
+                adjustments = adjustments,
+                defaultFilter = defaultFilter, onDefaultFilterChange = { defaultFilterSet = it },
+                index = 0, processing = false, onIndexChange = {}, onAdd = {}, onBack = {}, onDone = { saved++ }, onRetake = {},
+                name = "", onNameChange = {}, folder = "Work", folders = listOf("Work"), onFolderChange = {}
+            )
+        }
+    }
+
+    private fun bounds(tag: String) = compose.onNode(hasTestTag(tag)).getUnclippedBoundsInRoot()
+    private fun exists(tag: String) = compose.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty()
+    private fun key(i: Int = 0) = filters.keys.firstOrNull() ?: adjustments.keys.firstOrNull()
+
+    private fun overlap(a: DpRect, b: DpRect) = a.left < b.right - 0.5.dp && b.left < a.right - 0.5.dp && a.top < b.bottom - 0.5.dp && b.top < a.bottom - 0.5.dp
+
+    private fun dragBrightnessUp() {
+        compose.onNode(hasTestTag(REVIEW_SIDE_BRIGHTNESS_TAG)).performTouchInput {
+            swipe(Offset(centerX, height * 0.75f), Offset(centerX, height * 0.3f), 300)
+        }
+        compose.waitForIdle()
+    }
+
+    // ---- the main review ------------------------------------------------------------------------------------------
+
+    @Test
+    fun theMainReviewHasOnlyThePageItsStripOneRowOfActionsAndNext() {
+        show()
+        compose.waitForReviewPage()
+        // Nothing of the editor or the save step: no sliders, no filter names, no Name, Folder or Save.
+        assertFalse(exists(REVIEW_SIDE_BRIGHTNESS_TAG)); assertFalse(exists(REVIEW_SIDE_CONTRAST_TAG))
+        compose.onAllNodes(hasText(app.getString(PageFilter.BW.labelRes))).assertCountEquals(0)
+        compose.onAllNodes(hasText(app.getString(R.string.scan_review_name_label), substring = true)).assertCountEquals(0)
+        compose.onAllNodes(hasText(app.getString(R.string.scan_review_folder_label), substring = true)).assertCountEquals(0)
+        assertFalse(exists(REVIEW_SAVE_BUTTON_TAG))
+        listOf(REVIEW_ACTION_CROP_TAG, REVIEW_ACTION_FILTERS_TAG, REVIEW_ACTION_ROTATE_TAG, REVIEW_ACTION_DELETE_TAG, REVIEW_ACTION_RETAKE_TAG, REVIEW_NEXT_BUTTON_TAG)
+            .forEach { assertTrue("$it missing", exists(it)) }
+    }
+
+    @Test
+    fun theActionsAreOneBoundedRowWithNoOverlapAndThePageGetsTheRestOfTheHeight() {
+        show()
+        compose.waitForReviewPage()
+        val root = compose.onRoot().getUnclippedBoundsInRoot()
+        val row = bounds(REVIEW_ACTION_ROW_TAG)
+        val tags = listOf(REVIEW_ACTION_CROP_TAG, REVIEW_ACTION_FILTERS_TAG, REVIEW_ACTION_ROTATE_TAG, REVIEW_ACTION_DELETE_TAG, REVIEW_ACTION_RETAKE_TAG)
+        val boxes = tags.map { bounds(it) }
+        boxes.forEach { b ->
+            assertTrue("action $b inside the row $row", b.left >= row.left && b.right <= row.right + 0.5.dp && b.top >= row.top - 0.5.dp && b.bottom <= row.bottom + 0.5.dp)
+            assertTrue("action $b is a 48 dp target", b.right - b.left >= 48.dp && b.bottom - b.top >= 48.dp)
+        }
+        for (i in boxes.indices) for (j in i + 1 until boxes.size) assertFalse("${tags[i]} overlaps ${tags[j]}", overlap(boxes[i], boxes[j]))
+        val page = bounds(REVIEW_PAGE_AREA_TAG)
+        assertTrue("page $page is at least 58 % of the screen height", (page.bottom - page.top) / (root.bottom - root.top) >= 0.58f)
+        assertFalse("the page does not overlap the actions", overlap(page, row))
+        assertTrue("Next on screen", bounds(REVIEW_NEXT_BUTTON_TAG).bottom <= root.bottom)
+    }
+
+    @Test
+    @Config(fontScale = 2.0f)
+    fun atTwoTimesTextTheActionLabelsAreWholeAndTheActionsDoNotOverlap() {
+        show()
+        compose.waitForReviewPage()
+        val tags = listOf(REVIEW_ACTION_CROP_TAG, REVIEW_ACTION_FILTERS_TAG, REVIEW_ACTION_ROTATE_TAG, REVIEW_ACTION_DELETE_TAG, REVIEW_ACTION_RETAKE_TAG)
+        val boxes = tags.map { bounds(it) }
+        val root = compose.onRoot().getUnclippedBoundsInRoot()
+        boxes.forEach { assertTrue("$it inside the screen", it.left >= root.left && it.right <= root.right) }
+        for (i in boxes.indices) for (j in i + 1 until boxes.size) assertFalse("${tags[i]} overlaps ${tags[j]}", overlap(boxes[i], boxes[j]))
+        listOf(R.string.doc_crop, R.string.doc_filters, R.string.scan_review_rotate, R.string.scan_review_action_delete, R.string.scan_review_action_retake).forEach { res ->
+            val node = compose.onNode(hasText(app.getString(res)), useUnmergedTree = true)
+            val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+            node.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts)
+            val l = layouts.first()
+            assertTrue("\"${app.getString(res)}\" is one whole line", l.lineCount == 1 && !l.isLineEllipsized(0))
+        }
+        assertTrue(exists(REVIEW_NEXT_BUTTON_TAG))
+    }
+
+    // ---- Crop and Filters, each its own screen --------------------------------------------------------------------
+
+    @Test
+    fun cropIsItsOwnScreenWithDoneAndNoStripActionsOrNext() {
+        show()
+        compose.waitForReviewPage()
+        compose.onNode(hasTestTag(REVIEW_ACTION_CROP_TAG)).performClick()
+        compose.waitForIdle()
+        assertTrue(exists(REVIEW_PANEL_DONE_TAG))
+        assertFalse(exists(REVIEW_ACTION_ROW_TAG)); assertFalse(exists(REVIEW_NEXT_BUTTON_TAG)); assertFalse(exists(REVIEW_SIDE_BRIGHTNESS_TAG))
+        compose.onNode(hasTestTag(REVIEW_PANEL_DONE_TAG)).performClick()
+        compose.waitForIdle()
+        assertTrue(exists(REVIEW_ACTION_ROW_TAG) && exists(REVIEW_NEXT_BUTTON_TAG))
+    }
+
+    @Test
+    fun filtersOpensAFullScreenEditorWithSlidersStripAndDoneAndNoNextOrActions() {
+        show()
+        compose.openReviewEditor()
+        assertTrue(exists(REVIEW_SIDE_BRIGHTNESS_TAG) && exists(REVIEW_SIDE_CONTRAST_TAG))
+        // The strip is a row that scrolls: its first tiles are there.
+        assertTrue("filter tiles", compose.onAllNodes(hasTestTag("filter_tile"), useUnmergedTree = true).fetchSemanticsNodes().size >= 3)
+        assertFalse(exists(REVIEW_ACTION_ROW_TAG)); assertFalse(exists(REVIEW_NEXT_BUTTON_TAG))
+        val root = compose.onRoot().getUnclippedBoundsInRoot()
+        val page = bounds(REVIEW_PAGE_AREA_TAG)
+        assertTrue("the editor's page is at least half the height: $page", (page.bottom - page.top) / (root.bottom - root.top) >= 0.5f)
+    }
+
+    // ---- the sliders ----------------------------------------------------------------------------------------------
+
+    @Test
+    fun draggingTheBrightnessSliderOnOriginalChangesTheStateThePreviewReads() {
+        show()
+        compose.openReviewEditor()
+        assertTrue("Original, untouched", adjustments.isEmpty())
+        dragBrightnessUp()
+        val a = adjustments.values.single()
+        assertTrue("brightness ${a.brightness} went up", a.brightness > 0.2f)
+        // The picture on screen is toned at once from that state.
+        assertNotNull(com.example.scanpro.scanner.ui.reviewLiveToneCurve(PageAdjustments.DEFAULT, a))
+    }
+
+    @Test
+    fun draggingTheContrastSliderChangesContrastOnAFilterToo() {
+        filters.clear()
+        show(defaultFilter = PageFilter.AUTO)
+        compose.openReviewEditor()
+        compose.onNode(hasTestTag(REVIEW_SIDE_CONTRAST_TAG)).performTouchInput {
+            swipe(Offset(centerX, height * 0.7f), Offset(centerX, height * 0.3f), 300)
+        }
+        compose.waitForIdle()
+        assertTrue(adjustments.values.single().contrast > 1.1f)
+    }
+
+    // ---- Cancel, Done and Back ------------------------------------------------------------------------------------
+
+    @Test
+    fun cancelPutsBackEveryPagesLookAndDoneKeepsIt() {
+        show()
+        compose.openReviewEditor()
+        dragBrightnessUp()
+        compose.onAllNodes(hasTestTag("filter_tile"), useUnmergedTree = true)[2].performClick()
+        compose.waitForIdle()
+        assertEquals(1, adjustments.size); assertEquals(1, filters.size)
+        compose.onNode(hasTestTag(REVIEW_EDITOR_CANCEL_TAG)).performClick()
+        compose.waitForIdle()
+        assertTrue("adjustments back to none: $adjustments", adjustments.isEmpty())
+        assertTrue("filter back to none: $filters", filters.isEmpty())
+        assertTrue("back on the main review", exists(REVIEW_NEXT_BUTTON_TAG))
+        // Done keeps.
+        compose.openReviewEditor()
+        dragBrightnessUp()
+        compose.closeReviewEditor()
+        assertEquals(1, adjustments.size)
+        assertTrue(exists(REVIEW_NEXT_BUTTON_TAG))
+    }
+
+    @Test
+    fun applyToAllPagesCopiesTheLookAndIsGoneWhenAllMatch() {
+        show()
+        compose.openReviewEditor()
+        dragBrightnessUp()
+        compose.onNode(hasText(app.getString(R.string.scan_review_apply_all)) and hasClickAction()).performClick()
+        compose.waitForIdle()
+        assertEquals(3, adjustments.size)
+        assertEquals(1, adjustments.values.distinct().size)
+        assertEquals(PageFilter.ORIGINAL, defaultFilterSet)
+        compose.onAllNodes(hasText(app.getString(R.string.scan_review_apply_all))).assertCountEquals(0)
+    }
+
+    // ---- the Save step --------------------------------------------------------------------------------------------
+
+    @Test
+    fun nextOpensTheSaveStepWithNameFolderFormatAndSave() {
+        show()
+        compose.waitForReviewPage()
+        compose.openReviewSaveStep()
+        assertTrue(exists(REVIEW_SAVE_STEP_TAG))
+        compose.onNode(hasText(app.getString(R.string.scan_review_name_label), substring = true) and hasClickAction()).assertExists()
+        compose.onNode(hasText(app.getString(R.string.scan_review_folder_label), substring = true) and hasClickAction()).assertExists()
+        compose.onNodeWithText(app.getString(R.string.scan_review_format_value)).assertExists()
+        val root = compose.onRoot().getUnclippedBoundsInRoot()
+        val save = bounds(REVIEW_SAVE_BUTTON_TAG)
+        assertTrue("Save $save on screen $root", save.bottom <= root.bottom && save.right <= root.right && save.left >= root.left)
+        assertFalse(exists(REVIEW_ACTION_ROW_TAG))
+        compose.onNode(hasTestTag(REVIEW_SAVE_BUTTON_TAG)).performClick()
+        assertEquals(1, saved)
+    }
+
+    @Test
+    @Config(fontScale = 2.0f)
+    fun theSaveStepIsReachableAtTwoTimesText() {
+        show()
+        compose.waitForReviewPage()
+        compose.openReviewSaveStep()
+        val root = compose.onRoot().getUnclippedBoundsInRoot()
+        val save = bounds(REVIEW_SAVE_BUTTON_TAG)
+        assertTrue("Save $save on screen $root", save.bottom <= root.bottom && save.right <= root.right)
+        listOf(R.string.scan_review_name_label, R.string.scan_review_folder_label).forEach {
+            val cell = compose.onNode(hasText(app.getString(it), substring = true) and hasClickAction())
+            val b = cell.getUnclippedBoundsInRoot()
+            assertTrue("$it $b inside $root", b.left >= root.left && b.right <= root.right)
+        }
+    }
+
+    @Test
+    fun theSaveStepGoesBackToTheMainReviewWithEditsKept() {
+        show()
+        compose.openReviewEditor()
+        dragBrightnessUp()
+        compose.closeReviewEditor()
+        compose.openReviewSaveStep()
+        compose.onNode(hasContentDescriptionOf(R.string.common_back)).performClick()
+        compose.waitForIdle()
+        assertTrue(exists(REVIEW_NEXT_BUTTON_TAG))
+        assertEquals(1, adjustments.size)
+    }
+
+    private fun hasContentDescriptionOf(res: Int) = androidx.compose.ui.test.hasContentDescription(app.getString(res))
+
+    // ---- process death --------------------------------------------------------------------------------------------
+
+    @Test
+    fun theStepAndTheEditsComeBackAfterTheProcessIsRestored() {
+        val tester = StateRestorationTester(compose)
+        val pages = (0 until 2).map { photo("r$it") }
+        tester.setContent { content(pages, PageFilter.ORIGINAL) }
+        compose.openReviewEditor()
+        dragBrightnessUp()
+        tester.emulateSavedInstanceStateRestore()
+        compose.waitForIdle()
+        assertTrue("still in the editor", exists(REVIEW_SIDE_BRIGHTNESS_TAG))
+        assertEquals(1, adjustments.size)
+    }
+}

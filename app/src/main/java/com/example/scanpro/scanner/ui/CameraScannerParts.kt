@@ -416,12 +416,12 @@ internal class CameraStateWatch {
 }
 
 /**
- * One page's review adjustments as a saved-state string (T52): "v2|b|c|s|shadows|fingers|enhance|key". The key (the
- * page's address) goes last and may hold "|" itself. Strings from before the enhance switch ("b|c|s|shadows|fingers|key")
- * are still read, enhance on, as such pages were then.
+ * One page's review adjustments as a saved-state string: "v2|b|c|s|shadows|fingers|enhance|key". The key (the
+ * page's address) goes last and may hold "|" itself. The enhance field is kept so strings saved by older builds still
+ * read; it is always written and read as off now that the Enhance pass is gone (owner, 2026-12-18).
  */
 internal fun encodeReviewAdjustments(key: String, v: PageAdjustments): String =
-    "v2|${v.brightness}|${v.contrast}|${v.saturation}|${v.removeShadows}|${v.removeFingers}|${v.enhance}|$key"
+    "v2|${v.brightness}|${v.contrast}|${v.saturation}|${v.removeShadows}|${v.removeFingers}|false|$key"
 
 internal fun decodeReviewAdjustments(entry: String): Pair<String, PageAdjustments>? {
     val v2 = entry.startsWith("v2|")
@@ -430,8 +430,7 @@ internal fun decodeReviewAdjustments(entry: String): Pair<String, PageAdjustment
     val b = p[0].toFloatOrNull() ?: return null
     val c = p[1].toFloatOrNull() ?: return null
     val s = p[2].toFloatOrNull() ?: return null
-    val enhance = if (v2) p[5].toBoolean() else true
-    return p.last() to PageAdjustments(b, c, s, p[3].toBoolean(), p[4].toBoolean(), enhance = enhance).normalized()
+    return p.last() to PageAdjustments(b, c, s, p[3].toBoolean(), p[4].toBoolean()).normalized()
 }
 
 /** Whether Google Play services can run here: the same check the compatibility scanner makes before it starts. */

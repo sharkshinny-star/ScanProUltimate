@@ -59,28 +59,32 @@ class ThumbReachTest {
     private fun inLowerThird(top: Dp, label: String) = assertTrue("$label within thumb reach: top $top", top >= 800.dp * 2 / 3)
 
     @Test
-    fun reviewRetakeAndDeleteAreInTheBottomRow() {
+    fun reviewActionsAreOneRowInTheLowerHalfAndNextHasRoom() {
         val pages = mutableStateListOf(Uri.parse("file:///nowhere/a.jpg"), Uri.parse("file:///nowhere/b.jpg"))
         rule.setContent {
             ScanProTheme(themeMode = ThemeMode.DARK) {
                 ScanReviewScreen(
                     pages = pages, quads = remember { mutableStateMapOf<String, CropQuad>() },
                     filters = remember { mutableStateMapOf<String, PageFilter>() }, defaultFilter = PageFilter.ORIGINAL, onDefaultFilterChange = {},
-                    index = 0, processing = false, onIndexChange = {}, onAdd = {}, onBack = {}, onDone = {}, onRetake = {}
+                    index = 0, processing = false, onIndexChange = {}, onAdd = {}, onBack = {}, onDone = {}, onRetake = {},
+                    onNameChange = {}, onFolderChange = {}
                 )
             }
         }
         rule.waitForIdle()
-        val retake = rule.onNodeWithContentDescription(text(R.string.scan_review_retake_page)).getBoundsInRoot()
-        val delete = rule.onNodeWithContentDescription(text(R.string.scan_review_delete_page)).getBoundsInRoot()
-        val rotate = rule.onNodeWithContentDescription(text(R.string.scan_review_rotate)).getBoundsInRoot()
-        val save = rule.onNodeWithText(app.getString(R.string.scan_review_save_all, 2), substring = true).getBoundsInRoot()
+        fun bounds(tag: String) = rule.onNodeWithTag(tag).getBoundsInRoot()
+        val crop = bounds(com.example.scanpro.scanner.ui.REVIEW_ACTION_CROP_TAG)
+        val filters = bounds(com.example.scanpro.scanner.ui.REVIEW_ACTION_FILTERS_TAG)
+        val rotate = bounds(com.example.scanpro.scanner.ui.REVIEW_ACTION_ROTATE_TAG)
+        val delete = bounds(com.example.scanpro.scanner.ui.REVIEW_ACTION_DELETE_TAG)
+        val retake = bounds(com.example.scanpro.scanner.ui.REVIEW_ACTION_RETAKE_TAG)
+        val next = bounds(com.example.scanpro.scanner.ui.REVIEW_NEXT_BUTTON_TAG)
         inLowerThird(retake.top, "Retake")
         inLowerThird(delete.top, "Delete")
-        assertTrue("one row: $retake $delete $rotate", retake.top == delete.top && delete.top == rotate.top)
-        assertTrue("order Retake, Delete, Rotate, Save", retake.right <= delete.left && delete.right <= rotate.left && rotate.right <= save.left + 1.dp)
-        assertTrue("48 dp targets", (retake.right - retake.left) >= 47.5.dp && (delete.right - delete.left) >= 47.5.dp)
-        assertTrue("Save still has room at 2× text: ${save.right - save.left}", save.right - save.left >= 100.dp && save.right <= 360.dp)
+        assertTrue("one row", listOf(crop, filters, rotate, delete, retake).all { it.top == crop.top })
+        assertTrue("order Crop, Filters, Rotate, Delete, Retake", crop.right <= filters.left + 1.dp && filters.right <= rotate.left + 1.dp && rotate.right <= delete.left + 1.dp && delete.right <= retake.left + 1.dp)
+        assertTrue("48 dp targets", listOf(crop, filters, rotate, delete, retake).all { (it.right - it.left) >= 47.5.dp && (it.bottom - it.top) >= 47.5.dp })
+        assertTrue("Next has room at 2x text: ${next.right - next.left}", next.right - next.left >= 100.dp && next.right <= 360.dp && next.top >= retake.bottom)
         capture("u6_review_bottom_row_dark_2x")
     }
 

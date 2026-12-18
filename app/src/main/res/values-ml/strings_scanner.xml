@@ -202,8 +202,6 @@
     <string name="scan_review_move_later">പേജ് പിന്നോട്ട് നീക്കുക</string>
     <string name="scan_review_delete_page">പേജ് ഡിലീറ്റ് ചെയ്യുക</string>
     <string name="scan_review_use_on_all">എല്ലാ പേജിലും %1$s ഉപയോഗിക്കുക</string>
-    <string name="scan_review_enhance">മെച്ചപ്പെടുത്തുക</string>
-    <string name="scan_review_enhance_original">ഒറിജിനൽ എപ്പോഴും എടുത്തതുപോലെ ഫോട്ടോ കാണിക്കുന്നു.</string>
     <string name="scan_review_previous_page">മുമ്പത്തെ പേജ്</string>
     <string name="scan_review_next_page">അടുത്ത പേജ്</string>
     <string name="scan_review_rotate">തിരിക്കുക</string>
@@ -219,7 +217,6 @@
     <string name="scan_review_auto_detect">ഓട്ടോ ഡിറ്റക്റ്റ്</string>
     <string name="scan_review_save_page">പേജ് സേവ് ചെയ്യുക</string>
     <string name="scan_review_add_another_page">മറ്റൊരു പേജ് ചേർക്കുക</string>
-    <string name="scan_review_retake_page">പേജ് വീണ്ടും എടുക്കുക</string>
     <string name="scan_status_page_retaken">പേജ് %1$d വീണ്ടും എടുത്തു</string>
     <string name="scan_status_retaking_page">പേജ് %1$d വീണ്ടും എടുക്കുന്നു · അടുത്ത ഫോട്ടോ അതിന് പകരമാകും</string>
     <string name="scan_retaking_page">പേജ് %1$d വീണ്ടും എടുക്കുന്നു · ഫോട്ടോ അതിന് പകരമാകും</string>
@@ -280,10 +277,8 @@
     <string name="scan_review_name_label">പേര്</string>
     <string name="scan_review_name_auto">സ്വയമേവ</string>
     <string name="scan_review_name_dialog_title">ഈ സ്കാനിന് പേര് നൽകുക</string>
-    <string name="scan_review_adjust_use_on_all">എല്ലാ പേജുകളിലും പ്രയോഗിക്കുക</string>
     <string name="scan_review_folder_label">ഫോൾഡർ</string>
     <string name="scan_review_folder_dialog_title">ഫോൾഡറിൽ സേവ് ചെയ്യുക</string>
-    <string name="scan_review_adjust">ക്രമീകരിക്കുക</string>
     <string name="scan_review_reorder">ക്രമം മാറ്റുക</string>
     <string name="scan_guidance_glare">പേജിൽ തിളക്കമുണ്ട് · ഫോൺ അല്പം ചരിക്കുക</string>
     <string name="scan_quality_blurry">ഈ പേജ് മങ്ങിയതായി തോന്നുന്നു: ചെറിയ ടെക്സ്റ്റ് വായിക്കാൻ ബുദ്ധിമുട്ടായേക്കാം</string>
@@ -297,4 +292,13 @@
     <string name="scan_quality_retake">വീണ്ടും എടുക്കുക</string>
     <string name="scan_quality_page_flagged">പേജ് %1$d, വീണ്ടും എടുക്കേണ്ടി വന്നേക്കാം</string>
     <string name="scan_strip_delete_hint">നീക്കം ചെയ്യാൻ ദീർಘനേരം അമർത്തുക</string>
+    <string name="scan_review_action_delete">ഇല്ലാതാക്കുക</string>
+    <string name="scan_review_action_retake">വീണ്ടും എടുക്കുക</string>
+    <string name="scan_review_next">അടുത്തത്</string>
+    <string name="scan_review_apply_all">എല്ലാ പേജുകളിലും പ്രയോഗിക്കുക</string>
+    <string name="scan_review_save_title">ഡോക്യുമെന്റ് സേവ് ചെയ്യുക</string>
+    <string name="scan_review_format_label">ഫോർമാറ്റ്</string>
+    <string name="scan_review_editor_cancel">മാറ്റങ്ങൾ റദ്ദാക്കുക</string>
+    <string name="scan_review_editor_done">പ്രയോഗിച്ച് അടയ്ക്കുക</string>
+    <string name="scan_review_editor_title">ഫിൽട്ടറുകൾ മാറ്റുക</string>
 </resources>

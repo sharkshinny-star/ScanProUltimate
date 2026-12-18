@@ -202,8 +202,6 @@
     <string name="scan_review_move_later">பக்கத்தைப் பின்னே நகர்த்து</string>
     <string name="scan_review_delete_page">பக்கத்தை நீக்கு</string>
     <string name="scan_review_use_on_all">எல்லாப் பக்கங்களிலும் %1$s பயன்படுத்து</string>
-    <string name="scan_review_enhance">மேம்படுத்து</string>
-    <string name="scan_review_enhance_original">அசல் எப்போதும் எடுத்தபடியே புகைப்படத்தைக் காட்டும்.</string>
     <string name="scan_review_previous_page">முந்தைய பக்கம்</string>
     <string name="scan_review_next_page">அடுத்த பக்கம்</string>
     <string name="scan_review_rotate">சுழற்று</string>
@@ -219,7 +217,6 @@
     <string name="scan_review_auto_detect">தானாகக் கண்டறி</string>
     <string name="scan_review_save_page">பக்கத்தைச் சேமி</string>
     <string name="scan_review_add_another_page">இன்னொரு பக்கம் சேர்</string>
-    <string name="scan_review_retake_page">பக்கத்தை மீண்டும் எடு</string>
     <string name="scan_status_page_retaken">பக்கம் %1$d மீண்டும் எடுக்கப்பட்டது</string>
     <string name="scan_status_retaking_page">பக்கம் %1$d மீண்டும் எடுக்கப்படுகிறது · அடுத்த ஷாட் அதை மாற்றும்</string>
     <string name="scan_retaking_page">பக்கம் %1$d மீண்டும் எடுக்கப்படுகிறது · இந்த ஷாட் அதை மாற்றும்</string>
@@ -280,10 +277,8 @@
     <string name="scan_review_name_label">பெயர்</string>
     <string name="scan_review_name_auto">தானியங்கு</string>
     <string name="scan_review_name_dialog_title">இந்த ஸ்கேனுக்குப் பெயரிடுங்கள்</string>
-    <string name="scan_review_adjust_use_on_all">எல்லாப் பக்கங்களுக்கும் பயன்படுத்து</string>
     <string name="scan_review_folder_label">கோப்புறை</string>
     <string name="scan_review_folder_dialog_title">கோப்புறையில் சேமி</string>
-    <string name="scan_review_adjust">சரிசெய்</string>
     <string name="scan_review_reorder">வரிசை மாற்று</string>
     <string name="scan_guidance_glare">பக்கத்தில் ஒளிர்வு உள்ளது · ஃபோனைச் சற்று சாய்க்கவும்</string>
     <string name="scan_quality_blurry">இந்தப் பக்கம் மங்கலாகத் தெரிகிறது: சிறிய உரையைப் படிப்பது கடினமாக இருக்கலாம்</string>
@@ -297,4 +292,13 @@
     <string name="scan_quality_retake">மீண்டும் எடு</string>
     <string name="scan_quality_page_flagged">பக்கம் %1$d, மீண்டும் எடுக்க வேண்டியிருக்கலாம்</string>
     <string name="scan_strip_delete_hint">நீக்க நீண்ட நேரம் அழுத்தவும்</string>
+    <string name="scan_review_action_delete">நீக்கு</string>
+    <string name="scan_review_action_retake">மீண்டும் எடு</string>
+    <string name="scan_review_next">அடுத்து</string>
+    <string name="scan_review_apply_all">எல்லா பக்கங்களுக்கும் பயன்படுத்து</string>
+    <string name="scan_review_save_title">ஆவணத்தைச் சேமி</string>
+    <string name="scan_review_format_label">வடிவம்</string>
+    <string name="scan_review_editor_cancel">மாற்றங்களை ரத்து செய்</string>
+    <string name="scan_review_editor_done">பயன்படுத்தி மூடு</string>
+    <string name="scan_review_editor_title">வடிகட்டிகளை மாற்று</string>
 </resources>

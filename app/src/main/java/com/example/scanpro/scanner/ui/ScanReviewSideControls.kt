@@ -406,54 +406,7 @@ internal fun ReviewPageNoteSheet(
     }
 }
 
-/**
- * The review's per-page Enhance switch (T52) as a switch chip that sits beside the filter tiles, as tall as they are.
- * On Original (the photo as taken) it is greyed and says why to screen readers; the setting is kept for the other looks.
- */
-@Composable
-internal fun ReviewEnhanceChip(enhance: Boolean, original: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
-    val scheme = MaterialTheme.colorScheme
-    val label = stringResource(R.string.scan_review_enhance)
-    val caption = stringResource(R.string.scan_review_enhance_original)
-    val active = enabled && !original
-    val on = enhance && !original
-    val content = if (on) scheme.onSecondaryContainer else scheme.onSurfaceVariant
-    val shape = RoundedCornerShape(10.dp)
-    Column(
-        modifier
-            .requiredSize(width = 72.dp, height = REVIEW_FILTER_TILE_HEIGHT)
-            .alpha(if (active) 1f else 0.5f)
-            .clip(shape)
-            .background(if (on) scheme.secondaryContainer else scheme.surfaceContainerHigh)
-            .border(1.dp, if (on) scheme.primary else scheme.outlineVariant, shape)
-            .toggleable(value = enhance, enabled = active, role = Role.Switch, onValueChange = onChange)
-            .semantics { if (original) stateDescription = caption }
-            .testTag("review_enhance")
-            .padding(horizontal = 3.dp, vertical = 6.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceEvenly
-    ) {
-        Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = content, modifier = Modifier.size(18.dp))
-        FitText(label, style = MaterialTheme.typography.labelSmall.cappedFontScale(), color = content, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
-        // The switch itself, drawn small: a track and a thumb.
-        Box(
-            Modifier
-                .size(width = 30.dp, height = 16.dp)
-                .clip(CircleShape)
-                .background(if (on) scheme.primary else scheme.outline)
-                .padding(3.dp)
-        ) {
-            Box(
-                Modifier
-                    .align(if (on) Alignment.CenterEnd else Alignment.CenterStart)
-                    .size(10.dp)
-                    .background(if (on) scheme.onPrimary else scheme.surface, CircleShape)
-            )
-        }
-    }
-}
-
-/** Height of the review's filter tiles, and of the Enhance chip beside them. */
+/** Height of the review's filter tiles. */
 internal val REVIEW_FILTER_TILE_HEIGHT = 72.dp
 
 /**

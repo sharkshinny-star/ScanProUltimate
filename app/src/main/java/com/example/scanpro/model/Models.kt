@@ -217,10 +217,10 @@ data class PageAdjustments(
     /** Paints over fingers holding the page at its edges. */
     val removeFingers: Boolean = false,
     /**
-     * Auto-enhance (T50): exposure, white balance, local contrast, noise and clarity, applied once under every named
-     * filter except Original. On for new pages unless Settings › Scanning turns it off.
+     * The "Enhance" image tool's extra pass only. Pages never use it any more (the review's Enhance switch and the Settings
+     * default were removed, owner 2026-12-18); old saved pages that hold true still load, with the pass read as off.
      */
-    val enhance: Boolean = true,
+    val enhance: Boolean = false,
     /** W8-B: blue and/or red pen marks lifted off the print and filled with paper colour. Off by default. */
     val penInk: PenInk = PenInk.NONE
 ) {

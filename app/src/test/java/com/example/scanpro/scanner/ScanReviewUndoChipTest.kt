@@ -92,7 +92,7 @@ class ScanReviewUndoChipTest {
             }
         }
         compose.waitForIdle()
-        compose.waitUntil(10_000) { compose.onAllNodes(hasTestTag(REVIEW_SIDE_BRIGHTNESS_TAG)).fetchSemanticsNodes().isNotEmpty() }
+        compose.openReviewEditor()
         // Let the first outline settle, so nothing below is mistaken for the page coming up.
         compose.mainClock.advanceTimeBy(100)
         compose.waitForIdle()
@@ -116,6 +116,8 @@ class ScanReviewUndoChipTest {
         show()
         pickFilterTile(1)
         assertEquals(1, chip().fetchSemanticsNodes().size)
+        // The chip belongs to the Filters editor; rotating happens on the main review, and the chip is still there on return.
+        compose.closeReviewEditor()
         compose.onNode(hasContentDescription(app.getString(R.string.scan_review_more))).performClick()
         compose.waitForIdle()
         compose.onNode(hasText(app.getString(R.string.tools_organizer_rotate_all))).performClick()
@@ -123,6 +125,7 @@ class ScanReviewUndoChipTest {
         compose.waitUntil(10_000) { quads[key] == turned }
         compose.waitForIdle()
         assertEquals("the outline turned with the photo", turned, quads[key])
+        compose.openReviewEditor()
         // The chip is still offered for the filter, and what it writes back fits the turned photo.
         compose.waitUntil(5_000) { chipShown() }
         tapChip()
@@ -135,12 +138,14 @@ class ScanReviewUndoChipTest {
         show()
         pickFilterTile(1)
         chip().assertCountEquals(1)
+        compose.closeReviewEditor()
         compose.mainClock.advanceTimeBy(2_000)
-        compose.onNode(hasContentDescription(app.getString(R.string.scan_review_rotate))).performClick()
+        compose.onNode(hasTestTag(com.example.scanpro.scanner.ui.REVIEW_ACTION_ROTATE_TAG)).performClick()
         compose.waitUntil(10_000) { quads[key] == rotateQuad(outline, clockwise = true) }
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(REVIEW_UNDO_CHIP_MS + 500)
         compose.waitForIdle()
+        compose.openReviewEditor()
         chip().assertCountEquals(0)
         assertNotNull("the filter itself stays", filters[key])
     }

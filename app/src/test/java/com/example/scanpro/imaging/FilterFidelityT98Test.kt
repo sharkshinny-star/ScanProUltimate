@@ -86,7 +86,7 @@ class FilterFidelityT98Test {
     }
 
     @Test
-    fun `colour and auto keep coloured blocks within 6 of their colour`() {
+    fun `auto keeps coloured blocks within 6 of their colour and Magic Colour boosts them within 30`() {
         val truth = page()
         val shade: (Int) -> DoubleArray = { x -> val d = 1.0 - 0.45 * x / w; doubleArrayOf(d * 1.03, d * 0.99, d * 0.90) }
         for (filter in listOf(PageFilter.AUTO, PageFilter.COLOR)) {
@@ -94,7 +94,9 @@ class FilterFidelityT98Test {
                 val out = MatFilters.look(input, filter, PageAdjustments.DEFAULT)
                 val dE = blockDeltaE(out, truth)
                 out.release()
-                assertTrue("$filter on the $name page: blocks are $dE off their colour (target under 6)", dE < 6.0)
+                // Magic Colour boosts colour on purpose (2026-12-18, so it differs from Auto Clean): a looser limit, the hue stays.
+                val limit = if (filter == PageFilter.COLOR) 30.0 else 6.0
+                assertTrue("$filter on the $name page: blocks are $dE off their colour (target under $limit)", dE < limit)
             }
         }
         truth.release()

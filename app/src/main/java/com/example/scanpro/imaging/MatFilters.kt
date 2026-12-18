@@ -119,7 +119,7 @@ internal object MatFilters {
     internal fun applyNamedFilter(source: Mat, filter: PageFilter, picture: Boolean = false, prep: Prep = Prep.PLAIN, preview: Boolean = false): Mat = when (filter) {
         PageFilter.ORIGINAL -> source
         PageFilter.AUTO -> if (picture) autoPhoto(source) else smartAuto(source, prep)
-        PageFilter.COLOR -> colourDocument(source, prep = prep)
+        PageFilter.COLOR -> colourDocument(source, prep = prep, white = MAGIC_WHITE, saturation = MAGIC_SATURATION, photoSaturation = MAGIC_SATURATION)
         PageFilter.GRAY -> greyDocument(source, prep)
         PageFilter.BW -> blackWhiteDocument(source, prep, preview)
         PageFilter.WHITEBOARD -> boardBase(source, prep).then { whiteboard(it) }
@@ -128,7 +128,7 @@ internal object MatFilters {
     /** The user's tonal adjustments, in place on [source] (T87: no second full-size copy); returns [source]. */
     internal fun applyUserAdjustments(source: Mat, adjustments: PageAdjustments): Mat {
         val a = adjustments.normalized()
-        return colorMatrixInPlace(source, saturation = a.saturation, contrast = a.contrast, brightness = a.brightness * 92f)
+        return colorMatrixInPlace(source, saturation = a.saturation, contrast = a.contrast, brightness = a.brightness * ToneCurve.BRIGHTNESS_SPAN)
     }
 
     /**
@@ -138,7 +138,7 @@ internal object MatFilters {
      * underexposed and a light sharpen, like a camera app's auto-enhance.
      */
     internal fun smartAuto(rgb: Mat, prep: Prep = Prep.PLAIN): Mat {
-        val paper = paperStats(rgb)
+        val paper = paperStats(rgb, dimIsNotPaper = true)
         return if (paper.fraction >= DOCUMENT_PAPER_FRACTION) autoDocument(rgb, paper, prep) else autoPhoto(rgb)
     }
 
@@ -161,7 +161,7 @@ internal object MatFilters {
      * then gave it the photo treatment and left it yellow and unevenly lit. The tint is the colour of the brightest
      * tones; it is only believed up to [CAST_MAX_SATURATION], so a sheet that really is coloured stays a picture.
      */
-    private fun paperStats(rgb: Mat): PaperStats {
+    private fun paperStats(rgb: Mat, dimIsNotPaper: Boolean = false): PaperStats {
         val small = Mat()
         try {
             val scale = min(1.0, 256.0 / max(rgb.cols(), rgb.rows()))
@@ -173,6 +173,7 @@ internal object MatFilters {
             fun channel(i: Int, c: Int) = bytes[i * 3 + c].toInt() and 0xFF
             val values = IntArray(n) { max(channel(it, 0), max(channel(it, 1), channel(it, 2))) }
             val bright = percentile(values, 0.9)
+            if (dimIsNotPaper && bright < MIN_PAPER_BRIGHTNESS) return PaperStats(0.0, null)
             // The tint: the median colour of the brightest tones.
             val histograms = Array(3) { IntArray(256) }
             var top = 0
@@ -207,9 +208,27 @@ internal object MatFilters {
         }
     }
 
+    /**
+     * Auto Clean and Magic Colour used to be one look (both cleaned a page the same way and gave a photo the same levels), so
+     * they could not be told apart on the owner's phone (2026-12-18). Auto Clean is the document look: paper pushed to white
+     * from a low white point ([AUTO_WHITE]; tones from there up become white) and muted colour ([AUTO_SATURATION]). Magic
+     * Colour keeps and boosts colour ([MAGIC_SATURATION]) on a lifted background that is not blown out (a high white point,
+     * [MAGIC_WHITE]), also on a photo.
+     */
+    internal const val AUTO_WHITE = 238.0
+    internal const val AUTO_SATURATION = 0.9f
+    internal const val MAGIC_WHITE = 252.0
+    internal const val MAGIC_SATURATION = 1.5f
+
+    /**
+     * A picture whose brightest tones are this dark or darker is not a sheet of paper (a dim laptop screen, a dark room): paper
+     * is judged against the brightest tones, so a uniformly dim scene used to pass for a page and was lifted to white.
+     */
+    private const val MIN_PAPER_BRIGHTNESS = 100.0
+
     // Ink: pull the darkest few percent to black so faint print reads clearly; paper is already white.
     private fun autoDocument(rgb: Mat, paper: PaperStats, prep: Prep = Prep.PLAIN): Mat =
-        cleanPage(rgb, paper.gains, inkQuantile = 0.02, inkCap = 110.0, white = 250.0, saturation = 1f, sharpen = 0.80, tint = paperTintOf(paper), prep = prep)
+        cleanPage(rgb, paper.gains, inkQuantile = 0.02, inkCap = 110.0, white = AUTO_WHITE, saturation = AUTO_SATURATION, sharpen = 0.80, tint = paperTintOf(paper), prep = prep)
 
     /**
      * A page of paper with its shadows and colour cast divided out (the paper turns white), the darkest
@@ -252,11 +271,13 @@ internal object MatFilters {
      * (seen in `scripts/scan-bench` `enhance dump=`). A picture that is not a page (see [paperFraction]) gets the
      * photo treatment, as in Auto Clean.
      */
-    internal fun colourDocument(rgb: Mat, keepTint: Boolean = true, prep: Prep = Prep.PLAIN): Mat {
-        val paper = paperStats(rgb)
+    internal fun colourDocument(
+        rgb: Mat, keepTint: Boolean = true, prep: Prep = Prep.PLAIN, white: Double = 246.0, saturation: Float = 1.0f, photoSaturation: Float = 1.06f
+    ): Mat {
+        val paper = paperStats(rgb, dimIsNotPaper = true)
         return if (paper.fraction >= DOCUMENT_PAPER_FRACTION) {
-            cleanPage(rgb, paper.gains, inkQuantile = 0.01, inkCap = 56.0, white = 246.0, saturation = 1.0f, sharpen = 0.70, tint = if (keepTint) paperTintOf(paper) else null, prep = prep)
-        } else autoPhoto(rgb)
+            cleanPage(rgb, paper.gains, inkQuantile = 0.01, inkCap = 56.0, white = white, saturation = saturation, sharpen = 0.70, tint = if (keepTint) paperTintOf(paper) else null, prep = prep)
+        } else autoPhoto(rgb, photoSaturation)
     }
 
     /**
@@ -434,13 +455,13 @@ internal object MatFilters {
 
     /** What [whiteboard] works on: a clean page with stronger colours, or the photo treatment for anything else. */
     private fun boardBase(rgb: Mat, prep: Prep = Prep.PLAIN): Mat {
-        val paper = paperStats(rgb)
+        val paper = paperStats(rgb, dimIsNotPaper = true)
         return if (paper.fraction >= DOCUMENT_PAPER_FRACTION) {
             cleanPage(rgb, paper.gains, inkQuantile = 0.02, inkCap = 80.0, white = 244.0, saturation = 1.25f, sharpen = 0.60, prep = prep)
         } else autoPhoto(rgb)
     }
 
-    private fun autoPhoto(rgb: Mat): Mat {
+    private fun autoPhoto(rgb: Mat, saturation: Float = 1.06f): Mat {
         val small = Mat()
         try {
             val scale = min(1.0, 512.0 / max(rgb.cols(), rgb.rows()))
@@ -475,7 +496,7 @@ internal object MatFilters {
             } finally {
                 lut.release()
             }
-            colorMatrixInPlace(rgb, saturation = 1.06f, contrast = 1.0f, brightness = 0f)
+            colorMatrixInPlace(rgb, saturation = saturation, contrast = 1.0f, brightness = 0f)
             return unsharp(rgb, amount = 0.3)
         } finally {
             small.release()
