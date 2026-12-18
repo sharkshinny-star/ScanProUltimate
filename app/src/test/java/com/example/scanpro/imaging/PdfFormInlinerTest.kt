@@ -169,6 +169,9 @@ class PdfFormInlinerTest {
         pageWith(doc0, shared, "First page")
         pageWith(doc0, shared, "Second page")
         reload(doc0).use { doc ->
+            // What the one-page preview asks before Save: which other pages draw the drawings page 1 draws.
+            val names = (doc.getPage(0).resources.cosObject.getDictionaryObject(COSName.XOBJECT) as COSDictionary).keySet().map { it.name }.toSet()
+            assertEquals(setOf(1), PdfFormInliner.pagesSharing(doc, 0, names, HashMap()))
             val secondBefore = render(doc, 1)
             val phone = PdfTextEditor.spans(doc, 0).single { it.text == "Phone 555 1234" }
             val outcome = PdfTextEditor.apply(doc, listOf(PdfTextEditor.unchanged(phone).copy(text = "")))
@@ -300,10 +303,13 @@ class PdfFormInlinerTest {
             assertTrue(savedBytes(doc0).contains("Phone 555 1234"))
             reload(doc0).use { doc ->
                 if (!inherited) assertTrue(doc.getPage(0).cosObject.getDictionaryObject(COSName.RESOURCES) === doc.getPage(1).cosObject.getDictionaryObject(COSName.RESOURCES))
+                val names = (doc.getPage(0).resources.cosObject.getDictionaryObject(COSName.XOBJECT) as COSDictionary).keySet().map { it.name }.toSet()
+                assertEquals(emptySet<Int>(), PdfFormInliner.pagesSharing(doc, 0, names, HashMap()))
                 val phone = PdfTextEditor.spans(doc, 0).single { it.text == "Phone 555 1234" }
                 val outcome = PdfTextEditor.apply(doc, listOf(PdfTextEditor.unchanged(phone).copy(text = "")))
                 assertEquals(0, outcome.covered)
                 assertEquals("no other page draws it", emptySet<Int>(), outcome.sharedPages)
+                assertEquals(names, outcome.drawnIn[0])
                 assertFalse(outcome.sharedElsewhere)
                 val bytes = savedBytes(doc)
                 assertFalse("inherited=$inherited: the deleted words are nowhere in the saved file", bytes.contains("555 1234"))
