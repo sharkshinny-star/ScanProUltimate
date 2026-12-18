@@ -329,7 +329,9 @@ internal fun EditPdfTextEditor(
     /** Raised by the Edit PDF screen's Add text mode: the next tap on the page places new text. */
     addTextRequest: Int = 0,
     /** Opened in Add text mode: starts waiting for the tap that places new text. */
-    startAdding: Boolean = false
+    startAdding: Boolean = false,
+    /** Review and save: a tap on a page there returns to it (the pair is the page and a counter, so the same page works twice). */
+    pageJump: Pair<Int, Int>? = null
 ) {
     // A different PDF than the one the held changes belong to starts afresh; the same one (after the system ended the
     // app) keeps them.
@@ -361,6 +363,7 @@ internal fun EditPdfTextEditor(
         if (addTextRequest != addRequestsSeen) { addRequestsSeen = addTextRequest; adding = true; selected = null }
     }
     LaunchedEffect(adding) { host?.onAdding(adding) }
+    LaunchedEffect(pageJump) { pageJump?.let { pageIndex = it.first.coerceAtLeast(0); selected = null } }
     LaunchedEffect(pageIndex) { host?.onPage(pageIndex) }
     // The mode bar went from Add text to Edit text (or back): the tap that places text is no longer (or now is) awaited.
     LaunchedEffect(startAdding) { if (adding != startAdding) { adding = startAdding; selected = null } }

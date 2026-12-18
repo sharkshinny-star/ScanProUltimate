@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="review_title">సమీక్షించి సేవ్ చేయండి</string>
+    <string name="review_save_button">సేవ్ చేయి…</string>
+    <string name="review_changed_only">మారిన పేజీలు మాత్రమే</string>
+    <string name="review_failed">ప్రివ్యూ సిద్ధం కాలేదు. ఎడిటర్‌కు తిరిగి వెళ్లి మళ్లీ ప్రయత్నించండి.</string>
+    <string name="review_hint">సేవ్ అయ్యే విధంగా ప్రతి పేజీని చూడండి. ఎడిటర్‌లో ఆ పేజీకి తిరిగి వెళ్లడానికి పేజీపై నొక్కండి.</string>
+</resources>

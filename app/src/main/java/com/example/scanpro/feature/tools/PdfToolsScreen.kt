@@ -115,6 +115,8 @@ import com.example.scanpro.imaging.ImageToolsEngine
 import com.example.scanpro.imaging.PageSpec
 import com.example.scanpro.imaging.PdfProtection
 import com.example.scanpro.imaging.PdfToolsEngine
+import com.example.scanpro.imaging.PdfFillScanTools
+import com.example.scanpro.feature.tools.pages.ReviewAndSave
 import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
@@ -849,11 +851,36 @@ fun PdfToolsScreen(
             }
 
             if (fillScanState.uri != null && ui.savingEditor != EDITOR_FILL_SCAN) {
+                var fillReview by remember { mutableStateOf<Pair<Uri, List<PdfFillScanTools.FillEntry>>?>(null) }
                 FillScanEditor(
                     viewModel = fillScanViewModel,
                     onDismiss = { fillScanViewModel.close(); ui.backToStartPage() },
-                    onConfirm = { source, entries -> ui.savingEditor = EDITOR_FILL_SCAN; viewModel.fillScannedForm(source, entries) }
+                    onConfirm = { source, entries -> fillReview = source to entries }
                 )
+                fillReview?.let { (source, entries) ->
+                    val original by produceState<Uri?>(null, source) {
+                        value = withContext(Dispatchers.IO) { viewModel.formOriginalToOverwrite(source) }
+                    }
+                    val base by produceState("", source) {
+                        value = withContext(Dispatchers.IO) { PdfToolsEngine.sourceBaseName(context, source) }
+                    }
+                    ReviewAndSave(
+                        before = source,
+                        write = { out -> PdfFillScanTools.fillPdf(context, source, entries, out) },
+                        family = "fill_scan",
+                        suggestedName = OutputName.of(base.ifBlank { "PDF" }, "filled").removeSuffix(".pdf"),
+                        canReplace = original != null,
+                        onSave = { request ->
+                            fillReview = null
+                            ui.savingEditor = EDITOR_FILL_SCAN
+                            viewModel.fillScannedForm(
+                                source, entries, request.fileName, original.takeIf { request.target == SaveTarget.REPLACE_ORIGINAL }
+                            )
+                        },
+                        onBack = { fillReview = null },
+                        onOpenPage = { page -> fillReview = null; fillScanViewModel.setPage(page) }
+                    )
+                }
             }
 
             ui.straightenUri?.let { source ->
@@ -1288,7 +1315,9 @@ fun PdfToolsScreen(
                 FormFillDialog(
                     session = session,
                     onValueChange = viewModel::updateFormValue,
-                    onSave = viewModel::saveForm,
+                    onSave = { flatten, request, original -> viewModel.saveForm(flatten, request.fileName, original) },
+                    canReplaceFor = { source -> viewModel.formOriginalToOverwrite(source) },
+                    suggestedName = { source -> OutputName.of(PdfToolsEngine.sourceBaseName(context, source), "filled").removeSuffix(".pdf") },
                     onClose = { viewModel.closeForm(); ui.backToStartPage() }
                 )
             }

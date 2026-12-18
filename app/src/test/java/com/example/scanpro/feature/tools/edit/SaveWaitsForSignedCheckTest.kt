@@ -47,21 +47,6 @@ class SaveWaitsForSignedCheckTest {
         assertEquals(SaveStep.SAVE, saveStepFor(signedChecking = false, originalSigned = false))
     }
 
-    // The Save dialog itself holds a text field, and a Material dialog with one never goes idle in Robolectric (see
-    // DialogKeyboardLayoutTest): the dialog's own two buttons are wired to saveStepFor and to this flag; the wiring is
-    // for a phone check. Save to the original's button is testable on its own.
-    @Test fun saveToTheOriginalIsOffWhileTheCheckRuns() {
-        val checking = StateBox(true)
-        var chosen = 0
-        rule.setContent { MaterialTheme { SaveToOriginalChoice(enabled = !checking.value, onClick = { chosen++ }) } }
-        rule.onNodeWithTag(EDIT_SAVE_ORIGINAL_TAG).assertIsNotEnabled()
-        checking.value = false
-        rule.waitForIdle()
-        rule.onNodeWithTag(EDIT_SAVE_ORIGINAL_TAG).assertIsEnabled()
-        rule.onNodeWithTag(EDIT_SAVE_ORIGINAL_TAG).performClick()
-        assertEquals(1, chosen)
-    }
-
     // m-c: a check that timed out or met a password warns that the PDF might be signed, for both Save buttons.
     @Test fun anUnsureCheckWarnsThatThePdfMightBeSigned() {
         val unsure = StateBox(true)

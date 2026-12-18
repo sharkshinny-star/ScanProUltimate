@@ -58,8 +58,6 @@
     <string name="tools_organizer_opening">PDF ತೆರೆಯಲಾಗುತ್ತಿದೆ…</string>
     <string name="tools_page_number">ಪುಟ %1$d</string>
     <string name="tools_form_fill_form">ಫಾರ್ಮ್ ತುಂಬಿಸಿ</string>
-    <string name="tools_form_flatten">ಫ್ಲ್ಯಾಟನ್</string>
-    <string name="tools_form_flatten_hint">ಉತ್ತರಗಳನ್ನು ಪುಟದ ಭಾಗವಾಗಿಸುತ್ತದೆ, ಹಾಗಾಗಿ ನಂತರ ಬದಲಿಸಲು ಆಗುವುದಿಲ್ಲ</string>
     <plurals name="tools_form_save_changes">
         <item quantity="one">ಉಳಿಸಿ (%1$d ಬದಲಾವಣೆ)</item>
         <item quantity="other">ಉಳಿಸಿ (%1$d ಬದಲಾವಣೆಗಳು)</item>

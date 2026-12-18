@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="review_title">மதிப்பாய்வு செய்து சேமி</string>
+    <string name="review_save_button">சேமி…</string>
+    <string name="review_changed_only">மாற்றப்பட்ட பக்கங்கள் மட்டும்</string>
+    <string name="review_failed">முன்னோட்டத்தைத் தயாரிக்க முடியவில்லை. எடிட்டருக்குத் திரும்பி மீண்டும் முயலுங்கள்.</string>
+    <string name="review_hint">சேமிக்கும்போது ஒவ்வொரு பக்கமும் எப்படி இருக்கும் எனப் பாருங்கள். எடிட்டரில் அந்தப் பக்கத்துக்குத் திரும்ப, பக்கத்தைத் தட்டுங்கள்.</string>
+</resources>

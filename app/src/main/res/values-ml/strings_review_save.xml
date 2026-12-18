@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="review_title">പരിശോധിച്ച് സേവ് ചെയ്യുക</string>
+    <string name="review_save_button">സേവ് ചെയ്യുക…</string>
+    <string name="review_changed_only">മാറിയ പേജുകൾ മാത്രം</string>
+    <string name="review_failed">പ്രിവ്യൂ തയ്യാറാക്കാനായില്ല. എഡിറ്ററിലേക്ക് മടങ്ങി വീണ്ടും ശ്രമിക്കുക.</string>
+    <string name="review_hint">സേവ് ചെയ്യുമ്പോൾ ഓരോ പേജും എങ്ങനെ ഇരിക്കുമെന്ന് നോക്കുക. എഡിറ്ററിൽ ആ പേജിലേക്ക് മടങ്ങാൻ പേജിൽ ടാപ്പ് ചെയ്യുക.</string>
+</resources>

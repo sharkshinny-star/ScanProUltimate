@@ -58,8 +58,6 @@
     <string name="tools_organizer_opening">PDF திறக்கப்படுகிறது…</string>
     <string name="tools_page_number">பக்கம் %1$d</string>
     <string name="tools_form_fill_form">படிவத்தை நிரப்பு</string>
-    <string name="tools_form_flatten">ஃபிளாட்டன்</string>
-    <string name="tools_form_flatten_hint">பதில்களைப் பக்கத்தின் ஒரு பகுதியாக்கும், பிறகு அவற்றை மாற்ற முடியாது</string>
     <plurals name="tools_form_save_changes">
         <item quantity="one">சேமி (%1$d மாற்றம்)</item>
         <item quantity="other">சேமி (%1$d மாற்றங்கள்)</item>

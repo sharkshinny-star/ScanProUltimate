@@ -397,7 +397,7 @@
     <string name="annotate_discard_body">మీరు జోడించిన వ్యాఖ్యలు ఇంకా సేవ్ కాలేదు.</string>
     <string name="annotate_discard">విస్మరించు</string>
     <string name="annotate_keep_editing">సవరణ కొనసాగించు</string>
-    <string name="annotate_save">సేవ్ చేయి (%1$d)</string>
+    <string name="annotate_save">సమీక్షించి సేవ్ చేయండి (%1$d)</string>
     <plurals name="annotate_done">
         <item quantity="one">%d వ్యాఖ్య జోడించబడింది</item>
         <item quantity="other">%d వ్యాఖ్యలు జోడించబడ్డాయి</item>
@@ -619,7 +619,7 @@
     <string name="fill_scan_delete">తొలగించు</string>
     <string name="fill_scan_discard_title">టైప్ చేసినది విస్మరించాలా?</string>
     <string name="fill_scan_discard_body">మీరు జోడించిన టెక్స్ట్, టిక్‌లు ఇంకా సేవ్ కాలేదు.</string>
-    <string name="fill_scan_save">సేవ్ చేయండి (%1$d)</string>
+    <string name="fill_scan_save">సమీక్షించి సేవ్ చేయండి (%1$d)</string>
     <plurals name="fill_scan_found">
         <item quantity="one">రాయడానికి %d స్థలం దొరికింది. టైప్ చేయడానికి దాన్ని నొక్కండి, లేదా ఎక్కడైనా నొక్కి టెక్స్ట్ జోడించండి.</item>
         <item quantity="other">రాయడానికి %d స్థలాలు దొరికాయి. టైప్ చేయడానికి ఒకదాన్ని నొక్కండి, లేదా ఎక్కడైనా నొక్కి టెక్స్ట్ జోడించండి.</item>

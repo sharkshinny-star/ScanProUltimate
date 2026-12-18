@@ -397,7 +397,7 @@
     <string name="annotate_discard_body">നിങ്ങൾ ചേർത്ത അനോട്ടേഷനുകൾ ഇതുവരെ സേവ് ചെയ്തിട്ടില്ല.</string>
     <string name="annotate_discard">ഉപേക്ഷിക്കുക</string>
     <string name="annotate_keep_editing">തിരുത്തൽ തുടരുക</string>
-    <string name="annotate_save">സേവ് ചെയ്യുക (%1$d)</string>
+    <string name="annotate_save">പരിശോധിച്ച് സേവ് ചെയ്യുക (%1$d)</string>
     <plurals name="annotate_done">
         <item quantity="one">%d അനോട്ടേഷൻ ചേർത്തു</item>
         <item quantity="other">%d അനോട്ടേഷനുകൾ ചേർത്തു</item>
@@ -619,7 +619,7 @@
     <string name="fill_scan_delete">ഇല്ലാതാക്കുക</string>
     <string name="fill_scan_discard_title">ടൈപ്പ് ചെയ്തത് ഉപേക്ഷിക്കണോ?</string>
     <string name="fill_scan_discard_body">നിങ്ങൾ ചേർത്ത ടെക്സ്റ്റും ടിക്കുകളും ഇതുവരെ സേവ് ചെയ്തിട്ടില്ല.</string>
-    <string name="fill_scan_save">സേവ് ചെയ്യുക (%1$d)</string>
+    <string name="fill_scan_save">പരിശോധിച്ച് സേവ് ചെയ്യുക (%1$d)</string>
     <plurals name="fill_scan_found">
         <item quantity="one">എഴുതാൻ %d ഇടം കണ്ടെത്തി. ടൈപ്പ് ചെയ്യാൻ അതിൽ ടാപ്പ് ചെയ്യുക, അല്ലെങ്കിൽ എവിടെയും ടാപ്പ് ചെയ്ത് ടെക്സ്റ്റ് ചേർക്കുക.</item>
         <item quantity="other">എഴുതാൻ %d ഇടങ്ങൾ കണ്ടെത്തി. ടൈപ്പ് ചെയ്യാൻ ഒന്നിൽ ടാപ്പ് ചെയ്യുക, അല്ലെങ്കിൽ എവിടെയും ടാപ്പ് ചെയ്ത് ടെക്സ്റ്റ് ചേർക്കുക.</item>

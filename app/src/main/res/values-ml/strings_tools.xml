@@ -58,8 +58,6 @@
     <string name="tools_organizer_opening">PDF തുറക്കുന്നു…</string>
     <string name="tools_page_number">പേജ് %1$d</string>
     <string name="tools_form_fill_form">ഫോം പൂരിപ്പിക്കുക</string>
-    <string name="tools_form_flatten">ഫ്ലാറ്റൻ ചെയ്യുക</string>
-    <string name="tools_form_flatten_hint">ഉത്തരങ്ങൾ പേജിന്റെ ഭാഗമാക്കുന്നു, പിന്നീട് മാറ്റാനാവില്ല</string>
     <plurals name="tools_form_save_changes">
         <item quantity="one">സേവ് ചെയ്യുക (%1$d മാറ്റം)</item>
         <item quantity="other">സേവ് ചെയ്യുക (%1$d മാറ്റങ്ങൾ)</item>

@@ -397,7 +397,7 @@
     <string name="annotate_discard_body">आपकी जोड़ी गई टिप्पणियाँ अभी सेव नहीं हुई हैं।</string>
     <string name="annotate_discard">हटाएँ</string>
     <string name="annotate_keep_editing">संपादन जारी रखें</string>
-    <string name="annotate_save">सेव करें (%1$d)</string>
+    <string name="annotate_save">समीक्षा करें और सेव करें (%1$d)</string>
     <plurals name="annotate_done">
         <item quantity="one">%d टिप्पणी जोड़ी गई</item>
         <item quantity="other">%d टिप्पणियाँ जोड़ी गईं</item>
@@ -619,7 +619,7 @@
     <string name="fill_scan_delete">हटाएँ</string>
     <string name="fill_scan_discard_title">टाइप किया हुआ हटाएँ?</string>
     <string name="fill_scan_discard_body">आपके जोड़े गए टेक्स्ट और टिक अभी सेव नहीं हुए हैं।</string>
-    <string name="fill_scan_save">सेव करें (%1$d)</string>
+    <string name="fill_scan_save">समीक्षा करें और सेव करें (%1$d)</string>
     <plurals name="fill_scan_found">
         <item quantity="one">लिखने की %d जगह मिली। टाइप करने के लिए उस पर टैप करें, या कहीं भी टैप करके टेक्स्ट जोड़ें।</item>
         <item quantity="other">लिखने की %d जगहें मिलीं। टाइप करने के लिए किसी पर टैप करें, या कहीं भी टैप करके टेक्स्ट जोड़ें।</item>

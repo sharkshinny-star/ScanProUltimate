@@ -410,7 +410,7 @@
     <string name="annotate_discard_body">The annotations you added have not been saved yet.</string>
     <string name="annotate_discard">Discard</string>
     <string name="annotate_keep_editing">Keep editing</string>
-    <string name="annotate_save">Save (%1$d)</string>
+    <string name="annotate_save">Review and save (%1$d)</string>
     <plurals name="annotate_done">
         <item quantity="one">Added %d annotation</item>
         <item quantity="other">Added %d annotations</item>
@@ -632,7 +632,7 @@
     <string name="fill_scan_delete">Delete</string>
     <string name="fill_scan_discard_title">Discard what you typed?</string>
     <string name="fill_scan_discard_body">The text and ticks you added have not been saved yet.</string>
-    <string name="fill_scan_save">Save (%1$d)</string>
+    <string name="fill_scan_save">Review and save (%1$d)</string>
     <plurals name="fill_scan_found">
         <item quantity="one">Found %d place to write. Tap it to type, or tap anywhere to add text.</item>
         <item quantity="other">Found %d places to write. Tap one to type, or tap anywhere to add text.</item>

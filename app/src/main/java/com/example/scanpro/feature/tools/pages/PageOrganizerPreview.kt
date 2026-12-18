@@ -169,6 +169,7 @@ internal const val PREVIEW_SAVE_TAG = "organizer_preview_save"
 internal const val PREVIEW_PAGE_BAR_TAG = "organizer_preview_page_bar"
 internal const val PREVIEW_CONTROL_TAG = "organizer_preview_control"
 internal const val PREVIEW_REMOVED_TAG = "organizer_preview_removed"
+internal const val REVIEW_CHANGED_ONLY_TAG = "review_changed_only"
 
 private const val PREVIEW_WIDTH = 720
 private const val VIEWER_WIDTH = 1400
@@ -603,11 +604,25 @@ internal fun ResultPreviewScreen(
     hint: String = stringResource(R.string.orgp_result_hint),
     noteFor: (index: Int) -> String? = { null },
     /** The unchanged pages: when given, a Result / Original switch sits under the title (T2). */
-    originalRender: (suspend (index: Int, width: Int) -> Bitmap?)? = null
+    originalRender: (suspend (index: Int, width: Int) -> Bitmap?)? = null,
+    /**
+     * Editor mode (Review and save): the pages that differ from the open file. Given, a "Changed pages only" filter sits
+     * under the title, and each page says "Page n of N" with its real number.
+     */
+    changedPages: Set<Int>? = null,
+    /** Editor mode: a tap on a page returns to that page in the editor instead of opening it full screen. */
+    onOpenPage: ((index: Int) -> Unit)? = null
 ) {
     var showOriginal by rememberSaveable { mutableStateOf(false) }
+    var changedOnly by rememberSaveable { mutableStateOf(false) }
     val shownRender = if (showOriginal && originalRender != null) originalRender else render
-    val pages = remember(pageCount) { (0 until pageCount).map { ThumbnailPageModel(it) } }
+    val pages = remember(pageCount, changedPages, changedOnly) {
+        (0 until pageCount).filter { !changedOnly || changedPages == null || it in changedPages }.map { ThumbnailPageModel(it) }
+    }
+    val resources = androidx.compose.ui.platform.LocalContext.current.resources
+    val pageNote: (Int) -> String? = if (changedPages != null) {
+        { index -> noteFor(index) ?: resources.getString(R.string.viewer_page_of, index + 1, pageCount) }
+    } else noteFor
     val none = remember { PageEdits(PreviewCapabilities(canMove = false, canRotate = false, canRemove = false), { _, _ -> }, { _, _ -> }, {}) }
     var viewerId by remember { mutableStateOf<Int?>(null) }
     Dialog(onDismissRequest = onBack, properties = DialogProperties(usePlatformDefaultWidth = false)) {
@@ -629,12 +644,20 @@ internal fun ResultPreviewScreen(
                         )
                     }
                 }
+                if (changedPages != null) {
+                    FilterChip(
+                        selected = changedOnly,
+                        onClick = { changedOnly = !changedOnly },
+                        label = { Text(stringResource(R.string.review_changed_only), maxLines = 1) },
+                        modifier = Modifier.padding(horizontal = 16.dp).heightIn(min = 48.dp).testTag(REVIEW_CHANGED_ONLY_TAG)
+                    )
+                }
                 // Keyed on the switch so the pages are drawn again from the other source.
                 key(showOriginal) {
                     OrganizerPreviewPane(
-                        mode = "result", pages = pages, render = shownRender, edits = none, onRestore = {}, onOpen = { viewerId = it },
+                        mode = "result", pages = pages, render = shownRender, edits = none, onRestore = {}, onOpen = { if (onOpenPage != null) onOpenPage(it) else viewerId = it },
                         saveLabel = confirmLabel, saveEnabled = pageCount > 0, saveReason = null, reasonIsError = false, onSave = onConfirm,
-                        modifier = Modifier.weight(1f), hint = hint, noteFor = noteFor
+                        modifier = Modifier.weight(1f), hint = hint, noteFor = pageNote
                     )
                 }
             }

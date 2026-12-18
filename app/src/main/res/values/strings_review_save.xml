@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="review_title">Review and save</string>
+    <string name="review_save_button">Save…</string>
+    <string name="review_changed_only">Changed pages only</string>
+    <string name="review_failed">The preview could not be prepared. Go back to the editor and try again.</string>
+    <string name="review_hint">Check each page as it will be saved. Tap a page to go back to it in the editor.</string>
+</resources>

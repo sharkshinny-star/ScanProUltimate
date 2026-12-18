@@ -65,7 +65,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.scanpro.R
 import com.example.scanpro.core.ui.UnsavedChangesSheet
 import com.example.scanpro.core.designsystem.scenes.TaskRing
+import com.example.scanpro.feature.tools.SaveRequest
+import com.example.scanpro.feature.tools.SaveTarget
 import com.example.scanpro.feature.tools.image.AddImagePage
+import com.example.scanpro.feature.tools.pages.ReviewAndSave
 
 /** The open editor's own Undo and Redo, handed to the mode bar, which also steps back into earlier modes. */
 internal class EditorUndo(
@@ -133,6 +136,11 @@ internal fun EditPdfShell(
     // The name typed in the editor's own Save panel, kept for the Save dialog (blank: the suggested name).
     var typedName by rememberSaveable { mutableStateOf("") }
     var editorBusy by remember { mutableStateOf(false) }
+    // A tap on a page in Review and save goes back to it: (page, counter) so the same page can be asked twice.
+    var pageJump by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    // The choice made in the Save sheet while a signed-PDF warning is asked.
+    var signedRequest by remember { mutableStateOf<SaveRequest?>(null) }
+    val context = androidx.compose.ui.platform.LocalContext.current
     // The page the open editor last showed: Image or stamp previews and places on it.
     var shownPage by rememberSaveable { mutableIntStateOf(0) }
     val base = Uri.parse(state.base)
@@ -186,7 +194,7 @@ internal fun EditPdfShell(
             leading = undo.leading,
             onUndo = { if (undo.canUndo) undo.undo() else if (pending == null) stepBack() },
             onRedo = undo.redo,
-            canSave = hasChanges,
+            canSave = hasChanges && !signedChecking,
             onSave = { askSave = true },
             enabled = !busy && !editorBusy
         )
@@ -211,7 +219,8 @@ internal fun EditPdfShell(
             changes = text,
             host = host,
             addTextRequest = addTextRequest,
-            startAdding = state.mode == EditMode.ADD_TEXT
+            startAdding = state.mode == EditMode.ADD_TEXT,
+            pageJump = pageJump
         )
         EditorKind.MARK_UP -> if (annotateState.uri?.toString() == state.base) AnnotatePdfEditor(
             viewModel = annotate,
@@ -263,101 +272,62 @@ internal fun EditPdfShell(
         )
     }
     if (askSave) {
-        EditSaveDialog(
-            suggested = saveNameOffered(typedName, "$fileName edited"),
-            onDismiss = { askSave = false; typedName = "" },
-            onSaveCopy = { name -> askSave = false; typedName = ""; onSave(state, pending, name) },
-            onSaveToOriginal = onSaveToOriginal?.let { save -> { askSave = false; typedName = ""; save(state, pending) } },
-            originalSigned = originalSigned,
-            signedChecking = signedChecking,
-            signedUnsure = signedUnsure
+        val runSave: (SaveRequest) -> Unit = { request ->
+            askSave = false
+            val name = request.fileName
+            typedName = ""
+            val replace = onSaveToOriginal
+            if (request.target == SaveTarget.REPLACE_ORIGINAL && replace != null) replace(state, pending) else onSave(state, pending, name)
+        }
+        ReviewAndSave(
+            before = Uri.parse(state.source),
+            write = { out -> writeEditedPdf(context, session, state, pending, out) },
+            family = EDIT_SAVE_FAMILY,
+            suggestedName = saveNameOffered(typedName, "$fileName edited"),
+            canReplace = onSaveToOriginal != null,
+            onSave = { request ->
+                // The signature stops being valid whichever way it is saved: said before anything is written.
+                if (saveStepFor(signedChecking, originalSigned) == SaveStep.WARN) signedRequest = request else runSave(request)
+            },
+            onBack = { askSave = false; typedName = "" },
+            onOpenPage = { page ->
+                askSave = false
+                shownPage = page
+                pageJump = page to ((pageJump?.second ?: 0) + 1)
+                if (state.mode.editor == EditorKind.MARK_UP) annotate.setPage(page)
+            }
         )
+        signedRequest?.let { request ->
+            if (request.target == SaveTarget.REPLACE_ORIGINAL && onSaveToOriginal != null) {
+                SignedOriginalWarning(onConfirm = { signedRequest = null; runSave(request) }, onDismiss = { signedRequest = null }, unsure = signedUnsure)
+            } else {
+                SignedCopyWarning(onConfirm = { signedRequest = null; runSave(request) }, onDismiss = { signedRequest = null }, unsure = signedUnsure)
+            }
+        }
     }
 }
 
+internal const val EDIT_SAVE_FAMILY = "edit_pdf"
+
 /**
- * Asks for the saved file's name. Save a copy writes a new PDF to Made with tools; the original is not changed. When
- * [onSaveToOriginal] is given (the opened PDF can be written), Save to the original replaces it, keeping the version
- * before the edits in Made with tools; a signed PDF ([originalSigned]) asks first, as the signature stops being valid,
- * and so does Save a copy of it, as the copy's signature is not valid either.
+ * Writes the edited PDF into [out] with the same code the save uses: the open mode's [pending] changes on the newest working
+ * copy, or that copy as it is. Review and save shows this file's pages, so what is reviewed is what is saved.
  */
-@Composable
-internal fun EditSaveDialog(
-    suggested: String,
-    onDismiss: () -> Unit,
-    onSaveCopy: (String) -> Unit,
-    onSaveToOriginal: (() -> Unit)? = null,
-    originalSigned: Boolean = false,
-    /** The signed-PDF check has not finished: both Save buttons wait for it (m10), so no warning is skipped by a fast tap. */
-    signedChecking: Boolean = false,
-    /** The check could not tell whether the PDF is signed: the warnings say it might be (m-c). */
-    signedUnsure: Boolean = false
+internal suspend fun writeEditedPdf(
+    context: android.content.Context,
+    session: EditPdfSessionViewModel,
+    state: EditSessionState,
+    pending: PendingEdits?,
+    out: java.io.File
 ) {
-    var name by rememberSaveable { mutableStateOf(suggested) }
-    var askSigned by rememberSaveable { mutableStateOf(false) }
-    var askSignedCopy by rememberSaveable { mutableStateOf(false) }
-    if (askSigned && onSaveToOriginal != null) {
-        SignedOriginalWarning(onConfirm = { askSigned = false; onSaveToOriginal() }, onDismiss = { askSigned = false }, unsure = signedUnsure)
-        return
-    }
-    // A copy of a signed PDF carries no valid signature either (W1-D): said before it is made, as for the original.
-    if (askSignedCopy) {
-        SignedCopyWarning(onConfirm = { askSignedCopy = false; onSaveCopy(name.trim()) }, onDismiss = { askSignedCopy = false }, unsure = signedUnsure)
-        return
-    }
-    val saveCopy = {
-        when (saveStepFor(signedChecking, originalSigned)) {
-            SaveStep.WAIT -> Unit
-            SaveStep.WARN -> askSignedCopy = true
-            SaveStep.SAVE -> onSaveCopy(name.trim())
+    if (pending != null && !pending.isEmpty) {
+        session.write(pending, Uri.parse(state.base), out)
+    } else {
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            context.contentResolver.openInputStream(Uri.parse(state.base))?.use { input -> out.outputStream().use { input.copyTo(it) } }
+                ?: error("cannot read the working copy")
         }
     }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.edit_session_save_title)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it.take(120) },
-                    label = { Text(stringResource(R.string.edit_session_save_name)) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { if (name.isNotBlank()) saveCopy() }),
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Text(
-                    stringResource(R.string.edit_session_save_copy_note),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                if (signedChecking) {
-                    Text(
-                        stringResource(R.string.ep2_sign_checking),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.testTag(EDIT_SAVE_CHECKING_TAG)
-                    )
-                }
-                if (onSaveToOriginal != null) {
-                    SaveToOriginalChoice(
-                        enabled = !signedChecking,
-                        onClick = {
-                            when (saveStepFor(signedChecking, originalSigned)) {
-                                SaveStep.WAIT -> Unit
-                                SaveStep.WARN -> askSigned = true
-                                SaveStep.SAVE -> onSaveToOriginal()
-                            }
-                        }
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = saveCopy, enabled = name.isNotBlank() && !signedChecking, modifier = Modifier.testTag(EDIT_SAVE_COPY_TAG)) { Text(stringResource(R.string.edit_session_save_copy)) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } }
-    )
 }
 
 /** What a tap on a Save button does (m10): nothing until the signed-PDF check has finished, then ask first when it is signed. */
@@ -367,23 +337,6 @@ internal fun saveStepFor(signedChecking: Boolean, originalSigned: Boolean): Save
     signedChecking -> SaveStep.WAIT
     originalSigned -> SaveStep.WARN
     else -> SaveStep.SAVE
-}
-
-/** Save to the original's note and button, inside the Save dialog's column; the button is a 48 dp target. */
-@Composable
-internal fun SaveToOriginalChoice(enabled: Boolean = true, onClick: () -> Unit) {
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(
-            stringResource(R.string.edit_session_save_original_note),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        TextButton(
-            onClick = onClick,
-            enabled = enabled,
-            modifier = Modifier.align(Alignment.End).heightIn(min = 48.dp).testTag(EDIT_SAVE_ORIGINAL_TAG)
-        ) { Text(stringResource(R.string.edit_session_save_original)) }
-    }
 }
 
 /** Asked before saving over a digitally signed PDF: the saved file's signature stops being valid. */

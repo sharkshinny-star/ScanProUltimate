@@ -48,7 +48,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -73,6 +72,13 @@ import com.example.scanpro.imaging.FormField
 import com.example.scanpro.imaging.FormFieldKind
 import com.example.scanpro.imaging.FormFieldRules
 import android.net.Uri
+import androidx.compose.runtime.produceState
+import com.example.scanpro.feature.tools.FormSaveMode
+import com.example.scanpro.feature.tools.SaveRequest
+import com.example.scanpro.feature.tools.SaveSheet
+import com.example.scanpro.feature.tools.SaveTarget
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.ui.platform.LocalContext
@@ -87,10 +93,17 @@ import com.example.scanpro.imaging.PdfTextSurvey
 internal fun FormFillDialog(
     session: FormSession,
     onValueChange: (String, String) -> Unit,
-    onSave: (flatten: Boolean) -> Unit,
+    /** Save: [flatten] is "Lock the answers into the page"; the request's target says new file or replace, and [Uri] is the file to replace. */
+    onSave: (flatten: Boolean, request: SaveRequest, original: Uri?) -> Unit,
+    /** The PDF "Replace the original" may overwrite, or null. Looked up off the main thread. */
+    canReplaceFor: (Uri) -> Uri? = { null },
+    /** The name offered for a new file, without ".pdf". Looked up off the main thread. */
+    suggestedName: (Uri) -> String = { "filled" },
     onClose: () -> Unit,
 ) {
-    var flatten by rememberSaveable { mutableStateOf(value = false) }
+    var askSave by rememberSaveable { mutableStateOf(value = false) }
+    val original by produceState<Uri?>(null, session.uri) { value = withContext(Dispatchers.IO) { runCatching { canReplaceFor(session.uri) }.getOrNull() } }
+    val offeredName by produceState("filled", session.uri) { value = withContext(Dispatchers.IO) { runCatching { suggestedName(session.uri) }.getOrDefault("filled") } }
     var confirmDiscard by rememberSaveable { mutableStateOf(value = false) }
     val changed = session.changes.size
     val close = { if (changed > 0) confirmDiscard = true else onClose() }
@@ -111,24 +124,6 @@ internal fun FormFillDialog(
             bottomBar = {
                 Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
                     Column(Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(horizontal = 16.dp, vertical = 8.dp)) {
-                        Row(
-                            Modifier
-                                .fillMaxWidth()
-                                .toggleable(value = flatten, role = Role.Switch, onValueChange = { flatten = it })
-                                .padding(vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(Modifier.weight(1f)) {
-                                Text(stringResource(R.string.tools_form_flatten), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                                Text(
-                                    stringResource(R.string.tools_form_flatten_hint),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                            Spacer(Modifier.width(12.dp))
-                            Switch(checked = flatten, onCheckedChange = null)
-                        }
                         val missing = FormFieldRules.missingRequired(session.fields, session.values)
                         if (missing.isNotEmpty()) {
                             Text(
@@ -143,7 +138,7 @@ internal fun FormFillDialog(
                                 modifier = Modifier.padding(top = 4.dp)
                             )
                         }
-                        Button(onClick = { onSave(flatten) }, enabled = missing.isEmpty() && (changed > 0 || flatten), modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
+                        Button(onClick = { askSave = true }, enabled = missing.isEmpty(), modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
                             Text(if (changed == 0) stringResource(R.string.common_save) else pluralStringResource(R.plurals.tools_form_save_changes, changed, changed))
                         }
                     }
@@ -169,6 +164,20 @@ internal fun FormFillDialog(
                 }
             }
         }
+    }
+
+    if (askSave) {
+        SaveSheet(
+            family = "form",
+            suggestedName = offeredName,
+            canReplace = original != null,
+            formOptions = true,
+            onSave = { request ->
+                askSave = false
+                onSave(request.formMode == FormSaveMode.LOCK_ANSWERS, request, original.takeIf { request.target == SaveTarget.REPLACE_ORIGINAL })
+            },
+            onDismiss = { askSave = false }
+        )
     }
 
     if (confirmDiscard) {

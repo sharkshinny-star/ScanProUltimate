@@ -157,7 +157,7 @@ class FillScanEditorTest {
         val free = vm.state.value.entries.last()
         assertEquals(0.5f, free.left, 0.01f)
         assertTrue(free.top < 0.8f && free.bottom > 0.8f)
-        rule.onNodeWithText("Save (2)").assertExists()
+        rule.onNodeWithText("Review and save (2)").assertExists()
         save("fill_scan_filled")
 
         // Undo takes the free text away; the system closing the app keeps the rest.

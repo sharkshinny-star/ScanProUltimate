@@ -397,7 +397,7 @@
     <string name="annotate_discard_body">நீங்கள் சேர்த்த குறிப்புகள் இன்னும் சேமிக்கப்படவில்லை.</string>
     <string name="annotate_discard">நிராகரி</string>
     <string name="annotate_keep_editing">திருத்துவதைத் தொடர்</string>
-    <string name="annotate_save">சேமி (%1$d)</string>
+    <string name="annotate_save">மதிப்பாய்வு செய்து சேமி (%1$d)</string>
     <plurals name="annotate_done">
         <item quantity="one">%d குறிப்பு சேர்க்கப்பட்டது</item>
         <item quantity="other">%d குறிப்புகள் சேர்க்கப்பட்டன</item>
@@ -619,7 +619,7 @@
     <string name="fill_scan_delete">நீக்கு</string>
     <string name="fill_scan_discard_title">தட்டச்சு செய்ததை நிராகரிக்கவா?</string>
     <string name="fill_scan_discard_body">நீங்கள் சேர்த்த உரையும் டிக்குகளும் இன்னும் சேமிக்கப்படவில்லை.</string>
-    <string name="fill_scan_save">சேமி (%1$d)</string>
+    <string name="fill_scan_save">மதிப்பாய்வு செய்து சேமி (%1$d)</string>
     <plurals name="fill_scan_found">
         <item quantity="one">எழுத %d இடம் கிடைத்தது. தட்டச்சு செய்ய அதைத் தட்டவும், அல்லது எங்கு வேண்டுமானாலும் தட்டி உரையைச் சேர்க்கவும்.</item>
         <item quantity="other">எழுத %d இடங்கள் கிடைத்தன. தட்டச்சு செய்ய ஒன்றைத் தட்டவும், அல்லது எங்கு வேண்டுமானாலும் தட்டி உரையைச் சேர்க்கவும்.</item>

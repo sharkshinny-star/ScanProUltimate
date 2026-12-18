@@ -764,7 +764,11 @@ class PdfToolsViewModel @Inject constructor(
         if (!keepWorkingCopy) releaseWorkingCopy()
     }
 
-    fun saveForm(flatten: Boolean) {
+    /** The form's PDF that "Replace the original" may overwrite, or null (call off the main thread). */
+    internal fun formOriginalToOverwrite(source: Uri): Uri? = originalToOverwrite(source, isUnlockedCopy(source))
+
+    /** Saves the form: [flatten] is "Lock the answers into the page"; [name] and [overwrite] come from the Save sheet. */
+    fun saveForm(flatten: Boolean, name: String? = null, overwrite: Uri? = null) {
         val session = _form.value ?: return
         if (job?.isActive == true) {
             _message.value = context.getString(R.string.msg_tools_still_working)
@@ -781,9 +785,10 @@ class PdfToolsViewModel @Inject constructor(
         _form.value = null
         launchTool(
             R.string.msg_tools_filling_form, R.string.msg_tools_save_form_failed,
+            afterProtection = overwrite?.let { original -> { result -> saveOverOriginal(original, result, isUnlockedCopy(session.uri)) } },
             onNotKept = { if (_form.value == null) _form.value = session }
         ) {
-            PdfFormEngine.fill(context, session.uri, session.changes, flatten, named(session.uri, "filled"))
+            PdfFormEngine.fill(context, session.uri, session.changes, flatten, chosenOutput(name, session.uri, "filled"))
         }
     }
 
@@ -1634,10 +1639,19 @@ class PdfToolsViewModel @Inject constructor(
         }
 
     /** Fill scanned forms (N8): writes the typed text and ticks into the pages. */
-    fun fillScannedForm(uri: Uri, entries: List<PdfFillScanTools.FillEntry>) =
-        launchTool(R.string.fill_scan_progress, R.string.fill_scan_err_failed) {
-            PdfFillScanTools.fillPdf(context, uri, entries, named(uri, "filled"), onProgress = ::report)
+    fun fillScannedForm(uri: Uri, entries: List<PdfFillScanTools.FillEntry>, name: String? = null, overwrite: Uri? = null) =
+        launchTool(
+            R.string.fill_scan_progress, R.string.fill_scan_err_failed,
+            afterProtection = overwrite?.let { original -> { result -> saveOverOriginal(original, result, isUnlockedCopy(uri)) } }
+        ) {
+            PdfFillScanTools.fillPdf(context, uri, entries, chosenOutput(name, uri, "filled"), onProgress = ::report)
         }
+
+    /** The file a save writes: [name] chosen in the Save sheet (without ".pdf"), or the tool's own rule when none was chosen. */
+    private fun chosenOutput(name: String?, uri: Uri, suffix: String): File {
+        val chosen = name?.trim()?.let { if (it.endsWith(".pdf", ignoreCase = true)) it.dropLast(4) else it }?.trim().orEmpty()
+        return if (chosen.isEmpty()) named(uri, suffix) else PdfToolsEngine.outputLocation(context, fileSafeName(chosen) + ".pdf")
+    }
 
     fun cropPdf(uri: Uri, options: PdfCropTools.CropOptions): Unit =
         launchTool(R.string.tools_crop_pdf_progress, R.string.tools_crop_pdf_err_failed, Repeat("crop_pdf") { cropPdf(it, options) }) {

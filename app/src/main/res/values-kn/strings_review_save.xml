@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="review_title">ಪರಿಶೀಲಿಸಿ ಉಳಿಸಿ</string>
+    <string name="review_save_button">ಉಳಿಸಿ…</string>
+    <string name="review_changed_only">ಬದಲಾದ ಪುಟಗಳು ಮಾತ್ರ</string>
+    <string name="review_failed">ಪೂರ್ವವೀಕ್ಷಣೆ ಸಿದ್ಧವಾಗಲಿಲ್ಲ. ಸಂಪಾದಕಕ್ಕೆ ಹಿಂತಿರುಗಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.</string>
+    <string name="review_hint">ಉಳಿಸಿದಾಗ ಪ್ರತಿ ಪುಟ ಹೇಗೆ ಕಾಣುತ್ತದೆ ಎಂದು ನೋಡಿ. ಸಂಪಾದಕದಲ್ಲಿ ಆ ಪುಟಕ್ಕೆ ಹಿಂತಿರುಗಲು ಪುಟವನ್ನು ಒತ್ತಿ.</string>
+</resources>

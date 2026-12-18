@@ -58,8 +58,6 @@
     <string name="tools_organizer_opening">PDF खुल रही है…</string>
     <string name="tools_page_number">पेज %1$d</string>
     <string name="tools_form_fill_form">फ़ॉर्म भरें</string>
-    <string name="tools_form_flatten">फ़्लैटन करें</string>
-    <string name="tools_form_flatten_hint">जवाबों को पेज का हिस्सा बना देता है, ताकि बाद में उन्हें बदला न जा सके</string>
     <plurals name="tools_form_save_changes">
         <item quantity="one">सेव करें (%1$d बदलाव)</item>
         <item quantity="other">सेव करें (%1$d बदलाव)</item>

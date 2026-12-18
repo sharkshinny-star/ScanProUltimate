@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="review_title">समीक्षा करें और सेव करें</string>
+    <string name="review_save_button">सेव करें…</string>
+    <string name="review_changed_only">केवल बदले हुए पन्ने</string>
+    <string name="review_failed">पूर्वावलोकन तैयार नहीं हो सका। संपादक में वापस जाकर दोबारा कोशिश करें।</string>
+    <string name="review_hint">हर पन्ना वैसा देखें, जैसा सेव होगा। संपादक में उस पन्ने पर लौटने के लिए पन्ने पर टैप करें।</string>
+</resources>

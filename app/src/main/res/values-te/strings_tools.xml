@@ -58,8 +58,6 @@
     <string name="tools_organizer_opening">PDF తెరుస్తోంది…</string>
     <string name="tools_page_number">పేజీ %1$d</string>
     <string name="tools_form_fill_form">ఫారమ్ నింపండి</string>
-    <string name="tools_form_flatten">ఫ్లాటెన్</string>
-    <string name="tools_form_flatten_hint">సమాధానాలను పేజీలో భాగంగా మారుస్తుంది, కాబట్టి తర్వాత వాటిని మార్చలేరు</string>
     <plurals name="tools_form_save_changes">
         <item quantity="one">సేవ్ చేయండి (%1$d మార్పు)</item>
         <item quantity="other">సేవ్ చేయండి (%1$d మార్పులు)</item>

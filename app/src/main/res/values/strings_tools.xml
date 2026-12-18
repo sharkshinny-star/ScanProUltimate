@@ -77,8 +77,6 @@
 
     <!-- Tools: fill form dialog -->
     <string name="tools_form_fill_form">Fill form</string>
-    <string name="tools_form_flatten">Flatten</string>
-    <string name="tools_form_flatten_hint">Turns the answers into part of the page, so they can\'t be changed later</string>
     <plurals name="tools_form_save_changes">
         <item quantity="one">Save (%1$d change)</item>
         <item quantity="other">Save (%1$d changes)</item>

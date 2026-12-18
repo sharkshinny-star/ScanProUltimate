@@ -364,16 +364,6 @@ class EditPdfShellTest {
         assertEquals("Letter edited", saveNameOffered("   ", "Letter edited"))
     }
 
-    @Test fun saveToTheOriginalIsA48DpTarget() {
-        var chosen = 0
-        rule.setContent { MaterialTheme { Column(Modifier.width(300.dp)) { SaveToOriginalChoice(onClick = { chosen++ }) } } }
-        val density = context.resources.displayMetrics.density
-        val button = rule.onNodeWithTag(EDIT_SAVE_ORIGINAL_TAG).fetchSemanticsNode().boundsInRoot
-        assertTrue("Save to the original at $button is a 48 dp target", button.height / density >= 47.5f && button.right / density <= 300.5f)
-        rule.onNodeWithTag(EDIT_SAVE_ORIGINAL_TAG).performClick()
-        assertEquals(1, chosen)
-    }
-
     @Test fun aSignedPdfWarnsBeforeSavingToTheOriginal() {
         var saved = 0
         var dismissed = 0
