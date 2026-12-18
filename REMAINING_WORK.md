@@ -41,7 +41,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-199 open items: 1 P0, 42 P1, 102 P2, 54 P3.
+200 open items: 1 P0, 43 P1, 102 P2, 54 P3.
 
 ### P0
 
@@ -72,6 +72,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
   - Next: On the OnePlus: Undo/Redo in the document top bar and left of Save in Edit PDF, filled selected mode tab; markup editor pinch zoom, corner resize, two-finger turn, Undo/Redo; signature placement twist; Add text on the page dropped in blank space (never over text), drag/pinch, size and colour, saved as placed; Annotate per-tool colours remembered, labels not cut, one-time gesture tip, existing-annotations chip; Fill scan pinch resize, Redo, mode cards, stamp fits the field; crop and Add image Undo/Redo; Book split live halves and gutter; Clean up full-screen editor with hold to compare; Enhance look thumbnails, hold to compare, sliders.
 - **R352** (Device check: round 6 (F741-F744); F741-F744). Nothing in F741-F744 was seen on a phone.
   - Next: On the OnePlus: signature pad full screen in landscape, smoothness, Undo stroke; typed signature font cards (4 handwriting fonts) and Indian-script fallback; My signatures default star, delete, photo import background removal; Sign mode handles, pinch zoom, twist, Put on every/odd/even/chosen pages, Duplicate, date formats remembered, nudge off text and Suggested places on a real form; Sign PDF tool now opens Edit PDF Sign mode; ID both-sides preview (drag, layouts, real size) and ID copy share (Hide numbers on a real Aadhaar/PAN, watermark, hidden details removed). Open: single-side ID/passport preview not wired; passport real size uses ID-1.
+- **R353** (Device check: round 7 (F745-F748); F745-F748). Nothing in F745-F748 was seen on a phone.
+  - Next: On the OnePlus: fresh install shows intro then camera permission only, "Scan your first page", notifications asked after the first saved scan, files access on the Phone tab, Remember searches off stores nothing; File info staged removals and "Remove N fields?"; Sanitise example values; Protect owner-password mode (opens, cannot print/copy/edit in another reader); backup size line, folder restore summary with Skip duplicates / Replace (replaced in Recycle bin), old backup restores; OCR preview tap/long-press copy; Straighten before/after slider; Bookmarks page picker and drag; Extract images skip tiny; PDF/A facts; viewer search highlights, "n of N", results sheet, scanned PDF search; Redact text full-screen review and keep a match, Run OCR first. Notes: an older app version shows "made by a newer version" for the new backup summary file; the viewer search field caps text at 1.1x.
 - **R341** (Device check (F692-F694); see F692-F694). Unit and Robolectric tests only.
   - Next: On a phone: a justified/tracked Word PDF edit; an invoice item name longer than its cell; a ₹ in a subset font; TalkBack on a tagged PDF after an edit and the line nodes; Tamil, Hindi and Arabic edits searchable in a viewer; pen feel with finger and stylus; tap slack on a dense page; Image or stamp on page 7 of a mixed portrait/landscape PDF; Save a copy of a signed PDF; the tab row in Tamil at 200 %.
 - **R339** (Device check (F688-F691); see F688-F691). Unit and Robolectric tests only.
