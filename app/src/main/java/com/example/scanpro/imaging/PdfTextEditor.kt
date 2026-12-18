@@ -109,6 +109,14 @@ internal object PdfTextEditor {
          * be found and copied. The words seen are pixels of the photo, so this text can't be edited: [apply] skips it.
          */
         val invisible: Boolean = false,
+        /**
+         * The line's own character spacing (Tc) and word spacing (Tw), in points, and its horizontal scaling (Tz), in
+         * per cent. New words in place of the line's are set with the same, so a tracked heading, a justified line or
+         * condensed table text keeps its width behaviour (B3).
+         */
+        val charSpacing: Float = 0f,
+        val wordSpacing: Float = 0f,
+        val horizontalScaling: Float = 100f,
     )
 
     /**
@@ -143,7 +151,11 @@ internal object PdfTextEditor {
         val highlight: Int? = null,
         /** Baseline to baseline, in font sizes, when the text takes more than one line. */
         val lineSpacing: Float = LINE_SPACING,
-        /** Extra room after every letter, in points (negative brings them closer). */
+        /**
+         * Extra room after every letter, in points (negative brings them closer). For a line already on the page it is
+         * added to the line's own character spacing ([Span.charSpacing]), whose word spacing and horizontal scaling are
+         * kept too; 0 keeps the line's spacing as it was.
+         */
         val letterSpacing: Float = 0f,
         /**
          * When the new text of a line takes more room downwards than the one line it had, the lines of text below it in
@@ -324,8 +336,9 @@ internal object PdfTextEditor {
                     val (ux, uy, vx, vy) = analysis.shape.upright()
                     val (ox, oy) = analysis.shape.toPage(addition.x + addition.dx, addition.y + addition.dy)
                     val wrapWidth = if (addition.wrap) (rightEdge(analysis) - addition.x).coerceAtLeast(MIN_WRAP_WIDTH) else null
-                    val block = plan(addition, choice, box = wrapWidth ?: 0f, wrapWidth = wrapWidth)
-                    drawBlock(stream, block, addition, choice, addition.colour ?: near?.span?.colour ?: 0, ux, uy, vx, vy, ox, oy)
+                    val spacing = Spacing(addition.letterSpacing, 0f, 1f)
+                    val block = plan(addition, choice, box = wrapWidth ?: 0f, wrapWidth = wrapWidth, spacing = spacing)
+                    drawBlock(stream, block, addition, choice, addition.colour ?: near?.span?.colour ?: 0, ux, uy, vx, vy, ox, oy, spacing)
                         ?.let { placed += placedOf(addition, it, analysis.shape) }
                     applied++
                     if (choice.shaper != null) shaped++
@@ -369,7 +382,11 @@ internal object PdfTextEditor {
         else if (across) maxOf(old, rightEdge(analysis) - data.span.left, MIN_WRAP_WIDTH) else maxOf(old, MIN_WRAP_WIDTH)
         val box: Float = wrapWidth ?: old
         val shape = analysis.shape
-        val block: Block? = if (choice == null || along == null || up == null) null else plan(edit, choice, box, wrapWidth)
+        /** The line's own spacing and scaling, with the letter spacing asked for on top (B3). */
+        val spacing = Spacing(
+            data.span.charSpacing + edit.letterSpacing, data.span.wordSpacing, (data.span.horizontalScaling / 100f).coerceIn(0.05f, 10f)
+        )
+        val block: Block? = if (choice == null || along == null || up == null) null else plan(edit, choice, box, wrapWidth, spacing)
     }
 
     /** The letters of a span as drawn: its own and any copy drawn over them (fake bold). */
@@ -466,7 +483,7 @@ internal object PdfTextEditor {
         reader.endLine()
         val page = doc.getPage(pageIndex)
         val shape = PageShape(page.cropBox.lowerLeftX, page.cropBox.lowerLeftY, page.cropBox.width, page.cropBox.height, ((page.rotation % 360) + 360) % 360)
-        return PageAnalysis(shape, buildSpans(pageIndex, reader.lines, reader.colours, reader.hidden, shape), reader.glyphs, reader.glyphOf, reader.ops)
+        return PageAnalysis(shape, buildSpans(pageIndex, reader.lines, reader.colours, reader.hidden, reader.spacing, shape), reader.glyphs, reader.glyphOf, reader.ops)
     }
 
     /**
@@ -482,6 +499,8 @@ internal object PdfTextEditor {
         val glyphs = ArrayList<Glyph>()
         val glyphOf = IdentityHashMap<TextPosition, Glyph>()
         val colours = IdentityHashMap<TextPosition, Int>()
+        /** Each letter's character spacing, word spacing, horizontal scaling (per cent) and font size, as set when drawn. */
+        val spacing = IdentityHashMap<TextPosition, FloatArray>()
         /** Letters drawn neither filled nor stroked (rendering mode 3 or 7): an OCR layer's hidden words. */
         val hidden: MutableSet<TextPosition> = Collections.newSetFromMap(IdentityHashMap())
         val lines = ArrayList<List<Pair<TextPosition, Boolean>>>()
@@ -548,6 +567,7 @@ internal object PdfTextEditor {
             glyphs += glyph
             glyphOf[text] = glyph
             colours[text] = runCatching { graphicsState.nonStrokingColor.toRGB() }.getOrDefault(0)
+            graphicsState.textState.let { spacing[text] = floatArrayOf(it.characterSpacing, it.wordSpacing, it.horizontalScaling, it.fontSize) }
             val mode = graphicsState.textState.renderingMode
             if (mode != null && !mode.isFill && !mode.isStroke) hidden += text
             super.processTextPosition(text)
@@ -611,7 +631,8 @@ internal object PdfTextEditor {
     }
 
     private fun buildSpans(
-        page: Int, lines: List<List<Pair<TextPosition, Boolean>>>, colours: Map<TextPosition, Int>, hidden: Set<TextPosition>, shape: PageShape
+        page: Int, lines: List<List<Pair<TextPosition, Boolean>>>, colours: Map<TextPosition, Int>, hidden: Set<TextPosition>,
+        spacing: Map<TextPosition, FloatArray>, shape: PageShape
     ): List<SpanData> {
         val spans = ArrayList<SpanData>()
         for (line in lines) {
@@ -625,7 +646,7 @@ internal object PdfTextEditor {
                 if (glyphs.isEmpty()) { run = ArrayList(); text.clear(); return }
                 // Reading order with plain letters: a Hebrew or Arabic line came out backwards in the edit box and in
                 // Find, and was drawn reversed again by the shaper when edited (R94).
-                spans += makeSpan(page, spans.size, glyphs, VisualText.logical(text.toString().trim()), colours, hidden, shape)
+                spans += makeSpan(page, spans.size, glyphs, VisualText.logical(text.toString().trim()), colours, hidden, spacing, shape)
                 run = ArrayList()
                 text.clear()
             }
@@ -649,12 +670,18 @@ internal object PdfTextEditor {
     }
 
     private fun makeSpan(
-        page: Int, index: Int, run: List<TextPosition>, text: String, colours: Map<TextPosition, Int>, hidden: Set<TextPosition>, shape: PageShape
+        page: Int, index: Int, run: List<TextPosition>, text: String, colours: Map<TextPosition, Int>, hidden: Set<TextPosition>,
+        spacing: Map<TextPosition, FloatArray>, shape: PageShape
     ): SpanData {
         val first = run.first()
         val size = first.fontSizeInPt.takeIf { it > 0f } ?: (first.heightDir * 1.4f).coerceAtLeast(1f)
         val font = first.font
         val name = baseName(font?.name)
+        // Character and word spacing are in the text's own units: in points they are that much times how far one unit
+        // reaches along the line (the letter's matrix holds font size and horizontal scaling too, taken back out).
+        val (tc, tw, tz, tfs) = spacing[first] ?: floatArrayOf(0f, 0f, 100f, 0f)
+        val scaleAlong = abs(tfs * tz / 100f)
+        val perUnit = if (scaleAlong < 1e-6f) 1f else hypot(first.textMatrix.scaleX, first.textMatrix.shearY) / scaleAlong
         // The box as the page is shown: each letter's corners (from its baseline origin, along and across the text),
         // turned with the page. Text-direction coordinates would put it in the wrong place on a turned page.
         val xs = ArrayList<Float>(run.size * 4)
@@ -683,7 +710,10 @@ internal object PdfTextEditor {
             bold = isBold(font),
             italic = isItalic(font),
             colour = colours[first] ?: 0,
-            invisible = run.all { it in hidden }
+            invisible = run.all { it in hidden },
+            charSpacing = tc * perUnit,
+            wordSpacing = tw * perUnit,
+            horizontalScaling = tz
         )
         return SpanData(span, run, shape.x, shape.y)
     }
@@ -927,7 +957,8 @@ internal object PdfTextEditor {
         return drawBlock(
             stream, block, edit, plan.choice!!, edit.colour ?: plan.data.span.colour, ux, uy, vx, vy,
             plan.data.offsetX + m.translateX + (movedX - zeroX) - vx * pushed,
-            plan.data.offsetY + m.translateY + (movedY - zeroY) - vy * pushed
+            plan.data.offsetY + m.translateY + (movedY - zeroY) - vy * pushed,
+            plan.spacing
         )
     }
 
@@ -1097,6 +1128,23 @@ internal object PdfTextEditor {
         val marker: Int
     )
 
+    /**
+     * Character spacing ([char]) and word spacing ([word]) in points, and horizontal scaling ([scale], 1 = as drawn), as
+     * the PDF sets them (Tc, Tw, Tz): every letter's advance gains [char], a space's [word] too (only in a font of one
+     * byte a letter, as PDF readers apply it), and the whole is then scaled along the line by [scale].
+     */
+    private class Spacing(val char: Float, val word: Float, val scale: Float) {
+        companion object { val NONE = Spacing(0f, 0f, 1f) }
+    }
+
+    /** How long [text] is drawn in [font] at [size] with [spacing], in points along the line. */
+    private fun measure(text: String, size: Float, spacing: Spacing, natural: (String) -> Float, font: PDFont?): Float {
+        if (text.isEmpty()) return 0f
+        val letters = text.codePointCount(0, text.length)
+        val spaces = if (spacing.word != 0f && font != null && font !is PDType0Font) text.count { it == ' ' } else 0
+        return (natural(text) + spacing.char * letters + spacing.word * spaces) * spacing.scale
+    }
+
     /** An edit's lines, the size they are drawn at, and how far down the block reaches in all ([advance]). */
     private class Block(val rows: List<Row>, val size: Float, val raise: Float, val advance: Float)
 
@@ -1104,12 +1152,12 @@ internal object PdfTextEditor {
      * Lays [edit]'s text out from its starting point: a line is placed in [box] (a length along the baseline) by the
      * edit's alignment, after its indents and the room a list marker takes; lines are broken at [wrapWidth] when given.
      */
-    private fun plan(edit: Edit, choice: FontChoice, box: Float, wrapWidth: Float?): Block {
+    private fun plan(edit: Edit, choice: FontChoice, box: Float, wrapWidth: Float?, spacing: Spacing): Block {
         val full = edit.size.coerceIn(1f, 400f)
         val size = if (edit.script == Script.NONE) full else full * 0.62f
         val raise = when (edit.script) { Script.SUPER -> full * 0.36f; Script.SUB -> -full * 0.14f; Script.NONE -> 0f }
-        val spacing = if (choice.shaper == null) edit.letterSpacing else 0f
-        val width: (String) -> Float = { s -> choice.width(s, size) + spacing * s.length }
+        val set = if (choice.shaper == null) spacing else Spacing.NONE
+        val width: (String) -> Float = { s -> measure(s, size, set, { choice.width(it, size) }, choice.font) }
         val hang = if (edit.list == ListStyle.NONE) 0f else full * 1.5f
         val start = edit.indentLeft.coerceAtLeast(0f) + hang
         val inner = wrapWidth?.let { (it - start - edit.indentRight.coerceAtLeast(0f)).coerceAtLeast(MIN_WRAP_WIDTH / 2f) }
@@ -1144,7 +1192,7 @@ internal object PdfTextEditor {
      */
     private fun drawBlock(
         stream: PDPageContentStream, block: Block, edit: Edit, choice: FontChoice, rgb: Int,
-        ux: Float, uy: Float, vx: Float, vy: Float, ox: Float, oy: Float
+        ux: Float, uy: Float, vx: Float, vy: Float, ox: Float, oy: Float, spacing: Spacing
     ): FloatArray? {
         val size = block.size
         val full = edit.size.coerceIn(1f, 400f)
@@ -1172,8 +1220,8 @@ internal object PdfTextEditor {
             stream.closePath()
             stream.fill()
         }
-        val spacing = if (choice.shaper == null) edit.letterSpacing else 0f
-        val width: (String) -> Float = { s -> choice.width(s, size) + spacing * s.length }
+        val set = if (choice.shaper == null) spacing else Spacing.NONE
+        val width: (String) -> Float = { s -> measure(s, size, set, { choice.width(it, size) }, choice.font) }
         // Each row as the pieces shown one after another: the whole line, or its words when it is stretched.
         fun pieces(row: Row): List<Pair<String, Float>> {
             if (row.gap == 0f) return listOf(row.text to row.along)
@@ -1267,7 +1315,10 @@ internal object PdfTextEditor {
             stream.beginText()
             stream.setFont(choice.font, size)
             if (choice.synthBold) stream.setRenderingMode(RenderingMode.FILL_STROKE)
-            if (spacing != 0f) stream.setCharacterSpacing(spacing)
+            // The line's own spacing and scaling (B3): set once, kept until the graphics state is restored.
+            if (set.char != 0f) stream.setCharacterSpacing(set.char)
+            if (set.word != 0f) stream.setWordSpacing(set.word)
+            if (set.scale != 1f) stream.setHorizontalScaling(set.scale * 100f)
             for (row in rows) for ((piece, at) in pieces(row)) {
                 if (piece.isEmpty()) continue
                 stream.setTextMatrix(Matrix(ux, uy, vx + ux * lean, vy + uy * lean, px(at, block.raise, row.down), py(at, block.raise, row.down)))

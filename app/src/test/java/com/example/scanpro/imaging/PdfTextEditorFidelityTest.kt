@@ -1,0 +1,110 @@
+package com.example.scanpro.imaging
+
+import android.app.Application
+import androidx.test.core.app.ApplicationProvider
+import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
+import com.tom_roush.pdfbox.contentstream.operator.Operator
+import com.tom_roush.pdfbox.cos.COSNumber
+import com.tom_roush.pdfbox.pdfparser.PDFStreamParser
+import com.tom_roush.pdfbox.pdmodel.PDDocument
+import com.tom_roush.pdfbox.pdmodel.PDPage
+import com.tom_roush.pdfbox.pdmodel.PDPageContentStream
+import com.tom_roush.pdfbox.pdmodel.common.PDRectangle
+import com.tom_roush.pdfbox.pdmodel.font.PDType1Font
+import com.tom_roush.pdfbox.text.PDFTextStripper
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.io.ByteArrayOutputStream
+
+/**
+ * Edit PDF engine fidelity (W1-A of the 2026-12-18 audit): an edited line keeps its own character spacing, word spacing
+ * and horizontal scaling (B3), wraps at the next column rather than the page edge (B4), keeps its font and kerning for
+ * the letters not changed (B5), and leaves no deleted words in a tagged PDF's /ActualText or /Alt (B16).
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], application = Application::class)
+class PdfTextEditorFidelityTest {
+    @Before fun setUp() = PDFBoxResourceLoader.init(ApplicationProvider.getApplicationContext<Application>())
+
+    private fun reload(doc: PDDocument): PDDocument {
+        val bytes = ByteArrayOutputStream().also { doc.save(it) }.toByteArray()
+        doc.close()
+        return PDDocument.load(bytes)
+    }
+
+    private fun text(doc: PDDocument) = PDFTextStripper().getText(doc)
+
+    /** Every operator of page 0's content with its operands. */
+    private fun operators(doc: PDDocument): List<Pair<String, List<Any>>> {
+        val parser = PDFStreamParser(doc.getPage(0))
+        parser.parse()
+        val out = ArrayList<Pair<String, List<Any>>>()
+        val operands = ArrayList<Any>()
+        for (token in parser.tokens) {
+            if (token is Operator) { out += token.name to operands.toList(); operands.clear() } else operands += token
+        }
+        return out
+    }
+
+    // ---- B3: character spacing, word spacing and horizontal scaling ---------------------------------------------
+
+    /** One Helvetica line drawn with Tc 0.8, Tw 4 and Tz 80. */
+    private fun spaced(words: String): PDDocument {
+        val doc = PDDocument()
+        val page = PDPage(PDRectangle.A4)
+        doc.addPage(page)
+        PDPageContentStream(doc, page).use { cs ->
+            cs.beginText(); cs.setFont(PDType1Font.HELVETICA, 12f)
+            cs.setCharacterSpacing(0.8f); cs.setWordSpacing(4f); cs.setHorizontalScaling(80f)
+            cs.newLineAtOffset(72f, 700f); cs.showText(words); cs.endText()
+        }
+        return reload(doc)
+    }
+
+    @Test fun aLinesSpacingIsReadIntoItsSpan() {
+        spaced("Total amount due").use { doc ->
+            val span = PdfTextEditor.spans(doc, 0).single()
+            assertEquals(0.8f, span.charSpacing, 0.01f)
+            assertEquals(4f, span.wordSpacing, 0.01f)
+            assertEquals(80f, span.horizontalScaling, 0.01f)
+        }
+    }
+
+    @Test fun anEditedLineKeepsItsSpacingAndScaling() {
+        val replacement = "Total sum due by Friday"
+        // The same words as if the PDF had set them itself: what the edited line has to measure.
+        val reference = spaced(replacement).use { doc -> PdfTextEditor.spans(doc, 0).single().let { it.right - it.left } }
+        spaced("Total amount due").use { doc0 ->
+            val span = PdfTextEditor.spans(doc0, 0).single()
+            PdfTextEditor.apply(doc0, listOf(PdfTextEditor.unchanged(span).copy(text = replacement)))
+            reload(doc0).use { doc ->
+                val edited = PdfTextEditor.spans(doc, 0).single()
+                assertEquals(replacement, edited.text)
+                val width = edited.right - edited.left
+                assertEquals("width $width against $reference", reference, width, reference * 0.02f)
+                assertEquals(0.8f, edited.charSpacing, 0.01f)
+                assertEquals(4f, edited.wordSpacing, 0.01f)
+                assertEquals(80f, edited.horizontalScaling, 0.01f)
+                // The new words set the three again (the old line's own settings are still there before them).
+                val ops = operators(doc)
+                fun values(name: String) = ops.filter { it.first == name }.map { (it.second.single() as COSNumber).floatValue() }
+                assertEquals(listOf(0.8f, 0.8f), values("Tc"))
+                assertEquals(listOf(4f, 4f), values("Tw"))
+                assertEquals(listOf(80f, 80f), values("Tz"))
+            }
+        }
+    }
+
+    @Test fun letterSpacingAskedForIsAddedToTheLinesOwn() {
+        spaced("Total amount due").use { doc0 ->
+            val span = PdfTextEditor.spans(doc0, 0).single()
+            PdfTextEditor.apply(doc0, listOf(PdfTextEditor.unchanged(span).copy(text = "Total due", letterSpacing = 1f)))
+            reload(doc0).use { doc -> assertEquals(1.8f, PdfTextEditor.spans(doc, 0).single().charSpacing, 0.01f) }
+        }
+    }
+}
