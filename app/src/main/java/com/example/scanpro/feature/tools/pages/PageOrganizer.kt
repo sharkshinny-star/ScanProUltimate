@@ -36,7 +36,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.DriveFileMove
+import androidx.compose.material.icons.automirrored.filled.RotateLeft
 import androidx.compose.material.icons.automirrored.filled.RotateRight
+import androidx.compose.material3.FilterChip
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
@@ -257,6 +261,8 @@ internal fun PdfPageOrganizerSheet(
     val movedMap by remember(mode) { derivedStateOf { movedFrom(resultOf(mode, pages)) } }
     val render: suspend (Int, Int) -> Bitmap? = { page, width -> session?.render(page, width) }
     var actionPage by remember { mutableStateOf<ThumbnailPageModel?>(null) }
+    // Extract and Delete: the page a long press marked as the start of a range (by original index).
+    var rangeAnchor by rememberSaveable { mutableStateOf<Int?>(null) }
     // Extracting every page gives back the same document, so that is not offered: select fewer.
     val extractsEverything = mode == "extract" && pages.isNotEmpty() && keptCount == pages.size
     // Why saving is not offered yet. Having nothing left is an error; "nothing has changed" is only said calmly.
@@ -420,6 +426,7 @@ internal fun PdfPageOrganizerSheet(
         pages.addAll(reset)
         undoStack.clear()
         picked.clear()
+        rangeAnchor = null
         view = "grid"
         onModeChange?.invoke(target)
     }
@@ -452,7 +459,7 @@ internal fun PdfPageOrganizerSheet(
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.tools_organizer_rotate_all)) },
                             leadingIcon = { Icon(Icons.AutoMirrored.Filled.RotateRight, contentDescription = null) },
-                            onClick = { organizerMenu = false; change { pages.indices.forEach { i -> pages[i] = pages[i].copy(rotation = (pages[i].rotation + 90) % 360) } } }
+                            onClick = { organizerMenu = false; change { pages.indices.forEach { i -> pages[i] = pages[i].copy(rotation = turned(pages[i].rotation, 90)) } } }
                         )
                     }
                     if (mode != "rotate" && mode != "delete") {
@@ -566,6 +573,37 @@ internal fun PdfPageOrganizerSheet(
                         },
                         reasonIsError = keptCount == 0
                     )
+                    if (mode == "extract" || mode == "delete") {
+                        // A5: quick selectors (All, Odd, Even, Custom range, Invert); "to here" is in each page's menu.
+                        PageSelectorChips(
+                            pageCount = pages.size,
+                            selected = chosenPages(pages, mode),
+                            onSelectedChange = { chosen -> change { replacePages(withChosenPages(pages, mode, chosen)) } },
+                            hint = rangeAnchor?.let { stringResource(R.string.prp_anchor_hint, it + 1) }
+                        )
+                    } else if (mode == "rotate") {
+                        // T14: Landscape pages and Odd pages (and the rest) pick the pages the bar then turns.
+                        val landscape by produceState(emptySet<Int>(), session) {
+                            val preview = session ?: return@produceState
+                            value = withContext(Dispatchers.Default) {
+                                (0 until preview.pageCount).filter { i -> preview.pageSizePoints(i)?.let { (w, h) -> w > h } == true }.toSet()
+                            }
+                        }
+                        PageSelectorChips(
+                            pageCount = pages.size,
+                            selected = picked.toSet(),
+                            onSelectedChange = { chosen -> picked.clear(); picked.addAll(chosen.sorted()) },
+                            extraChips = {
+                                FilterChip(
+                                    selected = landscape.isNotEmpty() && picked.toSet() == landscape,
+                                    onClick = { picked.clear(); picked.addAll(landscape.sorted()) },
+                                    enabled = landscape.isNotEmpty(),
+                                    label = { Text(stringResource(R.string.prp_landscape), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                    modifier = Modifier.testTag("page_chip_landscape")
+                                )
+                            }
+                        )
+                    }
                     ReorderablePageGrid(
                         items = pages,
                         key = { it.index },
@@ -592,7 +630,7 @@ internal fun PdfPageOrganizerSheet(
                             isDragging = dragging,
                             picked = item.index in picked,
                             movedFrom = movedMap[item.index],
-                            onTogglePick = if (mode == "organize") ({ if (item.index in picked) picked.remove(item.index) else picked.add(item.index) }) else null,
+                            onTogglePick = if (mode == "organize" || mode == "rotate") ({ if (item.index in picked) picked.remove(item.index) else picked.add(item.index) }) else null,
                             onClick = {
                                 when (mode) {
                                     // A tap opens the page large (with the controls); once pages are selected a tap selects more, and the
@@ -602,12 +640,34 @@ internal fun PdfPageOrganizerSheet(
                                         picked.isNotEmpty() -> if (item.index in picked) picked.remove(item.index) else picked.add(item.index)
                                         else -> viewerId = item.index
                                     }
-                                    "rotate" -> change { pages[index] = item.copy(rotation = (item.rotation + 90) % 360) }
-                                    else -> change { pages[index] = item.copy(selected = !item.selected) }
+                                    "rotate" -> if (picked.isNotEmpty()) { if (item.index in picked) picked.remove(item.index) else picked.add(item.index) }
+                                        else change { pages[index] = item.copy(rotation = turned(item.rotation, 90)) }
+                                    else -> {
+                                        val start = rangeAnchor
+                                        if (start == null) change { pages[index] = item.copy(selected = !item.selected) }
+                                        else {
+                                            if (start != item.index) change { replacePages(withChosenPages(pages, mode, PageSelection.toHere(chosenPages(pages, mode), start, item.index, pages.size))) }
+                                            rangeAnchor = null
+                                        }
+                                    }
                                 }
                             },
+                            onLongClick = if (mode == "extract" || mode == "delete") ({
+                                rangeAnchor = item.index
+                                change { replacePages(withChosenPages(pages, mode, chosenPages(pages, mode) + item.index)) }
+                            }) else null,
                             onPreview = { viewerId = item.index },
-                            onMore = { actionPage = item }
+                            onMore = { actionPage = item },
+                            onRotateLeft = { change { pages[index] = pages[index].let { it.copy(rotation = turned(it.rotation, -90)) } } }
+                        )
+                    }
+                    if (mode == "rotate" && picked.isNotEmpty()) {
+                        val pickedSet = picked.toSet()
+                        OrganizerRotateBar(
+                            pickedCount = pickedSet.size,
+                            onLeft = { change { replacePages(turnPicked(pages, pickedSet, -90)) } },
+                            onRight = { change { replacePages(turnPicked(pages, pickedSet, 90)) } },
+                            onClear = { picked.clear() }
                         )
                     }
                     if (mode == "organize" && picked.isNotEmpty()) {
@@ -654,7 +714,8 @@ internal fun PdfPageOrganizerSheet(
                             PageAction(Icons.Default.KeyboardArrowUp, stringResource(R.string.tools_page_move_earlier), index > 0) { change { pages.add(index - 1, pages.removeAt(index)) } },
                             PageAction(Icons.Default.KeyboardArrowDown, stringResource(R.string.tools_page_move_later), index < pages.lastIndex) { change { pages.add(index + 1, pages.removeAt(index)) } },
                             PageAction(Icons.Default.VerticalAlignBottom, stringResource(R.string.tools_page_move_end), index < pages.lastIndex) { change { pages.add(pages.removeAt(index)) } },
-                            PageAction(Icons.AutoMirrored.Filled.RotateRight, stringResource(R.string.tools_page_rotate)) { change { pages[index] = current.copy(rotation = (current.rotation + 90) % 360) } },
+                            PageAction(Icons.AutoMirrored.Filled.RotateLeft, stringResource(R.string.prp_rotate_left)) { change { pages[index] = current.copy(rotation = turned(current.rotation, -90)) } },
+                            PageAction(Icons.AutoMirrored.Filled.RotateRight, stringResource(R.string.prp_rotate_right)) { change { pages[index] = current.copy(rotation = turned(current.rotation, 90)) } },
                             PageAction(Icons.Default.Fullscreen, stringResource(R.string.tools_page_view)) { viewerId = current.index },
                             if (current.selected) PageAction(Icons.Default.Delete, stringResource(R.string.tools_page_remove), destructive = true) { change { pages[index] = current.copy(selected = false) } }
                             else PageAction(Icons.AutoMirrored.Filled.Undo, stringResource(R.string.tools_page_keep)) { change { pages[index] = current.copy(selected = true) } }

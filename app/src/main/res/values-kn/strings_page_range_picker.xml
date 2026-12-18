@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- R4-a: PageRangePicker (A5), Rotate selected (T14), Blank pages strictness and tiles (T16). -->
+<resources>
+    <string name="prp_all">ಎಲ್ಲವೂ</string>
+    <string name="prp_odd">ಬೆಸ ಪುಟಗಳು</string>
+    <string name="prp_even">ಸಮ ಪುಟಗಳು</string>
+    <string name="prp_this_page">ಈ ಪುಟ</string>
+    <string name="prp_custom">ಕಸ್ಟಮ್ ವ್ಯಾಪ್ತಿ</string>
+    <string name="prp_invert">ಹಿಮ್ಮುಖ</string>
+    <string name="prp_landscape">ಲ್ಯಾಂಡ್‌ಸ್ಕೇಪ್ ಪುಟಗಳು</string>
+    <string name="prp_custom_label">ಪುಟಗಳು, ಉದಾ. 1-3, 7</string>
+    <string name="prp_summary_none">ಯಾವುದೇ ಪುಟ ಆಯ್ಕೆಯಾಗಿಲ್ಲ (ಒಟ್ಟು %1$d)</string>
+    <string name="prp_anchor_hint">ಪುಟ %1$d ಗುರುತಿಸಲಾಗಿದೆ. ವ್ಯಾಪ್ತಿಯ ಕೊನೆಯ ಪುಟವನ್ನು ಒತ್ತಿ.</string>
+    <string name="prp_rotate_left">ಎಡಕ್ಕೆ ತಿರುಗಿಸಿ</string>
+    <string name="prp_rotate_right">ಬಲಕ್ಕೆ ತಿರುಗಿಸಿ</string>
+    <string name="prp_rotate_selected_left">ಆಯ್ದವನ್ನು ಎಡಕ್ಕೆ ತಿರುಗಿಸಿ</string>
+    <string name="prp_rotate_selected_right">ಆಯ್ದವನ್ನು ಬಲಕ್ಕೆ ತಿರುಗಿಸಿ</string>
+    <string name="prp_rotate_page_left">ಪುಟ %1$d ಅನ್ನು ಎಡಕ್ಕೆ ತಿರುಗಿಸಿ</string>
+    <string name="prp_blank_how_strict">ಎಷ್ಟು ಕಟ್ಟುನಿಟ್ಟು?</string>
+    <string name="prp_blank_strict">ಕಟ್ಟುನಿಟ್ಟು</string>
+    <string name="prp_blank_normal">ಸಾಮಾನ್ಯ</string>
+    <string name="prp_blank_noise">ಸ್ಕ್ಯಾನರ್ ಗದ್ದಲವನ್ನೂ ಸೇರಿಸಿ</string>
+    <string name="prp_blank_strict_means">ಸಂಪೂರ್ಣ ಸ್ವಚ್ಛವಾದ ಪುಟಗಳು ಮಾತ್ರ.</string>
+    <string name="prp_blank_normal_means">ಒಂದೆರಡು ಚುಕ್ಕೆಗಳ ಹೊರತು ಏನೂ ಇಲ್ಲದ ಪುಟಗಳು.</string>
+    <string name="prp_blank_noise_means">ಸ್ಕ್ಯಾನರ್ ಬಿಟ್ಟ ಕಲೆ ಅಥವಾ ನೆರಳಿರುವ ಪುಟಗಳೂ.</string>
+    <string name="prp_blank_rescanning">ಪುಟಗಳನ್ನು ಮತ್ತೆ ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ…</string>
+    <string name="prp_enlarge_page">ಪುಟವನ್ನು ದೊಡ್ಡದಾಗಿಸಿ</string>
+    <plurals name="prp_summary">
+        <item quantity="one">%2$d ರಲ್ಲಿ %1$d ಪುಟ: %3$s</item>
+        <item quantity="other">%2$d ರಲ್ಲಿ %1$d ಪುಟಗಳು: %3$s</item>
+    </plurals>
+</resources>

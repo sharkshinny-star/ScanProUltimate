@@ -18,7 +18,12 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.material.icons.filled.SwapVert
+import androidx.compose.material.icons.automirrored.filled.RotateLeft
 import androidx.compose.material.icons.automirrored.filled.RotateRight
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.platform.testTag
 import com.example.scanpro.core.designsystem.cappedFontScale
@@ -132,6 +137,7 @@ internal fun OrganizerBanner(text: String, warning: Boolean) {
  * itself, so the controls never hide its content. A tap does what the tool does (Organise: open the page menu, whose
  * "View" shows the page large; Rotate: turn it; Extract: tick it). Pressing and holding picks the page up to move it.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun OrganizerPageCard(
     item: ThumbnailPageModel,
@@ -147,11 +153,15 @@ internal fun OrganizerPageCard(
     /** Organise: the page's original number when it is no longer where it was, shown as a badge. */
     movedFrom: Int? = null,
     /** Organise: selects or unselects this page from its circle, whatever a tap on the page itself does. */
-    onTogglePick: (() -> Unit)? = null
+    onTogglePick: (() -> Unit)? = null,
+    /** Rotate: turns this page a quarter anticlockwise (a tap on the page turns it clockwise); null hides the button. */
+    onRotateLeft: (() -> Unit)? = null,
+    /** Extract and Delete: a long press marks the start of a range; the next tap chooses every page up to that one. */
+    onLongClick: (() -> Unit)? = null
 ) {
     val extract = mode == "extract"
     val removed = (mode == "organize" || mode == "delete") && !item.selected
-    val chosen = (extract && item.selected) || (mode == "organize" && picked)
+    val chosen = (extract && item.selected) || ((mode == "organize" || mode == "rotate") && picked)
     val pageName = stringResource(R.string.tools_page_number, position)
     val removedLabel = stringResource(R.string.tools_page_removed_label)
     val turned = item.rotation % 360
@@ -169,16 +179,21 @@ internal fun OrganizerPageCard(
         modifier = Modifier
             .fillMaxWidth()
             .then(
-                if (extract) Modifier.toggleable(value = item.selected, role = Role.Checkbox, onValueChange = { onClick() })
+                if ((extract || mode == "delete") && onLongClick != null) Modifier
+                    .combinedClickable(role = Role.Checkbox, onClick = onClick, onLongClick = onLongClick)
+                    .semantics { toggleableState = ToggleableState(if (extract) item.selected else removed) }
+                else if (extract) Modifier.toggleable(value = item.selected, role = Role.Checkbox, onValueChange = { onClick() })
                 // Delete pages: a checkbox that is checked when the page is marked for deletion (R257), so TalkBack
                 // says "checked" or "not checked"; the touch behaviour is the same single tap.
                 else if (mode == "delete") Modifier.toggleable(value = removed, role = Role.Checkbox, onValueChange = { onClick() })
+                // Rotate: a long press selects the page for the bar's "Rotate selected" (a tap still turns it).
+                else if (mode == "rotate" && onTogglePick != null) Modifier.combinedClickable(role = Role.Button, onClick = onClick, onLongClick = onTogglePick)
                 else Modifier.clickable(role = Role.Button, onClick = onClick)
             )
             .semantics {
                 // The name stays constant; "Removed" and the turn are the state, so TalkBack announces them when they change.
                 contentDescription = pageName
-                val stateText = listOfNotNull(if (removed) removedLabel else null, turnedLabel, movedLabel, if (mode == "organize" && picked) pickedLabel else null).joinToString(", ")
+                val stateText = listOfNotNull(if (removed) removedLabel else null, turnedLabel, movedLabel, if ((mode == "organize" || mode == "rotate") && picked) pickedLabel else null).joinToString(", ")
                 if (stateText.isNotEmpty()) stateDescription = stateText
                 // Organise: a tap selects, so the page's own menu is also offered to screen readers as an action.
                 if (mode == "organize") customActions = listOf(CustomAccessibilityAction(optionsLabel) { onMore(); true })
@@ -280,8 +295,15 @@ internal fun OrganizerPageCard(
                     "organize" -> IconButton(onClick = onMore, modifier = Modifier.size(48.dp)) {
                         Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.common_more), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    else -> IconButton(onClick = onPreview, modifier = Modifier.size(48.dp)) {
-                        Icon(Icons.Default.Fullscreen, contentDescription = previewLabel, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    else -> {
+                        if (mode == "rotate" && onRotateLeft != null) {
+                            IconButton(onClick = onRotateLeft, modifier = Modifier.size(48.dp)) {
+                                Icon(Icons.AutoMirrored.Filled.RotateLeft, contentDescription = stringResource(R.string.prp_rotate_page_left, position), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                        IconButton(onClick = onPreview, modifier = Modifier.size(48.dp)) {
+                            Icon(Icons.Default.Fullscreen, contentDescription = previewLabel, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                     }
                 }
             }

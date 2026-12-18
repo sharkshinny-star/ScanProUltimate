@@ -95,7 +95,8 @@ object PdfCleanupTools {
         pageCount: Int,
         hasContent: (Int) -> Boolean,
         luma: (Int) -> ByteArray?,
-        onPage: (Int) -> Unit = {}
+        onPage: (Int) -> Unit = {},
+        strictness: BlankPage.Strictness = BlankPage.Strictness.NORMAL
     ): List<Int> {
         val blank = mutableListOf<Int>()
         for (i in 0 until pageCount) {
@@ -103,7 +104,7 @@ object PdfCleanupTools {
             onPage(i)
             if (hasContent(i)) continue
             val pixels = luma(i) ?: continue
-            if (BlankPage.isBlank(pixels)) blank += i
+            if (BlankPage.isBlank(pixels, strictness)) blank += i
         }
         return blank
     }
@@ -142,7 +143,8 @@ object PdfCleanupTools {
     suspend fun findBlankPages(
         context: Context,
         inputUri: Uri,
-        onProgress: (current: Int, total: Int, label: String) -> Unit = { _, _, _ -> }
+        onProgress: (current: Int, total: Int, label: String) -> Unit = { _, _, _ -> },
+        strictness: BlankPage.Strictness = BlankPage.Strictness.NORMAL
     ): BlankScan = withContext(BackgroundWork.tools) {
         val temp = PdfToolsEngine.copyUriToTemp(context, inputUri, "blank_in_${UUID.randomUUID()}.pdf")
         var bitmap: Bitmap? = null
@@ -168,7 +170,8 @@ object PdfCleanupTools {
                                     luma(canvas)
                                 }
                             },
-                            onPage = { onProgress(it + 1, total, AppStrings.get(R.string.tools_new_progress_page, it + 1, total)) }
+                            onPage = { onProgress(it + 1, total, AppStrings.get(R.string.tools_new_progress_page, it + 1, total)) },
+                            strictness = strictness
                         )
                         BlankScan(total, blank)
                     }

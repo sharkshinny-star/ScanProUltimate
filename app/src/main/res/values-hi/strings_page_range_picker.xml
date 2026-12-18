@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- R4-a: PageRangePicker (A5), Rotate selected (T14), Blank pages strictness and tiles (T16). -->
+<resources>
+    <string name="prp_all">सभी</string>
+    <string name="prp_odd">विषम पृष्ठ</string>
+    <string name="prp_even">सम पृष्ठ</string>
+    <string name="prp_this_page">यह पृष्ठ</string>
+    <string name="prp_custom">अपनी सीमा</string>
+    <string name="prp_invert">उलटें</string>
+    <string name="prp_landscape">लैंडस्केप पृष्ठ</string>
+    <string name="prp_custom_label">पृष्ठ, जैसे 1-3, 7</string>
+    <string name="prp_summary_none">कोई पृष्ठ नहीं चुना (कुल %1$d)</string>
+    <string name="prp_anchor_hint">पृष्ठ %1$d चिह्नित है। सीमा का आख़िरी पृष्ठ टैप करें।</string>
+    <string name="prp_rotate_left">बाएँ घुमाएँ</string>
+    <string name="prp_rotate_right">दाएँ घुमाएँ</string>
+    <string name="prp_rotate_selected_left">चुने हुए बाएँ घुमाएँ</string>
+    <string name="prp_rotate_selected_right">चुने हुए दाएँ घुमाएँ</string>
+    <string name="prp_rotate_page_left">पृष्ठ %1$d को बाएँ घुमाएँ</string>
+    <string name="prp_blank_how_strict">कितनी सख़्ती?</string>
+    <string name="prp_blank_strict">सख़्त</string>
+    <string name="prp_blank_normal">सामान्य</string>
+    <string name="prp_blank_noise">स्कैनर का शोर भी शामिल करें</string>
+    <string name="prp_blank_strict_means">केवल पूरी तरह साफ़ पृष्ठ।</string>
+    <string name="prp_blank_normal_means">जिन पृष्ठों पर एक-दो अनचाहे निशान के सिवा कुछ नहीं।</string>
+    <string name="prp_blank_noise_means">स्कैनर से बने धब्बों या छाया वाले पृष्ठ भी।</string>
+    <string name="prp_blank_rescanning">पृष्ठ दोबारा जाँचे जा रहे हैं…</string>
+    <string name="prp_enlarge_page">पृष्ठ बड़ा करें</string>
+    <plurals name="prp_summary">
+        <item quantity="one">%2$d में से %1$d पृष्ठ: %3$s</item>
+        <item quantity="other">%2$d में से %1$d पृष्ठ: %3$s</item>
+    </plurals>
+</resources>

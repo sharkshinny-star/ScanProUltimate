@@ -22,7 +22,18 @@ object BlankPage {
     /** Fewer samples than this say nothing about a page. */
     const val MIN_SAMPLES = 1024
 
-    fun isBlank(luma: ByteArray): Boolean {
+    /**
+     * How strictly a page must be clean to count as blank ("How strict?" in Remove blank pages). [NORMAL] is the
+     * detector's long-standing setting; [STRICT] allows a third of its ink; [NOISE] also accepts the specks and shading
+     * a scanner leaves on an empty sheet. Real content (a line of text, a stamp) stays far above even [NOISE].
+     */
+    enum class Strictness(val inkDelta: Int, val maxInkShare: Double) {
+        STRICT(INK_DELTA, MAX_INK_SHARE / 3),
+        NORMAL(INK_DELTA, MAX_INK_SHARE),
+        NOISE(INK_DELTA + 24, MAX_INK_SHARE * 6)
+    }
+
+    fun isBlank(luma: ByteArray, strictness: Strictness = Strictness.NORMAL): Boolean {
         if (luma.size < MIN_SAMPLES) return false
         val histogram = IntArray(256)
         for (value in luma) histogram[value.toInt() and 0xFF]++
@@ -34,9 +45,9 @@ object BlankPage {
             paper++
         }
         if (paper < MIN_PAPER_LEVEL) return false
-        val inkBelow = paper - INK_DELTA
+        val inkBelow = paper - strictness.inkDelta
         var ink = 0
         for (level in 0 until inkBelow) ink += histogram[level]
-        return ink <= luma.size * MAX_INK_SHARE
+        return ink <= luma.size * strictness.maxInkShare
     }
 }

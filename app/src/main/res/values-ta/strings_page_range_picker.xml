@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- R4-a: PageRangePicker (A5), Rotate selected (T14), Blank pages strictness and tiles (T16). -->
+<resources>
+    <string name="prp_all">அனைத்தும்</string>
+    <string name="prp_odd">ஒற்றைப் பக்கங்கள்</string>
+    <string name="prp_even">இரட்டைப் பக்கங்கள்</string>
+    <string name="prp_this_page">இந்தப் பக்கம்</string>
+    <string name="prp_custom">தனிப்பயன் வரம்பு</string>
+    <string name="prp_invert">தலைகீழ்</string>
+    <string name="prp_landscape">அகலவாட்டுப் பக்கங்கள்</string>
+    <string name="prp_custom_label">பக்கங்கள், எ.கா. 1-3, 7</string>
+    <string name="prp_summary_none">பக்கங்கள் எதுவும் தேர்வாகவில்லை (மொத்தம் %1$d)</string>
+    <string name="prp_anchor_hint">பக்கம் %1$d குறிக்கப்பட்டது. வரம்பின் கடைசிப் பக்கத்தைத் தொடவும்.</string>
+    <string name="prp_rotate_left">இடப்புறம் சுழற்று</string>
+    <string name="prp_rotate_right">வலப்புறம் சுழற்று</string>
+    <string name="prp_rotate_selected_left">தேர்ந்தவற்றை இடப்புறம் சுழற்று</string>
+    <string name="prp_rotate_selected_right">தேர்ந்தவற்றை வலப்புறம் சுழற்று</string>
+    <string name="prp_rotate_page_left">பக்கம் %1$d ஐ இடப்புறம் சுழற்று</string>
+    <string name="prp_blank_how_strict">எவ்வளவு கண்டிப்பாக?</string>
+    <string name="prp_blank_strict">கண்டிப்பு</string>
+    <string name="prp_blank_normal">இயல்பு</string>
+    <string name="prp_blank_noise">ஸ்கேனர் இரைச்சலையும் சேர்</string>
+    <string name="prp_blank_strict_means">முழுவதும் தூய்மையான பக்கங்கள் மட்டும்.</string>
+    <string name="prp_blank_normal_means">ஓரிரு புள்ளிகளைத் தவிர எதுவும் இல்லாத பக்கங்கள்.</string>
+    <string name="prp_blank_noise_means">ஸ்கேனர் விட்ட புள்ளிகள் அல்லது நிழல் உள்ள பக்கங்களும்.</string>
+    <string name="prp_blank_rescanning">பக்கங்களை மீண்டும் சரிபார்க்கிறது…</string>
+    <string name="prp_enlarge_page">பக்கத்தைப் பெரிதாக்கு</string>
+    <plurals name="prp_summary">
+        <item quantity="one">%2$d இல் %1$d பக்கம்: %3$s</item>
+        <item quantity="other">%2$d இல் %1$d பக்கங்கள்: %3$s</item>
+    </plurals>
+</resources>

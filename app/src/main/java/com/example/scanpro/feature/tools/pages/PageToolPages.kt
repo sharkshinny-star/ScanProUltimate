@@ -1,6 +1,19 @@
 package com.example.scanpro.feature.tools.pages
 
 import com.example.scanpro.feature.tools.BlankPagesFound
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.style.TextAlign
+import com.example.scanpro.imaging.BlankPage
+import com.example.scanpro.imaging.PdfCleanupTools
 import com.example.scanpro.feature.tools.ChoiceCard
 import com.example.scanpro.feature.tools.ChoiceGroup
 import com.example.scanpro.feature.tools.MoreOptions
@@ -157,16 +170,36 @@ import androidx.compose.runtime.snapshots.SnapshotStateList
 internal fun BlankPagesDialog(found: BlankPagesFound, onDismiss: () -> Unit, onRemove: (List<Int>) -> Unit) {
     val context = LocalContext.current
     val facts by rememberPdfFacts(found.uri)
-    val ticked = rememberSaveable(
-        found,
-        saver = listSaver<SnapshotStateList<Int>, Int>(
-            save = { it.toList() },
-            restore = { mutableStateListOf(*it.toTypedArray()) }
-        )
-    ) { mutableStateListOf(*found.blankPages.toTypedArray()) }
+    val intListSaver = listSaver<SnapshotStateList<Int>, Int>(
+        save = { it.toList() },
+        restore = { mutableStateListOf(*it.toTypedArray()) }
+    )
+    // T16: "How strict?" re-runs the check; the first scan (from the tool's own start) was at the normal step.
+    var strictStep by rememberSaveable(found) { mutableIntStateOf(1) }
+    var scannedStep by rememberSaveable(found) { mutableIntStateOf(1) }
+    var rescanning by remember { mutableStateOf(false) }
+    val blankList = rememberSaveable(found, saver = intListSaver) { mutableStateListOf(*found.blankPages.toTypedArray()) }
+    val ticked = rememberSaveable(found, saver = intListSaver) { mutableStateListOf(*found.blankPages.toTypedArray()) }
+    LaunchedEffect(strictStep) {
+        if (strictStep == scannedStep) return@LaunchedEffect
+        rescanning = true
+        try {
+            val scan = PdfCleanupTools.findBlankPages(context, found.uri, strictness = BlankPage.Strictness.entries[strictStep])
+            blankList.clear(); blankList.addAll(scan.blankPages)
+            ticked.clear(); ticked.addAll(scan.blankPages)
+            scannedStep = strictStep
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            strictStep = scannedStep // the earlier result stays; nothing was changed
+        } finally {
+            rescanning = false
+        }
+    }
+    var enlarged by rememberSaveable { mutableStateOf<Int?>(null) }
     val session by rememberPdfPreviewSession(found.uri)
-    val count = found.blankPages.size
-    val removing = found.blankPages.filter { it in ticked }
+    val count = blankList.size
+    val removing = blankList.filter { it in ticked }
     val everyPage = count >= found.pageCount
     val problem = when {
         count == 0 -> null
@@ -175,6 +208,22 @@ internal fun BlankPagesDialog(found: BlankPagesFound, onDismiss: () -> Unit, onR
         else -> null
     }
 
+    enlarged?.let { page ->
+        val big by produceState<Bitmap?>(null, session, page) {
+            val preview = session ?: return@produceState
+            value = withContext(BackgroundWork.thumbnails) { preview.render(page, 900) }
+        }
+        AlertDialog(
+            onDismissRequest = { enlarged = null },
+            confirmButton = { TextButton(onClick = { enlarged = null }) { Text(stringResource(R.string.common_close)) } },
+            title = { Text(stringResource(R.string.tools_page_number, page + 1)) },
+            text = {
+                Box(Modifier.fillMaxWidth().heightIn(max = 420.dp), contentAlignment = Alignment.Center) {
+                    big?.let { Image(it.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize().background(Color.White)) }
+                }
+            }
+        )
+    }
     ToolPage(
         title = stringResource(if (count == 0) R.string.tools_blank_none_title else R.string.tools_blank_found_title),
         onClose = onDismiss,
@@ -182,23 +231,26 @@ internal fun BlankPagesDialog(found: BlankPagesFound, onDismiss: () -> Unit, onR
             else pluralStringResource(R.plurals.tools_blank_remove_action, removing.size.coerceAtLeast(1), removing.size),
         actionIcon = if (count == 0 || everyPage) null else Icons.Default.DeleteSweep,
         onAction = { if (count == 0 || everyPage) onDismiss() else onRemove(removing) },
-        actionEnabled = count == 0 || everyPage || removing.isNotEmpty(),
+        actionEnabled = !rescanning && (count == 0 || everyPage || removing.isNotEmpty()),
         actionSupport = problem,
         demoToolId = "blank_pages"
     ) {
         PickedFileRow(found.uri)
+        BlankStrictness(strictStep, rescanning) { strictStep = it }
         when {
+            rescanning -> Text(stringResource(R.string.prp_blank_rescanning), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             count == 0 -> ImageToolNotice(stringResource(R.string.tools_blank_none_body))
             everyPage -> ImageToolNotice(stringResource(R.string.tools_blank_all_blank))
             else -> ToolSection(pluralStringResource(R.plurals.pages_blank_found_count, count, count, found.pageCount)) {
                 ToolHint(stringResource(R.string.pages_blank_review))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    found.blankPages.forEach { index ->
+                    blankList.forEach { index ->
                         BlankPageTile(
                             index = index,
                             session = session,
                             checked = index in ticked,
-                            onToggle = { if (index in ticked) ticked.remove(index) else ticked.add(index) }
+                            onToggle = { if (index in ticked) ticked.remove(index) else ticked.add(index) },
+                            onEnlarge = { enlarged = index }
                         )
                     }
                 }
@@ -219,20 +271,54 @@ internal fun BlankPagesDialog(found: BlankPagesFound, onDismiss: () -> Unit, onR
     }
 }
 
+/** T16: "How strict?": a three-step slider (strict, normal, include scanner noise) with what the chosen step means. */
 @Composable
-private fun BlankPageTile(index: Int, session: PdfPreviewSession?, checked: Boolean, onToggle: () -> Unit) {
+private fun BlankStrictness(step: Int, busy: Boolean, onStep: (Int) -> Unit) {
+    val names = listOf(R.string.prp_blank_strict, R.string.prp_blank_normal, R.string.prp_blank_noise).map { stringResource(it) }
+    val means = stringResource(listOf(R.string.prp_blank_strict_means, R.string.prp_blank_normal_means, R.string.prp_blank_noise_means)[step])
+    ToolSection(stringResource(R.string.prp_blank_how_strict)) {
+        Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("blank_strictness_slider"), contentAlignment = Alignment.Center) {
+            Slider(
+                value = step.toFloat(),
+                onValueChange = { onStep(it.roundToInt().coerceIn(0, 2)) },
+                valueRange = 0f..2f,
+                steps = 1,
+                enabled = !busy,
+                modifier = Modifier.semantics { stateDescription = names[step] }
+            )
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            names.forEachIndexed { i, name ->
+                Text(
+                    name,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = if (i == step) FontWeight.Bold else FontWeight.Normal,
+                    textAlign = when (i) { 0 -> TextAlign.Start; 1 -> TextAlign.Center; else -> TextAlign.End },
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+        ToolHint(means)
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun BlankPageTile(index: Int, session: PdfPreviewSession?, checked: Boolean, onToggle: () -> Unit, onEnlarge: () -> Unit) {
     val thumbnail by produceState<Bitmap?>(null, session, index) {
         val preview = session ?: return@produceState
-        value = withContext(BackgroundWork.thumbnails) { preview.render(index, 240) }
+        value = withContext(BackgroundWork.thumbnails) { preview.render(index, 360) }
     }
     val name = stringResource(R.string.tools_page_number, index + 1)
+    val enlargeLabel = stringResource(R.string.prp_enlarge_page)
     Surface(
         shape = RoundedCornerShape(12.dp),
         color = if (checked) MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f) else MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier
-            .width(96.dp)
-            .toggleable(value = checked, role = Role.Checkbox, onValueChange = { onToggle() })
-            .semantics(mergeDescendants = true) { contentDescription = name }
+            .width(140.dp)
+            .combinedClickable(role = Role.Checkbox, onClick = onToggle, onLongClick = onEnlarge, onLongClickLabel = enlargeLabel)
+            .semantics(mergeDescendants = true) { contentDescription = name; toggleableState = ToggleableState(checked) }
+            .testTag("blank_tile_${index + 1}")
     ) {
         Column(Modifier.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Box(

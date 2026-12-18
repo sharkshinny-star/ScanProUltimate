@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- R4-a: PageRangePicker (A5), Rotate selected (T14), Blank pages strictness and tiles (T16). -->
+<resources>
+    <string name="prp_all">All</string>
+    <string name="prp_odd">Odd pages</string>
+    <string name="prp_even">Even pages</string>
+    <string name="prp_this_page">This page</string>
+    <string name="prp_custom">Custom range</string>
+    <string name="prp_invert">Invert</string>
+    <string name="prp_landscape">Landscape pages</string>
+    <string name="prp_custom_label">Pages, for example 1-3, 7</string>
+    <string name="prp_summary_none">No pages chosen (of %1$d)</string>
+    <string name="prp_anchor_hint">Page %1$d marked. Tap the last page of the range.</string>
+    <string name="prp_rotate_left">Rotate left</string>
+    <string name="prp_rotate_right">Rotate right</string>
+    <string name="prp_rotate_selected_left">Rotate selected left</string>
+    <string name="prp_rotate_selected_right">Rotate selected right</string>
+    <string name="prp_rotate_page_left">Turn page %1$d left</string>
+    <string name="prp_blank_how_strict">How strict?</string>
+    <string name="prp_blank_strict">Strict</string>
+    <string name="prp_blank_normal">Normal</string>
+    <string name="prp_blank_noise">Include scanner noise</string>
+    <string name="prp_blank_strict_means">Only pages that are completely clean.</string>
+    <string name="prp_blank_normal_means">Pages with nothing on them but a stray mark or two.</string>
+    <string name="prp_blank_noise_means">Also pages with specks or shading left by the scanner.</string>
+    <string name="prp_blank_rescanning">Checking the pages again…</string>
+    <string name="prp_enlarge_page">Enlarge page</string>
+    <plurals name="prp_summary">
+        <item quantity="one">%1$d of %2$d page: %3$s</item>
+        <item quantity="other">%1$d of %2$d pages: %3$s</item>
+    </plurals>
+</resources>

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.requiredHeightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.RotateLeft
 import androidx.compose.material.icons.automirrored.filled.RotateRight
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Close
@@ -51,7 +52,22 @@ import com.example.scanpro.R
 
 /** The pages with the [picked] ones (by original index) turned a quarter clockwise. */
 internal fun rotatePicked(pages: List<ThumbnailPageModel>, picked: Set<Int>): List<ThumbnailPageModel> =
-    pages.map { if (it.index in picked) it.copy(rotation = (it.rotation + 90) % 360) else it }
+    turnPicked(pages, picked, 90)
+
+/** The pages with the [picked] ones turned by [degrees] (90 right, -90 left); the turn stays in 0..359, so left then right is no change. */
+internal fun turnPicked(pages: List<ThumbnailPageModel>, picked: Set<Int>, degrees: Int): List<ThumbnailPageModel> =
+    pages.map { if (it.index in picked) it.copy(rotation = turned(it.rotation, degrees)) else it }
+
+/** [rotation] turned by [degrees], kept in 0..359. */
+internal fun turned(rotation: Int, degrees: Int): Int = ((rotation + degrees) % 360 + 360) % 360
+
+/** The pages the person has chosen in [mode]: ticked ones in Extract, the ones marked for removal in Delete. */
+internal fun chosenPages(pages: List<ThumbnailPageModel>, mode: String): Set<Int> =
+    pages.filter { if (mode == "delete") !it.selected else it.selected }.map { it.index }.toSet()
+
+/** [pages] with exactly [chosen] ticked (Extract) or marked for removal (Delete). */
+internal fun withChosenPages(pages: List<ThumbnailPageModel>, mode: String, chosen: Set<Int>): List<ThumbnailPageModel> =
+    pages.map { it.copy(selected = (it.index in chosen) != (mode == "delete")) }
 
 /** The pages with the [picked] ones marked kept or removed. */
 internal fun keepPicked(pages: List<ThumbnailPageModel>, picked: Set<Int>, kept: Boolean): List<ThumbnailPageModel> =
@@ -160,9 +176,48 @@ internal fun OrganizerSelectionBar(
     }
 }
 
+internal const val ORGANIZER_ROTATE_LEFT_TAG = "organizer_rotate_selected_left"
+internal const val ORGANIZER_ROTATE_RIGHT_TAG = "organizer_rotate_selected_right"
+
+/** Rotate mode's bar while pages are selected: how many, Rotate selected left, Rotate selected right and Clear. */
+@Composable
+internal fun OrganizerRotateBar(
+    pickedCount: Int,
+    onLeft: () -> Unit,
+    onRight: () -> Unit,
+    onClear: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        tonalElevation = 3.dp,
+        shadowElevation = 6.dp,
+        modifier = modifier.fillMaxWidth().testTag(ORGANIZER_SELECTION_BAR_TAG)
+    ) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    pluralStringResource(R.plurals.ux3_org_selected, pickedCount, pickedCount),
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f).padding(start = 8.dp)
+                )
+                IconButton(onClick = onClear, modifier = Modifier.size(48.dp).testTag(ORGANIZER_CLEAR_SELECTION_TAG)) {
+                    Icon(Icons.Default.Close, contentDescription = stringResource(R.string.ux3_org_clear_selection))
+                }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                BarAction(Icons.AutoMirrored.Filled.RotateLeft, stringResource(R.string.prp_rotate_selected_left), onLeft, Modifier.weight(1f).testTag(ORGANIZER_ROTATE_LEFT_TAG), maxLines = 2)
+                BarAction(Icons.AutoMirrored.Filled.RotateRight, stringResource(R.string.prp_rotate_selected_right), onRight, Modifier.weight(1f).testTag(ORGANIZER_ROTATE_RIGHT_TAG), maxLines = 2)
+            }
+        }
+    }
+}
+
 /** One action of the selection bar: an icon over a one-line label, at least 56 dp tall and as wide as its share of the bar. */
 @Composable
-private fun BarAction(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, destructive: Boolean = false) {
+private fun BarAction(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, destructive: Boolean = false, maxLines: Int = 1) {
     val tint = if (destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
     Column(
         modifier
@@ -179,7 +234,7 @@ private fun BarAction(icon: ImageVector, label: String, onClick: () -> Unit, mod
             label,
             style = MaterialTheme.typography.labelMedium,
             color = tint,
-            maxLines = 1,
+            maxLines = maxLines,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
             autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = MaterialTheme.typography.labelMedium.fontSize)
