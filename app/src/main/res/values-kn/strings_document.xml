@@ -125,7 +125,7 @@
         <item quantity="one">%1$d ಪುಟವನ್ನು ಕ್ಲೀನ್ ಮಾಡಿ</item>
         <item quantity="other">ಎಲ್ಲಾ %1$d ಪುಟಗಳನ್ನು ಕ್ಲೀನ್ ಮಾಡಿ</item>
     </plurals>
-    <string name="doc_clean_up_all_pages_hint">ಮೇಲಿನ ಎರಡು ಸ್ವಿಚ್‌ಗಳನ್ನು ಪ್ರತಿ ಪುಟಕ್ಕೂ ಅನ್ವಯಿಸಿ</string>
+    <string name="doc_clean_up_all_pages_hint">ಮೇಲಿನ ಎಲ್ಲಾ ಸ್ವಚ್ಛತೆ ಆಯ್ಕೆಗಳನ್ನು ಪ್ರತಿ ಪುಟಕ್ಕೂ ಅನ್ವಯಿಸಿ</string>
     <string name="doc_brightness">ಪ್ರಕಾಶ</string>
     <string name="doc_contrast">ಕಾಂಟ್ರಾಸ್ಟ್</string>
     <string name="doc_saturation">ಸ್ಯಾಚುರೇಶನ್</string>

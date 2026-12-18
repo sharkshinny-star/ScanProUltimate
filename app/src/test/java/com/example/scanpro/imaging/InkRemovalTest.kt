@@ -170,6 +170,48 @@ class InkRemovalTest {
         assertTrue("ruled lines and the block stay", bytes(before).contentEquals(bytes(page)))
     }
 
+    /** Printed lines of [colour] only, on the paper. */
+    private fun printedPage(colour: Scalar): Mat {
+        val page = Mat(h, w, CvType.CV_8UC3, paperColour)
+        listOf("Name and date of birth", "Question 1: add 245 and 378", "Answer the following").forEachIndexed { i, line ->
+            Imgproc.putText(page, line, Point(60.0, 140.0 + i * 120.0), Imgproc.FONT_HERSHEY_SIMPLEX, 1.1, colour, 3, Imgproc.LINE_AA)
+        }
+        return page
+    }
+
+    /** M3 (round 5): black print with a colour cast (cool or warm light) has "saturation" but is not pen ink. */
+    @Test fun blackPrintWithAColourCastIsNotPenInk() {
+        for (cast in listOf(Scalar(40.0, 45.0, 68.0), Scalar(68.0, 40.0, 42.0), Scalar(36.0, 40.0, 78.0), Scalar(74.0, 44.0, 46.0))) {
+            val page = printedPage(cast)
+            val before = page.clone()
+            InkRemoval.remove(page, PenInk.BOTH)
+            assertTrue("print of ${cast.`val`.toList()} stays", bytes(before).contentEquals(bytes(page)))
+            val mask = InkRemoval.mask(before, PenInk.BOTH)
+            assertEquals("no ink in the mask for ${cast.`val`.toList()}", 0, Core.countNonZero(mask))
+        }
+    }
+
+    /** m3: thin red print (a heading, a stamp) is lifted like a red pen; the ink hint says so. */
+    @Test fun aThinRedHeadingIsLiftedToo() {
+        val page = printedPage(redInk)
+        val region = Mat.zeros(h, w, CvType.CV_8UC1)
+        Imgproc.putText(region, "Name and date of birth", Point(60.0, 140.0), Imgproc.FONT_HERSHEY_SIMPLEX, 1.1, Scalar(255.0), 3, Imgproc.LINE_8)
+        InkRemoval.remove(page, PenInk.RED)
+        assertTrue("a red heading is taken for ink", share(page, region, ::isPaper) > 0.8)
+    }
+
+    /** m4: a page larger than the patch-measuring copy still drops a big block and keeps a thin stroke. */
+    @Test fun aLargePageKeepsTheBlockAndLiftsTheStroke() {
+        val big = Mat(3000, 2400, CvType.CV_8UC3, paperColour)
+        Imgproc.rectangle(big, Rect(200, 1500, 1500, 900), blueInk, -1)
+        Imgproc.line(big, Point(200.0, 300.0), Point(2100.0, 340.0), blueInk, 12, Imgproc.LINE_AA)
+        InkRemoval.remove(big, PenInk.BLUE)
+        val px = bytes(big)
+        fun at(x: Int, y: Int) = (y * 2400 + x) * 3
+        assertEquals("block stays blue", 178, px[at(900, 1900) + 2].toInt() and 0xFF)
+        assertTrue("stroke lifted", isPaper(px[at(1000, 320)].toInt() and 0xFF, px[at(1000, 320) + 1].toInt() and 0xFF, px[at(1000, 320) + 2].toInt() and 0xFF))
+    }
+
     @Test fun theLookPipelineAppliesItAndLeavesItOutWhenOff() {
         val s = scene(blueInk)
         val on = MatFilters.cleanUp(s.page.clone(), PageAdjustments(enhance = false, penInk = PenInk.BLUE))

@@ -36,7 +36,12 @@ data class FillScanUiState(
     /** The places to write found so far, by page; a page not listed has not been looked at yet. */
     val fields: Map<Int, List<FormField>> = emptyMap(),
     val entries: List<FillEntry> = emptyList(),
-    val undo: List<List<FillEntry>> = emptyList()
+    val undo: List<List<FillEntry>> = emptyList(),
+    /**
+     * The stamp picked on the page (dragged, resized, deleted by the controls): an index into [entries] that the view
+     * model keeps pointing at the same entry when one before it is removed (round 5, m5); -1 for none.
+     */
+    val selected: Int = -1
 )
 
 /**
@@ -49,7 +54,8 @@ class FillScanViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val saved: SavedStateHandle
 ) : ViewModel() {
-    private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    // Read and written off the main thread (StrictMode disk read, round 5 m6): the file is opened on first use there.
+    private val prefs by lazy { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
     private val _state = MutableStateFlow(FillScanUiState())
     val state: StateFlow<FillScanUiState> = _state.asStateFlow()
 
@@ -148,6 +154,15 @@ class FillScanViewModel @Inject constructor(
 
     fun add(entry: FillEntry) = change(_state.value.entries + entry)
 
+    /** Adds [entry] and picks it, so a stamp just placed can be nudged. */
+    fun addAndSelect(entry: FillEntry) {
+        add(entry)
+        _state.update { it.copy(selected = it.entries.lastIndex) }
+    }
+
+    /** Picks the entry at [index] (-1 or out of range: none). */
+    fun select(index: Int) = _state.update { it.copy(selected = if (index in it.entries.indices) index else -1) }
+
     /** W8-E: starts a move of a stamp: one undo step for the whole drag, however many [moveBy] calls follow. */
     fun beginMove() = change(_state.value.entries)
 
@@ -169,24 +184,34 @@ class FillScanViewModel @Inject constructor(
 
     /** The initials typed once for the initials stamp, kept on this phone; empty when none were given yet. */
     val initials: StateFlow<String> get() = _initials.asStateFlow()
-    private val _initials = MutableStateFlow(prefs.getString(KEY_INITIALS, "").orEmpty())
+    private val _initials = MutableStateFlow("")
+
+    init {
+        viewModelScope.launch(prefsThread) {
+            val kept = prefs.getString(KEY_INITIALS, "").orEmpty()
+            // Typed meanwhile (before the file was read): what was typed wins.
+            _initials.update { if (it.isEmpty()) kept else it }
+        }
+    }
 
     fun setInitials(value: String) {
         val clean = value.trim().take(6)
-        prefs.edit().putString(KEY_INITIALS, clean).apply()
         _initials.value = clean
+        viewModelScope.launch(prefsThread) { prefs.edit().putString(KEY_INITIALS, clean).apply() }
     }
 
     /** Changes the text of entry [index]; blank text removes it. */
     fun setText(index: Int, text: String) {
         val entries = _state.value.entries
         val entry = entries.getOrNull(index) ?: return
-        change(if (text.isBlank()) entries.filterIndexed { i, _ -> i != index } else entries.toMutableList().also { it[index] = entry.copy(text = text) })
+        if (text.isBlank()) remove(index) else change(entries.toMutableList().also { it[index] = entry.copy(text = text) })
     }
 
+    /** Removes entry [index]; the picked stamp stays the same stamp when an earlier entry goes (-1 when it is the one removed). */
     fun remove(index: Int) {
         val entries = _state.value.entries
-        if (index in entries.indices) change(entries.filterIndexed { i, _ -> i != index })
+        if (index !in entries.indices) return
+        change(entries.filterIndexed { i, _ -> i != index }) { picked -> if (picked == index) -1 else if (picked > index) picked - 1 else picked }
     }
 
     /** The entry (index) on the shown page at normalised [x], [y]; -1 for none. */
@@ -202,16 +227,19 @@ class FillScanViewModel @Inject constructor(
     fun undo() {
         val st = _state.value
         val previous = st.undo.lastOrNull() ?: return
-        _state.update { it.copy(entries = previous, undo = it.undo.dropLast(1)) }
+        // Entries may have come or gone before the picked one: no stamp stays picked.
+        _state.update { it.copy(entries = previous, undo = it.undo.dropLast(1), selected = -1) }
     }
 
-    private fun change(entries: List<FillEntry>) {
-        _state.update { it.copy(entries = entries, undo = (it.undo + listOf(it.entries)).takeLast(50)) }
+    private fun change(entries: List<FillEntry>, selected: (Int) -> Int = { it }) {
+        _state.update { it.copy(entries = entries, undo = (it.undo + listOf(it.entries)).takeLast(50), selected = selected(it.selected)) }
     }
 
     override fun onCleared() = close()
 
     internal companion object {
+        /** One at a time, in order, for every session: a write is read by the next session that opens. */
+        private val prefsThread = Dispatchers.IO.limitedParallelism(1)
         private const val KEY_URI = "fillscan_uri"
         private const val KEY_PAGE = "fillscan_page"
         private const val KEY_ITEMS = "fillscan_items"

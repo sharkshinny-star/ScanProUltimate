@@ -16,7 +16,9 @@ import org.opencv.imgproc.Imgproc
  * and fills them with the paper around them. The mask is decided by colour alone: a pixel is ink when its hue is blue
  * or red and it is clearly saturated. Black and dark-grey print has almost no saturation, so it never enters the mask
  * and is never touched; a blotch of blue or red that covers a large share of the page (a photo, a coloured block) is
- * not a pen stroke and is left alone. Nothing here is stored: the look is drawn from the untouched source each time.
+ * not a pen stroke and is left alone. A stroke's core must also be clearly coloured (a colour difference of at least
+ * [SEED_MIN_CHROMA] between its strongest and weakest channel) and not dark, so black print with a colour cast from the
+ * light it was photographed in is not taken for ink. Nothing here is stored: the look is drawn from the untouched source each time.
  */
 internal object InkRemoval {
     /** OpenCV hue runs 0..179: blue pens (and blue-black, violet) sit between these. */
@@ -29,8 +31,17 @@ internal object InkRemoval {
     private const val SEED_SATURATION = 100.0
     /** The soft, anti-aliased edge of a stroke is taken in when it is at least this saturated and touches the core. */
     private const val EDGE_SATURATION = 40.0
-    /** Near-black has no stable hue: below this brightness (0..255) a pixel is never ink. */
+    /** Near-black has no stable hue: below this brightness (0..255) a soft edge pixel is never ink. */
     private const val MIN_VALUE = 30.0
+    /**
+     * A stroke's core must also be brighter than this (0..255). Saturation (max-min)/max grows as brightness falls, so
+     * black print shot under a cool or warm light (RGB 40,45,68, say) is "saturated" by that measure alone (M3, round 5).
+     */
+    private const val SEED_MIN_VALUE = 60.0
+    /** ... and its colour difference (max - min of R, G, B, 0..255) must be at least this: a pen is clearly coloured, a cast is not. */
+    private const val SEED_MIN_CHROMA = 45.0
+    /** Connected patches are measured on a copy no larger than this (long side), to keep the peak memory down (m4). */
+    private const val BLOB_SIZE = 2000.0
     /** A connected patch bigger than this share of the page is a picture or a printed block, not a pen stroke. */
     private const val MAX_BLOB_SHARE = 0.04
     /** The paper under the ink is estimated on a copy this large (long side); the fill is smooth, so it scales up. */
@@ -40,8 +51,7 @@ internal object InkRemoval {
 
     /** 8-bit mask the size of [rgb]: 255 where [ink] colours are, 0 elsewhere. The caller releases it. */
     fun mask(rgb: Mat, ink: PenInk): Mat {
-        val hsv = Mat(); val seed = Mat(); val edge = Mat(); val part = Mat(); val grown = Mat(); val labels = Mat()
-        val stats = Mat(); val centroids = Mat(); val blob = Mat()
+        val hsv = Mat(); val seed = Mat(); val edge = Mat(); val part = Mat(); val grown = Mat()
         val out = Mat.zeros(rgb.size(), CvType.CV_8UC1)
         try {
             if (ink == PenInk.NONE) return out
@@ -55,11 +65,14 @@ internal object InkRemoval {
                 ranges += RED_HUE_HIGH_FROM to 179.0
             }
             for ((from, to) in ranges) {
-                Core.inRange(hsv, Scalar(from, SEED_SATURATION, MIN_VALUE), Scalar(to, 255.0, 255.0), part)
+                Core.inRange(hsv, Scalar(from, SEED_SATURATION, SEED_MIN_VALUE), Scalar(to, 255.0, 255.0), part)
                 Core.bitwise_or(seed, part, seed)
                 Core.inRange(hsv, Scalar(from, EDGE_SATURATION, MIN_VALUE), Scalar(to, 255.0, 255.0), part)
                 Core.bitwise_or(edge, part, edge)
             }
+            // The 36 MB HSV copy and the scratch mask are not needed again: free them before the rest.
+            hsv.release(); part.release()
+            requireChroma(rgb, seed)
             // Hysteresis: the strong core plus any softer ink-coloured pixel within a few pixels of it.
             val reach = max(1, (max(rgb.cols(), rgb.rows()) / ESTIMATE_SIZE).roundToInt()) * 2 + 1
             val kernel = Imgproc.getStructuringElement(Imgproc.MORPH_ELLIPSE, Size(reach.toDouble(), reach.toDouble()))
@@ -67,19 +80,70 @@ internal object InkRemoval {
             kernel.release()
             Core.bitwise_and(edge, grown, edge)
             Core.bitwise_or(seed, edge, out)
+            grown.release(); seed.release(); edge.release()
 
-            // Leave out patches that are too big to be a pen stroke.
-            val limit = MAX_BLOB_SHARE * rgb.cols() * rgb.rows()
-            val count = Imgproc.connectedComponentsWithStats(out, labels, stats, centroids)
+            removeLargePatches(out)
+            return out
+        } finally {
+            listOf(hsv, seed, edge, part, grown).forEach(Mat::release)
+        }
+    }
+
+    /** Clears from [seed] every pixel whose colour difference (max - min of R, G, B) is under [SEED_MIN_CHROMA]. */
+    private fun requireChroma(rgb: Mat, seed: Mat) {
+        val channels = ArrayList<Mat>()
+        val high = Mat(); val low = Mat(); val enough = Mat()
+        try {
+            Core.split(rgb, channels)
+            Core.max(channels[0], channels[1], high); Core.max(high, channels[2], high)
+            Core.min(channels[0], channels[1], low); Core.min(low, channels[2], low)
+            channels.forEach(Mat::release)
+            Core.subtract(high, low, high)
+            Imgproc.threshold(high, enough, SEED_MIN_CHROMA - 1.0, 255.0, Imgproc.THRESH_BINARY)
+            Core.bitwise_and(seed, enough, seed)
+        } finally {
+            channels.forEach(Mat::release)
+            listOf(high, low, enough).forEach(Mat::release)
+        }
+    }
+
+    /**
+     * Leaves out of [out] the patches that are too big to be a pen stroke. They are found on a copy of at most
+     * [BLOB_SIZE] pixels (a 12 MP page needs a third of the memory for the labels), and the patches found are cleared
+     * from the full-size mask by scaling their outline back up.
+     */
+    private fun removeLargePatches(out: Mat) {
+        val small = Mat(); val labels = Mat(); val stats = Mat(); val centroids = Mat(); val blob = Mat(); val big = Mat(); val bigFull = Mat()
+        try {
+            val scale = min(1.0, BLOB_SIZE / max(out.cols(), out.rows()).toDouble())
+            if (scale < 1.0) {
+                Imgproc.resize(out, small, Size(), scale, scale, Imgproc.INTER_AREA)
+                // A thin stroke becomes a faint line when shrunk: any trace of it is still a stroke.
+                Imgproc.threshold(small, small, 0.0, 255.0, Imgproc.THRESH_BINARY)
+            } else {
+                out.copyTo(small)
+            }
+            val limit = MAX_BLOB_SHARE * small.cols() * small.rows()
+            val count = Imgproc.connectedComponentsWithStats(small, labels, stats, centroids)
+            big.create(small.size(), CvType.CV_8UC1); big.setTo(Scalar(0.0))
+            var any = false
             for (label in 1 until count) {
                 if (stats.get(label, Imgproc.CC_STAT_AREA)[0] > limit) {
                     Core.compare(labels, Scalar(label.toDouble()), blob, Core.CMP_EQ)
-                    out.setTo(Scalar(0.0), blob)
+                    Core.bitwise_or(big, blob, big)
+                    any = true
                 }
             }
-            return out
+            labels.release()
+            if (!any) return
+            if (scale < 1.0) {
+                Imgproc.resize(big, bigFull, out.size(), 0.0, 0.0, Imgproc.INTER_NEAREST)
+                out.setTo(Scalar(0.0), bigFull)
+            } else {
+                out.setTo(Scalar(0.0), big)
+            }
         } finally {
-            listOf(hsv, seed, edge, part, grown, labels, stats, centroids, blob).forEach(Mat::release)
+            listOf(small, labels, stats, centroids, blob, big, bigFull).forEach(Mat::release)
         }
     }
 
@@ -104,7 +168,10 @@ internal object InkRemoval {
             Imgproc.dilate(smallMask, smallMask, grow)
             grow.release()
             MatFilters.fillMarks(small, smallMask, 3.0, filled)
+            // Only the fill is needed from here: free the estimate's copies before the full-size one is made.
+            small.release(); smallMask.release()
             Imgproc.resize(filled, filledFull, rgb.size(), 0.0, 0.0, Imgproc.INTER_LINEAR)
+            filled.release()
             filledFull.copyTo(rgb, mask)
             return rgb
         } finally {

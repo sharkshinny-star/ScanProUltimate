@@ -6,7 +6,7 @@
     <string name="r5_stamp_date">തീയതി</string>
     <string name="r5_stamp_initials">ആദ്യാക്ഷരങ്ങൾ</string>
     <string name="r5_stamp_initials_title">നിങ്ങളുടെ ആദ്യാക്ഷരങ്ങൾ</string>
-    <string name="r5_stamp_initials_hint">ഓരോ ആദ്യാക്ഷര സ്റ്റാമ്പിലും ഇത് ഉപയോഗിക്കും. ഈ ഫോണിൽ മാത്രം സൂക്ഷിക്കും.</string>
+    <string name="r5_stamp_initials_hint">ഓരോ ആദ്യാക്ഷര സ്റ്റാമ്പിലും ഇത് ഉപയോഗിക്കും. ആപ്പിൽ ഈ ഫോണിൽ സൂക്ഷിക്കും; പുതിയ ഫോണിലേക്ക് ഡാറ്റ മാറ്റുമ്പോൾ ഇതും പകർത്തപ്പെട്ടേക്കാം.</string>
     <string name="r5_stamp_drag_hint">വലിച്ച് നീക്കുക. വലുപ്പം മാറ്റാൻ + ഉം − ഉം അമർത്തുക.</string>
     <string name="r5_stamp_smaller">ചെറുത്</string>
     <string name="r5_stamp_bigger">വലുത്</string>

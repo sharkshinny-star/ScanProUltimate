@@ -17,7 +17,6 @@ import com.example.scanpro.scanner.SESSION_ROOT
 import com.example.scanpro.scanner.scannerSessionRoot
 import com.example.scanpro.work.ImportRequest
 import com.example.scanpro.work.ImportScanWorker
-import com.example.scanpro.work.KeptScanStore
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -28,7 +27,6 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -136,19 +134,17 @@ class GalleryImportLookTest : RepositoryTestBase() {
     }
 
     @Test
-    fun `a photo that cannot be read keeps the others under Unsaved scans and nothing is saved unasked`() {
-        val good = photos("k1.jpg")
+    fun `a photo that cannot be read is left out, the others are saved, and the message says how many`() {
+        val first = photos("k1.jpg", "k2.jpg")
         val missing = Uri.fromFile(File(context.cacheDir, "gone.jpg"))
-        appViewModel.importImages(good + missing + photos("k3.jpg"))
-        val root = scannerSessionRoot(context)
+        appViewModel.importImages(first.take(1) + missing + first.drop(1) + photos("k3.jpg", "k4.jpg"))
+        val request = handedOnRequest()
+        assertEquals(4, request.files().size)
         val deadline = System.currentTimeMillis() + 10_000
-        while (KeptScanStore.collect(root, emptySet()).singleOrNull()?.failure.isNullOrBlank() && System.currentTimeMillis() < deadline) {
+        while (appViewModel.message.value == null && System.currentTimeMillis() < deadline) {
             shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(100)); Thread.sleep(50)
         }
-        val kept = KeptScanStore.collect(root, emptySet()).single()
-        assertEquals(1, kept.photos.size)
-        assertFalse("a partial import is not saved without asking", kept.failure.isNullOrBlank())
-        assertTrue(handedOn.isEmpty())
+        assertEquals(ImportScanWorker.skippedPhotosMessage(context, 1), appViewModel.message.value?.text)
     }
 
     @Test

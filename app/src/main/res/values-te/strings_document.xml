@@ -125,7 +125,7 @@
         <item quantity="one">%1$d పేజీని క్లీన్ చేయండి</item>
         <item quantity="other">మొత్తం %1$d పేజీలను క్లీన్ చేయండి</item>
     </plurals>
-    <string name="doc_clean_up_all_pages_hint">పైన ఉన్న రెండు స్విచ్‌లను ప్రతి పేజీకి వర్తింపజేయండి</string>
+    <string name="doc_clean_up_all_pages_hint">పైన ఉన్న అన్ని శుభ్రపరిచే ఎంపికలను ప్రతి పేజీకి వర్తింపజేయండి</string>
     <string name="doc_brightness">బ్రైట్‌నెస్</string>
     <string name="doc_contrast">కాంట్రాస్ట్</string>
     <string name="doc_saturation">సాచ్యురేషన్</string>

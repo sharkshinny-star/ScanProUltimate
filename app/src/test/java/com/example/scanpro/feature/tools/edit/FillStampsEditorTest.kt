@@ -159,6 +159,10 @@ class FillStampsEditorTest {
         model.undo()
         assertEquals(before.left, model.state.value.entries.single().left, 0.0005f)
         assertEquals(undoSteps - 1, model.state.value.undo.size)
+        // Undo leaves nothing picked (as the Undo button always did); pick the stamp again to delete it.
+        assertEquals(-1, model.state.value.selected)
+        rule.runOnIdle { model.select(0) }
+        rule.waitForIdle()
 
         rule.onNodeWithTag("fill_scan_stamp_delete").performClick()
         assertTrue(model.state.value.entries.isEmpty())
@@ -221,8 +225,44 @@ class FillStampsEditorTest {
         assertEquals("ABCDEF", model.initials.value)
         model.setInitials("AR")
         // A new session on the same phone has them already.
+        // (read and written off the main thread, so the new session has them a moment later)
         val again = FillScanViewModel(context, SavedStateHandle()).also { models += it }
+        val deadline = System.currentTimeMillis() + 10_000
+        while (again.initials.value != "AR" && System.currentTimeMillis() < deadline) Thread.sleep(20)
         assertEquals("AR", again.initials.value)
+    }
+
+    /** m5 (round 5): the picked stamp is the same stamp when an entry before it is removed. */
+    @Test fun theSelectedStampStaysTheSameWhenAnEarlierEntryIsRemoved() {
+        val model = FillScanViewModel(context, SavedStateHandle()).also { models += it }
+        val a = PdfFillScanTools.FillEntry(0, 0.1f, 0.1f, 0.2f, 0.12f, "first")
+        val b = PdfFillScanTools.FillEntry(0, 0.3f, 0.3f, 0.35f, 0.35f, "", true, Mark.CROSS)
+        val c = PdfFillScanTools.FillEntry(0, 0.6f, 0.6f, 0.65f, 0.65f, "", false, Mark.DOT)
+        model.add(a); model.add(b); model.addAndSelect(c)
+        assertEquals(2, model.state.value.selected)
+
+        model.remove(0)                                   // an earlier entry goes (a tick tap, or blank text)
+        assertEquals(1, model.state.value.selected)
+        assertEquals(c, model.state.value.entries[model.state.value.selected])
+
+        model.setText(0, "  ")                            // blank text removes the first entry too
+        assertEquals(0, model.state.value.selected)
+        assertEquals(c, model.state.value.entries[model.state.value.selected])
+
+        model.remove(0)                                   // the picked stamp itself: nothing is picked
+        assertEquals(-1, model.state.value.selected)
+        assertTrue(model.state.value.entries.isEmpty())
+    }
+
+    @Test fun aLaterEntryRemovedAndAnUndoLeaveNoWrongStampPicked() {
+        val model = FillScanViewModel(context, SavedStateHandle()).also { models += it }
+        model.add(PdfFillScanTools.FillEntry(0, 0.1f, 0.1f, 0.2f, 0.12f, "x"))
+        model.addAndSelect(PdfFillScanTools.FillEntry(0, 0.3f, 0.3f, 0.35f, 0.35f, "", false, Mark.DOT))
+        model.add(PdfFillScanTools.FillEntry(0, 0.5f, 0.5f, 0.6f, 0.52f, "z"))
+        model.remove(2)
+        assertEquals(1, model.state.value.selected)
+        model.undo()
+        assertEquals(-1, model.state.value.selected)
     }
 
     @Test fun withInitialsKnownTheChipPlacesThemAtOnce() {

@@ -125,7 +125,7 @@
         <item quantity="one">%1$d പേജ് വൃത്തിയാക്കുക</item>
         <item quantity="other">എല്ലാ %1$d പേജുകളും വൃത്തിയാക്കുക</item>
     </plurals>
-    <string name="doc_clean_up_all_pages_hint">മുകളിലെ രണ്ട് സ്വിച്ചുകളും എല്ലാ പേജിലും പ്രയോഗിക്കുക</string>
+    <string name="doc_clean_up_all_pages_hint">മുകളിലെ എല്ലാ വൃത്തിയാക്കൽ തിരഞ്ഞെടുപ്പുകളും എല്ലാ പേജിലും പ്രയോഗിക്കുക</string>
     <string name="doc_brightness">തെളിച്ചം</string>
     <string name="doc_contrast">കോൺട്രാസ്റ്റ്</string>
     <string name="doc_saturation">സാച്ചുറേഷൻ</string>

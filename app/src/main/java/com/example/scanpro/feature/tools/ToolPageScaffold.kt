@@ -1,6 +1,10 @@
 package com.example.scanpro.feature.tools
 
+import android.net.Uri
 import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -86,6 +90,8 @@ internal fun ToolStartPage(
     onRemoveRecent: (RecentPdf) -> Unit,
     onClearRecent: () -> Unit,
     onClose: () -> Unit,
+    /** Said inside the page, which is a window over the screen's snackbar: a recent file that is gone, for one. */
+    notice: String? = null,
     windowed: Boolean = true
 ) {
     val several = kind == PickKind.SEVERAL
@@ -104,6 +110,14 @@ internal fun ToolStartPage(
             demoToolId = tool.id,
             windowed = windowed
         ) {
+            if (!notice.isNullOrBlank()) {
+                Text(
+                    notice,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.fillMaxWidth().testTag("tool-page-notice").semantics { liveRegion = LiveRegionMode.Polite }
+                )
+            }
             ToolSection(stringResource(R.string.tools_pick_title)) {
                 ToolPickSheetContent(
                     files = files,
@@ -120,4 +134,21 @@ internal fun ToolStartPage(
             }
         }
     }
+}
+
+/**
+ * The files chosen on [id]'s first page: those that can still be read ([readable] drops a gone one from Recent with its
+ * message). With one, the page closes, so the Tools screen's messages and progress show for the damaged-file and busy
+ * cases (M4, round 5); with none it stays and the message is said inside it ([PdfToolsUiState.showOnStartPage]).
+ */
+internal suspend fun chooseOnStartPage(
+    ui: PdfToolsUiState,
+    id: String,
+    chosen: List<PickFile>,
+    readable: suspend (Uri) -> Boolean
+): List<PickFile> {
+    ui.toolPageNotice = null
+    val usable = chosen.filter { readable(it.uri) }
+    if (usable.isNotEmpty() && ui.toolPageId == id) ui.startPageDone(id)
+    return usable
 }

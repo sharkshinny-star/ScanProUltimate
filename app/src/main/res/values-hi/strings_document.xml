@@ -125,7 +125,7 @@
         <item quantity="one">%1$d पेज साफ़ करें</item>
         <item quantity="other">सभी %1$d पेज साफ़ करें</item>
     </plurals>
-    <string name="doc_clean_up_all_pages_hint">ऊपर के दोनों स्विच हर पेज पर लागू करें</string>
+    <string name="doc_clean_up_all_pages_hint">ऊपर चुनी गई सभी सफ़ाई हर पेज पर लागू करें</string>
     <string name="doc_brightness">ब्राइटनेस</string>
     <string name="doc_contrast">कंट्रास्ट</string>
     <string name="doc_saturation">सैचुरेशन</string>

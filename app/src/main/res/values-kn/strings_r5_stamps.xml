@@ -6,7 +6,7 @@
     <string name="r5_stamp_date">ದಿನಾಂಕ</string>
     <string name="r5_stamp_initials">ಮೊದಲಕ್ಷರಗಳು</string>
     <string name="r5_stamp_initials_title">ನಿಮ್ಮ ಮೊದಲಕ್ಷರಗಳು</string>
-    <string name="r5_stamp_initials_hint">ಪ್ರತಿ ಮೊದಲಕ್ಷರ ಸ್ಟ್ಯಾಂಪ್‌ನಲ್ಲಿ ಇದನ್ನೇ ಬಳಸಲಾಗುತ್ತದೆ. ಈ ಫೋನ್‌ನಲ್ಲಿ ಮಾತ್ರ ಉಳಿಯುತ್ತದೆ.</string>
+    <string name="r5_stamp_initials_hint">ಪ್ರತಿ ಮೊದಲಕ್ಷರ ಸ್ಟ್ಯಾಂಪ್‌ನಲ್ಲಿ ಇದನ್ನೇ ಬಳಸಲಾಗುತ್ತದೆ. ಅಪ್ಲಿಕೇಶನ್‌ನಲ್ಲಿ ಈ ಫೋನ್‌ನಲ್ಲೇ ಉಳಿಯುತ್ತದೆ; ಹೊಸ ಫೋನ್‌ಗೆ ಡೇಟಾ ವರ್ಗಾಯಿಸಿದರೆ ಇದೂ ನಕಲಾಗಬಹುದು.</string>
     <string name="r5_stamp_drag_hint">ಎಳೆದು ಸರಿಸಿ. ಗಾತ್ರ ಬದಲಿಸಲು + ಮತ್ತು − ಒತ್ತಿ.</string>
     <string name="r5_stamp_smaller">ಚಿಕ್ಕದು</string>
     <string name="r5_stamp_bigger">ದೊಡ್ಡದು</string>

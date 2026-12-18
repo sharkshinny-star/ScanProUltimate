@@ -63,7 +63,7 @@ class ToolPageLayoutTest {
     private val current = mutableStateOf("compress")
 
     /** Sets the content once; [current] switches the tool, as a test cannot call setContent twice. */
-    private fun showStart(fontScale: Float, files: List<PickFile>, windowed: Boolean = true) {
+    private fun showStart(fontScale: Float, files: List<PickFile>, windowed: Boolean = true, notice: String? = null) {
         rule.setContent {
             val base = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(base.density, fontScale)) {
@@ -79,6 +79,7 @@ class ToolPageLayoutTest {
                                 onRemoveRecent = {},
                                 onClearRecent = {},
                                 onClose = {},
+                                notice = notice,
                                 windowed = windowed
                             )
                         }
@@ -129,6 +130,15 @@ class ToolPageLayoutTest {
     @Test fun startPagesAtDoubleText() = checkStart(2f)
     @Config(qualifiers = "ta-w360dp-h640dp-xxhdpi") @Test fun startPagesInTamil() = checkStart(1f)
     @Config(qualifiers = "ta-w360dp-h640dp-xxhdpi") @Test fun startPagesInTamilAtDoubleText() = checkStart(2f)
+
+    /** M4 (round 5): the first page is a window over the screen's snackbar, so a message for it is said inside it. */
+    @Test fun aMessageForTheFirstPageIsShownInsideIt() {
+        val gone = context.getString(R.string.tools_recent_unavailable)
+        showStart(1f, listOf(file("a.pdf", 1_000)), notice = gone)
+        rule.onNodeWithTag("tool-page-notice").assertIsDisplayed()
+        assertEquals(1, rule.onAllNodesWithText(gone).fetchSemanticsNodes().size)
+        assertPageShape("compress with a notice")
+    }
 
     @Test fun startPageWithoutRecentFilesStillShowsBrowseAndAHint() {
         showStart(2f, emptyList())

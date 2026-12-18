@@ -128,6 +128,9 @@ internal object ScanSessionClaims {
     const val HAND_OVER = "hand_over"
     const val UNDO = "undo"
 
+    /** Photos being copied into the session (gallery and Google scanner imports), until they are handed on. */
+    const val STAGING = "staging"
+
     private val held = MutableStateFlow<Map<String, Set<String>>>(emptyMap())
     private val heldSessions = MutableStateFlow<Set<String>>(emptySet())
 

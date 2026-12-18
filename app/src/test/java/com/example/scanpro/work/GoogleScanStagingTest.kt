@@ -9,6 +9,8 @@ import com.example.scanpro.scanner.SESSION_IMPORT_FAILED
 import com.example.scanpro.scanner.SESSION_IMPORT_REQUEST
 import com.example.scanpro.scanner.SESSION_PENDING_IMPORT
 import com.example.scanpro.scanner.SESSION_ROOT
+import com.example.scanpro.scanner.ScanSessionClaims
+import org.robolectric.RuntimeEnvironment
 import java.io.File
 import java.io.IOException
 import org.junit.Assert.assertEquals
@@ -81,6 +83,100 @@ class GoogleScanStagingTest {
         assertEquals("No space left on device", kept.failure)
         assertTrue(File(staged.sessionDir, SESSION_IMPORT_REQUEST).isFile)
         assertTrue(File(staged.sessionDir, SESSION_PENDING_IMPORT).isFile)
+    }
+
+    @Test
+    fun `gallery photos - one that cannot be read is left out and counted, the rest carry on`() {
+        val root = File(temp.root, SESSION_ROOT)
+        val pages = scannerPages(5)
+        val staged = GoogleScanStaging.stage(root, pages, PageFilter.AUTO, PageAdjustments(), null, GoogleScanStaging.GALLERY_PREFIX, skipUnreadable = true) { uri, file ->
+            if (uri == pages[1]) throw IOException("cloud-only item")
+            copyFile(uri, file)
+        }
+        val enqueued = mutableListOf<ImportRequest>()
+
+        assertTrue(GoogleScanStaging.handOn(staged) { enqueued += it })
+
+        assertNull(staged.failure)
+        assertEquals(4, staged.copied)
+        assertEquals(1, staged.skipped)
+        assertEquals(4, enqueued.single().getNullableStringArray(ImportScanWorker.KEY_URIS)!!.size)
+        assertEquals(
+            "one photo was left out, said in the existing skipped wording",
+            "Saved. 1 page could not be read and was left out.",
+            ImportScanWorker.skippedPhotosMessage(RuntimeEnvironment.getApplication(), staged.skipped)
+        )
+    }
+
+    @Test
+    fun `gallery photos - a full phone still stops the copying and keeps what came through`() {
+        val root = File(temp.root, SESSION_ROOT)
+        val pages = scannerPages(5)
+        val staged = GoogleScanStaging.stage(root, pages, PageFilter.AUTO, PageAdjustments(), null, GoogleScanStaging.GALLERY_PREFIX, skipUnreadable = true) { uri, file ->
+            if (uri == pages[2]) throw IOException("No space left on device")
+            copyFile(uri, file)
+        }
+        assertEquals(2, staged.copied)
+        assertNotNull(staged.failure)
+        assertEquals(0, staged.skipped)
+        GoogleScanStaging.handOn(staged) { error("a partial scan is not saved without asking") }
+    }
+
+    @Test
+    fun `gallery photos - every photo unreadable gives the first reason and no session`() {
+        val staged = GoogleScanStaging.stage(File(temp.root, SESSION_ROOT), scannerPages(3), PageFilter.AUTO, PageAdjustments(), null, GoogleScanStaging.GALLERY_PREFIX, skipUnreadable = true) { _, _ -> throw IOException("revoked") }
+        assertEquals("revoked", staged.failure?.message)
+        assertEquals(3, staged.skipped)
+        assertFalse(staged.sessionDir.exists())
+        assertFalse(ScanSessionClaims.isHeld(staged.sessionDir.name))
+    }
+
+    @Test
+    fun `an interrupted copy keeps the request, so Retry keeps the gallery look and does not auto-crop`() {
+        val root = File(temp.root, SESSION_ROOT)
+        val pages = scannerPages(4)
+        val adjustments = PageAdjustments(enhance = true)
+        var session: File? = null
+        try {
+            GoogleScanStaging.stage(root, pages, PageFilter.BW, adjustments, "Receipts", GoogleScanStaging.GALLERY_PREFIX, skipUnreadable = true) { uri, file ->
+                session = file.parentFile
+                if (uri == pages[2]) throw kotlinx.coroutines.CancellationException("activity gone")
+                copyFile(uri, file)
+            }
+            org.junit.Assert.fail("the cancellation must propagate")
+        } catch (expected: kotlinx.coroutines.CancellationException) {
+        }
+        val dir = session!!
+        assertFalse("the session is not left held", ScanSessionClaims.isHeld(dir.name))
+        val kept = KeptScanStore.collect(root, activeSessions = emptySet()).single()
+        assertTrue(kept.notFinished)
+        assertEquals(2, kept.photos.size)
+
+        val retry = KeptScanStore.retryInput(dir, kept.photos)
+
+        assertNull("gallery pages are never auto-cropped", retry.getString(ImportScanWorker.KEY_DETECT_CROPS))
+        assertEquals(List(2) { PageFilter.BW.name }, retry.getNullableStringArray(ImportScanWorker.KEY_FILTERS)!!.toList())
+        assertEquals(2, retry.getNullableStringArray(ImportScanWorker.KEY_ADJUSTMENTS)!!.size)
+        assertTrue(retry.getNullableStringArray(ImportScanWorker.KEY_ADJUSTMENTS)!!.all { com.example.scanpro.data.JsonCodec.decodeAdjustments(it!!).enhance })
+        assertEquals("Receipts", retry.getString(ImportScanWorker.KEY_FOLDER))
+    }
+
+    @Test
+    fun `the session is held from its creation until it is handed on`() {
+        val root = File(temp.root, SESSION_ROOT)
+        val pages = scannerPages(2)
+        var heldDuringCopy = false
+        var keptListedDuringCopy = true
+        val staged = GoogleScanStaging.stage(root, pages, PageFilter.AUTO, PageAdjustments(), null) { uri, file ->
+            heldDuringCopy = ScanSessionClaims.isHeld(file.parentFile!!.name)
+            keptListedDuringCopy = KeptScanStore.collect(root, emptySet(), ScanSessionClaims.sessions.value).isNotEmpty()
+            copyFile(uri, file)
+        }
+        assertTrue("held while copying", heldDuringCopy)
+        assertFalse("so Unsaved scans cannot list (retry or discard) it", keptListedDuringCopy)
+        assertTrue("and until it is handed on", ScanSessionClaims.isHeld(staged.sessionDir.name))
+        GoogleScanStaging.handOn(staged) { assertTrue(ScanSessionClaims.isHeld(staged.sessionDir.name)) }
+        assertFalse(ScanSessionClaims.isHeld(staged.sessionDir.name))
     }
 
     @Test

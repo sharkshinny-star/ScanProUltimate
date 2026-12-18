@@ -2,7 +2,7 @@
 <resources>
     <!-- Pen-ink remover in the page adjustments (W8-B). -->
     <string name="r5_ink_title">Remove pen ink</string>
-    <string name="r5_ink_hint">Lifts blue or red pen marks off printed pages. Black and grey print stays. Included when cleaning up all pages.</string>
+    <string name="r5_ink_hint">Lifts blue or red pen marks off printed pages. Black and grey print stays. Thin blue or red print (headings, links, logos, red stamps) and highlighter may be lifted too, so check the preview. Included when cleaning up all pages.</string>
     <string name="r5_ink_blue">Blue</string>
     <string name="r5_ink_red">Red</string>
     <string name="r5_ink_both">Both</string>

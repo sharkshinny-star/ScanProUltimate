@@ -174,8 +174,9 @@ internal fun FillScanEditor(
     // What a tap where no place was found puts there: text, a tick (a faint or hand-drawn box the detector missed), or
     // one of the stamps (W8-E: cross, dot, today's date, initials).
     var placing by rememberSaveable { mutableStateOf(Placing.TEXT) }
-    // The stamp that can be dragged, made bigger or smaller, or deleted.
-    var selected by rememberSaveable { mutableIntStateOf(-1) }
+    // The stamp that can be dragged, made bigger or smaller, or deleted: kept by the view model, which keeps it pointing
+    // at the same stamp when an entry before it is removed (round 5, m5).
+    val selected = state.selected
     var askInitials by rememberSaveable { mutableStateOf(false) }
     val initials by viewModel.initials.collectAsState()
     val close: () -> Unit = { if (state.entries.isNotEmpty()) askDiscard = true else onDismiss() }
@@ -191,7 +192,7 @@ internal fun FillScanEditor(
         if (hit >= 0) {
             val entry = current.entries[hit]
             when {
-                entry.isStamp -> { draftArea = null; editing = -1; selected = hit }
+                entry.isStamp -> { draftArea = null; editing = -1; viewModel.select(hit) }
                 entry.tick -> viewModel.remove(hit)
                 else -> { draftArea = null; editing = hit; text = entry.text }
             }
@@ -204,8 +205,7 @@ internal fun FillScanEditor(
         // fills that box.
         fun place(mark: Mark, area: List<Float>, text: String = "") {
             draftArea = null
-            viewModel.add(FillEntry(shown, area[0], area[1], area[2], area[3], text, tick = mark == Mark.TICK, mark = mark))
-            selected = viewModel.state.value.entries.lastIndex
+            viewModel.addAndSelect(FillEntry(shown, area[0], area[1], area[2], area[3], text, tick = mark == Mark.TICK, mark = mark))
         }
         when {
             placing == Placing.CROSS || placing == Placing.DOT -> {
@@ -247,7 +247,7 @@ internal fun FillScanEditor(
                         actions = {
                             ToolDemoHelpButton("fill_scan")
                             // Undo changes the list, so the number of the entry being edited no longer names it.
-                            IconButton(onClick = { editing = -1; selected = -1; viewModel.undo() }, enabled = state.undo.isNotEmpty()) {
+                            IconButton(onClick = { editing = -1; viewModel.undo() }, enabled = state.undo.isNotEmpty()) {
                                 Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = stringResource(R.string.common_undo))
                             }
                         }
@@ -265,11 +265,11 @@ internal fun FillScanEditor(
                                     // No page turning while text is being typed: it would be written on the page
                                     // turned to, not the one it was started on.
                                     val idle = draftArea == null && editing < 0
-                                    IconButton(onClick = { selected = -1; viewModel.setPage(page - 1) }, enabled = idle && page > 0) {
+                                    IconButton(onClick = { viewModel.select(-1); viewModel.setPage(page - 1) }, enabled = idle && page > 0) {
                                         Icon(Icons.AutoMirrored.Filled.NavigateBefore, contentDescription = stringResource(R.string.tools_redact_box_previous))
                                     }
                                     Text(stringResource(R.string.viewer_page_of, page + 1, state.pageCount), style = MaterialTheme.typography.labelLarge)
-                                    IconButton(onClick = { selected = -1; viewModel.setPage(page + 1) }, enabled = idle && page < state.pageCount - 1) {
+                                    IconButton(onClick = { viewModel.select(-1); viewModel.setPage(page + 1) }, enabled = idle && page < state.pageCount - 1) {
                                         Icon(Icons.AutoMirrored.Filled.NavigateNext, contentDescription = stringResource(R.string.tools_redact_box_next))
                                     }
                                 }
@@ -382,10 +382,10 @@ internal fun FillScanEditor(
                                         IconButton(onClick = { viewModel.resize(selected, STAMP_STEP) }, modifier = Modifier.requiredSize(48.dp).testTag("fill_scan_stamp_bigger")) {
                                             Icon(Icons.Default.Add, contentDescription = stringResource(R.string.r5_stamp_bigger))
                                         }
-                                        IconButton(onClick = { viewModel.remove(selected); selected = -1 }, modifier = Modifier.requiredSize(48.dp).testTag("fill_scan_stamp_delete")) {
+                                        IconButton(onClick = { viewModel.remove(selected) }, modifier = Modifier.requiredSize(48.dp).testTag("fill_scan_stamp_delete")) {
                                             Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.fill_scan_delete))
                                         }
-                                        IconButton(onClick = { selected = -1 }, modifier = Modifier.requiredSize(48.dp).testTag("fill_scan_stamp_done")) {
+                                        IconButton(onClick = { viewModel.select(-1) }, modifier = Modifier.requiredSize(48.dp).testTag("fill_scan_stamp_done")) {
                                             Icon(Icons.Default.Check, contentDescription = stringResource(R.string.common_done))
                                         }
                                     }
@@ -428,7 +428,7 @@ internal fun FillScanEditor(
                                 bitmap, pageSize, page, fields.orEmpty(), state.entries, onTap = ::tap,
                                 selectedBox = state.entries.getOrNull(selected)?.takeIf { it.isStamp && it.page == page }?.let { listOf(it.left, it.top, it.right, it.bottom) },
                                 onDragStart = { viewModel.beginMove() },
-                                onDragBy = { dx, dy -> viewModel.moveBy(selected, dx, dy) }
+                                onDragBy = { dx, dy -> viewModel.moveBy(viewModel.state.value.selected, dx, dy) }
                             )
                         }
                     }

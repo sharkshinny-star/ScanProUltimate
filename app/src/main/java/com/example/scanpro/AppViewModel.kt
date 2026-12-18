@@ -476,18 +476,26 @@ class AppViewModel @Inject constructor(
         prefix: String,
         progressLabel: String
     ) {
-        viewModelScope.launch {
+        // In the operations queue (the application scope, as the gallery import was before R332), not in the activity's
+        // viewModelScope: a destroyed activity would otherwise cancel the copy part-way with no message.
+        operations.enqueue(progressLabel, null) {
             val filter = look()
             val adjustments = start()
-            val staged = operations.keepAlive(progressLabel) { withContext(Dispatchers.IO) {
-                GoogleScanStaging.stage(scannerSessionRoot(context), imageUris, filter, adjustments, folder, prefix) { uri, file ->
+            val staged = withContext(Dispatchers.IO) {
+                GoogleScanStaging.stage(
+                    scannerSessionRoot(context), imageUris, filter, adjustments, folder, prefix,
+                    // Gallery photos: one that cannot be read is left out and counted, as the old import did.
+                    skipUnreadable = prefix == GoogleScanStaging.GALLERY_PREFIX
+                ) { uri, file ->
                     GoogleScanStaging.copyWithRoomCheck(context.contentResolver.openInputStream(uri), file)
                 }
-            } }
+            }
             val kept = GoogleScanStaging.handOn(staged, scanHandOff)
-            val failure = staged.failure ?: run {
+            val failure = staged.failure
+            if (failure == null) {
                 if (kept) _scanSaveStarted.value = ScanSaveStart(staged.copied, staged.sessionDir.name)
-                return@launch
+                if (staged.skipped > 0) operations.showMessage(ImportScanWorker.skippedPhotosMessage(context, staged.skipped))
+                return@enqueue
             }
             val reason = outOfSpaceMessageRes(failure)?.let { context.getString(it) }
                 ?: failure.message?.takeIf { it.isNotBlank() } ?: context.getString(R.string.msg_unknown_error)

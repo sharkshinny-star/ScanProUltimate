@@ -2,7 +2,7 @@
 <resources>
     <!-- Pen-ink remover in the page adjustments (W8-B). -->
     <string name="r5_ink_title">पेन की स्याही हटाएं</string>
-    <string name="r5_ink_hint">छपे पेजों से नीले या लाल पेन के निशान हटाता है। काला और ग्रे छापा बना रहता है। सभी पेज साफ़ करने पर यह भी लागू होता है।</string>
+    <string name="r5_ink_hint">छपे पेजों से नीले या लाल पेन के निशान हटाता है। काला और ग्रे छापा बना रहता है। पतला नीला या लाल छापा (शीर्षक, लिंक, लोगो, लाल मुहर) और हाइलाइटर भी हट सकता है, इसलिए प्रीव्यू देख लें। सभी पेज साफ़ करने पर यह भी लागू होता है।</string>
     <string name="r5_ink_blue">नीला</string>
     <string name="r5_ink_red">लाल</string>
     <string name="r5_ink_both">दोनों</string>

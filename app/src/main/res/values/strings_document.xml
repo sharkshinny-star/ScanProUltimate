@@ -143,7 +143,7 @@
         <item quantity="one">Clean up the %1$d page</item>
         <item quantity="other">Clean up all %1$d pages</item>
     </plurals>
-    <string name="doc_clean_up_all_pages_hint">Apply the two switches above to every page</string>
+    <string name="doc_clean_up_all_pages_hint">Apply the clean-up choices above to every page</string>
     <string name="doc_brightness">Brightness</string>
     <string name="doc_contrast">Contrast</string>
     <string name="doc_saturation">Saturation</string>

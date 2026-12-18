@@ -125,7 +125,7 @@
         <item quantity="one">%1$d பக்கத்தைச் சுத்தம் செய்</item>
         <item quantity="other">எல்லா %1$d பக்கங்களையும் சுத்தம் செய்</item>
     </plurals>
-    <string name="doc_clean_up_all_pages_hint">மேலே உள்ள இரண்டு ஸ்விட்சுகளையும் ஒவ்வொரு பக்கத்துக்கும் பயன்படுத்து</string>
+    <string name="doc_clean_up_all_pages_hint">மேலே உள்ள அனைத்து சுத்தம் செய்யும் தேர்வுகளையும் ஒவ்வொரு பக்கத்துக்கும் பயன்படுத்து</string>
     <string name="doc_brightness">பிரகாசம்</string>
     <string name="doc_contrast">கான்ட்ராஸ்ட்</string>
     <string name="doc_saturation">செறிவு</string>

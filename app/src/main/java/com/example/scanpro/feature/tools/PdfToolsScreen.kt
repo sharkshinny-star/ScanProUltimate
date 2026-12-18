@@ -340,6 +340,11 @@ fun PdfToolsScreen(
 
     LaunchedEffect(message) {
         val text = message ?: return@LaunchedEffect
+        // A tool's first page is a window over the snackbar: a message that arrives while it is up is said inside it.
+        if (ui.showOnStartPage(text)) {
+            viewModel.clearMessage()
+            return@LaunchedEffect
+        }
         snackbarHostState.showSnackbar(text)
         viewModel.clearMessage()
     }
@@ -459,6 +464,7 @@ fun PdfToolsScreen(
     LaunchedEffect(openRequest) {
         val request = openRequest ?: return@LaunchedEffect
         onOpenRequestTaken()
+        ui.returnToolPage = null
         startTool(request.toolId, request.uri)
     }
     val toolReady by viewModel.toolReady.collectAsStateWithLifecycle()
@@ -554,7 +560,7 @@ fun PdfToolsScreen(
         MergeEditor(
             initialUris = picked,
             displayName = viewModel::displayName,
-            onDismiss = { ui.ordering = null },
+            onDismiss = { ui.ordering = null; ui.backToStartPage() },
             onConfirm = { inOrder, options ->
                 ui.mergeConfirmed(inOrder, options)
                 // A tool that does not read an unlocked copy must not inherit its password (as in startTool).
@@ -637,6 +643,7 @@ fun PdfToolsScreen(
     }
     val launchTool: (PdfToolCard) -> Unit = { tool ->
         ui.repeatPending = null
+        ui.returnToolPage = null
         // W4-B: these tools open on a page of their own (description, file step, sticky button) instead of the chooser,
         // the introduction dialog and the picker.
         if (usesToolPage(tool.id)) { ui.selectedTool = tool.id; ui.toolPageId = tool.id }
@@ -677,7 +684,7 @@ fun PdfToolsScreen(
     fun useChosenFiles(id: String, kind: PickKind, chosen: List<PickFile>) {
         recentScope.launch {
             // A file gone since the list was made is dropped from Recent with a message, as from the old list.
-            val readable = chosen.filter { viewModel.checkRecent(it.uri) }
+            val readable = chooseOnStartPage(ui, id, chosen) { viewModel.checkRecent(it) }
             if (readable.isEmpty()) return@launch
             val uris = readable.map { it.uri }
             if (kind == PickKind.SEVERAL) {
@@ -714,7 +721,9 @@ fun PdfToolsScreen(
     // The first page of a tool that has one (W4-B). It gives way to the tool's options once a file is chosen and does
     // not come back when they are closed.
     val optionsUp = ui.pageToolOptionsOpen
-    LaunchedEffect(optionsUp) { if (optionsUp) ui.toolPageId = null }
+    LaunchedEffect(optionsUp) { if (optionsUp) ui.toolPageId?.let(ui::startPageDone) }
+    // A job started: Cancel no longer has a first page to go back to.
+    LaunchedEffect(toolRunning) { if (toolRunning) ui.returnToolPage = null }
     ui.toolPageId?.takeIf { !optionsUp }?.let { id ->
         val tool = ALL_TOOLS.firstOrNull { it.id == id }
         val kind = pickKindFor(id)
@@ -729,7 +738,8 @@ fun PdfToolsScreen(
                 onUse = { chosen -> useChosenFiles(id, kind, chosen) },
                 onRemoveRecent = { pdf -> viewModel.forgetPdf(pdf.uri) },
                 onClearRecent = viewModel::clearRecentPdfs,
-                onClose = { ui.toolPageId = null; ui.selectedTool = null }
+                notice = ui.toolPageNotice,
+                onClose = { ui.toolPageId = null; ui.toolPageNotice = null; ui.returnToolPage = null; ui.selectedTool = null }
             )
         }
     }
@@ -738,6 +748,7 @@ fun PdfToolsScreen(
     LaunchedEffect(useRequest) {
         val request = useRequest ?: return@LaunchedEffect
         ToolUseRequest.pending.value = null
+        ui.returnToolPage = null
         startTool(request.toolId, request.uri)
     }
 
@@ -937,7 +948,7 @@ fun PdfToolsScreen(
                     CompressPdfDialog(
                         context = context,
                         uri = uri,
-                        onDismiss = { ui.showCompressDialog = false; viewModel.forgetUnlockedSource() },
+                        onDismiss = { ui.showCompressDialog = false; viewModel.forgetUnlockedSource(); ui.backToStartPage() },
                         onConfirm = { preset, customTargetBytes ->
                             ui.showCompressDialog = false
                             viewModel.compress(uri, preset, customTargetBytes)
@@ -950,7 +961,7 @@ fun PdfToolsScreen(
                 optionsMemory.SaveableStateProvider("showWatermarkDialog") {
                     WatermarkEditor(
                         uri = uri,
-                        onDismiss = { ui.showWatermarkDialog = false; viewModel.forgetUnlockedSource() },
+                        onDismiss = { ui.showWatermarkDialog = false; viewModel.forgetUnlockedSource(); ui.backToStartPage() },
                         onConfirm = { config ->
                             ui.showWatermarkDialog = false
                             viewModel.watermarkPdf(uri, config)
@@ -967,7 +978,7 @@ fun PdfToolsScreen(
                 optionsMemory.SaveableStateProvider("showPageNumbersDialog") {
                     PageNumbersPdfDialog(
                         uri = uri,
-                        onDismiss = { ui.showPageNumbersDialog = false; viewModel.forgetUnlockedSource() },
+                        onDismiss = { ui.showPageNumbersDialog = false; viewModel.forgetUnlockedSource(); ui.backToStartPage() },
                         onConfirm = { config ->
                             ui.showPageNumbersDialog = false
                             viewModel.addPageNumbers(uri, config)
@@ -1149,7 +1160,7 @@ fun PdfToolsScreen(
                     initialError = if (!isProtect && wrongPassword) stringResource(R.string.tools_wrong_password_try_again) else null,
                     // The same file, now in Unlock: once unlocked, the copy can be protected with a new password.
                     onUnlockInstead = if (isProtect) ({ ui.selectedTool = "unlock" }) else null,
-                    onDismiss = { ui.showPasswordDialog = false; viewModel.clearWrongPassword() },
+                    onDismiss = { ui.showPasswordDialog = false; viewModel.clearWrongPassword(); ui.backToStartPage() },
                     onConfirm = { pwd ->
                         ui.showPasswordDialog = false
                         viewModel.clearWrongPassword()
@@ -1392,7 +1403,7 @@ fun PdfToolsScreen(
                 optionsMemory.SaveableStateProvider("showSplitDialog") {
                     SplitDialog(
                         uri = uri,
-                        onDismiss = { ui.showSplitDialog = false; viewModel.forgetUnlockedSource() },
+                        onDismiss = { ui.showSplitDialog = false; viewModel.forgetUnlockedSource(); ui.backToStartPage() },
                         onConfirm = { mode, rangesText, everyN, maxBytes ->
                             ui.showSplitDialog = false
                             viewModel.split(uri, mode, rangesText, everyN, maxBytes)

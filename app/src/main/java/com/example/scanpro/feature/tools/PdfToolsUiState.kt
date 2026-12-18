@@ -42,6 +42,14 @@ internal class PdfToolsUiState {
     var chooserTileId by mutableStateOf<String?>(null)
     /** W4-B: a tool in [PAGE_TOOL_IDS] is open on its first page (header, file step), before a file is chosen. */
     var toolPageId by mutableStateOf<String?>(null)
+    /**
+     * The tool whose first page gave way to its options, the unlock prompt or the Merge arranger because a file was
+     * chosen on it: Cancel there goes back to that page ([backToStartPage]), not to the Tools grid (m7, round 5).
+     * Cleared when another way into a tool starts or a job runs.
+     */
+    var returnToolPage by mutableStateOf<String?>(null)
+    /** A message for the person on the first page (a recent file that is gone): the page is a window over the screen's own snackbar. */
+    var toolPageNotice by mutableStateOf<String?>(null)
 
     // The options page or dialog of the chosen tool.
     var showOcrDialog by mutableStateOf(false)
@@ -134,6 +142,31 @@ internal class PdfToolsUiState {
      */
     val pageToolOptionsOpen: Boolean
         get() = showCompressDialog || showSplitDialog || showPasswordDialog || showWatermarkDialog || showPageNumbersDialog || ordering != null
+
+    /** A file was chosen on [id]'s first page: the page closes (so the screen's messages and progress show) and is remembered for Cancel. */
+    fun startPageDone(id: String) {
+        toolPageNotice = null
+        returnToolPage = id
+        toolPageId = null
+    }
+
+    /** Cancel on an options page or prompt of a tool that started from its first page: back to that page, if it was used. */
+    fun backToStartPage() {
+        val id = returnToolPage ?: return
+        returnToolPage = null
+        selectedTool = id
+        toolPageId = id
+    }
+
+    /**
+     * Shows [text] on the first page when one is up (it is a window over the screen's snackbar, which would be hidden
+     * behind it); false when the screen's own snackbar is the place for it.
+     */
+    fun showOnStartPage(text: String): Boolean {
+        if (toolPageId == null || pageToolOptionsOpen) return false
+        toolPageNotice = text
+        return true
+    }
 
     /** The organiser is drawn in the tab itself, so the landing's title and bottom bar make way while it is open. */
     val organiserOpen: Boolean get() = showOrganizerSheet && pendingUri != null && selectedTool != null
@@ -296,6 +329,7 @@ internal class PdfToolsUiState {
                     "introToolId" to s.introToolId,
                     "chooserTileId" to s.chooserTileId,
                     "toolPageId" to s.toolPageId,
+                    "returnToolPage" to s.returnToolPage,
                     "showOcrDialog" to s.showOcrDialog,
                     "showCompressDialog" to s.showCompressDialog,
                     "showCompressImageDialog" to s.showCompressImageDialog,
@@ -356,6 +390,7 @@ internal class PdfToolsUiState {
                     introToolId = m["introToolId"] as String?
                     chooserTileId = m["chooserTileId"] as String?
                     toolPageId = m["toolPageId"] as String?
+                    returnToolPage = m["returnToolPage"] as String?
                     showOcrDialog = m.flag("showOcrDialog")
                     showCompressDialog = m.flag("showCompressDialog")
                     showCompressImageDialog = m.flag("showCompressImageDialog")
