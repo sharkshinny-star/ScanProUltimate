@@ -186,6 +186,28 @@ class SignModeTest {
         assertNull(handle.get<String>("pdfedit_sign_draft"))
     }
 
+    @Test fun aStampMadeButNotPlacedComesBackAfterTheSystemEndedTheApp() {
+        // m-d: the stamp waiting for its tap was lost; Undo steps stay for the session only (documented).
+        val handle = SavedStateHandle()
+        val first = draft(handle)
+        first.addSaved(signatureFile())
+        waitFor("the stamp") { first.state.value.armed != null }
+        val armed = first.state.value.armed!!
+        fun again() = draft(SavedStateHandle(handle.keys().associateWith { handle.get<Any>(it) }))
+        val restored = again()
+        assertEquals(armed, restored.state.value.armed)
+        assertTrue("the restored stamp can be placed", restored.place(0, 0.5f, 0.5f, 1.414f))
+        // Placed or dropped: it does not come back as waiting.
+        first.disarm()
+        assertNull(again().state.value.armed)
+        first.addSaved(signatureFile())
+        waitFor("another stamp") { first.state.value.armed != null }
+        first.state.value.armed!!.file.delete()
+        assertNull("a picture the cache sweep took is not offered", again().state.value.armed)
+        first.clear()
+        assertNull(handle.get<String>("pdfedit_sign_armed"))
+    }
+
     @Test fun initialsAreAskedForOnceAndKeptWithTheFillAndSignStamps() {
         val d = draft()
         waitFor("the stored initials") { true }

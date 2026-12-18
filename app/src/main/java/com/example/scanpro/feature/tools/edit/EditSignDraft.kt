@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** A stamp picture made and waiting for the tap that puts it on the page. */
 internal data class ArmedStamp(val file: File, val widthFraction: Float)
@@ -81,6 +82,10 @@ internal class EditSignDraft(
             val kept = snap.placements.filter { it.imageFile.exists() }
             _state.value = SignDraftState(placements = kept)
             noteAspects(kept)
+        }
+        // A stamp made but not yet placed comes back too (m-d), while its picture is still in the session's folder.
+        saved.get<String>(KEY_ARMED)?.let(::decodeArmed)?.takeIf { it.file.exists() }?.let { armed ->
+            _state.update { it.copy(armed = armed) }
         }
         // The initials the fill-and-sign stamps keep, read off the main thread (it is a file).
         scope.launch(Dispatchers.IO) {
@@ -172,7 +177,11 @@ internal class EditSignDraft(
                 folder.mkdirs()
                 write(stamp)
                 noteAspect(stamp)
-                _state.update { it.copy(armed = ArmedStamp(stamp, width), selected = -1) }
+                // On the main thread, with the saved state: the stamp waiting for its tap survives the app being ended (m-d).
+                withContext(Dispatchers.Main) {
+                    _state.update { it.copy(armed = ArmedStamp(stamp, width), selected = -1) }
+                    persist()
+                }
             } catch (cancelled: CancellationException) {
                 stamp.delete()
                 throw cancelled
@@ -196,7 +205,7 @@ internal class EditSignDraft(
     fun dismissError() { _state.update { it.copy(error = 0) } }
 
     /** The stamp waiting for a tap is dropped (its picture stays with the session until it ends). */
-    fun disarm() { _state.update { it.copy(armed = null) } }
+    fun disarm() { _state.update { it.copy(armed = null) }; persist() }
 
     // ---- placing and adjusting ---------------------------------------------------------------------------------
 
@@ -290,6 +299,7 @@ internal class EditSignDraft(
         gesture = false
         _state.update { it.copy(placements = emptyList(), selected = -1, undo = emptyList(), redo = emptyList(), armed = null, error = 0) }
         saved.remove<String>(KEY_DRAFT)
+        saved.remove<String>(KEY_ARMED)
     }
 
     // ---- keeping stamps whole on their page ---------------------------------------------------------------------
@@ -311,14 +321,28 @@ internal class EditSignDraft(
         if (bounds.outWidth > 0 && bounds.outHeight > 0) aspects[file.absolutePath] = bounds.outHeight.toFloat() / bounds.outWidth
     }
 
+    /**
+     * Mirrors the stamps placed and the one waiting for its tap into the saved state, so they come back after the system
+     * ends the app. Undo and Redo steps are kept for the session only (m-d): after such a restart they start empty, as
+     * a long history would not fit the saved state's size limit.
+     */
     private fun persist() {
-        val placements = _state.value.placements
-        if (placements.isEmpty()) saved.remove<String>(KEY_DRAFT)
-        else saved[KEY_DRAFT] = SignSnapshot(placements, emptyList()).encode()
+        val s = _state.value
+        if (s.placements.isEmpty()) saved.remove<String>(KEY_DRAFT)
+        else saved[KEY_DRAFT] = SignSnapshot(s.placements, emptyList()).encode()
+        val armed = s.armed
+        if (armed == null) saved.remove<String>(KEY_ARMED) else saved[KEY_ARMED] = "${armed.widthFraction}\n${armed.file.path}"
+    }
+
+    private fun decodeArmed(value: String): ArmedStamp? {
+        val width = value.substringBefore('\n').toFloatOrNull() ?: return null
+        val path = value.substringAfter('\n', "").takeIf { it.isNotEmpty() } ?: return null
+        return ArmedStamp(File(path), width)
     }
 
     companion object {
         private const val KEY_DRAFT = "pdfedit_sign_draft"
+        private const val KEY_ARMED = "pdfedit_sign_armed"
         private const val MAX_TEXT_LENGTH = 80
         private const val PICTURE_PIXELS = 1200
         const val INITIALS_WIDTH = 0.12f
