@@ -49,6 +49,7 @@ class FillScanViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val saved: SavedStateHandle
 ) : ViewModel() {
+    private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     private val _state = MutableStateFlow(FillScanUiState())
     val state: StateFlow<FillScanUiState> = _state.asStateFlow()
 
@@ -147,6 +148,35 @@ class FillScanViewModel @Inject constructor(
 
     fun add(entry: FillEntry) = change(_state.value.entries + entry)
 
+    /** W8-E: starts a move of a stamp: one undo step for the whole drag, however many [moveBy] calls follow. */
+    fun beginMove() = change(_state.value.entries)
+
+    /** Moves entry [index] by ([dx], [dy]) (normalised), kept on its page; no undo step of its own (see [beginMove]). */
+    fun moveBy(index: Int, dx: Float, dy: Float) {
+        val entries = _state.value.entries
+        val entry = entries.getOrNull(index) ?: return
+        _state.update { it.copy(entries = entries.toMutableList().also { list -> list[index] = PdfFillScanTools.movedBy(entry, dx, dy) }) }
+    }
+
+    /** Makes stamp [index] [factor] times as big about its centre, within the size limits; one undo step. */
+    fun resize(index: Int, factor: Float) {
+        val st = _state.value
+        val entry = st.entries.getOrNull(index) ?: return
+        val size = st.pageSizes.getOrNull(entry.page) ?: return
+        val resized = PdfFillScanTools.resizedBy(entry, factor, size.first, size.second)
+        if (resized != entry) change(st.entries.toMutableList().also { it[index] = resized })
+    }
+
+    /** The initials typed once for the initials stamp, kept on this phone; empty when none were given yet. */
+    val initials: StateFlow<String> get() = _initials.asStateFlow()
+    private val _initials = MutableStateFlow(prefs.getString(KEY_INITIALS, "").orEmpty())
+
+    fun setInitials(value: String) {
+        val clean = value.trim().take(6)
+        prefs.edit().putString(KEY_INITIALS, clean).apply()
+        _initials.value = clean
+    }
+
     /** Changes the text of entry [index]; blank text removes it. */
     fun setText(index: Int, text: String) {
         val entries = _state.value.entries
@@ -186,13 +216,17 @@ class FillScanViewModel @Inject constructor(
         private const val KEY_PAGE = "fillscan_page"
         private const val KEY_ITEMS = "fillscan_items"
         private const val KEY_TEXTS = "fillscan_texts"
+        private const val PREFS = "fill_scan_stamps"
+        private const val KEY_INITIALS = "initials"
 
-        /** An entry without its text: page, tick and the four edges. */
-        fun encode(e: FillEntry): String = listOf(e.page, if (e.tick) 1 else 0, e.left, e.top, e.right, e.bottom).joinToString(",")
+        /** An entry without its text: page, tick, the four edges and (W8-E) the kind of stamp. */
+        fun encode(e: FillEntry): String = listOf(e.page, if (e.tick) 1 else 0, e.left, e.top, e.right, e.bottom, e.mark.name).joinToString(",")
 
+        /** Reads what [encode] wrote; a state saved before stamps existed has six parts and no mark. */
         fun decode(s: String, text: String): FillEntry? = runCatching {
             val p = s.split(',')
-            FillEntry(p[0].toInt(), p[2].toFloat(), p[3].toFloat(), p[4].toFloat(), p[5].toFloat(), text, p[1] == "1")
+            val mark = p.getOrNull(6)?.let { name -> runCatching { PdfFillScanTools.Mark.valueOf(name) }.getOrNull() } ?: PdfFillScanTools.Mark.NONE
+            FillEntry(p[0].toInt(), p[2].toFloat(), p[3].toFloat(), p[4].toFloat(), p[5].toFloat(), text, p[1] == "1", mark)
         }.getOrNull()
     }
 }

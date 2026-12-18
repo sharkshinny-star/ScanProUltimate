@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Fill and sign quick stamps (W8-E). -->
+    <string name="r5_stamp_cross">குறுக்கு</string>
+    <string name="r5_stamp_dot">புள்ளி</string>
+    <string name="r5_stamp_date">தேதி</string>
+    <string name="r5_stamp_initials">முதலெழுத்துகள்</string>
+    <string name="r5_stamp_initials_title">உங்கள் முதலெழுத்துகள்</string>
+    <string name="r5_stamp_initials_hint">ஒவ்வொரு முதலெழுத்து முத்திரையிலும் இவை பயன்படும். இந்த ஃபோனில் மட்டும் இருக்கும்.</string>
+    <string name="r5_stamp_drag_hint">இழுத்து நகர்த்தவும். அளவை மாற்ற + மற்றும் − அழுத்தவும்.</string>
+    <string name="r5_stamp_smaller">சிறியது</string>
+    <string name="r5_stamp_bigger">பெரியது</string>
+</resources>

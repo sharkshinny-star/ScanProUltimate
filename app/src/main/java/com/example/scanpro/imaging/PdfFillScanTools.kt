@@ -40,6 +40,13 @@ object PdfFillScanTools {
     /** A place to write: [left], [top], [right], [bottom] normalised. For a [FieldKind.LINE], [bottom] is the line. */
     data class FormField(val kind: FieldKind, val left: Float, val top: Float, val right: Float, val bottom: Float)
 
+    /**
+     * W8-E: what a hand-placed stamp is. A [TICK] is also drawn when [FillEntry.tick] is set; a [DATE] or [INITIALS]
+     * stamp is text. [NONE] is everything else: typed text, and the ticks that tick a box found on the form (a tap
+     * on those takes them off again; a stamp is picked, moved, resized or deleted instead).
+     */
+    enum class Mark { NONE, TICK, CROSS, DOT, DATE, INITIALS }
+
     /** What is written on [page]: [text] in the area, or a tick when [tick]. Normalised display coordinates. */
     data class FillEntry(
         val page: Int,
@@ -48,8 +55,16 @@ object PdfFillScanTools {
         val right: Float,
         val bottom: Float,
         val text: String = "",
-        val tick: Boolean = false
-    )
+        val tick: Boolean = false,
+        val mark: Mark = Mark.NONE
+    ) {
+        /** Placed by hand from the stamp row: can be moved and resized. */
+        val isStamp: Boolean get() = mark != Mark.NONE
+        /** Drawn as a shape rather than written as text. */
+        val isShape: Boolean get() = tick || mark == Mark.CROSS || mark == Mark.DOT
+        /** Something to write: a shape, or text that is not blank. */
+        val hasContent: Boolean get() = isShape || text.isNotBlank()
+    }
 
     /** Text is never written larger or smaller than this, in points. */
     const val MAX_FONT_PT = 16f
@@ -58,6 +73,11 @@ object PdfFillScanTools {
     const val FREE_TEXT_PT = 12f
     /** The width pages are rendered at for finding fields. */
     const val DETECT_WIDTH = 1200
+    /** W8-E: a stamp's shortest side (points) is kept between these when it is resized. */
+    const val STAMP_MIN_PT = 10f
+    const val STAMP_MAX_PT = 96f
+    /** A stamp's text may grow past [MAX_FONT_PT] when it is made bigger. */
+    const val MAX_STAMP_FONT_PT = 48f
 
     // ------------------------------------------------------------------ finding
 
@@ -220,7 +240,7 @@ object PdfFillScanTools {
     fun placement(entry: FillEntry, pageW: Float, pageH: Float, widthOf: (String) -> Float): TextPlacement {
         val boxH = (entry.bottom - entry.top) * pageH
         val boxW = (entry.right - entry.left) * pageW
-        var size = (boxH * 0.7f).coerceIn(MIN_FONT_PT, MAX_FONT_PT)
+        var size = (boxH * 0.7f).coerceIn(MIN_FONT_PT, if (entry.isStamp) MAX_STAMP_FONT_PT else MAX_FONT_PT)
         val unit = widthOf(entry.text) // width at 1 pt
         if (unit > 0f && unit * size > boxW * 0.96f) size = (boxW * 0.96f / unit).coerceAtLeast(MIN_FONT_PT)
         val pad = min(2f, boxW * 0.02f) / pageW
@@ -284,8 +304,12 @@ object PdfFillScanTools {
             val s = sin(angle).toFloat()
             PDPageContentStream(doc, page, PDPageContentStream.AppendMode.APPEND, true, true).use { cs ->
                 for (item in items) {
-                    if (item.tick) {
-                        drawTick(cs, shape, item)
+                    if (item.isShape) {
+                        when {
+                            item.tick -> drawTick(cs, shape, item)
+                            item.mark == Mark.CROSS -> drawCross(cs, shape, item)
+                            else -> drawDot(cs, shape, item)
+                        }
                         written++
                         continue
                     }
@@ -376,6 +400,114 @@ object PdfFillScanTools {
         cs.stroke()
     }
 
+    /** A cross drawn inside [item]'s box, in the editor's ink: two strokes from corner to corner, a little inside it. */
+    private fun drawCross(cs: PDPageContentStream, shape: PdfAnnotateTools.Shape, item: FillEntry) {
+        val w = item.right - item.left
+        val h = item.bottom - item.top
+        fun at(fx: Float, fy: Float) = shape.toUser(item.left + w * fx, item.top + h * fy)
+        val sidePt = min(w * shape.displayWidth, h * shape.displayHeight)
+        cs.setStrokingColor(INK_RED, INK_GREEN, INK_BLUE)
+        cs.setLineWidth((sidePt * 0.12f).coerceIn(0.8f, 4f))
+        cs.setLineCapStyle(1)
+        for ((a, b) in listOf((0.24f to 0.24f) to (0.76f to 0.76f), (0.76f to 0.24f) to (0.24f to 0.76f))) {
+            val from = at(a.first, a.second)
+            val to = at(b.first, b.second)
+            cs.moveTo(from.first, from.second)
+            cs.lineTo(to.first, to.second)
+            cs.stroke()
+        }
+    }
+
+    /** A filled dot in the middle of [item]'s box, in the editor's ink. */
+    private fun drawDot(cs: PDPageContentStream, shape: PdfAnnotateTools.Shape, item: FillEntry) {
+        val w = item.right - item.left
+        val h = item.bottom - item.top
+        val radiusPt = min(w * shape.displayWidth, h * shape.displayHeight) * 0.3f
+        val rx = radiusPt / shape.displayWidth
+        val ry = radiusPt / shape.displayHeight
+        val cx = item.left + w / 2f
+        val cy = item.top + h / 2f
+        val k = 0.5523f
+        // Four curves, in display coordinates, mapped to the page's own so a turned page draws a round dot too.
+        fun p(dx: Float, dy: Float) = shape.toUser(cx + dx, cy + dy)
+        val start = p(rx, 0f)
+        cs.setNonStrokingColor(INK_RED, INK_GREEN, INK_BLUE)
+        cs.moveTo(start.first, start.second)
+        val curves = listOf(
+            listOf(rx to k * ry, k * rx to ry, 0f to ry),
+            listOf(-k * rx to ry, -rx to k * ry, -rx to 0f),
+            listOf(-rx to -k * ry, -k * rx to -ry, 0f to -ry),
+            listOf(k * rx to -ry, rx to -k * ry, rx to 0f)
+        )
+        for (c in curves) {
+            val a = p(c[0].first, c[0].second); val b = p(c[1].first, c[1].second); val e = p(c[2].first, c[2].second)
+            cs.curveTo(a.first, a.second, b.first, b.second, e.first, e.second)
+        }
+        cs.closePath()
+        cs.fill()
+    }
+
+    // ------------------------------------------------------------------ stamps (W8-E)
+
+    /**
+     * The area of a stamp placed at ([x], [y]) (normalised): a square of [sidePt] points, centred on the tap and
+     * kept on the page, as left, top, right, bottom. A tick, cross or dot is given the same size.
+     */
+    fun shapeStampArea(x: Float, y: Float, pageW: Float, pageH: Float, sidePt: Float = FREE_TEXT_PT * 1.2f): List<Float> =
+        centred(x, y, sidePt / pageW, sidePt / pageH)
+
+    /** The area of a text stamp ([text] at [fontPt] points) centred on ([x], [y]); wide enough that the text is not shrunk. */
+    fun textStampArea(x: Float, y: Float, text: String, pageW: Float, pageH: Float, fontPt: Float = FREE_TEXT_PT): List<Float> {
+        val widthPt = (text.length * fontPt * 0.62f + 4f).coerceAtLeast(fontPt * 2f)
+        return centred(x, y, (widthPt / pageW).coerceAtMost(1f), (fontPt * 1.43f / pageH).coerceAtMost(1f))
+    }
+
+    private fun centred(x: Float, y: Float, w: Float, h: Float): List<Float> {
+        val hw = (w / 2f).coerceAtMost(0.5f)
+        val hh = (h / 2f).coerceAtMost(0.5f)
+        // Moved, not cut, at an edge, so the stamp keeps its shape.
+        val cx = x.coerceIn(hw, 1f - hw)
+        val cy = y.coerceIn(hh, 1f - hh)
+        return listOf(cx - hw, cy - hh, cx + hw, cy + hh)
+    }
+
+    /** [entry] moved by ([dx], [dy]) (normalised), kept on the page. */
+    fun movedBy(entry: FillEntry, dx: Float, dy: Float): FillEntry {
+        val w = entry.right - entry.left
+        val h = entry.bottom - entry.top
+        val left = (entry.left + dx).coerceIn(0f, (1f - w).coerceAtLeast(0f))
+        val top = (entry.top + dy).coerceIn(0f, (1f - h).coerceAtLeast(0f))
+        return entry.copy(left = left, top = top, right = left + w, bottom = top + h)
+    }
+
+    /**
+     * [entry] scaled by [factor] about its centre, its shorter side kept between [STAMP_MIN_PT] and [STAMP_MAX_PT]
+     * points and the whole of it on the page ([pageW] x [pageH] points).
+     */
+    fun resizedBy(entry: FillEntry, factor: Float, pageW: Float, pageH: Float): FillEntry {
+        val w = entry.right - entry.left
+        val h = entry.bottom - entry.top
+        val shortPt = min(w * pageW, h * pageH)
+        if (shortPt <= 0f) return entry
+        val scale = (shortPt * factor).coerceIn(STAMP_MIN_PT, STAMP_MAX_PT) / shortPt
+        val nw = (w * scale).coerceAtMost(1f)
+        val nh = (h * scale).coerceAtMost(1f)
+        val area = centred((entry.left + entry.right) / 2f, (entry.top + entry.bottom) / 2f, nw, nh)
+        return entry.copy(left = area[0], top = area[1], right = area[2], bottom = area[3])
+    }
+
+    /** Today's date as the phone's date format writes it (a short numeric date in the user's locale by default). */
+    fun dateText(millis: Long, format: java.text.DateFormat): String = format.format(java.util.Date(millis))
+
+    /** The first letters of up to three words of [name], in capitals ("Asha R. Menon" gives "ARM"); empty for a blank name. */
+    fun initialsOf(name: String): String =
+        name.trim().split(Regex("[\\s.]+")).filter { it.isNotEmpty() }.take(3)
+            .joinToString("") { word ->
+                val letters = java.text.BreakIterator.getCharacterInstance()
+                letters.setText(word)
+                word.substring(0, letters.next().coerceAtLeast(1)).uppercase()
+            }
+
     /** Writes a copy of the PDF at [uri] with [entries] written into its pages. */
     suspend fun fillPdf(
         context: Context,
@@ -385,7 +517,7 @@ object PdfFillScanTools {
         source: FontSource = DeviceFonts(context),
         onProgress: (current: Int, total: Int, label: String) -> Unit = { _, _, _ -> }
     ): PdfToolResult = withContext(BackgroundWork.tools) {
-        val wanted = entries.filter { it.tick || it.text.isNotBlank() }
+        val wanted = entries.filter { it.hasContent }
         userRequire(wanted.isNotEmpty(), R.string.fill_scan_err_none)
         outputFile.parentFile?.mkdirs()
         val temp = PdfToolsEngine.copyUriToTemp(context, uri, "fillscan_in_${UUID.randomUUID()}.pdf")

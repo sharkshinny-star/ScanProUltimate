@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Fill and sign quick stamps (W8-E). -->
+    <string name="r5_stamp_cross">Cross</string>
+    <string name="r5_stamp_dot">Dot</string>
+    <string name="r5_stamp_date">Date</string>
+    <string name="r5_stamp_initials">Initials</string>
+    <string name="r5_stamp_initials_title">Your initials</string>
+    <string name="r5_stamp_initials_hint">Used on every initials stamp. Kept on this phone only.</string>
+    <string name="r5_stamp_drag_hint">Drag to move. Use + and − to resize.</string>
+    <string name="r5_stamp_smaller">Smaller</string>
+    <string name="r5_stamp_bigger">Bigger</string>
+</resources>

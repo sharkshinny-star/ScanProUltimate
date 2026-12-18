@@ -6,7 +6,11 @@ import android.graphics.Paint
 import android.graphics.Typeface
 import android.net.Uri
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitTouchSlopOrCancellation
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Arrangement
@@ -25,6 +29,17 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.FilterChip
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Remove
+import androidx.compose.runtime.collectAsState
+import com.example.scanpro.imaging.PdfFillScanTools.Mark
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -103,6 +118,12 @@ private val FILL_INK = Color.Black
 /** How far in a page can be zoomed. */
 private const val FILL_MAX_ZOOM = 4f
 
+/** W8-E: what a tap on an empty spot of the page adds. [TEXT] and [TICK] are the original Text | Tick choice. */
+internal enum class Placing { TEXT, TICK, CROSS, DOT, DATE, INITIALS }
+
+/** How much one tap of Bigger or Smaller scales a stamp. */
+private const val STAMP_STEP = 1.25f
+
 /**
  * The area of a tick placed by hand at ([x], [y]) (normalised to the page): a square of 1.2 times the free-text size in
  * points on a page of [pageWidthPt] by [pageHeightPt], centred on the tap and kept on the page, as left, top, right, bottom.
@@ -150,8 +171,13 @@ internal fun FillScanEditor(
     var draftArea by rememberSaveable { mutableStateOf<List<Float>?>(null) }
     var editing by rememberSaveable { mutableIntStateOf(-1) }
     var text by rememberSaveable { mutableStateOf("") }
-    // Tick mode: a tap where no place was found puts a tick there (a faint or hand-drawn box the detector missed).
-    var tickMode by rememberSaveable { mutableStateOf(false) }
+    // What a tap where no place was found puts there: text, a tick (a faint or hand-drawn box the detector missed), or
+    // one of the stamps (W8-E: cross, dot, today's date, initials).
+    var placing by rememberSaveable { mutableStateOf(Placing.TEXT) }
+    // The stamp that can be dragged, made bigger or smaller, or deleted.
+    var selected by rememberSaveable { mutableIntStateOf(-1) }
+    var askInitials by rememberSaveable { mutableStateOf(false) }
+    val initials by viewModel.initials.collectAsState()
     val close: () -> Unit = { if (state.entries.isNotEmpty()) askDiscard = true else onDismiss() }
     val fields = state.fields[page]
     val pageSize = state.pageSizes.getOrNull(page)
@@ -164,19 +190,43 @@ internal fun FillScanEditor(
         val hit = viewModel.entryAt(x, y)
         if (hit >= 0) {
             val entry = current.entries[hit]
-            if (entry.tick) viewModel.remove(hit) else { draftArea = null; editing = hit; text = entry.text }
+            when {
+                entry.isStamp -> { draftArea = null; editing = -1; selected = hit }
+                entry.tick -> viewModel.remove(hit)
+                else -> { draftArea = null; editing = hit; text = entry.text }
+            }
             return
         }
         editing = -1
         val list = current.fields[shown].orEmpty()
         val f = list.getOrNull(PdfFillScanTools.fieldAt(list, x, y))
+        // A stamp is placed at the tap, then picked so it can be nudged; a cross or dot on a tick box found on the form
+        // fills that box.
+        fun place(mark: Mark, area: List<Float>, text: String = "") {
+            draftArea = null
+            viewModel.add(FillEntry(shown, area[0], area[1], area[2], area[3], text, tick = mark == Mark.TICK, mark = mark))
+            selected = viewModel.state.value.entries.lastIndex
+        }
         when {
+            placing == Placing.CROSS || placing == Placing.DOT -> {
+                val mark = if (placing == Placing.CROSS) Mark.CROSS else Mark.DOT
+                val box = f?.takeIf { it.kind == FieldKind.CHECKBOX }?.let { listOf(it.left, it.top, it.right, it.bottom) }
+                place(mark, box ?: PdfFillScanTools.shapeStampArea(x, y, size.first, size.second))
+            }
+            placing == Placing.DATE -> {
+                val date = PdfFillScanTools.dateText(System.currentTimeMillis(), android.text.format.DateFormat.getDateFormat(context))
+                place(Mark.DATE, PdfFillScanTools.textStampArea(x, y, date, size.first, size.second), date)
+            }
+            placing == Placing.INITIALS -> {
+                val letters = viewModel.initials.value
+                if (letters.isBlank()) askInitials = true
+                else place(Mark.INITIALS, PdfFillScanTools.textStampArea(x, y, letters, size.first, size.second), letters)
+            }
             f?.kind == FieldKind.CHECKBOX -> viewModel.add(FillEntry(shown, f.left, f.top, f.right, f.bottom, tick = true))
             f != null -> { draftArea = listOf(f.left, f.top, f.right, f.bottom); text = "" }
-            tickMode -> {
+            placing == Placing.TICK -> {
                 val a = tickAt(x, y, size.first, size.second)
-                draftArea = null
-                viewModel.add(FillEntry(shown, a[0], a[1], a[2], a[3], tick = true))
+                place(Mark.TICK, a)
             }
             else -> {
                 val h = PdfFillScanTools.FREE_TEXT_PT * 1.5f / size.second
@@ -197,7 +247,7 @@ internal fun FillScanEditor(
                         actions = {
                             ToolDemoHelpButton("fill_scan")
                             // Undo changes the list, so the number of the entry being edited no longer names it.
-                            IconButton(onClick = { editing = -1; viewModel.undo() }, enabled = state.undo.isNotEmpty()) {
+                            IconButton(onClick = { editing = -1; selected = -1; viewModel.undo() }, enabled = state.undo.isNotEmpty()) {
                                 Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = stringResource(R.string.common_undo))
                             }
                         }
@@ -215,11 +265,11 @@ internal fun FillScanEditor(
                                     // No page turning while text is being typed: it would be written on the page
                                     // turned to, not the one it was started on.
                                     val idle = draftArea == null && editing < 0
-                                    IconButton(onClick = { viewModel.setPage(page - 1) }, enabled = idle && page > 0) {
+                                    IconButton(onClick = { selected = -1; viewModel.setPage(page - 1) }, enabled = idle && page > 0) {
                                         Icon(Icons.AutoMirrored.Filled.NavigateBefore, contentDescription = stringResource(R.string.tools_redact_box_previous))
                                     }
                                     Text(stringResource(R.string.viewer_page_of, page + 1, state.pageCount), style = MaterialTheme.typography.labelLarge)
-                                    IconButton(onClick = { viewModel.setPage(page + 1) }, enabled = idle && page < state.pageCount - 1) {
+                                    IconButton(onClick = { selected = -1; viewModel.setPage(page + 1) }, enabled = idle && page < state.pageCount - 1) {
                                         Icon(Icons.AutoMirrored.Filled.NavigateNext, contentDescription = stringResource(R.string.tools_redact_box_next))
                                     }
                                 }
@@ -258,28 +308,88 @@ internal fun FillScanEditor(
                                     }
                                 }
                             } else {
-                                // What a tap on an empty spot adds: text, or a tick for a box that was not found.
-                                Box(Modifier.fillMaxWidth().requiredHeight(48.dp), contentAlignment = Alignment.Center) {
+                                // What a tap on an empty spot adds: text, a tick for a box that was not found, or a stamp.
+                                // One row that scrolls sideways, so it stays one bounded line at a large font.
+                                Row(
+                                    Modifier.fillMaxWidth().requiredHeight(48.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp).testTag("fill_scan_mode_row"),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
                                     SingleChoiceSegmentedButtonRow(Modifier.wrapContentWidth().requiredHeight(48.dp).testTag("fill_scan_mode")) {
                                         listOf(R.string.fill_scan_mode_text, R.string.fill_scan_mode_tick).forEachIndexed { index, label ->
                                             SegmentedButton(
-                                                selected = tickMode == (index == 1),
-                                                onClick = { tickMode = index == 1 },
+                                                selected = placing == if (index == 1) Placing.TICK else Placing.TEXT,
+                                                onClick = { placing = if (index == 1) Placing.TICK else Placing.TEXT },
                                                 shape = SegmentedButtonDefaults.itemShape(index, 2),
                                                 modifier = Modifier.requiredHeight(48.dp).testTag(if (index == 1) "fill_scan_mode_tick" else "fill_scan_mode_text"),
                                                 label = { Text(stringResource(label), maxLines = 1, overflow = TextOverflow.Ellipsis) }
                                             )
                                         }
                                     }
+                                    val stamps = listOf(
+                                        Placing.CROSS to R.string.r5_stamp_cross,
+                                        Placing.DOT to R.string.r5_stamp_dot,
+                                        Placing.DATE to R.string.r5_stamp_date,
+                                        Placing.INITIALS to R.string.r5_stamp_initials
+                                    )
+                                    for ((kind, label) in stamps) {
+                                        FilterChip(
+                                            selected = placing == kind,
+                                            onClick = {
+                                                when {
+                                                    // The initials are asked for once; a second tap on the chip changes them.
+                                                    kind == Placing.INITIALS && (initials.isBlank() || placing == kind) -> askInitials = true
+                                                    else -> placing = if (placing == kind) Placing.TEXT else kind
+                                                }
+                                            },
+                                            label = { Text(stringResource(label), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                            leadingIcon = when (kind) {
+                                                Placing.CROSS -> ({ Icon(Icons.Default.Close, contentDescription = null, modifier = Modifier.size(18.dp)) })
+                                                Placing.DOT -> ({ Box(Modifier.size(10.dp).clip(CircleShape).background(MaterialTheme.colorScheme.onSurface)) })
+                                                else -> null
+                                            },
+                                            modifier = Modifier.requiredHeight(48.dp).testTag("fill_scan_stamp_${kind.name.lowercase()}")
+                                        )
+                                    }
                                 }
-                                Text(
-                                    stringResource(R.string.fill_scan_sign_hint),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp)
-                                )
+                                val stamp = state.entries.getOrNull(selected)?.takeIf { it.isStamp && it.page == page }
+                                if (stamp == null) {
+                                    Text(
+                                        stringResource(R.string.fill_scan_sign_hint),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp)
+                                    )
+                                } else {
+                                    // The picked stamp: drag it on the page to move it; these change its size or take it off.
+                                    Row(
+                                        Modifier.fillMaxWidth().requiredHeight(48.dp).padding(horizontal = 8.dp).testTag("fill_scan_stamp_controls"),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            stringResource(R.string.r5_stamp_drag_hint),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f).padding(start = 8.dp)
+                                        )
+                                        IconButton(onClick = { viewModel.resize(selected, 1f / STAMP_STEP) }, modifier = Modifier.requiredSize(48.dp).testTag("fill_scan_stamp_smaller")) {
+                                            Icon(Icons.Default.Remove, contentDescription = stringResource(R.string.r5_stamp_smaller))
+                                        }
+                                        IconButton(onClick = { viewModel.resize(selected, STAMP_STEP) }, modifier = Modifier.requiredSize(48.dp).testTag("fill_scan_stamp_bigger")) {
+                                            Icon(Icons.Default.Add, contentDescription = stringResource(R.string.r5_stamp_bigger))
+                                        }
+                                        IconButton(onClick = { viewModel.remove(selected); selected = -1 }, modifier = Modifier.requiredSize(48.dp).testTag("fill_scan_stamp_delete")) {
+                                            Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.fill_scan_delete))
+                                        }
+                                        IconButton(onClick = { selected = -1 }, modifier = Modifier.requiredSize(48.dp).testTag("fill_scan_stamp_done")) {
+                                            Icon(Icons.Default.Check, contentDescription = stringResource(R.string.common_done))
+                                        }
+                                    }
+                                }
                             }
                             Button(
                                 onClick = { onConfirm(uri, state.entries) },
@@ -314,11 +424,32 @@ internal fun FillScanEditor(
                         when {
                             state.failed -> Text(stringResource(R.string.fill_scan_err_preview), style = MaterialTheme.typography.bodyMedium)
                             pageSize == null -> ScanProLoading(loading = true, kind = LoadingKind.Page)
-                            else -> FillScanPage(bitmap, pageSize, page, fields.orEmpty(), state.entries, onTap = ::tap)
+                            else -> FillScanPage(
+                                bitmap, pageSize, page, fields.orEmpty(), state.entries, onTap = ::tap,
+                                selectedBox = state.entries.getOrNull(selected)?.takeIf { it.isStamp && it.page == page }?.let { listOf(it.left, it.top, it.right, it.bottom) },
+                                onDragStart = { viewModel.beginMove() },
+                                onDragBy = { dx, dy -> viewModel.moveBy(selected, dx, dy) }
+                            )
                         }
                     }
                 }
             }
+        }
+        if (askInitials) {
+            var letters by rememberSaveable { mutableStateOf(initials) }
+            AlertDialog(
+                onDismissRequest = { askInitials = false },
+                title = { Text(stringResource(R.string.r5_stamp_initials_title)) },
+                text = { StampInitialsFields(letters) { letters = it } },
+                confirmButton = {
+                    TextButton(
+                        onClick = { viewModel.setInitials(letters); askInitials = false; if (letters.isNotBlank()) placing = Placing.INITIALS },
+                        enabled = letters.isNotBlank(),
+                        modifier = Modifier.testTag("fill_scan_initials_ok")
+                    ) { Text(stringResource(R.string.common_done)) }
+                },
+                dismissButton = { TextButton(onClick = { askInitials = false }) { Text(stringResource(R.string.common_cancel)) } }
+            )
         }
         if (askDiscard) {
             AlertDialog(
@@ -340,7 +471,11 @@ private fun FillScanPage(
     page: Int,
     fields: List<PdfFillScanTools.FormField>,
     entries: List<FillEntry>,
-    onTap: (Float, Float) -> Unit
+    onTap: (Float, Float) -> Unit,
+    /** The picked stamp's area (left, top, right, bottom, normalised); a drag that starts on it moves it. */
+    selectedBox: List<Float>? = null,
+    onDragStart: () -> Unit = {},
+    onDragBy: (Float, Float) -> Unit = { _, _ -> }
 ) {
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         val density = LocalDensity.current
@@ -353,6 +488,9 @@ private fun FillScanPage(
         var pan by remember(page) { mutableStateOf(Offset.Zero) }
         // The tap handler sees the latest state, though the gesture detector is not restarted for it.
         val currentTap by rememberUpdatedState(onTap)
+        val currentBox by rememberUpdatedState(selectedBox)
+        val currentDragStart by rememberUpdatedState(onDragStart)
+        val currentDragBy by rememberUpdatedState(onDragBy)
         val paint = remember { Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.SANS_SERIF; color = android.graphics.Color.BLACK } }
 
         fun origin() = Offset((areaW - fitW * zoom) / 2f + pan.x, (areaH - fitH * zoom) / 2f + pan.y)
@@ -377,6 +515,25 @@ private fun FillScanPage(
                         pan = Offset((pan.x + panBy.x).coerceIn(-maxX, maxX), (pan.y + panBy.y).coerceIn(-maxY, maxY))
                     }
                 }
+                // Last, so it sees touches first: a drag that starts on the picked stamp moves the stamp; any other
+                // touch is left alone for the page (tap, pinch, pan).
+                .pointerInput(page, fitW, fitH) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        val box = currentBox ?: return@awaitEachGesture
+                        val o = origin()
+                        val x = (down.position.x - o.x) / (fitW * zoom)
+                        val y = (down.position.y - o.y) / (fitH * zoom)
+                        val reach = 0.012f
+                        if (x !in (box[0] - reach)..(box[2] + reach) || y !in (box[1] - reach)..(box[3] + reach)) return@awaitEachGesture
+                        val moved = awaitTouchSlopOrCancellation(down.id) { change, _ -> currentDragStart(); change.consume() } ?: return@awaitEachGesture
+                        drag(moved.id) { change ->
+                            val d = change.positionChange()
+                            change.consume()
+                            currentDragBy(d.x / (fitW * zoom), d.y / (fitH * zoom))
+                        }
+                    }
+                }
         ) {
             val o = origin()
             val w = fitW * zoom
@@ -399,19 +556,53 @@ private fun FillScanPage(
                 val t = o.y + e.top * h
                 val r = o.x + e.right * w
                 val b = o.y + e.bottom * h
-                if (e.tick) {
+                if (e.mark == Mark.CROSS) {
+                    val stroke = Stroke(((r - l) * 0.12f).coerceAtLeast(2f), cap = StrokeCap.Round)
+                    drawLine(FILL_INK, Offset(l + (r - l) * 0.24f, t + (b - t) * 0.24f), Offset(l + (r - l) * 0.76f, t + (b - t) * 0.76f), stroke.width, StrokeCap.Round)
+                    drawLine(FILL_INK, Offset(l + (r - l) * 0.76f, t + (b - t) * 0.24f), Offset(l + (r - l) * 0.24f, t + (b - t) * 0.76f), stroke.width, StrokeCap.Round)
+                } else if (e.mark == Mark.DOT) {
+                    drawCircle(FILL_INK, radius = minOf(r - l, b - t) * 0.3f, center = Offset((l + r) / 2f, (t + b) / 2f))
+                } else if (e.tick) {
                     val tick = Path().apply {
                         moveTo(l + (r - l) * 0.2f, t + (b - t) * 0.55f)
                         lineTo(l + (r - l) * 0.42f, t + (b - t) * 0.78f)
                         lineTo(l + (r - l) * 0.82f, t + (b - t) * 0.22f)
                     }
                     drawPath(tick, FILL_INK, style = Stroke(((r - l) * 0.12f).coerceAtLeast(2f), cap = StrokeCap.Round, join = StrokeJoin.Round))
+                }
+                if (e.isShape) {
+                    if (selectedBox != null && selectedBox[0] == e.left && selectedBox[1] == e.top) drawSelection(l, t, r, b)
                     continue
                 }
                 val at = PdfFillScanTools.placement(e, pageSize.first, pageSize.second) { s -> paint.textSize = 100f; paint.measureText(s) / 100f }
                 paint.textSize = at.size * ptToPx
                 drawContext.canvas.nativeCanvas.drawText(e.text, o.x + at.x * w, o.y + at.baseline * h, paint)
+                if (selectedBox != null && selectedBox[0] == e.left && selectedBox[1] == e.top) drawSelection(l, t, r, b)
             }
         }
+    }
+}
+
+/** The outline round the picked stamp: a dashed box a little outside it. */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawSelection(l: Float, t: Float, r: Float, b: Float) {
+    val pad = 3.dp.toPx()
+    drawRect(
+        Color(0xFF1E88E5), Offset(l - pad, t - pad), Size(r - l + 2 * pad, b - t + 2 * pad),
+        style = Stroke(1.5.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(10f, 6f)))
+    )
+}
+
+/** W8-E: the question under the initials stamp: what to write (up to six letters) and where it is kept. */
+@Composable
+internal fun StampInitialsFields(value: String, modifier: Modifier = Modifier, onValueChange: (String) -> Unit) {
+    Column(modifier.fillMaxWidth()) {
+        Text(stringResource(R.string.r5_stamp_initials_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.height(8.dp))
+        OutlinedTextField(
+            value = value,
+            onValueChange = { onValueChange(it.replace('\n', ' ').take(6)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("fill_scan_initials_field")
+        )
     }
 }
