@@ -178,10 +178,9 @@ class PdfToolsUiStateTest {
     }
 
     @Test fun closingAFailureKeepsTheUnlockedCopyWhileAnEditorUsesIt() {
-        assertTrue(forgetsUnlockedCopyOnFailureDismiss(formOpen = false, signOpen = false, editorOpen = false))
-        assertFalse(forgetsUnlockedCopyOnFailureDismiss(formOpen = true, signOpen = false, editorOpen = false))
-        assertFalse(forgetsUnlockedCopyOnFailureDismiss(formOpen = false, signOpen = true, editorOpen = false))
-        assertFalse(forgetsUnlockedCopyOnFailureDismiss(formOpen = false, signOpen = false, editorOpen = true))
+        assertTrue(forgetsUnlockedCopyOnFailureDismiss(formOpen = false, editorOpen = false))
+        assertFalse(forgetsUnlockedCopyOnFailureDismiss(formOpen = true, editorOpen = false))
+        assertFalse(forgetsUnlockedCopyOnFailureDismiss(formOpen = false, editorOpen = true))
     }
 
     /** Accepts only what a Bundle can hold, as the saved-state registry does. */

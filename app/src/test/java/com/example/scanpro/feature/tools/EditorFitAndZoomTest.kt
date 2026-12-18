@@ -1,7 +1,7 @@
 package com.example.scanpro.feature.tools
 
 import com.example.scanpro.feature.tools.edit.annotatePanAfterZoom
-import com.example.scanpro.feature.tools.sign.SignPdfViewModel
+import com.example.scanpro.feature.tools.sign.SignStamps
 import androidx.compose.ui.geometry.Offset
 import com.example.scanpro.imaging.SignPlacement
 import java.io.File
@@ -15,14 +15,14 @@ class EditorFitAndZoomTest {
 
     @Test fun aStampDraggedToTheEdgeStaysWholeOnThePage() {
         // A signature twice as wide as tall, 40% of an A4 page wide, dragged right off the corner.
-        val fitted = SignPdfViewModel.fitStamp(stamp(1f, 1f, 0.4f), stampAspect = 0.5f, pageAspect = 842f / 595f)
+        val fitted = SignStamps.fitStamp(stamp(1f, 1f, 0.4f), stampAspect = 0.5f, pageAspect = 842f / 595f)
         val halfH = 0.4f * 0.5f / (842f / 595f) / 2f
         assertEquals(0.8f, fitted.centerX, 1e-4f)
         assertEquals(1f - halfH, fitted.centerY, 1e-4f)
     }
 
     @Test fun aTallStampIsNeverTallerThanALandscapePage() {
-        val fitted = SignPdfViewModel.fitStamp(stamp(0.5f, 0.5f, 0.9f), stampAspect = 1f, pageAspect = 595f / 842f)
+        val fitted = SignStamps.fitStamp(stamp(0.5f, 0.5f, 0.9f), stampAspect = 1f, pageAspect = 595f / 842f)
         val heightShare = fitted.widthFraction * 1f / (595f / 842f)
         assertTrue("height share $heightShare", heightShare <= 1.0001f)
         assertEquals(0.5f, fitted.centerY, 1e-4f)

@@ -48,8 +48,6 @@ import com.example.scanpro.feature.tools.pages.actions
 import com.example.scanpro.feature.tools.redact.CropPdfDialog
 import com.example.scanpro.feature.tools.redact.RedactBoxesEditor
 import com.example.scanpro.feature.tools.redact.RedactDialog
-import com.example.scanpro.feature.tools.sign.SignPdfScreen
-import com.example.scanpro.feature.tools.sign.SignPdfViewModel
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.produceState
 import android.net.Uri
@@ -84,7 +82,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -213,12 +210,6 @@ fun PdfToolsScreen(
     val recentScope = rememberCoroutineScope()
     val formSession by viewModel.form.collectAsStateWithLifecycle()
     val formWithoutFields by viewModel.formWithoutFields.collectAsStateWithLifecycle()
-    val signViewModel: SignPdfViewModel = hiltViewModel()
-    // Only whether Sign PDF is open: its state changes on every frame of a stamp drag, and reading all of it here
-    // recomposed this whole screen each time.
-    // Read through derivedStateOf, so only a change of "visible" recomposes the readers of signOpen.
-    val signStateHolder = signViewModel.state.collectAsStateWithLifecycle()
-    val signOpen by remember(signViewModel) { derivedStateOf { signStateHolder.value.visible } }
     // Annotate PDF (F297) keeps its session in a view model with saved state, as Sign PDF does.
     val annotateViewModel: AnnotatePdfViewModel = hiltViewModel()
     // The one Edit PDF screen (P2-1): Edit PDF, Annotate PDF and Add image or stamp open it in their mode.
@@ -428,7 +419,8 @@ fun PdfToolsScreen(
             "viewer" -> recentScope.launch { onOpenPdfViewer(uri, withContext(Dispatchers.IO) { viewModel.displayName(uri) }) }
             "fill" -> viewModel.openForm(uri)
             "crop_img" -> launchCropForUri(uri)
-            "sign" -> signViewModel.open(uri)
+            // E7: Sign PDF is the Edit PDF screen opened in its Sign mode (placement, Put on, dates, Match PDF).
+            "sign" -> editSession.start(uri, EditMode.SIGN, locked = viewModel.isUnlockedCopy(uri))
             "blank_pages" -> viewModel.findBlankPages(uri)
             "edit_pdf" -> editSession.start(uri, EditMode.EDIT_TEXT, locked = viewModel.isUnlockedCopy(uri))
             "annotate" -> editSession.start(uri, EditMode.MARK_UP, locked = viewModel.isUnlockedCopy(uri))
@@ -779,9 +771,9 @@ fun PdfToolsScreen(
         statusBanner = { ToolTaskBanner(viewModel.progress, viewModel.minimised, onStop = viewModel::cancel) },
         bottomBar = bottomBar,
         snackbarHostState = snackbarHostState,
-        // The organiser and Sign PDF are drawn in this tab rather than in a window of their own, so while one is open
-        // the landing's title and the bottom bar make way for it (they showed above and below the editor).
-        editorOpen = ui.organiserOpen || signOpen,
+        // The organiser is drawn in this tab rather than in a window of its own, so while it is open the landing's
+        // title and the bottom bar make way for it (they showed above and below the editor).
+        editorOpen = ui.organiserOpen,
         overlayContent = {
           // The pages of Compress, Split, Protect and Page numbers say what the tool does under its name (W4-B).
           // T22: "Will be saved as Invoice compressed.pdf" on the page of a tool with one PDF result, once it has its file.
@@ -796,14 +788,6 @@ fun PdfToolsScreen(
               ToolOutputNamePreview(name) { typed -> viewModel.chooseOutputName(outputUri!!, outputTool!!, typed); outputRenames++ }
           }
           ProvideToolPageHeader(ui.selectedTool, outputPreview) {
-            // Sign PDF fills the screen; the progress and result dialogs below are drawn over it.
-            SignPdfScreen(
-                viewModel = signViewModel,
-                busy = toolRunning,
-                onSign = { source, placements, name -> viewModel.signPdf(source, placements, name) },
-                onClosed = { viewModel.forgetUnlockedSource(); ui.backToStartPage() }
-            )
-
             editSessionState?.let { session ->
                 if (ui.savingEditor != EDITOR_EDIT_SESSION) {
                     // Looked up off the main thread: a slow provider (a cloud drive) froze the screen as the editor opened.
@@ -964,7 +948,7 @@ fun PdfToolsScreen(
                         viewModel.clearFailure()
                         // The Edit PDF screen is still open on the unlocked copy (a failed save shows the editor again): keep it and
                         // its password, or the next Save would write an open copy of a protected PDF.
-                        if (forgetsUnlockedCopyOnFailureDismiss(formSession != null, signOpen, editSessionState != null)) {
+                        if (forgetsUnlockedCopyOnFailureDismiss(formSession != null, editSessionState != null)) {
                             viewModel.forgetUnlockedSource()
                         }
                     }
@@ -1305,7 +1289,7 @@ fun PdfToolsScreen(
                         TextButton(onClick = {
                             viewModel.dismissFormWithoutFields(keepWorkingCopy = true)
                             ui.selectedTool = "sign"
-                            signViewModel.open(uri)
+                            editSession.start(uri, EditMode.SIGN, locked = viewModel.isUnlockedCopy(uri))
                         }) { Text(stringResource(R.string.tools_fill_no_fields_action)) }
                     }
                 )
@@ -1741,8 +1725,8 @@ internal fun failureOffers(failedTool: String?, hasFile: Boolean, hasCard: Boole
  * Whether closing the failure dialog forgets the unlocked copy of a protected PDF: not while a form, Sign PDF or the
  * Edit PDF screen is still open on it (a failed save shows the editor again), or the next Save would write an open copy.
  */
-internal fun forgetsUnlockedCopyOnFailureDismiss(formOpen: Boolean, signOpen: Boolean, editorOpen: Boolean): Boolean =
-    !formOpen && !signOpen && !editorOpen
+internal fun forgetsUnlockedCopyOnFailureDismiss(formOpen: Boolean, editorOpen: Boolean): Boolean =
+    !formOpen && !editorOpen
 
 /** True when a run of [repeated] can be offered again from [tool]'s result (PDF to Word/text and to Excel are one run). */
 private fun sameRepeatTool(repeated: String?, tool: String): Boolean =

@@ -32,6 +32,7 @@ internal fun editModeForTool(toolId: String): EditMode? = when (toolId) {
     "edit_pdf" -> EditMode.EDIT_TEXT
     "annotate" -> EditMode.MARK_UP
     "add_image" -> EditMode.IMAGE
+    "sign" -> EditMode.SIGN
     else -> null
 }
 

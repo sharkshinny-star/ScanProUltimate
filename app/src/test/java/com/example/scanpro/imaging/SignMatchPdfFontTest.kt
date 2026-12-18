@@ -4,7 +4,7 @@ import android.app.Application
 import android.content.Context
 import android.graphics.Typeface
 import androidx.test.core.app.ApplicationProvider
-import com.example.scanpro.feature.tools.sign.SignPdfViewModel
+import com.example.scanpro.feature.tools.sign.SignStamps
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.PDPage
@@ -53,7 +53,7 @@ class SignMatchPdfFontTest {
     }
 
     private fun stampPicture(text: String): File {
-        val bitmap = SignPdfViewModel.textStampBitmap(text, 0xFF111111.toInt(), Typeface.DEFAULT)
+        val bitmap = SignStamps.textStampBitmap(text, 0xFF111111.toInt(), Typeface.DEFAULT)
         return File(dir, "stamp_${text.hashCode()}.png").also { ImageProcessor.saveSignature(bitmap, it) }
     }
 

@@ -58,7 +58,7 @@ class ToolFailureRenderTest {
 
     /** Failures: what the Tools screen puts in its failure dialog (the tool's "Could not ..." line or its own message). */
     private val failureNames = listOf(
-        "msg_pdf_text_failed", "msg_sign_failed", "msg_tools_add_scan_failed", "msg_tools_compression_failed", "msg_tools_convert_images_failed",
+        "msg_pdf_text_failed", "msg_tools_add_scan_failed", "msg_tools_compression_failed", "msg_tools_convert_images_failed",
         "msg_tools_export_failed", "msg_tools_insert_failed", "msg_tools_make_searchable_failed", "msg_tools_merge_failed", "msg_tools_office_failed",
         "msg_tools_page_operation_failed", "msg_tools_protect_failed", "msg_tools_read_failed", "msg_tools_read_form_failed", "msg_tools_repair_failed",
         "msg_tools_reprotect_failed", "msg_tools_save_form_failed", "msg_tools_split_failed", "msg_tools_unlock_failed", "msg_tools_out_of_memory",
