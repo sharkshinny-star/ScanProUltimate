@@ -102,7 +102,37 @@ class OutlineTrackerTest {
     fun `a far outline is taken once the one shown has had no support for the hold time`() {
         val tracker = OutlineTracker()
         tracker.lockOn(page)
-        assertEquals(desk, tracker.update(desk, OutlineTracker.HOLD_MS + 1))
+        // The page has gone unsupported for the hold time: it is dropped, and the desk is a first outline again, drawn
+        // once it is found APPEAR_FRAMES times in a row (before, one frame was enough).
+        var now = OutlineTracker.HOLD_MS + 1
+        repeat(OutlineTracker.APPEAR_FRAMES - 1) { assertNull(tracker.update(desk, now)); now += 33 }
+        assertEquals(desk, tracker.update(desk, now))
+    }
+
+    @Test
+    fun `after a gap in the frames a single stray outline does not replace the page`() {
+        // Phone test, 2026-12-17: the analysis stalls for about a second while a photo is taken; the first frame after it
+        // found a rectangle over nearly the whole preview, which was drawn at once.
+        val tracker = OutlineTracker()
+        tracker.lockOn(page)
+        val nearlyWhole = box(0.03f, 0.04f, 0.97f, 0.95f)
+        val after = 1_000L
+        assertNull("the stray outline is not drawn, nor the stale page", tracker.update(nearlyWhole, after))
+        // The page is found again: drawn once it is found APPEAR_FRAMES times, as when the camera opens.
+        var shown: CropQuad? = null
+        repeat(OutlineTracker.APPEAR_FRAMES) { shown = tracker.update(page, after + 33L * (it + 1)) }
+        assertEquals(page, shown)
+    }
+
+    @Test
+    fun `stray outlines with no page in between do not keep a stale outline or replace it`() {
+        val tracker = OutlineTracker()
+        tracker.lockOn(page)
+        val other = box(0.5f, 0.5f, 0.98f, 0.98f)
+        var now = 0L
+        while (now <= OutlineTracker.HOLD_MS) { now += 33; tracker.update(if ((now / 33) % 2 == 0L) desk else other, now) }
+        now += 33
+        assertNull(tracker.update(desk, now))
     }
 
     @Test

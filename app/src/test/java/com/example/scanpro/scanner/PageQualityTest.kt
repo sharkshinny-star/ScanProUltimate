@@ -289,8 +289,20 @@ class PageQualityTest {
         val result = DocumentEdgeDetector.detect(frame)
         assertNotNull("page found", result.quad)
         assertTrue("Laplacian ${result.blurScore}", result.blurScore < PageQuality.BLUR_LIMIT)
-        assertEquals(emptySet<PageIssue>(), PageQuality.issues(result, PageQuality.photoStrokesCrisp(frame, result.quad)))
-        frame.release(); sheet.release(); small.release()
+        assertTrue("strokes crisp", result.strokesCrisp)
+        assertFalse(result.isBlurry)
+        // The live camera: no blur hold-back, so auto-capture is not kept waiting and the hint is not stuck (finding 3).
+        assertTrue("guidance ${result.guidance}", result.guidance != Guidance.HOLD_STEADY)
+        assertEquals(emptySet<PageIssue>(), PageQuality.issues(result))
+        // The same frame out of focus is still blurred, live and after the shot.
+        val soft = blurred(frame, 4.0)
+        val softResult = DocumentEdgeDetector.detect(soft)
+        assertNotNull("page found when blurred", softResult.quad)
+        assertFalse(softResult.strokesCrisp)
+        assertTrue(softResult.isBlurry)
+        assertEquals(Guidance.HOLD_STEADY, softResult.guidance)
+        assertEquals(setOf(PageIssue.BLURRY), PageQuality.issues(softResult))
+        frame.release(); sheet.release(); small.release(); soft.release()
     }
 
     @Test

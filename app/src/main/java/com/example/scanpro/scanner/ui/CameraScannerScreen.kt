@@ -324,6 +324,18 @@ internal fun doneEnabledInIdMode(mode: ScanMode, idKind: IdCardKind, pageCount: 
  */
 internal fun showsLiveGuidance(guidance: Guidance): Boolean = guidance != Guidance.HOLD_STEADY
 
+/**
+ * The hint to show for [guidance], given the one shown now ([shownRes]); null keeps it. The blur hint is never shown
+ * ([showsLiveGuidance]), and a blurry frame keeps the hint as it was, except "Point the camera at a document" (or "Too
+ * dark"): a page is outlined, so that hint is wrong, and it stayed on screen for as long as the page read as blurred
+ * (phone test, 2026-12-17). It becomes "Page found · hold still" instead.
+ */
+internal fun liveHintRes(guidance: Guidance, shownRes: Int): Int? = when {
+    showsLiveGuidance(guidance) -> guidance.labelRes
+    shownRes == Guidance.POINT_AT_DOCUMENT.labelRes || shownRes == Guidance.MORE_LIGHT.labelRes -> R.string.scan_guidance_page_found
+    else -> null
+}
+
 /** Installed and never updated since: the first install time is the last update time. */
 internal fun isFreshInstall(context: Context): Boolean = runCatching {
     val info = context.packageManager.getPackageInfo(context.packageName, 0)
@@ -522,6 +534,8 @@ fun CameraScannerScreen(
     // so the per-frame analyser callback cannot overwrite it.
     var status by remember { mutableStateOf<String?>(null) }
     var liveGuidance by remember { mutableStateOf(resources.getString(R.string.scan_guidance_point_at_document)) }
+    // Which hint [liveGuidance] holds, so a blurry frame can tell whether it still fits (liveHintRes).
+    var liveHintShown by remember { mutableIntStateOf(R.string.scan_guidance_point_at_document) }
     val disposed = remember { AtomicBoolean(false) }
     var autoCaptureSignal by remember { mutableIntStateOf(0) }
     SideEffect { inspectingCards.set(scanState.scanMode == ScanMode.ID_CARD) }
@@ -942,7 +956,8 @@ fun CameraScannerScreen(
                 val heldStable = stableHold.update(isStable, SystemClock.uptimeMillis())
                 if (heldStable && !stable) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 stable = heldStable
-                shutterWait.record(SystemClock.uptimeMillis(), result.blurScore, result.quad != null)
+                // A page of crisp strokes but little ink counts as sharp enough, as it does for the captured photo.
+                shutterWait.record(SystemClock.uptimeMillis(), if (result.strokesCrisp) maxOf(result.blurScore, PageQuality.BLUR_LIMIT) else result.blurScore, result.quad != null)
                 steadiness = if (result.quad == null) 0f else progress
                 // T71: a dark room raises the exposure a step at a time (never past the user's own choice or the torch).
                 darkRoom?.update(result.brightness, SystemClock.uptimeMillis(), scanState.exposureIndex, scanState.exposureByUser, torchEnabled)
@@ -960,8 +975,9 @@ fun CameraScannerScreen(
                 // "Hold… capturing" is chosen where it is shown, which knows whether auto-capture is on.
                 // F644 (owner, 2026-12-16): no "the image is blurry" message while scanning. A blurry frame leaves the hint as
                 // it was; auto-capture still waits for a sharp frame and the captured page is still checked for blur.
-                if (showsLiveGuidance(result.guidance)) {
-                    guidanceHold.update(result.guidance.labelRes, SystemClock.uptimeMillis())?.let { label ->
+                liveHintRes(result.guidance, liveHintShown)?.let { hint ->
+                    guidanceHold.update(hint, SystemClock.uptimeMillis())?.let { label ->
+                        liveHintShown = label
                         liveGuidance = resources.getString(FlashSupport.guidanceRes(label, scanState.hasFlash))
                     }
                 }
@@ -1721,7 +1737,7 @@ fun CameraScannerScreen(
                 boundUseCases = useCases
                 cameraError = null
                 // No detection frames, so nothing updates the guidance: say what to do instead of "point at a document".
-                if (!setup.allStreams && !qrOnly) liveGuidance = resources.getString(R.string.scan_guidance_no_live_outline)
+                if (!setup.allStreams && !qrOnly) { liveHintShown = R.string.scan_guidance_no_live_outline; liveGuidance = resources.getString(R.string.scan_guidance_no_live_outline) }
                 // Errors after binding (another app took the camera, device policy, a fold closing) arrive here.
                 val openTracker = CameraOpenTracker()
                 cameraStateWatch.watch(camera.cameraInfo.cameraState, lifecycleOwner) { state ->

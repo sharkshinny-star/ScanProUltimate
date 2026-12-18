@@ -52,9 +52,22 @@ data class DocumentDetection(
      * T97: every mode but ID card: every side of the outline lies along an edge and its inside is lighter than the surface round
      * it, as a page photographed from far away is. Such an outline is used as a photo's crop down to [MIN_FAR_PAGE_AREA].
      */
-    val clearPageOutline: Boolean = false
+    val clearPageOutline: Boolean = false,
+    /**
+     * The page reads as blurred by [blurScore] but its strongest strokes are crisp ([PageQuality.strokesCrispIn]): a page
+     * of little print (a certificate on a fine background, phone test 2026-12-17), not a blurred one. Only measured when
+     * [blurScore] is under [PageQuality.BLUR_LIMIT] on an outlined page; false otherwise.
+     */
+    val strokesCrisp: Boolean = false,
+    /**
+     * A large outline ([DARK_BLOCKS_AREA] or more of the frame) whose inside is no lighter than its surroundings and has
+     * whole dark blocks in it ([PageLikeness.dullWithDarkBlocks]): a laptop seen at an angle, a ceiling line to its
+     * keyboard (phone test, 2026-12-18), not a page. Not drawn live and not auto-captured; the crop of a photo is not
+     * affected. Not measured when the ML page score is confident ([CONFIDENT_ML_PAGE]).
+     */
+    val darkObjectInside: Boolean = false
 ) {
-    val isBlurry: Boolean get() = blurScore < PageQuality.BLUR_LIMIT
+    val isBlurry: Boolean get() = blurScore < PageQuality.BLUR_LIMIT && !strokesCrisp
     val isDark: Boolean get() = brightness < PageQuality.DARK_LIMIT
     val isSkewed: Boolean get() = quad?.let { ScanAlignment.isSkewed(it, frameWidth, frameHeight) } ?: false
     /** Share of the frame the outline covers, 0..1. */
@@ -74,7 +87,7 @@ data class DocumentDetection(
      * against silver laptops / tablet screens (`framedSides == 0`) while rescuing printed dark-bordered pages.
      */
     val isConvincingPage: Boolean
-        get() = quad != null && confidence >= READY_CONFIDENCE && areaRatio >= MIN_READY_AREA && !fillsFrame &&
+        get() = quad != null && confidence >= READY_CONFIDENCE && areaRatio >= MIN_READY_AREA && !fillsFrame && !darkObjectInside &&
             (if (mlPageScore >= 0f) mlPageScore >= 0.48f && (!isFramedObject || mlPageScore >= 0.72f) else !isFramedObject)
 
     /**
@@ -90,7 +103,7 @@ data class DocumentDetection(
      * Before this, every outline the detector returned was drawn, even while the hint said "Point the camera at a document".
      */
     fun showsLiveOutline(minArea: Float = MIN_PAGE_AREA): Boolean =
-        isUsableOutline(minArea) && !isDark && confidence >= LIVE_OUTLINE_CONFIDENCE &&
+        isUsableOutline(minArea) && !isDark && confidence >= LIVE_OUTLINE_CONFIDENCE && !darkObjectInside &&
             (if (mlPageScore >= 0f) mlPageScore >= 0.48f && (!isFramedObject || mlPageScore >= 0.72f) else !isFramedObject)
 
     fun isUsableOutline(minArea: Float = MIN_PAGE_AREA): Boolean =
@@ -118,6 +131,10 @@ data class DocumentDetection(
         /** An outline over this share of the frame is the frame itself, not a page. */
         const val FILLS_FRAME_AREA = 0.9f
         const val FRAMED_OBJECT_SIDES = 3
+        /** Outlines from this share of the frame are checked for [darkObjectInside]: a page that large fills the view. */
+        const val DARK_BLOCKS_AREA = 0.3f
+        /** An ML page score from which the outline is trusted as a page without the [darkObjectInside] check. */
+        const val CONFIDENT_ML_PAGE = 0.72f
     }
 }
 
@@ -1081,6 +1098,10 @@ object DocumentEdgeDetector {
             val blur = pageBox?.let { box ->
                 runCatching { varianceOfLaplacian(processed, withinFrame(box, working.cols(), working.rows())) }.getOrNull()
             } ?: varianceOfLaplacian(processed)
+            // A low Laplacian on an outlined page may be little ink rather than blur: the strokes decide (before the 5 × 5
+            // blur, on the page box). Only worked out then, so a sharp or empty frame costs nothing more.
+            val strokesCrisp = pageBox != null && blur < PageQuality.BLUR_LIMIT &&
+                runCatching { PageQuality.strokesCrispIn(working, withinFrame(pageBox, working.cols(), working.rows())) }.getOrDefault(false)
             // Mask the page polygon, not its bounding box: a white table outside a skewed page is not glare.
             val glare = if (candidate == null || pageBox == null) 0.0 else runCatching {
                 PageQuality.glareShare(working, withinFrame(pageBox, working.cols(), working.rows()), candidate.points.toList())
@@ -1102,6 +1123,10 @@ object DocumentEdgeDetector {
                 // T96 review of F414: the general object check is Document-only, so the far-page gate carries its own in every
                 // mode it runs in (a laptop, a tablet or a cover is never a far page).
                 !looksLikeObject && runCatching { !PageLikeness.looksLikeObject(candidate.points.toList(), working, framed) }.getOrDefault(false)
+            // Phone test, 2026-12-18: a laptop at an angle outlined from a ceiling line to its keyboard. Live only; once per frame.
+            val darkObjectInside = candidate != null && quad != null && mlPageScore < DocumentDetection.CONFIDENT_ML_PAGE &&
+                QuadGeometry.area(quad) >= DocumentDetection.DARK_BLOCKS_AREA &&
+                runCatching { PageLikeness.dullWithDarkBlocks(candidate.points.toList(), working) }.getOrDefault(false)
             val isMlClutter = mlPageScore >= 0f && (mlPageScore < 0.48f || (framed >= DocumentDetection.FRAMED_OBJECT_SIDES && mlPageScore < 0.72f))
             val isHeuristicClutter = mlPageScore < 0f && framed >= DocumentDetection.FRAMED_OBJECT_SIDES
             val guidance = when {
@@ -1109,8 +1134,8 @@ object DocumentEdgeDetector {
                 pageBrightness < PageQuality.DARK_LIMIT -> Guidance.MORE_LIGHT
                 quad == null -> Guidance.POINT_AT_DOCUMENT
                 // R58 + ML clutter gate: a laptop, tablet, or keyboard outlined as if it were a page.
-                isMlClutter || isHeuristicClutter -> Guidance.POINT_AT_DOCUMENT
-                blur < PageQuality.BLUR_LIMIT -> Guidance.HOLD_STEADY
+                isMlClutter || isHeuristicClutter || darkObjectInside -> Guidance.POINT_AT_DOCUMENT
+                blur < PageQuality.BLUR_LIMIT && !strokesCrisp -> Guidance.HOLD_STEADY
                 confidence < DocumentDetection.READY_CONFIDENCE -> Guidance.MOVE_CLOSER
                 PageQuality.isGlare(glare) -> Guidance.GLARE
                 ScanAlignment.isSkewed(quad, working.cols(), working.rows()) -> Guidance.ALIGN_PAGE
@@ -1129,7 +1154,9 @@ object DocumentEdgeDetector {
                 framedSides = framed,
                 mlPageScore = mlPageScore,
                 looksLikeObject = looksLikeObject,
-                clearPageOutline = clearPage
+                clearPageOutline = clearPage,
+                strokesCrisp = strokesCrisp,
+                darkObjectInside = darkObjectInside
             ) to emptyList()
         } finally {
             if (working !== grayInput) working.release()

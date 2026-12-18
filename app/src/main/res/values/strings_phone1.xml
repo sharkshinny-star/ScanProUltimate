@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Live camera hint when a page is outlined but the frame is not sharp enough to take yet (phone test, 2026-12-17). -->
+    <string name="scan_guidance_page_found">Page found · hold still</string>
+</resources>

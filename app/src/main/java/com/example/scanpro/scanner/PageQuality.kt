@@ -195,10 +195,7 @@ object PageQuality {
         if (gray.empty()) return false
         val small = atAnalysisSize(gray)
         try {
-            val box = pageBox(page, small.cols(), small.rows())
-            val dx = (box.width * STROKE_INSET).toInt()
-            val dy = (box.height * STROKE_INSET).toInt()
-            return strokeSharpness(small, Rect(box.x + dx, box.y + dy, box.width - 2 * dx, box.height - 2 * dy)) >= STROKE_LIMIT
+            return strokesCrispIn(small, pageBox(page, small.cols(), small.rows()))
         } finally {
             small.release()
         }
@@ -234,9 +231,11 @@ object PageQuality {
             Imgproc.erode(sub, low, strokeKernel)
             Core.subtract(high, low, range)
             val n = box.width * box.height
-            val xs = ShortArray(n).also { gx.get(0, 0, it) }
-            val ys = ShortArray(n).also { gy.get(0, 0, it) }
-            val contrast = ByteArray(n).also { range.get(0, 0, it) }
+            // Reused per thread: the live camera runs this on frames whose Laplacian reads as blurred.
+            val buffers = strokeBuffers.get()!!.ensure(n)
+            val xs = buffers.xs.also { gx.get(0, 0, it) }
+            val ys = buffers.ys.also { gy.get(0, 0, it) }
+            val contrast = buffers.contrast.also { range.get(0, 0, it) }
             // Only the page's strongest contrasts are strokes: from [STROKE_CONTRAST], or from half the contrast of its
             // darkest ink when that is higher, so a bolder background pattern does not stand in for the text.
             val histogram = IntArray(256)
@@ -245,27 +244,52 @@ object PageQuality {
             var above = 0
             while (inkContrast > 0) { above += histogram[inkContrast]; if (above >= n * STROKE_INK_SHARE) break; inkContrast-- }
             val floor = maxOf(STROKE_CONTRAST, inkContrast / 2)
-            val alongX = FloatArray(n)
-            val alongY = FloatArray(n)
+            // The two directions' ratios in hundredths (0..100), counted rather than sorted.
+            val alongX = IntArray(RATIO_STEPS + 1)
+            val alongY = IntArray(RATIO_STEPS + 1)
             var count = 0
             for (i in 0 until n) {
                 val r = contrast[i].toInt() and 0xff
                 if (r < floor) continue
                 // A 3 × 3 Sobel answers four times the step it crosses.
-                alongX[count] = kotlin.math.abs(xs[i].toInt()) / (4f * r)
-                alongY[count] = kotlin.math.abs(ys[i].toInt()) / (4f * r)
+                alongX[(kotlin.math.abs(xs[i].toInt()) * RATIO_STEPS / (4 * r)).coerceAtMost(RATIO_STEPS)]++
+                alongY[(kotlin.math.abs(ys[i].toInt()) * RATIO_STEPS / (4 * r)).coerceAtMost(RATIO_STEPS)]++
                 count++
             }
             if (count < STROKE_MIN_PIXELS) return 0.0
-            return minOf(percentile(alongX, count, STROKE_PERCENTILE), percentile(alongY, count, STROKE_PERCENTILE)).toDouble()
+            return minOf(percentile(alongX, count, STROKE_PERCENTILE), percentile(alongY, count, STROKE_PERCENTILE))
         } finally {
             sub.release(); gx.release(); gy.release(); high.release(); low.release(); range.release()
         }
     }
 
-    private fun percentile(values: FloatArray, count: Int, share: Double): Float {
-        val sorted = values.copyOf(count).also { it.sort() }
-        return sorted[((count - 1) * share).toInt().coerceIn(0, count - 1)]
+    /** The [share] percentile of [count] ratios counted in [histogram] (hundredths), as a ratio 0..1. */
+    private fun percentile(histogram: IntArray, count: Int, share: Double): Double {
+        val rank = ((count - 1) * share).toLong()
+        var seen = 0L
+        for (step in histogram.indices) { seen += histogram[step]; if (seen > rank) return step.toDouble() / RATIO_STEPS }
+        return 1.0
+    }
+
+    private const val RATIO_STEPS = 100
+
+    private class StrokeBuffers {
+        var xs = ShortArray(0); var ys = ShortArray(0); var contrast = ByteArray(0)
+        fun ensure(n: Int): StrokeBuffers {
+            if (xs.size < n) { xs = ShortArray(n); ys = ShortArray(n); contrast = ByteArray(n) }
+            return this
+        }
+    }
+    private val strokeBuffers = ThreadLocal.withInitial { StrokeBuffers() }
+
+    /**
+     * [strokeSharpness] of [page] (the bounding box of an outline in [gray]'s own pixels) pulled in by [STROKE_INSET], so
+     * the page's border and the desk do not count, against [STROKE_LIMIT]. [gray] is at the detector's working size.
+     */
+    fun strokesCrispIn(gray: Mat, page: Rect): Boolean {
+        val dx = (page.width * STROKE_INSET).toInt()
+        val dy = (page.height * STROKE_INSET).toInt()
+        return strokeSharpness(gray, Rect(page.x + dx, page.y + dy, page.width - 2 * dx, page.height - 2 * dy)) >= STROKE_LIMIT
     }
 
     /** [gray] shrunk to the detector's working size ([ANALYSIS_SIDE] on the long side) as it shrinks frames; a new Mat. */
@@ -328,8 +352,9 @@ object PageQuality {
      * measured over the whole frame would be about the table, not the page.
      */
     fun issues(detection: DocumentDetection, strokesCrisp: Boolean = false): Set<PageIssue> = buildSet {
-        // A page under the Laplacian limit whose strokes are crisp ([photoStrokesCrisp]) has little ink, not blur.
-        if (detection.quad != null && detection.blurScore < BLUR_LIMIT && !strokesCrisp) add(PageIssue.BLURRY)
+        // A page under the Laplacian limit whose strokes are crisp (the detector's [DocumentDetection.strokesCrisp], or
+        // [strokesCrisp] measured by the caller) has little ink, not blur.
+        if (detection.quad != null && detection.isBlurry && !strokesCrisp) add(PageIssue.BLURRY)
         if (detection.quad != null && isGlare(detection.glareShare)) add(PageIssue.GLARE)
         if (detection.brightness < DARK_LIMIT) add(PageIssue.DARK)
         // A tilted page is not an issue of the photo: the perspective crop straightens it. The live camera hints at

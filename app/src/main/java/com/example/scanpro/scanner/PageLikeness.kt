@@ -19,7 +19,14 @@ import kotlin.math.max
  * - **paper level**: the 85th percentile of all samples, against the median of a strip 4 to 14 px outside the outline.
  */
 object PageLikeness {
-    class Measure(val inkShare: Double, val inkSpread: Double, val paperLevel: Int, val outsideLevel: Int?) {
+    class Measure(
+        val inkShare: Double,
+        val inkSpread: Double,
+        val paperLevel: Int,
+        val outsideLevel: Int?,
+        /** Share of the 8 × 8 cells whose median is under [DARK_CELL] of [paperLevel]: dark blocks, not lines of print. */
+        val darkCellShare: Double = 0.0
+    ) {
         /** Text-like marks over much of the inside: what a page has and a screen, keyboard or cover does not. */
         val texty: Boolean get() = inkShare in MIN_TEXT_INK..MAX_TEXT_INK && inkSpread >= MIN_INK_SPREAD
         /** Nothing written on it, and no brighter than what is round it: a cover or an object, not a sheet of paper. */
@@ -31,6 +38,28 @@ object PageLikeness {
     const val MIN_INK_SPREAD = 0.3
     const val BLANK_INK = 0.004
     const val PAPER_STEP = 10
+
+    /**
+     * Phone test, 2026-12-18: a large outline over a laptop seen at an angle, from a ceiling line down to the keyboard's
+     * edge, was drawn (TapScanner drew nothing). Such an outline is not lighter than what is round it (its lightest part
+     * is a wall or the keyboard's deck, with a lit ceiling and a desk outside) and has whole dark blocks inside (the lid,
+     * the bezel, the keys). A page is lighter than its surroundings, and a page on a desk just as light has lines of
+     * print, not dark blocks. Measured on the bench's real photos (DocScanner dev, owner, SmartDoc frames, 158 drawn
+     * outlines): no page has both; the one outline that did was the desk round a letter, not the letter.
+     */
+    const val DARK_CELL = 0.55
+    /** Share of dark cells (at least 4 of 64) from which a dull inside is an object's. */
+    const val DARK_BLOCKS = 0.05
+
+    /**
+     * Whether the inside of [points] (TL, TR, BR, BL at [gray]'s scale) is an object's rather than a page's: no lighter
+     * than its surroundings (within [PAPER_STEP]) and with whole dark blocks in it ([DARK_BLOCKS]).
+     */
+    fun dullWithDarkBlocks(points: List<Point>, gray: Mat): Boolean {
+        val m = measure(points, gray) ?: return false
+        val outside = m.outsideLevel ?: return false
+        return m.paperLevel < outside + PAPER_STEP && m.darkCellShare >= DARK_BLOCKS
+    }
 
     private const val GRID = 160
     private const val CELLS = 8
@@ -118,6 +147,7 @@ object PageLikeness {
         val per = GRID / CELLS
         val all = ArrayList<Int>(GRID * GRID)
         var ink = 0; var counted = 0; var inkyCells = 0
+        val cellMedians = ArrayList<Int>(CELLS * CELLS)
         for (ci in 0 until CELLS) for (cj in 0 until CELLS) {
             val cell = ArrayList<Int>(per * per)
             for (i in 0 until per) for (j in 0 until per) {
@@ -128,6 +158,7 @@ object PageLikeness {
             }
             if (cell.isEmpty()) continue
             val sorted = cell.sorted()
+            cellMedians += sorted[sorted.size / 2]
             val paper = sorted[(sorted.size * 0.85).toInt().coerceAtMost(sorted.size - 1)]
             val limit = paper - max(20.0, paper * 0.35)
             val dark = cell.count { it < limit }
@@ -154,6 +185,7 @@ object PageLikeness {
             }
         }
         val outsideLevel = if (outside.size < 30) null else outside.sorted()[outside.size / 2]
-        return Measure(ink.toDouble() / counted, inkyCells.toDouble() / (CELLS * CELLS), paperLevel, outsideLevel)
+        val darkCells = cellMedians.count { it < paperLevel * DARK_CELL }
+        return Measure(ink.toDouble() / counted, inkyCells.toDouble() / (CELLS * CELLS), paperLevel, outsideLevel, darkCells.toDouble() / (CELLS * CELLS))
     }
 }

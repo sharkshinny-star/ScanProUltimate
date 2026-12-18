@@ -11,7 +11,8 @@ import kotlin.math.hypot
  * blend towards each new outline, as before), the outline blinked off, jumped and trembled.
  *
  * Three rules, in corner distances normalised to the frame (0..1):
- * - **Hold**: a frame with no outline keeps the last one for [HOLD_MS]; only a page gone for longer is dropped.
+ * - **Hold**: a frame with no outline keeps the last one for [HOLD_MS]; only a page gone for longer is dropped, and what
+ *   comes next is a first outline again.
  * - **Jump gate**: an outline with a corner more than [JUMP] from the one shown replaces it only after [JUMP_FRAMES] frames in
  *   a row agree with each other; a single stray frame is ignored. A real change (another page, the phone moved) is
  *   then taken in one step, not glided across the screen.
@@ -28,6 +29,16 @@ internal class OutlineTracker {
 
     /** The outline to draw now, given the detector's outline for this frame (null when it found none). */
     fun update(detected: CropQuad?, now: Long): CropQuad? {
+        // An outline nothing has supported for [HOLD_MS] is gone, whatever this frame found: after a gap in the frames
+        // (the analysis stalls while a full-size photo is taken) or a run of stray outlines, the next outline must be
+        // found [APPEAR_FRAMES] times like any first one. Before, a single far outline in the first frame after such a
+        // gap replaced the page at once: phone test, 2026-12-17, the outline jumped to cover nearly the whole preview
+        // right after a capture.
+        if (shown != null && now - lastSeenAt > HOLD_MS) {
+            shown = null
+            pending = null
+            pendingFrames = 0
+        }
         val current = shown
         if (detected == null) {
             pending = null
@@ -64,7 +75,7 @@ internal class OutlineTracker {
         val alignedCandidate = if (candidate != null) aligned.alignTo(candidate) else aligned
         if (candidate != null && farthestCorner(candidate, alignedCandidate) <= JUMP) pendingFrames++ else pendingFrames = 1
         pending = alignedCandidate
-        if (pendingFrames >= JUMP_FRAMES || now - lastSeenAt > HOLD_MS) {
+        if (pendingFrames >= JUMP_FRAMES) {
             lastSeenAt = now
             pending = null
             pendingFrames = 0
