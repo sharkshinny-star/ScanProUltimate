@@ -11,15 +11,19 @@ import com.tom_roush.pdfbox.pdmodel.PDPage
 import com.tom_roush.pdfbox.pdmodel.PDPageContentStream
 import com.tom_roush.pdfbox.pdmodel.common.PDRectangle
 import com.tom_roush.pdfbox.pdmodel.font.PDType1Font
+import com.tom_roush.pdfbox.pdmodel.font.PDType0Font
 import com.tom_roush.pdfbox.text.PDFTextStripper
+import com.tom_roush.pdfbox.text.TextPosition
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assume
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.ByteArrayOutputStream
+import java.io.File
 
 /**
  * Edit PDF engine fidelity (W1-A of the 2026-12-18 audit): an edited line keeps its own character spacing, word spacing
@@ -191,6 +195,72 @@ class PdfTextEditorFidelityTest {
                 val lines = PdfTextEditor.spans(doc, 0).filter { it.fontSize == 10f }
                 assertEquals(words, lines.sortedBy { it.top }.joinToString(" ") { it.text })
                 lines.forEach { assertTrue("right edge ${it.right}", it.right < qtyLeft) }
+            }
+        }
+    }
+
+    // ---- B5: one changed letter keeps the line's font and kerning -------------------------------------------------
+
+    /** Each letter drawn on page 0: its character, where it starts along the line, and its font's name. */
+    private fun letters(doc: PDDocument): List<Triple<String, Float, String>> {
+        val out = ArrayList<Triple<String, Float, String>>()
+        object : PDFTextStripper() {
+            override fun processTextPosition(text: TextPosition) {
+                out += Triple(text.unicode, text.xDirAdj, PdfTextEditor.baseName(text.font.name))
+                super.processTextPosition(text)
+            }
+        }.getText(doc)
+        return out
+    }
+
+    @Test fun aLetterTheEmbeddedFontLacksChangesOnlyThatLetter() {
+        val ttf = File("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")
+        Assume.assumeTrue("needs the DejaVu font (present on Ubuntu)", ttf.canRead())
+        val doc0 = PDDocument()
+        val page = PDPage(PDRectangle.A4); doc0.addPage(page)
+        val font = PDType0Font.load(doc0, ttf)
+        PDPageContentStream(doc0, page).use { cs -> cs.beginText(); cs.setFont(font, 14f); cs.newLineAtOffset(60f, 500f); cs.showText("Price 100 USD"); cs.endText() }
+        reload(doc0).use { doc1 ->
+            val span = PdfTextEditor.spans(doc1, 0).single()
+            // The cut-down copy of the font has no E and no R.
+            val outcome = PdfTextEditor.apply(doc1, listOf(PdfTextEditor.unchanged(span).copy(text = "Price 100 EUR")))
+            assertEquals(1, outcome.applied)
+            reload(doc1).use { doc ->
+                assertTrue(text(doc), text(doc).contains("Price 100 EUR"))
+                val drawn = letters(doc).filter { it.first.isNotBlank() }
+                assertEquals("Price100EUR", drawn.joinToString("") { it.first })
+                for ((letter, _, name) in drawn) {
+                    if (letter == "E" || letter == "R") assertTrue("$letter in $name", name.startsWith("Helvetica"))
+                    else assertTrue("$letter in $name", name.startsWith("DejaVuSans"))
+                }
+            }
+        }
+    }
+
+    @Test fun kerningOfTheLettersKeptIsKept() {
+        val doc0 = PDDocument()
+        val page = PDPage(PDRectangle.A4); doc0.addPage(page)
+        PDPageContentStream(doc0, page).use { cs ->
+            cs.beginText(); cs.setFont(PDType1Font.HELVETICA, 20f); cs.newLineAtOffset(72f, 600f)
+            // A typesetter's kerning: A and V pulled together, T and o too.
+            cs.showTextWithPositioning(arrayOf<Any>("W", 60f, "AV", 80f, "E", -40f, "S To", 90f, "o"))
+            cs.endText()
+        }
+        reload(doc0).use { doc1 ->
+            val span = PdfTextEditor.spans(doc1, 0).single()
+            assertEquals("WAVES Too", span.text)
+            val before = letters(doc1)
+            // One letter in the middle changed: everything before and after it keeps its place against its neighbours.
+            PdfTextEditor.apply(doc1, listOf(PdfTextEditor.unchanged(span).copy(text = "WAVEZ Too")))
+            reload(doc1).use { doc ->
+                val after = letters(doc)
+                assertEquals("WAVEZ Too", after.joinToString("") { it.first })
+                fun gaps(list: List<Triple<String, Float, String>>, from: Int, to: Int) = (from until to).map { list[it + 1].second - list[it].second }
+                val kept = gaps(before, 0, 3) to gaps(before, 6, 8)
+                val now = gaps(after, 0, 3) to gaps(after, 6, 8)
+                for ((a, b) in kept.first.zip(now.first) + kept.second.zip(now.second)) assertEquals(a, b, 0.02f)
+                // The line still starts where it did.
+                assertEquals(before[0].second, after[0].second, 0.05f)
             }
         }
     }
