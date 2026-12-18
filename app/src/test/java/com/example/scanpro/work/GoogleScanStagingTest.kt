@@ -43,7 +43,7 @@ class GoogleScanStagingTest {
     @Test
     fun `all pages are copied into a session and handed to the worker with the folder and starting look`() {
         val root = File(temp.root, SESSION_ROOT)
-        val staged = GoogleScanStaging.stage(root, scannerPages(3), PageFilter.AUTO, PageAdjustments(enhance = true), "Receipts", copyFile)
+        val staged = GoogleScanStaging.stage(root, scannerPages(3), PageFilter.AUTO, PageAdjustments(enhance = true), "Receipts", copy = copyFile)
         val enqueued = mutableListOf<ImportRequest>()
 
         assertTrue(GoogleScanStaging.handOn(staged) { enqueued += it })
@@ -61,7 +61,7 @@ class GoogleScanStagingTest {
 
     @Test
     fun `no folder leaves the scan outside any folder`() {
-        val staged = GoogleScanStaging.stage(File(temp.root, SESSION_ROOT), scannerPages(1), PageFilter.AUTO, PageAdjustments(), null, copyFile)
+        val staged = GoogleScanStaging.stage(File(temp.root, SESSION_ROOT), scannerPages(1), PageFilter.AUTO, PageAdjustments(), null, copy = copyFile)
         assertNull(staged.request!!.getString(ImportScanWorker.KEY_FOLDER))
     }
 

@@ -32,6 +32,7 @@ import com.example.scanpro.core.ui.PromptQueue
 import com.example.scanpro.work.ImportScanWorker
 import com.example.scanpro.scanner.DiscardUndoHold
 import com.example.scanpro.work.GoogleScanStaging
+import com.example.scanpro.work.ImportRequest
 import com.example.scanpro.scanner.scannerSessionRoot
 import com.example.scanpro.data.copyStreamCapped
 import com.example.scanpro.core.text.outOfSpaceMessageRes
@@ -447,19 +448,43 @@ class AppViewModel @Inject constructor(
      */
     fun importScan(imageUris: List<Uri>, folder: String? = null) {
         if (imageUris.isEmpty()) return
-        viewModelScope.launch {
-            // Google's FULL mode has already cleaned the pages (shadows, stains, folds, its own filters), so they start as
-            // Original with Enhance off rather than being cleaned twice (owner, 2026-12-17); each page can still be changed
-            // in the review.
-            val look = com.example.scanpro.scanner.GOOGLE_PAGE_FILTER
-            val start = settings.newPageAdjustments().copy(enhance = false)
+        // Google's FULL mode has already cleaned the pages (shadows, stains, folds, its own filters), so they start as
+        // Original with Enhance off rather than being cleaned twice (owner, 2026-12-17); each page can still be changed
+        // in the review.
+        stageAndSave(
+            imageUris, { com.example.scanpro.scanner.GOOGLE_PAGE_FILTER }, { settings.newPageAdjustments().copy(enhance = false) },
+            folder, GoogleScanStaging.GOOGLE_PREFIX,
             // "Check pages before saving" = Never: the copy shows its progress too, as it does for the other settings (problem 12).
-            val staged = operations.keepAlive(context.getString(R.string.scan_importing_photos)) { withContext(Dispatchers.IO) {
-                GoogleScanStaging.stage(scannerSessionRoot(context), imageUris, look, start, folder) { uri, file ->
-                    copyStreamCapped(context.contentResolver.openInputStream(uri), file)
+            context.getString(R.string.scan_importing_photos)
+        )
+    }
+
+    /** Where [stageAndSave] hands the staged request on; the tests replace it, as WorkManager is not running there. */
+    internal var scanHandOff: (ImportRequest) -> Unit = { request -> ImportScanWorker.enqueue(context, request) }
+
+    /**
+     * Copies [imageUris] into a scanner session of the app's own (off the main thread, with a free-space check after each
+     * photo) and hands them to [ImportScanWorker] with [look] and the adjustments from [start], as camera scans are. The
+     * picker's and the sender's read grants end with the process, so before this a kill part-way through a large import
+     * lost everything; now the copies are in the session and a failed save keeps them under "Unsaved scans" with Retry.
+     */
+    private fun stageAndSave(
+        imageUris: List<Uri>,
+        look: suspend () -> PageFilter,
+        start: suspend () -> PageAdjustments,
+        folder: String?,
+        prefix: String,
+        progressLabel: String
+    ) {
+        viewModelScope.launch {
+            val filter = look()
+            val adjustments = start()
+            val staged = operations.keepAlive(progressLabel) { withContext(Dispatchers.IO) {
+                GoogleScanStaging.stage(scannerSessionRoot(context), imageUris, filter, adjustments, folder, prefix) { uri, file ->
+                    GoogleScanStaging.copyWithRoomCheck(context.contentResolver.openInputStream(uri), file)
                 }
             } }
-            val kept = GoogleScanStaging.handOn(staged) { request -> ImportScanWorker.enqueue(context, request) }
+            val kept = GoogleScanStaging.handOn(staged, scanHandOff)
             val failure = staged.failure ?: run {
                 if (kept) _scanSaveStarted.value = ScanSaveStart(staged.copied, staged.sessionDir.name)
                 return@launch
@@ -475,30 +500,24 @@ class AppViewModel @Inject constructor(
         }
     }
 
-    fun importImages(imageUris: List<Uri>) {
+    /**
+     * Photos picked from the gallery (or sent by another app and saved without the review), saved into [folder] (null for
+     * none). They are staged and saved by [ImportScanWorker] like camera scans (see [stageAndSave]); they start with the
+     * default filter and the Enhance setting camera pages get, not Original (owner's decision, 2026-12-16).
+     */
+    fun importImages(imageUris: List<Uri>, folder: String? = null) {
         if (imageUris.isEmpty()) return
         if (imageUris.size > MAX_IMPORT_IMAGES) {
             operations.showMessage(context.resources.getQuantityString(R.plurals.msg_import_images_limit, MAX_IMPORT_IMAGES, MAX_IMPORT_IMAGES))
             return
         }
-        // The finishing message is chosen inside: "Document saved", or how many photos could not be read (S2).
-        operations.enqueue(context.getString(R.string.msg_import_images_progress), null) {
-            // The look and Enhance camera pages start with (the default filter, else Document's own), not Original;
-            // each page can still be changed afterwards (owner's decision, 2026-12-16).
-            val look = settings.newPageFilter()
-            val start = settings.newPageAdjustments()
-            var skipped = 0
-            val doc = repository.importImages(
-                imageUris, settings.pdfQuality.first(), settings.autoTitle.first(),
-                filters = List(imageUris.size) { look }, adjustments = List(imageUris.size) { start },
-                onPagesSkipped = { skipped = it }
-            )
-            operations.showMessage(
-                if (skipped > 0) ImportScanWorker.skippedPhotosMessage(context, skipped) else context.getString(R.string.msg_document_saved)
-            )
-            operations.offerScanSaved(doc.id)
-            operations.requestOpenDocument(doc.id)
-        }
+        // The look and Enhance camera pages start with (the default filter, else Document's own), not Original;
+        // each page can still be changed afterwards.
+        stageAndSave(
+            imageUris, { settings.newPageFilter() }, { settings.newPageAdjustments() },
+            folder, GoogleScanStaging.GALLERY_PREFIX,
+            context.getString(R.string.msg_import_images_progress)
+        )
     }
 
     /** A protected PDF waiting for its password; the shell shows a prompt for it. */

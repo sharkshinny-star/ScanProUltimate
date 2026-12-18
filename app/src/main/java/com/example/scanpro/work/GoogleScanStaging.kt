@@ -1,6 +1,8 @@
 package com.example.scanpro.work
 
 import android.net.Uri
+import com.example.scanpro.core.util.StorageSpace
+import com.example.scanpro.data.copyStreamCapped
 import com.example.scanpro.model.PageAdjustments
 import com.example.scanpro.model.PageFilter
 import com.example.scanpro.model.ScanMode
@@ -15,6 +17,20 @@ import kotlinx.coroutines.CancellationException
  * files in the operation queue, and an error there left nothing to retry.
  */
 internal object GoogleScanStaging {
+    const val GOOGLE_PREFIX = "google_"
+    const val GALLERY_PREFIX = "gallery_"
+
+    /**
+     * Copies one picked photo to [file] (capped in size, see [copyStreamCapped]) and then checks that the phone still has
+     * room for the document made from it: the copy again and its PDF page, as the other imports ask for (R170). A full phone
+     * throws the plain "not enough free space" error; the pages copied before stay and are kept under "Unsaved scans".
+     */
+    fun copyWithRoomCheck(input: java.io.InputStream?, file: File) {
+        StorageSpace.requireFree(file.parentFile, 0L)
+        copyStreamCapped(input, file)
+        StorageSpace.requireFree(file.parentFile, StorageSpace.importNeed(file.length()))
+    }
+
     /** What [stage] did: the request for the pages it copied, and the first error when a page could not be copied. */
     data class Staged(val sessionDir: File, val request: ImportRequest?, val copied: Int, val failure: Throwable?)
 
@@ -29,9 +45,11 @@ internal object GoogleScanStaging {
         filter: PageFilter,
         adjustments: PageAdjustments,
         folder: String?,
+        /** Names the session folder ([GOOGLE_PREFIX] or [GALLERY_PREFIX]), so a folder says where its pages came from. */
+        prefix: String = GOOGLE_PREFIX,
         copy: (Uri, File) -> Unit,
     ): Staged {
-        val session = File(sessionRoot, "google_" + UUID.randomUUID())
+        val session = File(sessionRoot, prefix + UUID.randomUUID())
         if (!session.mkdirs()) return Staged(session, null, 0, IllegalStateException("Could not create ${session.name}"))
         val copied = mutableListOf<Uri>()
         var failure: Throwable? = null
