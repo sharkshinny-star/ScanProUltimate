@@ -66,6 +66,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -159,6 +160,34 @@ internal fun AnnotateTool.kind(): Kind? = when (this) {
  * chosen. With [stylusOnly], a finger does not draw: it acts as Select (taps pick an annotation, drags pan and zoom),
  * except to place a note, which is a tap and not a stroke.
  */
+/**
+ * The pressed pointers of an event that count for a gesture that began with a pointer of [downType] (m-b): with
+ * [stylusOnly] on and the gesture begun with the pen (or its eraser end), touches (a resting palm) are left out, so they
+ * neither turn the stroke into a pinch nor stand in for the pen. Otherwise all of them count.
+ */
+internal fun <T> annotateCountedPointers(stylusOnly: Boolean, downType: PointerType, pressed: List<T>, typeOf: (T) -> PointerType): List<T> {
+    fun pen(type: PointerType) = type == PointerType.Stylus || type == PointerType.Eraser
+    return if (stylusOnly && pen(downType)) pressed.filter { pen(typeOf(it)) } else pressed
+}
+
+/**
+ * The strokes the eraser has crossed after the trail [trail] (x, y pairs) grew from [from] floats (m-e): [fading] plus
+ * those the new part touches, tested from the last point before it, so a long erase costs no more per move than a short
+ * one. The same strokes as testing the whole trail, as a stroke is crossed by the trail when one of its parts crosses it.
+ */
+internal fun annotateEraseStep(
+    fading: List<PageAnnotation>,
+    trail: List<Float>,
+    from: Int,
+    inkTouched: (List<Float>) -> List<PageAnnotation>
+): List<PageAnnotation> {
+    val start = (from - 2).coerceAtLeast(0)
+    if (trail.size - start < 2) return fading
+    val hit = inkTouched(trail.subList(start, trail.size).toList())
+    val fresh = hit.filter { it !in fading }
+    return if (fresh.isEmpty()) fading else fading + fresh
+}
+
 internal fun annotateEffectiveTool(tool: AnnotateTool, type: PointerType, stylusOnly: Boolean): AnnotateTool = when {
     type == PointerType.Eraser -> AnnotateTool.ERASER
     stylusOnly && type == PointerType.Touch && tool != AnnotateTool.NOTE -> AnnotateTool.SELECT
@@ -256,13 +285,18 @@ internal fun AnnotatePdfEditor(
     LaunchedEffect(page) { host?.onPage(page) }
     // The file's own annotations that are moved, changed, deleted or being moved are painted out of the page picture.
     val hidden = state.hiddenSources(page)
-    val rendered by produceState<Pair<Int, Bitmap?>?>(null, pageImages, page, hidden) {
+    // The page, its picture, and whether the picture is a patched copy made here (true) or the renderer's own.
+    val rendered by produceState<Triple<Int, Bitmap?, Boolean>?>(null, pageImages, page, hidden) {
         value = pageImages?.let { source ->
             val base = runCatching { source.render(page, 1100) }.getOrNull()
             val clean = if (base != null && hidden.isNotEmpty()) viewModel.withoutAnnotations(page, base, hidden) else null
-            page to (clean ?: base)
+            Triple(page, clean ?: base, clean != null)
         }
     }
+    // The patched copy (a full page, about 7 MB at 1100 px) is this screen's own: freed once a newer picture has
+    // replaced it, rather than left to the garbage collector (m-e). The renderer's own pictures are left alone.
+    val patched = rendered?.takeIf { it.third }?.second
+    DisposableEffect(patched) { onDispose { patched?.recycle() } }
     val bitmap = rendered?.takeIf { it.first == page }?.second
 
     var askDiscard by rememberSaveable { mutableStateOf(false) }
@@ -703,7 +737,8 @@ private fun AnnotatePage(
         var drawTool by remember(page) { mutableStateOf(state.tool) }
         var dragPreview by remember(page) { mutableStateOf<PageAnnotation?>(null) }
         // What the eraser is crossing, shown fading until the finger lifts.
-        var eraseTrail by remember(page) { mutableStateOf<List<Float>>(emptyList()) }
+        // Appended to, not copied, on each move (m-e); only the newest part is tested against the strokes.
+        val eraseTrail = remember(page) { mutableStateListOf<Float>() }
         var fading by remember(page) { mutableStateOf<List<PageAnnotation>>(emptyList()) }
         val layouts = remember { TextLayouts() }
         val tool = state.tool
@@ -740,7 +775,7 @@ private fun AnnotatePage(
                         var pinched = false
                         var moved = false
                         draft.clear(); live.reset()
-                        eraseTrail = emptyList(); fading = emptyList()
+                        eraseTrail.clear(); fading = emptyList()
                         fun sample(n: Offset) {
                             draft += n.x; draft += n.y
                             if (acting == AnnotateTool.PEN) live.add(n.x.coerceIn(0f, 1f), n.y.coerceIn(0f, 1f))
@@ -769,11 +804,13 @@ private fun AnnotatePage(
                         beforeSlop += startNorm
                         while (true) {
                             val event = awaitPointerEvent()
-                            val pressed = event.changes.filter { it.pressed }
+                            // With stylus-only on, a palm resting on the screen while the pen draws neither pinches nor
+                            // takes over the stroke (m-b).
+                            val pressed = annotateCountedPointers(state.stylusOnly, down.type, event.changes.filter { it.pressed }) { it.type }
                             if (pressed.isEmpty()) break
                             if (pressed.size >= 2) {
                                 pinched = true
-                                draft.clear(); live.reset(); dragPreview = null; eraseTrail = emptyList(); fading = emptyList()
+                                draft.clear(); live.reset(); dragPreview = null; eraseTrail.clear(); fading = emptyList()
                                 // About the fingers (B10): the point of the page under the pinch stays under it.
                                 val centroid = event.calculateCentroid()
                                 val newZoom = (zoom * event.calculateZoom()).coerceIn(1f, MAX_ZOOM)
@@ -790,15 +827,16 @@ private fun AnnotatePage(
                             if (!moved && (change.position - start).getDistance() > viewConfiguration.touchSlop) {
                                 moved = true
                                 if (drawing) beforeSlop.forEach(::sample)
-                                if (erasing) eraseTrail = beforeSlop.flatMap { listOf(it.x, it.y) }
+                                if (erasing) { eraseTrail.clear(); beforeSlop.forEach { eraseTrail += it.x; eraseTrail += it.y } }
                                 beforeSlop.clear()
                             }
                             if (moved) {
                                 when {
                                     drawing -> samples.forEach { sample(norm(it)) }
                                     erasing -> {
-                                        eraseTrail = eraseTrail + samples.flatMap { val n = norm(it); listOf(n.x, n.y) }
-                                        fading = inkTouched(eraseTrail)
+                                        val from = eraseTrail.size
+                                        samples.forEach { val n = norm(it); eraseTrail += n.x; eraseTrail += n.y }
+                                        fading = annotateEraseStep(fading, eraseTrail, from, inkTouched)
                                     }
                                     selection != null && (grabbed >= 0 || moving) -> {
                                         val n = norm(change.position)
@@ -816,10 +854,10 @@ private fun AnnotatePage(
                             last = change.position
                         }
                         val path = draft.toList()
-                        val trail = eraseTrail
+                        val trail = eraseTrail.toList()
                         val preview = dragPreview
                         draft.clear(); live.reset()
-                        dragPreview = null; eraseTrail = emptyList(); fading = emptyList()
+                        dragPreview = null; eraseTrail.clear(); fading = emptyList()
                         if (pinched) return@awaitEachGesture
                         if (!moved) {
                             if (startNorm.x in 0f..1f && startNorm.y in 0f..1f) onTap(startNorm.x, startNorm.y, acting)
@@ -889,10 +927,12 @@ private fun AnnotatePage(
             // The stroke or drag being drawn, as it will be saved (the pen: as smoothed so far).
             if (draft.size >= 4 && drawTool != AnnotateTool.SELECT && drawTool != AnnotateTool.NOTE && drawTool != AnnotateTool.ERASER) {
                 if (drawTool == AnnotateTool.PEN) {
-                    val pv = live.preview()
-                    if (pv.size >= 4) {
+                    // The live buffer itself, not a copy of it (m-e): only its tail changed since the last frame.
+                    val count = live.previewPoints()
+                    val pv = live.points
+                    if (count >= 4) {
                         val path = Path()
-                        for (i in 0 until pv.size / 2) {
+                        for (i in 0 until count / 2) {
                             val x = o.x + pv[i * 2].coerceIn(0f, 1f) * w
                             val y = o.y + pv[i * 2 + 1].coerceIn(0f, 1f) * h
                             if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)

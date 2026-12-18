@@ -93,7 +93,8 @@ object InkSmoothing {
         fun x(i: Int) = if (i < 0) 2f * px[0] - px[1] else if (i >= n) 2f * px[n - 1] - px[n - 2] else px[i]
         fun y(i: Int) = if (i < 0) 2f * py[0] - py[1] else if (i >= n) 2f * py[n - 1] - py[n - 2] else py[i]
         ox += px[0]; oy += py[0]
-        for (i in 0 until n - 1) appendSegment(x(i - 1), y(i - 1), x(i), y(i), x(i + 1), y(i + 1), x(i + 2), y(i + 2), ox, oy)
+        val emit = Emit { ex, ey -> ox += ex; oy += ey }
+        for (i in 0 until n - 1) appendSegment(x(i - 1), y(i - 1), x(i), y(i), x(i + 1), y(i + 1), x(i + 2), y(i + 2), emit)
         return ox.toFloatArray() to oy.toFloatArray()
     }
 
@@ -102,9 +103,12 @@ object InkSmoothing {
      * and 3 are the neighbours that shape it. The one place the curve is computed, so the live preview and the saved
      * stroke are the same curve.
      */
+    /** Where [appendSegment] puts each point of the curve. */
+    private fun interface Emit { fun put(x: Float, y: Float) }
+
     private fun appendSegment(
         x0: Float, y0: Float, x1: Float, y1: Float, x2: Float, y2: Float, x3: Float, y3: Float,
-        ox: MutableList<Float>, oy: MutableList<Float>
+        emit: Emit
     ) {
         val t0 = 0f
         val t1 = t0 + sqrt(hypot(x1 - x0, y1 - y0)).coerceAtLeast(1e-3f)
@@ -120,9 +124,9 @@ object InkSmoothing {
             val a3x = lerp(x2, x3, t2, t3); val a3y = lerp(y2, y3, t2, t3)
             val b1x = lerp(a1x, a2x, t0, t2); val b1y = lerp(a1y, a2y, t0, t2)
             val b2x = lerp(a2x, a3x, t1, t3); val b2y = lerp(a2y, a3y, t1, t3)
-            ox += lerp(b1x, b2x, t1, t2); oy += lerp(b1y, b2y, t1, t2)
+            emit.put(lerp(b1x, b2x, t1, t2), lerp(b1y, b2y, t1, t2))
         }
-        ox += x2; oy += y2
+        emit.put(x2, y2)
     }
 
     /** The smoothed curve through [points] before it is thinned, as x, y shares; for comparing with [Live] in tests. */
@@ -147,15 +151,21 @@ object InkSmoothing {
      * Not thread-safe: fed and read on the main thread, one stroke at a time; [reset] between strokes.
      */
     class Live(private val pageWidthPt: Float, private val pageHeightPt: Float) {
-        private val keptX = ArrayList<Float>()
-        private val keptY = ArrayList<Float>()
-        private val curveX = ArrayList<Float>()
-        private val curveY = ArrayList<Float>()
+        // The kept samples, in points; grown by doubling, never copied per frame (m-e).
+        private var keptX = FloatArray(64)
+        private var keptY = FloatArray(64)
+        private var kept = 0
+        // The preview as x, y shares of the page: [finishedLength] floats of finished curve, then the tail last worked out.
+        private var out = FloatArray(256)
+        private var finishedLength = 0
+        private var length = 0
         private var finished = 0
         private var rawX = 0f
         private var rawY = 0f
         private var firstX = 0f
         private var firstY = 0f
+        private val toFinished = Emit { x, y -> finishedLength = put(finishedLength, x, y) }
+        private val toTail = Emit { x, y -> length = put(length, x, y) }
 
         /** How many samples have been added; the editor feeds the ones it has not yet given. */
         var samples = 0
@@ -165,9 +175,26 @@ object InkSmoothing {
         internal var segmentsComputed = 0
             private set
 
+        /** Floats the last [previewPoints] wrote; for tests that a frame does not copy the whole stroke (m-e). */
+        internal var lastWritten = 0
+            private set
+
+        /**
+         * The buffer [previewPoints] fills: x, y shares of the page, valid up to the length it returns. Read it after the
+         * call (it may be replaced when the stroke grows) and do not keep it.
+         */
+        val points: FloatArray get() = out
+
         fun reset() {
-            keptX.clear(); keptY.clear(); curveX.clear(); curveY.clear()
-            finished = 0; samples = 0
+            kept = 0; finishedLength = 0; length = 0; finished = 0; samples = 0; lastWritten = 0
+        }
+
+        /** Puts the point ([x], [y]) in points as a share of the page at [at]; returns the length after it. */
+        private fun put(at: Int, x: Float, y: Float): Int {
+            if (at + 2 > out.size) out = out.copyOf(maxOf(out.size * 2, at + 2))
+            out[at] = x / pageWidthPt
+            out[at + 1] = y / pageHeightPt
+            return at + 2
         }
 
         /** Adds the sample ([nx], [ny]) as shares of the page. */
@@ -177,57 +204,65 @@ object InkSmoothing {
             if (samples == 0) { firstX = nx; firstY = ny }
             samples++
             rawX = x; rawY = y
-            if (keptX.isEmpty() || hypot(x - keptX.last(), y - keptY.last()) >= MIN_STEP_PT) { keptX += x; keptY += y }
+            if (kept == 0 || hypot(x - keptX[kept - 1], y - keptY[kept - 1]) >= MIN_STEP_PT) {
+                if (kept == keptX.size) { keptX = keptX.copyOf(kept * 2); keptY = keptY.copyOf(kept * 2) }
+                keptX[kept] = x; keptY[kept] = y; kept++
+            }
             // Segment i needs kept samples i - 1 to i + 2; the last kept sample may still be replaced by the newest one,
             // so a segment is final when it needs only the ones before that.
-            while (finished <= keptX.size - 4) {
-                if (curveX.isEmpty()) { curveX += keptX[0]; curveY += keptY[0] }
+            while (finished <= kept - 4) {
+                if (finishedLength == 0) toFinished.put(keptX[0], keptY[0])
                 val i = finished
-                fun px(k: Int) = if (k < 0) 2f * keptX[0] - keptX[1] else keptX[k]
-                fun py(k: Int) = if (k < 0) 2f * keptY[0] - keptY[1] else keptY[k]
-                appendSegment(px(i - 1), py(i - 1), keptX[i], keptY[i], keptX[i + 1], keptY[i + 1], keptX[i + 2], keptY[i + 2], curveX, curveY)
+                val bx = if (i - 1 < 0) 2f * keptX[0] - keptX[1] else keptX[i - 1]
+                val by = if (i - 1 < 0) 2f * keptY[0] - keptY[1] else keptY[i - 1]
+                appendSegment(bx, by, keptX[i], keptY[i], keptX[i + 1], keptY[i + 1], keptX[i + 2], keptY[i + 2], toFinished)
                 segmentsComputed++
                 finished++
             }
         }
 
         /**
-         * The stroke so far as x, y shares of the page, the first and newest samples exact. Fewer than three samples are
-         * returned as they are.
+         * Works out the stroke so far into [points] and returns how many floats of it are valid: the finished curve is
+         * kept from frame to frame and only the last few segments are written again, so a frame costs the same however
+         * long the stroke (m-e). The first and newest samples are exact; fewer than three samples are given as they are.
          */
-        fun preview(): FloatArray {
-            if (samples == 0) return FloatArray(0)
+        fun previewPoints(): Int {
+            if (samples == 0) { lastWritten = 0; return 0 }
             val lastX = rawX / pageWidthPt
             val lastY = rawY / pageHeightPt
-            if (samples < 3 || keptX.size < 2) {
-                return if (samples == 1) floatArrayOf(firstX, firstY) else floatArrayOf(firstX, firstY, lastX, lastY)
+            if (samples < 3 || kept < 2) {
+                // Nothing is finished yet (that takes four kept samples), so the start of the buffer is free.
+                if (out.size < 4) out = FloatArray(256)
+                out[0] = firstX; out[1] = firstY
+                if (samples == 1) { lastWritten = 2; return 2 }
+                out[2] = lastX; out[3] = lastY
+                lastWritten = 4
+                return 4
             }
             // The kept samples with the newest as the end, as the saved stroke treats its last sample.
-            val px = ArrayList<Float>(keptX)
-            val py = ArrayList<Float>(keptY)
-            if (rawX != px.last() || rawY != py.last()) {
-                if (hypot(rawX - px.last(), rawY - py.last()) < MIN_STEP_PT && px.size > 1) { px[px.size - 1] = rawX; py[py.size - 1] = rawY }
-                else { px += rawX; py += rawY }
+            var n = kept
+            var replaced = false
+            if (rawX != keptX[kept - 1] || rawY != keptY[kept - 1]) {
+                if (hypot(rawX - keptX[kept - 1], rawY - keptY[kept - 1]) < MIN_STEP_PT && kept > 1) replaced = true else n = kept + 1
             }
-            val n = px.size
-            val tx = ArrayList<Float>()
-            val ty = ArrayList<Float>()
-            fun x(k: Int) = if (k < 0) 2f * px[0] - px[1] else if (k >= n) 2f * px[n - 1] - px[n - 2] else px[k]
-            fun y(k: Int) = if (k < 0) 2f * py[0] - py[1] else if (k >= n) 2f * py[n - 1] - py[n - 2] else py[k]
+            fun px(k: Int) = if ((replaced && k == kept - 1) || k == kept) rawX else keptX[k]
+            fun py(k: Int) = if ((replaced && k == kept - 1) || k == kept) rawY else keptY[k]
+            fun x(k: Int) = if (k < 0) 2f * px(0) - px(1) else if (k >= n) 2f * px(n - 1) - px(n - 2) else px(k)
+            fun y(k: Int) = if (k < 0) 2f * py(0) - py(1) else if (k >= n) 2f * py(n - 1) - py(n - 2) else py(k)
+            length = finishedLength
+            if (finishedLength == 0) toTail.put(px(0), py(0))
             for (i in finished until n - 1) {
-                appendSegment(x(i - 1), y(i - 1), px[i], py[i], px[i + 1], py[i + 1], x(i + 2), y(i + 2), tx, ty)
+                appendSegment(x(i - 1), y(i - 1), px(i), py(i), px(i + 1), py(i + 1), x(i + 2), y(i + 2), toTail)
                 segmentsComputed++
             }
-            val lead = if (curveX.isEmpty()) 1 else 0
-            val out = FloatArray((lead + curveX.size + tx.size) * 2)
-            var o = 0
-            if (lead == 1) { out[o++] = px[0] / pageWidthPt; out[o++] = py[0] / pageHeightPt }
-            for (k in curveX.indices) { out[o++] = curveX[k] / pageWidthPt; out[o++] = curveY[k] / pageHeightPt }
-            for (k in tx.indices) { out[o++] = tx[k] / pageWidthPt; out[o++] = ty[k] / pageHeightPt }
             out[0] = firstX; out[1] = firstY
-            out[o - 2] = lastX; out[o - 1] = lastY
-            return out
+            out[length - 2] = lastX; out[length - 1] = lastY
+            lastWritten = length - finishedLength
+            return length
         }
+
+        /** The stroke so far as x, y shares of the page (a copy of [points]); see [previewPoints]. */
+        fun preview(): FloatArray = previewPoints().let { out.copyOf(it) }
     }
 
     /** Indexes kept by Ramer-Douglas-Peucker at [tolerance] points; the first and last always. */

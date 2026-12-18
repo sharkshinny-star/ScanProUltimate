@@ -179,6 +179,24 @@ class InkSmoothingTest {
     }
 
     @Test
+    fun aFrameWritesOnlyTheTailNotTheWholeStroke() {
+        // m-e: the preview copied every kept sample (boxed) and the whole curve on each frame.
+        val raw = shares(wobble(4000))
+        val live = InkSmoothing.Live(w, h)
+        var worst = 0
+        var length = 0
+        for (i in 0 until 4000) {
+            live.add(raw[i * 2], raw[i * 2 + 1])
+            length = live.previewPoints()
+            worst = maxOf(worst, live.lastWritten)
+        }
+        assertTrue("the stroke is long: $length floats", length > 4000)
+        assertTrue("worst frame wrote $worst floats", worst <= 200)
+        // The buffer and the copy agree.
+        assertEquals(live.points.copyOf(length).toList(), live.preview().toList())
+    }
+
+    @Test
     fun aLivePreviewKeepsTheFirstAndNewestSamplesExactAndResets() {
         val raw = shares(wobble(30))
         val live = InkSmoothing.Live(w, h)
