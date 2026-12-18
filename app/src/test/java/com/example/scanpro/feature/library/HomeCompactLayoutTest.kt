@@ -30,6 +30,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import com.example.scanpro.model.ScanMode
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -133,11 +134,13 @@ abstract class HomeCompactLayoutBase {
 
     @Test fun startButtonAndPillsLeaveTheScanGlyphClear() {
         show(withDocs)
-        // The glyph and its moving beam are drawn, not nodes (owner, 2026-12-18: the button covered them).
+        // The glyph and its moving beam are a real layout element at the end of the pill row (tagged), so nothing can cover it.
+        val glyphNode = rule.onNodeWithTag(HOME_HERO_GLYPH_TAG, useUnmergedTree = true).fetchSemanticsNode()
+        val glyph = androidx.compose.ui.geometry.Rect(glyphNode.positionInRoot, androidx.compose.ui.geometry.Size(glyphNode.size.width.toFloat(), glyphNode.size.height.toFloat()))
         val card = rule.onNodeWithTag(HOME_HERO_TAG).fetchSemanticsNode()
-        val glyph = heroGlyphRect(card.size.width.toFloat(), card.size.height.toFloat(), compact = true, pills = true, density = px)
-            .translate(card.positionInRoot)
-        val labels = listOf(R.string.lib_hero_start_scanning, R.string.scan_qr_code)
+        assertTrue("the glyph's slot is bounded: ${glyph.size}", glyph.height / px in 40f..60f && glyph.width > 0f)
+        assertTrue("the glyph is inside the card", glyph.right <= card.positionInRoot.x + card.size.width + 0.5f && glyph.bottom <= card.positionInRoot.y + card.size.height + 0.5f)
+        val labels = listOf(R.string.lib_hero_start_scanning, R.string.scan_qr_code, ScanMode.ID_CARD.labelRes, ScanMode.BOOK.labelRes)
         labels.forEach { id ->
             val node = rule.onNodeWithText(text(id), useUnmergedTree = true).fetchSemanticsNode()
             val box = androidx.compose.ui.geometry.Rect(node.positionInRoot, androidx.compose.ui.geometry.Size(node.size.width.toFloat(), node.size.height.toFloat()))

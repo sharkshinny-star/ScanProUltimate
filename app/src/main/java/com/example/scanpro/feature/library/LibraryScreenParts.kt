@@ -73,6 +73,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -701,44 +702,12 @@ private fun ScanHeroCard(
                             center = Offset(size.width * 0.1f, 0f)
                         )
                     }
-                    // The brand glyph, faint and whole: in the right third of the full card; in the compact one in the
-                    // bottom-right corner, beside the mode pills, where the Start scanning button no longer covers it
-                    // (owner, 2026-12-18).
-                    val area = heroGlyphRect(size.width, size.height, compact, onQuickScan != null, density)
-                    val glyph = area.width
-                    val left = area.left
-                    val top = area.top
-                    translate(left = left, top = top) {
-                        drawScanGlyph(
-                            glyph,
-                            // A light page in dark too: drawn in the dark page colour it nearly disappeared (audit D3).
-                            paper = if (isDark) Color.White.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.16f),
-                            ink = if (isDark) brand.scanLine.copy(alpha = 0.25f) else Color.White.copy(alpha = 0.22f),
-                            // With motion the moving beam below replaces the glyph's fixed line.
-                            line = if (motion) Color.Transparent else brand.scanLine.copy(alpha = 0.85f),
-                            bracket = if (isDark) brand.scanLine.copy(alpha = 0.30f) else Color.White.copy(alpha = 0.28f)
-                        )
-                    }
-                    if (motion) {
-                        val u = glyph / 108f
-                        val y = top + (30f + 48f * beam.value) * u
-                        // A soft wake behind the beam, then the beam itself across the page.
-                        drawRect(
-                            Brush.verticalGradient(
-                                listOf(Color.Transparent, brand.scanLine.copy(alpha = 0.28f)),
-                                startY = y - 14f * u,
-                                endY = y
-                            ),
-                            topLeft = Offset(left + 30f * u, y - 14f * u),
-                            size = androidx.compose.ui.geometry.Size(48f * u, 14f * u)
-                        )
-                        drawLine(
-                            brand.scanLine.copy(alpha = 0.9f),
-                            Offset(left + 24f * u, y),
-                            Offset(left + 84f * u, y),
-                            strokeWidth = 5f * u,
-                            cap = StrokeCap.Round
-                        )
+                    // The brand glyph, faint and whole, in the right third of the full card. The compact card with pills has
+                    // no glyph drawn here: it is the last item of the pill row (a real layout element, so the pills wrap
+                    // around it and nothing can cover it; owner, 2026-12-18).
+                    if (!(compact && onQuickScan != null)) {
+                        val area = heroGlyphRect(size.width, size.height, onQuickScan != null, density)
+                        drawHeroGlyph(area.left, area.top, area.width, isDark, brand, motion, beam.value)
                     }
                 }
             }
@@ -818,8 +787,7 @@ private fun ScanHeroCard(
             FlowRow(
                 Modifier
                     .fillMaxWidth()
-                    // The compact card's glyph sits at the end of this row: the pills wrap before it.
-                    .padding(start = if (compact) 12.dp else 16.dp, end = if (compact) 84.dp else 16.dp),
+                    .padding(start = if (compact) 12.dp else 16.dp, end = if (compact) 12.dp else 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
@@ -855,6 +823,22 @@ private fun ScanHeroCard(
                             .wrapContentHeight(Alignment.CenterVertically)
                     )
                 }
+                if (compact) {
+                    // The scan glyph and its beam, the last item of the row: it takes what is left of the last line and keeps
+                    // to its end, so the pills wrap before it instead of a fixed strip being kept free for it. It has no
+                    // minimum width, so it never pushes a line of pills onto another (Tamil, whose pills fill the line, would
+                    // grow the card by a row); it is drawn as large as the space allows, up to HERO_GLYPH_SIZE.
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .heightIn(min = HERO_GLYPH_SIZE)
+                            .testTag(HOME_HERO_GLYPH_TAG)
+                            .drawBehind {
+                                val side = minOf(size.width, size.height, HERO_GLYPH_SIZE.toPx())
+                                if (side >= HERO_GLYPH_MIN_SIZE.toPx()) drawHeroGlyph(size.width - side, (size.height - side) / 2f, side, isDark, brand, motion, beam.value)
+                            }
+                    )
+            }
             }
         }
       }
@@ -976,19 +960,60 @@ internal const val HERO_TEXT_WIDTH = 0.70f
 
 const val HOME_HERO_TAG = "home_hero"
 
+/** The scan glyph of the compact hero card, in the pill row; small enough not to make that row taller than its pills. */
+internal val HERO_GLYPH_SIZE = 48.dp
+
+/** Below this width the glyph is left out rather than drawn as a speck. */
+private val HERO_GLYPH_MIN_SIZE = 20.dp
+
+const val HOME_HERO_GLYPH_TAG = "home_hero_glyph"
+
 /**
- * Where the hero card draws its scan glyph and beam, in the card's pixels. The full card keeps it in the right third,
- * beside the text column ([HERO_TEXT_WIDTH]); the compact card puts a smaller one in the bottom-right corner, level with
- * the mode pills, because its headline and button take the whole top row.
+ * Where the full hero card draws its scan glyph and beam, in the card's pixels: the right third, beside the text column
+ * ([HERO_TEXT_WIDTH]). The compact card has the glyph as a layout element at the end of its pill row instead.
  */
-internal fun heroGlyphRect(width: Float, height: Float, compact: Boolean, pills: Boolean, density: Float): androidx.compose.ui.geometry.Rect {
+internal fun heroGlyphRect(width: Float, height: Float, pills: Boolean, density: Float): androidx.compose.ui.geometry.Rect {
     val margin = 8f * density
-    if (compact && pills) {
-        val glyph = minOf(64f * density, width * 0.2f)
-        return androidx.compose.ui.geometry.Rect(width - glyph - margin, height - glyph - margin / 2f, width - margin, height - margin / 2f)
-    }
     val glyphArea = height - if (pills) 48f * density else 0f
     val glyph = minOf(glyphArea * 0.90f, width * 0.28f)
     val top = (glyphArea - glyph) / 2f
     return androidx.compose.ui.geometry.Rect(width - glyph - margin, top, width - margin, top + glyph)
+}
+
+/** The brand glyph, faint and whole, with the scan beam sweeping down it when [motion] is on; [glyph] is its side in pixels. */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawHeroGlyph(
+    left: Float, top: Float, glyph: Float, isDark: Boolean, brand: com.example.scanpro.core.designsystem.ScanProColors, motion: Boolean, beam: Float
+) {
+    translate(left = left, top = top) {
+        drawScanGlyph(
+            glyph,
+            // A light page in dark too: drawn in the dark page colour it nearly disappeared (audit D3).
+            paper = if (isDark) Color.White.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.16f),
+            ink = if (isDark) brand.scanLine.copy(alpha = 0.25f) else Color.White.copy(alpha = 0.22f),
+            // With motion the moving beam below replaces the glyph's fixed line.
+            line = if (motion) Color.Transparent else brand.scanLine.copy(alpha = 0.85f),
+            bracket = if (isDark) brand.scanLine.copy(alpha = 0.30f) else Color.White.copy(alpha = 0.28f)
+        )
+    }
+    if (motion) {
+        val u = glyph / 108f
+        val y = top + (30f + 48f * beam) * u
+        // A soft wake behind the beam, then the beam itself across the page.
+        drawRect(
+            Brush.verticalGradient(
+                listOf(Color.Transparent, brand.scanLine.copy(alpha = 0.28f)),
+                startY = y - 14f * u,
+                endY = y
+            ),
+            topLeft = Offset(left + 30f * u, y - 14f * u),
+            size = androidx.compose.ui.geometry.Size(48f * u, 14f * u)
+        )
+        drawLine(
+            brand.scanLine.copy(alpha = 0.9f),
+            Offset(left + 24f * u, y),
+            Offset(left + 84f * u, y),
+            strokeWidth = 5f * u,
+            cap = StrokeCap.Round
+        )
+    }
 }
