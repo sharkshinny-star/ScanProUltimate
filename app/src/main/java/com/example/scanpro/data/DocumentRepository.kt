@@ -134,7 +134,7 @@ class DocumentRepository @Inject constructor(
         quality: PdfQuality,
         autoTitle: Boolean,
         mode: ScanMode = ScanMode.DOCUMENT,
-        crops: List<CropQuad> = emptyList(),
+        crops: List<CropQuad?> = emptyList(),
         filters: List<PageFilter> = emptyList(),
         adjustments: List<PageAdjustments?> = emptyList(),
         title: String? = null,

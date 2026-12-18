@@ -11,6 +11,11 @@ import com.example.scanpro.scanner.SESSION_PENDING_IMPORT
 import com.example.scanpro.scanner.ScanSessionClaims
 import com.example.scanpro.scanner.scannerSessionRoot
 import com.example.scanpro.scanner.sessionPhotos
+import com.example.scanpro.scanner.SessionReviewState
+import com.example.scanpro.scanner.readSessionReviewState
+import com.example.scanpro.data.JsonCodec
+import com.example.scanpro.model.CropQuad
+import com.example.scanpro.model.defaultFilter
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import javax.inject.Inject
@@ -104,7 +109,8 @@ class KeptScanStore @Inject constructor(@ApplicationContext private val context:
                         id = session.name,
                         photos = photos,
                         mode = request?.getString(ImportScanWorker.KEY_MODE)
-                            ?.let { runCatching { ScanMode.valueOf(it) }.getOrNull() } ?: ScanMode.DOCUMENT,
+                            ?.let { runCatching { ScanMode.valueOf(it) }.getOrNull() }
+                            ?: (if (request == null) readSessionReviewState(session)?.mode else null) ?: ScanMode.DOCUMENT,
                         keptAt = session.lastModified(),
                         failure = File(session, SESSION_IMPORT_FAILED).takeIf { it.isFile }
                             ?.let { runCatching { AppStrings.fromStorable(it.readText().trim()) }.getOrNull() }?.trim()?.takeIf { it.isNotEmpty() },
@@ -126,6 +132,10 @@ class KeptScanStore @Inject constructor(@ApplicationContext private val context:
                 uri?.let(::fileOf)?.let { f -> f.takeIf { isPhotoIn(session, it) } ?: File(session, f.name).takeIf { isPhotoIn(session, it) } }
             }
             val keep = resolved?.indices?.filter { resolved[it] != null }.orEmpty()
+            if (request == null) {
+                // Never handed to the saving work (Not finished): the review edits kept beside the photos, when there are any.
+                readSessionReviewState(session)?.let { return reviewedInput(it, photos) }
+            }
             if (request == null || recorded == null || keep.isEmpty()) {
                 // Nothing usable recorded: save the photos that are there, in the recorded mode if known.
                 return ImportRequest.Builder()
@@ -152,6 +162,34 @@ class KeptScanStore @Inject constructor(@ApplicationContext private val context:
                 .putStringArray(ImportScanWorker.KEY_CROPS, crops.pick())
                 .putStringArray(ImportScanWorker.KEY_FILTERS, filters.pick())
                 .putStringArray(ImportScanWorker.KEY_ADJUSTMENTS, adjustments.pick())
+                .build()
+        }
+
+        /**
+         * Save now of a scan that was never handed to the saving work, from the review edits kept in its session folder
+         * (R332): each photo's outline, look and adjustments, the typed name and folder and the scan mode. A photo with
+         * no outline recorded is outlined by the importer, as with no record at all, except pages that are cut out
+         * already (a composed ID card, the halves of a book spread), which are kept whole.
+         */
+        internal fun reviewedInput(review: SessionReviewState, photos: List<File>): ImportRequest {
+            val mode = review.mode ?: ScanMode.DOCUMENT
+            val pages = photos.map { review.pages[it.name] }
+            val cutOut = setOfNotNull(review.idComposite) + review.bookHalves
+            val crops = photos.mapIndexed { i, photo ->
+                (pages[i]?.quad ?: CropQuad.DEFAULT.takeIf { photo.name in cutOut })?.let(JsonCodec::encodeCrop) ?: ""
+            }
+            val filters = pages.map { (it?.filter ?: review.sessionFilter ?: review.fallbackFilter ?: mode.defaultFilter).name }
+            val adjustments = pages.map { page -> (page?.adjustments ?: review.fallbackAdjustments)?.let(JsonCodec::encodeAdjustments) ?: "" }
+            return ImportRequest.Builder()
+                .putStringArray(ImportScanWorker.KEY_URIS, photos.map<File, String?> { "file://${it.absolutePath}" }.toTypedArray())
+                .putString(ImportScanWorker.KEY_MODE, mode.name)
+                .putStringArray(ImportScanWorker.KEY_CROPS, crops.toTypedArray<String?>())
+                .putStringArray(ImportScanWorker.KEY_FILTERS, filters.toTypedArray<String?>())
+                .putStringArray(ImportScanWorker.KEY_ADJUSTMENTS, adjustments.toTypedArray<String?>())
+                .apply { review.name?.trim()?.takeIf { it.isNotEmpty() }?.let { putString(ImportScanWorker.KEY_TITLE, it) } }
+                .apply { review.folder?.trim()?.takeIf { it.isNotEmpty() }?.let { putString(ImportScanWorker.KEY_FOLDER, it) } }
+                // A blank outline is "not recorded": the importer finds that page's outline itself.
+                .apply { if (crops.any { it.isEmpty() }) putString(ImportScanWorker.KEY_DETECT_CROPS, "1") }
                 .build()
         }
 

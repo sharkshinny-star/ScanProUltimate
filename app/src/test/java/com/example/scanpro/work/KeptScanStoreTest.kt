@@ -1,7 +1,18 @@
 package com.example.scanpro.work
 
 import androidx.work.Data
+import com.example.scanpro.data.JsonCodec
+import com.example.scanpro.model.CropQuad
+import com.example.scanpro.model.NormalizedPoint
+import com.example.scanpro.model.PageAdjustments
+import com.example.scanpro.model.PageFilter
+import com.example.scanpro.model.PenInk
 import com.example.scanpro.model.ScanMode
+import com.example.scanpro.scanner.SessionPageReview
+import com.example.scanpro.scanner.SessionReviewState
+import com.example.scanpro.scanner.sessionPhotos
+import com.example.scanpro.scanner.writeSessionPageOrder
+import com.example.scanpro.scanner.writeSessionReviewState
 import com.example.scanpro.scanner.SESSION_IMPORT_FAILED
 import com.example.scanpro.scanner.SESSION_IMPORT_REQUEST
 import com.example.scanpro.scanner.SESSION_PENDING_IMPORT
@@ -204,5 +215,72 @@ class KeptScanStoreTest {
         val scan = KeptScanStore.collect(root, emptySet()).single()
         val input = KeptScanStore.retryInput(dir, scan.photos)
         assertEquals(2, input.getNullableStringArray(ImportScanWorker.KEY_URIS)!!.size)
+    }
+
+    @Test
+    fun `save now of a never-saved scan uses the review edits kept beside its photos`() {
+        val root = temp.newFolder("sessions")
+        val dir = session(root, "s", photos = 3, pending = false)
+        val quad = CropQuad(NormalizedPoint(0.1f, 0.1f), NormalizedPoint(0.9f, 0.1f), NormalizedPoint(0.9f, 0.9f), NormalizedPoint(0.1f, 0.9f))
+        val inked = PageAdjustments(contrast = 1.2f, penInk = PenInk.BLUE)
+        writeSessionPageOrder(dir, listOf("raw_2.jpg", "raw_0.jpg", "raw_1.jpg"))
+        writeSessionReviewState(dir, SessionReviewState(
+            pages = mapOf(
+                "raw_2.jpg" to SessionPageReview(quad, PageFilter.ORIGINAL, inked),
+                "raw_0.jpg" to SessionPageReview(filter = PageFilter.entries.last()),
+                "raw_1.jpg" to SessionPageReview(),
+            ),
+            mode = ScanMode.BOOK, name = "Lease", folder = "Bills", fallbackFilter = PageFilter.ORIGINAL,
+            fallbackAdjustments = PageAdjustments(enhance = true), bookHalves = listOf("raw_1.jpg"),
+        ))
+        val scan = KeptScanStore.collect(root, emptySet()).single()
+        assertEquals(ScanMode.BOOK, scan.mode)
+        val input = KeptScanStore.retryInput(dir, scan.photos)
+        assertEquals(listOf("raw_2.jpg", "raw_0.jpg", "raw_1.jpg"), input.getNullableStringArray(ImportScanWorker.KEY_URIS)!!.map { File(it!!).name })
+        assertEquals(ScanMode.BOOK.name, input.getString(ImportScanWorker.KEY_MODE))
+        assertEquals("Lease", input.getString(ImportScanWorker.KEY_TITLE))
+        assertEquals("Bills", input.getString(ImportScanWorker.KEY_FOLDER))
+        val crops = input.getNullableStringArray(ImportScanWorker.KEY_CROPS)!!
+        assertEquals(quad, JsonCodec.decodeCrop(crops[0]))
+        // raw_0 has no outline: the importer finds it; raw_1 is a book half, cut out already.
+        assertEquals("", crops[1])
+        assertEquals(CropQuad.DEFAULT, JsonCodec.decodeCrop(crops[2]))
+        assertEquals("1", input.getString(ImportScanWorker.KEY_DETECT_CROPS))
+        assertEquals(listOf(PageFilter.ORIGINAL.name, PageFilter.entries.last().name, PageFilter.ORIGINAL.name), input.getNullableStringArray(ImportScanWorker.KEY_FILTERS)!!.toList())
+        val adjustments = input.getNullableStringArray(ImportScanWorker.KEY_ADJUSTMENTS)!!.map { JsonCodec.decodeAdjustments(it) }
+        assertEquals(PenInk.BLUE, adjustments[0].penInk)
+        assertEquals(PageAdjustments(enhance = true), adjustments[1])
+        // What the worker reads: the blank entry keeps its place.
+        val read = ImportScanWorker.cropsOf(crops, detectCrops = true)
+        assertEquals(listOf(quad, null, CropQuad.DEFAULT), read)
+    }
+
+    @Test
+    fun `save now with every page outlined detects nothing`() {
+        val root = temp.newFolder("sessions")
+        val dir = session(root, "s", photos = 1, pending = false)
+        writeSessionReviewState(dir, SessionReviewState(pages = mapOf("raw_0.jpg" to SessionPageReview(quad = CropQuad.DEFAULT))))
+        val input = KeptScanStore.retryInput(dir, sessionPhotos(dir))
+        assertNull(input.getString(ImportScanWorker.KEY_DETECT_CROPS))
+        assertEquals(ScanMode.DOCUMENT.name, input.getString(ImportScanWorker.KEY_MODE))
+    }
+
+    @Test
+    fun `a recorded request wins over the review edits`() {
+        val root = temp.newFolder("sessions")
+        val dir = session(root, "s", photos = 1)
+        val photo = File(dir, "raw_0.jpg")
+        request(dir, listOf(photo), ScanMode.ID_CARD, listOf(""), listOf("ORIGINAL"))
+        writeSessionReviewState(dir, SessionReviewState(pages = mapOf("raw_0.jpg" to SessionPageReview()), mode = ScanMode.BOOK, name = "x"))
+        val input = KeptScanStore.retryInput(dir, listOf(photo))
+        assertEquals(ScanMode.ID_CARD.name, input.getString(ImportScanWorker.KEY_MODE))
+        assertNull(input.getString(ImportScanWorker.KEY_TITLE))
+        assertEquals(ScanMode.ID_CARD, KeptScanStore.collect(root, emptySet()).single().mode)
+    }
+
+    @Test
+    fun `without detection the worker reads outlines as before`() {
+        assertEquals(listOf(CropQuad.DEFAULT), ImportScanWorker.cropsOf(arrayOf(null, ""), detectCrops = false))
+        assertEquals(emptyList<CropQuad?>(), ImportScanWorker.cropsOf(null, detectCrops = true))
     }
 }

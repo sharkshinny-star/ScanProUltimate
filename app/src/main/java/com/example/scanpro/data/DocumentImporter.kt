@@ -92,7 +92,7 @@ internal class DocumentImporter(private val store: DocumentStore) {
         quality: PdfQuality,
         autoTitle: Boolean,
         mode: ScanMode = ScanMode.DOCUMENT,
-        crops: List<CropQuad> = emptyList(),
+        crops: List<CropQuad?> = emptyList(),
         filters: List<PageFilter> = emptyList(),
         /** The review screen's brightness, contrast and saturation for each page; null or missing keeps the page as is. */
         adjustments: List<PageAdjustments?> = emptyList(),
@@ -445,7 +445,7 @@ internal class DocumentImporter(private val store: DocumentStore) {
         quality: PdfQuality,
         autoTitle: Boolean,
         mode: ScanMode,
-        crops: List<CropQuad> = emptyList(),
+        crops: List<CropQuad?> = emptyList(),
         /** The look chosen for each page on the review screen; pages without one stay as photographed. */
         filters: List<PageFilter> = emptyList(),
         /** The review sliders for each page, when they were moved. */

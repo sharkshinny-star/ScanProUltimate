@@ -113,7 +113,10 @@ class ImportScanWorker @AssistedInject constructor(
             return Result.success()
         }
         val mode = runCatching { ScanMode.valueOf(inputData.getString(KEY_MODE).orEmpty()) }.getOrDefault(ScanMode.DOCUMENT)
-        val crops = inputData.getNullableStringArray(KEY_CROPS)?.filterNotNull()?.map(JsonCodec::decodeCrop).orEmpty()
+        val detectCrops = inputData.getString(KEY_DETECT_CROPS) == "1"
+        // With outline detection on, a blank entry keeps its place and means "find this page's outline" (Save now of a
+        // scan whose review outlined only some pages, R332); otherwise entries are read as before.
+        val crops = cropsOf(inputData.getNullableStringArray(KEY_CROPS), detectCrops)
         val filters = inputData.getNullableStringArray(KEY_FILTERS)?.filterNotNull()?.map { runCatching { PageFilter.valueOf(it) }.getOrDefault(PageFilter.ORIGINAL) }.orEmpty()
         // One entry per photo; an empty entry means the review sliders were left alone for that page.
         val adjustments: List<PageAdjustments?> = inputData.getNullableStringArray(KEY_ADJUSTMENTS)
@@ -151,7 +154,7 @@ class ImportScanWorker @AssistedInject constructor(
                     uris, settings.pdfQuality.first(), settings.autoTitle.first(), mode, crops, filters, adjustments,
                     title = inputData.getString(KEY_TITLE),
                     folder = inputData.getString(KEY_FOLDER),
-                    detectCrops = inputData.getString(KEY_DETECT_CROPS) == "1",
+                    detectCrops = detectCrops,
                     onPagesSkipped = { skippedPhotos = it },
                     // The sheet comes as soon as the pages and PDF are on disk; the text is read afterwards by [ScanTextWorker].
                     // Text scans need the words at once (they go to the clipboard), so those read first, as before.
@@ -248,6 +251,15 @@ class ImportScanWorker @AssistedInject constructor(
          */
         internal fun alreadySavedOutput(sessionDirs: List<File>): Data? =
             sessionDirs.firstNotNullOfOrNull { ImportDoneMarker.read(it) }?.let(::savedOutput)
+        /**
+         * The outlines in a request. With [detectCrops], a blank entry keeps its place as null ("find this page's
+         * outline"); without it, entries are read as before (a blank one is the whole photo, a missing one is skipped).
+         */
+        internal fun cropsOf(raw: Array<String?>?, detectCrops: Boolean): List<CropQuad?> = when {
+            raw == null -> emptyList()
+            detectCrops -> raw.map { it?.takeIf(String::isNotBlank)?.let(JsonCodec::decodeCrop) }
+            else -> raw.filterNotNull().map(JsonCodec::decodeCrop)
+        }
         internal const val KEY_MODE = "mode"
         internal const val KEY_CROPS = "crops"
         internal const val KEY_FILTERS = "filters"

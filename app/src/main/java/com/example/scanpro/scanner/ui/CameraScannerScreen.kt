@@ -47,6 +47,9 @@ import com.example.scanpro.scanner.restoreIdSidesDroppingComposite
 import com.example.scanpro.scanner.sessionPhotos
 import com.example.scanpro.scanner.stashIdSides
 import com.example.scanpro.scanner.writeSessionPageOrder
+import com.example.scanpro.scanner.SESSION_REVIEW_WRITE_DELAY_MS
+import com.example.scanpro.scanner.SessionReviewWriter
+import com.example.scanpro.scanner.readSessionReviewState
 import com.example.scanpro.work.CacheCleaner
 import com.example.scanpro.scanner.scannerSessionRoot
 import com.example.scanpro.scanner.ScannedCode
@@ -486,7 +489,19 @@ fun CameraScannerScreen(
     var cameraError by remember { mutableStateOf<String?>(null) }
     val prefs = remember { ScannerPrefs(context) }
     // C3: the screen's UI state (capture and review flow, camera controls, modes) lives in a plain state holder; see CameraScannerState.
-    val scanState = rememberCameraScannerState(prefs, context, initialMode = initialMode, initialFolder = initialFolder)
+    // R332: the review edits kept in the folder of a scan picked up again, read once and only when a value below needs
+    // them (a restored screen takes its own saved state instead).
+    val resumedReview = remember(resumeSessionId) {
+        lazy {
+            val root = scannerSessionRoot(context)
+            resumeSessionId?.takeIf { isSessionId(root, it) }?.let { readSessionReviewState(File(root, it)) }
+        }
+    }
+    val scanState = rememberCameraScannerState(
+        prefs, context,
+        initialMode = resumedReview.value?.mode?.name ?: initialMode,
+        initialFolder = resumedReview.value?.folder ?: initialFolder,
+    )
     // flash-2: bumped each time the bound camera opens again (back from Home or the lock screen, or after another app
     // or the flashlight tile let go of it). CameraX turns the torch off when the camera closes, so the flash effect
     // below keys on this to light it again.
@@ -582,7 +597,7 @@ fun CameraScannerScreen(
             save = { map -> encodeQuads(map) },
             restore = { saved -> mutableStateMapOf<String, CropQuad>().apply { saved.mapNotNull(::decodeQuad).forEach { (k, v) -> put(k, v) } } }
         )
-    ) { mutableStateMapOf<String, CropQuad>() }
+    ) { mutableStateMapOf<String, CropQuad>().apply { putAll(resumedPageValues(pages, resumedReview.value) { it.quad }) } }
     // The look picked for each page on the review screen; pages without a choice use [sessionFilter].
     val filters = rememberSaveable(
         saver = listSaver(
@@ -596,7 +611,7 @@ fun CameraScannerScreen(
                 }
             }
         )
-    ) { mutableStateMapOf<String, PageFilter>() }
+    ) { mutableStateMapOf<String, PageFilter>().apply { putAll(resumedPageValues(pages, resumedReview.value) { it.filter }) } }
     // Brightness / contrast / saturation, the clean-ups and the enhance switch chosen on the review screen, per page
     // (keyed like filters). Saved across rotation and process death (see [encodeReviewAdjustments]).
     val adjustments = rememberSaveable(
@@ -608,7 +623,7 @@ fun CameraScannerScreen(
                 }
             }
         )
-    ) { mutableStateMapOf<String, PageAdjustments>() }
+    ) { mutableStateMapOf<String, PageAdjustments>().apply { putAll(resumedPageValues(pages, resumedReview.value) { it.adjustments }) } }
     // What the review should point out per page (blurred, glare, too dark), keyed like filters. Worked out in the
     // background for every page as it arrives (captures, retakes and gallery picks alike); not saved, it is simply
     // worked out again after a restart.
@@ -626,7 +641,22 @@ fun CameraScannerScreen(
         }
     }
     // Starts from the mode's usual look; the last filter picked becomes the default for the rest of the session.
-    var sessionFilter by rememberSaveable { mutableStateOf<PageFilter?>(null) }
+    var sessionFilter by rememberSaveable { mutableStateOf(resumedReview.value?.sessionFilter) }
+    // R332: the review edits are kept beside the page order, so a scan picked up again (Continue, Undo after Discard) or
+    // saved with Save now keeps them. Written once the edits settle, off the main thread, one write at a time.
+    LaunchedEffect(sessionId) {
+        snapshotFlow {
+            sessionReviewStateOf(
+                pages.toList(), quads.toMap(), filters.toMap(), adjustments.toMap(), scanState,
+                sessionFilter = sessionFilter,
+                fallbackFilter = defaultFilter ?: scanState.scanMode.defaultFilter,
+                fallbackAdjustments = newPageAdjustments,
+            )
+        }.collectLatest { state ->
+            delay(SESSION_REVIEW_WRITE_DELAY_MS)
+            SessionReviewWriter.write(sessionDir, state)
+        }
+    }
     // F530: Whiteboard is no longer a camera mode (F513), so a Document page that looks like a whiteboard starts on the
     // Whiteboard look. Only when nothing was chosen: no look picked for the page or the session, no default in Settings.
     // Checked once per page; a "no" or an unreadable photo leaves the usual look.
@@ -832,6 +862,7 @@ fun CameraScannerScreen(
     LaunchedEffect(resumeSessionId) {
         if (resumeSessionId != null && !resumeOpened && pages.isNotEmpty()) {
             resumeOpened = true
+            resumedReview.value?.let { review -> applyResumedReview(scanState, review, pages) }
             scanState.openReviewAt(0)
         }
     }
@@ -1803,6 +1834,21 @@ fun CameraScannerScreen(
             // Leaving without Done discards the session's captures. A rotation recreates the screen
             // with the same saved pages, so keep the files then.
             val changingConfigurations = (context as? Activity)?.isChangingConfigurations == true
+            // R332: edits made in the last moment before leaving (the write waits for them to settle) are written now, when
+            // the pages stay on disk to be picked up again: kept for Undo, or the screen closed without Done or Discard.
+            val deleting = !discardDeferred.get() && !releaseClaimOnDispose(scanState.completed, changingConfigurations, retakeOfPage == null && !appending) &&
+                shouldDeleteCaptureSession(scanState.completed, changingConfigurations, discardRequested.get(), lifecycleOwner.lifecycle.currentState)
+            if (!deleting && !scanState.completed && !changingConfigurations) {
+                SessionReviewWriter.write(
+                    sessionDir,
+                    sessionReviewStateOf(
+                        pages.toList(), quads.toMap(), filters.toMap(), adjustments.toMap(), scanState,
+                        sessionFilter = sessionFilter,
+                        fallbackFilter = defaultFilter ?: scanState.scanMode.defaultFilter,
+                        fallbackAdjustments = newPageAdjustments,
+                    )
+                )
+            }
             // Up to a hundred large JPEGs: not on the main thread during the exit animation.
             if (discardDeferred.get()) {
                 // The Undo holder claimed the session when Discard was chosen; this screen lets go of it.
