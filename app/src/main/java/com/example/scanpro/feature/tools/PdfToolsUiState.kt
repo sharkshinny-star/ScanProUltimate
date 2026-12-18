@@ -40,6 +40,8 @@ internal class PdfToolsUiState {
     var introToolId by mutableStateOf<String?>(null)
     /** A tile that stands for several tools: its chooser is open. */
     var chooserTileId by mutableStateOf<String?>(null)
+    /** W4-B: a tool in [PAGE_TOOL_IDS] is open on its first page (header, file step), before a file is chosen. */
+    var toolPageId by mutableStateOf<String?>(null)
 
     // The options page or dialog of the chosen tool.
     var showOcrDialog by mutableStateOf(false)
@@ -125,6 +127,13 @@ internal class PdfToolsUiState {
 
     /** The page order of the last merge, for the editor that opens next. */
     val lastMergeOptions: MergeOptions get() = MergeOptions(interleave = lastMergeInterleave, reverseSecond = lastMergeReverse)
+
+    /**
+     * Whether an options page of a tool in [PAGE_TOOL_IDS] (or Merge's arranging page) is up: the tool page's first
+     * step gives way to it, and does not come back when it closes.
+     */
+    val pageToolOptionsOpen: Boolean
+        get() = showCompressDialog || showSplitDialog || showPasswordDialog || showWatermarkDialog || showPageNumbersDialog || ordering != null
 
     /** The organiser is drawn in the tab itself, so the landing's title and bottom bar make way while it is open. */
     val organiserOpen: Boolean get() = showOrganizerSheet && pendingUri != null && selectedTool != null
@@ -286,6 +295,7 @@ internal class PdfToolsUiState {
                     "repeatPending" to s.repeatPending,
                     "introToolId" to s.introToolId,
                     "chooserTileId" to s.chooserTileId,
+                    "toolPageId" to s.toolPageId,
                     "showOcrDialog" to s.showOcrDialog,
                     "showCompressDialog" to s.showCompressDialog,
                     "showCompressImageDialog" to s.showCompressImageDialog,
@@ -345,6 +355,7 @@ internal class PdfToolsUiState {
                     repeatPending = m["repeatPending"] as String?
                     introToolId = m["introToolId"] as String?
                     chooserTileId = m["chooserTileId"] as String?
+                    toolPageId = m["toolPageId"] as String?
                     showOcrDialog = m.flag("showOcrDialog")
                     showCompressDialog = m.flag("showCompressDialog")
                     showCompressImageDialog = m.flag("showCompressImageDialog")

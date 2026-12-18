@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Tool pages (W4-B): the button's note until a file is chosen, and the empty file list. -->
+    <string name="r5_tool_page_choose_first">కొనసాగడానికి ఒక ఫైల్‌ను ఎంచుకోండి</string>
+    <string name="r5_tool_page_no_recent">మీరు తెరిచిన లేదా టూల్‌తో చేసిన ఫైళ్లు ఇక్కడ కనిపిస్తాయి. మీ ఫోన్ నుండి ఎంచుకోవడానికి "ఫైళ్లను బ్రౌజ్ చేయండి" నొక్కండి.</string>
+</resources>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Tool pages (W4-B): the button's note until a file is chosen, and the empty file list. -->
+    <string name="r5_tool_page_choose_first">தொடர ஒரு கோப்பைத் தேர்ந்தெடுக்கவும்</string>
+    <string name="r5_tool_page_no_recent">நீங்கள் திறந்த அல்லது கருவியால் உருவாக்கிய கோப்புகள் இங்கே தோன்றும். உங்கள் ஃபோனிலிருந்து தேர்ந்தெடுக்க "கோப்புகளை உலாவு" என்பதைத் தட்டவும்.</string>
+</resources>

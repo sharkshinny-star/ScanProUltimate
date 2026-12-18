@@ -33,6 +33,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -139,21 +140,33 @@ internal fun ToolPickSheetContent(
     onUse: (List<PickFile>) -> Unit,
     onRemoveRecent: (RecentPdf) -> Unit,
     onClearRecent: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /**
+     * Drawn in the page of a tool (W4-B) instead of a sheet: no title or insets of its own, the list is part of the
+     * page's own scroll, and for several files the page's sticky button (not a button here) uses the ticked files,
+     * which are reported through [onTickedChange].
+     */
+    inline: Boolean = false,
+    onTickedChange: (List<PickFile>) -> Unit = {}
 ) {
     // Ticked files by address: kept through a turn of the phone, dropped from the tick list when the file leaves the list.
     var ticked by rememberSaveable { mutableStateOf(emptyList<String>()) }
     val chosen = files.filter { it.uri.toString() in ticked }
+    if (inline) SideEffect { onTickedChange(chosen) }
     val now = remember { System.currentTimeMillis() }
     var removing by remember { mutableStateOf<RecentPdf?>(null) }
     var clearing by remember { mutableStateOf(false) }
-    Column(modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp).testTag("tool-pick-sheet")) {
-        Text(
-            stringResource(R.string.tools_pick_title),
-            style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.semantics { heading() }
-        )
-        Spacer(Modifier.height(12.dp))
+    val frame = if (inline) modifier.fillMaxWidth().testTag("tool-page-file-step")
+    else modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp).testTag("tool-pick-sheet")
+    Column(frame) {
+        if (!inline) {
+            Text(
+                stringResource(R.string.tools_pick_title),
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.semantics { heading() }
+            )
+            Spacer(Modifier.height(12.dp))
+        }
         // First and outside the scrolling list, so it is on screen however large the text is.
         GradientButton(
             text = stringResource(R.string.tools_pick_browse),
@@ -170,7 +183,8 @@ internal fun ToolPickSheetContent(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.semantics { heading() }
             )
-            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).testTag("tool-pick-list")) {
+            val listModifier = if (inline) Modifier else Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())
+            Column(listModifier.testTag("tool-pick-list")) {
                 files.forEach { file ->
                     val key = file.uri.toString()
                     val isTicked = key in ticked
@@ -189,7 +203,7 @@ internal fun ToolPickSheetContent(
                     )
                 }
             }
-            if (several) {
+            if (several && !inline) {
                 Spacer(Modifier.height(8.dp))
                 Button(
                     onClick = { onUse(chosen) },
@@ -200,7 +214,7 @@ internal fun ToolPickSheetContent(
                 }
             }
         }
-        Spacer(Modifier.height(16.dp))
+        if (!inline) Spacer(Modifier.height(16.dp))
     }
     removing?.let { pdf ->
         AlertDialog(

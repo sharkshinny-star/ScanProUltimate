@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Tool pages (W4-B): the button's note until a file is chosen, and the empty file list. -->
+    <string name="r5_tool_page_choose_first">തുടരാൻ ഒരു ഫയൽ തിരഞ്ഞെടുക്കുക</string>
+    <string name="r5_tool_page_no_recent">നിങ്ങൾ തുറന്നതോ ടൂൾ ഉപയോഗിച്ച് ഉണ്ടാക്കിയതോ ആയ ഫയലുകൾ ഇവിടെ കാണിക്കും. ഫോണിൽ നിന്ന് തിരഞ്ഞെടുക്കാൻ "ഫയലുകൾ ബ്രൗസ് ചെയ്യുക" ടാപ്പ് ചെയ്യുക.</string>
+</resources>

@@ -637,7 +637,10 @@ fun PdfToolsScreen(
     }
     val launchTool: (PdfToolCard) -> Unit = { tool ->
         ui.repeatPending = null
-        if (tool.id in TOOL_CHOOSERS) ui.chooserTileId = tool.id
+        // W4-B: these tools open on a page of their own (description, file step, sticky button) instead of the chooser,
+        // the introduction dialog and the picker.
+        if (usesToolPage(tool.id)) { ui.selectedTool = tool.id; ui.toolPageId = tool.id }
+        else if (tool.id in TOOL_CHOOSERS) ui.chooserTileId = tool.id
         else if (toolIntro(tool.id) != null && FirstRunHints.isDue(context, FirstRunHints.toolKey(tool.id))) ui.introToolId = tool.id
         else openTool(tool)
     }
@@ -670,6 +673,23 @@ fun PdfToolsScreen(
         }
     }
 
+    /** The files picked from the pick sheet or a tool page's file step: checked, then the tool's own next step. */
+    fun useChosenFiles(id: String, kind: PickKind, chosen: List<PickFile>) {
+        recentScope.launch {
+            // A file gone since the list was made is dropped from Recent with a message, as from the old list.
+            val readable = chosen.filter { viewModel.checkRecent(it.uri) }
+            if (readable.isEmpty()) return@launch
+            val uris = readable.map { it.uri }
+            if (kind == PickKind.SEVERAL) {
+                usePickedPdfs(id, uris)
+            } else {
+                val uri = uris.first()
+                viewModel.rememberPdfs(listOf(uri))
+                if (id == "pdf_info") { ui.pendingUri = uri; viewModel.forgetUnlockedSource(); viewModel.openFileInfo(uri) }
+                else startTool(id, uri)
+            }
+        }
+    }
     pickSheetTool?.let { id ->
         val tool = ALL_TOOLS.firstOrNull { it.id == id }
         val kind = pickKindFor(id)
@@ -683,24 +703,33 @@ fun PdfToolsScreen(
                 onBrowse = { pickSheetTool = null; browseFor(tool) },
                 onUse = { chosen ->
                     pickSheetTool = null
-                    recentScope.launch {
-                        // A file gone since the list was made is dropped from Recent with a message, as from the old list.
-                        val readable = chosen.filter { viewModel.checkRecent(it.uri) }
-                        if (readable.isEmpty()) return@launch
-                        val uris = readable.map { it.uri }
-                        if (kind == PickKind.SEVERAL) {
-                            usePickedPdfs(id, uris)
-                        } else {
-                            val uri = uris.first()
-                            viewModel.rememberPdfs(listOf(uri))
-                            if (id == "pdf_info") { ui.pendingUri = uri; viewModel.forgetUnlockedSource(); viewModel.openFileInfo(uri) }
-                            else startTool(id, uri)
-                        }
-                    }
+                    useChosenFiles(id, kind, chosen)
                 },
                 onRemoveRecent = { pdf -> viewModel.forgetPdf(pdf.uri) },
                 onClearRecent = viewModel::clearRecentPdfs,
                 onDismiss = { pickSheetTool = null; ui.repeatPending = null }
+            )
+        }
+    }
+    // The first page of a tool that has one (W4-B). It gives way to the tool's options once a file is chosen and does
+    // not come back when they are closed.
+    val optionsUp = ui.pageToolOptionsOpen
+    LaunchedEffect(optionsUp) { if (optionsUp) ui.toolPageId = null }
+    ui.toolPageId?.takeIf { !optionsUp }?.let { id ->
+        val tool = ALL_TOOLS.firstOrNull { it.id == id }
+        val kind = pickKindFor(id)
+        if (tool == null || kind == null) {
+            ui.toolPageId = null
+        } else {
+            ToolStartPage(
+                tool = tool,
+                kind = kind,
+                files = pickFiles,
+                onBrowse = { browseFor(tool) },
+                onUse = { chosen -> useChosenFiles(id, kind, chosen) },
+                onRemoveRecent = { pdf -> viewModel.forgetPdf(pdf.uri) },
+                onClearRecent = viewModel::clearRecentPdfs,
+                onClose = { ui.toolPageId = null; ui.selectedTool = null }
             )
         }
     }
@@ -728,6 +757,8 @@ fun PdfToolsScreen(
         // the landing's title and the bottom bar make way for it (they showed above and below the editor).
         editorOpen = ui.organiserOpen || signOpen,
         overlayContent = {
+          // The pages of Compress, Split, Protect and Page numbers say what the tool does under its name (W4-B).
+          ProvideToolPageHeader(ui.selectedTool) {
             // Sign PDF fills the screen; the progress and result dialogs below are drawn over it.
             SignPdfScreen(
                 viewModel = signViewModel,
@@ -1400,6 +1431,7 @@ fun PdfToolsScreen(
                     }
                 )
             }
+          }
         }
     )
     // Registered after everything above, so it is asked first: Back with a job in the background keeps the job (R3-M1).

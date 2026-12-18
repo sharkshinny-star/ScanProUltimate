@@ -56,6 +56,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -89,6 +90,8 @@ internal fun ToolPage(
     actionEnabled: Boolean = true,
     actionIcon: ImageVector? = null,
     actionSupport: String? = null,
+    /** The note above a disabled button is a plain hint, not a complaint (a page waiting for its file). */
+    actionSupportIsHint: Boolean = false,
     topBarActions: @Composable RowScope.() -> Unit = {},
     /** The tool's id: shows its "How it works" demonstration (F195), folded at the foot of the page, when it has one. */
     demoToolId: String? = null,
@@ -101,12 +104,20 @@ internal fun ToolPage(
     scrollState: ScrollState? = null,
     /** Drawn under the top bar and not scrolled: the Edit PDF screen's mode bar (P2-1). */
     header: (@Composable () -> Unit)? = null,
+    /** False draws the page in place instead of in a window of its own: for a test that takes a picture of it. */
+    windowed: Boolean = true,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    Dialog(
-        onDismissRequest = onClose,
-        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
-    ) {
+    val frame: @Composable (@Composable () -> Unit) -> Unit = { body ->
+        if (windowed) {
+            Dialog(
+                onDismissRequest = onClose,
+                properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+                content = body
+            )
+        } else body()
+    }
+    frame {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Scaffold(
                 containerColor = MaterialTheme.colorScheme.background,
@@ -122,6 +133,9 @@ internal fun ToolPage(
                             actions = topBarActions,
                             colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
                         )
+                        // W4-B: a tool that has a page of its own says in one line what it does, under its name, where
+                        // the first-use introduction dialog used to.
+                        LocalToolPageHeader.current?.let { ToolPageDescription(it.description) }
                         header?.invoke()
                     }
                 },
@@ -132,7 +146,7 @@ internal fun ToolPage(
                                 Text(
                                     actionSupport,
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = if (actionEnabled) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
+                                    color = if (actionEnabled || actionSupportIsHint) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
                                     textAlign = TextAlign.Center,
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -144,7 +158,7 @@ internal fun ToolPage(
                                 onClick = onAction,
                                 enabled = actionEnabled,
                                 shape = RoundedCornerShape(16.dp),
-                                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("tool-page-action")
                             ) {
                                 if (actionIcon != null) {
                                     Icon(actionIcon, contentDescription = null, modifier = Modifier.size(20.dp))

@@ -1,5 +1,7 @@
 package com.example.scanpro.feature.tools.pages
 
+import com.example.scanpro.feature.tools.LocalToolPageHeader
+import com.example.scanpro.feature.tools.ToolPageDescription
 import com.example.scanpro.feature.tools.ReorderablePageGrid
 import com.example.scanpro.feature.tools.ToolDemoCard
 import com.example.scanpro.feature.tools.edit.target
@@ -191,6 +193,7 @@ internal fun MergeEditor(
             Scaffold(
                 containerColor = MaterialTheme.colorScheme.background,
                 topBar = {
+                  Column {
                     TopAppBar(
                         title = {
                             Column {
@@ -205,6 +208,9 @@ internal fun MergeEditor(
                             }
                         }
                     )
+                    // W4-B: what the tool does, under its name (replaces the first-use introduction).
+                    LocalToolPageHeader.current?.let { ToolPageDescription(it.description) }
+                  }
                 },
                 bottomBar = {
                     Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp) {

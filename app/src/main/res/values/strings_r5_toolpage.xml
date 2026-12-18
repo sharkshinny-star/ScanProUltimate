@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Tool pages (W4-B): the button's note until a file is chosen, and the empty file list. -->
+    <string name="r5_tool_page_choose_first">Choose a file to continue</string>
+    <string name="r5_tool_page_no_recent">Files you open or make with a tool are listed here. Use Browse files to pick one from your phone.</string>
+</resources>

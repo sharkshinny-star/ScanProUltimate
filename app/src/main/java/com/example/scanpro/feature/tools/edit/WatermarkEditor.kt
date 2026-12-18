@@ -1,5 +1,7 @@
 package com.example.scanpro.feature.tools.edit
 
+import com.example.scanpro.feature.tools.LocalToolPageHeader
+import com.example.scanpro.feature.tools.ToolPageDescription
 import com.example.scanpro.feature.tools.SegmentedChoice
 import com.example.scanpro.feature.tools.pages.actions
 import com.example.scanpro.feature.tools.rememberPdfFacts
@@ -239,11 +241,15 @@ internal fun WatermarkEditor(
             Scaffold(
                 containerColor = MaterialTheme.colorScheme.background,
                 topBar = {
-                    TopAppBar(
-                        title = { Text(stringResource(R.string.tools_watermark_title), style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() }) },
-                        navigationIcon = { IconButton(onClick = requestClose) { Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_close)) } },
-                        actions = { ToolDemoHelpButton("watermark") }
-                    )
+                    Column {
+                        TopAppBar(
+                            title = { Text(stringResource(R.string.tools_watermark_title), style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() }) },
+                            navigationIcon = { IconButton(onClick = requestClose) { Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_close)) } },
+                            actions = { ToolDemoHelpButton("watermark") }
+                        )
+                        // W4-B: what the tool does, under its name (replaces the first-use introduction).
+                        LocalToolPageHeader.current?.let { ToolPageDescription(it.description) }
+                    }
                 },
                 bottomBar = {
                     Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp) {
