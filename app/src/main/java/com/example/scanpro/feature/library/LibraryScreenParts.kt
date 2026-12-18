@@ -838,7 +838,7 @@ private fun ScanHeroCard(
                                 if (side >= HERO_GLYPH_MIN_SIZE.toPx()) drawHeroGlyph(size.width - side, (size.height - side) / 2f, side, isDark, brand, motion, beam.value)
                             }
                     )
-            }
+                }
             }
         }
       }
