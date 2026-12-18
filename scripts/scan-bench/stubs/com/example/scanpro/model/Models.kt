@@ -29,13 +29,16 @@ enum class PageFilter { ORIGINAL, AUTO, COLOR, GRAY, BW, WHITEBOARD }
 
 enum class ScanMode { DOCUMENT, RECEIPT, WHITEBOARD, ID_CARD, BOOK, TEXT }
 
+enum class PenInk { NONE, BLUE, RED, BOTH }
+
 data class PageAdjustments(
     val brightness: Float = 0f,
     val contrast: Float = 1f,
     val saturation: Float = 1f,
     val removeShadows: Boolean = false,
     val removeFingers: Boolean = false,
-    val enhance: Boolean = true
+    val enhance: Boolean = true,
+    val penInk: PenInk = PenInk.NONE
 ) {
     fun normalized() = copy(
         brightness = brightness.coerceIn(-1f, 1f),
@@ -46,6 +49,6 @@ data class PageAdjustments(
         kotlin.math.abs(brightness) < epsilon &&
             kotlin.math.abs(contrast - 1f) < epsilon &&
             kotlin.math.abs(saturation - 1f) < epsilon
-    fun isNeutral(epsilon: Float = 0.001f): Boolean = isTonallyNeutral(epsilon) && !removeShadows && !removeFingers
+    fun isNeutral(epsilon: Float = 0.001f): Boolean = isTonallyNeutral(epsilon) && !removeShadows && !removeFingers && penInk == PenInk.NONE
     companion object { val DEFAULT = PageAdjustments() }
 }
