@@ -5,6 +5,15 @@ import com.example.scanpro.feature.tools.ToolHint
 import com.example.scanpro.feature.tools.ToolSection
 import com.example.scanpro.feature.tools.edit.target
 import android.graphics.Bitmap
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.ui.unit.Dp
+import com.example.scanpro.feature.tools.pages.OrganizerPreviewPane
+import com.example.scanpro.feature.tools.pages.PageEdits
+import com.example.scanpro.feature.tools.pages.PreviewCapabilities
+import com.example.scanpro.feature.tools.pages.ThumbnailPageModel
 import android.net.Uri
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -92,6 +101,13 @@ import androidx.compose.ui.geometry.CornerRadius
 /** Width the page being cropped is drawn at, and the strip's thumbnails. */
 private const val EDITOR_PAGE_WIDTH = 1000
 private const val STRIP_THUMB_WIDTH = 120
+
+/** The gap between the page and the edge of the crop frame's box; the handles are drawn in it. */
+internal val CROP_PAGE_INSET = 12.dp
+
+/** The crop box's height for a page of [aspect] (width / height) in a box [width] wide: the page fills the width, within what the screen can hold. */
+internal fun cropBoxHeight(width: Dp, aspect: Float): Dp =
+    ((width - CROP_PAGE_INSET * 2) / aspect.coerceIn(0.2f, 5f) + CROP_PAGE_INSET * 2).coerceIn(220.dp, 560.dp)
 
 /**
  * Crop PDF pages chosen by hand (F241): the page large with a frame to drag (corners, sides, or inside to move it),
@@ -200,16 +216,19 @@ internal fun ManualCropSection(
         }
     }
 
-    PageCropBox(
-        bitmap = page,
-        crop = shown,
-        minWidth = minWidth,
-        minHeight = minHeight,
-        ratio = ratio,
-        previewing = previewing,
-        onChange = ::edit,
-        modifier = Modifier.fillMaxWidth().height(380.dp)
-    )
+    // As tall as the page needs, so the page fills the width of the frame (it was drawn at about half in a fixed 380 dp box).
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        PageCropBox(
+            bitmap = page,
+            crop = shown,
+            minWidth = minWidth,
+            minHeight = minHeight,
+            ratio = ratio,
+            previewing = previewing,
+            onChange = ::edit,
+            modifier = Modifier.fillMaxWidth().height(cropBoxHeight(maxWidth, widthPt.toFloat() / heightPt.coerceAtLeast(1)))
+        )
+    }
     SegmentedChoice(
         options = listOf(false to stringResource(R.string.edit_crop_adjust), true to stringResource(R.string.edit_crop_preview)),
         selected = previewing,
@@ -269,7 +288,7 @@ private fun millimetres(widthPt: Float, heightPt: Float): String =
     stringResource(R.string.edit_size_mm, (widthPt / PdfCropTools.PT_PER_MM).roundToInt(), (heightPt / PdfCropTools.PT_PER_MM).roundToInt())
 
 /** Where a page of [bw] × [bh] pixels sits when fitted into [area], [inset] pixels in from every side. */
-private fun fitPage(area: IntSize, bw: Int, bh: Int, inset: Float): Rect? {
+internal fun fitPage(area: IntSize, bw: Int, bh: Int, inset: Float): Rect? {
     val aw = area.width - 2 * inset
     val ah = area.height - 2 * inset
     if (aw <= 0f || ah <= 0f || bw <= 0 || bh <= 0) return null
@@ -303,7 +322,7 @@ private fun PageCropBox(
     modifier: Modifier,
 ) {
     val density = LocalDensity.current
-    val inset = with(density) { 18.dp.toPx() }
+    val inset = with(density) { CROP_PAGE_INSET.toPx() }
     val reach = with(density) { 28.dp.toPx() }
     var area by remember { mutableStateOf(IntSize.Zero) }
     val pageRect = remember(area, bitmap) { bitmap?.let { fitPage(area, it.width, it.height, inset) } }
@@ -501,6 +520,61 @@ private fun PageStrip(session: PdfPreviewSession?, pageCount: Int, current: Int,
                     style = MaterialTheme.typography.labelSmall,
                     color = if (i == current) primary else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 2.dp)
+                )
+            }
+        }
+    }
+}
+
+
+/** The part of a page bitmap that a crop keeps, in pixels: left, top, width, height (at least 1 pixel each). */
+internal fun cropPixels(bitmapWidth: Int, bitmapHeight: Int, crop: CropFraction): IntArray {
+    val left = (crop.left.coerceIn(0f, 1f) * bitmapWidth).roundToInt().coerceIn(0, bitmapWidth - 1)
+    val top = (crop.top.coerceIn(0f, 1f) * bitmapHeight).roundToInt().coerceIn(0, bitmapHeight - 1)
+    val right = (crop.right.coerceIn(0f, 1f) * bitmapWidth).roundToInt().coerceIn(left + 1, bitmapWidth)
+    val bottom = (crop.bottom.coerceIn(0f, 1f) * bitmapHeight).roundToInt().coerceIn(top + 1, bitmapHeight)
+    return intArrayOf(left, top, right - left, bottom - top)
+}
+
+/**
+ * Crop PDF pages, before saving: every page as it will come out (the part the crop keeps), large, "Page n of N" with a
+ * "kept whole" note where nothing is cropped, in the shared preview. Tapping a page goes back to adjust it; the final
+ * "Crop pages" is in this view.
+ */
+@Composable
+internal fun CropReviewDialog(
+    uri: Uri,
+    pageCount: Int,
+    plan: CropPlan,
+    onAdjust: (page: Int) -> Unit,
+    onSave: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val session by rememberPdfPreviewSession(uri)
+    val pages = remember(pageCount) { (0 until pageCount).map { ThumbnailPageModel(it) } }
+    val keptWhole = stringResource(R.string.orgp_crop_kept_whole)
+    val render: suspend (Int, Int) -> Bitmap? = { index, width ->
+        session?.render(index, width)?.let { full ->
+            val crop = plan.forPage(index)
+            if (crop.isWhole) full else cropPixels(full.width, full.height, crop).let { Bitmap.createBitmap(full, it[0], it[1], it[2], it[3]) }
+        }
+    }
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+        androidx.compose.material3.Surface(Modifier.fillMaxSize()) {
+            Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+                Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = onDismiss) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.common_close)) }
+                    Text(stringResource(R.string.tools_card_crop_pdf), style = MaterialTheme.typography.titleLarge, maxLines = 1)
+                }
+                OrganizerPreviewPane(
+                    mode = "crop", pages = pages, render = render,
+                    edits = PageEdits(PreviewCapabilities(canMove = false, canRotate = false, canRemove = false), { _, _ -> }, { _, _ -> }, {}),
+                    onRestore = {}, onOpen = onAdjust,
+                    saveLabel = stringResource(R.string.tools_crop_pdf_action),
+                    saveEnabled = plan.croppedCount(pageCount) > 0, saveReason = null, reasonIsError = false, onSave = onSave,
+                    modifier = Modifier.weight(1f),
+                    hint = stringResource(R.string.orgp_crop_hint),
+                    noteFor = { if (plan.forPage(it).isWhole) keptWhole else null }
                 )
             }
         }

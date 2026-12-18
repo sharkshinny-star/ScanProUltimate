@@ -32,4 +32,6 @@
     <string name="orgp_place_after">പേജിന് ശേഷം…</string>
     <string name="orgp_place_end">അവസാനത്തിൽ</string>
     <string name="orgp_save_with_new">PDF സേവ് ചെയ്യുക (%1$d പേജുകൾ, %2$d പുതിയത്)</string>
+    <string name="orgp_crop_kept_whole">പൂർണ്ണമായി നിലനിർത്തി</string>
+    <string name="orgp_crop_hint">ക്രോപ്പ് ചെയ്ത ശേഷം ഓരോ പേജും എങ്ങനെയിരിക്കും. ഒരു പേജ് തൊട്ട് തിരികെ പോയി ക്രമീകരിക്കുക, പിന്നീട് ക്രോപ്പ് ചെയ്യുക.</string>
 </resources>

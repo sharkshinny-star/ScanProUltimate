@@ -176,14 +176,16 @@ internal fun CropPdfDialog(
         RectF((c.left - p).coerceAtLeast(0f), (c.top - p).coerceAtLeast(0f), (c.right + p).coerceAtMost(widthPt), (c.bottom + p).coerceAtMost(heightPt))
     }
     val pages = f?.pageCount
+    // By hand: Review shows every page as it will come out before anything is written (the Save is in that view).
+    var reviewing by rememberSaveable { mutableStateOf(false) }
     val nothingChosen = !auto && (pages == null || plan.croppedCount(pages) == 0)
 
     ToolPage(
         title = stringResource(R.string.tools_card_crop_pdf),
         onClose = onDismiss,
-        actionLabel = stringResource(R.string.tools_crop_pdf_action),
+        actionLabel = stringResource(if (auto) R.string.tools_crop_pdf_action else R.string.orgp_review),
         onAction = {
-            if (auto) onConfirm(PdfCropTools.CropOptions(PdfCropTools.Mode.AUTO, paddingMm = padding)) else onConfirmPlan(plan)
+            if (auto) onConfirm(PdfCropTools.CropOptions(PdfCropTools.Mode.AUTO, paddingMm = padding)) else reviewing = true
         },
         actionEnabled = pages != null && !nothingChosen,
         actionSupport = when {
@@ -193,6 +195,14 @@ internal fun CropPdfDialog(
         },
         demoToolId = "crop_pdf"
     ) {
+        if (reviewing && !auto && pages != null) {
+            CropReviewDialog(
+                uri = uri, pageCount = pages, plan = plan,
+                onAdjust = { page -> reviewing = false; pageIndex = page.coerceIn(0, pages - 1) },
+                onSave = { reviewing = false; onConfirmPlan(plan) },
+                onDismiss = { reviewing = false }
+            )
+        }
         PickedFileRow(uri)
         // How first: the two ways look different enough that the rest of the page follows from it.
         ToolSection(stringResource(R.string.edit_crop_section_how)) {

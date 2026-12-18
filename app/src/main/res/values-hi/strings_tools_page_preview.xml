@@ -32,4 +32,6 @@
     <string name="orgp_place_after">पेज के बाद…</string>
     <string name="orgp_place_end">अंत में</string>
     <string name="orgp_save_with_new">PDF सहेजें (%1$d पेज, %2$d नए)</string>
+    <string name="orgp_crop_kept_whole">पूरा रखा गया</string>
+    <string name="orgp_crop_hint">हर पेज वैसा ही जैसा क्रॉप होगा। किसी पेज को छूकर वापस जाएँ और ठीक करें, फिर क्रॉप करें।</string>
 </resources>

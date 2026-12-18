@@ -32,4 +32,6 @@
     <string name="orgp_place_after">పేజీ తర్వాత…</string>
     <string name="orgp_place_end">చివర</string>
     <string name="orgp_save_with_new">PDF సేవ్ చేయండి (%1$d పేజీలు, %2$d కొత్తవి)</string>
+    <string name="orgp_crop_kept_whole">పూర్తిగా ఉంచబడింది</string>
+    <string name="orgp_crop_hint">ప్రతి పేజీ క్రాప్ అయ్యాక ఎలా ఉంటుందో. ఒక పేజీని తాకి వెనక్కి వెళ్లి సరిచేయండి, తర్వాత క్రాప్ చేయండి.</string>
 </resources>

@@ -191,7 +191,11 @@ internal fun OrganizerPreviewPane(
     reasonIsError: Boolean,
     onSave: () -> Unit,
     modifier: Modifier = Modifier,
-    isNew: (index: Int) -> Boolean = { false }
+    isNew: (index: Int) -> Boolean = { false },
+    /** The line over the pages: how to use this view. */
+    hint: String = stringResource(R.string.orgp_hint),
+    /** A note under a page's title (Crop pages: "kept whole"), or null. */
+    noteFor: (index: Int) -> String? = { null }
 ) {
     val result = resultOf(mode, pages)
     val removed = removedOf(mode, pages)
@@ -200,7 +204,7 @@ internal fun OrganizerPreviewPane(
     var removedOpen by rememberSaveable { mutableStateOf(false) }
     Column(modifier.fillMaxSize()) {
         Text(
-            stringResource(R.string.orgp_hint),
+            hint,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
@@ -235,6 +239,7 @@ internal fun OrganizerPreviewPane(
                     total = result.size,
                     movedFrom = moved[page.index],
                     isNew = isNew(page.index),
+                    note = noteFor(page.index),
                     render = render,
                     aspects = aspects,
                     edits = edits,
@@ -282,6 +287,7 @@ private fun PreviewPageCard(
     total: Int,
     movedFrom: Int?,
     isNew: Boolean,
+    note: String?,
     render: suspend (Int, Int) -> Bitmap?,
     aspects: MutableMap<Int, Float>,
     edits: PageEdits,
@@ -341,6 +347,7 @@ private fun PreviewPageCard(
                     if (movedFrom != null) {
                         Text(stringResource(R.string.orgp_was, movedFrom), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                     }
+                    if (note != null) Text(note, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     PageControls(position, total, page.index, edits, MaterialTheme.colorScheme.onSurfaceVariant, MaterialTheme.colorScheme.error)
                 }
             }
@@ -392,6 +399,7 @@ internal fun PageControls(
     modifier: Modifier = Modifier
 ) {
     val caps = edits.capabilities
+    if (!caps.canMove && !caps.canRotate && !caps.canRemove) return
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
         if (caps.canMove) {
             ControlButton(Icons.Default.KeyboardArrowUp, stringResource(R.string.orgp_move_up, position), position > 1, tint) { edits.onMove(index, -1) }
