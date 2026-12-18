@@ -14,7 +14,6 @@
     <string name="hint_tool_compress">Make a PDF smaller for email and messaging. Choose how much to shrink it.</string>
     <string name="hint_tool_repair">Try to fix a PDF that won\'t open or shows errors, and save a clean copy.</string>
     <string name="hint_tool_page_numbers">Add page numbers to every page of a PDF.</string>
-    <string name="hint_tool_watermark">Stamp text, such as “Confidential”, or an image across the pages.</string>
     <string name="hint_tool_sign">Draw your signature and place it on any page.</string>
     <string name="hint_tool_img2pdf">Turn photos and images into one PDF, in the order you choose.</string>
     <string name="hint_tool_office">Turn Word, Excel, PowerPoint, text and web files into PDFs on your phone.</string>

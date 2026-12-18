@@ -441,10 +441,6 @@
     </plurals>
 
     <!-- N4 Add image or stamp -->
-    <string name="tools_card_add_image">Add image or stamp</string>
-    <string name="tools_tile_add_image">Add image</string>
-    <string name="tools_desc_add_image">Place a logo, photo or stamp on pages</string>
-    <string name="hint_tool_add_image">Place a picture (a logo, a photo or a signature) or a stamp such as PAID or APPROVED on the pages you choose. Drag it on the preview to place it, and pinch or use the slider to size it.</string>
     <string name="add_image_progress">Adding to pages…</string>
     <string name="add_image_err_failed">Could not add to this PDF</string>
     <string name="add_image_err_picture">This picture could not be read</string>
@@ -645,4 +641,16 @@
         <item quantity="one">%d character could not be written with the fonts on this phone and was left out.</item>
         <item quantity="other">%d characters could not be written with the fonts on this phone and were left out.</item>
     </plurals>
+    <string name="tools_card_stamp_watermark">Add stamp or watermark</string>
+    <string name="tools_tile_stamp_watermark">Stamp &amp; watermark</string>
+    <string name="tools_desc_stamp_watermark">Put a stamp, a picture or a watermark on one page or on every page</string>
+    <string name="hint_tool_stamp_watermark">Put a stamp, a picture, or words such as “Confidential” on the pages you choose, or on every page. Drag, pinch and twist the mark to place it.</string>
+    <string name="stamp_mode_on_page">On a page</string>
+    <string name="stamp_mode_every_page">Every page</string>
+    <string name="stamp_kind_text">Text</string>
+    <string name="stamp_preset_diagonal">Diagonal</string>
+    <string name="stamp_preset_centre">Centre</string>
+    <string name="stamp_preset_tiled">Tiled</string>
+    <string name="stamp_preset_top">Top</string>
+    <string name="stamp_preset_bottom">Bottom</string>
 </resources>

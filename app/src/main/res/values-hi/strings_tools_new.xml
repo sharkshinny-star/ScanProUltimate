@@ -428,10 +428,6 @@
     </plurals>
 
     <!-- N4 Add image or stamp -->
-    <string name="tools_card_add_image">चित्र या मुहर जोड़ें</string>
-    <string name="tools_tile_add_image">चित्र जोड़ें</string>
-    <string name="tools_desc_add_image">पेजों पर लोगो, फ़ोटो या मुहर लगाएँ</string>
-    <string name="hint_tool_add_image">चुने हुए पेजों पर एक चित्र (लोगो, फ़ोटो या हस्ताक्षर) या PAID या APPROVED जैसी मुहर लगाएँ। पूर्वावलोकन पर खींचकर जगह तय करें, और आकार के लिए दो उँगलियों से पिंच करें या स्लाइडर का उपयोग करें।</string>
     <string name="add_image_progress">पेजों पर जोड़ा जा रहा है…</string>
     <string name="add_image_err_failed">इस PDF में नहीं जोड़ा जा सका</string>
     <string name="add_image_err_picture">यह चित्र पढ़ा नहीं जा सका</string>
@@ -632,4 +628,16 @@
         <item quantity="one">%d अक्षर इस फ़ोन के फ़ॉन्ट से नहीं लिखा जा सका और छोड़ दिया गया।</item>
         <item quantity="other">%d अक्षर इस फ़ोन के फ़ॉन्ट से नहीं लिखे जा सके और छोड़ दिए गए।</item>
     </plurals>
+    <string name="tools_card_stamp_watermark">स्टैम्प या वॉटरमार्क जोड़ें</string>
+    <string name="tools_tile_stamp_watermark">स्टैम्प और वॉटरमार्क</string>
+    <string name="tools_desc_stamp_watermark">किसी एक पेज पर या हर पेज पर स्टैम्प, चित्र या वॉटरमार्क लगाएँ</string>
+    <string name="hint_tool_stamp_watermark">चुने हुए पेजों या हर पेज पर स्टैम्प, चित्र या “गोपनीय” जैसे शब्द लगाएँ। मुहर को खींचकर, चुटकी से बड़ा-छोटा करके और घुमाकर सही जगह रखें।</string>
+    <string name="stamp_mode_on_page">एक पेज पर</string>
+    <string name="stamp_mode_every_page">हर पेज पर</string>
+    <string name="stamp_kind_text">टेक्स्ट</string>
+    <string name="stamp_preset_diagonal">तिरछा</string>
+    <string name="stamp_preset_centre">बीच में</string>
+    <string name="stamp_preset_tiled">टाइल</string>
+    <string name="stamp_preset_top">ऊपर</string>
+    <string name="stamp_preset_bottom">नीचे</string>
 </resources>

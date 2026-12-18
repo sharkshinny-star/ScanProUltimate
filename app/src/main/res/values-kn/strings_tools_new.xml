@@ -428,10 +428,6 @@
     </plurals>
 
     <!-- N4 Add image or stamp -->
-    <string name="tools_card_add_image">ಚಿತ್ರ ಅಥವಾ ಮುದ್ರೆ ಸೇರಿಸಿ</string>
-    <string name="tools_tile_add_image">ಚಿತ್ರ ಸೇರಿಸಿ</string>
-    <string name="tools_desc_add_image">ಪುಟಗಳಲ್ಲಿ ಲೋಗೋ, ಫೋಟೋ ಅಥವಾ ಮುದ್ರೆ ಇರಿಸಿ</string>
-    <string name="hint_tool_add_image">ಆಯ್ದ ಪುಟಗಳಲ್ಲಿ ಚಿತ್ರ (ಲೋಗೋ, ಫೋಟೋ ಅಥವಾ ಸಹಿ) ಅಥವಾ PAID, APPROVED ನಂತಹ ಮುದ್ರೆ ಇರಿಸಿ. ಸ್ಥಾನಕ್ಕಾಗಿ ಮುನ್ನೋಟದಲ್ಲಿ ಎಳೆಯಿರಿ; ಗಾತ್ರಕ್ಕಾಗಿ ಎರಡು ಬೆರಳುಗಳಿಂದ ಪಿಂಚ್ ಮಾಡಿ ಅಥವಾ ಸ್ಲೈಡರ್ ಬಳಸಿ.</string>
     <string name="add_image_progress">ಪುಟಗಳಿಗೆ ಸೇರಿಸಲಾಗುತ್ತಿದೆ…</string>
     <string name="add_image_err_failed">ಈ PDF ಗೆ ಸೇರಿಸಲಾಗಲಿಲ್ಲ</string>
     <string name="add_image_err_picture">ಈ ಚಿತ್ರವನ್ನು ಓದಲಾಗಲಿಲ್ಲ</string>
@@ -632,4 +628,16 @@
         <item quantity="one">%d ಅಕ್ಷರವನ್ನು ಈ ಫೋನ್‌ನ ಫಾಂಟ್‌ಗಳಿಂದ ಬರೆಯಲು ಆಗಲಿಲ್ಲ, ಅದನ್ನು ಬಿಡಲಾಗಿದೆ.</item>
         <item quantity="other">%d ಅಕ್ಷರಗಳನ್ನು ಈ ಫೋನ್‌ನ ಫಾಂಟ್‌ಗಳಿಂದ ಬರೆಯಲು ಆಗಲಿಲ್ಲ, ಅವುಗಳನ್ನು ಬಿಡಲಾಗಿದೆ.</item>
     </plurals>
+    <string name="tools_card_stamp_watermark">ಸ್ಟ್ಯಾಂಪ್ ಅಥವಾ ವಾಟರ್‌ಮಾರ್ಕ್ ಸೇರಿಸಿ</string>
+    <string name="tools_tile_stamp_watermark">ಸ್ಟ್ಯಾಂಪ್ ಮತ್ತು ವಾಟರ್‌ಮಾರ್ಕ್</string>
+    <string name="tools_desc_stamp_watermark">ಒಂದು ಪುಟದಲ್ಲಿ ಅಥವಾ ಪ್ರತಿ ಪುಟದಲ್ಲಿ ಸ್ಟ್ಯಾಂಪ್, ಚಿತ್ರ ಅಥವಾ ವಾಟರ್‌ಮಾರ್ಕ್ ಹಾಕಿ</string>
+    <string name="hint_tool_stamp_watermark">ಆಯ್ದ ಪುಟಗಳಲ್ಲಿ ಅಥವಾ ಪ್ರತಿ ಪುಟದಲ್ಲಿ ಸ್ಟ್ಯಾಂಪ್, ಚಿತ್ರ ಅಥವಾ “ಗೌಪ್ಯ” ಎಂಬಂತಹ ಪದಗಳನ್ನು ಹಾಕಿ. ಎಳೆದು, ಪಿಂಚ್ ಮಾಡಿ, ತಿರುಗಿಸಿ ಸರಿಯಾದ ಸ್ಥಳದಲ್ಲಿ ಇರಿಸಿ.</string>
+    <string name="stamp_mode_on_page">ಒಂದು ಪುಟದಲ್ಲಿ</string>
+    <string name="stamp_mode_every_page">ಪ್ರತಿ ಪುಟದಲ್ಲಿ</string>
+    <string name="stamp_kind_text">ಪಠ್ಯ</string>
+    <string name="stamp_preset_diagonal">ಕರ್ಣೀಯ</string>
+    <string name="stamp_preset_centre">ಮಧ್ಯದಲ್ಲಿ</string>
+    <string name="stamp_preset_tiled">ಟೈಲ್</string>
+    <string name="stamp_preset_top">ಮೇಲೆ</string>
+    <string name="stamp_preset_bottom">ಕೆಳಗೆ</string>
 </resources>

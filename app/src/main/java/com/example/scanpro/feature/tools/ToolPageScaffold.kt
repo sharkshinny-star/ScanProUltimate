@@ -34,11 +34,11 @@ import com.example.scanpro.data.RecentPdf
  * (A tile that stands for two tools still opens its short chooser first; the tool picked then opens its page.)
  */
 internal val PAGE_TOOL_IDS: Set<String> = linkedSetOf(
-    "compress", "merge", "split", "protect", "page_numbers", "watermark",
+    "compress", "merge", "split", "protect", "page_numbers", STAMP_WATERMARK_ID,
     // Pages
     "organize", "delete_pages", "rotate", "extract", "blank_pages", "nup", "crop_pdf", "add_scan", "bookmarks",
     // Edit
-    "edit_pdf", "sign", "annotate", "fill", "add_image", "fill_scan", "header_footer", "redact", "redact_box",
+    "edit_pdf", "sign", "annotate", "fill", "fill_scan", "header_footer", "redact", "redact_box",
     // Improve and convert
     "ocr", "straighten", "greyscale", "invert_pdf", "flatten", "repair", "pdf2img", "pdf2text", "pdf2excel",
     "extract_images", "pdfa", "translate",
@@ -94,7 +94,6 @@ internal fun startActionLabelRes(toolId: String): Int = when (toolId) {
     "split" -> R.string.tools_split_pdf
     "protect" -> R.string.tools_protect_pdf
     "page_numbers" -> R.string.tools_page_numbers_action
-    "watermark" -> R.string.tools_card_watermark
     "merge" -> R.string.tools_card_merge
     "organize" -> R.string.tools_card_organize
     "delete_pages" -> R.string.tools_card_delete_pages
@@ -109,7 +108,7 @@ internal fun startActionLabelRes(toolId: String): Int = when (toolId) {
     "sign" -> R.string.tools_card_sign
     "annotate" -> R.string.tools_card_annotate
     "fill" -> R.string.tools_card_fill
-    "add_image" -> R.string.tools_card_add_image
+    STAMP_WATERMARK_ID -> R.string.tools_card_stamp_watermark
     "fill_scan" -> R.string.tools_card_fill_scan
     "header_footer" -> R.string.tools_card_header_footer
     "redact" -> R.string.tools_card_redact

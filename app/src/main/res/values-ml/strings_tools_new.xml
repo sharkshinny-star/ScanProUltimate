@@ -428,10 +428,6 @@
     </plurals>
 
     <!-- N4 Add image or stamp -->
-    <string name="tools_card_add_image">ചിത്രമോ മുദ്രയോ ചേർക്കുക</string>
-    <string name="tools_tile_add_image">ചിത്രം ചേർക്കുക</string>
-    <string name="tools_desc_add_image">പേജുകളിൽ ലോഗോ, ഫോട്ടോ അല്ലെങ്കിൽ മുദ്ര വയ്ക്കുക</string>
-    <string name="hint_tool_add_image">തിരഞ്ഞെടുത്ത പേജുകളിൽ ഒരു ചിത്രം (ലോഗോ, ഫോട്ടോ അല്ലെങ്കിൽ ഒപ്പ്) അല്ലെങ്കിൽ PAID, APPROVED പോലുള്ള മുദ്ര വയ്ക്കുക. സ്ഥാനത്തിനായി പ്രിവ്യൂവിൽ വലിക്കുക; വലുപ്പത്തിനായി രണ്ട് വിരലുകൾ കൊണ്ട് പിഞ്ച് ചെയ്യുക അല്ലെങ്കിൽ സ്ലൈഡർ ഉപയോഗിക്കുക.</string>
     <string name="add_image_progress">പേജുകളിൽ ചേർക്കുന്നു…</string>
     <string name="add_image_err_failed">ഈ PDF-ൽ ചേർക്കാനായില്ല</string>
     <string name="add_image_err_picture">ഈ ചിത്രം വായിക്കാനായില്ല</string>
@@ -632,4 +628,16 @@
         <item quantity="one">%d അക്ഷരം ഈ ഫോണിലെ ഫോണ്ടുകൾ കൊണ്ട് എഴുതാനായില്ല, അത് ഒഴിവാക്കി.</item>
         <item quantity="other">%d അക്ഷരങ്ങൾ ഈ ഫോണിലെ ഫോണ്ടുകൾ കൊണ്ട് എഴുതാനായില്ല, അവ ഒഴിവാക്കി.</item>
     </plurals>
+    <string name="tools_card_stamp_watermark">സ്റ്റാമ്പ് അല്ലെങ്കിൽ വാട്ടർമാർക്ക് ചേർക്കുക</string>
+    <string name="tools_tile_stamp_watermark">സ്റ്റാമ്പ് &amp; വാട്ടർമാർക്ക്</string>
+    <string name="tools_desc_stamp_watermark">ഒരു പേജിലോ എല്ലാ പേജിലോ സ്റ്റാമ്പ്, ചിത്രം അല്ലെങ്കിൽ വാട്ടർമാർക്ക് ഇടുക</string>
+    <string name="hint_tool_stamp_watermark">തിരഞ്ഞെടുത്ത പേജുകളിലോ എല്ലാ പേജിലോ സ്റ്റാമ്പ്, ചിത്രം അല്ലെങ്കിൽ “രഹസ്യം” പോലുള്ള വാക്കുകൾ ഇടുക. വലിച്ചും പിഞ്ച് ചെയ്തും തിരിച്ചും ശരിയായ സ്ഥാനത്ത് വയ്ക്കുക.</string>
+    <string name="stamp_mode_on_page">ഒരു പേജിൽ</string>
+    <string name="stamp_mode_every_page">എല്ലാ പേജിലും</string>
+    <string name="stamp_kind_text">ടെക്സ്റ്റ്</string>
+    <string name="stamp_preset_diagonal">ഡയഗണൽ</string>
+    <string name="stamp_preset_centre">മധ്യത്തിൽ</string>
+    <string name="stamp_preset_tiled">ടൈൽ</string>
+    <string name="stamp_preset_top">മുകളിൽ</string>
+    <string name="stamp_preset_bottom">താഴെ</string>
 </resources>

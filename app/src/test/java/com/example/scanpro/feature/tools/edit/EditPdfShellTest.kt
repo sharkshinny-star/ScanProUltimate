@@ -115,6 +115,7 @@ class EditPdfShellTest {
         assertEquals(EditMode.MARK_UP, editModeForTool("annotate"))
         assertEquals(EditMode.IMAGE, editModeForTool("add_image"))
         assertEquals(EditMode.SIGN, editModeForTool("sign"))
+        assertEquals(EditMode.IMAGE, editModeForTool("stamp_watermark"))
         assertNull(editModeForTool("watermark"))
         assertEquals(EditorKind.TEXT, EditMode.ADD_TEXT.editor)
     }

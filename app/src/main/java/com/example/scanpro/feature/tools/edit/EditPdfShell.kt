@@ -75,6 +75,7 @@ import com.example.scanpro.core.designsystem.scenes.TaskRing
 import com.example.scanpro.feature.tools.SaveRequest
 import com.example.scanpro.feature.tools.SaveTarget
 import com.example.scanpro.feature.tools.image.AddImagePage
+import com.example.scanpro.feature.tools.StampMode
 import com.example.scanpro.feature.tools.pages.ReviewAndSave
 
 /** The open editor's own Undo and Redo, handed to the mode bar, which also steps back into earlier modes. */
@@ -126,6 +127,8 @@ internal fun EditPdfShell(
     fileName: String,
     onSave: (EditSessionState, PendingEdits?, String) -> Unit,
     onClosed: () -> Unit,
+    /** The merged Stamp & watermark tool's switch: leave this screen for the "Every page" half. Null: no switch (Edit PDF's other modes). */
+    onSwitchToEveryPage: (() -> Unit)? = null,
     /** Save to the original (PLAN-edit-3): null when the opened PDF cannot be written, so only Save a copy is offered. */
     onSaveToOriginal: ((EditSessionState, PendingEdits?) -> Unit)? = null,
     /** The opened PDF is digitally signed: Save to the original warns first that the signature stops being valid, and Save a copy that the copy's signature is not valid. */
@@ -191,8 +194,17 @@ internal fun EditPdfShell(
         session.switchMode(next, pending) { clearEditor(leaving) }
     }
     val stepBack: () -> Unit = { stepBackIntoEditor(session, text, annotate) }
+    // The switch to "Every page" closes this screen first: unsaved changes are asked about, as for Close.
+    var switchAfterClose by remember { mutableStateOf(false) }
     val close: () -> Unit = {
         if (hasChanges) askClose = true else { clearEditor(state.mode.editor); session.close(); onClosed() }
+    }
+    val switchMode: ((StampMode) -> Unit)? = onSwitchToEveryPage?.let { go ->
+        { next ->
+            if (next == StampMode.EVERY_PAGE) {
+                if (hasChanges) { switchAfterClose = true; askClose = true } else { clearEditor(state.mode.editor); session.close(); go() }
+            }
+        }
     }
     val bar: @Composable (EditorUndo) -> Unit = { undo ->
         EditModeBar(
@@ -244,7 +256,8 @@ internal fun EditPdfShell(
             onDismiss = close,
             onConfirm = session::applyImage,
             host = host,
-            pageIndex = shownPage
+            pageIndex = shownPage,
+            onSwitchMode = switchMode
         )
         EditorKind.SIGN -> SignModePage(
             uri = base,
@@ -277,9 +290,13 @@ internal fun EditPdfShell(
         UnsavedChangesSheet(
             title = stringResource(R.string.edit_session_close_title),
             body = stringResource(R.string.tools_edit_discard_body),
-            onSave = { askClose = false; askSave = true },
-            onDiscard = { askClose = false; clearEditor(state.mode.editor); session.close(); onClosed() },
-            onKeepEditing = { askClose = false }
+            onSave = { askClose = false; switchAfterClose = false; askSave = true },
+            onDiscard = {
+                askClose = false; clearEditor(state.mode.editor); session.close()
+                // Leaving for "Every page" is not leaving the tool: the picked file (and its unlocked copy) stay.
+                if (switchAfterClose) { switchAfterClose = false; onSwitchToEveryPage?.invoke() } else onClosed()
+            },
+            onKeepEditing = { askClose = false; switchAfterClose = false }
         )
     }
     if (askSave) {

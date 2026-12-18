@@ -224,9 +224,8 @@ internal val TOOL_SECTIONS = listOf(
             PdfToolCard("sign", R.string.tools_card_sign, Icons.Default.Draw, TileTone.Violet),
             PdfToolCard("annotate", R.string.tools_card_annotate, Icons.Default.BorderColor, TileTone.Amber, label = R.string.tools_ux3_label_annotate),
             PdfToolCard("fill", R.string.tools_card_fill, Icons.AutoMirrored.Filled.FactCheck, TileTone.Violet),
-            PdfToolCard("add_image", R.string.tools_card_add_image, Icons.Default.AddPhotoAlternate, TileTone.Coral, label = R.string.tools_tile_add_image),
+            PdfToolCard(STAMP_WATERMARK_ID, R.string.tools_card_stamp_watermark, Icons.Default.AddPhotoAlternate, TileTone.Coral, label = R.string.tools_tile_stamp_watermark),
             PdfToolCard("fill_scan", R.string.tools_card_fill_scan, Icons.Default.DocumentScanner, TileTone.Teal, label = R.string.tools_tile_fill_scan),
-            PdfToolCard("watermark", R.string.tools_card_watermark, Icons.AutoMirrored.Filled.BrandingWatermark, TileTone.Rose, label = R.string.tools_tile_watermark),
             PdfToolCard("page_numbers", R.string.tools_card_page_numbers, Icons.Default.FormatListNumbered, TileTone.Sky, label = R.string.tools_tile_page_numbers),
             PdfToolCard("header_footer", R.string.tools_card_header_footer, Icons.Default.VerticalAlignTop, TileTone.Slate, label = R.string.tools_tile_header_footer),
             PdfToolCard("redact", R.string.tools_card_redact, Icons.Default.VisibilityOff, TileTone.Rose, label = R.string.tools_tile_redact),
@@ -290,3 +289,18 @@ internal val PDF_TOOLS = TOOL_SECTIONS.filter { it.id != IMAGE_SECTION_ID }.flat
 
 /** Every tile, the image tools included: what a failed run or a finished file can be sent back into. */
 internal val ALL_TOOLS = TOOL_SECTIONS.flatMap { it.tools } + VIEWER_TOOL
+
+/** The merged "Add stamp or watermark" tool (it replaced Add image or stamp and Watermark PDF). */
+internal const val STAMP_WATERMARK_ID = "stamp_watermark"
+
+/** The two halves of [STAMP_WATERMARK_ID]: a mark placed on chosen pages one by one, or one mark on every page. */
+internal enum class StampMode { ON_PAGE, EVERY_PAGE }
+
+/** The ids the two old tools had. They still resolve (recent and pinned tools, deep links, the viewer's menu) to the merged tool. */
+internal val LEGACY_STAMP_IDS: Map<String, StampMode> = mapOf("add_image" to StampMode.ON_PAGE, "watermark" to StampMode.EVERY_PAGE)
+
+/** [id] as the catalogue knows it: an old Add image or Watermark id becomes [STAMP_WATERMARK_ID]; any other id is unchanged. */
+internal fun canonicalToolId(id: String): String = if (id in LEGACY_STAMP_IDS) STAMP_WATERMARK_ID else id
+
+/** The mode an old tool id stands for, or null for any other id. */
+internal fun stampModeForLegacyId(id: String): StampMode? = LEGACY_STAMP_IDS[id]

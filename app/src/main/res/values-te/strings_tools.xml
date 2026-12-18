@@ -306,9 +306,7 @@
     <string name="tools_resize_img_preset_story">Story (1080 × 1920)</string>
     <string name="tools_resize_img_preset_a4">A4 Doc (2480 × 3508)</string>
 
-    <string name="tools_card_watermark">వాటర్‌మార్క్ PDF</string>
     <string name="tools_tile_watermark">వాటర్‌మార్క్</string>
-    <string name="tools_watermark_title">PDFకి వాటర్‌మార్క్ జోడించండి</string>
     <string name="tools_watermark_text_label">వాటర్‌మార్క్ పాఠ్యం</string>
     <string name="tools_watermark_text_hint">ఉదా: CONFIDENTIAL, DRAFT, COPY</string>
     <string name="tools_watermark_quick_confidential">CONFIDENTIAL</string>
@@ -457,7 +455,6 @@
     <string name="tools_desc_compress">PDF పరిమాణాన్ని తగ్గించండి</string>
     <string name="tools_desc_repair">పాడైన PDFని సరిచేయండి</string>
     <string name="tools_desc_page_numbers">ప్రతి పేజీకి సంఖ్య వేయండి</string>
-    <string name="tools_desc_watermark">టెక్స్ట్ లేదా చిత్రం ముద్ర వేయండి</string>
     <string name="tools_desc_sign">మీ సంతకం జోడించండి</string>
     <string name="tools_desc_img2pdf">ఫోటోలను PDFగా మార్చండి</string>
     <string name="tools_desc_office">Word, Excel, PowerPoint నుండి PDF</string>

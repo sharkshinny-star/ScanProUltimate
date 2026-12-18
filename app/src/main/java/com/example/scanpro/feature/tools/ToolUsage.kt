@@ -22,7 +22,7 @@ internal object MostUsed {
     val POPULAR_IMAGES = listOf("compress_img", "resize_img", "convert_img", "crop_img", "enhance_img", "img2text")
 
     /** Old or merged tool ids and the id they now count as (a merged tool keeps its old runs under the new id). */
-    val ALIASES: Map<String, String> = mapOf("image_tools" to "image_choice")
+    val ALIASES: Map<String, String> = mapOf("image_tools" to "image_choice", "add_image" to "stamp_watermark", "watermark" to "stamp_watermark")
 
     /** One tool's decayed score as it was at [at] (epoch ms). */
     data class Entry(val score: Double, val at: Long)

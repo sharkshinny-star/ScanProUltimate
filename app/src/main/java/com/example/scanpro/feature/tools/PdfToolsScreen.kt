@@ -426,7 +426,7 @@ fun PdfToolsScreen(
             "annotate" -> editSession.start(uri, EditMode.MARK_UP, locked = viewModel.isUnlockedCopy(uri))
             "fill_scan" -> fillScanViewModel.open(uri)
             "bookmarks" -> bookmarksViewModel.open(uri)
-            "add_image" -> editSession.start(uri, EditMode.IMAGE, locked = viewModel.isUnlockedCopy(uri))
+            STAMP_WATERMARK_ID -> editSession.start(uri, EditMode.IMAGE, locked = viewModel.isUnlockedCopy(uri))
             // The PDF stays in pendingUri while the camera is open; the pages come back through scannedPages below.
             ADD_SCAN_ID -> onScanForTool?.invoke()
             "pdf_info" -> viewModel.openFileInfo(uri)
@@ -441,7 +441,10 @@ fun PdfToolsScreen(
         ui.pendingUri = uri
         return viewModel.repeatOn(uri)
     }
-    fun startTool(tool: String, uri: Uri) {
+    fun startTool(toolId: String, uri: Uri) {
+        // The old Add image and Watermark ids open the merged tool in their own half.
+        val tool = canonicalToolId(toolId)
+        stampModeForLegacyId(toolId)?.let { ui.stampMode = it }
         // Tools that open the PDF's pages check for an open password first and ask for it, rather than failing later.
         if (tool in OPENS_PAGES) {
             ui.selectedTool = tool
@@ -819,6 +822,7 @@ fun PdfToolsScreen(
                             viewModel.saveEditSession(Uri.parse(state.base), pending, name, state.locked, state.notes, editSession::write)
                         },
                         onClosed = { viewModel.forgetUnlockedSource(); ui.backToStartPage() },
+                        onSwitchToEveryPage = { ui.stampMode = StampMode.EVERY_PAGE; ui.showWatermarkDialog = true },
                         onSaveToOriginal = original?.let { target ->
                             { state, pending ->
                                 ui.savingEditor = EDITOR_EDIT_SESSION
@@ -1023,6 +1027,17 @@ fun PdfToolsScreen(
                         onRemove = {
                             ui.showWatermarkDialog = false
                             viewModel.removeWatermark(uri)
+                        },
+                        onConfirmPicture = { options ->
+                            ui.showWatermarkDialog = false
+                            viewModel.addPictureToPages(uri, options)
+                        },
+                        onSwitchMode = { next ->
+                            if (next == StampMode.ON_PAGE) {
+                                ui.stampMode = StampMode.ON_PAGE
+                                ui.showWatermarkDialog = false
+                                editSession.start(uri, EditMode.IMAGE, locked = viewModel.isUnlockedCopy(uri))
+                            }
                         }
                     )
                 }
@@ -1605,9 +1620,9 @@ fun PdfToolsScreen(
 /** Tools that work on one picked file, so a failed run can be tried again with the same file. */
 private val RETRYABLE_TOOLS = setOf(
     "compress", "pdf2img", "protect", "unlock", "repair", "split", "organize", DELETE_PAGES_ID, "extract", "rotate", "ocr", "page_numbers",
-    "watermark", "crop_img", "compress_img", "resize_img", "enhance_img", "img2text", "pdf2text", "pdf2excel",
+    STAMP_WATERMARK_ID, "crop_img", "compress_img", "resize_img", "enhance_img", "img2text", "pdf2text", "pdf2excel",
     "blank_pages", "greyscale", "invert_pdf", "edit_pdf", "flatten", "extract_images", "pdf_info", "crop_pdf", "redact", "redact_box", "annotate", "fill_scan", "straighten", "nup", "header_footer",
-    "add_image", ADD_SCAN_ID, "sanitise",
+    ADD_SCAN_ID, "sanitise",
     "bookmarks", "pdfa", TRANSLATE_ID
 )
 
@@ -1622,9 +1637,9 @@ private val MULTI_FILE_TOOLS = setOf("merge", "compare", "img2pdf", "office", "c
  * copy is used. Sign and PDF to Word/Excel/text ask for themselves; Unlock, Protect and Repair deal with protection.
  */
 private val OPENS_PAGES = setOf(
-    "compress", "pdf2img", "split", "organize", DELETE_PAGES_ID, "extract", "rotate", "fill", "ocr", "page_numbers", "watermark",
+    "compress", "pdf2img", "split", "organize", DELETE_PAGES_ID, "extract", "rotate", "fill", "ocr", "page_numbers", STAMP_WATERMARK_ID,
     "blank_pages", "greyscale", "invert_pdf", "edit_pdf", "flatten", "extract_images", "pdf_info", "crop_pdf", "redact", "redact_box", "annotate", "fill_scan", "straighten", "nup", "header_footer",
-    "add_image", ADD_SCAN_ID, "sanitise",
+    ADD_SCAN_ID, "sanitise",
     "bookmarks", "pdfa"
 )
 

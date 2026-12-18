@@ -306,9 +306,7 @@
     <string name="tools_resize_img_preset_story">Story (1080 × 1920)</string>
     <string name="tools_resize_img_preset_a4">A4 Doc (2480 × 3508)</string>
 
-    <string name="tools_card_watermark">വാട്ടർമാർക്ക് PDF</string>
     <string name="tools_tile_watermark">വാട്ടർമാർക്ക്</string>
-    <string name="tools_watermark_title">PDF-ൽ വാട്ടർമാർക്ക് ചേർക്കുക</string>
     <string name="tools_watermark_text_label">വാട്ടർമാർക്ക് വാചകം</string>
     <string name="tools_watermark_text_hint">ഉദാ: CONFIDENTIAL, DRAFT, COPY</string>
     <string name="tools_watermark_quick_confidential">CONFIDENTIAL</string>
@@ -457,7 +455,6 @@
     <string name="tools_desc_compress">PDF വലുപ്പം കുറയ്ക്കുക</string>
     <string name="tools_desc_repair">കേടായ PDF വീണ്ടെടുക്കുക</string>
     <string name="tools_desc_page_numbers">ഓരോ പേജിനും നമ്പർ ഇടുക</string>
-    <string name="tools_desc_watermark">ടെക്സ്റ്റ് അല്ലെങ്കിൽ ചിത്രം മുദ്രണം ചെയ്യുക</string>
     <string name="tools_desc_sign">നിങ്ങളുടെ ഒപ്പ് ചേർക്കുക</string>
     <string name="tools_desc_img2pdf">ഫോട്ടോകൾ PDF ആക്കുക</string>
     <string name="tools_desc_office">Word, Excel, PowerPoint-ൽ നിന്ന് PDF</string>

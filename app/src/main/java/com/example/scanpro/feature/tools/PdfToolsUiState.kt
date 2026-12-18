@@ -70,6 +70,8 @@ internal class PdfToolsUiState {
     /** Arrange, Rotate or Extract: one Organise screen, switched at its top. */
     var organizerMode by mutableStateOf("organize")
     var showWatermarkDialog by mutableStateOf(false)
+    /** Which half of the merged Stamp & watermark tool opens: set by an old tool id, or by the switch at the top of either half. */
+    var stampMode by mutableStateOf(StampMode.ON_PAGE)
     var showPageNumbersDialog by mutableStateOf(false)
     var showGreyscaleDialog by mutableStateOf(false)
     var showInvertDialog by mutableStateOf(false)
@@ -195,7 +197,7 @@ internal class PdfToolsUiState {
             "organize", "extract", "rotate", DELETE_PAGES_ID -> { organizerMode = organiserModeFor(tool) ?: tool; showOrganizerSheet = true }
             "ocr" -> showOcrDialog = true
             "page_numbers" -> showPageNumbersDialog = true
-            "watermark" -> showWatermarkDialog = true
+            STAMP_WATERMARK_ID -> if (stampMode == StampMode.EVERY_PAGE) showWatermarkDialog = true else return false
             "compress_img" -> showCompressImageDialog = true
             "convert_img" -> {
                 pendingImageUris = listOf(uri)

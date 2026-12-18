@@ -9,6 +9,7 @@ import com.example.scanpro.core.text.outOfSpaceMessageRes
 import com.example.scanpro.core.concurrent.BackgroundWork
 import kotlinx.coroutines.withContext
 import com.example.scanpro.core.text.userError
+import com.example.scanpro.imaging.PdfAddImageTools
 import com.example.scanpro.imaging.HtmlToPdf
 import com.example.scanpro.imaging.OfficeConversionException
 import com.example.scanpro.imaging.OfficeToHtml
@@ -1417,14 +1418,21 @@ class PdfToolsViewModel @Inject constructor(
         }
 
     fun watermarkPdf(uri: Uri, config: WatermarkConfig): Unit =
-        launchTool(R.string.tools_progress_watermarking, R.string.tools_err_watermark, Repeat("watermark") { watermarkPdf(it, config) }) {
+        launchTool(R.string.tools_progress_watermarking, R.string.tools_err_watermark, Repeat(STAMP_WATERMARK_ID) { watermarkPdf(it, config) }) {
             val out = named(uri, "watermarked", "pdf")
             PdfToolsEngine.watermarkPdf(context, uri, config, out, ::report)
         }
 
+    /** "Every page" with a picture as the mark: [options] says which pages (null: all) and where; same naming as a text watermark. */
+    fun addPictureToPages(uri: Uri, options: PdfAddImageTools.Options): Unit =
+        launchTool(R.string.tools_progress_watermarking, R.string.tools_err_watermark, Repeat(STAMP_WATERMARK_ID) { addPictureToPages(it, options) }) {
+            val out = named(uri, "watermarked", "pdf")
+            PdfAddImageTools.addImage(context, uri, options, out, ::report)
+        }
+
     /** Takes the watermark out of the PDF (F295). */
     fun removeWatermark(uri: Uri): Unit =
-        launchTool(R.string.tools_progress_removing_watermark, R.string.tools_err_remove_watermark, Repeat("watermark") { removeWatermark(it) }) {
+        launchTool(R.string.tools_progress_removing_watermark, R.string.tools_err_remove_watermark, Repeat(STAMP_WATERMARK_ID) { removeWatermark(it) }) {
             val out = named(uri, ToolOutputNames.WATERMARK_REMOVED, "pdf")
             PdfStampTools.removeWatermarkFile(context, uri, out, ::report)
         }

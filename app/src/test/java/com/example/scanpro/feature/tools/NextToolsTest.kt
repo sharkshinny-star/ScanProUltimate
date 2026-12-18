@@ -13,7 +13,7 @@ class NextToolsTest {
     fun `a PDF result offers PDF tools but not the one just used`() {
         val offered = nextToolsFor("pdf", justUsed = "compress").map { it.id }
         assertFalse("compress" in offered)
-        assertEquals(listOf("protect", "sign", "watermark", "page_numbers", "organize", "split", "pdf2img"), offered)
+        assertEquals(listOf("protect", "sign", STAMP_WATERMARK_ID, "page_numbers", "organize", "split", "pdf2img"), offered)
     }
 
     @Test

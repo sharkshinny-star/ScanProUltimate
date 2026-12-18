@@ -101,6 +101,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import androidx.compose.ui.graphics.PathEffect
 import com.example.scanpro.feature.tools.edit.EditHost
+import com.example.scanpro.feature.tools.StampMode
+import com.example.scanpro.feature.tools.StampModeSwitch
 import com.example.scanpro.feature.tools.edit.EditorUndo
 
 /** The ready-made stamps, as string resources, offered as chips. */
@@ -141,13 +143,15 @@ internal fun AddImagePage(
     /** Set when shown inside the one Edit PDF screen (P2-1): the mark is added to its working copy at once. */
     host: EditHost? = null,
     /** Inside Edit PDF: the page the person was on (0-based). The preview and the placement use that page; null: page 1. */
-    pageIndex: Int? = null
+    pageIndex: Int? = null,
+    /** Switches to the "Every page" half of the merged tool; null hides the switch. */
+    onSwitchMode: ((StampMode) -> Unit)? = null
 ) {
     val context = LocalContext.current
     val facts by produceState<PdfFacts?>(null, uri, pageIndex) {
         value = withContext(Dispatchers.IO) { loadPdfFactsFor(context, uri, pageIndex ?: 0) }
     }
-    AddImagePageContent(uri, facts, onDismiss, onConfirm, host, pageIndex)
+    AddImagePageContent(uri, facts, onDismiss, onConfirm, host, pageIndex, onSwitchMode)
 }
 
 /**
@@ -181,7 +185,8 @@ internal fun AddImagePageContent(
     onConfirm: (PdfAddImageTools.Options) -> Unit,
     host: EditHost? = null,
     /** The page the facts' picture and size are of, when it is not page 1 (Edit PDF's current page, 0-based). */
-    pageIndex: Int? = null
+    pageIndex: Int? = null,
+    onSwitchMode: ((StampMode) -> Unit)? = null
 ) {
     val context = LocalContext.current
     var picture by rememberSaveable { mutableStateOf(false) }
@@ -264,7 +269,7 @@ internal fun AddImagePageContent(
     val ready = mark != null && problem == null && pageCount != null
 
     ToolPage(
-        title = stringResource(if (host != null) R.string.tools_card_edit_pdf else R.string.tools_card_add_image),
+        title = stringResource(if (host != null) R.string.tools_card_edit_pdf else R.string.tools_card_stamp_watermark),
         onClose = host?.onClose ?: onDismiss,
         actionLabel = stringResource(R.string.add_image_action),
         actionIcon = Icons.Default.AddPhotoAlternate,
@@ -275,12 +280,13 @@ internal fun AddImagePageContent(
         actionEnabled = ready,
         actionSupport = problem,
         demoToolId = "add_image",
-        about = stringResource(R.string.hint_tool_add_image),
+        about = stringResource(R.string.hint_tool_stamp_watermark),
         topBarActions = { if (host == null) HistoryButtons(history, tagPrefix = "add_image") },
         header = host?.let { h -> { h.bar(EditorUndo(history.canUndo, history.canRedo, history.undo, history.redo)) } }
     ) {
         // Inside Edit PDF the page is a working copy: its name would mean nothing to the person.
         if (host == null) PickedFileRow(uri)
+        if (onSwitchMode != null) StampModeSwitch(StampMode.ON_PAGE, onSwitchMode)
         SegmentedChoice(
             options = listOf(false to stringResource(R.string.add_image_kind_stamp), true to stringResource(R.string.add_image_kind_picture)),
             selected = picture,

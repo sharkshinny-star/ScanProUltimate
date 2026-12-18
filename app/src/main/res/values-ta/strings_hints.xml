@@ -11,7 +11,6 @@
     <string name="hint_tool_compress">மின்னஞ்சல் மற்றும் செய்திகளுக்காக PDF-ஐச் சிறிதாக்குங்கள். எவ்வளவு சுருக்க வேண்டும் என்று தேர்ந்தெடுங்கள்.</string>
     <string name="hint_tool_repair">திறக்காத அல்லது பிழைகள் காட்டும் PDF-ஐச் சரிசெய்ய முயன்று, சுத்தமான நகலைச் சேமியுங்கள்.</string>
     <string name="hint_tool_page_numbers">PDF-இன் ஒவ்வொரு பக்கத்திலும் பக்க எண்களைச் சேருங்கள்.</string>
-    <string name="hint_tool_watermark">“ரகசியம்” போன்ற உரையையோ ஒரு படத்தையோ பக்கங்களின் மீது பதியுங்கள்.</string>
     <string name="hint_tool_sign">உங்கள் கையொப்பத்தை வரைந்து, எந்தப் பக்கத்திலும் வையுங்கள்.</string>
     <string name="hint_tool_img2pdf">புகைப்படங்களையும் படங்களையும் நீங்கள் தேர்ந்தெடுக்கும் வரிசையில் ஒரே PDF-ஆக மாற்றுங்கள்.</string>
     <string name="hint_tool_office">Word, Excel, PowerPoint, உரை மற்றும் வலை ஃபைல்களை உங்கள் ஃபோனிலேயே PDF-ஆக மாற்றுங்கள்.</string>

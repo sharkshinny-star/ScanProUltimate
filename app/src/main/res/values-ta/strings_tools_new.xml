@@ -428,10 +428,6 @@
     </plurals>
 
     <!-- N4 Add image or stamp -->
-    <string name="tools_card_add_image">படம் அல்லது முத்திரை சேர்</string>
-    <string name="tools_tile_add_image">படம் சேர்</string>
-    <string name="tools_desc_add_image">பக்கங்களில் லோகோ, புகைப்படம் அல்லது முத்திரை வை</string>
-    <string name="hint_tool_add_image">தேர்ந்தெடுத்த பக்கங்களில் ஒரு படம் (லோகோ, புகைப்படம் அல்லது கையொப்பம்) அல்லது PAID, APPROVED போன்ற முத்திரையை வைக்கவும். இடத்திற்கு முன்னோட்டத்தில் இழுக்கவும்; அளவிற்கு இரண்டு விரல்களால் பிஞ்ச் செய்யவும் அல்லது ஸ்லைடரைப் பயன்படுத்தவும்.</string>
     <string name="add_image_progress">பக்கங்களில் சேர்க்கப்படுகிறது…</string>
     <string name="add_image_err_failed">இந்த PDF-இல் சேர்க்க முடியவில்லை</string>
     <string name="add_image_err_picture">இந்தப் படத்தைப் படிக்க முடியவில்லை</string>
@@ -632,4 +628,16 @@
         <item quantity="one">%d எழுத்தை இந்த ஃபோனின் எழுத்துருக்களால் எழுத முடியவில்லை, அது விடப்பட்டது.</item>
         <item quantity="other">%d எழுத்துகளை இந்த ஃபோனின் எழுத்துருக்களால் எழுத முடியவில்லை, அவை விடப்பட்டன.</item>
     </plurals>
+    <string name="tools_card_stamp_watermark">முத்திரை அல்லது வாட்டர்மார்க் சேர்</string>
+    <string name="tools_tile_stamp_watermark">முத்திரை &amp; வாட்டர்மார்க்</string>
+    <string name="tools_desc_stamp_watermark">ஒரு பக்கத்தில் அல்லது ஒவ்வொரு பக்கத்திலும் முத்திரை, படம் அல்லது வாட்டர்மார்க் இடுங்கள்</string>
+    <string name="hint_tool_stamp_watermark">தேர்ந்தெடுத்த பக்கங்களில் அல்லது ஒவ்வொரு பக்கத்திலும் முத்திரை, படம் அல்லது “ரகசியம்” போன்ற சொற்களை இடுங்கள். இழுத்து, கிள்ளி, சுழற்றி சரியான இடத்தில் வையுங்கள்.</string>
+    <string name="stamp_mode_on_page">ஒரு பக்கத்தில்</string>
+    <string name="stamp_mode_every_page">ஒவ்வொரு பக்கத்திலும்</string>
+    <string name="stamp_kind_text">உரை</string>
+    <string name="stamp_preset_diagonal">மூலைவிட்டம்</string>
+    <string name="stamp_preset_centre">நடுவில்</string>
+    <string name="stamp_preset_tiled">ஓடு வரிசை</string>
+    <string name="stamp_preset_top">மேலே</string>
+    <string name="stamp_preset_bottom">கீழே</string>
 </resources>

@@ -11,7 +11,6 @@
     <string name="hint_tool_compress">ఈమెయిల్, మెసేజ్‌ల కోసం PDFను చిన్నదిగా చేయండి. ఎంత చిన్నదిగా చేయాలో ఎంచుకోండి.</string>
     <string name="hint_tool_repair">తెరుచుకోని లేదా లోపాలు చూపే PDFను సరిచేయడానికి ప్రయత్నించి, శుభ్రమైన కాపీని సేవ్ చేయండి.</string>
     <string name="hint_tool_page_numbers">PDFలోని ప్రతి పేజీకి పేజీ నంబర్లు జోడించండి.</string>
-    <string name="hint_tool_watermark">“గోప్యం” వంటి టెక్స్ట్‌ను లేదా ఒక చిత్రాన్ని పేజీలపై ముద్రించండి.</string>
     <string name="hint_tool_sign">మీ సంతకాన్ని గీసి, ఏ పేజీపైనైనా ఉంచండి.</string>
     <string name="hint_tool_img2pdf">ఫోటోలు, చిత్రాలను మీరు ఎంచుకున్న క్రమంలో ఒకే PDFగా మార్చండి.</string>
     <string name="hint_tool_office">Word, Excel, PowerPoint, టెక్స్ట్, వెబ్ ఫైల్స్‌ను మీ ఫోన్‌లోనే PDFలుగా మార్చండి.</string>

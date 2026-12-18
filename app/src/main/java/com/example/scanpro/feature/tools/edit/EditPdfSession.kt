@@ -31,7 +31,7 @@ internal enum class EditorKind { TEXT, MARK_UP, IMAGE, SIGN }
 internal fun editModeForTool(toolId: String): EditMode? = when (toolId) {
     "edit_pdf" -> EditMode.EDIT_TEXT
     "annotate" -> EditMode.MARK_UP
-    "add_image" -> EditMode.IMAGE
+    "add_image", "stamp_watermark" -> EditMode.IMAGE
     "sign" -> EditMode.SIGN
     else -> null
 }

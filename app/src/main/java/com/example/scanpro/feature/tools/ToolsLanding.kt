@@ -219,7 +219,7 @@ internal class ToolsMemory(private val context: Context, private val scope: Coro
 
         /** The last lists read or saved in this process, so the next visit has them on its first frame. */
         private @Volatile var cached: Saved? = null
-        private val RENAMED_IDS: Map<String, String> = mapOf("image_tools" to "image_choice")
+        private val RENAMED_IDS: Map<String, String> = mapOf("image_tools" to "image_choice", "add_image" to STAMP_WATERMARK_ID, "watermark" to STAMP_WATERMARK_ID)
         private val KNOWN_IDS: Set<String> by lazy { (ALL_TOOLS + CHOOSER_TILES).map { it.id }.toSet() }
     }
 }
@@ -250,7 +250,6 @@ internal val TOOL_KEYWORDS = mapOf(
     "compress" to "compress pdf shrink reduce smaller size email optimise optimize",
     "page_numbers" to "add page numbers number footer header count paginate numbering",
     "sign" to "signature e-sign autograph initials",
-    "watermark" to "stamp draft confidential text overlay copyright brand",
     "img2pdf" to "photos pictures jpg png create make pdf",
     CONVERT_TO_PDF_ID to "photos pictures images jpg png word excel powerpoint docx xlsx pptx office document create make",
     TRANSLATE_ID to "translate translation language english hindi arabic french spanish german text convert",
@@ -280,7 +279,7 @@ internal val TOOL_KEYWORDS = mapOf(
     "redact_box" to "black out draw box area rectangle hide picture photo signature stamp cover region",
     "fill_scan" to "fill scanned form paper form printed form type on lines boxes tick checkbox blanks application flat form no fields write",
     "straighten" to "straighten deskew skew tilt tilted crooked wonky level align rotate slightly scan scanned page fix angle",
-    "add_image" to "add image picture photo logo stamp paid approved draft copy received seal insert place overlay signature png",
+    "stamp_watermark" to "watermark stamp add image picture photo logo paid approved draft confidential copy received seal insert place overlay signature png text copyright brand every page",
     "sanitise" to "sanitise sanitize remove hidden data clean metadata privacy strip javascript scripts attachments embedded files layers comments form data thumbnails revisions versions redact",
     "annotate" to "annotate annotation highlight highlighter underline strike through strikeout markup mark up comment note sticky pen draw ink arrow box review",
     "header_footer" to "header footer top bottom title date stamp text every page",
@@ -354,13 +353,12 @@ internal val TOOL_DESCRIPTIONS: Map<String, Int> = mapOf(
     "annotate" to R.string.tools_desc_annotate,
     "fill_scan" to R.string.tools_desc_fill_scan,
     "straighten" to R.string.tools_desc_straighten,
-    "add_image" to R.string.tools_desc_add_image,
+    "stamp_watermark" to R.string.tools_desc_stamp_watermark,
     "sanitise" to R.string.tools_desc_sanitise,
     "header_footer" to R.string.tools_desc_header_footer,
     "extract_images" to R.string.tools_desc_extract_images,
     "pdf_info" to R.string.tools_desc_pdf_info,
     "page_numbers" to R.string.tools_desc_page_numbers,
-    "watermark" to R.string.tools_desc_watermark,
     "sign" to R.string.tools_desc_sign,
     "img2pdf" to R.string.tools_desc_img2pdf,
     CONVERT_TO_PDF_ID to R.string.tools_desc_convert_pdf,

@@ -11,7 +11,6 @@
     <string name="hint_tool_compress">ಇಮೇಲ್ ಮತ್ತು ಸಂದೇಶಗಳಿಗಾಗಿ PDF ಅನ್ನು ಚಿಕ್ಕದಾಗಿಸಿ. ಎಷ್ಟು ಚಿಕ್ಕದಾಗಿಸಬೇಕು ಎಂದು ಆರಿಸಿ.</string>
     <string name="hint_tool_repair">ತೆರೆಯದ ಅಥವಾ ದೋಷ ತೋರಿಸುವ PDF ಅನ್ನು ಸರಿಪಡಿಸಲು ಪ್ರಯತ್ನಿಸಿ ಮತ್ತು ಸ್ವಚ್ಛ ಪ್ರತಿಯನ್ನು ಉಳಿಸಿ.</string>
     <string name="hint_tool_page_numbers">PDF ನ ಪ್ರತಿ ಪುಟಕ್ಕೂ ಪುಟ ಸಂಖ್ಯೆಗಳನ್ನು ಸೇರಿಸಿ.</string>
-    <string name="hint_tool_watermark">“ಗೌಪ್ಯ” ನಂತಹ ಪಠ್ಯ ಅಥವಾ ಒಂದು ಚಿತ್ರವನ್ನು ಪುಟಗಳ ಮೇಲೆ ಮುದ್ರಿಸಿ.</string>
     <string name="hint_tool_sign">ನಿಮ್ಮ ಸಹಿಯನ್ನು ಬರೆಯಿರಿ ಮತ್ತು ಅದನ್ನು ಯಾವುದೇ ಪುಟದಲ್ಲಿ ಇರಿಸಿ.</string>
     <string name="hint_tool_img2pdf">ಫೋಟೋಗಳು ಮತ್ತು ಚಿತ್ರಗಳನ್ನು ನೀವು ಆರಿಸಿದ ಕ್ರಮದಲ್ಲಿ ಒಂದೇ PDF ಆಗಿ ಮಾಡಿ.</string>
     <string name="hint_tool_office">Word, Excel, PowerPoint, ಪಠ್ಯ ಮತ್ತು ವೆಬ್ ಫೈಲ್‌ಗಳನ್ನು ನಿಮ್ಮ ಫೋನ್‌ನಲ್ಲೇ PDF ಆಗಿ ಪರಿವರ್ತಿಸಿ.</string>

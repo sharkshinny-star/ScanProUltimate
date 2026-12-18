@@ -345,9 +345,7 @@
     <string name="tools_resize_img_preset_a4">A4 Doc (2480 × 3508)</string>
 
     <!-- Watermark PDF Tool -->
-    <string name="tools_card_watermark">Watermark PDF</string>
     <string name="tools_tile_watermark">Watermark</string>
-    <string name="tools_watermark_title">Watermark PDF</string>
     <string name="tools_watermark_text_label">Watermark text</string>
     <string name="tools_watermark_text_hint">e.g. CONFIDENTIAL, DRAFT, COPY</string>
     <string name="tools_watermark_quick_confidential">CONFIDENTIAL</string>
@@ -497,7 +495,6 @@
     <string name="tools_desc_compress">Make a PDF smaller</string>
     <string name="tools_desc_repair">Recover a damaged PDF</string>
     <string name="tools_desc_page_numbers">Number every page</string>
-    <string name="tools_desc_watermark">Stamp text or an image</string>
     <string name="tools_desc_sign">Add your signature</string>
     <string name="tools_desc_img2pdf">Turn photos into a PDF</string>
     <string name="tools_desc_office">Word, Excel, PowerPoint to PDF</string>

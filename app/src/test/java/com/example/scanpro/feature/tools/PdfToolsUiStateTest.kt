@@ -71,7 +71,6 @@ class PdfToolsUiStateTest {
             DELETE_PAGES_ID to "showOrganizerSheet",
             "ocr" to "showOcrDialog",
             "page_numbers" to "showPageNumbersDialog",
-            "watermark" to "showWatermarkDialog",
             "compress_img" to "showCompressImageDialog",
             "convert_img" to "showConvertImageDialog",
             "resize_img" to "showResizeImageDialog",
@@ -102,10 +101,20 @@ class PdfToolsUiStateTest {
         }
     }
 
+    @Test fun stampWatermarkOpensTheWatermarkPageOnlyInItsEveryPageMode() {
+        val every = PdfToolsUiState().apply { stampMode = StampMode.EVERY_PAGE }
+        assertTrue(every.showOptionsFor(STAMP_WATERMARK_ID, file))
+        assertEquals(setOf("showWatermarkDialog"), openPages(every))
+        // "On a page" is the Edit PDF screen, opened by the screen itself.
+        val onPage = PdfToolsUiState().apply { stampMode = StampMode.ON_PAGE }
+        assertFalse(onPage.showOptionsFor(STAMP_WATERMARK_ID, file))
+        assertEquals(emptySet<String>(), openPages(onPage))
+    }
+
     @Test fun toolsOpenedThroughAViewModelOrLauncherAreLeftToTheScreen() {
         listOf(
             "unlock", "viewer", "fill", "crop_img", "sign", "blank_pages", "edit_pdf", "annotate", "fill_scan", "bookmarks",
-            "add_image", ADD_SCAN_ID, "pdf_info", "merge", "img2pdf", "office",
+            STAMP_WATERMARK_ID, ADD_SCAN_ID, "pdf_info", "merge", "img2pdf", "office",
         ).forEach { tool ->
             val s = PdfToolsUiState()
             assertFalse(tool, s.showOptionsFor(tool, file))

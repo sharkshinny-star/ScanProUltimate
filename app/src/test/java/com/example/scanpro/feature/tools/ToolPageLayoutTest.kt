@@ -132,9 +132,9 @@ class ToolPageLayoutTest {
     }
 
     /** The tools by group, so a failure names the group; together they are every tool with a first page. */
-    private val first = listOf("compress", "merge", "split", "protect", "page_numbers", "watermark")
+    private val first = listOf("compress", "merge", "split", "protect", "page_numbers", STAMP_WATERMARK_ID)
     private val pages = listOf("organize", "delete_pages", "rotate", "extract", "blank_pages", "nup", "crop_pdf", "add_scan", "bookmarks")
-    private val edit = listOf("edit_pdf", "sign", "annotate", "fill", "add_image", "fill_scan", "header_footer", "redact", "redact_box")
+    private val edit = listOf("edit_pdf", "sign", "annotate", "fill", "fill_scan", "header_footer", "redact", "redact_box")
     private val improve = listOf("ocr", "straighten", "greyscale", "invert_pdf", "flatten", "repair")
     private val convert = listOf("pdf2img", "pdf2text", "pdf2excel", "extract_images", "pdfa", TRANSLATE_ID)
     private val others = listOf("compare", "batch", "unlock", "pdf_info", "sanitise")

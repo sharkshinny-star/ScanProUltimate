@@ -26,7 +26,7 @@ internal object ToolOutputNames {
     val forTool: Map<String, String> = mapOf(
         "compress" to "compressed", "protect" to "protected", "repair" to "repaired", "unlock" to "unlocked",
         "fill" to "filled", "fill_scan" to "filled", "ocr" to "searchable", "add_scan" to "with scan",
-        "watermark" to "watermarked", "page_numbers" to "numbered", "blank_pages" to "no blank pages",
+        "stamp_watermark" to "watermarked", "page_numbers" to "numbered", "blank_pages" to "no blank pages",
         "redact" to "redacted", "redact_box" to "redacted", "bookmarks" to "bookmarks", "straighten" to "straightened",
         "sanitise" to "cleaned", "crop_pdf" to "cropped", "invert_pdf" to "inverted", "flatten" to "flattened",
         "greyscale" to GREYSCALED, "header_footer" to HEADER_FOOTER, "pdfa" to PDF_A

@@ -428,10 +428,6 @@
     </plurals>
 
     <!-- N4 Add image or stamp -->
-    <string name="tools_card_add_image">చిత్రం లేదా ముద్ర జోడించండి</string>
-    <string name="tools_tile_add_image">చిత్రం జోడించండి</string>
-    <string name="tools_desc_add_image">పేజీలపై లోగో, ఫోటో లేదా ముద్ర ఉంచండి</string>
-    <string name="hint_tool_add_image">ఎంచుకున్న పేజీలపై ఒక చిత్రం (లోగో, ఫోటో లేదా సంతకం) లేదా PAID, APPROVED వంటి ముద్ర ఉంచండి. స్థానం కోసం ప్రివ్యూపై లాగండి; పరిమాణం కోసం రెండు వేళ్లతో పించ్ చేయండి లేదా స్లయిడర్ ఉపయోగించండి.</string>
     <string name="add_image_progress">పేజీలకు జోడిస్తోంది…</string>
     <string name="add_image_err_failed">ఈ PDFకి జోడించలేకపోయాం</string>
     <string name="add_image_err_picture">ఈ చిత్రాన్ని చదవలేకపోయాం</string>
@@ -632,4 +628,16 @@
         <item quantity="one">%d అక్షరాన్ని ఈ ఫోన్ ఫాంట్‌లతో రాయలేకపోయాం, దాన్ని వదిలేశాం.</item>
         <item quantity="other">%d అక్షరాలను ఈ ఫోన్ ఫాంట్‌లతో రాయలేకపోయాం, వాటిని వదిలేశాం.</item>
     </plurals>
+    <string name="tools_card_stamp_watermark">స్టాంప్ లేదా వాటర్‌మార్క్ జోడించండి</string>
+    <string name="tools_tile_stamp_watermark">స్టాంప్ &amp; వాటర్‌మార్క్</string>
+    <string name="tools_desc_stamp_watermark">ఒక పేజీపై లేదా ప్రతి పేజీపై స్టాంప్, చిత్రం లేదా వాటర్‌మార్క్ వేయండి</string>
+    <string name="hint_tool_stamp_watermark">ఎంచుకున్న పేజీలపై లేదా ప్రతి పేజీపై స్టాంప్, చిత్రం లేదా “గోప్యం” వంటి పదాలు వేయండి. లాగి, చిటికెడుతో పెద్దది చేసి, తిప్పి సరైన చోట ఉంచండి.</string>
+    <string name="stamp_mode_on_page">ఒక పేజీపై</string>
+    <string name="stamp_mode_every_page">ప్రతి పేజీపై</string>
+    <string name="stamp_kind_text">టెక్స్ట్</string>
+    <string name="stamp_preset_diagonal">వికర్ణం</string>
+    <string name="stamp_preset_centre">మధ్యలో</string>
+    <string name="stamp_preset_tiled">టైల్స్</string>
+    <string name="stamp_preset_top">పైన</string>
+    <string name="stamp_preset_bottom">కింద</string>
 </resources>
