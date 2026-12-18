@@ -131,7 +131,7 @@ class SplitSaveAsTest {
         // Separate path: moveOutputs keeps each PDF, out of the folder that is removed afterwards.
         val scratch = File(work, "s").apply { mkdirs() }
         val loose = PdfToolsEngine.splitPdf(context, Uri.fromFile(source), SplitMode.EVERY_N_PAGES, "", 2, scratch)
-        val moved = PdfToolsEngine.moveOutputs(context, loose)
+        val moved = PdfToolsEngine.moveOutputs(context, loose) { dir, name -> com.example.scanpro.data.ToolResultsStore.freeName(dir, name) }
         scratch.deleteRecursively()
         assertEquals(3, moved.size)
         assertTrue(moved.all { it.isFile && it.extension == "pdf" })

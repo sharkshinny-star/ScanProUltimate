@@ -556,7 +556,7 @@ class PdfToolsViewModel @Inject constructor(
             val relocked = protectParts(files)
             val separate = output == SplitOutput.SEPARATE && files.size > 1
             val made = if (separate) {
-                val moved = PdfToolsEngine.moveOutputs(context, files)
+                val moved = PdfToolsEngine.moveOutputs(context, files) { dir, name -> ToolResultsStore.freeName(dir, name) }
                 PdfToolResult(
                     outputFile = moved.first(),
                     pageCount = moved.size,

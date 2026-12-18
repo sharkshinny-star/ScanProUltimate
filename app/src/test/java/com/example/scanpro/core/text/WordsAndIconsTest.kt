@@ -94,6 +94,6 @@ class WordsAndIconsTest {
         val doc = File("src/main/java/com/example/scanpro/feature/document/DocumentScreen.kt").readLines().first { "R.string.doc_retake" in it }
         assertTrue("Document page Retake row: $doc", "Icons.Default.CameraAlt" in doc)
         val review = File("src/main/java/com/example/scanpro/scanner/ui/ScanReviewScreen.kt").readText()
-        assertTrue("Review Retake uses the camera icon", Regex("CameraAlt[\\s\\S]{0,200}retake_page|retake_page[\\s\\S]{0,200}CameraAlt").containsMatchIn(review))
+        assertTrue("Review Retake uses the camera icon", Regex("CameraAlt[\\s\\S]{0,200}scan_review_action_retake|scan_review_action_retake[\\s\\S]{0,200}CameraAlt").containsMatchIn(review))
     }
 }
