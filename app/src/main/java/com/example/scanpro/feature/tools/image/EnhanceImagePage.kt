@@ -15,6 +15,36 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredHeight
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.offset
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChanged
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -56,6 +86,10 @@ import com.example.scanpro.feature.tools.saveToolInt
 import com.example.scanpro.imaging.ImageEnhanceConfig
 import com.example.scanpro.imaging.ImageLook
 import com.example.scanpro.imaging.ImageToolsEngine
+import com.example.scanpro.imaging.ImageProcessor
+import com.example.scanpro.model.PageAdjustments
+import com.example.scanpro.model.PageFilter
+import kotlin.math.max
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -69,8 +103,24 @@ private val ImageLook.labelRes: Int
     }
 
 /**
- * Enhance photo (P3-1): one page for any picture with the scanner's looks (Auto Clean, Magic Colour, B&W), shadow
- * removal, and Rotate and Mirror. The preview shows the result on the screen-sized copy; Save writes a new picture.
+ * One look's thumbnail: the same pipeline as the saved picture ([ImageToolsEngine.applyEnhance]) on a small copy, with
+ * the page's current shadow, brightness, contrast, turn and mirror, so a thumbnail shows what Save would write.
+ */
+internal fun enhanceLookThumbnail(
+    small: Bitmap,
+    config: ImageEnhanceConfig,
+    look: (Bitmap, PageFilter, PageAdjustments, Int) -> Bitmap = ImageProcessor::filterUncropped,
+): Bitmap = ImageToolsEngine.applyEnhance(small, config, look)
+
+private const val THUMB_SIDE = 160
+
+/** The share of the screen height the preview takes (H4). */
+private const val PREVIEW_HEIGHT_SHARE = 0.4f
+
+/**
+ * Enhance photo (P3-1, H4): a strip of look thumbnails rendered from this picture, a preview of about 40 % of the
+ * screen with pinch zoom and hold-to-compare, brightness and contrast, shadow removal, Rotate, Mirror and Reset.
+ * Save writes a new picture.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -79,6 +129,7 @@ internal fun EnhanceImagePage(
     uri: Uri,
     onDismiss: () -> Unit,
     onConfirm: (ImageEnhanceConfig) -> Unit,
+    lookFn: (Bitmap, PageFilter, PageAdjustments, Int) -> Bitmap = ImageProcessor::filterUncropped,
 ) {
     val load by rememberImageLoad(context, uri)
     val image = (load as? ImageLoad.Ready)?.image
@@ -87,15 +138,36 @@ internal fun EnhanceImagePage(
     var shadows by rememberSaveable { mutableStateOf(readToolInt(context, PREF_ENHANCE_IMG_SHADOWS, listOf(0, 1), 0) == 1) }
     var rotation by rememberSaveable { mutableIntStateOf(0) }
     var flip by rememberSaveable { mutableStateOf(false) }
-    val config = ImageEnhanceConfig(look, shadows, rotation, flip)
+    var brightness by rememberSaveable { mutableFloatStateOf(0f) }
+    var contrast by rememberSaveable { mutableFloatStateOf(1f) }
+    var comparing by remember { mutableStateOf(false) }
+    var zoom by rememberSaveable { mutableFloatStateOf(1f) }
+    var pan by remember { mutableStateOf(Offset.Zero) }
+    val config = ImageEnhanceConfig(look, shadows, rotation, flip, brightness, contrast)
 
     // Worked out off the main thread on the preview-sized copy; the original is shown if the filters cannot run.
     val preview by produceState<Bitmap?>(null, image, config) {
         val source = image?.preview ?: return@produceState
         value = withContext(Dispatchers.Default) {
-            runCatching { ImageToolsEngine.applyEnhance(source, config) }.getOrDefault(source)
+            runCatching { ImageToolsEngine.applyEnhance(source, config, lookFn) }.getOrDefault(source)
         }
     }
+    // The strip: each look on a 160 px copy through the same pipeline, redone when the sliders or the turn change.
+    val small = remember(image) {
+        image?.preview?.let { p ->
+            val scale = THUMB_SIDE.toFloat() / max(p.width, p.height)
+            if (scale >= 1f) p else Bitmap.createScaledBitmap(p, (p.width * scale).roundToInt().coerceAtLeast(1), (p.height * scale).roundToInt().coerceAtLeast(1), true)
+        }
+    }
+    val thumbs by produceState<Map<ImageLook, Bitmap>>(emptyMap(), small, shadows, rotation, flip, brightness, contrast) {
+        val source = small ?: return@produceState
+        value = withContext(Dispatchers.Default) {
+            ImageLook.entries.associateWith { option ->
+                runCatching { enhanceLookThumbnail(source, config.copy(look = option), lookFn) }.getOrDefault(source)
+            }
+        }
+    }
+    val original = image?.preview
 
     ToolPage(
         title = stringResource(R.string.tools_card_enhance_img),
@@ -114,24 +186,46 @@ internal fun EnhanceImagePage(
             else -> null
         },
     ) {
-        // A fixed height: the picture inside fits it, whatever its shape (CLAUDE.md layout rule).
+        // A fixed height, about 40 % of the screen: the picture inside fits it, whatever its shape (CLAUDE.md layout rule).
+        val previewHeight = (LocalConfiguration.current.screenHeightDp * PREVIEW_HEIGHT_SHARE).dp
         Box(
             Modifier
                 .fillMaxWidth()
-                .requiredHeight(260.dp)
+                .requiredHeight(previewHeight)
                 .clip(RoundedCornerShape(20.dp))
                 .chequerboard()
                 .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(20.dp))
                 .testTag("enhance-preview"),
             contentAlignment = Alignment.Center,
         ) {
-            val shown = preview
+            val shown = if (comparing) original ?: preview else preview
             when {
                 shown != null -> Image(
                     shown.asImageBitmap(),
                     contentDescription = stringResource(R.string.img_tool_result),
                     contentScale = ContentScale.Fit,
-                    modifier = Modifier.fillMaxSize().padding(10.dp),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(10.dp)
+                        .pointerInput(Unit) {
+                            // Two fingers pinch and drag; one finger drags only while zoomed in, so the page still scrolls.
+                            awaitEachGesture {
+                                awaitFirstDown(requireUnconsumed = false)
+                                do {
+                                    val event = awaitPointerEvent()
+                                    val several = event.changes.count { it.pressed } >= 2
+                                    if (several || zoom > 1.01f) {
+                                        zoom = (zoom * event.calculateZoom()).coerceIn(1f, 5f)
+                                        val limitX = size.width * (zoom - 1f) / 2f
+                                        val limitY = size.height * (zoom - 1f) / 2f
+                                        val moved = pan + event.calculatePan()
+                                        pan = Offset(moved.x.coerceIn(-limitX, limitX), moved.y.coerceIn(-limitY, limitY))
+                                        event.changes.forEach { if (it.positionChanged()) it.consume() }
+                                    }
+                                } while (event.changes.any { it.pressed })
+                            }
+                        }
+                        .graphicsLayer { scaleX = zoom; scaleY = zoom; translationX = pan.x * 1f; translationY = pan.y * 1f },
                 )
                 unreadable -> Text(
                     stringResource(R.string.img_tool_unreadable),
@@ -141,19 +235,75 @@ internal fun EnhanceImagePage(
                 )
                 else -> FileLoadingAnimation(size = 88.dp)
             }
-        }
-
-        ToolSection(stringResource(R.string.tools_enhance_img_section_look)) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ImageLook.entries.forEach { option ->
-                    FilterChip(
-                        selected = look == option,
-                        onClick = { look = option },
-                        label = { Text(stringResource(option.labelRes)) },
-                        modifier = Modifier.heightIn(min = 48.dp).testTag("enhance-look-${option.name}"),
-                    )
+            if (shown != null) {
+                Surface(
+                    shape = RoundedCornerShape(24.dp),
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f),
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(10.dp)
+                        .requiredHeight(48.dp)
+                        .testTag("enhance-compare"),
+                ) {
+                    Box(
+                        Modifier
+                            .requiredHeight(48.dp)
+                            .pointerInput(Unit) { detectTapGestures(onPress = { comparing = true; tryAwaitRelease(); comparing = false }) }
+                            .padding(horizontal = 16.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(stringResource(R.string.doc_hold_compare), style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                    }
                 }
             }
+        }
+        Text(
+            stringResource(R.string.tools_enhance_img_zoom_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+
+        ToolSection(stringResource(R.string.tools_enhance_img_section_look)) {
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                ImageLook.entries.forEach { option ->
+                    val selected = look == option
+                    val label = stringResource(option.labelRes)
+                    Column(
+                        Modifier
+                            .width(84.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .selectable(selected = selected, role = Role.RadioButton, onClick = { look = option })
+                            .padding(4.dp)
+                            .testTag("enhance-look-${option.name}"),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Box(
+                            Modifier
+                                .requiredSize(76.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .chequerboard()
+                                .border(if (selected) 3.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(10.dp)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            val thumb = thumbs[option]
+                            if (thumb != null) Image(thumb.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize().padding(2.dp))
+                        }
+                        Text(
+                            label,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                            textAlign = TextAlign.Center,
+                            maxLines = 2,
+                        )
+                    }
+                }
+            }
+            EnhanceSlider(stringResource(R.string.doc_brightness), "${(brightness * 100).roundToInt()}", brightness, -1f..1f, "enhance-brightness") { brightness = it }
+            EnhanceSlider(stringResource(R.string.doc_contrast), stringResource(R.string.doc_percent_value, (contrast * 100).roundToInt()), contrast, 0.6f..1.6f, "enhance-contrast") { contrast = it }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
@@ -172,7 +322,7 @@ internal fun EnhanceImagePage(
         }
 
         ToolSection(stringResource(R.string.tools_enhance_img_section_turn)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(
                     onClick = { rotation = (rotation + 90) % 360 },
                     modifier = Modifier.heightIn(min = 48.dp).testTag("enhance-rotate"),
@@ -187,7 +337,25 @@ internal fun EnhanceImagePage(
                     label = { Text(stringResource(R.string.img_crop_flip)) },
                     modifier = Modifier.heightIn(min = 48.dp).testTag("enhance-mirror"),
                 )
+                TextButton(
+                    onClick = {
+                        look = ImageLook.AUTO; shadows = false; rotation = 0; flip = false
+                        brightness = 0f; contrast = 1f; zoom = 1f; pan = Offset.Zero
+                    },
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("enhance-reset"),
+                ) { Text(stringResource(R.string.common_reset)) }
             }
         }
+    }
+}
+
+@Composable
+private fun EnhanceSlider(label: String, shown: String, value: Float, range: ClosedFloatingPointRange<Float>, tag: String, onChange: (Float) -> Unit) {
+    Column(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(label, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+            Text(shown, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Slider(value = value, onValueChange = onChange, valueRange = range, modifier = Modifier.heightIn(min = 48.dp).testTag(tag).semantics { contentDescription = label })
     }
 }

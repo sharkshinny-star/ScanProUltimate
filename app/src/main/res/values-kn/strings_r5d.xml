@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="doc_split_into_two">2 ಪುಟಗಳಾಗಿ ವಿಭಜಿಸಿ</string>
+    <string name="doc_split_page_a">ಪುಟ A</string>
+    <string name="doc_split_page_b">ಪುಟ B</string>
+    <string name="doc_split_gutter_found">ಗೆರೆಯನ್ನು ಕಂಡುಬಂದ ಮಡಿಕೆಯಲ್ಲಿ ಇಡಲಾಗಿದೆ. ಬದಲಿಸಲು ಎಳೆಯಿರಿ.</string>
+    <string name="doc_hold_compare">ಹೋಲಿಸಲು ಒತ್ತಿ ಹಿಡಿಯಿರಿ</string>
+    <plurals name="doc_apply_all_pages">
+        <item quantity="one">%1$d ಪುಟಕ್ಕೆ ಅನ್ವಯಿಸಿ</item>
+        <item quantity="other">ಎಲ್ಲಾ %1$d ಪುಟಗಳಿಗೆ ಅನ್ವಯಿಸಿ</item>
+    </plurals>
+    <string name="doc_apply_all_pages_hint">ಸ್ವಚ್ಛಗೊಳಿಸುವಿಕೆ (ನೆರಳು, ಬೆರಳುಗಳು, ಪೆನ್ ಶಾಯಿ) ಪ್ರತಿ ಪುಟಕ್ಕೂ ಹೋಗುತ್ತದೆ. ಪ್ರಕಾಶ, ಕಾಂಟ್ರಾಸ್ಟ್, ಬಣ್ಣ ಈ ಪುಟದಲ್ಲೇ ಉಳಿಯುತ್ತವೆ.</string>
+    <string name="tools_enhance_img_zoom_hint">ಪೂರ್ವವೀಕ್ಷಣೆಯನ್ನು ಜೂಮ್ ಮಾಡಲು ಪಿಂಚ್ ಮಾಡಿ.</string>
+</resources>

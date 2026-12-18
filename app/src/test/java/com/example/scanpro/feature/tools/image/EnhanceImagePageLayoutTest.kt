@@ -7,6 +7,8 @@ import android.net.Uri
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertHeightIsEqualTo
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import org.junit.Assert.assertTrue
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
@@ -16,6 +18,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.width
 import androidx.test.core.app.ApplicationProvider
 import com.example.scanpro.feature.tools.TOOL_PREFS
 import com.example.scanpro.imaging.ImageEnhanceConfig
@@ -31,7 +35,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * Enhance photo (P3-1): the real page on a phone. The preview keeps its fixed 260 dp whatever the picture's shape,
+ * Enhance photo (P3-1): the real page on a phone. The preview keeps its fixed 40 % of the screen (320 dp of 800) whatever the picture's shape,
  * every look, Remove shadows, Rotate and Mirror is a 48 dp target, and Save hands over what was chosen.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -58,8 +62,8 @@ class EnhanceImagePageLayoutTest {
             MaterialTheme { EnhanceImagePage(context, picture(), onDismiss = {}, onConfirm = { confirmed = it }) }
         }
         rule.waitUntil(20_000) { rule.onAllNodesWithTag("enhance-preview").fetchSemanticsNodes().isNotEmpty() }
-        rule.onNodeWithTag("enhance-preview").assertHeightIsEqualTo(260.dp)
-        val targets = ImageLook.entries.map { "enhance-look-${it.name}" } + listOf("enhance-shadows", "enhance-rotate", "enhance-mirror")
+        rule.onNodeWithTag("enhance-preview").assertHeightIsEqualTo(320.dp)
+        val targets = ImageLook.entries.map { "enhance-look-${it.name}" } + listOf("enhance-shadows", "enhance-rotate", "enhance-mirror", "enhance-reset")
         targets.forEach { tag ->
             rule.onNodeWithTag(tag).performScrollTo().assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp)
         }
@@ -68,11 +72,46 @@ class EnhanceImagePageLayoutTest {
         rule.onNodeWithTag("enhance-rotate").performScrollTo().performClick()
         rule.onNodeWithTag("enhance-mirror").performScrollTo().performClick()
         rule.waitForIdle()
-        rule.onNodeWithTag("enhance-preview").assertHeightIsEqualTo(260.dp)
+        rule.onNodeWithTag("enhance-preview").assertHeightIsEqualTo(320.dp)
         val save = hasText("Save photo") and isEnabled()
         rule.waitUntil(20_000) { rule.onAllNodes(save).fetchSemanticsNodes().isNotEmpty() }
         rule.onAllNodes(save)[0].performClick()
         rule.waitForIdle()
         assertEquals(ImageEnhanceConfig(ImageLook.COLOUR, removeShadows = true, rotation = 90, flipHorizontal = true), confirmed)
     }
+}
+
+/** H4 (UI-3): the Enhance page at 360x640, text size 1 and 2, English and Tamil. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class EnhanceImagePageSmallScreenTest {
+    @get:Rule val rule = createComposeRule()
+    private val context = ApplicationProvider.getApplicationContext<Application>()
+
+    private fun check() {
+        context.getSharedPreferences(TOOL_PREFS, Context.MODE_PRIVATE).edit().clear().commit()
+        val file = File(context.cacheDir, "enhance_small_${System.nanoTime()}.jpg")
+        file.outputStream().use { Bitmap.createBitmap(600, 2400, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.JPEG, 90, it) }
+        rule.setContent {
+            MaterialTheme { EnhanceImagePage(context, Uri.fromFile(file), onDismiss = {}, onConfirm = {}, lookFn = { b, _, _, _ -> b.copy(Bitmap.Config.ARGB_8888, true) }) }
+        }
+        rule.waitUntil(20_000) { rule.onAllNodesWithTag("enhance-compare").fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithTag("enhance-preview").assertHeightIsEqualTo(256.dp)
+        val preview = rule.onNodeWithTag("enhance-preview").getUnclippedBoundsInRoot()
+        assertTrue("preview $preview inside the width", preview.left >= 0.dp && preview.right <= 360.dp + 0.5.dp)
+        val chip = rule.onNodeWithTag("enhance-compare").getUnclippedBoundsInRoot()
+        assertTrue("compare chip $chip inside the preview $preview", chip.right <= preview.right && chip.left >= preview.left && chip.height >= 47.9.dp)
+        for (tag in ImageLook.entries.map { "enhance-look-${it.name}" } + listOf("enhance-brightness", "enhance-contrast", "enhance-reset", "enhance-rotate")) {
+            val b = rule.onNodeWithTag(tag).performScrollTo().getUnclippedBoundsInRoot()
+            assertTrue("$tag $b has a touch height", b.height >= 44.dp)
+            assertTrue("$tag $b starts inside the width", b.left >= 0.dp && b.left < 360.dp)
+        }
+        // Thumbnails are drawn from this picture (not empty) once the strip has been worked out.
+        rule.waitForIdle()
+    }
+
+    @Config(sdk = [34], application = Application::class, qualifiers = "w360dp-h640dp-xxhdpi") @Test fun english1() = check()
+    @Config(sdk = [34], application = Application::class, qualifiers = "w360dp-h640dp-xxhdpi", fontScale = 2f) @Test fun english2() = check()
+    @Config(sdk = [34], application = Application::class, qualifiers = "ta-w360dp-h640dp-xxhdpi") @Test fun tamil1() = check()
+    @Config(sdk = [34], application = Application::class, qualifiers = "ta-w360dp-h640dp-xxhdpi", fontScale = 2f) @Test fun tamil2() = check()
 }

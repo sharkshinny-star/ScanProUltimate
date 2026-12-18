@@ -12,6 +12,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -55,7 +56,7 @@ class PenInkAdjustmentTest {
         var applied: PageAdjustments? = null
         var all = true
         show(2f) { a, every -> applied = a; all = every }
-        val row = rule.onNodeWithTag("adjustments_pen_ink").getUnclippedBoundsInRoot()
+        val row = rule.onNodeWithTag("adjustments_pen_ink").performScrollTo().getUnclippedBoundsInRoot()
         assertTrue("row ${row.width} wider than the screen", row.width <= 360.dp)
         for (ink in PenInk.entries) {
             val chip = rule.onNodeWithTag("pen_ink_${ink.name.lowercase()}").getUnclippedBoundsInRoot()
@@ -63,7 +64,7 @@ class PenInkAdjustmentTest {
             assertTrue("$ink chip inside the row", chip.left >= row.left - 0.5.dp && chip.right <= row.right + 0.5.dp)
         }
         rule.onNodeWithTag("pen_ink_none").assertIsSelected()
-        rule.onNodeWithTag("pen_ink_red").performClick()
+        rule.onNodeWithTag("pen_ink_red").performScrollTo().performClick()
         rule.onNodeWithTag("pen_ink_red").assertIsSelected()
         rule.onNodeWithText("Apply").performClick()
         assertEquals(PenInk.RED, applied!!.penInk)

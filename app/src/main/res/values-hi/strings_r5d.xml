@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="doc_split_into_two">2 पेजों में बाँटें</string>
+    <string name="doc_split_page_a">पेज A</string>
+    <string name="doc_split_page_b">पेज B</string>
+    <string name="doc_split_gutter_found">रेखा मिली हुई तह पर रखी गई है। बदलने के लिए खींचें।</string>
+    <string name="doc_hold_compare">तुलना के लिए दबाए रखें</string>
+    <plurals name="doc_apply_all_pages">
+        <item quantity="one">%1$d पेज पर लागू करें</item>
+        <item quantity="other">सभी %1$d पेजों पर लागू करें</item>
+    </plurals>
+    <string name="doc_apply_all_pages_hint">सफ़ाई (परछाईं, उँगलियाँ, पेन की स्याही) हर पेज पर जाती है। चमक, कंट्रास्ट और रंग इसी पेज पर रहते हैं।</string>
+    <string name="tools_enhance_img_zoom_hint">पूर्वावलोकन को ज़ूम करने के लिए चुटकी भरें।</string>
+</resources>

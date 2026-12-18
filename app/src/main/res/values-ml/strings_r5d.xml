@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="doc_split_into_two">2 പേജുകളായി വിഭജിക്കുക</string>
+    <string name="doc_split_page_a">പേജ് A</string>
+    <string name="doc_split_page_b">പേജ് B</string>
+    <string name="doc_split_gutter_found">വര കണ്ടെത്തിയ മടക്കിൽ വച്ചിരിക്കുന്നു. മാറ്റാൻ വലിക്കുക.</string>
+    <string name="doc_hold_compare">താരതമ്യം ചെയ്യാൻ അമർത്തിപ്പിടിക്കുക</string>
+    <plurals name="doc_apply_all_pages">
+        <item quantity="one">ഈ പേജിൽ പ്രയോഗിക്കുക</item>
+        <item quantity="other">എല്ലാ %1$d പേജുകളിലും പ്രയോഗിക്കുക</item>
+    </plurals>
+    <string name="doc_apply_all_pages_hint">വൃത്തിയാക്കൽ (നിഴൽ, വിരലുകൾ, പേന മഷി) എല്ലാ പേജിലും ബാധകമാകും. തെളിച്ചം, കോൺട്രാസ്റ്റ്, നിറം ഈ പേജിൽ തന്നെ നിൽക്കും.</string>
+    <string name="tools_enhance_img_zoom_hint">പ്രിവ്യൂ സൂം ചെയ്യാൻ രണ്ട് വിരൽ കൊണ്ട് പിഞ്ച് ചെയ്യുക.</string>
+</resources>

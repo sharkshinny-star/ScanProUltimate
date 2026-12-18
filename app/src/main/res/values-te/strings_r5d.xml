@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="doc_split_into_two">2 పేజీలుగా విభజించు</string>
+    <string name="doc_split_page_a">పేజీ A</string>
+    <string name="doc_split_page_b">పేజీ B</string>
+    <string name="doc_split_gutter_found">రేఖ కనుగొన్న మడత వద్ద ఉంచబడింది. మార్చడానికి లాగండి.</string>
+    <string name="doc_hold_compare">పోల్చడానికి నొక్కి ఉంచండి</string>
+    <plurals name="doc_apply_all_pages">
+        <item quantity="one">ఈ పేజీకి వర్తింపజేయి</item>
+        <item quantity="other">మొత్తం %1$d పేజీలకు వర్తింపజేయి</item>
+    </plurals>
+    <string name="doc_apply_all_pages_hint">శుభ్రత (నీడలు, వేళ్లు, పెన్ సిరా) ప్రతి పేజీకి వర్తిస్తుంది. ప్రకాశం, కాంట్రాస్ట్, రంగు ఈ పేజీలోనే ఉంటాయి.</string>
+    <string name="tools_enhance_img_zoom_hint">ప్రివ్యూను జూమ్ చేయడానికి రెండు వేళ్లతో చిటికెడు.</string>
+</resources>

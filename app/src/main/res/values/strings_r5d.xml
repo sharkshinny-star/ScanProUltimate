@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="doc_split_into_two">Split into 2 pages</string>
+    <string name="doc_split_page_a">Page A</string>
+    <string name="doc_split_page_b">Page B</string>
+    <string name="doc_split_gutter_found">Line set to the fold we found. Drag it to adjust.</string>
+    <string name="doc_hold_compare">Hold to compare</string>
+    <plurals name="doc_apply_all_pages">
+        <item quantity="one">Apply to %1$d page</item>
+        <item quantity="other">Apply to all %1$d pages</item>
+    </plurals>
+    <string name="doc_apply_all_pages_hint">Clean-up (shadows, fingers, pen ink) goes to every page. Brightness, contrast and colour stay on this page.</string>
+    <string name="tools_enhance_img_zoom_hint">Pinch to zoom the preview.</string>
+</resources>

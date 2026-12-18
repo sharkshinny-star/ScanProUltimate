@@ -15,7 +15,26 @@ import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Surface
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.requiredHeight
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.runtime.remember
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -69,15 +88,6 @@ fun AdjustmentsDialog(
     /** The new settings, and whether the shadow and finger clean-up should go to every page. */
     onConfirm: (PageAdjustments, Boolean) -> Unit
 ) {
-    var allPages by rememberSaveable(page.id) { mutableStateOf(false) }
-    var brightness by rememberSaveable(page.id, page.adjustments) { mutableFloatStateOf(page.adjustments.brightness) }
-    var contrast by rememberSaveable(page.id, page.adjustments) { mutableFloatStateOf(page.adjustments.contrast) }
-    var saturation by rememberSaveable(page.id, page.adjustments) { mutableFloatStateOf(page.adjustments.saturation) }
-    var removeShadows by rememberSaveable(page.id, page.adjustments) { mutableStateOf(page.adjustments.removeShadows) }
-    var removeFingers by rememberSaveable(page.id, page.adjustments) { mutableStateOf(page.adjustments.removeFingers) }
-    var penInk by rememberSaveable(page.id, page.adjustments) { mutableStateOf(page.adjustments.penInk) }
-    val adjustments = PageAdjustments(brightness, contrast, saturation, removeShadows, removeFingers, penInk = penInk).normalized()
-
     val base by produceState<Bitmap?>(
         initialValue = null,
         page.id,
@@ -96,6 +106,51 @@ fun AdjustmentsDialog(
             }.getOrNull()
         }
     }
+    AdjustmentsEditor(
+        page = page,
+        pageCount = pageCount,
+        base = base,
+        render = { prepared, adjustments ->
+            runCatching {
+                ImageProcessor.renderLookPreview(
+                    warpedBase = prepared,
+                    filter = page.filter,
+                    adjustments = adjustments,
+                    annotations = page.annotations
+                )
+            }.getOrNull()
+        },
+        onDismiss = onDismiss,
+        onConfirm = onConfirm
+    )
+}
+
+/** Share of the editor's height the page preview takes: at least half (S15). */
+internal const val ADJUST_PREVIEW_WEIGHT = 1.7f
+
+/**
+ * S15: the full-screen "Clean up" editor like the review's Filters editor: the page on the top half with hold-to-compare
+ * Original, the sliders and switches below, Reset, and an "Apply to all N pages" card. [render] draws [base] with the
+ * chosen settings (a seam so a test needs no OpenCV).
+ */
+@Composable
+internal fun AdjustmentsEditor(
+    page: ScanPage,
+    pageCount: Int,
+    base: Bitmap?,
+    render: (Bitmap, PageAdjustments) -> Bitmap?,
+    onDismiss: () -> Unit,
+    onConfirm: (PageAdjustments, Boolean) -> Unit
+) {
+    var allPages by rememberSaveable(page.id) { mutableStateOf(false) }
+    var brightness by rememberSaveable(page.id, page.adjustments) { mutableFloatStateOf(page.adjustments.brightness) }
+    var contrast by rememberSaveable(page.id, page.adjustments) { mutableFloatStateOf(page.adjustments.contrast) }
+    var saturation by rememberSaveable(page.id, page.adjustments) { mutableFloatStateOf(page.adjustments.saturation) }
+    var removeShadows by rememberSaveable(page.id, page.adjustments) { mutableStateOf(page.adjustments.removeShadows) }
+    var removeFingers by rememberSaveable(page.id, page.adjustments) { mutableStateOf(page.adjustments.removeFingers) }
+    var penInk by rememberSaveable(page.id, page.adjustments) { mutableStateOf(page.adjustments.penInk) }
+    var comparing by remember { mutableStateOf(false) }
+    val adjustments = PageAdjustments(brightness, contrast, saturation, removeShadows, removeFingers, penInk = penInk).normalized()
 
     val preview by produceState<Bitmap?>(
         initialValue = null,
@@ -107,70 +162,97 @@ fun AdjustmentsDialog(
         val prepared = base ?: return@produceState
         // Avoid spawning look work for every tiny slider movement while keeping discrete switch taps responsive.
         if (value != null) delay(40.milliseconds)
-        value = withContext(BackgroundWork.previews) {
-            runCatching {
-                ImageProcessor.renderLookPreview(
-                    warpedBase = prepared,
-                    filter = page.filter,
-                    adjustments = adjustments,
-                    annotations = page.annotations
-                )
-            }.getOrNull()
-        }
+        value = withContext(BackgroundWork.previews) { render(prepared, adjustments) }
     }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.doc_adjustments_title)) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                // Preview on a tonal desk, matching the page in the editor.
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        Surface(Modifier.fillMaxSize()) {
+            Column(Modifier.fillMaxSize().systemBarsPadding()) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp).testTag("adjust-close")) {
+                        Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_close))
+                    }
+                    Text(
+                        stringResource(R.string.doc_adjustments_title),
+                        style = MaterialTheme.typography.titleLarge,
+                        maxLines = 2,
+                        modifier = Modifier.weight(1f).padding(horizontal = 4.dp).semantics { heading() }
+                    )
+                    Button(onClick = { onConfirm(adjustments, allPages) }, modifier = Modifier.heightIn(min = 48.dp).testTag("adjust-apply")) {
+                        Text(stringResource(R.string.common_apply), maxLines = 2, textAlign = TextAlign.Center)
+                    }
+                }
+                // The top half: the page on a tonal desk. Hold the chip to see the untouched original.
                 Box(
                     Modifier
+                        .weight(ADJUST_PREVIEW_WEIGHT)
                         .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 4.dp)
                         .clip(MaterialTheme.shapes.medium)
                         .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                        .padding(10.dp)
-                        .sizeIn(minHeight = 120.dp, maxHeight = 300.dp),
+                        .testTag("adjust-preview"),
                     contentAlignment = Alignment.Center
                 ) {
-                    preview?.let { bitmap ->
+                    val shown = if (comparing) base ?: preview else preview
+                    if (shown != null) {
                         Image(
-                            bitmap = bitmap.asImageBitmap(),
+                            bitmap = shown.asImageBitmap(),
                             contentDescription = stringResource(R.string.doc_adjustment_preview),
-                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)),
+                            modifier = Modifier.fillMaxSize().padding(10.dp),
                             contentScale = ContentScale.Fit
                         )
-                    } ?: FileLoadingAnimation(Modifier.padding(24.dp))
+                        Surface(
+                            shape = RoundedCornerShape(24.dp),
+                            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f),
+                            modifier = Modifier.align(Alignment.BottomEnd).padding(10.dp).requiredHeight(48.dp).testTag("adjust-compare")
+                        ) {
+                            Box(
+                                Modifier
+                                    .requiredHeight(48.dp)
+                                    .pointerInput(Unit) { detectTapGestures(onPress = { comparing = true; tryAwaitRelease(); comparing = false }) }
+                                    .padding(horizontal = 16.dp),
+                                contentAlignment = Alignment.Center
+                            ) { Text(stringResource(R.string.doc_hold_compare), style = MaterialTheme.typography.labelLarge, maxLines = 1) }
+                        }
+                    } else FileLoadingAnimation(Modifier.padding(24.dp))
                 }
-
-                Spacer(Modifier.height(8.dp))
-                CleanupSwitch(stringResource(R.string.doc_remove_shadows), stringResource(R.string.doc_remove_shadows_hint), removeShadows) { removeShadows = it }
-                CleanupSwitch(stringResource(R.string.doc_remove_fingers), stringResource(R.string.doc_remove_fingers_hint), removeFingers) { removeFingers = it }
-                PenInkRow(penInk, Modifier.testTag("adjustments_pen_ink")) { penInk = it }
-                if (pageCount > 1) {
-                    CleanupSwitch(pluralStringResource(R.plurals.doc_clean_up_all_pages, pageCount, pageCount), stringResource(R.string.doc_clean_up_all_pages_hint), allPages) { allPages = it }
+                // The lower half scrolls: sliders, switches, Reset and the apply-to-all card.
+                Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).testTag("adjust-controls")) {
+                    AdjustmentSlider(stringResource(R.string.doc_brightness), false, brightness, -1f..1f) { brightness = it }
+                    AdjustmentSlider(stringResource(R.string.doc_contrast), true, contrast, 0.6f..1.6f) { contrast = it }
+                    AdjustmentSlider(stringResource(R.string.doc_saturation), true, saturation, 0f..2f) { saturation = it }
+                    Spacer(Modifier.height(4.dp))
+                    CleanupSwitch(stringResource(R.string.doc_remove_shadows), stringResource(R.string.doc_remove_shadows_hint), removeShadows) { removeShadows = it }
+                    CleanupSwitch(stringResource(R.string.doc_remove_fingers), stringResource(R.string.doc_remove_fingers_hint), removeFingers) { removeFingers = it }
+                    PenInkRow(penInk, Modifier.testTag("adjustments_pen_ink")) { penInk = it }
+                    if (pageCount > 1) {
+                        Card(
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).testTag("adjust-all-card")
+                        ) {
+                            CleanupSwitch(
+                                pluralStringResource(R.plurals.doc_apply_all_pages, pageCount, pageCount),
+                                stringResource(R.string.doc_apply_all_pages_hint),
+                                allPages,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                            ) { allPages = it }
+                        }
+                    }
+                    TextButton(
+                        onClick = {
+                            brightness = 0f
+                            contrast = 1f
+                            saturation = 1f
+                            removeShadows = false
+                            removeFingers = false
+                            penInk = PenInk.NONE
+                        },
+                        modifier = Modifier.heightIn(min = 48.dp).testTag("adjust-reset")
+                    ) { Text(stringResource(R.string.common_reset)) }
                 }
-                AdjustmentSlider(stringResource(R.string.doc_brightness), false, brightness, -1f..1f) { brightness = it }
-                AdjustmentSlider(stringResource(R.string.doc_contrast), true, contrast, 0.6f..1.6f) { contrast = it }
-                AdjustmentSlider(stringResource(R.string.doc_saturation), true, saturation, 0f..2f) { saturation = it }
             }
-        },
-        confirmButton = {
-            TextButton(onClick = { onConfirm(adjustments, allPages) }) { Text(stringResource(R.string.common_apply)) }
-        },
-        dismissButton = {
-            TextButton(onClick = {
-                brightness = 0f
-                contrast = 1f
-                saturation = 1f
-                removeShadows = false
-                removeFingers = false
-                penInk = PenInk.NONE
-            }) { Text(stringResource(R.string.common_reset)) }
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) }
         }
-    )
+    }
 }
 
 @Composable

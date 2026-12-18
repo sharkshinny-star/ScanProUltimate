@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="doc_split_into_two">2 பக்கங்களாகப் பிரி</string>
+    <string name="doc_split_page_a">பக்கம் A</string>
+    <string name="doc_split_page_b">பக்கம் B</string>
+    <string name="doc_split_gutter_found">கோடு கண்டறிந்த மடிப்பில் வைக்கப்பட்டது. மாற்ற இழுக்கவும்.</string>
+    <string name="doc_hold_compare">ஒப்பிட அழுத்திப் பிடிக்கவும்</string>
+    <plurals name="doc_apply_all_pages">
+        <item quantity="one">இந்தப் பக்கத்துக்குப் பயன்படுத்து</item>
+        <item quantity="other">அனைத்து %1$d பக்கங்களுக்கும் பயன்படுத்து</item>
+    </plurals>
+    <string name="doc_apply_all_pages_hint">சுத்தம் செய்தல் (நிழல், விரல்கள், பேனா மை) ஒவ்வொரு பக்கத்துக்கும் செல்லும். ஒளிர்வு, மாறுபாடு, நிறம் இந்தப் பக்கத்திலேயே இருக்கும்.</string>
+    <string name="tools_enhance_img_zoom_hint">முன்னோட்டத்தைப் பெரிதாக்க இரு விரல்களால் கிள்ளவும்.</string>
+</resources>

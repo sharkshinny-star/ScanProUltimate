@@ -214,7 +214,7 @@ object ImageToolsEngine {
                 }
             } else source
             val limit = lookMaxSide ?: ImageProcessor.renderLimit(max(source.width, source.height))
-            val adjustments = PageAdjustments(removeShadows = config.removeShadows, enhance = config.look != ImageLook.ORIGINAL)
+            val adjustments = PageAdjustments(brightness = config.brightness, contrast = config.contrast, removeShadows = config.removeShadows, enhance = config.look != ImageLook.ORIGINAL).normalized()
             look(flat, config.look.filter, adjustments, limit).also { if (flat !== source && flat !== it) flat.recycle() }
         } else source
         val turned = applyCrop(styled, ImageCropSpec(rotation = config.rotation, flipHorizontal = config.flipHorizontal))

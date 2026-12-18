@@ -64,9 +64,12 @@ data class ImageEnhanceConfig(
     /** Clockwise turn in degrees: 0, 90, 180 or 270. */
     val rotation: Int = 0,
     val flipHorizontal: Boolean = false,
+    /** The scanner's brightness (-1 to 1, 0 = unchanged) and contrast (0.6 to 1.6, 1 = unchanged) sliders. */
+    val brightness: Float = 0f,
+    val contrast: Float = 1f,
 ) {
-    /** True when the pixels go through the scanner's filters (a look or shadow removal). */
-    val changesLook: Boolean get() = look != ImageLook.ORIGINAL || removeShadows
+    /** True when the pixels go through the scanner's filters (a look, shadow removal, brightness or contrast). */
+    val changesLook: Boolean get() = look != ImageLook.ORIGINAL || removeShadows || brightness != 0f || contrast != 1f
 
     /** False when saving would only copy the picture. */
     val changesAnything: Boolean get() = changesLook || ((rotation % 360) + 360) % 360 != 0 || flipHorizontal
