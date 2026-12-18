@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools.edit
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Typeface
 import android.net.Uri
@@ -12,26 +13,25 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredHeight
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.NavigateBefore
-import androidx.compose.material.icons.automirrored.filled.NavigateNext
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
+import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -45,27 +45,32 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.scanpro.R
-import com.example.scanpro.core.ui.PageThumbStrip
+import com.example.scanpro.core.designsystem.InkColourRow
 import com.example.scanpro.core.designsystem.scenes.FileLoadingAnimation
+import com.example.scanpro.core.ui.InkColors
+import com.example.scanpro.core.ui.PageThumbStrip
 import com.example.scanpro.core.ui.SignaturePadDialog
-import com.example.scanpro.core.ui.rememberPdfPreviewSession
 import com.example.scanpro.core.ui.launchOrExplain
-import com.example.scanpro.feature.tools.sign.SignPageSurface
-import com.example.scanpro.feature.tools.sign.SignPdfViewModel
+import com.example.scanpro.core.ui.rememberPdfPreviewSession
+import com.example.scanpro.feature.tools.pages.PageRangePicker
+import com.example.scanpro.feature.tools.sign.SignStamps
 import com.example.scanpro.feature.tools.sign.SignTextDialog
+import com.example.scanpro.imaging.SignSpots
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -73,19 +78,43 @@ internal const val SIGN_MODE_TAG = "edit_sign_mode"
 internal const val SIGN_TOOLS_TAG = "edit_sign_tools"
 internal const val SIGN_BOTTOM_TAG = "edit_sign_bottom"
 internal const val SIGN_PAGE_TAG = "edit_sign_page"
-internal const val SIGN_SIZE_TAG = "edit_sign_size"
+internal const val SIGN_ACTIONS_TAG = "edit_sign_actions"
+internal const val SIGN_DATE_TAG = "edit_sign_date_formats"
+internal const val SIGN_SUGGEST_TAG = "edit_sign_suggest"
+internal const val SIGN_NOTICE_TAG = "edit_sign_notice"
+internal const val SIGN_PUT_ON_TAG = "edit_sign_put_on"
 
 /** Page pictures in Sign mode are drawn this wide in pixels: sharp on a phone, light on memory. */
 private const val SIGN_RENDER_WIDTH = 1100
 
-/** The pages of the PDF Sign mode works on: how many there are and a picture of each. A test hands in its own. */
-internal class SignPageSource(val pageCount: Int, val render: suspend (page: Int, width: Int) -> Bitmap?)
+/**
+ * The pages of the PDF Sign mode works on: how many there are, a picture of each, each page's shape (height / width,
+ * for copies put on pages not shown yet) and its words with their boxes (E23). A test hands in its own.
+ */
+internal class SignPageSource(
+    val pageCount: Int,
+    val render: suspend (page: Int, width: Int) -> Bitmap?,
+    val aspect: suspend (page: Int) -> Float? = { null },
+    val words: suspend (page: Int) -> List<SignSpots.Word> = { emptyList() },
+    /** Match PDF: the look of the PDF's own text on a page. */
+    val matchedLook: suspend (page: Int) -> Pair<Typeface, Boolean> = { Typeface.DEFAULT to false }
+)
+
+/** A local file for [uri] to read its text from: the file itself, or a copy in the cache for a provider's uri. */
+private fun localCopy(context: Context, uri: Uri): File? = runCatching {
+    if (uri.scheme == "file") return@runCatching uri.path?.let(::File)
+    val copy = File(context.cacheDir, "sign_text_${uri.toString().hashCode()}.pdf")
+    if (!copy.exists()) context.contentResolver.openInputStream(uri)?.use { input -> copy.outputStream().use { input.copyTo(it) } }
+    copy.takeIf { it.exists() }
+}.getOrNull()
 
 /**
- * Sign inside Edit PDF (W2-C): choose a signature (drawn, from the saved ones, typed or from a picture), your initials
- * or today's date, tap the page where it goes, then drag or resize it until Save. The stamps are written by the Sign
- * PDF tool's own engine when the mode is left or the file is saved, and Undo and Redo on the mode bar step through
- * placing, moving, resizing and removing. The page shown is the one the other modes showed ([pageIndex]).
+ * Sign inside Edit PDF (W2-C), and the Sign PDF tool since E7: choose a signature (drawn, from the saved ones, typed or
+ * from a picture), your initials or today's date, tap the page where it goes (or a suggested place), then move, pinch,
+ * twist or pull its corners until Save. A selected stamp can be put on other pages, duplicated, turned or deleted; a
+ * date stamp's format and colour can still be changed. A stamp dropped over words is moved to the nearest blank place.
+ * The stamps are written by the Sign PDF engine when the mode is left or the file is saved, and Undo and Redo on the
+ * mode bar step through every change. The page shown is the one the other modes showed ([pageIndex]).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -103,7 +132,18 @@ internal fun SignModePage(
     val context = LocalContext.current
     val source: SignPageSource? = pages ?: run {
         val opened by rememberPdfPreviewSession(uri)
-        opened?.let { open -> remember(open) { SignPageSource(open.pageCount) { page, width -> withContext(Dispatchers.IO) { open.render(page, width) } } } }
+        opened?.let { open ->
+            remember(open) {
+                val text by lazy { localCopy(context.applicationContext, uri) }
+                SignPageSource(
+                    open.pageCount,
+                    render = { page, width -> withContext(Dispatchers.IO) { open.render(page, width) } },
+                    aspect = { page -> withContext(Dispatchers.IO) { open.pageSizePoints(page)?.let { (w, h) -> if (w > 0) h.toFloat() / w else null } } },
+                    words = { page -> withContext(Dispatchers.IO) { SignStamps.pageWords(text, page) } },
+                    matchedLook = { page -> withContext(Dispatchers.IO) { text?.let { SignStamps.matchedLook(it, page) } ?: (Typeface.DEFAULT to false) } }
+                )
+            }
+        }
     }
     val pageCount = source?.pageCount ?: 0
     val page = if (pageCount > 0) pageIndex.coerceIn(0, pageCount - 1) else 0
@@ -113,14 +153,36 @@ internal fun SignModePage(
     }
     val bitmap = rendered?.takeIf { it.first == page }?.second
     val pageAspect = bitmap?.let { it.height.toFloat() / it.width } ?: 1.414f
+    // E23: the page's words, lines and ink, worked out once per page picture off the main thread.
+    val facts by produceState<SignStamps.PageFacts?>(null, source, page, bitmap) {
+        value = null
+        val words = source?.let { runCatching { it.words(page) }.getOrNull() }.orEmpty()
+        value = withContext(Dispatchers.Default) { SignStamps.pageFacts(words, bitmap?.takeIf { !it.isRecycled }) }
+    }
+    val aspects = remember(source) { HashMap<Int, Float>() }
+    LaunchedEffect(bitmap, page) { if (bitmap != null) aspects[page] = pageAspect }
 
     var padOpen by rememberSaveable { mutableStateOf(false) }
     var typeOpen by rememberSaveable { mutableStateOf(false) }
     var askInitials by rememberSaveable { mutableStateOf(false) }
+    var putOnOpen by rememberSaveable { mutableStateOf(false) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { picked -> if (picked != null) draft.addPicture(picked) }
 
     val selected = state.selected
     val chosen = state.placements.getOrNull(selected)
+    val date = state.dateOf(selected)
+    val spots = facts?.spots.orEmpty()
+    val actions = remember(draft, pageAspect, facts) {
+        SignStampActions(
+            onSelect = draft::select,
+            onMove = { index, dx, dy -> draft.move(index, dx, dy, pageAspect) },
+            onGestureStart = { draft.beginChange() },
+            onGestureEnd = { index -> draft.endChange(); draft.checkClear(index, pageAspect, facts) },
+            onPinch = { index, zoom, twist, raw -> draft.pinch(index, zoom, twist, raw, pageAspect) },
+            onResize = { index, width -> draft.resize(index, width, pageAspect) },
+            onDelete = draft::remove
+        )
+    }
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Surface(Modifier.fillMaxSize().testTag(SIGN_MODE_TAG), color = MaterialTheme.colorScheme.background) {
             Scaffold(
@@ -136,46 +198,99 @@ internal fun SignModePage(
                 bottomBar = {
                     Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp) {
                         Column(Modifier.fillMaxWidth().navigationBarsPadding().testTag(SIGN_BOTTOM_TAG)) {
-                            // What to do next, in one or two lines: nothing chosen, a stamp waiting for its tap, or one placed.
-                            Row(
-                                Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    stringResource(
-                                        when {
-                                            state.armed != null -> R.string.ep2_sign_hint_place
-                                            chosen != null -> R.string.ep2_sign_hint_adjust
-                                            state.placements.isNotEmpty() -> R.string.ep2_sign_hint_select
-                                            else -> R.string.ep2_sign_hint_idle
+                            if (state.notice != 0) {
+                                // E23: faint, never a dialog: the stamp was moved off the words, or it covers them.
+                                Row(
+                                    Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 4.dp).testTag(SIGN_NOTICE_TAG),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        stringResource(state.notice),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    if (state.notice == R.string.r6_sign_covers_text && chosen != null) {
+                                        TextButton(onClick = { draft.moveClear(selected, pageAspect, facts) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                                            Text(stringResource(R.string.r6_sign_move_clear), maxLines = 1)
                                         }
-                                    ),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 3,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                if (state.armed != null) {
-                                    TextButton(onClick = draft::disarm, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.common_cancel)) }
+                                    }
+                                }
+                            }
+                            if (chosen == null) {
+                                // What to do next: nothing chosen, a stamp waiting for its tap, or stamps to select.
+                                Row(
+                                    Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        stringResource(
+                                            when {
+                                                state.armed != null -> R.string.ep2_sign_hint_place
+                                                state.placements.isNotEmpty() -> R.string.ep2_sign_hint_select
+                                                else -> R.string.ep2_sign_hint_idle
+                                            }
+                                        ),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 3,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    if (state.armed != null) {
+                                        TextButton(onClick = draft::disarm, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.common_cancel)) }
+                                    }
+                                }
+                            }
+                            if (state.armed != null && spots.isNotEmpty() && bitmap != null) {
+                                // E23: "Suggest places" from the page's signature lines and labels.
+                                SignChipRow(SIGN_SUGGEST_TAG, stringResource(R.string.r6_sign_suggest)) {
+                                    spots.forEach { spot ->
+                                        val label = spot.label?.let { stringResource(R.string.r6_sign_suggest_near, it.take(24)) }
+                                            ?: stringResource(R.string.r6_sign_suggest_line)
+                                        SuggestionChip(
+                                            onClick = { draft.placeAt(spot, page, pageAspect) },
+                                            label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                            modifier = Modifier.heightIn(min = 48.dp)
+                                        )
+                                    }
                                 }
                             }
                             if (chosen != null) {
-                                Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    val sizeName = stringResource(R.string.sign_size)
-                                    Text(sizeName, style = MaterialTheme.typography.labelLarge, maxLines = 1, modifier = Modifier.padding(end = 8.dp))
-                                    Slider(
-                                        value = chosen.widthFraction,
-                                        onValueChange = { draft.resize(selected, it, pageAspect) },
-                                        onValueChangeFinished = draft::endChange,
-                                        valueRange = SignPdfViewModel.MIN_WIDTH..SignPdfViewModel.MAX_WIDTH,
-                                        modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag(SIGN_SIZE_TAG).semantics { contentDescription = sizeName }
-                                    )
-                                    TextButton(
-                                        onClick = { draft.remove(selected) },
-                                        modifier = Modifier.wrapContentWidth().heightIn(min = 48.dp)
-                                    ) { Text(stringResource(R.string.sign_remove), maxLines = 1) }
+                                // E5, E6: what can be done to the selected stamp; the row scrolls sideways where it does not fit.
+                                Row(
+                                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 4.dp).testTag(SIGN_ACTIONS_TAG),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    if (pageCount > 1) {
+                                        SignActionButton(R.string.r6_sign_put_on, SIGN_PUT_ON_TAG) { putOnOpen = true }
+                                    }
+                                    SignActionButton(R.string.r6_sign_duplicate, "edit_sign_duplicate") { draft.duplicate(selected, pageAspect) }
+                                    SignActionButton(R.string.r6_sign_turn, "edit_sign_turn") { draft.rotate(selected, chosen.rotationDegrees + 90f) }
+                                    SignActionButton(R.string.sign_remove, "edit_sign_remove") { draft.remove(selected) }
                                 }
+                            }
+                            if (date != null) {
+                                // E22: the placed date's format and colour, remembered for the next date.
+                                SignChipRow(SIGN_DATE_TAG, stringResource(R.string.r6_sign_date_format)) {
+                                    SignDateFormat.entries.forEach { format ->
+                                        FilterChip(
+                                            selected = date.format == format,
+                                            onClick = { draft.setDateStyle(format, date.argb, selected) },
+                                            label = { Text(format.format(date.millis), maxLines = 1) },
+                                            modifier = Modifier.heightIn(min = 48.dp).testTag("edit_sign_date_${format.name}")
+                                        )
+                                    }
+                                }
+                                InkColourRow(
+                                    presets = InkColors,
+                                    selected = Color(date.argb),
+                                    onSelect = { draft.setDateStyle(date.format, it.toArgb(), selected) },
+                                    modifier = Modifier.padding(horizontal = 16.dp).testTag("edit_sign_date_colour")
+                                )
                             }
                             if (pageCount > 1) {
                                 PageThumbStrip(
@@ -189,21 +304,23 @@ internal fun SignModePage(
                                     modifier = Modifier.fillMaxWidth().testTag("sign_strip")
                                 )
                             }
-                            // The five things to put on the page; the row scrolls sideways where they do not fit (Tamil, large text).
-                            Row(
-                                Modifier
-                                    .fillMaxWidth()
-                                    .horizontalScroll(rememberScrollState())
-                                    .padding(horizontal = 12.dp, vertical = 8.dp)
-                                    .testTag(SIGN_TOOLS_TAG),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                SignToolButton(R.string.sign_add_signature, "edit_sign_signature") { padOpen = true }
-                                SignToolButton(R.string.ep2_sign_type, "edit_sign_type") { typeOpen = true }
-                                SignToolButton(R.string.r5_stamp_initials, "edit_sign_initials") { if (!draft.addInitials()) askInitials = true }
-                                SignToolButton(R.string.r5_stamp_date, "edit_sign_date") { draft.addDate() }
-                                SignToolButton(R.string.ep2_sign_picture, "edit_sign_picture") { picker.launchOrExplain(context, "image/*") }
+                            if (chosen == null) {
+                                // The five things to put on the page; the row scrolls sideways where they do not fit (Tamil, large text).
+                                Row(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .horizontalScroll(rememberScrollState())
+                                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                                        .testTag(SIGN_TOOLS_TAG),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    SignToolButton(R.string.sign_add_signature, "edit_sign_signature") { padOpen = true }
+                                    SignToolButton(R.string.ep2_sign_type, "edit_sign_type") { typeOpen = true }
+                                    SignToolButton(R.string.r5_stamp_initials, "edit_sign_initials") { if (!draft.addInitials()) askInitials = true }
+                                    SignToolButton(R.string.r5_stamp_date, "edit_sign_date") { draft.addDate() }
+                                    SignToolButton(R.string.ep2_sign_picture, "edit_sign_picture") { picker.launchOrExplain(context, "image/*") }
+                                }
                             }
                         }
                     }
@@ -230,22 +347,58 @@ internal fun SignModePage(
                         when {
                             source == null || rendered == null -> FileLoadingAnimation()
                             bitmap == null -> Text(stringResource(R.string.annotate_err_preview), style = MaterialTheme.typography.bodyMedium)
-                            else -> SignPageSurface(
+                            else -> SignEditSurface(
                                 image = bitmap,
                                 page = page,
                                 placements = state.placements,
                                 selected = selected,
-                                onBackground = { x, y -> if (!draft.place(page, x, y, pageAspect)) draft.select(-1) },
-                                onSelect = draft::select,
-                                onMove = { index, dx, dy -> draft.move(index, dx, dy, pageAspect) },
-                                onDragStart = { draft.beginChange() },
-                                onDragEnd = draft::endChange
+                                actions = actions,
+                                onBackground = { x, y -> if (!draft.place(page, x, y, pageAspect, facts)) draft.select(-1) },
+                                onSwipe = { step -> (page + step).takeIf { it in 0 until pageCount }?.let(host.onPage) },
+                                warnSelected = state.notice == R.string.r6_sign_covers_text
                             )
                         }
                     }
                 }
             }
         }
+    }
+
+    if (putOnOpen && chosen != null) {
+        // E6: This page / Every page (All) / Odd / Even / chosen pages, with the A5 picker; the stamp's own page always stays.
+        var pagesChosen by remember(selected) { mutableStateOf(state.pagesWith(selected)) }
+        Dialog(onDismissRequest = { putOnOpen = false }) {
+            Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                Column(Modifier.padding(vertical = 16.dp).heightIn(max = 560.dp)) {
+                    Text(
+                        stringResource(R.string.r6_sign_put_on_title),
+                        style = MaterialTheme.typography.titleLarge,
+                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)
+                    )
+                    PageRangePicker(
+                        pageCount = pageCount,
+                        selected = pagesChosen,
+                        onSelectedChange = { pagesChosen = it + chosen.pageIndex },
+                        currentPage = chosen.pageIndex,
+                        thumbnail = { source?.render(it, 96) },
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.End) {
+                        TextButton(onClick = { putOnOpen = false }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.common_cancel)) }
+                        TextButton(
+                            onClick = {
+                                val wanted = pagesChosen
+                                putOnOpen = false
+                                draft.putOn(selected, wanted) { aspects[it] }
+                            },
+                            modifier = Modifier.heightIn(min = 48.dp).testTag("edit_sign_put_on_confirm")
+                        ) { Text(pluralStringResource(R.plurals.r6_sign_put_on_pages, pagesChosen.size, pagesChosen.size), maxLines = 1) }
+                    }
+                }
+            }
+        }
+        // Copies land on pages not shown yet: learn their shapes so each copy is kept whole on its page (B09).
+        LaunchedEffect(source) { if (source != null) for (p in 0 until pageCount) if (p !in aspects) source.aspect(p)?.let { aspects[p] = it } }
     }
 
     if (padOpen) {
@@ -260,10 +413,14 @@ internal fun SignModePage(
         }
     }
     if (typeOpen) {
+        // Match PDF (the Sign tool's parity, E7): the words are saved as real text in the PDF's own font.
+        var matchedBold by remember { mutableStateOf(false) }
         SignTextDialog(
             onDismiss = { typeOpen = false },
-            onConfirm = { text, colour, typeface: Typeface?, _ -> draft.addText(text, colour, typeface); typeOpen = false },
-            initial = ""
+            onConfirm = { text, colour, typeface: Typeface?, match -> draft.addText(text, colour, typeface, match, matchedBold); typeOpen = false },
+            initial = "",
+            offerMatch = true,
+            matchLook = { (source?.matchedLook?.invoke(page) ?: (Typeface.DEFAULT to false)).also { matchedBold = it.second }.first }
         )
     }
     if (askInitials) {
@@ -295,4 +452,28 @@ private fun SignToolButton(label: Int, tag: String, onClick: () -> Unit) {
     FilledTonalButton(onClick = onClick, modifier = Modifier.heightIn(min = 48.dp).testTag(tag)) {
         Text(stringResource(label), maxLines = 1)
     }
+}
+
+/** Something to do to the selected stamp: an outlined button of at least 48 dp, one line. */
+@Composable
+private fun SignActionButton(label: Int, tag: String, onClick: () -> Unit) {
+    OutlinedButton(onClick = onClick, modifier = Modifier.wrapContentWidth().heightIn(min = 48.dp).testTag(tag)) {
+        Text(stringResource(label), maxLines = 1)
+    }
+}
+
+/** A one-line row of chips that scrolls sideways, named [name] for TalkBack. */
+@Composable
+private fun SignChipRow(tag: String, name: String, chips: @Composable () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 12.dp)
+            .height(56.dp)
+            .testTag(tag)
+            .semantics { contentDescription = name },
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) { chips() }
 }

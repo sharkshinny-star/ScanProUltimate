@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- R6-b: Sign mode placement, Put on, date formats and never over text (E5, E6, E22, E23). -->
+    <string name="r6_sign_put_on">ഇവയിൽ വയ്ക്കുക…</string>
+    <string name="r6_sign_put_on_title">ഈ മുദ്ര ഇവയിൽ വയ്ക്കുക</string>
+    <string name="r6_sign_duplicate">പകർപ്പ്</string>
+    <string name="r6_sign_turn">തിരിക്കുക</string>
+    <string name="r6_sign_moved_clear">വാചകത്തിൽ നിന്ന് മാറ്റിവച്ചു</string>
+    <string name="r6_sign_covers_text">ഇത് പേജിലെ വാചകം മറയ്ക്കുന്നു</string>
+    <string name="r6_sign_move_clear">ഒഴിഞ്ഞ സ്ഥലത്തേക്ക് മാറ്റുക</string>
+    <string name="r6_sign_suggest">നിർദ്ദേശിച്ച സ്ഥലങ്ങൾ</string>
+    <string name="r6_sign_suggest_near">“%1$s” സമീപം</string>
+    <string name="r6_sign_suggest_line">ഒപ്പിനുള്ള വര</string>
+    <string name="r6_sign_date_format">തീയതി ഫോർമാറ്റ്</string>
+    <string name="r6_sign_resize">വലുപ്പം മാറ്റുക</string>
+    <string name="r6_sign_page_zoom">പേജ് സൂം ചെയ്യാൻ പിഞ്ച് ചെയ്യുക</string>
+    <plurals name="r6_sign_put_on_pages">
+        <item quantity="one">%d പേജിൽ വയ്ക്കുക</item>
+        <item quantity="other">%d പേജുകളിൽ വയ്ക്കുക</item>
+    </plurals>
+</resources>

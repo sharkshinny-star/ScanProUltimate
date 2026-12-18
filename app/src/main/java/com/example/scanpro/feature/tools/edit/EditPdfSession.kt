@@ -213,6 +213,8 @@ internal data class SignSnapshot(val placements: List<SignPlacement>, val histor
                 arr.put(
                     JSONArray().put(p.pageIndex).put(p.imageFile.path).put(p.centerX.toDouble()).put(p.centerY.toDouble())
                         .put(p.widthFraction.toDouble()).put(p.rotationDegrees.toDouble())
+                        // Match PDF text (E7): written as real text when saved, so it must survive a restart too.
+                        .put(p.text ?: JSONObject.NULL).put(p.textArgb).put(p.textBold)
                 )
             }
         }
@@ -221,7 +223,10 @@ internal data class SignSnapshot(val placements: List<SignPlacement>, val histor
             val f = arr.getJSONArray(i)
             SignPlacement(
                 f.getInt(0), File(f.getString(1)), f.getDouble(2).toFloat(), f.getDouble(3).toFloat(),
-                f.getDouble(4).toFloat(), f.getDouble(5).toFloat()
+                f.getDouble(4).toFloat(), f.getDouble(5).toFloat(),
+                if (f.length() > 6 && !f.isNull(6)) f.getString(6) else null,
+                if (f.length() > 7) f.getInt(7) else 0xFF111111.toInt(),
+                f.length() > 8 && f.getBoolean(8)
             )
         }
     }

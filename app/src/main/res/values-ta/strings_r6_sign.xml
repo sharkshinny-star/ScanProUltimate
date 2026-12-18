@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- R6-b: Sign mode placement, Put on, date formats and never over text (E5, E6, E22, E23). -->
+    <string name="r6_sign_put_on">இவற்றில் வை…</string>
+    <string name="r6_sign_put_on_title">இந்த முத்திரையை இவற்றில் வை</string>
+    <string name="r6_sign_duplicate">நகல்</string>
+    <string name="r6_sign_turn">சுழற்று</string>
+    <string name="r6_sign_moved_clear">உரையிலிருந்து விலக்கி வைக்கப்பட்டது</string>
+    <string name="r6_sign_covers_text">இது பக்கத்தின் உரையை மறைக்கிறது</string>
+    <string name="r6_sign_move_clear">காலி இடத்துக்கு நகர்த்து</string>
+    <string name="r6_sign_suggest">பரிந்துரைக்கும் இடங்கள்</string>
+    <string name="r6_sign_suggest_near">“%1$s” அருகில்</string>
+    <string name="r6_sign_suggest_line">கையொப்பக் கோடு</string>
+    <string name="r6_sign_date_format">தேதி வடிவம்</string>
+    <string name="r6_sign_resize">அளவு மாற்று</string>
+    <string name="r6_sign_page_zoom">பக்கத்தைப் பெரிதாக்க பிஞ்ச் செய்யவும்</string>
+    <plurals name="r6_sign_put_on_pages">
+        <item quantity="one">%d பக்கத்தில் வை</item>
+        <item quantity="other">%d பக்கங்களில் வை</item>
+    </plurals>
+</resources>

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- R6-b: Sign mode placement, Put on, date formats and never over text (E5, E6, E22, E23). -->
+    <string name="r6_sign_put_on">ಇವುಗಳ ಮೇಲೆ ಇಡಿ…</string>
+    <string name="r6_sign_put_on_title">ಈ ಮುದ್ರೆಯನ್ನು ಇವುಗಳ ಮೇಲೆ ಇಡಿ</string>
+    <string name="r6_sign_duplicate">ನಕಲು</string>
+    <string name="r6_sign_turn">ತಿರುಗಿಸಿ</string>
+    <string name="r6_sign_moved_clear">ಪಠ್ಯದಿಂದ ದೂರ ಸರಿಸಲಾಗಿದೆ</string>
+    <string name="r6_sign_covers_text">ಇದು ಪುಟದ ಪಠ್ಯವನ್ನು ಮುಚ್ಚುತ್ತಿದೆ</string>
+    <string name="r6_sign_move_clear">ಖಾಲಿ ಜಾಗಕ್ಕೆ ಸರಿಸಿ</string>
+    <string name="r6_sign_suggest">ಸೂಚಿಸಿದ ಸ್ಥಳಗಳು</string>
+    <string name="r6_sign_suggest_near">“%1$s” ಹತ್ತಿರ</string>
+    <string name="r6_sign_suggest_line">ಸಹಿ ಗೆರೆ</string>
+    <string name="r6_sign_date_format">ದಿನಾಂಕದ ಸ್ವರೂಪ</string>
+    <string name="r6_sign_resize">ಗಾತ್ರ ಬದಲಿಸಿ</string>
+    <string name="r6_sign_page_zoom">ಪುಟವನ್ನು ಜೂಮ್ ಮಾಡಲು ಪಿಂಚ್ ಮಾಡಿ</string>
+    <plurals name="r6_sign_put_on_pages">
+        <item quantity="one">%d ಪುಟದ ಮೇಲೆ ಇಡಿ</item>
+        <item quantity="other">%d ಪುಟಗಳ ಮೇಲೆ ಇಡಿ</item>
+    </plurals>
+</resources>

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- R6-b: Sign mode placement, Put on, date formats and never over text (E5, E6, E22, E23). -->
+    <string name="r6_sign_put_on">వీటిపై ఉంచు…</string>
+    <string name="r6_sign_put_on_title">ఈ ముద్రను వీటిపై ఉంచు</string>
+    <string name="r6_sign_duplicate">నకలు</string>
+    <string name="r6_sign_turn">తిప్పు</string>
+    <string name="r6_sign_moved_clear">వచనం నుండి దూరంగా జరిపాం</string>
+    <string name="r6_sign_covers_text">ఇది పేజీలోని వచనాన్ని కప్పుతోంది</string>
+    <string name="r6_sign_move_clear">ఖాళీ చోటికి జరుపు</string>
+    <string name="r6_sign_suggest">సూచించిన చోట్లు</string>
+    <string name="r6_sign_suggest_near">“%1$s” దగ్గర</string>
+    <string name="r6_sign_suggest_line">సంతకం గీత</string>
+    <string name="r6_sign_date_format">తేదీ ఆకృతి</string>
+    <string name="r6_sign_resize">పరిమాణం మార్చు</string>
+    <string name="r6_sign_page_zoom">పేజీని జూమ్ చేయడానికి పించ్ చేయండి</string>
+    <plurals name="r6_sign_put_on_pages">
+        <item quantity="one">%d పేజీపై ఉంచు</item>
+        <item quantity="other">%d పేజీలపై ఉంచు</item>
+    </plurals>
+</resources>

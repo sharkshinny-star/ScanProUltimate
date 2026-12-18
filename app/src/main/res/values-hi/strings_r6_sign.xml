@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- R6-b: Sign mode placement, Put on, date formats and never over text (E5, E6, E22, E23). -->
+    <string name="r6_sign_put_on">इन पर लगाएँ…</string>
+    <string name="r6_sign_put_on_title">यह मुहर इन पर लगाएँ</string>
+    <string name="r6_sign_duplicate">दोहराएँ</string>
+    <string name="r6_sign_turn">घुमाएँ</string>
+    <string name="r6_sign_moved_clear">पाठ से हटाकर रखा गया</string>
+    <string name="r6_sign_covers_text">यह पेज के पाठ को ढक रहा है</string>
+    <string name="r6_sign_move_clear">खाली जगह पर रखें</string>
+    <string name="r6_sign_suggest">सुझाई गई जगहें</string>
+    <string name="r6_sign_suggest_near">“%1$s” के पास</string>
+    <string name="r6_sign_suggest_line">हस्ताक्षर की लाइन</string>
+    <string name="r6_sign_date_format">तारीख का प्रारूप</string>
+    <string name="r6_sign_resize">आकार बदलें</string>
+    <string name="r6_sign_page_zoom">पेज ज़ूम करने के लिए पिंच करें</string>
+    <plurals name="r6_sign_put_on_pages">
+        <item quantity="one">%d पेज पर लगाएँ</item>
+        <item quantity="other">%d पेजों पर लगाएँ</item>
+    </plurals>
+</resources>

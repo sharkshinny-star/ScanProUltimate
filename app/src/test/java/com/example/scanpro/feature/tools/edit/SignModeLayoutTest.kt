@@ -39,15 +39,17 @@ import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowLooper
 
 /**
- * W2-C: Sign mode on a 360 x 740 dp phone at 100 % and 200 % text, in English and Tamil. The real page, with a stamp
- * placed and selected so every row of the bottom bar is showing: the mode bar stays its fixed 56 dp, every control is a
- * 48 dp target inside the screen's width, the tool row scrolls sideways instead of growing, and the page keeps room.
+ * W2-C and R6-b (UI-3): Sign mode on a 360 x 640 dp phone at 100 % and 200 % text, in English and Tamil. The real page, with a stamp
+ * date stamp placed and selected so the action row, the date formats and the colours show: the mode bar stays its fixed
+ * 56 dp, every control is a 48 dp target inside the screen's width, the stamp keeps a 48 dp touch halo with its corner
+ * handles and delete chip, the rows scroll sideways instead of growing, and the page keeps room. Then with nothing
+ * selected (the tool row) and with a stamp waiting for its tap (the suggested places).
  * The page picture is a drawing (PdfRenderer does not render under Robolectric). Pictures go to the folder named by the
  * environment variable `SCANPRO_SIGN_RENDERS` when it is set.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34], application = Application::class, qualifiers = "w360dp-h740dp-xxhdpi")
+@Config(sdk = [34], application = Application::class, qualifiers = "w360dp-h640dp-xxhdpi")
 class SignModeLayoutTest {
     @get:Rule val rule = createComposeRule()
     private val context = ApplicationProvider.getApplicationContext<Application>()
@@ -85,18 +87,25 @@ class SignModeLayoutTest {
 
     private fun dp(px: Float) = px / rule.density.density
 
-    private fun show(fontScale: Float, name: String) {
-        val draft = EditSignDraft(context, SavedStateHandle(), scope, SignatureLibrary(context)) { stamps }
-        draft.addSaved(signature())
+    private lateinit var draft: EditSignDraft
+
+    private fun waitArmed() {
         val until = System.currentTimeMillis() + 30_000
         while (draft.state.value.armed == null) {
             check(System.currentTimeMillis() < until) { "no stamp" }
             ShadowLooper.idleMainLooper(); Thread.sleep(15)
         }
-        draft.place(0, 0.62f, 0.78f, 1556f / 1100f)
+    }
+
+    private fun show(fontScale: Float, name: String) {
+        draft = EditSignDraft(context, SavedStateHandle(), scope, SignatureLibrary(context)) { stamps }
+        draft.addDate()
+        waitArmed()
+        draft.place(0, 0.62f, 0.5f, 1556f / 1100f)
         var page by mutableIntStateOf(0)
         val page0 = drawnPage()
-        val source = SignPageSource(3) { _, _ -> page0 }
+        val label = com.example.scanpro.imaging.SignSpots.Word("Signature:", com.example.scanpro.imaging.BlankAreaFinder.Area(0.02f, 0.78f, 0.09f, 0.8f))
+        val source = SignPageSource(3, render = { _, _ -> page0 }, words = { listOf(label) })
         rule.setContent {
             val base = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(base.density, fontScale)) {
@@ -141,34 +150,69 @@ class SignModeLayoutTest {
         val save = rule.onNodeWithTag(EDIT_SAVE_TAG).fetchSemanticsNode().boundsInRoot
         assertTrue("Save inside the bar at $name", save.top >= bar.top - 0.5f && save.bottom <= bar.bottom + 0.5f && save.right <= bar.right + 0.5f)
 
-        val tools = rule.onNodeWithTag(SIGN_TOOLS_TAG).fetchSemanticsNode().boundsInRoot
-        assertTrue("tool row inside the screen's width at $name: $tools", dp(tools.left) >= -0.5f && dp(tools.right) <= screenWidth)
-        for (tag in listOf("edit_sign_signature", "edit_sign_type", "edit_sign_initials", "edit_sign_date", "edit_sign_picture")) {
-            // Unclipped: a button scrolled out of the row's window still has its full size.
-            val b = rule.onNodeWithTag(tag).getUnclippedBoundsInRoot()
-            assertTrue("$tag is at least 48 dp tall at $name (${b.bottom - b.top})", (b.bottom - b.top).value >= 47.5f)
+        fun inWidth(tag: String) {
+            val r = rule.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
+            assertTrue("$tag inside the screen's width at $name: $r", dp(r.left) >= -0.5f && dp(r.right) <= screenWidth)
         }
-        // One row: every button starts at the same height, so the row did not wrap into a taller block.
-        val tops = listOf("edit_sign_signature", "edit_sign_date", "edit_sign_picture").map { rule.onNodeWithTag(it).getUnclippedBoundsInRoot().top.value }
-        assertEquals("the tool row is one line at $name", tops.min(), tops.max(), 0.5f)
+        fun tall(tag: String, min: Float = 47.5f) {
+            val b = rule.onNodeWithTag(tag, useUnmergedTree = true).getUnclippedBoundsInRoot()
+            assertTrue("$tag is at least $min dp tall at $name (${b.bottom - b.top})", (b.bottom - b.top).value >= min)
+        }
+        fun oneLine(vararg tags: String) {
+            val tops = tags.map { rule.onNodeWithTag(it).getUnclippedBoundsInRoot().top.value }
+            assertEquals("${tags.first()}'s row is one line at $name", tops.min(), tops.max(), 0.5f)
+        }
+        fun pageKeepsRoom() {
+            val bottom = rule.onNodeWithTag(SIGN_BOTTOM_TAG).fetchSemanticsNode().boundsInRoot
+            val pageArea = rule.onNodeWithTag(SIGN_PAGE_TAG).fetchSemanticsNode().boundsInRoot
+            assertTrue("bottom bar inside the screen at $name: $bottom", dp(bottom.right) <= screenWidth && dp(bottom.bottom) <= 640.5f)
+            assertTrue("the page keeps at least 160 dp of height at $name, has ${dp(pageArea.height)}", dp(pageArea.height) >= 160f)
+            assertTrue("the page area ends where the bottom bar starts at $name", pageArea.bottom <= bottom.top + 0.5f)
+        }
 
-        val size = rule.onNodeWithTag(SIGN_SIZE_TAG).fetchSemanticsNode().boundsInRoot
-        assertTrue("size slider (Material draws it 44 dp tall, with a 48 dp touch target) is inside the width at $name: $size", dp(size.height) >= 43.5f && dp(size.left) >= -0.5f && dp(size.right) <= screenWidth)
+        // A date stamp selected: its actions, its formats and colours (E5, E6, E22).
+        inWidth(SIGN_ACTIONS_TAG)
+        val actions = listOf(SIGN_PUT_ON_TAG, "edit_sign_duplicate", "edit_sign_turn", "edit_sign_remove")
+        actions.forEach { tall(it) }
+        oneLine(*actions.toTypedArray())
+        inWidth(SIGN_DATE_TAG)
+        SignDateFormat.entries.forEach { tall("edit_sign_date_${it.name}") }
+        oneLine(*SignDateFormat.entries.map { "edit_sign_date_${it.name}" }.toTypedArray())
+        inWidth("edit_sign_date_colour")
+        val stamp = rule.onNodeWithTag(SIGN_STAMP_TAG).fetchSemanticsNode().boundsInRoot
+        assertTrue("the stamp's touch area is at least 48 dp each way at $name: $stamp", dp(stamp.width) >= 47.5f && dp(stamp.height) >= 47.5f)
+        val handles = rule.onAllNodes(androidx.compose.ui.test.hasTestTag(SIGN_HANDLE_TAG)).fetchSemanticsNodes()
+        assertEquals("four corner handles at $name", 4, handles.size)
+        handles.forEach { assertTrue("a handle is a 40 dp target at $name", dp(it.boundsInRoot.width) >= 39.5f) }
+        val chip = rule.onNodeWithTag(SIGN_DELETE_CHIP_TAG).fetchSemanticsNode().boundsInRoot
+        assertTrue("the delete chip is a 40 dp target off the stamp at $name", dp(chip.width) >= 39.5f && (chip.bottom <= stamp.top + 0.5f || chip.top >= stamp.bottom - 0.5f))
+        pageKeepsRoom()
 
-        val bottom = rule.onNodeWithTag(SIGN_BOTTOM_TAG).fetchSemanticsNode().boundsInRoot
-        val pageArea = rule.onNodeWithTag(SIGN_PAGE_TAG).fetchSemanticsNode().boundsInRoot
-        assertTrue("bottom bar inside the screen at $name: $bottom", dp(bottom.right) <= screenWidth && dp(bottom.bottom) <= 740.5f)
-        assertTrue("the page keeps at least 160 dp of height at $name, has ${dp(pageArea.height)}", dp(pageArea.height) >= 160f)
-        assertTrue("the page area ends where the bottom bar starts at $name", pageArea.bottom <= bottom.top + 0.5f)
+        // Nothing selected: the tool row.
+        rule.runOnIdle { draft.select(-1) }
+        rule.waitForIdle()
+        inWidth(SIGN_TOOLS_TAG)
+        val tools = listOf("edit_sign_signature", "edit_sign_type", "edit_sign_initials", "edit_sign_date", "edit_sign_picture")
+        tools.forEach { tall(it) }
+        oneLine(*tools.toTypedArray())
+        pageKeepsRoom()
+
+        // A stamp waiting for its tap: the suggested places from the page's "Signature:" label and line (E23).
+        rule.runOnIdle { draft.addSaved(signature()) }
+        waitArmed()
+        rule.waitUntil(30_000) { rule.onAllNodesWithTagCount(SIGN_SUGGEST_TAG) > 0 }
+        inWidth(SIGN_SUGGEST_TAG)
+        tall(SIGN_SUGGEST_TAG, 55.5f)
+        pageKeepsRoom()
     }
 
     @Test fun portraitAtNormalText() = check(1f, "en-100")
 
     @Test fun portraitAtTwoHundredPercentText() = check(2f, "en-200")
 
-    @Test @Config(qualifiers = "ta-w360dp-h740dp-xxhdpi")
+    @Test @Config(qualifiers = "ta-w360dp-h640dp-xxhdpi")
     fun tamilAtNormalText() = check(1f, "ta-100")
 
-    @Test @Config(qualifiers = "ta-w360dp-h740dp-xxhdpi")
+    @Test @Config(qualifiers = "ta-w360dp-h640dp-xxhdpi")
     fun tamilAtTwoHundredPercentText() = check(2f, "ta-200")
 }
