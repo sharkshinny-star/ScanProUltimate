@@ -284,4 +284,4 @@ each round (CLAUDE.md).
 
 ## Owner additions after the plan (2026-12-18)
 - N-up (Pages per sheet), owner screenshot: (1) with 9 per sheet on a 7-page PDF the empty slots 8-9 are not shown: draw every slot of the last sheet as an outlined empty cell, and render real thumbnails for all placed pages (today only page 1 is a picture, 2-7 are numbered placeholders); (2) after 2/4/6/9 add "Custom" where the user types any count (1-16, or rows × columns), with a live preview and the scale % note; (3) final check-before-saving preview of every sheet (ResultPreviewScreen). Schedule in R4 (pages), after the in-flight page-tools helper merges (same files: `feature/tools/pages/PageToolPages.kt`).
-- Owner: typed-signature handwriting fonts: not yet answered (default: not added).
+- Owner (2026-12-18): YES, bundle 4 OFL handwriting fonts (about 400 KB) for typed signatures (R6). Ship each font's OFL licence text and credit it in the app's open-source licences screen; subset if large; check every font covers Latin (Indian-script names fall back to a system font).
