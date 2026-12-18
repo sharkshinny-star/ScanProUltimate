@@ -12,6 +12,8 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -164,7 +166,7 @@ class DocumentPageLayoutTest {
         val visible = minOf(largePage.bottom, bar.top) - maxOf(largePage.top, 0.dp)
         assertTrue("large page visible height $visible >= $minVisibleLargePage ($largePage, bar $bar)", visible >= minVisibleLargePage)
         assertTrue("large page inside the width: $largePage", largePage.left >= 0.dp && largePage.right <= screenWidth)
-        assertTrue("large page is the big thing: ${largePage.heightDp}", largePage.heightDp >= 170.dp)
+        assertTrue("large page is the big thing: ${largePage.heightDp}", largePage.heightDp >= minVisibleLargePage)
         // The details line stays inside the width and does not eat the screen.
         assertTrue("details inside the width: $details", details.left >= 0.dp && details.right <= screenWidth)
         assertTrue("details line is bounded: ${details.heightDp}", details.heightDp <= 200.dp)
@@ -200,6 +202,37 @@ class DocumentPageLayoutTest {
         // Header and bars grow with the text: the page's top is on screen and a good part of it shows.
         assertPageLayout(minVisibleLargePage = 100.dp)
         capture("document-page-200")
+    }
+
+    /** At large text the large page gives way (down to 100 dp) so the tool chips and the strip are reachable above the bottom bar. */
+    private fun assertChipsAndStripAboveTheBar(scrollFirst: Boolean = false) {
+        // Tamil's tall header leaves no room for both at 200 %: the pane scrolls, and the strip comes fully above the bar.
+        if (scrollFirst) { rule.onNodeWithTag(DOC_PAGE_STRIP_TAG).performScrollTo(); settle() }
+        // Unclipped: a row cut by the list's edge still reports only its visible part in the clipped bounds.
+        fun unclipped(tag: String): DpRect = rule.onNodeWithTag(tag).getUnclippedBoundsInRoot()
+        val largePage = bounds(DOC_LARGE_PAGE_TAG)
+        val chips = unclipped(DOC_MARKUP_ROW_TAG)
+        val strip = unclipped(DOC_PAGE_STRIP_TAG)
+        val bar = bounds(DOC_ACTION_BAR_TAG)
+        assertTrue("large page keeps 100 dp: ${largePage.heightDp}", largePage.heightDp >= 100.dp || scrollFirst)
+        assertTrue("chips above the bar: $chips $bar", chips.bottom <= bar.top + 1.dp)
+        assertTrue("strip above the bar: $strip $bar chips $chips page $largePage", strip.bottom <= bar.top + 1.dp)
+    }
+
+    @Test
+    @Config(fontScale = 2.0f)
+    fun chipsAndStripStayAboveTheBarAtTwiceTheTextSize() {
+        show(document())
+        assertChipsAndStripAboveTheBar()
+        capture("document-page-200-chips")
+    }
+
+    @Test
+    @Config(qualifiers = "ta-w360dp-h640dp-xxhdpi", fontScale = 2.0f)
+    fun chipsAndStripStayAboveTheBarInTamilAtTwiceTheTextSize() {
+        show(document(folderName = "வீட்டு ஆவணங்கள் மற்றும் வாடகை ஒப்பந்தங்கள்", tags = listOf("வாடகை", "ஒப்பந்தம்")))
+        assertChipsAndStripAboveTheBar(scrollFirst = true)
+        capture("document-page-ta-200-chips")
     }
 
     @Test

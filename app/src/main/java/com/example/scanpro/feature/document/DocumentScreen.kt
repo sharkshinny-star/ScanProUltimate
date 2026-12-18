@@ -164,6 +164,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -764,7 +765,7 @@ internal fun DocumentDetailScreen(
                 DocumentTab.PAGES -> BoxWithConstraints(Modifier.fillMaxSize()) {
                     // The large page takes what the header, the move row and the strip leave (U31); fixed, so the
                     // image never decides the height.
-                    val pageHeight = largePageHeight(maxHeight)
+                    val pageHeight = largePageHeight(maxHeight, LocalDensity.current.fontScale)
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),

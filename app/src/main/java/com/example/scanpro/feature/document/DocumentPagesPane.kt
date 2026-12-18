@@ -71,7 +71,13 @@ internal const val DOC_PAGE_STRIP_TAG = "docPageStrip"
 internal fun stripThumbnailPx(density: Float): Int = kotlin.math.ceil(74f * density).toInt().coerceAtLeast(1)
 
 /** Height of the large page: what is left of the tab once the header, the tool chips and the strip are taken out. */
-internal fun largePageHeight(available: Dp): Dp = (available - 260.dp).coerceIn(170.dp, 560.dp)
+internal fun largePageHeight(available: Dp, fontScale: Float = 1f): Dp {
+    // Large text makes the header, the chips and the bar taller, so the page gives way (never below 100 dp) and the tool
+    // chips and the strip stay above the bottom bar (R6 polish); at normal text it is as before.
+    val extra = if (fontScale > 1f) (110f * (fontScale - 1f).coerceAtMost(1f)).dp else 0.dp
+    val floor = if (fontScale > 1.3f) 100.dp else 170.dp
+    return (available - 260.dp - extra).coerceIn(floor, 560.dp)
+}
 
 /**
  * Where the document lives and what it is (U31): the folder as a chip that opens Move to folder, then "2 pages ·
