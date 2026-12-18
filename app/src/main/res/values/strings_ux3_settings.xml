@@ -2,13 +2,14 @@
 <resources>
     <string name="settings_ux3_backup_none_short">No backup yet</string>
     <string name="settings_ux3_backup_nothing_yet">Nothing to back up yet</string>
-    <string name="settings_ux3_notifications_on">%1$d of %2$d on</string>
+    <string name="settings_ux3_notifications_on">%1$d of %2$d alerts on</string>
     <string name="settings_ux3_quality_summary">%1$s quality</string>
     <string name="settings_ux3_app_lock_off">App lock off</string>
     <string name="settings_ux3_shortcuts_summary">Add a widget or scan shortcut</string>
-    <string name="settings_ux3_support_summary">Send feedback or report a problem</string>
-    <string name="settings_ux3_about_summary">Rate, share and licences</string>
+    <string name="settings_ux3_support_summary">Feedback, bugs and help</string>
+    <string name="settings_ux3_about_summary">Version, rate and share</string>
     <string name="settings_ux3_notifications_off_body">ScanAnyTime can’t tell you when a task finishes.</string>
     <string name="settings_ux3_allow">Allow</string>
     <string name="settings_ux3_group_home">Home</string>
+    <string name="settings_ux3_notifications_all_on">All alerts on</string>
 </resources>

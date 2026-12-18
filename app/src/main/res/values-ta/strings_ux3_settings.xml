@@ -2,13 +2,14 @@
 <resources>
     <string name="settings_ux3_backup_none_short">இன்னும் காப்புப்பிரதி இல்லை</string>
     <string name="settings_ux3_backup_nothing_yet">காப்புப்பிரதி எடுக்க இன்னும் எதுவும் இல்லை</string>
-    <string name="settings_ux3_notifications_on">%2$d இல் %1$d இயக்கத்தில்</string>
+    <string name="settings_ux3_notifications_on">%2$d இல் %1$d அறிவிப்புகள் இயக்கத்தில்</string>
     <string name="settings_ux3_quality_summary">%1$s தரம்</string>
     <string name="settings_ux3_app_lock_off">ஆப் பூட்டு முடக்கத்தில்</string>
     <string name="settings_ux3_shortcuts_summary">விட்ஜெட் அல்லது ஸ்கேன் குறுக்குவழியைச் சேர்க்கவும்</string>
-    <string name="settings_ux3_support_summary">கருத்தை அனுப்பவும் அல்லது சிக்கலைப் புகாரளிக்கவும்</string>
-    <string name="settings_ux3_about_summary">மதிப்பீடு, பகிர்வு மற்றும் உரிமங்கள்</string>
+    <string name="settings_ux3_support_summary">கருத்து, பிழைகள், உதவி</string>
+    <string name="settings_ux3_about_summary">பதிப்பு, மதிப்பீடு, பகிர்வு</string>
     <string name="settings_ux3_notifications_off_body">பணி முடிந்ததும் ScanAnyTime உங்களுக்குத் தெரிவிக்க முடியாது.</string>
     <string name="settings_ux3_allow">அனுமதி</string>
     <string name="settings_ux3_group_home">முகப்பு</string>
+    <string name="settings_ux3_notifications_all_on">அனைத்து அறிவிப்புகளும் இயக்கத்தில்</string>
 </resources>

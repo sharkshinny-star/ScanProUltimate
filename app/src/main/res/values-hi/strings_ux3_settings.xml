@@ -2,13 +2,14 @@
 <resources>
     <string name="settings_ux3_backup_none_short">अभी तक कोई बैकअप नहीं</string>
     <string name="settings_ux3_backup_nothing_yet">अभी बैकअप के लिए कुछ नहीं</string>
-    <string name="settings_ux3_notifications_on">%2$d में से %1$d चालू</string>
+    <string name="settings_ux3_notifications_on">%2$d में से %1$d अलर्ट चालू</string>
     <string name="settings_ux3_quality_summary">%1$s गुणवत्ता</string>
     <string name="settings_ux3_app_lock_off">ऐप लॉक बंद</string>
     <string name="settings_ux3_shortcuts_summary">विजेट या स्कैन शॉर्टकट जोड़ें</string>
-    <string name="settings_ux3_support_summary">सुझाव भेजें या समस्या बताएँ</string>
-    <string name="settings_ux3_about_summary">रेटिंग, शेयर और लाइसेंस</string>
+    <string name="settings_ux3_support_summary">सुझाव, गड़बड़ी और मदद</string>
+    <string name="settings_ux3_about_summary">वर्ज़न, रेटिंग और शेयर</string>
     <string name="settings_ux3_notifications_off_body">काम पूरा होने पर ScanAnyTime आपको नहीं बता सकता।</string>
     <string name="settings_ux3_allow">अनुमति दें</string>
     <string name="settings_ux3_group_home">होम</string>
+    <string name="settings_ux3_notifications_all_on">सभी अलर्ट चालू</string>
 </resources>

@@ -2,13 +2,14 @@
 <resources>
     <string name="settings_ux3_backup_none_short">ಇನ್ನೂ ಬ್ಯಾಕಪ್ ಇಲ್ಲ</string>
     <string name="settings_ux3_backup_nothing_yet">ಬ್ಯಾಕಪ್ ಮಾಡಲು ಇನ್ನೂ ಏನೂ ಇಲ್ಲ</string>
-    <string name="settings_ux3_notifications_on">%2$d ರಲ್ಲಿ %1$d ಆನ್</string>
+    <string name="settings_ux3_notifications_on">%2$d ರಲ್ಲಿ %1$d ಎಚ್ಚರಿಕೆಗಳು ಆನ್</string>
     <string name="settings_ux3_quality_summary">%1$s ಗುಣಮಟ್ಟ</string>
     <string name="settings_ux3_app_lock_off">ಆ್ಯಪ್ ಲಾಕ್ ಆಫ್</string>
     <string name="settings_ux3_shortcuts_summary">ವಿಜೆಟ್ ಅಥವಾ ಸ್ಕ್ಯಾನ್ ಶಾರ್ಟ್‌ಕಟ್ ಸೇರಿಸಿ</string>
-    <string name="settings_ux3_support_summary">ಪ್ರತಿಕ್ರಿಯೆ ಕಳುಹಿಸಿ ಅಥವಾ ಸಮಸ್ಯೆ ವರದಿ ಮಾಡಿ</string>
-    <string name="settings_ux3_about_summary">ರೇಟಿಂಗ್, ಹಂಚಿಕೆ ಮತ್ತು ಪರವಾನಗಿಗಳು</string>
+    <string name="settings_ux3_support_summary">ಪ್ರತಿಕ್ರಿಯೆ, ದೋಷಗಳು, ಸಹಾಯ</string>
+    <string name="settings_ux3_about_summary">ಆವೃತ್ತಿ, ರೇಟಿಂಗ್, ಹಂಚಿಕೆ</string>
     <string name="settings_ux3_notifications_off_body">ಕೆಲಸ ಮುಗಿದಾಗ ScanAnyTime ನಿಮಗೆ ತಿಳಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ.</string>
     <string name="settings_ux3_allow">ಅನುಮತಿಸಿ</string>
     <string name="settings_ux3_group_home">ಹೋಮ್</string>
+    <string name="settings_ux3_notifications_all_on">ಎಲ್ಲಾ ಎಚ್ಚರಿಕೆಗಳು ಆನ್</string>
 </resources>

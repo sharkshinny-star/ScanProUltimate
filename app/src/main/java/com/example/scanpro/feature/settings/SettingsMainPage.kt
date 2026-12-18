@@ -173,6 +173,7 @@ private fun pageSummary(page: SettingsPage, overview: SettingsOverview): String 
     SettingsPage.NOTIFICATIONS -> when {
         !overview.canPostNotifications -> stringResource(R.string.settings_notifications_off_title)
         overview.notificationsOn == 0 -> stringResource(R.string.settings_notifications_all_off)
+        overview.notificationsOn >= overview.notificationKinds -> stringResource(R.string.settings_ux3_notifications_all_on)
         else -> stringResource(R.string.settings_ux3_notifications_on, overview.notificationsOn, overview.notificationKinds)
     }
     SettingsPage.SCANNING -> scanningSummary(overview.defaultScanMode, overview.pdfQuality, overview.defaultOcrScript)
