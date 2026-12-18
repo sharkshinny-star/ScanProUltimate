@@ -1,41 +1,55 @@
 package com.example.scanpro.core.ui
 
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.rememberScrollState
 import android.graphics.Bitmap
 import android.graphics.Canvas as AndroidCanvas
 import android.graphics.Color as AndroidColor
 import android.graphics.Paint as AndroidPaint
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,27 +57,26 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.core.graphics.createBitmap
 import com.example.scanpro.R
-import com.example.scanpro.core.designsystem.Eyebrow
 import com.example.scanpro.core.designsystem.InkColourRow
-import com.example.scanpro.imaging.ImageProcessor
+import com.example.scanpro.data.signatureLibraryFor
+import com.example.scanpro.imaging.InkSmoothing
 import java.io.File
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import androidx.compose.runtime.saveable.Saver
-import androidx.compose.ui.platform.LocalDensity
 
 /** Ink name resource and colour. */
 val InkColors = listOf(
@@ -73,9 +86,12 @@ val InkColors = listOf(
     R.string.tools_watermark_color_grey to Color(0xFF757575)
 )
 
+/** The three pen widths, in dp: thin, medium, thick. */
+internal val PadPenWidthsDp = listOf(3f, 5f, 8f)
+
 /**
- * Draw a signature, or tap one saved earlier. New signatures are kept for next time unless unticked;
- * long-press a saved one to delete it.
+ * Draw a signature (full screen, landscape too) or pick one from "My signatures". Strokes are smoothed with
+ * [InkSmoothing]; new signatures are only kept for next time when the box is ticked (off by default).
  */
 @Composable
 fun SignaturePadDialog(
@@ -85,162 +101,215 @@ fun SignaturePadDialog(
     onDismiss: () -> Unit,
     onConfirm: (signature: Bitmap, keep: Boolean) -> Unit
 ) {
-    // Saved: turning the phone used to wipe a signature being drawn (F293).
-    var strokes by androidx.compose.runtime.saveable.rememberSaveable(stateSaver = StrokesSaver) { mutableStateOf<List<List<Offset>>>(emptyList()) }
-    var padSize by remember { mutableStateOf(IntSize.Zero) }
-    var ink by remember { mutableStateOf(InkColors.first().second) }
-    var keep by remember { mutableStateOf(true) }
-    var deleting by remember { mutableStateOf<File?>(null) }
-    val padDescription = stringResource(R.string.a11y_signature_pad)
-
-    AlertDialog(
+    val library = signatureLibraryFor(androidx.compose.ui.platform.LocalContext.current)
+    // Opens on the library when there is something to pick; "Draw new" goes to the pad, back returns here.
+    var page by rememberSaveable { mutableIntStateOf(if (saved.isNotEmpty()) PAGE_LIBRARY else PAGE_PAD) }
+    val defaultFile by library.defaultFile.collectAsState()
+    Dialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.doc_add_signature)) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                if (saved.isNotEmpty()) {
-                    Eyebrow(stringResource(R.string.doc_saved_signatures), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    LazyRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.padding(top = 6.dp, bottom = 12.dp)
-                    ) {
-                        items(saved, key = { it.absolutePath }, contentType = { "signature_item" }) { file ->
-                            SavedSignature(file, onClick = { onUseSaved(file) }, onLongClick = { deleting = file })
-                        }
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
+    ) {
+        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+            Box(Modifier.systemBarsPadding()) {
+                when {
+                    page == PAGE_LIBRARY && saved.isNotEmpty() -> SignatureLibrarySheet(
+                        saved = saved,
+                        defaultFile = defaultFile,
+                        isTyped = library::isTyped,
+                        onUse = onUseSaved,
+                        onDelete = onDeleteSaved,
+                        onMakeDefault = { library.setDefault(if (defaultFile?.name == it.name) null else it) },
+                        onDrawNew = { page = PAGE_PAD },
+                        onImported = onConfirm,
+                        onBack = onDismiss
+                    )
+                    else -> SignaturePadContent(
+                        onBack = { if (saved.isNotEmpty()) page = PAGE_LIBRARY else onDismiss() },
+                        onConfirm = onConfirm
+                    )
+                }
+            }
+        }
+    }
+}
+
+private const val PAGE_LIBRARY = 0
+private const val PAGE_PAD = 1
+
+/** The pad screen itself (a full-screen sheet; side-by-side in landscape), apart from its window so tests can render it. */
+@Composable
+internal fun SignaturePadContent(onBack: () -> Unit, onConfirm: (Bitmap, Boolean) -> Unit) {
+    // Saved: turning the phone used to wipe a signature being drawn (F293).
+    var strokes by rememberSaveable(stateSaver = StrokesSaver) { mutableStateOf<List<List<Offset>>>(emptyList()) }
+    var pens by rememberSaveable(stateSaver = listSaver<List<Int>, Int>(save = { it }, restore = { it })) { mutableStateOf<List<Int>>(emptyList()) }
+    var pen by rememberSaveable { mutableIntStateOf(1) }
+    var inkArgb by rememberSaveable { mutableIntStateOf(InkColors.first().second.toArgb()) }
+    var keep by rememberSaveable { mutableStateOf(false) }
+    var padSize by remember { mutableStateOf(IntSize.Zero) }
+    val ink = Color(inkArgb)
+    val density = LocalDensity.current
+    val landscape = LocalConfiguration.current.screenWidthDp > LocalConfiguration.current.screenHeightDp
+    val padDescription = stringResource(R.string.a11y_signature_pad)
+    val smoothed = remember(strokes, padSize) { smoothPadStrokes(strokes, padSize) }
+    val widthsPx = pens.map { with(density) { PadPenWidthsDp[it].dp.toPx() } }
+
+    val padBox: @Composable (Modifier) -> Unit = { modifier ->
+        val baseline = MaterialTheme.colorScheme.outlineVariant
+        Canvas(
+            modifier = modifier
+                .background(Color.White, RoundedCornerShape(16.dp))
+                .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f), RoundedCornerShape(16.dp))
+                .semantics { contentDescription = padDescription }
+                .onSizeChanged { padSize = it }
+                // A tap is a dot (the dot on an i, a full stop): shorter than the touch slop, it used to vanish.
+                .pointerInput(Unit) {
+                    detectTapGestures { point ->
+                        strokes = strokes + listOf(listOf(point, point)); pens = pens + pen
                     }
                 }
-                Text(
-                    if (saved.isEmpty()) stringResource(R.string.doc_sign_below)
-                    else stringResource(R.string.doc_or_draw_new),
-                    style = MaterialTheme.typography.bodySmall
-                )
-                Canvas(
-                    modifier = Modifier
-                        .padding(top = 12.dp)
-                        .fillMaxWidth()
-                        .height(220.dp)
-                        .background(Color.White, RoundedCornerShape(16.dp))
-                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f), RoundedCornerShape(16.dp))
-                        .semantics { contentDescription = padDescription }
-                        .onSizeChanged { padSize = it }
-                        // A tap is a dot (the dot on an i, a full stop): shorter than the touch slop, it used to vanish.
-                        .pointerInput(Unit) {
-                            detectTapGestures { point ->
-                                strokes = strokes + listOf(listOf(point, point))
+                .pointerInput(Unit) {
+                    detectDragGestures(
+                        onDragStart = { start -> strokes = strokes + listOf(listOf(start)); pens = pens + pen },
+                        onDrag = { change, _ ->
+                            if (strokes.isNotEmpty()) {
+                                val updated = strokes.toMutableList()
+                                updated[updated.lastIndex] = updated.last() + change.position
+                                strokes = updated
                             }
                         }
-                        .pointerInput(Unit) {
-                            detectDragGestures(
-                                onDragStart = { start ->
-                                    strokes = strokes + listOf(listOf(start))
-                                },
-                                onDrag = { change, _ ->
-                                    if (strokes.isNotEmpty()) {
-                                        val updated = strokes.toMutableList()
-                                        updated[updated.lastIndex] = updated.last() + change.position
-                                        strokes = updated
-                                    }
-                                }
-                            )
-                        }
-                ) {
-                    strokes.forEach { stroke ->
-                        for (i in 1 until stroke.size) {
-                            drawLine(
-                                color = ink,
-                                start = stroke[i - 1],
-                                end = stroke[i],
-                                strokeWidth = 4.dp.toPx(),
-                                cap = StrokeCap.Round
-                            )
-                        }
-                    }
+                    )
                 }
-                InkColourRow(
-                    presets = InkColors,
-                    selected = ink,
-                    onSelect = { ink = it },
-                    modifier = Modifier.padding(top = 8.dp)
-                )
-                // Its own full-width row: squeezed beside the swatches the label wrapped one letter per line.
-                Row(
+        ) {
+            // A faint baseline to sign along.
+            val y = size.height * BASELINE_SHARE
+            drawLine(baseline.copy(alpha = 0.7f), Offset(size.width * 0.06f, y), Offset(size.width * 0.94f, y), strokeWidth = 1.dp.toPx())
+            smoothed.forEachIndexed { index, stroke ->
+                val w = widthsPx.getOrElse(index) { 4.dp.toPx() }
+                for (i in 1 until stroke.size) {
+                    drawLine(ink, stroke[i - 1], stroke[i], strokeWidth = w, cap = StrokeCap.Round)
+                }
+            }
+        }
+    }
+    val tools: @Composable () -> Unit = {
+        // Pen widths: three dots, each a 48 dp touch target.
+        val penNames = listOf(R.string.sign_pad_pen_thin, R.string.sign_pad_pen_medium, R.string.sign_pad_pen_thick).map { stringResource(it) }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            PadPenWidthsDp.forEachIndexed { i, dp ->
+                Box(
                     Modifier
-                        .padding(top = 8.dp)
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .toggleable(value = keep, role = Role.Checkbox, onValueChange = { keep = it })
-                        .padding(vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                        .requiredSize(48.dp)
+                        .clip(CircleShape)
+                        .selectable(selected = pen == i, role = Role.RadioButton, onClick = { pen = i })
+                        .semantics { contentDescription = penNames[i] },
+                    contentAlignment = Alignment.Center
                 ) {
-                    Checkbox(checked = keep, onCheckedChange = null, modifier = Modifier.padding(end = 4.dp))
-                    Column {
-                        Text(stringResource(R.string.doc_save_for_next_time), style = MaterialTheme.typography.bodyMedium)
-                        Text(
-                            stringResource(R.string.doc_save_for_next_time_hint),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+                    Box(
+                        Modifier
+                            .requiredSize((dp * 2 + 8).dp)
+                            .border(if (pen == i) 2.dp else 1.dp, if (pen == i) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) { Box(Modifier.requiredSize(dp.dp).background(ink, CircleShape)) }
                 }
-            }
-        },
-        confirmButton = {
-            val strokePx = with(LocalDensity.current) { 4.dp.toPx() }
-            TextButton(
-                enabled = strokes.any { it.size > 1 } && padSize.width > 0,
-                onClick = {
-                    // The same width as drawn on the pad: a fixed 6px made the placed signature half as thick on a 3x phone.
-                    onConfirm(signatureBitmap(strokes, padSize, ink.toArgb(), strokePx), keep)
-                }
-            ) { Text(stringResource(R.string.doc_place_signature)) }
-        },
-        dismissButton = {
-            TextButton(onClick = {
-                if (strokes.isEmpty()) onDismiss() else strokes = emptyList()
-            }) {
-                Text(if (strokes.isEmpty()) stringResource(R.string.common_cancel) else stringResource(R.string.doc_clear))
             }
         }
-    )
+        InkColourRow(presets = InkColors, selected = ink, onSelect = { inkArgb = it.toArgb() })
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            OutlinedButton(
+                enabled = strokes.isNotEmpty(),
+                onClick = { strokes = strokes.dropLast(1); pens = pens.dropLast(1) },
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+            ) { Text(stringResource(R.string.sign_pad_undo), maxLines = 2, overflow = TextOverflow.Ellipsis) }
+            OutlinedButton(
+                enabled = strokes.isNotEmpty(),
+                onClick = { strokes = emptyList(); pens = emptyList() },
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+            ) { Text(stringResource(R.string.doc_clear), maxLines = 2, overflow = TextOverflow.Ellipsis) }
+        }
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .toggleable(value = keep, role = Role.Checkbox, onValueChange = { keep = it })
+                .padding(vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Checkbox(checked = keep, onCheckedChange = null, modifier = Modifier.padding(end = 4.dp))
+            Column {
+                Text(stringResource(R.string.doc_save_for_next_time), style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.sign_lib_local), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+    val strokePxForOutput = widthsPx
+    val done: @Composable (Modifier) -> Unit = { modifier ->
+        Button(
+            enabled = smoothed.any { it.size > 1 } && padSize.width > 0,
+            // The same widths as drawn on the pad, so the placed signature is as thick as it looked.
+            onClick = { onConfirm(signatureBitmap(smoothed, padSize, inkArgb, strokePxForOutput), keep) },
+            modifier = modifier.heightIn(min = 56.dp)
+        ) { Text(stringResource(R.string.common_done), style = MaterialTheme.typography.titleMedium) }
+    }
 
-    deleting?.let { file ->
-        AlertDialog(
-            onDismissRequest = { deleting = null },
-            title = { Text(stringResource(R.string.doc_delete_saved_signature)) },
-            text = {
+    Column(Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
+        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack, modifier = Modifier.requiredSize(48.dp)) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
+            }
+            Text(
+                stringResource(R.string.doc_add_signature),
+                style = MaterialTheme.typography.titleLarge,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f).padding(start = 4.dp)
+            )
+        }
+        if (landscape) {
+            Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                padBox(Modifier.weight(1f).fillMaxSize().padding(bottom = 8.dp))
                 Column(
-                    Modifier.verticalScroll(
-                    rememberScrollState()
-                )) { Text(stringResource(R.string.doc_delete_saved_signature_message)) }
-            },
-            confirmButton = { TextButton(onClick = { onDeleteSaved(file); deleting = null }) { Text(stringResource(R.string.common_delete), color = MaterialTheme.colorScheme.error) } },
-            dismissButton = { TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.common_cancel)) } }
-        )
-    }
-}
-
-@Composable
-private fun SavedSignature(file: File, onClick: () -> Unit, onLongClick: () -> Unit) {
-    val image by produceState<Bitmap?>(null, file) {
-        value = withContext(Dispatchers.IO) { ImageProcessor.decodeScaled(file.absolutePath, 400) }
-    }
-    Box(
-        modifier = Modifier
-            .size(width = 110.dp, height = 56.dp)
-            .background(Color.White, RoundedCornerShape(10.dp))
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(10.dp))
-            .clip(RoundedCornerShape(10.dp))
-            .combinedClickable(onClickLabel = stringResource(R.string.doc_place_this_signature), onLongClickLabel = stringResource(R.string.common_delete), onClick = onClick, onLongClick = onLongClick)
-            .padding(6.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        image?.let {
-            Image(it.asImageBitmap(), contentDescription = stringResource(R.string.doc_saved_signature), contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
+                    Modifier.width(240.dp).fillMaxSize().verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    tools()
+                    done(Modifier.fillMaxWidth())
+                }
+            }
+        } else {
+            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                val padHeight = (maxHeight * 0.5f).coerceAtLeast(200.dp)
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    padBox(Modifier.fillMaxWidth().height(padHeight))
+                    tools()
+                }
+            }
+            done(Modifier.fillMaxWidth().padding(vertical = 8.dp))
         }
     }
 }
 
-private fun signatureBitmap(strokes: List<List<Offset>>, size: IntSize, inkColor: Int, strokePx: Float = 6f): Bitmap {
+private const val BASELINE_SHARE = 0.7f
+
+/**
+ * The strokes as they are saved and drawn: each one (three or more touch samples) run through [InkSmoothing] (a
+ * Catmull-Rom curve through the samples with the jitter dropped), so a shaky finger line becomes a smooth one. Points
+ * are turned into shares of the pad for it and back, so the tolerance is the same distance on both axes.
+ */
+internal fun smoothPadStrokes(strokes: List<List<Offset>>, size: IntSize): List<List<Offset>> {
+    if (size.width <= 0 || size.height <= 0) return strokes
+    val w = size.width.toFloat()
+    val h = size.height.toFloat()
+    return strokes.map { stroke ->
+        if (stroke.size < 3) return@map stroke
+        val shares = ArrayList<Float>(stroke.size * 2)
+        stroke.forEach { shares += (it.x / w).coerceIn(0f, 1f); shares += (it.y / h).coerceIn(0f, 1f) }
+        val out = InkSmoothing.smooth(shares, w, h)
+        List(out.size / 2) { Offset(out[it * 2] * w, out[it * 2 + 1] * h) }
+    }
+}
+
+/** The signature picture: [strokes] (already smoothed) drawn at [widthsPx] (one per stroke), cropped to the ink. */
+internal fun signatureBitmap(strokes: List<List<Offset>>, size: IntSize, inkColor: Int, widthsPx: List<Float>): Bitmap {
     val width = size.width.coerceAtLeast(1)
     val height = size.height.coerceAtLeast(1)
     val bitmap = createBitmap(width, height)
@@ -251,23 +320,17 @@ private fun signatureBitmap(strokes: List<List<Offset>>, size: IntSize, inkColor
         style = AndroidPaint.Style.STROKE
         strokeCap = AndroidPaint.Cap.ROUND
         strokeJoin = AndroidPaint.Join.ROUND
-        strokeWidth = strokePx
     }
-    strokes.forEach { stroke ->
+    strokes.forEachIndexed { index, stroke ->
+        paint.strokeWidth = widthsPx.getOrElse(index) { 4f }
         for (i in 1 until stroke.size) {
-            canvas.drawLine(
-                stroke[i - 1].x,
-                stroke[i - 1].y,
-                stroke[i].x,
-                stroke[i].y,
-                paint
-            )
+            canvas.drawLine(stroke[i - 1].x, stroke[i - 1].y, stroke[i].x, stroke[i].y, paint)
         }
     }
     // Crop to the ink plus a margin, so blank pad space doesn't shrink the signature on the page.
     val points = strokes.flatten()
     if (points.isEmpty()) return bitmap
-    val margin = paint.strokeWidth * 2
+    val margin = (widthsPx.maxOrNull() ?: 4f) * 2
     val left = (points.minOf { it.x } - margin).toInt().coerceIn(0, width - 1)
     val top = (points.minOf { it.y } - margin).toInt().coerceIn(0, height - 1)
     val right = (points.maxOf { it.x } + margin).toInt().coerceIn(left + 1, width)

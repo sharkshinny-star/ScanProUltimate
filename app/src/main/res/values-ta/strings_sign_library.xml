@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sign_pad_undo">கோட்டை செயல்தவிர்</string>
+    <string name="sign_pad_pen_thin">மெல்லிய பேனா</string>
+    <string name="sign_pad_pen_medium">நடுத்தர பேனா</string>
+    <string name="sign_pad_pen_thick">தடித்த பேனா</string>
+    <string name="sign_lib_title">என் கையொப்பங்கள்</string>
+    <string name="sign_lib_local">இந்த ஃபோனில் மட்டுமே சேமிக்கப்படும்</string>
+    <string name="sign_lib_make_default">இயல்பாக்கு</string>
+    <string name="sign_lib_is_default">இயல்புநிலை கையொப்பம்</string>
+    <string name="sign_lib_delete">கையொப்பத்தை நீக்கு</string>
+    <string name="sign_lib_draw_new">புதிய கையொப்பம் வரை</string>
+    <string name="sign_lib_import">புகைப்படத்திலிருந்து இறக்குமதி</string>
+    <string name="sign_lib_import_preview">முன்னோட்டம்</string>
+    <string name="sign_lib_import_hint">வெள்ளைத் தாளில் அடர் மையால் இட்ட கையொப்பத்தைப் புகைப்படம் எடுங்கள். பின்னணி இந்த ஃபோனிலேயே நீக்கப்படும்.</string>
+    <string name="sign_lib_import_use">இந்தக் கையொப்பத்தைப் பயன்படுத்து</string>
+    <string name="sign_lib_import_failed">அந்தப் புகைப்படத்தில் கையொப்பம் கிடைக்கவில்லை.</string>
+    <string name="sign_type_placeholder">உங்கள் பெயர்</string>
+    <string name="sign_type_save">என் கையொப்பங்களில் சேமி</string>
+    <string name="sign_type_script_note">இந்தப் பெயரின் எழுத்துமுறை கையெழுத்து எழுத்துருக்களில் இல்லை, எனவே ஃபோனின் சொந்த எழுத்துரு பயன்படுத்தப்படும்.</string>
+</resources>

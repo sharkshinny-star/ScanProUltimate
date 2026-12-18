@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sign_pad_undo">स्ट्रोक पूर्ववत करें</string>
+    <string name="sign_pad_pen_thin">पतला पेन</string>
+    <string name="sign_pad_pen_medium">मध्यम पेन</string>
+    <string name="sign_pad_pen_thick">मोटा पेन</string>
+    <string name="sign_lib_title">मेरे हस्ताक्षर</string>
+    <string name="sign_lib_local">केवल इसी फ़ोन पर सहेजे जाते हैं</string>
+    <string name="sign_lib_make_default">डिफ़ॉल्ट बनाएँ</string>
+    <string name="sign_lib_is_default">डिफ़ॉल्ट हस्ताक्षर</string>
+    <string name="sign_lib_delete">हस्ताक्षर हटाएँ</string>
+    <string name="sign_lib_draw_new">नया हस्ताक्षर बनाएँ</string>
+    <string name="sign_lib_import">फ़ोटो से आयात करें</string>
+    <string name="sign_lib_import_preview">पूर्वावलोकन</string>
+    <string name="sign_lib_import_hint">सादे सफ़ेद काग़ज़ पर गहरी स्याही से किए हस्ताक्षर की फ़ोटो लें। पृष्ठभूमि इसी फ़ोन पर हटाई जाती है।</string>
+    <string name="sign_lib_import_use">यह हस्ताक्षर उपयोग करें</string>
+    <string name="sign_lib_import_failed">उस फ़ोटो में हस्ताक्षर नहीं मिला।</string>
+    <string name="sign_type_placeholder">आपका नाम</string>
+    <string name="sign_type_save">मेरे हस्ताक्षरों में सहेजें</string>
+    <string name="sign_type_script_note">इस नाम की लिपि हस्तलेख फ़ॉन्ट में नहीं है, इसलिए फ़ोन का अपना फ़ॉन्ट उपयोग होगा।</string>
+</resources>

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sign_pad_undo">ಸ್ಟ್ರೋಕ್ ರದ್ದುಮಾಡಿ</string>
+    <string name="sign_pad_pen_thin">ತೆಳುವಾದ ಪೆನ್</string>
+    <string name="sign_pad_pen_medium">ಮಧ್ಯಮ ಪೆನ್</string>
+    <string name="sign_pad_pen_thick">ದಪ್ಪ ಪೆನ್</string>
+    <string name="sign_lib_title">ನನ್ನ ಸಹಿಗಳು</string>
+    <string name="sign_lib_local">ಈ ಫೋನ್‌ನಲ್ಲಿ ಮಾತ್ರ ಉಳಿಯುತ್ತದೆ</string>
+    <string name="sign_lib_make_default">ಡೀಫಾಲ್ಟ್ ಮಾಡಿ</string>
+    <string name="sign_lib_is_default">ಡೀಫಾಲ್ಟ್ ಸಹಿ</string>
+    <string name="sign_lib_delete">ಸಹಿ ಅಳಿಸಿ</string>
+    <string name="sign_lib_draw_new">ಹೊಸ ಸಹಿ ಬರೆಯಿರಿ</string>
+    <string name="sign_lib_import">ಫೋಟೋದಿಂದ ಆಮದು ಮಾಡಿ</string>
+    <string name="sign_lib_import_preview">ಪೂರ್ವವೀಕ್ಷಣೆ</string>
+    <string name="sign_lib_import_hint">ಸಾದಾ ಬಿಳಿ ಕಾಗದದ ಮೇಲೆ ಗಾಢ ಶಾಯಿಯ ಸಹಿಯ ಫೋಟೋ ತೆಗೆಯಿರಿ. ಹಿನ್ನೆಲೆಯನ್ನು ಈ ಫೋನ್‌ನಲ್ಲಿಯೇ ತೆಗೆಯಲಾಗುತ್ತದೆ.</string>
+    <string name="sign_lib_import_use">ಈ ಸಹಿಯನ್ನು ಬಳಸಿ</string>
+    <string name="sign_lib_import_failed">ಆ ಫೋಟೋದಲ್ಲಿ ಸಹಿ ಸಿಗಲಿಲ್ಲ.</string>
+    <string name="sign_type_placeholder">ನಿಮ್ಮ ಹೆಸರು</string>
+    <string name="sign_type_save">ನನ್ನ ಸಹಿಗಳಲ್ಲಿ ಉಳಿಸಿ</string>
+    <string name="sign_type_script_note">ಈ ಹೆಸರಿನ ಲಿಪಿ ಕೈಬರಹ ಫಾಂಟ್‌ಗಳಲ್ಲಿ ಇಲ್ಲ, ಆದ್ದರಿಂದ ಫೋನಿನ ಸ್ವಂತ ಫಾಂಟ್ ಬಳಸಲಾಗುತ್ತದೆ.</string>
+</resources>

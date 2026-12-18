@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sign_pad_undo">Undo stroke</string>
+    <string name="sign_pad_pen_thin">Thin pen</string>
+    <string name="sign_pad_pen_medium">Medium pen</string>
+    <string name="sign_pad_pen_thick">Thick pen</string>
+    <string name="sign_lib_title">My signatures</string>
+    <string name="sign_lib_local">Stored only on this phone</string>
+    <string name="sign_lib_make_default">Make default</string>
+    <string name="sign_lib_is_default">Default signature</string>
+    <string name="sign_lib_delete">Delete signature</string>
+    <string name="sign_lib_draw_new">Draw a new signature</string>
+    <string name="sign_lib_import">Import from photo</string>
+    <string name="sign_lib_import_preview">Preview</string>
+    <string name="sign_lib_import_hint">Photograph your signature in dark ink on plain white paper. The background is removed on this phone.</string>
+    <string name="sign_lib_import_use">Use this signature</string>
+    <string name="sign_lib_import_failed">Could not find a signature in that photo.</string>
+    <string name="sign_type_placeholder">Your name</string>
+    <string name="sign_type_save">Save to my signatures</string>
+    <string name="sign_type_script_note">This name uses a script the handwriting fonts do not cover, so your phone\'s own font is used.</string>
+</resources>

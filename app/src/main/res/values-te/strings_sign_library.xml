@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sign_pad_undo">స్ట్రోక్ రద్దు చేయండి</string>
+    <string name="sign_pad_pen_thin">సన్నని పెన్</string>
+    <string name="sign_pad_pen_medium">మధ్యస్థ పెన్</string>
+    <string name="sign_pad_pen_thick">మందపాటి పెన్</string>
+    <string name="sign_lib_title">నా సంతకాలు</string>
+    <string name="sign_lib_local">ఈ ఫోన్‌లో మాత్రమే నిల్వ అవుతుంది</string>
+    <string name="sign_lib_make_default">డిఫాల్ట్‌గా చేయండి</string>
+    <string name="sign_lib_is_default">డిఫాల్ట్ సంతకం</string>
+    <string name="sign_lib_delete">సంతకాన్ని తొలగించండి</string>
+    <string name="sign_lib_draw_new">కొత్త సంతకం గీయండి</string>
+    <string name="sign_lib_import">ఫోటో నుండి దిగుమతి చేయండి</string>
+    <string name="sign_lib_import_preview">ప్రివ్యూ</string>
+    <string name="sign_lib_import_hint">తెల్లని సాదా కాగితంపై ముదురు ఇంకుతో చేసిన సంతకం ఫోటో తీయండి. నేపథ్యం ఈ ఫోన్‌లోనే తొలగించబడుతుంది.</string>
+    <string name="sign_lib_import_use">ఈ సంతకాన్ని ఉపయోగించండి</string>
+    <string name="sign_lib_import_failed">ఆ ఫోటోలో సంతకం కనిపించలేదు.</string>
+    <string name="sign_type_placeholder">మీ పేరు</string>
+    <string name="sign_type_save">నా సంతకాలలో సేవ్ చేయండి</string>
+    <string name="sign_type_script_note">ఈ పేరు లిపి చేతిరాత ఫాంట్‌లలో లేదు, అందుకే ఫోన్ సొంత ఫాంట్ వాడబడుతుంది.</string>
+</resources>

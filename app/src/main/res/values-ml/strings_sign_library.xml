@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sign_pad_undo">സ്ട്രോക്ക് പഴയപടിയാക്കുക</string>
+    <string name="sign_pad_pen_thin">നേർത്ത പേന</string>
+    <string name="sign_pad_pen_medium">ഇടത്തരം പേന</string>
+    <string name="sign_pad_pen_thick">കട്ടിയുള്ള പേന</string>
+    <string name="sign_lib_title">എന്റെ ഒപ്പുകൾ</string>
+    <string name="sign_lib_local">ഈ ഫോണിൽ മാത്രം സൂക്ഷിക്കുന്നു</string>
+    <string name="sign_lib_make_default">ഡിഫോൾട്ട് ആക്കുക</string>
+    <string name="sign_lib_is_default">ഡിഫോൾട്ട് ഒപ്പ്</string>
+    <string name="sign_lib_delete">ഒപ്പ് ഇല്ലാതാക്കുക</string>
+    <string name="sign_lib_draw_new">പുതിയ ഒപ്പ് വരയ്ക്കുക</string>
+    <string name="sign_lib_import">ഫോട്ടോയിൽ നിന്ന് ഇറക്കുമതി ചെയ്യുക</string>
+    <string name="sign_lib_import_preview">പ്രിവ്യൂ</string>
+    <string name="sign_lib_import_hint">വെളുത്ത കടലാസിൽ കടും മഷിയിലുള്ള ഒപ്പിന്റെ ഫോട്ടോ എടുക്കുക. പശ്ചാത്തലം ഈ ഫോണിൽ തന്നെ നീക്കം ചെയ്യുന്നു.</string>
+    <string name="sign_lib_import_use">ഈ ഒപ്പ് ഉപയോഗിക്കുക</string>
+    <string name="sign_lib_import_failed">ആ ഫോട്ടോയിൽ ഒപ്പ് കണ്ടെത്തിയില്ല.</string>
+    <string name="sign_type_placeholder">നിങ്ങളുടെ പേര്</string>
+    <string name="sign_type_save">എന്റെ ഒപ്പുകളിൽ സേവ് ചെയ്യുക</string>
+    <string name="sign_type_script_note">ഈ പേരിന്റെ ലിപി കൈയക്ഷര ഫോണ്ടുകളിൽ ഇല്ല, അതിനാൽ ഫോണിന്റെ സ്വന്തം ഫോണ്ട് ഉപയോഗിക്കുന്നു.</string>
+</resources>
