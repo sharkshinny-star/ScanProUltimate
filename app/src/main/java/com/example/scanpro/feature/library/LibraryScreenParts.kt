@@ -661,6 +661,7 @@ private fun ScanHeroCard(
     Box(
         modifier
             .fillMaxWidth()
+            .testTag(HOME_HERO_TAG)
             .clip(MaterialTheme.shapes.large)
             .then(
                 if (isDark) Modifier.border(1.dp, outlineVariant.copy(alpha = 0.35f), MaterialTheme.shapes.large)
@@ -704,11 +705,13 @@ private fun ScanHeroCard(
                             center = Offset(size.width * 0.1f, 0f)
                         )
                     }
-                    // The brand glyph, faint, whole and inside the right third of the card.
-                    val glyphArea = size.height - if (onQuickScan != null) 48.dp.toPx() else 0f
-                    val glyph = minOf(glyphArea * 0.90f, size.width * 0.28f)
-                    val left = size.width - glyph - 8.dp.toPx()
-                    val top = (glyphArea - glyph) / 2f
+                    // The brand glyph, faint and whole: in the right third of the full card; in the compact one in the
+                    // bottom-right corner, beside the mode pills, where the Start scanning button no longer covers it
+                    // (owner, 2026-12-18).
+                    val area = heroGlyphRect(size.width, size.height, compact, onQuickScan != null, density)
+                    val glyph = area.width
+                    val left = area.left
+                    val top = area.top
                     translate(left = left, top = top) {
                         drawScanGlyph(
                             glyph,
@@ -800,7 +803,7 @@ private fun ScanHeroCard(
                 startButton()
             }
         } else {
-            Column(Modifier.fillMaxWidth(0.70f).padding(horizontal = 16.dp)) {
+            Column(Modifier.fillMaxWidth(HERO_TEXT_WIDTH).padding(horizontal = 16.dp)) {
                 // The headline stays in both forms (owner, 2026-12-11: F596 had dropped it from the compact card).
                 Text(
                     stringResource(R.string.lib_hero_title),
@@ -819,7 +822,8 @@ private fun ScanHeroCard(
             FlowRow(
                 Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = if (compact) 12.dp else 16.dp),
+                    // The compact card's glyph sits at the end of this row: the pills wrap before it.
+                    .padding(start = if (compact) 12.dp else 16.dp, end = if (compact) 84.dp else 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
@@ -969,4 +973,26 @@ private fun MoveToFolderDialog(folders: List<String>, count: Int, onDismiss: () 
             }
         }
     )
+}
+
+/** The share of the hero card's width the headline and Start scanning may take; the scan glyph has the rest. */
+internal const val HERO_TEXT_WIDTH = 0.70f
+
+const val HOME_HERO_TAG = "home_hero"
+
+/**
+ * Where the hero card draws its scan glyph and beam, in the card's pixels. The full card keeps it in the right third,
+ * beside the text column ([HERO_TEXT_WIDTH]); the compact card puts a smaller one in the bottom-right corner, level with
+ * the mode pills, because its headline and button take the whole top row.
+ */
+internal fun heroGlyphRect(width: Float, height: Float, compact: Boolean, pills: Boolean, density: Float): androidx.compose.ui.geometry.Rect {
+    val margin = 8f * density
+    if (compact && pills) {
+        val glyph = minOf(64f * density, width * 0.2f)
+        return androidx.compose.ui.geometry.Rect(width - glyph - margin, height - glyph - margin / 2f, width - margin, height - margin / 2f)
+    }
+    val glyphArea = height - if (pills) 48f * density else 0f
+    val glyph = minOf(glyphArea * 0.90f, width * 0.28f)
+    val top = (glyphArea - glyph) / 2f
+    return androidx.compose.ui.geometry.Rect(width - glyph - margin, top, width - margin, top + glyph)
 }

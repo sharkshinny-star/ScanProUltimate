@@ -13,7 +13,6 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
@@ -27,6 +26,8 @@ import com.example.scanpro.data.RecentPdf
 import com.example.scanpro.data.ToolResultFile
 import com.example.scanpro.model.ThemeMode
 import com.example.scanpro.navigation.ScanProDestinations
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -128,6 +129,20 @@ abstract class HomeCompactLayoutBase {
         rule.onNodeWithText(text(R.string.lib_see_all)).assertExists()
         // A scan's row says what it is.
         assertTrue(rule.onAllNodesWithText(text(R.string.ux3_home_badge_scan), substring = true).fetchSemanticsNodes().isNotEmpty())
+    }
+
+    @Test fun startButtonAndPillsLeaveTheScanGlyphClear() {
+        show(withDocs)
+        // The glyph and its moving beam are drawn, not nodes (owner, 2026-12-18: the button covered them).
+        val card = rule.onNodeWithTag(HOME_HERO_TAG).fetchSemanticsNode()
+        val glyph = heroGlyphRect(card.size.width.toFloat(), card.size.height.toFloat(), compact = true, pills = true, density = px)
+            .translate(card.positionInRoot)
+        val labels = listOf(R.string.lib_hero_start_scanning, R.string.scan_qr_code)
+        labels.forEach { id ->
+            val node = rule.onNodeWithText(text(id), useUnmergedTree = true).fetchSemanticsNode()
+            val box = androidx.compose.ui.geometry.Rect(node.positionInRoot, androidx.compose.ui.geometry.Size(node.size.width.toFloat(), node.size.height.toFloat()))
+            assertFalse("${text(id)} at $box covers the scan glyph at $glyph", box.overlaps(glyph))
+        }
     }
 
     @Test fun mixedKindsShowOneListNewestFirst() {
