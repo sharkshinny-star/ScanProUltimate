@@ -11,4 +11,14 @@
     <string name="tools_pick_clear_recent">ಇತ್ತೀಚಿನ PDF ಗಳನ್ನು ತೆರವುಗೊಳಿಸಿ</string>
     <string name="home_recent_more_actions">ಹೆಚ್ಚಿನ ಕ್ರಿಯೆಗಳು</string>
     <string name="processed_empty_results">ಟೂಲ್‌ಗಳು ರಚಿಸಿದ ಫೈಲ್‌ಗಳು ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ.</string>
+    <plurals name="tools_pick_merge_count">
+        <item quantity="one">%1$d PDF ವಿಲೀನಗೊಳಿಸಿ</item>
+        <item quantity="other">%1$d PDFಗಳನ್ನು ವಿಲೀನಗೊಳಿಸಿ</item>
+    </plurals>
+    <plurals name="tools_pick_order_note">
+        <item quantity="one">%1$d ಫೈಲ್ · ಈ ಕ್ರಮದಲ್ಲಿ ವಿಲೀನವಾಗುತ್ತದೆ</item>
+        <item quantity="other">%1$d ಫೈಲ್‌ಗಳು · ಈ ಕ್ರಮದಲ್ಲಿ ವಿಲೀನವಾಗುತ್ತವೆ</item>
+    </plurals>
+    <string name="tools_pick_state_selected">ಆಯ್ಕೆಯಾಗಿದೆ, ಸಂಖ್ಯೆ %1$d</string>
+    <string name="tools_pick_state_not_selected">ಆಯ್ಕೆಯಾಗಿಲ್ಲ</string>
 </resources>

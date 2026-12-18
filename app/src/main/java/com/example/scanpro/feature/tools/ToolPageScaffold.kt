@@ -154,7 +154,8 @@ internal fun ToolStartPage(
         ToolPage(
             title = stringResource(tool.title),
             onClose = onClose,
-            actionLabel = if (several && chosen.isNotEmpty()) pluralStringResource(R.plurals.tools_pick_use_count, chosen.size, chosen.size)
+            actionLabel = if (several && chosen.isNotEmpty() && tool.id == "merge") pluralStringResource(R.plurals.tools_pick_merge_count, chosen.size, chosen.size)
+            else if (several && chosen.isNotEmpty()) pluralStringResource(R.plurals.tools_pick_use_count, chosen.size, chosen.size)
             else startActionLabel(tool.id),
             onAction = { onUse(chosen) },
             actionEnabled = ready,
@@ -181,6 +182,7 @@ internal fun ToolStartPage(
                     onRemoveRecent = onRemoveRecent,
                     onClearRecent = onClearRecent,
                     inline = true,
+                    orderMatters = tool.id == "merge",
                     onTickedChange = { chosen = it }
                 )
                 if (files.isEmpty()) ToolHint(stringResource(R.string.r5_tool_page_no_recent))

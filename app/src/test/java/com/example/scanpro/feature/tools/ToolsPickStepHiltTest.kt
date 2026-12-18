@@ -120,11 +120,11 @@ class ToolsPickStepHiltTest {
         madeResult("Made later.pdf")
         show()
         tapMerge()
-        // Merge takes several files: tick two rows, then the page's button, "Use 2 files", opens the merge editor on them.
+        // Merge takes several files: tick two rows, then the page's button, "Merge 2 PDFs", opens the merge editor on them.
         val rows = compose.onAllNodes(hasTestTag("tool-pick-row"))
         rows[0].performClick()
         rows[1].performClick()
-        compose.onNodeWithText(compose.activity.resources.getQuantityString(R.plurals.tools_pick_use_count, 2, 2)).performClick()
+        compose.onNodeWithText(compose.activity.resources.getQuantityString(R.plurals.tools_pick_merge_count, 2, 2)).performClick()
         compose.waitForIdle()
         assertEquals(0, filesOnPage())
         val editorTitle = compose.activity.getString(R.string.tools_order_merge_title)

@@ -11,4 +11,14 @@
     <string name="tools_pick_clear_recent">சமீபத்திய PDF-களை அழி</string>
     <string name="home_recent_more_actions">மேலும் செயல்கள்</string>
     <string name="processed_empty_results">கருவிகள் உருவாக்கிய கோப்புகள் இங்கே தோன்றும்.</string>
+    <plurals name="tools_pick_merge_count">
+        <item quantity="one">%1$d PDF-ஐ இணை</item>
+        <item quantity="other">%1$d PDF-களை இணை</item>
+    </plurals>
+    <plurals name="tools_pick_order_note">
+        <item quantity="one">%1$d கோப்பு · இந்த வரிசையில் இணைக்கப்படும்</item>
+        <item quantity="other">%1$d கோப்புகள் · இந்த வரிசையில் இணைக்கப்படும்</item>
+    </plurals>
+    <string name="tools_pick_state_selected">தேர்ந்தெடுக்கப்பட்டது, எண் %1$d</string>
+    <string name="tools_pick_state_not_selected">தேர்ந்தெடுக்கப்படவில்லை</string>
 </resources>

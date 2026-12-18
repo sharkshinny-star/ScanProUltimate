@@ -11,4 +11,14 @@
     <string name="tools_pick_clear_recent">ఇటీవలి PDFలను క్లియర్ చేయండి</string>
     <string name="home_recent_more_actions">మరిన్ని చర్యలు</string>
     <string name="processed_empty_results">టూల్స్ రూపొందించిన ఫైళ్లు ఇక్కడ కనిపిస్తాయి.</string>
+    <plurals name="tools_pick_merge_count">
+        <item quantity="one">%1$d PDF విలీనం చేయండి</item>
+        <item quantity="other">%1$d PDFలను విలీనం చేయండి</item>
+    </plurals>
+    <plurals name="tools_pick_order_note">
+        <item quantity="one">%1$d ఫైల్ · ఈ క్రమంలో విలీనమవుతుంది</item>
+        <item quantity="other">%1$d ఫైళ్లు · ఈ క్రమంలో విలీనమవుతాయి</item>
+    </plurals>
+    <string name="tools_pick_state_selected">ఎంచుకున్నది, సంఖ్య %1$d</string>
+    <string name="tools_pick_state_not_selected">ఎంచుకోలేదు</string>
 </resources>

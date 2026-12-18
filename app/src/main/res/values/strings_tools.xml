@@ -448,7 +448,7 @@
     </plurals>
     <string name="tools_merge_add_files">Add files</string>
     <string name="tools_merge_action">Merge %1$d files</string>
-    <string name="tools_merge_need_two">Pick at least two files</string>
+    <string name="tools_merge_need_two">Select 2 or more files</string>
     <string name="tools_merge_hint">Press and hold a file, then drag it up or down. The first file comes first in the merged PDF.</string>
     <plurals name="tools_merge_meta">
         <item quantity="one">%1$d page · %2$s</item>

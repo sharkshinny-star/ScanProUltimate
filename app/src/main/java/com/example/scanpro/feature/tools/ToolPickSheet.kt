@@ -1,7 +1,29 @@
 package com.example.scanpro.feature.tools
 
 import android.net.Uri
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.PlainTooltip
+import androidx.compose.material3.TooltipAnchorPosition
+import androidx.compose.material3.TooltipBox
+import androidx.compose.material3.TooltipDefaults
+import androidx.compose.material3.rememberTooltipState
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.sp
+import android.provider.Settings
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,7 +42,6 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -147,11 +168,14 @@ internal fun ToolPickSheetContent(
      * which are reported through [onTickedChange].
      */
     inline: Boolean = false,
+    /** Merge: the badge shows the tap order and a note under the list says the files are joined in it. */
+    orderMatters: Boolean = false,
     onTickedChange: (List<PickFile>) -> Unit = {}
 ) {
     // Ticked files by address: kept through a turn of the phone, dropped from the tick list when the file leaves the list.
     var ticked by rememberSaveable { mutableStateOf(emptyList<String>()) }
-    val chosen = files.filter { it.uri.toString() in ticked }
+    // In tap order, which is the order Merge joins them in.
+    val chosen = ticked.mapNotNull { key -> files.firstOrNull { it.uri.toString() == key } }
     if (inline) SideEffect { onTickedChange(chosen) }
     val now = remember { System.currentTimeMillis() }
     var removing by remember { mutableStateOf<RecentPdf?>(null) }
@@ -193,6 +217,8 @@ internal fun ToolPickSheetContent(
                         now = now,
                         several = several,
                         ticked = isTicked,
+                        order = ticked.indexOf(key) + 1,
+                        showOrder = orderMatters,
                         enabled = !several || isTicked || chosen.size < maxPick,
                         onClick = {
                             if (several) ticked = if (isTicked) ticked - key else ticked + key
@@ -202,6 +228,14 @@ internal fun ToolPickSheetContent(
                         onClear = { clearing = true }
                     )
                 }
+            }
+            if (several && orderMatters && chosen.isNotEmpty()) {
+                Text(
+                    pluralStringResource(R.plurals.tools_pick_order_note, chosen.size, chosen.size),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.fillMaxWidth().padding(top = 6.dp).testTag("tool-pick-order-note").semantics { liveRegion = LiveRegionMode.Polite }
+                )
             }
             if (several && !inline) {
                 Spacer(Modifier.height(8.dp))
@@ -236,13 +270,16 @@ internal fun ToolPickSheetContent(
     }
 }
 
-/** One recent file: its first page, name over "size · when", and a tick (several) or a menu to forget it (one). */
+/** One recent file: its first page, name over "size · when", and a selection badge (several) or a menu to forget it (one). */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PickFileRow(
     file: PickFile,
     now: Long,
     several: Boolean,
     ticked: Boolean,
+    order: Int,
+    showOrder: Boolean,
     enabled: Boolean,
     onClick: () -> Unit,
     onRemove: () -> Unit,
@@ -253,28 +290,69 @@ private fun PickFileRow(
         if (value <= 0L) value = withContext(Dispatchers.IO) { sizeOf(context, file.uri) }
     }
     val details = listOfNotNull(size.takeIf { it > 0 }?.let { formatBytes(context, it) }, recentTime(file.time, now)).joinToString(" · ")
+    val animate = remember { Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f }
+    val scheme = MaterialTheme.colorScheme
+    val highlighted = several && ticked
+    val bg by animateColorAsState(
+        if (highlighted) scheme.primaryContainer.copy(alpha = 0.18f) else Color.Transparent,
+        if (animate) tween(160) else snap(), label = "pick-row-bg"
+    )
+    val outline by animateColorAsState(
+        if (highlighted) scheme.primary else Color.Transparent,
+        if (animate) tween(160) else snap(), label = "pick-row-outline"
+    )
+    val shape = RoundedCornerShape(12.dp)
+    val selectedText = stringResource(R.string.tools_pick_state_selected, order)
+    val notSelectedText = stringResource(R.string.tools_pick_state_not_selected)
     val rowModifier = Modifier
         .fillMaxWidth()
-        .heightIn(min = 64.dp)
+        .padding(vertical = 3.dp)
         .alpha(if (enabled) 1f else 0.5f)
+        .clip(shape)
+        .background(bg, shape)
+        .border(1.5.dp, outline, shape)
         .then(
-            if (several) Modifier.toggleable(value = ticked, enabled = enabled, role = Role.Checkbox, onValueChange = { onClick() })
+            if (several) Modifier
+                .semantics { stateDescription = if (ticked) selectedText else notSelectedText }
+                .toggleable(value = ticked, enabled = enabled, role = Role.Checkbox, onValueChange = { onClick() })
             else Modifier.clickable(role = Role.Button, onClick = onClick)
         )
-        .padding(vertical = 6.dp)
+        .heightIn(min = 64.dp)
+        .padding(start = 8.dp, top = 6.dp, bottom = 6.dp)
         .testTag("tool-pick-row")
     Row(rowModifier, verticalAlignment = Alignment.CenterVertically) {
         FileThumbnail(file.uri, "pdf", "${file.uri}|${file.time}")
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(file.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
+            PickFileName(file.name)
             if (details.isNotBlank()) {
-                Text(details, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(details, style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         if (several) {
-            Checkbox(checked = ticked, onCheckedChange = null, enabled = enabled)
-        } else if (file.recent != null) {
+            Box(Modifier.requiredSize(48.dp), contentAlignment = Alignment.Center) {
+                val fill by animateColorAsState(
+                    if (ticked) scheme.primary else Color.Transparent,
+                    if (animate) tween(160) else snap(), label = "pick-badge"
+                )
+                Box(
+                    Modifier
+                        .requiredSize(26.dp)
+                        .background(fill, CircleShape)
+                        .border(2.dp, if (ticked) scheme.primary else scheme.outline, CircleShape)
+                        .testTag(if (ticked) "tool-pick-badge-selected" else "tool-pick-badge"),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (ticked && showOrder) {
+                        Text(order.toString(), color = scheme.onPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1,
+                            modifier = Modifier.testTag("tool-pick-order"))
+                    } else if (ticked) {
+                        Icon(Icons.Default.Check, contentDescription = null, tint = scheme.onPrimary, modifier = Modifier.requiredSize(18.dp))
+                    }
+                }
+            }
+        }
+        else if (file.recent != null) {
             var menuOpen by remember { mutableStateOf(false) }
             Box {
                 IconButton(onClick = { menuOpen = true }) {
@@ -287,5 +365,37 @@ private fun PickFileRow(
                 }
             }
         }
+        if (several || file.recent == null) Spacer(Modifier.width(if (several) 4.dp else 12.dp))
+    }
+}
+
+/**
+ * The file name over at most two lines; when it still does not fit it is cut in the middle of the line so the extension
+ * stays visible. Long-press shows the whole name in a tooltip above it; TalkBack reads the whole name.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PickFileName(name: String) {
+    var shown by remember(name) { mutableStateOf(name) }
+    TooltipBox(
+        positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
+        tooltip = { PlainTooltip { Text(name, modifier = Modifier.testTag("tool-pick-name-tip")) } },
+        state = rememberTooltipState()
+    ) {
+        Text(
+            shown,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Medium,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            onTextLayout = { layout ->
+                if (shown == name && layout.hasVisualOverflow && layout.lineCount >= 2) {
+                    val ext = name.substringAfterLast('.', "").let { if (it.isEmpty() || it.length > 6) "" else ".$it" }
+                    val keep = (layout.getLineEnd(1, visibleEnd = true) - ext.length - 3).coerceAtLeast(1)
+                    shown = name.take(keep).trimEnd() + "\u2026" + ext
+                }
+            },
+            modifier = Modifier.semantics { contentDescription = name }.testTag("tool-pick-name")
+        )
     }
 }

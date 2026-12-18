@@ -11,4 +11,14 @@
     <string name="tools_pick_clear_recent">സമീപകാല PDF-കൾ മായ്ക്കുക</string>
     <string name="home_recent_more_actions">കൂടുതൽ പ്രവർത്തനങ്ങൾ</string>
     <string name="processed_empty_results">ടൂളുകൾ നിർമ്മിച്ച ഫയലുകൾ ഇവിടെ കാണാം.</string>
+    <plurals name="tools_pick_merge_count">
+        <item quantity="one">%1$d PDF ലയിപ്പിക്കുക</item>
+        <item quantity="other">%1$d PDF-കൾ ലയിപ്പിക്കുക</item>
+    </plurals>
+    <plurals name="tools_pick_order_note">
+        <item quantity="one">%1$d ഫയൽ · ഈ ക്രമത്തിൽ ലയിപ്പിക്കും</item>
+        <item quantity="other">%1$d ഫയലുകൾ · ഈ ക്രമത്തിൽ ലയിപ്പിക്കും</item>
+    </plurals>
+    <string name="tools_pick_state_selected">തിരഞ്ഞെടുത്തു, നമ്പർ %1$d</string>
+    <string name="tools_pick_state_not_selected">തിരഞ്ഞെടുത്തിട്ടില്ല</string>
 </resources>
