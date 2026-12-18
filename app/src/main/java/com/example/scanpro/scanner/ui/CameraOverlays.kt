@@ -44,6 +44,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
@@ -72,7 +73,6 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.style.TextAlign
 import com.example.scanpro.core.designsystem.rememberMotionEnabled
 import kotlin.math.abs
-import kotlin.math.hypot
 
 /**
  * QR mode's viewfinder, like Google Lens: everything outside a centred square is dimmed, the square has rounded
@@ -492,8 +492,9 @@ internal fun ThirdsGrid() {
 }
 
 /**
- * The page outline over the preview: a faint fill, an edge line and bracket corners. White while the page
- * is being tracked; mint, thicker and filled a touch more once it is steady. [quad] is the smoothed outline, read
+ * The page highlight over the preview: the found page is filled with see-through blue under a thin edge (the owner
+ * asked for a filled patch like TapScanner's, 2026-12-18, instead of an outline with bracket corners). Lighter while the
+ * page is being tracked; stronger once it is steady. [quad] is the smoothed outline, read
  * while drawing so a new one each camera frame redraws only this outline;
  * [detection] supplies the frame size the outline is expressed in; it is a lambda read while drawing too, so a new
  * detection result redraws this overlay without recomposing the camera screen that holds it (PLAN-perf-2).
@@ -501,9 +502,9 @@ internal fun ThirdsGrid() {
 @Composable
 internal fun DocumentBoundaryOverlay(detection: () -> DocumentDetection?, quad: () -> CropQuad?, stable: Boolean, mirrored: Boolean = false) {
     val lineColor by androidx.compose.animation.animateColorAsState(if (stable) PageOutlineBlue else PageOutlineBlueSoft, tween(MotionTokens.MEDIUM_MS), label = "outline")
-    val fillAlpha by androidx.compose.animation.core.animateFloatAsState(if (stable) 0.16f else 0.07f, tween(MotionTokens.MEDIUM_MS), label = "fill")
+    val fillAlpha by androidx.compose.animation.core.animateFloatAsState(if (stable) 0.42f else 0.28f, tween(MotionTokens.MEDIUM_MS), label = "fill")
     // Stroke widths in dp (2026-11-18): they were raw pixels, under 1dp on a 3x phone, beside 4-5dp QR and ID marks.
-    val weight by androidx.compose.animation.core.animateFloatAsState(if (stable) 3f else 2f, tween(MotionTokens.MEDIUM_MS), label = "weight")
+    val weight by androidx.compose.animation.core.animateFloatAsState(if (stable) 2f else 1.5f, tween(MotionTokens.MEDIUM_MS), label = "weight")
     Canvas(Modifier.fillMaxSize()) {
         val result = detection() ?: return@Canvas
         val outline = quad() ?: return@Canvas
@@ -519,28 +520,7 @@ internal fun DocumentBoundaryOverlay(detection: () -> DocumentDetection?, quad: 
             close()
         }
         drawPath(path, color = lineColor.copy(alpha = fillAlpha))
-        drawPath(path, color = lineColor.copy(alpha = 0.9f), style = Stroke(width = weight.dp.toPx(), cap = StrokeCap.Round))
-
-        // Bracket corners: a short run along each edge away from the corner, plus anchor dot on lock.
-        val armLength = (size.minDimension * 0.052f).coerceIn(16.dp.toPx(), 32.dp.toPx())
-        for (i in points.indices) {
-            val corner = points[i]
-            val next = points[(i + 1) % 4]
-            val previous = points[(i + 3) % 4]
-            fun arm(toward: Offset) {
-                val dx = toward.x - corner.x
-                val dy = toward.y - corner.y
-                val length = hypot(dx, dy).coerceAtLeast(1f)
-                val end = Offset(corner.x + dx / length * armLength, corner.y + dy / length * armLength)
-                drawLine(lineColor, corner, end, strokeWidth = (weight + 1.5f).dp.toPx(), cap = StrokeCap.Round)
-            }
-            arm(next)
-            arm(previous)
-            if (stable) {
-                drawCircle(Color.White, radius = 4.dp.toPx(), center = corner)
-                drawCircle(lineColor, radius = 2.5.dp.toPx(), center = corner)
-            }
-        }
+        drawPath(path, color = lineColor.copy(alpha = 0.9f), style = Stroke(width = weight.dp.toPx(), join = StrokeJoin.Round))
     }
 }
 
