@@ -114,7 +114,11 @@ abstract class HomeCompactLayoutBase {
         val tamil = app.resources.configuration.locales[0].language == "ta"
         val limit = listBottom()
         if (tamil) {
-            assertTrue("the list starts in view in Tamil: ${r.firstOrNull()?.positionInRoot?.y?.div(px)} dp", r.isNotEmpty() && r.first().positionInRoot.y < limit)
+            assertTrue("two Recent rows start in view in Tamil: ${r.map { it.positionInRoot.y / px }} dp, list ends at ${limit / px} dp", r.size >= 2 && r[1].positionInRoot.y < limit - 16f * px)
+            // The three mode pills share one row, so it stays short in the longest language.
+            val card = rule.onNodeWithText(text(R.string.lib_hero_start_scanning), useUnmergedTree = true).fetchSemanticsNode()
+            val firstRowTop = r.first().positionInRoot.y / px
+            assertTrue("the compact card is short enough: list starts at $firstRowTop dp (button at ${card.positionInRoot.y / px} dp)", firstRowTop <= 400f)
             return
         }
         assertTrue("at least three rows composed: ${r.size}", r.size >= 3)

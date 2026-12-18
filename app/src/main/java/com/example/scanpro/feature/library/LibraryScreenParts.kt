@@ -819,8 +819,8 @@ private fun ScanHeroCard(
             FlowRow(
                 Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    .padding(horizontal = if (compact) 12.dp else 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 val modes = listOf(
@@ -851,7 +851,7 @@ private fun ScanHeroCard(
                             )
                             .clickable(enabled = enabled, role = Role.Button) { onQuickScan(mode) }
                             .heightIn(min = 48.dp)
-                            .padding(horizontal = 12.dp)
+                            .padding(horizontal = if (compact) 8.dp else 12.dp)
                             .wrapContentHeight(Alignment.CenterVertically)
                     )
                 }
