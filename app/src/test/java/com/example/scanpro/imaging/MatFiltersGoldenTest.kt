@@ -110,12 +110,12 @@ class MatFiltersGoldenTest {
         )
     )
 
-    // T50: the same filters on the auto-enhanced page, as new pages get them by default.
-    @Test fun `golden enhanced auto`() = golden("enhanced_auto", filtered(PageFilter.AUTO, PageAdjustments.DEFAULT))
-    @Test fun `golden enhanced color`() = golden("enhanced_color", filtered(PageFilter.COLOR, PageAdjustments.DEFAULT))
-    @Test fun `golden enhanced gray`() = golden("enhanced_gray", filtered(PageFilter.GRAY, PageAdjustments.DEFAULT))
-    @Test fun `golden enhanced black and white`() = golden("enhanced_bw", filtered(PageFilter.BW, PageAdjustments.DEFAULT))
-    @Test fun `golden enhanced whiteboard`() = golden("enhanced_whiteboard", filtered(PageFilter.WHITEBOARD, PageAdjustments.DEFAULT))
+    // T50: the same filters on the auto-enhanced page, with the Enhance pass on (the Enhance image tool and old data still use it; new pages no longer do).
+    @Test fun `golden enhanced auto`() = golden("enhanced_auto", filtered(PageFilter.AUTO, PageAdjustments(enhance = true)))
+    @Test fun `golden enhanced color`() = golden("enhanced_color", filtered(PageFilter.COLOR, PageAdjustments(enhance = true)))
+    @Test fun `golden enhanced gray`() = golden("enhanced_gray", filtered(PageFilter.GRAY, PageAdjustments(enhance = true)))
+    @Test fun `golden enhanced black and white`() = golden("enhanced_bw", filtered(PageFilter.BW, PageAdjustments(enhance = true)))
+    @Test fun `golden enhanced whiteboard`() = golden("enhanced_whiteboard", filtered(PageFilter.WHITEBOARD, PageAdjustments(enhance = true)))
 
     private fun golden(name: String, actual: ByteArray) {
         val source = File("src/test/resources/golden/$name.png")

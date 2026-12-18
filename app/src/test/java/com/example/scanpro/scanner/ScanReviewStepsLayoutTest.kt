@@ -328,6 +328,9 @@ class ScanReviewStepsLayoutTest {
         dragBrightnessUp()
         tester.emulateSavedInstanceStateRestore()
         compose.waitForIdle()
+        // The restored screen decodes its photo again on the shared background pool, and the sliders only appear once it has;
+        // a busy full suite can take longer than a quiet single run, so wait for them rather than assert at once.
+        compose.waitUntil(10_000) { exists(REVIEW_SIDE_BRIGHTNESS_TAG) }
         assertTrue("still in the editor", exists(REVIEW_SIDE_BRIGHTNESS_TAG))
         assertEquals(1, adjustments.size)
     }
