@@ -847,7 +847,9 @@ internal fun LibraryScreen(
                                     modifier = Modifier.fillMaxHeight(),
                                     shape = SegmentedButtonDefaults.itemShape(index, segments.size),
                                     label = {
-                                        Text(
+                                        // Shrinks until each label is whole on at most two lines: no "…" and no break inside a word,
+                                        // even in Tamil at 200 % (R6 polish).
+                                        com.example.scanpro.core.designsystem.FitTextLines(
                                             stringResource(when (option) {
                                                 FilesSegment.SCANS -> R.string.phone_files_tab_mine
                                                 FilesSegment.TOOLS -> R.string.phone_files_processed
@@ -856,7 +858,7 @@ internal fun LibraryScreen(
                                             // A control label in fixed chrome: capped at 130 % so "Made with tools" is not cut at 200 %.
                                             style = MaterialTheme.typography.labelLarge.cappedFontScale(),
                                             maxLines = 2,
-                                            overflow = TextOverflow.Ellipsis,
+                                            minScale = 0.5f,
                                             textAlign = androidx.compose.ui.text.style.TextAlign.Center
                                         )
                                     }

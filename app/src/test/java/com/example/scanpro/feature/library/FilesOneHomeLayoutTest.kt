@@ -8,6 +8,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
@@ -185,6 +186,26 @@ abstract class FilesOneHomeLayoutBase {
         assertEquals(44f, rule.onNode(hasSetTextAction()).fetchSemanticsNode().boundsInRoot.height / px, 0.5f)
         assertSegmentsFit()
     }
+
+    /** Every segment label is whole: no ellipsis, no break inside a word, and the row stays bounded. */
+    private fun assertSegmentLabelsWhole() {
+        listOf(R.string.phone_files_tab_mine, R.string.phone_files_processed, R.string.phone_files_tab_phone).map(::text).forEach { label ->
+            val node = rule.onAllNodes(hasText(label), useUnmergedTree = true)[0]
+            val results = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+            node.fetchSemanticsNode().config.getOrNull(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult)!!.action!!(results)
+            val r = results.first()
+            val last = r.lineCount - 1
+            assertTrue("'$label' has at most two lines: ${r.lineCount}", r.lineCount <= 2)
+            assertTrue("'$label' ends in an ellipsis", !r.isLineEllipsized(last))
+            for (line in 0 until last) assertTrue("'$label' breaks inside a word", !com.example.scanpro.core.designsystem.breaksWord(label, r.getLineEnd(line)))
+        }
+        val tops = listOf(R.string.phone_files_tab_mine, R.string.phone_files_processed, R.string.phone_files_tab_phone).map { boundsOf(text(it)) }
+        assertTrue("segment row is bounded: ${tops.maxOf { it.height } / px} dp", tops.all { it.height / px <= 80f })
+    }
+
+    @Test fun segmentLabelsAreWholeAtNormalSize() { show(); assertSegmentLabelsWhole() }
+
+    @Test fun segmentLabelsAreWholeAtTwiceTheTextSize() { fontScaleUnderTest = 2f; show(2f); assertSegmentLabelsWhole(); snap("files-segments") }
 
     @Test fun threeSegmentsHeadersAndControlRow() = scenario(1f)
 
