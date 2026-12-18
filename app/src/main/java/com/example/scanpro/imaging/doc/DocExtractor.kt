@@ -1,0 +1,504 @@
+package com.example.scanpro.imaging.doc
+
+import com.example.scanpro.imaging.PdfTextEditor
+import com.example.scanpro.imaging.PdfTextEditor.LineRun
+import com.example.scanpro.imaging.PdfTextEditor.ListStyle
+import com.example.scanpro.imaging.PdfTextEditor.TextLine
+import com.example.scanpro.model.OcrWord
+import com.tom_roush.pdfbox.pdmodel.PDDocument
+import kotlin.math.abs
+import kotlin.math.roundToInt
+
+/**
+ * Builds the [DocModel] of a PDF (plan §2, round R1): lines from [PdfTextEditor.lines] (one per baseline phrase),
+ * fixed items from [FixedItemScanner], tables from [DocTables], then columns by recursive XY-cut, paragraphs with
+ * indents, lists and alignment, headings by size against the body text, and running headers and footers.
+ */
+internal object DocExtractor {
+    data class Options(
+        /** Read image files too (for writers that embed them). */
+        val withImageData: Boolean = false,
+        val detectTables: Boolean = true
+    )
+
+    /** What one page gives before the cross-page passes. */
+    internal class Raw(val index: Int, val width: Float, val height: Float, val rotation: Int, val lines: List<TextLine>, val fixed: List<FixedItem>)
+
+    fun extract(doc: PDDocument, options: Options = Options()): DocModel =
+        build((0 until doc.numberOfPages).map { raw(doc, it, options) }, options)
+
+    /** One page alone (headers and footers need the other pages, so only page numbers are found as such). */
+    fun extractPage(doc: PDDocument, pageIndex: Int, options: Options = Options()): DocPage = build(listOf(raw(doc, pageIndex, options)), options).pages.single()
+
+    internal fun raw(doc: PDDocument, pageIndex: Int, options: Options): Raw {
+        val page = doc.getPage(pageIndex)
+        val rotation = ((page.rotation % 360) + 360) % 360
+        val box = page.cropBox
+        val (w, h) = if (rotation == 90 || rotation == 270) box.height to box.width else box.width to box.height
+        val lines = runCatching { PdfTextEditor.lines(doc, pageIndex) }.getOrDefault(emptyList()).filter { it.text.isNotBlank() }
+        val fixed = FixedItemScanner.scan(doc, pageIndex, options.withImageData)
+        return Raw(pageIndex, w, h, rotation, lines.map { refine(it, fixed) }, fixed)
+    }
+
+    /**
+     * [line] with any run that a link or a thin rule covers only in part cut at its words, so the link and the underline
+     * land on the right words (one span often holds a sentence and the address in it). Word edges are estimated from
+     * the run's width shared out by letters.
+     */
+    private fun refine(line: TextLine, fixed: List<FixedItem>): TextLine {
+        val marks = fixed.filter { it is FixedItem.Link || (it is FixedItem.Rule && it.horizontal && it.rect.height <= 1.8f) }.map { it.rect }
+        if (marks.isEmpty()) return line
+        var changed = false
+        val runs = line.runs.flatMap { run ->
+            val width = run.right - run.left
+            val partial = marks.any { m ->
+                val overlap = minOf(m.right, run.right) - maxOf(m.left, run.left)
+                m.bottom >= run.top - 1f && m.top <= run.bottom + 2f && overlap > 0.5f && overlap < width * 0.9f
+            }
+            val words = run.text.split(' ')
+            if (!partial || words.size < 2 || width <= 0f) return@flatMap listOf(run)
+            changed = true
+            val perChar = width / run.text.length
+            var x = run.left
+            words.mapIndexedNotNull { i, w ->
+                val left = x
+                x += (w.length + 1) * perChar
+                if (w.isEmpty()) null else LineRun(w, left, run.top, left + w.length * perChar, run.bottom, run.span, spaceBefore = if (i == 0) run.spaceBefore else true)
+            }
+        }
+        return if (changed) TextLine(line.page, runs, line.baseline) else line
+    }
+
+    /** A page read by OCR: [words] are fractions of the page, as [OcrWord] holds them. */
+    internal fun rawFromWords(index: Int, width: Float, height: Float, words: List<OcrWord>): Raw {
+        val pieces = words.filter { it.text.isNotBlank() }.mapIndexed { i, w ->
+            val top = w.top * height
+            val bottom = w.bottom * height
+            // The word's box is its letters' height: about 0.75 of the font size for mixed-case text.
+            val size = ((bottom - top) / 0.95f).coerceIn(4f, 72f)
+            val span = PdfTextEditor.Span(index, i, w.text, w.left * width, top, w.right * width, bottom, "", size, bold = false, italic = false, colour = 0)
+            LineRun(w.text, w.left * width, top, w.right * width, bottom + 0.0f, span)
+        }
+        return Raw(index, width, height, 0, PdfTextEditor.joinLines(index, pieces, 1.2f), emptyList())
+    }
+
+    /** A page known only as text (OCR without word boxes): one line per text line, a blank line between paragraphs. */
+    internal fun rawFromText(index: Int, width: Float, height: Float, text: String): Raw {
+        val size = 11f
+        var top = 72f
+        val pieces = ArrayList<LineRun>()
+        var n = 0
+        var blank = false
+        for (line in text.lines()) {
+            if (line.isBlank()) { blank = true; continue }
+            if (blank) top += size
+            blank = false
+            val t = line.trim()
+            val right = 72f + t.length * size * 0.5f
+            val span = PdfTextEditor.Span(index, n++, t, 72f, top, right, top + size * 1.15f, "", size, bold = false, italic = false, colour = 0)
+            pieces += LineRun(t, 72f, top, right, top + size * 1.15f, span)
+            top += size * 1.2f
+        }
+        return Raw(index, width, height, 0, PdfTextEditor.joinLines(index, pieces), emptyList())
+    }
+
+    internal fun build(raws: List<Raw>, options: Options = Options()): DocModel {
+        val bodySize = bodySize(raws.flatMap { it.lines })
+        val running = runningLines(raws)
+        return DocModel(raws.map { page(it, bodySize, running, options) })
+    }
+
+    /** The size most letters are set in. */
+    private fun bodySize(lines: List<TextLine>): Float =
+        lines.filterNot { it.invisible }.ifEmpty { lines }
+            .groupBy { (it.size * 2).roundToInt() / 2f }
+            .maxByOrNull { (_, ls) -> ls.sumOf { it.text.length } }?.key ?: 11f
+
+    // ---- Headers and footers (plan §2, step 6) ----
+
+    private val PAGE_NUMBER = Regex("^(page\\s*)?[-–—(\\[]?\\s*\\d{1,4}\\s*[-–—)\\]]?(\\s*(of|/)\\s*\\d{1,4})?$", RegexOption.IGNORE_CASE)
+
+    private fun normalised(text: String) = text.lowercase().replace(Regex("\\d+"), "#").replace(Regex("\\s+"), " ").trim()
+
+    /** Lines in the top or bottom 8 % that repeat on 60 % of pages or more, or that are page numbers. */
+    private fun runningLines(raws: List<Raw>): Set<TextLine> {
+        fun inBand(raw: Raw, line: TextLine) = line.bottom <= raw.height * 0.08f || line.top >= raw.height * 0.92f
+        val counts = HashMap<String, Int>()
+        for (raw in raws) raw.lines.filter { inBand(raw, it) && !it.invisible }.map { normalised(it.text) }.toSet().forEach { counts[it] = (counts[it] ?: 0) + 1 }
+        val out = HashSet<TextLine>()
+        for (raw in raws) for (line in raw.lines) {
+            if (line.invisible || !inBand(raw, line)) continue
+            val repeated = raws.size >= 2 && (counts[normalised(line.text)] ?: 0) >= maxOf(2, (raws.size * 0.6f).let { kotlin.math.ceil(it).toInt() })
+            if (repeated || PAGE_NUMBER.matches(line.text.trim())) out += line
+        }
+        return out
+    }
+
+    // ---- One page ----
+
+    private fun page(raw: Raw, bodySize: Float, running: Set<TextLine>, options: Options): DocPage {
+        val rules = raw.fixed.filterIsInstance<FixedItem.Rule>()
+        val links = raw.fixed.filterIsInstance<FixedItem.Link>().filter { !it.uri.isNullOrBlank() }
+        val decoration = HashSet<FixedItem.Rule>()
+        val styles = HashMap<LineRun, RunStyle>()
+        val lineOf = HashMap<LineRun, TextLine>()
+        raw.lines.forEach { l -> l.runs.forEach { lineOf[it] = l } }
+        fun styleOf(run: LineRun): RunStyle = styles.getOrPut(run) {
+            val line = lineOf[run]
+            val baseline = line?.baseline ?: (run.bottom - 0.25f * run.span.fontSize)
+            val size = run.span.fontSize.coerceAtLeast(1f)
+            var underline = false
+            var strike = false
+            for (rule in rules) {
+                if (!rule.horizontal || rule.rect.height > 1.8f) continue
+                val overlap = minOf(rule.rect.right, run.right) - maxOf(rule.rect.left, run.left)
+                if (overlap < (run.right - run.left) * 0.7f) continue
+                val y = rule.rect.centreY
+                if (y >= baseline - 0.5f && y <= baseline + 0.3f * size) { underline = true; decoration += rule }
+                else if (abs(y - (baseline - 0.3f * size)) <= 0.15f * size) { strike = true; decoration += rule }
+            }
+            val script = when {
+                line != null && size < line.size * 0.8f && baseline < line.baseline - 0.2f * line.size -> PdfTextEditor.Script.SUPER
+                else -> PdfTextEditor.Script.NONE
+            }
+            RunStyle(
+                fontRef = run.span.fontName, family = familyOf(run.span.fontName), size = size, bold = run.span.bold, italic = run.span.italic,
+                colour = run.span.colour and 0xFFFFFF, underline = underline, strike = strike, script = script
+            )
+        }
+        fun linkOf(run: LineRun): String? = links.firstOrNull { it.rect.contains((run.left + run.right) / 2f, (run.top + run.bottom) / 2f, 1.5f) }?.uri
+        // Work out decorations first so table grids never take an underline for a rule.
+        raw.lines.forEach { l -> l.runs.forEach { styleOf(it) } }
+
+        val headerFooter = raw.lines.filter { it in running }
+        val shaped = raw.lines.filter { it.shaped && it !in running }
+        var body = raw.lines.filter { it !in running && !it.shaped }
+
+        val tables = if (options.detectTables) DocTables.detect(body, rules.filter { it !in decoration }, ::styleOf, ::linkOf) else emptyList()
+        val tableLines = tables.flatMap { it.lines }.toSet()
+        body = body.filter { it !in tableLines }
+
+        val items = body.map { Item.Line(it) } + tables.map { Item.Table(it.table) } + shaped.map { Item.Shaped(it) }
+        val textExtent = if (items.isEmpty()) DocRect(0f, 0f, raw.width, raw.height) else DocRect.around(items.map { it.rect })
+        val leaves = ArrayList<Leaf>()
+        cut(items, textExtent, 0, leaves, bodySize)
+
+        val blocks = ArrayList<DocBlock>()
+        var id = 0
+        val tops = headerFooter.filter { it.bottom <= raw.height * 0.5f }
+        val bottoms = headerFooter - tops.toSet()
+        fun runningBlock(ls: List<TextLine>, atTop: Boolean) {
+            if (ls.isEmpty()) return
+            val paragraphs = ls.groupBy { (it.baseline * 2).roundToInt() }.values.map { same ->
+                val sorted = same.sortedBy { it.left }
+                val joined = joinSameBaseline(sorted)
+                val para = paragraphOf(listOf(joined), DocRect(0f, 0f, raw.width, raw.height), ::styleOf, ::linkOf)
+                val centre = (joined.left + joined.right) / 2f
+                para.copy(align = when {
+                    abs(centre - raw.width / 2f) < raw.width * 0.06f -> DocAlign.CENTRE
+                    joined.left > raw.width * 0.5f -> DocAlign.RIGHT
+                    else -> DocAlign.LEFT
+                })
+            }
+            blocks += TextBlock(id++, DocRect.around(ls.map { it.rectOf() }), 0, 0, paragraphs, BlockKind.HEADER_FOOTER, atTop = atTop)
+        }
+        runningBlock(tops, true)
+        for (leaf in leaves) {
+            // Lines between tables and shaped blocks make text blocks, in top-to-bottom order within the leaf.
+            val sorted = leaf.items.sortedBy { it.rect.top }
+            var pending = ArrayList<TextLine>()
+            fun flush() {
+                if (pending.isEmpty()) return
+                val paragraphs = paragraphs(pending, leaf.band, ::styleOf, ::linkOf, bodySize, leaf.fitRight)
+                val kind = if (pending.all { it.invisible }) BlockKind.OCR else BlockKind.BODY
+                blocks += TextBlock(id++, DocRect.around(pending.map { it.rectOf() }), leaf.column, 0, paragraphs, kind)
+                pending = ArrayList()
+            }
+            for (item in sorted) when (item) {
+                is Item.Line -> pending += item.line
+                is Item.Table -> { flush(); blocks += item.table.copy(id = id++, column = leaf.column) }
+                is Item.Shaped -> {
+                    flush()
+                    val para = paragraphOf(listOf(item.line), leaf.band, ::styleOf, ::linkOf).let { p ->
+                        // Rows of shaped words come as one span with line breaks.
+                        p.copy(runs = p.runs.map { r -> r.copy(text = r.text.replace('\n', ' ')) })
+                    }
+                    blocks += TextBlock(id++, item.rect, leaf.column, 0, listOf(para), BlockKind.SHAPED)
+                }
+            }
+            flush()
+        }
+        runningBlock(bottoms, false)
+        val ordered = blocks.mapIndexed { order, b -> when (b) { is TextBlock -> b.copy(order = order); is DocTable -> b.copy(order = order) } }
+
+        val images = raw.fixed.filterIsInstance<FixedItem.Image>()
+        val text = raw.lines
+        val scanned = text.isNotEmpty() && text.all { it.invisible } && images.any { it.rect.width * it.rect.height >= raw.width * raw.height * 0.85f }
+        val kind = when {
+            text.isEmpty() && images.isEmpty() -> PageKind.EMPTY
+            text.isEmpty() -> PageKind.SCANNED
+            scanned -> PageKind.SCANNED
+            text.any { it.invisible } -> PageKind.MIXED
+            else -> PageKind.VECTOR
+        }
+        val columns = leaves.map { ColumnBand(it.band.left, it.band.right, it.band.top, it.band.bottom) }
+        return DocPage(raw.index, raw.width, raw.height, raw.rotation, kind, ordered, raw.fixed, columns)
+    }
+
+    private fun TextLine.rectOf() = DocRect(left, top, right, bottom)
+
+    private fun familyOf(name: String): PdfTextEditor.Family {
+        val n = name.lowercase()
+        return when {
+            listOf("courier", "mono", "consol", "menlo").any { it in n } -> PdfTextEditor.Family.MONO
+            listOf("times", "serif", "georgia", "garamond", "cambria", "book", "palatino", "minion").any { it in n } && "sans" !in n -> PdfTextEditor.Family.SERIF
+            else -> PdfTextEditor.Family.SANS
+        }
+    }
+
+    // ---- Columns and reading order (plan §2, step 2): recursive XY-cut ----
+
+    private sealed interface Item {
+        val rect: DocRect
+        class Line(val line: TextLine) : Item { override val rect = DocRect(line.left, line.top, line.right, line.bottom) }
+        class Table(val table: DocTable) : Item { override val rect = table.region }
+        class Shaped(val line: TextLine) : Item { override val rect = DocRect(line.left, line.top, line.right, line.bottom) }
+    }
+
+    /** [fitRight]: how far right a line in this leaf could reach (the middle of the gutter to its right). */
+    private class Leaf(val items: List<Item>, val band: DocRect, val column: Int, val fitRight: Float = band.right)
+
+    /**
+     * Splits [items] into bands at every clear horizontal gap, then groups neighbouring bands that share a vertical
+     * gutter at least 1.5 em wide with text on both sides; such a group (three bands or more, two with text on both
+     * sides) is cut into columns, read left to right, each cut again. Everything else reads as one flow, top to bottom.
+     */
+    private fun cut(items: List<Item>, extent: DocRect, column: Int, out: MutableList<Leaf>, bodySize: Float, fitRight: Float = extent.right) {
+        if (items.isEmpty()) return
+        val em = items.filterIsInstance<Item.Line>().map { it.line.size }.sorted().let { if (it.isEmpty()) bodySize else it[it.size / 2] }
+        val gutterMin = 1.5f * em
+        val sorted = items.sortedBy { it.rect.top }
+        val bands = ArrayList<MutableList<Item>>()
+        var bandBottom = Float.NEGATIVE_INFINITY
+        for (item in sorted) {
+            if (bands.isEmpty() || item.rect.top >= bandBottom - 0.5f) bands += mutableListOf(item) else bands.last() += item
+            bandBottom = if (bands.last().size == 1) item.rect.bottom else maxOf(bandBottom, item.rect.bottom)
+        }
+        // Clear spans across [extent] of each band.
+        fun clear(group: List<Item>): List<FloatArray> {
+            val spans = group.map { floatArrayOf(it.rect.left, it.rect.right) }.sortedBy { it[0] }
+            val out2 = ArrayList<FloatArray>()
+            var x = extent.left
+            for (s in spans) { if (s[0] > x) out2 += floatArrayOf(x, s[0]); x = maxOf(x, s[1]) }
+            if (extent.right > x) out2 += floatArrayOf(x, extent.right)
+            return out2
+        }
+        fun intersect(a: List<FloatArray>, b: List<FloatArray>): List<FloatArray> = a.flatMap { p -> b.mapNotNull { q ->
+            val l = maxOf(p[0], q[0]); val r = minOf(p[1], q[1]); if (r > l) floatArrayOf(l, r) else null } }
+        /** Gutters of [g] (clear across all its bands, text on both sides, wide enough). */
+        fun gutters(gaps: List<FloatArray>, g: List<Item>): List<FloatArray> = gaps.filter { gap ->
+            gap[1] - gap[0] >= gutterMin && g.any { it.rect.right <= gap[0] + 0.5f } && g.any { it.rect.left >= gap[1] - 0.5f }
+        }
+        data class Group(val bands: MutableList<List<Item>>, var gaps: List<FloatArray>)
+        val groups = ArrayList<Group>()
+        for (band in bands) {
+            val gaps = clear(band)
+            val last = groups.lastOrNull()
+            if (last != null) {
+                val merged = intersect(last.gaps, gaps)
+                val groupItems = last.bands.flatten()
+                val all = groupItems + band
+                fun widest(gs: List<FloatArray>) = gs.maxOfOrNull { it[1] - it[0] } ?: 0f
+                val joined = widest(gutters(merged, all))
+                // A band joins the columns above only if the gutter keeps most of its width on both sides: a title
+                // centred over two columns narrows it and stays out.
+                if (joined > 0f && joined >= 0.7f * widest(gutters(gaps, band)) && joined >= 0.7f * widest(gutters(last.gaps, groupItems))) {
+                    last.bands += band; last.gaps = merged; continue
+                }
+            }
+            groups += Group(mutableListOf(band), gaps)
+        }
+        // Flow groups next to each other read as one.
+        val flow = ArrayList<Item>()
+        var nextColumn = column
+        fun flushFlow() {
+            if (flow.isEmpty()) return
+            out += Leaf(flow.toList(), extent.copy(top = flow.minOf { it.rect.top }, bottom = flow.maxOf { it.rect.bottom }), column, maxOf(fitRight, extent.right))
+            flow.clear()
+        }
+        for (group in groups) {
+            val all = group.bands.flatten()
+            val gs = gutters(group.gaps, all)
+            val twoSided = gs.firstOrNull()?.let { g -> group.bands.count { b -> b.any { it.rect.right <= g[0] + 0.5f } && b.any { it.rect.left >= g[1] - 0.5f } } } ?: 0
+            if (gs.isEmpty() || group.bands.size < 3 || twoSided < 2) { flow += all; continue }
+            flushFlow()
+            val edges = listOf(extent.left) + gs.flatMap { listOf(it[0], it[1]) } + listOf(extent.right)
+            for (c in 0..gs.size) {
+                val l = edges[2 * c]; val r = edges[2 * c + 1]
+                val inColumn = all.filter { it.rect.centreX in l..r }
+                if (inColumn.isEmpty()) continue
+                val sub = DocRect(inColumn.minOf { it.rect.left }, inColumn.minOf { it.rect.top }, inColumn.maxOf { it.rect.right }, inColumn.maxOf { it.rect.bottom })
+                val fitRight = if (c < gs.size) (gs[c][0] + gs[c][1]) / 2f else extent.right
+                if (inColumn.size == all.size) { out += Leaf(inColumn, sub, nextColumn++, fitRight); continue }
+                cut(inColumn, sub, nextColumn++, out, bodySize, fitRight)
+            }
+        }
+        flushFlow()
+    }
+
+    // ---- Paragraphs (plan §2, step 3) ----
+
+    private val BULLET = Regex("^([•◦▪▫‣⁃∙·●○■□➢➤►▶✓✔✗\\-–—*\uF0B7\uF0A7\uF076\uF0D8\uF0FC])\\s+")
+    private val NUMBER = Regex("^((\\d{1,3}(\\.\\d{1,3})*|[a-z]|[ivxlcdm]{1,5}|[IVXLCDM]{1,5}|[A-H])[.)]|\\((\\d{1,3}|[a-z]|[ivxlcdm]{1,5})\\))\\s+")
+
+    internal fun listMarker(text: String): Pair<ListStyle, String>? {
+        BULLET.find(text)?.let { return ListStyle.BULLET to it.value }
+        NUMBER.find(text)?.let { m -> if (text.length > m.value.length) return ListStyle.NUMBER to m.value }
+        return null
+    }
+
+    /** Lines on one baseline in one column as one line: a tab for a wide gap (a dotted leader, a form's label). */
+    private fun joinSameBaseline(lines: List<TextLine>): TextLine {
+        if (lines.size == 1) return lines[0]
+        val runs = ArrayList<LineRun>()
+        for ((i, l) in lines.withIndex()) {
+            l.runs.forEachIndexed { k, r ->
+                runs += if (i > 0 && k == 0) r.copy(text = "\t" + r.text, spaceBefore = false) else r
+            }
+        }
+        return TextLine(lines[0].page, runs, lines.map { it.baseline }.average().toFloat())
+    }
+
+    private fun paragraphs(
+        input: List<TextLine>, band: DocRect, style: (LineRun) -> RunStyle, link: (LineRun) -> String?, bodySize: Float,
+        fitRight: Float = band.right
+    ): List<DocParagraph> {
+        // Same-baseline lines inside one column become one line.
+        val rows = ArrayList<MutableList<TextLine>>()
+        for (l in input.sortedBy { it.baseline }) {
+            val last = rows.lastOrNull()
+            if (last != null && abs(last.first().baseline - l.baseline) <= 0.3f * maxOf(1f, l.size)) last += l else rows += mutableListOf(l)
+        }
+        val lines = rows.map { joinSameBaseline(it.sortedBy { l -> l.left }) }
+        val groups = ArrayList<MutableList<TextLine>>()
+        val tolerance = { l: TextLine -> maxOf(1.5f, l.size * 0.15f) }
+        fun allBold(l: TextLine) = l.runs.all { style(it).bold }
+        for (line in lines) {
+            val para = groups.lastOrNull()
+            val prev = para?.last()
+            val joins = prev != null && run {
+                val size = maxOf(prev.size, line.size)
+                val step = line.baseline - prev.baseline
+                val sameSize = abs(prev.size - line.size) <= 0.12f * size
+                val stepOk = step >= 0.85f * size && step <= 1.75f * size
+                val marker = listMarker(line.text) != null
+                val boldChange = allBold(prev) != allBold(line)
+                val paraLeft = if (para.size >= 2) para[1].left else null
+                val firstMarker = listMarker(para.first().text)
+                val leftOk = when {
+                    paraLeft != null -> abs(line.left - paraLeft) <= tolerance(line)
+                    abs(line.left - prev.left) <= tolerance(line) -> firstMarker == null
+                    firstMarker != null -> line.left > prev.left && line.left - prev.left <= 4f * size
+                    // First-line indent: the second line starts left of the first.
+                    else -> line.left < prev.left && prev.left - line.left <= 5f * size
+                }
+                val hyphen = prev.text.endsWith("-")
+                val short = !hyphen && prev.right < band.right - band.width * 0.5f
+                // The line broke early on purpose when the next line's first word would have fitted after it.
+                val firstWord = line.runs.first().let { r -> val w = r.text.substringBefore(' '); (r.right - r.left) * w.length / r.text.length.coerceAtLeast(1) }
+                val roomLeft = !hyphen && prev.right + 0.3f * size + firstWord * 1.25f < maxOf(fitRight, band.right) - 1f
+                sameSize && stepOk && !marker && !boldChange && leftOk && !short && !roomLeft && !prev.text.endsWith('\t')
+            }
+            if (joins) para!!.add(line) else groups += mutableListOf(line)
+        }
+        val out = ArrayList<DocParagraph>()
+        var previous: List<TextLine>? = null
+        for (g in groups) {
+            var p = paragraphOf(g, band, style, link)
+            previous?.let { prev ->
+                val step = g.first().baseline - prev.last().baseline
+                p = p.copy(spaceBefore = (step - prev.last().size * 1.2f).coerceIn(0f, 72f))
+            }
+            out += withHeading(p, bodySize)
+            previous = g
+        }
+        // List levels by where the markers sit.
+        val markerLefts = groups.zip(out).filter { it.second.list != ListStyle.NONE }.map { it.first.first().left }.distinctBy { (it / 6f).roundToInt() }.sorted()
+        return groups.zip(out).map { (g, p) ->
+            if (p.list == ListStyle.NONE) p
+            else p.copy(listLevel = markerLefts.indexOfFirst { abs(it - g.first().left) < 6f }.coerceIn(0, 3))
+        }
+    }
+
+    private fun withHeading(p: DocParagraph, bodySize: Float): DocParagraph {
+        if (p.list != ListStyle.NONE || p.lineCount > 3 || p.text.length > 150 || p.runs.isEmpty()) return p
+        val size = p.runs.groupBy { it.style.size }.maxBy { (_, rs) -> rs.sumOf { it.text.length } }.key
+        val bold = p.runs.filter { it.text.isNotBlank() }.all { it.style.bold }
+        val level = when {
+            size >= bodySize * 1.6f -> 1
+            size >= bodySize * 1.3f -> 2
+            size >= bodySize * 1.12f -> 3
+            bold && p.lineCount == 1 && size >= bodySize * 0.95f && p.text.length <= 80 && !p.text.trimEnd().endsWith('.') && !p.text.contains('\t') -> 3
+            else -> 0
+        }
+        return p.copy(headingLevel = level)
+    }
+
+    /** [lines] (top first) as one paragraph: runs joined, a word split with a hyphen at a line's end made whole. */
+    private fun paragraphOf(lines: List<TextLine>, band: DocRect, style: (LineRun) -> RunStyle, link: (LineRun) -> String?): DocParagraph {
+        val runs = ArrayList<DocRun>()
+        fun add(text: String, s: RunStyle, l: String?) {
+            if (text.isEmpty()) return
+            val last = runs.lastOrNull()
+            if (last != null && last.style == s && last.link == l) runs[runs.lastIndex] = last.copy(text = last.text + text) else runs += DocRun(text, s, l)
+        }
+        lines.forEachIndexed { i, line ->
+            if (i > 0) {
+                val last = runs.lastOrNull()
+                val nextText = line.text
+                if (last != null && last.text.endsWith("-") && last.text.length >= 2 && last.text[last.text.length - 2].isLetter() &&
+                    nextText.firstOrNull()?.isLowerCase() == true
+                ) runs[runs.lastIndex] = last.copy(text = last.text.dropLast(1))
+                else if (last != null && !last.text.endsWith(' ')) runs[runs.lastIndex] = last.copy(text = last.text + " ")
+            }
+            line.runs.forEachIndexed { k, r -> add((if (k > 0 && r.spaceBefore) " " else "") + r.text, style(r), link(r)) }
+        }
+        // A list marker comes off the runs.
+        val marker = listMarker(lines.first().text)
+        if (marker != null) {
+            var drop = marker.second.length
+            while (drop > 0 && runs.isNotEmpty()) {
+                val r = runs[0]
+                if (r.text.length <= drop) { drop -= r.text.length; runs.removeAt(0) } else { runs[0] = r.copy(text = r.text.substring(drop)); drop = 0 }
+            }
+            if (runs.isNotEmpty()) runs[0] = runs[0].copy(text = runs[0].text.trimStart())
+        }
+        val first = lines.first()
+        val rest = if (lines.size >= 2) lines.drop(1).minOf { it.left } else first.left
+        val size = first.size.coerceAtLeast(1f)
+        val steps = lines.zipWithNext { a, b -> b.baseline - a.baseline }.sorted()
+        val nonLast = lines.dropLast(1)
+        val justified = lines.size >= 3 && nonLast.count { band.right - it.right <= 1.5f } >= nonLast.size * 0.8f &&
+            lines.last().right < band.right - 1.5f
+        val centred = lines.all { abs((it.left + it.right) / 2f - band.centreX) <= maxOf(2f, band.width * 0.02f) && it.left - band.left > 1.5f * size }
+        val right = !centred && lines.all { band.right - it.right <= 2f && it.left - band.left > band.width * 0.3f }
+        val markerText = marker?.second?.trim().orEmpty()
+        val markerWidth = if (marker != null) {
+            // Where the text after the marker starts: the next line's left edge when the list hangs, else an estimate.
+            if (lines.size >= 2) (rest - first.left).coerceAtLeast(0f) else size * 1.2f
+        } else 0f
+        val indentLeft = if (marker != null) (first.left - band.left + markerWidth).coerceAtLeast(0f) else (rest - band.left).coerceAtLeast(0f)
+        return DocParagraph(
+            runs = runs,
+            region = DocRect(lines.minOf { it.left }, lines.minOf { it.top }, lines.maxOf { it.right }, lines.maxOf { it.bottom }),
+            align = when { centred -> DocAlign.CENTRE; right -> DocAlign.RIGHT; justified -> DocAlign.JUSTIFY; else -> DocAlign.LEFT },
+            indentLeft = if (centred || right) 0f else indentLeft,
+            indentRight = 0f,
+            firstIndent = if (centred || right) 0f else if (marker != null) -markerWidth else first.left - rest,
+            lineSpacing = if (steps.isEmpty()) 1.2f else (steps[steps.size / 2] / size).coerceIn(0.8f, 3f),
+            list = marker?.first ?: ListStyle.NONE,
+            listMarker = markerText,
+            lineCount = lines.size
+        )
+    }
+}

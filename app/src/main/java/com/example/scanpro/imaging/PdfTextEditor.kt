@@ -267,6 +267,110 @@ internal object PdfTextEditor {
     fun spans(doc: PDDocument, pageIndex: Int): List<Span> = analyse(doc, pageIndex).spans.map { it.span }
 
     /**
+     * A piece of a [TextLine]: one span, or the part of one between wide gaps (a table's cells drawn in one go), with
+     * its own box in display points. [spaceBefore] says a space reads between it and the run before.
+     */
+    data class LineRun(
+        val text: String, val left: Float, val top: Float, val right: Float, val bottom: Float, val span: Span,
+        val spaceBefore: Boolean = false
+    )
+
+    /**
+     * Words on one baseline that read as one phrase (document mode, R1): spans of any style next to one another, joined
+     * where the gap is under [JOIN_GAP_EM] of the font size. So a line set word by word, or with a bold word inside it,
+     * is one line, while table cells and columns, a wide gap apart, stay separate lines.
+     */
+    data class TextLine(val page: Int, val runs: List<LineRun>, val baseline: Float) {
+        val left: Float get() = runs.minOf { it.left }
+        val top: Float get() = runs.minOf { it.top }
+        val right: Float get() = runs.maxOf { it.right }
+        val bottom: Float get() = runs.maxOf { it.bottom }
+        val text: String get() = buildString { runs.forEachIndexed { i, r -> if (i > 0 && r.spaceBefore) append(' '); append(r.text) } }
+        /** The size most of the line's letters are drawn at. */
+        val size: Float get() = runs.groupBy { it.span.fontSize }.maxByOrNull { (_, rs) -> rs.sumOf { it.text.length } }?.key ?: 12f
+        val invisible: Boolean get() = runs.all { it.span.invisible }
+        val shaped: Boolean get() = runs.any { it.span.shaped }
+    }
+
+    /** Gap (in font sizes) under which neighbouring words on one baseline belong to one line. */
+    const val JOIN_GAP_EM = 1.0f
+
+    /** The lines of page [pageIndex] (0-based), top to bottom and left to right on each baseline. */
+    fun lines(doc: PDDocument, pageIndex: Int, joinGapEm: Float = JOIN_GAP_EM): List<TextLine> {
+        val analysis = analyse(doc, pageIndex)
+        return joinLines(pageIndex, analysis.spans.flatMap { piecesOf(it, analysis.shape.rotation, joinGapEm) }, joinGapEm)
+    }
+
+    /** [pieces] (from any source: a page's spans, OCR words) made [TextLine]s, as [lines] does. */
+    fun joinLines(pageIndex: Int, pieces: List<LineRun>, joinGapEm: Float = JOIN_GAP_EM): List<TextLine> {
+        fun baselineOf(r: LineRun) = r.bottom - 0.25f * r.span.fontSize.coerceAtLeast(1f)
+        val sorted = pieces.sortedWith(compareBy({ baselineOf(it) }, { it.left }))
+        // Bands of pieces whose baselines agree within a fifth of the size.
+        val bands = ArrayList<MutableList<LineRun>>()
+        for (piece in sorted) {
+            val band = bands.lastOrNull()
+            val tolerance = 0.2f * piece.span.fontSize.coerceAtLeast(1f)
+            if (band != null && abs(baselineOf(band.first()) - baselineOf(piece)) <= maxOf(tolerance, 1f)) band += piece else bands += mutableListOf(piece)
+        }
+        val out = ArrayList<TextLine>()
+        for (band in bands) {
+            band.sortBy { it.left }
+            var current = ArrayList<LineRun>()
+            fun flush() {
+                if (current.isNotEmpty()) out += TextLine(pageIndex, current, current.map { baselineOf(it) }.average().toFloat())
+                current = ArrayList()
+            }
+            for (piece in band) {
+                val previous = current.lastOrNull()
+                if (previous == null) { current += piece.copy(spaceBefore = false); continue }
+                val size = maxOf(previous.span.fontSize, piece.span.fontSize).coerceAtLeast(1f)
+                val gap = piece.left - previous.right
+                val apart = previous.span.invisible != piece.span.invisible || previous.span.shaped || piece.span.shaped
+                if (apart || gap > joinGapEm * size || gap < -size) { flush(); current += piece.copy(spaceBefore = false); continue }
+                val spaced = gap > 0.12f * size && !previous.text.endsWith(' ') && !piece.text.startsWith(' ')
+                current += piece.copy(spaceBefore = spaced)
+            }
+            flush()
+        }
+        return out.sortedWith(compareBy({ it.top }, { it.left }))
+    }
+
+    /** [data]'s span as runs, cut where its letters are more than [gapEm] sizes apart (only on an upright page). */
+    private fun piecesOf(data: SpanData, rotation: Int, gapEm: Float): List<LineRun> {
+        val span = data.span
+        val whole = listOf(LineRun(span.text, span.left, span.top, span.right, span.bottom, span))
+        val chars = data.chars ?: return whole
+        val first = data.positions.firstOrNull() ?: return whole
+        if (rotation != 0 || span.shaped || first.dir != 0f || chars.size != span.text.length) return whole
+        val size = span.fontSize.coerceAtLeast(1f)
+        val dx = span.left - first.xDirAdj
+        val out = ArrayList<LineRun>()
+        var start = 0
+        var pieceLeft = Float.NaN
+        var previousEnd = Float.NaN
+        fun emit(end: Int) {
+            val text = span.text.substring(start, end).trim()
+            if (text.isNotEmpty() && !pieceLeft.isNaN()) out += LineRun(text, pieceLeft + dx, span.top, previousEnd + dx, span.bottom, span)
+        }
+        for (i in chars.indices) {
+            val p = chars[i] ?: continue
+            if (!previousEnd.isNaN() && p.xDirAdj - previousEnd > gapEm * size) {
+                emit(i)
+                start = i
+                pieceLeft = Float.NaN
+            }
+            if (pieceLeft.isNaN()) pieceLeft = p.xDirAdj
+            previousEnd = maxOf(if (previousEnd.isNaN() || start == i) p.xDirAdj + p.widthDirAdj else previousEnd, p.xDirAdj + p.widthDirAdj)
+        }
+        emit(span.text.length)
+        if (out.size <= 1) return whole
+        // The span's own box is wider than its letters (it spans their outer corners); keep its outer edges.
+        out[0] = out[0].copy(left = span.left)
+        out[out.lastIndex] = out.last().copy(right = span.right)
+        return out
+    }
+
+    /**
      * The colour behind boxes on a page, for the box drawn over words that can't be cut out (W2-A): a white box on a
      * coloured header showed where the words were. [boxes] are display points (left, top, right, bottom); the answer
      * has one 0xRRGGBB colour per box, or null where it can't tell (then white is used).

@@ -1,0 +1,177 @@
+package com.example.scanpro.imaging.doc
+
+import com.example.scanpro.imaging.PdfTextEditor
+
+/**
+ * Document mode's model of a PDF (plan `editpdf_document_mode_plan.md` §2): pages of text blocks in reading order, each
+ * block of paragraphs of styled runs, plus tables and the things on the page that are not text ([FixedItem]). Pure
+ * Kotlin, so the extraction and the writers built on it (PDF to Word, Excel, text) are tested on the JVM.
+ *
+ * Coordinates are display points from the shown page's top-left corner, as [PdfTextEditor.Span] uses.
+ */
+internal data class DocModel(val pages: List<DocPage>) {
+    val paragraphCount: Int get() = pages.sumOf { p -> p.textBlocks.sumOf { it.paragraphs.size } }
+    val tableCount: Int get() = pages.sumOf { it.tables.size }
+    val imageCount: Int get() = pages.sumOf { p -> p.fixed.count { it is FixedItem.Image } }
+}
+
+internal data class DocRect(val left: Float, val top: Float, val right: Float, val bottom: Float) {
+    val width: Float get() = right - left
+    val height: Float get() = bottom - top
+    val centreX: Float get() = (left + right) / 2f
+    val centreY: Float get() = (top + bottom) / 2f
+    fun contains(x: Float, y: Float, slack: Float = 0f) = x >= left - slack && x <= right + slack && y >= top - slack && y <= bottom + slack
+    fun intersects(o: DocRect) = o.left < right && o.right > left && o.top < bottom && o.bottom > top
+    fun union(o: DocRect) = DocRect(minOf(left, o.left), minOf(top, o.top), maxOf(right, o.right), maxOf(bottom, o.bottom))
+
+    companion object {
+        fun around(rects: Iterable<DocRect>): DocRect = rects.reduce { a, b -> a.union(b) }
+    }
+}
+
+internal enum class PageKind { VECTOR, SCANNED, MIXED, EMPTY }
+
+internal data class DocPage(
+    val index: Int,
+    val width: Float,
+    val height: Float,
+    val rotation: Int,
+    val kind: PageKind,
+    /** Text blocks and tables, in reading order ([DocBlock.order]). */
+    val blocks: List<DocBlock>,
+    val fixed: List<FixedItem>,
+    val columns: List<ColumnBand>
+) {
+    val textBlocks: List<TextBlock> get() = blocks.filterIsInstance<TextBlock>()
+    val tables: List<DocTable> get() = blocks.filterIsInstance<DocTable>()
+    val hasText: Boolean get() = blocks.isNotEmpty()
+
+    companion object {
+        fun empty(index: Int, width: Float, height: Float) = DocPage(index, width, height, 0, PageKind.EMPTY, emptyList(), emptyList(), emptyList())
+    }
+}
+
+/** A text block or a table. */
+internal sealed interface DocBlock {
+    val id: Int
+    val region: DocRect
+    val column: Int
+    val order: Int
+}
+
+internal enum class BlockKind { BODY, CELL, HEADER_FOOTER, OCR, SHAPED }
+
+internal data class TextBlock(
+    override val id: Int,
+    override val region: DocRect,
+    override val column: Int,
+    override val order: Int,
+    val paragraphs: List<DocParagraph>,
+    val kind: BlockKind = BlockKind.BODY,
+    /** Top or bottom of the page, for a [BlockKind.HEADER_FOOTER] block. */
+    val atTop: Boolean = false,
+    /** The editor's: changed since extraction, and how far it moved down (R2). */
+    val dirty: Boolean = false,
+    val shiftY: Float = 0f
+) : DocBlock {
+    val text: String get() = paragraphs.joinToString("\n") { it.text }
+}
+
+internal enum class DocAlign { LEFT, CENTRE, RIGHT, JUSTIFY }
+
+internal data class DocParagraph(
+    val runs: List<DocRun>,
+    val region: DocRect,
+    val align: DocAlign = DocAlign.LEFT,
+    /** Points from the column's left edge, from its right edge, and the first line's extra indent (negative: hanging). */
+    val indentLeft: Float = 0f,
+    val indentRight: Float = 0f,
+    val firstIndent: Float = 0f,
+    val spaceBefore: Float = 0f,
+    val spaceAfter: Float = 0f,
+    /** Baseline step as a multiple of the size (1.2 is single spacing for most fonts). */
+    val lineSpacing: Float = 1.2f,
+    val list: PdfTextEditor.ListStyle = PdfTextEditor.ListStyle.NONE,
+    /** The marker as printed ("•", "3.", "(b)"), taken off the runs; empty for none. */
+    val listMarker: String = "",
+    val listLevel: Int = 0,
+    /** 1 to 3 for a heading (by size and weight against the body text), 0 for body text. */
+    val headingLevel: Int = 0,
+    val lineCount: Int = 1
+) {
+    val text: String get() = runs.joinToString("") { it.text }
+}
+
+internal data class DocRun(val text: String, val style: RunStyle, val link: String? = null)
+
+internal data class RunStyle(
+    val fontRef: String,
+    val family: PdfTextEditor.Family,
+    val size: Float,
+    val bold: Boolean,
+    val italic: Boolean,
+    /** 0xRRGGBB. */
+    val colour: Int,
+    val underline: Boolean = false,
+    val strike: Boolean = false,
+    val highlight: Int? = null,
+    val script: PdfTextEditor.Script = PdfTextEditor.Script.NONE
+) {
+    companion object {
+        val PLAIN = RunStyle("", PdfTextEditor.Family.SANS, 11f, bold = false, italic = false, colour = 0)
+    }
+}
+
+/**
+ * A table: [rows] × [cols] grid; each cell sits at its top-left grid position with its spans. [ruled] when its grid came
+ * from drawn lines, otherwise from text aligned in columns. [colEdges] and [rowEdges] are the grid lines (cols + 1 and
+ * rows + 1 values).
+ */
+internal data class DocTable(
+    override val id: Int,
+    override val region: DocRect,
+    override val column: Int,
+    override val order: Int,
+    val rows: Int,
+    val cols: Int,
+    val cells: List<DocCell>,
+    val ruled: Boolean,
+    val colEdges: List<Float>,
+    val rowEdges: List<Float>
+) : DocBlock {
+    fun cell(row: Int, col: Int): DocCell? = cells.firstOrNull { it.row == row && it.col == col }
+    /** Cell text by grid position ("" for none or a position covered by a merged cell). */
+    fun grid(): List<List<String>> = List(rows) { r -> List(cols) { c -> cell(r, c)?.text.orEmpty() } }
+}
+
+internal data class DocCell(
+    val row: Int,
+    val col: Int,
+    val rowSpan: Int = 1,
+    val colSpan: Int = 1,
+    val text: String,
+    val style: RunStyle = RunStyle.PLAIN,
+    val align: DocAlign = DocAlign.LEFT,
+    val link: String? = null
+)
+
+/** What is on the page besides text (plan §2): kept in place and steering layout (images, rules, fills, links). */
+internal sealed interface FixedItem {
+    val rect: DocRect
+
+    /** [data] is the image file (JPEG or PNG, see [mime]) when asked for and readable. */
+    data class Image(override val rect: DocRect, val data: ByteArray? = null, val mime: String? = null, val pixelWidth: Int = 0, val pixelHeight: Int = 0) : FixedItem {
+        override fun equals(other: Any?) = other is Image && other.rect == rect && other.mime == mime && other.data?.size == data?.size
+        override fun hashCode() = rect.hashCode()
+    }
+    /** A drawn line or a thin box: [horizontal] when wider than tall. */
+    data class Rule(override val rect: DocRect, val colour: Int = 0) : FixedItem {
+        val horizontal: Boolean get() = rect.width >= rect.height
+    }
+    data class Fill(override val rect: DocRect, val colour: Int) : FixedItem
+    data class Link(override val rect: DocRect, val uri: String?) : FixedItem
+    data class Annot(override val rect: DocRect, val subtype: String) : FixedItem
+    data class Widget(override val rect: DocRect, val name: String?) : FixedItem
+}
+
+internal data class ColumnBand(val left: Float, val right: Float, val top: Float, val bottom: Float)
