@@ -107,7 +107,9 @@ class DocumentSheetsLayoutTest {
             val targets = rule.onAllNodes(hasClickAction())
             for (n in 0 until targets.fetchSemanticsNodes().size) {
                 val b = targets[n].getUnclippedBoundsInRoot()
-                assertTrue("surface $i target $n is ${b.width} x ${b.height}", b.width >= 47.5.dp && b.height >= 47.5.dp)
+                val w = b.right - b.left
+                val h = b.bottom - b.top
+                assertTrue("surface $i target $n is $w x $h", w >= 47.5.dp && h >= 47.5.dp)
                 assertTrue("surface $i target $n inside 360 dp: right ${b.right}", b.right <= 360.5.dp && b.left >= (-0.5).dp)
             }
             val names = rule.onAllNodesWithTag("file-name")
