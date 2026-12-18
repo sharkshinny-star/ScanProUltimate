@@ -129,4 +129,68 @@ class InkSmoothingTest {
         val sparseOut = InkSmoothing.smooth(shares(sparse), w, h)
         assertTrue(toPoints(sparseOut).maxOf { distanceToLine(it.first, it.second, truth) } <= 2f)
     }
+
+    // ---- m8: the live preview smooths only the tail
+
+    private fun wobble(n: Int) = (0 until n).map { 40f + it * 0.9f + sin(it / 9f) * 3f to 300f + sin(it / 5f) * 60f + cos(it / 3f) * 4f }
+
+    @Test
+    fun theLivePreviewIsTheSameCurveAsSmoothingTheWholeStrokeAtOnce() {
+        for (n in listOf(2, 3, 4, 5, 9, 40, 300)) {
+            val raw = shares(wobble(n))
+            val live = InkSmoothing.Live(w, h)
+            for (i in 0 until n) live.add(raw[i * 2], raw[i * 2 + 1])
+            val preview = live.preview().toList()
+            val whole = InkSmoothing.dense(raw, w, h)
+            assertEquals("points for $n samples", whole.size, preview.size)
+            for (i in whole.indices) assertEquals("point $i of $n samples", whole[i], preview[i], 1e-5f)
+        }
+    }
+
+    @Test
+    fun theLivePreviewIsRightAtEveryStepNotOnlyAtTheEnd() {
+        val raw = shares(wobble(120))
+        val live = InkSmoothing.Live(w, h)
+        for (i in 0 until 120) {
+            live.add(raw[i * 2], raw[i * 2 + 1])
+            val whole = InkSmoothing.dense(raw.take((i + 1) * 2), w, h)
+            val preview = live.preview().toList()
+            assertEquals("after ${i + 1} samples", whole.size, preview.size)
+            for (k in whole.indices) assertEquals("after ${i + 1} samples, number $k", whole[k], preview[k], 1e-5f)
+        }
+    }
+
+    @Test
+    fun aFrameCostsTheSameHoweverLongTheStrokeIsSoALongStrokeDoesNotStutter() {
+        val raw = shares(wobble(4000))
+        val live = InkSmoothing.Live(w, h)
+        var worstFrame = 0
+        for (i in 0 until 4000) {
+            val before = live.segmentsComputed
+            live.add(raw[i * 2], raw[i * 2 + 1])
+            live.preview()
+            worstFrame = maxOf(worstFrame, live.segmentsComputed - before)
+        }
+        // Each sample finishes at most a segment or two and the preview redoes the last few: bounded, not growing with the stroke.
+        assertTrue("worst frame worked out $worstFrame segments", worstFrame <= 8)
+        assertTrue("whole stroke worked out ${live.segmentsComputed} segments", live.segmentsComputed <= 4000 * 8)
+        // A pass over the whole stroke on every frame would have been about n squared / 2 segments.
+        assertTrue(live.segmentsComputed < 4000 * 4000 / 2 / 100)
+    }
+
+    @Test
+    fun aLivePreviewKeepsTheFirstAndNewestSamplesExactAndResets() {
+        val raw = shares(wobble(30))
+        val live = InkSmoothing.Live(w, h)
+        assertEquals(0, live.preview().size)
+        for (i in 0 until 30) live.add(raw[i * 2], raw[i * 2 + 1])
+        val p = live.preview()
+        assertEquals(raw[0], p[0], 1e-6f); assertEquals(raw[1], p[1], 1e-6f)
+        assertEquals(raw[58], p[p.size - 2], 1e-6f); assertEquals(raw[59], p[p.size - 1], 1e-6f)
+        live.reset()
+        assertEquals(0, live.samples)
+        assertEquals(0, live.preview().size)
+        live.add(0.5f, 0.5f)
+        assertEquals(listOf(0.5f, 0.5f), live.preview().toList())
+    }
 }
