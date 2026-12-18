@@ -134,7 +134,11 @@ object DocumentIntelligenceEngine {
         val looksLikeCard = lower.length <= CARD_MAX_CHARS && listOf(email, phone, web).count { it } >= 2 && (email || phone)
         val scores = mapOf(
             DocumentKind.INVOICE to score("invoice", "gstin", "subtotal", "tax invoice", "amount due"),
-            DocumentKind.RECEIPT to score("receipt", "cash", "change", "total", "thank you"),
+            // One word such as "total" or "change" on a laptop screen named a photo "Receipt" (owner, 2026-12-18): a
+            // receipt needs two of its words, or one beside an amount in rupees or another currency.
+            DocumentKind.RECEIPT to score("receipt", "cash", "change", "total", "thank you").let { n ->
+                if (n >= 2 || (n == 1 && CURRENCY_AMOUNT.containsMatchIn(lower))) n else 0
+            },
             DocumentKind.CONTRACT to score("agreement", "contract", "party", "whereas", "terms and conditions", "signature"),
             DocumentKind.IDENTITY to score("passport", "date of birth", "nationality", "identity", "aadhaar", "driving licence", "driver license"),
             DocumentKind.BUSINESS_CARD to if (looksLikeCard) score("www.", "mobile", "email", "director", "manager", "linkedin") else 0,
@@ -342,6 +346,7 @@ object DocumentIntelligenceEngine {
 
     /** Longest text still read as a business card. */
     private const val CARD_MAX_CHARS = 700
+    private val CURRENCY_AMOUNT = Regex("(₹|rs\\.?|inr|\\$|€|£)\\s?\\d")
     private val EMAIL = Regex("[\\w.+-]+@[\\w-]+\\.[\\w.-]+")
     /** A website outside an email address: "www." or a scheme. */
     private val WEB = Regex("(?<![@\\w.])(?:https?://|www\\.)[\\w-]+\\.[\\w.-]+")
