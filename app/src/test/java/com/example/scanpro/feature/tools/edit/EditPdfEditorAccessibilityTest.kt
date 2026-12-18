@@ -88,7 +88,7 @@ class EditPdfEditorAccessibilityTest {
                 ScanProTheme {
                     val edit = PdfTextEditor.Edit(0, 1, "Total ₹4,500", bold = false, italic = false, size = 11f, wrap = false)
                     val host = if (hosted) EditHost(
-                        bar = { EditModeBar(EditMode.EDIT_TEXT, {}, canUndo = false, canRedo = false, onUndo = {}, onRedo = {}, canSave = true, onSave = {}) },
+                        bar = { undo -> EditModeBar(EditMode.EDIT_TEXT, {}, canUndo = false, canRedo = false, onUndo = {}, onRedo = {}, canSave = true, onSave = {}, leading = undo.leading) },
                         onClose = {}
                     ) else null
                     EditPdfWorkspace(
@@ -98,7 +98,7 @@ class EditPdfEditorAccessibilityTest {
                             selected = selected, current = if (selected != null) edit else null, originalColour = 0x1E2A4A
                         ),
                         EditorCalls(
-                            onSelect = { log.selected += it }, onSheet = { log.sheets += it }, onDelete = { log.deleted++ }
+                            onSelect = { log.selected += it }, onPick = { log.selected += it }, onSheet = { log.sheets += it }, onDelete = { log.deleted++ }
                         ),
                         host = host
                     )
@@ -165,6 +165,7 @@ class EditPdfEditorAccessibilityTest {
         assertTrue("the first line is only $height dp tall at fit zoom", height < 20f)
         // 12 dp under the line: outside the box, inside the 48 dp it counts as.
         compose.onRoot().performTouchInput { click(Offset(line.center.x, line.bottom + 12f * compose.density.density)) }
+        compose.mainClock.advanceTimeBy(600)
         compose.waitForIdle()
         assertEquals(first, log.selected.single())
     }
@@ -174,6 +175,7 @@ class EditPdfEditorAccessibilityTest {
         show(log)
         val line = lineNodes.fetchSemanticsNodes()[3].boundsInRoot
         compose.onRoot().performTouchInput { click(Offset(line.center.x, line.bottom + 60f * compose.density.density)) }
+        compose.mainClock.advanceTimeBy(600)
         compose.waitForIdle()
         assertNull(log.selected.single())
     }

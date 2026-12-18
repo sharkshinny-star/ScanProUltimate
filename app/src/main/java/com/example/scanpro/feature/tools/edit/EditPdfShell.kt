@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -52,6 +53,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -65,7 +67,11 @@ import com.example.scanpro.core.designsystem.scenes.TaskRing
 import com.example.scanpro.feature.tools.image.AddImagePage
 
 /** The open editor's own Undo and Redo, handed to the mode bar, which also steps back into earlier modes. */
-internal class EditorUndo(val canUndo: Boolean, val canRedo: Boolean, val undo: () -> Unit, val redo: () -> Unit) {
+internal class EditorUndo(
+    val canUndo: Boolean, val canRedo: Boolean, val undo: () -> Unit, val redo: () -> Unit,
+    /** Drawn at the start of the bar (Back and the page counter of the text editor), so the editor needs no header row of its own. */
+    val leading: (@Composable () -> Unit)? = null
+) {
     companion object {
         val None = EditorUndo(false, false, {}, {})
     }
@@ -176,6 +182,7 @@ internal fun EditPdfShell(
             // ended, or is longer than what is kept), going back a mode would throw those changes away: not offered.
             canUndo = undo.canUndo || (state.applied && pending == null),
             canRedo = undo.canRedo,
+            leading = undo.leading,
             onUndo = { if (undo.canUndo) undo.undo() else if (pending == null) stepBack() },
             onRedo = undo.redo,
             canSave = hasChanges,
@@ -439,7 +446,9 @@ internal fun EditModeBar(
     onRedo: () -> Unit,
     canSave: Boolean,
     onSave: () -> Unit,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    /** Back and the like, before the modes. */
+    leading: (@Composable () -> Unit)? = null
 ) {
     // The chosen mode is scrolled into view: with Sign last, it is off the end of a narrow phone's bar.
     val chipScroll = rememberScrollState()
@@ -451,6 +460,7 @@ internal fun EditModeBar(
             Modifier.fillMaxWidth().requiredHeight(56.dp).testTag(EDIT_MODE_BAR_TAG),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            leading?.invoke()
             Row(
                 Modifier
                     .weight(1f)
@@ -462,6 +472,18 @@ internal fun EditModeBar(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 EditMode.entries.forEach { m ->
+                    if (m == EditMode.ADD_TEXT) {
+                        // An icon, not a chip: its word was cut off on a 360 dp phone. TalkBack still says "Add text".
+                        val addLabel = stringResource(m.label())
+                        FilledTonalIconToggleButton(
+                            checked = m == mode,
+                            onCheckedChange = { onMode(m) },
+                            enabled = enabled,
+                            modifier = Modifier.size(48.dp).onGloballyPositioned { chipStart[m] = it.positionInParent().x.toInt() }
+                                .semantics { contentDescription = addLabel }.testTag("edit_mode_${m.name}")
+                        ) { Icon(m.icon(), contentDescription = null, modifier = Modifier.size(20.dp)) }
+                        return@forEach
+                    }
                     FilterChip(
                         selected = m == mode,
                         onClick = { onMode(m) },

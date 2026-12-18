@@ -330,7 +330,7 @@ private fun TextTab(state: EditorState, calls: EditorCalls) {
                 }
             }
             Stepper(
-                number(shown.size), enabled = on, modifier = Modifier.width(132.dp).height(ToolbarRowHeight),
+                number(shown.size), enabled = on, compact = true, modifier = Modifier.widthIn(min = 132.dp).height(ToolbarRowHeight),
                 minusLabel = stringResource(R.string.tools_edit_smaller), plusLabel = stringResource(R.string.tools_edit_larger),
                 onMinus = { calls.onChange { it.copy(size = stepSize(it.size, up = false)) } },
                 onPlus = { calls.onChange { it.copy(size = stepSize(it.size, up = true)) } }

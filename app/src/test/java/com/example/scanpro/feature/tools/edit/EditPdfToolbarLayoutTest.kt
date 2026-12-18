@@ -11,6 +11,9 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.printToLog
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -135,15 +138,20 @@ class EditPdfToolbarLayoutTest {
         compose.onNodeWithContentDescription(text(R.string.tools_edit_strike)).assertIsDisplayed()
     }
 
-    @Test fun withNothingSelectedTheRowStaysAndASelectHintShows() {
+    /** R0: the format panel is hidden until something is selected; the hint comes once, as a snackbar. */
+    @Test fun withNothingSelectedThePanelIsHiddenAndTheHintComesAsASnackbar() {
+        // Held still, so the snackbar is not timed out while the test waits.
+        compose.mainClock.autoAdvance = false
         show(1f, selected = false)
-        assertEquals(48f, heightDp(compose.onNodeWithTag("edit_toolbar_row")), 0.6f)
-        compose.onNodeWithText(text(R.string.tools_edit_select_hint)).assertIsDisplayed()
+        assertEquals(0, compose.onAllNodesWithTag("edit_toolbar_row").fetchSemanticsNodes().size)
+        compose.mainClock.advanceTimeBy(500)
+        compose.onNodeWithText(text(R.string.edit_r0_hint), substring = true).assertExists()
     }
 
-    @Test fun theTitleIsTheNameWithoutPdf() {
+    /** R0: one compact bar: the page counter replaces the title row. */
+    @Test fun theBarShowsThePageCounterNotTheName() {
         show(1f, name = "Quarterly Report.pdf")
-        compose.onNodeWithText("Quarterly Report").assertIsDisplayed()
-        assertEquals(0, compose.onAllNodesWithText("Quarterly Report.pdf").fetchSemanticsNodes().size)
+        compose.onNodeWithTag("edit_page_counter").assertIsDisplayed()
+        assertEquals(0, compose.onAllNodesWithText("Quarterly Report", substring = true).fetchSemanticsNodes().size)
     }
 }

@@ -9,7 +9,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -42,6 +41,25 @@ import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material.icons.filled.TextFormat
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.FilledTonalIconToggleButton
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.requiredHeight
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEvent
+import androidx.compose.ui.semantics.Role
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
@@ -78,7 +96,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -152,6 +169,13 @@ internal class EditorState(
     val pageSize: Pair<Float, Float> = 595f to 842f,
     val boxes: List<PageBox> = emptyList(),
     val selected: EditTarget? = null,
+    /**
+     * The only outline on the page: round the selected paragraph (round just the line after a long press), in page points;
+     * null with nothing selected, so nothing at all is drawn at rest. [outlineCount] is what tests read.
+     */
+    val outline: PageBox? = null,
+    /** The selection is one line (long press: it can be dragged), not a whole paragraph. */
+    val lineMode: Boolean = false,
     /** The selection as it now stands (the line's own look when it has not been changed), or text being added. */
     val current: PdfTextEditor.Edit? = null,
     /** The selection's colour in the PDF, 0xRRGGBB. */
@@ -169,6 +193,9 @@ internal class EditorState(
     val suggestedName: String = ""
 ) {
     val selectedBox: PageBox? get() = boxes.firstOrNull { it.target == selected }
+    /** How many outlines are drawn over the page: 0 at rest, 1 with a paragraph selected. */
+    val shownOutline: PageBox? get() = outline ?: selectedBox
+    val outlineCount: Int get() = if (shownOutline != null) 1 else 0
 }
 
 /** What the editor's controls ask for. */
@@ -179,6 +206,10 @@ internal class EditorCalls(
     val onRedo: () -> Unit = {},
     val onPage: (Int) -> Unit = {},
     val onSelect: (EditTarget?) -> Unit = {},
+    /** A tap on the page found this line (or nothing): selects its whole paragraph and opens its words. */
+    val onPick: (EditTarget?) -> Unit = {},
+    /** A long press found this line (or nothing): selects just the line, which can then be moved. */
+    val onPickLine: (EditTarget?) -> Unit = {},
     /** A tap on the page while adding text, in page points. */
     val onTapPoint: (Float, Float) -> Unit = { _, _ -> },
     /** Changes the selection: the function is given how it now stands. */
@@ -319,6 +350,8 @@ internal fun EditPdfTextEditor(
     val undone = changes.undone
     val commit: (List<PdfTextEditor.Edit>) -> Unit = changes::commit
     var selected by rememberSaveable(stateSaver = EditTargetSaver) { mutableStateOf<EditTarget?>(null) }
+    // True when the selection is just one line (long press); a tap selects its whole paragraph.
+    var lineMode by rememberSaveable { mutableStateOf(false) }
     // New text whose words are being typed: on the page once it has some.
     var pending by rememberSaveable(stateSaver = PendingEditSaver) { mutableStateOf<PdfTextEditor.Edit?>(null) }
     var adding by rememberSaveable { mutableStateOf(startAdding) }
@@ -395,10 +428,24 @@ internal fun EditPdfTextEditor(
     fun spanOf(target: EditTarget): PdfTextEditor.Span? =
         if (target.index >= 0 && target.page == pageIndex) pageSpans?.getOrNull(target.index) else null
     fun standing(target: EditTarget): PdfTextEditor.Edit? = edits.lastOrNull { it.target == target } ?: spanOf(target)?.let(::baseEdit)
+    // The selected paragraph as one block (its lines' words joined), when the selection is a paragraph of several lines.
+    fun blockOf(target: EditTarget): PdfTextEditor.Edit? {
+        if (lineMode || target.index < 0 || target.page != pageIndex) return null
+        return standing(target)?.takeIf { it.joined.isNotEmpty() }
+            ?: PdfTextEditor.paragraph(pageSpans.orEmpty(), target.index, edits)?.takeIf { it.joined.isNotEmpty() }
+    }
     val change: ((PdfTextEditor.Edit) -> PdfTextEditor.Edit) -> Unit = change@{ transform ->
         val target = selected ?: return@change
-        val now = standing(target) ?: return@change
+        val block = blockOf(target)
+        val now = block ?: standing(target) ?: return@change
         val next = transform(now)
+        if (block != null) {
+            // The whole paragraph is formatted, moved or removed as one block; its lines' own changes give way to it.
+            if (next == now) return@change
+            val others = next.joined.toSet()
+            commit(PdfTextEditor.withEdit(edits.filterNot { !it.isNew && it.page == next.page && it.index in others }, next, null))
+            return@change
+        }
         // Asking for what is already there (Apply on a sheet nothing was changed in) is no step: it used to move the
         // change to the end of the list, which counted as one, and Undo then did nothing the first time.
         if (next == now) return@change
@@ -435,6 +482,20 @@ internal fun EditPdfTextEditor(
         }
         lines + added
     }
+    // The outline of the selection: its whole paragraph (the union of its lines' boxes), or just the line after a long press.
+    val outline: PageBox? = remember(selected, lineMode, boxes, pageSpans) {
+        val sel = selected ?: return@remember null
+        val own = boxes.firstOrNull { it.target == sel }
+        val spans = pageSpans
+        if (lineMode || sel.index < 0 || spans == null) return@remember own
+        val lines = PdfTextEditor.paragraphOf(spans, sel.index).toSet()
+        val parts = boxes.filter { it.target.id == 0 && it.target.index in lines }
+        if (parts.isEmpty()) own
+        else PageBox(
+            sel, parts.minOf { it.left }, parts.minOf { it.top }, parts.maxOf { it.right }, parts.maxOf { it.bottom },
+            changed = parts.any { it.changed }, text = parts.joinToString(" ") { it.text }
+        )
+    }
     val before by produceState<Map<EditTarget, String>>(emptyMap(), current, edits, sheet == EditorSheet.CHANGES) {
         val open = current ?: return@produceState
         if (sheet != EditorSheet.CHANGES) return@produceState
@@ -455,7 +516,9 @@ internal fun EditPdfTextEditor(
         pageSize = (preview?.width ?: 595f) to (preview?.height ?: 842f),
         boxes = boxes,
         selected = selected,
-        current = pending ?: selected?.let(::standing),
+        outline = outline,
+        lineMode = lineMode,
+        current = pending ?: selected?.let { blockOf(it) ?: standing(it) },
         originalColour = selected?.let(::spanOf)?.colour ?: 0,
         ownLetterSpacing = selected?.let(::spanOf)?.charSpacing ?: 0f,
         adding = adding,
@@ -476,6 +539,29 @@ internal fun EditPdfTextEditor(
         suggestedName = suggestedName
     )
     val nextId = { (edits.maxOfOrNull { it.id } ?: 0) + 1 }
+    // Selects [target] (a line, or nothing); [line] says whether it is the line alone. False when nothing was selected.
+    fun selectLine(target: EditTarget?, line: Boolean = true): Boolean {
+        lineMode = line
+        // Hidden OCR text over a scanned photo can't be edited (the words seen are pixels): say so, select nothing.
+        if (target != null && spanOf(target)?.invisible == true) {
+            selected = null
+            Toast.makeText(context, R.string.tools_edit_hidden_text, Toast.LENGTH_LONG).show()
+            return false
+        }
+        selected = target
+        return target != null
+    }
+    // Opens the words of the selected paragraph as one block.
+    fun editParagraph() {
+        val target = selected?.takeIf { it.index >= 0 } ?: return
+        lineMode = false
+        // Already a block: its words are what the text sheet shows.
+        if (standing(target)?.joined?.isNotEmpty() == true) { sheet = EditorSheet.TEXT; return }
+        val block = PdfTextEditor.paragraph(pageSpans.orEmpty(), target.index, edits) ?: return
+        selected = block.target
+        pending = block
+        sheet = EditorSheet.TEXT
+    }
     val calls = EditorCalls(
         onBack = close,
         onDone = { if (edits.isEmpty()) onDismiss() else sheet = EditorSheet.SAVE },
@@ -492,13 +578,15 @@ internal fun EditPdfTextEditor(
             }
         },
         onPage = { page -> pageIndex = page.coerceIn(0, (pageCount - 1).coerceAtLeast(0)); selected = null },
-        onSelect = { target ->
-            // Hidden OCR text over a scanned photo can't be edited (the words seen are pixels): say so, select nothing.
-            if (target != null && spanOf(target)?.invisible == true) {
-                selected = null
-                Toast.makeText(context, R.string.tools_edit_hidden_text, Toast.LENGTH_LONG).show()
-            } else selected = target
+        onSelect = { target -> selectLine(target) },
+        onPick = { target ->
+            // A tap: the whole paragraph under it, and its words to change as one block (F481). A line standing alone, or
+            // added text, opens as the line it is.
+            if (selectLine(target, line = false) && target != null) {
+                if (tappedBlock(pageSpans.orEmpty(), target, edits) != null) editParagraph() else sheet = EditorSheet.TEXT
+            }
         },
+        onPickLine = { target -> selectLine(target) },
         onTapPoint = { x, y ->
             adding = false
             // The new words take the size and font of the nearest line; the tap is their middle, so the baseline sits
@@ -532,15 +620,7 @@ internal fun EditPdfTextEditor(
             if (target != null && target.index == PdfTextEditor.NEW) { commit(edits.filterNot { it.target == target }); selected = null }
             else change { it.copy(text = "") }
         },
-        onEditParagraph = para@{
-            val target = selected?.takeIf { it.index >= 0 } ?: return@para
-            // Already a block: its words are what the text sheet shows.
-            if (standing(target)?.joined?.isNotEmpty() == true) { sheet = EditorSheet.TEXT; return@para }
-            val block = PdfTextEditor.paragraph(pageSpans.orEmpty(), target.index, edits) ?: return@para
-            selected = block.target
-            pending = block
-            sheet = EditorSheet.TEXT
-        },
+        onEditParagraph = { editParagraph() },
         onSetText = { text ->
             val fresh = pending
             if (fresh != null && !fresh.isNew) {
@@ -618,295 +698,308 @@ internal fun EditPdfTextEditor(
     }
 }
 
-/** The editor as drawn from [state]: header, mode row, page, the formatting panel, and the open sheet over them. */
+/**
+ * The editor as drawn from [state]: one compact bar (Back, the page counter with its menu, Add text, Undo, Redo, Save), the
+ * page at full width, the formatting panel (only while something is selected), and the open sheet over them.
+ */
 @Composable
 internal fun EditPdfWorkspace(state: EditorState, calls: EditorCalls, initialTab: Int = 0, host: EditHost? = null) {
+    val snackbar = remember { SnackbarHostState() }
+    // The one-time hint (what a tap, a long press and a double-tap do) comes as a snackbar, not as text on the panel.
+    var hintShown by rememberSaveable { mutableStateOf(false) }
+    val hint = stringResource(R.string.edit_r0_hint)
+    val addHint = stringResource(R.string.tools_edit_add_hint)
+    LaunchedEffect(state.page != null) {
+        if (state.page != null && !hintShown) { hintShown = true; snackbar.showSnackbar(hint) }
+    }
+    // While waiting for the tap that places new text, say so (the mode's pill that said it is gone).
+    var wasAdding by remember { mutableStateOf(false) }
+    LaunchedEffect(state.adding) {
+        if (state.adding) {
+            wasAdding = true
+            snackbar.currentSnackbarData?.dismiss()
+            snackbar.showSnackbar(addHint, duration = SnackbarDuration.Indefinite)
+        } else if (wasAdding) {
+            wasAdding = false
+            snackbar.currentSnackbarData?.dismiss()
+        }
+    }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
         Box(Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize()) {
-                EditorHeader(state, calls, hosted = host != null)
+                if (host != null) {
+                    // Inside the Edit PDF screen its bar holds the modes, Undo, Redo and Save; Back and the counter lead it.
+                    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                        Box(Modifier.statusBarsPadding()) {
+                            host.bar(EditorUndo(state.canUndo, state.canRedo, calls.onUndo, calls.onRedo, leading = { BackAndPages(state, calls) }))
+                        }
+                    }
+                } else {
+                    CompactBar(state, calls)
+                }
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                // Inside the Edit PDF screen its bar holds Undo, Redo and Save for every mode.
-                host?.bar?.invoke(EditorUndo(state.canUndo, state.canRedo, calls.onUndo, calls.onRedo))
-                ModeRow(state, calls, hosted = host != null)
                 PageArea(state, calls, Modifier.weight(1f))
-                FormatPanel(state, calls, initialTab)
+                SnackbarHost(snackbar, Modifier.fillMaxWidth())
+                // Hidden until a paragraph or line is selected (or text is being added): nothing to format before that.
+                if (state.current != null) FormatPanel(state, calls, initialTab)
             }
             EditorSheets(state, calls)
         }
     }
 }
 
-/** Back, the PDF's name with what state the work is in, and Done. */
+/** Back, then the page counter ("1 / 4") that opens the page menu: previous and next page, Find and replace, Changes. */
 @Composable
-private fun EditorHeader(state: EditorState, calls: EditorCalls, hosted: Boolean = false) {
-    Row(
-        Modifier.fillMaxWidth().statusBarsPadding().padding(start = 4.dp, end = 16.dp, top = 6.dp, bottom = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        IconButton(onClick = calls.onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back)) }
-        // The name as the person knows it, without ".pdf" and without an icon tile taking its width (W4-C).
-        Column(Modifier.weight(1f)) {
-            Text(state.fileName.removeSuffix(".pdf").removeSuffix(".PDF"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(7.dp).clip(CircleShape).background(ChangedGreen))
-                Spacer(Modifier.width(6.dp))
-                Text(
-                    if (state.edits.isEmpty()) stringResource(R.string.tools_edit_status_none)
-                    else stringResource(R.string.tools_edit_status, pluralStringResource(R.plurals.tools_edit_changes, state.edits.size, state.edits.size)),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
-        if (!hosted) {
-            Spacer(Modifier.width(8.dp))
-            Button(onClick = calls.onDone, shape = RoundedCornerShape(14.dp)) { Text(stringResource(R.string.common_done), fontWeight = FontWeight.SemiBold) }
-        }
+private fun BackAndPages(state: EditorState, calls: EditorCalls) {
+    IconButton(onClick = calls.onBack, modifier = Modifier.size(48.dp)) {
+        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
     }
+    PageMenu(state, calls)
 }
 
-/** The mode the page is in (editing text, or waiting for the tap that places new text), Undo, Redo and more. */
 @Composable
-private fun ModeRow(state: EditorState, calls: EditorCalls, hosted: Boolean = false) {
+private fun PageMenu(state: EditorState, calls: EditorCalls) {
     var menu by remember { mutableStateOf(false) }
-    Row(
-        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLow).padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(Modifier.weight(1f)) {
-        Surface(
-            shape = CircleShape,
-            color = if (state.adding) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primaryContainer,
-            contentColor = if (state.adding) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
-            modifier = Modifier.clip(CircleShape).clickable(enabled = state.adding, onClick = calls.onAddText)
+    val label = stringResource(R.string.scan_a11y_page_of, state.pageIndex + 1, state.pageCount)
+    Box {
+        Row(
+            Modifier.heightIn(min = 48.dp).widthIn(min = 48.dp).clip(RoundedCornerShape(12.dp))
+                .clickable(role = Role.Button) { menu = true }
+                .semantics { contentDescription = label }
+                .padding(horizontal = 4.dp)
+                .testTag("edit_page_counter"),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(Modifier.padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.TextFields, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    stringResource(if (state.adding) R.string.tools_edit_add_hint else R.string.tools_edit_mode),
-                    style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis
+            Text("${state.pageIndex + 1} / ${state.pageCount}", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Icon(Icons.Default.ArrowDropDown, contentDescription = null, modifier = Modifier.size(20.dp))
+        }
+        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+            if (state.pageCount > 1) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.tools_redact_box_previous)) },
+                    leadingIcon = { Icon(Icons.AutoMirrored.Filled.NavigateBefore, contentDescription = null) },
+                    enabled = state.pageIndex > 0,
+                    onClick = { menu = false; calls.onPage(state.pageIndex - 1) }
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.tools_redact_box_next)) },
+                    leadingIcon = { Icon(Icons.AutoMirrored.Filled.NavigateNext, contentDescription = null) },
+                    enabled = state.pageIndex < state.pageCount - 1,
+                    onClick = { menu = false; calls.onPage(state.pageIndex + 1) }
                 )
             }
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.tools_edit_find_replace)) },
+                leadingIcon = { Icon(Icons.Default.FindReplace, contentDescription = null) },
+                onClick = { menu = false; calls.onSheet(EditorSheet.FIND) }
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.tools_edit_changes_title)) },
+                leadingIcon = { Icon(Icons.Default.History, contentDescription = null) },
+                enabled = state.edits.isNotEmpty(),
+                onClick = { menu = false; calls.onSheet(EditorSheet.CHANGES) }
+            )
         }
-        }
-        if (!hosted) {
-            IconButton(onClick = calls.onUndo, enabled = state.canUndo) { Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = stringResource(R.string.tools_edit_undo)) }
-            IconButton(onClick = calls.onRedo, enabled = state.canRedo) { Icon(Icons.AutoMirrored.Filled.Redo, contentDescription = stringResource(R.string.tools_edit_redo)) }
-        }
-        Box {
-            IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreHoriz, contentDescription = stringResource(R.string.common_more)) }
-            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.tools_edit_find_replace)) },
-                    leadingIcon = { Icon(Icons.Default.FindReplace, contentDescription = null) },
-                    onClick = { menu = false; calls.onSheet(EditorSheet.FIND) }
-                )
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.tools_edit_changes_title)) },
-                    leadingIcon = { Icon(Icons.Default.History, contentDescription = null) },
-                    enabled = state.edits.isNotEmpty(),
-                    onClick = { menu = false; calls.onSheet(EditorSheet.CHANGES) }
-                )
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.tools_edit_add_text)) },
-                    leadingIcon = { Icon(Icons.Default.TextFields, contentDescription = null) },
-                    onClick = { menu = false; calls.onAddText() }
-                )
+    }
+}
+
+/** The editor's own bar when it is not inside the Edit PDF screen: one fixed 56 dp row (bounded, F294). */
+@Composable
+private fun CompactBar(state: EditorState, calls: EditorCalls) {
+    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
+        Row(Modifier.fillMaxWidth().statusBarsPadding().requiredHeight(56.dp), verticalAlignment = Alignment.CenterVertically) {
+            BackAndPages(state, calls)
+            Spacer(Modifier.weight(1f))
+            val addLabel = stringResource(R.string.tools_edit_add_text)
+            FilledTonalIconToggleButton(
+                checked = state.adding, onCheckedChange = { calls.onAddText() },
+                modifier = Modifier.size(48.dp).semantics { contentDescription = addLabel }.testTag("edit_add_text_icon")
+            ) { Icon(Icons.Default.TextFields, contentDescription = null, modifier = Modifier.size(20.dp)) }
+            IconButton(onClick = calls.onUndo, enabled = state.canUndo, modifier = Modifier.size(48.dp)) {
+                Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = stringResource(R.string.tools_edit_undo))
+            }
+            IconButton(onClick = calls.onRedo, enabled = state.canRedo, modifier = Modifier.size(48.dp)) {
+                Icon(Icons.AutoMirrored.Filled.Redo, contentDescription = stringResource(R.string.tools_edit_redo))
+            }
+            FilledTonalIconButton(onClick = calls.onDone, modifier = Modifier.padding(end = 8.dp).size(48.dp)) {
+                Icon(Icons.Default.Check, contentDescription = stringResource(R.string.common_done))
             }
         }
     }
 }
 
-/** The page on a grey desk, with the page number and any message for it. */
+/** The page on a grey desk, with any message for it above it (a notice never lies over the page). */
 @Composable
 private fun PageArea(state: EditorState, calls: EditorCalls, modifier: Modifier) {
-    Box(modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerHigh), contentAlignment = Alignment.Center) {
+    Column(modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerHigh)) {
         val bitmap = state.page
-        when {
-            bitmap != null -> PageCanvas(state, bitmap, calls)
-            state.notice != 0 -> Text(stringResource(state.notice), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(24.dp))
-            else -> ScanProLoading(loading = true, kind = LoadingKind.Page)
-        }
         if (bitmap != null && state.notice != 0) {
-            Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.inverseSurface, modifier = Modifier.align(Alignment.TopCenter).padding(12.dp)) {
-                Text(
-                    stringResource(state.notice), style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.inverseOnSurface, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-                )
-            }
+            Text(
+                stringResource(state.notice), style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLow).padding(horizontal = 12.dp, vertical = 6.dp)
+            )
         }
-        ScanProLoading(loading = state.busy, kind = LoadingKind.Inline, size = 40.dp)
-        if (state.pageCount > 1) {
-            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surface, shadowElevation = 3.dp, modifier = Modifier.align(Alignment.BottomEnd).padding(10.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = { calls.onPage(state.pageIndex - 1) }, enabled = state.pageIndex > 0, modifier = Modifier.size(48.dp)) {
-                        Icon(Icons.AutoMirrored.Filled.NavigateBefore, contentDescription = stringResource(R.string.tools_redact_box_previous))
-                    }
-                    Text("${state.pageIndex + 1} / ${state.pageCount}", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-                    IconButton(onClick = { calls.onPage(state.pageIndex + 1) }, enabled = state.pageIndex < state.pageCount - 1, modifier = Modifier.size(48.dp)) {
-                        Icon(Icons.AutoMirrored.Filled.NavigateNext, contentDescription = stringResource(R.string.tools_redact_box_next))
-                    }
-                }
+        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+            when {
+                bitmap != null -> PageCanvas(state, bitmap, calls)
+                state.notice != 0 -> Text(stringResource(state.notice), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(24.dp))
+                else -> ScanProLoading(loading = true, kind = LoadingKind.Page)
             }
+            ScanProLoading(loading = state.busy, kind = LoadingKind.Inline, size = 40.dp)
         }
     }
 }
 
 /**
- * The page with a thin blue box round every line of text (green once changed). A tap selects the line under it; the
- * selection is filled, has a handle at two corners, can be dragged to move it and is opened by a second tap. Two
- * fingers zoom in (small print is hard to hit on a phone) and a drag moves the zoomed page; the zoom stays while lines
- * are changed and goes back to the whole page on another page.
+ * What a tap on [target] opens: the whole paragraph it is in as one block (its lines' words joined, F481), or null when the
+ * line stands alone or is added text, which open as the line they are.
+ */
+internal fun tappedBlock(spans: List<PdfTextEditor.Span>, target: EditTarget, edits: List<PdfTextEditor.Edit>): PdfTextEditor.Edit? =
+    if (target.index < 0 || PdfTextEditor.paragraphOf(spans, target.index).size < 2) null
+    else PdfTextEditor.paragraph(spans, target.index, edits)
+
+/**
+ * The page at the width of the screen, scrolling up and down (sideways too once pinched in). Nothing is drawn on the text
+ * at rest. A tap selects the whole paragraph under it and opens its words; a long press selects just that line, which can
+ * then be dragged; a double tap fits the page again (or zooms in from the fitted page); two fingers zoom. Only the
+ * selected paragraph (or line) has an outline: 1 dp, the primary colour at 40 % and no fill.
  */
 @Composable
 private fun PageCanvas(state: EditorState, bitmap: Bitmap, calls: EditorCalls) {
     val pageKey = state.pageIndex
     var zoom by remember(pageKey) { mutableFloatStateOf(1f) }
-    var pan by remember(pageKey) { mutableStateOf(Offset.Zero) }
-    // Zoom, pan and drag change on every touch event, so they are read only while drawing or placing; the page is
-    // composed again only when the zoom crosses the mark that shows the reset button.
-    val zoomed by remember(pageKey) { derivedStateOf { zoom > 1.01f } }
     val image = remember(bitmap) { bitmap.asImageBitmap() }
-    val selectedBox = state.selectedBox
-    // How far the selection has been dragged; it is let go of once the page is drawn again with it moved.
+    val outline = state.shownOutline
+    // How far the selected line has been dragged; it is let go of once the page is drawn again with it moved.
     var drag by remember(state.selected) { mutableStateOf(Offset.Zero) }
-    // Also on a new picture of the page: a move that left the box where it was (the preview fell back to the plain
-    // page) kept the selection drawn away from its line.
-    LaunchedEffect(selectedBox, bitmap) { drag = Offset.Zero }
+    LaunchedEffect(outline, bitmap) { drag = Offset.Zero }
     var barSize by remember { mutableStateOf(IntSize.Zero) }
-    // The page is white whatever the theme, so the selection keeps one strong colour on it.
-    val accent = SelectionIndigo
-    BoxWithConstraints(Modifier.fillMaxSize().clipToBounds().testTag("edit_page_area"), contentAlignment = Alignment.Center) {
+    val accent = MaterialTheme.colorScheme.primary
+    BoxWithConstraints(Modifier.fillMaxSize().clipToBounds().testTag("edit_page_area")) {
         val density = LocalDensity.current
-        val maxW = with(density) { maxWidth.toPx() }
-        val maxH = with(density) { maxHeight.toPx() }
-        val margin = with(density) { 12.dp.toPx() }
-        val scale = minOf((maxW - margin * 2) / bitmap.width, (maxH - margin * 2) / bitmap.height).coerceAtLeast(0.01f)
-        val shownW = bitmap.width * scale
-        val shownH = bitmap.height * scale
+        val margin = 8.dp
+        val fitW = maxWidth - margin * 2
+        val shownWDp = fitW * zoom
+        val shownW = with(density) { shownWDp.toPx() }
+        val shownH = shownW * bitmap.height / bitmap.width
         // Boxes are in points of the page as shown; the picture is that page at shownW x shownH.
         val perPoint = if (state.pageSize.first > 0f) shownW / state.pageSize.first else 1f
-        // The zoomed page can be dragged until its edge reaches the edge of the space, no further.
-        fun held(offset: Offset, at: Float) = Offset(
-            offset.x.coerceIn(-maxOf(0f, (shownW * at - maxW) / 2f + margin), maxOf(0f, (shownW * at - maxW) / 2f + margin)),
-            offset.y.coerceIn(-maxOf(0f, (shownH * at - maxH) / 2f + margin), maxOf(0f, (shownH * at - maxH) / 2f + margin))
-        )
         Box(
             Modifier
                 .fillMaxSize()
-                .pointerInput(pageKey, shownW, shownH, maxW, maxH) {
-                    detectTransformGestures { _, moved, change, _ ->
-                        val next = (zoom * change).coerceIn(1f, MAX_ZOOM)
-                        pan = if (next <= 1.001f) Offset.Zero else held(pan * (next / zoom) + moved, next)
-                        zoom = next
-                    }
-                },
-            contentAlignment = Alignment.Center
-        ) {
-            Box(
-                Modifier
-                    .size(with(density) { shownW.toDp() }, with(density) { shownH.toDp() })
-                    .graphicsLayer { scaleX = zoom; scaleY = zoom; translationX = pan.x; translationY = pan.y }
-            ) {
-                Image(image, contentDescription = null, contentScale = ContentScale.FillBounds, modifier = Modifier.fillMaxSize())
-                Canvas(
-                    Modifier
-                        .fillMaxSize()
-                        .pointerInput(state.boxes, perPoint, state.adding) {
-                            detectTapGestures { tap ->
-                                val x = tap.x / perPoint
-                                val y = tap.y / perPoint
-                                if (state.adding) { calls.onTapPoint(x, y); return@detectTapGestures }
-                                // The line under the finger, or the nearest one within reach; a tap on nothing lets go. The reach
-                                // is the screen's, not the page's: 8 dp round a line, at least 48 dp tall and wide (W1-D), and
-                                // never more than 24 dp from a line, so a tap in blank space lets go (m6).
-                                val reach = 1f / (zoom * perPoint)
-                                calls.onSelect(
-                                    pickBox(state.boxes, x, y, TAP_SLACK_DP.dp.toPx() * reach, TAP_MIN_DP.dp.toPx() * reach, TAP_MAX_REACH_DP.dp.toPx() * reach)
-                                )
+                .pointerInput(pageKey) {
+                    // Two fingers zoom; a single finger is left to the scrolling. Watched before the children, never consumed alone.
+                    awaitEachGesture {
+                        awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                        var event: PointerEvent
+                        do {
+                            event = awaitPointerEvent(PointerEventPass.Initial)
+                            if (event.changes.size >= 2 && event.changes.all { it.pressed }) {
+                                val by = event.calculateZoom()
+                                if (by != 1f) { zoom = (zoom * by).coerceIn(1f, MAX_ZOOM); event.changes.forEach { it.consume() } }
                             }
-                        }
-                ) {
-                    val stroke = Stroke(width = 1.dp.toPx() / zoom)
-                    for (box in state.boxes) {
-                        if (box.target == state.selected) continue
-                        val colour = if (box.changed) ChangedGreen else SpanBlue
-                        val topLeft = Offset(box.left * perPoint, box.top * perPoint)
-                        val size = Size((box.right - box.left) * perPoint, (box.bottom - box.top) * perPoint)
-                        drawRect(colour.copy(alpha = if (box.changed) 0.12f else 0.05f), topLeft, size)
-                        drawRect(colour.copy(alpha = 0.6f), topLeft, size, style = stroke)
+                        } while (event.changes.any { it.pressed })
                     }
                 }
-                // One accessibility node per line, over the picture: TalkBack reads the line and offers Edit, Move and Delete.
-                state.boxes.forEachIndexed { index, box ->
-                    LineNode(box, index + 1, state.boxes.size, perPoint, box.target == state.selected, calls)
-                }
-                if (selectedBox != null) {
-                    // A line whose words were deleted has nothing to move.
-                    val movable = state.current?.text?.isNotEmpty() == true
+                .verticalScroll(rememberScrollState())
+        ) {
+            Column(Modifier.horizontalScroll(rememberScrollState()).padding(margin)) {
+                Box(Modifier.size(shownWDp, with(density) { shownH.toDp() }).testTag("edit_page")) {
+                    Image(image, contentDescription = null, contentScale = ContentScale.FillBounds, modifier = Modifier.fillMaxSize())
                     Box(
                         Modifier
-                            .offset { IntOffset((selectedBox.left * perPoint + drag.x).roundToInt(), (selectedBox.top * perPoint + drag.y).roundToInt()) }
-                            .size(
-                                with(density) { ((selectedBox.right - selectedBox.left) * perPoint).coerceAtLeast(1f).toDp() },
-                                with(density) { ((selectedBox.bottom - selectedBox.top) * perPoint).coerceAtLeast(1f).toDp() }
-                            )
-                            .drawBehind {
-                                val pad = 2.dp.toPx() / zoom
-                                val topLeft = Offset(-pad, -pad)
-                                val around = Size(size.width + pad * 2, size.height + pad * 2)
-                                drawRect(accent.copy(alpha = 0.14f), topLeft, around)
-                                drawRect(accent, topLeft, around, style = Stroke(2.dp.toPx() / zoom))
-                                drawCircle(accent, 5.dp.toPx() / zoom, topLeft)
-                                drawCircle(accent, 5.dp.toPx() / zoom, Offset(size.width + pad, size.height + pad))
-                            }
-                            .pointerInput(selectedBox.target) { detectTapGestures { calls.onSheet(EditorSheet.TEXT) } }
-                            .pointerInput(selectedBox.target, perPoint, movable) {
-                                if (movable) detectDragGestures(
-                                    onDragEnd = {
-                                        val moved = drag
-                                        if (moved.getDistance() < perPoint * 0.5f) drag = Offset.Zero
-                                        else calls.onChange { it.copy(dx = it.dx + moved.x / perPoint, dy = it.dy + moved.y / perPoint) }
+                            .fillMaxSize()
+                            .pointerInput(state.boxes, perPoint, state.adding) {
+                                detectTapGestures(
+                                    onDoubleTap = { zoom = if (zoom > 1.01f) 1f else 2f },
+                                    onLongPress = { tap ->
+                                        if (!state.adding) calls.onPickLine(pick(state.boxes, tap, perPoint, density))
                                     },
-                                    onDragCancel = { drag = Offset.Zero }
-                                ) { change, amount -> change.consume(); drag += amount }
+                                    onTap = { tap ->
+                                        if (state.adding) { calls.onTapPoint(tap.x / perPoint, tap.y / perPoint); return@detectTapGestures }
+                                        calls.onPick(pick(state.boxes, tap, perPoint, density))
+                                    }
+                                )
                             }
                     )
-                }
-            }
-        }
-        if (selectedBox != null && !state.adding) {
-            // The actions float just above the selection (below it when there is no room above), whatever the zoom. The
-            // place is worked out as the bar is laid out, so a pinch, pan or drag moves it without composing the page.
-            val gap = with(density) { 10.dp.toPx() }
-            FloatingActions(
-                calls,
-                Modifier
-                    .align(Alignment.TopStart)
-                    // Never wider than the screen, whatever the text size: the labels give way (W1-D).
-                    .widthIn(max = maxWidth - 8.dp)
-                    .offset {
-                        val centre = maxW / 2f + pan.x + ((selectedBox.left + selectedBox.right) / 2f * perPoint + drag.x - shownW / 2f) * zoom
-                        val top = maxH / 2f + pan.y + (selectedBox.top * perPoint + drag.y - shownH / 2f) * zoom
-                        val bottom = maxH / 2f + pan.y + (selectedBox.bottom * perPoint + drag.y - shownH / 2f) * zoom
-                        val x = (centre - barSize.width / 2f).coerceIn(4f, maxOf(4f, maxW - barSize.width - 4f))
-                        val y = if (top - barSize.height - gap >= 0f) top - barSize.height - gap
-                        else (bottom + gap).coerceIn(0f, maxOf(0f, maxH - barSize.height))
-                        IntOffset(x.roundToInt(), y.roundToInt())
+                    // One accessibility node per line, over the picture: TalkBack reads the line and offers Edit, Move and Delete.
+                    state.boxes.forEachIndexed { index, box ->
+                        LineNode(box, index + 1, state.boxes.size, perPoint, box.target == state.selected, calls)
                     }
-                    .onSizeChanged { barSize = it }
-            )
-        }
-        if (zoomed) {
-            FilledTonalButton(onClick = { zoom = 1f; pan = Offset.Zero }, modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)) {
-                Text(stringResource(R.string.tools_edit_zoom_reset))
+                    if (outline != null) {
+                        // A line whose words were deleted has nothing to move; a whole paragraph is moved from the Layout tab.
+                        val movable = state.lineMode && state.current?.text?.isNotEmpty() == true
+                        Box(
+                            Modifier
+                                .testTag("edit_outline")
+                                .offset { IntOffset((outline.left * perPoint + drag.x).roundToInt(), (outline.top * perPoint + drag.y).roundToInt()) }
+                                .size(
+                                    with(density) { ((outline.right - outline.left) * perPoint).coerceAtLeast(1f).toDp() },
+                                    with(density) { ((outline.bottom - outline.top) * perPoint).coerceAtLeast(1f).toDp() }
+                                )
+                                .drawBehind {
+                                    val pad = 2.dp.toPx()
+                                    drawRect(accent.copy(alpha = 0.4f), Offset(-pad, -pad), Size(size.width + pad * 2, size.height + pad * 2), style = Stroke(1.dp.toPx()))
+                                }
+                                .pointerInput(outline.target, state.lineMode) {
+                                    detectTapGestures { if (state.lineMode) calls.onSheet(EditorSheet.TEXT) else calls.onEditParagraph() }
+                                }
+                                .pointerInput(outline.target, perPoint, movable) {
+                                    if (movable) detectDragGestures(
+                                        onDragEnd = {
+                                            val moved = drag
+                                            if (moved.getDistance() < perPoint * 0.5f) drag = Offset.Zero
+                                            else calls.onChange { it.copy(dx = it.dx + moved.x / perPoint, dy = it.dy + moved.y / perPoint) }
+                                        },
+                                        onDragCancel = { drag = Offset.Zero }
+                                    ) { change, amount -> change.consume(); drag += amount }
+                                }
+                        )
+                        if (!state.adding) {
+                            // The actions float just above the selection (below it when there is no room above).
+                            val gap = with(density) { 10.dp.toPx() }
+                            FloatingActions(
+                                calls,
+                                Modifier
+                                    .align(Alignment.TopStart)
+                                    .widthIn(max = shownWDp)
+                                    .offset {
+                                        val centre = (outline.left + outline.right) / 2f * perPoint + drag.x
+                                        val top = outline.top * perPoint + drag.y
+                                        val bottom = outline.bottom * perPoint + drag.y
+                                        val x = (centre - barSize.width / 2f).coerceIn(0f, maxOf(0f, shownW - barSize.width))
+                                        val y = if (top - barSize.height - gap >= 0f) top - barSize.height - gap
+                                        else (bottom + gap).coerceIn(0f, maxOf(0f, shownH - barSize.height))
+                                        IntOffset(x.roundToInt(), y.roundToInt())
+                                    }
+                                    .onSizeChanged { barSize = it }
+                            )
+                        }
+                    }
+                }
+                if (state.pageCount > 1) {
+                    // Under the page, scrolled with it: nothing floats over the text.
+                    Row(Modifier.width(fitW).testTag("edit_page_footer"), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(onClick = { calls.onPage(state.pageIndex - 1) }, enabled = state.pageIndex > 0) {
+                            Icon(Icons.AutoMirrored.Filled.NavigateBefore, contentDescription = null)
+                            Text(stringResource(R.string.tools_redact_box_previous), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                        TextButton(onClick = { calls.onPage(state.pageIndex + 1) }, enabled = state.pageIndex < state.pageCount - 1) {
+                            Text(stringResource(R.string.tools_redact_box_next), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Icon(Icons.AutoMirrored.Filled.NavigateNext, contentDescription = null)
+                        }
+                    }
+                }
             }
         }
     }
+}
+
+/** The line under a tap on the page (the page's own pixels), by the screen's reach: 8 dp round a line, 48 dp at least, 24 dp at most (m6). */
+private fun pick(boxes: List<PageBox>, tap: Offset, perPoint: Float, density: androidx.compose.ui.unit.Density): EditTarget? = with(density) {
+    val reach = 1f / perPoint
+    pickBox(boxes, tap.x / perPoint, tap.y / perPoint, TAP_SLACK_DP.dp.toPx() * reach, TAP_MIN_DP.dp.toPx() * reach, TAP_MAX_REACH_DP.dp.toPx() * reach)
 }
 
 /**

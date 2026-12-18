@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -93,16 +94,18 @@ internal fun Outlined(modifier: Modifier = Modifier, content: @Composable RowSco
 @Composable
 internal fun Stepper(
     value: String, modifier: Modifier = Modifier, enabled: Boolean = true, lead: String? = null, stacked: Boolean = false,
+    /** Sizes to its value (at least the modifier's minimum) instead of sharing the row: for a row that scrolls sideways, where large text cut the value off. */
+    compact: Boolean = false,
     minusLabel: String = stringResource(R.string.tools_edit_smaller), plusLabel: String = stringResource(R.string.tools_edit_larger),
     onMinus: () -> Unit, onPlus: () -> Unit
 ) {
     Outlined(modifier) {
         if (lead != null && !stacked) Text(lead, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 14.dp))
         IconButton(onClick = onMinus, enabled = enabled, modifier = Modifier.size(48.dp)) { Icon(Icons.Default.Remove, contentDescription = minusLabel, modifier = Modifier.size(18.dp)) }
-        Column(if (lead != null && !stacked) Modifier else Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(if (compact) Modifier.widthIn(min = 36.dp) else if (lead != null && !stacked) Modifier else Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
             if (lead != null && stacked) Text(lead, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
-                value, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                value, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false,
                 color = if (lead != null && !stacked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
             )
         }

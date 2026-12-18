@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="edit_r0_hint">Tap a paragraph to edit it. Press and hold a line to move it. Double-tap to fit the page.</string>
+</resources>
