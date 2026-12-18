@@ -184,9 +184,15 @@
     <string name="tools_tile_redact_box">ప్రాంతం దాచు</string>
     <string name="tools_desc_redact_box">నల్లగా చేయడానికి బాక్సులు గీయండి</string>
     <string name="hint_tool_redact_box">పేజీలో దేనిపైనైనా బాక్సులు గీయండి: ఫోటో, సంతకం, చేతిరాత. బాక్సులు శాశ్వతంగా నల్లగా అవుతాయి.</string>
-    <string name="tools_redact_box_hint">పోవాల్సిన దానిపై లాగి బాక్స్ గీయండి. బాక్స్ ఎంచుకోవడానికి తాకండి, తర్వాత చెత్తబుట్ట దాన్ని తీసేస్తుంది.</string>
+    <string name="tools_redact_box_hint">బాక్స్ గీయడానికి పేజీపై లాగండి. బాక్స్ ఎంచుకోవడానికి తాకండి, తర్వాత జరపడానికి లాగండి లేదా పరిమాణం మార్చడానికి హ్యాండిల్స్ లాగండి.</string>
+    <string name="tools_redact_box_peek">బాక్స్‌ల కింద చూడండి</string>
+    <string name="tools_redact_box_every_page">ప్రతి పేజీలో ఇదే ప్రాంతం</string>
+    <string name="tools_redact_preview_title">సేవ్ చేసే ముందు తనిఖీ చేయండి</string>
+    <string name="tools_redact_preview_note">బాక్స్‌ల కింద ఉన్న వచనం, చిత్రాలు తీసివేయబడతాయి, కేవలం కప్పబడవు.</string>
+    <string name="tools_redact_preview_back">సవరణకు తిరిగి</string>
+    <string name="tools_redact_preview_confirm">నిర్ధారించండి</string>
+    <string name="tools_redact_preview_making">దాచిన కాపీ తయారవుతోంది: పేజీ %1$d / %2$d</string>
     <string name="tools_redact_box_remove">ఈ బాక్స్ తీసేయండి</string>
-    <string name="tools_redact_box_undo">చివరి బాక్స్ తీసేయండి</string>
     <string name="tools_redact_box_discard_title">మీరు గీసిన పెట్టెలను వదిలేయాలా?</string>
     <string name="tools_redact_box_discard_body">మీరు గీసిన పెట్టెలు ఇంకా వర్తించలేదు.</string>
     <string name="tools_redact_box_previous">మునుపటి పేజీ</string>

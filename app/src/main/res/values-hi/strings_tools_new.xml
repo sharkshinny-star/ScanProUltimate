@@ -184,9 +184,15 @@
     <string name="tools_tile_redact_box">क्षेत्र रिडैक्ट</string>
     <string name="tools_desc_redact_box">काला करने के लिए बॉक्स बनाएँ</string>
     <string name="hint_tool_redact_box">पेज पर किसी भी चीज़ पर बॉक्स बनाएँ: फ़ोटो, हस्ताक्षर, हाथ की लिखावट। बॉक्स हमेशा के लिए काले हो जाते हैं।</string>
-    <string name="tools_redact_box_hint">जो हटाना है उस पर खींचकर बॉक्स बनाएँ। बॉक्स चुनने के लिए उसे छुएँ, फिर डस्टबिन उसे हटाता है।</string>
+    <string name="tools_redact_box_hint">बॉक्स बनाने के लिए पेज पर खींचें। बॉक्स चुनने के लिए उसे छुएँ, फिर खिसकाने के लिए खींचें या आकार बदलने के लिए हैंडल खींचें।</string>
+    <string name="tools_redact_box_peek">बॉक्सों के नीचे झाँकें</string>
+    <string name="tools_redact_box_every_page">हर पेज पर यही जगह</string>
+    <string name="tools_redact_preview_title">सेव करने से पहले जाँचें</string>
+    <string name="tools_redact_preview_note">बॉक्सों के नीचे का टेक्स्ट और चित्र हटा दिए जाते हैं, सिर्फ़ ढके नहीं जाते।</string>
+    <string name="tools_redact_preview_back">संपादन पर वापस</string>
+    <string name="tools_redact_preview_confirm">पुष्टि करें</string>
+    <string name="tools_redact_preview_making">छिपाई गई कॉपी बन रही है: पेज %1$d / %2$d</string>
     <string name="tools_redact_box_remove">यह बॉक्स हटाएँ</string>
-    <string name="tools_redact_box_undo">आख़िरी बॉक्स हटाएँ</string>
     <string name="tools_redact_box_discard_title">अपने बॉक्स हटा दें?</string>
     <string name="tools_redact_box_discard_body">आपके बनाए बॉक्स अभी लागू नहीं हुए हैं।</string>
     <string name="tools_redact_box_previous">पिछला पेज</string>

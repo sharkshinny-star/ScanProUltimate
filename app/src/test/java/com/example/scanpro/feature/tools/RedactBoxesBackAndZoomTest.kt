@@ -44,7 +44,7 @@ class RedactBoxesBackAndZoomTest {
 
     @Test fun closeWithBoxesAsksAndKeepEditingKeepsThem() {
         var dismissed = 0
-        rule.setContent { MaterialTheme { RedactBoxesEditor(uri, onDismiss = { dismissed++ }, onConfirm = {}, images = page, imagePageCount = 2) } }
+        rule.setContent { MaterialTheme { RedactBoxesEditor(uri, onDismiss = { dismissed++ }, onConfirm = { _, _ -> }, images = page, imagePageCount = 2) } }
         rule.waitUntil(10_000) { runCatching { rule.onNodeWithTag("redact_box_page").fetchSemanticsNode() }.isSuccess }
 
         // Nothing drawn: Close just closes.
@@ -66,7 +66,7 @@ class RedactBoxesBackAndZoomTest {
     }
 
     @Test fun thePageFitsInsideTheScreenBelowTheBars() {
-        rule.setContent { MaterialTheme { RedactBoxesEditor(uri, onDismiss = {}, onConfirm = {}, images = page, imagePageCount = 1) } }
+        rule.setContent { MaterialTheme { RedactBoxesEditor(uri, onDismiss = {}, onConfirm = { _, _ -> }, images = page, imagePageCount = 1) } }
         rule.waitUntil(10_000) { runCatching { rule.onNodeWithTag("redact_box_page").fetchSemanticsNode() }.isSuccess }
         val d = rule.density.density
         val b = rule.onNodeWithTag("redact_box_page").fetchSemanticsNode().boundsInRoot

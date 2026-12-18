@@ -196,9 +196,16 @@
     <string name="tools_tile_redact_box">Redact areas</string>
     <string name="tools_desc_redact_box">Draw boxes to black out</string>
     <string name="hint_tool_redact_box">Draw boxes over anything on a page: a photo, a signature, a handwritten note. The boxes are blacked out for good.</string>
-    <string name="tools_redact_box_hint">Drag to draw a box over what should go. Tap a box to pick it, then the bin removes it.</string>
+    <string name="tools_redact_box_hint">Drag on the page to draw a box. Tap a box to pick it, then drag it to move it or pull its handles to resize it.</string>
+    <string name="tools_redact_box_peek">Peek under the boxes</string>
+    <string name="tools_redact_box_every_page">Same area on every page</string>
+    <string name="tools_redact_preview_title">Check before saving</string>
+    <string name="tools_redact_preview_note">Text and pictures under the boxes are removed, not just covered.</string>
+    <string name="tools_redact_preview_back">Back to edit</string>
+    <string name="tools_redact_preview_confirm">Confirm</string>
+    <string name="tools_redact_preview_making" tools:ignore="PluralsCandidate">Making the redacted copy: page %1$d of %2$d</string>
+    <string name="tools_redact_box_pager" translatable="false">%1$s · %2$s</string>
     <string name="tools_redact_box_remove">Remove this box</string>
-    <string name="tools_redact_box_undo">Remove the last box</string>
     <string name="tools_redact_box_discard_title">Discard your boxes?</string>
     <string name="tools_redact_box_discard_body">The boxes you drew have not been applied yet.</string>
     <string name="tools_redact_box_previous">Previous page</string>

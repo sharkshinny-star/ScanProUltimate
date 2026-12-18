@@ -184,9 +184,15 @@
     <string name="tools_tile_redact_box">ഭാഗം മറയ്ക്കൽ</string>
     <string name="tools_desc_redact_box">കറുപ്പിക്കാൻ ബോക്സുകൾ വരയ്ക്കുക</string>
     <string name="hint_tool_redact_box">പേജിലെ എന്തിനുമേലും ബോക്സുകൾ വരയ്ക്കുക: ഫോട്ടോ, ഒപ്പ്, കൈയെഴുത്ത്. ബോക്സുകൾ എന്നേക്കുമായി കറുപ്പാകും.</string>
-    <string name="tools_redact_box_hint">പോകേണ്ടതിന് മുകളിൽ വലിച്ച് ബോക്സ് വരയ്ക്കുക. ബോക്സ് തിരഞ്ഞെടുക്കാൻ തൊടുക, പിന്നെ ചവറ്റുകുട്ട അതു നീക്കും.</string>
+    <string name="tools_redact_box_hint">ബോക്സ് വരയ്ക്കാൻ പേജിൽ വലിക്കുക. ബോക്സ് തിരഞ്ഞെടുക്കാൻ തൊടുക, പിന്നെ നീക്കാൻ വലിക്കുക അല്ലെങ്കിൽ വലുപ്പം മാറ്റാൻ പിടികൾ വലിക്കുക.</string>
+    <string name="tools_redact_box_peek">ബോക്സുകൾക്ക് താഴെ നോക്കുക</string>
+    <string name="tools_redact_box_every_page">എല്ലാ പേജിലും ഇതേ ഭാഗം</string>
+    <string name="tools_redact_preview_title">സേവ് ചെയ്യുംമുമ്പ് പരിശോധിക്കുക</string>
+    <string name="tools_redact_preview_note">ബോക്സുകൾക്ക് താഴെയുള്ള എഴുത്തും ചിത്രങ്ങളും നീക്കം ചെയ്യുന്നു, മൂടുക മാത്രമല്ല.</string>
+    <string name="tools_redact_preview_back">എഡിറ്റിലേക്ക് മടങ്ങുക</string>
+    <string name="tools_redact_preview_confirm">സ്ഥിരീകരിക്കുക</string>
+    <string name="tools_redact_preview_making">മറച്ച പകർപ്പ് തയ്യാറാക്കുന്നു: പേജ് %1$d / %2$d</string>
     <string name="tools_redact_box_remove">ഈ ബോക്സ് നീക്കുക</string>
-    <string name="tools_redact_box_undo">അവസാന ബോക്സ് നീക്കുക</string>
     <string name="tools_redact_box_discard_title">നിങ്ങൾ വരച്ച ബോക്സുകൾ ഉപേക്ഷിക്കണോ?</string>
     <string name="tools_redact_box_discard_body">നിങ്ങൾ വരച്ച ബോക്സുകൾ ഇതുവരെ പ്രയോഗിച്ചിട്ടില്ല.</string>
     <string name="tools_redact_box_previous">മുമ്പത്തെ പേജ്</string>

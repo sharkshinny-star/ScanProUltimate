@@ -1545,9 +1545,20 @@ class PdfToolsViewModel @Inject constructor(
             PdfHeaderFooterTools.headerFooter(context, uri, config, named(uri, ToolOutputNames.HEADER_FOOTER), ::report)
         }
 
-    fun redactBoxes(uri: Uri, boxes: List<PdfRedactTools.DrawnBox>) =
-        launchTool(R.string.tools_redact_progress, R.string.tools_redact_err_failed) {
-            PdfRedactTools.redactBoxes(context, uri, boxes, named(uri, "redacted"), ::report)
+    /**
+     * Redact areas: [prepared] is the redacted copy the user checked before saving (in the cache); it is kept as it is
+     * rather than made again, and removed from the cache once copied. Without one the copy is made here.
+     */
+    fun redactBoxes(uri: Uri, boxes: List<PdfRedactTools.DrawnBox>, prepared: PdfToolResult? = null) =
+        launchTool(R.string.tools_redact_progress, R.string.tools_redact_err_failed, onNotKept = { prepared?.outputFile?.delete() }) {
+            if (prepared == null) return@launchTool PdfRedactTools.redactBoxes(context, uri, boxes, named(uri, "redacted"), ::report)
+            val target = named(uri, "redacted")
+            try {
+                prepared.outputFile.copyTo(target, overwrite = true)
+            } finally {
+                prepared.outputFile.delete()
+            }
+            prepared.copy(outputFile = target, outputSizeBytes = target.length())
         }
 
     /** Bookmarks editor (N5): a copy with the edited bookmarks in place of the file's own. */

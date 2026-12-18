@@ -184,9 +184,15 @@
     <string name="tools_tile_redact_box">பகுதி மறைப்பு</string>
     <string name="tools_desc_redact_box">கறுப்பாக்கப் பெட்டிகள் வரையுங்கள்</string>
     <string name="hint_tool_redact_box">பக்கத்தில் எதன் மீதும் பெட்டிகள் வரையுங்கள்: புகைப்படம், கையொப்பம், கையெழுத்து. பெட்டிகள் நிரந்தரமாகக் கறுப்பாகும்.</string>
-    <string name="tools_redact_box_hint">நீக்க வேண்டியதன் மீது இழுத்துப் பெட்டி வரையுங்கள். பெட்டியைத் தேர்வு செய்யத் தொடவும், பின் குப்பைத் தொட்டி அதை நீக்கும்.</string>
+    <string name="tools_redact_box_hint">பெட்டி வரைய பக்கத்தில் இழுக்கவும். பெட்டியைத் தேர்வு செய்யத் தொடவும், பின் நகர்த்த இழுக்கவும் அல்லது அளவு மாற்ற பிடிகளை இழுக்கவும்.</string>
+    <string name="tools_redact_box_peek">பெட்டிகளின் கீழே பார்</string>
+    <string name="tools_redact_box_every_page">ஒவ்வொரு பக்கத்திலும் இதே இடம்</string>
+    <string name="tools_redact_preview_title">சேமிக்கும் முன் சரிபார்க்கவும்</string>
+    <string name="tools_redact_preview_note">பெட்டிகளின் கீழுள்ள உரையும் படங்களும் நீக்கப்படுகின்றன, மூடப்படுவது மட்டுமல்ல.</string>
+    <string name="tools_redact_preview_back">திருத்தத்துக்குத் திரும்பு</string>
+    <string name="tools_redact_preview_confirm">உறுதிசெய்</string>
+    <string name="tools_redact_preview_making">மறைத்த நகல் தயாராகிறது: பக்கம் %1$d / %2$d</string>
     <string name="tools_redact_box_remove">இந்தப் பெட்டியை நீக்கு</string>
-    <string name="tools_redact_box_undo">கடைசிப் பெட்டியை நீக்கு</string>
     <string name="tools_redact_box_discard_title">நீங்கள் வரைந்த பெட்டிகளை நிராகரிக்கவா?</string>
     <string name="tools_redact_box_discard_body">நீங்கள் வரைந்த பெட்டிகள் இன்னும் பயன்படுத்தப்படவில்லை.</string>
     <string name="tools_redact_box_previous">முந்தைய பக்கம்</string>

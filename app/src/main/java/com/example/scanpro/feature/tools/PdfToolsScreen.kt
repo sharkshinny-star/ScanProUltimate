@@ -1301,7 +1301,7 @@ fun PdfToolsScreen(
                 RedactBoxesEditor(
                     uri = uri,
                     onDismiss = { ui.showRedactBoxesEditor = false; viewModel.forgetUnlockedSource(); ui.backToStartPage() },
-                    onConfirm = { boxes -> ui.showRedactBoxesEditor = false; viewModel.redactBoxes(uri, boxes) }
+                    onConfirm = { boxes, prepared -> ui.showRedactBoxesEditor = false; viewModel.redactBoxes(uri, boxes, prepared) }
                 )
             }
 
