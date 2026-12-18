@@ -192,4 +192,113 @@ class PageQualityTest {
         assertEquals(setOf(PageIssue.GLARE), PageQuality.issues(result))
         frame.release(); sheet.release()
     }
+
+    /**
+     * A certificate-like page as a photo of about 1240 × 1754: light paper under a fine guilloche (concentric waves,
+     * [pattern] grey levels either way), a few lines of small sharp print. Like the income certificate of the phone test
+     * (2026-12-17): little ink, so the Laplacian on the page reads it as blurred.
+     */
+    private fun certificate(pattern: Double = 18.0, lines: Int = 6): Mat {
+        val w = 1240; val h = 1754
+        val pixels = ByteArray(w * h)
+        for (y in 0 until h) for (x in 0 until w) {
+            val r = kotlin.math.hypot(x - 620.0, y - 700.0)
+            val v = 228.0 + pattern * kotlin.math.sin(r * 2.1 + 6 * kotlin.math.sin(x * 0.011) + 4 * kotlin.math.cos(y * 0.013))
+            pixels[y * w + x] = v.toInt().coerceIn(0, 255).toByte()
+        }
+        val m = Mat(h, w, CvType.CV_8UC1).apply { put(0, 0, pixels) }
+        for (i in 0 until lines) {
+            Imgproc.putText(m, "Income certificate No 12/34 issued to the holder", Point(90.0, 160.0 + i * 46.0), Imgproc.FONT_HERSHEY_SIMPLEX, 0.9, Scalar(35.0), 2)
+        }
+        return m
+    }
+
+    private fun blurred(m: Mat, sigma: Double) = Mat().also { Imgproc.GaussianBlur(m, it, Size(0.0, 0.0), sigma) }
+
+    /** Shake along x: a [length]-pixel box blur in one direction only. */
+    private fun shaken(m: Mat, length: Int): Mat {
+        val kernel = Mat(1, length, CvType.CV_32F, Scalar(1.0 / length))
+        return Mat().also { Imgproc.filter2D(m, it, -1, kernel); kernel.release() }
+    }
+
+    private fun issuesOf(photo: Mat): Set<PageIssue> {
+        val quad = CropQuad.DEFAULT
+        return PageQuality.issues(detection(quad, blur = PageQuality.photoSharpness(photo, quad)), PageQuality.photoStrokesCrisp(photo, quad))
+    }
+
+    @Test
+    fun aSharpCertificateOnAFineBackgroundIsNotBlurred() {
+        for (pattern in listOf(0.0, 18.0, 40.0)) {
+            val page = certificate(pattern)
+            val laplacian = PageQuality.photoSharpness(page, CropQuad.DEFAULT)
+            // The false alarm: the Laplacian alone calls this sharp page blurred.
+            assertTrue("pattern $pattern: Laplacian $laplacian", laplacian < PageQuality.BLUR_LIMIT)
+            assertTrue("pattern $pattern: strokes crisp", PageQuality.photoStrokesCrisp(page, CropQuad.DEFAULT))
+            assertEquals("pattern $pattern", emptySet<PageIssue>(), issuesOf(page))
+            assertEquals("no sharper photo is asked for", PageQuality.BLUR_LIMIT, PageQuality.capturedSharpness(page, CropQuad.DEFAULT), 1e-9)
+            page.release()
+        }
+    }
+
+    @Test
+    fun theSameCertificateBlurredOrShakenIsStillBlurred() {
+        val page = certificate()
+        for (sigma in listOf(3.0, 4.0, 6.0)) {
+            val soft = blurred(page, sigma)
+            assertFalse("sigma $sigma", PageQuality.photoStrokesCrisp(soft, CropQuad.DEFAULT))
+            assertEquals("sigma $sigma", setOf(PageIssue.BLURRY), issuesOf(soft))
+            assertTrue("sigma $sigma", PageQuality.capturedSharpness(soft, CropQuad.DEFAULT) < PageQuality.BLUR_LIMIT)
+            soft.release()
+        }
+        for (length in listOf(7, 9, 15)) {
+            val moved = shaken(page, length)
+            assertEquals("shake $length", setOf(PageIssue.BLURRY), issuesOf(moved))
+            moved.release()
+        }
+        page.release()
+    }
+
+    @Test
+    fun strokeSharpnessDoesNotDependOnTheAmountOfInk() {
+        // Dense and sparse print of the same crispness score alike; the Laplacian differs by more than ten times.
+        val dense = certificate(pattern = 0.0, lines = 34)
+        val sparse = certificate(pattern = 0.0, lines = 3)
+        val box = { m: Mat -> Mat().also { Imgproc.resize(m, it, Size(m.cols() * 900.0 / m.rows(), 900.0)) } }
+        val d = box(dense); val s = box(sparse)
+        val region = Rect(40, 54, d.cols() - 80, d.rows() - 108)
+        assertEquals(PageQuality.strokeSharpness(d, region), PageQuality.strokeSharpness(s, region), 0.05)
+        assertTrue(PageQuality.photoSharpness(dense, CropQuad.DEFAULT) > 10 * PageQuality.photoSharpness(sparse, CropQuad.DEFAULT))
+        dense.release(); sparse.release(); d.release(); s.release()
+    }
+
+    @Test
+    fun aNearlyBlankPageHasNoStrokesToJudge() {
+        val blank = certificate(pattern = 10.0, lines = 0)
+        assertEquals(0.0, PageQuality.strokeSharpness(blank, Rect(0, 0, blank.cols(), blank.rows())), 1e-9)
+        assertFalse(PageQuality.photoStrokesCrisp(blank, CropQuad.DEFAULT))
+        blank.release()
+    }
+
+    @Test
+    fun theLiveDetectorsBlurredCertificateIsClearedByItsStrokes() {
+        // The path a captured page takes: the detector's Laplacian on the page, then the stroke check on the same photo.
+        val frame = Mat(1800, 1350, CvType.CV_8UC1, Scalar(45.0))
+        val sheet = certificate()
+        val small = Mat().also { Imgproc.resize(sheet, it, Size(1050.0, 1485.0), 0.0, 0.0, Imgproc.INTER_AREA) }
+        small.copyTo(frame.submat(Rect(150, 160, 1050, 1485)))
+        val result = DocumentEdgeDetector.detect(frame)
+        assertNotNull("page found", result.quad)
+        assertTrue("Laplacian ${result.blurScore}", result.blurScore < PageQuality.BLUR_LIMIT)
+        assertEquals(emptySet<PageIssue>(), PageQuality.issues(result, PageQuality.photoStrokesCrisp(frame, result.quad)))
+        frame.release(); sheet.release(); small.release()
+    }
+
+    @Test
+    fun googlePagesAreNotJudgedForBlurOrEdges() {
+        val all = setOf(PageIssue.BLURRY, PageIssue.CHECK_EDGES, PageIssue.GLARE, PageIssue.DARK, PageIssue.BLANK, PageIssue.NOT_CHECKED)
+        assertEquals(setOf(PageIssue.GLARE, PageIssue.DARK, PageIssue.BLANK, PageIssue.NOT_CHECKED), PageQuality.forGooglePage(all))
+        assertEquals(emptySet<PageIssue>(), PageQuality.forGooglePage(setOf(PageIssue.BLURRY)))
+        assertTrue("a blurred Google page alone does not open the review",
+            FastSave.pagesNeedingReview(listOf(CropQuad.DEFAULT), listOf(PageQuality.forGooglePage(setOf(PageIssue.BLURRY))), outlineGiven = setOf(0)).isEmpty())
+    }
 }

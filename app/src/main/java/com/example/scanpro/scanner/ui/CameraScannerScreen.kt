@@ -628,6 +628,8 @@ fun CameraScannerScreen(
     // background for every page as it arrives (captures, retakes and gallery picks alike); not saved, it is simply
     // worked out again after a restart.
     val quality = remember { mutableStateMapOf<String, Set<PageIssue>>() }
+    // The Google AI Scanner's pages in this session: cut out there already, so no outline is looked for in them.
+    var googlePageKeys by rememberSaveable { mutableStateOf(emptyList<String>()) }
     LaunchedEffect(pages.toList()) {
         val keys = pages.map { it.toString() }.toSet()
         quality.keys.retainAll(keys)
@@ -637,7 +639,7 @@ fun CameraScannerScreen(
             if (key in quality) continue
             // R177: no result is "not checked", never a clean page.
             val issues = inspector.of(File(page.path.orEmpty()))?.second ?: setOf(PageIssue.NOT_CHECKED)
-            if (pages.contains(page)) quality[key] = issues
+            if (pages.contains(page)) quality[key] = if (key in googlePageKeys) PageQuality.forGooglePage(issues) else issues
         }
     }
     // Starts from the mode's usual look; the last filter picked becomes the default for the rest of the session.
@@ -774,13 +776,13 @@ fun CameraScannerScreen(
     // Photos another app sent: copied in once (a screen turn keeps the pages, not the job), then straight to the review.
     // Until they are in, a plain progress screen stands in for the camera and its permission panel.
     var incomingTaken by rememberSaveable { mutableStateOf(false) }
-    // The Google AI Scanner's pages in this session: cut out there already, so no outline is looked for in them.
-    var googlePageKeys by rememberSaveable { mutableStateOf(emptyList<String>()) }
     // Google's scanner has already cleaned its pages, so they start as Original with Enhance off (F647): the same
     // start the no-review path gives them in AppViewModel.importScan, so the page is not cleaned twice.
     fun startAsGooglePages(keys: List<String>) = keys.forEach { key ->
         filters[key] = com.example.scanpro.scanner.GOOGLE_PAGE_FILTER
         adjustments[key] = newPageAdjustments.copy(enhance = false)
+        // A note worked out before the page was known to be Google's loses what does not apply to it.
+        quality[key]?.let { quality[key] = PageQuality.forGooglePage(it) }
     }
     // Set once they are in with "When needed": the same check as the camera's Done runs (below, where it is defined).
     var googleCheckDue by rememberSaveable { mutableStateOf(false) }
@@ -1142,7 +1144,8 @@ fun CameraScannerScreen(
                         issue = issue ?: found?.second
                     }
                     crops += crop ?: CropQuad.DEFAULT
-                    issues += issue ?: setOf(PageIssue.NOT_CHECKED)
+                    val noted = issue ?: setOf(PageIssue.NOT_CHECKED)
+                    issues += if (key in googlePageKeys) PageQuality.forGooglePage(noted) else noted
                 }
                 crops to issues
             }

@@ -74,7 +74,7 @@ object OpenCvScanProcessor {
         val (detection, bitmap) = detectMultiScale(source, 0f)
         if (bitmap == null) return setOf(PageIssue.NOT_CHECKED)
         return try {
-            val issues = if (detection != null) PageQuality.issues(detection) else emptySet()
+            val issues = if (detection != null) PageQuality.issues(detection, strokesCrisp(detection, bitmap)) else emptySet()
             issues + blankIssue(bitmap, detection?.takeIf { it.isUsableOutline(0f) }?.quad)
         } finally {
             if (!bitmap.isRecycled) bitmap.recycle()
@@ -90,7 +90,7 @@ object OpenCvScanProcessor {
             // T107: a guess is not cut silently; the frame stays whole and the page is flagged for its edges to be checked.
             val decision = CropConfidence.decide(detection, minArea)
             val usableQuad = decision.quad
-            val issues = if (detection != null) PageQuality.issues(detection) else emptySet()
+            val issues = if (detection != null) PageQuality.issues(detection, strokesCrisp(detection, bitmap)) else emptySet()
             val edges = if (decision.uncertain) setOf(PageIssue.CHECK_EDGES) else emptySet()
             usableQuad to (issues + edges + blankIssue(bitmap, quad.takeIf { decision.uncertain } ?: usableQuad))
         } finally {
@@ -136,6 +136,26 @@ object OpenCvScanProcessor {
     }
 
     private const val SAMPLE_LONG_SIDE = 640
+
+    /**
+     * Whether the page's strokes are crisp ([PageQuality.photoStrokesCrisp]) on the decoded [bitmap]; only worked out
+     * when the Laplacian alone would call the page blurred, so a sharp page costs nothing more. False when it cannot
+     * be read: the page is then judged as before.
+     */
+    private fun strokesCrisp(detection: DocumentDetection, bitmap: Bitmap): Boolean {
+        if (detection.quad == null || detection.blurScore >= PageQuality.BLUR_LIMIT) return false
+        val rgba = org.opencv.core.Mat()
+        val gray = org.opencv.core.Mat()
+        return try {
+            org.opencv.android.Utils.bitmapToMat(bitmap, rgba)
+            org.opencv.imgproc.Imgproc.cvtColor(rgba, gray, org.opencv.imgproc.Imgproc.COLOR_RGBA2GRAY)
+            PageQuality.photoStrokesCrisp(gray, detection.quad)
+        } catch (_: Exception) {
+            false
+        } finally {
+            rgba.release(); gray.release()
+        }
+    }
 
     /** The smallest outline used as a crop in [mode]: an ID card is small by nature, every other subject is a page. */
     fun minAreaFor(mode: ScanMode): Float =

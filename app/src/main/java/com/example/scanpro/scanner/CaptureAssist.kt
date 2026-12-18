@@ -244,7 +244,10 @@ internal suspend fun androidx.camera.core.CameraControl.focusBeforeShutter(
     }
 }
 
-/** [PageQuality.photoSharpness] of the photo in [file] on [page], or null when it cannot be read. */
+/**
+ * [PageQuality.capturedSharpness] of the photo in [file] on [page] (the Laplacian, with a page of crisp strokes counted
+ * as sharp enough), or null when it cannot be read.
+ */
 internal suspend fun photoSharpness(file: java.io.File, page: CropQuad?): Double? =
     withContext(Dispatchers.Default) {
         runCatching {
@@ -255,7 +258,7 @@ internal suspend fun photoSharpness(file: java.io.File, page: CropQuad?): Double
             try {
                 Utils.bitmapToMat(bitmap, rgba)
                 Imgproc.cvtColor(rgba, gray, Imgproc.COLOR_RGBA2GRAY)
-                PageQuality.photoSharpness(gray, page)
+                PageQuality.capturedSharpness(gray, page)
             } finally {
                 rgba.release(); gray.release(); bitmap.recycle()
             }
