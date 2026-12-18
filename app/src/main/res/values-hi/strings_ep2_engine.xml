@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Edit PDF round 2, engine: shaped edits, nested drawings, column fit, TalkBack -->
+    <plurals name="ep2_replace_unchangeable">
+        <item quantity="one">%1$d मिलान स्कैन की गई तस्वीर पर छिपा टेक्स्ट है, इसलिए उसे वैसा ही छोड़ा गया।</item>
+        <item quantity="other">%1$d मिलान स्कैन की गई तस्वीर पर छिपा टेक्स्ट हैं, इसलिए उन्हें वैसा ही छोड़ा गया।</item>
+    </plurals>
+</resources>

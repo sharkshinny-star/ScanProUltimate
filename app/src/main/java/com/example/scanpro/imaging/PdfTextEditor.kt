@@ -118,6 +118,12 @@ internal object PdfTextEditor {
         val charSpacing: Float = 0f,
         val wordSpacing: Float = 0f,
         val horizontalScaling: Float = 100f,
+        /**
+         * Words this app drew earlier as shapes (Tamil, Hindi, Arabic: see [Shaper]) with their invisible text over them
+         * (M1). Both are marked in the page's content ([SHAPED_TAG]), so they are edited and deleted as one line: the
+         * shapes and the invisible words go together. Its rows are one span, [text] holding a line break between them.
+         */
+        val shaped: Boolean = false,
     )
 
     /**
@@ -207,7 +213,18 @@ internal object PdfTextEditor {
     )
 
     /** The box of [edit]'s words as drawn, in display points from the shown page's top-left. */
-    data class Placed(val edit: Edit, val left: Float, val top: Float, val right: Float, val bottom: Float)
+    data class Placed(
+        val edit: Edit, val left: Float, val top: Float, val right: Float, val bottom: Float,
+        /** For words drawn as shapes: the number that marks them in the page's content ([SHAPED_TAG]), else 0. */
+        val mark: Int = 0
+    )
+
+    /**
+     * The marked-content tag around words drawn as shapes and around their invisible text (M1), with an /Id property
+     * that ties the two together. The shapes' property list also holds how they were drawn: /Size, /Colour, /Bold,
+     * /Italic and /X, /Y (the first row's start on its baseline, in the page's own coordinates). Never the words.
+     */
+    const val SHAPED_TAG = "ScanProShaped"
 
     /**
      * Draws scripts whose letters join and reorder (Hindi, Kannada, Malayalam, Tamil, Telugu, Arabic and others), which
@@ -260,6 +277,8 @@ internal object PdfTextEditor {
             val removal = HashMap<Int, MutableSet<Int>>()
             val opsOfEdit = HashMap<Edit, MutableSet<Int>>()
             val needsCover = HashSet<Edit>()
+            // Words drawn as shapes earlier that the edits replace or delete: their marked shapes and invisible text go (M1).
+            val dropMarks = HashSet<Int>()
             val chosen = ArrayList<Planned>()
             val additions = pageEdits.filter { it.isNew && it.text.isNotBlank() }
             // A line that is part of a paragraph edited as one block belongs to that edit, not to one of its own.
@@ -276,7 +295,8 @@ internal object PdfTextEditor {
                 val plan = Planned(edit, data, choice, analysis, joined)
                 chosen += plan
                 val ops = opsOfEdit.getOrPut(edit) { HashSet() }
-                for (glyph in plan.lines.flatMap { glyphsOf(analysis, it) }) {
+                plan.lines.mapNotNullTo(dropMarks) { it.shaped?.id }
+                for (glyph in plan.lines.filter { it.shaped == null }.flatMap { glyphsOf(analysis, it) }) {
                     val ref = glyph.ref
                     if (ref == null) { needsCover += edit; continue }
                     removal.getOrPut(ref.op) { HashSet() } += ref.glyph
@@ -303,6 +323,8 @@ internal object PdfTextEditor {
             for ((index, amount) in push) {
                 if (index in edited) continue
                 val data = analysis.spans[index]
+                // Words drawn as shapes can't be lowered with a text rise (their shapes are not text): left where they are.
+                if (data.shaped != null) continue
                 val m = data.positions.first().textMatrix
                 val up = hypot(m.shearX, m.scaleY)
                 val firstSize = data.positions.firstNotNullOfOrNull { analysis.glyphOf[it]?.ref }?.let { analysis.ops[it.op]?.fontSize } ?: 0f
@@ -317,7 +339,8 @@ internal object PdfTextEditor {
             }
             // Words the edits take off the page, for the tagged PDF's alternative texts that may repeat them (B16).
             val gone = chosen.flatMap { plan -> plan.lines.flatMap { words(it.span.text) } }.toSet() - words(chosen.joinToString(" ") { it.edit.text }).toSet()
-            val failed = if (removal.isEmpty() && rises.isEmpty()) emptySet() else rewrite(doc, page, removal, rises, analysis.ops, gone)
+            val failed = if (removal.isEmpty() && rises.isEmpty() && dropMarks.isEmpty()) emptySet()
+            else rewrite(doc, page, removal, rises, analysis.ops, gone, dropMarks)
             for ((edit, ops) in opsOfEdit) if (ops.any { it in failed }) needsCover += edit
             for ((index, ops) in opsOfPushed) if (ops.none { it in failed }) moved[pageIndex to index] = push.getValue(index)
             PDPageContentStream(doc, page, PDPageContentStream.AppendMode.APPEND, true, true).use { stream ->
@@ -326,7 +349,8 @@ internal object PdfTextEditor {
                     if (edit in needsCover) { plan.lines.forEach { cover(stream, it) }; covered++ }
                     val block = plan.block
                     if (choice == null || block == null) { applied++; continue }
-                    draw(stream, plan, block, push[data.span.index] ?: 0f)?.let { placed += placedOf(edit, it, analysis.shape) }
+                    val mark = if (choice.shaper != null) newMark() else 0
+                    draw(stream, plan, block, push[data.span.index] ?: 0f, mark)?.let { placed += placedOf(edit, it, analysis.shape, mark) }
                     applied++
                     if (choice.shaper != null) shaped++
                     if (choice.same) same++ else similar++
@@ -345,8 +369,9 @@ internal object PdfTextEditor {
                         ?: (rightEdge(analysis) - addition.x).coerceAtLeast(MIN_WRAP_WIDTH)
                     val spacing = Spacing(addition.letterSpacing, 0f, 1f)
                     val block = plan(addition, choice, box = wrapWidth ?: 0f, wrapWidth = wrapWidth, spacing = spacing)
-                    drawBlock(stream, block, addition, choice, addition.colour ?: near?.span?.colour ?: 0, ux, uy, vx, vy, ox, oy, spacing)
-                        ?.let { placed += placedOf(addition, it, analysis.shape) }
+                    val mark = if (choice.shaper != null) newMark() else 0
+                    drawBlock(stream, block, addition, choice, addition.colour ?: near?.span?.colour ?: 0, ux, uy, vx, vy, ox, oy, spacing, mark)
+                        ?.let { placed += placedOf(addition, it, analysis.shape, mark) }
                     applied++
                     if (choice.shaper != null) shaped++
                     if (choice.same) same++ else similar++
@@ -367,7 +392,7 @@ internal object PdfTextEditor {
         val along = unit(matrix.scaleX, matrix.shearY)
         val up = unit(matrix.shearX, matrix.scaleY)
         /** How long the old words were along their baseline: the place the new ones are aligned in. */
-        val old: Float = along?.let { (ux, uy) ->
+        val old: Float = if (data.shaped != null) shapedLength(data) else along?.let { (ux, uy) ->
             ((last.textMatrix.translateX - matrix.translateX) * ux + (last.textMatrix.translateY - matrix.translateY) * uy + last.widthDirAdj).coerceAtLeast(0f)
         } ?: 0f
         /** True when the line reads across the page as shown (not up the side or at an angle). */
@@ -397,7 +422,7 @@ internal object PdfTextEditor {
         val shape = analysis.shape
         /** The line's own spacing and scaling, with the letter spacing asked for on top (B3). */
         val spacing = Spacing(
-            data.span.charSpacing + edit.letterSpacing, data.span.wordSpacing, (data.span.horizontalScaling / 100f).coerceIn(0.05f, 10f),
+            data.span.charSpacing + edit.letterSpacing, data.span.wordSpacing, scaleOf(data.span.horizontalScaling),
             // The line's own kerning for the letters kept, when they are drawn in its own font (one line only, B5).
             kern = choice?.font?.takeIf { joined.isEmpty() && choice.shaper == null && it === data.positions.first().font }
                 ?.let { kernOf(data, edit.text, it) }
@@ -408,6 +433,23 @@ internal object PdfTextEditor {
         val drawn: Edit = fitted?.first ?: edit
         val block: Block? = fitted?.second
     }
+
+    /** How long words drawn as shapes earlier reach along their line (M1): their invisible text's extent. */
+    private fun shapedLength(data: SpanData): Float {
+        val m = data.positions.first().textMatrix
+        val (ux, uy) = unit(m.scaleX, m.shearY) ?: return 0f
+        var low = Float.MAX_VALUE
+        var high = -Float.MAX_VALUE
+        for (p in data.positions) {
+            val at = p.textMatrix.translateX * ux + p.textMatrix.translateY * uy
+            low = minOf(low, at)
+            high = maxOf(high, at + p.widthDirAdj)
+        }
+        return if (high > low) high - low else 0f
+    }
+
+    /** A line's horizontal scaling (Tz, per cent) as a factor. */
+    private fun scaleOf(horizontalScaling: Float): Float = (horizontalScaling / 100f).coerceIn(0.05f, 10f)
 
     /**
      * Where the next text to the right of [data] on its line starts, as a length along the line from its left end less
@@ -499,10 +541,10 @@ internal object PdfTextEditor {
     }
 
     /** [bounds] (min x, min y, max x, max y in the page's own coordinates) as a box on the shown page. */
-    private fun placedOf(edit: Edit, bounds: FloatArray, shape: PageShape): Placed {
+    private fun placedOf(edit: Edit, bounds: FloatArray, shape: PageShape, mark: Int = 0): Placed {
         val (ax, ay) = shape.toDisplay(bounds[0] - shape.x, bounds[1] - shape.y)
         val (bx, by) = shape.toDisplay(bounds[2] - shape.x, bounds[3] - shape.y)
-        return Placed(edit, minOf(ax, bx), minOf(ay, by), maxOf(ax, bx), maxOf(ay, by))
+        return Placed(edit, minOf(ax, bx), minOf(ay, by), maxOf(ax, bx), maxOf(ay, by), mark)
     }
 
     // ---- reading the page ---------------------------------------------------------------------------------------
@@ -523,8 +565,12 @@ internal object PdfTextEditor {
     private class SpanData(
         val span: Span, val positions: List<TextPosition>, val offsetX: Float, val offsetY: Float,
         /** The letter drawn for each character of [Span.text] (null where none is its own), or null when unknown. */
-        val chars: List<TextPosition?>? = null
+        val chars: List<TextPosition?>? = null,
+        /** For words this app drew as shapes earlier: their mark (M1). */
+        val shaped: ShapedMark? = null
     ) {
+        fun reindexed(index: Int) = SpanData(span.copy(index = index), positions, offsetX, offsetY, chars, shaped)
+
         /** True for a letter on this span's line and inside its extent: the span's own, or a copy drawn over it. */
         fun covers(glyph: Glyph): Boolean {
             val size = span.fontSize.coerceAtLeast(1f)
@@ -532,6 +578,30 @@ internal object PdfTextEditor {
             return abs(glyph.baseline - baseline) <= size * 0.35f &&
                 positions.any { abs(it.xDirAdj - glyph.x) < size * 0.25f }
         }
+    }
+
+    /**
+     * The [SHAPED_TAG] mark [id] around words drawn as shapes and their invisible text, and what its property list says
+     * of how they were drawn (null where it says nothing): [x], [y] is the first row's start on its baseline, in the
+     * page's own coordinates.
+     */
+    private class ShapedMark(
+        val id: Int, val size: Float?, val colour: Int?, val bold: Boolean, val italic: Boolean, val x: Float?, val y: Float?
+    ) {
+        companion object {
+            fun of(id: Int, properties: COSDictionary?): ShapedMark {
+                fun number(key: String) = (properties?.getDictionaryObject(COSName.getPDFName(key)) as? COSNumber)?.floatValue()?.takeIf { it.isFinite() }
+                fun flag(key: String) = properties?.getBoolean(COSName.getPDFName(key), false) == true
+                return ShapedMark(id, number("Size")?.takeIf { it > 0f }, number("Colour")?.toInt(), flag("Bold"), flag("Italic"), number("X"), number("Y"))
+            }
+        }
+    }
+
+    /** The [SHAPED_TAG] mark's id that a BDC instruction with [operands] opens, or 0 when it opens another. */
+    private fun shapedMark(operands: List<Any?>): Int {
+        if ((operands.getOrNull(0) as? COSName)?.name != SHAPED_TAG) return 0
+        val id = (operands.getOrNull(1) as? COSDictionary)?.getDictionaryObject(COSName.getPDFName("Id")) as? COSNumber
+        return id?.intValue() ?: 0
     }
 
     private class PageAnalysis(
@@ -551,7 +621,9 @@ internal object PdfTextEditor {
         reader.endLine()
         val page = doc.getPage(pageIndex)
         val shape = PageShape(page.cropBox.lowerLeftX, page.cropBox.lowerLeftY, page.cropBox.width, page.cropBox.height, ((page.rotation % 360) + 360) % 360)
-        return PageAnalysis(shape, buildSpans(pageIndex, reader.lines, reader.colours, reader.hidden, reader.spacing, shape), reader.glyphs, reader.glyphOf, reader.ops)
+        val marks = Marks(reader.marks, reader.markProperties)
+        val spans = mergeShaped(buildSpans(pageIndex, reader.lines, reader.colours, reader.hidden, reader.spacing, shape, marks))
+        return PageAnalysis(shape, spans, reader.glyphs, reader.glyphOf, reader.ops)
     }
 
     /**
@@ -574,6 +646,11 @@ internal object PdfTextEditor {
         val lines = ArrayList<List<Pair<TextPosition, Boolean>>>()
         private var line = ArrayList<Pair<TextPosition, Boolean>>()
         private var wordBreak = false
+        /** The [SHAPED_TAG] mark each letter was drawn inside (M1), and each mark's property list that says how. */
+        val marks = IdentityHashMap<TextPosition, Int>()
+        val markProperties = HashMap<Int, COSDictionary>()
+        /** The page's own marked content open now: a [SHAPED_TAG] mark's id, or 0 for any other. */
+        private val open = ArrayList<Int>()
 
         init {
             // Text extraction leaves the fill colour alone unless asked: without these every line read as black, so an
@@ -601,6 +678,15 @@ internal object PdfTextEditor {
                 if (operator.name in SHOW_TEXT) {
                     val state = graphicsState.textState
                     ops[opIndex] = OpState(state.font, state.fontSize, state.characterSpacing, state.wordSpacing, state.rise)
+                }
+                when (operator.name) {
+                    "BDC" -> {
+                        val id = shapedMark(operands)
+                        if (id != 0) (operands.getOrNull(1) as? COSDictionary)?.takeIf { it.containsKey(COSName.getPDFName("Size")) }?.let { markProperties[id] = it }
+                        open += id
+                    }
+                    "BMC" -> open += 0
+                    "EMC" -> if (open.isNotEmpty()) open.removeAt(open.lastIndex)
                 }
             }
             nested++
@@ -631,6 +717,7 @@ internal object PdfTextEditor {
         }
 
         override fun processTextPosition(text: TextPosition) {
+            if (depth == 0) open.lastOrNull { it != 0 }?.let { marks[text] = it }
             val glyph = Glyph(current, text.xDirAdj, text.yDirAdj)
             glyphs += glyph
             glyphOf[text] = glyph
@@ -700,7 +787,7 @@ internal object PdfTextEditor {
 
     private fun buildSpans(
         page: Int, lines: List<List<Pair<TextPosition, Boolean>>>, colours: Map<TextPosition, Int>, hidden: Set<TextPosition>,
-        spacing: Map<TextPosition, FloatArray>, shape: PageShape
+        spacing: Map<TextPosition, FloatArray>, shape: PageShape, marks: Marks = Marks(emptyMap(), emptyMap())
     ): List<SpanData> {
         val spans = ArrayList<SpanData>()
         for (line in lines) {
@@ -731,7 +818,7 @@ internal object PdfTextEditor {
                     if (unicode.length == 1) chars += run[k] else repeat(unicode.length) { chars += null }
                 }
                 val mapped = if (logical == trimmed && rebuilt.toString() == trimmed) chars else null
-                spans += makeSpan(page, spans.size, glyphs, logical, colours, hidden, spacing, shape, mapped)
+                spans += makeSpan(page, spans.size, glyphs, logical, colours, hidden, spacing, shape, mapped, marks)
                 run = ArrayList()
                 spaced.clear()
                 text.clear()
@@ -742,7 +829,7 @@ internal object PdfTextEditor {
                     val size = previous.fontSizeInPt.coerceAtLeast(1f)
                     val gap = position.xDirAdj - (previous.xDirAdj + previous.widthDirAdj)
                     val sameStyle = previous.font?.name == position.font?.name && abs(previous.fontSizeInPt - position.fontSizeInPt) < 0.5f &&
-                        (previous in hidden) == (position in hidden)
+                        (previous in hidden) == (position in hidden) && marks.of[previous] == marks.of[position]
                     val sameLine = abs(previous.yDirAdj - position.yDirAdj) < size * 0.3f
                     if (!sameStyle || !sameLine || gap > size * 2f || gap < -size) emit()
                 }
@@ -759,7 +846,7 @@ internal object PdfTextEditor {
 
     private fun makeSpan(
         page: Int, index: Int, run: List<TextPosition>, text: String, colours: Map<TextPosition, Int>, hidden: Set<TextPosition>,
-        spacing: Map<TextPosition, FloatArray>, shape: PageShape, chars: List<TextPosition?>? = null
+        spacing: Map<TextPosition, FloatArray>, shape: PageShape, chars: List<TextPosition?>? = null, marks: Marks = Marks(emptyMap(), emptyMap())
     ): SpanData {
         val first = run.first()
         val size = first.fontSizeInPt.takeIf { it > 0f } ?: (first.heightDir * 1.4f).coerceAtLeast(1f)
@@ -785,6 +872,9 @@ internal object PdfTextEditor {
                 ys += dy
             }
         }
+        // Words drawn as shapes earlier (M1): the invisible text over them stands for them, with the size, colour and
+        // weight the shapes were drawn with. Not hidden OCR text: they edit and delete like any other line.
+        val mark = marks.of[first]?.let { ShapedMark.of(it, marks.properties[it]) }
         val span = Span(
             page = page,
             index = index,
@@ -794,16 +884,57 @@ internal object PdfTextEditor {
             right = xs.max(),
             bottom = ys.max(),
             fontName = name,
-            fontSize = size,
-            bold = isBold(font),
-            italic = isItalic(font),
-            colour = colours[first] ?: 0,
-            invisible = run.all { it in hidden },
-            charSpacing = tc * perUnit,
-            wordSpacing = tw * perUnit,
-            horizontalScaling = tz
+            fontSize = mark?.size ?: size,
+            bold = mark?.bold ?: isBold(font),
+            italic = mark?.italic ?: isItalic(font),
+            colour = mark?.colour ?: colours[first] ?: 0,
+            invisible = mark == null && run.all { it in hidden },
+            charSpacing = if (mark != null) 0f else tc * perUnit,
+            wordSpacing = if (mark != null) 0f else tw * perUnit,
+            horizontalScaling = if (mark != null) 100f else tz,
+            shaped = mark != null
         )
-        return SpanData(span, run, shape.x, shape.y, chars)
+        return SpanData(span, run, shape.x, shape.y, if (mark != null) null else chars, mark)
+    }
+
+    /** Which [SHAPED_TAG] mark each letter is inside ([of]), and each mark's property list. */
+    private class Marks(val of: Map<TextPosition, Int>, val properties: Map<Int, COSDictionary>)
+
+    /**
+     * [spans] with the rows of each piece of words drawn as shapes ([SpanData.shaped]) made one span, where its first row
+     * was: its rows' words joined by line breaks (a space between pieces of one row), its box round them all. The
+     * spans are numbered again in order.
+     */
+    private fun mergeShaped(spans: List<SpanData>): List<SpanData> {
+        if (spans.none { it.shaped != null }) return spans
+        val groups = spans.filter { it.shaped != null }.groupBy { it.shaped!!.id }
+        val out = ArrayList<SpanData>(spans.size)
+        val done = HashSet<Int>()
+        for (data in spans) {
+            val mark = data.shaped
+            if (mark == null) { out += data.reindexed(out.size); continue }
+            if (!done.add(mark.id)) continue
+            val group = groups.getValue(mark.id).sortedWith(compareBy<SpanData> { it.span.top }.thenBy { it.span.left })
+            if (group.size == 1) { out += data.reindexed(out.size); continue }
+            val text = StringBuilder()
+            var rowTop = group.first().span.top
+            for ((i, piece) in group.withIndex()) {
+                if (i > 0) {
+                    val newRow = piece.span.top - rowTop > piece.span.fontSize.coerceAtLeast(1f) * 0.5f
+                    text.append(if (newRow) '\n' else ' ')
+                    if (newRow) rowTop = piece.span.top
+                }
+                text.append(piece.span.text)
+            }
+            val first = group.first()
+            val span = first.span.copy(
+                index = out.size, text = text.toString(),
+                left = group.minOf { it.span.left }, top = group.minOf { it.span.top },
+                right = group.maxOf { it.span.right }, bottom = group.maxOf { it.span.bottom }
+            )
+            out += SpanData(span, group.flatMap { it.positions }, first.offsetX, first.offsetY, null, mark)
+        }
+        return out
     }
 
     // ---- cutting the old letters out ----------------------------------------------------------------------------
@@ -817,7 +948,7 @@ internal object PdfTextEditor {
      */
     private fun rewrite(
         doc: PDDocument, page: PDPage, removal: Map<Int, Set<Int>>, rises: Map<Int, Map<Int, Float>>, ops: Map<Int, OpState>,
-        gone: Set<String> = emptySet()
+        gone: Set<String> = emptySet(), dropMarks: Set<Int> = emptySet()
     ): Set<Int> {
         // Marked content open at each instruction (BDC ... EMC: its property list, or null for BMC), and those around a
         // letter cut out: their /ActualText, /Alt and /E would still hold the old words (B16).
@@ -830,7 +961,21 @@ internal object PdfTextEditor {
         val operands = ArrayList<Any>()
         val failed = HashSet<Int>()
         var opIndex = -1
+        // Inside a [SHAPED_TAG] mark being dropped: how many marked contents deep (0 when not dropping).
+        var dropping = 0
         for (token in tokens) {
+            if (token is Operator && dropping > 0) {
+                opIndex++
+                when (token.name) { "BDC", "BMC" -> dropping++; "EMC" -> dropping-- }
+                operands.clear()
+                continue
+            }
+            if (token is Operator && token.name == "BDC" && dropMarks.isNotEmpty() && shapedMark(operands).let { it != 0 && it in dropMarks }) {
+                opIndex++
+                dropping = 1
+                operands.clear()
+                continue
+            }
             if (token is Operator) {
                 opIndex++
                 val remove = removal[opIndex]
@@ -859,7 +1004,7 @@ internal object PdfTextEditor {
         }
         out.addAll(operands)
         // Nothing could be cut: leave the page's content exactly as it was.
-        if (failed.containsAll(removal.keys + rises.keys)) return failed
+        if (dropMarks.isEmpty() && failed.containsAll(removal.keys + rises.keys)) return failed
         // Before the content is written: the property lists written into it are among those changed.
         if (cutInside.isNotEmpty()) runCatching { dropAlternatives(doc, page, cutInside, gone) }
         val stream = PDStream(doc)
@@ -1095,7 +1240,8 @@ internal object PdfTextEditor {
         page: PDPage, data: SpanData, edit: Edit, unicode: () -> PDFont?, shaper: Shaper?, carried: (Family, Boolean, Boolean) -> PDFont?
     ): FontChoice? {
         val text = edit.text
-        val original = data.positions.first().font
+        // Words drawn as shapes earlier have no font of their own: their invisible text's is a blank one (M1).
+        val original = if (data.shaped != null) null else data.positions.first().font
         if (shaper != null && needsShaping(text)) return chooseStandard(original, edit, unicode, shaper, carried)
         if (edit.family == Family.ORIGINAL && original != null) {
             if (edit.bold == data.span.bold && edit.italic == data.span.italic && canShow(original, text)) {
@@ -1163,7 +1309,7 @@ internal object PdfTextEditor {
     }
 
     /** Draws [plan]'s new words where the old ones were, [pushed] points lower when a line above made it move. */
-    private fun draw(stream: PDPageContentStream, plan: Planned, block: Block, pushed: Float): FloatArray? {
+    private fun draw(stream: PDPageContentStream, plan: Planned, block: Block, pushed: Float, markId: Int = 0): FloatArray? {
         val (ux, uy) = plan.along ?: return null
         val (vx, vy) = plan.up ?: return null
         val edit = plan.drawn
@@ -1171,11 +1317,15 @@ internal object PdfTextEditor {
         // A move asked for, from display points to the page's own directions.
         val (zeroX, zeroY) = plan.shape.toPage(0f, 0f)
         val (movedX, movedY) = plan.shape.toPage(edit.dx, edit.dy)
+        // Words drawn as shapes earlier start where their shapes did, as their mark says (M1).
+        val mark = plan.data.shaped
+        val startX = if (mark?.x != null && mark.y != null) mark.x else plan.data.offsetX + m.translateX
+        val startY = if (mark?.x != null && mark.y != null) mark.y else plan.data.offsetY + m.translateY
         return drawBlock(
             stream, block, edit, plan.choice!!, edit.colour ?: plan.data.span.colour, ux, uy, vx, vy,
-            plan.data.offsetX + m.translateX + (movedX - zeroX) - vx * pushed,
-            plan.data.offsetY + m.translateY + (movedY - zeroY) - vy * pushed,
-            plan.spacing
+            startX + (movedX - zeroX) - vx * pushed,
+            startY + (movedY - zeroY) - vy * pushed,
+            plan.spacing, markId
         )
     }
 
@@ -1205,8 +1355,9 @@ internal object PdfTextEditor {
      */
     fun paragraphOf(spans: List<Span>, index: Int): List<Int> {
         val start = spans.firstOrNull { it.index == index } ?: return emptyList()
-        if (start.invisible) return listOf(index)
-        fun alike(a: Span, b: Span) = !b.invisible && a.page == b.page && a.fontName == b.fontName && abs(a.fontSize - b.fontSize) < 0.1f &&
+        // Hidden OCR text, and words drawn as shapes (one span already, rows and all), stand alone.
+        if (start.invisible || start.shaped) return listOf(index)
+        fun alike(a: Span, b: Span) = !b.invisible && !b.shaped && a.page == b.page && a.fontName == b.fontName && abs(a.fontSize - b.fontSize) < 0.1f &&
             a.bold == b.bold && a.italic == b.italic && abs(a.left - b.left) <= maxOf(1.5f, a.fontSize * 0.15f)
         // The next line of the paragraph down (step 1) or up (-1) from [line], or null where it ends.
         fun next(line: Span, step: Int): Span? = spans.filter { other ->
@@ -1290,6 +1441,12 @@ internal object PdfTextEditor {
         }
         return out to count
     }
+
+    /**
+     * How many of the lines [found] by a search Replace all leaves as they are because they can't be changed: hidden OCR
+     * text over a scanned photo. An editor says so rather than leaving them out without a word (M1).
+     */
+    fun unchangeable(found: List<Span>): Int = found.count { it.invisible }
 
     /** Lines are never broken narrower than this (points): a sliver beside the page edge would give a word a line. */
     private const val MIN_WRAP_WIDTH = 60f
@@ -1491,7 +1648,7 @@ internal object PdfTextEditor {
      */
     private fun drawBlock(
         stream: PDPageContentStream, block: Block, edit: Edit, choice: FontChoice, rgb: Int,
-        ux: Float, uy: Float, vx: Float, vy: Float, ox: Float, oy: Float, spacing: Spacing
+        ux: Float, uy: Float, vx: Float, vy: Float, ox: Float, oy: Float, spacing: Spacing, markId: Int = 0
     ): FloatArray? {
         val size = block.size
         val full = edit.size.coerceIn(1f, 400f)
@@ -1528,6 +1685,14 @@ internal object PdfTextEditor {
             return row.text.split(' ').map { word -> (word to at).also { at += width("$word ") + row.gap } }
         }
         val markerStart = edit.indentLeft.coerceAtLeast(0f)
+        // Words drawn as shapes are marked, with how they were drawn, so a later session can edit or delete them (M1).
+        val marked = choice.shaper != null && markId != 0
+        if (marked) {
+            val first = rows.first()
+            val properties = "/Id $markId /Size ${pdfNumber(full)} /Colour ${rgb and 0xFFFFFF} /Bold ${edit.bold} /Italic ${edit.italic}" +
+                " /X ${pdfNumber(px(first.along, 0f, first.down))} /Y ${pdfNumber(py(first.along, 0f, first.down))}"
+            @Suppress("DEPRECATION") stream.appendRawCommands("/$SHAPED_TAG <<$properties>> BDC\n")
+        }
         stream.saveGraphicsState()
         for (row in rows) {
             val from = if (row.marker > 0 && edit.list != ListStyle.NONE) markerStart else row.along
@@ -1630,8 +1795,16 @@ internal object PdfTextEditor {
         if (edit.underline) for (row in rows) quad(row.along, row.along + row.width, block.raise - size * 0.14f, block.raise - size * 0.08f, row.down, fill = true)
         if (edit.strike) for (row in rows) quad(row.along, row.along + row.width, block.raise + size * 0.25f, block.raise + size * 0.31f, row.down, fill = true)
         stream.restoreGraphicsState()
+        @Suppress("DEPRECATION") if (marked) stream.appendRawCommands("EMC\n")
         return bounds
     }
+
+    /** [value] as a PDF number: plain decimals, never an exponent. */
+    private fun pdfNumber(value: Float): String =
+        if (!value.isFinite()) "0" else java.math.BigDecimal(value.toDouble()).setScale(3, java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString()
+
+    /** A new number to mark words drawn as shapes with ([SHAPED_TAG]). */
+    private fun newMark(): Int = kotlin.random.Random.nextInt(1, Int.MAX_VALUE)
 
     private fun unit(x: Float, y: Float): Pair<Float, Float>? {
         val length = hypot(x, y)

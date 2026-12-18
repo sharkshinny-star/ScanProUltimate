@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Edit PDF round 2, engine: shaped edits, nested drawings, column fit, TalkBack -->
+    <plurals name="ep2_replace_unchangeable">
+        <item quantity="one">%1$d సరిపోలిక స్కాన్ చేసిన చిత్రంపై దాగిన టెక్స్ట్, దాన్ని అలాగే వదిలేశాం.</item>
+        <item quantity="other">%1$d సరిపోలికలు స్కాన్ చేసిన చిత్రంపై దాగిన టెక్స్ట్, వాటిని అలాగే వదిలేశాం.</item>
+    </plurals>
+</resources>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Edit PDF round 2, engine: shaped edits, nested drawings, column fit, TalkBack -->
+    <plurals name="ep2_replace_unchangeable">
+        <item quantity="one">%1$d പൊരുത്തം സ്കാൻ ചെയ്ത ചിത്രത്തിനു മുകളിലെ മറഞ്ഞ ടെക്സ്റ്റ് ആണ്, അത് അതേപടി വിട്ടു.</item>
+        <item quantity="other">%1$d പൊരുത്തങ്ങൾ സ്കാൻ ചെയ്ത ചിത്രത്തിനു മുകളിലെ മറഞ്ഞ ടെക്സ്റ്റ് ആണ്, അവ അതേപടി വിട്ടു.</item>
+    </plurals>
+</resources>

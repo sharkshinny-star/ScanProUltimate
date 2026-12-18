@@ -672,6 +672,8 @@ class PdfTextEditorTest {
             assertTrue(after.contains("New note"))
             // Replace all leaves hidden lines alone too.
             assertEquals(0, PdfTextEditor.replaceAll(emptyList(), listOf(hidden), "2024", "2025", matchCase = true).second)
+            // ... and an editor can say how many it left (M1).
+            assertEquals(1, PdfTextEditor.unchangeable(listOf(hidden, shown)))
         }
     }
 

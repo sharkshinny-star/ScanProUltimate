@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Edit PDF round 2, engine: shaped edits, nested drawings, column fit, TalkBack -->
+    <plurals name="ep2_replace_unchangeable">
+        <item quantity="one">%1$d ಹೊಂದಾಣಿಕೆ ಸ್ಕ್ಯಾನ್ ಮಾಡಿದ ಚಿತ್ರದ ಮೇಲಿನ ಮರೆಯಾದ ಪಠ್ಯ, ಅದನ್ನು ಹಾಗೆಯೇ ಬಿಡಲಾಗಿದೆ.</item>
+        <item quantity="other">%1$d ಹೊಂದಾಣಿಕೆಗಳು ಸ್ಕ್ಯಾನ್ ಮಾಡಿದ ಚಿತ್ರದ ಮೇಲಿನ ಮರೆಯಾದ ಪಠ್ಯ, ಅವುಗಳನ್ನು ಹಾಗೆಯೇ ಬಿಡಲಾಗಿದೆ.</item>
+    </plurals>
+</resources>

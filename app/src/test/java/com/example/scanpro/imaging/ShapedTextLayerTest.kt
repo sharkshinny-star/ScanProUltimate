@@ -90,7 +90,7 @@ class ShapedTextLayerTest {
                 assertEquals(tamil.split(" ") + hindi.split(" "), got)
                 // The words are invisible text, not a second visible copy of the shapes.
                 val spans = PdfTextEditor.spans(saved, 0)
-                assertTrue(spans.isNotEmpty() && spans.all { it.invisible })
+                assertTrue(spans.isNotEmpty() && spans.all { it.shaped && !it.invisible })
                 assertFalse(PDFTextStripper().getText(saved).contains("Hello"))
             }
         }
@@ -101,7 +101,7 @@ class ShapedTextLayerTest {
             val outcome = run(doc, edit(doc, "Hello World", tamil))
             val placed = outcome.placed.single()
             reload(doc).use { saved ->
-                val spans = PdfTextEditor.spans(saved, 0).filter { it.invisible }
+                val spans = PdfTextEditor.spans(saved, 0).filter { it.shaped }
                 assertTrue(spans.isNotEmpty())
                 for (span in spans) {
                     assertTrue("${span.left} in ${placed.left}..${placed.right}", span.left >= placed.left - 1.5f && span.right <= placed.right + 1.5f)
@@ -177,7 +177,7 @@ class ShapedTextLayerTest {
             val placed = outcome.placed.single()
             reload(doc).use { saved ->
                 assertEquals(hindi.split(" "), scriptWords(saved))
-                val spans = PdfTextEditor.spans(saved, 0).filter { it.invisible }
+                val spans = PdfTextEditor.spans(saved, 0).filter { it.shaped }
                 assertTrue(spans.isNotEmpty())
                 for (span in spans) assertTrue("${span.left}..${span.right} vs ${placed.left}..${placed.right}", span.left >= placed.left - 2f && span.right <= placed.right + 2f)
             }
@@ -198,10 +198,112 @@ class ShapedTextLayerTest {
         PdfTextEditTool.save(context, Uri.fromFile(source), edits, out)
         PDDocument.load(out).use { saved ->
             assertEquals(tamil.split(" "), scriptWords(saved))
-            assertTrue(PdfTextEditor.spans(saved, 0).first { it.text.startsWith("வ") }.invisible)
+            assertTrue(PdfTextEditor.spans(saved, 0).first { it.text.startsWith("வ") }.shaped)
         }
         // And again from the original with other words: the old ones are gone.
         PdfTextEditTool.save(context, Uri.fromFile(source), edits.map { it.copy(text = hindi) }, out)
         PDDocument.load(out).use { saved -> assertEquals(hindi.split(" "), scriptWords(saved)) }
+    }
+
+    // ---- M1: a shaped edit is a line a later session can edit and delete ------------------------------------------
+
+    /** The page's content instructions, in order (names only). */
+    private fun operators(doc: PDDocument): List<String> =
+        com.tom_roush.pdfbox.pdfparser.PDFStreamParser(doc.getPage(0)).also { it.parse() }.tokens
+            .filterIsInstance<com.tom_roush.pdfbox.contentstream.operator.Operator>().map { it.name }
+
+    /** How many [PdfTextEditor.SHAPED_TAG] marks the page's content opens. */
+    private fun marks(doc: PDDocument): Int {
+        val tokens = com.tom_roush.pdfbox.pdfparser.PDFStreamParser(doc.getPage(0)).also { it.parse() }.tokens
+        return tokens.indices.count { i ->
+            (tokens[i] as? com.tom_roush.pdfbox.contentstream.operator.Operator)?.name == "BDC" &&
+                (tokens.getOrNull(i - 2) as? com.tom_roush.pdfbox.cos.COSName)?.name == PdfTextEditor.SHAPED_TAG
+        }
+    }
+
+    /** Saves [doc] (closing it) and opens the saved bytes: the next session's base. */
+    private fun nextSession(doc: PDDocument): PDDocument = reload(doc)
+
+    @Test fun aSavedTamilEditIsOneEditableLineInTheNextSession() {
+        val saved = nextSession(sample().also { doc -> run(doc, edit(doc, "Hello World", "$tamil\nஇரண்டாம் வரி")) })
+        saved.use { doc ->
+            val spans = PdfTextEditor.spans(doc, 0)
+            val shaped = spans.single { it.shaped }
+            assertFalse("not hidden OCR text", shaped.invisible)
+            // Both rows are one line to tap, in typed order, with the size and weight it was drawn at.
+            assertEquals("$tamil\nஇரண்டாம் வரி", shaped.text)
+            assertEquals(12f, shaped.fontSize, 0.01f)
+            assertEquals(listOf(shaped.index), PdfTextEditor.paragraphOf(spans, shaped.index))
+            assertEquals(2, marks(doc))
+        }
+    }
+
+    @Test fun editingASavedTamilEditAgainLeavesOnlyTheNewWords() {
+        val first = nextSession(sample().also { doc -> run(doc, edit(doc, "Hello World", tamil)) })
+        val before = first.use { doc ->
+            val shaped = PdfTextEditor.spans(doc, 0).single { it.shaped }
+            val fills = operators(doc).count { it == "f" }
+            val outcome = run(doc, PdfTextEditor.unchanged(shaped).copy(text = hindi))
+            assertEquals(1, outcome.applied)
+            assertEquals(0, outcome.covered)
+            assertEquals(0, outcome.skipped)
+            fills to nextSession(doc)
+        }
+        before.second.use { doc ->
+            // The new words only: no Tamil word is found, and each Hindi word once.
+            assertEquals(hindi.split(" "), scriptWords(doc))
+            val text = PDFTextStripper().getText(doc)
+            tamil.split(" ").forEach { assertFalse(it, text.contains(it)) }
+            assertTrue(text.contains("Total: 100"))
+            // The old shapes went with the old words: one mark for the new shapes, one for their words.
+            assertEquals(2, marks(doc))
+            assertEquals(before.first, operators(doc).count { it == "f" })
+            // And it is still one editable line in the session after.
+            val again = PdfTextEditor.spans(doc, 0).single { it.shaped }
+            assertEquals(hindi, again.text)
+        }
+    }
+
+    @Test fun deletingASavedTamilEditTakesTheShapesAndTheWordsAway() {
+        sample().use { base ->
+            val clean = operators(base).count { it == "f" }
+            val saved = nextSession(base.also { doc -> run(doc, edit(doc, "Hello World", tamil)) })
+            saved.use { doc ->
+                val shaped = PdfTextEditor.spans(doc, 0).single { it.shaped }
+                assertTrue(operators(doc).count { it == "f" } > clean)
+                val outcome = PdfTextEditor.apply(doc, listOf(PdfTextEditor.unchanged(shaped).copy(text = "")), shaper = blocks)
+                assertEquals(0, outcome.covered)
+                nextSession(doc).use { after ->
+                    assertEquals(emptyList<String>(), scriptWords(after))
+                    // The outlines are cut out, not covered: no fill is left, no mark, no box drawn over them.
+                    assertEquals(clean, operators(after).count { it == "f" })
+                    assertEquals(0, marks(after))
+                    assertEquals(listOf("Total: 100"), PdfTextEditor.spans(after, 0).map { it.text })
+                    val ops = operators(after)
+                    assertEquals(ops.count { it == "BDC" || it == "BMC" }, ops.count { it == "EMC" })
+                    assertEquals(ops.count { it == "q" }, ops.count { it == "Q" })
+                }
+            }
+        }
+    }
+
+    @Test fun aSavedTamilEditCanBeReplacedWithLatinWordsAndFoundByReplaceAll() {
+        nextSession(sample().also { doc -> run(doc, edit(doc, "Hello World", tamil)) }).use { doc ->
+            val shaped = PdfTextEditor.spans(doc, 0).single { it.shaped }
+            val (edits, count) = PdfTextEditor.replaceAll(emptyList(), listOf(shaped), tamil, "Hello World", matchCase = true)
+            assertEquals(1, count)
+            assertEquals(0, PdfTextEditor.unchangeable(listOf(shaped)))
+            PdfTextEditor.apply(doc, edits, shaper = blocks)
+            nextSession(doc).use { after ->
+                val text = PDFTextStripper().getText(after)
+                assertTrue(text, text.contains("World"))
+                assertFalse(text, text.contains("உலகம்"))
+                // Written as ordinary text where the shapes started, in the size they were drawn at.
+                val line = PdfTextEditor.spans(after, 0).first { "World" in it.text }
+                assertFalse(line.shaped || line.invisible)
+                assertEquals(shaped.left, line.left, 3f)
+                assertEquals(12f, line.fontSize, 0.5f)
+            }
+        }
     }
 }

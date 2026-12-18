@@ -564,8 +564,13 @@ internal fun EditPdfTextEditor(
                 val (next, count) = PdfTextEditor.replaceAll(changes.edits, lines, query, replacement, matchCase)
                 commit(next)
                 dropLostSelection()
-                val message = if (count == 0) resources.getString(R.string.tools_edit_no_matches, query)
-                else resources.getQuantityString(R.plurals.tools_edit_replaced, count, count)
+                // Matches that can't be changed (hidden OCR text over a photo) are said, not left out without a word (M1).
+                val left = PdfTextEditor.unchangeable(lines)
+                val message = listOfNotNull(
+                    if (count == 0 && left == 0) resources.getString(R.string.tools_edit_no_matches, query) else null,
+                    if (count > 0) resources.getQuantityString(R.plurals.tools_edit_replaced, count, count) else null,
+                    if (left > 0) resources.getQuantityString(R.plurals.ep2_replace_unchangeable, left, left) else null
+                ).joinToString(" ")
                 Toast.makeText(context, message, Toast.LENGTH_LONG).show()
             }
         },

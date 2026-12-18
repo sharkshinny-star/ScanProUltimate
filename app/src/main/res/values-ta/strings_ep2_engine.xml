@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Edit PDF round 2, engine: shaped edits, nested drawings, column fit, TalkBack -->
+    <plurals name="ep2_replace_unchangeable">
+        <item quantity="one">%1$d பொருத்தம் ஸ்கேன் செய்த படத்தின் மேல் உள்ள மறைந்த உரை, அது அப்படியே விடப்பட்டது.</item>
+        <item quantity="other">%1$d பொருத்தங்கள் ஸ்கேன் செய்த படத்தின் மேல் உள்ள மறைந்த உரை, அவை அப்படியே விடப்பட்டன.</item>
+    </plurals>
+</resources>

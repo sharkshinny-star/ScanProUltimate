@@ -1,6 +1,10 @@
 package com.example.scanpro.imaging
 
+import com.tom_roush.pdfbox.cos.COSArray
+import com.tom_roush.pdfbox.cos.COSName
+import com.tom_roush.pdfbox.cos.COSStream
 import com.tom_roush.pdfbox.pdmodel.PDDocument
+import com.tom_roush.pdfbox.pdmodel.PDPage
 
 /**
  * Searchable text for edits that were drawn as shapes (W1-B). Words in Tamil, Hindi, Arabic and the other scripts that
@@ -13,6 +17,10 @@ import com.tom_roush.pdfbox.pdmodel.PDDocument
  * The word boxes are estimates: rows come from the typed line breaks (and, for wrapped text, a greedy wrap at the
  * box's width), and a word's place in its row follows the shaper's widths, scaled so the widest row fills the box.
  * They are good enough for search, copy and highlight; they are not the exact glyph boxes.
+ *
+ * Each edit's invisible words are marked with the same [PdfTextEditor.SHAPED_TAG] mark as its shapes (M1), so a later
+ * session reads them as words drawn as shapes, not as hidden OCR text: tapping them edits them, and an edit or Delete
+ * takes the shapes and the words out together.
  */
 internal object ShapedTextLayer {
     /**
@@ -37,12 +45,34 @@ internal object ShapedTextLayer {
             val box = page.cropBox
             val (width, height) = PdfTextLayerMath.shownSize(box.width, box.height, rotation)
             if (!(width > 1f && height > 1f)) continue
-            val tokens = onPage.flatMap { tokensOf(it, shaper, width, height) }
-            if (tokens.isEmpty()) continue
             val whole = PdfImagePlacement(0f, 0f, width, height, width, height)
-            written += InvisiblePdfTextLayer.append(doc, page, whole, PdfPageText(tokens))
+            // One layer per edit, each inside its edit's mark.
+            for (one in onPage) {
+                val tokens = tokensOf(one, shaper, width, height)
+                if (tokens.isEmpty()) continue
+                val count = InvisiblePdfTextLayer.append(doc, page, whole, PdfPageText(tokens))
+                if (count > 0 && one.mark != 0) markLastStream(page, one.mark)
+                written += count
+            }
         }
         return written
+    }
+
+    /**
+     * Puts the page's last content stream (the layer just appended) inside a [PdfTextEditor.SHAPED_TAG] mark numbered
+     * [mark]. The stream starts with the Q that closes the page's earlier content, so the mark opens after it.
+     */
+    internal fun markLastStream(page: PDPage, mark: Int) {
+        val stream = when (val contents = page.cosObject.getDictionaryObject(COSName.CONTENTS)) {
+            is COSArray -> contents.getObject(contents.size() - 1) as? COSStream
+            is COSStream -> contents
+            else -> null
+        } ?: return
+        val body = stream.createInputStream().use { String(it.readBytes(), Charsets.ISO_8859_1) }
+        val open = "/${PdfTextEditor.SHAPED_TAG} <</Id $mark>> BDC\n"
+        val lead = Regex("^\\s*Q\\s").find(body)?.value.orEmpty()
+        val marked = lead + open + body.substring(lead.length) + "\nEMC\n"
+        stream.createOutputStream(COSName.FLATE_DECODE).use { it.write(marked.toByteArray(Charsets.ISO_8859_1)) }
     }
 
     /** One token per word of [placed]'s edit, each with its box as fractions of the shown page. */

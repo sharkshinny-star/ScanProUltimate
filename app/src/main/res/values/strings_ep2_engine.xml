@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Edit PDF round 2, engine: shaped edits, nested drawings, column fit, TalkBack -->
+    <plurals name="ep2_replace_unchangeable">
+        <item quantity="one">%1$d match is hidden scanned text over a photo and was left as it is.</item>
+        <item quantity="other">%1$d matches are hidden scanned text over a photo and were left as they are.</item>
+    </plurals>
+</resources>
