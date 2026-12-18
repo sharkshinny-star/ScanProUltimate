@@ -1,6 +1,7 @@
 package com.example.scanpro.feature.tools.image
 
 import com.example.scanpro.feature.tools.edit.AnnotatePageImages
+import com.example.scanpro.feature.tools.toolActionLabel
 import com.example.scanpro.feature.tools.edit.ToolDemoHelpButton
 import com.example.scanpro.feature.tools.pages.actions
 import android.graphics.Bitmap
@@ -9,7 +10,17 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Slider
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -90,6 +101,32 @@ private fun parseChoices(saved: String): Map<Int, Boolean> = saved.split(';').ma
     page.toIntOrNull()?.let { it to (on == "1") }
 }.toMap()
 
+/** The angle maths of the detail view, pure so it can be tested. */
+internal object StraightenMath {
+    const val STEP = 0.5f
+
+    /** [angle] nudged by [delta] degrees, kept to one decimal and inside the engine's limit (±15°). */
+    fun nudge(angle: Float, delta: Float): Float = clamp(Math.round((angle + delta) * 10f) / 10f)
+
+    fun clamp(angle: Float): Float = angle.coerceIn(-PdfStraightenTools.MAX_ANGLE, PdfStraightenTools.MAX_ANGLE)
+
+    /** A slider value as an angle: one decimal, inside the limit. */
+    fun fromSlider(value: Float): Float = clamp(Math.round(value * 10f) / 10f)
+
+    /** "All" turns on every page that can be turned (a page with text only when [includeText]); "none" turns every page off. */
+    fun choicesFor(rows: List<PageSkew>, on: Boolean, includeText: Boolean = false): Map<Int, Boolean> =
+        rows.associate { it.page to (on && ((!it.hasText && it.angle != null && abs(it.angle) >= 0.01f) || (includeText && it.hasText))) }
+
+    fun parseAngles(saved: String): Map<Int, Float> = saved.split(';').mapNotNull { part ->
+        val bits = part.split(':').takeIf { it.size == 2 } ?: return@mapNotNull null
+        val page = bits[0].toIntOrNull() ?: return@mapNotNull null
+        val angle = bits[1].toFloatOrNull() ?: return@mapNotNull null
+        page to angle
+    }.toMap()
+
+    fun encodeAngles(angles: Map<Int, Float>): String = angles.entries.joinToString(";") { "${it.key}:${it.value}" }
+}
+
 private fun encodeChoices(choices: Map<Int, Boolean>) = choices.entries.joinToString(";") { "${it.key}:${if (it.value) 1 else 0}" }
 
 /**
@@ -120,9 +157,14 @@ internal fun StraightenPagesEditor(
     var pageCount by remember(uri) { mutableIntStateOf(-1) }
     var auto by rememberSaveable(uri) { mutableStateOf(true) }
     var choices by rememberSaveable(uri) { mutableStateOf("") }
+    // Angles the person set by hand in the detail view, "page:angle" pairs; the measured angle applies to the rest.
+    var overrides by rememberSaveable(uri) { mutableStateOf("") }
+    // The page open in the large before/after view, -1 when none.
+    var detail by rememberSaveable(uri) { mutableIntStateOf(-1) }
+    val scope = rememberCoroutineScope()
     // Back or Close after changing the page choices asks first (E07); with the defaults untouched it just closes.
     var askDiscard by rememberSaveable(uri) { mutableStateOf(false) }
-    val close: () -> Unit = { if (choices.isNotEmpty() || !auto) askDiscard = true else onDismiss() }
+    val close: () -> Unit = { if (choices.isNotEmpty() || overrides.isNotEmpty() || !auto) askDiscard = true else onDismiss() }
 
     LaunchedEffect(uri, pageImages) {
         val renderer = pageImages ?: return@LaunchedEffect
@@ -152,8 +194,14 @@ internal fun StraightenPagesEditor(
     }
 
     val chosenMap = parseChoices(choices)
+    val angleMap = StraightenMath.parseAngles(overrides)
+    /** The angle a page would be turned by: the hand-set one, else the measured one. */
+    fun angleOf(skew: PageSkew): Float? = angleMap[skew.page] ?: skew.angle
     fun isOn(skew: PageSkew): Boolean {
-        if (skew.hasText || skew.angle == null || abs(skew.angle) < 0.01f) return false
+        val angle = angleOf(skew)
+        // A page with real text is skipped unless the person chose "Straighten anyway".
+        if (skew.hasText) return chosenMap[skew.page] == true && angle != null && abs(angle) >= 0.01f
+        if (angle == null || abs(angle) < 0.01f) return false
         return chosenMap[skew.page] ?: (auto && PdfStraightenTools.straightenByDefault(skew))
     }
     val chosen = rows.filter { isOn(it.skew) }
@@ -173,13 +221,13 @@ internal fun StraightenPagesEditor(
                     Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp) {
                         Column(Modifier.navigationBarsPadding()) {
                             Button(
-                                onClick = { onConfirm(chosen.associate { it.skew.page to it.skew.angle!! }) },
+                                onClick = { onConfirm(chosen.associate { it.skew.page to angleOf(it.skew)!! }) },
                                 enabled = chosen.isNotEmpty(),
                                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).heightIn(min = 52.dp).testTag("straighten_save")
                             ) {
                                 Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(20.dp))
                                 Spacer(Modifier.width(8.dp))
-                                Text(stringResource(R.string.straighten_save, chosen.size), fontWeight = FontWeight.SemiBold)
+                                Text(toolActionLabel("straighten", chosen.size), fontWeight = FontWeight.SemiBold)
                             }
                         }
                     }
@@ -210,6 +258,16 @@ internal fun StraightenPagesEditor(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
                     )
+                    if (rows.isNotEmpty()) {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TextButton(onClick = { choices = encodeChoices(StraightenMath.choicesFor(rows.map { it.skew }, true)) }, modifier = Modifier.heightIn(min = 48.dp).testTag("straighten_all")) {
+                                Text(stringResource(R.string.r7_st_all), maxLines = 2)
+                            }
+                            TextButton(onClick = { choices = encodeChoices(StraightenMath.choicesFor(rows.map { it.skew }, false)) }, modifier = Modifier.heightIn(min = 48.dp).testTag("straighten_none")) {
+                                Text(stringResource(R.string.r7_st_none), maxLines = 2)
+                            }
+                        }
+                    }
                     val measuring = pageCount < 0 || rows.size < pageCount
                     if (measuring && !failed) {
                         Text(
@@ -232,13 +290,39 @@ internal fun StraightenPagesEditor(
                     } else {
                         LazyColumn(Modifier.weight(1f).fillMaxWidth().testTag("straighten_list")) {
                             items(rows, key = { it.skew.page }) { row ->
-                                StraightenPageRow(row, isOn(row.skew), pageImages) { on ->
+                                StraightenPageRow(row, isOn(row.skew), angleOf(row.skew), pageImages, onOpen = { detail = row.skew.page }) { on ->
                                     choices = encodeChoices(chosenMap + (row.skew.page to on))
                                 }
                             }
                         }
                     }
                 }
+            }
+            rows.firstOrNull { it.skew.page == detail }?.let { row ->
+                val skew = row.skew
+                StraightenDetail(
+                    page = skew.page,
+                    images = pageImages,
+                    angle = angleOf(skew) ?: 0f,
+                    measured = skew.angle,
+                    hasText = skew.hasText,
+                    textOn = chosenMap[skew.page] == true,
+                    onAngle = { value ->
+                        overrides = StraightenMath.encodeAngles(angleMap + (skew.page to value))
+                        choices = encodeChoices(chosenMap + (skew.page to (abs(value) >= 0.01f)))
+                    },
+                    onStraightenAnyway = {
+                        // Measures the page now (a page with text was skipped), then turns it on at that angle.
+                        scope.launch {
+                            val bitmap = pageImages?.let { runCatching { it.render(skew.page, PdfStraightenTools.MEASURE_WIDTH) }.getOrNull() }
+                            val found = bitmap?.let { b -> withContext(Dispatchers.Default) { runCatching { PdfStraightenTools.estimateSkew(b) }.getOrNull() } } ?: 0f
+                            overrides = StraightenMath.encodeAngles(angleMap + (skew.page to found))
+                            choices = encodeChoices(chosenMap + (skew.page to true))
+                        }
+                    },
+                    onUseText = { choices = encodeChoices(chosenMap + (skew.page to false)) },
+                    onClose = { detail = -1 }
+                )
             }
             if (askDiscard) {
                 AlertDialog(
@@ -255,14 +339,13 @@ internal fun StraightenPagesEditor(
 
 /** One page: a small picture (shown turned straight when chosen), its number and tilt, and its switch. */
 @Composable
-private fun StraightenPageRow(row: StraightenRow, on: Boolean, images: AnnotatePageImages?, onChange: (Boolean) -> Unit) {
+private fun StraightenPageRow(row: StraightenRow, on: Boolean, angle: Float?, images: AnnotatePageImages?, onOpen: () -> Unit, onChange: (Boolean) -> Unit) {
     val skew = row.skew
-    val angle = skew.angle
     val canChoose = !skew.hasText && angle != null && abs(angle) >= 0.01f
     // Drawn while the row is on screen; the session keeps the latest ones in its own bounded cache. A page with vector
     // text has no picture, as before.
     val thumbnail by produceState<Bitmap?>(null, images, skew.page, skew.hasText) {
-        if (images == null || skew.hasText) return@produceState
+        if (images == null) return@produceState
         value = try {
             images.render(skew.page, THUMBNAIL_WIDTH)
         } catch (cancelled: CancellationException) {
@@ -274,8 +357,8 @@ private fun StraightenPageRow(row: StraightenRow, on: Boolean, images: AnnotateP
     Row(
         Modifier
             .fillMaxWidth()
-            .requiredHeight(80.dp)
-            .clickable(enabled = canChoose) { onChange(!on) }
+            .heightIn(min = 80.dp)
+            .clickable(onClick = onOpen)
             .padding(horizontal = 16.dp)
             .testTag("straighten_row_${skew.page}"),
         verticalAlignment = Alignment.CenterVertically
@@ -298,17 +381,104 @@ private fun StraightenPageRow(row: StraightenRow, on: Boolean, images: AnnotateP
             Text(stringResource(R.string.straighten_page, skew.page + 1), style = MaterialTheme.typography.titleSmall, maxLines = 1)
             Text(
                 when {
-                    skew.hasText -> stringResource(R.string.straighten_has_text)
+                    skew.hasText -> stringResource(if (on) R.string.r7_st_text_forced else R.string.r7_st_text_skipped)
                     angle == null -> stringResource(R.string.straighten_unmeasured)
                     abs(angle) < 0.05f -> stringResource(R.string.straighten_straight)
                     else -> stringResource(R.string.straighten_tilt, String.format(LocalConfiguration.current.locales[0], "%.1f", angle))
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
+                maxLines = 3,
                 overflow = TextOverflow.Ellipsis
             )
         }
-        Switch(checked = on, onCheckedChange = onChange, enabled = canChoose)
+        Switch(checked = on, onCheckedChange = onChange, enabled = canChoose || (skew.hasText && on))
+    }
+}
+
+/**
+ * The large before/after view of one page (T6): the page as scanned beside the page turned by [angle], a slider and
+ * ±0.5° buttons to set the angle by hand, and "Use the measured angle". A page with text says why it was skipped and
+ * offers "Straighten anyway". The view scrolls, so it stays usable at 200 % text on a small phone.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun StraightenDetail(
+    page: Int,
+    images: AnnotatePageImages?,
+    angle: Float,
+    measured: Float?,
+    hasText: Boolean,
+    textOn: Boolean,
+    onAngle: (Float) -> Unit,
+    onStraightenAnyway: () -> Unit,
+    onUseText: () -> Unit,
+    onClose: () -> Unit
+) {
+    val picture by produceState<Bitmap?>(null, images, page) {
+        value = if (images == null) null else try { images.render(page, 600) } catch (cancelled: CancellationException) { throw cancelled } catch (_: Throwable) { null }
+    }
+    val locale = LocalConfiguration.current.locales[0]
+    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        Surface(Modifier.fillMaxSize().testTag("straighten_detail"), color = MaterialTheme.colorScheme.background) {
+            Column(Modifier.fillMaxSize().navigationBarsPadding()) {
+                Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = onClose) { Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_close)) }
+                    Text(stringResource(R.string.straighten_page, page + 1), style = MaterialTheme.typography.titleLarge, maxLines = 1, modifier = Modifier.weight(1f))
+                }
+                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        listOf(0f to R.string.r7_st_before, angle to R.string.r7_st_after).forEachIndexed { i, (turn, label) ->
+                            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                                Box(Modifier.fillMaxWidth().requiredHeight(220.dp).clipToBounds().background(Color.White), contentAlignment = Alignment.Center) {
+                                    picture?.let { bmp ->
+                                        Image(
+                                            bmp.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Fit,
+                                            modifier = Modifier.fillMaxSize().rotate(if (i == 1) -turn else 0f)
+                                        )
+                                    }
+                                }
+                                Text(stringResource(label), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 4.dp))
+                            }
+                        }
+                    }
+                    if (hasText && !textOn) {
+                        Text(stringResource(R.string.r7_st_text_why), style = MaterialTheme.typography.bodyMedium)
+                        Button(onClick = onStraightenAnyway, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("straighten_anyway")) {
+                            Text(stringResource(R.string.r7_st_anyway), maxLines = 2)
+                        }
+                    } else {
+                        Text(
+                            stringResource(R.string.r7_st_angle, String.format(locale, "%.1f", angle)),
+                            style = MaterialTheme.typography.titleMedium, modifier = Modifier.testTag("straighten_angle")
+                        )
+                        Slider(
+                            value = angle, onValueChange = { onAngle(StraightenMath.fromSlider(it)) },
+                            valueRange = -PdfStraightenTools.MAX_ANGLE..PdfStraightenTools.MAX_ANGLE,
+                            modifier = Modifier.fillMaxWidth().testTag("straighten_slider")
+                        )
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            OutlinedButton(onClick = { onAngle(StraightenMath.nudge(angle, -StraightenMath.STEP)) }, modifier = Modifier.heightIn(min = 48.dp).testTag("straighten_minus")) {
+                                Text(stringResource(R.string.r7_st_minus), maxLines = 1)
+                            }
+                            OutlinedButton(onClick = { onAngle(StraightenMath.nudge(angle, StraightenMath.STEP)) }, modifier = Modifier.heightIn(min = 48.dp).testTag("straighten_plus")) {
+                                Text(stringResource(R.string.r7_st_plus), maxLines = 1)
+                            }
+                            if (measured != null) {
+                                TextButton(onClick = { onAngle(measured) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                                    Text(stringResource(R.string.r7_st_measured, String.format(locale, "%.1f", measured)), maxLines = 2)
+                                }
+                            }
+                        }
+                        if (hasText) {
+                            TextButton(onClick = onUseText, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.r7_st_keep_text), maxLines = 2) }
+                        }
+                    }
+                }
+                Button(onClick = onClose, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).heightIn(min = 52.dp)) {
+                    Text(stringResource(R.string.common_done), maxLines = 1)
+                }
+            }
+        }
     }
 }

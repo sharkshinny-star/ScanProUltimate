@@ -23,6 +23,10 @@ import com.tom_roush.pdfbox.pdmodel.PDPageContentStream
 import com.tom_roush.pdfbox.pdmodel.common.PDRectangle
 import com.tom_roush.pdfbox.pdmodel.font.PDType1Font
 import java.io.File
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.isToggleable
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -90,7 +94,7 @@ class StraightenPagesEditorTest {
         rule.waitForIdle()
         save("straighten_pages")
 
-        rule.onNodeWithText("Has text, already straight").assertExists()
+        rule.onNodeWithText("Skipped: it has real text", substring = true).assertExists()
         rule.onNodeWithText("Tilted 3.0°").assertExists()
         assertEquals(1, rule.onAllNodesWithText("Tilted 0.", substring = true).fetchSemanticsNodes().size + rule.onAllNodesWithText("Straight").fetchSemanticsNodes().size)
 
@@ -105,19 +109,18 @@ class StraightenPagesEditorTest {
         assertTrue("button on screen: $button", button.bottom <= 891f && button.height in 40f..60f)
 
         // The rule chooses only the 3° page; Save hands back its angle.
-        rule.onNodeWithText("Straighten (1)").performClick()
+        rule.onNodeWithText("Straighten 1 page").performClick()
         assertEquals(setOf(1), saved!!.keys)
         assertEquals(3f, saved!![1]!!, 0.3f)
 
         // Choosing the 0.1° page by hand adds it; the text page cannot be chosen.
-        rule.onNodeWithTag("straighten_row_2").performClick()
-        rule.onNodeWithTag("straighten_row_0").performClick()
-        rule.onNodeWithText("Straighten (2)").performClick()
+        rule.onAllNodes(isToggleable().and(hasAnyAncestor(hasTestTag("straighten_row_2"))))[0].performClick()
+        rule.onNodeWithText("Straighten 2 pages").performClick()
         assertEquals(setOf(1, 2), saved!!.keys)
 
         // Turning the rule off clears the choices.
         rule.onNodeWithTag("straighten_auto").performClick()
-        rule.onNodeWithText("Straighten (0)").assertExists()
+        rule.onNodeWithTag("straighten_save").assertTextContains("Straighten pages")
     }
 
     /** E07: Close after changing the choices asks first; with the defaults untouched it just closes. */
@@ -127,7 +130,7 @@ class StraightenPagesEditorTest {
         rule.setContent { MaterialTheme { StraightenPagesEditor(uri, onDismiss = { dismissed++ }, onConfirm = {}, images = pictures) } }
         rule.waitUntil(60_000) { runCatching { rule.onNodeWithTag("straighten_row_2").fetchSemanticsNode() }.isSuccess }
         rule.waitForIdle()
-        rule.onNodeWithTag("straighten_row_2").performClick()
+        rule.onAllNodes(isToggleable().and(hasAnyAncestor(hasTestTag("straighten_row_2"))))[0].performClick()
         rule.onNodeWithContentDescription("Close").performClick()
         rule.onNodeWithText("Discard your page choices?").assertExists()
         assertEquals(0, dismissed)

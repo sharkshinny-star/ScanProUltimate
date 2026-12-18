@@ -76,13 +76,15 @@ class BookmarksEditorPageTest {
         rule.onNodeWithText("Save bookmarks").assertIsNotEnabled()
 
         rule.onNodeWithText("Background").performClick()
+        // R7: the tools carry visible words, and each is at least 48 dp high.
         for (label in listOf("Edit bookmark", "Move up", "Move down", "Move out one level", "Nest under the bookmark above", "Delete bookmark")) {
             val icon = rule.onNodeWithContentDescription(label)
             icon.assertOnScreen()
             val (w, h) = icon.sizeDp()
-            assertEquals(label, 48f, w, 0.6f)
-            assertEquals(label, 48f, h, 0.6f)
+            assertTrue("$label width $w", w >= 48f)
+            assertTrue("$label height $h", h >= 47.5f && h <= 60f)
         }
+        listOf("Edit", "Up", "Down", "Out", "Nest", "Delete").forEach { rule.onNodeWithText(it).assertOnScreen() }
         // Background is the only child of Introduction: it can come out a level but not move down.
         rule.onNodeWithContentDescription("Move down").assertIsNotEnabled()
         rule.onNodeWithContentDescription("Move out one level").performClick()
@@ -132,13 +134,13 @@ class BookmarksEditorPageTest {
     }
 
     @Test
-    fun theEditFieldsStayOneLineHighWhenFocused() {
+    fun theEditFieldsChooseThePageOnAStripNotByTyping() {
         var title by mutableStateOf("Background")
-        var page by mutableStateOf("2")
+        var page by mutableStateOf(2)
         rule.setContent {
             MaterialTheme {
                 androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.requiredWidth(320.dp)) {
-                    BookmarkEditFields(title, { title = it }, page, { page = it }, pageOk = page.toIntOrNull() in 1..4, pageCount = 4)
+                    BookmarkEditFields(title, { title = it }, page, 4, null, { page = it }, thisPage = 3)
                 }
             }
         }
@@ -146,17 +148,14 @@ class BookmarksEditorPageTest {
         field.performClick()
         rule.waitForIdle()
         field.assertIsFocused()
-        // The focused field opens a small text-handle window; the field itself is in the first one.
         field.assertOnScreen(firstWindow = true)
         assertTrue("title field height ${field.sizeDp().second}", field.sizeDp().second in 48f..72f)
         field.performTextReplacement("Background notes")
         assertEquals("Background notes", title)
-        val pageField = rule.onNode(hasSetTextAction() and hasText("2"))
-        pageField.performClick()
-        rule.waitForIdle()
-        pageField.assertIsFocused()
-        assertTrue("page field height ${pageField.sizeDp().second}", pageField.sizeDp().second in 48f..72f)
-        pageField.performTextReplacement("9")
-        rule.onNodeWithText("Enter a page from 1 to 4.").assertOnScreen(firstWindow = true)
+        // The page is shown as words, with the shortcut back to the bookmark's own page, and there is no typed page field.
+        rule.onNodeWithText("Goes to page 2 of 4").assertOnScreen(firstWindow = true)
+        rule.onNodeWithText("This page (3)").performClick()
+        assertEquals(3, page)
+        assertEquals(1, rule.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().size)
     }
 }

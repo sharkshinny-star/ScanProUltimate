@@ -159,6 +159,8 @@ class BookmarksEditorViewModel @Inject constructor(
     fun indent() = edit { list, sel -> PdfBookmarkTools.indent(list, sel) to sel }
     fun outdent() = edit { list, sel -> PdfBookmarkTools.outdent(list, sel) to sel }
     fun delete() = edit { list, sel -> PdfBookmarkTools.delete(list, sel) to -1 }
+    /** A drag of the row at [index]: [rows] places up (negative) or down, then [indentSteps] levels deeper (negative: out). */
+    fun drag(index: Int, rows: Int, indentSteps: Int) = edit { list, _ -> BookmarkDrag.apply(list, index, rows, indentSteps) }
 
     fun suggestHeadings() {
         val uri = _state.value.uri ?: return

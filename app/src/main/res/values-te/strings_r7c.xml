@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="r7_bm_drag">క్రమం మార్చడానికి లేదా లోపలికి చేర్చడానికి లాగండి</string>
+    <string name="r7_bm_act_edit">సవరించు</string>
+    <string name="r7_bm_act_up">పైకి</string>
+    <string name="r7_bm_act_down">కిందికి</string>
+    <string name="r7_bm_act_out">బయటకు</string>
+    <string name="r7_bm_act_nest">లోపలికి</string>
+    <string name="r7_bm_act_delete">తొలగించు</string>
+    <string name="r7_bm_goes_to">%2$d పేజీలలో %1$d వ పేజీకి వెళ్తుంది</string>
+    <string name="r7_bm_choose_page">ఇది వెళ్లాల్సిన పేజీని ఎంచుకోండి</string>
+    <string name="r7_bm_this_page">ఈ పేజీ (%1$d)</string>
+    <string name="r7_st_all">అన్నింటినీ సరిచేయి</string>
+    <string name="r7_st_none">ఏదీ వద్దు</string>
+    <string name="r7_st_text_skipped">దాటవేయబడింది: దీనిలో నిజమైన టెక్స్ట్ ఉంది, కాబట్టి ఇది ఇప్పటికే సరిగ్గా ఉంది. ఎంపికల కోసం తాకండి.</string>
+    <string name="r7_st_text_forced">అయినా సరిచేయబడుతుంది. మార్చడానికి తాకండి.</string>
+    <string name="r7_st_before">ముందు</string>
+    <string name="r7_st_after">తర్వాత</string>
+    <string name="r7_st_text_why">ఈ పేజీలో నిజమైన టెక్స్ట్ ఉంది, కాబట్టి ఇది వంగి లేదు మరియు దాటవేయబడింది. మొత్తం పేజీ వంకరగా స్కాన్ అయితే అయినా సరిచేయండి.</string>
+    <string name="r7_st_anyway">అయినా సరిచేయి</string>
+    <string name="r7_st_angle">కోణం: %1$s°</string>
+    <string name="r7_st_minus">−0.5°</string>
+    <string name="r7_st_plus">+0.5°</string>
+    <string name="r7_st_measured">కొలిచిన కోణం వాడండి (%1$s°)</string>
+    <string name="r7_st_keep_text">ఈ పేజీని మళ్లీ దాటవేయి</string>
+    <string name="r7_ocr_preview_title">మొదటి పేజీ, చదివినట్లు</string>
+    <string name="r7_ocr_preview_cd">మొదటి పేజీ, %1$d పదాలు పెట్టెల్లో</string>
+    <string name="r7_ocr_copied">కాపీ చేయబడింది: %1$s</string>
+    <string name="r7_ocr_reading">మొదటి పేజీని చదువుతోంది…</string>
+    <string name="r7_ocr_none_found">మొదటి పేజీలో పదాలు కనుగొనబడలేదు.</string>
+    <string name="r7_ocr_tap_hint">పదాన్ని కాపీ చేయడానికి దానిపై తాకండి. మొత్తం వరుసను కాపీ చేయడానికి నొక్కి ఉంచండి.</string>
+    <string name="r7_ocr_eg_devanagari">హిందీ, మరాఠీ, నేపాలీ…</string>
+    <string name="r7_ocr_eg_chinese">చైనీస్, సరళీకృత మరియు సంప్రదాయ</string>
+    <string name="r7_ocr_eg_japanese">జపనీస్</string>
+    <string name="r7_ocr_eg_korean">కొరియన్</string>
+    <string name="r7_ximg_skip_tiny">చాలా చిన్న చిత్రాలను దాటవేయి (లోగోలు, గీతలు)</string>
+    <string name="r7_pdfa_fact_fonts">పొందుపరచాల్సిన ఫాంట్‌లు</string>
+    <string name="r7_pdfa_fact_pictures">చిత్రాలుగా మారే పేజీలు</string>
+    <string name="r7_pdfa_fact_size">అంచనా పరిమాణం</string>
+    <string name="r7_pdfa_size_value">సుమారు %1$s</string>
+    <plurals name="r7_act_rotate">
+        <item quantity="one">%1$d పేజీని తిప్పండి</item>
+        <item quantity="other">%1$d పేజీలను తిప్పండి</item>
+    </plurals>
+    <plurals name="r7_act_extract">
+        <item quantity="one">%1$d పేజీని సంగ్రహించండి</item>
+        <item quantity="other">%1$d పేజీలను సంగ్రహించండి</item>
+    </plurals>
+    <plurals name="r7_act_ocr">
+        <item quantity="one">%1$d పేజీని శోధించదగినదిగా చేయండి</item>
+        <item quantity="other">%1$d పేజీలను శోధించదగినవిగా చేయండి</item>
+    </plurals>
+    <plurals name="r7_act_straighten">
+        <item quantity="one">%1$d పేజీని సరిచేయండి</item>
+        <item quantity="other">%1$d పేజీలను సరిచేయండి</item>
+    </plurals>
+    <plurals name="r7_act_ximg">
+        <item quantity="one">%1$d చిత్రాన్ని సంగ్రహించండి</item>
+        <item quantity="other">%1$d చిత్రాలను సంగ్రహించండి</item>
+    </plurals>
+</resources>

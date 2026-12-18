@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="r7_bm_drag">क्रम बदलने या अंदर करने के लिए खींचें</string>
+    <string name="r7_bm_act_edit">बदलें</string>
+    <string name="r7_bm_act_up">ऊपर</string>
+    <string name="r7_bm_act_down">नीचे</string>
+    <string name="r7_bm_act_out">बाहर</string>
+    <string name="r7_bm_act_nest">अंदर</string>
+    <string name="r7_bm_act_delete">हटाएँ</string>
+    <string name="r7_bm_goes_to">पृष्ठ %1$d / %2$d पर जाता है</string>
+    <string name="r7_bm_choose_page">वह पृष्ठ चुनें जहाँ यह जाए</string>
+    <string name="r7_bm_this_page">यह पृष्ठ (%1$d)</string>
+    <string name="r7_st_all">सभी सीधे करें</string>
+    <string name="r7_st_none">कोई नहीं</string>
+    <string name="r7_st_text_skipped">छोड़ा गया: इसमें असली टेक्स्ट है, इसलिए यह पहले से सीधा है। विकल्पों के लिए टैप करें।</string>
+    <string name="r7_st_text_forced">फिर भी सीधा किया जाएगा। बदलने के लिए टैप करें।</string>
+    <string name="r7_st_before">पहले</string>
+    <string name="r7_st_after">बाद में</string>
+    <string name="r7_st_text_why">इस पृष्ठ में असली टेक्स्ट है, इसलिए यह तिरछा नहीं है और छोड़ दिया गया है। अगर पूरा पृष्ठ तिरछा स्कैन हुआ था तो इसे फिर भी सीधा करें।</string>
+    <string name="r7_st_anyway">फिर भी सीधा करें</string>
+    <string name="r7_st_angle">कोण: %1$s°</string>
+    <string name="r7_st_minus">−0.5°</string>
+    <string name="r7_st_plus">+0.5°</string>
+    <string name="r7_st_measured">मापा गया कोण इस्तेमाल करें (%1$s°)</string>
+    <string name="r7_st_keep_text">इस पृष्ठ को फिर छोड़ें</string>
+    <string name="r7_ocr_preview_title">पहला पृष्ठ, जैसा पढ़ा गया</string>
+    <string name="r7_ocr_preview_cd">पहला पृष्ठ, %1$d शब्द बॉक्स में</string>
+    <string name="r7_ocr_copied">कॉपी किया: %1$s</string>
+    <string name="r7_ocr_reading">पहला पृष्ठ पढ़ा जा रहा है…</string>
+    <string name="r7_ocr_none_found">पहले पृष्ठ पर कोई शब्द नहीं मिला।</string>
+    <string name="r7_ocr_tap_hint">शब्द कॉपी करने के लिए उस पर टैप करें। पूरी पंक्ति कॉपी करने के लिए दबाए रखें।</string>
+    <string name="r7_ocr_eg_devanagari">हिंदी, मराठी, नेपाली…</string>
+    <string name="r7_ocr_eg_chinese">चीनी, सरलीकृत और पारंपरिक</string>
+    <string name="r7_ocr_eg_japanese">जापानी</string>
+    <string name="r7_ocr_eg_korean">कोरियाई</string>
+    <string name="r7_ximg_skip_tiny">बहुत छोटे चित्र छोड़ें (लोगो, रेखाएँ)</string>
+    <string name="r7_pdfa_fact_fonts">एम्बेड किए जाने वाले फ़ॉन्ट</string>
+    <string name="r7_pdfa_fact_pictures">चित्र बनने वाले पृष्ठ</string>
+    <string name="r7_pdfa_fact_size">अनुमानित आकार</string>
+    <string name="r7_pdfa_size_value">लगभग %1$s</string>
+    <plurals name="r7_act_rotate">
+        <item quantity="one">%1$d पृष्ठ घुमाएँ</item>
+        <item quantity="other">%1$d पृष्ठ घुमाएँ</item>
+    </plurals>
+    <plurals name="r7_act_extract">
+        <item quantity="one">%1$d पृष्ठ निकालें</item>
+        <item quantity="other">%1$d पृष्ठ निकालें</item>
+    </plurals>
+    <plurals name="r7_act_ocr">
+        <item quantity="one">%1$d पृष्ठ खोजने योग्य बनाएँ</item>
+        <item quantity="other">%1$d पृष्ठ खोजने योग्य बनाएँ</item>
+    </plurals>
+    <plurals name="r7_act_straighten">
+        <item quantity="one">%1$d पृष्ठ सीधा करें</item>
+        <item quantity="other">%1$d पृष्ठ सीधे करें</item>
+    </plurals>
+    <plurals name="r7_act_ximg">
+        <item quantity="one">%1$d चित्र निकालें</item>
+        <item quantity="other">%1$d चित्र निकालें</item>
+    </plurals>
+</resources>

@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="r7_bm_drag">ಕ್ರಮ ಬದಲಿಸಲು ಅಥವಾ ಒಳಗೆ ಸೇರಿಸಲು ಎಳೆಯಿರಿ</string>
+    <string name="r7_bm_act_edit">ತಿದ್ದಿ</string>
+    <string name="r7_bm_act_up">ಮೇಲೆ</string>
+    <string name="r7_bm_act_down">ಕೆಳಗೆ</string>
+    <string name="r7_bm_act_out">ಹೊರಗೆ</string>
+    <string name="r7_bm_act_nest">ಒಳಗೆ</string>
+    <string name="r7_bm_act_delete">ಅಳಿಸಿ</string>
+    <string name="r7_bm_goes_to">%2$d ಪುಟಗಳಲ್ಲಿ ಪುಟ %1$d ಕ್ಕೆ ಹೋಗುತ್ತದೆ</string>
+    <string name="r7_bm_choose_page">ಇದು ಹೋಗಬೇಕಾದ ಪುಟವನ್ನು ಆರಿಸಿ</string>
+    <string name="r7_bm_this_page">ಈ ಪುಟ (%1$d)</string>
+    <string name="r7_st_all">ಎಲ್ಲವನ್ನೂ ನೇರಗೊಳಿಸಿ</string>
+    <string name="r7_st_none">ಯಾವುದೂ ಇಲ್ಲ</string>
+    <string name="r7_st_text_skipped">ಬಿಟ್ಟಿದೆ: ಇದರಲ್ಲಿ ನಿಜವಾದ ಪಠ್ಯವಿದೆ, ಆದ್ದರಿಂದ ಇದು ಈಗಾಗಲೇ ನೇರವಾಗಿದೆ. ಆಯ್ಕೆಗಳಿಗಾಗಿ ಟ್ಯಾಪ್ ಮಾಡಿ.</string>
+    <string name="r7_st_text_forced">ಹೇಗಿದ್ದರೂ ನೇರಗೊಳಿಸಲಾಗುತ್ತದೆ. ಬದಲಿಸಲು ಟ್ಯಾಪ್ ಮಾಡಿ.</string>
+    <string name="r7_st_before">ಮೊದಲು</string>
+    <string name="r7_st_after">ನಂತರ</string>
+    <string name="r7_st_text_why">ಈ ಪುಟದಲ್ಲಿ ನಿಜವಾದ ಪಠ್ಯವಿದೆ, ಆದ್ದರಿಂದ ಇದು ಓರೆಯಾಗಿಲ್ಲ ಮತ್ತು ಬಿಡಲಾಗಿದೆ. ಇಡೀ ಪುಟ ಓರೆಯಾಗಿ ಸ್ಕ್ಯಾನ್ ಆಗಿದ್ದರೆ ಹೇಗಿದ್ದರೂ ನೇರಗೊಳಿಸಿ.</string>
+    <string name="r7_st_anyway">ಹೇಗಿದ್ದರೂ ನೇರಗೊಳಿಸಿ</string>
+    <string name="r7_st_angle">ಕೋನ: %1$s°</string>
+    <string name="r7_st_minus">−0.5°</string>
+    <string name="r7_st_plus">+0.5°</string>
+    <string name="r7_st_measured">ಅಳೆದ ಕೋನ ಬಳಸಿ (%1$s°)</string>
+    <string name="r7_st_keep_text">ಈ ಪುಟವನ್ನು ಮತ್ತೆ ಬಿಡಿ</string>
+    <string name="r7_ocr_preview_title">ಮೊದಲ ಪುಟ, ಓದಿದಂತೆ</string>
+    <string name="r7_ocr_preview_cd">ಮೊದಲ ಪುಟ, %1$d ಪದಗಳು ಪೆಟ್ಟಿಗೆಯಲ್ಲಿ</string>
+    <string name="r7_ocr_copied">ನಕಲಿಸಲಾಗಿದೆ: %1$s</string>
+    <string name="r7_ocr_reading">ಮೊದಲ ಪುಟವನ್ನು ಓದಲಾಗುತ್ತಿದೆ…</string>
+    <string name="r7_ocr_none_found">ಮೊದಲ ಪುಟದಲ್ಲಿ ಪದಗಳು ಸಿಗಲಿಲ್ಲ.</string>
+    <string name="r7_ocr_tap_hint">ಪದವನ್ನು ನಕಲಿಸಲು ಅದನ್ನು ಟ್ಯಾಪ್ ಮಾಡಿ. ಇಡೀ ಸಾಲನ್ನು ನಕಲಿಸಲು ಒತ್ತಿ ಹಿಡಿಯಿರಿ.</string>
+    <string name="r7_ocr_eg_devanagari">ಹಿಂದಿ, ಮರಾಠಿ, ನೇಪಾಳಿ…</string>
+    <string name="r7_ocr_eg_chinese">ಚೈನೀಸ್, ಸರಳೀಕೃತ ಮತ್ತು ಸಾಂಪ್ರದಾಯಿಕ</string>
+    <string name="r7_ocr_eg_japanese">ಜಪಾನೀಸ್</string>
+    <string name="r7_ocr_eg_korean">ಕೊರಿಯನ್</string>
+    <string name="r7_ximg_skip_tiny">ಬಹಳ ಚಿಕ್ಕ ಚಿತ್ರಗಳನ್ನು ಬಿಡಿ (ಲೋಗೋ, ಗೆರೆಗಳು)</string>
+    <string name="r7_pdfa_fact_fonts">ಎಂಬೆಡ್ ಮಾಡಬೇಕಾದ ಫಾಂಟ್‌ಗಳು</string>
+    <string name="r7_pdfa_fact_pictures">ಚಿತ್ರಗಳಾಗುವ ಪುಟಗಳು</string>
+    <string name="r7_pdfa_fact_size">ಅಂದಾಜು ಗಾತ್ರ</string>
+    <string name="r7_pdfa_size_value">ಸುಮಾರು %1$s</string>
+    <plurals name="r7_act_rotate">
+        <item quantity="one">%1$d ಪುಟವನ್ನು ತಿರುಗಿಸಿ</item>
+        <item quantity="other">%1$d ಪುಟಗಳನ್ನು ತಿರುಗಿಸಿ</item>
+    </plurals>
+    <plurals name="r7_act_extract">
+        <item quantity="one">%1$d ಪುಟವನ್ನು ಹೊರತೆಗೆಯಿರಿ</item>
+        <item quantity="other">%1$d ಪುಟಗಳನ್ನು ಹೊರತೆಗೆಯಿರಿ</item>
+    </plurals>
+    <plurals name="r7_act_ocr">
+        <item quantity="one">%1$d ಪುಟವನ್ನು ಹುಡುಕಬಹುದಾದಂತೆ ಮಾಡಿ</item>
+        <item quantity="other">%1$d ಪುಟಗಳನ್ನು ಹುಡುಕಬಹುದಾದಂತೆ ಮಾಡಿ</item>
+    </plurals>
+    <plurals name="r7_act_straighten">
+        <item quantity="one">%1$d ಪುಟವನ್ನು ನೇರಗೊಳಿಸಿ</item>
+        <item quantity="other">%1$d ಪುಟಗಳನ್ನು ನೇರಗೊಳಿಸಿ</item>
+    </plurals>
+    <plurals name="r7_act_ximg">
+        <item quantity="one">%1$d ಚಿತ್ರವನ್ನು ಹೊರತೆಗೆಯಿರಿ</item>
+        <item quantity="other">%1$d ಚಿತ್ರಗಳನ್ನು ಹೊರತೆಗೆಯಿರಿ</item>
+    </plurals>
+</resources>

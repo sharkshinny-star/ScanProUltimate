@@ -1,6 +1,7 @@
 package com.example.scanpro.feature.tools.convert
 
 import com.example.scanpro.feature.tools.MoreOptions
+import com.example.scanpro.feature.tools.toolActionLabel
 import com.example.scanpro.feature.tools.PdfFacts
 import com.example.scanpro.feature.tools.PdfOutcome
 import com.example.scanpro.feature.tools.PdfOutcomeRow
@@ -20,6 +21,22 @@ import com.example.scanpro.feature.tools.rememberPdfFacts
 import com.example.scanpro.feature.tools.sizeOf
 import android.content.Context
 import android.graphics.Bitmap
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Switch
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.requiredHeight
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
@@ -360,6 +377,22 @@ private fun officeKeptHint(kind: OfficeToHtml.Kind): Int = when (kind) {
 // Extract images
 // ---------------------------------------------------------------------------------------------------------------
 
+/** T26: which extracted pictures count as "tiny" (logos, rules, bullets) for the Skip tiny pictures switch. Pure, for tests. */
+internal object ExtractTiny {
+    /** A picture whose short side is under this many pixels is skipped while the switch is on. */
+    const val MIN_SIDE = 100
+
+    /** Indices of the pictures of [sizes] (width to height) that are tiny; an unreadable size (0) counts as tiny. */
+    fun indices(sizes: List<Pair<Int, Int>>): Set<Int> =
+        sizes.indices.filter { minOf(sizes[it].first, sizes[it].second) < MIN_SIDE }.toSet()
+
+    /** The pictures to save: all of them, or all but the tiny ones when [skip]. */
+    fun chosen(sizes: List<Pair<Int, Int>>, skip: Boolean): Set<Int> = sizes.indices.toSet() - (if (skip) indices(sizes) else emptySet())
+
+    /** How many pictures the inline strip shows. */
+    const val STRIP_MAX = 8
+}
+
 /**
  * Extract images' page: how many pictures the PDF holds, in which formats and about how large, before saving them.
  * "Choose pictures" opens a picker to save only some; left alone, every picture is saved as before.
@@ -379,6 +412,8 @@ internal fun ExtractImagesPage(
     var preview by remember(uri) { mutableStateOf<ExtractPreview?>(null) }
     var chosen by remember(uri) { mutableStateOf<Set<Int>>(emptySet()) }
     var pickerOpen by remember(uri) { mutableStateOf(false) }
+    // T26: logos, rules and bullets are left out unless this is switched off.
+    var skipTiny by rememberSaveable(uri) { mutableStateOf(true) }
     var handedOver by remember(uri) { mutableStateOf(false) }
     // Pictures saved only for the picker are removed again when the page closes without using them.
     DisposableEffect(uri) {
@@ -387,7 +422,38 @@ internal fun ExtractImagesPage(
         }
     }
     val picked = preview
+    // The pictures' pixel sizes, read from the saved files (header only), once the preview exists.
+    val sizes by produceState<List<Pair<Int, Int>>>(emptyList(), picked) {
+        value = picked?.let { p ->
+            withContext(Dispatchers.IO) {
+                p.images.map { img ->
+                    val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    runCatching { BitmapFactory.decodeFile(img.file.absolutePath, o) }
+                    o.outWidth.coerceAtLeast(0) to o.outHeight.coerceAtLeast(0)
+                }
+            }
+        }.orEmpty()
+    }
     val surveyPictures = survey?.pictures ?: 0
+    // Save the pictures once the PDF is known to hold some, so the strip can show them (the picker reuses them).
+    val loadContext = LocalContext.current
+    LaunchedEffect(uri, surveyPictures, preview) {
+        if (preview != null || surveyPictures == 0) return@LaunchedEffect
+        val dir = File(loadContext.cacheDir, "ximg_preview/${UUID.randomUUID()}")
+        try {
+            val images = com.example.scanpro.imaging.PdfCleanupTools.extractImagesWithPages(loadContext, uri, dir)
+            preview = ExtractPreview(dir, images)
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            dir.deleteRecursively()
+            throw cancelled
+        } catch (_: Throwable) {
+            dir.deleteRecursively()
+        }
+    }
+    // The first time the sizes are known, and whenever the switch moves, the ticked pictures follow the rule.
+    LaunchedEffect(sizes, skipTiny) {
+        if (sizes.isNotEmpty()) chosen = ExtractTiny.chosen(sizes, skipTiny)
+    }
     // Once the picker has run, its count (which also drops unreadable pictures) is the truth.
     val pictures = if (picked != null) chosen.size else surveyPictures
     val formats = survey?.let { s ->
@@ -400,7 +466,7 @@ internal fun ExtractImagesPage(
     ToolPage(
         title = stringResource(R.string.tools_card_extract_images),
         onClose = onDismiss,
-        actionLabel = if (pictures > 0) pluralStringResource(R.plurals.cvt_ximg_action, pictures, pictures) else stringResource(R.string.tools_card_extract_images),
+        actionLabel = toolActionLabel("extract_images", pictures),
         onAction = {
             if (picked != null) {
                 handedOver = true
@@ -435,6 +501,17 @@ internal fun ExtractImagesPage(
                 FactRow(stringResource(R.string.cvt_ximg_fact_pages), survey.pagesWithPictures.toString())
                 if (!formats.isNullOrEmpty()) FactRow(stringResource(R.string.cvt_ximg_fact_formats), formats)
             }
+            if (picked != null && picked.images.isNotEmpty()) {
+                ExtractThumbStrip(picked.images.map { it.file }, if (skipTiny) ExtractTiny.indices(sizes) else emptySet())
+            }
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(value = skipTiny, role = Role.Switch, onValueChange = { skipTiny = it }),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(stringResource(R.string.r7_ximg_skip_tiny), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                Spacer(Modifier.width(8.dp))
+                Switch(checked = skipTiny, onCheckedChange = null)
+            }
             ChoosePicturesRow(
                 summary = when {
                     picked == null -> stringResource(R.string.cvt_ximg_choose_unopened)
@@ -453,10 +530,36 @@ internal fun ExtractImagesPage(
             uri = uri,
             preview = preview,
             selected = chosen,
-            onLoaded = { loaded -> preview = loaded; chosen = loaded.images.indices.toSet() },
+            onLoaded = { loaded -> preview = loaded },
             onSelectedChange = { chosen = it },
             onDismiss = { pickerOpen = false }
         )
+    }
+}
+
+/** The first few extracted pictures as small fixed-size tiles; the tiny ones are dimmed while they are being skipped. */
+@Composable
+private fun ExtractThumbStrip(files: List<File>, skipped: Set<Int>) {
+    val shown = files.take(ExtractTiny.STRIP_MAX)
+    LazyRow(Modifier.fillMaxWidth().requiredHeight(72.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        itemsIndexed(shown) { index, file ->
+            val bitmap by produceState<Bitmap?>(null, file) {
+                value = withContext(Dispatchers.IO) {
+                    runCatching {
+                        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                        BitmapFactory.decodeFile(file.absolutePath, bounds)
+                        val sample = maxOf(1, maxOf(bounds.outWidth, bounds.outHeight) / 192)
+                        BitmapFactory.decodeFile(file.absolutePath, BitmapFactory.Options().apply { inSampleSize = sample })
+                    }.getOrNull()
+                }
+            }
+            Box(
+                Modifier.requiredSize(72.dp).clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surfaceVariant)
+                    .alpha(if (index in skipped) 0.35f else 1f)
+            ) {
+                bitmap?.let { Image(it.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.requiredSize(72.dp)) }
+            }
+        }
     }
 }
 

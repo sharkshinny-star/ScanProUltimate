@@ -52,6 +52,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -68,6 +70,8 @@ import androidx.compose.ui.window.DialogProperties
 import com.example.scanpro.R
 import com.example.scanpro.core.ui.UnsavedChangesSheet
 import com.example.scanpro.model.OcrScript
+import com.example.scanpro.model.OcrWord
+import com.example.scanpro.feature.tools.toolActionLabel
 import com.example.scanpro.imaging.FormField
 import com.example.scanpro.imaging.FormFieldKind
 import com.example.scanpro.imaging.FormFieldRules
@@ -303,12 +307,30 @@ private fun FieldInput(field: FormField, value: String, onChange: (String) -> Un
     }
 }
 
-/** Asks which writing system the PDF is in before "Make searchable" reads it. */
+/** Asks which language the PDF is in before "Make searchable" reads it, with a quick read of page 1 shown boxed (T10). */
 @Composable
 internal fun OcrScriptDialog(uri: Uri, onDismiss: () -> Unit, onConfirm: (OcrScript, pages: Set<Int>?) -> Unit) {
+    val reader = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel<OcrPreviewViewModel>()
+    OcrScriptDialogContent(uri, onDismiss, onConfirm, reader = reader::read)
+}
+
+/**
+ * The page itself. [reader] reads page 1 for the boxed preview (ML Kit in the app, a fixture in tests); [pageBitmap]
+ * stands in for the rendered first page where the PDF renderer is not available. The language starts on what the first
+ * read detects, unless the person has chosen one; choosing one reads the page again in it.
+ */
+@Composable
+internal fun OcrScriptDialogContent(
+    uri: Uri,
+    onDismiss: () -> Unit,
+    onConfirm: (OcrScript, pages: Set<Int>?) -> Unit,
+    reader: OcrPageReader,
+    pageBitmap: android.graphics.Bitmap? = null
+) {
     val context = LocalContext.current
     // The last script used, or the app language's (Hindi starts on Devanagari) rather than always Latin.
     var script by rememberSaveable { mutableStateOf(initialOcrScript(context)) }
+    var chosenByHand by rememberSaveable { mutableStateOf(false) }
     // Before running (F211): how many pages will be read and how many already have text, by the engine's own rule.
     val facts by rememberPdfFacts(uri)
     var chosen by rememberSaveable(stateSaver = PageSetSaver) { mutableStateOf<Set<Int>>(emptySet()) }
@@ -319,10 +341,27 @@ internal fun OcrScriptDialog(uri: Uri, onDismiss: () -> Unit, onConfirm: (OcrScr
     val nothingToRead = (survey != null) && (survey.ocrPages == 0)
     val noPagesChosen = !allPages && chosen.isEmpty()
     val unreadable = result == Survey.Locked || result == Survey.Failed
+
+    // T10: a quick read of page 1. Detects the language until one is chosen by hand, then reads again in that one.
+    val page = pageBitmap ?: facts?.firstPage
+    var words by remember { mutableStateOf<List<OcrWord>?>(null) }
+    var copied by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(page, if (chosenByHand) script else null) {
+        val bitmap = page ?: return@LaunchedEffect
+        words = null
+        copied = null
+        if (chosenByHand) {
+            words = try { reader(bitmap, script) } catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled } catch (_: Throwable) { emptyList() }
+        } else {
+            val found = OcrScriptGuess.detect(script) { reader(bitmap, it) }
+            script = found.script
+            words = found.words
+        }
+    }
     ToolPage(
         title = stringResource(R.string.tools_ocr_title),
         onClose = onDismiss,
-        actionLabel = (if (allPages) survey?.ocrPages else chosen.size.takeIf { survey != null })?.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.cvt_ocr_action, it, it) } ?: stringResource(R.string.tools_card_ocr),
+        actionLabel = toolActionLabel("ocr", (if (allPages) survey?.ocrPages else chosen.size.takeIf { survey != null })),
         onAction = {
             rememberOcrScriptChoice(context, script)
             onConfirm(script, if (allPages) null else chosen)
@@ -346,12 +385,18 @@ internal fun OcrScriptDialog(uri: Uri, onDismiss: () -> Unit, onConfirm: (OcrScr
                 FactRow(stringResource(R.string.cvt_text_fact_layer), survey.textPages.toString())
             }
         }
+        if (page != null) {
+            ToolSection(stringResource(R.string.r7_ocr_preview_title)) {
+                OcrWordsPreview(page, words.orEmpty(), onCopied = { copied = it })
+                OcrPreviewCaption(copied, words?.size, reading = words == null)
+            }
+        }
         ToolHint(stringResource(R.string.tools_ocr_body))
         ToolSection(stringResource(R.string.edit_section_pages)) {
             PageRangeRow(uri, facts?.pageCount, if (allPages) null else chosen, { picked -> allPages = picked == null; chosen = picked ?: emptySet() })
         }
         ToolSection(stringResource(R.string.tools_ocr_language)) {
-            OcrScriptChoices(selected = script, onSelect = { script = it })
+            OcrScriptChoices(selected = script, onSelect = { script = it; chosenByHand = true })
         }
     }
 }

@@ -1356,6 +1356,7 @@ fun PdfToolsScreen(
                     }
                     PdfAExportPage(
                         fileName = name,
+                        uri = uri,
                         onDismiss = { ui.showPdfADialog = false; ui.backToStartPage() },
                         onConfirm = { ui.showPdfADialog = false; viewModel.exportPdfA(uri) }
                     )

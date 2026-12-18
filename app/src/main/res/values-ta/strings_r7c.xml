@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="r7_bm_drag">வரிசையை மாற்ற அல்லது உள்ளே சேர்க்க இழுக்கவும்</string>
+    <string name="r7_bm_act_edit">திருத்து</string>
+    <string name="r7_bm_act_up">மேலே</string>
+    <string name="r7_bm_act_down">கீழே</string>
+    <string name="r7_bm_act_out">வெளியே</string>
+    <string name="r7_bm_act_nest">உள்ளே</string>
+    <string name="r7_bm_act_delete">நீக்கு</string>
+    <string name="r7_bm_goes_to">%2$d பக்கங்களில் %1$d-ஆம் பக்கத்திற்குச் செல்லும்</string>
+    <string name="r7_bm_choose_page">இது செல்ல வேண்டிய பக்கத்தைத் தேர்ந்தெடுக்கவும்</string>
+    <string name="r7_bm_this_page">இந்தப் பக்கம் (%1$d)</string>
+    <string name="r7_st_all">அனைத்தையும் நேராக்கு</string>
+    <string name="r7_st_none">எதுவும் வேண்டாம்</string>
+    <string name="r7_st_text_skipped">தவிர்க்கப்பட்டது: இதில் உண்மையான உரை உள்ளது, எனவே இது ஏற்கனவே நேராக உள்ளது. விருப்பங்களுக்குத் தட்டவும்.</string>
+    <string name="r7_st_text_forced">எப்படியும் நேராக்கப்படும். மாற்ற தட்டவும்.</string>
+    <string name="r7_st_before">முன்</string>
+    <string name="r7_st_after">பின்</string>
+    <string name="r7_st_text_why">இந்தப் பக்கத்தில் உண்மையான உரை உள்ளது, எனவே இது சாய்வாக இல்லை, தவிர்க்கப்பட்டது. முழுப் பக்கமும் சாய்வாக ஸ்கேன் ஆனால் எப்படியும் நேராக்குங்கள்.</string>
+    <string name="r7_st_anyway">எப்படியும் நேராக்கு</string>
+    <string name="r7_st_angle">கோணம்: %1$s°</string>
+    <string name="r7_st_minus">−0.5°</string>
+    <string name="r7_st_plus">+0.5°</string>
+    <string name="r7_st_measured">அளந்த கோணத்தைப் பயன்படுத்து (%1$s°)</string>
+    <string name="r7_st_keep_text">இந்தப் பக்கத்தை மீண்டும் தவிர்</string>
+    <string name="r7_ocr_preview_title">முதல் பக்கம், படித்தபடி</string>
+    <string name="r7_ocr_preview_cd">முதல் பக்கம், %1$d சொற்கள் பெட்டியில்</string>
+    <string name="r7_ocr_copied">நகலெடுக்கப்பட்டது: %1$s</string>
+    <string name="r7_ocr_reading">முதல் பக்கம் படிக்கப்படுகிறது…</string>
+    <string name="r7_ocr_none_found">முதல் பக்கத்தில் சொற்கள் இல்லை.</string>
+    <string name="r7_ocr_tap_hint">சொல்லை நகலெடுக்க அதைத் தட்டவும். முழு வரியை நகலெடுக்க அழுத்திப் பிடிக்கவும்.</string>
+    <string name="r7_ocr_eg_devanagari">இந்தி, மராத்தி, நேபாளி…</string>
+    <string name="r7_ocr_eg_chinese">சீனம், எளிமையாக்கப்பட்டது மற்றும் பாரம்பரியம்</string>
+    <string name="r7_ocr_eg_japanese">ஜப்பானியம்</string>
+    <string name="r7_ocr_eg_korean">கொரியன்</string>
+    <string name="r7_ximg_skip_tiny">மிகச் சிறிய படங்களைத் தவிர் (லோகோக்கள், கோடுகள்)</string>
+    <string name="r7_pdfa_fact_fonts">உட்பொதிக்க வேண்டிய எழுத்துருக்கள்</string>
+    <string name="r7_pdfa_fact_pictures">படங்களாக மாறும் பக்கங்கள்</string>
+    <string name="r7_pdfa_fact_size">மதிப்பிட்ட அளவு</string>
+    <string name="r7_pdfa_size_value">சுமார் %1$s</string>
+    <plurals name="r7_act_rotate">
+        <item quantity="one">%1$d பக்கத்தைச் சுழற்று</item>
+        <item quantity="other">%1$d பக்கங்களைச் சுழற்று</item>
+    </plurals>
+    <plurals name="r7_act_extract">
+        <item quantity="one">%1$d பக்கத்தை எடு</item>
+        <item quantity="other">%1$d பக்கங்களை எடு</item>
+    </plurals>
+    <plurals name="r7_act_ocr">
+        <item quantity="one">%1$d பக்கத்தைத் தேடக்கூடியதாக்கு</item>
+        <item quantity="other">%1$d பக்கங்களைத் தேடக்கூடியதாக்கு</item>
+    </plurals>
+    <plurals name="r7_act_straighten">
+        <item quantity="one">%1$d பக்கத்தை நேராக்கு</item>
+        <item quantity="other">%1$d பக்கங்களை நேராக்கு</item>
+    </plurals>
+    <plurals name="r7_act_ximg">
+        <item quantity="one">%1$d படத்தை எடு</item>
+        <item quantity="other">%1$d படங்களை எடு</item>
+    </plurals>
+</resources>

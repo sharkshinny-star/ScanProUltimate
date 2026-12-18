@@ -127,6 +127,14 @@ internal fun OcrScriptChoices(selected: OcrScript, onSelect: (OcrScript) -> Unit
             ChoiceCard(
                 selected = selected == option,
                 title = if (option == OcrScript.LATIN) stringResource(R.string.tools_ocr_latin_label) else stringResource(option.labelRes),
+                // T10: the languages each choice reads, so nobody has to know what "Devanagari" means.
+                subtitle = when (option) {
+                    OcrScript.LATIN -> null
+                    OcrScript.DEVANAGARI -> stringResource(R.string.r7_ocr_eg_devanagari)
+                    OcrScript.CHINESE -> stringResource(R.string.r7_ocr_eg_chinese)
+                    OcrScript.JAPANESE -> stringResource(R.string.r7_ocr_eg_japanese)
+                    OcrScript.KOREAN -> stringResource(R.string.r7_ocr_eg_korean)
+                },
                 onClick = { onSelect(option) }
             )
         }

@@ -121,6 +121,38 @@ object PdfAExportTools {
     private val LZW = COSName.getPDFName("LZWDecode")
     private val SIMPLE_FILTERS = setOf("LZWDecode", "FlateDecode", "ASCIIHexDecode", "ASCII85Decode", "RunLengthDecode", "LZW", "Fl", "AHx", "A85", "RL")
 
+    /** What making the PDF/A copy will do to this file, counted without changing it (T19). */
+    class Survey(
+        val pages: Int,
+        /** Fonts without a font program that get Liberation Sans embedded in their place. */
+        val fontsToEmbed: Int,
+        /** Pages that cannot be made to conform and become pictures (other unembedded fonts, CMYK colour, unreadable). */
+        val pagesToPictures: Int
+    )
+
+    /** Reads [doc] the way [convert] does, but only counts; an unreadable page counts as one that becomes a picture. */
+    fun survey(doc: PDDocument): Survey {
+        val substitute: MutableSet<COSDictionary> = Collections.newSetFromMap(IdentityHashMap())
+        var pictures = 0
+        for (i in 0 until doc.numberOfPages) {
+            val scan = PageScan()
+            runCatching { scanPage(doc.getPage(i), scan) }.onFailure { scan.unreadable = true }
+            if (scan.unreadable || scan.cmyk || scan.badFonts) pictures++ else substitute += scan.substitute
+        }
+        return Survey(doc.numberOfPages, substitute.size, pictures)
+    }
+
+    /**
+     * A rough size for the copy from the original's [originalBytes]: embedding fonts adds a little, and each page turned
+     * into a picture at 200 dpi (about 250 kB of JPEG) replaces its share of the file. Only an estimate, said as one.
+     */
+    fun estimateBytes(originalBytes: Long, survey: Survey): Long {
+        val perPage = if (survey.pages > 0) originalBytes / survey.pages else 0L
+        val picture = 250_000L
+        val fonts = if (survey.fontsToEmbed > 0) 350_000L else 0L
+        return (originalBytes - perPage * survey.pagesToPictures + picture * survey.pagesToPictures + fonts).coerceAtLeast(1L)
+    }
+
     // ------------------------------------------------------------------ entry point
 
     suspend fun export(

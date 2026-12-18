@@ -3,10 +3,37 @@ package com.example.scanpro.feature.tools.pages
 import com.example.scanpro.feature.tools.ToolHint
 import com.example.scanpro.feature.tools.ToolPage
 import com.example.scanpro.feature.tools.ToolSection
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material.icons.filled.DragHandle
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.ExperimentalMaterial3Api
+import com.example.scanpro.core.ui.PageThumbStrip
+import com.example.scanpro.core.ui.rememberPdfPreviewSession
+import com.example.scanpro.imaging.PdfPreviewSession
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -44,7 +71,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -78,6 +104,8 @@ internal class BookmarksEditorActions(
     val rename: (index: Int, title: String) -> Unit = { _, _ -> },
     val moveUp: () -> Unit = {},
     val moveDown: () -> Unit = {},
+    /** A dragged row: its index, rows moved (negative is up) and levels indented (negative is out). */
+    val drag: (index: Int, rows: Int, indentSteps: Int) -> Unit = { _, _, _ -> },
     val indent: () -> Unit = {},
     val outdent: () -> Unit = {},
     val delete: () -> Unit = {},
@@ -87,10 +115,30 @@ internal class BookmarksEditorActions(
 )
 
 internal fun BookmarksEditorViewModel.actions() = BookmarksEditorActions(
-    select = ::select, add = ::add, update = ::update, rename = ::rename, moveUp = ::moveUp, moveDown = ::moveDown, indent = ::indent,
+    select = ::select, add = ::add, update = ::update, rename = ::rename, moveUp = ::moveUp, moveDown = ::moveDown, drag = ::drag, indent = ::indent,
     outdent = ::outdent, delete = ::delete, suggest = ::suggestHeadings, dismissSuggestions = ::dismissSuggestions,
     applySuggestions = ::applySuggestions
 )
+
+/** What a drag on a bookmark's handle does: whole rows up or down among its siblings, then levels in or out. Pure, for tests. */
+internal object BookmarkDrag {
+    fun apply(list: List<Bookmark>, index: Int, rows: Int, indentSteps: Int): Pair<List<Bookmark>, Int> {
+        var current = list
+        var at = index
+        repeat(kotlin.math.abs(rows)) {
+            val (next, moved) = if (rows > 0) PdfBookmarkTools.moveDown(current, at) else PdfBookmarkTools.moveUp(current, at)
+            current = next; at = moved
+        }
+        repeat(kotlin.math.abs(indentSteps)) {
+            current = if (indentSteps > 0) PdfBookmarkTools.indent(current, at) else PdfBookmarkTools.outdent(current, at)
+        }
+        return current to at
+    }
+
+    /** Rows and levels a drag of ([dx], [dy]) pixels means, for rows [rowPx] high and levels [levelPx] wide. */
+    fun steps(dx: Float, dy: Float, rowPx: Float, levelPx: Float): Pair<Int, Int> =
+        if (rowPx <= 0f || levelPx <= 0f) 0 to 0 else Math.round(dy / rowPx) to Math.round(dx / levelPx)
+}
 
 /** Which bookmark the edit dialog is for: -1 adds a new one. */
 private const val NEW_BOOKMARK = -1
@@ -109,6 +157,8 @@ internal fun BookmarksEditorPage(
 ) {
     // The bookmark being edited (or NEW_BOOKMARK), null while the dialog is closed.
     var editing by rememberSaveable { mutableStateOf<Int?>(null) }
+    // One reader for the row thumbnails and the page chooser (null while it opens, or if the file cannot be drawn).
+    val session by rememberPdfPreviewSession(state.uri)
     val ready = !state.loading && !state.failed
     // Close and Back ask first once something was changed, as Annotate and Fill scanned form do.
     var askDiscard by rememberSaveable { mutableStateOf(false) }
@@ -157,7 +207,7 @@ internal fun BookmarksEditorPage(
                             Column {
                                 state.bookmarks.forEachIndexed { i, b ->
                                     if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                                    BookmarkRow(b, selected = i == state.selected, onClick = { actions.select(i) })
+                                    BookmarkRow(b, session, selected = i == state.selected, onClick = { actions.select(i) }, onDrag = { rows, levels -> actions.drag(i, rows, levels) })
                                     if (i == state.selected) BookmarkTools(state, i, actions, onEdit = { editing = i })
                                 }
                             }
@@ -181,6 +231,7 @@ internal fun BookmarksEditorPage(
             initialTitle = existing?.title.orEmpty(),
             initialPage = if (leadsOutside) null else startPage.coerceAtLeast(0) + 1,
             pageCount = state.pageCount,
+            session = session,
             onDismiss = { editing = null },
             onConfirm = { title, page ->
                 editing = null
@@ -198,17 +249,36 @@ internal fun BookmarksEditorPage(
     }
 }
 
+/** A small picture of the page a bookmark leads to; empty while it is drawn or when it leads outside the file. */
 @Composable
-private fun BookmarkRow(bookmark: Bookmark, selected: Boolean, onClick: () -> Unit) {
+private fun BookmarkThumb(session: PdfPreviewSession?, page: Int) {
+    val bitmap by produceState<android.graphics.Bitmap?>(null, session, page) {
+        value = if (session == null || page < 0) null else withContext(Dispatchers.IO) { runCatching { session.render(page, 96) }.getOrNull() }
+    }
+    Box(Modifier.requiredSize(width = 30.dp, height = 40.dp).clip(RoundedCornerShape(4.dp)).background(MaterialTheme.colorScheme.surfaceVariant)) {
+        bitmap?.let { Image(it.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
+    }
+}
+
+@Composable
+private fun BookmarkRow(bookmark: Bookmark, session: PdfPreviewSession?, selected: Boolean, onClick: () -> Unit, onDrag: (rows: Int, indentSteps: Int) -> Unit) {
+    val density = LocalDensity.current
+    val rowPx = with(density) { 56.dp.toPx() }
+    val levelPx = with(density) { 24.dp.toPx() }
+    var dx by remember { mutableFloatStateOf(0f) }
+    var dy by remember { mutableFloatStateOf(0f) }
     Row(
         Modifier
             .fillMaxWidth()
-            .heightIn(min = 48.dp)
+            .heightIn(min = 56.dp)
+            .graphicsLayer { translationX = dx; translationY = dy }
             .then(if (selected) Modifier.background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)) else Modifier)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(start = 12.dp + 18.dp * bookmark.level.coerceAtMost(6), end = 12.dp, top = 8.dp, bottom = 8.dp),
+            .padding(start = 12.dp + 18.dp * bookmark.level.coerceAtMost(6), end = 4.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        BookmarkThumb(session, bookmark.page)
+        Spacer(Modifier.width(10.dp))
         Text(
             bookmark.title,
             style = MaterialTheme.typography.bodyLarge,
@@ -225,10 +295,31 @@ private fun BookmarkRow(bookmark: Bookmark, selected: Boolean, onClick: () -> Un
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1
         )
+        // Drag up or down to reorder among its siblings, right or left to nest or un-nest; the labelled buttons below do the same.
+        val dragLabel = stringResource(R.string.r7_bm_drag)
+        Box(
+            Modifier
+                .requiredSize(48.dp)
+                .semantics { contentDescription = dragLabel }
+                .pointerInput(bookmark) {
+                    detectDragGestures(
+                        onDragStart = { dx = 0f; dy = 0f },
+                        onDrag = { change, amount -> change.consume(); dx += amount.x; dy += amount.y },
+                        onDragEnd = {
+                            val (rows, levels) = BookmarkDrag.steps(dx, dy, rowPx, levelPx)
+                            dx = 0f; dy = 0f
+                            if (rows != 0 || levels != 0) onDrag(rows, levels)
+                        },
+                        onDragCancel = { dx = 0f; dy = 0f }
+                    )
+                },
+            contentAlignment = Alignment.Center
+        ) { Icon(Icons.Default.DragHandle, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(22.dp)) }
     }
 }
 
-/** The selected bookmark's tools, in one row of fixed-size buttons under it. */
+/** The selected bookmark's tools: labelled buttons that wrap onto as many lines as the width needs. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun BookmarkTools(state: BookmarksUiState, index: Int, actions: BookmarksEditorActions, onEdit: () -> Unit) {
     val list = state.bookmarks
@@ -236,63 +327,71 @@ private fun BookmarkTools(state: BookmarksUiState, index: Int, actions: Bookmark
     val canUp = (index - 1 downTo 0).firstOrNull { list[it].level <= level }?.let { list[it].level == level } ?: false
     val end = PdfBookmarkTools.subtreeEnd(list, index)
     val canDown = end < list.size && list[end].level == level
-    Row(
+    FlowRow(
         Modifier
             .fillMaxWidth()
-            .wrapContentHeight()
             .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f))
             .padding(horizontal = 4.dp, vertical = 2.dp),
-        horizontalArrangement = Arrangement.SpaceEvenly,
-        verticalAlignment = Alignment.CenterVertically
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        verticalArrangement = Arrangement.spacedBy(0.dp)
     ) {
-        ToolIcon(Icons.Default.Edit, stringResource(R.string.bookmarks_edit), true, onEdit)
-        ToolIcon(Icons.Default.ArrowUpward, stringResource(R.string.bookmarks_move_up), canUp, actions.moveUp)
-        ToolIcon(Icons.Default.ArrowDownward, stringResource(R.string.bookmarks_move_down), canDown, actions.moveDown)
-        ToolIcon(Icons.AutoMirrored.Filled.FormatIndentDecrease, stringResource(R.string.bookmarks_outdent),
+        ToolAction(Icons.Default.Edit, R.string.r7_bm_act_edit, R.string.bookmarks_edit, true, onEdit)
+        ToolAction(Icons.Default.ArrowUpward, R.string.r7_bm_act_up, R.string.bookmarks_move_up, canUp, actions.moveUp)
+        ToolAction(Icons.Default.ArrowDownward, R.string.r7_bm_act_down, R.string.bookmarks_move_down, canDown, actions.moveDown)
+        ToolAction(Icons.AutoMirrored.Filled.FormatIndentDecrease, R.string.r7_bm_act_out, R.string.bookmarks_outdent,
             PdfBookmarkTools.canOutdent(list, index), actions.outdent)
-        ToolIcon(Icons.AutoMirrored.Filled.FormatIndentIncrease, stringResource(R.string.bookmarks_indent),
+        ToolAction(Icons.AutoMirrored.Filled.FormatIndentIncrease, R.string.r7_bm_act_nest, R.string.bookmarks_indent,
             PdfBookmarkTools.canIndent(list, index), actions.indent)
-        ToolIcon(Icons.Default.Delete, stringResource(R.string.bookmarks_delete), true, actions.delete)
+        ToolAction(Icons.Default.Delete, R.string.r7_bm_act_delete, R.string.bookmarks_delete, true, actions.delete)
     }
 }
 
+/** An icon with a visible word (the full sentence stays as the spoken label), at least 48 dp high. */
 @Composable
-private fun ToolIcon(icon: ImageVector, label: String, enabled: Boolean, onClick: () -> Unit) {
-    IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.requiredSize(48.dp)) {
-        Icon(icon, contentDescription = label, modifier = Modifier.size(22.dp))
+private fun ToolAction(icon: ImageVector, @androidx.annotation.StringRes label: Int, @androidx.annotation.StringRes spoken: Int, enabled: Boolean, onClick: () -> Unit) {
+    val description = stringResource(spoken)
+    TextButton(
+        onClick = onClick,
+        enabled = enabled,
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp),
+        modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = description }
+    ) {
+        Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(4.dp))
+        Text(stringResource(label), maxLines = 1)
     }
 }
 
-/** Title and page of a new or existing bookmark; the page must be one of the file's. */
+/** Title and target page of a new or existing bookmark; the page is chosen from the file's own pages, not typed. */
 @Composable
 private fun BookmarkEditDialog(
     isNew: Boolean,
     initialTitle: String,
-    /** Null for a bookmark that leads outside the file: an empty page then keeps where it leads. */
+    /** Null for a bookmark that leads outside the file: leaving the page alone then keeps where it leads. */
     initialPage: Int?,
     pageCount: Int,
+    session: PdfPreviewSession?,
     onDismiss: () -> Unit,
     onConfirm: (title: String, page: Int?) -> Unit
 ) {
     var title by rememberSaveable { mutableStateOf(initialTitle) }
-    var pageText by rememberSaveable { mutableStateOf(initialPage?.toString().orEmpty()) }
-    val page = pageText.trim().toIntOrNull()
-    val keepsLink = initialPage == null && !isNew && pageText.isBlank()
-    val pageOk = keepsLink || (page != null && page in 1..maxOf(1, pageCount))
+    // 1-based as shown; 0 means "not chosen" (a link that leaves the file).
+    var page by rememberSaveable { mutableStateOf(initialPage ?: 0) }
+    val keepsLink = initialPage == null && !isNew && page == 0
+    val pageOk = keepsLink || page in 1..maxOf(1, pageCount)
     val ok = title.isNotBlank() && pageOk
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(if (isNew) R.string.bookmarks_new_title else R.string.bookmarks_edit_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                BookmarkEditFields(title, { title = it.take(300) }, pageText, { pageText = it.filter(Char::isDigit).take(6) }, pageOk, pageCount)
+                BookmarkEditFields(title, { title = it.take(300) }, page, pageCount, session, { page = it }, thisPage = initialPage)
                 if (initialPage == null && !isNew) {
                     Text(stringResource(R.string.bookmarks_keeps_link), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { if (ok) onConfirm(title, if (keepsLink) null else page) }, enabled = ok) { Text(stringResource(R.string.common_save)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } }
+        confirmButton = { TextButton(onClick = { if (ok) onConfirm(title, if (keepsLink) null else page) }, enabled = ok) { Text(stringResource(R.string.common_save)) } }
     )
 }
 
@@ -354,20 +453,24 @@ private fun HeadingsReviewDialog(
             else TextButton(onClick = { onApply(found.filterIndexed { i, _ -> i in kept }, replace || !hasBookmarks) }, enabled = kept.isNotEmpty()) {
                 Text(pluralStringResource(R.plurals.bookmarks_headings_use, kept.size, kept.size))
             }
-        },
-        dismissButton = if (found.isEmpty()) null else ({ TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } })
+        }
     )
 }
 
-/** The edit dialog's two fields, each one line high; a page outside 1..[pageCount] shows why. */
+/**
+ * The edit dialog's fields: the title (one line) and the target page chosen on a strip of page pictures, with a
+ * "This page" button that goes back to the page the bookmark already leads to. [page] is 1-based; 0 means none yet.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun BookmarkEditFields(
     title: String,
     onTitle: (String) -> Unit,
-    pageText: String,
-    onPage: (String) -> Unit,
-    pageOk: Boolean,
-    pageCount: Int
+    page: Int,
+    pageCount: Int,
+    session: PdfPreviewSession?,
+    onPage: (Int) -> Unit,
+    thisPage: Int? = null
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         OutlinedTextField(
@@ -377,14 +480,20 @@ internal fun BookmarkEditFields(
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
-        OutlinedTextField(
-            value = pageText,
-            onValueChange = onPage,
-            label = { Text(stringResource(R.string.bookmarks_page_label, maxOf(1, pageCount))) },
-            singleLine = true,
-            isError = !pageOk,
-            supportingText = if (pageOk) null else ({ Text(stringResource(R.string.bookmarks_page_invalid, maxOf(1, pageCount))) }),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        Text(
+            if (page in 1..maxOf(1, pageCount)) stringResource(R.string.r7_bm_goes_to, page, maxOf(1, pageCount)) else stringResource(R.string.r7_bm_choose_page),
+            style = MaterialTheme.typography.titleSmall
+        )
+        if (thisPage != null && thisPage != page) {
+            AssistChip(onClick = { onPage(thisPage) }, label = { Text(stringResource(R.string.r7_bm_this_page, thisPage)) })
+        }
+        PageThumbStrip(
+            pageCount = maxOf(1, pageCount),
+            currentPage = (page - 1).coerceAtLeast(0),
+            onJump = { onPage(it + 1) },
+            cacheKey = session,
+            thumbnail = { i -> session?.render(i, 96) },
+            floating = false,
             modifier = Modifier.fillMaxWidth()
         )
     }

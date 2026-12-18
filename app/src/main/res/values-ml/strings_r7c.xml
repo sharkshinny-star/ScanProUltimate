@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="r7_bm_drag">ക്രമം മാറ്റാനോ ഉള്ളിലാക്കാനോ വലിക്കുക</string>
+    <string name="r7_bm_act_edit">എഡിറ്റ്</string>
+    <string name="r7_bm_act_up">മുകളിലേക്ക്</string>
+    <string name="r7_bm_act_down">താഴേക്ക്</string>
+    <string name="r7_bm_act_out">പുറത്തേക്ക്</string>
+    <string name="r7_bm_act_nest">ഉള്ളിലേക്ക്</string>
+    <string name="r7_bm_act_delete">ഇല്ലാതാക്കുക</string>
+    <string name="r7_bm_goes_to">%2$d പേജുകളിൽ %1$d-ാം പേജിലേക്ക് പോകുന്നു</string>
+    <string name="r7_bm_choose_page">ഇത് പോകേണ്ട പേജ് തിരഞ്ഞെടുക്കുക</string>
+    <string name="r7_bm_this_page">ഈ പേജ് (%1$d)</string>
+    <string name="r7_st_all">എല്ലാം നേരെയാക്കുക</string>
+    <string name="r7_st_none">ഒന്നുമില്ല</string>
+    <string name="r7_st_text_skipped">ഒഴിവാക്കി: ഇതിൽ യഥാർഥ ടെക്സ്റ്റ് ഉണ്ട്, അതിനാൽ ഇത് ഇപ്പോൾതന്നെ നേരെയാണ്. ഓപ്ഷനുകൾക്ക് ടാപ്പ് ചെയ്യുക.</string>
+    <string name="r7_st_text_forced">എങ്കിലും നേരെയാക്കും. മാറ്റാൻ ടാപ്പ് ചെയ്യുക.</string>
+    <string name="r7_st_before">മുമ്പ്</string>
+    <string name="r7_st_after">ശേഷം</string>
+    <string name="r7_st_text_why">ഈ പേജിൽ യഥാർഥ ടെക്സ്റ്റ് ഉണ്ട്, അതിനാൽ ഇത് ചരിഞ്ഞിട്ടില്ല, ഒഴിവാക്കി. മുഴുവൻ പേജും ചരിഞ്ഞ് സ്കാൻ ചെയ്തതെങ്കിൽ എങ്കിലും നേരെയാക്കുക.</string>
+    <string name="r7_st_anyway">എങ്കിലും നേരെയാക്കുക</string>
+    <string name="r7_st_angle">കോൺ: %1$s°</string>
+    <string name="r7_st_minus">−0.5°</string>
+    <string name="r7_st_plus">+0.5°</string>
+    <string name="r7_st_measured">അളന്ന കോൺ ഉപയോഗിക്കുക (%1$s°)</string>
+    <string name="r7_st_keep_text">ഈ പേജ് വീണ്ടും ഒഴിവാക്കുക</string>
+    <string name="r7_ocr_preview_title">ആദ്യ പേജ്, വായിച്ചത്</string>
+    <string name="r7_ocr_preview_cd">ആദ്യ പേജ്, %1$d വാക്കുകൾ ബോക്സിൽ</string>
+    <string name="r7_ocr_copied">പകർത്തി: %1$s</string>
+    <string name="r7_ocr_reading">ആദ്യ പേജ് വായിക്കുന്നു…</string>
+    <string name="r7_ocr_none_found">ആദ്യ പേജിൽ വാക്കുകൾ കണ്ടെത്തിയില്ല.</string>
+    <string name="r7_ocr_tap_hint">വാക്ക് പകർത്താൻ അതിൽ ടാപ്പ് ചെയ്യുക. മുഴുവൻ വരി പകർത്താൻ അമർത്തിപ്പിടിക്കുക.</string>
+    <string name="r7_ocr_eg_devanagari">ഹിന്ദി, മറാത്തി, നേപ്പാളി…</string>
+    <string name="r7_ocr_eg_chinese">ചൈനീസ്, ലളിതവും പരമ്പരാഗതവും</string>
+    <string name="r7_ocr_eg_japanese">ജാപ്പനീസ്</string>
+    <string name="r7_ocr_eg_korean">കൊറിയൻ</string>
+    <string name="r7_ximg_skip_tiny">വളരെ ചെറിയ ചിത്രങ്ങൾ ഒഴിവാക്കുക (ലോഗോ, വരകൾ)</string>
+    <string name="r7_pdfa_fact_fonts">ഉൾപ്പെടുത്തേണ്ട ഫോണ്ടുകൾ</string>
+    <string name="r7_pdfa_fact_pictures">ചിത്രമാകുന്ന പേജുകൾ</string>
+    <string name="r7_pdfa_fact_size">കണക്കാക്കിയ വലുപ്പം</string>
+    <string name="r7_pdfa_size_value">ഏകദേശം %1$s</string>
+    <plurals name="r7_act_rotate">
+        <item quantity="one">%1$d പേജ് തിരിക്കുക</item>
+        <item quantity="other">%1$d പേജുകൾ തിരിക്കുക</item>
+    </plurals>
+    <plurals name="r7_act_extract">
+        <item quantity="one">%1$d പേജ് എടുക്കുക</item>
+        <item quantity="other">%1$d പേജുകൾ എടുക്കുക</item>
+    </plurals>
+    <plurals name="r7_act_ocr">
+        <item quantity="one">%1$d പേജ് തിരയാവുന്നതാക്കുക</item>
+        <item quantity="other">%1$d പേജുകൾ തിരയാവുന്നതാക്കുക</item>
+    </plurals>
+    <plurals name="r7_act_straighten">
+        <item quantity="one">%1$d പേജ് നേരെയാക്കുക</item>
+        <item quantity="other">%1$d പേജുകൾ നേരെയാക്കുക</item>
+    </plurals>
+    <plurals name="r7_act_ximg">
+        <item quantity="one">%1$d ചിത്രം എടുക്കുക</item>
+        <item quantity="other">%1$d ചിത്രങ്ങൾ എടുക്കുക</item>
+    </plurals>
+</resources>

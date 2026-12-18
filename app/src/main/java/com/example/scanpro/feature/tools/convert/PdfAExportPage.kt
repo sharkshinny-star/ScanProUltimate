@@ -28,13 +28,22 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
+import android.net.Uri
+import androidx.compose.ui.platform.LocalContext
+import com.example.scanpro.feature.tools.PickedFileRow
+import com.example.scanpro.feature.tools.rememberPdfFacts
+import com.example.scanpro.imaging.PdfAExportTools
 
 /**
  * PDF/A export (N6): says what the copy will change and that it is made for PDF/A-2b but not checked by a validator,
  * then makes it.
  */
 @Composable
-internal fun PdfAExportPage(fileName: String?, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+internal fun PdfAExportPage(fileName: String?, onDismiss: () -> Unit, onConfirm: () -> Unit, uri: Uri? = null) {
+    // T19: the file's own facts, counted before anything is written (a protected file is said so; the page still opens).
+    val facts = uri?.let { rememberPdfFacts(it).value }
+    val surveyed = uri?.let { rememberPdfSurvey(it) { doc -> PdfAExportTools.survey(doc) }.value }
+    val survey = (surveyed as? Survey.Ready<PdfAExportTools.Survey>)?.value
     ToolPage(
         title = stringResource(R.string.tools_card_pdfa),
         onClose = onDismiss,
@@ -44,8 +53,17 @@ internal fun PdfAExportPage(fileName: String?, onDismiss: () -> Unit, onConfirm:
         demoToolId = "pdfa",
         about = stringResource(R.string.hint_tool_pdfa)
     ) {
-        if (!fileName.isNullOrBlank()) {
-            FileNameText(fileName, style = MaterialTheme.typography.titleMedium)
+        if (uri != null) PickedFileRow(uri)
+        else if (!fileName.isNullOrBlank()) FileNameText(fileName, style = MaterialTheme.typography.titleMedium)
+        if (survey != null) {
+            FactsCard {
+                FactRow(stringResource(R.string.r7_pdfa_fact_fonts), survey.fontsToEmbed.toString())
+                FactRow(stringResource(R.string.r7_pdfa_fact_pictures), survey.pagesToPictures.toString())
+                if (facts != null) {
+                    val after = PdfAExportTools.estimateBytes(facts.sizeBytes, survey)
+                    FactRow(stringResource(R.string.r7_pdfa_fact_size), stringResource(R.string.r7_pdfa_size_value, android.text.format.Formatter.formatShortFileSize(LocalContext.current, after)))
+                }
+            }
         }
         ToolSection(stringResource(R.string.pdfa_changes_title)) {
             Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {

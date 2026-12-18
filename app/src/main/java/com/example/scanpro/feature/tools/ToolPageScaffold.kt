@@ -135,6 +135,28 @@ internal fun startActionLabelRes(toolId: String): Int = when (toolId) {
 }
 
 /**
+ * T13: the action button's plural for tools whose output has a count, in the tile's own verb ("Rotate 3 pages",
+ * "Straighten 2 pages"); null for a tool whose button names the job alone ("Compress PDF"). Pure, so it can be tested.
+ */
+internal fun toolActionPluralRes(toolId: String): Int? = when (toolId) {
+    "rotate" -> R.plurals.r7_act_rotate
+    "delete_pages" -> R.plurals.tools_delete_pages_action
+    "extract" -> R.plurals.r7_act_extract
+    "ocr" -> R.plurals.r7_act_ocr
+    "straighten" -> R.plurals.r7_act_straighten
+    "extract_images" -> R.plurals.r7_act_ximg
+    "pdf2img" -> R.plurals.cvt_pdf2img_action
+    else -> null
+}
+
+/** The label for [toolId]'s action button: the tile's verb with [count] outputs when it counts, else the verb alone. */
+@Composable
+internal fun toolActionLabel(toolId: String, count: Int?): String {
+    val plural = toolActionPluralRes(toolId)
+    return if (plural != null && count != null && count > 0) pluralStringResource(plural, count, count) else startActionLabel(toolId)
+}
+
+/**
  * The first page of a tool in [PAGE_TOOL_IDS]: header, the file step and the sticky button. One file: tapping a recent
  * file (or Browse files) goes on to the options at once and the button, disabled, says what the tool will do. Several
  * files (Merge, Compare, Batch): tick them, then the button, "Use 3 files", goes on (Merge needs two).

@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="r7_bm_drag">Drag to reorder or nest</string>
+    <string name="r7_bm_act_edit">Edit</string>
+    <string name="r7_bm_act_up">Up</string>
+    <string name="r7_bm_act_down">Down</string>
+    <string name="r7_bm_act_out">Out</string>
+    <string name="r7_bm_act_nest">Nest</string>
+    <string name="r7_bm_act_delete">Delete</string>
+    <string name="r7_bm_goes_to">Goes to page %1$d of %2$d</string>
+    <string name="r7_bm_choose_page">Choose the page it goes to</string>
+    <string name="r7_bm_this_page">This page (%1$d)</string>
+    <string name="r7_st_all">Straighten all</string>
+    <string name="r7_st_none">None</string>
+    <string name="r7_st_text_skipped">Skipped: it has real text, so it is already straight. Tap for options.</string>
+    <string name="r7_st_text_forced">Will be straightened anyway. Tap to change.</string>
+    <string name="r7_st_before">Before</string>
+    <string name="r7_st_after">After</string>
+    <string name="r7_st_text_why">This page has real text, so it is not tilted and is skipped. Straighten it anyway if the whole page was scanned crooked.</string>
+    <string name="r7_st_anyway">Straighten anyway</string>
+    <string name="r7_st_angle">Angle: %1$s°</string>
+    <string name="r7_st_minus">−0.5°</string>
+    <string name="r7_st_plus">+0.5°</string>
+    <string name="r7_st_measured">Use measured angle (%1$s°)</string>
+    <string name="r7_st_keep_text">Skip this page again</string>
+    <string name="r7_ocr_preview_title">First page, as read</string>
+    <string name="r7_ocr_preview_cd">First page with %1$d words boxed</string>
+    <string name="r7_ocr_copied">Copied: %1$s</string>
+    <string name="r7_ocr_reading">Reading the first page…</string>
+    <string name="r7_ocr_none_found">No words found on the first page.</string>
+    <string name="r7_ocr_tap_hint">Tap a word to copy it. Press and hold to copy the whole line.</string>
+    <string name="r7_ocr_eg_devanagari">Hindi, Marathi, Nepali…</string>
+    <string name="r7_ocr_eg_chinese">Chinese, simplified and traditional</string>
+    <string name="r7_ocr_eg_japanese">Japanese</string>
+    <string name="r7_ocr_eg_korean">Korean</string>
+    <string name="r7_ximg_skip_tiny">Skip tiny pictures (logos, lines)</string>
+    <string name="r7_pdfa_fact_fonts">Fonts to embed</string>
+    <string name="r7_pdfa_fact_pictures">Pages to turn into pictures</string>
+    <string name="r7_pdfa_fact_size">Estimated size</string>
+    <string name="r7_pdfa_size_value">About %1$s</string>
+    <plurals name="r7_act_rotate">
+        <item quantity="one">Rotate %1$d page</item>
+        <item quantity="other">Rotate %1$d pages</item>
+    </plurals>
+    <plurals name="r7_act_extract">
+        <item quantity="one">Extract %1$d page</item>
+        <item quantity="other">Extract %1$d pages</item>
+    </plurals>
+    <plurals name="r7_act_ocr">
+        <item quantity="one">Make %1$d page searchable</item>
+        <item quantity="other">Make %1$d pages searchable</item>
+    </plurals>
+    <plurals name="r7_act_straighten">
+        <item quantity="one">Straighten %1$d page</item>
+        <item quantity="other">Straighten %1$d pages</item>
+    </plurals>
+    <plurals name="r7_act_ximg">
+        <item quantity="one">Extract %1$d picture</item>
+        <item quantity="other">Extract %1$d pictures</item>
+    </plurals>
+</resources>
