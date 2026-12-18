@@ -88,6 +88,8 @@ internal class EditHost(
 internal const val EDIT_MODE_BAR_TAG = "edit_mode_bar"
 internal const val EDIT_SAVE_TAG = "edit_mode_save"
 internal const val EDIT_SAVE_ORIGINAL_TAG = "edit_save_original"
+internal const val EDIT_SAVE_COPY_TAG = "edit_save_copy"
+internal const val EDIT_SAVE_CHECKING_TAG = "edit_save_checking"
 
 /**
  * The one Edit PDF screen (P2-1 steps 1 and 3): the existing editors, each with the same mode bar (Edit text, Add text,
@@ -106,7 +108,9 @@ internal fun EditPdfShell(
     /** Save to the original (PLAN-edit-3): null when the opened PDF cannot be written, so only Save a copy is offered. */
     onSaveToOriginal: ((EditSessionState, PendingEdits?) -> Unit)? = null,
     /** The opened PDF is digitally signed: Save to the original warns first that the signature stops being valid, and Save a copy that the copy's signature is not valid. */
-    originalSigned: Boolean = false
+    originalSigned: Boolean = false,
+    /** The signed-PDF check is still running (m10): Save waits for it, so a fast tap cannot skip the warning. */
+    signedChecking: Boolean = false
 ) {
     val current by session.state.collectAsStateWithLifecycle()
     val state = current ?: return
@@ -261,7 +265,8 @@ internal fun EditPdfShell(
             onDismiss = { askSave = false; typedName = "" },
             onSaveCopy = { name -> askSave = false; typedName = ""; onSave(state, pending, name) },
             onSaveToOriginal = onSaveToOriginal?.let { save -> { askSave = false; typedName = ""; save(state, pending) } },
-            originalSigned = originalSigned
+            originalSigned = originalSigned,
+            signedChecking = signedChecking
         )
     }
 }
@@ -278,7 +283,9 @@ internal fun EditSaveDialog(
     onDismiss: () -> Unit,
     onSaveCopy: (String) -> Unit,
     onSaveToOriginal: (() -> Unit)? = null,
-    originalSigned: Boolean = false
+    originalSigned: Boolean = false,
+    /** The signed-PDF check has not finished: both Save buttons wait for it (m10), so no warning is skipped by a fast tap. */
+    signedChecking: Boolean = false
 ) {
     var name by rememberSaveable { mutableStateOf(suggested) }
     var askSigned by rememberSaveable { mutableStateOf(false) }
@@ -292,7 +299,13 @@ internal fun EditSaveDialog(
         SignedCopyWarning(onConfirm = { askSignedCopy = false; onSaveCopy(name.trim()) }, onDismiss = { askSignedCopy = false })
         return
     }
-    val saveCopy = { if (originalSigned) askSignedCopy = true else onSaveCopy(name.trim()) }
+    val saveCopy = {
+        when (saveStepFor(signedChecking, originalSigned)) {
+            SaveStep.WAIT -> Unit
+            SaveStep.WARN -> askSignedCopy = true
+            SaveStep.SAVE -> onSaveCopy(name.trim())
+        }
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.edit_session_save_title)) },
@@ -312,21 +325,47 @@ internal fun EditSaveDialog(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                if (signedChecking) {
+                    Text(
+                        stringResource(R.string.ep2_sign_checking),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.testTag(EDIT_SAVE_CHECKING_TAG)
+                    )
+                }
                 if (onSaveToOriginal != null) {
-                    SaveToOriginalChoice(onClick = { if (originalSigned) askSigned = true else onSaveToOriginal() })
+                    SaveToOriginalChoice(
+                        enabled = !signedChecking,
+                        onClick = {
+                            when (saveStepFor(signedChecking, originalSigned)) {
+                                SaveStep.WAIT -> Unit
+                                SaveStep.WARN -> askSigned = true
+                                SaveStep.SAVE -> onSaveToOriginal()
+                            }
+                        }
+                    )
                 }
             }
         },
         confirmButton = {
-            TextButton(onClick = saveCopy, enabled = name.isNotBlank()) { Text(stringResource(R.string.edit_session_save_copy)) }
+            TextButton(onClick = saveCopy, enabled = name.isNotBlank() && !signedChecking, modifier = Modifier.testTag(EDIT_SAVE_COPY_TAG)) { Text(stringResource(R.string.edit_session_save_copy)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } }
     )
 }
 
+/** What a tap on a Save button does (m10): nothing until the signed-PDF check has finished, then ask first when it is signed. */
+internal enum class SaveStep { WAIT, WARN, SAVE }
+
+internal fun saveStepFor(signedChecking: Boolean, originalSigned: Boolean): SaveStep = when {
+    signedChecking -> SaveStep.WAIT
+    originalSigned -> SaveStep.WARN
+    else -> SaveStep.SAVE
+}
+
 /** Save to the original's note and button, inside the Save dialog's column; the button is a 48 dp target. */
 @Composable
-internal fun SaveToOriginalChoice(onClick: () -> Unit) {
+internal fun SaveToOriginalChoice(enabled: Boolean = true, onClick: () -> Unit) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
             stringResource(R.string.edit_session_save_original_note),
@@ -335,6 +374,7 @@ internal fun SaveToOriginalChoice(onClick: () -> Unit) {
         )
         TextButton(
             onClick = onClick,
+            enabled = enabled,
             modifier = Modifier.align(Alignment.End).heightIn(min = 48.dp).testTag(EDIT_SAVE_ORIGINAL_TAG)
         ) { Text(stringResource(R.string.edit_session_save_original)) }
     }

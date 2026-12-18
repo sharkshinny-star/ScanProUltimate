@@ -791,9 +791,12 @@ fun PdfToolsScreen(
                     val original by produceState<Uri?>(null, session.source, session.locked) {
                         value = withContext(Dispatchers.IO) { viewModel.originalToOverwrite(Uri.parse(session.source), session.locked) }
                     }
-                    val originalSigned by produceState(false, session.source, original) {
-                        // Also when the original cannot be written: Save a copy warns that the copy's signature is not valid (W1-D).
-                        value = withContext(Dispatchers.IO) { isDigitallySigned(context, Uri.parse(session.source)) }
+                    // Null until the check has finished (m10): the Save dialog waits for it, so a fast tap cannot skip the
+                    // warning. Keyed on the source only, and reset with it, so a new file never shows the last one's answer.
+                    // Also when the original cannot be written: Save a copy warns that the copy's signature is not valid (W1-D).
+                    var signedCheck by remember(session.source) { mutableStateOf<Boolean?>(null) }
+                    LaunchedEffect(session.source) {
+                        signedCheck = withContext(Dispatchers.IO) { isDigitallySigned(context, Uri.parse(session.source)) }
                     }
                     EditPdfShell(
                         session = editSession,
@@ -813,7 +816,8 @@ fun PdfToolsScreen(
                                 )
                             }
                         },
-                        originalSigned = originalSigned
+                        originalSigned = signedCheck == true,
+                        signedChecking = signedCheck == null
                     )
                 }
             }
