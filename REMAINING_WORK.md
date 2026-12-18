@@ -41,7 +41,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-187 open items: 1 P0, 32 P1, 101 P2, 53 P3.
+189 open items: 1 P0, 34 P1, 101 P2, 53 P3.
 
 ### P0
 
@@ -54,6 +54,10 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
   - Next: On a phone: Scan saved sheet appears before "Reading text…" ends; review page size and the edge sliders' drag smoothness (release build); note chip sheet; passport guide and 4 pages; ID auto-capture and One side / Both sides animations; tools result dialog More at 200 % text; Translate end to end with the language download; Header/footer and crop Back prompts; notifications page with permission denied; Compress High/Balanced/Maximum on a real 300 dpi scan; text reading on a fresh install while the model downloads; force a save failure after Done and see Unsaved scans; rotate/retake then Continue keeps page order; both-sides ID card resumes as one page; quit-dialog Save on an ID card saves one page; full phone with auto-capture fires once. Wording check of `msg_scan_text_gave_up` in 6 languages (owner).
 - **R333** (Device check (F656-F663); see F656-F663). Unit, Robolectric layout and screenshot tests only.
   - Next: On a phone: the Choose a file sheet (real bottom sheet, gesture nav), Browse, Merge multi-select, Files > Processed actions and Undo, Home long-press menus; auto capture on a fresh install and a 10-page desk scan with no surprise shots; ID and 4-page passport auto-finish; review sliders and crop corners at the screen edges do not go Back; folder one-tap; saved sheet name select-all and clear; Scan caption in Tamil at 200 %; launch taps; backup failure notice; a corrupt photo in a camera scan; Discard then another message within 8 s; restore on a nearly full phone; Greyscale/Invert on an OCR'd 300 dpi scan (text selectable, 300 dpi kept); Compress custom size on a filled form; one-page Split of a real report; Translate to Tamil/Telugu/Kannada; Hindi Word export in Word; a real Kruti Dev PDF; Hindi form values shown and flattened; localised page numbers; sideload cold start and on-demand Translate from a Play install. Owner: wording of new strings in 5 languages.
+- **R340** (Edit PDF round 2 (audit wave 2 and review_editpdf1 findings); `research_notes/app_debate_2026-12-17/editpdf_audit.md`, …). M1: a shaped (Indic/Arabic) edit saved earlier is treated as hidden OCR text in a later session (not editable or deletable, Replace skips it silently, a cover leaves it searchable).
+  - Next: Build as Edit PDF round 2; device checks after.
+- **R341** (Device check (F692-F694); see F692-F694). Unit and Robolectric tests only.
+  - Next: On a phone: a justified/tracked Word PDF edit; an invoice item name longer than its cell; a ₹ in a subset font; TalkBack on a tagged PDF after an edit and the line nodes; Tamil, Hindi and Arabic edits searchable in a viewer; pen feel with finger and stylus; tap slack on a dense page; Image or stamp on page 7 of a mixed portrait/landscape PDF; Save a copy of a signed PDF; the tab row in Tamil at 200 %.
 - **R339** (Device check (F688-F691); see F688-F691). Unit and Robolectric tests only.
   - Next: On a phone: resume a 3-page scan with crop, filter, pen ink, name, folder and Book or ID mode via Discard → Undo, kill → Continue and Save now; restore one tool-results backup twice; with "Lock after: Immediately": no relock after the file picker, share sheet, settings link, camera permission, Google scanner, rotation, font size change; relock after Home, Recents → another app, screen off (also with the picker open), a picker trip over 1 minute, a restart; each tool's first page and Cancel back; Tamil Home and Files at 200 %; the bottom bar in Tamil.
 - **R338** (Device check (F682-F687); see F682-F687). Unit and Robolectric tests only.
