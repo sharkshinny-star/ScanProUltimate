@@ -32,7 +32,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * Fill scanned forms on a narrow phone (360dp): the Text | Tick choice under the page is 48dp tall, Save stays on
+ * Fill scanned forms on a narrow phone (360dp): the mode cards under the page are 72dp tall, Save stays on
  * screen, and in Tick mode a tap where no place was found adds a square tick there (a box the detector missed).
  */
 @RunWith(RobolectricTestRunner::class)
@@ -77,9 +77,9 @@ class FillScanEditorLayoutTest {
         rule.waitForIdle()
 
         val toggle = boundsDp("fill_scan_mode")
-        assertEquals(48f, toggle.height, 0.5f)
+        assertEquals(80f, toggle.height, 0.5f)
         assertTrue("toggle $toggle", toggle.width <= 360f)
-        assertEquals(48f, boundsDp("fill_scan_mode_tick").height, 0.5f)
+        assertEquals(72f, boundsDp("fill_scan_mode_tick").height, 0.5f)
         val save = boundsDp("fill_scan_save")
         assertTrue("save $save on screen below the toggle", save.bottom <= 740f && save.top >= toggle.bottom - 0.5f)
         assertTrue("page above the toggle", boundsDp("fill_scan_page").bottom <= toggle.top + 0.5f)

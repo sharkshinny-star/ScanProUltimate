@@ -7,7 +7,7 @@
     <string name="r5_stamp_initials">आद्याक्षर</string>
     <string name="r5_stamp_initials_title">आपके आद्याक्षर</string>
     <string name="r5_stamp_initials_hint">हर आद्याक्षर स्टांप पर यही लगेंगे। ऐप में इसी फ़ोन पर रहते हैं; नए फ़ोन में डेटा ट्रांसफ़र करने पर ये साथ जा सकते हैं।</string>
-    <string name="r5_stamp_drag_hint">खींचकर हिलाएं। आकार बदलने के लिए + और − दबाएं।</string>
+    <string name="r5_stamp_drag_hint">खींचकर हिलाएं। आकार बदलने के लिए पिंच करें, या + और − दबाएं।</string>
     <string name="r5_stamp_smaller">छोटा</string>
     <string name="r5_stamp_bigger">बड़ा</string>
 </resources>

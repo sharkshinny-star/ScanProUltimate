@@ -496,6 +496,28 @@ object PdfFillScanTools {
         return entry.copy(left = area[0], top = area[1], right = area[2], bottom = area[3])
     }
 
+    /**
+     * R5-c (E15): [area] (left, top, right, bottom) fitted to the detected [field], so a stamp dropped on a field box
+     * takes that box's size: a box or tick box is filled (aspect kept, so a cross stays square and a date stays one
+     * line), a line only shrinks the stamp to its width and sits it on the line. The short side stays within
+     * [STAMP_MIN_PT] and [STAMP_MAX_PT]; the result is centred on the field and kept on the page.
+     */
+    fun fitToField(area: List<Float>, field: FormField, pageW: Float, pageH: Float): List<Float> {
+        val aw = area[2] - area[0]
+        val ah = area[3] - area[1]
+        val fw = field.right - field.left
+        val fh = field.bottom - field.top
+        if (aw <= 0f || ah <= 0f || fw <= 0f) return area
+        var scale = if (field.kind == FieldKind.LINE) minOf(1f, fw / aw) else minOf(fw / aw, fh / ah)
+        val shortPt = min(aw * pageW, ah * pageH)
+        scale = (shortPt * scale).coerceIn(STAMP_MIN_PT, STAMP_MAX_PT) / shortPt
+        val nw = (aw * scale).coerceAtMost(1f)
+        val nh = (ah * scale).coerceAtMost(1f)
+        val cx = (field.left + field.right) / 2f
+        val cy = if (field.kind == FieldKind.LINE) field.bottom - nh / 2f else (field.top + field.bottom) / 2f
+        return centred(cx, cy, nw, nh)
+    }
+
     /** Today's date as the phone's date format writes it (a short numeric date in the user's locale by default). */
     fun dateText(millis: Long, format: java.text.DateFormat): String = format.format(java.util.Date(millis))
 

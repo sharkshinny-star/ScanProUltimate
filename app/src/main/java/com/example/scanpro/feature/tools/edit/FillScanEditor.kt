@@ -45,6 +45,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.NavigateBefore
 import androidx.compose.material.icons.automirrored.filled.NavigateNext
+import androidx.compose.material.icons.automirrored.filled.Redo
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
@@ -61,6 +62,15 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.gestures.calculateCentroid
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.ui.input.pointer.positionChanged
+import androidx.compose.material.icons.filled.TextFields
+import androidx.compose.material.icons.filled.FiberManualRecord
+import androidx.compose.material.icons.filled.CalendarToday
+import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -212,23 +222,28 @@ internal fun FillScanEditor(
         when {
             placing == Placing.CROSS || placing == Placing.DOT -> {
                 val mark = if (placing == Placing.CROSS) Mark.CROSS else Mark.DOT
+                val base = PdfFillScanTools.shapeStampArea(x, y, size.first, size.second)
                 val box = f?.takeIf { it.kind == FieldKind.CHECKBOX }?.let { listOf(it.left, it.top, it.right, it.bottom) }
-                place(mark, box ?: PdfFillScanTools.shapeStampArea(x, y, size.first, size.second))
+                place(mark, box ?: f?.let { PdfFillScanTools.fitToField(base, it, size.first, size.second) } ?: base)
             }
             placing == Placing.DATE -> {
                 val date = PdfFillScanTools.dateText(System.currentTimeMillis(), android.text.format.DateFormat.getDateFormat(context))
-                place(Mark.DATE, PdfFillScanTools.textStampArea(x, y, date, size.first, size.second), date)
+                val area = PdfFillScanTools.textStampArea(x, y, date, size.first, size.second)
+                place(Mark.DATE, f?.let { PdfFillScanTools.fitToField(area, it, size.first, size.second) } ?: area, date)
             }
             placing == Placing.INITIALS -> {
                 val letters = viewModel.initials.value
                 if (letters.isBlank()) askInitials = true
-                else place(Mark.INITIALS, PdfFillScanTools.textStampArea(x, y, letters, size.first, size.second), letters)
+                else {
+                    val area = PdfFillScanTools.textStampArea(x, y, letters, size.first, size.second)
+                    place(Mark.INITIALS, f?.let { PdfFillScanTools.fitToField(area, it, size.first, size.second) } ?: area, letters)
+                }
             }
             f?.kind == FieldKind.CHECKBOX -> viewModel.add(FillEntry(shown, f.left, f.top, f.right, f.bottom, tick = true))
             f != null -> { draftArea = listOf(f.left, f.top, f.right, f.bottom); text = "" }
             placing == Placing.TICK -> {
                 val a = tickAt(x, y, size.first, size.second)
-                place(Mark.TICK, a)
+                place(Mark.TICK, f?.let { PdfFillScanTools.fitToField(a, it, size.first, size.second) } ?: a)
             }
             else -> {
                 val h = PdfFillScanTools.FREE_TEXT_PT * 1.5f / size.second
@@ -251,6 +266,9 @@ internal fun FillScanEditor(
                             // Undo changes the list, so the number of the entry being edited no longer names it.
                             IconButton(onClick = { editing = -1; viewModel.undo() }, enabled = state.undo.isNotEmpty()) {
                                 Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = stringResource(R.string.common_undo))
+                            }
+                            IconButton(onClick = { editing = -1; viewModel.redo() }, enabled = state.redo.isNotEmpty(), modifier = Modifier.testTag("fill_scan_redo")) {
+                                Icon(Icons.AutoMirrored.Filled.Redo, contentDescription = stringResource(R.string.common_redo))
                             }
                         }
                     )
@@ -311,44 +329,29 @@ internal fun FillScanEditor(
                                 // What a tap on an empty spot adds: text, a tick for a box that was not found, or a stamp.
                                 // One row that scrolls sideways, so it stays one bounded line at a large font.
                                 Row(
-                                    Modifier.fillMaxWidth().requiredHeight(48.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp).testTag("fill_scan_mode_row"),
+                                    Modifier.fillMaxWidth().requiredHeight(80.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp).testTag("fill_scan_mode"),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    SingleChoiceSegmentedButtonRow(Modifier.wrapContentWidth().requiredHeight(48.dp).testTag("fill_scan_mode")) {
-                                        listOf(R.string.fill_scan_mode_text, R.string.fill_scan_mode_tick).forEachIndexed { index, label ->
-                                            SegmentedButton(
-                                                selected = placing == if (index == 1) Placing.TICK else Placing.TEXT,
-                                                onClick = { placing = if (index == 1) Placing.TICK else Placing.TEXT },
-                                                shape = SegmentedButtonDefaults.itemShape(index, 2),
-                                                modifier = Modifier.requiredHeight(48.dp).testTag(if (index == 1) "fill_scan_mode_tick" else "fill_scan_mode_text"),
-                                                label = { Text(stringResource(label), maxLines = 1, overflow = TextOverflow.Ellipsis) }
-                                            )
-                                        }
-                                    }
-                                    val stamps = listOf(
-                                        Placing.CROSS to R.string.r5_stamp_cross,
-                                        Placing.DOT to R.string.r5_stamp_dot,
-                                        Placing.DATE to R.string.r5_stamp_date,
-                                        Placing.INITIALS to R.string.r5_stamp_initials
+                                    val modes = listOf(
+                                        Triple(Placing.TEXT, R.string.fill_scan_mode_text, Icons.Default.TextFields),
+                                        Triple(Placing.TICK, R.string.fill_scan_mode_tick, Icons.Default.Check),
+                                        Triple(Placing.CROSS, R.string.r5_stamp_cross, Icons.Default.Close),
+                                        Triple(Placing.DOT, R.string.r5_stamp_dot, Icons.Default.FiberManualRecord),
+                                        Triple(Placing.DATE, R.string.r5_stamp_date, Icons.Default.CalendarToday),
+                                        Triple(Placing.INITIALS, R.string.r5_stamp_initials, Icons.Default.Badge)
                                     )
-                                    for ((kind, label) in stamps) {
-                                        FilterChip(
-                                            selected = placing == kind,
+                                    for ((kind, label, icon) in modes) {
+                                        FillModeCard(
+                                            label = stringResource(label), icon = icon, active = placing == kind,
+                                            tag = if (kind == Placing.TEXT || kind == Placing.TICK) "fill_scan_mode_${kind.name.lowercase()}" else "fill_scan_stamp_${kind.name.lowercase()}",
                                             onClick = {
                                                 when {
-                                                    // The initials are asked for once; a second tap on the chip changes them.
+                                                    // The initials are asked for once; a second tap on the card changes them.
                                                     kind == Placing.INITIALS && (initials.isBlank() || placing == kind) -> askInitials = true
-                                                    else -> placing = if (placing == kind) Placing.TEXT else kind
+                                                    else -> placing = kind
                                                 }
-                                            },
-                                            label = { Text(stringResource(label), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                                            leadingIcon = when (kind) {
-                                                Placing.CROSS -> ({ Icon(Icons.Default.Close, contentDescription = null, modifier = Modifier.size(18.dp)) })
-                                                Placing.DOT -> ({ Box(Modifier.size(10.dp).clip(CircleShape).background(MaterialTheme.colorScheme.onSurface)) })
-                                                else -> null
-                                            },
-                                            modifier = Modifier.requiredHeight(48.dp).testTag("fill_scan_stamp_${kind.name.lowercase()}")
+                                            }
                                         )
                                     }
                                 }
@@ -428,7 +431,8 @@ internal fun FillScanEditor(
                                 bitmap, pageSize, page, fields.orEmpty(), state.entries, onTap = ::tap,
                                 selectedBox = state.entries.getOrNull(selected)?.takeIf { it.isStamp && it.page == page }?.let { listOf(it.left, it.top, it.right, it.bottom) },
                                 onDragStart = { viewModel.beginMove() },
-                                onDragBy = { dx, dy -> viewModel.moveBy(viewModel.state.value.selected, dx, dy) }
+                                onDragBy = { dx, dy -> viewModel.moveBy(viewModel.state.value.selected, dx, dy) },
+                                onPinchBy = { factor -> viewModel.resizeLive(viewModel.state.value.selected, factor) }
                             )
                         }
                     }
@@ -474,7 +478,9 @@ private fun FillScanPage(
     /** The picked stamp's area (left, top, right, bottom, normalised); a drag that starts on it moves it. */
     selectedBox: List<Float>? = null,
     onDragStart: () -> Unit = {},
-    onDragBy: (Float, Float) -> Unit = { _, _ -> }
+    onDragBy: (Float, Float) -> Unit = { _, _ -> },
+    /** Two fingers on the picked stamp: this step's zoom factor (E15); [onDragStart] is called once first, for one undo step. */
+    onPinchBy: (Float) -> Unit = {}
 ) {
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         val density = LocalDensity.current
@@ -490,6 +496,7 @@ private fun FillScanPage(
         val currentBox by rememberUpdatedState(selectedBox)
         val currentDragStart by rememberUpdatedState(onDragStart)
         val currentDragBy by rememberUpdatedState(onDragBy)
+        val currentPinchBy by rememberUpdatedState(onPinchBy)
         val paint = remember { Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.SANS_SERIF; color = android.graphics.Color.BLACK } }
 
         fun origin() = Offset((areaW - fitW * zoom) / 2f + pan.x, (areaH - fitH * zoom) / 2f + pan.y)
@@ -520,16 +527,41 @@ private fun FillScanPage(
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
                         val box = currentBox ?: return@awaitEachGesture
-                        val o = origin()
-                        val x = (down.position.x - o.x) / (fitW * zoom)
-                        val y = (down.position.y - o.y) / (fitH * zoom)
                         val reach = 0.012f
-                        if (x !in (box[0] - reach)..(box[2] + reach) || y !in (box[1] - reach)..(box[3] + reach)) return@awaitEachGesture
-                        val moved = awaitTouchSlopOrCancellation(down.id) { change, _ -> currentDragStart(); change.consume() } ?: return@awaitEachGesture
-                        drag(moved.id) { change ->
-                            val d = change.positionChange()
-                            change.consume()
-                            currentDragBy(d.x / (fitW * zoom), d.y / (fitH * zoom))
+                        fun onBox(p: Offset): Boolean {
+                            val o = origin()
+                            val x = (p.x - o.x) / (fitW * zoom)
+                            val y = (p.y - o.y) / (fitH * zoom)
+                            return x in (box[0] - reach)..(box[2] + reach) && y in (box[1] - reach)..(box[3] + reach)
+                        }
+                        val dragOk = onBox(down.position)
+                        var travelled = Offset.Zero
+                        var dragging = false
+                        var pinching = false
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            val pressed = event.changes.filter { it.pressed }
+                            if (pressed.isEmpty()) break
+                            if (pressed.size >= 2) {
+                                // A pinch that starts on the picked stamp resizes it; any other pinch is the page's.
+                                if (!pinching) {
+                                    if (!onBox(event.calculateCentroid(useCurrent = false))) return@awaitEachGesture
+                                    pinching = true
+                                    if (!dragging) currentDragStart()
+                                }
+                                val z = event.calculateZoom()
+                                if (z.isFinite() && z > 0f && z != 1f) currentPinchBy(z)
+                                event.changes.forEach { if (it.positionChanged()) it.consume() }
+                            } else if (!pinching && dragOk) {
+                                val change = pressed.first()
+                                travelled += change.positionChange()
+                                if (!dragging && travelled.getDistance() > viewConfiguration.touchSlop) { dragging = true; currentDragStart() }
+                                if (dragging) {
+                                    val d = change.positionChange()
+                                    change.consume()
+                                    currentDragBy(d.x / (fitW * zoom), d.y / (fitH * zoom))
+                                }
+                            }
                         }
                     }
                 }
@@ -603,5 +635,24 @@ internal fun StampInitialsFields(value: String, modifier: Modifier = Modifier, o
             singleLine = true,
             modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("fill_scan_initials_field")
         )
+    }
+}
+
+/** One way a tap places something (E15): a big icon-and-label card, filled in the primary colour when it is the active one. */
+@Composable
+private fun FillModeCard(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, active: Boolean, tag: String, onClick: () -> Unit) {
+    val container = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant
+    val content = if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+    Surface(
+        onClick = onClick,
+        shape = MaterialTheme.shapes.medium,
+        color = container,
+        contentColor = content,
+        modifier = Modifier.requiredSize(width = 92.dp, height = 72.dp).testTag(tag).semantics { selected = active }
+    ) {
+        Column(Modifier.fillMaxSize().padding(horizontal = 4.dp, vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            Icon(icon, contentDescription = null, modifier = Modifier.size(24.dp))
+            Text(label, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        }
     }
 }

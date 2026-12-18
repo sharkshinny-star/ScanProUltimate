@@ -7,7 +7,7 @@
     <string name="r5_stamp_initials">మొదటి అక్షరాలు</string>
     <string name="r5_stamp_initials_title">మీ మొదటి అక్షరాలు</string>
     <string name="r5_stamp_initials_hint">ప్రతి మొదటి అక్షరాల స్టాంపుపై ఇవే వాడతాం. యాప్‌లో ఈ ఫోన్‌లోనే ఉంటాయి; కొత్త ఫోన్‌కు డేటా బదిలీ చేసినప్పుడు ఇవి కూడా కాపీ కావచ్చు.</string>
-    <string name="r5_stamp_drag_hint">లాగి కదపండి. పరిమాణం మార్చడానికి + మరియు − నొక్కండి.</string>
+    <string name="r5_stamp_drag_hint">లాగి కదపండి. పరిమాణం మార్చడానికి పించ్ చేయండి, లేదా + మరియు − నొక్కండి.</string>
     <string name="r5_stamp_smaller">చిన్నది</string>
     <string name="r5_stamp_bigger">పెద్దది</string>
 </resources>

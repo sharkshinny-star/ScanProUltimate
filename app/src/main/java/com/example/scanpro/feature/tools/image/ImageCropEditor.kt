@@ -118,6 +118,11 @@ internal fun ImageCropEditor(sourcePath: String, onDismiss: () -> Unit, onConfir
     var bottom by rememberSaveable { mutableFloatStateOf(1f) }
 
     val source = loaded
+    // H3: Undo and Redo over the frame, turn, mirror and ratio.
+    val history = rememberSnapshotHistory(
+        current = { CropSnapshot(left, top, right, bottom, rotation, flip, ratioIndex) },
+        restore = { s -> left = s.left; top = s.top; right = s.right; bottom = s.bottom; rotation = s.rotation; flip = s.flip; ratioIndex = s.ratioIndex }
+    )
     // The preview turned and mirrored as the result will be; the frame is in this picture's fractions. Turning the
     // 1600 px copy held up the screen on every Rotate or Flip tap, so it is made off the main thread and the last
     // picture stays up until the next is ready (the unturned preview needs no copy and shows at once).
@@ -178,8 +183,11 @@ internal fun ImageCropEditor(sourcePath: String, onDismiss: () -> Unit, onConfir
                     stringResource(R.string.img_crop_title),
                     style = MaterialTheme.typography.titleLarge,
                     color = EditorText,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
+                HistoryButtons(history, tint = EditorText, tagPrefix = "crop")
                 Button(
                     onClick = { onConfirm(ImageCropSpec(left, top, right, bottom, rotation, flip)) },
                     enabled = shown != null,
@@ -349,6 +357,12 @@ internal fun ImageCropEditor(sourcePath: String, onDismiss: () -> Unit, onConfir
         }
     }
 }
+
+/** What Undo and Redo step between in the crop editor (H3): the frame, turn, mirror and aspect ratio. */
+internal data class CropSnapshot(
+    val left: Float, val top: Float, val right: Float, val bottom: Float,
+    val rotation: Int, val flip: Boolean, val ratioIndex: Int
+)
 
 /** The size in pixels the crop will come out at; [pixels] is called here, so only this line follows the frame. */
 @Composable

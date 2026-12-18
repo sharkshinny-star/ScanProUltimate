@@ -37,6 +37,7 @@ data class FillScanUiState(
     val fields: Map<Int, List<FormField>> = emptyMap(),
     val entries: List<FillEntry> = emptyList(),
     val undo: List<List<FillEntry>> = emptyList(),
+    val redo: List<List<FillEntry>> = emptyList(),
     /**
      * The stamp picked on the page (dragged, resized, deleted by the controls): an index into [entries] that the view
      * model keeps pointing at the same entry when one before it is removed (round 5, m5); -1 for none.
@@ -182,6 +183,15 @@ class FillScanViewModel @Inject constructor(
         if (resized != entry) change(st.entries.toMutableList().also { it[index] = resized })
     }
 
+    /** Pinch step on stamp [index]: [factor] times as big, no undo step of its own (see [beginMove], called once at the start of the pinch). */
+    fun resizeLive(index: Int, factor: Float) {
+        val st = _state.value
+        val entry = st.entries.getOrNull(index) ?: return
+        val size = st.pageSizes.getOrNull(entry.page) ?: return
+        val resized = PdfFillScanTools.resizedBy(entry, factor, size.first, size.second)
+        if (resized != entry) _state.update { it.copy(entries = st.entries.toMutableList().also { l -> l[index] = resized }) }
+    }
+
     /** The initials typed once for the initials stamp, kept on this phone; empty when none were given yet. */
     val initials: StateFlow<String> get() = _initials.asStateFlow()
     private val _initials = MutableStateFlow("")
@@ -228,11 +238,16 @@ class FillScanViewModel @Inject constructor(
         val st = _state.value
         val previous = st.undo.lastOrNull() ?: return
         // Entries may have come or gone before the picked one: no stamp stays picked.
-        _state.update { it.copy(entries = previous, undo = it.undo.dropLast(1), selected = -1) }
+        _state.update { it.copy(entries = previous, undo = it.undo.dropLast(1), redo = (it.redo + listOf(it.entries)).takeLast(50), selected = -1) }
+    }
+
+    fun redo() {
+        val next = _state.value.redo.lastOrNull() ?: return
+        _state.update { it.copy(entries = next, redo = it.redo.dropLast(1), undo = (it.undo + listOf(it.entries)).takeLast(50), selected = -1) }
     }
 
     private fun change(entries: List<FillEntry>, selected: (Int) -> Int = { it }) {
-        _state.update { it.copy(entries = entries, undo = (it.undo + listOf(it.entries)).takeLast(50), selected = selected(it.selected)) }
+        _state.update { it.copy(entries = entries, undo = (it.undo + listOf(it.entries)).takeLast(50), redo = emptyList(), selected = selected(it.selected)) }
     }
 
     override fun onCleared() = close()

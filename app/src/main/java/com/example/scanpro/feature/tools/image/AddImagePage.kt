@@ -123,6 +123,9 @@ internal val STAMP_COLOURS = listOf(
 /** A rubber stamp's slight upward turn, anticlockwise as seen. */
 private const val STAMP_TILT = 12f
 
+/** What Undo and Redo step between in Add image (H3): the mark's centre, width (as a share of the page) and turn. */
+internal data class MarkPose(val centreX: Float, val centreY: Float, val width: Float, val rotation: Float)
+
 internal const val ADD_IMAGE_PREVIEW_TAG = "add_image_preview"
 
 /**
@@ -200,6 +203,11 @@ internal fun AddImagePageContent(
     var rotation by rememberSaveable { mutableFloatStateOf(0f) }
     var rawTurn by remember { mutableFloatStateOf(0f) }
     val haptic = LocalHapticFeedback.current
+    // H3: Undo and Redo over where the mark is, how big and how turned.
+    val history = rememberSnapshotHistory(
+        current = { MarkPose(centreX, centreY, width, rotation) },
+        restore = { p -> centreX = p.centreX; centreY = p.centreY; width = p.width; rotation = p.rotation; rawTurn = p.rotation }
+    )
 
     val presetText = if (preset in STAMP_PRESETS.indices) stringResource(STAMP_PRESETS[preset]) else null
     val stampText = (presetText ?: custom).trim()
@@ -268,7 +276,8 @@ internal fun AddImagePageContent(
         actionSupport = problem,
         demoToolId = "add_image",
         about = stringResource(R.string.hint_tool_add_image),
-        header = host?.let { h -> { h.bar(EditorUndo.None) } }
+        topBarActions = { if (host == null) HistoryButtons(history, tagPrefix = "add_image") },
+        header = host?.let { h -> { h.bar(EditorUndo(history.canUndo, history.canRedo, history.undo, history.redo)) } }
     ) {
         // Inside Edit PDF the page is a working copy: its name would mean nothing to the person.
         if (host == null) PickedFileRow(uri)
