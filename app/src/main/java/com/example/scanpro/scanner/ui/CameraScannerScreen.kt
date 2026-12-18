@@ -85,6 +85,9 @@ import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
+import com.example.scanpro.core.ui.DecisionAction
+import com.example.scanpro.core.ui.DecisionSheet
+import com.example.scanpro.core.ui.DecisionStyle
 import com.example.scanpro.core.ui.launchOrExplain
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -1961,44 +1964,38 @@ fun CameraScannerScreen(
     val quitDialog: @Composable () -> Unit = {
         if (scanState.confirmQuit) {
             val count = pages.size
-            AlertDialog(
-                onDismissRequest = { scanState.confirmQuit = false },
-                title = { Text(stringResource(R.string.scan_quit_title)) },
-                text = {
-                    Column(
-                        Modifier.verticalScroll(
-                        rememberScrollState()
-                    )) { Text(pluralStringResource(R.plurals.scan_quit_body_pages, count, count)) }
-                },
-                // Three choices, stacked so each label stays whole at large text: save, discard (with Undo), or carry on.
-                confirmButton = {
-                    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
-                        TextButton(onClick = {
-                            scanState.confirmQuit = false
-                            // An ID card needs Done's preparation (both sides onto one page, crops found) before it is saved.
-                            val route = quitSaveRoute(
-                                idCardNeedsComposing(scanState.scanMode == ScanMode.ID_CARD, scanBothSides, scanState.idComposite != null, pages.size, retakeOfPage != null),
-                                scanState.scanMode == ScanMode.ID_CARD && pages.any { it.toString() in idCropJobs }
-                            )
-                            if (route == QuitSaveRoute.FINISH_FIRST) finishScan(save = true) else saveReviewed()
-                        }) {
-                            Text(pluralStringResource(R.plurals.scan_quit_save_pages, count, count))
-                        }
-                        TextButton(onClick = {
-                            scanState.confirmQuit = false
-                            if (onDiscardForUndo != null && retakeOfPage == null && !appending && pages.isNotEmpty()) {
-                                // The pages are deleted only when the Undo message on the next screen runs out.
-                                (earlierDeletes.drain() + listOfNotNull(pendingDelete)).forEach { deleteInBackground(File(it.uri.path.orEmpty())) }
-                                pendingDelete = null
-                                discardDeferred.set(true)
-                                onDiscardForUndo(sessionId, pages.size)
-                                (boundUseCases.firstOrNull { it is ImageAnalysis } as? ImageAnalysis)?.clearAnalyzer()
-                                onClose()
-                            } else closeScreen()
-                        }) { Text(stringResource(R.string.scan_quit_discard), color = MaterialTheme.colorScheme.error) }
-                        TextButton(onClick = { scanState.confirmQuit = false }) { Text(stringResource(R.string.scan_quit_keep)) }
-                    }
-                }
+            val undoable = onDiscardForUndo != null && retakeOfPage == null && !appending && pages.isNotEmpty()
+            val saveAction = {
+                scanState.confirmQuit = false
+                // An ID card needs Done's preparation (both sides onto one page, crops found) before it is saved.
+                val route = quitSaveRoute(
+                    idCardNeedsComposing(scanState.scanMode == ScanMode.ID_CARD, scanBothSides, scanState.idComposite != null, pages.size, retakeOfPage != null),
+                    scanState.scanMode == ScanMode.ID_CARD && pages.any { it.toString() in idCropJobs }
+                )
+                if (route == QuitSaveRoute.FINISH_FIRST) finishScan(save = true) else saveReviewed()
+            }
+            val discardAction = {
+                scanState.confirmQuit = false
+                if (undoable) {
+                    // The pages are deleted only when the Undo message on the next screen runs out.
+                    (earlierDeletes.drain() + listOfNotNull(pendingDelete)).forEach { deleteInBackground(File(it.uri.path.orEmpty())) }
+                    pendingDelete = null
+                    discardDeferred.set(true)
+                    onDiscardForUndo!!(sessionId, pages.size)
+                    (boundUseCases.firstOrNull { it is ImageAnalysis } as? ImageAnalysis)?.clearAnalyzer()
+                    onClose()
+                } else closeScreen()
+            }
+            // S10: save (filled) or discard (red outline); swiping the sheet away keeps scanning.
+            DecisionSheet(
+                title = stringResource(R.string.scan_quit_title),
+                body = pluralStringResource(R.plurals.scan_quit_body_pages, count, count),
+                header = if (undoable) ({ Text(stringResource(R.string.scan_quit_undo_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }) else null,
+                actions = listOf(
+                    DecisionAction(pluralStringResource(R.plurals.scan_quit_save_pages, count, count), DecisionStyle.PRIMARY, "quit_save", saveAction),
+                    DecisionAction(stringResource(R.string.scan_quit_discard), DecisionStyle.DESTRUCTIVE, "quit_discard", discardAction)
+                ),
+                onDismiss = { scanState.confirmQuit = false }
             )
         }
     }
@@ -2564,7 +2561,7 @@ fun CameraScannerScreen(
                         fun SwitchItem(@StringRes label: Int, on: Boolean, onToggle: () -> Unit) {
                             DropdownMenuItem(
                                 text = { Text(stringResource(label)) },
-                                trailingIcon = { if (on) Icon(Icons.Default.Check, contentDescription = null) },
+                                trailingIcon = { androidx.compose.material3.Switch(checked = on, onCheckedChange = null) },
                                 modifier = Modifier.semantics { stateDescription = if (on) onLabel else offLabel },
                                 onClick = onToggle
                             )

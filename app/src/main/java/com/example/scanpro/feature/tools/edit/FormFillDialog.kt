@@ -67,6 +67,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.scanpro.R
+import com.example.scanpro.core.ui.UnsavedChangesSheet
 import com.example.scanpro.model.OcrScript
 import com.example.scanpro.imaging.FormField
 import com.example.scanpro.imaging.FormFieldKind
@@ -171,12 +172,11 @@ internal fun FormFillDialog(
     }
 
     if (confirmDiscard) {
-        AlertDialog(
-            onDismissRequest = { confirmDiscard = false },
-            title = { Text(stringResource(R.string.tools_form_discard_title)) },
-            text = { Text(stringResource(R.string.tools_form_discard_body)) },
-            confirmButton = { TextButton(onClick = { confirmDiscard = false; onClose() }) { Text(stringResource(R.string.tools_form_discard)) } },
-            dismissButton = { TextButton(onClick = { confirmDiscard = false }) { Text(stringResource(R.string.tools_form_keep_editing)) } }
+        UnsavedChangesSheet(
+            title = stringResource(R.string.tools_form_discard_title),
+            body = stringResource(R.string.tools_form_discard_body),
+            onDiscard = { confirmDiscard = false; onClose() },
+            onKeepEditing = { confirmDiscard = false }
         )
     }
 }

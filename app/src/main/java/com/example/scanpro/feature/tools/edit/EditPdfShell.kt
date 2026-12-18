@@ -63,6 +63,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.scanpro.R
+import com.example.scanpro.core.ui.UnsavedChangesSheet
 import com.example.scanpro.core.designsystem.scenes.TaskRing
 import com.example.scanpro.feature.tools.image.AddImagePage
 
@@ -253,19 +254,12 @@ internal fun EditPdfShell(
         )
     }
     if (askClose) {
-        AlertDialog(
-            onDismissRequest = { askClose = false },
-            title = { Text(stringResource(R.string.edit_session_close_title)) },
-            text = { Text(stringResource(R.string.tools_edit_discard_body)) },
-            confirmButton = { TextButton(onClick = { askClose = false; askSave = true }) { Text(stringResource(R.string.common_save)) } },
-            dismissButton = {
-                Row {
-                    TextButton(onClick = { askClose = false; clearEditor(state.mode.editor); session.close(); onClosed() }) {
-                        Text(stringResource(R.string.tools_edit_discard), color = MaterialTheme.colorScheme.error)
-                    }
-                    TextButton(onClick = { askClose = false }) { Text(stringResource(R.string.annotate_keep_editing)) }
-                }
-            }
+        UnsavedChangesSheet(
+            title = stringResource(R.string.edit_session_close_title),
+            body = stringResource(R.string.tools_edit_discard_body),
+            onSave = { askClose = false; askSave = true },
+            onDiscard = { askClose = false; clearEditor(state.mode.editor); session.close(); onClosed() },
+            onKeepEditing = { askClose = false }
         )
     }
     if (askSave) {

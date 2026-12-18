@@ -168,7 +168,7 @@ class GoogleScanReviewTest {
         compose.onNodeWithContentDescription(app.getString(R.string.scan_review_back_to_camera)).assertDoesNotExist()
         compose.onNodeWithContentDescription(app.getString(R.string.common_back)).performClick()
         waitFor("the discard question") { compose.onAllNodesWithTextCount(app.getString(R.string.scan_quit_title)) > 0 }
-        compose.onNodeWithText(app.getString(R.string.scan_quit_keep)).performClick()
+        compose.onNodeWithContentDescription("Close sheet").performClick()
         waitFor("the review again, pages kept") { compose.onAllNodesWithTextCount(app.getString(R.string.scan_quit_title)) == 0 }
         compose.onNodeWithText(app.getString(R.string.scan_review_next)).assertExists()
     }
@@ -236,7 +236,7 @@ class GoogleScanReviewTest {
         compose.onNodeWithText(body).assertExists()
         compose.onNodeWithText(app.resources.getQuantityString(R.plurals.scan_quit_save_pages, 2, 2)).assertExists()
         compose.onNodeWithText(app.getString(R.string.scan_quit_discard)).assertExists()
-        compose.onNodeWithText(app.getString(R.string.scan_quit_keep)).assertExists()
+        compose.onNodeWithText(app.getString(R.string.scan_quit_discard)).assertExists()
     }
 
     /** Discard closes the screen and tells the caller the session, which deletes the pages only after its Undo message. */

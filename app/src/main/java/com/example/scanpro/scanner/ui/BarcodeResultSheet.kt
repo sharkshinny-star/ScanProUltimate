@@ -1,5 +1,11 @@
 package com.example.scanpro.scanner.ui
 
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.testTag
+import com.example.scanpro.core.ui.DecisionAction
+import com.example.scanpro.core.ui.DecisionSheet
+import com.example.scanpro.core.ui.DecisionStyle
 import com.example.scanpro.scanner.LinkReport
 import com.example.scanpro.scanner.LinkSafety
 import com.example.scanpro.scanner.LinkWarning
@@ -241,50 +247,44 @@ private val PRODUCT_FORMATS = setOf(Barcode.FORMAT_EAN_13, Barcode.FORMAT_EAN_8,
 /** "Open this link?": the site in bold, the whole address, and plain-language warnings, before anything opens. */
 @Composable
 internal fun LinkPreviewDialog(report: LinkReport, onOpen: () -> Unit, onCopy: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        icon = { Icon(if (report.warnings.isEmpty()) Icons.Default.Link else Icons.Default.Warning, contentDescription = null) },
-        title = { Text(stringResource(R.string.qrscan_open_link_title)) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text(stringResource(R.string.qrscan_open_link_body, report.host), style = MaterialTheme.typography.bodyMedium)
-                Spacer(Modifier.height(10.dp))
-                Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-                    SelectionContainer {
-                        Text(
-                            linkWithHostInBold(report),
-                            style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.fillMaxWidth().heightIn(max = 160.dp).verticalScroll(rememberScrollState()).padding(10.dp)
-                        )
-                    }
-                }
-                report.warnings.forEach { warning ->
-                    Spacer(Modifier.height(8.dp))
-                    Row {
-                        Icon(Icons.Default.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            when (warning) {
-                                LinkWarning.NOT_ENCRYPTED -> stringResource(R.string.qrscan_warn_not_encrypted)
-                                LinkWarning.IP_ADDRESS -> stringResource(R.string.qrscan_warn_ip)
-                                LinkWarning.LOOKALIKE_LETTERS -> stringResource(R.string.qrscan_warn_lookalike)
-                                LinkWarning.MISLEADING_AT -> stringResource(R.string.qrscan_warn_at, report.host)
-                                LinkWarning.SHORTENED -> stringResource(R.string.qrscan_warn_shortened)
-                            },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error
-                        )
-                    }
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    DecisionSheet(
+        title = stringResource(R.string.qrscan_open_link_title),
+        body = stringResource(R.string.qrscan_open_link_body, report.host),
+        onDismiss = onDismiss,
+        // S17: the whole address in two lines (tap to see all of a long one), then the warnings, then the two choices.
+        header = {
+            Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, onClick = { expanded = !expanded }) {
+                Text(
+                    linkWithHostInBold(report),
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = if (expanded) Int.MAX_VALUE else 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.fillMaxWidth().padding(10.dp).testTag("link_sheet_url")
+                )
+            }
+            report.warnings.forEach { warning ->
+                Row {
+                    Icon(Icons.Default.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        when (warning) {
+                            LinkWarning.NOT_ENCRYPTED -> stringResource(R.string.qrscan_warn_not_encrypted)
+                            LinkWarning.IP_ADDRESS -> stringResource(R.string.qrscan_warn_ip)
+                            LinkWarning.LOOKALIKE_LETTERS -> stringResource(R.string.qrscan_warn_lookalike)
+                            LinkWarning.MISLEADING_AT -> stringResource(R.string.qrscan_warn_at, report.host)
+                            LinkWarning.SHORTENED -> stringResource(R.string.qrscan_warn_shortened)
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onOpen) { Text(stringResource(R.string.qrscan_open)) } },
-        dismissButton = {
-            Row {
-                TextButton(onClick = onCopy) { Text(stringResource(R.string.qrscan_copy_link)) }
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) }
-            }
-        }
+        actions = listOf(
+            DecisionAction(stringResource(R.string.qrscan_open), DecisionStyle.PRIMARY, "link_open", onOpen),
+            DecisionAction(stringResource(R.string.qrscan_copy_link), DecisionStyle.SECONDARY, "link_copy", onCopy)
+        )
     )
 }
 

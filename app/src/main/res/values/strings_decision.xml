@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="decision_discard_changes">Discard changes</string>
+    <string name="scan_quit_undo_hint">You can still undo for a few seconds.</string>
+    <string name="scan_review_keep_page">Keep page</string>
+</resources>

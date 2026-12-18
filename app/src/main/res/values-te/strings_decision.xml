@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="decision_discard_changes">మార్పులను విస్మరించండి</string>
+    <string name="scan_quit_undo_hint">కొన్ని సెకన్ల పాటు మీరు దీన్ని రద్దు చేయవచ్చు.</string>
+    <string name="scan_review_keep_page">పేజీని ఉంచండి</string>
+</resources>

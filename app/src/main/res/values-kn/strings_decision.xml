@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="decision_discard_changes">ಬದಲಾವಣೆಗಳನ್ನು ತ್ಯಜಿಸಿ</string>
+    <string name="scan_quit_undo_hint">ಕೆಲವು ಸೆಕೆಂಡುಗಳ ಕಾಲ ನೀವು ಇದನ್ನು ರದ್ದುಗೊಳಿಸಬಹುದು.</string>
+    <string name="scan_review_keep_page">ಪುಟವನ್ನು ಉಳಿಸಿ</string>
+</resources>

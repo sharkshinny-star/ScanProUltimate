@@ -116,7 +116,7 @@ class OrganizerOtherToolsTest {
         rule.onNode(hasContentDescription(text(R.string.common_close)) and hasClickAction()).performClick()
         rule.waitForIdle()
         assertTrue(discardDialogShown())
-        rule.onNode(hasText(text(R.string.tools_form_discard)) and hasClickAction()).performClick()
+        rule.onNode(hasText(text(R.string.decision_discard_changes)) and hasClickAction()).performClick()
         rule.waitForIdle()
         assertEquals(1, closes)
     }
@@ -160,7 +160,7 @@ class OrganizerOtherToolsTest {
         openMenu()
         rule.onNode(hasText(text(R.string.tools_card_crop_pdf)) and hasClickAction()).performClick()
         rule.waitForIdle()
-        rule.onNode(hasText(text(R.string.tools_form_discard)) and hasClickAction()).performClick()
+        rule.onNode(hasText(text(R.string.decision_discard_changes)) and hasClickAction()).performClick()
         rule.waitForIdle()
         assertEquals(listOf("crop_pdf"), opened)
     }

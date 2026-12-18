@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="decision_discard_changes">மாற்றங்களை நீக்கு</string>
+    <string name="scan_quit_undo_hint">சில விநாடிகளுக்கு இதைச் செயல்தவிர்க்கலாம்.</string>
+    <string name="scan_review_keep_page">பக்கத்தை வைத்திரு</string>
+</resources>

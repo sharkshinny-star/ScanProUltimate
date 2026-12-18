@@ -102,7 +102,7 @@ class StampToolScreensTest {
         rule.onNode(hasSetTextAction() and hasText("DRAFT")).assertExists()
         rule.onNodeWithContentDescription("Close").performClick()
         waitForText("Discard your edits?")
-        rule.onNodeWithText("Discard").performClick()
+        rule.onNodeWithText("Discard changes").performClick()
         rule.waitForIdle()
         assertEquals(2, closed)
     }

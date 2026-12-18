@@ -48,6 +48,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
+import com.example.scanpro.core.ui.DecisionAction
+import com.example.scanpro.core.ui.DecisionSheet
+import com.example.scanpro.core.ui.DecisionStyle
 import com.example.scanpro.core.util.formatBytes
 import java.io.File
 import kotlinx.coroutines.Dispatchers
@@ -166,46 +169,26 @@ internal fun ToolFailureDialog(
     onDismiss: () -> Unit,
     onRepair: (() -> Unit)? = null
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        icon = { Icon(Icons.Default.ErrorOutline, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
-        title = { Text(stringResource(R.string.tools_failure_title)) },
-        text = {
-            Column {
-                Text(message, style = MaterialTheme.typography.bodyMedium)
-                if (onRepair != null) {
-                    Spacer(Modifier.height(8.dp))
-                    TextButton(onClick = onRepair, modifier = Modifier.align(Alignment.End)) {
-                        Text(stringResource(R.string.tools_failure_repair))
-                    }
-                }
-                if (onChooseAnother != null) {
-                    Spacer(Modifier.height(8.dp))
-                    TextButton(onClick = onChooseAnother, modifier = Modifier.align(Alignment.End)) {
-                        Text(stringResource(R.string.tools_failure_choose_another))
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            if (onRetry != null) Button(onClick = onRetry) { Text(stringResource(R.string.tools_failure_try_again)) }
-            else TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_close)) }
-        },
-        dismissButton = {
-            if (onRetry != null) TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_close)) }
-        }
-    )
+    val actions = buildList {
+        if (onRetry != null) add(DecisionAction(stringResource(R.string.tools_failure_try_again), DecisionStyle.PRIMARY, "failure_try_again", onRetry))
+        if (onChooseAnother != null) add(DecisionAction(stringResource(R.string.tools_failure_choose_another), DecisionStyle.SECONDARY, "failure_choose_another", onChooseAnother))
+        if (onRepair != null) add(DecisionAction(stringResource(R.string.tools_failure_repair), DecisionStyle.SECONDARY, "failure_repair", onRepair))
+        add(DecisionAction(stringResource(R.string.common_close), if (onRetry == null) DecisionStyle.PRIMARY else DecisionStyle.SECONDARY, "failure_close", onDismiss))
+    }
+    DecisionSheet(title = stringResource(R.string.tools_failure_title), body = message, actions = actions, onDismiss = onDismiss)
 }
 
 /** Asked before a running tool is stopped: one stray Back press used to throw away minutes of work. */
 @Composable
 internal fun StopTaskDialog(onKeepGoing: () -> Unit, onStop: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onKeepGoing,
-        title = { Text(stringResource(R.string.tools_stop_title)) },
-        text = { Text(stringResource(R.string.tools_stop_body)) },
-        confirmButton = { Button(onClick = onKeepGoing) { Text(stringResource(R.string.tools_stop_keep_going)) } },
-        dismissButton = { TextButton(onClick = onStop) { Text(stringResource(R.string.common_stop)) } }
+    DecisionSheet(
+        title = stringResource(R.string.tools_stop_title),
+        body = stringResource(R.string.tools_stop_body),
+        actions = listOf(
+            DecisionAction(stringResource(R.string.common_stop), DecisionStyle.DESTRUCTIVE_FILLED, "stop_task_stop", onStop),
+            DecisionAction(stringResource(R.string.tools_stop_keep_going), DecisionStyle.SECONDARY, "stop_task_keep", onKeepGoing)
+        ),
+        onDismiss = onKeepGoing
     )
 }
 

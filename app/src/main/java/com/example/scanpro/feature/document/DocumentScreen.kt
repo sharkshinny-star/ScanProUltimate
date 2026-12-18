@@ -945,15 +945,15 @@ internal fun DocumentDetailScreen(
                                 OcrScript.entries.forEach { script ->
                                     val isSelected = document.ocrScript == script
                                     DropdownMenuItem(
-                                        text = { Text(stringResource(script.labelRes)) },
+                                        text = { Text(stringResource(script.labelRes), fontWeight = if (isSelected) FontWeight.SemiBold else null) },
                                         // Reading again in another script replaces corrections, so it asks first.
                                         onClick = {
                                             scriptMenuOpen = false
                                             if (pages.any { it.ocrEdited } && !isSelected) dialogs.reOcrConfirm = { onOcrScript(script) } else onOcrScript(script)
                                         },
                                         enabled = !busy,
-                                        trailingIcon = { if (isSelected) Icon(Icons.Default.Check, contentDescription = null) },
-                                        modifier = Modifier.semantics { selected = isSelected }
+                                        trailingIcon = { if (isSelected) Icon(Icons.Default.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp)) },
+                                        modifier = Modifier.background(if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f) else Color.Transparent).semantics { selected = isSelected }
                                     )
                                 }
                                 // The scripts ML Kit has no model for, said here so nobody reads a Tamil page as Latin.

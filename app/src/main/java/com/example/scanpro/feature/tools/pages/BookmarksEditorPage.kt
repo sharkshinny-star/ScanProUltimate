@@ -61,6 +61,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
+import com.example.scanpro.core.ui.UnsavedChangesSheet
 import com.example.scanpro.imaging.PdfBookmarkTools.Bookmark
 import com.example.scanpro.core.designsystem.scenes.TaskRing
 import com.example.scanpro.core.designsystem.scenes.ScanProLoading
@@ -113,12 +114,11 @@ internal fun BookmarksEditorPage(
     var askDiscard by rememberSaveable { mutableStateOf(false) }
     val close: () -> Unit = { if (state.edited) askDiscard = true else onDismiss() }
     if (askDiscard) {
-        AlertDialog(
-            onDismissRequest = { askDiscard = false },
-            title = { Text(stringResource(R.string.bookmarks_discard_title)) },
-            text = { Text(stringResource(R.string.bookmarks_discard_body)) },
-            confirmButton = { TextButton(onClick = { askDiscard = false; onDismiss() }) { Text(stringResource(R.string.annotate_discard)) } },
-            dismissButton = { TextButton(onClick = { askDiscard = false }) { Text(stringResource(R.string.annotate_keep_editing)) } }
+        UnsavedChangesSheet(
+            title = stringResource(R.string.bookmarks_discard_title),
+            body = stringResource(R.string.bookmarks_discard_body),
+            onDiscard = { askDiscard = false; onDismiss() },
+            onKeepEditing = { askDiscard = false }
         )
     }
     ToolPage(

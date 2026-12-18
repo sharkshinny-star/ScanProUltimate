@@ -119,6 +119,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.scanpro.R
+import com.example.scanpro.core.ui.UnsavedChangesSheet
 import com.example.scanpro.imaging.InkSmoothing
 import com.example.scanpro.imaging.PdfAnnotateTools
 import com.example.scanpro.imaging.PdfAnnotateTools.Kind
@@ -503,12 +504,11 @@ internal fun AnnotatePdfEditor(
             )
         }
         if (askDiscard) {
-            AlertDialog(
-                onDismissRequest = { askDiscard = false },
-                title = { Text(stringResource(R.string.annotate_discard_title)) },
-                text = { Text(stringResource(R.string.annotate_discard_body)) },
-                confirmButton = { TextButton(onClick = { askDiscard = false; onDismiss() }) { Text(stringResource(R.string.annotate_discard)) } },
-                dismissButton = { TextButton(onClick = { askDiscard = false }) { Text(stringResource(R.string.annotate_keep_editing)) } }
+            UnsavedChangesSheet(
+                title = stringResource(R.string.annotate_discard_title),
+                body = stringResource(R.string.annotate_discard_body),
+                onDiscard = { askDiscard = false; onDismiss() },
+                onKeepEditing = { askDiscard = false }
             )
         }
     }

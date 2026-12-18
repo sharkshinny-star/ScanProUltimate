@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="decision_discard_changes">മാറ്റങ്ങൾ ഉപേക്ഷിക്കുക</string>
+    <string name="scan_quit_undo_hint">ഏതാനും സെക്കൻഡ് ഇത് പഴയപടിയാക്കാം.</string>
+    <string name="scan_review_keep_page">പേജ് നിലനിർത്തുക</string>
+</resources>

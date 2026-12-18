@@ -116,6 +116,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import com.example.scanpro.core.ui.DecisionAction
+import com.example.scanpro.core.ui.DecisionSheet
+import com.example.scanpro.core.ui.DecisionStyle
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -708,13 +711,13 @@ fun ScanReviewScreen(
         )
     }
 
+    // Only the last page still asks: removing it closes the review, so there would be no screen left to offer Undo on.
     if (confirmDelete) {
-        AlertDialog(
-            onDismissRequest = { confirmDelete = false },
-            title = { Text(stringResource(R.string.scan_review_delete_page)) },
-            text = { Text(stringResource(R.string.scan_review_delete_confirm)) },
-            confirmButton = {
-                TextButton(onClick = {
+        DecisionSheet(
+            title = stringResource(R.string.scan_review_delete_page),
+            body = stringResource(R.string.scan_review_delete_confirm),
+            actions = listOf(
+                DecisionAction(stringResource(R.string.common_delete), DecisionStyle.DESTRUCTIVE_FILLED, "review_delete_last") {
                     confirmDelete = false
                     quads.remove(key)
                     filters.remove(key)
@@ -722,9 +725,10 @@ fun ScanReviewScreen(
                     Thread { File(uri.path.orEmpty()).delete() }.start()
                     pages.remove(uri)
                     if (pages.isEmpty()) onBack() else onIndexChange(current.coerceAtMost(pages.lastIndex))
-                }) { Text(stringResource(R.string.common_delete), color = MaterialTheme.colorScheme.error) }
-            },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.common_cancel)) } }
+                },
+                DecisionAction(stringResource(R.string.scan_review_keep_page), DecisionStyle.SECONDARY, "review_delete_keep") { confirmDelete = false }
+            ),
+            onDismiss = { confirmDelete = false }
         )
     }
 
@@ -1316,7 +1320,7 @@ fun ScanReviewScreen(
                 ) {
                     // The on state shows as a Check icon and the stateDescription, not a glyph in the label that
                     // TalkBack would read aloud (review-after-scan-2).
-                    Icon(if (curveMode) Icons.Default.Check else Icons.Default.Gesture, contentDescription = null, Modifier.size(16.dp))
+                    Icon(Icons.Default.Gesture, contentDescription = null, Modifier.size(20.dp))
                     Spacer(Modifier.width(4.dp))
                     Text(
                         stringResource(R.string.scan_review_curve),
@@ -1349,14 +1353,12 @@ fun ScanReviewScreen(
                         selected = pageAdjustments.removeShadows,
                         enabled = !blocked,
                         onClick = { updateAdjustments(removeShadows = !pageAdjustments.removeShadows) },
-                        leadingIcon = if (pageAdjustments.removeShadows) ({ Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp)) }) else null,
                         label = { Text(stringResource(R.string.doc_remove_shadows)) }
                     )
                     FilterChip(
                         selected = pageAdjustments.removeFingers,
                         enabled = !blocked,
                         onClick = { updateAdjustments(removeFingers = !pageAdjustments.removeFingers) },
-                        leadingIcon = if (pageAdjustments.removeFingers) ({ Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp)) }) else null,
                         label = { Text(stringResource(R.string.doc_remove_fingers)) }
                     )
                 }

@@ -164,6 +164,24 @@ class ScanReviewDuplicateNoticeLayoutTest {
         assertEquals(2, pages.size)
     }
 
+    // S11 (R1-c): the Delete button itself removes the page at once with no question; the photo exists while Undo shows
+    // and is gone after the message ends.
+    @Test
+    fun deleteButtonRemovesAtOnceAndKeepsThePhotoOnlyWhileUndoShows() {
+        show(1, 2, 3, index = 1)
+        val second = pages[1]
+        compose.onNode(androidx.compose.ui.test.hasTestTag(com.example.scanpro.scanner.ui.REVIEW_ACTION_DELETE_TAG)).performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithText(app.getString(R.string.common_undo)).fetchSemanticsNodes().isNotEmpty() }
+        compose.onAllNodesWithText(app.getString(R.string.scan_review_delete_confirm)).assertCountEquals(0)
+        assertEquals(2, pages.size)
+        assertTrue("photo still there while Undo shows", java.io.File(second.path!!).exists())
+        compose.mainClock.advanceTimeBy(15_000)
+        compose.waitUntil(5_000) { compose.onAllNodesWithText(app.getString(R.string.common_undo)).fetchSemanticsNodes().isEmpty() }
+        val deadline = System.currentTimeMillis() + 5_000
+        while (java.io.File(second.path!!).exists() && System.currentTimeMillis() < deadline) Thread.sleep(50)
+        assertTrue("photo gone after Undo time", !java.io.File(second.path!!).exists())
+    }
+
     // The last page still asks first: removing it closes the review, which cannot be undone.
     @Test
     fun theLastPageStillAsksFirst() {

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="decision_discard_changes">बदलाव छोड़ें</string>
+    <string name="scan_quit_undo_hint">कुछ सेकंड तक आप इसे पूर्ववत कर सकते हैं।</string>
+    <string name="scan_review_keep_page">पेज रखें</string>
+</resources>
