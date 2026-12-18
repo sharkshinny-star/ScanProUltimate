@@ -53,8 +53,10 @@ import kotlin.math.hypot
  *  - else in another weight of that font already on the page (the bold one, say, when bold was asked for);
  *  - else in the closest standard font (sans, serif or monospaced, bold and italic as asked);
  *  - else in a font from the phone that covers the script.
- * Letters drawn inside a nested drawing (a form XObject) can't be cut out; those are covered with a white box instead,
- * and the outcome says so.
+ * Letters drawn inside a nested drawing (a form XObject) are cut out too: the drawing is first drawn into the page's own
+ * content ([PdfFormInliner]). Where that can't be done (a transparency group, say) they are covered with a box of the
+ * colour behind them, and the outcome says so. Words this app drew as shapes earlier are marked ([SHAPED_TAG]) and edit
+ * like any other line.
  *
  * Pure PDFBox and Kotlin, no Android, so it is unit tested on the desktop JVM.
  */
@@ -209,7 +211,9 @@ internal object PdfTextEditor {
         /** Lines that were not edited but moved down to make room: page and span index to the points moved. */
         val moved: Map<Pair<Int, Int>, Float> = emptyMap(),
         /** Edits drawn as shapes by a [Shaper] (they look right but are no longer text in the PDF). */
-        val shaped: Int = 0
+        val shaped: Int = 0,
+        /** The edits whose old words could not be cut out and are covered with a box instead (they stay in the file). */
+        val coveredEdits: List<Edit> = emptyList()
     )
 
     /** The box of [edit]'s words as drawn, in display points from the shown page's top-left. */
@@ -244,11 +248,23 @@ internal object PdfTextEditor {
     fun spans(doc: PDDocument, pageIndex: Int): List<Span> = analyse(doc, pageIndex).spans.map { it.span }
 
     /**
+     * The colour behind boxes on a page, for the box drawn over words that can't be cut out (W2-A): a white box on a
+     * coloured header showed where the words were. [boxes] are display points (left, top, right, bottom); the answer
+     * has one 0xRRGGBB colour per box, or null where it can't tell (then white is used).
+     */
+    fun interface Background {
+        fun colours(doc: PDDocument, pageIndex: Int, boxes: List<FloatArray>): List<Int?>
+    }
+
+    /**
      * Applies [edits] to [doc] in place. Edits naming a span that is no longer there are skipped. [unicodeFont] gives a
-     * font for text no standard font can show (null when there is none).
+     * font for text no standard font can show (null when there is none). On a page with edits, the nested drawings
+     * (form XObjects) that hold letters to cut are first drawn into the page's own content ([PdfFormInliner]), so those
+     * letters are cut out too; where that can't be done they are covered with a box of [background]'s colour.
      */
     fun apply(
-        doc: PDDocument, edits: List<Edit>, unicodeFont: (PDDocument) -> PDFont? = { null }, shaper: Shaper? = null, fonts: FontSource? = null
+        doc: PDDocument, edits: List<Edit>, unicodeFont: (PDDocument) -> PDFont? = { null }, shaper: Shaper? = null, fonts: FontSource? = null,
+        background: Background? = null
     ): Outcome {
         // Each carried font is loaded into the document once, however many edits use it.
         val loaded = HashMap<Triple<Family, Boolean, Boolean>, PDFont?>()
@@ -262,6 +278,7 @@ internal object PdfTextEditor {
         var covered = 0
         var skipped = 0
         var shaped = 0
+        val coveredEdits = ArrayList<Edit>()
         val placed = ArrayList<Placed>()
         val moved = HashMap<Pair<Int, Int>, Float>()
         var unicode: PDFont? = null
@@ -273,7 +290,7 @@ internal object PdfTextEditor {
         for ((pageIndex, pageEdits) in edits.groupBy { it.page }.toSortedMap()) {
             if (pageIndex !in 0 until doc.numberOfPages) continue
             val page = doc.getPage(pageIndex)
-            val analysis = analyse(doc, pageIndex)
+            val analysis = inlineForms(doc, page, pageIndex, analyse(doc, pageIndex), pageEdits)
             val removal = HashMap<Int, MutableSet<Int>>()
             val opsOfEdit = HashMap<Edit, MutableSet<Int>>()
             val needsCover = HashSet<Edit>()
@@ -343,10 +360,20 @@ internal object PdfTextEditor {
             else rewrite(doc, page, removal, rises, analysis.ops, gone, dropMarks)
             for ((edit, ops) in opsOfEdit) if (ops.any { it in failed }) needsCover += edit
             for ((index, ops) in opsOfPushed) if (ops.none { it in failed }) moved[pageIndex to index] = push.getValue(index)
+            // The colour behind each line to cover, read before anything is drawn over the page.
+            val toCover = chosen.filter { it.edit in needsCover }.flatMap { it.lines }
+            val coverColours = if (toCover.isEmpty() || background == null) emptyList()
+            else runCatching { background.colours(doc, pageIndex, toCover.map { floatArrayOf(it.span.left, it.span.top, it.span.right, it.span.bottom) }) }
+                .getOrDefault(emptyList())
+            val colourOf = toCover.withIndex().associate { (i, line) -> line to (coverColours.getOrNull(i) ?: 0xFFFFFF) }
             PDPageContentStream(doc, page, PDPageContentStream.AppendMode.APPEND, true, true).use { stream ->
                 for (plan in chosen) {
                     val (edit, data, choice) = plan
-                    if (edit in needsCover) { plan.lines.forEach { cover(stream, it) }; covered++ }
+                    if (edit in needsCover) {
+                        plan.lines.forEach { cover(stream, it, colourOf[it] ?: 0xFFFFFF) }
+                        covered++
+                        coveredEdits += edit
+                    }
                     val block = plan.block
                     if (choice == null || block == null) { applied++; continue }
                     val mark = if (choice.shaper != null) newMark() else 0
@@ -378,7 +405,31 @@ internal object PdfTextEditor {
                 }
             }
         }
-        return Outcome(applied, same, similar, covered, skipped, placed, moved, shaped)
+        return Outcome(applied, same, similar, covered, skipped, placed, moved, shaped, coveredEdits)
+    }
+
+    /**
+     * [analysis] of [page] after the nested drawings holding letters that [edits] cut were drawn into the page's own
+     * content (W2-A), read again; or [analysis] itself when there are none, or drawing them in failed or would change
+     * what the page's lines read (then the page is put back exactly as it was and those letters are covered).
+     */
+    private fun inlineForms(doc: PDDocument, page: PDPage, pageIndex: Int, analysis: PageAnalysis, edits: List<Edit>): PageAnalysis {
+        val forms = HashSet<Int>()
+        for (edit in edits) {
+            if (edit.isNew) continue
+            val lines = (listOf(edit.index) + edit.joined).mapNotNull { analysis.spans.getOrNull(it) }.filter { it.shaped == null && !it.span.invisible }
+            for (line in lines) for (glyph in glyphsOf(analysis, line)) if (glyph.ref == null && glyph.form >= 0) forms += glyph.form
+        }
+        if (forms.isEmpty()) return analysis
+        val before = PdfFormInliner.Snapshot(page)
+        val drawn = runCatching { PdfFormInliner.inline(doc, page, forms) }.getOrDefault(0)
+        if (drawn == 0) { before.restore(); return analysis }
+        val again = runCatching { analyse(doc, pageIndex) }.getOrNull()
+        val same = again != null && again.spans.size == analysis.spans.size && again.spans.zip(analysis.spans).all { (a, b) ->
+            a.span.text == b.span.text && abs(a.span.left - b.span.left) < 0.5f && abs(a.span.top - b.span.top) < 0.5f
+        }
+        if (again == null || !same) { before.restore(); return analysis }
+        return again
     }
 
     /** One edit of a line already on the page, with its font and the lines its new words make. */
@@ -553,7 +604,11 @@ internal object PdfTextEditor {
     private data class GlyphRef(val op: Int, val glyph: Int)
 
     /** A drawn letter: where it is (display points, baseline) and, when it is in the page's own content, its [ref]. */
-    private class Glyph(val ref: GlyphRef?, val x: Float, val baseline: Float)
+    private class Glyph(
+        val ref: GlyphRef?, val x: Float, val baseline: Float,
+        /** For a letter drawn inside a nested drawing: the page's own instruction (its `Do`) that drew it, else -1. */
+        val form: Int = -1
+    )
 
     /** The text state a show-text instruction ran with, to work out each letter's advance when cutting it out. */
     private class OpState(val font: PDFont?, val fontSize: Float, val charSpacing: Float, val wordSpacing: Float, val rise: Float)
@@ -718,7 +773,7 @@ internal object PdfTextEditor {
 
         override fun processTextPosition(text: TextPosition) {
             if (depth == 0) open.lastOrNull { it != 0 }?.let { marks[text] = it }
-            val glyph = Glyph(current, text.xDirAdj, text.yDirAdj)
+            val glyph = Glyph(current, text.xDirAdj, text.yDirAdj, if (depth > 0) opIndex else -1)
             glyphs += glyph
             glyphOf[text] = glyph
             colours[text] = runCatching { graphicsState.nonStrokingColor.toRGB() }.getOrDefault(0)
@@ -1168,8 +1223,8 @@ internal object PdfTextEditor {
         return out
     }
 
-    /** A white box over a span whose letters could not be cut out. */
-    private fun cover(stream: PDPageContentStream, data: SpanData) {
+    /** A box of the colour behind it ([rgb], 0xRRGGBB) over a span whose letters could not be cut out. */
+    private fun cover(stream: PDPageContentStream, data: SpanData, rgb: Int = 0xFFFFFF) {
         val first = data.positions.first()
         val last = data.positions.last()
         val m = first.textMatrix
@@ -1182,7 +1237,7 @@ internal object PdfTextEditor {
         val along = length + size * 0.1f
         val up = size * 1.3f
         stream.saveGraphicsState()
-        stream.setNonStrokingColor(PDColor(floatArrayOf(1f, 1f, 1f), PDDeviceRGB.INSTANCE))
+        stream.setNonStrokingColor(PDColor(floatArrayOf(((rgb shr 16) and 0xFF) / 255f, ((rgb shr 8) and 0xFF) / 255f, (rgb and 0xFF) / 255f), PDDeviceRGB.INSTANCE))
         stream.moveTo(x0, y0)
         stream.lineTo(x0 + ux * along, y0 + uy * along)
         stream.lineTo(x0 + ux * along + vx * up, y0 + uy * along + vy * up)

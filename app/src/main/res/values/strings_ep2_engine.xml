@@ -5,4 +5,9 @@
         <item quantity="one">%1$d match is hidden scanned text over a photo and was left as it is.</item>
         <item quantity="other">%1$d matches are hidden scanned text over a photo and were left as they are.</item>
     </plurals>
+    <string name="ep2_cover_inside_drawing">This change is inside a drawing that can\'t be opened up, so it will be written over a box in the background colour. The old words stay in the file and can still be found. To remove them for good, use Redact.</string>
+    <plurals name="ep2_covered">
+        <item quantity="one">%1$d change is written over a box in the background colour: the old words are still in the file underneath.</item>
+        <item quantity="other">%1$d changes are written over boxes in the background colour: the old words are still in the file underneath.</item>
+    </plurals>
 </resources>

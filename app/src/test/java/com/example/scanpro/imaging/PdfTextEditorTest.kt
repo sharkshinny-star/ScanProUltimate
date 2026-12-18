@@ -199,7 +199,7 @@ class PdfTextEditorTest {
         }
     }
 
-    @Test fun textInsideANestedDrawingIsCovered() {
+    @Test fun textInsideANestedDrawingIsCutOut() {
         val doc0 = PDDocument()
         val page = PDPage(PDRectangle.A4); doc0.addPage(page)
         val form = PDFormXObject(doc0)
@@ -213,9 +213,14 @@ class PdfTextEditorTest {
             val span = PdfTextEditor.spans(doc, 0).single()
             assertEquals("In a form", span.text)
             val outcome = PdfTextEditor.apply(doc, listOf(PdfTextEditor.Edit(0, 0, "Changed", bold = false, italic = false, size = 12f)))
-            assertEquals(1, outcome.covered)
-            // Covered, not cut out: the new words are drawn over a white box in the page's own content.
-            reload(doc).use { d2 -> assertTrue(String(d2.getPage(0).contents.readAllBytes()).contains("(Changed) Tj")) }
+            // W2-A: the drawing is drawn into the page first, so its words are cut out, not covered.
+            assertEquals(0, outcome.covered)
+            reload(doc).use { d2 ->
+                val all = text(d2)
+                assertTrue(all, all.contains("Changed"))
+                assertFalse(all, all.contains("In a form"))
+                assertEquals(span.left, PdfTextEditor.spans(d2, 0).single().left, 0.5f)
+            }
         }
     }
 

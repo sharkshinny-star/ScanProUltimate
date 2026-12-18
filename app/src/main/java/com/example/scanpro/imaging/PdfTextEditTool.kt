@@ -11,6 +11,7 @@ import com.example.scanpro.R
 import com.example.scanpro.core.text.AppStrings
 import com.tom_roush.pdfbox.io.MemoryUsageSetting
 import com.tom_roush.pdfbox.pdmodel.PDDocument
+import com.tom_roush.pdfbox.rendering.PDFRenderer
 import java.io.Closeable
 import java.io.File
 import java.util.UUID
@@ -76,7 +77,7 @@ internal class PdfTextEditSession private constructor(private val source: File, 
             // A fresh one-page document for each preview, so the session's copy is never changed and a preview
             // costs one page however long the PDF is. The page itself is cut out of the file once (see [pageCopy]).
             PDDocument.load(pageCopy(page)).use { single ->
-                outcome = PdfTextEditor.apply(single, mine.map { it.copy(page = 0) }, ::phoneUnicodeFont, PhoneTextShaper, CarriedFonts(context))
+                outcome = PdfTextEditor.apply(single, mine.map { it.copy(page = 0) }, ::phoneUnicodeFont, PhoneTextShaper, CarriedFonts(context), RenderedBackground)
                 single.save(preview)
             }
             renderPage(preview, 0, width)?.let { (bitmap, size) ->
@@ -84,6 +85,7 @@ internal class PdfTextEditSession private constructor(private val source: File, 
                     page, bitmap, size.first, size.second,
                     placed = outcome?.placed.orEmpty().map { it.copy(edit = it.edit.copy(page = page)) },
                     moved = outcome?.moved.orEmpty().mapKeys { it.key.second },
+                    covered = outcome?.coveredEdits.orEmpty().map { it.copy(page = page) },
                 )
             } ?: plain()
         } catch (_: Exception) {
@@ -194,7 +196,63 @@ internal class PagePreview(
     val height: Float,
     val placed: List<PdfTextEditor.Placed> = emptyList(),
     val moved: Map<Int, Float> = emptyMap(),
+    /** Edits whose old words can't be cut out (inside a drawing that can't be opened up): they will only be covered. */
+    val covered: List<PdfTextEditor.Edit> = emptyList(),
 )
+
+/**
+ * The colour behind lines on a page, read from the page drawn by PDFBox (W2-A): the box over words that can't be cut
+ * out then matches a coloured header instead of showing as a white patch. Null for a box it can't read.
+ */
+internal object RenderedBackground : PdfTextEditor.Background {
+    /** The page is drawn no larger than this many pixels on its longest side. */
+    private const val SIDE_PX = 1200f
+
+    override fun colours(doc: PDDocument, pageIndex: Int, boxes: List<FloatArray>): List<Int?> {
+        if (boxes.isEmpty()) return emptyList()
+        val crop = doc.getPage(pageIndex).cropBox
+        val scale = (SIDE_PX / maxOf(crop.width, crop.height, 1f)).coerceAtMost(2f)
+        val bitmap = PDFRenderer(doc).renderImage(pageIndex, scale)
+        return try { boxes.map { backgroundAround(bitmap, it, scale) } } finally { bitmap.recycle() }
+    }
+}
+
+/**
+ * The commonest colour (0xRRGGBB) in a thin ring just outside [box] (display points: left, top, right, bottom) on
+ * [bitmap], drawn at [scale] pixels a point: the background the line sits on, not its letters. Null when the ring is off
+ * the picture.
+ */
+internal fun backgroundAround(bitmap: Bitmap, box: FloatArray, scale: Float): Int? {
+    val gap = 1.5f * scale
+    val ring = 3f * scale
+    val l0 = ((box[0] * scale) - gap - ring).toInt().coerceAtLeast(0)
+    val t0 = ((box[1] * scale) - gap - ring).toInt().coerceAtLeast(0)
+    val r0 = ((box[2] * scale) + gap + ring).toInt().coerceAtMost(bitmap.width - 1)
+    val b0 = ((box[3] * scale) + gap + ring).toInt().coerceAtMost(bitmap.height - 1)
+    if (r0 <= l0 || b0 <= t0) return null
+    val li = box[0] * scale - gap
+    val ti = box[1] * scale - gap
+    val ri = box[2] * scale + gap
+    val bi = box[3] * scale + gap
+    // Colours counted in buckets of 16 levels a channel; the winning bucket's pixels are averaged.
+    val buckets = HashMap<Int, LongArray>()
+    val row = IntArray(r0 - l0 + 1)
+    for (y in t0..b0) {
+        bitmap.getPixels(row, 0, row.size, l0, y, row.size, 1)
+        for (i in row.indices) {
+            val x = l0 + i
+            if (x > li && x < ri && y > ti && y < bi) continue
+            val p = row[i]
+            val rgb = if ((p ushr 24) == 0) 0xFFFFFF else p and 0xFFFFFF
+            val key = ((rgb shr 20) and 0xF shl 8) or ((rgb shr 12) and 0xF shl 4) or ((rgb shr 4) and 0xF)
+            val sum = buckets.getOrPut(key) { LongArray(4) }
+            sum[0]++; sum[1] += (rgb shr 16) and 0xFF; sum[2] += (rgb shr 8) and 0xFF; sum[3] += rgb and 0xFF
+        }
+    }
+    val best = buckets.values.maxByOrNull { it[0] } ?: return null
+    val n = best[0].coerceAtLeast(1)
+    return ((best[1] / n).toInt() shl 16) or ((best[2] / n).toInt() shl 8) or (best[3] / n).toInt()
+}
 
 /**
  * Hindi, Kannada, Malayalam, Tamil, Telugu and other scripts whose letters join: Android sets the words (it knows how
@@ -299,7 +357,7 @@ internal object PdfTextEditTool {
             try {
                 val (pages, outcome) = PDDocument.load(temp, MemoryUsageSetting.setupTempFileOnly()).use { document ->
                     if (document.isEncrypted) document.isAllSecurityToBeRemoved = true
-                    val outcome = PdfTextEditor.apply(document, edits, ::phoneUnicodeFont, PhoneTextShaper, CarriedFonts(context))
+                    val outcome = PdfTextEditor.apply(document, edits, ::phoneUnicodeFont, PhoneTextShaper, CarriedFonts(context), RenderedBackground)
                     // Words drawn as shapes (Indian scripts, Arabic) get their text back as an invisible layer over them (W1-B),
                     // so the saved PDF can be searched and copied. A failure here must not lose the edit itself.
                     if (outcome.shaped > 0) runCatching { ShapedTextLayer.append(document, outcome.placed, PhoneTextShaper) }
@@ -315,7 +373,7 @@ internal object PdfTextEditTool {
                     val similar = outcome.similarFont - outcome.shaped
                     if (similar > 0) add(AppStrings.plural(R.plurals.tools_edit_similar_font, similar, similar))
                     if (outcome.skipped > 0) add(AppStrings.plural(R.plurals.tools_edit_skipped, outcome.skipped, outcome.skipped))
-                    if (outcome.covered > 0) add(AppStrings.plural(R.plurals.tools_edit_covered, outcome.covered, outcome.covered))
+                    if (outcome.covered > 0) add(AppStrings.plural(R.plurals.ep2_covered, outcome.covered, outcome.covered))
                 }
                 val notes = listOf(AppStrings.plural(R.plurals.tools_edit_done, outcome.applied, outcome.applied)) + warnings
                 // Cancelled while saving: leave no finished-looking file behind (the catch below removes it).

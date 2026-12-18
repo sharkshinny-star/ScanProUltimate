@@ -31,7 +31,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assume
 import org.junit.Before
-import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -376,7 +375,6 @@ class PdfTextEditorFidelityTest {
 
     // ---- B1 (wave 2): text in a nested drawing ----------------------------------------------------------------
 
-    @Ignore("B1, wave 2: text inside a form XObject is only covered with a white box; its old words stay in the file")
     @Test fun deletedTextInsideANestedDrawingLeavesTheFile() {
         val doc0 = PDDocument()
         val page = PDPage(PDRectangle.A4); doc0.addPage(page)

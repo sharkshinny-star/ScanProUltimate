@@ -453,6 +453,8 @@ internal fun EditPdfTextEditor(
         notice = when {
             openFailed -> if (openNoSpace) R.string.err_no_space else R.string.tools_edit_err_open
             preview == null && failedPage == pageIndex -> R.string.tools_edit_err_open
+            // Said before Save (W2-A): a change inside a drawing that can't be opened up is only covered.
+            preview?.covered?.isNotEmpty() == true -> R.string.ep2_cover_inside_drawing
             pageSpans != null && pageSpans.isEmpty() && pageEdits.isEmpty() -> R.string.tools_edit_no_text
             runsPastPageEdge(boxes, pageEdits, preview?.width ?: 595f) -> R.string.tools_edit_past_edge
             else -> 0
