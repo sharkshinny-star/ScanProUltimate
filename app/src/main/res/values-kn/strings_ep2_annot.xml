@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Edit PDF round 2, W2-B: Annotate tools (eraser, ellipse, line, text box), moving what is already there, stylus only -->
+    <string name="ep2_annot_stylus_only">ಸ್ಟೈಲಸ್ ಮಾತ್ರ</string>
+    <string name="ep2_annot_hint_select">ಟಿಪ್ಪಣಿಯ ಮೇಲೆ ಟ್ಯಾಪ್ ಮಾಡಿ, ನಂತರ ಅದನ್ನು ಸರಿಸಲು ಎಳೆಯಿರಿ, ಗಾತ್ರ ಬದಲಿಸಲು ಹ್ಯಾಂಡಲ್ ಎಳೆಯಿರಿ ಅಥವಾ ಬಣ್ಣ ಬದಲಿಸಿ. ಪುಟ ಬದಲಿಸಲು ಸ್ವೈಪ್ ಮಾಡಿ</string>
+    <string name="ep2_annot_hint_erase">ಪೆನ್ ಗೆರೆಯನ್ನು ಅಳಿಸಲು ಅದರ ಮೇಲೆ ಟ್ಯಾಪ್ ಮಾಡಿ ಅಥವಾ ಎಳೆಯಿರಿ</string>
+    <string name="ep2_annot_hint_textbox">ಪಠ್ಯ ಪೆಟ್ಟಿಗೆ ಬರೆಯಲು ಎಳೆಯಿರಿ, ಅಥವಾ ಬೇಕಾದ ಸ್ಥಳದಲ್ಲಿ ಟ್ಯಾಪ್ ಮಾಡಿ</string>
+    <string name="ep2_annot_hint_stylus">ಸ್ಟೈಲಸ್ ಚಿತ್ರಿಸುತ್ತದೆ. ಬೆರಳು ಪ್ಯಾನ್, ಜೂಮ್ ಮತ್ತು ಆಯ್ಕೆ ಮಾಡುತ್ತದೆ</string>
+    <string name="ep2_annot_textbox_title">ಪಠ್ಯ ಪೆಟ್ಟಿಗೆ</string>
+    <string name="ep2_annot_textbox_edit">ಪಠ್ಯ ಸಂಪಾದಿಸಿ</string>
+    <string name="ep2_annot_textbox_placeholder">ನಿಮ್ಮ ಪಠ್ಯ ಬರೆಯಿರಿ</string>
+    <string name="ep2_annot_tool_eraser">ಅಳಿಸುವ ರಬ್ಬರ್</string>
+    <string name="ep2_annot_tool_ellipse">ಅಂಡಾಕಾರ</string>
+    <string name="ep2_annot_tool_line">ಗೆರೆ</string>
+    <string name="ep2_annot_tool_textbox">ಪಠ್ಯ ಪೆಟ್ಟಿಗೆ</string>
+    <string name="ep2_annot_text_small">ಸಣ್ಣ ಪಠ್ಯ</string>
+    <string name="ep2_annot_text_medium">ಮಧ್ಯಮ ಪಠ್ಯ</string>
+    <string name="ep2_annot_text_large">ದೊಡ್ಡ ಪಠ್ಯ</string>
+</resources>

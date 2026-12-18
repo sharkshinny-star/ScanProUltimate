@@ -1,6 +1,7 @@
 package com.example.scanpro.feature.tools.edit
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -30,14 +31,20 @@ import kotlinx.coroutines.withContext
 import kotlin.math.round
 import kotlinx.coroutines.delay
 
-/** The tools of the Annotate PDF editor (F297). */
-enum class AnnotateTool { SELECT, HIGHLIGHT, UNDERLINE, STRIKEOUT, PEN, RECTANGLE, ARROW, NOTE }
+/**
+ * The tools of the Annotate PDF editor (F297, Edit PDF round 2): [ERASER] removes whole ink strokes, [ELLIPSE], [LINE]
+ * and [TEXTBOX] join the box and arrow.
+ */
+enum class AnnotateTool { SELECT, HIGHLIGHT, UNDERLINE, STRIKEOUT, PEN, ERASER, RECTANGLE, ELLIPSE, LINE, ARROW, TEXTBOX, NOTE }
 
 /** Swatches offered for every tool: yellow, green, blue, pink, red, black. */
 internal val ANNOTATE_COLOURS = listOf(0xFFFFD600.toInt(), 0xFF43A047.toInt(), 0xFF1E88E5.toInt(), 0xFFEC407A.toInt(), 0xFFE53935.toInt(), 0xFF212121.toInt())
 
 /** Pen, box and arrow widths in points: thin, medium, thick. */
 internal val ANNOTATE_WIDTHS = listOf(1f, 2.5f, 5f)
+
+/** Text sizes offered for a text box, in points: small, medium, large. */
+internal val ANNOTATE_FONT_SIZES = listOf(10f, 14f, 20f)
 
 /** What the Annotate PDF editor shows. [uri] null means the editor is closed. */
 data class AnnotateUiState(
@@ -53,13 +60,40 @@ data class AnnotateUiState(
     val annotations: List<PageAnnotation> = emptyList(),
     /** Index into [annotations] of the one selected, or -1. */
     val selected: Int = -1,
+    /** Index into [existing] of a selected annotation the file already had and the user has not changed yet, or -1. */
+    val selectedExisting: Int = -1,
+    /** A text box's text size, in points. */
+    val fontSize: Float = ANNOTATE_FONT_SIZES[1],
+    /** Only a stylus (or its eraser end) draws; a finger pans and zooms. */
+    val stylusOnly: Boolean = false,
     val undo: List<List<PageAnnotation>> = emptyList(),
     val redo: List<List<PageAnnotation>> = emptyList(),
     /** Annotations the file already has; kept as they are and shown for reference. */
     val existing: List<PdfAnnotateTools.ExistingAnnotation> = emptyList(),
     /** Words of the pages read so far, by page, for snapping highlights to the text. */
     val words: Map<Int, List<PdfAnnotateTools.WordBox>> = emptyMap()
-)
+) {
+    /** What is selected, new or from the file; null when nothing is. */
+    val selectedAnnotation: PageAnnotation?
+        get() = annotations.getOrNull(selected)?.takeUnless { it.removed } ?: existing.getOrNull(selectedExisting)?.annotation
+
+    /**
+     * Positions in page [page]'s /Annots of the file's own annotations the page picture must not show: the ones the user
+     * changed or deleted, and the one selected (it is drawn here, where it is being moved).
+     */
+    fun hiddenSources(page: Int): Set<Int> {
+        val out = HashSet<Int>()
+        annotations.forEach { if (it.page == page && it.source >= 0) out += it.source }
+        existing.getOrNull(selectedExisting)?.annotation?.let { if (it.page == page && it.source >= 0) out += it.source }
+        return out
+    }
+
+    /** The file's own annotations on [page] that are still as the file has them, the ones to draw from [existing]. */
+    fun untouchedExisting(page: Int): List<PdfAnnotateTools.ExistingAnnotation> {
+        val taken = annotations.filter { it.page == page && it.source >= 0 }.map { it.source }.toSet()
+        return existing.filter { it.annotation.page == page && it.annotation.source !in taken }
+    }
+}
 
 /**
  * Holds an Annotate PDF session outside the screen: the annotations drawn so far, the page, tool, colour and width
@@ -91,6 +125,29 @@ class AnnotatePdfViewModel @Inject constructor(
         fun words(page: Int): List<PdfAnnotateTools.WordBox> =
             runCatching { PdfAnnotateTools.pageWords(doc, page) }.getOrDefault(emptyList())
 
+        /** See [AnnotatePdfViewModel.withoutAnnotations]. On the word thread only. */
+        fun without(page: Int, base: Bitmap, hidden: Set<Int>): Bitmap? {
+            if (hidden.isEmpty() || page !in 0 until doc.numberOfPages) return null
+            val pdPage = doc.getPage(page)
+            val all = pdPage.annotations
+            val skip = hidden.mapNotNull { all.getOrNull(it) }
+            if (skip.isEmpty()) return null
+            val shape = PdfAnnotateTools.Shape.of(pdPage)
+            val padX = PATCH_PAD_PT / shape.displayWidth
+            val padY = PATCH_PAD_PT / shape.displayHeight
+            val rects = skip.mapNotNull { a ->
+                val r = a.rectangle ?: return@mapNotNull null
+                val c1 = shape.toDisplay(r.lowerLeftX, r.lowerLeftY)
+                val c2 = shape.toDisplay(r.upperRightX, r.upperRightY)
+                floatArrayOf(minOf(c1.first, c2.first) - padX, minOf(c1.second, c2.second) - padY, maxOf(c1.first, c2.first) + padX, maxOf(c1.second, c2.second) + padY)
+            }
+            val objects = skip.map { it.cosObject }
+            val renderer = com.tom_roush.pdfbox.rendering.PDFRenderer(doc)
+            renderer.annotationsFilter = com.tom_roush.pdfbox.pdmodel.interactive.annotation.AnnotationFilter { a -> objects.none { it === a.cosObject } }
+            val clean = renderer.renderImage(page, base.width / shape.displayWidth)
+            return try { AnnotateBackdrop.patch(base, clean, rects) } finally { clean.recycle() }
+        }
+
         fun close() {
             runCatching { doc.close() }
             file.delete()
@@ -118,6 +175,8 @@ class AnnotatePdfViewModel @Inject constructor(
                 tool = saved.get<String>(KEY_TOOL)?.let { runCatching { AnnotateTool.valueOf(it) }.getOrNull() } ?: AnnotateTool.HIGHLIGHT,
                 colour = saved.get<Int>(KEY_COLOUR) ?: ANNOTATE_COLOURS[0],
                 width = saved.get<Float>(KEY_WIDTH) ?: ANNOTATE_WIDTHS[1],
+                fontSize = saved.get<Float>(KEY_FONT) ?: ANNOTATE_FONT_SIZES[1],
+                stylusOnly = saved.get<Boolean>(KEY_STYLUS) ?: false,
                 annotations = annotations
             )
             load(uri)
@@ -126,7 +185,7 @@ class AnnotatePdfViewModel @Inject constructor(
             _state.collect { st ->
                 val uri = st.uri
                 if (uri == null) {
-                    listOf(KEY_URI, KEY_PAGE, KEY_TOOL, KEY_COLOUR, KEY_WIDTH, KEY_ITEMS, KEY_TEXTS, KEY_IN_FILE).forEach { saved.remove<Any>(it) }
+                    listOf(KEY_URI, KEY_PAGE, KEY_TOOL, KEY_COLOUR, KEY_WIDTH, KEY_FONT, KEY_STYLUS, KEY_ITEMS, KEY_TEXTS, KEY_IN_FILE).forEach { saved.remove<Any>(it) }
                     persistJob?.cancel()
                     persisted = null
                     viewModelScope.launch(Dispatchers.IO) { sessionFile().delete() }
@@ -137,6 +196,8 @@ class AnnotatePdfViewModel @Inject constructor(
                 saved[KEY_TOOL] = st.tool.name
                 saved[KEY_COLOUR] = st.colour
                 saved[KEY_WIDTH] = st.width
+                saved[KEY_FONT] = st.fontSize
+                saved[KEY_STYLUS] = st.stylusOnly
                 persistAnnotations(st.annotations)
             }
         }
@@ -313,40 +374,138 @@ class AnnotatePdfViewModel @Inject constructor(
     fun setPage(page: Int) {
         val st = _state.value
         val target = page.coerceIn(0, (st.pageCount - 1).coerceAtLeast(0))
-        _state.update { it.copy(page = target, selected = -1) }
+        _state.update { it.copy(page = target, selected = -1, selectedExisting = -1) }
         loadWords(target)
     }
 
-    fun setTool(tool: AnnotateTool) = _state.update { it.copy(tool = tool, selected = -1) }
+    fun setTool(tool: AnnotateTool) = _state.update {
+        // A text box's text is black by default: the first swatch, yellow, cannot be read on white.
+        val colour = if (tool == AnnotateTool.TEXTBOX && it.colour == ANNOTATE_COLOURS[0]) ANNOTATE_COLOURS.last() else it.colour
+        it.copy(tool = tool, colour = colour, selected = -1, selectedExisting = -1)
+    }
 
-    fun setWidth(width: Float) = _state.update { it.copy(width = width) }
+    /** Chooses the line width for the next stroke or shape and, with one selected, gives it that width too. */
+    fun setWidth(width: Float) {
+        modifySelected { if (it.kind != Kind.HIGHLIGHT && it.kind != Kind.UNDERLINE && it.kind != Kind.STRIKEOUT && it.kind != Kind.NOTE && it.kind != Kind.TEXTBOX) it.copy(width = width) else it }
+        _state.update { it.copy(width = width) }
+    }
+
+    /** Only the stylus draws when [on]; a finger then pans, zooms and selects. */
+    fun setStylusOnly(on: Boolean) = _state.update { it.copy(stylusOnly = on) }
+
+    /** Chooses the text size for the next text box and, with a text box selected, gives it that size too. */
+    fun setFontSize(size: Float) {
+        _state.update { it.copy(fontSize = size) }
+        modifySelected { if (it.kind == Kind.TEXTBOX) it.copy(fontSize = size) else it }
+    }
 
     /** Chooses the colour for what is drawn next and, with an annotation selected, gives it that colour too. */
     fun setColour(colour: Int) {
-        val st = _state.value
-        val chosen = st.annotations.getOrNull(st.selected)
-        if (chosen != null && chosen.colour != colour) {
-            change(st.annotations.toMutableList().also { it[st.selected] = chosen.copy(colour = colour) }, keepSelection = true)
-        }
+        modifySelected { if (it.colour != colour) it.copy(colour = colour) else it }
         _state.update { it.copy(colour = colour) }
     }
 
     fun add(annotation: PageAnnotation) {
-        change(_state.value.annotations + annotation)
+        val size = _state.value.pageSizes.getOrNull(annotation.page)
+        val fitted = if (size != null) PdfAnnotateTools.fitTextBox(annotation, size.first, size.second) else annotation
+        change(_state.value.annotations + fitted)
     }
 
-    /** A tap at ([x], [y]) on the current page: selects the annotation there, or clears the selection. */
+    /**
+     * What a tap at ([x], [y]) on the current page can reach: the annotations made in this session and the file's own,
+     * the file's underneath. [listIndex] is the position in [AnnotateUiState.annotations] or -1; [existingIndex] the
+     * position in [AnnotateUiState.existing] or -1. Deleted ones and ones this editor cannot rewrite are left out.
+     */
+    private class Reach(val annotation: PageAnnotation, val listIndex: Int, val existingIndex: Int)
+
+    private fun reachable(st: AnnotateUiState): List<Reach> {
+        val taken = st.annotations.filter { it.source >= 0 }.map { it.page to it.source }.toSet()
+        val own = st.existing.withIndex()
+            .filter { it.value.editable && (it.value.annotation.page to it.value.annotation.source) !in taken }
+            .map { Reach(it.value.annotation, -1, it.index) }
+        val made = st.annotations.withIndex().filter { !it.value.removed }.map { Reach(it.value, it.index, -1) }
+        return own + made
+    }
+
+    /**
+     * A tap at ([x], [y]) on the current page: selects the annotation there, or clears the selection. Returns its
+     * position in the session's annotations, [EXISTING] for one the file already had, or -1 for none.
+     */
     fun tap(x: Float, y: Float): Int {
         val st = _state.value
-        val hit = PdfAnnotateTools.hitTest(st.annotations, st.page, x, y)
-        _state.update { it.copy(selected = hit) }
-        return hit
+        val reach = reachable(st)
+        val hit = PdfAnnotateTools.hitTest(reach.map { it.annotation }, st.page, x, y)
+        val found = reach.getOrNull(hit)
+        _state.update { it.copy(selected = found?.listIndex ?: -1, selectedExisting = found?.existingIndex ?: -1) }
+        return when {
+            found == null -> -1
+            found.listIndex >= 0 -> found.listIndex
+            else -> EXISTING
+        }
     }
+
+    /**
+     * Applies [transform] to the selected annotation as one Undo step. A file's own annotation that is selected becomes
+     * a session annotation that replaces it when saved (the original is taken out then, not before).
+     */
+    private fun modifySelected(transform: (PageAnnotation) -> PageAnnotation) {
+        val st = _state.value
+        val size = st.pageSizes.getOrNull(st.page)
+        fun fitted(a: PageAnnotation) = if (size != null) PdfAnnotateTools.fitTextBox(a, size.first, size.second) else a
+        val chosen = st.annotations.getOrNull(st.selected)?.takeUnless { it.removed }
+        if (chosen != null) {
+            val updated = fitted(transform(chosen))
+            if (updated != chosen) change(st.annotations.toMutableList().also { it[st.selected] = updated }, keepSelection = true)
+            return
+        }
+        val old = st.existing.getOrNull(st.selectedExisting)?.takeIf { it.editable } ?: return
+        val updated = fitted(transform(old.annotation))
+        if (updated == old.annotation) return
+        val list = st.annotations + updated
+        change(list, select = list.lastIndex)
+    }
+
+    /** Replaces the selected annotation with [updated] (moved or resized by a drag), as one Undo step. */
+    fun replaceSelected(updated: PageAnnotation) = modifySelected { updated.copy(page = it.page, source = it.source, removed = false) }
 
     fun deleteSelected() {
         val st = _state.value
-        if (st.selected !in st.annotations.indices) return
-        change(st.annotations.toMutableList().also { it.removeAt(st.selected) })
+        val chosen = st.annotations.getOrNull(st.selected)?.takeUnless { it.removed }
+        if (chosen != null) {
+            change(st.annotations.toMutableList().also { if (chosen.source >= 0) it[st.selected] = chosen.copy(removed = true) else it.removeAt(st.selected) })
+            return
+        }
+        val old = st.existing.getOrNull(st.selectedExisting)?.takeIf { it.editable } ?: return
+        change(st.annotations + old.annotation.copy(removed = true))
+    }
+
+    /**
+     * Erases the ink strokes the path [path] (x, y pairs on the current page: a drag, or one point for a tap) touches,
+     * whole strokes, as one Undo step. Returns how many were removed.
+     */
+    fun eraseInk(path: List<Float>): Int {
+        val st = _state.value
+        val reach = reachable(st)
+        val hits = PdfAnnotateTools.inkTouchedBy(reach.map { it.annotation }, st.page, path).map { reach[it] }
+        if (hits.isEmpty()) return 0
+        val list = st.annotations.toMutableList()
+        val gone = HashSet<Int>()
+        val tombstones = ArrayList<PageAnnotation>()
+        for (hit in hits) {
+            if (hit.listIndex >= 0) {
+                val a = list[hit.listIndex]
+                if (a.source >= 0) list[hit.listIndex] = a.copy(removed = true) else gone += hit.listIndex
+            } else tombstones += hit.annotation.copy(removed = true)
+        }
+        change(list.filterIndexed { i, _ -> i !in gone } + tombstones)
+        return hits.size
+    }
+
+    /** The ink strokes on the current page [path] would erase, for showing them fading while the finger is still down. */
+    fun inkTouched(path: List<Float>): List<PageAnnotation> {
+        val st = _state.value
+        val reach = reachable(st)
+        return PdfAnnotateTools.inkTouchedBy(reach.map { it.annotation }, st.page, path).map { reach[it].annotation }
     }
 
     fun setNoteText(index: Int, text: String) {
@@ -356,17 +515,20 @@ class AnnotatePdfViewModel @Inject constructor(
         change(st.annotations.toMutableList().also { it[index] = note.copy(text = text) }, keepSelection = true)
     }
 
+    /** Gives the selected note or text box [text]; a text box grows to hold it. */
+    fun setSelectedText(text: String) = modifySelected { if (it.text == text) it else it.copy(text = text) }
+
     fun undo() {
         val st = _state.value
         val previous = st.undo.lastOrNull() ?: return
-        _state.value = st.copy(annotations = previous, undo = st.undo.dropLast(1), redo = st.redo + listOf(st.annotations), selected = -1)
+        _state.value = st.copy(annotations = previous, undo = st.undo.dropLast(1), redo = st.redo + listOf(st.annotations), selected = -1, selectedExisting = -1)
         showPageOfChange(st.annotations, previous)
     }
 
     fun redo() {
         val st = _state.value
         val next = st.redo.lastOrNull() ?: return
-        _state.value = st.copy(annotations = next, redo = st.redo.dropLast(1), undo = st.undo + listOf(st.annotations), selected = -1)
+        _state.value = st.copy(annotations = next, redo = st.redo.dropLast(1), undo = st.undo + listOf(st.annotations), selected = -1, selectedExisting = -1)
         showPageOfChange(st.annotations, next)
     }
 
@@ -377,15 +539,28 @@ class AnnotatePdfViewModel @Inject constructor(
         if (page != _state.value.page) setPage(page)
     }
 
-    private fun change(annotations: List<PageAnnotation>, keepSelection: Boolean = false) {
+    private fun change(annotations: List<PageAnnotation>, keepSelection: Boolean = false, select: Int = -1) {
         _state.update {
             it.copy(
                 annotations = annotations,
                 undo = (it.undo + listOf(it.annotations)).takeLast(MAX_UNDO),
                 redo = emptyList(),
-                selected = if (keepSelection) it.selected else -1
+                selected = if (select >= 0) select else if (keepSelection) it.selected else -1,
+                selectedExisting = if (select >= 0 || !keepSelection) -1 else it.selectedExisting
             )
         }
+    }
+
+    /**
+     * [base], the page picture, with the file's own annotations [hidden] (positions in the page's /Annots) painted out,
+     * so one that is moved or deleted does not stay where it was. The page is drawn again with PDFBox, those left out,
+     * and only the patch under each hidden annotation is taken from it, so the rest of the picture is the one the
+     * previewer drew. Null when it cannot be done (the picture then keeps the old annotation, and the new one is drawn
+     * over it).
+     */
+    suspend fun withoutAnnotations(page: Int, base: Bitmap, hidden: Set<Int>): Bitmap? {
+        val source = reader ?: return null
+        return withContext(wordThread) { runCatching { source.without(page, base, hidden) }.getOrNull() }
     }
 
     override fun onCleared() {
@@ -398,17 +573,26 @@ class AnnotatePdfViewModel @Inject constructor(
         const val KEY_TOOL = "annotate_tool"
         const val KEY_COLOUR = "annotate_colour"
         const val KEY_WIDTH = "annotate_width"
+        const val KEY_FONT = "annotate_font"
+        const val KEY_STYLUS = "annotate_stylus"
         const val KEY_ITEMS = "annotate_items"
         const val KEY_TEXTS = "annotate_texts"
         const val KEY_IN_FILE = "annotate_in_file"
         const val MAX_UNDO = 100
+        /** What [tap] returns for an annotation the file already had. */
+        const val EXISTING = -2
+        /** Extra room round a hidden annotation's rectangle when its patch is cut from the clean picture, in points. */
+        const val PATCH_PAD_PT = 3f
         /** About 200 KB in the saved state at most (UTF-16); larger sessions are kept in a file. */
         const val SAVED_BUDGET_CHARS = 100_000
         const val SESSION_WRITE_DELAY_MS = 400L
 
-        /** One annotation as "KIND;page;colour;width;x,y,..." (its text is kept beside it). */
+        /**
+         * One annotation as "KIND;page;colour;width;x,y,...;fontSize;source;removed" (its text is kept beside it). The
+         * last three are left off by older saves, which still decode.
+         */
         fun encode(a: PageAnnotation): String =
-            "${a.kind.name};${a.page};${a.colour};${a.width};${a.points.joinToString(",") { point(it) }}"
+            "${a.kind.name};${a.page};${a.colour};${a.width};${a.points.joinToString(",") { point(it) }};${a.fontSize};${a.source};${if (a.removed) 1 else 0}"
 
         /** A point's share of the page to five places (a hundredth of a point on A4): shorter than a full float. */
         private fun point(value: Float): String {
@@ -424,7 +608,10 @@ class AnnotatePdfViewModel @Inject constructor(
                 colour = parts[2].toInt(),
                 width = parts[3].toFloat(),
                 points = if (parts[4].isEmpty()) emptyList() else parts[4].split(',').map { it.toFloat() },
-                text = text
+                text = text,
+                fontSize = parts.getOrNull(5)?.toFloatOrNull() ?: 0f,
+                source = parts.getOrNull(6)?.toIntOrNull() ?: -1,
+                removed = parts.getOrNull(7) == "1"
             )
         }.getOrNull()
     }

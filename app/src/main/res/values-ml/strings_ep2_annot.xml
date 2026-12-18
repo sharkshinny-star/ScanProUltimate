@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Edit PDF round 2, W2-B: Annotate tools (eraser, ellipse, line, text box), moving what is already there, stylus only -->
+    <string name="ep2_annot_stylus_only">സ്റ്റൈലസ് മാത്രം</string>
+    <string name="ep2_annot_hint_select">ഒരു അനോട്ടേഷനിൽ ടാപ്പ് ചെയ്യുക, പിന്നെ നീക്കാൻ വലിക്കുക, വലുപ്പം മാറ്റാൻ ഹാൻഡിൽ വലിക്കുക, അല്ലെങ്കിൽ നിറം മാറ്റുക. പേജ് മാറ്റാൻ സ്വൈപ്പ് ചെയ്യുക</string>
+    <string name="ep2_annot_hint_erase">പേന വര മായ്ക്കാൻ അതിൽ ടാപ്പ് ചെയ്യുകയോ വലിക്കുകയോ ചെയ്യുക</string>
+    <string name="ep2_annot_hint_textbox">ടെക്സ്റ്റ് ബോക്സ് വരയ്ക്കാൻ വലിക്കുക, അല്ലെങ്കിൽ വേണ്ട സ്ഥലത്ത് ടാപ്പ് ചെയ്യുക</string>
+    <string name="ep2_annot_hint_stylus">സ്റ്റൈലസ് വരയ്ക്കുന്നു. വിരൽ പാൻ, സൂം, തിരഞ്ഞെടുക്കൽ എന്നിവ ചെയ്യുന്നു</string>
+    <string name="ep2_annot_textbox_title">ടെക്സ്റ്റ് ബോക്സ്</string>
+    <string name="ep2_annot_textbox_edit">ടെക്സ്റ്റ് തിരുത്തുക</string>
+    <string name="ep2_annot_textbox_placeholder">നിങ്ങളുടെ ടെക്സ്റ്റ് ടൈപ്പ് ചെയ്യുക</string>
+    <string name="ep2_annot_tool_eraser">റബ്ബർ</string>
+    <string name="ep2_annot_tool_ellipse">ദീർഘവൃത്തം</string>
+    <string name="ep2_annot_tool_line">വര</string>
+    <string name="ep2_annot_tool_textbox">ടെക്സ്റ്റ് ബോക്സ്</string>
+    <string name="ep2_annot_text_small">ചെറിയ ടെക്സ്റ്റ്</string>
+    <string name="ep2_annot_text_medium">ഇടത്തരം ടെക്സ്റ്റ്</string>
+    <string name="ep2_annot_text_large">വലിയ ടെക്സ്റ്റ്</string>
+</resources>

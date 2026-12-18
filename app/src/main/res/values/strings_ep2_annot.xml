@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Edit PDF round 2, W2-B: Annotate tools (eraser, ellipse, line, text box), moving what is already there, stylus only -->
+    <string name="ep2_annot_stylus_only">Stylus only</string>
+    <string name="ep2_annot_hint_select">Tap an annotation, then drag it to move it, drag a handle to resize it, or change its colour. Swipe to turn the page</string>
+    <string name="ep2_annot_hint_erase">Tap or drag across a pen stroke to erase it</string>
+    <string name="ep2_annot_hint_textbox">Drag to draw a text box, or tap where it should go</string>
+    <string name="ep2_annot_hint_stylus">The stylus draws. A finger pans, zooms and selects</string>
+    <string name="ep2_annot_textbox_title">Text box</string>
+    <string name="ep2_annot_textbox_edit">Edit text</string>
+    <string name="ep2_annot_textbox_placeholder">Type your text</string>
+    <string name="ep2_annot_tool_eraser">Eraser</string>
+    <string name="ep2_annot_tool_ellipse">Ellipse</string>
+    <string name="ep2_annot_tool_line">Line</string>
+    <string name="ep2_annot_tool_textbox">Text box</string>
+    <string name="ep2_annot_text_small">Small text</string>
+    <string name="ep2_annot_text_medium">Medium text</string>
+    <string name="ep2_annot_text_large">Large text</string>
+</resources>
