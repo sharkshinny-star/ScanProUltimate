@@ -374,17 +374,28 @@ internal const val TOOL_BUNDLE_MAX_BYTES = 256L * 1024 * 1024
 internal const val TOOL_RESULT_MAX_BYTES = 2L * 1024 * 1024 * 1024 - 64L * 1024 * 1024
 
 /**
- * Splits tool results into packages of at most [maxBytes] each (a larger file gets one of its own), in order. Returns the
- * packages and how many files were left out because they are too large to restore.
+ * Most tool results put in one package (review B3): a restore refuses a package of more than 20,000 entries
+ * ([EncryptedDocumentPackage.MAX_ENTRIES]), so a package of many small files must stay well below it, with room for the
+ * manifest.
  */
-internal fun toolResultBundles(files: List<File>, maxBytes: Long = TOOL_BUNDLE_MAX_BYTES): Pair<List<List<File>>, Int> {
+internal const val TOOL_BUNDLE_MAX_FILES = 5_000
+
+/**
+ * Splits tool results into packages of at most [maxBytes] and [maxFiles] files each (a larger file gets one of its own),
+ * in order. Returns the packages and how many files were left out because they are too large to restore.
+ */
+internal fun toolResultBundles(
+    files: List<File>,
+    maxBytes: Long = TOOL_BUNDLE_MAX_BYTES,
+    maxFiles: Int = TOOL_BUNDLE_MAX_FILES,
+): Pair<List<List<File>>, Int> {
     val bundles = mutableListOf<MutableList<File>>()
     var size = 0L
     var tooLarge = 0
     for (file in files) {
         val length = file.length()
         if (length > TOOL_RESULT_MAX_BYTES) { tooLarge++; continue }
-        if (bundles.isEmpty() || (size + length > maxBytes && bundles.last().isNotEmpty())) {
+        if (bundles.isEmpty() || bundles.last().size >= maxFiles || (size + length > maxBytes && bundles.last().isNotEmpty())) {
             bundles += mutableListOf<File>()
             size = 0L
         }

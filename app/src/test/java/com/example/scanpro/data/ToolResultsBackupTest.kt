@@ -227,6 +227,66 @@ class ToolResultsBackupTest : RepositoryTestBase() {
         assertFalse(File(results, "Big.pdf").exists())
     }
 
+    @Test fun bundlesAreAlsoSplitByFileCountSoNoneExceedsWhatRestoreAccepts() {
+        // Review B3: a restore refuses a package of more than MAX_ENTRIES entries, whatever its size.
+        assertTrue(TOOL_BUNDLE_MAX_FILES < EncryptedDocumentPackage.MAX_ENTRIES)
+        val dir = File(context.cacheDir, "many").apply { mkdirs() }
+        val files = (0 until 7).map { File(dir, "f$it").apply { writeBytes(byteArrayOf(1)) } }
+        val (bundles, _) = toolResultBundles(files, maxBytes = 1_000, maxFiles = 3)
+        assertEquals(listOf(3, 3, 1), bundles.map { it.size })
+        assertEquals(files, bundles.flatten())
+        // By default a bundle of small files stops at TOOL_BUNDLE_MAX_FILES.
+        val small = List(TOOL_BUNDLE_MAX_FILES + 1) { files[0] }
+        assertEquals(listOf(TOOL_BUNDLE_MAX_FILES, 1), toolResultBundles(small).first.map { it.size })
+    }
+
+    @Test fun restoringTwiceAfterANameClashAddsNoNumberedCopy() = runBlocking {
+        // Review B4: "Report.pdf" came back as "Report (2).pdf" beside a different file; a second restore must find it there.
+        newDocument(1)
+        result("Report.pdf", byteArrayOf(1, 1, 1))
+        repository.backupAll(tree, password)
+        val id = toolPackages().keys.single()
+        File(results, "Report.pdf").writeBytes(byteArrayOf(7, 7))
+        assertEquals(RestoreOutcome.ToolResults(added = 1, alreadyThere = 0), repository.restoreBackup(packageUri(id), password))
+        assertEquals(RestoreOutcome.ToolResults(added = 0, alreadyThere = 1), repository.restoreBackup(packageUri(id), password))
+        assertEquals(listOf("Report (2).pdf", "Report.pdf"), results.list().orEmpty().sorted())
+
+        // The " (3)" case: "Report (2).pdf" is also taken by something else, so the copy went to "Report (3).pdf".
+        File(results, "Report (2).pdf").writeBytes(byteArrayOf(8))
+        assertEquals(RestoreOutcome.ToolResults(added = 1, alreadyThere = 0), repository.restoreBackup(packageUri(id), password))
+        assertArrayEquals(byteArrayOf(1, 1, 1), File(results, "Report (3).pdf").readBytes())
+        assertEquals(RestoreOutcome.ToolResults(added = 0, alreadyThere = 1), repository.restoreBackup(packageUri(id), password))
+        assertEquals(listOf("Report (2).pdf", "Report (3).pdf", "Report.pdf"), results.list().orEmpty().sorted())
+    }
+
+    @Test fun numberedCopiesAreMatchedOnlyByTheirOwnName() {
+        val names = listOf("Report.pdf", "Report (2).pdf", "Report (12).pdf", "Report (1).pdf", "Report (2).txt", "Report.pdf (2)",
+            "Other (2).pdf", "Report (x).pdf", "a+b (2)", "aab (2)", "Report (2) (2).pdf")
+        val byUnnumbered = names.groupBy(::unnumberedName)
+        val present = names.toSet()
+        assertEquals(listOf("Report (12).pdf", "Report (2).pdf", "Report.pdf"), restoredCopies(byUnnumbered, present, "Report.pdf").sorted())
+        // Regex characters in a name are taken literally; a name that is itself numbered finds its own copies.
+        assertEquals(listOf("a+b (2)"), restoredCopies(byUnnumbered, present, "a+b"))
+        assertEquals(listOf("Report (2) (2).pdf", "Report (2).pdf"), restoredCopies(byUnnumbered, present, "Report (2).pdf").sorted())
+        assertEquals(emptyList<String>(), restoredCopies(byUnnumbered, present, "New.pdf"))
+    }
+
+    @Test fun restoreMovesFromTheCacheAndCopiesOnlyWhenTheMoveFails() {
+        // Review B5: on the same disc the restored file is renamed, not copied, so it never needs its space twice.
+        val from = File(context.cacheDir, "staged").apply { writeBytes(byteArrayOf(4, 5, 6)) }
+        val to = File(results, ".restoring_test")
+        moveOrCopy(from, to)
+        assertFalse("moved, not copied", from.exists())
+        assertArrayEquals(byteArrayOf(4, 5, 6), to.readBytes())
+        to.delete()
+        // Another disc (the rename is refused): copied instead, the staged file is left for the clean-up.
+        from.writeBytes(byteArrayOf(9))
+        moveOrCopy(from, to) { _, _ -> false }
+        assertTrue(from.exists())
+        assertArrayEquals(byteArrayOf(9), to.readBytes())
+        to.delete()
+    }
+
     @Test fun bundlesAreSplitBySizeAndOversizedFilesAreCounted() {
         val dir = File(context.cacheDir, "bundles").apply { mkdirs() }
         val files = listOf(40, 40, 30, 100, 10).mapIndexed { i, size -> File(dir, "f$i").apply { writeBytes(ByteArray(size)) } }

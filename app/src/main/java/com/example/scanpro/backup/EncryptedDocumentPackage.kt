@@ -215,7 +215,7 @@ class EncryptedDocumentPackage(private val context: Context) {
         internal fun legacyPackageLimit(): Long =
             (Runtime.getRuntime().maxMemory() / 3).coerceIn(32L * 1024 * 1024, 512L * 1024 * 1024)
         /** A 300-page document with sources and signatures needs a few thousand; millions of empty entries would exhaust the file system. */
-        private const val MAX_ENTRIES = 20_000
+        internal const val MAX_ENTRIES = 20_000
         /** OCR text and edit settings of the largest documents fit in a few MB; the manifest is read into memory whole. */
         private const val MAX_MANIFEST_BYTES = 64L * 1024 * 1024
 

@@ -297,24 +297,30 @@ internal class DocumentImporter(private val store: DocumentStore) {
     }
 
     /**
-     * Puts restored tool results into filesDir/tool_results. A file already there with the same name and the same bytes
-     * is not copied again (restoring one backup twice adds nothing); any other name clash gets " (2)", so nothing that is
-     * there is ever replaced. Each file is written under a hidden name and renamed when whole.
+     * Puts restored tool results into filesDir/tool_results. A file already there with the same bytes under the same name
+     * or a numbered copy of it ("x (2).pdf", review B4) is not copied again, so restoring one backup twice adds nothing;
+     * any other name clash gets " (2)", so nothing that is there is ever replaced. Each file is moved in under a hidden
+     * name (renamed from the cache on the same disc, copied only when that fails: B5) and renamed when whole.
      */
     private fun restoreToolResults(restored: EncryptedDocumentPackage.RestoredToolResults): RestoreOutcome.ToolResults {
         val dir = File(context.filesDir, ToolResultsStore.DIR).apply { mkdirs() }
+        // Listed once: a restore of thousands of files must not list the folder again for each one.
+        val present = dir.list().orEmpty().toHashSet()
+        val byUnnumbered = HashMap<String, MutableList<String>>()
+        fun note(name: String) { present += name; byUnnumbered.getOrPut(unnumberedName(name)) { mutableListOf() } += name }
+        present.toList().forEach(::note)
         var added = 0
         var alreadyThere = 0
         try {
             for (item in restored.files) {
-                val existing = File(dir, item.name)
-                if (existing.isFile && sameBytes(existing, item.file)) {
+                val copies = restoredCopies(byUnnumbered, present, item.name).map { File(dir, it) }
+                if (copies.any { it.length() == item.file.length() && sameBytes(it, item.file) }) {
                     alreadyThere++
                     continue
                 }
                 val partial = File(dir, ".restoring_${UUID.randomUUID()}")
                 try {
-                    item.file.copyTo(partial)
+                    moveOrCopy(item.file, partial)
                     // B1: the name is claimed first (an empty file nobody else can take), then the whole file goes over
                     // that claim, so nothing that appears meanwhile can be replaced.
                     val target = ToolResultsStore.claimFreeName(dir, item.name)
@@ -326,6 +332,7 @@ internal class DocumentImporter(private val store: DocumentStore) {
                         if (!placed) target.delete()
                     }
                     if (item.modifiedAt > 0) target.setLastModified(item.modifiedAt)
+                    note(target.name)
                     added++
                 } finally {
                     partial.delete()
@@ -338,6 +345,7 @@ internal class DocumentImporter(private val store: DocumentStore) {
     }
 
     private fun sameBytes(a: File, b: File): Boolean {
+        if (!a.isFile) return false
         if (a.length() != b.length()) return false
         a.inputStream().use { x ->
             b.inputStream().use { y ->
@@ -726,4 +734,33 @@ sealed interface RestoreOutcome {
     data class ToolResults(val added: Int, val alreadyThere: Int) : RestoreOutcome
     /** The folder names of a library-state package; the caller lists the ones that are new. */
     data class Folders(val names: List<String>) : RestoreOutcome
+}
+
+/**
+ * The name a numbered copy made by [ToolResultsStore.freeName] for a clash was made from: "Report (2).pdf" becomes
+ * "Report.pdf"; any other name is returned as it is.
+ */
+internal fun unnumberedName(name: String): String {
+    val base = name.substringBeforeLast('.')
+    val extension = name.substringAfterLast('.', "").let { if (it.isEmpty() || it == name) "" else ".$it" }
+    val match = NUMBERED_COPY.matchEntire(base) ?: return name
+    return match.groupValues[1] + extension
+}
+
+private val NUMBERED_COPY = Regex("(.+) \\(([2-9]|[1-9][0-9]+)\\)")
+
+/**
+ * Where a restored tool result called [name] may already be among the file names [byUnnumbered] (grouped by
+ * [unnumberedName]): [name] itself and the numbered copies a clash made ("Report (2).pdf", "Report (3).pdf"), so a backup
+ * restored again finds the copy an earlier restore put beside a different file of that name (review B4).
+ */
+internal fun restoredCopies(byUnnumbered: Map<String, Collection<String>>, present: Set<String>, name: String): List<String> =
+    (listOfNotNull(name.takeIf { it in present }) + byUnnumbered[name].orEmpty()).distinct()
+
+/**
+ * Moves [from] to [to] with a rename (the cache and the app's files are on the same disc, so a large restore does not
+ * need its space twice: review B5), and copies it when the rename fails. [rename] is for tests.
+ */
+internal fun moveOrCopy(from: File, to: File, rename: (File, File) -> Boolean = { a, b -> a.renameTo(b) }) {
+    if (!rename(from, to)) from.copyTo(to)
 }
