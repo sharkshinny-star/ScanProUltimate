@@ -41,7 +41,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-197 open items: 1 P0, 40 P1, 102 P2, 54 P3.
+198 open items: 1 P0, 41 P1, 102 P2, 54 P3.
 
 ### P0
 
@@ -68,6 +68,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
   - Next: On the OnePlus: document export sheet's 4 cards and Preview and send step; More list keeps every old export; page options tiles and sections; This page / All pages chips; PDF settings cards; Merge into sheet with Add at start/end giving the right order; share sheet "Share as" and the 16 MB size guard with Make it smaller; viewer Share (Whole, Selected pages, Smaller copy, As images, also on an unlocked protected PDF); library ⋮ / long-press sheet (Select for multi-select, Duplicate, Save to device, Details, Delete note). Note: long-press now opens the sheet (multi-select via Select). Open: per-document tags not available.
 - **R350** (Device check: round 4 (F733-F736); F733-F736). Nothing in F733-F736 was seen on a phone.
   - Next: On the OnePlus: page picker chips (All/Odd/Even/This page/range/Invert, long-press then tap "to here") in Extract, Delete, PDF to images and the Greyscale/Invert/Flatten/OCR sheet; Rotate left/right per page, Landscape pages, rotate selected; Blank pages strictness slider and long-press enlarge; page strip with marked-page dots in Annotate, Sign mode and Fill scan; page preview swipe and pan clamp; document page drag reorder and Undo; Merge per-file strip (leave out, turn), Preview merged result with file notes; N-up rows × columns; Crop page area ≥ 55 % with controls below. Open: Merge exclusions/rotations lost on screen turn; OCR per-page counts approximate for chosen pages.
+- **R351** (Device check: round 5 (F737-F740); F737-F740). Nothing in F737-F740 was seen on a phone.
+  - Next: On the OnePlus: Undo/Redo in the document top bar and left of Save in Edit PDF, filled selected mode tab; markup editor pinch zoom, corner resize, two-finger turn, Undo/Redo; signature placement twist; Add text on the page dropped in blank space (never over text), drag/pinch, size and colour, saved as placed; Annotate per-tool colours remembered, labels not cut, one-time gesture tip, existing-annotations chip; Fill scan pinch resize, Redo, mode cards, stamp fits the field; crop and Add image Undo/Redo; Book split live halves and gutter; Clean up full-screen editor with hold to compare; Enhance look thumbnails, hold to compare, sliders.
 - **R341** (Device check (F692-F694); see F692-F694). Unit and Robolectric tests only.
   - Next: On a phone: a justified/tracked Word PDF edit; an invoice item name longer than its cell; a ₹ in a subset font; TalkBack on a tagged PDF after an edit and the line nodes; Tamil, Hindi and Arabic edits searchable in a viewer; pen feel with finger and stylus; tap slack on a dense page; Image or stamp on page 7 of a mixed portrait/landscape PDF; Save a copy of a signed PDF; the tab row in Tamil at 200 %.
 - **R339** (Device check (F688-F691); see F688-F691). Unit and Robolectric tests only.
