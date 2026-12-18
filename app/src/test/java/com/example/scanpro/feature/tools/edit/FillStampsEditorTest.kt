@@ -101,17 +101,17 @@ class FillStampsEditorTest {
 
     @Test fun theStampRowIsOneBoundedLineAndSaveStaysOnScreenAt200PercentFont() {
         open()
-        val row = boundsDp("fill_scan_mode_row")
-        assertEquals(48f, row.height, 0.5f)
+        // Round 5 (E15): the stamp kinds are one row of 80 dp icon-and-label cards that scrolls sideways.
+        val row = boundsDp("fill_scan_mode")
+        assertEquals(80f, row.height, 0.5f)
         assertTrue("row $row inside the screen", row.left >= 0f && row.right <= 360.5f)
         for (kind in listOf("cross", "dot", "date", "initials")) {
             // Some chips are past the screen's edge at this font size: the row scrolls sideways to them.
             val chip = rule.onNodeWithTag("fill_scan_stamp_$kind").getUnclippedBoundsInRoot()
-            assertTrue("$kind chip $chip", chip.height.value in 32f..48.5f && chip.top.value >= row.top - 0.5f && chip.bottom.value <= row.bottom + 0.5f && chip.width.value < 300f)
+            assertTrue("$kind chip $chip", chip.height.value in 48f..80.5f && chip.top.value >= row.top - 0.5f && chip.bottom.value <= row.bottom + 0.5f && chip.width.value < 300f)
             rule.onNodeWithTag("fill_scan_stamp_$kind").performScrollTo()
             assertTrue("$kind reachable", boundsDp("fill_scan_stamp_$kind").width > 0f)
         }
-        assertEquals(48f, boundsDp("fill_scan_mode").height, 0.5f)
         val save = boundsDp("fill_scan_save")
         assertTrue("save $save on screen", save.bottom <= 640f && save.top >= row.bottom - 0.5f)
         assertTrue("page ${boundsDp("fill_scan_page")} above the row", boundsDp("fill_scan_page").bottom <= row.top + 0.5f)
