@@ -107,6 +107,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.scanpro.R
+import com.example.scanpro.imaging.InkSmoothing
 import com.example.scanpro.imaging.PdfAnnotateTools
 import com.example.scanpro.imaging.PdfAnnotateTools.Kind
 import com.example.scanpro.imaging.PdfAnnotateTools.PageAnnotation
@@ -150,7 +151,8 @@ internal fun dragToAnnotation(
     colour: Int,
     width: Float,
     path: List<Float>,
-    words: List<PdfAnnotateTools.WordBox>
+    words: List<PdfAnnotateTools.WordBox>,
+    pageSizePt: Pair<Float, Float> = 612f to 792f
 ): PageAnnotation? {
     if (path.size < 4) return null
     val clamped = path.map { it.coerceIn(0f, 1f) }
@@ -171,7 +173,8 @@ internal fun dragToAnnotation(
             }
         }
         Kind.INK -> {
-            val thin = PdfAnnotateTools.thin(clamped)
+            // Smoothed through every touch sample, then thinned to 0.3 pt (W1-C); the preview and the saved stroke agree.
+            val thin = InkSmoothing.smooth(clamped, pageSizePt.first, pageSizePt.second)
             if (thin.size < 4) null else PageAnnotation(page, kind, colour, width, thin)
         }
         Kind.RECTANGLE -> {
@@ -558,8 +561,10 @@ private fun AnnotatePage(
                         var pinched = false
                         var moved = false
                         draft.clear()
+                        // Samples before the finger passes the touch slop: kept for the start of the stroke, shown once it moves.
+                        val beforeSlop = ArrayList<Float>()
                         val first = norm(start)
-                        draft += first.x; draft += first.y
+                        beforeSlop += first.x; beforeSlop += first.y
                         while (true) {
                             val event = awaitPointerEvent()
                             val pressed = event.changes.filter { it.pressed }
@@ -578,15 +583,29 @@ private fun AnnotatePage(
                             }
                             if (pinched) continue
                             val change = pressed.first()
-                            if (!moved && (change.position - start).getDistance() > viewConfiguration.touchSlop) moved = true
+                            val drawing = tool != AnnotateTool.SELECT && tool != AnnotateTool.NOTE
+                            // Android batches the samples between two frames into one event: take them all (W1-C).
+                            val samples = if (drawing) change.historical.map { it.position } + change.position else listOf(change.position)
+                            if (!moved && (change.position - start).getDistance() > viewConfiguration.touchSlop) {
+                                moved = true
+                                draft.addAll(beforeSlop)
+                                beforeSlop.clear()
+                            }
                             if (moved) {
-                                if (tool == AnnotateTool.SELECT || tool == AnnotateTool.NOTE) {
+                                if (!drawing) {
                                     if (zoom > 1f) { pan += change.position - last; clampPan() }
                                 } else {
-                                    val n = norm(change.position)
-                                    draft += n.x; draft += n.y
+                                    for (position in samples) {
+                                        val n = norm(position)
+                                        draft += n.x; draft += n.y
+                                    }
                                 }
                                 change.consume()
+                            } else if (drawing) {
+                                for (position in samples) {
+                                    val n = norm(position)
+                                    beforeSlop += n.x; beforeSlop += n.y
+                                }
                             }
                             last = change.position
                         }
@@ -602,7 +621,7 @@ private fun AnnotatePage(
                             val dx = last.x - start.x
                             if (zoom <= 1f && abs(dx) > swipeDistance && abs(dx) > abs(last.y - start.y)) onSwipe(if (dx < 0) 1 else -1)
                         } else {
-                            dragToAnnotation(tool, page, state.colour, state.width, path, latestWords)?.let(onAdd)
+                            dragToAnnotation(tool, page, state.colour, state.width, path, latestWords, pageSize)?.let(onAdd)
                         }
                     }
                 }
@@ -634,7 +653,7 @@ private fun AnnotatePage(
             }
             // The stroke or drag being drawn, as it will be saved.
             if (draft.size >= 4 && tool != AnnotateTool.SELECT && tool != AnnotateTool.NOTE) {
-                dragToAnnotation(tool, page, state.colour, state.width, draft.toList(), words)?.let { drawAnnotation(it, o, w, h, ptToPx) }
+                dragToAnnotation(tool, page, state.colour, state.width, draft.toList(), words, pageSize)?.let { drawAnnotation(it, o, w, h, ptToPx) }
             }
         }
     }

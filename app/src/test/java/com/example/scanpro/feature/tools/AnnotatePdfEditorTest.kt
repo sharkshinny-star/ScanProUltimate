@@ -124,7 +124,8 @@ class AnnotatePdfEditorTest {
         val ink = vm.state.value.annotations.single()
         assertEquals(Kind.INK, ink.kind)
         assertEquals(0, ink.page)
-        assertTrue(ink.points.size in 4..42)
+        // Smoothed through every sample and thinned to 0.3 pt (W1-C): a few dozen points, never more than the cap.
+        assertTrue("${ink.points.size} numbers", ink.points.size in 4..(2 * com.example.scanpro.imaging.InkSmoothing.MAX_POINTS))
 
         // Highlight: a drag along the line of text snaps to its words.
         rule.onNodeWithContentDescription("Highlight").performClick()
