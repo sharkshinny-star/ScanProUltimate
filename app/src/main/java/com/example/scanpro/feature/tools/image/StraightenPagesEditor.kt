@@ -1,5 +1,7 @@
 package com.example.scanpro.feature.tools.image
 
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.semantics
 import com.example.scanpro.feature.tools.edit.AnnotatePageImages
 import com.example.scanpro.feature.tools.toolActionLabel
 import com.example.scanpro.feature.tools.edit.ToolDemoHelpButton
@@ -448,14 +450,16 @@ private fun StraightenDetail(
                             Text(stringResource(R.string.r7_st_anyway), maxLines = 2)
                         }
                     } else {
+                        val angleLabel = stringResource(R.string.r7_st_angle, String.format(locale, "%.1f", angle))
                         Text(
-                            stringResource(R.string.r7_st_angle, String.format(locale, "%.1f", angle)),
+                            angleLabel,
                             style = MaterialTheme.typography.titleMedium, modifier = Modifier.testTag("straighten_angle")
                         )
                         Slider(
                             value = angle, onValueChange = { onAngle(StraightenMath.fromSlider(it)) },
                             valueRange = -PdfStraightenTools.MAX_ANGLE..PdfStraightenTools.MAX_ANGLE,
                             modifier = Modifier.fillMaxWidth().testTag("straighten_slider")
+                                .semantics { stateDescription = angleLabel }
                         )
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             OutlinedButton(onClick = { onAngle(StraightenMath.nudge(angle, -StraightenMath.STEP)) }, modifier = Modifier.heightIn(min = 48.dp).testTag("straighten_minus")) {
