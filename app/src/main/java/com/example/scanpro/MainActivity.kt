@@ -181,6 +181,8 @@ class MainActivity : FragmentActivity() {
         // the activity uses the app theme, so there the first frame is held back instead (same effect).
         val splash = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) installSplashScreen() else null
         super.onCreate(savedInstanceState)
+        androidx.core.app.ActivityCompat.setPermissionCompatDelegate(OwnLaunchPermissionDelegate)
+        ContextCompat.registerReceiver(this, screenOffReceiver, android.content.IntentFilter(Intent.ACTION_SCREEN_OFF), ContextCompat.RECEIVER_NOT_EXPORTED)
         // A recreation (rotation, language or theme change) has no launch screen to finish: its state is already
         // loaded, so it must not be held back for the launch animation either.
         // F140: a saved state does not always mean a recreation. When Android ends the process in the background (OnePlus
@@ -628,6 +630,7 @@ class MainActivity : FragmentActivity() {
     }
 
     override fun onDestroy() {
+        runCatching { unregisterReceiver(screenOffReceiver) }
         // This activity no longer receives the scanner download's news; a recreated one takes over (T55-12).
         compatibilityFlow.detach()
         super.onDestroy()
@@ -635,8 +638,67 @@ class MainActivity : FragmentActivity() {
 
     override fun onStop() {
         super.onStop()
-        viewModel.onAppStopped(SystemClock.elapsedRealtime())
+        val now = SystemClock.elapsedRealtime()
+        // L1: a recreation for a configuration change, or a trip to an activity this app just started (picker, share
+        // sheet, settings, permission dialog), is not a leave; Home, Recents and screen off still are.
+        val ownTrip = ownLaunches.stopIsOwnTrip(now)
+        if (isChangingConfigurations) viewModel.onStoppedForConfigurationChange()
+        else viewModel.onAppStopped(now, ownLaunch = ownTrip)
         notifications.appVisible = false
+    }
+
+    override fun onResume() {
+        // L1: back without having stopped (a dialog-style activity): the launch mark must not excuse a later leave.
+        ownLaunches.resumed()
+        super.onResume()
+    }
+
+    /** L1: launches this activity makes; see [OwnLaunchTracker]. */
+    private val ownLaunches = OwnLaunchTracker()
+
+    /** L1: the screen went off; a trip to an activity this app started then counts as a leave. */
+    private val screenOffReceiver = object : android.content.BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (intent.action == Intent.ACTION_SCREEN_OFF) viewModel.onScreenOff()
+        }
+    }
+
+    /** L1: every launch from this activity passes here: startActivity, the result launchers and the share sheet. */
+    @Deprecated("Overridden only to note the launch for the app lock (L1); use the Activity Result API.")
+    override fun startActivityForResult(intent: Intent, requestCode: Int, options: Bundle?) {
+        ownLaunches.launched(SystemClock.elapsedRealtime())
+        try {
+            @Suppress("DEPRECATION")
+            super.startActivityForResult(intent, requestCode, options)
+        } catch (error: Throwable) {
+            ownLaunches.launchFailed()
+            throw error
+        }
+    }
+
+    /** L1: the system document scanner and other IntentSender launches. */
+    @Deprecated("Overridden only to note the launch for the app lock (L1); use the Activity Result API.")
+    override fun startIntentSenderForResult(
+        intent: IntentSender, requestCode: Int, fillInIntent: Intent?, flagsMask: Int, flagsValues: Int, extraFlags: Int, options: Bundle?
+    ) {
+        ownLaunches.launched(SystemClock.elapsedRealtime())
+        try {
+            @Suppress("DEPRECATION")
+            super.startIntentSenderForResult(intent, requestCode, fillInIntent, flagsMask, flagsValues, extraFlags, options)
+        } catch (error: Throwable) {
+            ownLaunches.launchFailed()
+            throw error
+        }
+    }
+
+    /** L1: permission requests (Activity.requestPermissions cannot be overridden) note the launch through this. */
+    private object OwnLaunchPermissionDelegate : androidx.core.app.ActivityCompat.PermissionCompatDelegate {
+        override fun requestPermissions(activity: android.app.Activity, permissions: Array<String>, requestCode: Int): Boolean {
+            (activity as? MainActivity)?.ownLaunches?.launched(SystemClock.elapsedRealtime())
+            return false // the request goes on as usual
+        }
+
+        override fun onActivityResult(activity: android.app.Activity, requestCode: Int, resultCode: Int, data: Intent?): Boolean = false
     }
 
     override fun onStart() {

@@ -104,4 +104,92 @@ class RelockClockTest {
         d.stopped(100_000)
         assertFalse(d.started(400_000, relockTimeoutMs(true, fifteen)))
     }
+
+    // L1 (review round 2): "Immediately" no longer relocks after the app's own picker, share sheet, settings link,
+    // permission dialog or a configuration change; a real leave still locks.
+
+    private val now = LockAfter.IMMEDIATELY.ms
+
+    /** One stop and start as MainActivity reports them: a launch [launchBeforeMs] before the stop when the app made one. */
+    private fun trip(
+        c: RelockClock, t: OwnLaunchTracker, stopAt: Long, startAt: Long,
+        launchBeforeMs: Long? = null, changingConfigurations: Boolean = false, screenOff: Boolean = false,
+    ): Boolean {
+        launchBeforeMs?.let { t.launched(stopAt - it) }
+        val own = t.stopIsOwnTrip(stopAt)
+        if (changingConfigurations) c.stoppedForConfiguration() else c.stopped(stopAt, own)
+        if (screenOff) c.screenOff()
+        return c.started(startAt, now)
+    }
+
+    @Test
+    fun immediatelyDoesNotRelockAfterTheAppsOwnPickerShareOrSettings() {
+        val c = RelockClock(); val t = OwnLaunchTracker()
+        // File picker (a result launcher), share sheet (startActivity), settings deep link: each a trip of some seconds.
+        assertFalse("picker", trip(c, t, 100_000, 130_000, launchBeforeMs = 200))
+        assertFalse("share sheet", trip(c, t, 200_000, 260_000, launchBeforeMs = 50))
+        assertFalse("settings link", trip(c, t, 300_000, 302_000, launchBeforeMs = 10))
+        // Camera permission dialog, where it stops the app: the request notes the launch too.
+        assertFalse("permission dialog", trip(c, t, 400_000, 401_000, launchBeforeMs = 100))
+    }
+
+    @Test
+    fun immediatelyDoesNotRelockAfterAConfigurationChange() {
+        val c = RelockClock(); val t = OwnLaunchTracker()
+        assertFalse(trip(c, t, 100_000, 100_050, changingConfigurations = true))
+        // The next real leave still locks.
+        assertTrue(trip(c, t, 200_000, 200_500))
+    }
+
+    @Test
+    fun immediatelyStillRelocksOnHomeRecentsAndScreenOff() {
+        val c = RelockClock(); val t = OwnLaunchTracker()
+        assertTrue("Home", trip(c, t, 100_000, 100_400))
+        c.unlocked()
+        assertTrue("another app from Recents", trip(c, t, 200_000, 205_000))
+        c.unlocked()
+        assertTrue("screen off in the app", trip(c, t, 300_000, 310_000, screenOff = true))
+        c.unlocked()
+        // The screen went off while the picker was open: that trip is a leave after all.
+        assertTrue("screen off in the picker", trip(c, t, 400_000, 410_000, launchBeforeMs = 100, screenOff = true))
+    }
+
+    @Test
+    fun aLongTripToTheAppsOwnActivityCountsAsALeave() {
+        // Home pressed inside the picker cannot be seen; a trip past OWN_TRIP_MAX_MS is taken as a leave from the start.
+        val c = RelockClock(); val t = OwnLaunchTracker()
+        assertFalse(trip(c, t, 100_000, 100_000 + RelockClock.OWN_TRIP_MAX_MS, launchBeforeMs = 100))
+        assertTrue(trip(c, t, 1_000_000, 1_000_001 + RelockClock.OWN_TRIP_MAX_MS, launchBeforeMs = 100))
+        // With a longer "Lock after" the usual rule then applies: 6 minutes away is under 15 minutes.
+        val d = RelockClock()
+        d.stopped(100_000, ownLaunch = true)
+        assertFalse(d.started(100_000 + 6 * 60_000, LockAfter.MINUTES_15.ms))
+    }
+
+    @Test
+    fun anOldOrFailedLaunchNeverExcusesALaterLeave() {
+        val c = RelockClock(); val t = OwnLaunchTracker()
+        // A launch that left nothing (a dialog-style activity: back without a stop), then Home a minute later.
+        t.launched(100_000); t.resumed()
+        assertTrue(trip(c, t, 160_000, 161_000))
+        c.unlocked()
+        // A launch that threw, then Home.
+        t.launched(200_000); t.launchFailed()
+        assertTrue(trip(c, t, 200_100, 201_000))
+        c.unlocked()
+        // A stop long after the launch is not its trip.
+        t.launched(300_000)
+        assertTrue(trip(c, t, 300_000 + RelockClock.OWN_LAUNCH_STOP_WINDOW_MS + 1, 310_000))
+        c.unlocked()
+        // The mark is used up by one stop: the next stop is a leave.
+        assertFalse(trip(c, t, 400_000, 401_000, launchBeforeMs = 100))
+        assertTrue(trip(c, t, 500_000, 501_000))
+    }
+
+    @Test
+    fun aConfigurationChangeOnReturnFromThePickerStillCountsAsTheOwnTrip() {
+        val c = RelockClock(); val t = OwnLaunchTracker()
+        // Picker opened, then the activity is recreated (rotated) while away: no second stop, then the start.
+        assertFalse(trip(c, t, 100_000, 120_000, launchBeforeMs = 100))
+    }
 }

@@ -263,7 +263,14 @@ class AppViewModel @Inject constructor(
 
     fun markUnlocked() { _sessionUnlocked.value = true; relockClock.unlocked() }
 
-    fun onAppStopped(nowMs: Long) = relockClock.stopped(nowMs)
+    /** The app was left; [ownLaunch] when for an activity it had just started itself (picker, share, settings: L1). */
+    fun onAppStopped(nowMs: Long, ownLaunch: Boolean = false) = relockClock.stopped(nowMs, ownLaunch)
+
+    /** L1: the activity stops only to be recreated for a configuration change; that is not a leave. */
+    fun onStoppedForConfigurationChange() = relockClock.stoppedForConfiguration()
+
+    /** L1: the screen went off while the app was away on an activity it started; that trip counts as a leave. */
+    fun onScreenOff() = relockClock.screenOff()
 
     /** Re-locks after a real absence, but not for quick trips to the photo picker, camera or share sheet. */
     fun onAppStarted(nowMs: Long, timeoutMs: Long = appLockAfter.value.ms) {
