@@ -41,7 +41,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-200 open items: 1 P0, 43 P1, 102 P2, 54 P3.
+201 open items: 1 P0, 43 P1, 103 P2, 54 P3.
 
 ### P0
 
@@ -143,6 +143,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
   - Next: Owner: O2, O5 photos; Google pages "If needed" (P7).
 - **R347** (Device check: round 1 (F720-F724); F720-F724). Nothing in F720-F724 was seen on a phone.
   - Next: On the OnePlus: choice cards at 1x/2x and Tamil (no ticks), Settings choice sheets with examples, page-size cards, N-up Custom with outlined empty slots and the all-sheets preview, Compress unit chips; file names wrap to 2 lines with .pdf and long-press tooltip (Home, Files, Trash, Merge, Batch), rename field suffix; amber "wasn't saved" banner with thumbnail; Trash view and Restore destination; DecisionSheet for unsaved changes, camera quit, failure, stop and link; review Curve/clean-up toggles without ticks, camera overflow Switch rows; viewer shows the page number once; backing out of Google AI Scanner shows no message; Settings summaries. Open: N-up rows × columns not offered; Discard count not shown; scan-saved name field and tool save fields not yet on FileNameField; Page numbers colour swatches 28 dp.
+- **R354** (Stamp & watermark follow-ups and device check (F749); F749). Device: one tile; On a page vs Every page switch; presets, gestures, opacity, picture marks on chosen pages; old pins, recents and Most used open the tool.
+  - Next: Build the open items in a later round; check on the OnePlus.
 - **R335** (UX build plan waves 3-5 and round 3 waves 6-10 (not yet built); `research_notes/app_debate_2026-12-17/ux3_build_plan.md`, …). Waves 1-3 built (F659, F663, F664, F666-F669, F671, F672, F674) and round 3 wave 6 (F673). Built in round 4: document page, folders, name suggestions, one search (F677-F681).
   - Next: Build wave by wave; push after each Opus review and full suite (owner, 2026-12-17).
 - **R332** (Remaining confirmed debate items; `research_notes/app_debate_2026-12-17/r2_final_report.md`). Built on 2026-12-17 (F656-F658, F661, F662): items 11-34 and 36. Still open (gallery staging done in F682): review m7 (re-flatten of a form filled earlier with Indian-script values may be refused); speed items… (more in the row)
