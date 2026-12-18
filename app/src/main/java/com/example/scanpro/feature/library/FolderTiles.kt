@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -78,6 +79,7 @@ internal const val FOLDER_NEW_TILE_TAG = "folder_new_tile"
 internal const val FOLDER_TILES_TOGGLE_TAG = "folder_tiles_toggle"
 internal const val FOLDER_IN_LINE_TAG = "folder_in_line"
 internal const val MOVE_HERE_SHEET_TAG = "move_here_sheet"
+internal const val MOVE_HERE_LOCK_TAG = "move_here_lock"
 internal fun folderTileTag(name: String) = "folder_tile_$name"
 
 /** How many folder tiles show before "All folders (n)" is needed. */
@@ -93,6 +95,13 @@ internal data class FolderTile(val name: String, val count: Int, val locked: Boo
 internal fun mergeFolderNames(vararg sources: List<String>): List<String> =
     sources.asSequence().flatMap { it.asSequence() }.map { it.trim() }.filter { it.isNotEmpty() }
         .distinctBy { it.lowercase() }.sortedBy { it.lowercase() }.toList()
+
+/**
+ * The folders a document can be saved into: those holding documents and those only listed (made with "New folder", still
+ * empty), minus closed locked ones.
+ */
+internal fun saveFolderChoices(withDocuments: List<String>, listed: List<String>, hidden: Set<String>): List<String> =
+    mergeFolderNames(withDocuments, listed).filterNot { FolderLock.hides(hidden, it) }
 
 /** The tiles for [names], counting documents from [facets] (the active documents' folder), ignoring case. */
 internal fun buildFolderTiles(names: List<String>, facets: List<DocumentFacet>, locked: Set<String>, hidden: Set<String>): List<FolderTile> {
@@ -281,7 +290,9 @@ internal fun MoveHereSheet(
     folder: String,
     load: suspend () -> List<DocumentSummary>,
     onDismiss: () -> Unit,
-    onMove: (Set<String>) -> Unit
+    onMove: (Set<String>) -> Unit,
+    /** Locked folders (see FolderLock.key): a document from one that is open keeps a lock mark, as moving it ends its lock. */
+    lockedFolders: Set<String> = emptySet()
 ) {
     var documents by remember { mutableStateOf<List<DocumentSummary>?>(null) }
     LaunchedEffect(Unit) { documents = load() }
@@ -314,7 +325,20 @@ internal fun MoveHereSheet(
                                 Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
                                     Text(doc.title, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                     if (doc.folderName.isNotBlank()) {
-                                        Text(doc.folderName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        val fromLocked = FolderLock.key(doc.folderName) in lockedFolders
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            // Documents of an open locked folder are offered too, marked: the move takes them out of the lock.
+                                            if (fromLocked) {
+                                                Icon(
+                                                    Icons.Rounded.Lock,
+                                                    contentDescription = stringResource(R.string.r4x_move_here_from_locked, doc.folderName),
+                                                    modifier = Modifier.requiredSize(14.dp).testTag(MOVE_HERE_LOCK_TAG),
+                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                                Spacer(Modifier.width(4.dp))
+                                            }
+                                            Text(doc.folderName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        }
                                     }
                                 }
                             }

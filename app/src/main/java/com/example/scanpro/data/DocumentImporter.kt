@@ -288,6 +288,11 @@ internal class DocumentImporter(private val store: DocumentStore) {
         when (val restored = encryptedPackages.importAny(source, password.toCharArray())) {
             is EncryptedDocumentPackage.RestoredDocument -> RestoreOutcome.Document(restoreDocument(restored))
             is EncryptedDocumentPackage.RestoredToolResults -> restoreToolResults(restored)
+            // The names of the empty folders: nothing is written here (the list lives in the settings), the caller adds them.
+            is EncryptedDocumentPackage.RestoredLibraryState -> {
+                restored.tempDir.deleteRecursively()
+                RestoreOutcome.Folders(restored.listedFolders)
+            }
         }
     }
 
@@ -719,4 +724,6 @@ sealed interface RestoreOutcome {
     data class Document(val document: ScanDocument) : RestoreOutcome
     /** [added] files put back; [alreadyThere] were on the phone already, byte for byte, and were not copied again. */
     data class ToolResults(val added: Int, val alreadyThere: Int) : RestoreOutcome
+    /** The folder names of a library-state package; the caller lists the ones that are new. */
+    data class Folders(val names: List<String>) : RestoreOutcome
 }

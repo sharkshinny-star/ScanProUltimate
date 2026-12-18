@@ -100,8 +100,8 @@ internal class WorkReminderQueue(context: Context) : ReminderQueue {
  * The notice comes at 09:00 local time on the day (or the day before), shows no document name, and opens the document.
  * Each document has at most one reminder per kind (the day, the day before); asking again replaces it.
  *
- * Where it is used: the chips in the "scan saved" sheet; [cancelAll] belongs in the document's menu and wherever a
- * document is deleted for good, and [hasReminder] decides whether the menu shows "Cancel reminder".
+ * Where it is used: the chips in the "scan saved" sheet; [cancelAll] is called from the document's menu and from the recycle
+ * bin when a document is deleted for good (a purge by age leaves its reminder to the worker, which shows nothing for a missing document), and [hasReminder] decides whether the menu shows "Cancel reminder".
  */
 class DateReminders internal constructor(
     private val queue: ReminderQueue,
@@ -128,6 +128,9 @@ class DateReminders internal constructor(
 
     /** Cancels every reminder of the document (both kinds). Safe when there are none. */
     fun cancelAll(documentId: String) = LEADS.forEach { cancel(documentId, it) }
+
+    /** [cancelAll] for several documents: for "Delete for ever" and "Empty recycle bin". */
+    fun cancelAll(documentIds: Collection<String>) = documentIds.forEach(::cancelAll)
 
     suspend fun isScheduled(documentId: String, lead: Int): Boolean = queue.isQueued(uniqueName(documentId, lead))
 

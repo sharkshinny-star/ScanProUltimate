@@ -131,6 +131,26 @@ class DateRemindersTest {
     }
 
     @Test
+    fun `cancelling for a list of deleted documents removes all their reminders and no other (m8)`() = runBlocking {
+        reminders.schedule("doc1", CalendarDate(2026, 12, 25), 0)
+        reminders.schedule("doc1", CalendarDate(2026, 12, 25), 1)
+        reminders.schedule("doc2", CalendarDate(2026, 12, 25), 0)
+        reminders.schedule("doc3", CalendarDate(2026, 12, 25), 0)
+        reminders.cancelAll(listOf("doc1", "doc2"))
+        assertFalse(reminders.hasReminder("doc1"))
+        assertFalse(reminders.hasReminder("doc2"))
+        assertTrue(reminders.hasReminder("doc3"))
+    }
+
+    @Test
+    fun `every reminder notification has its own tag, so two documents never share one (m10)`() {
+        val tags = (1..5000).flatMap { n ->
+            listOf(true, false).map { com.example.scanpro.core.notifications.AppNotifications.documentReminderTag("doc-$n", it) }
+        }
+        assertEquals(tags.size, tags.toSet().size)
+    }
+
+    @Test
     fun `a reminder that wakes after its day is over is out of date`() {
         val due = CalendarDate(2026, 12, 19)
         assertTrue(DateReminders.stillUseful(due, due.atHourMillis(9, utc), utc))

@@ -10,6 +10,8 @@ import com.example.scanpro.feature.phonepdfs.PhoneFiles
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.advanceTimeBy
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -154,5 +156,50 @@ class OneSearchTest {
         assertTrue(OneSearch.filtered(SearchType.ANY, SearchDate.ANY, "Work", false, ""))
         assertTrue(OneSearch.filtered(SearchType.ANY, SearchDate.ANY, "", true, ""))
         assertTrue(OneSearch.filtered(SearchType.ANY, SearchDate.ANY, "", false, "tax"))
+    }
+}
+
+/** Review round 4: m1 (a re-locked folder's hits are never shown), m13 (the reading count settles) and m17 (the phone cap is said). */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], application = Application::class)
+class OneSearchReviewFixesTest {
+    private fun scan(id: String, folder: String) = DocumentSummary(
+        id = id, title = "Doc $id", createdAt = 1L, updatedAt = 1L, pdfPath = "", pageCount = 1, coverPath = null, sizeBytes = 1000, folderName = folder
+    )
+
+    @Test fun cachedHitsOfAFolderThatLockedAgainAreFilteredOut() {
+        val state = OneSearchState("bank", active = true, results = OneSearchResults(scans = listOf(scan("a", "Open"), scan("b", "Secret"), scan("c", ""))))
+        val shown = state.withoutHidden(setOf("secret"))
+        assertEquals(listOf("a", "c"), shown.results.scans.map { it.id })
+        // Nothing hidden: the very same state comes back.
+        assertTrue(state.withoutHidden(emptySet()) === state)
+    }
+
+    @Test fun thePhoneSectionSaysWhenItIsCapped() {
+        fun phoneFiles(n: Int) = (1..n).map { i ->
+            PhoneFile(Uri.parse("content://media/external/file/$i"), "invoice $i.pdf", PhoneFileKind.PDF, "application/pdf", 10, i.toLong(), "Download")
+        }
+        fun run(n: Int) = OneSearch.build("invoice", emptyList(), emptyList(), phoneFiles(n), true, SearchType.ANY, SearchDate.ANY, false, 1_000L)
+        val capped = run(OneSearch.PHONE_CAP + 5)
+        assertEquals(OneSearch.PHONE_CAP, capped.phone.size)
+        assertTrue(capped.phoneCapped)
+        val exact = run(OneSearch.PHONE_CAP)
+        assertEquals(OneSearch.PHONE_CAP, exact.phone.size)
+        assertFalse(exact.phoneCapped)
+    }
+
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    @Test fun theReadingCountSettlesInsteadOfFollowingEveryStep() = kotlinx.coroutines.test.runTest {
+        val source = kotlinx.coroutines.flow.MutableStateFlow(5)
+        val seen = mutableListOf<Int>()
+        val job = launch(kotlinx.coroutines.test.UnconfinedTestDispatcher(testScheduler)) { source.settledAfter(500).collect { seen += it } }
+        // The first value at once.
+        assertEquals(listOf(5), seen)
+        // An import finishing documents one after another: only the last count is let through, after 500 ms of quiet.
+        for (n in 4 downTo 0) { source.value = n; advanceTimeBy(100) }
+        assertEquals(listOf(5), seen)
+        advanceTimeBy(500)
+        assertEquals(listOf(5, 0), seen)
+        job.cancel()
     }
 }

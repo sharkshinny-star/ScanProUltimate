@@ -37,6 +37,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.transformLatest
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -69,7 +73,8 @@ class LibraryViewModel @Inject constructor(
     keptScans: KeptScanStore,
 ) : ViewModel() {
     /** The whole document with its text, for Export expenses (W8-A). */
-    suspend fun loadForExport(id: String): com.example.scanpro.model.ScanDocument? = repository.loadDocument(id)
+    suspend fun loadForExport(id: String): com.example.scanpro.model.ScanDocument? =
+        repository.loadDocument(id)?.takeUnless { FolderLock.hides(folderLock.hidden.value, it.folderName) }
 
     /** PDFs opened in ScanPro and files the tools made, for Home's "Recent files" strip. */
     val recentPdfs: StateFlow<List<RecentPdf>> = recentPdfStore.items
@@ -285,7 +290,7 @@ class LibraryViewModel @Inject constructor(
         },
         combine(sort, sortAscending, toolResultsStore.items, phoneFeed) { s, a, tools, phone -> SearchSource(s, a, tools, phone) },
         folderLock.hidden,
-        operations.textReading
+        readingCount()
     ) { criteria, source, hidden, reading -> SearchInput(criteria, source, hidden, reading) }
         .mapLatest { (criteria, source, hidden, reading) ->
             val active = criteria.query.isNotBlank() || OneSearch.filtered(criteria.type, criteria.date, criteria.folder, criteria.favoritesOnly, criteria.tag)
@@ -299,11 +304,31 @@ class LibraryViewModel @Inject constructor(
                     now = System.currentTimeMillis()
                 )
             }
-            OneSearchState(criteria.query, active = true, results = results, scansStillReading = reading.size)
+            OneSearchState(criteria.query, active = true, results = results, scansStillReading = reading)
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), OneSearchState())
+                // No replay of the last value once nobody collects (5 s): after folders re-lock, a returning screen must not first show
+        // the cached hits of a folder that has closed since.
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000, replayExpirationMillis = 0), OneSearchState())
 
-    private data class SearchInput(val criteria: SearchCriteria, val source: SearchSource, val hidden: Set<String>, val reading: Set<String>)
+    private data class SearchInput(val criteria: SearchCriteria, val source: SearchSource, val hidden: Set<String>, val reading: Int)
+
+    /**
+     * How many scans are still being read that the user may see: documents in closed locked folders are not counted. The
+     * search is keyed on this number (not on the set of ids) and it settles for half a second, so an import that finishes
+     * pages one after another does not run the whole search again for each one.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun readingCount(): Flow<Int> = combine(operations.textReading, folderLock.hidden) { reading, hidden -> reading to hidden }
+        .mapLatest { (reading, hidden) ->
+            if (reading.isEmpty() || hidden.isEmpty()) reading.size
+            else {
+                val folders = repository.folderNamesOf(reading.toList())
+                // An id with no row any more is not being read for anyone.
+                reading.count { id -> folders[id]?.let { !FolderLock.hides(hidden, it) } == true }
+            }
+        }
+        .distinctUntilChanged()
+        .settledAfter(SEARCH_READING_SETTLE_MS)
 
     private suspend fun searchScans(c: SearchCriteria, source: SearchSource): List<DocumentSummary> {
         val found = try {
@@ -481,6 +506,7 @@ class LibraryViewModel @Inject constructor(
         const val MAX_FOLDER_NAME = 80
         /** Most documents "Move documents here" offers (newest first); a library of this size is far beyond what phones hold. */
         const val MOVE_HERE_LIMIT = 500
+        const val SEARCH_READING_SETTLE_MS = 500L
     }
 }
 

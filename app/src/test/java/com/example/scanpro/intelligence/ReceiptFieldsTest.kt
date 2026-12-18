@@ -72,6 +72,42 @@ class ReceiptFieldsTest {
         assertNull(ReceiptParser.parse("Sweet Corner\nTotal Items 3", today).total)
     }
 
+    @Test
+    fun `payment terms and due dates are not read as the total (M1)`() {
+        val terms = ReceiptParser.parse("Sweet Corner\nGrand Total ₹1,180.00\nBalance due within 30 days", today)
+        assertEquals(BigDecimal("1180.00"), terms.total)
+        assertNull(ReceiptParser.parse("Sweet Corner\nAmount due by 15-01-2027", today).total)
+        assertNull(ReceiptParser.parse("Sweet Corner\nAmount due by 15-01-2027\nPlease pay promptly", today).total)
+        assertNull(ReceiptParser.parse("Sweet Corner\nTotal due date 12.01.2027", today).total)
+        assertNull(ReceiptParser.parse("Sweet Corner\nBalance due within 30 days", today).total)
+        // A better total beats a bare whole number on a due line; with nothing better, the whole number is the fallback.
+        assertEquals(BigDecimal("1180.00"), ReceiptParser.parse("Sweet Corner\nTotal 1,180.00\nBalance due 30 days", today).total)
+        assertEquals(BigDecimal("1180"), ReceiptParser.parse("Sweet Corner\nBalance due 1180", today).total)
+    }
+
+    @Test
+    fun `refunds are negative amounts (m4)`() {
+        assertEquals(BigDecimal("-500.00"), ReceiptParser.parse("Sweet Corner\nTOTAL -500.00", today).total)
+        assertEquals(BigDecimal("-500.00"), ReceiptParser.parse("Sweet Corner\nGrand Total (500.00)", today).total)
+        val dbg = ReceiptParser.parse("Sweet Corner\nTOTAL ₹-500.00", today)
+        assertEquals(dbg.toString(), BigDecimal("-500.00"), dbg.total)
+        assertEquals(BigDecimal("500.00"), ReceiptParser.parse("Sweet Corner\nTOTAL - 500.00", today).total)
+    }
+
+    @Test
+    fun `European thousands and decimal comma (m5)`() {
+        val f = ReceiptParser.parse("Café Central\nTOTAL € 1.234,56", today)
+        assertEquals(BigDecimal("1234.56"), f.total)
+        assertEquals("EUR", f.currency)
+        assertEquals(BigDecimal("1180.00"), ReceiptParser.parse("Shop\nTotal ₹ 1,180.00", today).total)
+    }
+
+    @Test
+    fun `a quantity and a total on one line still give the total (m6)`() {
+        assertEquals(BigDecimal("1180.00"), ReceiptParser.parse("Sweet Corner\nTotal Qty: 5   Total Amt: 1,180.00", today).total)
+        assertNull(ReceiptParser.parse("Sweet Corner\nTotal Qty: 5   Sub Total 1,180.00", today).total)
+    }
+
     private val ukReceipt = """
         TESCO EXPRESS
         Unit 4, High Street

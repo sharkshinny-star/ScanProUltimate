@@ -1,0 +1,105 @@
+package com.example.scanpro.feature.library
+
+import androidx.lifecycle.SavedStateHandle
+import androidx.work.Configuration
+import androidx.work.WorkManager
+import com.example.scanpro.core.notifications.AppNotifications
+import com.example.scanpro.core.operations.OperationRunner
+import com.example.scanpro.core.security.FolderLock
+import com.example.scanpro.data.DocumentLibrary
+import com.example.scanpro.data.RecentPdfStore
+import com.example.scanpro.data.RepositoryTestBase
+import com.example.scanpro.data.SettingsStore
+import com.example.scanpro.data.ToolResultsStore
+import com.example.scanpro.work.KeptScanStore
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Before
+import org.junit.Test
+
+/**
+ * Review round 4, m2 and m3: Export expenses reads no document of a closed locked folder, and the "still being read" count
+ * of one search leaves those documents out.
+ */
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+class LibraryLockedFoldersTest : RepositoryTestBase() {
+    private lateinit var scope: CoroutineScope
+    private lateinit var folderLock: FolderLock
+    private lateinit var operations: OperationRunner
+    private lateinit var viewModel: LibraryViewModel
+
+    @Before fun setUpViewModel() {
+        runCatching { WorkManager.initialize(context, Configuration.Builder().setExecutor { it.run() }.build()) }
+        Dispatchers.setMain(Dispatchers.Unconfined)
+        scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+        val settings = SettingsStore(context)
+        folderLock = FolderLock(settings, scope)
+        val library = DocumentLibrary(repository, scope)
+        operations = OperationRunner(context, library, scope, AppNotifications(context, settings))
+        viewModel = LibraryViewModel(
+            context, repository, operations, library, settings, SavedStateHandle(), folderLock,
+            RecentPdfStore(context), ToolResultsStore(context), KeptScanStore(context)
+        )
+    }
+
+    @After fun tearDownViewModel() {
+        scope.cancel()
+        Dispatchers.resetMain()
+    }
+
+    private fun waitUntil(what: String, condition: () -> Boolean) {
+        val deadline = System.currentTimeMillis() + 10_000
+        while (!condition()) {
+            check(System.currentTimeMillis() < deadline) { "timed out: $what hidden=${folderLock.hidden.value} locked=${folderLock.locked.value}" }
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(25))
+            Thread.sleep(25)
+        }
+    }
+
+    private fun lockAndClose(name: String) {
+        folderLock.setLocked(name, true)
+        waitUntil("locked") { FolderLock.key(name) in folderLock.locked.value }
+        folderLock.relockAll()
+        waitUntil("hidden") { folderLock.isHidden(name) }
+    }
+
+    @Test fun exportReadsNoDocumentOfAClosedLockedFolder() = runBlocking {
+        val secret = newDocument(1, title = "Secret receipt")
+        val plain = newDocument(1, title = "Plain receipt")
+        repository.setFolder(secret.id, "VaultOne")
+        // Until the saved lock list has loaded every folder counts as locked.
+        waitUntil("loaded") { !folderLock.isHidden("VaultOne") }
+        assertNotNull(viewModel.loadForExport(secret.id))
+        lockAndClose("VaultOne")
+        assertNull(viewModel.loadForExport(secret.id))
+        assertNotNull(viewModel.loadForExport(plain.id))
+        // Opened again for the session: readable again.
+        folderLock.unlockForSession("VaultOne")
+        waitUntil("open") { !folderLock.isHidden("VaultOne") }
+        assertNotNull(viewModel.loadForExport(secret.id))
+    }
+
+    @Test fun theStillReadingCountLeavesOutDocumentsOfAClosedLockedFolder() = runBlocking {
+        val secret = newDocument(1, title = "Secret")
+        val plain = newDocument(1, title = "Plain")
+        repository.setFolder(secret.id, "VaultTwo")
+        lockAndClose("VaultTwo")
+        operations.setTextReading(secret.id, true)
+        operations.setTextReading(plain.id, true)
+        viewModel.setQuery("receipt")
+        val job = scope.launch { viewModel.oneSearch.collect { } }
+        waitUntil("count") { viewModel.oneSearch.value.scansStillReading == 1 }
+        assertEquals(1, viewModel.oneSearch.value.scansStillReading)
+        job.cancel()
+    }
+}

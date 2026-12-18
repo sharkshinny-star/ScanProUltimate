@@ -25,6 +25,7 @@ import com.example.scanpro.LockAfter
 import com.example.scanpro.model.OcrScript
 import com.example.scanpro.data.OversizedPdfs
 import com.example.scanpro.core.util.formatBytes
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.MutableStateFlow
 import com.example.scanpro.model.PdfQuality
 import com.example.scanpro.data.SettingsStore
@@ -134,7 +135,7 @@ class SettingsViewModel @Inject constructor(
     /** Writes every document as an encrypted package into the folder the user picked; see DocumentRepository.backupAll. */
     fun backupAll(folder: Uri, password: String) {
         operations.enqueue(context.getString(R.string.settings_backup_running), null) {
-            val outcome = repository.backupAll(folder, password)
+            val outcome = repository.backupAll(folder, password, listedFolders = settings.listedFolders.first().toList())
             val count = outcome.written
             // An empty library writes nothing, so it must not show "backed up".
             if (count > 0) settings.recordBackup()
@@ -172,6 +173,16 @@ class SettingsViewModel @Inject constructor(
                             // Named: a trailing lambda would bind to onDismiss, the last parameter.
                             onAction = { operations.requestOpenDocument(restored.id) }
                         )
+                    )
+                }
+                // The names of the empty folders: the new ones are listed again (a name already there is kept as it is).
+                is RestoreOutcome.Folders -> {
+                    val before = settings.listedFolders.first().map { it.lowercase() }.toSet()
+                    val added = outcome.names.count { it.lowercase() !in before }
+                    outcome.names.forEach { settings.addListedFolder(it) }
+                    operations.showMessage(
+                        if (added == 0) context.getString(R.string.r4x_restore_folders_present)
+                        else context.resources.getQuantityString(R.plurals.r4x_restore_folders, added, added)
                     )
                 }
                 // U32: the files the tools had made, back in the tool results list.

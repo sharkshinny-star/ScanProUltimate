@@ -40,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -52,7 +53,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.PageThumbnail
-import com.example.scanpro.core.designsystem.THUMBNAIL_GRID
 import com.example.scanpro.core.designsystem.THUMBNAIL_LARGE
 import com.example.scanpro.core.util.formatBytes
 import com.example.scanpro.model.ScanDocument
@@ -66,6 +66,9 @@ internal const val DOC_DETAILS_LINE_TAG = "docDetailsLine"
 
 /** The strip of small pages under the large one. */
 internal const val DOC_PAGE_STRIP_TAG = "docPageStrip"
+
+/** The page strip's cell is 56 x 80 dp with 3 dp inside: its thumbnail is decoded at its longer side in pixels, not at the grid's 420 px. */
+internal fun stripThumbnailPx(density: Float): Int = kotlin.math.ceil(74f * density).toInt().coerceAtLeast(1)
 
 /** Height of the large page: what is left of the tab once the header, the tool chips and the strip are taken out. */
 internal fun largePageHeight(available: Dp): Dp = (available - 260.dp).coerceIn(170.dp, 560.dp)
@@ -235,7 +238,7 @@ internal fun PageStrip(
                 PageThumbnail(
                     page.imagePath,
                     Modifier.fillMaxSize(),
-                    THUMBNAIL_GRID,
+                    stripThumbnailPx(LocalDensity.current.density),
                     version = page,
                     shape = RoundedCornerShape(4.dp),
                     background = MaterialTheme.colorScheme.surfaceContainerLowest,

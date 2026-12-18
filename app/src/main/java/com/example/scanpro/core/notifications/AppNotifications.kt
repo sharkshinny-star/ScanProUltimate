@@ -116,13 +116,15 @@ class AppNotifications @Inject constructor(
      * because the user tapped "Remind me"; the system's channel switch and the notification permission still apply.
      */
     suspend fun documentDateReminder(documentId: String, dateLabel: String, dayBefore: Boolean) {
-        val id = (ID_DOC_REMINDER_BASE shl 16) or ((documentId.hashCode() * 31 + if (dayBefore) 1 else 0) and 0xFFFF)
+        // One notification per document and kind, told apart by a tag (a string: two documents can never share one), and a tap
+        // intent of its own (a data URI, so Android never merges two documents' intents into one).
         post(
-            id = id,
+            id = ID_DOC_REMINDER_BASE,
+            tag = documentReminderTag(documentId, dayBefore),
             channel = CHANNEL_DOC_REMINDERS,
             title = context.getString(R.string.r4_remind_notice_title),
             detail = context.getString(if (dayBefore) R.string.r4_remind_body_tomorrow else R.string.r4_remind_body_today, dateLabel),
-            tap = openDocumentIntent(documentId, requestCode = id)
+            tap = openDocumentIntent(documentId, requestCode = ID_DOC_REMINDER_BASE, unique = documentReminderTag(documentId, dayBefore))
         )
     }
 
@@ -245,6 +247,7 @@ class AppNotifications @Inject constructor(
 
     private suspend fun post(
         id: Int,
+        tag: String? = null,
         channel: String,
         title: String,
         detail: String?,
@@ -298,7 +301,7 @@ class AppNotifications @Inject constructor(
             .build()
         if (!mayPostTaskNotice(onlyWhileHidden, appVisible)) return
         try {
-            NotificationManagerCompat.from(context).notify(id, notification)
+            NotificationManagerCompat.from(context).notify(tag, id, notification)
         } catch (denied: SecurityException) {
             // Permission withdrawn between the check and the post: nothing to show.
         }
@@ -308,11 +311,12 @@ class AppNotifications @Inject constructor(
         pending(Intent(context, MainActivity::class.java).setAction(action ?: Intent.ACTION_MAIN), requestCode = action.hashCode())
 
     // The id travels to the app's own activity only; the lock gate still applies before anything opens.
-    private fun openDocumentIntent(documentId: String, requestCode: Int = ID_FINISHED): PendingIntent =
+    private fun openDocumentIntent(documentId: String, requestCode: Int = ID_FINISHED, unique: String? = null): PendingIntent =
         pending(
             Intent(context, MainActivity::class.java)
                 .setAction(MainActivity.ACTION_OPEN_DOCUMENT)
-                .putExtra(MainActivity.EXTRA_DOCUMENT_ID, documentId),
+                .putExtra(MainActivity.EXTRA_DOCUMENT_ID, documentId)
+                .apply { if (unique != null) data = Uri.fromParts("scanpro-reminder", unique, null) },
             requestCode = requestCode
         )
 
@@ -324,7 +328,7 @@ class AppNotifications @Inject constructor(
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
 
-    private companion object {
+    companion object {
         const val CHANNEL_RESULTS = "results"
         const val CHANNEL_FAILURES = "failures"
         const val CHANNEL_REMINDERS = "reminders"
@@ -335,6 +339,16 @@ class AppNotifications @Inject constructor(
         const val ID_BACKUP_FAILED = 0x5CB5
         const val CHANNEL_DOC_REMINDERS = "document_reminders"
         const val ID_DOC_REMINDER_BASE = 0x5CD0
+
+        /** True when the user switched the "Document reminders" channel off in the system's settings (it never shows then). */
+        fun documentRemindersChannelOff(context: Context): Boolean {
+            if (Build.VERSION.SDK_INT < 26) return false
+            val channel = NotificationManagerCompat.from(context).getNotificationChannel(CHANNEL_DOC_REMINDERS)
+            return channel != null && channel.importance == NotificationManagerCompat.IMPORTANCE_NONE
+        }
+
+        /** The notification tag of a document's reminder: unique per document and kind, so reminders never replace each other. */
+        fun documentReminderTag(documentId: String, dayBefore: Boolean) = "doc-reminder-$documentId-${if (dayBefore) 1 else 0}"
         const val CHANNEL_WATER = "drink_water"
         const val ID_WATER = 0x5CB4
         /** A reminder nobody looked at goes away after an hour, so the three never read as a backlog. */

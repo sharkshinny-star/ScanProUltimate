@@ -657,7 +657,7 @@ class DocumentDatabase internal constructor(
     fun loadTrashSummaries(): List<DocumentSummary> = dao.loadTrashSummaries().map { it.toSummary() }
 
     /** Summaries for [ids], in the same order (ids without a document are skipped). */
-    private fun loadSummaries(ids: List<String>): List<DocumentSummary> {
+    fun loadSummaries(ids: List<String>): List<DocumentSummary> {
         val byId = ids.asSequence().chunked(SQL_VARIABLE_CHUNK).flatMap(dao::loadSummaries).associateBy { (doc) -> doc.id }
         return ids.mapNotNull { byId[it]?.toSummary() }
     }

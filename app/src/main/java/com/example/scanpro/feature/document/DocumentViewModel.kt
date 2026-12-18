@@ -54,6 +54,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.example.scanpro.core.security.FolderLock
+import com.example.scanpro.data.SettingsStore
+import com.example.scanpro.feature.library.saveFolderChoices
 import com.example.scanpro.core.text.userError
 import com.example.scanpro.data.FeedbackPrompts
 import com.example.scanpro.imaging.DuplicatePages
@@ -70,7 +72,8 @@ class DocumentViewModel @Inject constructor(
     private val operations: OperationRunner,
     private val library: DocumentLibrary,
     private val signatures: SignatureLibrary,
-    private val editor: DocumentEditor
+    private val editor: DocumentEditor,
+    private val settings: SettingsStore
 ) : ViewModel() {
     private val id: String = checkNotNull(savedStateHandle[ScanProDestinations.DOCUMENT_ID_ARG])
 
@@ -128,8 +131,8 @@ class DocumentViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** Folders this document can be moved into from the "Scan saved" sheet: every folder except locked ones not opened this session. */
-    val saveFolders: StateFlow<List<String>> = combine(library.overview, folderLock.hidden) { overview, hidden ->
-        overview.folders.filterNot { FolderLock.hides(hidden, it) }
+    val saveFolders: StateFlow<List<String>> = combine(library.overview, settings.listedFolders, folderLock.hidden) { overview, listed, hidden ->
+        saveFolderChoices(overview.folders, listed.toList(), hidden)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** True right after this document was scanned: its screen offers share, save and rename at once. */

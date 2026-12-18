@@ -59,6 +59,12 @@ class EncryptedDocumentPackage(private val context: Context) {
     /** U32: a tool-results package (manifest version 2, kind "toolResults"); see [writeToolResults]. */
     data class RestoredToolResults(val files: List<RestoredToolResult>, override val tempDir: File) : Restored
 
+    /**
+     * A library-state package (kind "libraryState"): the names of the folders made with "New folder", so empty ones come back
+     * after a restore. Documents keep carrying their own folder; this only adds the names no document names.
+     */
+    data class RestoredLibraryState(val listedFolders: List<String>, override val tempDir: File) : Restored
+
     data class RestoredPage(
         val file: File,
         val ocrText: String,
@@ -126,10 +132,20 @@ class EncryptedDocumentPackage(private val context: Context) {
         }
     }
 
+    /** Like [exportToolResults], for the names of the empty "New folder" folders (see [RestoredLibraryState]). */
+    fun exportLibraryState(listedFolders: List<String>, key: PreparedKey, destination: File) {
+        try {
+            writeLibraryState(listedFolders, key, destination)
+        } catch (error: Throwable) {
+            destination.delete()
+            throw asUserFacing(error)
+        }
+    }
+
     /** A document package, as before U32; a tool-results package is refused here (callers that take both use [importAny]). */
     fun import(source: Uri, password: CharArray): RestoredDocument = when (val restored = importAny(source, password)) {
         is RestoredDocument -> restored
-        is RestoredToolResults -> {
+        is RestoredToolResults, is RestoredLibraryState -> {
             restored.tempDir.deleteRecursively()
             userError(R.string.err_ux3_backup_not_a_document)
         }
@@ -297,6 +313,25 @@ class EncryptedDocumentPackage(private val context: Context) {
             }
         }
 
+        /**
+         * The folder names of the library as a package of their own (manifest version 2, kind "libraryState", no "pages"):
+         * every document package is written and read exactly as before, and an app that does not know this kind refuses
+         * the file with its usual "newer backup / could not read" message instead of making a document of it.
+         */
+        fun writeLibraryState(listedFolders: List<String>, prepared: PreparedKey, destination: File) {
+            require(listedFolders.isNotEmpty()) { "No folders to write" }
+            writeEnvelope(prepared, destination) { zip ->
+                val manifest = JSONObject().apply {
+                    put("version", LIBRARY_STATE_VERSION)
+                    put("kind", KIND_LIBRARY_STATE)
+                    put("listedFolders", JSONArray().apply { listedFolders.forEach { put(it) } })
+                }
+                zip.putNextEntry(ZipEntry("manifest.json"))
+                zip.write(manifest.toString().toByteArray(Charsets.UTF_8))
+                zip.closeEntry()
+            }
+        }
+
         private fun writePackage(document: ScanDocument, prepared: PreparedKey, destination: File) {
             val sortedPages = document.pages.sortedBy(ScanPage::position)
             fun pageEntry(index: Int) = "pages/${index.toString().padStart(4, '0')}.jpg"
@@ -379,7 +414,7 @@ class EncryptedDocumentPackage(private val context: Context) {
          */
         fun read(encrypted: File, outDir: File, password: CharArray): RestoredDocument = when (val restored = readAny(encrypted, outDir, password)) {
             is RestoredDocument -> restored
-            is RestoredToolResults -> {
+            is RestoredToolResults, is RestoredLibraryState -> {
                 restored.tempDir.deleteRecursively()
                 userError(R.string.err_ux3_backup_not_a_document)
             }
@@ -467,6 +502,7 @@ class EncryptedDocumentPackage(private val context: Context) {
                     // Every package before U32 has no kind: a document, read exactly as it always was.
                     "" -> Unit
                     KIND_TOOL_RESULTS -> return readToolResults(manifest, outDir)
+                    KIND_LIBRARY_STATE -> return readLibraryState(manifest, outDir)
                     // A kind this version does not know: made by a newer app. Said plainly, never read as a document.
                     else -> throw NewerBackupException()
                 }
@@ -559,6 +595,24 @@ class EncryptedDocumentPackage(private val context: Context) {
         /** The manifest "kind" of a tool-results package, and its manifest version (document packages stay at 1). */
         const val KIND_TOOL_RESULTS = "toolResults"
         const val TOOL_RESULTS_VERSION = 2
+        const val KIND_LIBRARY_STATE = "libraryState"
+        const val LIBRARY_STATE_VERSION = 2
+
+        /** Longest folder name and most folder names a restore takes from a package (the app itself allows 80 characters). */
+        private const val MAX_FOLDER_NAME = 80
+        private const val MAX_LISTED_FOLDERS = 1000
+
+        private fun readLibraryState(manifest: JSONObject, outDir: File): RestoredLibraryState {
+            if (manifest.optInt("version", 0) > LIBRARY_STATE_VERSION) throw NewerBackupException()
+            val array = manifest.optJSONArray("listedFolders") ?: JSONArray()
+            val names = buildList {
+                for (index in 0 until minOf(array.length(), MAX_LISTED_FOLDERS)) {
+                    val name = array.optString(index, "").filter { it >= ' ' && it != '\u007f' }.trim().take(MAX_FOLDER_NAME)
+                    if (name.isNotBlank()) add(name)
+                }
+            }.distinctBy { it.lowercase() }
+            return RestoredLibraryState(names, outDir)
+        }
 
         /**
          * The files of a tool-results package. Every entry must be inside the restore folder; a stored name is reduced to

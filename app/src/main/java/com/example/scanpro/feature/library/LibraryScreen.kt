@@ -971,7 +971,7 @@ internal fun LibraryScreen(
                     val loading = list == null || list.loadState.refresh is LoadState.Loading
                     // The folders block heads the Scans list while nothing filters it (W4-A); a closed locked folder keeps its lock.
                     val folderTilesShown = mode == ScanProDestinations.FILES && segment == FilesSegment.SCANS && folder.isBlank() &&
-                        query.isBlank() && !favoritesOnly && tag.isBlank() && overview.documentCount > 0
+                        query.isBlank() && !favoritesOnly && tag.isBlank()
                     val folderTiles = if (folderTilesShown) remember(folders, overview.facets, lockedFolders, hiddenFolders) {
                         buildFolderTiles(folders, overview.facets, lockedFolders, hiddenFolders)
                     } else emptyList()
@@ -1014,18 +1014,27 @@ internal fun LibraryScreen(
                                 modifier = Modifier.testTag(LIBRARY_FIRST_LOAD_TAG)
                             )
                         }
-                        list.itemCount == 0 -> EmptyLibrary(
-                            query = query,
-                            favoritesOnly = favoritesOnly,
-                            folder = folder,
-                            tag = tag,
-                            busy = busy,
-                            onStartScan = onStartScan,
-                            onImportImages = onImportImages,
-                            onImportPdf = onImportPdf,
-                            onClearFilters = { onQueryChange(""); onFavoritesOnlyChange(false); onTagChange("") },
-                            onMoveHere = if (inFolder) { { moveHereOpen = true } } else null
-                        )
+                        list.itemCount == 0 -> Column(Modifier.weight(1f).fillMaxWidth()) {
+                            // With no document yet the folders block (and its New folder) still shows: a folder can be made first.
+                            if (folderTilesShown) FolderTilesSection(
+                                folderTiles, onOpen = openFolderTile, onNewFolder = { newFolderOpen = true },
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+                            )
+                            Box(Modifier.weight(1f).fillMaxWidth()) {
+                                EmptyLibrary(
+                                    query = query,
+                                    favoritesOnly = favoritesOnly,
+                                    folder = folder,
+                                    tag = tag,
+                                    busy = busy,
+                                    onStartScan = onStartScan,
+                                    onImportImages = onImportImages,
+                                    onImportPdf = onImportPdf,
+                                    onClearFilters = { onQueryChange(""); onFavoritesOnlyChange(false); onTagChange("") },
+                                    onMoveHere = if (inFolder) { { moveHereOpen = true } } else null
+                                )
+                            }
+                        }
                         // As many columns as fit cards wide enough for a name at this text size (fewer at a large one):
                         // counted here, so a card knows when it is alone in its row. The box has the list's bounded slot.
                         gridMode -> BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
@@ -1129,6 +1138,7 @@ internal fun LibraryScreen(
         MoveHereSheet(
             folder = target,
             load = { documentsToMove(target) },
+            lockedFolders = lockedFolders,
             onDismiss = { moveHereOpen = false },
             onMove = { ids -> moveHereOpen = false; onMoveToFolder(ids, target) }
         )

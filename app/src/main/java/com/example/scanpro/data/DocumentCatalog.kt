@@ -34,6 +34,9 @@ internal class DocumentCatalog(private val store: DocumentStore) {
     suspend fun loadOtherSummaries(excludeId: String, limit: Int): List<DocumentSummary> =
         withContext(Dispatchers.IO) { db.loadOtherSummaries(excludeId, limit) }
 
+    suspend fun folderNamesOf(ids: List<String>): Map<String, String> =
+        withContext(Dispatchers.IO) { db.loadSummaries(ids).associate { it.id to it.folderName } }
+
     /** Null when the document is missing or in the recycle bin. */
     suspend fun activeStamp(id: String): DocumentStamp? = withContext(Dispatchers.IO) { db.loadActiveStamp(id) }
 

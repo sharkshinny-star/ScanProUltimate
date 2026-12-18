@@ -51,6 +51,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.example.scanpro.core.security.FolderLock
+import com.example.scanpro.feature.library.saveFolderChoices
 import com.example.scanpro.data.FeedbackPrompts
 import com.example.scanpro.data.FirstRunHints
 import com.example.scanpro.model.DEFAULT_REVIEW_MODE
@@ -113,8 +114,8 @@ class AppViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.Eagerly, LockAfter.DEFAULT)
 
     /** Folders a new scan can be saved into: every folder except locked ones not opened this session. */
-    val saveFolders: StateFlow<List<String>> = combine(library.overview, folderLock.hidden) { overview, hidden ->
-        overview.folders.filterNot { FolderLock.hides(hidden, it) }
+    val saveFolders: StateFlow<List<String>> = combine(library.overview, settings.listedFolders, folderLock.hidden) { overview, listed, hidden ->
+        saveFolderChoices(overview.folders, listed.toList(), hidden)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     /** Null until known; false shows the first-run welcome once. */

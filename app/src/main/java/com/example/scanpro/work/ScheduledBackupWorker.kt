@@ -14,6 +14,7 @@ import com.example.scanpro.data.SettingsStore
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.flow.first
 import android.net.Uri
 
 /**
@@ -55,7 +56,7 @@ class ScheduledBackupWorker @AssistedInject constructor(
             // run's start, so the name kept as "last complete" matches the folder.
             val run = store.run()
             val now = run.startedAt
-            val outcome = repository.backupAll(folder, password, subfolder = ScheduledBackupFolders.nameFor(now), resume = run)
+            val outcome = repository.backupAll(folder, password, subfolder = ScheduledBackupFolders.nameFor(now), resume = run, listedFolders = settings.listedFolders.first().toList())
             store.clearRun()
             if (ScheduledBackupFolders.shouldPrune(outcome)) {
                 runCatching { prune(folder, protect = null) }

@@ -165,6 +165,8 @@ internal class DocumentExporter(
         subfolder: String? = null,
         /** F632: the scheduled backup's record of a run in progress, so a run the system stopped goes on where it was. */
         resume: BackupResume? = null,
+        /** The folders made with "New folder", written as one more package so empty ones come back after a restore. */
+        listedFolders: List<String> = emptyList(),
         onProgress: (Int, Int) -> Unit = { _, _ -> }
     ): BackupOutcome = withContext(Dispatchers.IO) {
         userRequire(
@@ -197,7 +199,8 @@ internal class DocumentExporter(
         val stamp = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(now()))
         // U32: the files the tools made go in too, in packages of their own after the documents (see toolResultBundles).
         val (bundles, tooLarge) = toolResultBundles(toolResultFiles())
-        val total = ids.size + bundles.size
+        val folderNames = listedFolders.map { it.trim() }.filter { it.isNotEmpty() }.distinctBy { it.lowercase() }
+        val total = ids.size + bundles.size + if (folderNames.isEmpty()) 0 else 1
         // Documents written before the stop count towards this run's total.
         var written = ids.count { it in alreadyDone }
         var skipped = tooLarge
@@ -273,7 +276,32 @@ internal class DocumentExporter(
             }
             onProgress(ids.size + index + 1, total)
         }
-        BackupOutcome(written, skipped, toolResults)
+        // The folder names go last, in a package of their own; a resumed run that already wrote the same list skips it.
+        var folders = 0
+        if (folderNames.isNotEmpty()) {
+            val folderId = foldersId(folderNames)
+            if (folderId in alreadyDone) folders = folderNames.size
+            else {
+                val temp = File(context.cacheDir, "backup_${UUID.randomUUID()}.scanpro")
+                try {
+                    try {
+                        encryptedPackages.exportLibraryState(folderNames, key, temp)
+                        copyIntoFolder(temp, parent, "${safeName(context.getString(R.string.r4x_folders_file_name))}_$stamp.scanpro", resume)
+                        folders = folderNames.size
+                        resume?.finished(folderId)
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (error: Exception) {
+                        if (isOutOfSpace(error)) throw error
+                        skipped++
+                    }
+                } finally {
+                    temp.delete()
+                }
+            }
+            onProgress(total, total)
+        }
+        BackupOutcome(written, skipped, toolResults, folders)
     }
 
     /** Copies a finished package from the cache into the picked folder; a failed copy leaves nothing behind there. */
@@ -337,7 +365,7 @@ interface BackupResume {
  * Back up all: documents written, and those skipped because their pages could not be read (or, U32, tool results that
  * could not be packed); [toolResults] is how many files the tools had made went in too.
  */
-data class BackupOutcome(val written: Int, val skipped: Int, val toolResults: Int = 0)
+data class BackupOutcome(val written: Int, val skipped: Int, val toolResults: Int = 0, val folders: Int = 0)
 
 /** Largest set of tool results put in one package: a restore stages about four times a package in the cache. */
 internal const val TOOL_BUNDLE_MAX_BYTES = 256L * 1024 * 1024
@@ -370,4 +398,10 @@ internal fun toolResultBundles(files: List<File>, maxBytes: Long = TOOL_BUNDLE_M
 internal fun bundleId(bundle: List<File>): String =
     "tool_results:" + java.security.MessageDigest.getInstance("SHA-256")
         .digest(bundle.joinToString("\n") { "${it.name}:${it.length()}:${it.lastModified()}" }.toByteArray(Charsets.UTF_8))
+        .take(12).joinToString("") { "%02x".format(it) }
+
+/** How a resumed scheduled run recognises the folder-names package it already wrote: by the names in it. */
+internal fun foldersId(names: List<String>): String =
+    "folders:" + java.security.MessageDigest.getInstance("SHA-256")
+        .digest(names.sortedBy { it.lowercase() }.joinToString("\n").toByteArray(Charsets.UTF_8))
         .take(12).joinToString("") { "%02x".format(it) }

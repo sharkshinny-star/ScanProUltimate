@@ -61,6 +61,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -193,11 +196,16 @@ fun ScanSavedSheet(
     // Joined once per page list, not at every keystroke in the name field: a long scan's text is large.
     val text = remember(document.pages) { document.ocrText }
     // W4-D: names to offer once the text is there. Shown only while the name is untouched (or is one of these, so another can be
-    // picked instead); a name the user typed is never replaced. Bounded input and a few regexes: cheap enough for composition.
-    val suggestions = remember(text, today) { if (text.isBlank()) emptyList() else DocumentIntelligenceEngine.nameSuggestions(text, today) }
+    // picked instead); a name the user typed is never replaced. Worked out off the main thread: it reads up to 20k characters
+    // with several regexes, which a long multi-page scan would feel as a dropped frame.
+    val suggestions by produceState(emptyList<String>(), text, today) {
+        value = if (text.isBlank()) emptyList() else withContext(Dispatchers.Default) { DocumentIntelligenceEngine.nameSuggestions(text, today) }
+    }
     var pickedSuggestion by rememberSaveable(document.id) { mutableStateOf<String?>(null) }
     // W8-D: a due, expiry or renewal date still ahead; null when there is none.
-    val reminderDue = remember(text, today) { if (text.isBlank()) null else ReminderDates.soonest(text, today)?.date }
+    val reminderDue by produceState<CalendarDate?>(null, text, today) {
+        value = if (text.isBlank()) null else withContext(Dispatchers.Default) { ReminderDates.soonest(text, today)?.date }
+    }
     val reminders = reminderActions ?: rememberReminderActions()
 
     /** The name to use from now on: the edited one if it is valid, else the current title. */
@@ -337,9 +345,10 @@ fun ScanSavedSheet(
                 Spacer(Modifier.height(8.dp))
                 WideAction(Icons.Default.ContentCopy, stringResource(R.string.doc_saved_copy_text), true) { onCopy(text) }
             }
-            if (reminderDue != null && !busy) {
+            val dueDate = reminderDue
+            if (dueDate != null && !busy) {
                 Spacer(Modifier.height(8.dp))
-                ReminderChips(document.id, reminderDue, reminders)
+                ReminderChips(document.id, dueDate, reminders)
             }
 
             // Everything else is folded away: the moment after a scan is share, copy or Done. One tap unfolds the rest in

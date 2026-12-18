@@ -255,7 +255,7 @@ internal fun OneSearchResultsList(
         section(SearchSection.TOOLS, results.tools, R.string.r4s_section_tools, { it.key }) { hit ->
             SearchFileRow(hit, where = stringResource(R.string.phone_files_processed), onClick = { hit.tool?.let(ui.onOpenTool) })
         }
-        section(SearchSection.PHONE, results.phone, R.string.r4s_section_phone, { it.key }) { hit ->
+        section(SearchSection.PHONE, results.phone, if (results.phoneCapped) R.string.r4x_section_phone_capped else R.string.r4s_section_phone, { it.key }) { hit ->
             SearchFileRow(hit, where = hit.phone?.folder?.takeIf { it.isNotBlank() } ?: stringResource(R.string.phone_files_tab_phone), onClick = { hit.phone?.let(ui.onOpenPhone) })
         }
         if (results.phoneSearch == PhoneSearch.LOOKING) item(key = "phone_looking") {
@@ -325,7 +325,11 @@ internal fun rememberOneSearch(
     onTab: (String) -> Unit
 ): OneSearchUi {
     val context = LocalContext.current
-    val state by viewModel.oneSearch.collectAsStateWithLifecycle()
+    val rawState by viewModel.oneSearch.collectAsStateWithLifecycle()
+    // One search never shows a closed locked folder's hits, even for the moment a cached result is replayed after the folder
+    // locked again: filtered here with the current closed folders as well as in the view model.
+    val hidden by viewModel.hiddenFolders.collectAsStateWithLifecycle()
+    val state = remember(rawState, hidden) { rawState.withoutHidden(hidden) }
     val type by viewModel.searchType.collectAsStateWithLifecycle()
     val date by viewModel.searchDate.collectAsStateWithLifecycle()
     val phoneModel: PhonePdfsViewModel = hiltViewModel()

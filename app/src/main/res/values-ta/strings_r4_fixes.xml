@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Round 4 review fixes: the capped phone section, a locked folder's mark in Move documents here, and the folder list in backups. -->
+    <string name="r4x_section_phone_capped">இந்த ஃபோனில் (%1$d+)</string>
+    <string name="r4x_move_here_from_locked">பூட்டப்பட்ட %1$s ஃபோல்டரிலிருந்து: நகர்த்தினால் அது பூட்டிலிருந்து வெளியேறும்</string>
+    <string name="r4x_folders_file_name">ஃபோல்டர்கள்</string>
+    <string name="r4x_restore_folders_present">இந்த ஃபோல்டர்கள் ஏற்கனவே இந்த ஃபோனில் உள்ளன</string>
+    <plurals name="r4x_restore_folders">
+        <item quantity="one">%d ஃபோல்டர் மீட்கப்பட்டது</item>
+        <item quantity="other">%d ஃபோல்டர்கள் மீட்கப்பட்டன</item>
+    </plurals>
+</resources>

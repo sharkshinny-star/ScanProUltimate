@@ -2,6 +2,7 @@ package com.example.scanpro.feature.library
 
 import androidx.annotation.StringRes
 import com.example.scanpro.R
+import com.example.scanpro.core.security.FolderLock
 import com.example.scanpro.data.DocumentSummary
 import com.example.scanpro.data.ToolResultFile
 import com.example.scanpro.feature.phonepdfs.PhoneFile
@@ -9,6 +10,11 @@ import com.example.scanpro.feature.phonepdfs.PhoneFileFilter
 import com.example.scanpro.feature.phonepdfs.PhoneFileKind
 import com.example.scanpro.feature.phonepdfs.PhoneFiles
 import java.util.Calendar
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.transformLatest
 import java.util.TimeZone
 
 // One search (UX round 4, W5-A, U37): the Search screen looks through the scans (title, tags and every recognised word,
@@ -45,7 +51,9 @@ internal data class OneSearchResults(
     val scans: List<DocumentSummary> = emptyList(),
     val tools: List<SearchFileHit> = emptyList(),
     val phone: List<SearchFileHit> = emptyList(),
-    val phoneSearch: PhoneSearch = PhoneSearch.NOT_SEARCHED
+    val phoneSearch: PhoneSearch = PhoneSearch.NOT_SEARCHED,
+    /** True when more phone files matched than [OneSearch.PHONE_CAP]: the section says "300+", not an exact count. */
+    val phoneCapped: Boolean = false
 ) {
     val isEmpty: Boolean get() = scans.isEmpty() && tools.isEmpty() && phone.isEmpty()
     val total: Int get() = scans.size + tools.size + phone.size
@@ -61,6 +69,12 @@ internal data class OneSearchState(
     val results: OneSearchResults = OneSearchResults(),
     val scansStillReading: Int = 0
 )
+
+/** The state without scans of closed locked folders (a cached result replayed after a folder locked again must not show them). */
+internal fun OneSearchState.withoutHidden(hidden: Set<String>): OneSearchState {
+    if (hidden.isEmpty() || results.scans.none { FolderLock.hides(hidden, it.folderName) }) return this
+    return copy(results = results.copy(scans = results.scans.filterNot { FolderLock.hides(hidden, it.folderName) }))
+}
 
 internal object OneSearch {
     /** Hits shown in a section before "Show all". */
@@ -132,14 +146,26 @@ internal object OneSearch {
             phoneFiles == null -> PhoneSearch.LOOKING
             else -> PhoneSearch.DONE
         }
-        val phoneHits = if (phoneFiles == null || !phoneAccess) emptyList() else {
+        val phoneMatches = if (phoneFiles == null || !phoneAccess) emptyList() else {
             PhoneFiles.filter(phoneFiles, PhoneFileFilter.ALL, query).asSequence()
                 .filter { fileMatchesType(type, it.kind) && it.modified >= floor }
                 .sortedByDescending { it.modified }
-                .take(PHONE_CAP)
-                .map { SearchFileHit(it.name, it.size, it.modified, it.kind, phone = it) }
                 .toList()
         }
-        return OneSearchResults(keptScans, toolHits, phoneHits, phoneState)
+        val phoneHits = phoneMatches.take(PHONE_CAP).map { SearchFileHit(it.name, it.size, it.modified, it.kind, phone = it) }
+        return OneSearchResults(keptScans, toolHits, phoneHits, phoneState, phoneCapped = phoneMatches.size > PHONE_CAP)
     }
+}
+
+/**
+ * The first value at once, later changes after [quietMs] of quiet (the latest one wins). One search keys on how many scans are
+ * still being read: during an import that count changes document after document, and each change must not run the search again.
+ */
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+internal fun Flow<Int>.settledAfter(quietMs: Long): Flow<Int> = flow {
+    var initial = true
+    emitAll(transformLatest { count ->
+        if (initial) initial = false else delay(quietMs)
+        emit(count)
+    })
 }

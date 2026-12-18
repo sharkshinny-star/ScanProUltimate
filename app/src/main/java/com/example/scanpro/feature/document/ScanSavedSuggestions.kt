@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.example.scanpro.R
+import com.example.scanpro.core.notifications.AppNotifications
 import com.example.scanpro.intelligence.CalendarDate
 import com.example.scanpro.work.DateReminders
 import java.util.TimeZone
@@ -119,7 +120,9 @@ internal class AndroidReminderActions(private val context: Context) : ReminderAc
     private fun permissionGranted() = Build.VERSION.SDK_INT < 33 ||
         ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
-    override fun canNotify() = permissionGranted() && NotificationManagerCompat.from(context).areNotificationsEnabled()
+    // A reminder is "set" only if its notice could show: also not under a "Document reminders" channel switched off.
+    override fun canNotify() = permissionGranted() && NotificationManagerCompat.from(context).areNotificationsEnabled() &&
+        !AppNotifications.documentRemindersChannelOff(context)
 
     override fun canAskPermission() = !permissionGranted()
 

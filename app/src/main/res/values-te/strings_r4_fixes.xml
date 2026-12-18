@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Round 4 review fixes: the capped phone section, a locked folder's mark in Move documents here, and the folder list in backups. -->
+    <string name="r4x_section_phone_capped">ఈ ఫోన్‌లో (%1$d+)</string>
+    <string name="r4x_move_here_from_locked">లాక్ చేసిన %1$s ఫోల్డర్ నుండి: తరలిస్తే అది లాక్ నుండి బయటకు వస్తుంది</string>
+    <string name="r4x_folders_file_name">ఫోల్డర్‌లు</string>
+    <string name="r4x_restore_folders_present">ఈ ఫోల్డర్‌లు ఇప్పటికే ఈ ఫోన్‌లో ఉన్నాయి</string>
+    <plurals name="r4x_restore_folders">
+        <item quantity="one">%d ఫోల్డర్ తిరిగి తీసుకురాబడింది</item>
+        <item quantity="other">%d ఫోల్డర్‌లు తిరిగి తీసుకురాబడ్డాయి</item>
+    </plurals>
+</resources>

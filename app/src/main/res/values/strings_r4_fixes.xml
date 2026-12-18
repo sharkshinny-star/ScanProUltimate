@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Round 4 review fixes: the capped phone section, a locked folder's mark in Move documents here, and the folder list in backups. -->
+    <string name="r4x_section_phone_capped">On this phone (%1$d+)</string>
+    <string name="r4x_move_here_from_locked">From the locked folder %1$s: moving it takes it out of the lock</string>
+    <string name="r4x_folders_file_name">Folders</string>
+    <string name="r4x_restore_folders_present">These folders are already on this phone</string>
+    <plurals name="r4x_restore_folders">
+        <item quantity="one">%d folder restored</item>
+        <item quantity="other">%d folders restored</item>
+    </plurals>
+</resources>
