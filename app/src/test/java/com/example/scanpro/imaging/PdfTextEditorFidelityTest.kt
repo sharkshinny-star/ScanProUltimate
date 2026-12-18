@@ -107,4 +107,91 @@ class PdfTextEditorFidelityTest {
             reload(doc0).use { doc -> assertEquals(1.8f, PdfTextEditor.spans(doc, 0).single().charSpacing, 0.01f) }
         }
     }
+
+    // ---- B4: wrapping at the next column ------------------------------------------------------------------------
+
+    /** An invoice: Item, Qty and Price columns at x 72, 300 and 400, a header and two rows. */
+    private fun invoice(): PDDocument {
+        val doc = PDDocument()
+        val page = PDPage(PDRectangle.A4)
+        doc.addPage(page)
+        PDPageContentStream(doc, page).use { cs ->
+            fun cell(x: Float, y: Float, words: String) {
+                cs.beginText(); cs.setFont(PDType1Font.HELVETICA, 12f); cs.newLineAtOffset(x, y); cs.showText(words); cs.endText()
+            }
+            listOf(700f to listOf("Item", "Qty", "Price"), 680f to listOf("Widget", "2", "9.99"), 660f to listOf("Gadget", "1", "24.50"))
+                .forEach { (y, cells) -> cells.forEachIndexed { i, words -> cell(listOf(72f, 300f, 400f)[i], y, words) } }
+        }
+        return reload(doc)
+    }
+
+    private val qtyLeft = 300f
+
+    @Test fun aLongerItemNameIsMadeToFitBeforeTheQtyColumn() {
+        invoice().use { doc0 ->
+            val widget = PdfTextEditor.spans(doc0, 0).first { it.text == "Widget" }
+            val qty = PdfTextEditor.spans(doc0, 0).first { it.text == "2" }
+            val gadget = PdfTextEditor.spans(doc0, 0).first { it.text == "Gadget" }
+            val longer = "Widget deluxe edition with extra long description"
+            PdfTextEditor.apply(doc0, listOf(PdfTextEditor.unchanged(widget).copy(text = longer)))
+            reload(doc0).use { doc ->
+                val spans = PdfTextEditor.spans(doc, 0)
+                val edited = spans.single { it.text == longer }
+                assertTrue("right edge ${edited.right}", edited.right < qtyLeft)
+                // Smaller, but not below half size, and on the row's own baseline.
+                assertTrue("size ${edited.fontSize}", edited.fontSize in 6f..11.99f)
+                assertEquals(widget.bottom, edited.bottom, 1.5f)
+                // The Qty cell and the row below are where they were.
+                val qtyAfter = spans.single { it.text == "2" }
+                assertEquals(qty.left, qtyAfter.left, 0.01f)
+                assertEquals(qty.top, qtyAfter.top, 0.01f)
+                assertEquals(gadget.top, spans.single { it.text == "Gadget" }.top, 0.01f)
+            }
+        }
+    }
+
+    @Test fun textTooLongEvenAtHalfSizeBreaksBeforeTheQtyColumn() {
+        invoice().use { doc0 ->
+            val widget = PdfTextEditor.spans(doc0, 0).first { it.text == "Widget" }
+            val longest = "Widget deluxe edition with an extra long description that goes on and on about its many features and colours"
+            PdfTextEditor.apply(doc0, listOf(PdfTextEditor.unchanged(widget).copy(text = longest)))
+            reload(doc0).use { doc ->
+                val lines = PdfTextEditor.spans(doc, 0).filter { it.left < qtyLeft && it.fontSize < 12f }.sortedBy { it.top }
+                assertTrue(lines.size >= 2)
+                assertEquals(longest, lines.joinToString(" ") { it.text })
+                lines.forEach { assertTrue("right edge ${it.right}", it.right < qtyLeft); assertEquals(6f, it.fontSize, 0.6f) }
+            }
+        }
+    }
+
+    @Test fun wrappingOnBreaksAtTheQtyColumnNotThePageEdge() {
+        invoice().use { doc0 ->
+            val widget = PdfTextEditor.spans(doc0, 0).first { it.text == "Widget" }
+            val longer = "Widget deluxe edition with extra long description"
+            PdfTextEditor.apply(doc0, listOf(PdfTextEditor.unchanged(widget).copy(text = longer, wrap = true)))
+            reload(doc0).use { doc ->
+                val lines = PdfTextEditor.spans(doc, 0).filter { it.left < qtyLeft && it.text !in setOf("Item", "Gadget") }.sortedBy { it.top }
+                assertEquals(longer, lines.joinToString(" ") { it.text })
+                assertTrue(lines.size >= 2)
+                lines.forEach { assertTrue("right edge ${it.right}", it.right < qtyLeft); assertEquals(12f, it.fontSize, 0.01f) }
+            }
+        }
+    }
+
+    @Test fun newWrappedTextStopsBeforeTheNextColumn() {
+        invoice().use { doc0 ->
+            // Tapped on the Gadget row's baseline, between the Item and Qty columns.
+            val gadget = PdfTextEditor.spans(doc0, 0).first { it.text == "Gadget" }
+            val words = "a note added beside the item that is far too long for the room"
+            PdfTextEditor.apply(
+                doc0,
+                listOf(PdfTextEditor.Edit(0, PdfTextEditor.NEW, words, bold = false, italic = false, size = 10f, x = 130f, y = gadget.bottom - 3f, wrap = true, id = 1))
+            )
+            reload(doc0).use { doc ->
+                val lines = PdfTextEditor.spans(doc, 0).filter { it.fontSize == 10f }
+                assertEquals(words, lines.sortedBy { it.top }.joinToString(" ") { it.text })
+                lines.forEach { assertTrue("right edge ${it.right}", it.right < qtyLeft) }
+            }
+        }
+    }
 }

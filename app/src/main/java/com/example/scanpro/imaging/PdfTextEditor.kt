@@ -137,9 +137,10 @@ internal object PdfTextEditor {
         val y: Float = 0f,
         val align: Align = Align.LEFT,
         /**
-         * Break a line too long for the page onto further lines below, at spaces: up to the right edge of the page's
-         * text (never narrower than the old words were). The lines below are not moved, so wrapped text can run over
-         * them. A line break typed in [text] always starts a new line.
+         * Break a line too long for its place onto further lines below, at spaces: up to the next text on the same
+         * line (the next column or table cell) or else the right edge of the page's text (never narrower than the old
+         * words were). A line break typed in [text] always starts a new line. Off, a changed line that would run into
+         * the next column is set smaller to fit, down to half its size, and only then broken there (B4).
          */
         val wrap: Boolean = false,
         /** Moved from where it would sit by this much, in display points: right and down are positive. */
@@ -287,7 +288,7 @@ internal object PdfTextEditor {
             for (plan in chosen.sortedBy { it.data.span.top }) {
                 val block = plan.block ?: continue
                 // A paragraph already took the room down to its last line: only what reaches past that pushes.
-                val extra = block.advance - plan.edit.size.coerceIn(1f, 400f) * plan.edit.lineSpacing - plan.height
+                val extra = block.advance - plan.drawn.size.coerceIn(1f, 400f) * plan.drawn.lineSpacing - plan.height
                 if (!plan.edit.pushBelow || extra < 0.5f || !plan.across) continue
                 val bottom = plan.lines.last()
                 for (below in linesBelow(analysis, bottom, maxOf(plan.box, plan.data.span.right - plan.data.span.left) + plan.data.span.left - bottom.span.left, extra)) {
@@ -335,7 +336,10 @@ internal object PdfTextEditor {
                     if (choice == null) { skipped++; continue }
                     val (ux, uy, vx, vy) = analysis.shape.upright()
                     val (ox, oy) = analysis.shape.toPage(addition.x + addition.dx, addition.y + addition.dy)
-                    val wrapWidth = if (addition.wrap) (rightEdge(analysis) - addition.x).coerceAtLeast(MIN_WRAP_WIDTH) else null
+                    // Wrapping stops before the next text on the line tapped (a column or cell), else at the page's text edge.
+                    val wrapWidth = if (!addition.wrap) null
+                    else nextAfter(analysis, addition)?.let { (it - addition.x).coerceAtLeast(addition.size * 2f) }
+                        ?: (rightEdge(analysis) - addition.x).coerceAtLeast(MIN_WRAP_WIDTH)
                     val spacing = Spacing(addition.letterSpacing, 0f, 1f)
                     val block = plan(addition, choice, box = wrapWidth ?: 0f, wrapWidth = wrapWidth, spacing = spacing)
                     drawBlock(stream, block, addition, choice, addition.colour ?: near?.span?.colour ?: 0, ux, uy, vx, vy, ox, oy, spacing)
@@ -369,16 +373,22 @@ internal object PdfTextEditor {
             val (bx, by) = analysis.shape.toDisplay(ux, uy)
             bx - ax > 0.99f && abs(by - ay) < 0.1f
         } ?: false
-        // Wrapping goes up to the right edge of the page's text; a line at an angle keeps to the length it had.
         /** The lines the edit replaces, top first: its own and, for a paragraph, the rest of it. */
         val lines: List<SpanData> = (listOf(data) + joined).distinct().sortedBy { it.span.top }
         /** How far the paragraph's last line sits below its first, in display points (0 for one line). */
         val height: Float = if (across) (lines.last().span.top - data.span.top).coerceAtLeast(0f) else 0f
-        // Wrapping goes up to the right edge of the page's text; a line at an angle keeps to the length it had. A
-        // paragraph wraps at its own width, so it stays in its column.
+        /**
+         * How far along the line the next text to its right on the same line starts (the next column or table cell),
+         * less a little room; never less than [old]. Null when there is none, for a paragraph, for a line moved by
+         * hand, and for a line that does not read across the page (B4).
+         */
+        val limit: Float? = if (!across || joined.isNotEmpty() || edit.dx != 0f || edit.dy != 0f) null else neighbour(analysis, data, lines)
+        // Wrapping goes up to the next text on the same line, or else the right edge of the page's text; a line at an
+        // angle keeps to the length it had. A paragraph wraps at its own width, so it stays in its column.
         val wrapWidth: Float? = if (joined.isNotEmpty()) {
             if (across) maxOf(lines.maxOf { it.span.right } - data.span.left, MIN_WRAP_WIDTH) else maxOf(old, MIN_WRAP_WIDTH)
         } else if (!edit.wrap) null
+        else if (limit != null) maxOf(old, limit)
         else if (across) maxOf(old, rightEdge(analysis) - data.span.left, MIN_WRAP_WIDTH) else maxOf(old, MIN_WRAP_WIDTH)
         val box: Float = wrapWidth ?: old
         val shape = analysis.shape
@@ -386,7 +396,55 @@ internal object PdfTextEditor {
         val spacing = Spacing(
             data.span.charSpacing + edit.letterSpacing, data.span.wordSpacing, (data.span.horizontalScaling / 100f).coerceIn(0.05f, 10f)
         )
-        val block: Block? = if (choice == null || along == null || up == null) null else plan(edit, choice, box, wrapWidth, spacing)
+        private val fitted: Pair<Edit, Block>? =
+            if (choice == null || along == null || up == null) null else fit(edit, choice, box, wrapWidth, spacing, limit)
+        /** [edit] as drawn: smaller when its words were made to fit before the next column ([fit]). */
+        val drawn: Edit = fitted?.first ?: edit
+        val block: Block? = fitted?.second
+    }
+
+    /**
+     * Where the next text to the right of [data] on its line starts, as a length along the line from its left end less
+     * a little room ([Planned.limit]). Only text well clear of the line's end counts (at least 0.8 of a font size, as
+     * a column or table cell is): the next words of the same sentence in another font are not a column.
+     */
+    private fun neighbour(analysis: PageAnalysis, data: SpanData, lines: List<SpanData>): Float? {
+        val span = data.span
+        val size = span.fontSize.coerceAtLeast(1f)
+        val height = span.bottom - span.top
+        val next = analysis.spans.filter { other ->
+            val o = other.span
+            other !in lines && !o.invisible && o.left >= span.right + size * 0.8f &&
+                minOf(o.bottom, span.bottom) - maxOf(o.top, span.top) > 0.5f * minOf(height, o.bottom - o.top)
+        }.minOfOrNull { it.span.left } ?: return null
+        return next - size * 0.3f - span.left
+    }
+
+    /**
+     * [edit] laid out, and made to fit before the next column when it would run into it ([limit], B4). With wrapping
+     * on the lines already break there. With wrapping off the words are made smaller until they fit on the one line,
+     * down to half their size; text still too long at half size breaks onto further lines there too, so it never
+     * runs into the next column. Wrapping at full size instead was not chosen: it pushes the rows below down in one
+     * column only, which breaks a table's rows apart.
+     */
+    private fun fit(edit: Edit, choice: FontChoice, box: Float, wrapWidth: Float?, spacing: Spacing, limit: Float?): Pair<Edit, Block> {
+        val block = plan(edit, choice, box, wrapWidth, spacing)
+        if (limit == null || wrapWidth != null) return edit to block
+        fun reach(b: Block) = b.rows.filter { it.text.isNotBlank() }.maxOfOrNull { it.along + it.width } ?: 0f
+        if (reach(block) <= limit + 0.01f) return edit to block
+        val floor = edit.size * MIN_FIT
+        var size = edit.size
+        var current = block
+        repeat(6) {
+            val reached = reach(current)
+            if (reached <= limit + 0.01f) return edit.copy(size = size) to current
+            if (size <= floor) return@repeat
+            size = maxOf(floor, size * limit / reached * 0.998f)
+            current = plan(edit.copy(size = size), choice, box, null, spacing)
+        }
+        if (reach(current) <= limit + 0.01f) return edit.copy(size = size) to current
+        val smallest = edit.copy(size = floor)
+        return smallest to plan(smallest, choice, maxOf(box, limit), limit, spacing)
     }
 
     /** The letters of a span as drawn: its own and any copy drawn over them (fake bold). */
@@ -949,7 +1007,7 @@ internal object PdfTextEditor {
     private fun draw(stream: PDPageContentStream, plan: Planned, block: Block, pushed: Float): FloatArray? {
         val (ux, uy) = plan.along ?: return null
         val (vx, vy) = plan.up ?: return null
-        val edit = plan.edit
+        val edit = plan.drawn
         val m = plan.matrix
         // A move asked for, from display points to the page's own directions.
         val (zeroX, zeroY) = plan.shape.toPage(0f, 0f)
@@ -1076,6 +1134,16 @@ internal object PdfTextEditor {
 
     /** Lines are never broken narrower than this (points): a sliver beside the page edge would give a word a line. */
     private const val MIN_WRAP_WIDTH = 60f
+
+    /** Words made to fit before the next column are never made smaller than this share of their size ([fit]). */
+    private const val MIN_FIT = 0.5f
+
+    /** Where the first text to the right of new text [addition]'s start on its line begins, less a little room. */
+    private fun nextAfter(analysis: PageAnalysis, addition: Edit): Float? {
+        val size = addition.size.coerceAtLeast(1f)
+        return analysis.spans.filter { !it.span.invisible && it.span.left > addition.x + 1f && addition.y >= it.span.top && addition.y <= it.span.bottom }
+            .minOfOrNull { it.span.left }?.let { it - size * 0.3f }
+    }
 
     /**
      * The right edge of the page's text, in display points: as far right as any line reaches, or the page's width less
