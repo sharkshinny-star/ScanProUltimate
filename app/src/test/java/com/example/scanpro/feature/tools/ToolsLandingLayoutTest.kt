@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
@@ -28,7 +29,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * F430: the Tools page reorganised into PDF and Images tabs, with "a Recent tools row once something was used and a folded "Advanced" group.
+ * F430: the Tools page reorganised into PDF and Images tabs, with "a Most used section and a folded "Advanced" group.
  * The real Tools screen is rendered on a phone, upright and on its side; tiles and switches must keep a 48 dp target
  * and stay inside the window.
  */
@@ -92,6 +93,7 @@ class ToolsLandingLayoutTest {
         assertEquals(0, rule.onAllNodes(hasTestTag("advanced-merge")).fetchSemanticsNodes().size)
         assertEquals(0, rule.onAllNodes(hasTestTag("tools-advanced-toggle")).fetchSemanticsNodes().size)
         // Search from the Images tab still finds a PDF tool under its old name.
+        rule.onNodeWithTag("tools-list").performScrollToIndex(0)
         rule.onNode(hasSetTextAction()).performTextInput("Redact areas")
         assertEquals(1, rule.onAllNodes(hasText("Redact areas") and !hasSetTextAction()).fetchSemanticsNodes().size)
     }
@@ -124,11 +126,10 @@ class ToolsLandingLayoutTest {
     /** R212: a pin or recent use of the removed Image tools tile moves to the Compress or convert images chooser. */
     @Test fun anOldImageToolsPinMovesToItsSuccessor() {
         val app = ApplicationProvider.getApplicationContext<Application>()
-        app.getSharedPreferences("tools_ui", 0).edit().putString("pinned", "image_tools,merge").putString("recent", "image_tools").commit()
+        app.getSharedPreferences("tools_ui", 0).edit().putString("pinned", "image_tools,merge").commit()
         val memory = ToolsMemory(app, kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined))
         kotlinx.coroutines.runBlocking { memory.load() }
         assertEquals(listOf("image_choice", "merge"), memory.pinned)
-        assertEquals(listOf("image_choice"), memory.recent)
     }
 
     @Test fun theChooserListsBothToolsAndPicksTheExistingOne() {

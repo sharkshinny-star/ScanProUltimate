@@ -33,8 +33,7 @@ import org.robolectric.annotation.GraphicsMode
 /**
  * U11 and U18 (UX round 3, W2-C): the Tools tab at 360 dp in English and the five Indian languages. Every tile's short
  * label must fit its two-line slot whole: no ellipsis, no third line, no word broken in the middle. Also: no group
- * folds over one or two tiles, the fixed "Most used" row is gone, and the personal Recent tools row stays hidden until
- * a tool has been used. The window is tall so every tile is composed without scrolling.
+ * folds over one or two tiles, and Most used starts with the popular tools. The window is tall so every tile is composed without scrolling.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -109,17 +108,15 @@ class ToolsLandingLanguagesTest {
         assertTrue("a fold hides at least $FOLD_MIN_HIDDEN tiles", FOLD_MIN_HIDDEN >= 3)
     }
 
-    @Test fun mostUsedRowIsGoneAndRecentToolsAppearOnlyAfterUse() {
+    @Test fun mostUsedShowsPopularToolsFirstAndOpeningATileDoesNotCountAsUse() {
         show()
-        assertEquals("no fixed Most used row", 0, rule.onAllNodes(hasTestTag("most-used-merge")).fetchSemanticsNodes().size)
-        assertEquals("no Recent tools row before any use", 0, rule.onAllNodes(hasTestTag("recent-merge")).fetchSemanticsNodes().size)
-        // Each tool has one tile on the PDF tab.
+        MostUsed.POPULAR_PDF.forEach { assertEquals(1, rule.onAllNodes(hasTestTag("most-used-$it")).fetchSemanticsNodes().size) }
+        // A tool has its tile in Most used and one in its own group.
         assertEquals(1, rule.onAllNodes(hasTestTag("tile-merge")).fetchSemanticsNodes().size)
         rule.onNodeWithTag("tile-merge").performClick()
         rule.waitForIdle()
         assertEquals(listOf("merge"), launched)
-        rule.onNodeWithTag("recent-merge").assertExists()
-        assertEquals("the tile stays in its own group, not repeated", 1, rule.onAllNodes(hasTestTag("tile-merge")).fetchSemanticsNodes().size)
+        assertEquals("opening is not a run", 0, ToolUsageStore.latest?.runs ?: 0)
     }
 
     @Test fun everyTileLabelSlotHasTheSameHeightInARow() {

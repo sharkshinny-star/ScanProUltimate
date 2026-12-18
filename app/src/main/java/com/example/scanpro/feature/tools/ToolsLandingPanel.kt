@@ -127,14 +127,16 @@ internal fun panelEdgePath(part: PanelPart, width: Float, height: Float, radius:
  * Declutter (2026-11-19): the count badge on every panel went; a folded panel's "Show all (n)" says how many there are.
  */
 @Composable
-internal fun PanelHeading(text: String, subtitle: String?) {
-    Column(
+internal fun PanelHeading(text: String, subtitle: String?, trailing: (@Composable () -> Unit)? = null) {
+    Row(
         Modifier
             .fillMaxWidth()
             .padding(top = 16.dp)
             .panel(PanelPart.TOP)
-            .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp)
+            .padding(start = 16.dp, end = if (trailing != null) 4.dp else 16.dp, top = if (trailing != null) 8.dp else 16.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
+    Column(Modifier.weight(1f)) {
         Text(
             text,
             style = MaterialTheme.typography.titleMedium,
@@ -152,6 +154,8 @@ internal fun PanelHeading(text: String, subtitle: String?) {
                 overflow = TextOverflow.Ellipsis
             )
         }
+    }
+    trailing?.invoke()
     }
 }
 

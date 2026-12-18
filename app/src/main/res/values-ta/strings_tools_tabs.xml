@@ -13,4 +13,13 @@
     <string name="tools_card_info_privacy">கோப்பு தகவலும் தனியுரிமையும்</string>
     <string name="tools_card_compress_convert_img">படத்தைச் சுருக்கு, மாற்று</string>
     <string name="tools_tile_compress_convert_img">சுருக்கு, மாற்று</string>
+    <string name="tools_most_used">அதிகம் பயன்படுத்தியவை</string>
+    <string name="tools_most_used_popular">பிரபலமான கருவிகள்</string>
+    <string name="tools_most_used_personal">நீங்கள் பயன்படுத்துவதன் அடிப்படையில்</string>
+    <string name="tools_most_used_options">அதிகம் பயன்படுத்தியவை விருப்பங்கள்</string>
+    <string name="tools_most_used_reset">அதிகம் பயன்படுத்தியவற்றை மீட்டமை</string>
+    <string name="tools_pin_full">அதிகபட்சம் 6 கருவிகளை பின் செய்யலாம். முதலில் ஒன்றை அன்பின் செய்யவும்.</string>
+    <string name="settings_reset_most_used_title">அதிகம் பயன்படுத்திய கருவிகளை மீட்டமை</string>
+    <string name="settings_reset_most_used_summary">நீங்கள் அதிகம் பயன்படுத்தும் கருவிகளை மறக்கும். பின் செய்தவை அப்படியே இருக்கும்</string>
+    <string name="settings_reset_most_used_done">அதிகம் பயன்படுத்திய கருவிகள் மீட்டமைக்கப்பட்டன</string>
 </resources>

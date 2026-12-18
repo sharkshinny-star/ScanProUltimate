@@ -10,6 +10,7 @@ import androidx.compose.material.icons.rounded.Timer
 import com.example.scanpro.LockAfter
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Fingerprint
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Policy
 import androidx.compose.material.icons.rounded.PrivacyTip
 import androidx.compose.material3.AlertDialog
@@ -79,6 +80,16 @@ internal fun PrivacyPage(
             icon = Icons.Rounded.PrivacyTip,
             summary = stringResource(R.string.settings_privacy_subtitle),
             onClick = { privacyOpen = true }
+        )
+        val context = LocalContext.current
+        SettingsRow(
+            title = stringResource(R.string.settings_reset_most_used_title),
+            icon = Icons.Rounded.History,
+            summary = stringResource(R.string.settings_reset_most_used_summary),
+            onClick = {
+                com.example.scanpro.feature.tools.ToolUsageStore(context).reset()
+                Toast.makeText(context, R.string.settings_reset_most_used_done, Toast.LENGTH_SHORT).show()
+            }
         )
     }
     if (privacyPolicyUrl.isNotBlank() || termsUrl.isNotBlank()) {

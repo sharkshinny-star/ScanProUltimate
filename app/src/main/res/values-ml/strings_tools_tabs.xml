@@ -13,4 +13,13 @@
     <string name="tools_card_info_privacy">ഫയൽ വിവരവും സ്വകാര്യതയും</string>
     <string name="tools_card_compress_convert_img">ചിത്രം ചുരുക്കുക, മാറ്റുക</string>
     <string name="tools_tile_compress_convert_img">ചുരുക്കുക, മാറ്റുക</string>
+    <string name="tools_most_used">ഏറ്റവും കൂടുതൽ ഉപയോഗിച്ചത്</string>
+    <string name="tools_most_used_popular">ജനപ്രിയ ടൂളുകൾ</string>
+    <string name="tools_most_used_personal">നിങ്ങൾ ഉപയോഗിക്കുന്നതിനെ അടിസ്ഥാനമാക്കി</string>
+    <string name="tools_most_used_options">ഏറ്റവും കൂടുതൽ ഉപയോഗിച്ചതിന്റെ ഓപ്ഷനുകൾ</string>
+    <string name="tools_most_used_reset">ഏറ്റവും കൂടുതൽ ഉപയോഗിച്ചത് റീസെറ്റ് ചെയ്യുക</string>
+    <string name="tools_pin_full">പരമാവധി 6 ടൂളുകൾ പിൻ ചെയ്യാം. ആദ്യം ഒന്ന് അൺപിൻ ചെയ്യുക.</string>
+    <string name="settings_reset_most_used_title">ഏറ്റവും കൂടുതൽ ഉപയോഗിച്ച ടൂളുകൾ റീസെറ്റ് ചെയ്യുക</string>
+    <string name="settings_reset_most_used_summary">നിങ്ങൾ കൂടുതൽ ഉപയോഗിക്കുന്ന ടൂളുകൾ മറക്കും. പിൻ ചെയ്തവ അതേപടി തുടരും</string>
+    <string name="settings_reset_most_used_done">ഏറ്റവും കൂടുതൽ ഉപയോഗിച്ച ടൂളുകൾ റീസെറ്റ് ചെയ്തു</string>
 </resources>

@@ -230,7 +230,7 @@ internal fun ToolCardRow(
             ToolCard(
                 tool = tool,
                 pinned = memory.isPinned(tool.id),
-                onClick = { memory.used(tool.id); onLaunch(tool) },
+                onClick = { onLaunch(tool) },
                 onTogglePin = { memory.togglePin(tool.id) },
                 modifier = Modifier.weight(1f).fillMaxHeight().testTag("$group-${tool.id}"),
                 compact = perRow >= 3
@@ -238,39 +238,6 @@ internal fun ToolCardRow(
         }
         // A short last row keeps its cards the same width as the rows above.
         repeat(perRow - tools.size) { Spacer(Modifier.weight(1f)) }
-    }
-}
-
-/** A pill for the quick-access strip: one tap runs the tool again; a long press pins or unpins it. */
-@Composable
-internal fun QuickToolChip(tool: PdfToolCard, pinned: Boolean, onClick: () -> Unit, onTogglePin: () -> Unit) {
-    val haptic = LocalHapticFeedback.current
-    val pinLabel = stringResource(if (pinned) R.string.tools_unpin_action else R.string.tools_pin_action)
-    val name = stringResource(tool.title)
-    Row(
-        Modifier
-            .testTag("recent-${tool.id}")
-            .heightIn(min = 48.dp)
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.surfaceContainerLow)
-            .combinedClickable(
-                role = Role.Button,
-                onClickLabel = name,
-                onClick = onClick,
-                onLongClickLabel = pinLabel,
-                onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); onTogglePin() }
-            )
-            .semantics { customActions = listOf(CustomAccessibilityAction(pinLabel) { onTogglePin(); true }) }
-            .padding(start = 8.dp, end = 16.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        IconTile(tool.icon, tool.tone, size = 32.dp, corner = 16.dp, iconSize = 18.dp)
-        Spacer(Modifier.width(8.dp))
-        Text(name, style = MaterialTheme.typography.labelLarge, maxLines = 1)
-        if (pinned) {
-            Spacer(Modifier.width(6.dp))
-            Icon(Icons.Default.PushPin, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(14.dp))
-        }
     }
 }
 

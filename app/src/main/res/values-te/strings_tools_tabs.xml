@@ -13,4 +13,13 @@
     <string name="tools_card_info_privacy">ఫైల్ సమాచారం, గోప్యత</string>
     <string name="tools_card_compress_convert_img">చిత్రాన్ని కుదించండి, మార్చండి</string>
     <string name="tools_tile_compress_convert_img">కుదించు, మార్చు</string>
+    <string name="tools_most_used">ఎక్కువగా వాడినవి</string>
+    <string name="tools_most_used_popular">ప్రసిద్ధ టూల్స్</string>
+    <string name="tools_most_used_personal">మీరు వాడే వాటి ఆధారంగా</string>
+    <string name="tools_most_used_options">ఎక్కువగా వాడినవి ఎంపికలు</string>
+    <string name="tools_most_used_reset">ఎక్కువగా వాడినవి రీసెట్ చేయండి</string>
+    <string name="tools_pin_full">మీరు గరిష్ఠంగా 6 టూల్స్‌ను పిన్ చేయవచ్చు. ముందు ఒకదాన్ని అన్‌పిన్ చేయండి.</string>
+    <string name="settings_reset_most_used_title">ఎక్కువగా వాడిన టూల్స్ రీసెట్</string>
+    <string name="settings_reset_most_used_summary">మీరు ఎక్కువగా వాడే టూల్స్ వివరాలను మరచిపోతుంది. పిన్ చేసినవి అలాగే ఉంటాయి</string>
+    <string name="settings_reset_most_used_done">ఎక్కువగా వాడిన టూల్స్ రీసెట్ అయ్యాయి</string>
 </resources>

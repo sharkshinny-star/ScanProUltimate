@@ -13,4 +13,13 @@
     <string name="tools_card_info_privacy">ಫೈಲ್ ಮಾಹಿತಿ ಮತ್ತು ಗೋಪ್ಯತೆ</string>
     <string name="tools_card_compress_convert_img">ಚಿತ್ರ ಕುಗ್ಗಿಸಿ ಮತ್ತು ಪರಿವರ್ತಿಸಿ</string>
     <string name="tools_tile_compress_convert_img">ಕುಗ್ಗಿಸಿ, ಪರಿವರ್ತಿಸಿ</string>
+    <string name="tools_most_used">ಹೆಚ್ಚು ಬಳಸಿದ</string>
+    <string name="tools_most_used_popular">ಜನಪ್ರಿಯ ಟೂಲ್‌ಗಳು</string>
+    <string name="tools_most_used_personal">ನೀವು ಬಳಸುವುದರ ಆಧಾರದ ಮೇಲೆ</string>
+    <string name="tools_most_used_options">ಹೆಚ್ಚು ಬಳಸಿದ ಆಯ್ಕೆಗಳು</string>
+    <string name="tools_most_used_reset">ಹೆಚ್ಚು ಬಳಸಿದ ಮರುಹೊಂದಿಸಿ</string>
+    <string name="tools_pin_full">ನೀವು ಗರಿಷ್ಠ 6 ಟೂಲ್‌ಗಳನ್ನು ಪಿನ್ ಮಾಡಬಹುದು. ಮೊದಲು ಒಂದನ್ನು ಅನ್‌ಪಿನ್ ಮಾಡಿ.</string>
+    <string name="settings_reset_most_used_title">ಹೆಚ್ಚು ಬಳಸಿದ ಟೂಲ್‌ಗಳನ್ನು ಮರುಹೊಂದಿಸಿ</string>
+    <string name="settings_reset_most_used_summary">ನೀವು ಹೆಚ್ಚು ಬಳಸುವ ಟೂಲ್‌ಗಳ ಮಾಹಿತಿಯನ್ನು ಮರೆಯುತ್ತದೆ. ಪಿನ್ ಮಾಡಿದವು ಹಾಗೆಯೇ ಇರುತ್ತವೆ</string>
+    <string name="settings_reset_most_used_done">ಹೆಚ್ಚು ಬಳಸಿದ ಟೂಲ್‌ಗಳನ್ನು ಮರುಹೊಂದಿಸಲಾಗಿದೆ</string>
 </resources>

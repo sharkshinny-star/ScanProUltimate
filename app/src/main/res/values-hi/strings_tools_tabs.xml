@@ -13,4 +13,13 @@
     <string name="tools_card_info_privacy">फ़ाइल जानकारी और निजता</string>
     <string name="tools_card_compress_convert_img">इमेज कंप्रेस और कनवर्ट करें</string>
     <string name="tools_tile_compress_convert_img">कंप्रेस और कनवर्ट</string>
+    <string name="tools_most_used">सबसे ज़्यादा उपयोग</string>
+    <string name="tools_most_used_popular">लोकप्रिय टूल</string>
+    <string name="tools_most_used_personal">आपके उपयोग के आधार पर</string>
+    <string name="tools_most_used_options">सबसे ज़्यादा उपयोग के विकल्प</string>
+    <string name="tools_most_used_reset">सबसे ज़्यादा उपयोग रीसेट करें</string>
+    <string name="tools_pin_full">आप अधिकतम 6 टूल पिन कर सकते हैं। पहले किसी को अनपिन करें।</string>
+    <string name="settings_reset_most_used_title">सबसे ज़्यादा उपयोग किए गए टूल रीसेट करें</string>
+    <string name="settings_reset_most_used_summary">भूल जाएँ कि आप कौन से टूल सबसे ज़्यादा चलाते हैं। पिन किए टूल बने रहेंगे</string>
+    <string name="settings_reset_most_used_done">सबसे ज़्यादा उपयोग किए गए टूल रीसेट हुए</string>
 </resources>

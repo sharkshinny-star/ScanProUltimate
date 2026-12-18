@@ -13,4 +13,13 @@
     <string name="tools_card_info_privacy">File info and privacy</string>
     <string name="tools_card_compress_convert_img">Compress and convert image</string>
     <string name="tools_tile_compress_convert_img">Compress and convert</string>
+    <string name="tools_most_used">Most used</string>
+    <string name="tools_most_used_popular">Popular tools</string>
+    <string name="tools_most_used_personal">Based on what you use</string>
+    <string name="tools_most_used_options">Most used options</string>
+    <string name="tools_most_used_reset">Reset Most used</string>
+    <string name="tools_pin_full">You can pin up to 6 tools. Unpin one first.</string>
+    <string name="settings_reset_most_used_title">Reset Most used tools</string>
+    <string name="settings_reset_most_used_summary">Forget which tools you run most. Pinned tools stay</string>
+    <string name="settings_reset_most_used_done">Most used tools reset</string>
 </resources>

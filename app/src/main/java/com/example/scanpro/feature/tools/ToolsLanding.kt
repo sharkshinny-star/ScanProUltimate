@@ -44,6 +44,10 @@ import androidx.compose.material.icons.filled.SearchOff
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
@@ -96,8 +100,8 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import kotlinx.coroutines.CoroutineScope
 
 /**
- * What the Tools landing remembers between visits: the tools the user pinned (in the order they pinned them) and the
- * last few they used. Kept in one small preferences file inside this package; nothing leaves the phone.
+ * What the Tools landing remembers between visits: the tools the user pinned (in the order they pinned them, at most
+ * [MAX_PINS]) and the usage that ranks "Most used". Kept in one small preferences file inside this package; nothing leaves the phone.
  */
 @Stable
 internal class ToolsMemory(private val context: Context, private val scope: CoroutineScope) {
@@ -105,8 +109,26 @@ internal class ToolsMemory(private val context: Context, private val scope: Coro
     // on every visit to Tools, pushing every section below it about 90dp down.
     var pinned by mutableStateOf(cached?.pinned ?: emptyList())
         private set
-    var recent by mutableStateOf(cached?.recent ?: emptyList())
+
+    /**
+     * The usage record as read when the tab was entered. Kept as it was for the whole visit so the Most used tiles do not
+     * jump about while the person looks at them; a new visit reads it again.
+     */
+    var usage by mutableStateOf(ToolUsageStore.latest ?: ToolUsageStore.Snapshot(emptyMap(), 0))
         private set
+    private var usageAt = System.currentTimeMillis()
+
+    /** The tiles of Most used on [forTab]: pins first, then the ranking, then the popular tools. */
+    fun mostUsed(forTab: ToolsTab): List<String> = mostUsedFor(forTab, pinned, usage, usageAt)
+
+    /** "Based on what you use" once there are enough runs to go on; "Popular tools" before. */
+    val personal: Boolean get() = usage.runs >= MostUsed.RUNS_FOR_PERSONAL
+
+    /** Forgets the counts only. Pins stay. */
+    fun resetUsage() {
+        ToolUsageStore(context).reset()
+        usage = ToolUsageStore.Snapshot(emptyMap(), 0)
+    }
 
     /** The tab last shown (PDF until the user picks Images), and whether Advanced was left open; both are remembered. */
     var tab by mutableStateOf(cached?.tab ?: ToolsTab.PDF)
@@ -127,13 +149,14 @@ internal class ToolsMemory(private val context: Context, private val scope: Coro
                 .filter { it in KNOWN_IDS }.distinct()
             Saved(
                 pinned = read(KEY_PINNED),
-                recent = read(KEY_RECENT),
                 tab = ToolsTab.entries.firstOrNull { it.key == prefs.getString(KEY_TAB, null) } ?: ToolsTab.PDF,
                 advancedOpen = prefs.getBoolean(KEY_ADVANCED_OPEN, false)
             )
         }
         pinned = read.pinned
-        recent = read.recent
+        val snapshot = withContext(Dispatchers.IO) { ToolUsageStore(context).read() }
+        usageAt = System.currentTimeMillis()
+        usage = snapshot
         tab = read.tab
         advancedOpen = read.advancedOpen
         cached = read
@@ -152,7 +175,12 @@ internal class ToolsMemory(private val context: Context, private val scope: Coro
 
     fun isPinned(id: String) = id in pinned
 
+    /** Pins or unpins [id]; a seventh pin is refused with a short message, since Most used has six places. */
     fun togglePin(id: String) {
+        if (id !in pinned && pinned.size >= MAX_PINS) {
+            android.widget.Toast.makeText(context, R.string.tools_pin_full, android.widget.Toast.LENGTH_SHORT).show()
+            return
+        }
         pinned = if (id in pinned) pinned - id else pinned + id
         save()
     }
@@ -165,37 +193,29 @@ internal class ToolsMemory(private val context: Context, private val scope: Coro
         openSections = if (id in openSections) openSections - id else openSections + id
     }
 
-    /** Called when a tool is opened: it moves to the front of the recent list, which keeps the last four. */
-    fun used(id: String) {
-        recent = (listOf(id) + recent.filter { it != id }).take(MAX_RECENT)
-        save()
-    }
-
     private fun save() {
-        val now = Saved(pinned, recent, tab, advancedOpen)
+        val now = Saved(pinned, tab, advancedOpen)
         cached = now
         scope.launch(Dispatchers.IO) {
             ToolUiPrefs(context).edit {
                 putString(KEY_PINNED, now.pinned.joinToString(","))
-                putString(KEY_RECENT, now.recent.joinToString(","))
                 putString(KEY_TAB, now.tab.key)
                 putBoolean(KEY_ADVANCED_OPEN, now.advancedOpen)
             }
         }
     }
 
-    private data class Saved(val pinned: List<String>, val recent: List<String>, val tab: ToolsTab, val advancedOpen: Boolean)
+    private data class Saved(val pinned: List<String>, val tab: ToolsTab, val advancedOpen: Boolean)
 
     companion object {
         /** Tests start from a first visit: the lists kept for this process are dropped. */
         @VisibleForTesting
-        internal fun forgetForTests() { cached = null }
+        internal fun forgetForTests() { cached = null; ToolUsageStore.forgetForTests() }
 
         private const val KEY_PINNED = "pinned"
-        private const val KEY_RECENT = "recent"
         private const val KEY_TAB = "tab"
         private const val KEY_ADVANCED_OPEN = "advanced_open"
-        private const val MAX_RECENT = 4
+        const val MAX_PINS = 6
 
         /** The last lists read or saved in this process, so the next visit has them on its first frame. */
         private @Volatile var cached: Saved? = null
@@ -399,7 +419,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.toolsLanding(
                     }
                 } else {
                     hits.forEach { hit ->
-                        SearchResultRow(hit) { memory.used(hit.tool.id); onLaunch(hit.tool) }
+                        SearchResultRow(hit) { onLaunch(hit.tool) }
                     }
                 }
             }
@@ -409,6 +429,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.toolsLanding(
 
     if (tab == ToolsTab.IMAGES) {
         // The Images tab: the four picture tools as one short group of tiles; nothing else to scroll past.
+        mostUsedSection(memory, tab, perRow, onLaunch)
         val section = TOOL_SECTIONS.first { it.id == IMAGE_SECTION_ID }
         item(key = "section-${section.id}", contentType = "tools-header") { PanelHeading(stringResource(section.title), null) }
         val rows = section.tiles.chunked(perRow)
@@ -420,35 +441,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.toolsLanding(
         return
     }
 
-    val everyTool = ALL_TOOLS + CHOOSER_TILES
-    val pinnedTools = memory.pinned.mapNotNull { id -> everyTool.firstOrNull { it.id == id } }
-    val recentTools = memory.recent.mapNotNull { id -> everyTool.firstOrNull { it.id == id } }.filter { it !in pinnedTools }
-
-    if (category == ALL_CATEGORIES && (pinnedTools.isNotEmpty() || recentTools.isNotEmpty())) {
-        item(key = "quick-access") {
-            Column(Modifier.animateContentSize()) {
-                SectionTitle(
-                    stringResource(
-                        when {
-                            recentTools.isEmpty() -> R.string.tools_pinned
-                            pinnedTools.isEmpty() -> R.string.tools_recent_tools
-                            else -> R.string.tools_quick_access
-                        }
-                    )
-                )
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    (pinnedTools + recentTools).forEach { tool ->
-                        QuickToolChip(
-                            tool = tool,
-                            pinned = memory.isPinned(tool.id),
-                            onClick = { memory.used(tool.id); onLaunch(tool) },
-                            onTogglePin = { memory.togglePin(tool.id) }
-                        )
-                    }
-                }
-            }
-        }
-    }
+    if (category == ALL_CATEGORIES) mostUsedSection(memory, tab, perRow, onLaunch)
 
     // F140: a heading and then one list item per row of cards, so only the rows on screen are composed when the tab opens
     // (the whole section used to be one item).
@@ -500,7 +493,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.toolsLanding(
                 WideToolRow(
                     tool = VIEWER_TOOL,
                     pinned = memory.isPinned(VIEWER_TOOL.id),
-                    onClick = { memory.used(VIEWER_TOOL.id); onLaunch(VIEWER_TOOL) },
+                    onClick = { onLaunch(VIEWER_TOOL) },
                     onTogglePin = { memory.togglePin(VIEWER_TOOL.id) }
                 )
                 if (memory.pinned.isEmpty()) {
@@ -531,5 +524,49 @@ internal fun BetaBadge(modifier: Modifier = Modifier) {
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
         )
+    }
+}
+
+/**
+ * "Most used" (up to [MostUsed.SLOTS] tiles) at the top of a tab: the tools the user pinned, in pin order, then the ones
+ * they run most (recent runs count more), then popular tools. A tool here also stays in its own group below.
+ */
+internal fun androidx.compose.foundation.lazy.LazyListScope.mostUsedSection(
+    memory: ToolsMemory,
+    tab: ToolsTab,
+    perRow: Int,
+    onLaunch: (PdfToolCard) -> Unit
+) {
+    val everyTool = ALL_TOOLS + CHOOSER_TILES
+    val tools = memory.mostUsed(tab).mapNotNull { id -> everyTool.firstOrNull { it.id == id } }
+    if (tools.isEmpty()) return
+    item(key = "most-used-heading", contentType = "tools-header") {
+        var menuOpen by remember { mutableStateOf(false) }
+        PanelHeading(
+            stringResource(R.string.tools_most_used),
+            stringResource(if (memory.personal) R.string.tools_most_used_personal else R.string.tools_most_used_popular),
+            trailing = if (memory.usage.runs > 0) {
+                {
+                    Box {
+                        IconButton(onClick = { menuOpen = true }, modifier = Modifier.testTag("most-used-menu")) {
+                            Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.tools_most_used_options))
+                        }
+                        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.tools_most_used_reset)) },
+                                modifier = Modifier.testTag("most-used-reset"),
+                                onClick = { menuOpen = false; memory.resetUsage() }
+                            )
+                        }
+                    }
+                }
+            } else null
+        )
+    }
+    val rows = tools.chunked(perRow)
+    rows.forEachIndexed { index, row ->
+        item(key = "most-used-$index", contentType = "tools-row") {
+            ToolCardRow(row, perRow, memory, onLaunch, last = index == rows.lastIndex, group = "most-used")
+        }
     }
 }

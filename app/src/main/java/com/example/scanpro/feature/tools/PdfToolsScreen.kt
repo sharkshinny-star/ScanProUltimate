@@ -935,6 +935,8 @@ fun PdfToolsScreen(
 
             LaunchedEffect(lastResult) {
                 if (lastResult != null) {
+                    // A finished run counts towards Most used (on the Tools tab); the record stays on the phone.
+                    ui.selectedTool?.let { ToolUsageStore(context).record(it) }
                     ui.forgetLastRun()
                     OPTION_PAGES.forEach(optionsMemory::removeState)
                 }
