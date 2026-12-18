@@ -255,7 +255,7 @@ internal fun Sample(edit: PdfTextEditor.Edit, originalColour: Int) {
         Text(stringResource(R.string.tools_edit_preview).uppercase(), style = MaterialTheme.typography.labelSmall, letterSpacing = 0.8.sp, color = Color(0xFF6B7280))
         Text(
             edit.text.lineSequence().firstOrNull { it.isNotBlank() } ?: stringResource(R.string.tools_edit_preview_text),
-            style = sampleStyle(edit, originalColour), maxLines = 1, overflow = TextOverflow.Ellipsis
+            style = sampleStyle(edit, originalColour, ownSpacing = LocalOwnLetterSpacing.current), maxLines = 1, overflow = TextOverflow.Ellipsis
         )
     }
 }

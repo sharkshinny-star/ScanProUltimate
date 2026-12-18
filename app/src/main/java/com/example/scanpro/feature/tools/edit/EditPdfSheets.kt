@@ -53,6 +53,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -107,6 +108,7 @@ internal fun EditorSheets(state: EditorState, calls: EditorCalls) {
                 // Taps on the sheet itself must not fall through to the dimmed part and close it.
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
         ) {
+            CompositionLocalProvider(LocalOwnLetterSpacing provides state.ownLetterSpacing) {
             when (sheet) {
                 EditorSheet.TEXT -> TextSheet(edit!!, close, calls.onSetText)
                 EditorSheet.FONT -> FontSheet(edit!!, state.originalColour, close, apply)
@@ -120,6 +122,7 @@ internal fun EditorSheets(state: EditorState, calls: EditorCalls) {
                 EditorSheet.FIND -> FindSheet(close, calls.onReplaceAll)
                 EditorSheet.CHANGES -> ChangesSheet(state, close, calls)
                 EditorSheet.SAVE -> SaveSheet(state, close, calls.onSave)
+            }
             }
         }
     }

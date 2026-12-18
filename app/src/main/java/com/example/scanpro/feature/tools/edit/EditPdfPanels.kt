@@ -83,6 +83,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -198,13 +199,19 @@ internal fun stepSize(size: Float, up: Boolean): Float {
     return (size + if (up) step else -step).coerceIn(4f, 144f)
 }
 
-/** How a sample of [edit] looks, as near as the screen's fonts come to it. */
-internal fun sampleStyle(edit: PdfTextEditor.Edit, originalColour: Int, size: Float = 20f) = TextStyle(
+/** The line's own character spacing (Tc, in points) under the open format sheet; the sample adds the change to it (m5). */
+internal val LocalOwnLetterSpacing = compositionLocalOf { 0f }
+
+/**
+ * How a sample of [edit] looks, as near as the screen's fonts come to it. The letter spacing is the line's own
+ * ([ownSpacing]) plus the extra the person set ([PdfTextEditor.Edit.letterSpacing]), as the engine writes it.
+ */
+internal fun sampleStyle(edit: PdfTextEditor.Edit, originalColour: Int, size: Float = 20f, ownSpacing: Float = 0f) = TextStyle(
     fontFamily = fontOf(edit.family),
     fontWeight = if (edit.bold) FontWeight.Bold else FontWeight.Normal,
     fontStyle = if (edit.italic) FontStyle.Italic else FontStyle.Normal,
     fontSize = size.sp,
-    letterSpacing = edit.letterSpacing.sp,
+    letterSpacing = (ownSpacing + edit.letterSpacing).sp,
     color = Color(0xFF000000.toInt() or (edit.colour ?: originalColour)),
     background = edit.highlight?.let { Color(0xFF000000.toInt() or it) } ?: Color.Unspecified,
     textDecoration = TextDecoration.combine(

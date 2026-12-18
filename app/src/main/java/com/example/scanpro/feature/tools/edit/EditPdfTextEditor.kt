@@ -156,6 +156,8 @@ internal class EditorState(
     val current: PdfTextEditor.Edit? = null,
     /** The selection's colour in the PDF, 0xRRGGBB. */
     val originalColour: Int = 0,
+    /** The selected line's own character spacing (Tc) in points: a letter-spacing change is added to it, so the preview adds it too (m5). */
+    val ownLetterSpacing: Float = 0f,
     /** True while the next tap on the page says where new text goes. */
     val adding: Boolean = false,
     /** A message for the page area (no text on the page, the PDF would not open); 0 for none. */
@@ -455,6 +457,7 @@ internal fun EditPdfTextEditor(
         selected = selected,
         current = pending ?: selected?.let(::standing),
         originalColour = selected?.let(::spanOf)?.colour ?: 0,
+        ownLetterSpacing = selected?.let(::spanOf)?.charSpacing ?: 0f,
         adding = adding,
         notice = when {
             openFailed -> if (openNoSpace) R.string.err_no_space else R.string.tools_edit_err_open
