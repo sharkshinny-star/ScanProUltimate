@@ -1,0 +1,207 @@
+package com.example.scanpro.imaging
+
+import android.app.Application
+import android.net.Uri
+import androidx.test.core.app.ApplicationProvider
+import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
+import com.tom_roush.pdfbox.pdmodel.PDDocument
+import com.tom_roush.pdfbox.pdmodel.PDPage
+import com.tom_roush.pdfbox.pdmodel.PDPageContentStream
+import com.tom_roush.pdfbox.pdmodel.common.PDRectangle
+import com.tom_roush.pdfbox.pdmodel.font.PDType1Font
+import com.tom_roush.pdfbox.text.PDFTextStripper
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.ByteArrayOutputStream
+import java.io.File
+
+/**
+ * W1-B: edits drawn as shapes (Tamil, Hindi, Arabic) get an invisible text layer, so the saved PDF can be searched and
+ * copied and Find and replace sees the words. The shaper here is a stand-in (blocks of fixed width); what the phone's own
+ * shaper draws is a device check.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], application = Application::class)
+class ShapedTextLayerTest {
+    private val context = ApplicationProvider.getApplicationContext<Application>()
+    private val tamil = "வணக்கம் உலகம் இது"
+    private val hindi = "नमस्ते दुनिया यह"
+    private val arabic = "مرحبا بالعالم اليوم"
+
+    @Before fun setUp() = PDFBoxResourceLoader.init(context)
+
+    private val blocks = object : PdfTextEditor.Shaper {
+        override fun width(text: String, family: PdfTextEditor.Family, bold: Boolean, italic: Boolean) = text.length * 0.6f
+        override fun outline(text: String, family: PdfTextEditor.Family, bold: Boolean, italic: Boolean) =
+            text.indices.filter { !text[it].isWhitespace() }.map { i -> floatArrayOf(i * 0.6f, 0f, i * 0.6f + 0.5f, 0f, i * 0.6f + 0.5f, 0.7f, i * 0.6f, 0.7f) }
+    }
+
+    private fun sample(rotation: Int = 0): PDDocument {
+        val doc = PDDocument()
+        val page = PDPage(PDRectangle.A4)
+        page.rotation = rotation
+        doc.addPage(page)
+        PDPageContentStream(doc, page).use { cs ->
+            cs.beginText(); cs.setFont(PDType1Font.HELVETICA, 12f); cs.newLineAtOffset(72f, 700f); cs.showText("Hello World"); cs.endText()
+            cs.beginText(); cs.setFont(PDType1Font.TIMES_BOLD, 18f); cs.newLineAtOffset(72f, 650f); cs.showText("Total: 100"); cs.endText()
+        }
+        return reload(doc)
+    }
+
+    private fun reload(doc: PDDocument): PDDocument {
+        val bytes = ByteArrayOutputStream().also { doc.save(it) }.toByteArray()
+        doc.close()
+        return PDDocument.load(bytes)
+    }
+
+    private fun words(doc: PDDocument) = PDFTextStripper().getText(doc).trim().split(Regex("\\s+"))
+
+    /** The words of the shaped scripts only: the page's other lines ("Total: 100") are ordinary text. */
+    private fun scriptWords(doc: PDDocument) = words(doc).filter { w -> w.any { PdfTextEditor.needsShaping(it.toString()) } }
+
+    private fun edit(doc: PDDocument, line: String, text: String, extra: (PdfTextEditor.Edit) -> PdfTextEditor.Edit = { it }): PdfTextEditor.Edit {
+        val span = PdfTextEditor.spans(doc, 0).first { it.text == line }
+        return extra(PdfTextEditor.Edit(0, span.index, text, bold = false, italic = false, size = 12f))
+    }
+
+    /** Applies [edits] with the stand-in shaper and writes the layer, as the edit tool does. */
+    private fun run(doc: PDDocument, vararg edits: PdfTextEditor.Edit): PdfTextEditor.Outcome {
+        val outcome = PdfTextEditor.apply(doc, edits.toList(), shaper = blocks)
+        ShapedTextLayer.append(doc, outcome.placed, blocks)
+        return outcome
+    }
+
+    @Test fun tamilAndHindiEditsComeBackAsWordsInOrder() {
+        sample().use { doc ->
+            val outcome = run(doc, edit(doc, "Hello World", tamil), edit(doc, "Total: 100", hindi))
+            assertEquals(2, outcome.shaped)
+            reload(doc).use { saved ->
+                val got = scriptWords(saved)
+                // Top line first (Tamil), then the Hindi line; each word once and in typed order.
+                assertEquals(tamil.split(" ") + hindi.split(" "), got)
+                // The words are invisible text, not a second visible copy of the shapes.
+                val spans = PdfTextEditor.spans(saved, 0)
+                assertTrue(spans.isNotEmpty() && spans.all { it.invisible })
+                assertFalse(PDFTextStripper().getText(saved).contains("Hello"))
+            }
+        }
+    }
+
+    @Test fun wordBoxesSitInsideTheBoxTheEngineReported() {
+        sample().use { doc ->
+            val outcome = run(doc, edit(doc, "Hello World", tamil))
+            val placed = outcome.placed.single()
+            reload(doc).use { saved ->
+                val spans = PdfTextEditor.spans(saved, 0).filter { it.invisible }
+                assertTrue(spans.isNotEmpty())
+                for (span in spans) {
+                    assertTrue("${span.left} in ${placed.left}..${placed.right}", span.left >= placed.left - 1.5f && span.right <= placed.right + 1.5f)
+                    assertTrue("${span.top}..${span.bottom} in ${placed.top}..${placed.bottom}", span.top >= placed.top - 3f && span.bottom <= placed.bottom + 3f)
+                }
+            }
+        }
+    }
+
+    @Test fun wordsOfOneLineAreSeparateBoxesLeftToRight() {
+        val placed = PdfTextEditor.Placed(edit(sample(), "Hello World", hindi), 72f, 100f, 272f, 116f)
+        val tokens = ShapedTextLayer.tokensOf(placed, blocks, 595f, 842f)
+        assertEquals(hindi.split(" "), tokens.map { it.text })
+        val boxes = tokens.map { it.box!! }
+        assertTrue(boxes.zipWithNext().all { (a, b) -> a.right <= b.left + 1e-4f })
+        assertEquals(72f / 595f, boxes.first().left, 1e-3f)
+        assertEquals(272f / 595f, boxes.last().right, 1e-3f)
+    }
+
+    @Test fun anArabicLineKeepsItsWordsInTypedOrderRightToLeft() {
+        val placed = PdfTextEditor.Placed(edit(sample(), "Hello World", arabic), 72f, 100f, 272f, 116f)
+        val tokens = ShapedTextLayer.tokensOf(placed, blocks, 595f, 842f)
+        assertEquals(arabic.split(" "), tokens.map { it.text })
+        // The first typed word is the rightmost one.
+        assertTrue(tokens.map { it.box!!.left }.zipWithNext().all { (a, b) -> a > b })
+    }
+
+    @Test fun searchAndFindAndReplaceSeeTheWords() {
+        val source = File(context.cacheDir, "shaped_src.pdf")
+        sample().use { it.save(source) }
+        val out = File(context.cacheDir, "shaped_out.pdf")
+        PDDocument.load(source).use { doc ->
+            run(doc, edit(doc, "Hello World", tamil), edit(doc, "Total: 100", hindi))
+            doc.save(out)
+        }
+        runBlocking {
+            PdfTextEditSession.open(context, Uri.fromFile(out)).use { session ->
+                assertEquals(1, session.find("உலகம்", matchCase = true).size)
+                assertEquals(1, session.find("दुनिया", matchCase = true).size)
+                assertTrue(session.find("Hello", matchCase = false).isEmpty())
+            }
+        }
+    }
+
+    @Test fun aSecondEditOfTheSameLineStartsFromTheOriginalAndLeavesNoOldWords() {
+        val source = File(context.cacheDir, "shaped_src2.pdf")
+        sample().use { it.save(source) }
+        fun save(text: String): ByteArray = PDDocument.load(source).use { doc ->
+            run(doc, edit(doc, "Hello World", text))
+            ByteArrayOutputStream().also { doc.save(it) }.toByteArray()
+        }
+        val first = save(tamil)
+        val second = save(hindi)
+        PDDocument.load(first).use { assertEquals(tamil.split(" "), scriptWords(it)) }
+        PDDocument.load(second).use { saved ->
+            assertEquals(hindi.split(" "), scriptWords(saved))
+        }
+    }
+
+    @Test fun otherScriptsAndPlainEditsAddNoLayer() {
+        sample().use { doc ->
+            val outcome = PdfTextEditor.apply(doc, listOf(edit(doc, "Hello World", "Good morning")), shaper = blocks)
+            assertEquals(0, outcome.shaped)
+            val before = ByteArrayOutputStream().also { doc.save(it) }.size()
+            assertEquals(0, ShapedTextLayer.append(doc, outcome.placed, blocks))
+            assertEquals(before, ByteArrayOutputStream().also { doc.save(it) }.size())
+        }
+    }
+
+    @Test fun aRotatedPageStillGetsWordsInsideTheBox() {
+        sample(rotation = 90).use { doc ->
+            val outcome = run(doc, edit(doc, "Hello World", hindi))
+            val placed = outcome.placed.single()
+            reload(doc).use { saved ->
+                assertEquals(hindi.split(" "), scriptWords(saved))
+                val spans = PdfTextEditor.spans(saved, 0).filter { it.invisible }
+                assertTrue(spans.isNotEmpty())
+                for (span in spans) assertTrue("${span.left}..${span.right} vs ${placed.left}..${placed.right}", span.left >= placed.left - 2f && span.right <= placed.right + 2f)
+            }
+        }
+    }
+
+    @Test fun theLayerIsSmall() {
+        val plain = ByteArrayOutputStream().also { out -> sample().use { doc -> PdfTextEditor.apply(doc, listOf(edit(doc, "Hello World", tamil)), shaper = blocks); doc.save(out) } }.size()
+        val layered = ByteArrayOutputStream().also { out -> sample().use { doc -> run(doc, edit(doc, "Hello World", tamil)); doc.save(out) } }.size()
+        assertTrue("grew by ${layered - plain}", layered - plain < 60 * 1024)
+    }
+
+    @Test fun theEditToolWritesTheLayerWithThePhonesShaper() = runBlocking {
+        val source = File(context.cacheDir, "shaped_tool_src.pdf")
+        val spanIndex = sample().use { doc -> doc.save(source); PdfTextEditor.spans(doc, 0).first { s -> s.text == "Hello World" }.index }
+        val out = File(context.cacheDir, "shaped_tool_out.pdf")
+        val edits = listOf(PdfTextEditor.Edit(0, spanIndex, tamil, bold = false, italic = false, size = 12f))
+        PdfTextEditTool.save(context, Uri.fromFile(source), edits, out)
+        PDDocument.load(out).use { saved ->
+            assertEquals(tamil.split(" "), scriptWords(saved))
+            assertTrue(PdfTextEditor.spans(saved, 0).first { it.text.startsWith("வ") }.invisible)
+        }
+        // And again from the original with other words: the old ones are gone.
+        PdfTextEditTool.save(context, Uri.fromFile(source), edits.map { it.copy(text = hindi) }, out)
+        PDDocument.load(out).use { saved -> assertEquals(hindi.split(" "), scriptWords(saved)) }
+    }
+}

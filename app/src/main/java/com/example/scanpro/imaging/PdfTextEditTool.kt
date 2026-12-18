@@ -300,6 +300,9 @@ internal object PdfTextEditTool {
                 val (pages, outcome) = PDDocument.load(temp, MemoryUsageSetting.setupTempFileOnly()).use { document ->
                     if (document.isEncrypted) document.isAllSecurityToBeRemoved = true
                     val outcome = PdfTextEditor.apply(document, edits, ::phoneUnicodeFont, PhoneTextShaper, CarriedFonts(context))
+                    // Words drawn as shapes (Indian scripts, Arabic) get their text back as an invisible layer over them (W1-B),
+                    // so the saved PDF can be searched and copied. A failure here must not lose the edit itself.
+                    if (outcome.shaped > 0) runCatching { ShapedTextLayer.append(document, outcome.placed, PhoneTextShaper) }
                     FileOutputStream(staging).use { fos ->
                         document.save(fos)
                         fos.flush()
