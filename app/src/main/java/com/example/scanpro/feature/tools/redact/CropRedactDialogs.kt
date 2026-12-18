@@ -205,13 +205,12 @@ internal fun CropPdfDialog(
         }
         PickedFileRow(uri)
         // How first: the two ways look different enough that the rest of the page follows from it.
-        ToolSection(stringResource(R.string.edit_crop_section_how)) {
-            SegmentedChoice(
-                options = listOf(true to stringResource(R.string.tools_crop_pdf_mode_auto), false to stringResource(R.string.edit_crop_mode_manual)),
-                selected = auto,
-                onSelect = { auto = it }
-            )
-        }
+        // No heading: the two choices say what they do, and the page area below gets the height.
+        SegmentedChoice(
+            options = listOf(true to stringResource(R.string.tools_crop_pdf_mode_auto), false to stringResource(R.string.edit_crop_mode_manual)),
+            selected = auto,
+            onSelect = { auto = it }
+        )
         if (auto) {
             val frame = MaterialTheme.colorScheme.primary
             val marks: (DrawScope.(Rect, Int) -> Unit)? = if (keep == null) null else fun DrawScope.(page: Rect, _: Int) {

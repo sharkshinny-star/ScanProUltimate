@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="prr_all_pages">எல்லாப் பக்கங்களும்</string>
+    <string name="prr_choose">பக்கங்களைத் தேர்ந்தெடுக்கவும்…</string>
+    <string name="prr_done">முடிந்தது</string>
+    <string name="prr_choose_some">குறைந்தது ஒரு பக்கத்தைத் தேர்ந்தெடுக்கவும்.</string>
+    <string name="edit_section_pages">பக்கங்கள்</string>
+    <string name="edit_recolour_text_notice">இந்தப் பக்கங்களில் உள்ள உரையை இனித் தேர்ந்தெடுக்க முடியாது.</string>
+    <string name="edit_flatten_nothing_chosen">தேர்ந்தெடுத்த பக்கங்களில் தட்டையாக்க எதுவும் இல்லை.</string>
+    <string name="cvt_pages_choose">ஏற்றுமதி செய்ய வேண்டிய பக்கங்களைத் தேர்ந்தெடுக்கவும்.</string>
+    <string name="cvt_pdf2img_per_page">%2$d dpi இல் %3$s ஆக ஒரு பக்கத்திற்கு ஏறத்தாழ %1$s.</string>
+    <string name="pages_nup_by_count">பக்கங்களின் எண்ணிக்கை</string>
+    <string name="pages_nup_by_grid">வரிசைகள் × நெடுவரிசைகள்</string>
+    <string name="pages_nup_columns">குறுக்கே</string>
+    <string name="pages_nup_rows">கீழே</string>
+    <string name="pages_nup_grid_summary">%1$d குறுக்கே, %2$d கீழே: ஒவ்வொரு தாளிலும் %3$d பக்கங்கள்.</string>
+    <string name="pages_nup_grid_error">குறுக்கே, கீழே 1 முதல் %1$d வரை, ஒரு தாளில் அதிகபட்சம் %2$d பக்கங்கள் பயன்படுத்தவும்.</string>
+    <plurals name="prr_chosen">
+        <item quantity="one">%2$d இல் %1$d பக்கம்: %3$s</item>
+        <item quantity="other">%2$d இல் %1$d பக்கங்கள்: %3$s</item>
+    </plurals>
+</resources>

@@ -5,6 +5,10 @@ import android.net.Uri
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextOverflow
+import com.example.scanpro.feature.tools.SegmentedChoice
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
@@ -87,16 +91,26 @@ private const val NUP_CUSTOM = 0
  * blank), and "Make sheets" first shows every sheet in the shared result preview before anything is saved.
  */
 @Composable
-internal fun NupDialog(uri: Uri, onDismiss: () -> Unit, onConfirm: (perSheet: Int) -> Unit) {
+internal fun NupDialog(uri: Uri, onDismiss: () -> Unit, onConfirm: (grid: PdfNupTools.NupGrid) -> Unit) {
     val facts by rememberPdfFacts(uri)
     var choice by rememberSaveable { mutableIntStateOf(2) }
     var customText by rememberSaveable { mutableStateOf("") }
+    // Custom is a typed count (the automatic grid) or an exact grid, for example 3 across by 5 down.
+    var byGrid by rememberSaveable { mutableStateOf(false) }
+    var columnsText by rememberSaveable { mutableStateOf("") }
+    var rowsText by rememberSaveable { mutableStateOf("") }
     var checking by rememberSaveable { mutableStateOf(false) }
     val loaded = facts
     val pages = loaded?.pageCount
     val custom = customText.toIntOrNull()?.takeIf { it in 1..PdfNupTools.CUSTOM_MAX_PER_SHEET }
-    val chosen: Int? = if (choice == NUP_CUSTOM) custom else choice
-    val perSheet = chosen ?: 2
+    val typedGrid = PdfNupTools.NupGrid.ofOrNull(columnsText.toIntOrNull(), rowsText.toIntOrNull())
+    val chosen: PdfNupTools.NupGrid? = when {
+        choice != NUP_CUSTOM -> PdfNupTools.NupGrid.automatic(choice)
+        byGrid -> typedGrid
+        else -> custom?.let { PdfNupTools.NupGrid.automatic(it) }
+    }
+    val grid = chosen ?: PdfNupTools.NupGrid.automatic(2)
+    val perSheet = grid.perSheet
     val sheets = pages?.let { PdfNupTools.sheetCount(it, perSheet) }
     val measurer = rememberTextMeasurer()
     val backdrop = MaterialTheme.colorScheme.background
@@ -108,8 +122,8 @@ internal fun NupDialog(uri: Uri, onDismiss: () -> Unit, onConfirm: (perSheet: In
     // The geometry the engine uses, from the first page as seen.
     val widthPt = (loaded?.pageWidthPt ?: 0).takeIf { it > 0 }?.toFloat() ?: 595f
     val heightPt = (loaded?.pageHeightPt ?: 0).takeIf { it > 0 }?.toFloat() ?: 842f
-    val (sheetW, sheetH) = PdfNupTools.sheetSize(perSheet, widthPt, heightPt)
-    val cells = PdfNupTools.cells(perSheet, sheetW, sheetH)
+    val (sheetW, sheetH) = PdfNupTools.sheetSize(grid, widthPt, heightPt)
+    val cells = PdfNupTools.cells(grid, sheetW, sheetH)
     val scalePercent = (PdfNupTools.fitScale(cells.first(), widthPt, heightPt) * 100).roundToInt()
     val image = remember(loaded?.firstPage) { loaded?.firstPage?.asImageBitmap() }
 
@@ -126,6 +140,7 @@ internal fun NupDialog(uri: Uri, onDismiss: () -> Unit, onConfirm: (perSheet: In
     val problem = when {
         loaded == null -> stringResource(R.string.pages_reading_pdf)
         pages != null && pages < 2 -> stringResource(R.string.tools_nup_err_one_page)
+        chosen == null && byGrid -> stringResource(R.string.pages_nup_grid_error, PdfNupTools.MAX_SIDE, PdfNupTools.CUSTOM_MAX_PER_SHEET)
         chosen == null -> stringResource(R.string.pages_nup_custom_error, PdfNupTools.CUSTOM_MAX_PER_SHEET)
         else -> null
     }
@@ -191,23 +206,57 @@ internal fun NupDialog(uri: Uri, onDismiss: () -> Unit, onConfirm: (perSheet: In
         ToolSection(stringResource(R.string.pages_nup_per_sheet_title)) {
             NupCards(choice, onSelect = { choice = it })
             if (choice == NUP_CUSTOM) {
-                OutlinedTextField(
-                    value = customText,
-                    onValueChange = { customText = it.filter(Char::isDigit).take(2) },
-                    label = { Text(stringResource(R.string.pages_nup_custom_label, PdfNupTools.CUSTOM_MAX_PER_SHEET)) },
-                    singleLine = true,
-                    isError = chosen == null,
-                    supportingText = {
-                        if (custom != null) {
-                            val (columns, rows) = PdfNupTools.grid(custom, sheetW, sheetH)
-                            Text(stringResource(R.string.pages_nup_custom_grid, columns, rows))
-                        } else {
-                            Text(stringResource(R.string.pages_nup_custom_error, PdfNupTools.CUSTOM_MAX_PER_SHEET))
-                        }
-                    },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.fillMaxWidth()
+                SegmentedChoice(
+                    options = listOf(false to stringResource(R.string.pages_nup_by_count), true to stringResource(R.string.pages_nup_by_grid)),
+                    selected = byGrid,
+                    onSelect = { byGrid = it }
                 )
+                if (byGrid) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(
+                            value = columnsText,
+                            onValueChange = { columnsText = it.filter(Char::isDigit).take(1) },
+                            label = { Text(stringResource(R.string.pages_nup_columns), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                            singleLine = true,
+                            isError = chosen == null && columnsText.isNotEmpty() && rowsText.isNotEmpty(),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            modifier = Modifier.weight(1f).testTag("nup_columns")
+                        )
+                        OutlinedTextField(
+                            value = rowsText,
+                            onValueChange = { rowsText = it.filter(Char::isDigit).take(1) },
+                            label = { Text(stringResource(R.string.pages_nup_rows), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                            singleLine = true,
+                            isError = chosen == null && columnsText.isNotEmpty() && rowsText.isNotEmpty(),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            modifier = Modifier.weight(1f).testTag("nup_rows")
+                        )
+                    }
+                    Text(
+                        if (typedGrid != null) stringResource(R.string.pages_nup_grid_summary, typedGrid.columns!!, typedGrid.rows!!, typedGrid.perSheet)
+                        else stringResource(R.string.pages_nup_grid_error, PdfNupTools.MAX_SIDE, PdfNupTools.CUSTOM_MAX_PER_SHEET),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (typedGrid != null || columnsText.isEmpty() || rowsText.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error
+                    )
+                } else {
+                    OutlinedTextField(
+                        value = customText,
+                        onValueChange = { customText = it.filter(Char::isDigit).take(2) },
+                        label = { Text(stringResource(R.string.pages_nup_custom_label, PdfNupTools.CUSTOM_MAX_PER_SHEET)) },
+                        singleLine = true,
+                        isError = chosen == null,
+                        supportingText = {
+                            if (custom != null) {
+                                val (columns, rows) = PdfNupTools.resolve(grid, sheetW, sheetH)
+                                Text(stringResource(R.string.pages_nup_custom_grid, columns, rows))
+                            } else {
+                                Text(stringResource(R.string.pages_nup_custom_error, PdfNupTools.CUSTOM_MAX_PER_SHEET))
+                            }
+                        },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
             }
             ToolHint(stringResource(R.string.pages_nup_scale, scalePercent))
             if (scalePercent < 35) ImageToolNotice(stringResource(R.string.pages_nup_small_print))
@@ -289,14 +338,14 @@ private class NupPreview(val file: File, val session: PdfPreviewSession, val pag
  * saved result) and shown large in the shared [ResultPreviewScreen]. The file is deleted when the preview closes.
  */
 @Composable
-private fun NupResultPreview(uri: Uri, perSheet: Int, confirmLabel: String, onConfirm: () -> Unit, onBack: () -> Unit) {
+private fun NupResultPreview(uri: Uri, grid: PdfNupTools.NupGrid, confirmLabel: String, onConfirm: () -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
     var failed by remember { mutableStateOf(false) }
     var built by remember { mutableStateOf<NupPreview?>(null) }
-    val state by produceState<NupPreview?>(null, uri, perSheet) {
+    val state by produceState<NupPreview?>(null, uri, grid) {
         value = try {
             val out = File(context.cacheDir, "nup_preview_${UUID.randomUUID()}.pdf")
-            val result = PdfNupTools.nup(context, uri, perSheet, out)
+            val result = PdfNupTools.nup(context, uri, grid, out)
             val session = try { PdfPreviewSession.open(context, Uri.fromFile(out)) } catch (error: Throwable) { out.delete(); throw error }
             NupPreview(out, session, result.pageCount).also { built = it }
         } catch (cancelled: kotlinx.coroutines.CancellationException) {

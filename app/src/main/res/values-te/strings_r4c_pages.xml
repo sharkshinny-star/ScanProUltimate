@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="prr_all_pages">అన్ని పేజీలు</string>
+    <string name="prr_choose">పేజీలను ఎంచుకోండి…</string>
+    <string name="prr_done">పూర్తయింది</string>
+    <string name="prr_choose_some">కనీసం ఒక పేజీని ఎంచుకోండి.</string>
+    <string name="edit_section_pages">పేజీలు</string>
+    <string name="edit_recolour_text_notice">ఈ పేజీలలోని టెక్స్ట్‌ను ఇక ఎంచుకోలేరు.</string>
+    <string name="edit_flatten_nothing_chosen">ఎంచుకున్న పేజీలలో ఫ్లాటెన్ చేయడానికి ఏమీ లేదు.</string>
+    <string name="cvt_pages_choose">ఎగుమతి చేయాల్సిన పేజీలను ఎంచుకోండి.</string>
+    <string name="cvt_pdf2img_per_page">%2$d dpi వద్ద %3$s గా ఒక్కో పేజీకి సుమారు %1$s.</string>
+    <string name="pages_nup_by_count">పేజీల సంఖ్య</string>
+    <string name="pages_nup_by_grid">వరుసలు × నిలువు వరుసలు</string>
+    <string name="pages_nup_columns">అడ్డంగా</string>
+    <string name="pages_nup_rows">కిందికి</string>
+    <string name="pages_nup_grid_summary">%1$d అడ్డంగా, %2$d కిందికి: ప్రతి షీట్‌పై %3$d పేజీలు.</string>
+    <string name="pages_nup_grid_error">అడ్డంగా, కిందికి 1 నుండి %1$d వరకు, ప్రతి షీట్‌పై గరిష్టంగా %2$d పేజీలు ఉపయోగించండి.</string>
+    <plurals name="prr_chosen">
+        <item quantity="one">%2$d లో %1$d పేజీ: %3$s</item>
+        <item quantity="other">%2$d లో %1$d పేజీలు: %3$s</item>
+    </plurals>
+</resources>

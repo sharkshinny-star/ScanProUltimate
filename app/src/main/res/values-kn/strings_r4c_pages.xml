@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="prr_all_pages">ಎಲ್ಲಾ ಪುಟಗಳು</string>
+    <string name="prr_choose">ಪುಟಗಳನ್ನು ಆರಿಸಿ…</string>
+    <string name="prr_done">ಮುಗಿಯಿತು</string>
+    <string name="prr_choose_some">ಕನಿಷ್ಠ ಒಂದು ಪುಟವನ್ನು ಆರಿಸಿ.</string>
+    <string name="edit_section_pages">ಪುಟಗಳು</string>
+    <string name="edit_recolour_text_notice">ಈ ಪುಟಗಳ ಪಠ್ಯವನ್ನು ಇನ್ನು ಆಯ್ಕೆ ಮಾಡಲಾಗುವುದಿಲ್ಲ.</string>
+    <string name="edit_flatten_nothing_chosen">ಆರಿಸಿದ ಪುಟಗಳಲ್ಲಿ ಫ್ಲಾಟನ್ ಮಾಡಲು ಏನೂ ಇಲ್ಲ.</string>
+    <string name="cvt_pages_choose">ರಫ್ತು ಮಾಡಬೇಕಾದ ಪುಟಗಳನ್ನು ಆರಿಸಿ.</string>
+    <string name="cvt_pdf2img_per_page">%2$d dpi ನಲ್ಲಿ %3$s ಆಗಿ ಪ್ರತಿ ಪುಟಕ್ಕೆ ಸುಮಾರು %1$s.</string>
+    <string name="pages_nup_by_count">ಪುಟಗಳ ಸಂಖ್ಯೆ</string>
+    <string name="pages_nup_by_grid">ಸಾಲುಗಳು × ಕಾಲಮ್‌ಗಳು</string>
+    <string name="pages_nup_columns">ಅಡ್ಡಲಾಗಿ</string>
+    <string name="pages_nup_rows">ಕೆಳಗೆ</string>
+    <string name="pages_nup_grid_summary">%1$d ಅಡ್ಡಲಾಗಿ, %2$d ಕೆಳಗೆ: ಪ್ರತಿ ಹಾಳೆಯಲ್ಲಿ %3$d ಪುಟಗಳು.</string>
+    <string name="pages_nup_grid_error">ಅಡ್ಡಲಾಗಿ ಮತ್ತು ಕೆಳಗೆ 1 ರಿಂದ %1$d ವರೆಗೆ, ಪ್ರತಿ ಹಾಳೆಯಲ್ಲಿ ಗರಿಷ್ಠ %2$d ಪುಟಗಳನ್ನು ಬಳಸಿ.</string>
+    <plurals name="prr_chosen">
+        <item quantity="one">%2$d ರಲ್ಲಿ %1$d ಪುಟ: %3$s</item>
+        <item quantity="other">%2$d ರಲ್ಲಿ %1$d ಪುಟಗಳು: %3$s</item>
+    </plurals>
+</resources>

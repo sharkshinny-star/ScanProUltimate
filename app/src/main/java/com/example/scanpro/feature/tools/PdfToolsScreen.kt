@@ -1276,9 +1276,9 @@ fun PdfToolsScreen(
                     OcrScriptDialog(
                         uri = uri,
                         onDismiss = { ui.showOcrDialog = false; viewModel.forgetUnlockedSource(); ui.backToStartPage() },
-                        onConfirm = { script ->
+                        onConfirm = { script, pages ->
                             ui.showOcrDialog = false
-                            viewModel.makeSearchable(uri, script)
+                            viewModel.makeSearchable(uri, script, pages)
                         }
                     )
                 }
@@ -1332,7 +1332,7 @@ fun PdfToolsScreen(
                         uri = uri,
                         invert = false,
                         onDismiss = { ui.showGreyscaleDialog = false; viewModel.forgetUnlockedSource(); ui.backToStartPage() },
-                        onConfirm = { ui.showGreyscaleDialog = false; viewModel.greyscale(uri) }
+                        onConfirm = { pages -> ui.showGreyscaleDialog = false; viewModel.greyscale(uri, pages) }
                     )
                 }
             }
@@ -1350,7 +1350,7 @@ fun PdfToolsScreen(
                     NupDialog(
                         uri = uri,
                         onDismiss = { ui.showNupDialog = false; viewModel.forgetUnlockedSource(); ui.backToStartPage() },
-                        onConfirm = { perSheet -> ui.showNupDialog = false; viewModel.nup(uri, perSheet) }
+                        onConfirm = { grid -> ui.showNupDialog = false; viewModel.nup(uri, grid) }
                     )
                 }
             }
@@ -1438,7 +1438,7 @@ fun PdfToolsScreen(
                         uri = uri,
                         invert = true,
                         onDismiss = { ui.showInvertDialog = false; viewModel.forgetUnlockedSource(); ui.backToStartPage() },
-                        onConfirm = { ui.showInvertDialog = false; viewModel.invertColors(uri) }
+                        onConfirm = { pages -> ui.showInvertDialog = false; viewModel.invertColors(uri, pages) }
                     )
                 }
             }
@@ -1448,7 +1448,7 @@ fun PdfToolsScreen(
                     FlattenPage(
                         uri = uri,
                         onDismiss = { ui.showFlattenDialog = false; ui.backToStartPage() },
-                        onConfirm = { ui.showFlattenDialog = false; viewModel.flatten(uri) }
+                        onConfirm = { pages -> ui.showFlattenDialog = false; viewModel.flatten(uri, pages) }
                     )
                 }
             }

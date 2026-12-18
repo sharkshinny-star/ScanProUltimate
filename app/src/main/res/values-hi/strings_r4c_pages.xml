@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="prr_all_pages">सभी पृष्ठ</string>
+    <string name="prr_choose">पृष्ठ चुनें…</string>
+    <string name="prr_done">हो गया</string>
+    <string name="prr_choose_some">कम से कम एक पृष्ठ चुनें।</string>
+    <string name="edit_section_pages">पृष्ठ</string>
+    <string name="edit_recolour_text_notice">इन पृष्ठों का टेक्स्ट अब चुना नहीं जा सकेगा।</string>
+    <string name="edit_flatten_nothing_chosen">चुने गए पृष्ठों में समतल करने के लिए कुछ नहीं है।</string>
+    <string name="cvt_pages_choose">निर्यात के लिए पृष्ठ चुनें।</string>
+    <string name="cvt_pdf2img_per_page">%2$d dpi पर %3$s के रूप में प्रति पृष्ठ लगभग %1$s।</string>
+    <string name="pages_nup_by_count">पृष्ठों की संख्या</string>
+    <string name="pages_nup_by_grid">पंक्तियाँ × स्तंभ</string>
+    <string name="pages_nup_columns">आड़े</string>
+    <string name="pages_nup_rows">नीचे</string>
+    <string name="pages_nup_grid_summary">%1$d आड़े, %2$d नीचे: हर शीट पर %3$d पृष्ठ।</string>
+    <string name="pages_nup_grid_error">आड़े और नीचे 1 से %1$d तक रखें, और हर शीट पर अधिकतम %2$d पृष्ठ।</string>
+    <plurals name="prr_chosen">
+        <item quantity="one">%2$d में से %1$d पृष्ठ: %3$s</item>
+        <item quantity="other">%2$d में से %1$d पृष्ठ: %3$s</item>
+    </plurals>
+</resources>

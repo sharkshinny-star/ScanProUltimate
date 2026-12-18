@@ -523,17 +523,20 @@ object PdfCleanupTools {
         }
     }
 
+    /** [pages] (0-based) limits the change to those pages; the others stay exactly as they are. Null is every page. */
     suspend fun greyscale(
         context: Context,
         inputUri: Uri,
         outputFile: File,
-        onProgress: (current: Int, total: Int, label: String) -> Unit = { _, _, _ -> }
+        onProgress: (current: Int, total: Int, label: String) -> Unit = { _, _, _ -> },
+        pages: Set<Int>? = null
     ): PdfToolResult = withContext(BackgroundWork.tools) {
         val temp = PdfToolsEngine.copyUriToTemp(context, inputUri, "grey_in_${UUID.randomUUID()}.pdf")
         // Android's renderer draws no form values or annotations: the pages are drawn from a copy with them flattened in.
         val flatCopy = PdfToolsEngine.renderableCopy(temp)
         val source = flatCopy ?: temp
         try {
+            if (pages != null) return@withContext recolourChosen(temp, source, outputFile, Recolour.GREY, pages, onProgress)
             // Pages that are only a scan are recoloured where they are: resolution and text layer stay (#16).
             val inPlacePages = recolourPicturePages(source, outputFile, Recolour.GREY) { i, n ->
                 onProgress(i + 1, n, AppStrings.get(R.string.tools_new_progress_page, i + 1, n))
@@ -580,6 +583,99 @@ object PdfCleanupTools {
         } finally {
             temp.delete()
             flatCopy?.delete()
+        }
+    }
+
+
+    /**
+     * Greyscale or Invert for [pages] only: each chosen page is redrawn as a picture, in place in a copy of [original],
+     * so every other page, the bookmarks and the links to them stay as they were. [source] is the copy the renderer
+     * draws (forms and comments flattened in); a chosen page loses its text, links and comments, like the whole-file tool.
+     */
+    private suspend fun recolourChosen(
+        original: File,
+        source: File,
+        outputFile: File,
+        mode: Recolour,
+        pages: Set<Int>,
+        onProgress: (current: Int, total: Int, label: String) -> Unit
+    ): PdfToolResult {
+        val native = CompressPdfEngine.nativePxPerPt(source)
+        return PdfToolsEngine.loadPdf(original).use { doc ->
+            ParcelFileDescriptor.open(source, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
+                PdfToolsEngine.openRenderer(pfd, source).use { renderer ->
+                    val chosen = pages.filter { it in 0 until minOf(doc.numberOfPages, renderer.pageCount) }.sorted()
+                    userRequire(chosen.isNotEmpty(), R.string.tools_err_no_pages)
+                    var open: PdfRenderer.Page? = null
+                    fun page(i: Int): PdfRenderer.Page = open?.takeIf { it.index == i } ?: run { open?.close(); open = null; renderer.openPage(i).also { open = it } }
+                    try {
+                        recolourChosenPages(
+                            doc, chosen, mode,
+                            pageSize = { i -> page(i).let { it.width.toFloat() to it.height.toFloat() } },
+                            draw = { i, target -> page(i).render(target, null, null, PdfRenderer.Page.RENDER_MODE_FOR_PRINT) },
+                            onPage = { step -> onProgress(step + 1, chosen.size, AppStrings.get(R.string.tools_new_progress_page, chosen[step] + 1, doc.numberOfPages)) },
+                            dpiFor = { redrawDpi(native.getOrNull(it)) }
+                        )
+                    } finally {
+                        open?.close()
+                    }
+                    outputFile.parentFile?.mkdirs()
+                    outputFile.deleteIfFails { doc.save(outputFile) }
+                    val plural = if (mode == Recolour.GREY) R.plurals.tools_grey_done else R.plurals.tools_invert_done
+                    PdfToolResult(
+                        outputFile = outputFile,
+                        pageCount = doc.numberOfPages,
+                        originalSizeBytes = original.length(),
+                        outputSizeBytes = outputFile.length(),
+                        message = AppStrings.plural(plural, chosen.size, chosen.size) + " " + AppStrings.get(R.string.tools_recolour_text_lost)
+                    )
+                }
+            }
+        }
+    }
+
+    /**
+     * Redraws the pages [chosen] (0-based, ascending) of [doc] as one recoloured JPEG each, replacing the page's content,
+     * resources, size and annotations in the same page object (so outline entries and links to it keep working). Pages
+     * not in [chosen] are not touched. [draw] paints a page onto a white bitmap; both it and [pageSize] come from the
+     * renderer, or from a test.
+     */
+    internal suspend fun recolourChosenPages(
+        doc: PDDocument,
+        chosen: List<Int>,
+        mode: Recolour,
+        pageSize: (Int) -> Pair<Float, Float>,
+        draw: (index: Int, target: Bitmap) -> Unit,
+        onPage: (step: Int) -> Unit = {},
+        dpiFor: (Int) -> Float = { GREYSCALE_DPI.toFloat() }
+    ) {
+        var bitmap: Bitmap? = null
+        try {
+            val buffer = ByteArrayOutputStream()
+            chosen.forEachIndexed { step, i ->
+                if (!currentCoroutineContext().isActive) throw InterruptedException("Recolour cancelled")
+                onPage(step)
+                val (widthPt, heightPt) = pageSize(i)
+                val scale = minOf(dpiFor(i) / 72f, GREYSCALE_MAX_SIDE / maxOf(widthPt, heightPt).coerceAtLeast(1f))
+                val w = (widthPt * scale).toInt().coerceAtLeast(1)
+                val h = (heightPt * scale).toInt().coerceAtLeast(1)
+                val canvas = bitmap?.takeIf { it.width == w && it.height == h }
+                    ?: createBitmap(w, h).also { bitmap?.recycle(); bitmap = it }
+                canvas.eraseColor(Color.WHITE)
+                draw(i, canvas)
+                if (mode == Recolour.GREY) toGreyscale(canvas) else toInvertedColors(canvas)
+                buffer.reset()
+                canvas.compress(Bitmap.CompressFormat.JPEG, GREYSCALE_JPEG_QUALITY, buffer)
+                val image = JPEGFactory.createFromByteArray(doc, buffer.toByteArray())
+                val page = doc.getPage(i)
+                val dict = page.cosObject
+                for (key in listOf(COSName.ANNOTS, COSName.CROP_BOX, COSName.ROTATE, COSName.getPDFName("B"), COSName.getPDFName("Group"))) dict.removeItem(key)
+                page.mediaBox = PDRectangle(widthPt, heightPt)
+                page.resources = PDResources()
+                PDPageContentStream(doc, page, PDPageContentStream.AppendMode.OVERWRITE, true).use { it.drawImage(image, 0f, 0f, widthPt, heightPt) }
+            }
+        } finally {
+            bitmap?.recycle()
         }
     }
 
@@ -646,17 +742,20 @@ object PdfCleanupTools {
         }
     }
 
+    /** [pages] (0-based) limits the change to those pages; the others stay exactly as they are. Null is every page. */
     suspend fun invertColors(
         context: Context,
         inputUri: Uri,
         outputFile: File,
-        onProgress: (current: Int, total: Int, label: String) -> Unit = { _, _, _ -> }
+        onProgress: (current: Int, total: Int, label: String) -> Unit = { _, _, _ -> },
+        pages: Set<Int>? = null
     ): PdfToolResult = withContext(BackgroundWork.tools) {
         val temp = PdfToolsEngine.copyUriToTemp(context, inputUri, "invert_in_${UUID.randomUUID()}.pdf")
         // Android's renderer draws no form values or annotations: the pages are drawn from a copy with them flattened in.
         val flatCopy = PdfToolsEngine.renderableCopy(temp)
         val source = flatCopy ?: temp
         try {
+            if (pages != null) return@withContext recolourChosen(temp, source, outputFile, Recolour.INVERT, pages, onProgress)
             val inPlacePages = recolourPicturePages(source, outputFile, Recolour.INVERT) { i, n ->
                 onProgress(i + 1, n, AppStrings.get(R.string.tools_new_progress_page, i + 1, n))
             }
@@ -711,20 +810,32 @@ object PdfCleanupTools {
      * edited or deleted any more. Links stay (they are not content), popups go with their notes, and an annotation
      * without an appearance of its own is left as it is rather than lost.
      */
-    internal fun flattenDocument(doc: PDDocument): FlattenCount {
+    internal fun flattenDocument(doc: PDDocument, pages: Set<Int>? = null): FlattenCount {
         var fields = 0
         val form = doc.documentCatalog.acroForm
+        // With [pages] (0-based) only the fields and comments on those pages are drawn in; the rest stay as they are.
+        val onChosen: Set<COSBase>? = pages?.let { chosen ->
+            val found = Collections.newSetFromMap(IdentityHashMap<COSBase, Boolean>())
+            for ((index, page) in doc.pages.withIndex()) {
+                if (index !in chosen) continue
+                runCatching { page.annotations }.getOrNull()?.forEach { found += it.cosObject }
+            }
+            found
+        }
+        fun chosenField(field: PDField): Boolean = onChosen == null || field.widgets.any { it.cosObject in onChosen }
         if (form != null) {
-            fields = runCatching { form.fieldTree.count { it.widgets.isNotEmpty() } }.getOrDefault(0)
+            val picked = runCatching { form.fieldTree.filterIsInstance<PDTerminalField>().filter { it.widgets.isNotEmpty() && chosenField(it) } }.getOrDefault(emptyList())
+            fields = picked.size
             // Flattening draws each field's appearance, so every appearance must be current first, and a value that
             // cannot be drawn stops the flatten before anything is removed (B05).
-            prepareFormForFlatten(form)
-            form.flatten()
+            prepareFormForFlatten(form, alreadyDrawn = { !chosenField(it) })
+            if (onChosen == null) form.flatten() else form.flatten(picked, false)
             // No fields are left: drop the form (and any XFA with it), so readers do not offer to fill it.
             if (form.fields.isEmpty()) doc.documentCatalog.acroForm = null
         }
         var annotations = 0
-        for (page in doc.pages) {
+        for ((pageIndex, page) in doc.pages.withIndex()) {
+            if (pages != null && pageIndex !in pages) continue
             val all = runCatching { page.annotations }.getOrNull() ?: continue
             if (all.isEmpty()) continue
             val keep = mutableListOf<PDAnnotation>()
@@ -822,7 +933,7 @@ object PdfCleanupTools {
      * would be drawn into the pages, the links that stay, and where the first page's fields and comments are (display
      * points from its top-left corner) so the tool page can mark them. The same choices as [flattenDocument].
      */
-    class FlattenPreview(val fields: Int, val annotations: Int, val links: Int, val firstPageAreas: List<RectF>)
+    class FlattenPreview(val fields: Int, val annotations: Int, val links: Int, val firstPageAreas: List<RectF>, val perPage: List<Int> = emptyList())
 
     internal fun flattenPreview(doc: PDDocument): FlattenPreview {
         val form = doc.documentCatalog.acroForm
@@ -830,7 +941,9 @@ object PdfCleanupTools {
         var annotations = 0
         var links = 0
         val areas = ArrayList<RectF>()
+        val perPage = ArrayList<Int>()
         for ((index, page) in doc.pages.withIndex()) {
+            perPage += 0
             val all = runCatching { page.annotations }.getOrNull() ?: continue
             for (annotation in all) {
                 val drawn = when {
@@ -841,6 +954,7 @@ object PdfCleanupTools {
                     annotation.normalAppearanceStream != null && annotation.rectangle != null -> { annotations++; true }
                     else -> false
                 }
+                if (drawn) perPage[index] = perPage[index] + 1
                 if (!drawn || index != 0) continue
                 val r = annotation.rectangle ?: continue
                 val crop = page.cropBox
@@ -851,7 +965,7 @@ object PdfCleanupTools {
                 )
             }
         }
-        return FlattenPreview(fields, annotations, links, areas)
+        return FlattenPreview(fields, annotations, links, areas, perPage)
     }
 
     /** [flattenPreview] for a picked file: copied aside, read and removed again. */
@@ -864,18 +978,20 @@ object PdfCleanupTools {
         }
     }
 
+    /** [pages] (0-based) limits Flatten to those pages; null is every page. */
     suspend fun flatten(
         context: Context,
         inputUri: Uri,
         outputFile: File,
-        onProgress: (current: Int, total: Int, label: String) -> Unit = { _, _, _ -> }
+        onProgress: (current: Int, total: Int, label: String) -> Unit = { _, _, _ -> },
+        pages: Set<Int>? = null
     ): PdfToolResult = withContext(BackgroundWork.tools) {
         val temp = PdfToolsEngine.copyUriToTemp(context, inputUri, "flatten_in_${UUID.randomUUID()}.pdf")
         try {
             PdfToolsEngine.loadPdf(temp).use { doc ->
                 onProgress(0, 0, AppStrings.get(R.string.tools_flatten_progress))
                 val count = try {
-                    flattenDocument(doc)
+                    flattenDocument(doc, pages)
                 } catch (refused: UserFacingException) {
                     throw refused
                 } catch (error: Exception) {

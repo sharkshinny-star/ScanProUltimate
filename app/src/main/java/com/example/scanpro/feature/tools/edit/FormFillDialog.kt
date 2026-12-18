@@ -305,31 +305,35 @@ private fun FieldInput(field: FormField, value: String, onChange: (String) -> Un
 
 /** Asks which writing system the PDF is in before "Make searchable" reads it. */
 @Composable
-internal fun OcrScriptDialog(uri: Uri, onDismiss: () -> Unit, onConfirm: (OcrScript) -> Unit) {
+internal fun OcrScriptDialog(uri: Uri, onDismiss: () -> Unit, onConfirm: (OcrScript, pages: Set<Int>?) -> Unit) {
     val context = LocalContext.current
     // The last script used, or the app language's (Hindi starts on Devanagari) rather than always Latin.
     var script by rememberSaveable { mutableStateOf(initialOcrScript(context)) }
     // Before running (F211): how many pages will be read and how many already have text, by the engine's own rule.
     val facts by rememberPdfFacts(uri)
+    var chosen by rememberSaveable(stateSaver = PageSetSaver) { mutableStateOf<Set<Int>>(emptySet()) }
+    var allPages by rememberSaveable { mutableStateOf(true) }
     val surveyed by rememberPdfSurvey(uri) { PdfTextSurvey.of(it) }
     val result = surveyed
     val survey = (result as? Survey.Ready<PdfTextSurvey>)?.value
     val nothingToRead = (survey != null) && (survey.ocrPages == 0)
+    val noPagesChosen = !allPages && chosen.isEmpty()
     val unreadable = result == Survey.Locked || result == Survey.Failed
     ToolPage(
         title = stringResource(R.string.tools_ocr_title),
         onClose = onDismiss,
-        actionLabel = survey?.ocrPages?.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.cvt_ocr_action, it, it) } ?: stringResource(R.string.tools_card_ocr),
+        actionLabel = (if (allPages) survey?.ocrPages else chosen.size.takeIf { survey != null })?.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.cvt_ocr_action, it, it) } ?: stringResource(R.string.tools_card_ocr),
         onAction = {
             rememberOcrScriptChoice(context, script)
-            onConfirm(script)
+            onConfirm(script, if (allPages) null else chosen)
         },
-        actionEnabled = !nothingToRead && !unreadable,
+        actionEnabled = !nothingToRead && !unreadable && !noPagesChosen,
         actionSupport = when {
             result == null -> stringResource(R.string.cvt_checking_pages)
             result == Survey.Locked -> stringResource(R.string.cvt_pdf_locked)
             result == Survey.Failed -> stringResource(R.string.cvt_pdf_unreadable)
             nothingToRead -> stringResource(R.string.cvt_ocr_nothing)
+            noPagesChosen -> stringResource(R.string.prr_choose_some)
             else -> stringResource(R.string.cvt_ocr_support)
         },
         demoToolId = "ocr"
@@ -343,6 +347,9 @@ internal fun OcrScriptDialog(uri: Uri, onDismiss: () -> Unit, onConfirm: (OcrScr
             }
         }
         ToolHint(stringResource(R.string.tools_ocr_body))
+        ToolSection(stringResource(R.string.edit_section_pages)) {
+            PageRangeRow(uri, facts?.pageCount, if (allPages) null else chosen, { picked -> allPages = picked == null; chosen = picked ?: emptySet() })
+        }
         ToolSection(stringResource(R.string.tools_ocr_language)) {
             OcrScriptChoices(selected = script, onSelect = { script = it })
         }

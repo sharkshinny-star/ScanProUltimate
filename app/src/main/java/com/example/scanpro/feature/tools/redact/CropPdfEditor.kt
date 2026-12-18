@@ -27,6 +27,8 @@ import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -104,6 +106,9 @@ import androidx.compose.ui.geometry.CornerRadius
 private const val EDITOR_PAGE_WIDTH = 1000
 private const val STRIP_THUMB_WIDTH = 120
 
+internal const val CROP_PAGE_AREA_TAG = "crop_page_area"
+internal const val CROP_SCOPE_ROW_TAG = "crop_scope_row"
+
 /** The gap between the page and the edge of the crop frame's box; the handles are drawn in it. */
 internal val CROP_PAGE_INSET = 12.dp
 
@@ -155,18 +160,68 @@ internal fun ManualCropSection(
     val minWidth = max(PdfCropTools.MIN_SIDE_PT / widthPt.coerceAtLeast(1), 0.05f).coerceAtMost(1f)
     val minHeight = max(PdfCropTools.MIN_SIDE_PT / heightPt.coerceAtLeast(1), 0.05f).coerceAtMost(1f)
 
-    ToolSection(stringResource(R.string.edit_crop_apply_to)) {
-        SegmentedChoice(
-            options = listOf(true to stringResource(R.string.edit_crop_scope_all), false to stringResource(R.string.edit_crop_scope_page)),
-            selected = allPages,
-            onSelect = onAllPagesChange
-        )
-    }
-
+    // R4-c: the page area comes first and is as high as the screen allows: the page row is one line, and the scope
+    // (All pages / This page), the Adjust / Preview switch and the page-size cards, which most crops never touch, follow it.
     // F518: hold the frame to a page size (A4, Letter, Legal, upright or turned), as the owner's reference app does.
     var shape by rememberSaveable { mutableStateOf(CropShape.FREE) }
     var landscape by rememberSaveable { mutableStateOf(false) }
     val ratio = shape.fractionRatio(landscape, widthPt.toFloat(), heightPt.toFloat())
+
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = { onPageChange(index - 1) }, enabled = index > 0) {
+            Icon(Icons.AutoMirrored.Filled.NavigateBefore, stringResource(R.string.scan_review_previous_page))
+        }
+        Text(
+            stringResource(R.string.viewer_page_of, index + 1, pageCount),
+            style = MaterialTheme.typography.titleSmall,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.weight(1f)
+        )
+        IconButton(onClick = { onPageChange(index + 1) }, enabled = index < pageCount - 1) {
+            Icon(Icons.AutoMirrored.Filled.NavigateNext, stringResource(R.string.scan_review_next_page))
+        }
+    }
+
+    // As tall as the page needs, so the page fills the width of the frame (it was drawn at about half in a fixed 380 dp box).
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        PageCropBox(
+            bitmap = page,
+            crop = shown,
+            minWidth = minWidth,
+            minHeight = minHeight,
+            ratio = ratio,
+            previewing = previewing,
+            onChange = ::edit,
+            modifier = Modifier.fillMaxWidth().height(cropBoxHeight(maxWidth, widthPt.toFloat() / heightPt.coerceAtLeast(1))).testTag(CROP_PAGE_AREA_TAG)
+        )
+    }
+    SegmentedChoice(
+        options = listOf(false to stringResource(R.string.edit_crop_adjust), true to stringResource(R.string.edit_crop_preview)),
+        selected = previewing,
+        onSelect = { previewing = it }
+    )
+    if (!previewing) ToolHint(stringResource(R.string.edit_crop_drag_hint))
+    // What this page's crop is (shared, its own, whole), then the scope a drag changes.
+    Text(
+        stringResource(
+            when {
+                allPages && plan.hasOwn(index) -> R.string.edit_crop_status_keeps_own
+                allPages -> R.string.edit_crop_status_shared_all
+                plan.hasOwn(index) && plan.forPage(index).isWhole -> R.string.edit_crop_status_whole
+                plan.hasOwn(index) -> R.string.edit_crop_status_own
+                else -> R.string.edit_crop_status_shared_page
+            }
+        ),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+    SegmentedChoice(
+        options = listOf(true to stringResource(R.string.edit_crop_scope_all), false to stringResource(R.string.edit_crop_scope_page)),
+        selected = allPages,
+        onSelect = onAllPagesChange,
+        modifier = Modifier.testTag(CROP_SCOPE_ROW_TAG)
+    )
+
     ToolSection(stringResource(R.string.edit_crop_shape)) {
         PageSizeCards(
             options = listOf(
@@ -193,50 +248,6 @@ internal fun ManualCropSection(
         }
     }
 
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = { onPageChange(index - 1) }, enabled = index > 0) {
-            Icon(Icons.AutoMirrored.Filled.NavigateBefore, stringResource(R.string.scan_review_previous_page))
-        }
-        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(stringResource(R.string.viewer_page_of, index + 1, pageCount), style = MaterialTheme.typography.titleSmall)
-            Text(
-                stringResource(
-                    when {
-                        allPages && plan.hasOwn(index) -> R.string.edit_crop_status_keeps_own
-                        allPages -> R.string.edit_crop_status_shared_all
-                        plan.hasOwn(index) && plan.forPage(index).isWhole -> R.string.edit_crop_status_whole
-                        plan.hasOwn(index) -> R.string.edit_crop_status_own
-                        else -> R.string.edit_crop_status_shared_page
-                    }
-                ),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        IconButton(onClick = { onPageChange(index + 1) }, enabled = index < pageCount - 1) {
-            Icon(Icons.AutoMirrored.Filled.NavigateNext, stringResource(R.string.scan_review_next_page))
-        }
-    }
-
-    // As tall as the page needs, so the page fills the width of the frame (it was drawn at about half in a fixed 380 dp box).
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        PageCropBox(
-            bitmap = page,
-            crop = shown,
-            minWidth = minWidth,
-            minHeight = minHeight,
-            ratio = ratio,
-            previewing = previewing,
-            onChange = ::edit,
-            modifier = Modifier.fillMaxWidth().height(cropBoxHeight(maxWidth, widthPt.toFloat() / heightPt.coerceAtLeast(1)))
-        )
-    }
-    SegmentedChoice(
-        options = listOf(false to stringResource(R.string.edit_crop_adjust), true to stringResource(R.string.edit_crop_preview)),
-        selected = previewing,
-        onSelect = { previewing = it }
-    )
-    if (!previewing) ToolHint(stringResource(R.string.edit_crop_drag_hint))
 
     // Handed to the strip as something to read while it draws (see PageStrip).
     val latestPlan by rememberUpdatedState(plan)

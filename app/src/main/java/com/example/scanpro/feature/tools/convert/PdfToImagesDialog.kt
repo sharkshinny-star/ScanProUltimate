@@ -16,7 +16,12 @@ import android.os.Build
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.layout.requiredHeight
+import androidx.compose.ui.platform.testTag
+import android.text.format.Formatter
+import com.example.scanpro.feature.tools.edit.PageSetSaver
+import com.example.scanpro.feature.tools.pages.PageRangePicker
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -115,6 +120,10 @@ private suspend fun estimatePdfImages(session: PdfPreviewSession, chosen: List<I
     return PdfToImagesMath.scaleBytes(sampleBytes, samplePixels, total)
 }
 
+private val PICKER_HEIGHT = 300.dp
+private const val PICKER_THUMB_WIDTH = 200
+internal const val PER_PAGE_SIZE_TAG = "pdf2img_per_page_size"
+
 /** A finished size estimate; [bytes] is null when no sample could be drawn. Null itself means still working it out. */
 internal class Estimate(val bytes: Long?)
 
@@ -131,7 +140,7 @@ internal fun PdfToImagesDialog(
         mutableIntStateOf(readToolInt(context, PREF_IMG_EXPORT_DPI, PdfToImagesMath.DPI_CHOICES, PdfToImagesMath.DEFAULT_DPI))
     }
     var allPages by rememberSaveable { mutableStateOf(true) }
-    var rangesText by rememberSaveable { mutableStateOf("") }
+    var picked by rememberSaveable(stateSaver = PageSetSaver) { mutableStateOf<Set<Int>>(emptySet()) }
     val opened by rememberOpenedPdf(uri, allPageSizes = true)
     val pdf = opened
     val pageCount = pdf?.facts?.pageCount
@@ -141,8 +150,8 @@ internal fun PdfToImagesDialog(
     val parsed: Result<List<Int>>? = when {
         pageCount == null || pageCount <= 0 -> null
         allPages -> Result.success((1..pageCount).toList())
-        rangesText.isBlank() -> null
-        else -> PageRanges.parse(rangesText, pageCount).map { ranges -> PdfToImagesMath.chosenPages(ranges.flatMap { it.toList() }, pageCount) }
+        picked.isEmpty() -> null
+        else -> Result.success(PdfToImagesMath.chosenPages(picked.map { it + 1 }, pageCount))
     }
     val chosen = parsed?.getOrNull()
     val sizes = pdf?.pageSizes.orEmpty()
@@ -179,8 +188,8 @@ internal fun PdfToImagesDialog(
     val support = when {
         pdf == null -> stringResource(R.string.cvt_reading_pdf)
         pdf.session == null || pageCount == null -> stringResource(R.string.cvt_pdf_unreadable)
-        !allPages && rangesText.isBlank() -> stringResource(R.string.cvt_pages_type)
-        parsed?.isFailure == true -> parsed?.exceptionOrNull()?.localizedMessage ?: stringResource(R.string.cvt_pages_type)
+        !allPages && picked.isEmpty() -> stringResource(R.string.cvt_pages_choose)
+        parsed?.isFailure == true -> parsed?.exceptionOrNull()?.localizedMessage ?: stringResource(R.string.cvt_pages_choose)
         count > 1 -> pluralStringResource(R.plurals.cvt_pdf2img_zip, count, count, name)
         else -> stringResource(R.string.cvt_pdf2img_single, name)
     }
@@ -216,15 +225,16 @@ internal fun PdfToImagesDialog(
                 selected = allPages,
                 onSelect = { allPages = it }
             )
-            if (!allPages) {
-                OutlinedTextField(
-                    value = rangesText,
-                    onValueChange = { rangesText = it.take(200) },
-                    label = { Text(stringResource(R.string.tools_pdf2img_pages_label)) },
-                    singleLine = true,
-                    isError = parsed?.isFailure == true,
-                    supportingText = chosen?.let { { Text(pluralStringResource(R.plurals.cvt_pages_chosen, it.size, it.size)) } },
-                    modifier = Modifier.fillMaxWidth()
+            if (!allPages && pageCount != null) {
+                // A fixed height: the grid scrolls inside it, and the page's own scroll keeps its place around it.
+                PageRangePicker(
+                    pageCount = pageCount,
+                    selected = picked,
+                    onSelectedChange = { picked = it },
+                    modifier = Modifier.requiredHeight(PICKER_HEIGHT),
+                    currentPage = 0,
+                    thumbnail = { page -> pdf?.session?.render(page, PICKER_THUMB_WIDTH) },
+                    tileMinSize = 80.dp
                 )
             }
         }
@@ -245,6 +255,15 @@ internal fun PdfToImagesDialog(
                     }
                 ) + (dims?.let { "\n" + stringResource(R.string.cvt_dpi_pixels, dpi, it) } ?: "")
             )
+            // What one page costs at this resolution and format, from the same samples as the total below.
+            val perPageBytes = estimate?.bytes?.takeIf { count > 0 }?.div(count)
+            if (perPageBytes != null) {
+                Text(
+                    stringResource(R.string.cvt_pdf2img_per_page, Formatter.formatShortFileSize(context, perPageBytes), dpi, name),
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.testTag(PER_PAGE_SIZE_TAG)
+                )
+            }
         }
 
         // JPG suits most people; the other formats are folded away (still applied while folded).

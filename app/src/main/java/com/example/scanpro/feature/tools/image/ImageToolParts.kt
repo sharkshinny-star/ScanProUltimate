@@ -459,11 +459,11 @@ internal fun ChangeBadge(changePercent: Int) {
 
 /** A notice on a tinted card: a warning that is not an error (white background, enlarging). */
 @Composable
-internal fun ImageToolNotice(text: String) {
+internal fun ImageToolNotice(text: String, modifier: Modifier = Modifier) {
     Surface(
         shape = RoundedCornerShape(12.dp),
         color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.6f),
-        modifier = Modifier.fillMaxWidth()
+        modifier = modifier.fillMaxWidth()
     ) {
         Text(
             text,

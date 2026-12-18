@@ -792,10 +792,11 @@ class PdfToolsViewModel @Inject constructor(
         }
     }
 
-    fun makeSearchable(uri: Uri, script: OcrScript): Unit = launchTool(R.string.msg_tools_making_searchable, R.string.msg_tools_make_searchable_failed, Repeat("ocr") { makeSearchable(it, script) }) {
+    /** [pages] (0-based) limits the reading to those pages; null is every page. */
+    fun makeSearchable(uri: Uri, script: OcrScript, pages: Set<Int>? = null): Unit = launchTool(R.string.msg_tools_making_searchable, R.string.msg_tools_make_searchable_failed, Repeat("ocr") { makeSearchable(it, script, pages) }) {
         val outcome = PdfOcrEngine.makeSearchable(
             context, uri, script, ocr,
-            named(uri, "searchable"), ::report
+            named(uri, "searchable"), ::report, pages
         )
         val output = outcome.outputFile
         if (output == null) {
@@ -1481,8 +1482,8 @@ class PdfToolsViewModel @Inject constructor(
         }
     }
 
-    fun greyscale(uri: Uri): Unit = launchTool(R.string.tools_grey_progress, R.string.tools_grey_err_failed, Repeat("greyscale") { greyscale(it) }) {
-        PdfCleanupTools.greyscale(context, uri, named(uri, ToolOutputNames.GREYSCALED), ::report)
+    fun greyscale(uri: Uri, pages: Set<Int>? = null): Unit = launchTool(R.string.tools_grey_progress, R.string.tools_grey_err_failed, Repeat("greyscale") { greyscale(it, pages) }) {
+        PdfCleanupTools.greyscale(context, uri, named(uri, ToolOutputNames.GREYSCALED), ::report, pages)
     }
 
     /**
@@ -1549,8 +1550,9 @@ class PdfToolsViewModel @Inject constructor(
             .joinToString("\n")
     }
 
-    fun nup(uri: Uri, perSheet: Int): Unit = launchTool(R.string.tools_nup_progress, R.string.tools_nup_err_failed, Repeat("nup") { nup(it, perSheet) }) {
-        PdfNupTools.nup(context, uri, perSheet, named(uri, "$perSheet-up"), ::report)
+    /** N-up: [grid] says how many pages and, when typed as rows by columns, the exact grid; a bare count is the automatic grid. */
+    fun nup(uri: Uri, grid: PdfNupTools.NupGrid): Unit = launchTool(R.string.tools_nup_progress, R.string.tools_nup_err_failed, Repeat("nup") { nup(it, grid) }) {
+        PdfNupTools.nup(context, uri, grid, named(uri, "${grid.perSheet}-up"), ::report)
     }
 
     /** Compare PDFs (F296): the changed PDF comes back marked, with a summary of the changes in front. */
@@ -1754,12 +1756,12 @@ class PdfToolsViewModel @Inject constructor(
         result.copy(message = listOf(result.message, note).filter { it.isNotBlank() }.joinToString(" "))
     }
 
-    fun invertColors(uri: Uri): Unit = launchTool(R.string.tools_invert_progress, R.string.tools_invert_err_failed, Repeat("invert_pdf") { invertColors(it) }) {
-        PdfCleanupTools.invertColors(context, uri, named(uri, "inverted"), ::report)
+    fun invertColors(uri: Uri, pages: Set<Int>? = null): Unit = launchTool(R.string.tools_invert_progress, R.string.tools_invert_err_failed, Repeat("invert_pdf") { invertColors(it, pages) }) {
+        PdfCleanupTools.invertColors(context, uri, named(uri, "inverted"), ::report, pages)
     }
 
-    fun flatten(uri: Uri): Unit = launchTool(R.string.tools_flatten_progress, R.string.tools_flatten_err_failed, Repeat("flatten") { flatten(it) }) {
-        PdfCleanupTools.flatten(context, uri, named(uri, "flattened"), ::report)
+    fun flatten(uri: Uri, pages: Set<Int>? = null): Unit = launchTool(R.string.tools_flatten_progress, R.string.tools_flatten_err_failed, Repeat("flatten") { flatten(it, pages) }) {
+        PdfCleanupTools.flatten(context, uri, named(uri, "flattened"), ::report, pages)
     }
 
     fun extractImages(uri: Uri) = launchTool(R.string.tools_ximg_progress, R.string.tools_ximg_err_failed) {

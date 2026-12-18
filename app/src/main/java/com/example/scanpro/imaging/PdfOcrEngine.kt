@@ -51,7 +51,9 @@ object PdfOcrEngine {
         script: OcrScript,
         ocr: OcrEngine,
         outputFile: File,
-        onProgress: (current: Int, total: Int, label: String) -> Unit = { _, _, _ -> }
+        onProgress: (current: Int, total: Int, label: String) -> Unit = { _, _, _ -> },
+        /** 0-based pages to read; null is every page. The counts in the outcome are then about those pages only. */
+        pages: Set<Int>? = null
     ): PdfOcrOutcome = withContext(BackgroundWork.tools) {
         val input = PdfToolsEngine.copyUriToTemp(context, inputUri, "ocr_in_${UUID.randomUUID()}.pdf")
         val pageImage = File(context.cacheDir, "ocr_page_${UUID.randomUUID()}.jpg")
@@ -63,12 +65,14 @@ object PdfOcrEngine {
                 // is read as well, the same rule the tool page counts with before it runs.
                 val chars = PageTextRules.visibleCharsPerPage(document)
                 coroutineContext.ensureActive()
-                val needsText = (0 until total).filter { index ->
+                val scope = (0 until total).filter { pages == null || it in pages }
+                userRequire(scope.isNotEmpty(), R.string.err_pdf_has_no_pages)
+                val needsText = scope.filter { index ->
                     val visible = chars.getOrElse(index) { 0 }
                     PageTextRules.needsOcr(visible, visible in 1 until PageTextRules.SPARSE_TEXT_CHARS && PageTextRules.pageHasImage(document.getPage(index)))
                 }
                 if (needsText.isEmpty()) {
-                    return@withContext PdfOcrOutcome(null, total, 0, total, 0, input.length())
+                    return@withContext PdfOcrOutcome(null, scope.size, 0, scope.size, 0, input.length())
                 }
                 // Fetch the text model first (once), so a missing download is one clear error, not one per page.
                 ocr.prepare(script)
@@ -96,12 +100,12 @@ object PdfOcrEngine {
                     }
                 }
                 if (searchable == 0) {
-                    return@withContext PdfOcrOutcome(null, total, 0, total - needsText.size, empty, input.length())
+                    return@withContext PdfOcrOutcome(null, scope.size, 0, scope.size - needsText.size, empty, input.length())
                 }
                 onProgress(needsText.size, needsText.size, AppStrings.get(R.string.tools_progress_creating_pdf))
                 outputFile.parentFile?.mkdirs()
                 outputFile.deleteIfFails { document.save(outputFile) }
-                PdfOcrOutcome(outputFile, total, searchable, total - needsText.size, empty, input.length())
+                PdfOcrOutcome(outputFile, scope.size, searchable, scope.size - needsText.size, empty, input.length())
             }
         } finally {
             input.delete()

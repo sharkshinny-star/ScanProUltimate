@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="prr_all_pages">എല്ലാ പേജുകളും</string>
+    <string name="prr_choose">പേജുകൾ തിരഞ്ഞെടുക്കുക…</string>
+    <string name="prr_done">കഴിഞ്ഞു</string>
+    <string name="prr_choose_some">ഒരു പേജെങ്കിലും തിരഞ്ഞെടുക്കുക.</string>
+    <string name="edit_section_pages">പേജുകൾ</string>
+    <string name="edit_recolour_text_notice">ഈ പേജുകളിലെ ടെക്സ്റ്റ് ഇനി തിരഞ്ഞെടുക്കാൻ കഴിയില്ല.</string>
+    <string name="edit_flatten_nothing_chosen">തിരഞ്ഞെടുത്ത പേജുകളിൽ ഫ്ലാറ്റൻ ചെയ്യാൻ ഒന്നുമില്ല.</string>
+    <string name="cvt_pages_choose">എക്സ്പോർട്ട് ചെയ്യേണ്ട പേജുകൾ തിരഞ്ഞെടുക്കുക.</string>
+    <string name="cvt_pdf2img_per_page">%2$d dpi-യിൽ %3$s ആയി ഒരു പേജിന് ഏകദേശം %1$s.</string>
+    <string name="pages_nup_by_count">പേജുകളുടെ എണ്ണം</string>
+    <string name="pages_nup_by_grid">വരികൾ × നിരകൾ</string>
+    <string name="pages_nup_columns">കുറുകെ</string>
+    <string name="pages_nup_rows">താഴേക്ക്</string>
+    <string name="pages_nup_grid_summary">%1$d കുറുകെ, %2$d താഴേക്ക്: ഓരോ ഷീറ്റിലും %3$d പേജുകൾ.</string>
+    <string name="pages_nup_grid_error">കുറുകെയും താഴേക്കും 1 മുതൽ %1$d വരെ, ഒരു ഷീറ്റിൽ പരമാവധി %2$d പേജുകൾ ഉപയോഗിക്കുക.</string>
+    <plurals name="prr_chosen">
+        <item quantity="one">%2$d ൽ %1$d പേജ്: %3$s</item>
+        <item quantity="other">%2$d ൽ %1$d പേജുകൾ: %3$s</item>
+    </plurals>
+</resources>

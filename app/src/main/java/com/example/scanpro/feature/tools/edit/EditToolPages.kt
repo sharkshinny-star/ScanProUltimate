@@ -47,6 +47,8 @@ import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import com.example.scanpro.feature.tools.image.ImageToolNotice
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -178,9 +180,11 @@ internal fun SummaryCard(content: @Composable () -> Unit) {
  * honest note that text stops being selectable.
  */
 @Composable
-internal fun RecolourPdfPage(uri: Uri, invert: Boolean, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+internal fun RecolourPdfPage(uri: Uri, invert: Boolean, onDismiss: () -> Unit, onConfirm: (pages: Set<Int>?) -> Unit) {
     val facts by rememberPdfFacts(uri)
     val f = facts
+    var chosen by rememberSaveable(stateSaver = PageSetSaver) { mutableStateOf<Set<Int>>(emptySet()) }
+    var allPages by rememberSaveable { mutableStateOf(true) }
     val perPage by rememberPagePictureBytes(
         f,
         PdfCleanupTools.GREYSCALE_DPI,
@@ -213,15 +217,18 @@ internal fun RecolourPdfPage(uri: Uri, invert: Boolean, onDismiss: () -> Unit, o
         title = stringResource(if (invert) R.string.tools_card_invert_pdf else R.string.tools_card_greyscale),
         onClose = onDismiss,
         actionLabel = stringResource(if (invert) R.string.tools_invert_confirm_action else R.string.tools_grey_confirm_action),
-        onAction = onConfirm,
-        actionEnabled = pages != null && pages > 0,
+        onAction = { onConfirm(if (allPages) null else chosen) },
+        actionEnabled = pages != null && pages > 0 && (allPages || chosen.isNotEmpty()),
         actionSupport = if (unreadable) stringResource(R.string.edit_err_cannot_read) else null,
         demoToolId = if (invert) "invert_pdf" else "greyscale"
     ) {
         PickedFileRow(uri)
         PdfResultPreview(f, resultFilter = filter, uri = uri)
         if (f != null) {
-            PdfOutcomeRow(f, if (pages == null || estimate == null) null else PdfOutcome(pages, estimate * pages, approximate = true))
+            PdfOutcomeRow(f, if (pages == null || estimate == null) null else PdfOutcome(pages, recolouredBytes(estimate, pages, if (allPages) pages else chosen.size, f.sizeBytes), approximate = true))
+        }
+        ToolSection(stringResource(R.string.edit_section_pages)) {
+            PageRangeRow(uri, pages, if (allPages) null else chosen, { picked -> allPages = picked == null; chosen = picked ?: emptySet() })
         }
         ToolSection(stringResource(R.string.edit_section_what_happens)) {
             ToolHint(
@@ -232,8 +239,17 @@ internal fun RecolourPdfPage(uri: Uri, invert: Boolean, onDismiss: () -> Unit, o
             )
             ToolHint(stringResource(R.string.edit_recolour_estimate_note))
         }
+        // Both tools redraw the chosen pages as pictures (a page that is only a scan is the one exception, and only when every page is chosen).
+        ImageToolNotice(stringResource(R.string.edit_recolour_text_notice), Modifier.testTag(RECOLOUR_NOTICE_TAG))
     }
 }
+
+internal const val RECOLOUR_NOTICE_TAG = "recolour_notice"
+
+/** The size of the result when [chosen] of [pages] pages are redrawn at [perPage] bytes each and the others stay as they are. */
+internal fun recolouredBytes(perPage: Long, pages: Int, chosen: Int, original: Long): Long =
+    if (chosen >= pages || original <= 0L || pages <= 0) perPage * chosen.coerceAtMost(pages)
+    else perPage * chosen + original / pages * (pages - chosen)
 
 /** What Flatten found in the picked file; [preview] is null when the file could not be read. */
 private class FlattenLoad(val preview: PdfCleanupTools.FlattenPreview?)
@@ -244,9 +260,11 @@ private class FlattenLoad(val preview: PdfCleanupTools.FlattenPreview?)
  * that is the same.
  */
 @Composable
-internal fun FlattenPage(uri: Uri, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+internal fun FlattenPage(uri: Uri, onDismiss: () -> Unit, onConfirm: (pages: Set<Int>?) -> Unit) {
     val context = LocalContext.current
     val facts by rememberPdfFacts(uri)
+    var chosen by rememberSaveable(stateSaver = PageSetSaver) { mutableStateOf<Set<Int>>(emptySet()) }
+    var allPages by rememberSaveable { mutableStateOf(true) }
     val load by produceState<FlattenLoad?>(null, uri) {
         value = try {
             FlattenLoad(PdfCleanupTools.previewFlatten(context, uri))
@@ -259,17 +277,21 @@ internal fun FlattenPage(uri: Uri, onDismiss: () -> Unit, onConfirm: () -> Unit)
     val f = facts
     val found = load?.preview
     val nothing = found != null && found.fields + found.annotations == 0
+    // Something to draw in, among the chosen pages only (the per-page counts come with the scan of the file).
+    val nothingChosen = found != null && !nothing && !allPages &&
+        (chosen.isEmpty() || chosen.none { found.perPage.getOrElse(it) { 0 } > 0 })
     val failed = load != null && found == null
     val mint = Color(0xFF14B8A6)
     ToolPage(
         title = stringResource(R.string.tools_card_flatten),
         onClose = onDismiss,
         actionLabel = stringResource(R.string.tools_flatten_confirm_action),
-        onAction = onConfirm,
-        actionEnabled = found != null && !nothing,
+        onAction = { onConfirm(if (allPages) null else chosen) },
+        actionEnabled = found != null && !nothing && !nothingChosen,
         actionSupport = when {
             failed -> stringResource(R.string.edit_err_cannot_read)
             nothing -> stringResource(R.string.tools_flatten_nothing)
+            nothingChosen -> stringResource(R.string.edit_flatten_nothing_chosen)
             else -> null
         },
         demoToolId = "flatten"
@@ -290,6 +312,9 @@ internal fun FlattenPage(uri: Uri, onDismiss: () -> Unit, onConfirm: () -> Unit)
                     SummaryLine(stringResource(R.string.edit_flatten_links), found.links.toString())
                 }
             }
+        }
+        ToolSection(stringResource(R.string.edit_section_pages)) {
+            PageRangeRow(uri, f?.pageCount, if (allPages) null else chosen, { picked -> allPages = picked == null; chosen = picked ?: emptySet() })
         }
         ToolSection(stringResource(R.string.edit_section_what_happens)) {
             ToolHint(stringResource(R.string.edit_flatten_what_happens))

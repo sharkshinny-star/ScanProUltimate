@@ -40,6 +40,51 @@ object PdfNupTools {
     /** Any whole number from 1 to this can be typed as "Custom" (owner, 2026-12-18). */
     const val CUSTOM_MAX_PER_SHEET = 16
 
+    /**
+     * What the sheet holds: [perSheet] pages, laid out [columns] across and [rows] down, or (both null) the automatic
+     * grid for [perSheet], whose longer side follows the paper. Build one with [automatic] or [of].
+     */
+    data class NupGrid(val perSheet: Int, val columns: Int? = null, val rows: Int? = null) {
+        val isExplicit: Boolean get() = columns != null && rows != null
+
+        companion object {
+            /** The grid the old "pages per sheet" count has always meant. */
+            fun automatic(perSheet: Int) = NupGrid(perSheet)
+
+            /** [columns] across by [rows] down (for example 3 x 5), at most [MAX_SIDE] each and [CUSTOM_MAX_PER_SHEET] cells. */
+            fun of(columns: Int, rows: Int) = NupGrid(columns * rows, columns, rows)
+
+            /** Null unless [columns] x [rows] is a grid the tool can lay out. */
+            fun ofOrNull(columns: Int?, rows: Int?): NupGrid? =
+                if (columns == null || rows == null || columns !in 1..MAX_SIDE || rows !in 1..MAX_SIDE || columns * rows !in 1..CUSTOM_MAX_PER_SHEET) null
+                else of(columns, rows)
+        }
+    }
+
+    /** The most columns or rows a typed grid may have. */
+    const val MAX_SIDE = 8
+
+    /** Columns and rows of [grid] on a sheet [sheetWidth] by [sheetHeight]; an explicit grid is used as typed. */
+    internal fun resolve(grid: NupGrid, sheetWidth: Float, sheetHeight: Float): Pair<Int, Int> =
+        if (grid.isExplicit) grid.columns!! to grid.rows!! else grid(grid.perSheet, sheetWidth, sheetHeight)
+
+    /**
+     * The sheet for [grid]: the first page's paper, turned to the grid's shape. A typed grid with more columns than rows
+     * gets landscape paper and one with more rows portrait (3 across, 5 down is portrait); a square one keeps the paper.
+     */
+    internal fun sheetSize(grid: NupGrid, firstWidth: Float, firstHeight: Float): Pair<Float, Float> {
+        if (!grid.isExplicit) return sheetSize(grid.perSheet, firstWidth, firstHeight)
+        val columns = grid.columns!!
+        val rows = grid.rows!!
+        val long = maxOf(firstWidth, firstHeight)
+        val short = minOf(firstWidth, firstHeight)
+        return when {
+            columns > rows -> long to short
+            columns < rows -> short to long
+            else -> firstWidth to firstHeight
+        }
+    }
+
     /** Longer and shorter number of cells for [perSheet] cells: 2 -> 2 x 1, 6 -> 3 x 2, 9 -> 3 x 3, 12 -> 4 x 3. */
     internal fun squareish(perSheet: Int): Pair<Int, Int> {
         val longer = kotlin.math.ceil(kotlin.math.sqrt(perSheet.toDouble())).toInt().coerceAtLeast(1)
@@ -75,8 +120,11 @@ object PdfNupTools {
      * The cells of one sheet in reading order: left to right, then down (so the first row is the TOP row, although
      * PDF y runs up). The margin and gutter shrink on small paper so a receipt-sized sheet still has room for pages.
      */
-    internal fun cells(perSheet: Int, sheetWidth: Float, sheetHeight: Float): List<Cell> {
-        val (columns, rows) = grid(perSheet, sheetWidth, sheetHeight)
+    internal fun cells(perSheet: Int, sheetWidth: Float, sheetHeight: Float): List<Cell> =
+        cells(NupGrid.automatic(perSheet), sheetWidth, sheetHeight)
+
+    internal fun cells(grid: NupGrid, sheetWidth: Float, sheetHeight: Float): List<Cell> {
+        val (columns, rows) = resolve(grid, sheetWidth, sheetHeight)
         val short = minOf(sheetWidth, sheetHeight)
         val margin = minOf(MARGIN_PT, short * 0.04f)
         val gutter = minOf(GUTTER_PT, short * 0.025f)
@@ -116,6 +164,7 @@ object PdfNupTools {
     internal fun seenSize(box: PDRectangle, rotation: Int): Pair<Float, Float> =
         WatermarkGeometry.seenSize(box.width, box.height, rotation)
 
+    /** [perSheet] pages a sheet in the automatic grid. */
     suspend fun nup(
         context: Context,
         inputUri: Uri,
@@ -123,8 +172,19 @@ object PdfNupTools {
         outputFile: File,
         onProgress: (current: Int, total: Int, label: String) -> Unit = { _, _, _ -> },
         password: String = ""
+    ): PdfToolResult = nup(context, inputUri, NupGrid.automatic(perSheet), outputFile, onProgress, password)
+
+    suspend fun nup(
+        context: Context,
+        inputUri: Uri,
+        grid: NupGrid,
+        outputFile: File,
+        onProgress: (current: Int, total: Int, label: String) -> Unit = { _, _, _ -> },
+        password: String = ""
     ): PdfToolResult = withContext(BackgroundWork.tools) {
+        val perSheet = grid.perSheet
         require(perSheet in 1..CUSTOM_MAX_PER_SHEET) { "perSheet must be 1 to $CUSTOM_MAX_PER_SHEET" }
+        require(!grid.isExplicit || grid.columns!! * grid.rows!! == perSheet) { "perSheet must be columns x rows" }
         val temp = PdfToolsEngine.copyUriToTemp(context, inputUri, "nup_in_${UUID.randomUUID()}.pdf")
         try {
             PdfToolsEngine.openPdf(temp, password).use { source ->
@@ -145,11 +205,11 @@ object PdfNupTools {
                 // other on a portrait one.
                 val first = source.getPage(0)
                 val (firstW, firstH) = seenSize(first.cropBox, first.rotation)
-                val (sheetW, sheetH) = sheetSize(perSheet, firstW, firstH)
+                val (sheetW, sheetH) = sheetSize(grid, firstW, firstH)
                 val sheets = sheetCount(total, perSheet)
                 PDDocument(MemoryUsageSetting.setupTempFileOnly()).use { out ->
                     val layer = LayerUtility(out)
-                    val grid = cells(perSheet, sheetW, sheetH)
+                    val slots = cells(grid, sheetW, sheetH)
                     for (sheet in 0 until sheets) {
                         if (!coroutineContext.isActive) throw InterruptedException("N-up cancelled")
                         val page = PDPage(PDRectangle(sheetW, sheetH))
@@ -168,7 +228,7 @@ object PdfNupTools {
                                 // The form's own box, so whatever origin LayerUtility kept is mapped, not assumed.
                                 val seen = seenMatrix(form.bBox, sourcePage.rotation)
                                 val (seenW, seenH) = seenSize(form.bBox, sourcePage.rotation)
-                                val cell = grid[slot]
+                                val cell = slots[slot]
                                 val scale = fitScale(cell, seenW, seenH)
                                 val tx = cell.x + (cell.width - seenW * scale) / 2
                                 val ty = cell.y + (cell.height - seenH * scale) / 2

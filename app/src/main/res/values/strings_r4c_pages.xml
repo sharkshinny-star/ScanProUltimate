@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="prr_all_pages">All pages</string>
+    <string name="prr_choose">Choose pages…</string>
+    <string name="prr_done">Done</string>
+    <string name="prr_choose_some">Choose at least one page.</string>
+    <string name="edit_section_pages">Pages</string>
+    <string name="edit_recolour_text_notice">Text in these pages will no longer be selectable.</string>
+    <string name="edit_flatten_nothing_chosen">The chosen pages have nothing to flatten.</string>
+    <string name="cvt_pages_choose">Choose the pages to export.</string>
+    <string name="cvt_pdf2img_per_page">About %1$s per page at %2$d dpi as %3$s.</string>
+    <string name="pages_nup_by_count">Number of pages</string>
+    <string name="pages_nup_by_grid">Rows × columns</string>
+    <string name="pages_nup_columns">Across</string>
+    <string name="pages_nup_rows">Down</string>
+    <string name="pages_nup_grid_summary">%1$d across by %2$d down: %3$d pages on each sheet.</string>
+    <string name="pages_nup_grid_error">Use 1 to %1$d across and down, and at most %2$d pages on a sheet.</string>
+    <plurals name="prr_chosen">
+        <item quantity="one">%1$d of %2$d page: %3$s</item>
+        <item quantity="other">%1$d of %2$d pages: %3$s</item>
+    </plurals>
+</resources>
