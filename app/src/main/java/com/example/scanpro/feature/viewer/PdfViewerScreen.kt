@@ -1112,9 +1112,10 @@ fun PdfViewerScreen(
                         modifier = Modifier.align(Alignment.TopEnd).fillMaxHeight().padding(top = topInset + 72.dp, bottom = 130.dp)
                     )
                 }
-                // "Page 3 of 18" for a moment after the page changes with the controls away.
+                // "Page 3 of 18" for a moment after the page changes with the controls away, but never beside the
+                // fast-scroll badge, which already shows the page (owner, 2026-12-18: the number appeared twice).
                 AnimatedVisibility(
-                    visible = pageFlash && !dragging && !controlsShown,
+                    visible = pageFlash && !dragging && !controlsShown && !handleVisible,
                     enter = fadeIn(),
                     exit = fadeOut(),
                     modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 24.dp)
