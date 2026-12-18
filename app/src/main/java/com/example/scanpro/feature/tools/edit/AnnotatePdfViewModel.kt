@@ -46,6 +46,38 @@ internal val ANNOTATE_WIDTHS = listOf(1f, 2.5f, 5f)
 /** Text sizes offered for a text box, in points: small, medium, large. */
 internal val ANNOTATE_FONT_SIZES = listOf(10f, 14f, 20f)
 
+/** One tool's remembered colour, line width and text size. */
+internal data class ToolStyle(val colour: Int, val width: Float, val fontSize: Float)
+
+/**
+ * E11: each tool's last colour, width and text size, kept in local preferences. Defaults: Pen blue, Highlight yellow
+ * (and Underline, Strike through), Box, Circle, Line and Arrow red, Note red, Free text black.
+ */
+internal object AnnotateToolPrefs {
+    const val PREFS = "annotate_tool_styles"
+
+    fun defaultColour(tool: AnnotateTool): Int = when (tool) {
+        AnnotateTool.PEN -> ANNOTATE_COLOURS[2]
+        AnnotateTool.RECTANGLE, AnnotateTool.ELLIPSE, AnnotateTool.LINE, AnnotateTool.ARROW, AnnotateTool.NOTE -> ANNOTATE_COLOURS[4]
+        AnnotateTool.TEXTBOX -> ANNOTATE_COLOURS[5]
+        else -> ANNOTATE_COLOURS[0]
+    }
+
+    fun read(context: Context, tool: AnnotateTool): ToolStyle {
+        val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        return ToolStyle(
+            p.getInt("${tool.name}_colour", defaultColour(tool)),
+            p.getFloat("${tool.name}_width", ANNOTATE_WIDTHS[1]),
+            p.getFloat("${tool.name}_font", ANNOTATE_FONT_SIZES[1])
+        )
+    }
+
+    fun write(context: Context, tool: AnnotateTool, style: ToolStyle) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putInt("${tool.name}_colour", style.colour).putFloat("${tool.name}_width", style.width).putFloat("${tool.name}_font", style.fontSize).apply()
+    }
+}
+
 /** What the Annotate PDF editor shows. [uri] null means the editor is closed. */
 data class AnnotateUiState(
     val uri: Uri? = null,
@@ -261,16 +293,24 @@ class AnnotatePdfViewModel @Inject constructor(
         // "Try again" after a save that failed reopens the same file: the work is still here, so keep it.
         val current = _state.value
         if (current.uri == uri && !current.failed) return
-        _state.value = AnnotateUiState(uri = uri)
+        _state.value = styled(AnnotateUiState(uri = uri))
         load(uri)
     }
+
+    /** [st] with the remembered colour, width and text size of its tool. */
+    private fun styled(st: AnnotateUiState): AnnotateUiState {
+        val style = AnnotateToolPrefs.read(context, st.tool)
+        return st.copy(colour = style.colour, width = style.width, fontSize = style.fontSize)
+    }
+
+    private fun remember(st: AnnotateUiState) = AnnotateToolPrefs.write(context, st.tool, ToolStyle(st.colour, st.width, st.fontSize))
 
     /**
      * Opens the editor on [uri] with [snapshot]'s annotations and Undo steps: Edit PDF stepping back into Mark up
      * (P2-1 step 3), so the next Undo takes back the last annotation drawn there.
      */
     internal fun openWith(uri: Uri, snapshot: MarkUpSnapshot) {
-        _state.value = AnnotateUiState(uri = uri, annotations = snapshot.annotations, undo = snapshot.undo.takeLast(MAX_UNDO))
+        _state.value = styled(AnnotateUiState(uri = uri, annotations = snapshot.annotations, undo = snapshot.undo.takeLast(MAX_UNDO)))
         load(uri)
     }
 
@@ -379,15 +419,14 @@ class AnnotatePdfViewModel @Inject constructor(
     }
 
     fun setTool(tool: AnnotateTool) = _state.update {
-        // A text box's text is black by default: the first swatch, yellow, cannot be read on white.
-        val colour = if (tool == AnnotateTool.TEXTBOX && it.colour == ANNOTATE_COLOURS[0]) ANNOTATE_COLOURS.last() else it.colour
-        it.copy(tool = tool, colour = colour, selected = -1, selectedExisting = -1)
+        val style = AnnotateToolPrefs.read(context, tool)
+        it.copy(tool = tool, colour = style.colour, width = style.width, fontSize = style.fontSize, selected = -1, selectedExisting = -1)
     }
 
     /** Chooses the line width for the next stroke or shape and, with one selected, gives it that width too. */
     fun setWidth(width: Float) {
         modifySelected { if (it.kind != Kind.HIGHLIGHT && it.kind != Kind.UNDERLINE && it.kind != Kind.STRIKEOUT && it.kind != Kind.NOTE && it.kind != Kind.TEXTBOX) it.copy(width = width) else it }
-        _state.update { it.copy(width = width) }
+        _state.update { it.copy(width = width).also(::remember) }
     }
 
     /** Only the stylus draws when [on]; a finger then pans, zooms and selects. */
@@ -395,14 +434,14 @@ class AnnotatePdfViewModel @Inject constructor(
 
     /** Chooses the text size for the next text box and, with a text box selected, gives it that size too. */
     fun setFontSize(size: Float) {
-        _state.update { it.copy(fontSize = size) }
+        _state.update { it.copy(fontSize = size).also(::remember) }
         modifySelected { if (it.kind == Kind.TEXTBOX) it.copy(fontSize = size) else it }
     }
 
     /** Chooses the colour for what is drawn next and, with an annotation selected, gives it that colour too. */
     fun setColour(colour: Int) {
         modifySelected { if (it.colour != colour) it.copy(colour = colour) else it }
-        _state.update { it.copy(colour = colour) }
+        _state.update { it.copy(colour = colour).also(::remember) }
     }
 
     fun add(annotation: PageAnnotation) {
@@ -442,6 +481,20 @@ class AnnotatePdfViewModel @Inject constructor(
             found.listIndex >= 0 -> found.listIndex
             else -> EXISTING
         }
+    }
+
+    /**
+     * E25: selects the file's own annotation at [existingIndex] (a position in [AnnotateUiState.existing]) and shows its
+     * page. One already changed here is selected as the changed copy; a deleted or locked one is left alone.
+     */
+    fun selectExisting(existingIndex: Int) {
+        val st = _state.value
+        val old = st.existing.getOrNull(existingIndex)?.takeIf { it.editable } ?: return
+        val a = old.annotation
+        val copy = st.annotations.indexOfFirst { it.page == a.page && it.source == a.source && a.source >= 0 }
+        if (copy >= 0 && st.annotations[copy].removed) return
+        setPage(a.page)
+        _state.update { it.copy(selected = copy, selectedExisting = if (copy >= 0) -1 else existingIndex) }
     }
 
     /**

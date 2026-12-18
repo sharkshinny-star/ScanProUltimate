@@ -16,4 +16,12 @@
     <string name="ep2_annot_text_small">ಸಣ್ಣ ಪಠ್ಯ</string>
     <string name="ep2_annot_text_medium">ಮಧ್ಯಮ ಪಠ್ಯ</string>
     <string name="ep2_annot_text_large">ದೊಡ್ಡ ಪಠ್ಯ</string>
+    <plurals name="annotate_existing_chip">
+        <item quantity="one">%d ಇರುವ ಟಿಪ್ಪಣಿ</item>
+        <item quantity="other">%d ಇರುವ ಟಿಪ್ಪಣಿಗಳು</item>
+    </plurals>
+    <string name="annotate_existing_explain">ಈ PDFನಲ್ಲಿ ಈಗಾಗಲೇ ಇರುವ ಗುರುತುಗಳನ್ನು ಸರಿಸಬಹುದು, ಬದಲಿಸಬಹುದು ಅಥವಾ ಅಳಿಸಬಹುದು. ಪುಟದಲ್ಲಿ ಆಯ್ಕೆ ಮಾಡಲು ಒಂದನ್ನು ಟ್ಯಾಪ್ ಮಾಡಿ.</string>
+    <string name="annotate_existing_page">ಪುಟ %d</string>
+    <string name="annotate_tip_gestures">ಸಲಹೆಗಳು: ಆಯ್ಕೆ ಮಾಡಿ ಒತ್ತಿ, ನಂತರ ಗುರುತನ್ನು ಎಳೆದು ಸರಿಸಿ. ಜೂಮ್‌ಗೆ ಪಿಂಚ್ ಮಾಡಿ, ಪುಟ ತಿರುಗಿಸಲು ಸ್ವೈಪ್ ಮಾಡಿ. ಮೇಲಿನ ಪೆನ್ ಬಟನ್ ಸ್ಟೈಲಸ್‌ನಿಂದ ಮಾತ್ರ ಬರೆಯಲು ಬಿಡುತ್ತದೆ.</string>
+    <string name="annotate_tip_got_it">ಸರಿ</string>
 </resources>

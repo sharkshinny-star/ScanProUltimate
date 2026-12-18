@@ -402,10 +402,6 @@
         <item quantity="one">%d टिप्पणी जोड़ी गई</item>
         <item quantity="other">%d टिप्पणियाँ जोड़ी गईं</item>
     </plurals>
-    <plurals name="annotate_existing">
-        <item quantity="one">इस PDF में पहले से %d टिप्पणी है। वह रखी जाएगी।</item>
-        <item quantity="other">इस PDF में पहले से %d टिप्पणियाँ हैं। वे रखी जाएँगी।</item>
-    </plurals>
 
     <!-- N9 Straighten pages -->
     <string name="tools_card_straighten">पेज सीधे करें</string>

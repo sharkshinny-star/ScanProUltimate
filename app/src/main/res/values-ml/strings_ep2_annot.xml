@@ -16,4 +16,12 @@
     <string name="ep2_annot_text_small">ചെറിയ ടെക്സ്റ്റ്</string>
     <string name="ep2_annot_text_medium">ഇടത്തരം ടെക്സ്റ്റ്</string>
     <string name="ep2_annot_text_large">വലിയ ടെക്സ്റ്റ്</string>
+    <plurals name="annotate_existing_chip">
+        <item quantity="one">%d നിലവിലുള്ള അടിക്കുറിപ്പ്</item>
+        <item quantity="other">%d നിലവിലുള്ള അടിക്കുറിപ്പുകൾ</item>
+    </plurals>
+    <string name="annotate_existing_explain">ഈ PDF-ൽ ഇതിനകം ഉള്ള അടയാളങ്ങൾ നീക്കാനും മാറ്റാനും ഇല്ലാതാക്കാനും കഴിയും. പേജിൽ തിരഞ്ഞെടുക്കാൻ ഒന്നിൽ തൊടുക.</string>
+    <string name="annotate_existing_page">പേജ് %d</string>
+    <string name="annotate_tip_gestures">സൂചനകൾ: തിരഞ്ഞെടുക്കുക അമർത്തി അടയാളം വലിച്ച് നീക്കുക. സൂം ചെയ്യാൻ പിഞ്ച് ചെയ്യുക, പേജ് മറിക്കാൻ സ്വൈപ്പ് ചെയ്യുക. മുകളിലെ പേന ബട്ടൺ സ്റ്റൈലസ് കൊണ്ടു മാത്രം വരയ്ക്കാൻ അനുവദിക്കുന്നു.</string>
+    <string name="annotate_tip_got_it">ശരി</string>
 </resources>

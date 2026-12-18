@@ -16,4 +16,12 @@
     <string name="ep2_annot_text_small">Small text</string>
     <string name="ep2_annot_text_medium">Medium text</string>
     <string name="ep2_annot_text_large">Large text</string>
+    <plurals name="annotate_existing_chip">
+        <item quantity="one">%d existing annotation</item>
+        <item quantity="other">%d existing annotations</item>
+    </plurals>
+    <string name="annotate_existing_explain">Marks already in this PDF can be moved, changed or deleted. Tap one to select it on the page.</string>
+    <string name="annotate_existing_page">Page %d</string>
+    <string name="annotate_tip_gestures">Tips: choose Select, then drag a mark to move it. Pinch to zoom and swipe to turn pages. The pen button at the top makes only a stylus draw.</string>
+    <string name="annotate_tip_got_it">Got it</string>
 </resources>

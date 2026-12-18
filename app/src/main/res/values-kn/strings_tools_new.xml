@@ -402,10 +402,6 @@
         <item quantity="one">%d ಟಿಪ್ಪಣಿ ಸೇರಿಸಲಾಗಿದೆ</item>
         <item quantity="other">%d ಟಿಪ್ಪಣಿಗಳನ್ನು ಸೇರಿಸಲಾಗಿದೆ</item>
     </plurals>
-    <plurals name="annotate_existing">
-        <item quantity="one">ಈ PDF ನಲ್ಲಿ ಈಗಾಗಲೇ %d ಟಿಪ್ಪಣಿ ಇದೆ. ಅದನ್ನು ಉಳಿಸಲಾಗುತ್ತದೆ.</item>
-        <item quantity="other">ಈ PDF ನಲ್ಲಿ ಈಗಾಗಲೇ %d ಟಿಪ್ಪಣಿಗಳಿವೆ. ಅವುಗಳನ್ನು ಉಳಿಸಲಾಗುತ್ತದೆ.</item>
-    </plurals>
 
     <!-- N9 Straighten pages -->
     <string name="tools_card_straighten">ಪುಟಗಳನ್ನು ನೇರಗೊಳಿಸಿ</string>

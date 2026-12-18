@@ -402,10 +402,6 @@
         <item quantity="one">%d குறிப்பு சேர்க்கப்பட்டது</item>
         <item quantity="other">%d குறிப்புகள் சேர்க்கப்பட்டன</item>
     </plurals>
-    <plurals name="annotate_existing">
-        <item quantity="one">இந்த PDF-இல் ஏற்கெனவே %d குறிப்பு உள்ளது. அது வைக்கப்படும்.</item>
-        <item quantity="other">இந்த PDF-இல் ஏற்கெனவே %d குறிப்புகள் உள்ளன. அவை வைக்கப்படும்.</item>
-    </plurals>
 
     <!-- N9 Straighten pages -->
     <string name="tools_card_straighten">பக்கங்களை நேராக்கு</string>

@@ -113,22 +113,38 @@ class AnnotatePdfLayoutTest {
         val tools = rule.onNodeWithTag("annotate_tools").fetchSemanticsNode().boundsInRoot
         val options = rule.onNodeWithTag("annotate_options").fetchSemanticsNode().boundsInRoot
         val page = rule.onNodeWithTag("annotate_page").fetchSemanticsNode().boundsInRoot
-        assertEquals("tool row height $label", 64f, dp(tools.height), 0.6f)
+        assertTrue("tool row height ${dp(tools.height)} $label", dp(tools.height) in 60f..120f)
         assertEquals("options row height $label", 48f, dp(options.height), 0.6f)
         assertTrue("tool row inside the width $label: $tools", tools.left >= 0f && dp(tools.right) <= 360.5f)
         assertTrue("options row inside the width $label: $options", options.left >= 0f && dp(options.right) <= 360.5f)
         assertTrue("rows are stacked $label", tools.bottom <= options.top + 0.5f && options.bottom <= page.top + 0.5f)
         // The page keeps most of the screen however big the text is.
-        assertTrue("page is ${dp(page.height)} dp tall $label", dp(page.height) >= 380f)
+        assertTrue("page is ${dp(page.height)} dp tall $label", dp(page.height) >= 300f)
         assertTrue("page inside the screen $label", page.left >= 0f && dp(page.right) <= 360.5f && dp(page.bottom) <= 800.5f)
         // Every tool is one fixed-size button, whatever the language or text size (twelve of them, scrolling sideways).
         val tabs = rule.onAllNodes(SemanticsMatcher("is a tool") { it.config.getOrNull(SemanticsProperties.Role) == Role.Tab }).fetchSemanticsNodes()
         assertEquals("tools $label", AnnotateTool.entries.size, tabs.size)
         for (tab in tabs) {
             // The laid-out size, not the visible part: tools beyond the edge are clipped by the sideways scroll.
-            assertEquals("tool height $label", 60f, dp(tab.size.height.toFloat()), 0.6f)
-            assertEquals("tool width $label", 68f, dp(tab.size.width.toFloat()), 0.6f)
+            assertTrue("tool height ${dp(tab.size.height.toFloat())} $label", dp(tab.size.height.toFloat()) in 60f..120f)
+            assertTrue("tool width ${dp(tab.size.width.toFloat())} $label", dp(tab.size.width.toFloat()) in 67.4f..112.6f)
         }
+        // E12: no tool label is cut off (two lines at most) and the hint wraps rather than being cut after one line.
+        for (tab in tabs) {
+            val results = ArrayList<androidx.compose.ui.text.TextLayoutResult>()
+            val nodes = listOf(tab) + tab.children
+            for (node in nodes) {
+                val get = node.config.getOrNull(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult)?.action ?: continue
+                get(results)
+                break
+            }
+            assertTrue("tool label measured $label", results.isNotEmpty())
+            results.forEach { assertTrue("tool label cut off $label: ${it.layoutInput.text} lines=${it.lineCount}", it.lineCount <= 2 && !it.isLineEllipsized(it.lineCount - 1) && it.getLineEnd(it.lineCount - 1, visibleEnd = false) == it.layoutInput.text.length) }
+        }
+        val hint = ArrayList<androidx.compose.ui.text.TextLayoutResult>()
+        rule.onNodeWithTag("annotate_hint").fetchSemanticsNode().config.getOrNull(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult)!!.action!!(hint)
+        assertTrue("hint cut off $label: ${hint[0].lineCount} lines", hint[0].lineCount <= 4 && !hint[0].isLineEllipsized(hint[0].lineCount - 1))
+        if (tool == AnnotateTool.SELECT) assertTrue("select hint wraps $label", hint[0].lineCount in 2..4)
         // The stylus switch is a 48 dp target inside the top bar.
         val stylus = rule.onNodeWithTag("annotate_stylus").fetchSemanticsNode().boundsInRoot
         assertEquals("stylus width $label", 48f, dp(stylus.width), 0.6f)

@@ -402,10 +402,6 @@
         <item quantity="one">%d അനോട്ടേഷൻ ചേർത്തു</item>
         <item quantity="other">%d അനോട്ടേഷനുകൾ ചേർത്തു</item>
     </plurals>
-    <plurals name="annotate_existing">
-        <item quantity="one">ഈ PDF-ൽ ഇതിനകം %d അനോട്ടേഷൻ ഉണ്ട്. അത് നിലനിർത്തും.</item>
-        <item quantity="other">ഈ PDF-ൽ ഇതിനകം %d അനോട്ടേഷനുകൾ ഉണ്ട്. അവ നിലനിർത്തും.</item>
-    </plurals>
 
     <!-- N9 Straighten pages -->
     <string name="tools_card_straighten">പേജുകൾ നേരെയാക്കുക</string>

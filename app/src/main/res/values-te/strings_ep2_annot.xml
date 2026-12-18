@@ -16,4 +16,12 @@
     <string name="ep2_annot_text_small">చిన్న టెక్స్ట్</string>
     <string name="ep2_annot_text_medium">మధ్యస్థ టెక్స్ట్</string>
     <string name="ep2_annot_text_large">పెద్ద టెక్స్ట్</string>
+    <plurals name="annotate_existing_chip">
+        <item quantity="one">%d ఉన్న ఉల్లేఖనం</item>
+        <item quantity="other">%d ఉన్న ఉల్లేఖనాలు</item>
+    </plurals>
+    <string name="annotate_existing_explain">ఈ PDFలో ఇప్పటికే ఉన్న గుర్తులను కదిలించవచ్చు, మార్చవచ్చు లేదా తొలగించవచ్చు. పేజీలో ఎంచుకోవడానికి ఒకదాన్ని తాకండి.</string>
+    <string name="annotate_existing_page">పేజీ %d</string>
+    <string name="annotate_tip_gestures">చిట్కాలు: ఎంచుకోండి నొక్కి, గుర్తును లాగి కదిలించండి. జూమ్ కోసం పించ్ చేయండి, పేజీలు తిప్పడానికి స్వైప్ చేయండి. పైన ఉన్న పెన్ బటన్ స్టైలస్‌తో మాత్రమే గీయనిస్తుంది.</string>
+    <string name="annotate_tip_got_it">సరే</string>
 </resources>

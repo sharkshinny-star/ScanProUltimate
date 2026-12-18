@@ -13,6 +13,14 @@ import androidx.compose.foundation.gestures.calculateCentroid
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.ui.text.style.TextAlign
+import com.example.scanpro.data.FirstRunHints
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -302,6 +310,9 @@ internal fun AnnotatePdfEditor(
     val bitmap = rendered?.takeIf { it.first == page }?.second
 
     var askDiscard by rememberSaveable { mutableStateOf(false) }
+    var showExisting by rememberSaveable { mutableStateOf(false) }
+    // E12: the gesture tip shows once (armed by the welcome, shown again by Settings > Show introductions again).
+    var tipDue by remember { mutableStateOf(FirstRunHints.isDue(context, ANNOTATE_TIP_KEY)) }
     // A new note's place, or a new text box's area, while its text is typed; or whether the selected one's text is.
     var noteAt by rememberSaveable { mutableStateOf<List<Float>?>(null) }
     var boxAt by rememberSaveable { mutableStateOf<List<Float>?>(null) }
@@ -377,6 +388,7 @@ internal fun AnnotatePdfEditor(
             ) { padding ->
                 Column(Modifier.fillMaxSize().padding(padding)) {
                     host?.bar?.invoke(EditorUndo(state.undo.isNotEmpty(), state.redo.isNotEmpty(), viewModel::undo, viewModel::redo))
+                    if (tipDue) GestureTip(onDismiss = { FirstRunHints.markSeen(context, ANNOTATE_TIP_KEY); tipDue = false })
                     ToolRow(state.tool, viewModel::setTool)
                     OptionsRow(
                         state = state,
@@ -403,18 +415,20 @@ internal fun AnnotatePdfEditor(
                         ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
+                        maxLines = 4,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).testTag("annotate_hint")
                     )
                     if (state.existing.isNotEmpty()) {
-                        Text(
-                            pluralStringResource(R.plurals.annotate_existing, state.existing.size, state.existing.size),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+                        AssistChip(
+                            onClick = { showExisting = true },
+                            label = {
+                                Text(
+                                    pluralStringResource(R.plurals.annotate_existing_chip, state.existing.size, state.existing.size),
+                                    maxLines = 2, overflow = TextOverflow.Ellipsis
+                                )
+                            },
+                            modifier = Modifier.padding(horizontal = 12.dp).testTag("annotate_existing_chip")
                         )
                     }
                     Box(
@@ -501,7 +515,12 @@ internal fun AnnotatePdfEditor(
                 dismissButton = { TextButton(onClick = closeText) { Text(stringResource(R.string.common_cancel)) } }
             )
         }
-        if (askDiscard) {
+        if (showExisting) ExistingSheet(
+        state = state,
+        onPick = { viewModel.selectExisting(it); showExisting = false },
+        onDismiss = { showExisting = false }
+    )
+    if (askDiscard) {
             UnsavedChangesSheet(
                 title = stringResource(R.string.annotate_discard_title),
                 body = stringResource(R.string.annotate_discard_body),
@@ -564,11 +583,14 @@ private val FONT_LABELS = listOf(R.string.ep2_annot_text_small, R.string.ep2_ann
 /** The kinds whose line width the user may choose; a text box has a text size instead. */
 private fun hasWidth(kind: Kind) = kind == Kind.INK || kind == Kind.RECTANGLE || kind == Kind.ELLIPSE || kind == Kind.LINE || kind == Kind.ARROW
 
-/** The tools, one fixed-size button each, scrolling sideways on a narrow screen. */
+/**
+ * The tools, one button each, scrolling sideways on a narrow screen. A label may take two lines and its tile grows in
+ * width (68 to 112 dp) to fit, so nothing is cut off at 360 dp, at large text or in Tamil (E12).
+ */
 @Composable
 private fun ToolRow(chosen: AnnotateTool, onChoose: (AnnotateTool) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().requiredHeight(64.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp).testTag("annotate_tools"),
+        Modifier.fillMaxWidth().wrapContentHeight().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 2.dp).testTag("annotate_tools"),
         verticalAlignment = Alignment.CenterVertically
     ) {
         AnnotateTool.entries.forEach { tool ->
@@ -576,19 +598,88 @@ private fun ToolRow(chosen: AnnotateTool, onChoose: (AnnotateTool) -> Unit) {
             val label = stringResource(toolLabel(tool))
             Column(
                 Modifier
-                    .requiredSize(width = 68.dp, height = 60.dp)
+                    .widthIn(min = 68.dp, max = 112.dp)
+                    .heightIn(min = 60.dp)
                     .clip(RoundedCornerShape(12.dp))
                     .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
                     .clickable(role = Role.Tab) { onChoose(tool) }
-                    .semantics { this.selected = selected; contentDescription = label },
+                    .padding(horizontal = 6.dp, vertical = 4.dp)
+                    .semantics { this.selected = selected; contentDescription = label }
+                    .testTag("annotate_tool_${tool.name}"),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
                 Icon(toolIcon(tool), contentDescription = null, modifier = Modifier.size(22.dp))
-                Text(label, style = MaterialTheme.typography.labelSmall, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(label, style = MaterialTheme.typography.labelSmall, fontSize = 11.sp, maxLines = 2, textAlign = TextAlign.Center, softWrap = true)
             }
         }
     }
+}
+
+internal const val ANNOTATE_TIP_KEY = "annotate_gestures"
+
+/** A one-time card with the gestures: select and drag, pinch, swipe, the stylus button. */
+@Composable
+private fun GestureTip(onDismiss: () -> Unit) {
+    Surface(
+        color = MaterialTheme.colorScheme.tertiaryContainer,
+        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp).testTag("annotate_gesture_tip")
+    ) {
+        Row(Modifier.padding(start = 12.dp, top = 4.dp, bottom = 4.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.annotate_tip_gestures), style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.annotate_tip_got_it)) }
+        }
+    }
+}
+
+/** E25: the file's own annotations (type, colour, a text snippet, page); tapping one selects it on its page. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ExistingSheet(state: AnnotateUiState, onPick: (Int) -> Unit, onDismiss: () -> Unit) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Text(
+            stringResource(R.string.annotate_existing_explain),
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+        )
+        LazyColumn(Modifier.testTag("annotate_existing_list")) {
+            itemsIndexed(state.existing) { index, item ->
+                val a = item.annotation
+                val type = stringResource(kindLabel(a.kind))
+                val page = stringResource(R.string.annotate_existing_page, a.page + 1)
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 56.dp)
+                        .clickable(enabled = item.editable) { onPick(index) }
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                        .testTag("annotate_existing_$index"),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(Modifier.size(20.dp).clip(CircleShape).background(Color(a.colour)))
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(type, style = MaterialTheme.typography.bodyLarge)
+                        if (a.text.isNotBlank()) Text(a.text.trim().take(80), style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Text(page, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+    }
+}
+
+private fun kindLabel(kind: Kind): Int = when (kind) {
+    Kind.HIGHLIGHT -> R.string.annotate_tool_highlight
+    Kind.UNDERLINE -> R.string.annotate_tool_underline
+    Kind.STRIKEOUT -> R.string.annotate_tool_strikeout
+    Kind.INK -> R.string.annotate_tool_pen
+    Kind.RECTANGLE -> R.string.annotate_tool_rectangle
+    Kind.ELLIPSE -> R.string.ep2_annot_tool_ellipse
+    Kind.LINE -> R.string.ep2_annot_tool_line
+    Kind.ARROW -> R.string.annotate_tool_arrow
+    Kind.TEXTBOX -> R.string.ep2_annot_tool_textbox
+    Kind.NOTE -> R.string.annotate_tool_note
 }
 
 /**

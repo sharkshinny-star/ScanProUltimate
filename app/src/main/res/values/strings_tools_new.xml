@@ -415,10 +415,6 @@
         <item quantity="one">Added %d annotation</item>
         <item quantity="other">Added %d annotations</item>
     </plurals>
-    <plurals name="annotate_existing">
-        <item quantity="one">This PDF already has %d annotation. It is kept.</item>
-        <item quantity="other">This PDF already has %d annotations. They are kept.</item>
-    </plurals>
 
     <!-- N9 Straighten pages -->
     <string name="tools_card_straighten">Straighten pages</string>

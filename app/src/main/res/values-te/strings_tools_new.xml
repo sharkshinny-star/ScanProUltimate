@@ -402,10 +402,6 @@
         <item quantity="one">%d వ్యాఖ్య జోడించబడింది</item>
         <item quantity="other">%d వ్యాఖ్యలు జోడించబడ్డాయి</item>
     </plurals>
-    <plurals name="annotate_existing">
-        <item quantity="one">ఈ PDF లో ఇప్పటికే %d వ్యాఖ్య ఉంది. అది ఉంచబడుతుంది.</item>
-        <item quantity="other">ఈ PDF లో ఇప్పటికే %d వ్యాఖ్యలు ఉన్నాయి. అవి ఉంచబడతాయి.</item>
-    </plurals>
 
     <!-- N9 Straighten pages -->
     <string name="tools_card_straighten">పేజీలను నిటారుగా చేయండి</string>
