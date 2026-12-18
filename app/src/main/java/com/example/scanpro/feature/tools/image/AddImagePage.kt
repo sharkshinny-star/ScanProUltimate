@@ -142,10 +142,21 @@ internal fun AddImagePage(
     AddImagePageContent(uri, facts, onDismiss, onConfirm, host, pageIndex)
 }
 
-/** [loadPdfFacts] for page [page] (0-based, held to the pages there are): its picture and size are the facts' "first page". */
-private suspend fun loadPdfFactsFor(context: Context, uri: Uri, page: Int): PdfFacts {
+/**
+ * [loadPdfFacts] for page [page] (0-based, held to the pages there are): its picture and size are the facts' "first
+ * page". When the PDF cannot be opened for the preview the facts say so ([PdfFacts.pageCount] null) rather than fall back
+ * to page 1's picture and size: placing on page N with page 1's shape in the preview put the mark in the wrong place when
+ * the pages differ (m11), so the page shows no picture and the action stays off, with the "cannot be read" message.
+ * [open] stands in for the renderer in a test.
+ */
+internal suspend fun loadPdfFactsFor(
+    context: Context,
+    uri: Uri,
+    page: Int,
+    open: suspend (Context, Uri) -> PdfPreviewSession? = { c, u -> runCatching { PdfPreviewSession.open(c, u) }.getOrNull() }
+): PdfFacts {
     if (page <= 0) return loadPdfFacts(context, uri)
-    val session = runCatching { PdfPreviewSession.open(context, uri) }.getOrNull() ?: return loadPdfFacts(context, uri)
+    val session = open(context, uri) ?: return PdfFacts(null, 0L, null, 0, 0)
     return session.use {
         val shown = page.coerceIn(0, maxOf(0, it.pageCount - 1))
         val (w, h) = it.pageSizePoints(shown) ?: (595 to 842)
