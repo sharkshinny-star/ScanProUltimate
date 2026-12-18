@@ -140,7 +140,7 @@ internal fun SignTextDialog(
                             val clean = text.replace('\n', ' ').trim()
                             val library = signatureLibraryFor(context)
                             scope.launch(Dispatchers.IO) {
-                                val bitmap = SignPdfViewModel.textStampBitmap(clean, colour.toArgb(), face)
+                                val bitmap = SignStamps.textStampBitmap(clean, colour.toArgb(), face)
                                 try { library.save(bitmap, typed = true) } finally { bitmap.recycle() }
                             }
                         }
