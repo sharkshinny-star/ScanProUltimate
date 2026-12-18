@@ -2,6 +2,7 @@ package com.example.scanpro.imaging
 
 import com.example.scanpro.model.PageAdjustments
 import com.example.scanpro.model.PageFilter
+import com.example.scanpro.model.PenInk
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
@@ -71,11 +72,13 @@ internal object MatFilters {
 
     /** True when applying this look would change any pixel. */
     fun changesPixels(filter: PageFilter, adjustments: PageAdjustments): Boolean =
-        adjustments.removeFingers || adjustments.removeShadows || filter != PageFilter.ORIGINAL || !adjustments.isTonallyNeutral()
+        adjustments.removeFingers || adjustments.removeShadows || adjustments.penInk != PenInk.NONE || filter != PageFilter.ORIGINAL || !adjustments.isTonallyNeutral()
 
-    /** Finger and shadow removal, when switched on. */
+    /** Pen-ink, finger and shadow removal, when switched on. */
     fun cleanUp(rgb: Mat, adjustments: PageAdjustments): Mat {
         var page = rgb
+        // W8-B: first, on the page's own colours, before fingers (red ink can look like skin) and shadows are touched.
+        if (adjustments.penInk != PenInk.NONE) page = page.then { InkRemoval.remove(it, adjustments.penInk) }
         if (adjustments.removeFingers) page = page.then { removeFingers(it) }
         if (adjustments.removeShadows) page = page.then { removeShadows(it, inPlace = true) }
         return page

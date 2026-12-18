@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Pen-ink remover in the page adjustments (W8-B). -->
+    <string name="r5_ink_title">പേന മഷി നീക്കുക</string>
+    <string name="r5_ink_hint">അച്ചടിച്ച പേജുകളിൽ നിന്ന് നീലയോ ചുവപ്പോ പേന അടയാളങ്ങൾ നീക്കുന്നു. കറുപ്പും ചാരനിറവുമുള്ള അച്ചടി അതേപടി നിൽക്കും. എല്ലാ പേജുകളും വൃത്തിയാക്കുമ്പോൾ ഇതും ബാധകമാണ്.</string>
+    <string name="r5_ink_blue">നീല</string>
+    <string name="r5_ink_red">ചുവപ്പ്</string>
+    <string name="r5_ink_both">രണ്ടും</string>
+</resources>

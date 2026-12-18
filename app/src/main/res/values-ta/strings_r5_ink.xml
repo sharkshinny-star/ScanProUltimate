@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Pen-ink remover in the page adjustments (W8-B). -->
+    <string name="r5_ink_title">பேனா மையை நீக்கு</string>
+    <string name="r5_ink_hint">அச்சிட்ட பக்கங்களிலிருந்து நீலம் அல்லது சிவப்பு பேனா கீறல்களை நீக்கும். கருப்பு மற்றும் சாம்பல் அச்சு அப்படியே இருக்கும். அனைத்துப் பக்கங்களையும் சுத்தம் செய்யும்போது இதுவும் சேரும்.</string>
+    <string name="r5_ink_blue">நீலம்</string>
+    <string name="r5_ink_red">சிவப்பு</string>
+    <string name="r5_ink_both">இரண்டும்</string>
+</resources>

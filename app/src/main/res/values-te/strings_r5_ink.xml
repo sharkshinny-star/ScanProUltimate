@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Pen-ink remover in the page adjustments (W8-B). -->
+    <string name="r5_ink_title">పెన్ ఇంక్ తీసేయండి</string>
+    <string name="r5_ink_hint">ముద్రించిన పేజీల నుండి నీలం లేదా ఎరుపు పెన్ గుర్తులను తీసేస్తుంది. నలుపు, బూడిద రంగు ముద్రణ అలాగే ఉంటుంది. అన్ని పేజీలను శుభ్రం చేసినప్పుడు ఇది కూడా వర్తిస్తుంది.</string>
+    <string name="r5_ink_blue">నీలం</string>
+    <string name="r5_ink_red">ఎరుపు</string>
+    <string name="r5_ink_both">రెండూ</string>
+</resources>

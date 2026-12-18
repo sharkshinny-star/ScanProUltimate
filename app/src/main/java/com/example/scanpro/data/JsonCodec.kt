@@ -6,6 +6,7 @@ import com.example.scanpro.model.NormalizedPoint
 import com.example.scanpro.model.OcrWord
 import com.example.scanpro.model.PageAdjustments
 import com.example.scanpro.model.PageAnnotation
+import com.example.scanpro.model.PenInk
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -74,6 +75,7 @@ object JsonCodec {
         put("shadows", value.removeShadows)
         put("fingers", value.removeFingers)
         put("enhance", value.enhance)
+        if (value.penInk != PenInk.NONE) put("ink", value.penInk.name)
     }.toString()
 
     /**
@@ -89,7 +91,8 @@ object JsonCodec {
             saturation = json.optDouble("saturation", 1.0).toFloat(),
             removeShadows = json.optBoolean("shadows", false),
             removeFingers = json.optBoolean("fingers", false),
-            enhance = json.optBoolean("enhance", false)
+            enhance = json.optBoolean("enhance", false),
+            penInk = runCatching { PenInk.valueOf(json.optString("ink", PenInk.NONE.name)) }.getOrDefault(PenInk.NONE)
         ).normalized()
     }.getOrDefault(LEGACY_ADJUSTMENTS)
 

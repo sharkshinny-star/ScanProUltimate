@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Pen-ink remover in the page adjustments (W8-B). -->
+    <string name="r5_ink_title">ಪೆನ್ ಶಾಯಿ ತೆಗೆಯಿರಿ</string>
+    <string name="r5_ink_hint">ಮುದ್ರಿತ ಪುಟಗಳಿಂದ ನೀಲಿ ಅಥವಾ ಕೆಂಪು ಪೆನ್ ಗುರುತುಗಳನ್ನು ತೆಗೆಯುತ್ತದೆ. ಕಪ್ಪು ಮತ್ತು ಬೂದು ಮುದ್ರಣ ಹಾಗೆಯೇ ಉಳಿಯುತ್ತದೆ. ಎಲ್ಲಾ ಪುಟಗಳನ್ನು ಸ್ವಚ್ಛಗೊಳಿಸಿದಾಗ ಇದೂ ಅನ್ವಯಿಸುತ್ತದೆ.</string>
+    <string name="r5_ink_blue">ನೀಲಿ</string>
+    <string name="r5_ink_red">ಕೆಂಪು</string>
+    <string name="r5_ink_both">ಎರಡೂ</string>
+</resources>

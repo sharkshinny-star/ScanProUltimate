@@ -111,7 +111,7 @@ internal class PageEditor(private val store: DocumentStore) {
         val doc = requireDocument(documentId)
         val clean = adjustments.normalized()
         fun adjustmentsFor(page: ScanPage) = if (page.id == pageId) clean
-        else page.adjustments.copy(removeShadows = clean.removeShadows, removeFingers = clean.removeFingers)
+        else page.adjustments.copy(removeShadows = clean.removeShadows, removeFingers = clean.removeFingers, penInk = clean.penInk)
         // Nothing to draw or save: don't add an undo step that changes nothing.
         if (doc.pages.all { adjustmentsFor(it) == it.adjustments }) return@withContext doc
         allOrNothing { touched ->

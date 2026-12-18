@@ -17,6 +17,9 @@ enum class PageFilter(@StringRes val labelRes: Int) {
     WHITEBOARD(R.string.data_filter_whiteboard)
 }
 
+/** W8-B: which pen colour "Remove pen ink" lifts off the page; black and dark-grey print is never touched. */
+enum class PenInk { NONE, BLUE, RED, BOTH }
+
 /** Settings › Scanning › Check pages before saving (R26): when the camera's Done opens the review. */
 enum class ReviewMode(@StringRes val labelRes: Int) {
     ALWAYS(R.string.data_review_mode_always),
@@ -217,7 +220,9 @@ data class PageAdjustments(
      * Auto-enhance (T50): exposure, white balance, local contrast, noise and clarity, applied once under every named
      * filter except Original. On for new pages unless Settings › Scanning turns it off.
      */
-    val enhance: Boolean = true
+    val enhance: Boolean = true,
+    /** W8-B: blue and/or red pen marks lifted off the print and filled with paper colour. Off by default. */
+    val penInk: PenInk = PenInk.NONE
 ) {
     fun normalized() = copy(
         brightness = brightness.coerceIn(-1f, 1f),
@@ -231,7 +236,7 @@ data class PageAdjustments(
             abs(contrast - 1f) < epsilon &&
             abs(saturation - 1f) < epsilon
 
-    fun isNeutral(epsilon: Float = 0.001f): Boolean = isTonallyNeutral(epsilon) && !removeShadows && !removeFingers
+    fun isNeutral(epsilon: Float = 0.001f): Boolean = isTonallyNeutral(epsilon) && !removeShadows && !removeFingers && penInk == PenInk.NONE
 
     companion object {
         val DEFAULT = PageAdjustments()
