@@ -140,3 +140,5 @@ docs/external/ScanPro_WorldClass.py -> READ_FIRST.md
 docs/external/ScanPro_WorldClass.py -> SCREENSHOT_SHOT_LIST_DRAFT.md
 docs/external/ScanPro_WorldClass.py -> docs/quality/QUALITY_LAB.md
 scripts/oem-smoke.sh -> OUT/result.md
+# 2026-12-19: a packaging exclude, not a document link; flagged once third_party/fonts/*/LICENSE.txt files existed.
+app/build.gradle.kts -> META-INF/LICENSE.txt
