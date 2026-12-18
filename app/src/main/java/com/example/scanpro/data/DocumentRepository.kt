@@ -265,7 +265,8 @@ class DocumentRepository @Inject constructor(
     suspend fun movePage(documentId: String, pageId: String, delta: Int) = organiser.movePage(documentId, pageId, delta)
     suspend fun duplicatePage(documentId: String, pageId: String) = organiser.duplicatePage(documentId, pageId)
     suspend fun extractPage(documentId: String, pageId: String): ScanDocument = organiser.extractPage(documentId, pageId)
-    suspend fun mergeDocuments(primaryId: String, secondaryId: String): ScanDocument = organiser.mergeDocuments(primaryId, secondaryId)
+    suspend fun mergeDocuments(primaryId: String, secondaryId: String, secondaryFirst: Boolean = false): ScanDocument =
+        organiser.mergeDocuments(primaryId, secondaryId, secondaryFirst)
     suspend fun splitBookSpread(
         documentId: String,
         pageId: String,

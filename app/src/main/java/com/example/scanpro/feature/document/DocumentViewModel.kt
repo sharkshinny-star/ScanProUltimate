@@ -284,7 +284,7 @@ class DocumentViewModel @Inject constructor(
         run(R.string.msg_adding_pages, R.string.msg_pages_added) { repository.appendImages(id, imageUris) }
     }
 
-    fun mergeWith(otherId: String) = editor.submit(id, DocumentEdit.MergeWith(otherId))
+    fun mergeWith(otherId: String, atStart: Boolean = false) = editor.submit(id, DocumentEdit.MergeWith(otherId, atStart))
 
     fun updatePageOcrText(pageId: String, text: String) = editor.submit(id, DocumentEdit.UpdatePageOcrText(pageId, text))
 

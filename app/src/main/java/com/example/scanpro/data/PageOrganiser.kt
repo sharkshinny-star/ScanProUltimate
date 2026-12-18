@@ -104,15 +104,15 @@ internal class PageOrganiser(private val store: DocumentStore, private val trash
         )
     }
 
-    suspend fun mergeDocuments(primaryId: String, secondaryId: String): ScanDocument = withContext(Dispatchers.IO) {
+    suspend fun mergeDocuments(primaryId: String, secondaryId: String, secondaryFirst: Boolean = false): ScanDocument = withContext(Dispatchers.IO) {
         userRequire(primaryId != secondaryId, R.string.err_choose_different_document)
         val first = requireDocument(primaryId)
         val second = requireDocument(secondaryId)
         // The same limit as adding pages: two 300-page documents made a 600-page one that later edits could not save.
         if (first.pages.size + second.pages.size > MAX_PAGES) throw UserFacingPluralException(R.plurals.err_document_page_limit, MAX_PAGES, MAX_PAGES)
         createFromPages(
-            sourcePages = first.pages.sortedBy { it.position } + second.pages.sortedBy { it.position },
-            title = "${first.title} + ${second.title}".takeWhole(120),
+            sourcePages = mergedPageOrder(first.pages.sortedBy { it.position }, second.pages.sortedBy { it.position }, secondaryFirst),
+            title = (if (secondaryFirst) "${second.title} + ${first.title}" else "${first.title} + ${second.title}").takeWhole(120),
             quality = first.pdfQuality,
             pageSize = first.pdfPageSize,
             searchable = first.searchablePdf,
@@ -459,3 +459,6 @@ internal object RemovedPageMarker {
         folder.listFiles { f -> f.isFile && f.name.startsWith(PREFIX) }.orEmpty().forEach { it.delete() }
     }
 }
+
+/** S9: the pages of a merged copy: the other document's after [current] (the default), or before it when [otherFirst]. */
+internal fun <T> mergedPageOrder(current: List<T>, other: List<T>, otherFirst: Boolean): List<T> = if (otherFirst) other + current else current + other

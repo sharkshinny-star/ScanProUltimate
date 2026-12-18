@@ -83,4 +83,12 @@ class DocumentEditTest {
         assertNull(DocumentEdit.decode(JSONObject(record.toString()).put("type", "exportPassword")))
         assertNull(DocumentEdit.decode(JSONObject(record.toString()).put("args", JSONObject())))
     }
+
+    @Test
+    fun `a merge keeps whether the other pages go at the start`() {
+        val back = DocumentEdit.decode(JSONObject(DocumentEdit.encode("doc-1", DocumentEdit.MergeWith("doc-3", atStart = true)).toString()))
+        assertEquals(DocumentEdit.MergeWith("doc-3", atStart = true), back?.second)
+        val old = DocumentEdit.decode(JSONObject(DocumentEdit.encode("doc-1", DocumentEdit.MergeWith("doc-3")).toString()))
+        assertEquals(DocumentEdit.MergeWith("doc-3", atStart = false), old?.second)
+    }
 }

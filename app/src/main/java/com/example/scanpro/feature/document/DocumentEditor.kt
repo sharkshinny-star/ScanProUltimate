@@ -181,7 +181,7 @@ class DocumentEditor @Inject constructor(
             is DocumentEdit.RemoveLastAnnotation -> repository.removeLastAnnotation(id, edit.pageId)
             is DocumentEdit.ReplaceAnnotations -> repository.replaceAnnotations(id, edit.pageId, edit.annotations)
             is DocumentEdit.AddWatermark -> repository.addWatermark(id, edit.style)
-            is DocumentEdit.MergeWith -> repository.mergeDocuments(id, edit.otherId)
+            is DocumentEdit.MergeWith -> repository.mergeDocuments(id, edit.otherId, edit.atStart)
             is DocumentEdit.UpdatePageOcrText -> repository.updatePageOcrText(id, edit.pageId, edit.text)
             is DocumentEdit.ReOcr -> {
                 val failed = repository.reOcrDocument(id, edit.script)

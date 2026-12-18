@@ -181,11 +181,12 @@ class DocumentScreenCharacterisationTest {
 
     @Test fun pageToolsAreListedOnceOnThePagesTab() {
         show()
-        // Crop, Clean up, Rotate and Pen are the chips under the page; the page sheet does not repeat them.
+        // Crop, Clean up, Rotate and Pen are the chips under the page and also the first four of the page sheet's six big
+        // tiles (S2), and each appears once in each place and nowhere else in the sheet.
         pageCell(1).performSemanticsAction(SemanticsActions.OnLongClick)
         compose.waitForIdle()
         for (id in listOf(R.string.doc_crop, R.string.doc_clean_up, R.string.doc_rotate, R.string.doc_pen)) {
-            assertEquals("${app.getString(id)} once", 1, shown(app.getString(id)))
+            assertEquals("${app.getString(id)} once as a chip and once as a tile", 2, shown(app.getString(id)))
         }
     }
 
@@ -234,13 +235,15 @@ class DocumentScreenCharacterisationTest {
         compose.onNodeWithText(message).assertDoesNotExist()
     }
 
-    @Test fun mergeDialogClosesOnCancel() {
+    @Test fun mergeSheetClosesFromItsHeader() {
         show(others = listOf(other("doc1")))
         val title = app.getString(R.string.doc_merge_with_another)
         menuItem(app.getString(R.string.doc_merge)).performClick()
         compose.waitForIdle()
         compose.onNodeWithText(title).assertExists()
-        compose.onNodeWithText(app.getString(R.string.common_cancel)).performClick()
+        // S9: a sheet with no lonely Cancel; its X closes it.
+        compose.onNodeWithText(app.getString(R.string.common_cancel)).assertDoesNotExist()
+        compose.onNodeWithContentDescription(app.getString(R.string.common_close)).performClick()
         compose.waitForIdle()
         compose.onNodeWithText(title).assertDoesNotExist()
     }

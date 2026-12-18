@@ -64,6 +64,8 @@ internal class DocumentActions(
     val onApplyMarkup: (String, List<PageAnnotation>) -> Unit,
     val onAppendImages: (List<Uri>) -> Unit,
     val onMergeWith: (String) -> Unit,
+    /** S9: merge another document's pages in front of this one's. */
+    val onMergeAtStart: (String) -> Unit = {},
     val onReOcr: () -> Unit,
     val onStop: () -> Unit = {},
     val onUpdateOcrText: (String, String) -> Unit,

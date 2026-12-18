@@ -234,6 +234,7 @@ internal fun ExportRow(icon: ImageVector, title: String, subtitle: String?, enab
     Row(
         Modifier
             .fillMaxWidth()
+            .heightIn(min = 48.dp)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .alpha(if (enabled) 1f else 0.38f)
             .padding(horizontal = 16.dp, vertical = 10.dp),
@@ -336,6 +337,7 @@ internal fun SheetRow(icon: ImageVector, label: String, enabled: Boolean, onClic
     Row(
         Modifier
             .fillMaxWidth()
+            .heightIn(min = 48.dp)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .alpha(if (enabled) 1f else 0.38f)
             .padding(horizontal = 20.dp, vertical = 12.dp),
@@ -392,6 +394,12 @@ internal fun FactRow(label: String, value: String) {
             Text(value, style = MaterialTheme.typography.labelMedium, fontFamily = FontFamily.Monospace, textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth())
         }
     }
+}
+
+/** A small group label above a row of chips ("This page", "All pages"). */
+@Composable
+internal fun SubHeaderSmall(value: String) {
+    Text(value, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.semantics { heading() })
 }
 
 @Composable
@@ -640,6 +648,7 @@ internal fun scanHighlight(insights: DocumentInsights, card: BusinessCard?, text
 
 /** Test tag on the document screen's row of mark-up chips. */
 internal const val DOC_MARKUP_ROW_TAG = "doc_markup_row"
+internal const val DOC_ALL_PAGES_ROW_TAG = "doc_all_pages_row"
 
 /** Whether a scrolling row fades its end edge because more items lie beyond it (E20); read by tests. */
 internal val FadesEnd = SemanticsPropertyKey<Boolean>("FadesEnd")

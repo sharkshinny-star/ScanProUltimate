@@ -49,6 +49,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -368,7 +369,8 @@ fun DocumentRoute(
             onLoadMarkupBase = viewModel::markupBase,
             onApplyMarkup = viewModel::applyMarkup,
             onAppendImages = viewModel::appendImages,
-            onMergeWith = viewModel::mergeWith,
+            onMergeWith = { viewModel.mergeWith(it) },
+            onMergeAtStart = { viewModel.mergeWith(it, true) },
             onReOcr = { viewModel.reOcr() },
             onStop = viewModel::stopCurrent,
             onUpdateOcrText = viewModel::updatePageOcrText,
@@ -477,6 +479,7 @@ internal fun DocumentDetailScreen(
     val onApplyMarkup = actions.onApplyMarkup
     val onAppendImages = actions.onAppendImages
     val onMergeWith = actions.onMergeWith
+    val onMergeAtStart = actions.onMergeAtStart
     val onReOcr = actions.onReOcr
     val onStop = actions.onStop
     val onUpdateOcrText = actions.onUpdateOcrText
@@ -815,31 +818,57 @@ internal fun DocumentDetailScreen(
                             }
                         }
                         item(key = "markup", contentType = "markup") {
-                            // Mark-up for the current page; the watermark covers every page, as before.
+                            // S19: two labelled rows. "This page" holds what acts on the page shown; "All pages" what acts on the
+                            // whole document, so a watermark is not mistaken for a one-page tool.
                             val canMark = !busy && currentPage != null
-                            // Nine chips are wider than a phone: the end fades while there are more to the right, so Pen,
-                            // Redact or Watermark off screen read as "scroll for more" rather than missing (E20).
+                            // The page tools are wider than a phone: the end fades while there are more to the right, so Pen,
+                            // Redact or Text off screen read as "scroll for more" rather than missing (E20).
                             val chipRow = rememberLazyListState()
                             val moreToTheEnd = chipRow.canScrollForward
-                            LazyRow(
-                                state = chipRow,
-                                modifier = Modifier
-                                    .testTag(DOC_MARKUP_ROW_TAG)
-                                    .semantics { this[FadesEnd] = moreToTheEnd }
-                                    .endFade(moreToTheEnd),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
+                            // At large text a second row would push the page strip under the bottom bar, so the two groups share
+                            // one scrolling row, each still behind its own label.
+                            val twoRows = LocalDensity.current.fontScale <= 1.15f
+                            val thisPage: LazyListScope.() -> Unit = {
+                                item { SubHeaderSmall(stringResource(R.string.doc_this_page)) }
                                 item { ActionChip(Icons.Default.Crop, stringResource(R.string.doc_crop), canMark) { dialogs.cropOpen = true } }
                                 item { ActionChip(Icons.Default.Tune, stringResource(R.string.doc_clean_up), canMark) { dialogs.adjustmentsOpen = true } }
                                 item { ActionChip(RotateRightIcon, stringResource(R.string.doc_rotate), canMark) { currentPage?.let { onRotate(it.id) } } }
-                                item { ActionChip(Icons.Default.Draw, stringResource(R.string.doc_sign), canMark) { dialogs.signatureOpen = true } }
                                 item { ActionChip(Icons.Default.Gesture, stringResource(R.string.doc_pen), canMark) { dialogs.penOpen = true } }
+                                item { ActionChip(Icons.Default.Draw, stringResource(R.string.doc_sign), canMark) { dialogs.signatureOpen = true } }
                                 item { ActionChip(Icons.Default.TextFields, stringResource(R.string.doc_text), canMark) { dialogs.annotationTextOpen = true } }
                                 // Highlight and Redact open the mark-up editor with the new band selected, so it is moved onto
                                 // the right words before it is added; they used to drop a fixed bar across the middle (E05).
                                 item { ActionChip(Icons.Default.Highlight, stringResource(R.string.doc_highlight), canMark) { if (currentPage != null) dialogs.openNewMarkup(AnnotationType.HIGHLIGHT) } }
                                 item { ActionChip(Icons.Default.VisibilityOff, stringResource(R.string.doc_redact), canMark) { if (currentPage != null) dialogs.openNewMarkup(AnnotationType.REDACT) } }
+                            }
+                            val allPages: LazyListScope.() -> Unit = {
+                                item { SubHeaderSmall(stringResource(R.string.doc_all_pages)) }
                                 item { ActionChip(Icons.AutoMirrored.Filled.BrandingWatermark, stringResource(R.string.doc_watermark), canMark) { dialogs.watermarkOpen = true } }
+                                item {
+                                    FilterChip(
+                                        selected = document.pageNumbers,
+                                        enabled = !busy,
+                                        onClick = { onPageNumbers(!document.pageNumbers) },
+                                        label = { Text(stringResource(R.string.doc_page_numbers)) }
+                                    )
+                                }
+                            }
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                LazyRow(
+                                    state = chipRow,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier
+                                        .testTag(DOC_MARKUP_ROW_TAG)
+                                        .semantics { this[FadesEnd] = moreToTheEnd }
+                                        .endFade(moreToTheEnd),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    thisPage()
+                                    if (!twoRows) allPages()
+                                }
+                                if (twoRows) {
+                                    LazyRow(Modifier.testTag(DOC_ALL_PAGES_ROW_TAG), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { allPages() }
+                                }
                             }
                         }
                         if (currentPage != null && pages.size > 1) {
@@ -1256,43 +1285,35 @@ internal fun DocumentDetailScreen(
 
     if (dialogs.exportOpen) {
         ModalBottomSheet(onDismissRequest = { dialogs.exportOpen = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-            // Each row closes the sheet first, so the share dialog or password prompt isn't hidden behind it.
+            // Each action closes the sheet first, so the share dialog or password prompt isn't hidden behind it.
             fun run(action: () -> Unit): () -> Unit = { dialogs.exportOpen = false; action() }
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(bottom = 24.dp)
-            ) {
-                SheetHeader(
-                    stringResource(R.string.doc_export_title, document.title),
-                    onClose = { dialogs.exportOpen = false },
-                    modifier = Modifier.padding(start = 16.dp, end = 4.dp, bottom = 8.dp)
-                )
-                val quality = stringResource(document.pdfQuality.labelRes)
-                val pageSize = stringResource(document.pdfPageSize.labelRes)
-                // U5 (F394): Share PDF first, sharing at once with the document's own settings (shown underneath), so a
-                // saved document is shared in three taps: share icon, Share PDF, the app. Pages and quality one row down.
-                ExportRow(
-                    Icons.Default.PictureAsPdf,
-                    stringResource(R.string.doc_share_pdf),
-                    if (document.searchablePdf) stringResource(R.string.doc_export_pdf_hint_searchable, quality, pageSize) else stringResource(R.string.doc_export_pdf_hint, quality, pageSize),
-                    !busy,
-                    run { sharePdfNow() }
-                )
-                ExportRow(Icons.Default.Tune, stringResource(R.string.doc_share_pdf_options), null, !busy, run { dialogs.sharePdfOpen = true })
-                ExportRow(Icons.Default.Lock, stringResource(R.string.doc_protected_pdf), stringResource(R.string.doc_protected_pdf_hint), !busy, run { dialogs.passwordOpen = true })
-                ExportRow(Icons.Default.Image, stringResource(R.string.doc_share_as_images), stringResource(R.string.doc_share_as_images_hint), !busy, run { shareImages(context, document) })
-                ExportRow(Icons.Default.ViewDay, stringResource(R.string.doc_long_image), stringResource(R.string.doc_long_image_hint), !busy, run(onExportLongImage))
-                ExportRow(Icons.Default.Badge, stringResource(R.string.doc_id_copy_sheet), stringResource(R.string.doc_id_copy_sheet_hint), !busy, run(onExportIdCopy))
-                ExportRow(Icons.Default.Print, stringResource(R.string.doc_print), stringResource(R.string.doc_print_hint), !busy, run { onWithFreshPdf({}) { fresh, host -> printPdf(host, fresh) } })
-                HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
-                ExportRow(Icons.Default.Save, stringResource(R.string.doc_save_pdf), stringResource(R.string.doc_save_to_device_hint), !busy, run { savePdfLauncher.launchOrExplain(context, "${fileSafeName(document.title)}.pdf") })
-                ExportRow(Icons.Default.AddToDrive, stringResource(R.string.doc_save_to_drive), stringResource(R.string.doc_save_to_google_drive_hint), !busy, run { saveToDrive(fileSafeName(document.title)) })
-                ExportRow(Icons.Default.Description, stringResource(R.string.doc_word_docx), stringResource(R.string.doc_word_docx_hint), !busy && hasText, run(onExportWord))
-                ExportRow(Icons.Default.TableChart, stringResource(R.string.doc_excel_xlsx), stringResource(R.string.doc_excel_xlsx_hint), !busy && hasText, run(onExportExcel))
-                ExportRow(Icons.Default.Backup, stringResource(R.string.doc_encrypted_backup), stringResource(R.string.doc_encrypted_backup_hint), !busy, run { dialogs.backupPasswordOpen = true })
-            }
+            val quality = stringResource(document.pdfQuality.labelRes)
+            val pageSize = stringResource(document.pdfPageSize.labelRes)
+            ExportSheetContent(
+                pdfName = "${fileSafeName(document.title)}.pdf",
+                pageCount = pages.size,
+                sizeBytes = document.sizeBytes,
+                firstPagePath = pages.firstOrNull()?.imagePath,
+                firstPageVersion = pages.firstOrNull(),
+                pdfHint = if (document.searchablePdf) stringResource(R.string.doc_export_pdf_hint_searchable, quality, pageSize) else stringResource(R.string.doc_export_pdf_hint, quality, pageSize),
+                enabled = !busy,
+                hasText = hasText,
+                actions = ExportActions(
+                    sharePdf = run { sharePdfNow() },
+                    savePdf = run { savePdfLauncher.launchOrExplain(context, "${fileSafeName(document.title)}.pdf") },
+                    shareImages = run { shareImages(context, document) },
+                    choosePages = run { dialogs.sharePdfOpen = true },
+                    protectedPdf = run { dialogs.passwordOpen = true },
+                    longImage = run(onExportLongImage),
+                    idCopy = run(onExportIdCopy),
+                    print = run { onWithFreshPdf({}) { fresh, host -> printPdf(host, fresh) } },
+                    word = run(onExportWord),
+                    excel = run(onExportExcel),
+                    drive = run { saveToDrive(fileSafeName(document.title)) },
+                    backup = run { dialogs.backupPasswordOpen = true }
+                ),
+                onClose = { dialogs.exportOpen = false }
+            )
         }
     }
 
@@ -1312,7 +1333,7 @@ internal fun DocumentDetailScreen(
                     modifier = Modifier.padding(horizontal = 16.dp)
                 )
                 Spacer(Modifier.height(12.dp))
-                Eyebrow(stringResource(R.string.doc_filters), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp))
+                SheetSection(stringResource(R.string.doc_section_look) + " \u00B7 " + stringResource(R.string.doc_filters))
                 Spacer(Modifier.height(8.dp))
                 // Each filter previewed on this page, made from the original photo so every look can be compared.
                 val previews by produceState<Map<PageFilter, Bitmap>>(
@@ -1355,25 +1376,29 @@ internal fun DocumentDetailScreen(
                 }
                 Spacer(Modifier.height(8.dp))
                 val hasMarkup = currentPage.annotations.isNotEmpty()
-                // Crop, Clean up, Rotate and Pen are the chips under the page on the Pages tab (U31): listed here only on
-                // the other tabs, where the chips are not, so each tool appears once.
-                if (tab != DocumentTab.PAGES.ordinal) {
-                    SheetRow(Icons.Default.Crop, stringResource(R.string.doc_crop), !busy, run { dialogs.cropOpen = true })
-                    SheetRow(Icons.Default.Tune, stringResource(R.string.doc_clean_up), !busy, run { dialogs.adjustmentsOpen = true })
-                    SheetRow(RotateRightIcon, stringResource(R.string.doc_rotate), !busy, run { onRotate(currentPage.id) })
-                    SheetRow(Icons.Default.Gesture, stringResource(R.string.doc_pen), !busy, run { dialogs.penOpen = true })
-                }
-                SheetRow(Icons.Default.CameraAlt, stringResource(R.string.doc_retake), !busy, run { onRetakePage(currentPage.id, currentIndex) })
-                SheetRow(Icons.Default.RestartAlt, stringResource(R.string.common_reset), !busy, run { onResetPage(currentPage.id) })
-                SheetRow(Icons.Default.FileCopy, stringResource(R.string.doc_duplicate), !busy, run { onDuplicatePage(currentPage.id) })
-                SheetRow(Icons.Default.Output, stringResource(R.string.doc_extract), !busy, run { onExtractPage(currentPage.id) })
-                SheetRow(Icons.AutoMirrored.Filled.MenuBook, stringResource(R.string.doc_split_book), !busy, run { dialogs.bookSplitOpen = true })
+                // The six everyday tools as big tiles; the sections below hold the rest, each tool once.
+                PageTileGrid(
+                    listOf(
+                        PageTile(Icons.Default.Crop, stringResource(R.string.doc_crop), !busy, run { dialogs.cropOpen = true }),
+                        PageTile(Icons.Default.Tune, stringResource(R.string.doc_clean_up), !busy, run { dialogs.adjustmentsOpen = true }),
+                        PageTile(RotateRightIcon, stringResource(R.string.doc_rotate), !busy, run { onRotate(currentPage.id) }),
+                        PageTile(Icons.Default.Gesture, stringResource(R.string.doc_pen), !busy, run { dialogs.penOpen = true }),
+                        PageTile(Icons.Default.CameraAlt, stringResource(R.string.doc_retake), !busy, run { onRetakePage(currentPage.id, currentIndex) }),
+                        PageTile(Icons.Default.FileCopy, stringResource(R.string.doc_duplicate), !busy, run { onDuplicatePage(currentPage.id) })
+                    ),
+                    Modifier.padding(horizontal = 16.dp)
+                )
+                SheetSection(stringResource(R.string.doc_section_mark_up))
                 SheetRow(Icons.Default.AutoFixOff, stringResource(R.string.doc_eraser), !busy, run { dialogs.eraserOpen = true })
                 SheetRow(Icons.Default.EditNote, stringResource(R.string.doc_edit_text), !busy, run { dialogs.editTextOpen = true })
                 SheetRow(Icons.Default.Edit, stringResource(R.string.doc_edit_markup), !busy && hasMarkup, run { dialogs.markupOpen = true })
                 SheetRow(Icons.AutoMirrored.Filled.Notes, stringResource(R.string.doc_edit_recognized_text), !busy, run { dialogs.ocrEditOpen = true })
                 SheetRow(Icons.Default.RemoveCircleOutline, stringResource(R.string.doc_remove_last), !busy && hasMarkup, run { onUndoAnnotation(currentPage.id) })
-                HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
+                SheetSection(stringResource(R.string.doc_section_page))
+                SheetRow(Icons.Default.RestartAlt, stringResource(R.string.common_reset), !busy, run { onResetPage(currentPage.id) })
+                SheetRow(Icons.Default.Output, stringResource(R.string.doc_extract), !busy, run { onExtractPage(currentPage.id) })
+                SheetRow(Icons.AutoMirrored.Filled.MenuBook, stringResource(R.string.doc_split_book), !busy, run { dialogs.bookSplitOpen = true })
+                SheetSection(stringResource(R.string.doc_section_delete))
                 SheetRow(Icons.Default.Delete, stringResource(R.string.doc_delete_page), !busy, run { if (pages.size == 1) dialogs.deletePageOpen = true else onDeletePage(currentPage.id) }, tint = MaterialTheme.colorScheme.error)
             }
         }
@@ -1393,45 +1418,14 @@ internal fun DocumentDetailScreen(
 
     if (dialogs.pdfSettingsOpen) {
         ModalBottomSheet(onDismissRequest = { dialogs.pdfSettingsOpen = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(start = 16.dp, end = 16.dp, bottom = 24.dp)
-            ) {
-                Text(stringResource(R.string.doc_tab_pdf_settings), style = MaterialTheme.typography.titleLarge)
-                SubHeader(stringResource(R.string.doc_quality))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PdfQuality.entries.forEach { quality ->
-                        FilterChip(selected = document.pdfQuality == quality, enabled = !busy, onClick = { onPdfQuality(quality) }, label = { Text(stringResource(quality.labelRes)) })
-                    }
-                }
-                SubHeader(stringResource(R.string.doc_page_size))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PdfPageSize.entries.forEach { size ->
-                        FilterChip(selected = document.pdfPageSize == size, enabled = !busy, onClick = { onPdfPageSize(size) }, label = { Text(stringResource(size.labelRes)) })
-                    }
-                }
-                SubHeader(stringResource(R.string.doc_document_mode))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ScanMode.entries.filter { it != ScanMode.TEXT }.forEach { mode ->
-                        FilterChip(selected = document.scanMode == mode, enabled = !busy, onClick = { onScanMode(mode) }, label = { Text(stringResource(mode.labelRes)) })
-                    }
-                }
-                Spacer(Modifier.height(4.dp))
-                ToggleRow(stringResource(R.string.doc_searchable_pdf), stringResource(R.string.doc_searchable_pdf_hint), document.searchablePdf, !busy, onSearchablePdf)
-                ToggleRow(stringResource(R.string.doc_page_numbers), stringResource(R.string.doc_page_numbers_hint), document.pageNumbers, !busy, onPageNumbers)
+            PdfSettingsContent(
+                quality = document.pdfQuality, pageSize = document.pdfPageSize, mode = document.scanMode,
+                searchable = document.searchablePdf, pageNumbers = document.pageNumbers, busy = busy,
+                onQuality = onPdfQuality, onPageSize = onPdfPageSize, onMode = onScanMode,
+                onSearchable = onSearchablePdf, onPageNumbers = onPageNumbers,
                 // Settings chosen here apply to the next share, so it is offered straight from here.
-                FilledTonalButton(
-                    onClick = { dialogs.pdfSettingsOpen = false; sharePdfNow() },
-                    enabled = !busy,
-                    modifier = Modifier.padding(top = 8.dp)
-                ) {
-                    Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(stringResource(R.string.doc_share_pdf))
-                }
-            }
+                onShare = { dialogs.pdfSettingsOpen = false; sharePdfNow() }
+            )
         }
     }
 
@@ -1657,42 +1651,27 @@ internal fun DocumentDetailScreen(
 
     if (dialogs.mergeOpen) {
         var mergeQuery by rememberSaveable { mutableStateOf("") }
+        var mergeId by rememberSaveable { mutableStateOf<String?>(null) }
+        var mergeAtStart by rememberSaveable { mutableStateOf(false) }
         val candidates = remember(otherDocuments, mergeQuery) {
             otherDocuments.filter { mergeQuery.isBlank() || it.title.contains(mergeQuery, ignoreCase = true) }
                 .sortedByDescending { it.updatedAt }
         }
-        AlertDialog(
-            onDismissRequest = { dialogs.mergeOpen = false },
-            title = { Text(stringResource(R.string.doc_merge_with_another)) },
-            text = {
-                Column {
-                    OutlinedTextField(
-                        value = mergeQuery,
-                        onValueChange = { mergeQuery = it },
-                        label = { Text(stringResource(R.string.doc_search_documents)) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    if (candidates.isEmpty()) {
-                        Text(stringResource(R.string.doc_no_documents_match), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    LazyColumn(Modifier.heightIn(max = 220.dp)) {
-                        items(candidates, key = { it.id }) { other ->
-                            TextButton(
-                                modifier = Modifier.fillMaxWidth(),
-                                onClick = {
-                                    onMergeWith(other.id)
-                                    dialogs.mergeOpen = false
-                                }
-                            ) { Text(other.title, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth()) }
-                        }
-                    }
-                }
-            },
-            confirmButton = {},
-            dismissButton = { TextButton(onClick = { dialogs.mergeOpen = false }) { Text(stringResource(R.string.common_cancel)) } }
-        )
+        ModalBottomSheet(onDismissRequest = { dialogs.mergeOpen = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+            MergeSheetContent(
+                currentPages = pages.size,
+                candidates = candidates,
+                query = mergeQuery, onQuery = { mergeQuery = it },
+                selectedId = mergeId, onSelect = { mergeId = it },
+                atStart = mergeAtStart, onAtStart = { mergeAtStart = it },
+                busy = busy,
+                onMerge = {
+                    mergeId?.let { if (mergeAtStart) onMergeAtStart(it) else onMergeWith(it) }
+                    dialogs.mergeOpen = false
+                },
+                onClose = { dialogs.mergeOpen = false }
+            )
+        }
     }
 
     if (dialogs.deletePageOpen && currentPage != null) {

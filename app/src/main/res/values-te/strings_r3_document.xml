@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="doc_export_more_formats">మరిన్ని ఫార్మాట్‌లు</string>
+    <string name="doc_export_more_formats_hint">రక్షిత PDF, Word, Excel, ప్రింట్, బ్యాకప్ మరియు మరిన్ని</string>
+    <string name="doc_preview_send_title">ప్రివ్యూ చూసి పంపండి</string>
+    <string name="doc_section_look">రూపం</string>
+    <string name="doc_section_mark_up">మార్కప్</string>
+    <string name="doc_section_page">పేజీ</string>
+    <string name="doc_section_delete">తొలగించు</string>
+    <string name="doc_this_page">ఈ పేజీ</string>
+    <string name="doc_all_pages">అన్ని పేజీలు</string>
+    <string name="doc_merge_at_start">ప్రారంభంలో చేర్చండి</string>
+    <string name="doc_merge_at_end">చివరలో చేర్చండి</string>
+    <plurals name="doc_images_count">
+        <item quantity="one">%1$d చిత్రం</item>
+        <item quantity="other">%1$d చిత్రాలు</item>
+    </plurals>
+    <plurals name="doc_merge_result">
+        <item quantity="one">ఫలితం: %1$d పేజీ = %2$d + %3$d</item>
+        <item quantity="other">ఫలితం: %1$d పేజీలు = %2$d + %3$d</item>
+    </plurals>
+</resources>

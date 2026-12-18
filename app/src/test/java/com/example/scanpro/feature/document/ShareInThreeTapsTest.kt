@@ -10,6 +10,7 @@ import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
@@ -111,16 +112,20 @@ class ShareInThreeTapsTest {
     }
 
     @Test
-    fun aSavedDocumentIsSharedInTwoTapsPlusTheApp() {
+    fun aSavedDocumentIsSharedInThreeTapsPlusTheApp() {
         show()
         var taps = 0
         rule.onNodeWithText(text(R.string.common_share)).performClick().also { taps++ }
         rule.waitForIdle()
-        rule.onNodeWithText(text(R.string.doc_share_pdf)).performClick().also { taps++ }
+        // S1: the Share PDF card opens one Preview and send step; its confirm button shares.
+        rule.onNodeWithTag(EXPORT_CARD_SHARE_TAG).performClick().also { taps++ }
         rule.waitForIdle()
-        assertEquals("Share PDF shares at once", 1, shares)
-        assertEquals("taps inside the app before Android's share sheet", 2, taps)
-        assertTrue("3 taps with the app to share to", taps + 1 <= 3)
+        assertEquals("nothing is shared before the confirm", 0, shares)
+        rule.onNodeWithTag(EXPORT_CONFIRM_TAG).performClick().also { taps++ }
+        rule.waitForIdle()
+        assertEquals("the confirm shares", 1, shares)
+        assertEquals("taps inside the app before Android's share sheet", 3, taps)
+        assertTrue("4 taps with the app to share to", taps + 1 <= 4)
     }
 
     /**
@@ -146,6 +151,8 @@ class ShareInThreeTapsTest {
         show()
         rule.onNodeWithText(text(R.string.common_share)).performClick()
         rule.waitForIdle()
+        rule.onNodeWithTag(EXPORT_CARD_MORE_TAG).performClick()
+        rule.waitForIdle()
         rule.onNodeWithText(text(R.string.doc_share_pdf_options)).performClick()
         rule.waitForIdle()
         assertEquals("options do not share yet", 0, shares)
@@ -157,10 +164,10 @@ class ShareInThreeTapsTest {
         show()
         rule.onNodeWithText(text(R.string.common_share)).performClick()
         rule.waitForIdle()
-        rule.onNodeWithText(text(R.string.doc_share_pdf_options)).assertExists()
+        rule.onNodeWithText(text(R.string.doc_export_more_formats)).assertExists()
         rule.onNode(androidx.compose.ui.test.hasContentDescription(text(R.string.common_close)), useUnmergedTree = true).performClick()
         rule.waitForIdle()
-        rule.onNodeWithText(text(R.string.doc_share_pdf_options)).assertDoesNotExist()
+        rule.onNodeWithText(text(R.string.doc_export_more_formats)).assertDoesNotExist()
     }
 
     @Test
@@ -169,12 +176,12 @@ class ShareInThreeTapsTest {
         show(dark = true)
         rule.onNodeWithText(text(R.string.common_share)).performClick()
         rule.waitForIdle()
-        for (id in listOf(R.string.doc_share_pdf, R.string.doc_share_pdf_options)) {
+        for (id in listOf(R.string.doc_share_pdf, R.string.doc_export_more_formats)) {
             val b = rule.onNodeWithText(text(id)).getBoundsInRoot()
             assertTrue("${text(id)} inside the screen: $b", b.left >= 0.dp && b.right <= 360.dp)
         }
         val share = rule.onNodeWithText(text(R.string.doc_share_pdf)).getBoundsInRoot()
-        val options = rule.onNodeWithText(text(R.string.doc_share_pdf_options)).getBoundsInRoot()
+        val options = rule.onNodeWithText(text(R.string.doc_export_more_formats)).getBoundsInRoot()
         assertTrue("Share PDF is the first row: $share / $options", share.bottom <= options.top)
         val bitmap = rule.onAllNodes(isDialog()).onFirst().captureToImage().asAndroidBitmap()
         File("build/screenshots").apply { mkdirs() }.resolve("u5_share_sheet_dark_2x.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }

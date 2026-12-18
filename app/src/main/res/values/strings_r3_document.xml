@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="doc_export_more_formats">More formats</string>
+    <string name="doc_export_more_formats_hint">Protected PDF, Word, Excel, print, backup and more</string>
+    <string name="doc_preview_send_title">Preview and send</string>
+    <string name="doc_section_look">Look</string>
+    <string name="doc_section_mark_up">Mark up</string>
+    <string name="doc_section_page">Page</string>
+    <string name="doc_section_delete">Delete</string>
+    <string name="doc_this_page">This page</string>
+    <string name="doc_all_pages">All pages</string>
+    <string name="doc_merge_at_start">Add at start</string>
+    <string name="doc_merge_at_end">Add at end</string>
+    <plurals name="doc_images_count">
+        <item quantity="one">%1$d image</item>
+        <item quantity="other">%1$d images</item>
+    </plurals>
+    <plurals name="doc_merge_result">
+        <item quantity="one">Result: %1$d page = %2$d + %3$d</item>
+        <item quantity="other">Result: %1$d pages = %2$d + %3$d</item>
+    </plurals>
+</resources>

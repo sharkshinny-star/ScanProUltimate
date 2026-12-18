@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="doc_export_more_formats">மேலும் வடிவங்கள்</string>
+    <string name="doc_export_more_formats_hint">பாதுகாக்கப்பட்ட PDF, Word, Excel, அச்சு, காப்புப் பிரதி மற்றும் பல</string>
+    <string name="doc_preview_send_title">முன்னோட்டம் பார்த்து அனுப்புங்கள்</string>
+    <string name="doc_section_look">தோற்றம்</string>
+    <string name="doc_section_mark_up">குறிப்பிடு</string>
+    <string name="doc_section_page">பக்கம்</string>
+    <string name="doc_section_delete">நீக்கு</string>
+    <string name="doc_this_page">இந்தப் பக்கம்</string>
+    <string name="doc_all_pages">அனைத்துப் பக்கங்கள்</string>
+    <string name="doc_merge_at_start">தொடக்கத்தில் சேர்</string>
+    <string name="doc_merge_at_end">இறுதியில் சேர்</string>
+    <plurals name="doc_images_count">
+        <item quantity="one">%1$d படம்</item>
+        <item quantity="other">%1$d படங்கள்</item>
+    </plurals>
+    <plurals name="doc_merge_result">
+        <item quantity="one">முடிவு: %1$d பக்கம் = %2$d + %3$d</item>
+        <item quantity="other">முடிவு: %1$d பக்கங்கள் = %2$d + %3$d</item>
+    </plurals>
+</resources>

@@ -137,9 +137,9 @@ sealed interface DocumentEdit {
                 .put("color", style.color).put("opacity", style.opacity.toDouble())
         }
     }
-    data class MergeWith(val otherId: String) : DocumentEdit {
+    data class MergeWith(val otherId: String, val atStart: Boolean = false) : DocumentEdit {
         override val type = "merge"
-        override fun encodeArgs(json: JSONObject) { json.put("other", otherId) }
+        override fun encodeArgs(json: JSONObject) { json.put("other", otherId); if (atStart) json.put("atStart", true) }
     }
     data class UpdatePageOcrText(val pageId: String, val text: String) : DocumentEdit {
         override val type = "ocrText"
@@ -223,7 +223,7 @@ sealed interface DocumentEdit {
                         opacity = float("opacity")
                     )
                 )
-                "merge" -> MergeWith(a.getString("other"))
+                "merge" -> MergeWith(a.getString("other"), a.optBoolean("atStart", false))
                 "ocrText" -> UpdatePageOcrText(page(), a.getString("text"))
                 "reOcr" -> ReOcr(a.optString("script").takeIf { it.isNotEmpty() }?.let(OcrScript::valueOf))
                 "splitDocument" -> SplitDocument

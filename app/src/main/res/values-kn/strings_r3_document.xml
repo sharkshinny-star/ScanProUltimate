@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="doc_export_more_formats">ಇನ್ನಷ್ಟು ಫಾರ್ಮ್ಯಾಟ್‌ಗಳು</string>
+    <string name="doc_export_more_formats_hint">ರಕ್ಷಿತ PDF, Word, Excel, ಮುದ್ರಣ, ಬ್ಯಾಕಪ್ ಮತ್ತು ಇನ್ನಷ್ಟು</string>
+    <string name="doc_preview_send_title">ಪೂರ್ವವೀಕ್ಷಿಸಿ ಮತ್ತು ಕಳುಹಿಸಿ</string>
+    <string name="doc_section_look">ನೋಟ</string>
+    <string name="doc_section_mark_up">ಮಾರ್ಕ್‌ಅಪ್</string>
+    <string name="doc_section_page">ಪುಟ</string>
+    <string name="doc_section_delete">ಅಳಿಸಿ</string>
+    <string name="doc_this_page">ಈ ಪುಟ</string>
+    <string name="doc_all_pages">ಎಲ್ಲ ಪುಟಗಳು</string>
+    <string name="doc_merge_at_start">ಆರಂಭದಲ್ಲಿ ಸೇರಿಸಿ</string>
+    <string name="doc_merge_at_end">ಕೊನೆಯಲ್ಲಿ ಸೇರಿಸಿ</string>
+    <plurals name="doc_images_count">
+        <item quantity="one">%1$d ಚಿತ್ರ</item>
+        <item quantity="other">%1$d ಚಿತ್ರಗಳು</item>
+    </plurals>
+    <plurals name="doc_merge_result">
+        <item quantity="one">ಫಲಿತಾಂಶ: %1$d ಪುಟ = %2$d + %3$d</item>
+        <item quantity="other">ಫಲಿತಾಂಶ: %1$d ಪುಟಗಳು = %2$d + %3$d</item>
+    </plurals>
+</resources>

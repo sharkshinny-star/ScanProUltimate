@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="doc_export_more_formats">കൂടുതൽ ഫോർമാറ്റുകൾ</string>
+    <string name="doc_export_more_formats_hint">പരിരക്ഷിത PDF, Word, Excel, പ്രിന്റ്, ബാക്കപ്പ് എന്നിവയും മറ്റും</string>
+    <string name="doc_preview_send_title">പ്രിവ്യൂ കണ്ട് അയയ്ക്കുക</string>
+    <string name="doc_section_look">രൂപം</string>
+    <string name="doc_section_mark_up">മാർക്കപ്പ്</string>
+    <string name="doc_section_page">പേജ്</string>
+    <string name="doc_section_delete">ഇല്ലാതാക്കുക</string>
+    <string name="doc_this_page">ഈ പേജ്</string>
+    <string name="doc_all_pages">എല്ലാ പേജുകളും</string>
+    <string name="doc_merge_at_start">തുടക്കത്തിൽ ചേർക്കുക</string>
+    <string name="doc_merge_at_end">അവസാനം ചേർക്കുക</string>
+    <plurals name="doc_images_count">
+        <item quantity="one">%1$d ചിത്രം</item>
+        <item quantity="other">%1$d ചിത്രങ്ങൾ</item>
+    </plurals>
+    <plurals name="doc_merge_result">
+        <item quantity="one">ഫലം: %1$d പേജ് = %2$d + %3$d</item>
+        <item quantity="other">ഫലം: %1$d പേജുകൾ = %2$d + %3$d</item>
+    </plurals>
+</resources>

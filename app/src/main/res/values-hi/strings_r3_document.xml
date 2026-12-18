@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="doc_export_more_formats">और फ़ॉर्मैट</string>
+    <string name="doc_export_more_formats_hint">सुरक्षित PDF, Word, Excel, प्रिंट, बैकअप और बहुत कुछ</string>
+    <string name="doc_preview_send_title">देखें और भेजें</string>
+    <string name="doc_section_look">रूप</string>
+    <string name="doc_section_mark_up">मार्कअप</string>
+    <string name="doc_section_page">पेज</string>
+    <string name="doc_section_delete">हटाएँ</string>
+    <string name="doc_this_page">यह पेज</string>
+    <string name="doc_all_pages">सभी पेज</string>
+    <string name="doc_merge_at_start">शुरू में जोड़ें</string>
+    <string name="doc_merge_at_end">अंत में जोड़ें</string>
+    <plurals name="doc_images_count">
+        <item quantity="one">%1$d छवि</item>
+        <item quantity="other">%1$d छवियाँ</item>
+    </plurals>
+    <plurals name="doc_merge_result">
+        <item quantity="one">नतीजा: %1$d पेज = %2$d + %3$d</item>
+        <item quantity="other">नतीजा: %1$d पेज = %2$d + %3$d</item>
+    </plurals>
+</resources>
