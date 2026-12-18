@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- R2-a: the shared SaveSheet, the Recycle bin for earlier versions of files, and the "Will be saved as" line. -->
+<resources>
+    <string name="save_sheet_title">कैसे सेव करना चाहते हैं?</string>
+    <string name="save_sheet_new">नई फ़ाइल के रूप में सेव करें</string>
+    <string name="save_sheet_new_body">मूल फ़ाइल जैसी है वैसी ही रहेगी।</string>
+    <string name="save_sheet_name_label">फ़ाइल का नाम</string>
+    <string name="save_sheet_no_folder">कोई फ़ोल्डर नहीं</string>
+    <string name="save_sheet_folder">फ़ोल्डर: %1$s</string>
+    <string name="save_sheet_replace">मूल फ़ाइल को बदलें</string>
+    <plurals name="save_sheet_replace_body">
+        <item quantity="one">पुराने संस्करण की एक कॉपी %1$d दिन तक रीसायकल बिन में रहती है</item>
+        <item quantity="other">पुराने संस्करण की एक कॉपी %1$d दिन तक रीसायकल बिन में रहती है</item>
+    </plurals>
+    <string name="save_sheet_form_title">फ़ॉर्म के फ़ील्ड</string>
+    <string name="save_sheet_keep_fillable">भरने योग्य रखें</string>
+    <string name="save_sheet_keep_fillable_body">जवाब बाद में भी बदले जा सकते हैं।</string>
+    <string name="save_sheet_lock_answers">जवाबों को पेज में पक्का करें</string>
+    <string name="save_sheet_lock_answers_body">जवाब पेज का हिस्सा बन जाते हैं और बदले नहीं जा सकते।</string>
+    <string name="save_replaced_with_backup">मूल फ़ाइल पर सेव हो गया। पुराना संस्करण रीसायकल बिन में है।</string>
+    <string name="trash_files_title">फ़ाइलों के पुराने संस्करण</string>
+    <string name="trash_file_line">पुराना संस्करण · %1$s</string>
+    <string name="trash_file_restored">वापस लाया गया। जिस संस्करण की जगह ली गई, वह रीसायकल बिन में है।</string>
+    <string name="trash_file_restored_copy">मूल फ़ाइल अब बदली नहीं जा सकती, इसलिए पुराना संस्करण फ़ाइलें › टूल से बनी फ़ाइलें में %1$s नाम से सेव किया गया।</string>
+    <string name="trash_file_restore_failed">वापस नहीं लाया जा सका। फ़ाइल जैसी थी वैसी ही है।</string>
+    <string name="trash_file_deleted">पुराना संस्करण हमेशा के लिए डिलीट हो गया</string>
+    <string name="trash_file_delete_confirm">इस पुराने संस्करण को हमेशा के लिए डिलीट करें? इसे वापस नहीं लाया जा सकता।</string>
+    <string name="tool_output_will_save_as">इस नाम से सेव होगा: %1$s</string>
+    <string name="tool_output_rename_title">नतीजे का नाम रखें</string>
+    <string name="tool_output_rename_cd">नाम बदलें</string>
+</resources>

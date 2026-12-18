@@ -1,5 +1,7 @@
 package com.example.scanpro.feature.trash
 
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.AlertDialog
 import com.example.scanpro.core.designsystem.FileNameText
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
@@ -77,6 +79,7 @@ import com.example.scanpro.core.designsystem.THUMBNAIL_SMALL
 import com.example.scanpro.core.designsystem.TileTone
 import com.example.scanpro.core.util.formatBytes
 import com.example.scanpro.core.ui.formatTrashCountdown
+import com.example.scanpro.data.FileRecycleBin
 import com.example.scanpro.data.DEFAULT_TRASH_RETENTION_DAYS
 import com.example.scanpro.data.DocumentSummary
 import com.example.scanpro.core.designsystem.cappedFontScale
@@ -101,6 +104,7 @@ fun TrashRoute(
     val documents by viewModel.documents.collectAsStateWithLifecycle()
     val busy by viewModel.busy.collectAsStateWithLifecycle()
     val retentionDays by viewModel.retentionDays.collectAsStateWithLifecycle()
+    val files by viewModel.files.collectAsStateWithLifecycle()
     TrashScreen(
         documents = documents,
         busy = busy,
@@ -110,7 +114,10 @@ fun TrashRoute(
         onBack = onBack,
         onRestore = viewModel::restore,
         onDeleteForever = viewModel::deleteForever,
-        onEmptyTrash = viewModel::emptyTrash
+        onEmptyTrash = viewModel::emptyTrash,
+        files = files,
+        onRestoreFile = viewModel::restoreFile,
+        onDeleteFile = viewModel::deleteFileForever
     )
 }
 
@@ -128,8 +135,13 @@ internal fun TrashScreen(
     onDeleteForever: (String) -> Unit,
     onEmptyTrash: () -> Unit,
     retentionDays: Int = DEFAULT_TRASH_RETENTION_DAYS,
-    onRestoreAll: () -> Unit = {}
+    onRestoreAll: () -> Unit = {},
+    /** Earlier versions of files kept by "Replace the original" (plan A3). */
+    files: List<FileRecycleBin.Entry> = emptyList(),
+    onRestoreFile: (FileRecycleBin.Entry) -> Unit = {},
+    onDeleteFile: (FileRecycleBin.Entry) -> Unit = {}
 ) {
+    var deleteFileId by rememberSaveable { mutableStateOf<String?>(null) }
     var sortOption by rememberSaveable { mutableStateOf(TrashSortOption.EXPIRY) }
     var showEmptyDialog by rememberSaveable { mutableStateOf(false) }
     var deleteSingleDocId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -169,7 +181,7 @@ internal fun TrashScreen(
                     }
                 },
                 actions = {
-                    if (documents.isNotEmpty()) {
+                    if (documents.isNotEmpty() || files.isNotEmpty()) {
                         Box {
                             IconButton(onClick = { topMenuExpanded = true }, enabled = !busy) {
                                 Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.trash_cd_more_actions))
@@ -194,7 +206,7 @@ internal fun TrashScreen(
         },
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { padding ->
-        if (documents.isEmpty()) {
+        if (documents.isEmpty() && files.isEmpty()) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -247,7 +259,7 @@ internal fun TrashScreen(
                 }
 
                 // "Restore all" sits under the notice with full width; "Empty" moved into the top bar's ⋮ menu (R18).
-                OutlinedButton(
+                if (documents.isNotEmpty()) OutlinedButton(
                     enabled = !busy,
                     onClick = onRestoreAll,
                     modifier = Modifier
@@ -292,6 +304,14 @@ internal fun TrashScreen(
                         .padding(horizontal = 16.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
+                    if (files.isNotEmpty()) {
+                        item(key = "files_title", contentType = "trash_files_title") {
+                            Text(stringResource(R.string.trash_files_title), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 4.dp))
+                        }
+                        items(files, key = { "file_" + it.id }, contentType = { "trash_file" }) { entry ->
+                            TrashFileRow(entry, retentionDays, nowMs, busy, onRestore = { onRestoreFile(entry) }, onDelete = { deleteFileId = entry.id }, modifier = Modifier.animateItem())
+                        }
+                    }
                     items(sortedDocuments, key = { it.id }, contentType = { "trash_item" }) { doc ->
                         val moreActionsLabel = stringResource(R.string.trash_cd_more_actions)
                         Surface(
@@ -384,6 +404,21 @@ internal fun TrashScreen(
                 }
             }
         }
+    }
+
+    deleteFileId?.let { id ->
+        val entry = files.firstOrNull { it.id == id }
+        if (entry == null) deleteFileId = null else AlertDialog(
+            onDismissRequest = { deleteFileId = null },
+            title = { Text(entry.name) },
+            text = { Text(stringResource(R.string.trash_file_delete_confirm)) },
+            confirmButton = {
+                TextButton(onClick = { deleteFileId = null; onDeleteFile(entry) }) {
+                    Text(stringResource(R.string.common_delete), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = { TextButton(onClick = { deleteFileId = null }) { Text(stringResource(R.string.common_cancel)) } }
+        )
     }
 
     viewingDocId?.let { id ->
@@ -484,4 +519,39 @@ private fun TrashDocDialog(doc: DocumentSummary, retentionDays: Int, nowMs: Long
             androidx.compose.material3.TextButton(onClick = onDelete) { Text(stringResource(R.string.trash_delete_permanently), color = MaterialTheme.colorScheme.error) }
         }
     )
+}
+
+/** Test tag prefix of an earlier file version's row; the entry id follows. */
+internal const val TRASH_FILE_ROW_TAG_PREFIX = "trash_file_row_"
+
+/** One earlier version of a file: its name, the time left, and Restore / Delete forever as plain buttons. */
+@Composable
+private fun TrashFileRow(
+    entry: FileRecycleBin.Entry,
+    retentionDays: Int,
+    nowMs: Long,
+    busy: Boolean,
+    onRestore: () -> Unit,
+    onDelete: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth().testTag(TRASH_FILE_ROW_TAG_PREFIX + entry.id),
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceContainerLow
+    ) {
+        Column(Modifier.padding(start = 12.dp, top = 12.dp, end = 4.dp, bottom = 4.dp)) {
+            Text(entry.name, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            val (countdown, urgent) = formatTrashCountdown(LocalContext.current, entry.trashedAt, nowMs, retentionDays)
+            Text(
+                stringResource(R.string.trash_file_line, countdown),
+                style = MaterialTheme.typography.bodySmall,
+                color = if (urgent) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                TextButton(onClick = onDelete, enabled = !busy) { Text(stringResource(R.string.common_delete)) }
+                TextButton(onClick = onRestore, enabled = !busy) { Text(stringResource(R.string.trash_restore)) }
+            }
+        }
+    }
 }

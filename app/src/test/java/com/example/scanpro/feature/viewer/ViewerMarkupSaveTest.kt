@@ -18,6 +18,15 @@ import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import com.example.scanpro.data.FileRecycleBin
+import com.example.scanpro.feature.tools.SAVE_SHEET_NEW_TAG
+import com.example.scanpro.feature.tools.SAVE_SHEET_REPLACE_TAG
+import com.example.scanpro.feature.tools.SAVE_SHEET_SAVE_TAG
+import com.example.scanpro.feature.tools.SaveRequest
+import com.example.scanpro.feature.tools.SaveSheetContent
+import com.example.scanpro.feature.tools.SaveSheetMemory
+import com.example.scanpro.feature.tools.SaveTarget
+import androidx.compose.ui.test.performClick
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -56,11 +65,11 @@ class ViewerMarkupSaveTest {
         markup.tool = MarkupTool.HIGHLIGHTER
         markup.add(markup.newStroke(2, listOf(0.1f, 0.5f, 0.5f, 0.5f, 0.9f, 0.5f)))
         val kept = mutableListOf<File>()
-        val saver = ViewerMarkupSaver(ctx) { it.also(kept::add) }
+        val saver = ViewerMarkupSaver(ctx, { it.also(kept::add) })
 
-        val copy = saver.saveAsCopy(Uri.fromFile(original), "report", markup.toAnnotations { 612f to 792f }, flatten = false, author = "ScanPro")
+        val copy = saver.saveAsCopy(Uri.fromFile(original), "report marked up", markup.toAnnotations { 612f to 792f }, flatten = false, author = "ScanPro")
 
-        assertEquals("report (marked up).pdf", copy.name)
+        assertEquals("report marked up.pdf", copy.name)
         assertEquals(listOf(copy), kept)
         assertArrayEquals("the original is not touched", before, original.readBytes())
         PDDocument.load(copy).use { doc ->
@@ -78,12 +87,51 @@ class ViewerMarkupSaveTest {
         val markup = ViewerMarkup()
         markup.add(markup.newStroke(1, listOf(0.2f, 0.2f, 0.6f, 0.6f, 0.8f, 0.3f)))
         val kept = mutableListOf<File>()
-        val saver = ViewerMarkupSaver(ctx) { it.also(kept::add) }
+        val saver = ViewerMarkupSaver(ctx, { it.also(kept::add) })
 
         val safety = saver.saveOver(Uri.fromFile(original), "report", markup.toAnnotations { 612f to 792f }, flatten = false, author = "ScanPro")
 
         assertArrayEquals("the version before is kept", before, safety!!.readBytes())
         PDDocument.load(original).use { assertEquals(listOf("Ink"), it.getPage(1).annotations.map { a -> a.subtype }) }
+    }
+
+    @Test
+    fun replaceKeepsAnExactRecycleBinCopyAndRestoreBringsTheOldBytesBack() = runBlocking {
+        val original = threePagePdf()
+        val before = original.readBytes()
+        val bin = FileRecycleBin({ folder.root.resolve("bin") }, System::currentTimeMillis)
+        val kept = mutableListOf<File>()
+        val saver = ViewerMarkupSaver(ctx, { it.also(kept::add) }, bin)
+        val markup = ViewerMarkup()
+        markup.add(markup.newStroke(0, listOf(0.2f, 0.2f, 0.6f, 0.6f, 0.8f, 0.3f)))
+
+        saver.saveOver(Uri.fromFile(original), "report", markup.toAnnotations { 612f to 792f }, flatten = false, author = "ScanPro")
+
+        assertTrue("nothing went to the results", kept.isEmpty())
+        val entry = bin.refresh().single()
+        assertEquals("report.pdf", entry.name)
+        assertArrayEquals("the Recycle bin holds the old bytes exactly", before, entry.file.readBytes())
+        val edited = original.readBytes()
+        assertFalse(edited.contentEquals(before))
+        PDDocument.load(original).use { assertEquals(listOf("Ink"), it.getPage(0).annotations.map { a -> a.subtype }) }
+
+        val outcome = bin.restore(entry, { original.inputStream() }, { original.outputStream() })
+
+        assertEquals(FileRecycleBin.Restore.RESTORED, outcome)
+        assertArrayEquals("restore brings the old bytes back", before, original.readBytes())
+        assertArrayEquals("the marked-up version is kept in its place", edited, bin.refresh().single().file.readBytes())
+    }
+
+    @Test
+    fun saveSheetChoiceWritesTheNamedNewFile() {
+        var request: SaveRequest? = null
+        rule.setContent {
+            ScanProTheme(themeMode = ThemeMode.LIGHT) {
+                SaveSheetContent(SAVE_FAMILY_VIEWER_MARKUP, "report marked up", canReplace = false, onSave = { request = it })
+            }
+        }
+        rule.onNodeWithTag(SAVE_SHEET_SAVE_TAG).performClick()
+        rule.runOnIdle { assertEquals(SaveRequest(SaveTarget.NEW_FILE, "report marked up", null, null), request) }
     }
 
     @Test
@@ -96,34 +144,30 @@ class ViewerMarkupSaveTest {
     }
 
     @Test
-    fun saveOptionIsHiddenWhenTheSourceIsReadOnly() {
+    fun replaceIsHiddenWhenTheSourceIsReadOnly() {
         rule.setContent {
             ScanProTheme(themeMode = ThemeMode.LIGHT) {
-                MarkupSaveSheet("report (marked up)", canOverwrite = false, lastChoice = SaveChoice.SAVE, notes = emptyList(),
-                    flatten = false, onFlatten = {}, onChoose = {}, onDismiss = {})
+                SaveSheetContent(SAVE_FAMILY_VIEWER_MARKUP, "report marked up", canReplace = false, onSave = {})
             }
         }
-        rule.onNodeWithTag(MARKUP_SAVE_COPY_TAG).assertIsDisplayed()
-        rule.onAllNodesWithTagCount(MARKUP_SAVE_OVER_TAG).let { assertEquals(0, it) }
+        rule.onNodeWithTag(SAVE_SHEET_NEW_TAG).assertIsDisplayed()
+        assertEquals(0, rule.onAllNodesWithTagCount(SAVE_SHEET_REPLACE_TAG))
     }
 
     @Test
-    fun saveOptionIsShownAndTheLastChoiceIsTheDefaultWhenWritable() {
+    fun theLastSaveChoiceIsRememberedPerFamily() {
+        assertEquals(SaveTarget.NEW_FILE, SaveSheetMemory.target(ctx, SAVE_FAMILY_VIEWER_MARKUP))
+        SaveSheetMemory.remember(ctx, SAVE_FAMILY_VIEWER_MARKUP, SaveRequest(SaveTarget.REPLACE_ORIGINAL, "x", null, null))
+        assertEquals(SaveTarget.REPLACE_ORIGINAL, SaveSheetMemory.target(ctx, SAVE_FAMILY_VIEWER_MARKUP))
+        assertEquals("another family keeps its own", SaveTarget.NEW_FILE, SaveSheetMemory.target(ctx, "edit_pdf"))
+        var request: SaveRequest? = null
         rule.setContent {
             ScanProTheme(themeMode = ThemeMode.LIGHT) {
-                MarkupSaveSheet("report (marked up)", canOverwrite = true, lastChoice = SaveChoice.COPY, notes = emptyList(),
-                    flatten = false, onFlatten = {}, onChoose = {}, onDismiss = {})
+                SaveSheetContent(SAVE_FAMILY_VIEWER_MARKUP, "report", canReplace = true, onSave = { request = it })
             }
         }
-        rule.onNodeWithTag(MARKUP_SAVE_OVER_TAG).assertIsDisplayed()
-        rule.onNodeWithTag(MARKUP_SAVE_COPY_TAG).assertIsDisplayed()
-    }
-
-    @Test
-    fun theLastSaveChoiceIsRemembered() {
-        assertEquals(SaveChoice.COPY, ViewerPrefs.lastChoice(ctx))
-        ViewerPrefs.setLastChoice(ctx, SaveChoice.SAVE)
-        assertEquals(SaveChoice.SAVE, ViewerPrefs.lastChoice(ctx))
+        rule.onNodeWithTag(SAVE_SHEET_SAVE_TAG).performClick()
+        rule.runOnIdle { assertEquals(SaveTarget.REPLACE_ORIGINAL, request?.target) }
         val uri = Uri.parse("content://x/y")
         assertEquals(0, ViewerPrefs.lastPage(ctx, uri))
         ViewerPrefs.setLastPage(ctx, uri, 7)

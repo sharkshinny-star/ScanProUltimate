@@ -782,7 +782,18 @@ fun PdfToolsScreen(
         editorOpen = ui.organiserOpen || signOpen,
         overlayContent = {
           // The pages of Compress, Split, Protect and Page numbers say what the tool does under its name (W4-B).
-          ProvideToolPageHeader(ui.selectedTool) {
+          // T22: "Will be saved as Invoice compressed.pdf" on the page of a tool with one PDF result, once it has its file.
+          val outputTool = ui.selectedTool
+          val outputUri = ui.pendingUri
+          var outputRenames by remember { mutableStateOf(0) }
+          val plannedOutput by produceState<String?>(null, outputTool, outputUri, outputRenames) {
+              value = if (outputTool == null || outputUri == null) null
+              else withContext(Dispatchers.IO) { runCatching { viewModel.plannedOutputName(outputUri, outputTool) }.getOrNull() }
+          }
+          val outputPreview = plannedOutput?.takeIf { outputTool != null && outputUri != null }?.let { name ->
+              ToolOutputNamePreview(name) { typed -> viewModel.chooseOutputName(outputUri!!, outputTool!!, typed); outputRenames++ }
+          }
+          ProvideToolPageHeader(ui.selectedTool, outputPreview) {
             // Sign PDF fills the screen; the progress and result dialogs below are drawn over it.
             SignPdfScreen(
                 viewModel = signViewModel,

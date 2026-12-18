@@ -84,8 +84,6 @@ import kotlin.math.roundToInt
 
 internal const val MARKUP_TOOLBAR_TAG = "viewer_markup_toolbar"
 internal const val MARKUP_POPOVER_TAG = "viewer_markup_popover"
-internal const val MARKUP_SAVE_OVER_TAG = "viewer_markup_save_over"
-internal const val MARKUP_SAVE_COPY_TAG = "viewer_markup_save_copy"
 internal const val MARKUP_FAB_TAG = "viewer_markup_fab"
 internal const val FAST_SCROLL_TAG = "viewer_fast_scroll"
 
@@ -447,75 +445,17 @@ private fun PopoverRow(text: String, selected: Boolean, tag: String, onClick: ()
 
 // ------------------------------------------------------------------ save sheet
 
-/**
- * The sheet Save opens: "Save" (updates this PDF; only offered when [canOverwrite]) and "Save as copy" (a new file named
- * "<name> (marked up)" kept in Made with tools). The last choice is highlighted. [notes] explain a signed or protected PDF.
- */
-@OptIn(ExperimentalMaterial3Api::class)
+/** The markup's own row under the shared SaveSheet: whether the marks are drawn into the pages (Flatten). */
 @Composable
-internal fun MarkupSaveSheet(
-    copyName: String,
-    canOverwrite: Boolean,
-    lastChoice: SaveChoice,
-    notes: List<String>,
-    flatten: Boolean,
-    onFlatten: (Boolean) -> Unit,
-    onChoose: (SaveChoice) -> Unit,
-    onDismiss: () -> Unit
-) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
-        Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
-            Text(stringResource(R.string.viewer_mk_save_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(12.dp))
-            val defaultChoice = if (lastChoice == SaveChoice.SAVE && !canOverwrite) SaveChoice.COPY else lastChoice
-            if (canOverwrite) {
-                SaveOption(
-                    title = stringResource(R.string.viewer_mk_save_over),
-                    body = stringResource(R.string.viewer_mk_save_over_body),
-                    highlighted = defaultChoice == SaveChoice.SAVE,
-                    tag = MARKUP_SAVE_OVER_TAG
-                ) { onChoose(SaveChoice.SAVE) }
-                Spacer(Modifier.height(8.dp))
-            }
-            SaveOption(
-                title = stringResource(R.string.viewer_mk_save_copy),
-                body = stringResource(R.string.viewer_mk_save_copy_body, copyName),
-                highlighted = defaultChoice == SaveChoice.COPY,
-                tag = MARKUP_SAVE_COPY_TAG
-            ) { onChoose(SaveChoice.COPY) }
-            for (note in notes) {
-                Spacer(Modifier.height(8.dp))
-                Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Spacer(Modifier.height(8.dp))
-            Row(
-                Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Checkbox) { onFlatten(!flatten) },
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Checkbox(checked = flatten, onCheckedChange = null, modifier = Modifier.padding(end = 12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.viewer_mk_flatten), style = MaterialTheme.typography.bodyLarge)
-                    Text(stringResource(R.string.viewer_mk_flatten_body), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SaveOption(title: String, body: String, highlighted: Boolean, tag: String, onClick: () -> Unit) {
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = if (highlighted) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
-        border = if (highlighted) androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(role = Role.Button, onClick = onClick).testTag(tag)
+internal fun MarkupFlattenRow(flatten: Boolean, onFlatten: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Checkbox) { onFlatten(!flatten) },
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                if (highlighted) Text(stringResource(R.string.viewer_mk_last_used), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
-            }
-            Text(body, style = MaterialTheme.typography.bodyMedium)
+        Checkbox(checked = flatten, onCheckedChange = null, modifier = Modifier.padding(end = 12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.viewer_mk_flatten), style = MaterialTheme.typography.bodyLarge)
+            Text(stringResource(R.string.viewer_mk_flatten_body), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

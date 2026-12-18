@@ -69,6 +69,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.scanpro.R
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.remember
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
+import com.example.scanpro.core.designsystem.FileNameField
 import androidx.compose.foundation.ScrollState
 
 /**
@@ -142,6 +149,7 @@ internal fun ToolPage(
                 bottomBar = {
                     Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp) {
                         Column(Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(horizontal = 16.dp, vertical = 10.dp)) {
+                            LocalToolOutputName.current?.let { ToolOutputNameLine(it) }
                             if (!actionSupport.isNullOrBlank()) {
                                 Text(
                                     actionSupport,
@@ -316,3 +324,43 @@ internal fun MoreOptions(
 internal fun ToolHint(text: String, modifier: Modifier = Modifier) {
     Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = modifier)
 }
+
+/** "Will be saved as Invoice compressed.pdf" with a pencil; tapping it opens [FileNameField] to choose another name. */
+@Composable
+internal fun ToolOutputNameLine(preview: ToolOutputNamePreview, modifier: Modifier = Modifier) {
+    var editing by remember { mutableStateOf(false) }
+    Row(
+        modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button, onClickLabel = stringResource(R.string.tool_output_rename_cd)) { editing = true }
+            .padding(horizontal = 4.dp).testTag(TOOL_OUTPUT_NAME_TAG),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            stringResource(R.string.tool_output_will_save_as, preview.name),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
+        Icon(Icons.Default.Edit, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 8.dp).size(18.dp))
+    }
+    if (editing) {
+        val start = preview.name.substringBeforeLast('.')
+        var value by remember { mutableStateOf(TextFieldValue(start, TextRange(start.length))) }
+        val done = { editing = false; preview.onRename(value.text.trim()) }
+        AlertDialog(
+            onDismissRequest = { editing = false },
+            title = { Text(stringResource(R.string.tool_output_rename_title)) },
+            text = {
+                FileNameField(
+                    value = value, onValueChange = { value = it }, label = stringResource(R.string.save_sheet_name_label),
+                    extension = "." + preview.name.substringAfterLast('.', "pdf"), onDone = { if (value.text.isNotBlank()) done() }
+                )
+            },
+            confirmButton = { TextButton(onClick = done, enabled = value.text.isNotBlank()) { Text(stringResource(R.string.common_save)) } },
+            dismissButton = { TextButton(onClick = { editing = false }) { Text(stringResource(R.string.common_cancel)) } }
+        )
+    }
+}
+
+internal const val TOOL_OUTPUT_NAME_TAG = "tool-output-name"

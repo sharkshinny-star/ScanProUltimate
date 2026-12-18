@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- R2-a: the shared SaveSheet, the Recycle bin for earlier versions of files, and the "Will be saved as" line. -->
+<resources>
+    <string name="save_sheet_title">ಹೇಗೆ ಉಳಿಸಲು ಬಯಸುತ್ತೀರಿ?</string>
+    <string name="save_sheet_new">ಹೊಸ ಫೈಲ್ ಆಗಿ ಉಳಿಸಿ</string>
+    <string name="save_sheet_new_body">ಮೂಲ ಫೈಲ್ ಹಾಗೆಯೇ ಉಳಿಯುತ್ತದೆ.</string>
+    <string name="save_sheet_name_label">ಫೈಲ್ ಹೆಸರು</string>
+    <string name="save_sheet_no_folder">ಫೋಲ್ಡರ್ ಇಲ್ಲ</string>
+    <string name="save_sheet_folder">ಫೋಲ್ಡರ್: %1$s</string>
+    <string name="save_sheet_replace">ಮೂಲ ಫೈಲ್ ಬದಲಾಯಿಸಿ</string>
+    <plurals name="save_sheet_replace_body">
+        <item quantity="one">ಹಳೆಯ ಆವೃತ್ತಿಯ ಪ್ರತಿ %1$d ದಿನ ರೀಸೈಕಲ್ ಬಿನ್‌ನಲ್ಲಿ ಇರುತ್ತದೆ</item>
+        <item quantity="other">ಹಳೆಯ ಆವೃತ್ತಿಯ ಪ್ರತಿ %1$d ದಿನಗಳು ರೀಸೈಕಲ್ ಬಿನ್‌ನಲ್ಲಿ ಇರುತ್ತದೆ</item>
+    </plurals>
+    <string name="save_sheet_form_title">ಫಾರ್ಮ್ ಕ್ಷೇತ್ರಗಳು</string>
+    <string name="save_sheet_keep_fillable">ತುಂಬಬಹುದಾದಂತೆ ಇರಿಸಿ</string>
+    <string name="save_sheet_keep_fillable_body">ಉತ್ತರಗಳನ್ನು ನಂತರವೂ ಬದಲಾಯಿಸಬಹುದು.</string>
+    <string name="save_sheet_lock_answers">ಉತ್ತರಗಳನ್ನು ಪುಟದಲ್ಲಿ ಸ್ಥಿರಗೊಳಿಸಿ</string>
+    <string name="save_sheet_lock_answers_body">ಉತ್ತರಗಳು ಪುಟದ ಭಾಗವಾಗುತ್ತವೆ, ಬದಲಾಯಿಸಲು ಆಗುವುದಿಲ್ಲ.</string>
+    <string name="save_replaced_with_backup">ಮೂಲ ಫೈಲ್ ಮೇಲೆ ಉಳಿಸಲಾಗಿದೆ. ಹಳೆಯ ಆವೃತ್ತಿ ರೀಸೈಕಲ್ ಬಿನ್‌ನಲ್ಲಿದೆ.</string>
+    <string name="trash_files_title">ಫೈಲ್‌ಗಳ ಹಳೆಯ ಆವೃತ್ತಿಗಳು</string>
+    <string name="trash_file_line">ಹಳೆಯ ಆವೃತ್ತಿ · %1$s</string>
+    <string name="trash_file_restored">ಮರುಸ್ಥಾಪಿಸಲಾಗಿದೆ. ಅದರ ಸ್ಥಾನದಲ್ಲಿದ್ದ ಆವೃತ್ತಿ ರೀಸೈಕಲ್ ಬಿನ್‌ನಲ್ಲಿದೆ.</string>
+    <string name="trash_file_restored_copy">ಮೂಲ ಫೈಲ್ ಅನ್ನು ಈಗ ಬದಲಾಯಿಸಲು ಆಗುವುದಿಲ್ಲ, ಆದ್ದರಿಂದ ಹಳೆಯ ಆವೃತ್ತಿಯನ್ನು ಫೈಲ್‌ಗಳು › ಟೂಲ್‌ಗಳಿಂದ ಮಾಡಿದ್ದು ವಿಭಾಗದಲ್ಲಿ %1$s ಹೆಸರಿನಲ್ಲಿ ಉಳಿಸಲಾಗಿದೆ.</string>
+    <string name="trash_file_restore_failed">ಮರುಸ್ಥಾಪಿಸಲು ಆಗಲಿಲ್ಲ. ಫೈಲ್ ಹಾಗೆಯೇ ಇದೆ.</string>
+    <string name="trash_file_deleted">ಹಳೆಯ ಆವೃತ್ತಿಯನ್ನು ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಲಾಗಿದೆ</string>
+    <string name="trash_file_delete_confirm">ಈ ಹಳೆಯ ಆವೃತ್ತಿಯನ್ನು ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಬೇಕೆ? ಇದನ್ನು ಹಿಂಪಡೆಯಲು ಆಗುವುದಿಲ್ಲ.</string>
+    <string name="tool_output_will_save_as">ಈ ಹೆಸರಿನಲ್ಲಿ ಉಳಿಸಲಾಗುತ್ತದೆ: %1$s</string>
+    <string name="tool_output_rename_title">ಫಲಿತಾಂಶಕ್ಕೆ ಹೆಸರಿಡಿ</string>
+    <string name="tool_output_rename_cd">ಹೆಸರು ಬದಲಾಯಿಸಿ</string>
+</resources>

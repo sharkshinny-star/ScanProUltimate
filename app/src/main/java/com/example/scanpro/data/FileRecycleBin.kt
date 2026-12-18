@@ -1,0 +1,193 @@
+package com.example.scanpro.data
+
+import android.content.Context
+import dagger.hilt.android.qualifiers.ApplicationContext
+import java.io.File
+import java.io.InputStream
+import java.io.OutputStream
+import java.security.MessageDigest
+import java.util.Properties
+import java.util.UUID
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+/**
+ * The Recycle bin's half for files (plan A3, "Replace the original"): before a PDF is written over, an exact copy of
+ * the old bytes is put here, kept as long as the Recycle bin keeps documents (30 days unless changed in Settings), and
+ * can be written back over the file it came from. Library documents keep using [DocumentTrash]; this holds versions
+ * of files, which are not documents with pages.
+ *
+ * Each entry is two files in [dir]: `<id>.bin` (the bytes, never changed) and `<id>.properties` (name, where it came
+ * from, when). Plain streams only, so it is tested on the JVM.
+ */
+@Singleton
+class FileRecycleBin internal constructor(private val dirProvider: () -> File, private val now: () -> Long) {
+
+    @Inject constructor(@ApplicationContext context: Context) : this({ File(context.filesDir, DIR) }, System::currentTimeMillis)
+
+    /** One earlier version of a file. [name] is the file's own name ("Invoice.pdf"); [originalUri] where it was. */
+    data class Entry(val id: String, val name: String, val originalUri: String, val trashedAt: Long, val file: File) {
+        val sizeBytes: Long get() = file.length()
+    }
+
+    private val _entries = MutableStateFlow<List<Entry>>(emptyList())
+    /** Newest first. Call [refresh] (or any change) to fill it. */
+    val entries: StateFlow<List<Entry>> = _entries.asStateFlow()
+
+    private fun dir(): File = dirProvider().also { it.mkdirs() }
+
+    @Synchronized
+    fun refresh(): List<Entry> {
+        val list = dir().listFiles { f -> f.name.endsWith(META) }.orEmpty().mapNotNull(::readEntry).sortedByDescending { it.trashedAt }
+        _entries.value = list
+        return list
+    }
+
+    /**
+     * Copies what [read] gives into the bin as an earlier version of [name] (from [originalUri]). Fails, leaving
+     * nothing behind, when nothing can be read or the copy is empty.
+     */
+    @Synchronized
+    fun keepCopy(name: String, originalUri: String, read: () -> InputStream?): Entry {
+        val id = UUID.randomUUID().toString()
+        val data = File(dir(), "$id$DATA")
+        try {
+            (read() ?: error("cannot read the file")).use { input -> data.outputStream().use { input.copyTo(it) } }
+            if (data.length() == 0L) error("the file is empty")
+            return writeMeta(id, name, originalUri, data)
+        } catch (error: Exception) {
+            data.delete()
+            throw error
+        }
+    }
+
+    /** Moves [file] (a safety copy made before a replace) into the bin; it is copied when a rename is not possible. */
+    @Synchronized
+    fun adopt(file: File, name: String, originalUri: String): Entry {
+        require(file.isFile && file.length() > 0L) { "nothing to keep" }
+        val id = UUID.randomUUID().toString()
+        val data = File(dir(), "$id$DATA")
+        if (!file.renameTo(data)) {
+            try {
+                file.copyTo(data)
+            } catch (error: Exception) {
+                data.delete()
+                throw error
+            }
+            file.delete()
+        }
+        return writeMeta(id, name, originalUri, data)
+    }
+
+    /** How a [restore] ended. */
+    enum class Restore {
+        /** The file holds the old bytes again; the version it had is now in the bin. */
+        RESTORED,
+        /** Nothing was written (the file cannot be written to any more): the entry stays in the bin. */
+        NOT_WRITABLE,
+        /** The write failed; the file was put back as it was and the entry stays. */
+        FAILED
+    }
+
+    /**
+     * Writes [entry]'s bytes back through [writeOriginal] and reads them back through [readCurrent] to check them. The
+     * version the file holds now is put into the bin first, so a restore never loses the later edits. On success the
+     * restored entry leaves the bin.
+     */
+    @Synchronized
+    fun restore(entry: Entry, readCurrent: () -> InputStream?, writeOriginal: () -> OutputStream?): Restore {
+        if (!entry.file.isFile) return Restore.FAILED
+        val current = runCatching { keepCopy(entry.name, entry.originalUri, readCurrent) }.getOrNull()
+        var started = false
+        try {
+            (writeOriginal() ?: return Restore.NOT_WRITABLE.also { current?.let(::delete) }).use { out ->
+                started = true
+                entry.file.inputStream().use { it.copyTo(out) }
+            }
+            val back = (readCurrent() ?: error("cannot read the file back")).use(::sha256)
+            if (!back.contentEquals(entry.file.inputStream().use(::sha256))) error("the restored file differs")
+            delete(entry)
+            refresh()
+            return Restore.RESTORED
+        } catch (error: Exception) {
+            if (!started) {
+                current?.let(::delete)
+                return Restore.NOT_WRITABLE
+            }
+            // Put the later version back; if that fails too, it is still in the bin.
+            if (current != null) runCatching {
+                (writeOriginal() ?: error("cannot write")).use { out -> current.file.inputStream().use { it.copyTo(out) } }
+            }
+            refresh()
+            return Restore.FAILED
+        }
+    }
+
+    @Synchronized
+    fun delete(entry: Entry) {
+        File(dir(), "${entry.id}$DATA").delete()
+        File(dir(), "${entry.id}$META").delete()
+        refresh()
+    }
+
+    @Synchronized
+    fun clear() {
+        dir().listFiles().orEmpty().forEach { it.delete() }
+        refresh()
+    }
+
+    /** Deletes entries older than [retentionDays]; returns how many. The caller checks the clock first (TrashClock). */
+    @Synchronized
+    fun purgeExpired(retentionDays: Int): Int {
+        val cutoff = now() - retentionDays.coerceAtLeast(1) * DAY_MS
+        val expired = refresh().filter { it.trashedAt < cutoff }
+        expired.forEach(::delete)
+        // Half-written entries (bytes without a record) left by a crash.
+        dir().listFiles { f -> f.name.endsWith(DATA) && !File(f.parentFile, f.name.removeSuffix(DATA) + META).exists() && f.lastModified() < cutoff }
+            .orEmpty().forEach { it.delete() }
+        return expired.size
+    }
+
+    private fun writeMeta(id: String, name: String, originalUri: String, data: File): Entry {
+        val at = now()
+        val props = Properties().apply {
+            setProperty("name", name)
+            setProperty("uri", originalUri)
+            setProperty("at", at.toString())
+        }
+        val meta = File(dir(), "$id$META")
+        val temp = File(dir(), "$id$META.tmp")
+        temp.outputStream().use { props.store(it, null) }
+        if (!temp.renameTo(meta)) { temp.copyTo(meta, overwrite = true); temp.delete() }
+        refresh()
+        return Entry(id, name, originalUri, at, data)
+    }
+
+    private fun readEntry(meta: File): Entry? = runCatching {
+        val id = meta.name.removeSuffix(META)
+        val data = File(meta.parentFile, "$id$DATA").takeIf { it.isFile } ?: return null
+        val props = Properties().apply { meta.inputStream().use { load(it) } }
+        Entry(id, props.getProperty("name").orEmpty(), props.getProperty("uri").orEmpty(), props.getProperty("at")?.toLongOrNull() ?: 0L, data)
+    }.getOrNull()
+
+    companion object {
+        const val DIR = "recycle_bin_files"
+        private const val DATA = ".bin"
+        private const val META = ".properties"
+        private const val DAY_MS = 24L * 60L * 60L * 1000L
+
+        internal fun sha256(input: InputStream): ByteArray {
+            val digest = MessageDigest.getInstance("SHA-256")
+            val buffer = ByteArray(64 * 1024)
+            while (true) {
+                val read = input.read(buffer)
+                if (read < 0) break
+                digest.update(buffer, 0, read)
+            }
+            return digest.digest()
+        }
+    }
+}

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- R2-a: the shared SaveSheet, the Recycle bin for earlier versions of files, and the "Will be saved as" line. -->
+<resources>
+    <string name="save_sheet_title">How do you want to save?</string>
+    <string name="save_sheet_new">Save as a new file</string>
+    <string name="save_sheet_new_body">The original stays as it is.</string>
+    <string name="save_sheet_name_label">File name</string>
+    <string name="save_sheet_no_folder">No folder</string>
+    <string name="save_sheet_folder">Folder: %1$s</string>
+    <string name="save_sheet_replace">Replace the original</string>
+    <plurals name="save_sheet_replace_body">
+        <item quantity="one">A copy of the old version stays in the Recycle bin for %1$d day</item>
+        <item quantity="other">A copy of the old version stays in the Recycle bin for %1$d days</item>
+    </plurals>
+    <string name="save_sheet_form_title">Form fields</string>
+    <string name="save_sheet_keep_fillable">Keep fillable</string>
+    <string name="save_sheet_keep_fillable_body">The answers can still be changed later.</string>
+    <string name="save_sheet_lock_answers">Lock the answers into the page</string>
+    <string name="save_sheet_lock_answers_body">The answers become part of the page and can\'t be changed.</string>
+    <string name="save_replaced_with_backup">Saved over the original. The old version is in the Recycle bin.</string>
+    <string name="trash_files_title">Earlier versions of files</string>
+    <string name="trash_file_line">Earlier version · %1$s</string>
+    <string name="trash_file_restored">Restored. The version it replaced is in the Recycle bin.</string>
+    <string name="trash_file_restored_copy">The original can\'t be changed now, so the earlier version was saved in Files › Made with tools as %1$s.</string>
+    <string name="trash_file_restore_failed">Couldn\'t restore. The file was left as it was.</string>
+    <string name="trash_file_deleted">Earlier version deleted for good</string>
+    <string name="trash_file_delete_confirm">Delete this earlier version for good? This can\'t be undone.</string>
+    <string name="tool_output_will_save_as">Will be saved as %1$s</string>
+    <string name="tool_output_rename_title">Name the result</string>
+    <string name="tool_output_rename_cd">Change the name</string>
+</resources>

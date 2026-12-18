@@ -22,7 +22,12 @@ import androidx.compose.ui.res.stringResource
 import com.example.scanpro.R
 import com.example.scanpro.core.ui.copyFileToUri
 import com.example.scanpro.core.ui.shareFile
+import com.example.scanpro.data.FileRecycleBin
 import com.example.scanpro.data.ToolResultsStore
+import com.example.scanpro.feature.tools.OutputName
+import com.example.scanpro.feature.tools.SaveRequest
+import com.example.scanpro.feature.tools.SaveSheet
+import com.example.scanpro.feature.tools.SaveTarget
 import com.example.scanpro.imaging.SIGNATURE_CHECK_TIMEOUT_MS
 import com.example.scanpro.imaging.PdfToolsEngine
 import com.example.scanpro.imaging.SignatureState
@@ -44,6 +49,7 @@ import kotlinx.coroutines.withContext
 @InstallIn(SingletonComponent::class)
 internal interface ViewerEntryPoint {
     fun toolResults(): ToolResultsStore
+    fun fileRecycleBin(): FileRecycleBin
 }
 
 /** What decides which Save choices are offered for a PDF. */
@@ -64,9 +70,13 @@ internal fun viewerCanWrite(context: Context, uri: Uri, ownDirs: List<File> = li
     return canWriteOriginal(context, uri)
 }
 
+/** The SaveSheet family of the viewer's markup: its last choice is remembered apart from the editors'. */
+internal const val SAVE_FAMILY_VIEWER_MARKUP = "viewer_markup"
+
 /**
- * Everything after Save in markup mode: the "Save / Save as copy" sheet, the work itself, and what follows (a result
- * with Share and Save to device for a copy; a reload for an update in place). A failure leaves the PDF as it was.
+ * Everything after Save in markup mode: the shared SaveSheet (a new file, or replace this PDF with the old version kept
+ * in the Recycle bin), the work itself, and what follows (a result with Share and Save to device for a new file; a
+ * reload for an update in place). A failure leaves the PDF as it was.
  */
 @Composable
 internal fun MarkupSaveFlow(
@@ -88,7 +98,8 @@ internal fun MarkupSaveFlow(
     var saving by remember { mutableStateOf(false) }
     var savedCopy by remember { mutableStateOf<File?>(null) }
     val copyBase = remember(pdfUri, title) { PdfToolsEngine.sourceBaseName(context, pdfUri, fallback = title.substringBeforeLast('.').ifBlank { "PDF" }) }
-    val savedOver = stringResource(R.string.viewer_mk_saved_over)
+    val copyName = remember(copyBase) { OutputName.of(copyBase, "marked up").removeSuffix(".pdf") }
+    val savedOver = stringResource(R.string.save_replaced_with_backup)
     val failed = stringResource(R.string.viewer_mk_failed)
     val savedAs = { name: String -> resources.getString(R.string.viewer_mk_saved_copy, name) }
 
@@ -111,27 +122,25 @@ internal fun MarkupSaveFlow(
         }
     }
 
-    fun run(choice: SaveChoice) {
+    fun run(request: SaveRequest) {
         val known = facts ?: return
-        ViewerPrefs.setLastChoice(context, choice)
         onSheetDismiss()
         saving = true
         val annotations = markup.toAnnotations(pageSizePt)
         val source = if (known.protectedPdf && openedFile != null) Uri.fromFile(openedFile) else pdfUri
-        val keep: (File) -> File = { file ->
-            EntryPointAccessors.fromApplication(context.applicationContext, ViewerEntryPoint::class.java).toolResults().keep(file)
-        }
-        val saver = ViewerMarkupSaver(context, keep)
+        val entry = EntryPointAccessors.fromApplication(context.applicationContext, ViewerEntryPoint::class.java)
+        val keep: (File) -> File = { file -> entry.toolResults().keep(file) }
+        val saver = ViewerMarkupSaver(context, keep, entry.fileRecycleBin())
         val author = resources.getString(R.string.app_name)
         scope.launch {
             try {
-                if (choice == SaveChoice.SAVE) {
+                if (request.target == SaveTarget.REPLACE_ORIGINAL) {
                     saver.saveOver(pdfUri, copyBase, annotations, flatten, author)
                     saving = false
                     snackbar.showSnackbar(savedOver)
                     onFinished(true)
                 } else {
-                    val file = saver.saveAsCopy(source, copyBase, annotations, flatten, author)
+                    val file = saver.saveAsCopy(source, request.fileName.ifBlank { copyName }, annotations, flatten, author)
                     saving = false
                     savedCopy = file
                     onFinished(false)
@@ -151,16 +160,15 @@ internal fun MarkupSaveFlow(
             if (known.protectedPdf) add(stringResource(R.string.viewer_mk_note_protected))
             if (known.signed != SignatureState.NOT_SIGNED && !known.protectedPdf) add(stringResource(R.string.viewer_mk_note_signed))
         }
-        MarkupSaveSheet(
-            copyName = "$copyBase (marked up)",
-            // Never in place over a protected or signed PDF: Save as copy keeps the original as it is.
-            canOverwrite = known.writable && !known.protectedPdf && known.signed == SignatureState.NOT_SIGNED,
-            lastChoice = ViewerPrefs.lastChoice(context),
+        SaveSheet(
+            family = SAVE_FAMILY_VIEWER_MARKUP,
+            suggestedName = copyName,
+            // Never in place over a protected or signed PDF: a new file keeps the original as it is.
+            canReplace = known.writable && !known.protectedPdf && known.signed == SignatureState.NOT_SIGNED,
+            onSave = ::run,
+            onDismiss = onSheetDismiss,
             notes = notes,
-            flatten = flatten,
-            onFlatten = { flatten = it },
-            onChoose = ::run,
-            onDismiss = onSheetDismiss
+            extraContent = { MarkupFlattenRow(flatten) { flatten = it } }
         )
     }
     if (saving) {

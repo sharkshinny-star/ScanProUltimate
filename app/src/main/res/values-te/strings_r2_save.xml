@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- R2-a: the shared SaveSheet, the Recycle bin for earlier versions of files, and the "Will be saved as" line. -->
+<resources>
+    <string name="save_sheet_title">ఎలా సేవ్ చేయాలనుకుంటున్నారు?</string>
+    <string name="save_sheet_new">కొత్త ఫైల్‌గా సేవ్ చేయండి</string>
+    <string name="save_sheet_new_body">అసలు ఫైల్ అలాగే ఉంటుంది.</string>
+    <string name="save_sheet_name_label">ఫైల్ పేరు</string>
+    <string name="save_sheet_no_folder">ఫోల్డర్ లేదు</string>
+    <string name="save_sheet_folder">ఫోల్డర్: %1$s</string>
+    <string name="save_sheet_replace">అసలు ఫైల్‌ను మార్చండి</string>
+    <plurals name="save_sheet_replace_body">
+        <item quantity="one">పాత వెర్షన్ కాపీ %1$d రోజు రీసైకిల్ బిన్‌లో ఉంటుంది</item>
+        <item quantity="other">పాత వెర్షన్ కాపీ %1$d రోజులు రీసైకిల్ బిన్‌లో ఉంటుంది</item>
+    </plurals>
+    <string name="save_sheet_form_title">ఫారం ఫీల్డ్‌లు</string>
+    <string name="save_sheet_keep_fillable">నింపగలిగేలా ఉంచండి</string>
+    <string name="save_sheet_keep_fillable_body">సమాధానాలను తర్వాత కూడా మార్చవచ్చు.</string>
+    <string name="save_sheet_lock_answers">సమాధానాలను పేజీలో స్థిరం చేయండి</string>
+    <string name="save_sheet_lock_answers_body">సమాధానాలు పేజీలో భాగమవుతాయి, మార్చలేరు.</string>
+    <string name="save_replaced_with_backup">అసలు ఫైల్‌పై సేవ్ అయింది. పాత వెర్షన్ రీసైకిల్ బిన్‌లో ఉంది.</string>
+    <string name="trash_files_title">ఫైల్‌ల పాత వెర్షన్‌లు</string>
+    <string name="trash_file_line">పాత వెర్షన్ · %1$s</string>
+    <string name="trash_file_restored">పునరుద్ధరించబడింది. దాని స్థానంలో ఉన్న వెర్షన్ రీసైకిల్ బిన్‌లో ఉంది.</string>
+    <string name="trash_file_restored_copy">అసలు ఫైల్‌ను ఇప్పుడు మార్చలేము, కాబట్టి పాత వెర్షన్ ఫైల్స్ › టూల్స్‌తో చేసినవి విభాగంలో %1$s పేరుతో సేవ్ చేయబడింది.</string>
+    <string name="trash_file_restore_failed">పునరుద్ధరించలేకపోయాము. ఫైల్ అలాగే ఉంది.</string>
+    <string name="trash_file_deleted">పాత వెర్షన్ శాశ్వతంగా తొలగించబడింది</string>
+    <string name="trash_file_delete_confirm">ఈ పాత వెర్షన్‌ను శాశ్వతంగా తొలగించాలా? దీన్ని వెనక్కి తీసుకురాలేరు.</string>
+    <string name="tool_output_will_save_as">ఈ పేరుతో సేవ్ అవుతుంది: %1$s</string>
+    <string name="tool_output_rename_title">ఫలితానికి పేరు పెట్టండి</string>
+    <string name="tool_output_rename_cd">పేరు మార్చండి</string>
+</resources>

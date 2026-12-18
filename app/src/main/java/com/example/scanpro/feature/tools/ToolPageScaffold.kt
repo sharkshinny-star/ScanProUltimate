@@ -13,6 +13,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
@@ -59,11 +60,17 @@ internal val LocalToolPageHeader = staticCompositionLocalOf<ToolPageHeader?> { n
 
 /** Provides the header of [toolId]'s pages (its one-line description) to everything inside; nothing for other tools. */
 @Composable
-internal fun ProvideToolPageHeader(toolId: String?, content: @Composable () -> Unit) {
+internal fun ProvideToolPageHeader(toolId: String?, outputName: ToolOutputNamePreview? = null, content: @Composable () -> Unit) {
     val res = toolId?.takeIf(::usesToolPage)?.let { TOOL_DESCRIPTIONS[it] }
     val header = res?.let { ToolPageHeader(stringResource(it)) }
-    CompositionLocalProvider(LocalToolPageHeader provides header, content = content)
+    CompositionLocalProvider(LocalToolPageHeader provides header, LocalToolOutputName provides outputName, content = content)
 }
+
+/** T22: what the tool's result will be called ("Invoice compressed.pdf"); [onRename] takes a typed name without ".pdf". */
+internal class ToolOutputNamePreview(val name: String, val onRename: (String) -> Unit)
+
+/** Set by the tools screen while a tool with one PDF result has its file; [ToolPage] shows "Will be saved as" above its button. */
+internal val LocalToolOutputName = compositionLocalOf<ToolOutputNamePreview?> { null }
 
 /** The line under a tool page's title: at most three lines, so a large font or a long translation cannot push the page away. */
 @Composable
@@ -150,7 +157,8 @@ internal fun ToolStartPage(
     val minFiles = minFilesFor(tool.id)
     var chosen by remember { mutableStateOf(emptyList<PickFile>()) }
     val ready = several && chosen.size >= minFiles
-    ProvideToolPageHeader(tool.id) {
+    // The start page has no file yet, so no "Will be saved as" line.
+    ProvideToolPageHeader(tool.id, outputName = null) {
         ToolPage(
             title = stringResource(tool.title),
             onClose = onClose,

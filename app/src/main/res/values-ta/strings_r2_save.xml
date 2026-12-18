@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- R2-a: the shared SaveSheet, the Recycle bin for earlier versions of files, and the "Will be saved as" line. -->
+<resources>
+    <string name="save_sheet_title">எப்படிச் சேமிக்க வேண்டும்?</string>
+    <string name="save_sheet_new">புதிய கோப்பாகச் சேமி</string>
+    <string name="save_sheet_new_body">மூலக் கோப்பு அப்படியே இருக்கும்.</string>
+    <string name="save_sheet_name_label">கோப்பின் பெயர்</string>
+    <string name="save_sheet_no_folder">கோப்புறை இல்லை</string>
+    <string name="save_sheet_folder">கோப்புறை: %1$s</string>
+    <string name="save_sheet_replace">மூலக் கோப்பை மாற்று</string>
+    <plurals name="save_sheet_replace_body">
+        <item quantity="one">பழைய பதிப்பின் நகல் %1$d நாள் குப்பைத் தொட்டியில் இருக்கும்</item>
+        <item quantity="other">பழைய பதிப்பின் நகல் %1$d நாட்கள் குப்பைத் தொட்டியில் இருக்கும்</item>
+    </plurals>
+    <string name="save_sheet_form_title">படிவப் புலங்கள்</string>
+    <string name="save_sheet_keep_fillable">நிரப்பக்கூடியதாக வை</string>
+    <string name="save_sheet_keep_fillable_body">பதில்களைப் பின்னரும் மாற்றலாம்.</string>
+    <string name="save_sheet_lock_answers">பதில்களைப் பக்கத்தில் நிலையாக்கு</string>
+    <string name="save_sheet_lock_answers_body">பதில்கள் பக்கத்தின் பகுதியாகிவிடும், மாற்ற முடியாது.</string>
+    <string name="save_replaced_with_backup">மூலக் கோப்பின் மேல் சேமிக்கப்பட்டது. பழைய பதிப்பு குப்பைத் தொட்டியில் உள்ளது.</string>
+    <string name="trash_files_title">கோப்புகளின் பழைய பதிப்புகள்</string>
+    <string name="trash_file_line">பழைய பதிப்பு · %1$s</string>
+    <string name="trash_file_restored">மீட்டெடுக்கப்பட்டது. அதற்குப் பதிலாக இருந்த பதிப்பு குப்பைத் தொட்டியில் உள்ளது.</string>
+    <string name="trash_file_restored_copy">மூலக் கோப்பை இப்போது மாற்ற முடியாது, எனவே பழைய பதிப்பு ஃபைல்கள் › கருவிகளால் உருவானவை பகுதியில் %1$s என்ற பெயரில் சேமிக்கப்பட்டது.</string>
+    <string name="trash_file_restore_failed">மீட்டெடுக்க முடியவில்லை. கோப்பு அப்படியே உள்ளது.</string>
+    <string name="trash_file_deleted">பழைய பதிப்பு நிரந்தரமாக நீக்கப்பட்டது</string>
+    <string name="trash_file_delete_confirm">இந்தப் பழைய பதிப்பை நிரந்தரமாக நீக்கவா? இதைத் திரும்பப் பெற முடியாது.</string>
+    <string name="tool_output_will_save_as">இந்தப் பெயரில் சேமிக்கப்படும்: %1$s</string>
+    <string name="tool_output_rename_title">முடிவுக்குப் பெயரிடு</string>
+    <string name="tool_output_rename_cd">பெயரை மாற்று</string>
+</resources>

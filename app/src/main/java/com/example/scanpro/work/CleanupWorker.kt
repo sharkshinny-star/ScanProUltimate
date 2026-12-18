@@ -6,6 +6,8 @@ import androidx.work.CoroutineWorker
 import androidx.work.ListenableWorker.Result as WorkResult
 import androidx.work.WorkerParameters
 import com.example.scanpro.data.DocumentRepository
+import com.example.scanpro.data.FileRecycleBin
+import com.example.scanpro.data.TrashClock
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import kotlin.coroutines.cancellation.CancellationException
@@ -19,11 +21,14 @@ class CleanupWorker @AssistedInject constructor(
     @Assisted params: WorkerParameters,
     private val repository: DocumentRepository,
     private val settings: SettingsStore,
-    private val notifications: AppNotifications
+    private val notifications: AppNotifications,
+    private val fileBin: FileRecycleBin
 ) : CoroutineWorker(appContext, params) {
 
     override suspend fun doWork(): WorkResult = try {
         repository.purgeExpiredTrash()
+        // Earlier versions of files (plan A3) follow the same retention, and the same guard against a clock set ahead.
+        if (!TrashClock.jumpedAhead(applicationContext)) runCatching { fileBin.purgeExpired(settings.trashRetentionDays.first()) }
         CacheCleaner.purge(applicationContext)
         runCatching { remind() }
         WorkResult.success()

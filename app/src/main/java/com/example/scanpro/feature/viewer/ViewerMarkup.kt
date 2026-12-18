@@ -7,6 +7,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.example.scanpro.imaging.InkSmoothing
 import com.example.scanpro.imaging.OriginalPdfReplace
+import com.example.scanpro.data.FileRecycleBin
+import com.example.scanpro.core.util.fileSafeName
 import com.example.scanpro.imaging.PdfAnnotateTools
 import com.example.scanpro.imaging.PdfAnnotateTools.Kind
 import com.example.scanpro.imaging.PdfAnnotateTools.PageAnnotation
@@ -201,10 +203,7 @@ internal class ViewerMarkup {
     }
 }
 
-/** How a marked-up PDF is saved. */
-internal enum class SaveChoice { SAVE, COPY }
-
-/** Remembered between visits: the last Save choice, the last page read in each PDF, and keeping the screen on. */
+/** Remembered between visits: the last page read in each PDF, and keeping the screen on. */
 internal object ViewerPrefs {
     private const val FILE = "viewer_prefs"
     private fun prefs(context: Context) = (context.applicationContext ?: context).getSharedPreferences(FILE, Context.MODE_PRIVATE)
@@ -214,13 +213,6 @@ internal object ViewerPrefs {
 
     fun setLastPage(context: Context, uri: Uri, page: Int) {
         prefs(context).edit().putInt(pageKey(uri), page).apply()
-    }
-
-    fun lastChoice(context: Context): SaveChoice =
-        if (prefs(context).getString("save_choice", null) == SaveChoice.SAVE.name) SaveChoice.SAVE else SaveChoice.COPY
-
-    fun setLastChoice(context: Context, choice: SaveChoice) {
-        prefs(context).edit().putString("save_choice", choice.name).apply()
     }
 
     fun keepScreenOn(context: Context): Boolean = prefs(context).getBoolean("keep_screen_on", false)
@@ -234,17 +226,22 @@ internal object ViewerPrefs {
  * Writes the viewer's markup. [keep] moves a finished file into the app's results (ToolResultsStore.keep), where it can
  * be shared or saved to the device. The original is never changed by [saveAsCopy]; [saveOver] keeps a copy of it first.
  */
-internal class ViewerMarkupSaver(private val context: Context, private val keep: (File) -> File) {
+internal class ViewerMarkupSaver(
+    private val context: Context,
+    private val keep: (File) -> File,
+    /** Where the version before [saveOver] goes (plan A3); without one it is kept in the results as before. */
+    private val recycleBin: FileRecycleBin? = null
+) {
 
-    /** "<name> (marked up)" in the results. [source] is read, never written. */
+    /** "[fileName].pdf" in the results ("report marked up.pdf" by default). [source] is read, never written. */
     suspend fun saveAsCopy(
         source: Uri,
-        baseName: String,
+        fileName: String,
         annotations: List<PageAnnotation>,
         flatten: Boolean,
         author: String
     ): File = withContext(Dispatchers.IO) {
-        val out = PdfToolsEngine.outputLocation(context, "$baseName (marked up).pdf")
+        val out = PdfToolsEngine.outputLocation(context, fileSafeName(fileName) + ".pdf")
         try {
             writeMarkup(source, annotations, flatten, author, out)
             keep(out)
@@ -254,7 +251,7 @@ internal class ViewerMarkupSaver(private val context: Context, private val keep:
         }
     }
 
-    /** Updates the PDF at [original] in place; the version before is kept in the results. Returns where that is. */
+    /** Updates the PDF at [original] in place; the version before goes to the Recycle bin. Returns where that copy is. */
     suspend fun saveOver(
         original: Uri,
         baseName: String,
@@ -274,7 +271,12 @@ internal class ViewerMarkupSaver(private val context: Context, private val keep:
                 readOriginal = { context.contentResolver.openInputStream(original) },
                 writeOriginal = { context.contentResolver.openOutputStream(original, "wt") }
             )
-            val kept = outcome.safetyCopy?.let(keep)
+            // Replaced: an exact copy of the version before goes to the Recycle bin (30 days, restorable over this
+            // PDF). Otherwise, or when the bin cannot take it, it is kept in the results, so it is never lost.
+            val binned = if (outcome is OriginalPdfReplace.Outcome.Replaced && recycleBin != null) {
+                runCatching { recycleBin.adopt(outcome.safetyCopy, "$baseName.pdf", original.toString()).file }.getOrNull()
+            } else null
+            val kept = binned ?: outcome.safetyCopy?.let(keep)
             check(outcome is OriginalPdfReplace.Outcome.Replaced) { "the PDF was not updated" }
             kept
         } finally {

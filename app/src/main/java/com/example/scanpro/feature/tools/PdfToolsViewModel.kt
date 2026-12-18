@@ -95,6 +95,7 @@ import com.example.scanpro.core.diagnostics.SafeLog
 import com.example.scanpro.core.text.UserFacingException
 import com.example.scanpro.data.ToolResultsStore
 import com.example.scanpro.core.util.fileSafeName
+import com.example.scanpro.data.FileRecycleBin
 import com.example.scanpro.feature.tools.edit.PendingEdits
 import com.example.scanpro.imaging.AddScanEngine
 import com.example.scanpro.imaging.BatchOutcome
@@ -151,6 +152,8 @@ class PdfToolsViewModel @Inject constructor(
     private val ocr: OcrEngine,
     private val operations: OperationRunner,
     private val notifications: AppNotifications,
+    /** Where the version before a save over the original goes (plan A3); a test may leave it out. */
+    private val recycleBin: FileRecycleBin = FileRecycleBin(context),
 ) : ViewModel() {
     /**
      * The files a tool's pick step offers before the system picker: PDFs the tools made and PDFs opened recently, merged
@@ -503,8 +506,36 @@ class PdfToolsViewModel @Inject constructor(
     /** A readable, file-safe time for output names (the zip title used to show a raw millisecond count). */
     private fun nameStamp(): String = SimpleDateFormat("yyyy-MM-dd HH-mm-ss", Locale.US).format(java.util.Date())
 
-    private fun named(uri: Uri, suffix: String, extension: String = "pdf"): File =
-        PdfToolsEngine.outputLocation(context, "${PdfToolsEngine.sourceBaseName(context, uri)} $suffix.$extension")
+    /** A name the person typed on a tool page ("Will be saved as"), for the next result of that tool on that file. */
+    private data class ChosenOutputName(val uri: Uri, val suffix: String, val name: String)
+    @Volatile private var chosenOutputName: ChosenOutputName? = null
+
+    /**
+     * The result's name (T22): the source's name with this tool's word in place of any word an earlier tool added
+     * ([OutputName]), or the name chosen on the tool page; a name already in Made with tools gets " (2)" when kept.
+     */
+    private fun named(uri: Uri, suffix: String, extension: String = "pdf"): File {
+        val chosen = chosenOutputName?.takeIf { it.uri == uri && it.suffix == suffix && extension == "pdf" }
+        if (chosen != null) chosenOutputName = null
+        val name = chosen?.let { fileSafeName(it.name) + ".$extension" }
+            ?: OutputName.of(PdfToolsEngine.sourceBaseName(context, uri), suffix, extension)
+        return PdfToolsEngine.outputLocation(context, name)
+    }
+
+    /** What [toolId]'s result from [uri] will be called once kept ("Invoice compressed.pdf"), or null for a tool with no single PDF result. */
+    internal fun plannedOutputName(uri: Uri, toolId: String): String? {
+        val suffix = ToolOutputNames.forTool[toolId] ?: return null
+        val dir = results.dir()
+        val chosen = chosenOutputName?.takeIf { it.uri == uri && it.suffix == suffix }?.let { fileSafeName(it.name) + ".pdf" }
+        val name = chosen ?: OutputName.of(PdfToolsEngine.sourceBaseName(context, uri, context.getString(R.string.tools_file_fallback_name)), suffix)
+        return OutputName.unique(name) { File(dir, it).exists() }
+    }
+
+    /** The name typed on [toolId]'s page for its next result from [uri] (without ".pdf"); blank goes back to the rule. */
+    internal fun chooseOutputName(uri: Uri, toolId: String, name: String) {
+        val suffix = ToolOutputNames.forTool[toolId] ?: return
+        chosenOutputName = name.trim().takeIf { it.isNotEmpty() }?.let { ChosenOutputName(uri, suffix, it) }
+    }
 
     /** Runs [work] in a fresh folder that is always removed afterwards (once outputs have been moved or zipped). */
     private suspend fun <T> inScratchDir(name: String, work: suspend (File) -> T): T {
@@ -1692,10 +1723,16 @@ class PdfToolsViewModel @Inject constructor(
             readOriginal = { context.contentResolver.openInputStream(original) },
             writeOriginal = { context.contentResolver.openOutputStream(original, "wt") }
         )
-        val kept = outcome.safetyCopy?.let { results.keep(it) }
+        // Replaced: the version before goes to the Recycle bin, restorable over the original for 30 days (A3). Any
+        // other outcome keeps it in Made with tools as before, where the failure message points.
+        val binned = (outcome as? OriginalPdfReplace.Outcome.Replaced)?.let {
+            runCatching { recycleBin.adopt(it.safetyCopy, "$base.pdf", original.toString()) }.getOrNull()
+        }
+        val kept = if (binned != null) null else outcome.safetyCopy?.let { results.keep(it) }
         val note = when (outcome) {
             is OriginalPdfReplace.Outcome.Replaced ->
-                context.getString(R.string.msg_edit_saved_original, kept?.name.orEmpty())
+                if (binned != null) context.getString(R.string.save_replaced_with_backup)
+                else context.getString(R.string.msg_edit_saved_original, kept?.name.orEmpty())
             is OriginalPdfReplace.Outcome.RestoreFailed ->
                 context.getString(R.string.msg_edit_original_damaged, kept?.name.orEmpty())
             else -> context.getString(R.string.msg_edit_original_unchanged)
