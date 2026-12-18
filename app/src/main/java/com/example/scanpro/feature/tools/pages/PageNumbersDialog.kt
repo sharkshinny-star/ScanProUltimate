@@ -302,7 +302,7 @@ internal fun PageNumbersPdfDialog(
         PdfResultPreview(
             onOpen = if (problem == null) ({ reviewing = true }) else null,
             facts = shownFacts,
-            result = { page ->
+            result = { page, _ ->
                 // The same text, size and place as the engine: points scaled to the page as drawn.
                 val widthPt = (loaded?.pageWidthPt ?: 0).takeIf { it > 0 }?.toFloat() ?: 595f
                 val heightPt = (loaded?.pageHeightPt ?: 0).takeIf { it > 0 }?.toFloat() ?: 842f

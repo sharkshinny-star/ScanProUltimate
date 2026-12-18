@@ -216,11 +216,13 @@ internal fun HeaderFooterDialog(uri: Uri, onDismiss: () -> Unit, onConfirm: (Pdf
         PickedFileRow(uri)
         val ink = remember { Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.SANS_SERIF; color = 0xFF404040.toInt() } }
         val first = f?.firstPage
-        val marks: (DrawScope.(Rect) -> Unit)? = if (lines.isEmpty() || skipFirst || widthPt <= 0f) null else fun DrawScope.(page: Rect) {
+        val marks: (DrawScope.(Rect, Int) -> Unit)? = if (lines.isEmpty() || widthPt <= 0f) null else fun DrawScope.(page: Rect, index: Int) {
+            // The first page can be left out; the lines go on every other page (T3: each page shows its own result).
+            if (skipFirst && index == 0) return
             // The paper as it will be: the page content smaller, or the page taller, before the lines go on.
             var s = page.width / widthPt
             var left = page.left
-            if (roomPlan.any && first != null) {
+            if (roomPlan.any && first != null && index == 0) {
                 s = if (roomPlan.extends) page.height / newHeight else s * roomPlan.scale
                 val contentW = widthPt * s
                 val contentH = heightPt * s
@@ -243,7 +245,7 @@ internal fun HeaderFooterDialog(uri: Uri, onDismiss: () -> Unit, onConfirm: (Pdf
                 }
             }
         }
-        PdfResultPreview(f, result = marks)
+        PdfResultPreview(f, result = marks, uri = uri, resultOnEveryPage = true)
         if (skipFirst && config.hasAny && !onlyPageSkipped) ToolHint(stringResource(R.string.edit_hf_first_skipped))
         if (plan != null && roomPlan.shrinks) ImageToolNotice(stringResource(R.string.tools_room_shrunk, ((1f - roomPlan.scale) * 100f).roundToInt().coerceAtLeast(1)))
         else if (plan != null && roomPlan.extends) ImageToolNotice(stringResource(R.string.tools_room_extended, kotlin.math.ceil(roomPlan.extendPt).toInt()))

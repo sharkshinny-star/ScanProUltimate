@@ -275,9 +275,9 @@ internal fun FlattenPage(uri: Uri, onDismiss: () -> Unit, onConfirm: () -> Unit)
         demoToolId = "flatten"
     ) {
         PickedFileRow(uri)
-        val marks: (DrawScope.(Rect) -> Unit)? = if (f == null || found == null || found.firstPageAreas.isEmpty()) null
-        else fun DrawScope.(page: Rect) { drawOnPage(page, f, found.firstPageAreas, mint.copy(alpha = 0.22f), mint) }
-        PdfResultPreview(f, result = marks)
+        val marks: (DrawScope.(Rect, Int) -> Unit)? = if (f == null || found == null || found.firstPageAreas.isEmpty()) null
+        else fun DrawScope.(page: Rect, index: Int) { if (index == 0) drawOnPage(page, f, found.firstPageAreas, mint.copy(alpha = 0.22f), mint) }
+        PdfResultPreview(f, result = marks, uri = uri)
         if (found != null && found.firstPageAreas.isNotEmpty()) ToolHint(stringResource(R.string.edit_flatten_marked))
         if (f != null) {
             PdfOutcomeRow(f, f.pageCount?.let { PdfOutcome(it, f.sizeBytes, approximate = true) })

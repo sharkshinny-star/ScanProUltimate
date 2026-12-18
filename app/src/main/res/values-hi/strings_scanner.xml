@@ -294,10 +294,10 @@
     <string name="scan_strip_delete_hint">हटाने के लिए देर तक दबाएं</string>
     <string name="scan_review_action_delete">हटाएँ</string>
     <string name="scan_review_action_retake">दोबारा लें</string>
+    <string name="scan_review_save_summary">%1$s · लगभग %2$s</string>
     <string name="scan_review_next">आगे</string>
     <string name="scan_review_apply_all">सभी पेजों पर लागू करें</string>
     <string name="scan_review_save_title">दस्तावेज़ सहेजें</string>
-    <string name="scan_review_format_label">फ़ॉर्मेट</string>
     <string name="scan_review_editor_cancel">बदलाव रद्द करें</string>
     <string name="scan_review_editor_done">लागू करें और बंद करें</string>
     <string name="scan_review_editor_title">फ़िल्टर बदलें</string>

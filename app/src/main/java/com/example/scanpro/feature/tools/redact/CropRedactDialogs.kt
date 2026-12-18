@@ -214,13 +214,13 @@ internal fun CropPdfDialog(
         }
         if (auto) {
             val frame = MaterialTheme.colorScheme.primary
-            val marks: (DrawScope.(Rect) -> Unit)? = if (keep == null) null else fun DrawScope.(page: Rect) {
+            val marks: (DrawScope.(Rect, Int) -> Unit)? = if (keep == null) null else fun DrawScope.(page: Rect, _: Int) {
                 val s = page.width / widthPt
                 val kept = Rect(page.left + keep.left * s, page.top + keep.top * s, page.left + keep.right * s, page.top + keep.bottom * s)
                 dimOutside(page, kept, Color.Black.copy(alpha = 0.5f))
                 drawCropFrame(kept, frame)
             }
-            PdfResultPreview(f, result = marks)
+            PdfResultPreview(f, result = marks, uri = uri, resultOnEveryPage = true)
             if (known && keep != null) {
                 Text(
                     stringResource(R.string.edit_crop_size_change, mmSize(widthPt, heightPt), mmSize(keep.width(), keep.height())),
@@ -440,9 +440,9 @@ internal fun RedactDialog(uri: Uri, onDismiss: () -> Unit, onConfirm: (terms: Li
         }
 
         val firstPage = shown?.boxesOn(0).orEmpty()
-        val marks: (DrawScope.(Rect) -> Unit)? = if (f == null || firstPage.isEmpty()) null
-        else fun DrawScope.(page: Rect) { drawOnPage(page, f, firstPage, Color.Black) }
-        PdfResultPreview(f, result = marks)
+        val marks: (DrawScope.(Rect, Int) -> Unit)? = if (f == null || shown == null) null
+        else fun DrawScope.(page: Rect, index: Int) { drawOnPage(page, f, shown.boxesOn(index), Color.Black) }
+        PdfResultPreview(f, result = if (shown?.occurrences == 0) null else marks, uri = uri, resultOnEveryPage = true)
         if (shown != null && shown.occurrences > 0 && firstPage.isEmpty()) ToolHint(stringResource(R.string.edit_redact_none_on_first))
         // B01: every page with a match, with its boxes, so what goes beyond the first page is seen before it runs.
         if (shown != null && shown.occurrences > 0) MatchedPagesStrip(uri, shown)

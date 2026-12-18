@@ -41,6 +41,8 @@ import com.example.scanpro.scanner.ui.REVIEW_NEXT_BUTTON_TAG
 import com.example.scanpro.scanner.ui.REVIEW_PAGE_AREA_TAG
 import com.example.scanpro.scanner.ui.REVIEW_PANEL_DONE_TAG
 import com.example.scanpro.scanner.ui.REVIEW_SAVE_BUTTON_TAG
+import com.example.scanpro.scanner.ui.REVIEW_SAVE_PAGER_TAG
+import com.example.scanpro.scanner.ui.REVIEW_SAVE_SUMMARY_TAG
 import com.example.scanpro.scanner.ui.REVIEW_SAVE_STEP_TAG
 import com.example.scanpro.scanner.ui.REVIEW_SIDE_BRIGHTNESS_TAG
 import com.example.scanpro.scanner.ui.REVIEW_SIDE_CONTRAST_TAG
@@ -277,7 +279,9 @@ class ScanReviewStepsLayoutTest {
         assertTrue(exists(REVIEW_SAVE_STEP_TAG))
         compose.onNode(hasText(app.getString(R.string.scan_review_name_label), substring = true) and hasClickAction()).assertExists()
         compose.onNode(hasText(app.getString(R.string.scan_review_folder_label), substring = true) and hasClickAction()).assertExists()
-        compose.onNodeWithText(app.getString(R.string.scan_review_format_value)).assertExists()
+        // S7: the Save step shows a pager of the final pages and "3 pages · about …"; the dead Format cell is gone.
+        assertTrue(exists(REVIEW_SAVE_PAGER_TAG))
+        compose.onNode(hasTestTag(REVIEW_SAVE_SUMMARY_TAG)).assertExists()
         val root = compose.onRoot().getUnclippedBoundsInRoot()
         val save = bounds(REVIEW_SAVE_BUTTON_TAG)
         assertTrue("Save $save on screen $root", save.bottom <= root.bottom && save.right <= root.right && save.left >= root.left)
@@ -301,6 +305,36 @@ class ScanReviewStepsLayoutTest {
             assertTrue("$it $b inside $root", b.left >= root.left && b.right <= root.right)
         }
     }
+
+    private fun assertSaveStepFits() {
+        show()
+        compose.waitForReviewPage()
+        compose.openReviewSaveStep()
+        val root = compose.onRoot().getUnclippedBoundsInRoot()
+        val save = bounds(REVIEW_SAVE_BUTTON_TAG)
+        assertTrue("Save $save on screen $root", save.bottom <= root.bottom && save.right <= root.right && save.left >= root.left)
+        val pager = bounds(REVIEW_SAVE_PAGER_TAG)
+        assertTrue("pager $pager inside $root", pager.left >= root.left && pager.right <= root.right && (pager.bottom - pager.top) <= 250.dp)
+        val summary = bounds(REVIEW_SAVE_SUMMARY_TAG)
+        assertTrue("summary $summary inside $root", summary.left >= root.left && summary.right <= root.right)
+        assertFalse("pager and summary must not overlap", overlap(pager, summary))
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h640dp-xxhdpi")
+    fun theSaveStepFitsA360By640PhoneAtNormalText() = assertSaveStepFits()
+
+    @Test
+    @Config(qualifiers = "w360dp-h640dp-xxhdpi", fontScale = 2.0f)
+    fun theSaveStepFitsA360By640PhoneAtTwoTimesText() = assertSaveStepFits()
+
+    @Test
+    @Config(qualifiers = "ta-w360dp-h640dp-xxhdpi", fontScale = 2.0f)
+    fun theSaveStepFitsInTamilAtTwoTimesText() = assertSaveStepFits()
+
+    @Test
+    @Config(qualifiers = "ta-w360dp-h640dp-xxhdpi")
+    fun theSaveStepFitsInTamilAtNormalText() = assertSaveStepFits()
 
     @Test
     fun theSaveStepGoesBackToTheMainReviewWithEditsKept() {

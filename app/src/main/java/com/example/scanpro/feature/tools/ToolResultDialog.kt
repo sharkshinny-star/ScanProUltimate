@@ -3,6 +3,7 @@ package com.example.scanpro.feature.tools
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import com.example.scanpro.core.concurrent.BackgroundWork
 import android.graphics.Bitmap
@@ -308,7 +309,7 @@ internal fun ResultDialog(
             }
         }
     }
-    val heightPx = with(LocalDensity.current) { 156.dp.roundToPx() }
+    val heightPx = with(LocalDensity.current) { 280.dp.roundToPx() }
     val preview by produceState<ResultPreview?>(null, file) { value = withContext(BackgroundWork.thumbnails) { loadResultPreview(file, heightPx) } }
 
     val isCompression = result.comparesSize && result.originalSizeBytes > 0 && result.outputSizeBytes > 0
@@ -340,51 +341,54 @@ internal fun ResultDialog(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
             ) {
-                Box(contentAlignment = Alignment.BottomEnd) {
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        shadowElevation = 3.dp,
-                        modifier = Modifier.height(156.dp).semantics { contentDescription = file.name }
-                    ) {
-                        when (val p = preview) {
-                            is ResultPreview.Thumb -> Image(
-                                bitmap = remember(p.bitmap) { p.bitmap.asImageBitmap() },
-                                contentDescription = null,
-                                contentScale = ContentScale.Fit,
-                                // The placeholder's size (2026-11-18): sized by the picture, the dialog widened when it
-                                // loaded and the tick and the burst slid sideways mid-animation.
-                                modifier = Modifier.size(width = 118.dp, height = 156.dp)
-                            )
-                            is ResultPreview.Placeholder -> Box(Modifier.size(width = 118.dp, height = 156.dp), contentAlignment = Alignment.Center) {
-                                Icon(p.icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(44.dp))
-                            }
-                            null -> Box(Modifier.size(width = 118.dp, height = 156.dp))
+                // About twice the old size (H13, 2026-12-18); a tap opens the file, as the Preview button does. The tick sits
+                // beside the title below, and nothing is drawn over the page.
+                val openLabel = stringResource(R.string.orgp_view_preview)
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    shadowElevation = 3.dp,
+                    modifier = Modifier.height(280.dp).clip(RoundedCornerShape(14.dp))
+                        .clickable(onClickLabel = openLabel, role = Role.Button, onClick = onView)
+                        .semantics { contentDescription = file.name }
+                ) {
+                    when (val p = preview) {
+                        is ResultPreview.Thumb -> Image(
+                            bitmap = remember(p.bitmap) { p.bitmap.asImageBitmap() },
+                            contentDescription = null,
+                            contentScale = ContentScale.Fit,
+                            // The placeholder's size: sized by the picture, the dialog widened when it loaded.
+                            modifier = Modifier.size(width = 212.dp, height = 280.dp)
+                        )
+                        is ResultPreview.Placeholder -> Box(Modifier.size(width = 212.dp, height = 280.dp), contentAlignment = Alignment.Center) {
+                            Icon(p.icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(56.dp))
                         }
+                        null -> Box(Modifier.size(width = 212.dp, height = 280.dp))
                     }
-                    Surface(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(end = 6.dp, bottom = 6.dp).size(30.dp)
-                            .graphicsLayer { scaleX = tickScale.value; scaleY = tickScale.value }
-                    ) {
-                        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                            Icon(Icons.Default.Check, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(18.dp))
-                        }
-                    }
-                    // Drawn over the thumbnail, so the specks are seen leaving it rather than hidden behind it.
-                    SuccessBurst(Modifier.matchParentSize())
                 }
 
                 Spacer(Modifier.height(14.dp))
-                Text(
-                    if (multi) pluralStringResource(R.plurals.tools_result_parts_title, parts.size, parts.size) else file.nameWithoutExtension,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(24.dp).graphicsLayer { scaleX = tickScale.value; scaleY = tickScale.value }
+                    ) {
+                        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                            Icon(Icons.Default.Check, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(16.dp))
+                        }
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        if (multi) pluralStringResource(R.plurals.tools_result_parts_title, parts.size, parts.size) else file.nameWithoutExtension,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Start,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                }
                 Spacer(Modifier.height(2.dp))
                 Text(
                     file.extension.uppercase() + " · " + formatBytes(context, result.outputSizeBytes.takeIf { it > 0 } ?: file.length()) +
@@ -722,66 +726,3 @@ private fun SizeColumn(label: String, size: String, highlight: Boolean) {
 /** One speck of the success burst: its direction, how far it flies, size, shape and colour. */
 private class Speck(val angle: Float, val reach: Float, val sizeDp: Float, val shape: Int, val colour: Int, val spin: Float)
 
-/**
- * A short burst of brand-coloured specks from the result, played once when a tool finishes (a celebration, the way
- * iLovePDF marks a finished task, drawn in ScanPro's own colours). Under a second, behind nothing important, and not
- * played at all when the phone's animations are turned off (Developer options or the accessibility setting).
- */
-@Composable
-private fun SuccessBurst(modifier: Modifier) {
-    val context = LocalContext.current
-    val animationsOn = remember {
-        Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
-    }
-    if (!animationsOn) return
-    val progress = remember { Animatable(0f) }
-    LaunchedEffect(Unit) {
-        progress.animateTo(1f, tween(950, easing = LinearOutSlowInEasing))
-    }
-    val colours = listOf(
-        MaterialTheme.colorScheme.primary,
-        MaterialTheme.colorScheme.tertiary,
-        androidx.compose.ui.graphics.Color(0xFF2BD4A4),
-        androidx.compose.ui.graphics.Color(0xFFF59E0B),
-        MaterialTheme.colorScheme.secondary
-    )
-    val specks = remember {
-        val random = Random(20261111L)
-        List(24) { i ->
-            Speck(
-                angle = (i / 24f) * (2f * Math.PI.toFloat()) + random.nextFloat() * 0.35f,
-                reach = 0.55f + random.nextFloat() * 0.5f,
-                sizeDp = 4f + random.nextFloat() * 4f,
-                shape = i % 3,
-                colour = i % 5,
-                spin = random.nextFloat() * 360f
-            )
-        }
-    }
-    androidx.compose.foundation.Canvas(modifier) {
-        val t = progress.value
-        if (t >= 1f) return@Canvas
-        val distance = size.maxDimension * 1.05f
-        // Stays bright while the specks fly out, then fades quickly at the end.
-        val fade = 1f - t * t
-        specks.forEach { speck ->
-            val travel = distance * speck.reach * t
-            val x = center.x + cos(speck.angle) * travel
-            // A little gravity, so the specks fall away rather than freeze in a ring.
-            val y = center.y + sin(speck.angle) * travel + distance * 0.25f * t * t
-            val px = speck.sizeDp * density
-            val colour = colours[speck.colour].copy(alpha = fade)
-            val at = androidx.compose.ui.geometry.Offset(x, y)
-            rotate(speck.spin + 300f * t, at) {
-                when (speck.shape) {
-                    0 -> drawCircle(colour, px / 2f, at)
-                    1 -> drawRect(colour, androidx.compose.ui.geometry.Offset(x - px / 2f, y - px / 4f), androidx.compose.ui.geometry.Size(px, px / 2f))
-                    else -> drawRoundRect(
-                        colour, androidx.compose.ui.geometry.Offset(x - px / 2f, y - px / 2f), androidx.compose.ui.geometry.Size(px, px),
-                        CornerRadius(px / 4f)
-                    )
-                }
-            }
-        }
-    }
-}

@@ -294,10 +294,10 @@
     <string name="scan_strip_delete_hint">നീക്കം ചെയ്യാൻ ദീർಘനേരം അമർത്തുക</string>
     <string name="scan_review_action_delete">ഇല്ലാതാക്കുക</string>
     <string name="scan_review_action_retake">വീണ്ടും എടുക്കുക</string>
+    <string name="scan_review_save_summary">%1$s · ഏകദേശം %2$s</string>
     <string name="scan_review_next">അടുത്തത്</string>
     <string name="scan_review_apply_all">എല്ലാ പേജുകളിലും പ്രയോഗിക്കുക</string>
     <string name="scan_review_save_title">ഡോക്യുമെന്റ് സേവ് ചെയ്യുക</string>
-    <string name="scan_review_format_label">ഫോർമാറ്റ്</string>
     <string name="scan_review_editor_cancel">മാറ്റങ്ങൾ റദ്ദാക്കുക</string>
     <string name="scan_review_editor_done">പ്രയോഗിച്ച് അടയ്ക്കുക</string>
     <string name="scan_review_editor_title">ഫിൽട്ടറുകൾ മാറ്റുക</string>

@@ -63,6 +63,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.key
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -88,6 +89,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.scanpro.R
+import com.example.scanpro.feature.tools.SegmentedChoice
 import com.example.scanpro.core.concurrent.BackgroundWork
 import com.example.scanpro.core.designsystem.DarkChrome
 import com.example.scanpro.core.designsystem.cappedFontScale
@@ -599,8 +601,12 @@ internal fun ResultPreviewScreen(
     onConfirm: () -> Unit,
     onBack: () -> Unit,
     hint: String = stringResource(R.string.orgp_result_hint),
-    noteFor: (index: Int) -> String? = { null }
+    noteFor: (index: Int) -> String? = { null },
+    /** The unchanged pages: when given, a Result / Original switch sits under the title (T2). */
+    originalRender: (suspend (index: Int, width: Int) -> Bitmap?)? = null
 ) {
+    var showOriginal by rememberSaveable { mutableStateOf(false) }
+    val shownRender = if (showOriginal && originalRender != null) originalRender else render
     val pages = remember(pageCount) { (0 until pageCount).map { ThumbnailPageModel(it) } }
     val none = remember { PageEdits(PreviewCapabilities(canMove = false, canRotate = false, canRemove = false), { _, _ -> }, { _, _ -> }, {}) }
     var viewerId by remember { mutableStateOf<Int?>(null) }
@@ -614,13 +620,25 @@ internal fun ResultPreviewScreen(
                     Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, modifier = Modifier.weight(1f))
                     TextButton(onClick = onBack, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.orgp_back_to_edit), maxLines = 1) }
                 }
-                OrganizerPreviewPane(
-                    mode = "result", pages = pages, render = render, edits = none, onRestore = {}, onOpen = { viewerId = it },
-                    saveLabel = confirmLabel, saveEnabled = pageCount > 0, saveReason = null, reasonIsError = false, onSave = onConfirm,
-                    modifier = Modifier.weight(1f), hint = hint, noteFor = noteFor
-                )
+                if (originalRender != null) {
+                    Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+                        SegmentedChoice(
+                            options = listOf(false to stringResource(R.string.img_tool_result), true to stringResource(R.string.img_tool_original)),
+                            selected = showOriginal,
+                            onSelect = { showOriginal = it }
+                        )
+                    }
+                }
+                // Keyed on the switch so the pages are drawn again from the other source.
+                key(showOriginal) {
+                    OrganizerPreviewPane(
+                        mode = "result", pages = pages, render = shownRender, edits = none, onRestore = {}, onOpen = { viewerId = it },
+                        saveLabel = confirmLabel, saveEnabled = pageCount > 0, saveReason = null, reasonIsError = false, onSave = onConfirm,
+                        modifier = Modifier.weight(1f), hint = hint, noteFor = noteFor
+                    )
+                }
             }
         }
     }
-    viewerId?.let { id -> OrganizerPageViewer(pages, id, render, none) { viewerId = null } }
+    viewerId?.let { id -> OrganizerPageViewer(pages, id, shownRender, none) { viewerId = null } }
 }

@@ -294,10 +294,10 @@
     <string name="scan_strip_delete_hint">நீக்க நீண்ட நேரம் அழுத்தவும்</string>
     <string name="scan_review_action_delete">நீக்கு</string>
     <string name="scan_review_action_retake">மீண்டும் எடு</string>
+    <string name="scan_review_save_summary">%1$s · சுமார் %2$s</string>
     <string name="scan_review_next">அடுத்து</string>
     <string name="scan_review_apply_all">எல்லா பக்கங்களுக்கும் பயன்படுத்து</string>
     <string name="scan_review_save_title">ஆவணத்தைச் சேமி</string>
-    <string name="scan_review_format_label">வடிவம்</string>
     <string name="scan_review_editor_cancel">மாற்றங்களை ரத்து செய்</string>
     <string name="scan_review_editor_done">பயன்படுத்தி மூடு</string>
     <string name="scan_review_editor_title">வடிகட்டிகளை மாற்று</string>

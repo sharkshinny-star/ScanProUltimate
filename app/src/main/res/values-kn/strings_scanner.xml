@@ -294,10 +294,10 @@
     <string name="scan_strip_delete_hint">ಅಳಿಸಲು ದೀರ್ಘವಾಗಿ ಒತ್ತಿರಿ</string>
     <string name="scan_review_action_delete">ಅಳಿಸಿ</string>
     <string name="scan_review_action_retake">ಮತ್ತೆ ತೆಗೆಯಿರಿ</string>
+    <string name="scan_review_save_summary">%1$s · ಸುಮಾರು %2$s</string>
     <string name="scan_review_next">ಮುಂದೆ</string>
     <string name="scan_review_apply_all">ಎಲ್ಲಾ ಪುಟಗಳಿಗೆ ಅನ್ವಯಿಸಿ</string>
     <string name="scan_review_save_title">ದಸ್ತಾವೇಜನ್ನು ಉಳಿಸಿ</string>
-    <string name="scan_review_format_label">ಫಾರ್ಮ್ಯಾಟ್</string>
     <string name="scan_review_editor_cancel">ಬದಲಾವಣೆಗಳನ್ನು ರದ್ದುಗೊಳಿಸಿ</string>
     <string name="scan_review_editor_done">ಅನ್ವಯಿಸಿ ಮತ್ತು ಮುಚ್ಚಿ</string>
     <string name="scan_review_editor_title">ಫಿಲ್ಟರ್‌ಗಳನ್ನು ಬದಲಿಸಿ</string>

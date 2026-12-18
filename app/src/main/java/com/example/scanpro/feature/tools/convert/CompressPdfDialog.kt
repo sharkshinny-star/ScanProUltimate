@@ -164,15 +164,16 @@ internal fun CompressPdfDialog(
     ) {
         val image = previewImage
         // A scan's first page as the chosen level leaves it; a PDF with text keeps its pages as they are.
-        val drawResult: (DrawScope.(androidx.compose.ui.geometry.Rect) -> Unit)? =
-            if (image == null) null else { page ->
+        val drawResult: (DrawScope.(androidx.compose.ui.geometry.Rect, Int) -> Unit)? =
+            if (image == null) null else { page, index ->
+              if (index == 0)
                 drawImage(
                     image,
                     dstOffset = IntOffset(page.left.roundToInt(), page.top.roundToInt()),
                     dstSize = IntSize(page.width.roundToInt().coerceAtLeast(1), page.height.roundToInt().coerceAtLeast(1))
                 )
             }
-        PdfResultPreview(facts = facts, result = drawResult, height = 260.dp)
+        PdfResultPreview(facts = facts, result = drawResult, uri = uri)
         val loaded = facts
         if (loaded != null) {
             PdfOutcomeRow(loaded, if (est == null || expected == null) null else PdfOutcome(pages = loaded.pageCount ?: est.pageCount, bytes = expected))

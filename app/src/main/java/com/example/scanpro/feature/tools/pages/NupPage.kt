@@ -143,7 +143,7 @@ internal fun NupDialog(uri: Uri, onDismiss: () -> Unit, onConfirm: (perSheet: In
     ) {
         PdfResultPreview(
             facts = loaded,
-            result = { _ ->
+            result = { _, _ ->
                 // The first sheet in place of the page: the canvas cleared, the sheet fitted in, every placed page in
                 // its cell (a picture, or its number until it has loaded) and an outlined empty cell for each slot
                 // beyond the last page.

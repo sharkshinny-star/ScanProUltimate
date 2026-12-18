@@ -1489,26 +1489,8 @@ fun ScanReviewScreen(
             // The Save step: a small look at the result, the name, the folder, the format and Save.
             Column(Modifier.weight(1f).fillMaxWidth().testTag(REVIEW_SAVE_STEP_TAG)) {
                 Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
-                    val shown = resultPreview ?: bitmap
-                    if (shown != null) {
-                        Image(
-                            bitmap = shown.asImageBitmap(),
-                            contentDescription = reviewPageDescription(resources, current, pages.size, emptySet()),
-                            contentScale = ContentScale.Fit,
-                            modifier = Modifier.fillMaxWidth().requiredHeight(if (bigText) 120.dp else 200.dp).padding(horizontal = 12.dp, vertical = 8.dp).clip(RoundedCornerShape(12.dp))
-                        )
-                    }
+                    ReviewSavePager(pages, quads, filters, adjustments, defaultFilter, newPageAdjustments, index, bigText)
                     nameRow()
-                    SaveOptionCell(
-                        label = stringResource(R.string.scan_review_format_label),
-                        value = stringResource(R.string.scan_review_format_value),
-                        chosen = false,
-                        icon = Icons.Default.PictureAsPdf,
-                        enabled = false,
-                        onClickLabel = stringResource(R.string.scan_review_format_label),
-                        onClick = {},
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)
-                    )
                     message?.let {
                         Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp))
                     }

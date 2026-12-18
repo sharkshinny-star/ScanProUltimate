@@ -42,6 +42,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import com.example.scanpro.feature.tools.pages.ResultPreviewScreen
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ColorFilter
@@ -202,9 +205,10 @@ internal fun PdfOutcomeRow(before: PdfFacts, after: PdfOutcome?) {
 @Composable
 internal fun PdfResultPreview(
     facts: PdfFacts?,
-    result: (DrawScope.(page: Rect) -> Unit)? = null,
+    result: (DrawScope.(page: Rect, index: Int) -> Unit)? = null,
     resultFilter: ColorFilter? = null,
-    height: Dp = 300.dp,
+    /** Null: about 45 % of the screen's height (T2, 2026-12-18). */
+    height: Dp? = null,
     uri: Uri? = null,
     resultOnEveryPage: Boolean = false,
     /** A tap on the card opens the large preview of the result (Page numbers). */
@@ -215,14 +219,18 @@ internal fun PdfResultPreview(
     val pageCount = facts?.pageCount ?: 0
     val swipeable = uri != null && pageCount > 1 && facts?.firstPage != null
     val context = LocalContext.current
-    // Opened only for a PDF that can be swiped, and closed with the preview.
-    val session by rememberPdfPreviewSession(if (swipeable) uri else null)
+    var viewing by rememberSaveable { mutableStateOf(false) }
+    // Opened for a PDF that can be swiped or is being viewed large, and closed with the preview.
+    val session by rememberPdfPreviewSession(if (swipeable || viewing) uri else null)
+    val shownHeight = height ?: (LocalConfiguration.current.screenHeightDp * 0.45f).dp
+    // Tap opens the shared large preview with pinch zoom (T2); a caller's own [onOpen] wins.
+    val openLarge: (() -> Unit)? = onOpen ?: if (facts?.firstPage != null) ({ viewing = true }) else null
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         val frame = Modifier
             .fillMaxWidth()
-            .height(height)
+            .height(shownHeight)
             .clip(RoundedCornerShape(20.dp))
-            .then(if (onOpen != null) Modifier.clickable(onClickLabel = stringResource(R.string.orgp_view_preview), onClick = onOpen) else Modifier)
+            .then(if (openLarge != null) Modifier.clickable(onClickLabel = stringResource(R.string.orgp_view_preview), onClick = openLarge) else Modifier)
             .padding(4.dp)
         if (swipeable) {
             val pager = rememberPagerState { pageCount }
@@ -239,7 +247,7 @@ internal fun PdfResultPreview(
                     else PreviewPageCanvas(
                         bitmap,
                         filter = if (showOriginal) null else resultFilter,
-                        overlay = if (showOriginal || (index > 0 && !resultOnEveryPage)) null else result,
+                        overlay = if (showOriginal || (index > 0 && !resultOnEveryPage)) null else result?.let { draw -> { page: Rect -> draw(page, index) } },
                         description = stringResource(R.string.viewer_page_of, index + 1, pageCount)
                     )
                 }
@@ -261,7 +269,7 @@ internal fun PdfResultPreview(
                     PreviewPageCanvas(
                         bitmap,
                         filter = if (showOriginal) null else resultFilter,
-                        overlay = if (showOriginal) null else result,
+                        overlay = if (showOriginal) null else result?.let { draw -> { page: Rect -> draw(page, 0) } },
                         description = stringResource(if (hasResult && !showOriginal) R.string.img_tool_result else R.string.img_tool_original)
                     )
                 }
@@ -275,6 +283,39 @@ internal fun PdfResultPreview(
             )
         }
     }
+    if (viewing && facts?.firstPage != null) {
+        val density = LocalDensity.current
+        val first = facts.firstPage
+        val total = if (pageCount > 0) pageCount else 1
+        fun draw(bitmap: Bitmap, index: Int): Bitmap = composeResultBitmap(bitmap, resultFilter, result?.takeIf { index == 0 || resultOnEveryPage }?.let { d -> { page: Rect -> d(page, index) } }, density)
+        ResultPreviewScreen(
+            title = stringResource(R.string.orgp_view_preview),
+            pageCount = total,
+            render = { index, width ->
+                val source = withContext(Dispatchers.IO) { if (index == 0 && session == null) first else session?.render(index, width) ?: first.takeIf { index == 0 } }
+                source?.let { draw(it, index) }
+            },
+            originalRender = if (hasResult) ({ index, width ->
+                withContext(Dispatchers.IO) { if (index == 0 && session == null) first else session?.render(index, width) ?: first.takeIf { index == 0 } }
+            }) else null,
+            confirmLabel = stringResource(R.string.common_close),
+            onConfirm = { viewing = false },
+            onBack = { viewing = false }
+        )
+    }
+}
+
+/** [source] with [filter] and [overlay] baked in, for the large preview; the overlay gets the whole bitmap as the page. */
+internal fun composeResultBitmap(source: Bitmap, filter: ColorFilter?, overlay: (DrawScope.(page: Rect) -> Unit)?, density: androidx.compose.ui.unit.Density): Bitmap {
+    if (filter == null && overlay == null) return source
+    val out = Bitmap.createBitmap(source.width, source.height, Bitmap.Config.ARGB_8888)
+    val target = out.asImageBitmap()
+    val canvas = androidx.compose.ui.graphics.Canvas(target)
+    androidx.compose.ui.graphics.drawscope.CanvasDrawScope().draw(density, androidx.compose.ui.unit.LayoutDirection.Ltr, canvas, Size(source.width.toFloat(), source.height.toFloat())) {
+        drawImage(source.asImageBitmap(), colorFilter = filter)
+        overlay?.invoke(this, Rect(Offset.Zero, size))
+    }
+    return out
 }
 
 /** Width the swiped-to pages are rendered at: the same as the first page in [loadPdfFacts]. */

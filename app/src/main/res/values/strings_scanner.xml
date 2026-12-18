@@ -318,12 +318,11 @@
     <string name="scan_strip_delete_hint">Long-press to delete</string>
     <string name="scan_review_action_delete">Delete</string>
     <string name="scan_review_action_retake">Retake</string>
+    <string name="scan_review_save_summary">%1$s · about %2$s</string>
     <string name="scan_review_next">Next</string>
     <string name="scan_review_apply_all">Apply to all pages</string>
     <string name="scan_review_save_title">Save document</string>
-    <string name="scan_review_format_label">Format</string>
     <string name="scan_review_editor_cancel">Cancel editing</string>
     <string name="scan_review_editor_done">Apply and close</string>
     <string name="scan_review_editor_title">Edit filters</string>
-    <string name="scan_review_format_value" translatable="false">PDF</string>
 </resources>

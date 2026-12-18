@@ -27,6 +27,10 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import android.graphics.Bitmap
 import android.net.Uri
+import java.io.File
+import com.example.scanpro.model.PageFilter
+import com.example.scanpro.core.util.formatBytes
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -754,3 +758,75 @@ internal fun ReviewUndoChip(visible: Boolean, onClick: () -> Unit, modifier: Mod
     }
 }
 
+
+/**
+ * The Save step's look at the result (S7, 2026-12-18): a pager of the final pages, each rendered as the saved page will
+ * look (filter, sliders and outline), and under it "3 pages · about 1.2 MB". The size is the sum of the page files, which
+ * the PDF keeps as JPEG, so it is an estimate and is worded as one.
+ */
+@Composable
+internal fun ReviewSavePager(
+    pages: List<Uri>,
+    quads: Map<String, CropQuad>,
+    filters: Map<String, PageFilter>,
+    adjustments: Map<String, PageAdjustments>,
+    defaultFilter: PageFilter,
+    newPageAdjustments: PageAdjustments,
+    startIndex: Int,
+    bigText: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val pager = androidx.compose.foundation.pager.rememberPagerState(initialPage = startIndex.coerceIn(0, (pages.size - 1).coerceAtLeast(0))) { pages.size }
+    Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        androidx.compose.foundation.pager.HorizontalPager(
+            state = pager,
+            pageSpacing = 8.dp,
+            contentPadding = PaddingValues(horizontal = 12.dp),
+            modifier = Modifier.fillMaxWidth().requiredHeight(if (bigText) 140.dp else 240.dp).testTag(REVIEW_SAVE_PAGER_TAG)
+        ) { index ->
+            val uri = pages[index]
+            val key = uri.toString()
+            val look = Triple(quads[key], filters[key] ?: defaultFilter, adjustments[key] ?: newPageAdjustments)
+            val bitmap by produceState<Bitmap?>(null, key, look) {
+                value = withContext(Dispatchers.IO) {
+                    runCatching {
+                        ImageProcessor.renderPreview(File(uri.path.orEmpty()), look.second, 0, look.first ?: CropQuad.DEFAULT, look.third, maxDimension = 900)
+                    }.getOrNull()
+                }
+            }
+            Box(Modifier.fillMaxSize().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
+                val shown = bitmap
+                if (shown != null) {
+                    Image(
+                        bitmap = remember(shown) { shown.asImageBitmap() },
+                        contentDescription = stringResource(R.string.viewer_page_of, index + 1, pages.size),
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(12.dp))
+                    )
+                }
+            }
+        }
+        val bytes = remember(pages.toList()) { pages.sumOf { File(it.path.orEmpty()).length() } }
+        Text(
+            stringResource(
+                R.string.scan_review_save_summary,
+                androidx.compose.ui.res.pluralStringResource(R.plurals.pdf_outcome_pages, pages.size, pages.size),
+                formatBytes(context, bytes)
+            ),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 16.dp).testTag(REVIEW_SAVE_SUMMARY_TAG)
+        )
+        if (pages.size > 1) {
+            Text(
+                stringResource(R.string.viewer_page_of, pager.currentPage + 1, pages.size),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+internal const val REVIEW_SAVE_PAGER_TAG = "review_save_pager"
+internal const val REVIEW_SAVE_SUMMARY_TAG = "review_save_summary"
