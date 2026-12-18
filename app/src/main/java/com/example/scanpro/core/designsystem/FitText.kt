@@ -3,6 +3,7 @@ package com.example.scanpro.core.designsystem
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableFloatState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
@@ -29,9 +30,12 @@ fun FitText(
     color: Color = Color.Unspecified,
     fontWeight: FontWeight? = null,
     textAlign: TextAlign? = null,
-    minScale: Float = 0.6f
+    minScale: Float = 0.6f,
+    /** When given, the shrink is kept here and shared: every label using the same state ends at one size (bottom bar). */
+    sharedScale: MutableFloatState? = null
 ) {
-    var scale by remember(text, style.fontSize) { mutableFloatStateOf(1f) }
+    val own = remember(text, style.fontSize) { mutableFloatStateOf(1f) }
+    var scale by (sharedScale ?: own)
     val fitted = if (style.fontSize.isSpecified) style.copy(fontSize = style.fontSize * scale) else style
     Text(
         text = text,

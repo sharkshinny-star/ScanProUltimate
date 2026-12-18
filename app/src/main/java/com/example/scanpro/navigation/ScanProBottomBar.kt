@@ -42,6 +42,9 @@ import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.MutableFloatState
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -137,6 +140,9 @@ fun ScanProBottomBar(selectedRoute: String, onTab: (String) -> Unit, onScan: () 
         lastSettledTab = selectedRoute
         onPauseOrDispose { }
     }
+    // One fitted size for all five labels (R6 polish): the longest one sets it, so Tamil's labels no longer end up at
+    // different sizes. Worked out again when the text size or the language changes.
+    val labelScale = remember(LocalDensity.current.fontScale, LocalConfiguration.current.locales.toLanguageTags()) { mutableFloatStateOf(1f) }
     // Focus order (R277): the bar is read after the screen's content; inside it the Scan button, drawn in the middle and
     // raised above the tabs, comes first, then the tabs.
     Box(Modifier.fillMaxWidth().semantics { isTraversalGroup = true; traversalIndex = 1f }) {
@@ -161,9 +167,9 @@ fun ScanProBottomBar(selectedRoute: String, onTab: (String) -> Unit, onScan: () 
                         .selectableGroup(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    tabs.take(2).forEach { tab -> BarItem(tab, selectedRoute == tab.route, highlighted == tab.route, Modifier.weight(1f)) { onTab(tab.route) } }
+                    tabs.take(2).forEach { tab -> BarItem(tab, selectedRoute == tab.route, highlighted == tab.route, labelScale, Modifier.weight(1f)) { onTab(tab.route) } }
                     Spacer(Modifier.width(ScanGapWidth))
-                    tabs.drop(2).forEach { tab -> BarItem(tab, selectedRoute == tab.route, highlighted == tab.route, Modifier.weight(1f)) { onTab(tab.route) } }
+                    tabs.drop(2).forEach { tab -> BarItem(tab, selectedRoute == tab.route, highlighted == tab.route, labelScale, Modifier.weight(1f)) { onTab(tab.route) } }
                 }
                 Spacer(Modifier.windowInsetsPadding(WindowInsets.navigationBars))
             }
@@ -172,6 +178,7 @@ fun ScanProBottomBar(selectedRoute: String, onTab: (String) -> Unit, onScan: () 
         // grows at most 1.3 times like them. The button above is described "Scan" already, so the caption is hidden from
         // TalkBack (read once) but tapping it scans too.
         ScanCaption(
+            labelScale = labelScale,
             onClick = onScan,
             modifier = Modifier.align(Alignment.TopCenter).offset(y = ScanCaptionTop)
         )
@@ -196,13 +203,14 @@ private val ScanCaptionTop = 45.dp
 private val ScanGapWidth = ScanButtonSize + 12.dp
 
 @Composable
-private fun ScanCaption(onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun ScanCaption(labelScale: MutableFloatState, onClick: () -> Unit, modifier: Modifier = Modifier) {
     FitText(
         stringResource(R.string.lib_scan),
         style = MaterialTheme.typography.labelMedium.cappedFontScale(),
         fontWeight = FontWeight.Medium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center,
+        sharedScale = labelScale,
         modifier = modifier
             .width(ScanGapWidth)
             .padding(horizontal = 4.dp)
@@ -214,7 +222,7 @@ private fun ScanCaption(onClick: () -> Unit, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun BarItem(tab: Tab, isSelected: Boolean, highlighted: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun BarItem(tab: Tab, isSelected: Boolean, highlighted: Boolean, labelScale: MutableFloatState, modifier: Modifier, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val motion = rememberMotionEnabled()
     // What is drawn follows the travelling highlight; what a screen reader hears is the real selection.
@@ -272,6 +280,7 @@ private fun BarItem(tab: Tab, isSelected: Boolean, highlighted: Boolean, modifie
             style = MaterialTheme.typography.labelMedium.cappedFontScale(),
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
             color = tint,
+            sharedScale = labelScale,
             // A gap at each side, so two long neighbouring labels (Tamil "Tools" and "Settings") don't run together.
             modifier = Modifier.padding(horizontal = 4.dp)
         )

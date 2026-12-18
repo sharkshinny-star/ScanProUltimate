@@ -85,4 +85,39 @@ class ScanProBottomBarLayoutTest {
 
     @Test @Config(sdk = [34], application = Application::class, qualifiers = "ta-w360dp-h740dp-xxhdpi", fontScale = 2.0f)
     fun captionFitsInTamilAtDoubleFont() = check("ஸ்கேன்")
+
+    /** R6 polish: the five labels share one fitted size, none is cut, and the bar's labels stay inside its height. */
+    private fun checkSharedLabelSize(labels: List<String>, name: String) {
+        rule.setContent {
+            ScanProTheme {
+                Box(Modifier.fillMaxSize().padding(top = 100.dp), contentAlignment = Alignment.BottomCenter) {
+                    Box(Modifier.testTag("bar")) { ScanProBottomBar(ScanProDestinations.HOME, {}, {}) }
+                }
+            }
+        }
+        repeat(4) { rule.mainClock.advanceTimeBy(300); rule.waitForIdle() }
+        fun sizeOf(node: androidx.compose.ui.test.SemanticsNodeInteraction): Float {
+            val out = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+            node.fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult].action!!(out)
+            return out.first().layoutInput.style.fontSize.value
+        }
+        val sizes = labels.map { sizeOf(rule.onAllNodesWithText(it, useUnmergedTree = true)[0]) }
+        assertTrue("the four tab labels share one size: $sizes", sizes.all { kotlin.math.abs(it - sizes.first()) < 0.01f })
+        // The Scan caption has no text semantics (it is hidden from TalkBack): its line is as tall as a tab label's.
+        val caption = rule.onNodeWithTag("scan_caption", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.height
+        val tab = rule.onAllNodesWithText(labels[0], useUnmergedTree = true)[0].fetchSemanticsNode().boundsInRoot.height
+        assertEquals("the Scan caption is the same size as the tab labels", tab, caption, px(2f))
+        val bar = rule.onNodeWithTag("bar").fetchSemanticsNode().boundsInRoot
+        labels.forEach { assertTrue("'$it' inside the bar", rule.onAllNodesWithText(it, useUnmergedTree = true)[0].fetchSemanticsNode().boundsInRoot.bottom <= bar.bottom + px(1f)) }
+        val image = rule.onNodeWithTag("bar").captureToImage().asAndroidBitmap()
+        java.io.File(System.getenv("SCANPRO_RENDER_DIR") ?: "build/screenshots").apply { mkdirs() }.resolve("$name.png")
+            .outputStream().use { image.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    @Test @Config(sdk = [34], application = Application::class, qualifiers = "ta-w360dp-h740dp-xxhdpi", fontScale = 2.0f)
+    fun fiveLabelsShareOneSizeInTamilAtDoubleFont() =
+        checkSharedLabelSize(listOf("முகப்பு", "ஃபைல்கள்", "கருவிகள்", "அமைப்புகள்"), "bottom-bar-ta-200pc")
+
+    @Test @Config(sdk = [34], application = Application::class, qualifiers = "w360dp-h740dp-xxhdpi", fontScale = 2.0f)
+    fun fiveLabelsShareOneSizeAtDoubleFont() = checkSharedLabelSize(listOf("Home", "Files", "Tools", "Settings"), "bottom-bar-en-200pc")
 }
