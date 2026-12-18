@@ -130,7 +130,11 @@ internal data class EditTarget(val page: Int, val index: Int, val id: Int)
 internal val PdfTextEditor.Edit.target: EditTarget get() = EditTarget(page, index, id)
 
 /** A box on the shown page (points from its top-left) that can be tapped: a line, or added text. */
-internal data class PageBox(val target: EditTarget, val left: Float, val top: Float, val right: Float, val bottom: Float, val changed: Boolean, val text: String = "")
+internal data class PageBox(
+    val target: EditTarget, val left: Float, val top: Float, val right: Float, val bottom: Float, val changed: Boolean, val text: String = "",
+    /** A line that can't be edited (hidden OCR text over a scanned photo): read out, with no Edit, Move or Delete (m7). */
+    val readOnly: Boolean = false
+)
 
 /** The sheets that slide up over the editor. */
 internal enum class EditorSheet { TEXT, FONT, PARAGRAPH, COLOUR, TYPOGRAPHY, LISTS, POSITION, ACTIONS, STYLES, FIND, CHANGES, SAVE }
@@ -419,7 +423,9 @@ internal fun EditPdfTextEditor(
             else PageBox(
                 target, span.left, span.top + down, span.right, span.bottom + down,
                 changed = pageEdits.any { it.target == target },
-                text = pageEdits.firstOrNull { it.target == target }?.text ?: span.text
+                text = pageEdits.firstOrNull { it.target == target }?.text ?: span.text,
+                // Hidden OCR text over a photo: TalkBack reads it but offers nothing that can't be done (m7).
+                readOnly = span.invisible
             )
         }
         val added = pageEdits.filter { it.isNew }.mapNotNull { edit ->
@@ -455,6 +461,7 @@ internal fun EditPdfTextEditor(
             preview == null && failedPage == pageIndex -> R.string.tools_edit_err_open
             // Said before Save (W2-A): a change inside a drawing that can't be opened up is only covered.
             preview?.covered?.isNotEmpty() == true -> R.string.ep2_cover_inside_drawing
+            (preview?.clipped ?: 0) > 0 -> R.string.ep2_clipped_notice
             pageSpans != null && pageSpans.isEmpty() && pageEdits.isEmpty() -> R.string.tools_edit_no_text
             runsPastPageEdge(boxes, pageEdits, preview?.width ?: 595f) -> R.string.tools_edit_past_edge
             else -> 0
@@ -811,9 +818,12 @@ private fun PageCanvas(state: EditorState, bitmap: Bitmap, calls: EditorCalls) {
                                 val y = tap.y / perPoint
                                 if (state.adding) { calls.onTapPoint(x, y); return@detectTapGestures }
                                 // The line under the finger, or the nearest one within reach; a tap on nothing lets go. The reach
-                                // is the screen's, not the page's: 8 dp round a line, and at least 48 dp tall and wide (W1-D).
+                                // is the screen's, not the page's: 8 dp round a line, at least 48 dp tall and wide (W1-D), and
+                                // never more than 24 dp from a line, so a tap in blank space lets go (m6).
                                 val reach = 1f / (zoom * perPoint)
-                                calls.onSelect(pickBox(state.boxes, x, y, TAP_SLACK_DP.dp.toPx() * reach, TAP_MIN_DP.dp.toPx() * reach))
+                                calls.onSelect(
+                                    pickBox(state.boxes, x, y, TAP_SLACK_DP.dp.toPx() * reach, TAP_MIN_DP.dp.toPx() * reach, TAP_MAX_REACH_DP.dp.toPx() * reach)
+                                )
                             }
                         }
                 ) {
@@ -895,31 +905,45 @@ private fun PageCanvas(state: EditorState, bitmap: Bitmap, calls: EditorCalls) {
     }
 }
 
-/** Round a line, a tap still means that line: 8 dp each side, and a box at least 48 dp tall and wide (W1-D). */
+/**
+ * Round a line, a tap still means that line: 8 dp each side, and a box at least 48 dp tall and wide (W1-D), but never
+ * more than 24 dp from the line itself (m6).
+ */
 internal const val TAP_SLACK_DP = 8f
 internal const val TAP_MIN_DP = 48f
+internal const val TAP_MAX_REACH_DP = 24f
 
 /**
- * The box a tap at ([x], [y]) page points means: each box counts as itself grown by [slackPt] on every side, and to at
- * least [minSidePt] in height and width; of those the tap is in, the one whose own box is nearest wins (the smaller
- * when the tap is inside several), so dense small lines still pick the line under the finger.
+ * The box a tap at ([x], [y]) page points means. First the boxes within [slackPt] of the tap; failing those, the boxes
+ * grown to at least [minSidePt] in height and width that hold it, as long as it is no further than [maxReachPt] from
+ * the box itself (m6: on a dense page the grown boxes covered nearly all the blank space, so a tap rarely let go). Of
+ * those, the one whose own box is nearest wins (the smaller when the tap is inside several), so dense small lines still
+ * pick the line under the finger. Null lets go.
  */
-internal fun pickBox(boxes: List<PageBox>, x: Float, y: Float, slackPt: Float, minSidePt: Float): EditTarget? =
-    boxes.mapNotNull { box ->
-        val padX = maxOf(slackPt, (minSidePt - (box.right - box.left)) / 2f)
-        val padY = maxOf(slackPt, (minSidePt - (box.bottom - box.top)) / 2f)
-        if (x < box.left - padX || x > box.right + padX || y < box.top - padY || y > box.bottom + padY) return@mapNotNull null
+internal fun pickBox(boxes: List<PageBox>, x: Float, y: Float, slackPt: Float, minSidePt: Float, maxReachPt: Float = minSidePt / 2f): EditTarget? {
+    val scored = boxes.map { box ->
         val dx = maxOf(box.left - x, 0f, x - box.right)
         val dy = maxOf(box.top - y, 0f, y - box.bottom)
-        Triple(box.target, hypot(dx, dy), (box.right - box.left) * (box.bottom - box.top))
-    }.minWithOrNull(compareBy<Triple<EditTarget, Float, Float>> { it.second }.thenBy { it.third })?.first
+        Triple(box, hypot(dx, dy), (box.right - box.left) * (box.bottom - box.top))
+    }
+    val order = compareBy<Triple<PageBox, Float, Float>> { it.second }.thenBy { it.third }
+    scored.filter { it.second <= slackPt }.minWithOrNull(order)?.let { return it.first.target }
+    return scored.filter { (box, distance, _) ->
+        val padX = maxOf(slackPt, (minSidePt - (box.right - box.left)) / 2f)
+        val padY = maxOf(slackPt, (minSidePt - (box.bottom - box.top)) / 2f)
+        distance <= maxReachPt && x >= box.left - padX && x <= box.right + padX && y >= box.top - padY && y <= box.bottom + padY
+    }.minWithOrNull(order)?.first?.target
+}
 
 /** The node TalkBack sees for one line: no drawing, no touch handling (the page's own tap does that), only semantics. */
 @Composable
 private fun LineNode(box: PageBox, number: Int, total: Int, perPoint: Float, selected: Boolean, calls: EditorCalls) {
     val density = LocalDensity.current
-    val description = if (box.text.isBlank()) stringResource(R.string.ep1_a11y_line_deleted, number, total)
-    else stringResource(R.string.ep1_a11y_line, number, total, box.text)
+    val description = when {
+        box.readOnly -> stringResource(R.string.ep2_a11y_line_hidden, number, total, box.text)
+        box.text.isBlank() -> stringResource(R.string.ep1_a11y_line_deleted, number, total)
+        else -> stringResource(R.string.ep1_a11y_line, number, total, box.text)
+    }
     val changed = stringResource(R.string.ep1_a11y_changed)
     val editLabel = stringResource(R.string.tools_edit_edit)
     val deleteLabel = stringResource(R.string.common_delete)
@@ -935,6 +959,8 @@ private fun LineNode(box: PageBox, number: Int, total: Int, perPoint: Float, sel
                 contentDescription = description
                 this.selected = selected
                 if (box.changed) stateDescription = changed
+                // Hidden OCR text: read out only, with no actions that would just say it can't be done (m7).
+                if (box.readOnly) return@semantics
                 onClick(label = editLabel) { calls.onSelect(box.target); calls.onSheet(EditorSheet.TEXT); true }
                 customActions = listOf(
                     CustomAccessibilityAction(editLabel) { calls.onSelect(box.target); calls.onSheet(EditorSheet.TEXT); true },

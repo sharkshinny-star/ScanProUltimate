@@ -10,4 +10,10 @@
         <item quantity="one">%1$d change is written over a box in the background colour: the old words are still in the file underneath.</item>
         <item quantity="other">%1$d changes are written over boxes in the background colour: the old words are still in the file underneath.</item>
     </plurals>
+    <string name="ep2_clipped_notice">A line is too long for its column even at half size, so its end is hidden at the next column. Shorten it or turn on wrapping.</string>
+    <plurals name="ep2_clipped">
+        <item quantity="one">%1$d line is too long for its column even at half size: its end is hidden at the next column.</item>
+        <item quantity="other">%1$d lines are too long for their columns even at half size: their ends are hidden at the next column.</item>
+    </plurals>
+    <string name="ep2_a11y_line_hidden">Line %1$d of %2$d, hidden scanned text, can\'t be edited: %3$s</string>
 </resources>

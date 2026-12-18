@@ -63,7 +63,12 @@ class ShapedTextLayerTest {
         return PDDocument.load(bytes)
     }
 
-    private fun words(doc: PDDocument) = PDFTextStripper().getText(doc).trim().split(Regex("\\s+"))
+    /**
+     * The words as text extraction reads them, by position along each line's own direction: on a line that reads up or
+     * down the shown page the invisible words now lie along it (m9), as the page's own words there do, and extraction
+     * in content order reads such a line a letter at a time, the original words and the new alike.
+     */
+    private fun words(doc: PDDocument) = PDFTextStripper().apply { sortByPosition = true }.getText(doc).trim().split(Regex("\\s+"))
 
     /** The words of the shaped scripts only: the page's other lines ("Total: 100") are ordinary text. */
     private fun scriptWords(doc: PDDocument) = words(doc).filter { w -> w.any { PdfTextEditor.needsShaping(it.toString()) } }
@@ -303,6 +308,34 @@ class ShapedTextLayerTest {
                 assertFalse(line.shaped || line.invisible)
                 assertEquals(shaped.left, line.left, 3f)
                 assertEquals(12f, line.fontSize, 0.5f)
+            }
+        }
+    }
+
+    @Test fun aLineUpTheSideOfThePageGetsItsWordsAlongIt() {
+        // m9: a heading that reads up the side; its invisible words used to lie across, each squeezed into a sliver.
+        val doc0 = PDDocument()
+        val page = PDPage(PDRectangle.A4)
+        doc0.addPage(page)
+        PDPageContentStream(doc0, page).use { cs ->
+            cs.beginText(); cs.setFont(PDType1Font.HELVETICA, 14f)
+            cs.setTextMatrix(com.tom_roush.pdfbox.util.Matrix(0f, 1f, -1f, 0f, 60f, 300f)); cs.showText("Side heading words"); cs.endText()
+            cs.beginText(); cs.setFont(PDType1Font.HELVETICA, 12f); cs.newLineAtOffset(150f, 700f); cs.showText("Body"); cs.endText()
+        }
+        reload(doc0).use { doc ->
+            val outcome = run(doc, edit(doc, "Side heading words", tamil) { it.copy(size = 14f) })
+            val placed = outcome.placed.single()
+            assertEquals(90, placed.along?.rotation)
+            reload(doc).use { saved ->
+                assertEquals(tamil.split(" "), scriptWords(saved))
+                // The page's own turn is as it was.
+                assertEquals(0, saved.getPage(0).rotation)
+                val span = PdfTextEditor.spans(saved, 0).single { it.shaped }
+                val wide = span.right - span.left
+                val tall = span.bottom - span.top
+                assertTrue("laid along the line: $wide x $tall", tall > wide * 3f)
+                assertTrue("inside the edit's box", span.left >= placed.left - 2f && span.right <= placed.right + 2f &&
+                    span.top >= placed.top - 2f && span.bottom <= placed.bottom + 2f)
             }
         }
     }

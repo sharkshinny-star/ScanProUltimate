@@ -213,15 +213,26 @@ internal object PdfTextEditor {
         /** Edits drawn as shapes by a [Shaper] (they look right but are no longer text in the PDF). */
         val shaped: Int = 0,
         /** The edits whose old words could not be cut out and are covered with a box instead (they stay in the file). */
-        val coveredEdits: List<Edit> = emptyList()
+        val coveredEdits: List<Edit> = emptyList(),
+        /** Edits too long for their column even at half size, cut off at its edge ([fit], m2). */
+        val clipped: Int = 0
     )
 
     /** The box of [edit]'s words as drawn, in display points from the shown page's top-left. */
     data class Placed(
         val edit: Edit, val left: Float, val top: Float, val right: Float, val bottom: Float,
         /** For words drawn as shapes: the number that marks them in the page's content ([SHAPED_TAG]), else 0. */
-        val mark: Int = 0
+        val mark: Int = 0,
+        /** For words that do not read across the shown page (a line up the side, say): how they read ([Along]), else null. */
+        val along: Along? = null
     )
+
+    /**
+     * Words that read along the page as if it were turned by [rotation] (0, 90, 180 or 270, as a page's /Rotate) rather
+     * than as it is shown: their box ([left], [top], [right], [bottom]) as display points of the page so turned, where
+     * they read across (m9).
+     */
+    data class Along(val rotation: Int, val left: Float, val top: Float, val right: Float, val bottom: Float)
 
     /**
      * The marked-content tag around words drawn as shapes and around their invisible text (M1), with an /Id property
@@ -278,6 +289,7 @@ internal object PdfTextEditor {
         var covered = 0
         var skipped = 0
         var shaped = 0
+        var clipped = 0
         val coveredEdits = ArrayList<Edit>()
         val placed = ArrayList<Placed>()
         val moved = HashMap<Pair<Int, Int>, Float>()
@@ -377,7 +389,8 @@ internal object PdfTextEditor {
                     val block = plan.block
                     if (choice == null || block == null) { applied++; continue }
                     val mark = if (choice.shaper != null) newMark() else 0
-                    draw(stream, plan, block, push[data.span.index] ?: 0f, mark)?.let { placed += placedOf(edit, it, analysis.shape, mark) }
+                    draw(stream, plan, block, push[data.span.index] ?: 0f, mark)?.let { placed += placedOf(edit, it, analysis.shape, mark, plan.along) }
+                    if (plan.clip != null) clipped++
                     applied++
                     if (choice.shaper != null) shaped++
                     if (choice.same) same++ else similar++
@@ -405,7 +418,7 @@ internal object PdfTextEditor {
                 }
             }
         }
-        return Outcome(applied, same, similar, covered, skipped, placed, moved, shaped, coveredEdits)
+        return Outcome(applied, same, similar, covered, skipped, placed, moved, shaped, coveredEdits, clipped)
     }
 
     /**
@@ -462,6 +475,13 @@ internal object PdfTextEditor {
          * hand, and for a line that does not read across the page (B4).
          */
         val limit: Float? = if (!across || joined.isNotEmpty() || edit.dx != 0f || edit.dy != 0f) null else neighbour(analysis, data, lines)
+        /**
+         * For a right-aligned or centred edit, which grows to the left too: how far along the line (negative, from its
+         * left end) the text before it on the same line ends, plus a little room (m1). Null as for [limit], and for an
+         * edit that starts at the line's left end.
+         */
+        val leftLimit: Float? = if (!across || joined.isNotEmpty() || edit.dx != 0f || edit.dy != 0f || (edit.align != Align.RIGHT && edit.align != Align.CENTRE)) null
+        else neighbour(analysis, data, lines, right = false)
         // Wrapping goes up to the next text on the same line, or else the right edge of the page's text; a line at an
         // angle keeps to the length it had. A paragraph wraps at its own width, so it stays in its column.
         val wrapWidth: Float? = if (joined.isNotEmpty()) {
@@ -478,12 +498,17 @@ internal object PdfTextEditor {
             kern = choice?.font?.takeIf { joined.isEmpty() && choice.shaper == null && it === data.positions.first().font }
                 ?.let { kernOf(data, edit.text, it) }
         )
-        private val fitted: Pair<Edit, Block>? =
-            if (choice == null || along == null || up == null) null else fit(edit, choice, box, wrapWidth, spacing, limit)
+        private val fitted: Fitted? =
+            if (choice == null || along == null || up == null) null else fit(edit, choice, box, wrapWidth, spacing, limit, leftLimit)
         /** [edit] as drawn: smaller when its words were made to fit before the next column ([fit]). */
-        val drawn: Edit = fitted?.first ?: edit
-        val block: Block? = fitted?.second
+        val drawn: Edit = fitted?.edit ?: edit
+        val block: Block? = fitted?.block
+        /** Where along the line the words are cut off ([fit], m2), or null. */
+        val clip: FloatArray? = fitted?.clip
     }
+
+    /** An edit as [fit] made it fit: its size, its lines, and where along the line it is cut off (from, to) if it is. */
+    private class Fitted(val edit: Edit, val block: Block, val clip: FloatArray? = null)
 
     /** How long words drawn as shapes earlier reach along their line (M1): their invisible text's extent. */
     private fun shapedLength(data: SpanData): Float {
@@ -499,52 +524,84 @@ internal object PdfTextEditor {
         return if (high > low) high - low else 0f
     }
 
-    /** A line's horizontal scaling (Tz, per cent) as a factor. */
-    private fun scaleOf(horizontalScaling: Float): Float = (horizontalScaling / 100f).coerceIn(0.05f, 10f)
+    /**
+     * A line's horizontal scaling (Tz, per cent) as a factor. Zero, negative (mirrored or hidden-text tricks) or not a
+     * number counts as 100 % (m3): carried over, it made the new words 5 % wide.
+     */
+    internal fun scaleOf(horizontalScaling: Float): Float =
+        if (!horizontalScaling.isFinite() || horizontalScaling <= 0f) 1f else (horizontalScaling / 100f).coerceIn(0.05f, 10f)
 
     /**
      * Where the next text to the right of [data] on its line starts, as a length along the line from its left end less
-     * a little room ([Planned.limit]). Only text well clear of the line's end counts (at least 0.8 of a font size, as
-     * a column or table cell is): the next words of the same sentence in another font are not a column.
+     * a little room ([Planned.limit]); or, not [right], where the text before it ends plus that room (a negative length,
+     * [Planned.leftLimit]). Only text well clear of the line counts (at least 0.8 of a font size, as a column or table
+     * cell is): the next words of the same sentence in another font are not a column.
      */
-    private fun neighbour(analysis: PageAnalysis, data: SpanData, lines: List<SpanData>): Float? {
+    private fun neighbour(analysis: PageAnalysis, data: SpanData, lines: List<SpanData>, right: Boolean = true): Float? {
         val span = data.span
         val size = span.fontSize.coerceAtLeast(1f)
         val height = span.bottom - span.top
-        val next = analysis.spans.filter { other ->
+        val beside = analysis.spans.filter { other ->
             val o = other.span
-            other !in lines && !o.invisible && o.left >= span.right + size * 0.8f &&
+            other !in lines && !o.invisible && (if (right) o.left >= span.right + size * 0.8f else o.right <= span.left - size * 0.8f) &&
                 minOf(o.bottom, span.bottom) - maxOf(o.top, span.top) > 0.5f * minOf(height, o.bottom - o.top)
-        }.minOfOrNull { it.span.left } ?: return null
+        }
+        if (!right) return (beside.maxOfOrNull { it.span.right } ?: return null) + size * 0.3f - span.left
+        val next = beside.minOfOrNull { it.span.left } ?: return null
         return next - size * 0.3f - span.left
     }
 
     /**
-     * [edit] laid out, and made to fit before the next column when it would run into it ([limit], B4). With wrapping
-     * on the lines already break there. With wrapping off the words are made smaller until they fit on the one line,
-     * down to half their size; text still too long at half size breaks onto further lines there too, so it never
-     * runs into the next column. Wrapping at full size instead was not chosen: it pushes the rows below down in one
-     * column only, which breaks a table's rows apart.
+     * [edit] laid out, and made to fit between the columns beside it when it would run into one ([limit] on the right,
+     * B4; [leftLimit] on the left for a right-aligned or centred edit, m1). With wrapping on the lines already break
+     * at the right one. With wrapping off the words are made smaller until they fit on the one line, down to half their
+     * size. Text still too long at half size (m2):
+     *  - with [Edit.pushBelow] on (the default) it stays one line at half size and is cut off where the next column
+     *    starts, and the outcome says so ([Outcome.clipped]). Breaking it onto further lines pushed the rows below down
+     *    in one column only, which broke a table's rows apart; shrinking further made it unreadable;
+     *  - with it off, nothing below moves anyway, so it breaks onto further lines before the next column as before
+     *    (cut off as above when the trouble is on the left).
+     * Wrapping at full size was not chosen either: it pushes the rows below down in one column only, too.
      */
-    private fun fit(edit: Edit, choice: FontChoice, box: Float, wrapWidth: Float?, spacing: Spacing, limit: Float?): Pair<Edit, Block> {
+    private fun fit(
+        edit: Edit, choice: FontChoice, box: Float, wrapWidth: Float?, spacing: Spacing, limit: Float?, leftLimit: Float? = null
+    ): Fitted {
         val block = plan(edit, choice, box, wrapWidth, spacing)
-        if (limit == null || wrapWidth != null) return edit to block
-        fun reach(b: Block) = b.rows.filter { it.text.isNotBlank() }.maxOfOrNull { it.along + it.width } ?: 0f
-        if (reach(block) <= limit + 0.01f) return edit to block
+        if ((limit == null && leftLimit == null) || wrapWidth != null) return Fitted(edit, block)
+        // How many times too long the words are for the room between the limits (1 or less: they fit). The point that
+        // stays put as they shrink is their start, middle or end, by alignment.
+        fun over(b: Block): Float {
+            val rows = b.rows.filter { it.text.isNotBlank() }
+            if (rows.isEmpty()) return 0f
+            val start = rows.minOf { it.along }
+            val end = rows.maxOf { it.along + it.width }
+            val anchor = when (edit.align) { Align.CENTRE -> (start + end) / 2f; Align.RIGHT -> end; else -> start }
+            var ratio = 0f
+            if (limit != null && end > limit + 0.01f) ratio = maxOf(ratio, if (limit - anchor > 0.01f) (end - anchor) / (limit - anchor) else Float.MAX_VALUE)
+            if (leftLimit != null && start < leftLimit - 0.01f) {
+                ratio = maxOf(ratio, if (anchor - leftLimit > 0.01f) (anchor - start) / (anchor - leftLimit) else Float.MAX_VALUE)
+            }
+            return ratio
+        }
+        if (over(block) <= 1f) return Fitted(edit, block)
         val floor = edit.size * MIN_FIT
         var size = edit.size
         var current = block
-        repeat(6) {
-            val reached = reach(current)
-            if (reached <= limit + 0.01f) return edit.copy(size = size) to current
+        repeat(8) {
+            val ratio = over(current)
+            if (ratio <= 1f) return Fitted(edit.copy(size = size), current)
             if (size <= floor) return@repeat
-            size = maxOf(floor, size * limit / reached * 0.998f)
+            size = maxOf(floor, size / ratio.coerceAtMost(100f) * 0.998f)
             current = plan(edit.copy(size = size), choice, box, null, spacing)
         }
-        if (reach(current) <= limit + 0.01f) return edit.copy(size = size) to current
+        if (over(current) <= 1f) return Fitted(edit.copy(size = size), current)
         val smallest = edit.copy(size = floor)
-        return smallest to plan(smallest, choice, maxOf(box, limit), limit, spacing)
+        if (!edit.pushBelow && limit != null && leftLimit == null) return Fitted(smallest, plan(smallest, choice, maxOf(box, limit), limit, spacing))
+        return Fitted(smallest, plan(smallest, choice, box, null, spacing), floatArrayOf(leftLimit ?: -CLIP_FAR, limit ?: CLIP_FAR))
     }
+
+    /** A clip edge that cuts nothing off on its side ([fit]). */
+    private const val CLIP_FAR = 100_000f
 
     /** The letters of a span as drawn: its own and any copy drawn over them (fake bold). */
     private fun glyphsOf(analysis: PageAnalysis, data: SpanData): List<Glyph> {
@@ -592,10 +649,26 @@ internal object PdfTextEditor {
     }
 
     /** [bounds] (min x, min y, max x, max y in the page's own coordinates) as a box on the shown page. */
-    private fun placedOf(edit: Edit, bounds: FloatArray, shape: PageShape, mark: Int = 0): Placed {
+    private fun placedOf(edit: Edit, bounds: FloatArray, shape: PageShape, mark: Int = 0, direction: Pair<Float, Float>? = null): Placed {
         val (ax, ay) = shape.toDisplay(bounds[0] - shape.x, bounds[1] - shape.y)
         val (bx, by) = shape.toDisplay(bounds[2] - shape.x, bounds[3] - shape.y)
-        return Placed(edit, minOf(ax, bx), minOf(ay, by), maxOf(ax, bx), maxOf(ay, by), mark)
+        // A line that reads up, down or backwards on the shown page: its box as it reads (m9). One at an angle has none.
+        val turn = direction?.let { (ux, uy) ->
+            when {
+                abs(ux - 1f) < 0.02f && abs(uy) < 0.02f -> 0
+                abs(uy - 1f) < 0.02f && abs(ux) < 0.02f -> 90
+                abs(ux + 1f) < 0.02f && abs(uy) < 0.02f -> 180
+                abs(uy + 1f) < 0.02f && abs(ux) < 0.02f -> 270
+                else -> null
+            }
+        }
+        val along = if (turn == null || turn == shape.rotation) null else {
+            val turned = PageShape(shape.x, shape.y, shape.width, shape.height, turn)
+            val (cx, cy) = turned.toDisplay(bounds[0] - shape.x, bounds[1] - shape.y)
+            val (dx, dy) = turned.toDisplay(bounds[2] - shape.x, bounds[3] - shape.y)
+            Along(turn, minOf(cx, dx), minOf(cy, dy), maxOf(cx, dx), maxOf(cy, dy))
+        }
+        return Placed(edit, minOf(ax, bx), minOf(ay, by), maxOf(ax, bx), maxOf(ay, by), mark, along)
     }
 
     // ---- reading the page ---------------------------------------------------------------------------------------
@@ -1098,12 +1171,40 @@ internal object PdfTextEditor {
             while (element != null && element !== root.cosObject && seen.add(element) && seen.size < 10_000) {
                 for (name in ALTERNATIVES) {
                     val value = (element.getDictionaryObject(name) as? COSString)?.string ?: continue
-                    if (own || words(value).any { it in gone }) element.removeItem(name)
+                    if (own || mentions(value, gone)) element.removeItem(name)
                 }
                 own = false
                 element = element.getDictionaryObject(COSName.P) as? COSDictionary
             }
         }
+    }
+
+    /**
+     * Whether an alternative text [value] of an element above the cut letters holds one of the words [gone] (m4): a
+     * whole word, or, with everything but letters and digits taken out of both, a gone word of three or more characters
+     * inside it (so "confi-" and "dential" across a line break, or "4111 1111" written "41111111", still count). Chinese,
+     * Japanese and Korean have no spaces, so a whole line is one "word": there any two of its characters in a row count.
+     */
+    internal fun mentions(value: String, gone: Set<String>): Boolean {
+        if (gone.isEmpty()) return false
+        if (words(value).any { it in gone }) return true
+        val squeezed = squeeze(value)
+        for (word in gone) {
+            val w = squeeze(word)
+            if (w.length >= 3 && squeezed.contains(w)) return true
+            for (i in 0 until w.length - 1) {
+                if (isCjk(w[i]) && isCjk(w[i + 1]) && squeezed.contains(w.substring(i, i + 2))) return true
+            }
+        }
+        return false
+    }
+
+    /** [text] with everything but letters and digits taken out, in small letters. */
+    private fun squeeze(text: String): String = text.lowercase().filter { it.isLetterOrDigit() }
+
+    private fun isCjk(c: Char): Boolean = when (Character.UnicodeScript.of(c.code)) {
+        Character.UnicodeScript.HAN, Character.UnicodeScript.HIRAGANA, Character.UnicodeScript.KATAKANA, Character.UnicodeScript.HANGUL -> true
+        else -> false
     }
 
     /** The value for [key] in the number tree [node] (its /Nums, or the kid whose /Limits hold the key). */
@@ -1380,7 +1481,7 @@ internal object PdfTextEditor {
             stream, block, edit, plan.choice!!, edit.colour ?: plan.data.span.colour, ux, uy, vx, vy,
             startX + (movedX - zeroX) - vx * pushed,
             startY + (movedY - zeroY) - vy * pushed,
-            plan.spacing, markId
+            plan.spacing, markId, plan.clip
         )
     }
 
@@ -1614,7 +1715,7 @@ internal object PdfTextEditor {
         while (tail < old.length - head && tail < text.length - head && old[old.length - 1 - tail] == text[text.length - 1 - tail]) tail++
         val after = FloatArray(text.length)
         var any = false
-        val scale = (data.span.horizontalScaling / 100f).coerceIn(0.05f, 10f)
+        val scale = scaleOf(data.span.horizontalScaling)
         fun keep(o: Int, n: Int) {
             val a = chars[o] ?: return
             val b = chars[o + 1] ?: return
@@ -1703,7 +1804,7 @@ internal object PdfTextEditor {
      */
     private fun drawBlock(
         stream: PDPageContentStream, block: Block, edit: Edit, choice: FontChoice, rgb: Int,
-        ux: Float, uy: Float, vx: Float, vy: Float, ox: Float, oy: Float, spacing: Spacing, markId: Int = 0
+        ux: Float, uy: Float, vx: Float, vy: Float, ox: Float, oy: Float, spacing: Spacing, markId: Int = 0, clip: FloatArray? = null
     ): FloatArray? {
         val size = block.size
         val full = edit.size.coerceIn(1f, 400f)
@@ -1749,9 +1850,22 @@ internal object PdfTextEditor {
             @Suppress("DEPRECATION") stream.appendRawCommands("/$SHAPED_TAG <<$properties>> BDC\n")
         }
         stream.saveGraphicsState()
+        // Words too long for their column even at half size are cut off at its edges (m2): nothing is drawn past them.
+        val clipFrom = clip?.get(0) ?: -Float.MAX_VALUE
+        val clipTo = clip?.get(1) ?: Float.MAX_VALUE
+        if (clip != null) {
+            val low = -(block.advance + full * 2f)
+            val high = full * 3f
+            stream.moveTo(px(clipFrom, low, 0f), py(clipFrom, low, 0f))
+            stream.lineTo(px(clipTo, low, 0f), py(clipTo, low, 0f))
+            stream.lineTo(px(clipTo, high, 0f), py(clipTo, high, 0f))
+            stream.lineTo(px(clipFrom, high, 0f), py(clipFrom, high, 0f))
+            stream.closePath()
+            stream.clip()
+        }
         for (row in rows) {
             val from = if (row.marker > 0 && edit.list != ListStyle.NONE) markerStart else row.along
-            quad(from, row.along + row.width, block.raise - full * 0.25f, block.raise + full * 0.9f, row.down, fill = false)
+            quad(maxOf(from, clipFrom), minOf(row.along + row.width, clipTo), block.raise - full * 0.25f, block.raise + full * 0.9f, row.down, fill = false)
         }
         edit.highlight?.let { marker ->
             stream.setNonStrokingColor(colourOf(marker))

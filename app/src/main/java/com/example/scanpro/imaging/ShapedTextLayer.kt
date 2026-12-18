@@ -48,14 +48,38 @@ internal object ShapedTextLayer {
             val whole = PdfImagePlacement(0f, 0f, width, height, width, height)
             // One layer per edit, each inside its edit's mark.
             for (one in onPage) {
-                val tokens = tokensOf(one, shaper, width, height)
-                if (tokens.isEmpty()) continue
-                val count = InvisiblePdfTextLayer.append(doc, page, whole, PdfPageText(tokens))
+                val along = one.along
+                val count = if (along == null) {
+                    val tokens = tokensOf(one, shaper, width, height)
+                    if (tokens.isEmpty()) continue
+                    InvisiblePdfTextLayer.append(doc, page, whole, PdfPageText(tokens))
+                } else alongTheLine(doc, page, one, along, shaper)
                 if (count > 0 && one.mark != 0) markLastStream(page, one.mark)
                 written += count
             }
         }
         return written
+    }
+
+    /**
+     * The invisible words of [placed], whose line does not read across the shown page (up its side, say: m9), laid
+     * along that line: the text layer writes rows across the page as its /Rotate shows it, so for the call the page is
+     * taken as turned the way the line reads ([along]), and its /Rotate is put back as it was (inherited or its own)
+     * straight after. Laid across the shown page instead, each word was squeezed into a sliver of the line's box.
+     */
+    private fun alongTheLine(doc: PDDocument, page: PDPage, placed: PdfTextEditor.Placed, along: PdfTextEditor.Along, shaper: PdfTextEditor.Shaper): Int {
+        val box = page.cropBox
+        val (width, height) = PdfTextLayerMath.shownSize(box.width, box.height, along.rotation)
+        if (!(width > 1f && height > 1f)) return 0
+        val tokens = tokensOf(placed.copy(left = along.left, top = along.top, right = along.right, bottom = along.bottom), shaper, width, height)
+        if (tokens.isEmpty()) return 0
+        val own = page.cosObject.getItem(COSName.ROTATE)
+        return try {
+            page.rotation = along.rotation
+            InvisiblePdfTextLayer.append(doc, page, PdfImagePlacement(0f, 0f, width, height, width, height), PdfPageText(tokens))
+        } finally {
+            if (own == null) page.cosObject.removeItem(COSName.ROTATE) else page.cosObject.setItem(COSName.ROTATE, own)
+        }
     }
 
     /**

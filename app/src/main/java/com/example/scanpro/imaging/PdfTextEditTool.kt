@@ -86,6 +86,7 @@ internal class PdfTextEditSession private constructor(private val source: File, 
                     placed = outcome?.placed.orEmpty().map { it.copy(edit = it.edit.copy(page = page)) },
                     moved = outcome?.moved.orEmpty().mapKeys { it.key.second },
                     covered = outcome?.coveredEdits.orEmpty().map { it.copy(page = page) },
+                    clipped = outcome?.clipped ?: 0,
                 )
             } ?: plain()
         } catch (_: Exception) {
@@ -198,6 +199,8 @@ internal class PagePreview(
     val moved: Map<Int, Float> = emptyMap(),
     /** Edits whose old words can't be cut out (inside a drawing that can't be opened up): they will only be covered. */
     val covered: List<PdfTextEditor.Edit> = emptyList(),
+    /** How many edits are too long for their column even at half size and are cut off at its edge. */
+    val clipped: Int = 0,
 )
 
 /**
@@ -374,6 +377,7 @@ internal object PdfTextEditTool {
                     if (similar > 0) add(AppStrings.plural(R.plurals.tools_edit_similar_font, similar, similar))
                     if (outcome.skipped > 0) add(AppStrings.plural(R.plurals.tools_edit_skipped, outcome.skipped, outcome.skipped))
                     if (outcome.covered > 0) add(AppStrings.plural(R.plurals.ep2_covered, outcome.covered, outcome.covered))
+                    if (outcome.clipped > 0) add(AppStrings.plural(R.plurals.ep2_clipped, outcome.clipped, outcome.clipped))
                 }
                 val notes = listOf(AppStrings.plural(R.plurals.tools_edit_done, outcome.applied, outcome.applied)) + warnings
                 // Cancelled while saving: leave no finished-looking file behind (the catch below removes it).

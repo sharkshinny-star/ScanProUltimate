@@ -167,11 +167,41 @@ class PdfTextEditorFidelityTest {
         }
     }
 
-    @Test fun textTooLongEvenAtHalfSizeBreaksBeforeTheQtyColumn() {
+    private val longest = "Widget deluxe edition with an extra long description that goes on and on about its many features and colours"
+
+    @Test fun textTooLongEvenAtHalfSizeStaysOneRowCutOffAtTheQtyColumn() {
+        // m2: with the rows below pushed down (the default) a table row stays one row: half size, cut off at Qty.
+        invoice().use { doc0 ->
+            val spans0 = PdfTextEditor.spans(doc0, 0)
+            val widget = spans0.first { it.text == "Widget" }
+            val gadget = spans0.first { it.text == "Gadget" }
+            val outcome = PdfTextEditor.apply(doc0, listOf(PdfTextEditor.unchanged(widget).copy(text = longest)))
+            assertEquals(1, outcome.clipped)
+            // The box the editor marks ends at the column, not past it.
+            assertTrue("placed right ${outcome.placed.single().right}", outcome.placed.single().right < qtyLeft)
+            reload(doc0).use { doc ->
+                val spans = PdfTextEditor.spans(doc, 0)
+                // One row at half size on the row's own baseline (the words hidden past Qty still read, under its cells).
+                val small = spans.filter { it.fontSize < 7f }
+                assertTrue(small.first().text, small.first().text.startsWith("Widget deluxe"))
+                assertEquals(6f, small.first().fontSize, 0.01f)
+                small.forEach { assertEquals(widget.bottom, it.bottom, 2f) }
+                // Nothing below moved, and the Qty cell is where it was.
+                assertEquals(gadget.top, spans.single { it.text == "Gadget" }.top, 0.01f)
+                assertEquals(widget.top, spans.single { it.text == "2" && it.fontSize > 11f }.top, 0.01f)
+                // The words past the column are clipped away: a clip path comes before them.
+                val ops = operators(doc).map { it.first }
+                assertTrue(ops.contains("W"))
+                assertTrue(ops.indexOf("W") < ops.lastIndexOf("TJ").coerceAtLeast(ops.lastIndexOf("Tj")))
+            }
+        }
+    }
+
+    @Test fun withPushBelowOffTextTooLongAtHalfSizeStillBreaksBeforeTheQtyColumn() {
         invoice().use { doc0 ->
             val widget = PdfTextEditor.spans(doc0, 0).first { it.text == "Widget" }
-            val longest = "Widget deluxe edition with an extra long description that goes on and on about its many features and colours"
-            PdfTextEditor.apply(doc0, listOf(PdfTextEditor.unchanged(widget).copy(text = longest)))
+            val outcome = PdfTextEditor.apply(doc0, listOf(PdfTextEditor.unchanged(widget).copy(text = longest, pushBelow = false)))
+            assertEquals(0, outcome.clipped)
             reload(doc0).use { doc ->
                 val lines = PdfTextEditor.spans(doc, 0).filter { it.left < qtyLeft && it.fontSize < 12f }.sortedBy { it.top }
                 assertTrue(lines.size >= 2)
@@ -179,6 +209,58 @@ class PdfTextEditorFidelityTest {
                 lines.forEach { assertTrue("right edge ${it.right}", it.right < qtyLeft); assertEquals(6f, it.fontSize, 0.6f) }
             }
         }
+    }
+
+    @Test fun aRightAlignedPriceThatGrowsLeftStopsAtTheQtyColumn() {
+        // m1: a right-aligned edit grows to the left; it used to run over the Qty cell.
+        invoice().use { doc0 ->
+            val price = PdfTextEditor.spans(doc0, 0).first { it.text == "9.99" }
+            val qty = PdfTextEditor.spans(doc0, 0).first { it.text == "2" }
+            val longer = "1,234,567.99 incl. VAT and delivery"
+            PdfTextEditor.apply(doc0, listOf(PdfTextEditor.unchanged(price).copy(text = longer, align = PdfTextEditor.Align.RIGHT)))
+            reload(doc0).use { doc ->
+                val edited = PdfTextEditor.spans(doc, 0).single { it.text == longer }
+                assertTrue("left edge ${edited.left} past Qty ${qty.right}", edited.left > qty.right)
+                assertEquals("still ends where the old price ended", price.right, edited.right, 1f)
+                assertTrue("made smaller to fit: ${edited.fontSize}", edited.fontSize < 12f)
+            }
+        }
+    }
+
+    @Test fun aCentredEditKeepsClearOfBothNeighbours() {
+        invoice().use { doc0 ->
+            val qty = PdfTextEditor.spans(doc0, 0).first { it.text == "2" }
+            val widget = PdfTextEditor.spans(doc0, 0).first { it.text == "Widget" }
+            val price = PdfTextEditor.spans(doc0, 0).first { it.text == "9.99" }
+            val longer = "two hundred and forty-two units, boxed in pairs"
+            PdfTextEditor.apply(doc0, listOf(PdfTextEditor.unchanged(qty).copy(text = longer, align = PdfTextEditor.Align.CENTRE)))
+            reload(doc0).use { doc ->
+                val edited = PdfTextEditor.spans(doc, 0).single { it.text == longer }
+                assertTrue("left ${edited.left} vs Widget ${widget.right}", edited.left > widget.right)
+                assertTrue("right ${edited.right} vs price ${price.left}", edited.right < price.left)
+            }
+        }
+    }
+
+    @Test fun zeroOrNegativeHorizontalScalingCountsAsFull() {
+        // m3: Tz 0 or below (mirrored or hidden text tricks) made the new words 5 % wide.
+        assertEquals(1f, PdfTextEditor.scaleOf(0f), 0f)
+        assertEquals(1f, PdfTextEditor.scaleOf(-100f), 0f)
+        assertEquals(1f, PdfTextEditor.scaleOf(Float.NaN), 0f)
+        assertEquals(1f, PdfTextEditor.scaleOf(Float.POSITIVE_INFINITY), 0f)
+        assertEquals(0.8f, PdfTextEditor.scaleOf(80f), 1e-6f)
+    }
+
+    @Test fun ancestorAlternativeTextsAreMatchedWithoutSpacesHyphensOrBreaks() {
+        // m4: a section's /ActualText written differently from the cut words still counts.
+        assertTrue(PdfTextEditor.mentions("This is confidential", setOf("confi", "dential")))
+        assertTrue(PdfTextEditor.mentions("Card 41111111 on file", setOf("4111", "1111")))
+        assertTrue(PdfTextEditor.mentions("Card 4111-1111", setOf("41111111")))
+        assertTrue(PdfTextEditor.mentions("本文件为机密文件", setOf("机密")))
+        assertTrue(PdfTextEditor.mentions("机密", setOf("这是机密信息")))
+        assertFalse(PdfTextEditor.mentions("A line that stays", setOf("1234", "555")))
+        assertFalse(PdfTextEditor.mentions("Contact us", setOf("at")))
+        assertFalse(PdfTextEditor.mentions("公开信息", setOf("机密")))
     }
 
     @Test fun wrappingOnBreaksAtTheQtyColumnNotThePageEdge() {

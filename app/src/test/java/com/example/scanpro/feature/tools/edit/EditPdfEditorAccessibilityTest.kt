@@ -263,4 +263,29 @@ class EditPdfEditorAccessibilityTest {
     @Test fun thePageTabIsNamedForItsContents() {
         assertEquals("Layout", text(R.string.r5_edit_tab_page))
     }
+
+    // ---- round 2 (m6, m7)
+
+    @Test fun aHiddenOcrLineIsReadButOffersNoActions() {
+        val hidden = EditTarget(0, 4, 0)
+        show(Log(), lines = boxes + PageBox(hidden, 48f, 400f, 300f, 411f, changed = false, text = "Scanned words", readOnly = true))
+        // The four editable lines keep their actions; the hidden one is read out with none.
+        assertEquals(boxes.size, lineNodes.fetchSemanticsNodes().size)
+        val description = ApplicationProvider.getApplicationContext<Application>().getString(R.string.ep2_a11y_line_hidden, 5, 5, "Scanned words")
+        val node = compose.onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf(description))).fetchSemanticsNodes().single()
+        assertNull(node.config.getOrNull(SemanticsActions.OnClick))
+        assertNull(node.config.getOrNull(SemanticsActions.CustomActions))
+    }
+
+    @Test fun aTapInBlankSpaceFurtherThanTheReachFromEveryLineLetsGo() {
+        val lines = listOf(PageBox(first, 100f, 100f, 300f, 109f, changed = false))
+        // 15 points above a 9-point line: inside the 48-point box it counts as, within a 24-point reach.
+        assertEquals(first, pickBox(lines, 150f, 85f, 8f, 48f, 24f))
+        // The same tap with a 12-point reach (a denser zoom) lets go.
+        assertNull(pickBox(lines, 150f, 85f, 8f, 48f, 12f))
+        // Within the 8-point slack always counts, whatever the reach.
+        assertEquals(first, pickBox(lines, 150f, 94f, 8f, 48f, 4f))
+        // At a corner of the grown box: 17 points across and 19 up is more than 24 from the line itself.
+        assertNull(pickBox(listOf(PageBox(first, 100f, 100f, 110f, 109f, changed = false)), 127f, 81f, 8f, 48f, 24f))
+    }
 }
