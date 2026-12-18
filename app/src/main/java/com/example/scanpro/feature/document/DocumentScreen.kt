@@ -1413,8 +1413,8 @@ internal fun DocumentDetailScreen(
             onEstimate = onEstimatePdfSizes,
             onShare = onSharePdfSelection,
             onDismiss = { dialogs.sharePdfOpen = false },
-            fileName = "${fileSafeName(document.title)}.pdf",
-            onSave = { savePdfLauncher.launchOrExplain(context, "${fileSafeName(document.title)}.pdf") }
+            // Save to device has its own card on the export sheet; this sheet shares a chosen selection only.
+            fileName = "${fileSafeName(document.title)}.pdf"
         )
     }
 
