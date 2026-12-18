@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Edit PDF W1-D: TalkBack lines, signed copy warning, current-page image -->
+    <string name="ep1_a11y_line">పంక్తి %1$d / %2$d: %3$s</string>
+    <string name="ep1_a11y_line_deleted">పంక్తి %1$d / %2$d, తొలగించబడింది</string>
+    <string name="ep1_a11y_changed">మార్చబడింది</string>
+    <string name="ep1_signed_copy_body">ఈ PDFకి డిజిటల్ సంతకం ఉంది. మీరు సవరించిన కాపీలో చెల్లుబాటు అయ్యే సంతకం ఉండదు, కాబట్టి ఇతర యాప్‌లు దాన్ని చెల్లనిదిగా చూపవచ్చు. అసలు ఫైల్ మారదు.</string>
+    <string name="ep1_signed_copy_confirm">అయినా కాపీని సేవ్ చేయి</string>
+    <string name="ep1_pages_this">ఈ పేజీ</string>
+</resources>

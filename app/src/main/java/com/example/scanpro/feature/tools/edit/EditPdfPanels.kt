@@ -22,6 +22,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -245,20 +248,29 @@ internal fun FormatPanel(state: EditorState, calls: EditorCalls, initialTab: Int
     ) {
         Column(Modifier.navigationBarsPadding().padding(horizontal = 16.dp).padding(bottom = 10.dp)) {
             Box(Modifier.padding(top = 8.dp, bottom = 2.dp).size(40.dp, 4.dp).clip(CircleShape).background(MaterialTheme.colorScheme.outlineVariant).align(Alignment.CenterHorizontally))
-            Row(Modifier.fillMaxWidth().selectableGroup().testTag("edit_panel_tabs")) {
-                PANEL_TABS.forEachIndexed { index, label ->
-                    val chosen = tab == index
-                    Column(
-                        Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).selectable(selected = chosen, role = Role.Tab) { tab = index }.padding(top = 8.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(
-                            stringResource(label), style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                            fontWeight = if (chosen) FontWeight.Bold else FontWeight.Medium,
-                            color = if (chosen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        Box(Modifier.fillMaxWidth().height(2.dp).background(if (chosen) MaterialTheme.colorScheme.primary else Color.Transparent))
+            // The four tabs share the width; a name too long for its share (Tamil at 200 % text) widens its tab and the
+            // row scrolls sideways, so no tab name is ever cut short (W1-D).
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val share = maxWidth / PANEL_TABS.size
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup().testTag("edit_panel_tabs")) {
+                    PANEL_TABS.forEachIndexed { index, label ->
+                        val chosen = tab == index
+                        val line = MaterialTheme.colorScheme.primary
+                        Column(
+                            // At least a 48 dp target; the line under the chosen tab is drawn on its lower edge (a row that
+                            // scrolls gives its children no width to fill, so it is not a child of the column).
+                            Modifier.widthIn(min = share).heightIn(min = 48.dp).clip(RoundedCornerShape(8.dp))
+                                .selectable(selected = chosen, role = Role.Tab) { tab = index }
+                                .drawBehind { if (chosen) drawRect(line, Offset(0f, size.height - 2.dp.toPx()), Size(size.width, 2.dp.toPx())) }
+                                .padding(top = 8.dp, start = 8.dp, end = 8.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(
+                                stringResource(label), style = MaterialTheme.typography.labelLarge, maxLines = 1,
+                                fontWeight = if (chosen) FontWeight.Bold else FontWeight.Medium,
+                                color = if (chosen) line else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                 }
             }

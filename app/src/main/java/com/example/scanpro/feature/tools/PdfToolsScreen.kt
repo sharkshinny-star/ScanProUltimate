@@ -792,8 +792,8 @@ fun PdfToolsScreen(
                         value = withContext(Dispatchers.IO) { viewModel.originalToOverwrite(Uri.parse(session.source), session.locked) }
                     }
                     val originalSigned by produceState(false, session.source, original) {
-                        value = original != null &&
-                            withContext(Dispatchers.IO) { isDigitallySigned(context, Uri.parse(session.source)) }
+                        // Also when the original cannot be written: Save a copy warns that the copy's signature is not valid (W1-D).
+                        value = withContext(Dispatchers.IO) { isDigitallySigned(context, Uri.parse(session.source)) }
                     }
                     EditPdfShell(
                         session = editSession,

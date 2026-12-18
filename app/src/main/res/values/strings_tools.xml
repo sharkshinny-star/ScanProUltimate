@@ -626,7 +626,7 @@
     <string name="tools_edit_change_remove">Remove this change</string>
     <string name="tools_edit_save_title">Save edited PDF</string>
     <string name="tools_edit_save_name">File name</string>
-    <string name="tools_edit_save_note">A new PDF is saved with your changes. Your original PDF is not changed.</string>
+    <string name="tools_edit_save_note">Your changes are saved as a new PDF. If the file allows it, you can choose to replace the original instead.</string>
     <string name="tools_edit_move">Move</string>
     <string name="tools_edit_move_left">Move left</string>
     <string name="tools_edit_move_right">Move right</string>

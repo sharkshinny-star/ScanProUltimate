@@ -2,7 +2,7 @@
 <resources>
     <!-- Edit PDF (W4-C): the panel's tabs by plain names (Text, Insert, Page, Changes), and the chevron that opens the rest of the formatting. -->
     <string name="r5_edit_tab_text">உரை</string>
-    <string name="r5_edit_tab_page">பக்கம்</string>
+    <string name="r5_edit_tab_page">அமைப்பு</string>
     <string name="r5_edit_tab_changes">மாற்றங்கள்</string>
     <string name="r5_edit_more_options">மேலும் வடிவமைப்பைக் காட்டு</string>
     <string name="r5_edit_fewer_options">குறைவான வடிவமைப்பைக் காட்டு</string>

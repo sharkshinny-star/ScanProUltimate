@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Edit PDF W1-D: TalkBack lines, signed copy warning, current-page image -->
+    <string name="ep1_a11y_line">Line %1$d of %2$d: %3$s</string>
+    <string name="ep1_a11y_line_deleted">Line %1$d of %2$d, deleted</string>
+    <string name="ep1_a11y_changed">Changed</string>
+    <string name="ep1_signed_copy_body">This PDF has a digital signature. Your edited copy will not carry a valid signature, so other apps may show it as invalid. The original is not changed.</string>
+    <string name="ep1_signed_copy_confirm">Save copy anyway</string>
+    <string name="ep1_pages_this">This page</string>
+</resources>

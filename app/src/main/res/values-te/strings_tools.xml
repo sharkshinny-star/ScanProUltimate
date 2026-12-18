@@ -591,7 +591,7 @@
     <string name="tools_edit_change_remove">ఈ మార్పును తీసేయండి</string>
     <string name="tools_edit_save_title">మార్చిన PDF సేవ్ చేయండి</string>
     <string name="tools_edit_save_name">ఫైల్ పేరు</string>
-    <string name="tools_edit_save_note">మీ మార్పులతో కొత్త PDF సేవ్ అవుతుంది. అసలు ఫైల్ మారదు.</string>
+    <string name="tools_edit_save_note">మీ మార్పులు కొత్త PDFగా సేవ్ అవుతాయి. ఫైల్ అనుమతిస్తే, బదులుగా అసలు ఫైల్‌ను మార్చడాన్ని కూడా ఎంచుకోవచ్చు.</string>
     <string name="tools_edit_move">జరపండి</string>
     <string name="tools_edit_move_left">ఎడమకు జరపండి</string>
     <string name="tools_edit_move_right">కుడికి జరపండి</string>

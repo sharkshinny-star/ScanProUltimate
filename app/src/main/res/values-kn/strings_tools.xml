@@ -591,7 +591,7 @@
     <string name="tools_edit_change_remove">ಈ ಬದಲಾವಣೆ ತೆಗೆಯಿರಿ</string>
     <string name="tools_edit_save_title">ಬದಲಿಸಿದ PDF ಉಳಿಸಿ</string>
     <string name="tools_edit_save_name">ಫೈಲ್ ಹೆಸರು</string>
-    <string name="tools_edit_save_note">ನಿಮ್ಮ ಬದಲಾವಣೆಗಳೊಂದಿಗೆ ಹೊಸ PDF ಉಳಿಸಲಾಗುತ್ತದೆ. ಮೂಲ ಫೈಲ್ ಬದಲಾಗುವುದಿಲ್ಲ.</string>
+    <string name="tools_edit_save_note">ನಿಮ್ಮ ಬದಲಾವಣೆಗಳನ್ನು ಹೊಸ PDF ಆಗಿ ಉಳಿಸಲಾಗುತ್ತದೆ. ಫೈಲ್ ಅನುಮತಿಸಿದರೆ, ಅದರ ಬದಲು ಮೂಲ ಫೈಲ್ ಅನ್ನು ಬದಲಾಯಿಸಲು ಸಹ ಆಯ್ಕೆ ಮಾಡಬಹುದು.</string>
     <string name="tools_edit_move">ಸರಿಸಿ</string>
     <string name="tools_edit_move_left">ಎಡಕ್ಕೆ ಸರಿಸಿ</string>
     <string name="tools_edit_move_right">ಬಲಕ್ಕೆ ಸರಿಸಿ</string>

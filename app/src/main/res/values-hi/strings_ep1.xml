@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Edit PDF W1-D: TalkBack lines, signed copy warning, current-page image -->
+    <string name="ep1_a11y_line">पंक्ति %1$d / %2$d: %3$s</string>
+    <string name="ep1_a11y_line_deleted">पंक्ति %1$d / %2$d, हटाई गई</string>
+    <string name="ep1_a11y_changed">बदली गई</string>
+    <string name="ep1_signed_copy_body">इस PDF पर डिजिटल हस्ताक्षर है। आपकी बदली हुई कॉपी पर मान्य हस्ताक्षर नहीं रहेगा, इसलिए दूसरे ऐप उसे अमान्य दिखा सकते हैं। मूल फ़ाइल नहीं बदलती।</string>
+    <string name="ep1_signed_copy_confirm">फिर भी कॉपी सेव करें</string>
+    <string name="ep1_pages_this">यह पेज</string>
+</resources>

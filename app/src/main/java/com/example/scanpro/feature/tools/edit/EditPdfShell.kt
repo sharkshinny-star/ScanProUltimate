@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -75,7 +76,9 @@ internal class EditHost(
     /** The text editor started or stopped waiting for the tap that places new text (Add text mode). */
     val onAdding: (Boolean) -> Unit = {},
     /** The editor is busy on its own (Replace all is searching): the mode bar waits, so nothing is switched away mid-change. */
-    val onBusy: (Boolean) -> Unit = {}
+    val onBusy: (Boolean) -> Unit = {},
+    /** The page the editor now shows (0-based), so Image or stamp opens on that page and not on the first (W1-D). */
+    val onPage: (Int) -> Unit = {}
 )
 
 internal const val EDIT_MODE_BAR_TAG = "edit_mode_bar"
@@ -98,7 +101,7 @@ internal fun EditPdfShell(
     onClosed: () -> Unit,
     /** Save to the original (PLAN-edit-3): null when the opened PDF cannot be written, so only Save a copy is offered. */
     onSaveToOriginal: ((EditSessionState, PendingEdits?) -> Unit)? = null,
-    /** The opened PDF is digitally signed: Save to the original warns first that the signature stops being valid. */
+    /** The opened PDF is digitally signed: Save to the original warns first that the signature stops being valid, and Save a copy that the copy's signature is not valid. */
     originalSigned: Boolean = false
 ) {
     val current by session.state.collectAsStateWithLifecycle()
@@ -112,6 +115,8 @@ internal fun EditPdfShell(
     // The name typed in the editor's own Save panel, kept for the Save dialog (blank: the suggested name).
     var typedName by rememberSaveable { mutableStateOf("") }
     var editorBusy by remember { mutableStateOf(false) }
+    // The page the open editor last showed: Image or stamp previews and places on it.
+    var shownPage by rememberSaveable { mutableIntStateOf(0) }
     val base = Uri.parse(state.base)
 
     // Read here (not only inside the handlers) so the bar's Save follows each change.
@@ -169,6 +174,7 @@ internal fun EditPdfShell(
         bar = bar,
         onClose = close,
         onBusy = { editorBusy = it },
+        onPage = { shownPage = it },
         onAdding = { adding ->
             if (!adding && state.mode == EditMode.ADD_TEXT) session.switchMode(EditMode.EDIT_TEXT, null)
             if (adding && state.mode == EditMode.EDIT_TEXT) session.switchMode(EditMode.ADD_TEXT, null)
@@ -196,7 +202,8 @@ internal fun EditPdfShell(
             uri = base,
             onDismiss = close,
             onConfirm = session::applyImage,
-            host = host
+            host = host,
+            pageIndex = shownPage
         )
     }
 
@@ -248,7 +255,8 @@ internal fun EditPdfShell(
 /**
  * Asks for the saved file's name. Save a copy writes a new PDF to Made with tools; the original is not changed. When
  * [onSaveToOriginal] is given (the opened PDF can be written), Save to the original replaces it, keeping the version
- * before the edits in Made with tools; a signed PDF ([originalSigned]) asks first, as the signature stops being valid.
+ * before the edits in Made with tools; a signed PDF ([originalSigned]) asks first, as the signature stops being valid,
+ * and so does Save a copy of it, as the copy's signature is not valid either.
  */
 @Composable
 internal fun EditSaveDialog(
@@ -260,10 +268,17 @@ internal fun EditSaveDialog(
 ) {
     var name by rememberSaveable { mutableStateOf(suggested) }
     var askSigned by rememberSaveable { mutableStateOf(false) }
+    var askSignedCopy by rememberSaveable { mutableStateOf(false) }
     if (askSigned && onSaveToOriginal != null) {
         SignedOriginalWarning(onConfirm = { askSigned = false; onSaveToOriginal() }, onDismiss = { askSigned = false })
         return
     }
+    // A copy of a signed PDF carries no valid signature either (W1-D): said before it is made, as for the original.
+    if (askSignedCopy) {
+        SignedCopyWarning(onConfirm = { askSignedCopy = false; onSaveCopy(name.trim()) }, onDismiss = { askSignedCopy = false })
+        return
+    }
+    val saveCopy = { if (originalSigned) askSignedCopy = true else onSaveCopy(name.trim()) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.edit_session_save_title)) },
@@ -275,7 +290,7 @@ internal fun EditSaveDialog(
                     label = { Text(stringResource(R.string.edit_session_save_name)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { if (name.isNotBlank()) onSaveCopy(name.trim()) }),
+                    keyboardActions = KeyboardActions(onDone = { if (name.isNotBlank()) saveCopy() }),
                     modifier = Modifier.fillMaxWidth()
                 )
                 Text(
@@ -289,7 +304,7 @@ internal fun EditSaveDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onSaveCopy(name.trim()) }, enabled = name.isNotBlank()) { Text(stringResource(R.string.edit_session_save_copy)) }
+            TextButton(onClick = saveCopy, enabled = name.isNotBlank()) { Text(stringResource(R.string.edit_session_save_copy)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } }
     )
@@ -319,6 +334,18 @@ internal fun SignedOriginalWarning(onConfirm: () -> Unit, onDismiss: () -> Unit)
         title = { Text(stringResource(R.string.edit_session_signed_title)) },
         text = { Text(stringResource(R.string.edit_session_signed_body)) },
         confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(R.string.edit_session_signed_confirm)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } }
+    )
+}
+
+/** Asked before saving a copy of a digitally signed PDF: the copy's signature is not valid, the original is untouched. */
+@Composable
+internal fun SignedCopyWarning(onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.edit_session_signed_title)) },
+        text = { Text(stringResource(R.string.ep1_signed_copy_body)) },
+        confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(R.string.ep1_signed_copy_confirm)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } }
     )
 }
@@ -375,7 +402,7 @@ internal fun EditModeBar(
                         enabled = enabled,
                         label = { Text(stringResource(m.label()), maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = if (m == mode) FontWeight.SemiBold else null) },
                         leadingIcon = { Icon(m.icon(), contentDescription = null, modifier = Modifier.size(18.dp)) },
-                        modifier = Modifier.height(40.dp).testTag("edit_mode_${m.name}")
+                        modifier = Modifier.heightIn(min = 40.dp).testTag("edit_mode_${m.name}")
                     )
                 }
                 Spacer(Modifier.width(2.dp))
@@ -389,7 +416,9 @@ internal fun EditModeBar(
             FilledTonalButton(
                 onClick = onSave,
                 enabled = enabled && canSave,
-                modifier = Modifier.padding(end = 8.dp).height(40.dp).testTag(EDIT_SAVE_TAG)
+                // At least 40 dp, taller for large text or Tamil (the row is 56 dp): a fixed height cut the word's lower half off.
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+                modifier = Modifier.padding(end = 8.dp).heightIn(min = 40.dp).testTag(EDIT_SAVE_TAG)
             ) { Text(stringResource(R.string.common_save), maxLines = 1, fontWeight = FontWeight.SemiBold) }
         }
     }

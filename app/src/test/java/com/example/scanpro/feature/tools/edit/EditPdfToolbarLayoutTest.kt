@@ -93,10 +93,10 @@ class EditPdfToolbarLayoutTest {
         }
         compose.onNodeWithTag("edit_toolbar_more").assertIsDisplayed()
         assertEquals(48f, heightDp(compose.onNodeWithTag("edit_toolbar_more")), 0.6f)
-        // Plain tab names; none of the old Word ones.
+        // Plain tab names (the third, once "Page", is "Layout": it holds paragraph, lists and position); none of the old Word ones.
         listOf(R.string.r5_edit_tab_text, R.string.tools_edit_tab_insert, R.string.r5_edit_tab_page, R.string.r5_edit_tab_changes)
             .forEach { id -> assertEquals(text(id), 1, compose.onAllNodesWithText(text(id)).fetchSemanticsNodes().size) }
-        listOf(R.string.tools_edit_tab_home, R.string.tools_edit_tab_layout, R.string.tools_edit_tab_review).forEach { id ->
+        listOf(R.string.tools_edit_tab_home, R.string.tools_edit_tab_review).forEach { id ->
             assertEquals("old tab name ${text(id)} is gone", 0, compose.onAllNodesWithText(text(id)).fetchSemanticsNodes().size)
         }
         // The panel (tabs and one row) stays a modest share of the 800 dp screen, and the page keeps the rest.

@@ -384,6 +384,25 @@ class EditPdfShellTest {
         assertEquals(0, dismissed)
     }
 
+    // The Save dialog itself holds a text field, and a Material dialog with one never goes idle in Robolectric (see
+    // DialogKeyboardLayoutTest): its wiring (Save a copy asks first when the PDF is signed) is for a phone check.
+    @Test fun aSignedPdfWarnsBeforeSavingACopyToo() {
+        var saved = 0
+        var dismissed = 0
+        rule.setContent { MaterialTheme { SignedCopyWarning(onConfirm = { saved++ }, onDismiss = { dismissed++ }) } }
+        rule.onNodeWithText("Signature will stop being valid").fetchSemanticsNode()
+        rule.onNodeWithText(context.getString(R.string.ep1_signed_copy_body)).fetchSemanticsNode()
+        rule.onNodeWithText("Save copy anyway").performClick()
+        assertEquals(1, saved)
+        assertEquals(0, dismissed)
+    }
+
+    @Test fun theSaveNoteDoesNotSayTheOriginalIsUntouchedWhereSavingToItIsOffered() {
+        val note = context.getString(R.string.tools_edit_save_note)
+        assertTrue(note, !note.contains("is not changed", ignoreCase = true))
+        assertTrue(note, note.contains("replace the original"))
+    }
+
     private fun showShell(
         session: EditPdfSessionViewModel, annotate: AnnotatePdfViewModel,
         textEditor: EditPdfTextViewModel = EditPdfTextViewModel(SavedStateHandle()), waitForAnnotate: Boolean = true,

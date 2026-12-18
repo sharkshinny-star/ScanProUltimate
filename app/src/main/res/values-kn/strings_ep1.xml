@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Edit PDF W1-D: TalkBack lines, signed copy warning, current-page image -->
+    <string name="ep1_a11y_line">ಸಾಲು %1$d / %2$d: %3$s</string>
+    <string name="ep1_a11y_line_deleted">ಸಾಲು %1$d / %2$d, ಅಳಿಸಲಾಗಿದೆ</string>
+    <string name="ep1_a11y_changed">ಬದಲಾಯಿಸಲಾಗಿದೆ</string>
+    <string name="ep1_signed_copy_body">ಈ PDF ಡಿಜಿಟಲ್ ಸಹಿ ಹೊಂದಿದೆ. ನಿಮ್ಮ ಸಂಪಾದಿತ ಪ್ರತಿಯಲ್ಲಿ ಮಾನ್ಯ ಸಹಿ ಇರುವುದಿಲ್ಲ, ಆದ್ದರಿಂದ ಇತರ ಆ್ಯಪ್‌ಗಳು ಅದನ್ನು ಅಮಾನ್ಯ ಎಂದು ತೋರಿಸಬಹುದು. ಮೂಲ ಫೈಲ್ ಬದಲಾಗುವುದಿಲ್ಲ.</string>
+    <string name="ep1_signed_copy_confirm">ಆದರೂ ಪ್ರತಿ ಉಳಿಸಿ</string>
+    <string name="ep1_pages_this">ಈ ಪುಟ</string>
+</resources>

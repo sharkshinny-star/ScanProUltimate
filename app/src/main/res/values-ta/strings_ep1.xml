@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Edit PDF W1-D: TalkBack lines, signed copy warning, current-page image -->
+    <string name="ep1_a11y_line">வரி %1$d / %2$d: %3$s</string>
+    <string name="ep1_a11y_line_deleted">வரி %1$d / %2$d, நீக்கப்பட்டது</string>
+    <string name="ep1_a11y_changed">மாற்றப்பட்டது</string>
+    <string name="ep1_signed_copy_body">இந்த PDF-இல் டிஜிட்டல் கையொப்பம் உள்ளது. நீங்கள் திருத்திய நகலில் செல்லுபடியாகும் கையொப்பம் இருக்காது, எனவே மற்ற செயலிகள் அதைச் செல்லாதது எனக் காட்டக்கூடும். மூலக் கோப்பு மாறாது.</string>
+    <string name="ep1_signed_copy_confirm">அப்படியும் நகலைச் சேமி</string>
+    <string name="ep1_pages_this">இந்தப் பக்கம்</string>
+</resources>

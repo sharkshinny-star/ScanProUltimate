@@ -591,7 +591,7 @@
     <string name="tools_edit_change_remove">यह बदलाव हटाएँ</string>
     <string name="tools_edit_save_title">बदली हुई PDF सेव करें</string>
     <string name="tools_edit_save_name">फ़ाइल का नाम</string>
-    <string name="tools_edit_save_note">आपके बदलावों के साथ नई PDF सेव होती है। मूल फ़ाइल नहीं बदलती।</string>
+    <string name="tools_edit_save_note">आपके बदलाव नई PDF में सेव होते हैं। अगर फ़ाइल इसकी अनुमति देती है, तो उसकी जगह मूल फ़ाइल बदलना भी चुन सकते हैं।</string>
     <string name="tools_edit_move">खिसकाएँ</string>
     <string name="tools_edit_move_left">बाएँ खिसकाएँ</string>
     <string name="tools_edit_move_right">दाएँ खिसकाएँ</string>

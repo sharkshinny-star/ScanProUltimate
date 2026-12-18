@@ -591,7 +591,7 @@
     <string name="tools_edit_change_remove">ഈ മാറ്റം നീക്കുക</string>
     <string name="tools_edit_save_title">മാറ്റിയ PDF സേവ് ചെയ്യുക</string>
     <string name="tools_edit_save_name">ഫയലിന്റെ പേര്</string>
-    <string name="tools_edit_save_note">നിങ്ങളുടെ മാറ്റങ്ങളോടെ പുതിയ PDF സേവ് ചെയ്യും. ഒറിജിനൽ മാറില്ല.</string>
+    <string name="tools_edit_save_note">നിങ്ങളുടെ മാറ്റങ്ങൾ പുതിയ PDF ആയി സേവ് ചെയ്യും. ഫയൽ അനുവദിക്കുന്നുണ്ടെങ്കിൽ, പകരം യഥാർത്ഥ ഫയൽ മാറ്റിസ്ഥാപിക്കാനും തിരഞ്ഞെടുക്കാം.</string>
     <string name="tools_edit_move">നീക്കുക</string>
     <string name="tools_edit_move_left">ഇടത്തേക്ക് നീക്കുക</string>
     <string name="tools_edit_move_right">വലത്തേക്ക് നീക്കുക</string>

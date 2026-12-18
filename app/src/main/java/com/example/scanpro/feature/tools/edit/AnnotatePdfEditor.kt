@@ -67,6 +67,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -220,6 +221,7 @@ internal fun AnnotatePdfEditor(
         session?.let { open -> remember(open) { AnnotatePageImages { page, width -> withContext(Dispatchers.IO) { open.render(page, width) } } } }
     }
     val page = state.page
+    LaunchedEffect(page) { host?.onPage(page) }
     val rendered by produceState<Pair<Int, Bitmap?>?>(null, pageImages, page) {
         value = pageImages?.let { page to runCatching { it.render(page, 1100) }.getOrNull() }
     }

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Edit PDF W1-D: TalkBack lines, signed copy warning, current-page image -->
+    <string name="ep1_a11y_line">വരി %1$d / %2$d: %3$s</string>
+    <string name="ep1_a11y_line_deleted">വരി %1$d / %2$d, ഇല്ലാതാക്കി</string>
+    <string name="ep1_a11y_changed">മാറ്റി</string>
+    <string name="ep1_signed_copy_body">ഈ PDF-ൽ ഡിജിറ്റൽ ഒപ്പുണ്ട്. നിങ്ങൾ തിരുത്തിയ പകർപ്പിൽ സാധുവായ ഒപ്പ് ഉണ്ടാകില്ല, അതിനാൽ മറ്റ് ആപ്പുകൾ അത് അസാധുവെന്ന് കാണിച്ചേക്കാം. യഥാർത്ഥ ഫയൽ മാറില്ല.</string>
+    <string name="ep1_signed_copy_confirm">എങ്കിലും പകർപ്പ് സേവ് ചെയ്യുക</string>
+    <string name="ep1_pages_this">ഈ പേജ്</string>
+</resources>

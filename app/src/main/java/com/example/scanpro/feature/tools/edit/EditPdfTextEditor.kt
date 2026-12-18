@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -83,7 +84,15 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -121,7 +130,7 @@ internal data class EditTarget(val page: Int, val index: Int, val id: Int)
 internal val PdfTextEditor.Edit.target: EditTarget get() = EditTarget(page, index, id)
 
 /** A box on the shown page (points from its top-left) that can be tapped: a line, or added text. */
-internal data class PageBox(val target: EditTarget, val left: Float, val top: Float, val right: Float, val bottom: Float, val changed: Boolean)
+internal data class PageBox(val target: EditTarget, val left: Float, val top: Float, val right: Float, val bottom: Float, val changed: Boolean, val text: String = "")
 
 /** The sheets that slide up over the editor. */
 internal enum class EditorSheet { TEXT, FONT, PARAGRAPH, COLOUR, TYPOGRAPHY, LISTS, POSITION, ACTIONS, STYLES, FIND, CHANGES, SAVE }
@@ -313,6 +322,7 @@ internal fun EditPdfTextEditor(
         if (addTextRequest != addRequestsSeen) { addRequestsSeen = addTextRequest; adding = true; selected = null }
     }
     LaunchedEffect(adding) { host?.onAdding(adding) }
+    LaunchedEffect(pageIndex) { host?.onPage(pageIndex) }
     // The mode bar went from Add text to Edit text (or back): the tap that places text is no longer (or now is) awaited.
     LaunchedEffect(startAdding) { if (adding != startAdding) { adding = startAdding; selected = null } }
     var sheet by rememberSaveable { mutableStateOf<EditorSheet?>(null) }
@@ -405,11 +415,15 @@ internal fun EditPdfTextEditor(
             val target = EditTarget(pageIndex, span.index, 0)
             val at = placed[target]
             val down = preview?.moved?.get(span.index) ?: 0f
-            if (at != null) PageBox(target, at.left, at.top, at.right, at.bottom, changed = true)
-            else PageBox(target, span.left, span.top + down, span.right, span.bottom + down, changed = pageEdits.any { it.target == target })
+            if (at != null) PageBox(target, at.left, at.top, at.right, at.bottom, changed = true, text = at.edit.text)
+            else PageBox(
+                target, span.left, span.top + down, span.right, span.bottom + down,
+                changed = pageEdits.any { it.target == target },
+                text = pageEdits.firstOrNull { it.target == target }?.text ?: span.text
+            )
         }
         val added = pageEdits.filter { it.isNew }.mapNotNull { edit ->
-            placed[edit.target]?.let { PageBox(edit.target, it.left, it.top, it.right, it.bottom, changed = true) }
+            placed[edit.target]?.let { PageBox(edit.target, it.left, it.top, it.right, it.bottom, changed = true, text = edit.text) }
         }
         lines + added
     }
@@ -748,7 +762,7 @@ private fun PageCanvas(state: EditorState, bitmap: Bitmap, calls: EditorCalls) {
     var barSize by remember { mutableStateOf(IntSize.Zero) }
     // The page is white whatever the theme, so the selection keeps one strong colour on it.
     val accent = SelectionIndigo
-    BoxWithConstraints(Modifier.fillMaxSize().clipToBounds(), contentAlignment = Alignment.Center) {
+    BoxWithConstraints(Modifier.fillMaxSize().clipToBounds().testTag("edit_page_area"), contentAlignment = Alignment.Center) {
         val density = LocalDensity.current
         val maxW = with(density) { maxWidth.toPx() }
         val maxH = with(density) { maxHeight.toPx() }
@@ -789,13 +803,10 @@ private fun PageCanvas(state: EditorState, bitmap: Bitmap, calls: EditorCalls) {
                                 val x = tap.x / perPoint
                                 val y = tap.y / perPoint
                                 if (state.adding) { calls.onTapPoint(x, y); return@detectTapGestures }
-                                // The smallest box under the finger, with a little slack round thin lines of small text
-                                // (less of it when zoomed in, where the finger is exact). A tap on nothing lets go.
-                                val slack = 4f / zoom
-                                calls.onSelect(
-                                    state.boxes.filter { x >= it.left - slack && x <= it.right + slack && y >= it.top - slack && y <= it.bottom + slack }
-                                        .minByOrNull { (it.right - it.left) * (it.bottom - it.top) }?.target
-                                )
+                                // The line under the finger, or the nearest one within reach; a tap on nothing lets go. The reach
+                                // is the screen's, not the page's: 8 dp round a line, and at least 48 dp tall and wide (W1-D).
+                                val reach = 1f / (zoom * perPoint)
+                                calls.onSelect(pickBox(state.boxes, x, y, TAP_SLACK_DP.dp.toPx() * reach, TAP_MIN_DP.dp.toPx() * reach))
                             }
                         }
                 ) {
@@ -808,6 +819,10 @@ private fun PageCanvas(state: EditorState, bitmap: Bitmap, calls: EditorCalls) {
                         drawRect(colour.copy(alpha = if (box.changed) 0.12f else 0.05f), topLeft, size)
                         drawRect(colour.copy(alpha = 0.6f), topLeft, size, style = stroke)
                     }
+                }
+                // One accessibility node per line, over the picture: TalkBack reads the line and offers Edit, Move and Delete.
+                state.boxes.forEachIndexed { index, box ->
+                    LineNode(box, index + 1, state.boxes.size, perPoint, box.target == state.selected, calls)
                 }
                 if (selectedBox != null) {
                     // A line whose words were deleted has nothing to move.
@@ -851,6 +866,8 @@ private fun PageCanvas(state: EditorState, bitmap: Bitmap, calls: EditorCalls) {
                 calls,
                 Modifier
                     .align(Alignment.TopStart)
+                    // Never wider than the screen, whatever the text size: the labels give way (W1-D).
+                    .widthIn(max = maxWidth - 8.dp)
                     .offset {
                         val centre = maxW / 2f + pan.x + ((selectedBox.left + selectedBox.right) / 2f * perPoint + drag.x - shownW / 2f) * zoom
                         val top = maxH / 2f + pan.y + (selectedBox.top * perPoint + drag.y - shownH / 2f) * zoom
@@ -871,27 +888,77 @@ private fun PageCanvas(state: EditorState, bitmap: Bitmap, calls: EditorCalls) {
     }
 }
 
+/** Round a line, a tap still means that line: 8 dp each side, and a box at least 48 dp tall and wide (W1-D). */
+internal const val TAP_SLACK_DP = 8f
+internal const val TAP_MIN_DP = 48f
+
+/**
+ * The box a tap at ([x], [y]) page points means: each box counts as itself grown by [slackPt] on every side, and to at
+ * least [minSidePt] in height and width; of those the tap is in, the one whose own box is nearest wins (the smaller
+ * when the tap is inside several), so dense small lines still pick the line under the finger.
+ */
+internal fun pickBox(boxes: List<PageBox>, x: Float, y: Float, slackPt: Float, minSidePt: Float): EditTarget? =
+    boxes.mapNotNull { box ->
+        val padX = maxOf(slackPt, (minSidePt - (box.right - box.left)) / 2f)
+        val padY = maxOf(slackPt, (minSidePt - (box.bottom - box.top)) / 2f)
+        if (x < box.left - padX || x > box.right + padX || y < box.top - padY || y > box.bottom + padY) return@mapNotNull null
+        val dx = maxOf(box.left - x, 0f, x - box.right)
+        val dy = maxOf(box.top - y, 0f, y - box.bottom)
+        Triple(box.target, hypot(dx, dy), (box.right - box.left) * (box.bottom - box.top))
+    }.minWithOrNull(compareBy<Triple<EditTarget, Float, Float>> { it.second }.thenBy { it.third })?.first
+
+/** The node TalkBack sees for one line: no drawing, no touch handling (the page's own tap does that), only semantics. */
+@Composable
+private fun LineNode(box: PageBox, number: Int, total: Int, perPoint: Float, selected: Boolean, calls: EditorCalls) {
+    val density = LocalDensity.current
+    val description = if (box.text.isBlank()) stringResource(R.string.ep1_a11y_line_deleted, number, total)
+    else stringResource(R.string.ep1_a11y_line, number, total, box.text)
+    val changed = stringResource(R.string.ep1_a11y_changed)
+    val editLabel = stringResource(R.string.tools_edit_edit)
+    val deleteLabel = stringResource(R.string.common_delete)
+    val moveLabel = stringResource(R.string.tools_edit_move)
+    Box(
+        Modifier
+            .offset { IntOffset((box.left * perPoint).roundToInt(), (box.top * perPoint).roundToInt()) }
+            .size(
+                with(density) { ((box.right - box.left) * perPoint).coerceAtLeast(1f).toDp() },
+                with(density) { ((box.bottom - box.top) * perPoint).coerceAtLeast(1f).toDp() }
+            )
+            .semantics {
+                contentDescription = description
+                this.selected = selected
+                if (box.changed) stateDescription = changed
+                onClick(label = editLabel) { calls.onSelect(box.target); calls.onSheet(EditorSheet.TEXT); true }
+                customActions = listOf(
+                    CustomAccessibilityAction(editLabel) { calls.onSelect(box.target); calls.onSheet(EditorSheet.TEXT); true },
+                    CustomAccessibilityAction(deleteLabel) { calls.onSelect(box.target); calls.onDelete(); true },
+                    CustomAccessibilityAction(moveLabel) { calls.onSelect(box.target); calls.onSheet(EditorSheet.POSITION); true }
+                )
+            }
+    )
+}
+
 /** The small bar by the selection: change its words, format it, colour it, or see everything that can be done. */
 @Composable
 private fun FloatingActions(calls: EditorCalls, modifier: Modifier) {
-    Surface(modifier, shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface, shadowElevation = 8.dp) {
+    Surface(modifier.testTag("edit_floating_actions"), shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface, shadowElevation = 8.dp) {
         Row(Modifier.padding(4.dp)) {
             // Colour is not here: the "A" button on the panel's toolbar row is the one way into colours (W4-C).
-            FloatingAction(Icons.Default.Edit, stringResource(R.string.tools_edit_edit)) { calls.onSheet(EditorSheet.TEXT) }
-            FloatingAction(Icons.Default.TextFormat, stringResource(R.string.tools_edit_format)) { calls.onSheet(EditorSheet.FONT) }
-            FloatingAction(Icons.Default.Delete, stringResource(R.string.common_delete), tint = MaterialTheme.colorScheme.error) { calls.onDelete() }
-            FloatingAction(Icons.Default.MoreHoriz, stringResource(R.string.common_more)) { calls.onSheet(EditorSheet.ACTIONS) }
+            FloatingAction(Icons.Default.Edit, stringResource(R.string.tools_edit_edit), Modifier.weight(1f, fill = false)) { calls.onSheet(EditorSheet.TEXT) }
+            FloatingAction(Icons.Default.TextFormat, stringResource(R.string.tools_edit_format), Modifier.weight(1f, fill = false)) { calls.onSheet(EditorSheet.FONT) }
+            FloatingAction(Icons.Default.Delete, stringResource(R.string.common_delete), Modifier.weight(1f, fill = false), tint = MaterialTheme.colorScheme.error) { calls.onDelete() }
+            FloatingAction(Icons.Default.MoreHoriz, stringResource(R.string.common_more), Modifier.weight(1f, fill = false)) { calls.onSheet(EditorSheet.ACTIONS) }
         }
     }
 }
 
 @Composable
-private fun FloatingAction(icon: ImageVector, label: String, tint: Color = MaterialTheme.colorScheme.primary, onClick: () -> Unit) {
+private fun FloatingAction(icon: ImageVector, label: String, modifier: Modifier = Modifier, tint: Color = MaterialTheme.colorScheme.primary, onClick: () -> Unit) {
     Column(
-        Modifier.clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick).padding(horizontal = 10.dp, vertical = 6.dp),
+        modifier.clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick).padding(horizontal = 10.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp), tint = tint)
-        Text(label, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Text(label, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

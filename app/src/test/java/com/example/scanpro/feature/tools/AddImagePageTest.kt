@@ -16,6 +16,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -128,5 +129,41 @@ class AddImagePageTest {
         rule.onNodeWithText("Choose picture").performScrollTo().assertOnScreen()
         rule.onNodeWithText("Choose a picture to add.").assertOnScreen()
         action().assertIsNotEnabled()
+    }
+
+    // ---- W1-D: inside Edit PDF the mark goes on the page being shown, not page 1
+
+    private val landscape: Bitmap = Bitmap.createBitmap(848, 600, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.WHITE) }
+
+    @Test
+    fun insideEditPdfTheDefaultIsThePageShownAndItsNameSaysSo() {
+        var confirmed: PdfAddImageTools.Options? = null
+        val seventh = PdfFacts(10, 120_000, landscape, 842, 595)
+        rule.setContent { MaterialTheme { AddImagePageContent(uri, seventh, onDismiss = {}, onConfirm = { confirmed = it }, pageIndex = 6) } }
+        rule.waitForIdle()
+        rule.onNodeWithText("This page").performScrollTo().assertOnScreen()
+        assertEquals("page 1 is not offered by name here", 0, rule.onAllNodesWithText("First page").fetchSemanticsNodes().size)
+        rule.onNodeWithText("PAID").performScrollTo().performClick()
+        action().performClick()
+        assertEquals(setOf(6), confirmed!!.pages)
+        rule.onNodeWithText("All pages").performScrollTo().performClick()
+        action().performClick()
+        assertEquals(null, confirmed!!.pages)
+    }
+
+    @Test
+    fun onItsOwnTheToolStillOffersFirstPage() {
+        show()
+        rule.onNodeWithText("First page").performScrollTo().assertOnScreen()
+        assertEquals(0, rule.onAllNodesWithText("This page").fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun thePageShownIsHeldToThePagesThereAre() {
+        var confirmed: PdfAddImageTools.Options? = null
+        rule.setContent { MaterialTheme { AddImagePageContent(uri, facts, onDismiss = {}, onConfirm = { confirmed = it }, pageIndex = 40) } }
+        rule.waitForIdle()
+        action().performClick()
+        assertEquals(setOf(2), confirmed!!.pages)
     }
 }

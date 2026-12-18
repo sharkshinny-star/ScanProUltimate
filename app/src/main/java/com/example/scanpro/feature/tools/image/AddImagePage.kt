@@ -7,7 +7,9 @@ import com.example.scanpro.feature.tools.ToolHint
 import com.example.scanpro.feature.tools.ToolPage
 import com.example.scanpro.feature.tools.ToolSection
 import com.example.scanpro.feature.tools.edit.rememberWithStandardFonts
-import com.example.scanpro.feature.tools.rememberPdfFacts
+import com.example.scanpro.feature.tools.loadPdfFacts
+import android.content.Context
+import com.example.scanpro.imaging.PdfPreviewSession
 import com.example.scanpro.core.ui.launchOrExplain
 import android.graphics.Bitmap
 import android.graphics.Paint
@@ -129,10 +131,26 @@ internal fun AddImagePage(
     onDismiss: () -> Unit,
     onConfirm: (PdfAddImageTools.Options) -> Unit,
     /** Set when shown inside the one Edit PDF screen (P2-1): the mark is added to its working copy at once. */
-    host: EditHost? = null
+    host: EditHost? = null,
+    /** Inside Edit PDF: the page the person was on (0-based). The preview and the placement use that page; null: page 1. */
+    pageIndex: Int? = null
 ) {
-    val facts by rememberPdfFacts(uri)
-    AddImagePageContent(uri, facts, onDismiss, onConfirm, host)
+    val context = LocalContext.current
+    val facts by produceState<PdfFacts?>(null, uri, pageIndex) {
+        value = withContext(Dispatchers.IO) { loadPdfFactsFor(context, uri, pageIndex ?: 0) }
+    }
+    AddImagePageContent(uri, facts, onDismiss, onConfirm, host, pageIndex)
+}
+
+/** [loadPdfFacts] for page [page] (0-based, held to the pages there are): its picture and size are the facts' "first page". */
+private suspend fun loadPdfFactsFor(context: Context, uri: Uri, page: Int): PdfFacts {
+    if (page <= 0) return loadPdfFacts(context, uri)
+    val session = runCatching { PdfPreviewSession.open(context, uri) }.getOrNull() ?: return loadPdfFacts(context, uri)
+    return session.use {
+        val shown = page.coerceIn(0, maxOf(0, it.pageCount - 1))
+        val (w, h) = it.pageSizePoints(shown) ?: (595 to 842)
+        PdfFacts(it.pageCount, 0L, it.render(shown, 900), w, h)
+    }
 }
 
 /** [AddImagePage] with the PDF's [facts] already read (null while reading), so a test can hand them in. */
@@ -142,7 +160,9 @@ internal fun AddImagePageContent(
     facts: PdfFacts?,
     onDismiss: () -> Unit,
     onConfirm: (PdfAddImageTools.Options) -> Unit,
-    host: EditHost? = null
+    host: EditHost? = null,
+    /** The page the facts' picture and size are of, when it is not page 1 (Edit PDF's current page, 0-based). */
+    pageIndex: Int? = null
 ) {
     val context = LocalContext.current
     var picture by rememberSaveable { mutableStateOf(false) }
@@ -154,7 +174,8 @@ internal fun AddImagePageContent(
     var tilt by rememberSaveable { mutableStateOf(true) }
     var pictureUri by rememberSaveable { mutableStateOf<Uri?>(null) }
     var opacity by rememberSaveable { mutableFloatStateOf(1f) }
-    var pagesMode by rememberSaveable { mutableStateOf("all") }
+    // "this": the page shown (Edit PDF); "first": page 1 (the tool on its own).
+    var pagesMode by rememberSaveable { mutableStateOf(if (pageIndex != null) "this" else "all") }
     var range by rememberSaveable { mutableStateOf("") }
     var centreX by rememberSaveable { mutableFloatStateOf(0.72f) }
     var centreY by rememberSaveable { mutableFloatStateOf(0.16f) }
@@ -195,6 +216,7 @@ internal fun AddImagePageContent(
     val chosenPages: Result<Set<Int>?> = when {
         pageCount == null -> Result.success(null)
         pagesMode == "first" -> Result.success(setOf(0))
+        pagesMode == "this" -> Result.success(setOf((pageIndex ?: 0).coerceIn(0, pageCount - 1)))
         pagesMode == "choose" -> PageRanges.parse(range, pageCount).map { ranges -> ranges.flatMap { r -> r.map { it - 1 } }.toSet() }
         else -> Result.success(null)
     }
@@ -330,7 +352,7 @@ internal fun AddImagePageContent(
             SegmentedChoice(
                 options = listOf(
                     "all" to stringResource(R.string.add_image_pages_all),
-                    "first" to stringResource(R.string.add_image_pages_first),
+                    if (pageIndex != null) "this" to stringResource(R.string.ep1_pages_this) else "first" to stringResource(R.string.add_image_pages_first),
                     "choose" to stringResource(R.string.add_image_pages_choose)
                 ),
                 selected = pagesMode,

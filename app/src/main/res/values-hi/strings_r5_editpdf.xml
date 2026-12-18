@@ -2,7 +2,7 @@
 <resources>
     <!-- Edit PDF (W4-C): the panel's tabs by plain names (Text, Insert, Page, Changes), and the chevron that opens the rest of the formatting. -->
     <string name="r5_edit_tab_text">टेक्स्ट</string>
-    <string name="r5_edit_tab_page">पेज</string>
+    <string name="r5_edit_tab_page">लेआउट</string>
     <string name="r5_edit_tab_changes">बदलाव</string>
     <string name="r5_edit_more_options">और फ़ॉर्मैटिंग दिखाएँ</string>
     <string name="r5_edit_fewer_options">कम फ़ॉर्मैटिंग दिखाएँ</string>
