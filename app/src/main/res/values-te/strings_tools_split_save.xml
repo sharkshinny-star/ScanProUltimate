@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="pages_split_save_as">ఇలా సేవ్ చేయండి</string>
+    <string name="pages_split_save_zip">ఒక ZIP ఫైల్</string>
+    <string name="pages_split_save_zip_desc">అన్ని భాగాలు ఒకే ఫైల్‌లో</string>
+    <string name="pages_split_save_separate">వేర్వేరు PDF ఫైళ్లు</string>
+    <string name="pages_split_save_separate_desc">ప్రతి భాగం ఒక PDF ఫైల్</string>
+    <string name="tools_picked_file_preview">ప్రివ్యూ</string>
+    <string name="tools_picked_file_preview_cd">%1$s ప్రివ్యూ</string>
+    <string name="tools_result_save_all">అన్నీ సేవ్ చేయండి</string>
+    <string name="tools_result_share_all">అన్నీ షేర్ చేయండి</string>
+    <string name="tools_result_open_part_cd">%1$s తెరవండి</string>
+    <plurals name="pages_split_separate_hint">
+        <item quantity="one">%1$d ఫైల్ PDF గా సేవ్ అవుతుంది.</item>
+        <item quantity="other">%1$d ఫైళ్లు వేర్వేరు PDF లుగా సేవ్ అవుతాయి.</item>
+    </plurals>
+    <plurals name="msg_tools_split_into_separate">
+        <item quantity="one">PDF ని %1$d PDF ఫైల్‌గా విభజించారు</item>
+        <item quantity="other">PDF ని %1$d వేర్వేరు PDF ఫైళ్లుగా విభజించారు</item>
+    </plurals>
+    <plurals name="tools_saved_all_to_folder">
+        <item quantity="one">%1$d ఫైల్ ఫోల్డర్‌లో సేవ్ అయింది</item>
+        <item quantity="other">మొత్తం %1$d ఫైళ్లు ఫోల్డర్‌లో సేవ్ అయ్యాయి</item>
+    </plurals>
+    <plurals name="tools_saved_some_to_folder">
+        <item quantity="one">%2$d లో %1$d ఫైల్ సేవ్ అయింది. కొన్ని సేవ్ కాలేదు.</item>
+        <item quantity="other">%2$d లో %1$d ఫైళ్లు సేవ్ అయ్యాయి. కొన్ని సేవ్ కాలేదు.</item>
+    </plurals>
+    <plurals name="tools_result_parts_title">
+        <item quantity="one">%1$d PDF ఫైల్</item>
+        <item quantity="other">%1$d PDF ఫైళ్లు</item>
+    </plurals>
+</resources>

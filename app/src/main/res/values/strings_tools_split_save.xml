@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="pages_split_save_as">Save as</string>
+    <string name="pages_split_save_zip">One ZIP file</string>
+    <string name="pages_split_save_zip_desc">All parts together in one file</string>
+    <string name="pages_split_save_separate">Separate PDF files</string>
+    <string name="pages_split_save_separate_desc">Each part is its own PDF</string>
+    <string name="tools_picked_file_preview">Preview</string>
+    <string name="tools_picked_file_preview_cd">Preview %1$s</string>
+    <string name="tools_result_save_all">Save all</string>
+    <string name="tools_result_share_all">Share all</string>
+    <string name="tools_result_open_part_cd">Open %1$s</string>
+    <plurals name="pages_split_separate_hint">
+        <item quantity="one">The %1$d file is saved as a PDF.</item>
+        <item quantity="other">The %1$d files are saved as separate PDF files.</item>
+    </plurals>
+    <plurals name="msg_tools_split_into_separate">
+        <item quantity="one">Split PDF into %1$d PDF file</item>
+        <item quantity="other">Split PDF into %1$d separate PDF files</item>
+    </plurals>
+    <plurals name="tools_saved_all_to_folder">
+        <item quantity="one">Saved %1$d file to the folder</item>
+        <item quantity="other">Saved all %1$d files to the folder</item>
+    </plurals>
+    <plurals name="tools_saved_some_to_folder">
+        <item quantity="one">Saved %1$d of %2$d files. Some could not be saved.</item>
+        <item quantity="other">Saved %1$d of %2$d files. Some could not be saved.</item>
+    </plurals>
+    <plurals name="tools_result_parts_title">
+        <item quantity="one">%1$d PDF file</item>
+        <item quantity="other">%1$d PDF files</item>
+    </plurals>
+</resources>

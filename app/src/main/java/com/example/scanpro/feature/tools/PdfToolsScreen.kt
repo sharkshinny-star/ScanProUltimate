@@ -363,6 +363,11 @@ fun PdfToolsScreen(
         if (destUri == null) return
         viewModel.saveTo(file, destUri)
     }
+    // "Save all" on a Split result of separate PDFs: one folder, every part written into it.
+    val saveAllLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree ->
+        val parts = viewModel.result.value?.parts.orEmpty()
+        if (tree != null && parts.isNotEmpty()) viewModel.saveAllTo(parts, tree)
+    }
     val saveFileLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(MimeTypes.PDF)) { saveTo(it) }
     val saveZipLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(MimeTypes.ZIP)) { saveTo(it) }
     val saveJpegLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(MimeTypes.JPEG)) { saveTo(it) }
@@ -943,13 +948,16 @@ fun PdfToolsScreen(
                         else openFile(context, file.absolutePath, mimeFor(file), file.name)
                     },
                     // A protected result would only ask for its password again, so nothing is offered after Protect.
-                    nextTools = if (ui.selectedTool == "protect") emptyList() else nextToolsFor(result.outputFile.extension, ui.selectedTool),
+                    nextTools = if (ui.selectedTool == "protect" || result.parts.size > 1) emptyList() else nextToolsFor(result.outputFile.extension, ui.selectedTool),
                     onContinue = { next ->
                         val file = result.outputFile
                         viewModel.clearResult()
                         startTool(next.id, Uri.fromFile(file))
                     },
                     onSaveAs = { saveCopy(result.outputFile) },
+                    onSaveAll = { saveAllLauncher.launch(null) },
+                    // The dialog stays, so the next part can be opened when the person comes back.
+                    onOpenPart = { part -> onOpenPdfViewer(Uri.fromFile(part), part.name) },
                     offerSaveToPhotos = ui.selectedTool == "pdf2img" || ui.selectedTool == "extract_images",
                     onRepeat = ALL_TOOLS.firstOrNull { it.id == ui.selectedTool }
                         ?.takeIf { card -> repeatTool != null && sameRepeatTool(repeatTool, card.id) }
@@ -1419,9 +1427,10 @@ fun PdfToolsScreen(
                     SplitDialog(
                         uri = uri,
                         onDismiss = { ui.showSplitDialog = false; viewModel.forgetUnlockedSource(); ui.backToStartPage() },
-                        onConfirm = { mode, rangesText, everyN, maxBytes ->
+                        onPreview = { recentScope.launch { onOpenPdfViewer(uri, withContext(Dispatchers.IO) { viewModel.displayName(uri) }) } },
+                        onConfirm = { mode, rangesText, everyN, maxBytes, output ->
                             ui.showSplitDialog = false
-                            viewModel.split(uri, mode, rangesText, everyN, maxBytes)
+                            viewModel.split(uri, mode, rangesText, everyN, maxBytes, output)
                         }
                     )
                 }

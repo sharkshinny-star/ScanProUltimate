@@ -46,6 +46,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import com.example.scanpro.feature.tools.PREF_SPLIT_MODE
+import com.example.scanpro.feature.tools.PREF_SPLIT_OUTPUT
+import com.example.scanpro.imaging.SplitOutput
 import com.example.scanpro.feature.tools.readToolChoice
 import com.example.scanpro.feature.tools.saveToolChoice
 import androidx.compose.ui.res.pluralStringResource
@@ -107,11 +109,13 @@ private fun rangeLabel(range: IntRange): String = if (range.first == range.last)
 internal fun SplitDialog(
     uri: Uri,
     onDismiss: () -> Unit,
-    onConfirm: (SplitMode, String, Int, Long) -> Unit
+    onPreview: (() -> Unit)? = null,
+    onConfirm: (SplitMode, String, Int, Long, SplitOutput) -> Unit
 ) {
     val context = LocalContext.current
     val facts by rememberPdfFacts(uri)
     var mode by rememberSaveable { mutableStateOf(readToolChoice(context, PREF_SPLIT_MODE, SplitMode.SINGLE_PAGES)) }
+    var output by rememberSaveable { mutableStateOf(readToolChoice(context, PREF_SPLIT_OUTPUT, SplitOutput.ZIP)) }
     var rangesText by rememberSaveable { mutableStateOf("") }
     var chunkText by rememberSaveable { mutableStateOf("") }
     var sizeText by rememberSaveable { mutableStateOf("") }
@@ -157,24 +161,33 @@ internal fun SplitDialog(
         else -> null
     }
 
+    // Asked only when there will be two or more files; a single output is just a PDF. By size cannot know the count before
+    // the run, but is made to produce several, so it asks too.
+    val asksHowToSave = problem == null && (parts.size > 1 || mode == SplitMode.BY_SIZE)
+
     ToolPage(
         title = stringResource(R.string.tools_card_split),
         onClose = onDismiss,
         actionLabel = stringResource(R.string.tools_split_pdf),
         actionIcon = Icons.AutoMirrored.Filled.CallSplit,
-        onAction = { saveToolChoice(context, PREF_SPLIT_MODE, mode); onConfirm(mode, rangesText, if (mode == SplitMode.EVERY_N_PAGES) everyN ?: 1 else 1, if (mode == SplitMode.BY_SIZE) sizeLimit ?: 0L else 0L) },
+        onAction = {
+            saveToolChoice(context, PREF_SPLIT_MODE, mode)
+            if (asksHowToSave) saveToolChoice(context, PREF_SPLIT_OUTPUT, output)
+            onConfirm(mode, rangesText, if (mode == SplitMode.EVERY_N_PAGES) everyN ?: 1 else 1, if (mode == SplitMode.BY_SIZE) sizeLimit ?: 0L else 0L, output)
+        },
         actionEnabled = problem == null,
         actionSupport = problem ?: when {
             mode == SplitMode.BY_SIZE && sizeLimit != null && loaded != null && loaded.sizeBytes > 0L -> {
                 val about = ((loaded.sizeBytes + sizeLimit - 1) / sizeLimit).toInt().coerceAtLeast(2)
                 pluralStringResource(R.plurals.tools_split_size_estimate, about, about, Formatter.formatShortFileSize(context, sizeLimit))
             }
+            parts.size > 1 && output == SplitOutput.SEPARATE -> pluralStringResource(R.plurals.pages_split_separate_hint, parts.size, parts.size)
             parts.size > 1 -> pluralStringResource(R.plurals.pages_split_zip_hint, parts.size, parts.size)
             else -> null
         },
         demoToolId = "split"
     ) {
-        PickedFileRow(uri)
+        PickedFileRow(uri, onPreview = onPreview)
         if (loaded != null && pages == null) ImageToolNotice(stringResource(R.string.pages_count_unknown))
         if (pages != null && pages <= 1) {
             ImageToolNotice(stringResource(R.string.tools_split_single_page_desc))
@@ -260,6 +273,25 @@ internal fun SplitDialog(
                     )
                 }
                 SplitMode.BY_BOOKMARKS, SplitMode.SINGLE_PAGES -> Unit
+            }
+        }
+
+        if (asksHowToSave) {
+            ToolSection(stringResource(R.string.pages_split_save_as)) {
+                ChoiceGroup {
+                    ChoiceCard(
+                        selected = output == SplitOutput.ZIP,
+                        title = stringResource(R.string.pages_split_save_zip),
+                        subtitle = stringResource(R.string.pages_split_save_zip_desc),
+                        onClick = { output = SplitOutput.ZIP }
+                    )
+                    ChoiceCard(
+                        selected = output == SplitOutput.SEPARATE,
+                        title = stringResource(R.string.pages_split_save_separate),
+                        subtitle = stringResource(R.string.pages_split_save_separate_desc),
+                        onClick = { output = SplitOutput.SEPARATE }
+                    )
+                }
             }
         }
 

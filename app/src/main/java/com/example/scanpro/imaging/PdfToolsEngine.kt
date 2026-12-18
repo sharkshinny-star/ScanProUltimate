@@ -1,5 +1,6 @@
 package com.example.scanpro.imaging
 
+import com.example.scanpro.data.ToolResultsStore
 import com.example.scanpro.core.concurrent.BackgroundWork
 import com.example.scanpro.core.text.userRequire
 import com.example.scanpro.core.text.userError
@@ -863,6 +864,24 @@ object PdfToolsEngine {
     }
 
     /** One file is returned as it is; several are bundled into a single zip so they can be shared together. */
+    /**
+     * Moves each of [files] (made in a scratch folder that is about to be removed) into the outputs folder, keeping its name and
+     * never replacing a file already there; the files of a "separate PDF files" result.
+     */
+    suspend fun moveOutputs(context: Context, files: List<File>): List<File> = withContext(BackgroundWork.tools) {
+        files.map { file ->
+            currentCoroutineContext().ensureActive()
+            val exportsDir = outputLocation(context, file.name).parentFile
+            if (exportsDir == null || file.parentFile == exportsDir) return@map file
+            val target = ToolResultsStore.freeName(exportsDir, file.name)
+            if (!file.renameTo(target)) {
+                file.copyTo(target, overwrite = true)
+                file.delete()
+            }
+            target
+        }
+    }
+
     suspend fun bundleOutputs(context: Context, files: List<File>, name: String): File = withContext(BackgroundWork.tools) {
         if (files.size == 1) {
             val single = files.first()

@@ -63,7 +63,7 @@ class ToolPageNamesTest {
 
     @Test fun splitPageUsesTheTileName() {
         val uri = pdf()
-        assertPageNamed("split") { SplitDialog(uri, onDismiss = {}, onConfirm = { _, _, _, _ -> }) }
+        assertPageNamed("split") { SplitDialog(uri, onDismiss = {}, onConfirm = { _, _, _, _, _ -> }) }
     }
 
     @Test fun organiseModeChipUsesTheToolsVerb() {

@@ -78,7 +78,7 @@ class ToolPageKeyboardLayoutTest {
         rule.setContent {
             val base = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(base.density, fontScale)) {
-                MaterialTheme { SplitDialog(uri, onDismiss = {}, onConfirm = { _, _, _, _ -> }) }
+                MaterialTheme { SplitDialog(uri, onDismiss = {}, onConfirm = { _, _, _, _, _ -> }) }
             }
         }
         waitForText("By file size")

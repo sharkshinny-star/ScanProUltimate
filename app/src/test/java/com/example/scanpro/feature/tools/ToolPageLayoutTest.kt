@@ -206,7 +206,7 @@ class ToolPageLayoutTest {
         rule.setContent {
             val base = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(base.density, fontScale)) {
-                MaterialTheme { ProvideToolPageHeader("split") { SplitDialog(uri, onDismiss = {}, onConfirm = { _, _, _, _ -> }) } }
+                MaterialTheme { ProvideToolPageHeader("split") { SplitDialog(uri, onDismiss = {}, onConfirm = { _, _, _, _, _ -> }) } }
             }
         }
         rule.waitUntil(15_000) { rule.onAllNodesWithText("By file size", substring = true).fetchSemanticsNodes().isNotEmpty() }

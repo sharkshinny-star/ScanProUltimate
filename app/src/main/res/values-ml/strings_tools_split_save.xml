@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="pages_split_save_as">ഇങ്ങനെ സേവ് ചെയ്യുക</string>
+    <string name="pages_split_save_zip">ഒരു ZIP ഫയൽ</string>
+    <string name="pages_split_save_zip_desc">എല്ലാ ഭാഗങ്ങളും ഒരൊറ്റ ഫയലിൽ</string>
+    <string name="pages_split_save_separate">വേറെ വേറെ PDF ഫയലുകൾ</string>
+    <string name="pages_split_save_separate_desc">ഓരോ ഭാഗവും ഒരു PDF ആയി</string>
+    <string name="tools_picked_file_preview">പ്രിവ്യൂ</string>
+    <string name="tools_picked_file_preview_cd">%1$s പ്രിവ്യൂ</string>
+    <string name="tools_result_save_all">എല്ലാം സേവ് ചെയ്യുക</string>
+    <string name="tools_result_share_all">എല്ലാം പങ്കിടുക</string>
+    <string name="tools_result_open_part_cd">%1$s തുറക്കുക</string>
+    <plurals name="pages_split_separate_hint">
+        <item quantity="one">%1$d ഫയൽ PDF ആയി സേവ് ചെയ്യും.</item>
+        <item quantity="other">%1$d ഫയലുകൾ വേറെ വേറെ PDF ആയി സേവ് ചെയ്യും.</item>
+    </plurals>
+    <plurals name="msg_tools_split_into_separate">
+        <item quantity="one">PDF %1$d PDF ഫയലായി വിഭജിച്ചു</item>
+        <item quantity="other">PDF %1$d വേറെ വേറെ PDF ഫയലുകളായി വിഭജിച്ചു</item>
+    </plurals>
+    <plurals name="tools_saved_all_to_folder">
+        <item quantity="one">%1$d ഫയൽ ഫോൾഡറിൽ സേവ് ചെയ്തു</item>
+        <item quantity="other">എല്ലാ %1$d ഫയലുകളും ഫോൾഡറിൽ സേവ് ചെയ്തു</item>
+    </plurals>
+    <plurals name="tools_saved_some_to_folder">
+        <item quantity="one">%2$d ൽ %1$d ഫയൽ സേവ് ചെയ്തു. ചിലത് സേവ് ചെയ്യാനായില്ല.</item>
+        <item quantity="other">%2$d ൽ %1$d ഫയലുകൾ സേവ് ചെയ്തു. ചിലത് സേവ് ചെയ്യാനായില്ല.</item>
+    </plurals>
+    <plurals name="tools_result_parts_title">
+        <item quantity="one">%1$d PDF ഫയൽ</item>
+        <item quantity="other">%1$d PDF ഫയലുകൾ</item>
+    </plurals>
+</resources>

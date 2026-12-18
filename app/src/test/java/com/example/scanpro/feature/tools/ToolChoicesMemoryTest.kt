@@ -139,7 +139,7 @@ class ToolChoicesMemoryTest {
     @Test fun splitKeepsItsMode() {
         val uri = pdf()
         val ranges = context.getString(SplitMode.PAGE_RANGES.labelRes)
-        remount({ SplitDialog(uri, onDismiss = {}, onConfirm = { _, _, _, _ -> }) }) {
+        remount({ SplitDialog(uri, onDismiss = {}, onConfirm = { _, _, _, _, _ -> }) }) {
             click(ranges); press(context.getString(R.string.tools_split_pdf))
         }
         assertSelected(ranges)
@@ -154,7 +154,7 @@ class ToolChoicesMemoryTest {
                 when (which) {
                     0 -> PdfToImagesDialog(uri, onDismiss = {}, onConfirm = { _, _, _ -> })
                     1 -> ImagesToPdfDialog(pics, onDismiss = {}, onConfirm = { _, _, _ -> })
-                    else -> SplitDialog(uri, onDismiss = {}, onConfirm = { _, _, _, _ -> })
+                    else -> SplitDialog(uri, onDismiss = {}, onConfirm = { _, _, _, _, _ -> })
                 }
             }
         }

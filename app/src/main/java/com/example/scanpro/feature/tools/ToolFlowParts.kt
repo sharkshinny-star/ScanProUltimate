@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -90,13 +92,18 @@ private fun readPickedFile(context: Context, uri: Uri): PickedFile {
  * picker and the result nothing used to say which file had been chosen, so a wrong pick was only seen at the end.
  */
 @Composable
-internal fun PickedFileRow(uri: Uri, modifier: Modifier = Modifier) {
+internal fun PickedFileRow(uri: Uri, modifier: Modifier = Modifier, onPreview: (() -> Unit)? = null) {
     val context = LocalContext.current
     val info by produceState<PickedFile?>(null, uri) { value = withContext(Dispatchers.IO) { readPickedFile(context, uri) } }
+    val previewLabel = stringResource(R.string.tools_picked_file_preview_cd, info?.name.orEmpty())
     Surface(
         shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        modifier = modifier.fillMaxWidth()
+        modifier = modifier.fillMaxWidth().let {
+            // Tappable only where a tool opts in (Split): the card then opens the PDF in the viewer, with a ripple.
+            if (onPreview != null) it.clip(RoundedCornerShape(14.dp)).clickable(onClickLabel = previewLabel, role = Role.Button, onClick = onPreview).testTag("picked-file-preview")
+            else it
+        }
     ) {
         Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Surface(shape = RoundedCornerShape(10.dp), color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.size(36.dp)) {
@@ -129,6 +136,17 @@ internal fun PickedFileRow(uri: Uri, modifier: Modifier = Modifier) {
                     details,
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1
+                )
+            }
+            if (onPreview != null) {
+                Spacer(Modifier.width(8.dp))
+                Icon(Icons.Default.Visibility, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(4.dp))
+                Text(
+                    stringResource(R.string.tools_picked_file_preview),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
                     maxLines = 1
                 )
             }

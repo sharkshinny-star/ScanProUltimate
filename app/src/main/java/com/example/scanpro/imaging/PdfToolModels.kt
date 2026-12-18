@@ -21,7 +21,15 @@ data class PdfToolResult(
      * each mode it writes, so a copy saved after switching modes still carries what an earlier mode's engine said.
      */
     val warnings: String = "",
+    /**
+     * Several finished files that stay separate (Split PDF's "Separate PDF files"); empty for every other result. [outputFile]
+     * is then the first of them, so code that only knows one file still has something to open. The result card lists these.
+     */
+    val parts: List<File> = emptyList(),
 )
+
+/** How Split PDF hands over two or more parts: one ZIP file, or each part as its own PDF. */
+enum class SplitOutput { ZIP, SEPARATE }
 
 /**
  * How Merge orders the pages. By default each file follows the one before it. With [interleave] the files take turns,

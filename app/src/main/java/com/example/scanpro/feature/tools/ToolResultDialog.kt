@@ -1,5 +1,9 @@
 package com.example.scanpro.feature.tools
 
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import com.example.scanpro.core.concurrent.BackgroundWork
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -235,6 +239,9 @@ internal fun ResultDialog(
     onDismiss: () -> Unit,
     onView: () -> Unit,
     onSaveAs: () -> Unit,
+    /** Separate-files results ([PdfToolResult.parts]): Save all into a folder the person picks, and open one part. */
+    onSaveAll: () -> Unit = onSaveAs,
+    onOpenPart: (File) -> Unit = {},
     /** Tools the finished file can go straight into; empty when there is nothing sensible to offer. */
     nextTools: List<PdfToolCard> = emptyList(),
     onContinue: (PdfToolCard) -> Unit = {},
@@ -249,10 +256,14 @@ internal fun ResultDialog(
     val file = result.outputFile
     val mime = mimeFor(file)
     val isBundle = mime == "application/zip"
+    val parts = result.parts.takeIf { it.size > 1 }.orEmpty()
+    val multi = parts.isNotEmpty()
     val scope = rememberCoroutineScope()
     var preparingShare by remember { mutableStateOf(false) }
     val shareResult: () -> Unit = {
-        if (!isBundle) {
+        if (multi) {
+            shareFile(context, parts.first().absolutePath, mime, file.nameWithoutExtension, parts.drop(1).map { it.absolutePath })
+        } else if (!isBundle) {
             shareFile(context, file.absolutePath, mime, file.name)
         } else if (!preparingShare) {
             preparingShare = true
@@ -361,7 +372,7 @@ internal fun ResultDialog(
 
                 Spacer(Modifier.height(14.dp))
                 Text(
-                    file.nameWithoutExtension,
+                    if (multi) pluralStringResource(R.plurals.tools_result_parts_title, parts.size, parts.size) else file.nameWithoutExtension,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
@@ -372,7 +383,7 @@ internal fun ResultDialog(
                 Text(
                     file.extension.uppercase() + " · " + formatBytes(context, result.outputSizeBytes.takeIf { it > 0 } ?: file.length()) +
                         // How many pages came out, for a PDF (F197): the first thing to check after Split, Merge or N-up.
-                        (if (file.extension.equals("pdf", ignoreCase = true) && result.pageCount > 0) " · " + pluralStringResource(R.plurals.pdf_outcome_pages, result.pageCount, result.pageCount) else ""),
+                        (if (!multi && file.extension.equals("pdf", ignoreCase = true) && result.pageCount > 0) " · " + pluralStringResource(R.plurals.pdf_outcome_pages, result.pageCount, result.pageCount) else ""),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -473,6 +484,11 @@ internal fun ResultDialog(
                     }
                 }
 
+                if (multi) {
+                    Spacer(Modifier.height(10.dp))
+                    ResultPartsList(parts, onOpenPart)
+                }
+
                 Spacer(Modifier.height(18.dp))
                 // Open and Share are the two actions most people want; the rest sit under "More", which unfolds in place.
                 var moreOpen by rememberSaveable { mutableStateOf(false) }
@@ -482,15 +498,18 @@ internal fun ResultDialog(
                 val stacked = LocalDensity.current.fontScale >= 1.5f
                 val openButton: @Composable (Modifier) -> Unit = { modifier ->
                     Button(
-                        onClick = onView,
+                        onClick = if (multi) onSaveAll else onView,
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-                        modifier = modifier.heightIn(min = 48.dp).testTag("result-open"),
+                        modifier = modifier.heightIn(min = 48.dp).testTag(if (multi) "result-save-all" else "result-open"),
                         shape = RoundedCornerShape(14.dp)
                     ) {
-                        Icon(Icons.Default.Visibility, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Icon(if (multi) Icons.Default.Download else Icons.Default.Visibility, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
                         Text(
-                            stringResource(if (file.extension.equals("pdf", ignoreCase = true)) R.string.tools_result_preview_pdf else R.string.tools_result_open),
+                            stringResource(
+                                if (multi) R.string.tools_result_save_all
+                                else if (file.extension.equals("pdf", ignoreCase = true)) R.string.tools_result_preview_pdf else R.string.tools_result_open
+                            ),
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -509,7 +528,7 @@ internal fun ResultDialog(
                         Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
                         Text(
-                            stringResource(R.string.common_share),
+                            stringResource(if (multi) R.string.tools_result_share_all else R.string.common_share),
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -542,7 +561,7 @@ internal fun ResultDialog(
                 }
                 if (moreOpen) {
                     Column(Modifier.fillMaxWidth().animateContentSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-                        OutlinedButton(
+                        if (!multi) OutlinedButton(
                             onClick = onSaveAs,
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
                             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics { contentDescription = saveLabel },
@@ -632,6 +651,41 @@ internal fun ResultDialog(
             }
         }
     )
+}
+
+/** The parts of a separate-files result, one row each, in a box of bounded height that scrolls; tapping a row opens that PDF. */
+@Composable
+private fun ResultPartsList(parts: List<File>, onOpen: (File) -> Unit) {
+    val context = LocalContext.current
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = Modifier.fillMaxWidth().heightIn(max = 220.dp).testTag("result-parts")
+    ) {
+        LazyColumn(Modifier.fillMaxWidth()) {
+            items(parts, key = { it.absolutePath }) { part ->
+                val openLabel = stringResource(R.string.tools_result_open_part_cd, part.name)
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                        .clickable(onClickLabel = openLabel, role = Role.Button) { onOpen(part) }
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Default.PictureAsPdf, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        part.name,
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 2,
+                        overflow = TextOverflow.MiddleEllipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(formatBytes(context, part.length()), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                }
+            }
+        }
+    }
 }
 
 @Composable

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="pages_split_save_as">இப்படி சேமிக்கவும்</string>
+    <string name="pages_split_save_zip">ஒரு ZIP கோப்பு</string>
+    <string name="pages_split_save_zip_desc">அனைத்துப் பகுதிகளும் ஒரே கோப்பில்</string>
+    <string name="pages_split_save_separate">தனித்தனி PDF கோப்புகள்</string>
+    <string name="pages_split_save_separate_desc">ஒவ்வொரு பகுதியும் தனி PDF</string>
+    <string name="tools_picked_file_preview">முன்னோட்டம்</string>
+    <string name="tools_picked_file_preview_cd">%1$s முன்னோட்டம்</string>
+    <string name="tools_result_save_all">அனைத்தையும் சேமி</string>
+    <string name="tools_result_share_all">அனைத்தையும் பகிர்</string>
+    <string name="tools_result_open_part_cd">%1$s திறக்கவும்</string>
+    <plurals name="pages_split_separate_hint">
+        <item quantity="one">%1$d கோப்பு PDF ஆகச் சேமிக்கப்படும்.</item>
+        <item quantity="other">%1$d கோப்புகள் தனித்தனி PDF ஆகச் சேமிக்கப்படும்.</item>
+    </plurals>
+    <plurals name="msg_tools_split_into_separate">
+        <item quantity="one">PDF %1$d PDF கோப்பாகப் பிரிக்கப்பட்டது</item>
+        <item quantity="other">PDF %1$d தனித்தனி PDF கோப்புகளாகப் பிரிக்கப்பட்டது</item>
+    </plurals>
+    <plurals name="tools_saved_all_to_folder">
+        <item quantity="one">%1$d கோப்பு கோப்புறையில் சேமிக்கப்பட்டது</item>
+        <item quantity="other">அனைத்து %1$d கோப்புகளும் கோப்புறையில் சேமிக்கப்பட்டன</item>
+    </plurals>
+    <plurals name="tools_saved_some_to_folder">
+        <item quantity="one">%2$d இல் %1$d கோப்பு சேமிக்கப்பட்டது. சிலவற்றைச் சேமிக்க முடியவில்லை.</item>
+        <item quantity="other">%2$d இல் %1$d கோப்புகள் சேமிக்கப்பட்டன. சிலவற்றைச் சேமிக்க முடியவில்லை.</item>
+    </plurals>
+    <plurals name="tools_result_parts_title">
+        <item quantity="one">%1$d PDF கோப்பு</item>
+        <item quantity="other">%1$d PDF கோப்புகள்</item>
+    </plurals>
+</resources>

@@ -19,6 +19,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import java.io.File
 import com.example.scanpro.core.ui.copyFileToUri
+import com.example.scanpro.core.ui.copyFilesToTree
 import android.provider.DocumentsContract
 import com.example.scanpro.R
 import com.example.scanpro.core.util.formatBytes
@@ -52,6 +53,7 @@ import com.example.scanpro.imaging.PdfToolsEngine
 import com.example.scanpro.imaging.SignPdfEngine
 import com.example.scanpro.imaging.SignPlacement
 import com.example.scanpro.imaging.SplitMode
+import com.example.scanpro.imaging.SplitOutput
 import com.example.scanpro.model.PdfPageSize
 import com.example.scanpro.model.PdfQuality
 import com.example.scanpro.data.RecentPdfStore
@@ -394,7 +396,7 @@ class PdfToolsViewModel @Inject constructor(
                     withContext(BackgroundWork.tools) {
                         val done = work()?.let { restoreProtection(it) } ?: return@withContext null
                         val after = afterProtection
-                            ?: return@withContext done.copy(outputFile = results.keep(done.outputFile))
+                            ?: return@withContext keepAll(done)
                         // R236: once this step starts it may overwrite the original file, so a Cancel must not stop it
                         // half-way or report a cancel over a file that was already replaced.
                         commitUncancellable(done, onCommitted = { committed = it }) { finished ->
@@ -478,6 +480,26 @@ class PdfToolsViewModel @Inject constructor(
         )
     }
 
+    /** [done] moved into Made with tools; every part of a separate-files result is kept, the first one being the output. */
+    private fun keepAll(done: PdfToolResult): PdfToolResult {
+        if (done.parts.isEmpty()) return done.copy(outputFile = results.keep(done.outputFile))
+        val kept = done.parts.map { results.keep(it) }
+        return done.copy(outputFile = kept.first(), parts = kept)
+    }
+
+    /**
+     * Copies [files] into the folder the person picked ([tree], from the system folder picker). A name already in the folder is
+     * numbered by the provider, never replaced. Says how many were saved.
+     */
+    fun saveAllTo(files: List<File>, tree: Uri) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val saved = copyFilesToTree(context, files, tree)
+            _message.value = if (saved == files.size && saved > 0)
+                context.resources.getQuantityString(R.plurals.tools_saved_all_to_folder, saved, saved)
+            else context.resources.getQuantityString(R.plurals.tools_saved_some_to_folder, saved, saved, files.size)
+        }
+    }
+
     /** A readable, file-safe time for output names (the zip title used to show a raw millisecond count). */
     private fun nameStamp(): String = SimpleDateFormat("yyyy-MM-dd HH-mm-ss", Locale.US).format(java.util.Date())
 
@@ -523,7 +545,7 @@ class PdfToolsViewModel @Inject constructor(
             }
     }
 
-    fun split(uri: Uri, mode: SplitMode, ranges: String, everyN: Int, maxPartBytes: Long = 0L): Unit = launchTool(R.string.msg_tools_splitting, R.string.msg_tools_split_failed, Repeat("split") { split(it, mode, ranges, everyN, maxPartBytes) }) {
+    fun split(uri: Uri, mode: SplitMode, ranges: String, everyN: Int, maxPartBytes: Long = 0L, output: SplitOutput = SplitOutput.ZIP): Unit = launchTool(R.string.msg_tools_splitting, R.string.msg_tools_split_failed, Repeat("split") { split(it, mode, ranges, everyN, maxPartBytes, output) }) {
         val base = PdfToolsEngine.sourceBaseName(context, uri)
         inScratchDir("$base split") { dir ->
             val files = PdfToolsEngine.splitPdf(context, uri, mode, ranges, everyN, dir, ::report, maxPartBytes)
@@ -532,7 +554,19 @@ class PdfToolsViewModel @Inject constructor(
             // Parts of a protected PDF are locked again one by one (F601): two or more parts leave as a zip, which the
             // lock-again step after a tool skips, so they used to come out open with no word about it.
             val relocked = protectParts(files)
-            bundled(files, "$base split", R.plurals.msg_tools_split_into_files)()?.let { result ->
+            val separate = output == SplitOutput.SEPARATE && files.size > 1
+            val made = if (separate) {
+                val moved = PdfToolsEngine.moveOutputs(context, files)
+                PdfToolResult(
+                    outputFile = moved.first(),
+                    pageCount = moved.size,
+                    originalSizeBytes = 0,
+                    outputSizeBytes = moved.sumOf { it.length() },
+                    message = context.resources.getQuantityString(R.plurals.msg_tools_split_into_separate, moved.size, moved.size),
+                    parts = moved,
+                )
+            } else bundled(files, "$base split", R.plurals.msg_tools_split_into_files)()
+            made?.let { result ->
                 val notes = listOfNotNull(
                     result.message,
                     context.getString(R.string.msg_tools_reprotected).takeIf { relocked },
@@ -854,6 +888,8 @@ class PdfToolsViewModel @Inject constructor(
     private fun restoreProtection(result: PdfToolResult): PdfToolResult {
         val password = reprotectPassword ?: return result
         if (workingCopy == null) return result
+        // The parts of a separate-files result were each locked already (protectParts).
+        if (result.parts.isNotEmpty()) return result
         return protectResult(result, password)
     }
 

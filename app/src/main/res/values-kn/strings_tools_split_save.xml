@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="pages_split_save_as">ಹೀಗೆ ಉಳಿಸಿ</string>
+    <string name="pages_split_save_zip">ಒಂದು ZIP ಫೈಲ್</string>
+    <string name="pages_split_save_zip_desc">ಎಲ್ಲಾ ಭಾಗಗಳು ಒಂದೇ ಫೈಲ್‌ನಲ್ಲಿ</string>
+    <string name="pages_split_save_separate">ಪ್ರತ್ಯೇಕ PDF ಫೈಲ್‌ಗಳು</string>
+    <string name="pages_split_save_separate_desc">ಪ್ರತಿ ಭಾಗವೂ ಒಂದು PDF ಫೈಲ್</string>
+    <string name="tools_picked_file_preview">ಪೂರ್ವವೀಕ್ಷಣೆ</string>
+    <string name="tools_picked_file_preview_cd">%1$s ಪೂರ್ವವೀಕ್ಷಣೆ</string>
+    <string name="tools_result_save_all">ಎಲ್ಲವನ್ನೂ ಉಳಿಸಿ</string>
+    <string name="tools_result_share_all">ಎಲ್ಲವನ್ನೂ ಹಂಚಿ</string>
+    <string name="tools_result_open_part_cd">%1$s ತೆರೆಯಿರಿ</string>
+    <plurals name="pages_split_separate_hint">
+        <item quantity="one">%1$d ಫೈಲ್ PDF ಆಗಿ ಉಳಿಯುತ್ತದೆ.</item>
+        <item quantity="other">%1$d ಫೈಲ್‌ಗಳು ಪ್ರತ್ಯೇಕ PDF ಗಳಾಗಿ ಉಳಿಯುತ್ತವೆ.</item>
+    </plurals>
+    <plurals name="msg_tools_split_into_separate">
+        <item quantity="one">PDF ಅನ್ನು %1$d PDF ಫೈಲ್ ಆಗಿ ವಿಭಜಿಸಲಾಗಿದೆ</item>
+        <item quantity="other">PDF ಅನ್ನು %1$d ಪ್ರತ್ಯೇಕ PDF ಫೈಲ್‌ಗಳಾಗಿ ವಿಭಜಿಸಲಾಗಿದೆ</item>
+    </plurals>
+    <plurals name="tools_saved_all_to_folder">
+        <item quantity="one">%1$d ಫೈಲ್ ಫೋಲ್ಡರ್‌ನಲ್ಲಿ ಉಳಿಸಲಾಗಿದೆ</item>
+        <item quantity="other">ಎಲ್ಲಾ %1$d ಫೈಲ್‌ಗಳನ್ನು ಫೋಲ್ಡರ್‌ನಲ್ಲಿ ಉಳಿಸಲಾಗಿದೆ</item>
+    </plurals>
+    <plurals name="tools_saved_some_to_folder">
+        <item quantity="one">%2$d ರಲ್ಲಿ %1$d ಫೈಲ್ ಉಳಿಸಲಾಗಿದೆ. ಕೆಲವನ್ನು ಉಳಿಸಲಾಗಲಿಲ್ಲ.</item>
+        <item quantity="other">%2$d ರಲ್ಲಿ %1$d ಫೈಲ್‌ಗಳನ್ನು ಉಳಿಸಲಾಗಿದೆ. ಕೆಲವನ್ನು ಉಳಿಸಲಾಗಲಿಲ್ಲ.</item>
+    </plurals>
+    <plurals name="tools_result_parts_title">
+        <item quantity="one">%1$d PDF ಫೈಲ್</item>
+        <item quantity="other">%1$d PDF ಫೈಲ್‌ಗಳು</item>
+    </plurals>
+</resources>

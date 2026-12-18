@@ -96,7 +96,7 @@ class AdvancedToolPagesLayoutTest {
     @Test @Config(shadows = [ThreePagePdfRenderer::class]) fun splitBySizeTakesAMegabyteLimit() {
         val uri = pdf(listOf("Body text"))
         var asked: Pair<SplitMode, Long>? = null
-        rule.setContent { MaterialTheme { SplitDialog(uri, onDismiss = {}, onConfirm = { mode, _, _, bytes -> asked = mode to bytes }) } }
+        rule.setContent { MaterialTheme { SplitDialog(uri, onDismiss = {}, onConfirm = { mode, _, _, bytes, _ -> asked = mode to bytes }) } }
         waitForText("By file size")
         rule.onNodeWithText("By file size").performScrollTo().performClick()
         waitForText("Largest file size (MB)")

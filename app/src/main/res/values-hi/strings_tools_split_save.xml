@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="pages_split_save_as">इस रूप में सहेजें</string>
+    <string name="pages_split_save_zip">एक ZIP फ़ाइल</string>
+    <string name="pages_split_save_zip_desc">सभी भाग एक ही फ़ाइल में</string>
+    <string name="pages_split_save_separate">अलग-अलग PDF फ़ाइलें</string>
+    <string name="pages_split_save_separate_desc">हर भाग अपनी PDF फ़ाइल</string>
+    <string name="tools_picked_file_preview">पूर्वावलोकन</string>
+    <string name="tools_picked_file_preview_cd">%1$s का पूर्वावलोकन</string>
+    <string name="tools_result_save_all">सभी सहेजें</string>
+    <string name="tools_result_share_all">सभी साझा करें</string>
+    <string name="tools_result_open_part_cd">%1$s खोलें</string>
+    <plurals name="pages_split_separate_hint">
+        <item quantity="one">%1$d फ़ाइल PDF के रूप में सहेजी जाएगी।</item>
+        <item quantity="other">%1$d फ़ाइलें अलग-अलग PDF के रूप में सहेजी जाएँगी।</item>
+    </plurals>
+    <plurals name="msg_tools_split_into_separate">
+        <item quantity="one">PDF को %1$d PDF फ़ाइल में बाँटा गया</item>
+        <item quantity="other">PDF को %1$d अलग-अलग PDF फ़ाइलों में बाँटा गया</item>
+    </plurals>
+    <plurals name="tools_saved_all_to_folder">
+        <item quantity="one">%1$d फ़ाइल फ़ोल्डर में सहेजी गई</item>
+        <item quantity="other">सभी %1$d फ़ाइलें फ़ोल्डर में सहेजी गईं</item>
+    </plurals>
+    <plurals name="tools_saved_some_to_folder">
+        <item quantity="one">%2$d में से %1$d फ़ाइल सहेजी गई। कुछ सहेजी नहीं जा सकीं।</item>
+        <item quantity="other">%2$d में से %1$d फ़ाइलें सहेजी गईं। कुछ सहेजी नहीं जा सकीं।</item>
+    </plurals>
+    <plurals name="tools_result_parts_title">
+        <item quantity="one">%1$d PDF फ़ाइल</item>
+        <item quantity="other">%1$d PDF फ़ाइलें</item>
+    </plurals>
+</resources>
