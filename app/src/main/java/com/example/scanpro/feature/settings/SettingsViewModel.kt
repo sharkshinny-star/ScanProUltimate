@@ -214,6 +214,10 @@ class SettingsViewModel @Inject constructor(
     fun setAutoTitle(value: Boolean) { viewModelScope.launchPreferenceWrite { settings.setAutoTitle(value) } }
     val appLockAfter = settings.appLockAfter.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LockAfter.DEFAULT)
     fun setAppLockAfter(value: LockAfter) { viewModelScope.launchPreferenceWrite { settings.setAppLockAfter(value) } }
+    /** Settings > Privacy > Remember searches (H24); off also clears the stored searches. */
+    val rememberSearches = settings.rememberSearches.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+    fun setRememberSearches(value: Boolean) { viewModelScope.launchPreferenceWrite { settings.setRememberSearches(value) } }
+    fun clearRecentSearches() { viewModelScope.launchPreferenceWrite { settings.clearRecentSearches() } }
     val namePattern = settings.namePattern.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "")
     fun setNamePattern(value: String) { viewModelScope.launchPreferenceWrite { settings.setNamePattern(value) } }
     fun setThemeMode(value: ThemeMode) { viewModelScope.launchPreferenceWrite { settings.setThemeMode(value) } }

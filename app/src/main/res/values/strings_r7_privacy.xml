@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="r7_privacy_account_title">No account, no ads</string>
+    <string name="r7_privacy_account_body">No tracking or analytics. Nothing is sent to the developer.</string>
+    <string name="r7_privacy_storage_title">Stays on your phone</string>
+    <string name="r7_privacy_storage_body">Documents and recognised text live in private storage. They leave only when you share, print, export or back up.</string>
+    <string name="r7_privacy_translation_title">Translation: internet for language packs only</string>
+    <string name="r7_privacy_translation_body">Translating runs on the phone. The internet is used only to download a language pack from Google.</string>
+    <string name="r7_privacy_camera_title">Camera for scanning only</string>
+    <string name="r7_privacy_camera_body">Imported files come through the system picker.</string>
+    <string name="r7_stays_on_phone">Stays on your phone</string>
+    <string name="r7_remember_searches_title">Remember searches</string>
+    <string name="r7_remember_searches_summary">Keep recent searches in Search so they are one tap away.</string>
+    <string name="r7_clear_searches_title">Clear recent searches</string>
+    <string name="r7_clear_searches_summary">Removes the searches kept in Search</string>
+</resources>

@@ -222,26 +222,54 @@ fun ScanProApp(
         // First launch: the language comes before the welcome, so the welcome is already in the chosen language.
         // Also before the navigation effects below: they need the NavHost, which isn't composed while the picker is
         // up (a "Scan" shortcut or notification opened before a language was chosen crashed the app).
-        // First-run steps (2026-12-11): 0 intro pages, 1 language, 2 "Allow access", 3 the app (whose own welcome follows).
+        // First-run steps (H14, 2026-12-18): 0 intro pages (the language is a button on them), 1 language list, 2 "Allow
+        // access" (the camera), 3 the app. At most two screens before the camera: the intro and the camera permission; its last
+        // page, "Scan your first page" (H22), opens the camera at once. The welcome, What's new and the Home tour no longer
+        // come first: the tour waits for the first saved scan, the notification ask too, the files ask for Files > Phone.
         var introStep by rememberSaveable { mutableIntStateOf(if (AppLocale.needsPicker(context)) 0 else 3) }
+        var scanAfterIntro by rememberSaveable { mutableStateOf(false) }
+        var firstRunDone by rememberSaveable { mutableStateOf(false) }
         Crossfade(
             targetState = introStep,
             animationSpec = tween(durationMillis = MotionTokens.MEDIUM_MS),
             label = "languagePickerCrossfade"
         ) { step ->
             if (step == 0) {
-                IntroPagerScreen(onDone = { viewModel.replayWelcome(); introStep = 1 })
+                val shownLanguage = AppLocale.current(context) ?: AppLocale.suggested()
+                fun leaveIntro(scan: Boolean) {
+                    scanAfterIntro = scan
+                    introStep = FirstRunStep.next(FirstRunStep.INTRO)
+                    // Nobody picked a language: keep the phone's, and count it as chosen so this flow never returns.
+                    if (!AppLocale.isChosen(context)) context.findActivity()?.let { AppLocale.apply(it, shownLanguage) }
+                }
+                IntroPagerScreen(
+                    onDone = { leaveIntro(false) },
+                    onScanFirst = { leaveIntro(true) },
+                    languageName = AppLocale.SUPPORTED.firstOrNull { it.first == shownLanguage }?.second,
+                    onPickLanguage = { introStep = 1 }
+                )
             } else if (step == 2) {
-                PermissionsIntroScreen(onDone = { introStep = 3 })
+                PermissionsIntroScreen(onDone = {
+                    FirstRunHints.markSeen(context, FirstRunHints.CAMERA_FIRST)
+                    viewModel.markWelcomeSeen()
+                    firstRunDone = true
+                    introStep = FirstRunStep.next(FirstRunStep.PERMISSIONS)
+                })
             } else if (step == 1) {
                 LanguagePickerScreen(
                     initial = AppLocale.current(context)
                         ?: AppLocale.suggested()
                 ) { tag ->
-                    introStep = 2
+                    introStep = 0
                     context.findActivity()?.let { AppLocale.apply(it, tag) }
                 }
             } else {
+                LaunchedEffect(scanAfterIntro) {
+                    if (scanAfterIntro) {
+                        scanAfterIntro = false
+                        scanFromShell(viewModel.scannerEngine.value)
+                    }
+                }
                 // Launcher "Scan" shortcut, widget and Quick Settings tile, once the library is unlocked: a plain Scan follows the
                 // chosen engine like the Scan button; a named mode (the widget's ID card) is a ScanAnyTime Scanner mode.
                 LaunchedEffect(scanRequested) {
@@ -372,7 +400,7 @@ fun ScanProApp(
                 // Wide windows keep navigation at the side of the content instead of along the bottom.
                 val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
                 val showRail = isWideWindow() && currentRoute in ScanProDestinations.topLevel
-                val welcomeShowing = welcomeSeen == false
+                val welcomeShowing = welcomeSeen == false && !firstRunDone
                 Box(Modifier.fillMaxSize()) {
                     // While the welcome covers the app, screen readers must not reach the controls underneath.
                     val scannerEngine by viewModel.scannerEngine.collectAsStateWithLifecycle()
@@ -481,54 +509,10 @@ fun ScanProApp(
                         }
                     }
 
-                    // Once, after an update that has something to tell (never together with the welcome or the rating sheet).
-                    // "All files access", asked once at start (F196, owner's request) for anyone who went through the welcome
-                    // before it asked; since U1 the welcome asks nothing, so a new install sees it once on a main tab.
-                    // Comes before What's new and the default-viewer sheet, never together with them.
-                    var filesAskDue by remember {
-                        mutableStateOf(
-                            com.example.scanpro.BuildConfig.ALL_FILES_ACCESS &&
-                                !FilesAccessPrompts.startFilesAsked(context) &&
-                                !PhonePdfSource.hasAccess(context)
-                        )
-                    }
-                    // Only on a main tab: after "Scan your first page" the camera opens first and is not interrupted.
-                    // Part of the one-ask-per-session budget: if the notifications ask already came, it waits for a later
-                    // session. Once open, it stays until answered (its own effect below sets the budget).
-                    var filesAskOpen by rememberSaveable { mutableStateOf(false) }
-                    val filesAskShowing = FilesAccessPrompts.startAskAllowed(
-                        due = filesAskDue,
-                        welcomeSeen = welcomeSeen == true,
-                        feedbackOpen = feedbackOpen,
-                        launchSettled = launchSettled,
-                        onMainTab = currentRoute in ScanProDestinations.topLevel,
-                        askedThisSession = askedThisSession,
-                        alreadyOpen = filesAskOpen
-                    )
-                    LaunchedEffect(filesAskShowing) {
-                        if (filesAskShowing) {
-                            askedThisSession = true
-                            filesAskOpen = true
-                        }
-                    }
-                    if (filesAskShowing) {
-                        val requestFilesAccess = rememberPhoneFilesAccessRequest()
-                        FilesAccessStartDialog(
-                            onAllow = {
-                                FilesAccessPrompts.markStartFilesAsked(context)
-                                filesAskDue = false
-                                filesAskOpen = false
-                                requestFilesAccess()
-                            },
-                            onNotNow = {
-                                FilesAccessPrompts.markStartFilesAsked(context)
-                                filesAskDue = false
-                                filesAskOpen = false
-                            }
-                        )
-                    }
-
-                    val whatsNewShowing = whatsNewDue && !welcomeShowing && !feedbackOpen && launchSettled && !filesAskDue
+                    // "All files access" is no longer asked for at start (H14): the Files > Phone tab explains it and asks the first
+                    // time it is opened (AccessExplainer), so a first run shows the intro and the camera permission only.
+                    // What's new is never shown on a fresh install (closing the welcome marks it seen), only after an update.
+                    val whatsNewShowing = whatsNewDue && !welcomeShowing && !feedbackOpen && launchSettled
                     LaunchedEffect(whatsNewShowing) { if (whatsNewShowing) askedThisSession = true }
                     if (whatsNewShowing) {
                         WhatsNewSheet(
@@ -543,10 +527,14 @@ fun ScanProApp(
                     // The short tour of scanning, Files and Tools (F146, restored by F426): once, on Home, for someone who has
                     // just been through the welcome, and never together with another sheet. Looked up again whenever the
                     // screen changes, so Settings > Show introductions again brings it back on the next visit to Home.
+                    // H14: not before the first scan; it comes on a later visit to Home once a scan has been saved.
                     var tourDue by remember(welcomeSeen, currentRoute) {
-                        mutableStateOf(welcomeSeen == true && FirstRunHints.isDue(context, FirstRunHints.HOME_TOUR))
+                        mutableStateOf(
+                            welcomeSeen == true && FirstRunHints.isDue(context, FirstRunHints.HOME_TOUR) &&
+                                FeedbackPrompts.load(context).completedScans >= 1
+                        )
                     }
-                    val tourAllowed = tourDue && !welcomeShowing && !whatsNewDue && !feedbackOpen && launchSettled && !filesAskShowing &&
+                    val tourAllowed = tourDue && !welcomeShowing && !whatsNewDue && !feedbackOpen && launchSettled &&
                         currentRoute == ScanProDestinations.HOME
                     // A beat after the welcome has faded away, so the two never overlap.
                     var tourReady by remember { mutableStateOf(false) }
@@ -601,7 +589,7 @@ fun ScanProApp(
                             alreadyDefault = alreadyDefault,
                             onFiles = currentRoute == ScanProDestinations.FILES,
                             // A later visit: never in the session a scan was saved in.
-                            otherPromptDue = welcomeShowing || whatsNewDue || feedbackPrompt || sawScanSaved || importTipOpen || !launchSettled || filesAskDue,
+                            otherPromptDue = welcomeShowing || whatsNewDue || feedbackPrompt || sawScanSaved || importTipOpen || !launchSettled,
                             promptShownThisSession = askedThisSession
                         )
                     )
@@ -654,6 +642,21 @@ fun ScanProApp(
                 }
             }
         }
+    }
+}
+
+/** First-run steps (H14): the intro, the optional language list, the camera permission, then the app (and the camera). */
+internal object FirstRunStep {
+    const val INTRO = 0
+    const val LANGUAGE = 1
+    const val PERMISSIONS = 2
+    const val APP = 3
+
+    /** The step after finishing [step] without detours: the intro, then the camera permission, then the app. */
+    fun next(step: Int): Int = when (step) {
+        INTRO -> PERMISSIONS
+        PERMISSIONS -> APP
+        else -> step
     }
 }
 

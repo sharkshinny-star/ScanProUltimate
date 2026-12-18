@@ -27,6 +27,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -101,6 +102,8 @@ fun PermissionsIntroScreen(onDone: () -> Unit) {
                 Spacer(Modifier.height(20.dp))
                 PermissionRow(0, Icons.Rounded.PhotoCamera, MaterialTheme.colorScheme.primary, R.string.ui_permission_camera_title, R.string.ui_permission_camera_body)
                 Spacer(Modifier.height(12.dp))
+                StaysOnPhoneBadge()
+                Spacer(Modifier.height(12.dp))
             }
             Column(
                 Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 16.dp),
@@ -143,6 +146,21 @@ private fun PermissionRow(index: Int, icon: ImageVector, tint: Color, title: Int
                 Text(stringResource(title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 Text(stringResource(body), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+        }
+    }
+}
+
+/** "Stays on your phone" (H23): a small pill on the permission explainers, saying nothing asked for leaves the device. */
+@Composable
+internal fun StaysOnPhoneBadge(modifier: Modifier = Modifier) {
+    Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.secondaryContainer, modifier = modifier) {
+        Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(
+                stringResource(R.string.r7_stays_on_phone), style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSecondaryContainer, fontWeight = FontWeight.SemiBold
+            )
         }
     }
 }

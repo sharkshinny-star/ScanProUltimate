@@ -305,7 +305,25 @@ class SettingsStore @Inject constructor(@ApplicationContext private val context:
     /** Recent search terms, newest first (R35). */
     val recentSearches: Flow<List<String>> = preferences.map { JsonCodec.decodeStringList(it[keyRecentSearches]) }.distinctUntilChanged()
     suspend fun recordSearch(term: String) {
-        context.scanProSettings.edit { it[keyRecentSearches] = JsonCodec.encodeStringList(RecentSearches.add(JsonCodec.decodeStringList(it[keyRecentSearches]), term)) }
+        // H24: with "Remember searches" off nothing is stored.
+        context.scanProSettings.edit {
+            if (it[keyRememberSearches] ?: true) {
+                it[keyRecentSearches] = JsonCodec.encodeStringList(RecentSearches.add(JsonCodec.decodeStringList(it[keyRecentSearches]), term))
+            }
+        }
+    }
+
+    private val keyRememberSearches = booleanPreferencesKey("remember_searches")
+
+    /** Settings > Privacy > Remember searches (H24): on by default. */
+    val rememberSearches: Flow<Boolean> = preferences.map { it[keyRememberSearches] ?: true }.distinctUntilChanged()
+
+    /** Turning it off also clears the searches already stored. */
+    suspend fun setRememberSearches(value: Boolean) {
+        context.scanProSettings.edit {
+            it[keyRememberSearches] = value
+            if (!value) it.remove(keyRecentSearches)
+        }
     }
     suspend fun clearRecentSearches() { context.scanProSettings.edit { it.remove(keyRecentSearches) } }
     suspend fun setLibraryGrid(value: Boolean) { context.scanProSettings.edit { it[keyLibraryGrid] = value } }

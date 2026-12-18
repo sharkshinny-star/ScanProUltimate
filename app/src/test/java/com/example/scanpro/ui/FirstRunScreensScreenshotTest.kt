@@ -108,7 +108,7 @@ class FirstRunScreensScreenshotTest {
         compose.onNodeWithText(text(R.string.intro_welcome_tools_title)).assertExists()
         compose.onNodeWithText(text(R.string.hint_skip)).assertDoesNotExist()
         save("0c-intro-tools-$suffix", dialog = false)
-        compose.onNodeWithText(text(R.string.ui_welcome_get_started)).performClick()
+        compose.onNodeWithText(text(R.string.welcome_scan_first)).performClick()
         assertEquals(1, done)
     }
 

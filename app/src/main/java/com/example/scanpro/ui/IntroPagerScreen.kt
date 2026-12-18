@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredHeight
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
@@ -28,6 +29,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -64,11 +67,12 @@ import kotlinx.coroutines.delay
 
 /**
  * The first screens a new user sees, before the language picker (owner's request 2026-12-11, bringing back the three
- * pages of the original first run with new pictures): Scan, Files and PDF tools. "Skip" or the last page's "Get
- * started" call [onDone]; nothing is asked for here.
+ * pages of the original first run with new pictures): Scan, Files and PDF tools. "Skip" calls [onDone]; the last page ends
+ * with "Scan your first page" ([onScanFirst], H22). The language is a small button at the top ([onPickLanguage], H14: the
+ * picker is no longer a screen of its own before the camera). Nothing is asked for here.
  */
 @Composable
-fun IntroPagerScreen(onDone: () -> Unit) {
+fun IntroPagerScreen(onDone: () -> Unit, onScanFirst: () -> Unit = onDone, languageName: String? = null, onPickLanguage: (() -> Unit)? = null) {
     val background = MaterialTheme.colorScheme.background
     val dark = background.luminance() < 0.5f
     val pager = rememberPagerState { 3 }
@@ -129,10 +133,10 @@ fun IntroPagerScreen(onDone: () -> Unit) {
                     }
                 }
             }
-            Row(
-                Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 28.dp, end = 24.dp, top = 8.dp, bottom = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+            Column(
+                Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     repeat(3) { i ->
@@ -144,14 +148,27 @@ fun IntroPagerScreen(onDone: () -> Unit) {
                     }
                 }
                 Button(
-                    onClick = { if (last) onDone() else scope.launch { pager.animateScrollToPage(pager.currentPage + 1) } },
+                    onClick = { if (last) onScanFirst() else scope.launch { pager.animateScrollToPage(pager.currentPage + 1) } },
                     shape = RoundedCornerShape(50),
-                    modifier = Modifier.heightIn(min = 52.dp)
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
                 ) {
-                    Text(stringResource(if (last) R.string.ui_welcome_get_started else R.string.hint_next), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.width(8.dp))
-                    Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null)
+                    if (last) {
+                        Icon(Icons.Rounded.PhotoCamera, contentDescription = null, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(10.dp))
+                    }
+                    Text(stringResource(if (last) R.string.welcome_scan_first else R.string.hint_next), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    if (!last) {
+                        Spacer(Modifier.width(8.dp))
+                        Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null)
+                    }
                 }
+            }
+        }
+        if (onPickLanguage != null && languageName != null) {
+            TextButton(onClick = onPickLanguage, modifier = Modifier.align(Alignment.TopStart).statusBarsPadding().padding(start = 12.dp, top = 4.dp).heightIn(min = 48.dp)) {
+                Icon(Icons.Rounded.Language, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(languageName, fontWeight = FontWeight.SemiBold)
             }
         }
         if (!last) {

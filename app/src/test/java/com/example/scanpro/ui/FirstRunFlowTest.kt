@@ -98,7 +98,7 @@ class FirstRunFlowTest {
         compose.mainClock.advanceTimeBy(1_000)
         compose.onNodeWithText(text(R.string.intro_welcome_tools_title)).assertExists()
         assertEquals("no Skip on the last page", 0, compose.onAllNodesWithTextCount(text(R.string.hint_skip)))
-        compose.onNodeWithText(text(R.string.ui_welcome_get_started)).performClick()
+        compose.onNodeWithText(text(R.string.welcome_scan_first)).performClick()
         assertEquals(1, done)
     }
 

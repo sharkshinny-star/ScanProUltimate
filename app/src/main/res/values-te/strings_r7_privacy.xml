@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="r7_privacy_account_title">ఖాతా లేదు, ప్రకటనలు లేవు</string>
+    <string name="r7_privacy_account_body">ట్రాకింగ్ లేదా అనలిటిక్స్ లేవు. డెవలపర్‌కు ఏదీ పంపబడదు.</string>
+    <string name="r7_privacy_storage_title">మీ ఫోన్‌లోనే ఉంటుంది</string>
+    <string name="r7_privacy_storage_body">పత్రాలు మరియు గుర్తించిన టెక్స్ట్ ప్రైవేట్ స్టోరేజ్‌లో ఉంటాయి. మీరు షేర్, ప్రింట్, ఎగుమతి లేదా బ్యాకప్ చేసినప్పుడే అవి బయటకు వెళ్తాయి.</string>
+    <string name="r7_privacy_translation_title">అనువాదం: ఇంటర్నెట్ భాషా ప్యాక్‌ల కోసం మాత్రమే</string>
+    <string name="r7_privacy_translation_body">అనువాదం ఫోన్‌లోనే నడుస్తుంది. భాషా ప్యాక్‌ను Google నుండి డౌన్‌లోడ్ చేయడానికి మాత్రమే ఇంటర్నెట్ వాడబడుతుంది.</string>
+    <string name="r7_privacy_camera_title">కెమెరా స్కాన్ చేయడానికి మాత్రమే</string>
+    <string name="r7_privacy_camera_body">దిగుమతి చేసిన ఫైళ్లు సిస్టమ్ పికర్ ద్వారా వస్తాయి.</string>
+    <string name="r7_stays_on_phone">మీ ఫోన్‌లోనే ఉంటుంది</string>
+    <string name="r7_remember_searches_title">శోధనలను గుర్తుంచుకో</string>
+    <string name="r7_remember_searches_summary">ఇటీవలి శోధనలను శోధనలో ఉంచండి, ఒక్క ట్యాప్‌తో దొరుకుతాయి.</string>
+    <string name="r7_clear_searches_title">ఇటీవలి శోధనలను తొలగించు</string>
+    <string name="r7_clear_searches_summary">శోధనలో ఉన్న శోధనలను తొలగిస్తుంది</string>
+</resources>

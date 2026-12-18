@@ -5,6 +5,26 @@ import android.content.Intent
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.rounded.Block
+import androidx.compose.material.icons.rounded.DeleteSweep
+import androidx.compose.material.icons.rounded.PhoneAndroid
+import androidx.compose.material.icons.rounded.PhotoCamera
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Translate
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Timer
 import com.example.scanpro.LockAfter
@@ -40,7 +60,10 @@ internal fun PrivacyPage(
     appLock: Boolean,
     onAppLockChange: (Boolean) -> Unit,
     lockAfter: LockAfter = LockAfter.DEFAULT,
-    onLockAfterChange: (LockAfter) -> Unit = {}
+    onLockAfterChange: (LockAfter) -> Unit = {},
+    rememberSearches: Boolean = true,
+    onRememberSearchesChange: (Boolean) -> Unit = {},
+    onClearSearches: () -> Unit = {}
 ) = SettingsPageColumn {
     val context = LocalContext.current
     var privacyOpen by rememberSaveable { mutableStateOf(false) }
@@ -81,6 +104,20 @@ internal fun PrivacyPage(
             summary = stringResource(R.string.settings_privacy_subtitle),
             onClick = { privacyOpen = true }
         )
+        // H24: recent searches are kept on this phone only; off stores nothing and clears what is there.
+        SettingsSwitchRow(
+            title = stringResource(R.string.r7_remember_searches_title),
+            icon = Icons.Rounded.Search,
+            summary = stringResource(R.string.r7_remember_searches_summary),
+            checked = rememberSearches,
+            onCheckedChange = onRememberSearchesChange
+        )
+        SettingsRow(
+            title = stringResource(R.string.r7_clear_searches_title),
+            icon = Icons.Rounded.DeleteSweep,
+            summary = stringResource(R.string.r7_clear_searches_summary),
+            onClick = onClearSearches
+        )
         val context = LocalContext.current
         SettingsRow(
             title = stringResource(R.string.settings_reset_most_used_title),
@@ -114,20 +151,33 @@ internal fun PrivacyPage(
     }
 }
 
-/** The app's privacy facts, in plain words, for the Privacy row. */
+/** The app's privacy facts as four icon rows (H23), for the Privacy row. */
 @Composable
-private fun PrivacyDialog(onDismiss: () -> Unit) {
+internal fun PrivacyDialog(onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.settings_privacy_dialog_title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(stringResource(R.string.settings_privacy_dialog_account))
-                Text(stringResource(R.string.settings_privacy_dialog_storage))
-                Text(stringResource(R.string.settings_privacy_dialog_translation))
-                Text(stringResource(R.string.settings_privacy_dialog_camera))
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                PrivacyFactRow(Icons.Rounded.Block, R.string.r7_privacy_account_title, R.string.r7_privacy_account_body)
+                PrivacyFactRow(Icons.Rounded.PhoneAndroid, R.string.r7_privacy_storage_title, R.string.r7_privacy_storage_body)
+                // The one place the internet is used, labelled as such (H23).
+                PrivacyFactRow(Icons.Rounded.Translate, R.string.r7_privacy_translation_title, R.string.r7_privacy_translation_body)
+                PrivacyFactRow(Icons.Rounded.PhotoCamera, R.string.r7_privacy_camera_title, R.string.r7_privacy_camera_body)
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.settings_privacy_dialog_ok)) } }
+        confirmButton = { TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.settings_privacy_dialog_ok)) } }
     )
+}
+
+@Composable
+private fun PrivacyFactRow(icon: ImageVector, title: Int, body: Int) {
+    Row(verticalAlignment = Alignment.Top) {
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 2.dp).size(24.dp))
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(body), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
 }

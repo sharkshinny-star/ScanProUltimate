@@ -97,6 +97,7 @@ fun SettingsRoute(
     val autoTitle by viewModel.autoTitle.collectAsStateWithLifecycle()
     val appLock by viewModel.appLock.collectAsStateWithLifecycle()
     val appLockAfter by viewModel.appLockAfter.collectAsStateWithLifecycle()
+    val rememberSearches by viewModel.rememberSearches.collectAsStateWithLifecycle()
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val dynamicColor by viewModel.dynamicColor.collectAsStateWithLifecycle()
     val accentPalette by viewModel.accentPalette.collectAsStateWithLifecycle()
@@ -177,6 +178,9 @@ fun SettingsRoute(
         onAppLockChange = onAppLockChange,
         appLockAfter = appLockAfter,
         onAppLockAfterChange = viewModel::setAppLockAfter,
+        rememberSearches = rememberSearches,
+        onRememberSearchesChange = viewModel::setRememberSearches,
+        onClearSearches = viewModel::clearRecentSearches,
         onThemeModeChange = viewModel::setThemeMode,
         onDynamicColorChange = viewModel::setDynamicColor,
         accentPalette = accentPalette,
@@ -220,6 +224,9 @@ fun SettingsScreen(
     onAppLockChange: (Boolean) -> Unit,
     appLockAfter: LockAfter = LockAfter.DEFAULT,
     onAppLockAfterChange: (LockAfter) -> Unit = {},
+    rememberSearches: Boolean = true,
+    onRememberSearchesChange: (Boolean) -> Unit = {},
+    onClearSearches: () -> Unit = {},
     onThemeModeChange: (ThemeMode) -> Unit,
     onDynamicColorChange: (Boolean) -> Unit = {},
     accentPalette: AccentPalette = AccentPalette.INDIGO,
@@ -458,7 +465,10 @@ fun SettingsScreen(
                                 appLock = appLock,
                                 onAppLockChange = onAppLockChange,
                                 lockAfter = appLockAfter,
-                                onLockAfterChange = onAppLockAfterChange
+                                onLockAfterChange = onAppLockAfterChange,
+                                rememberSearches = rememberSearches,
+                                onRememberSearchesChange = onRememberSearchesChange,
+                                onClearSearches = onClearSearches
                             )
                             SettingsPage.SHORTCUTS -> ShortcutsPage()
                             SettingsPage.SUPPORT -> SupportPage(snackbarHostState)

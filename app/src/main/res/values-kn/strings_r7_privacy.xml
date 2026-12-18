@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="r7_privacy_account_title">ಖಾತೆ ಇಲ್ಲ, ಜಾಹೀರಾತುಗಳಿಲ್ಲ</string>
+    <string name="r7_privacy_account_body">ಟ್ರ್ಯಾಕಿಂಗ್ ಅಥವಾ ಅನಾಲಿಟಿಕ್ಸ್ ಇಲ್ಲ. ಡೆವಲಪರ್‌ಗೆ ಏನನ್ನೂ ಕಳುಹಿಸಲಾಗುವುದಿಲ್ಲ.</string>
+    <string name="r7_privacy_storage_title">ನಿಮ್ಮ ಫೋನ್‌ನಲ್ಲೇ ಇರುತ್ತದೆ</string>
+    <string name="r7_privacy_storage_body">ದಾಖಲೆಗಳು ಮತ್ತು ಗುರುತಿಸಿದ ಪಠ್ಯ ಖಾಸಗಿ ಸಂಗ್ರಹಣೆಯಲ್ಲಿರುತ್ತವೆ. ನೀವು ಹಂಚಿಕೊಂಡಾಗ, ಮುದ್ರಿಸಿದಾಗ, ರಫ್ತು ಮಾಡಿದಾಗ ಅಥವಾ ಬ್ಯಾಕಪ್ ಮಾಡಿದಾಗ ಮಾತ್ರ ಅವು ಹೊರಹೋಗುತ್ತವೆ.</string>
+    <string name="r7_privacy_translation_title">ಅನುವಾದ: ಭಾಷಾ ಪ್ಯಾಕ್‌ಗಳಿಗೆ ಮಾತ್ರ ಇಂಟರ್ನೆಟ್</string>
+    <string name="r7_privacy_translation_body">ಅನುವಾದ ಫೋನ್‌ನಲ್ಲೇ ನಡೆಯುತ್ತದೆ. Google ನಿಂದ ಭಾಷಾ ಪ್ಯಾಕ್ ಡೌನ್‌ಲೋಡ್ ಮಾಡಲು ಮಾತ್ರ ಇಂಟರ್ನೆಟ್ ಬಳಸಲಾಗುತ್ತದೆ.</string>
+    <string name="r7_privacy_camera_title">ಕ್ಯಾಮೆರಾ ಸ್ಕ್ಯಾನ್‌ಗೆ ಮಾತ್ರ</string>
+    <string name="r7_privacy_camera_body">ಆಮದು ಮಾಡಿದ ಫೈಲ್‌ಗಳು ಸಿಸ್ಟಂ ಪಿಕ್ಕರ್ ಮೂಲಕ ಬರುತ್ತವೆ.</string>
+    <string name="r7_stays_on_phone">ನಿಮ್ಮ ಫೋನ್‌ನಲ್ಲೇ ಇರುತ್ತದೆ</string>
+    <string name="r7_remember_searches_title">ಹುಡುಕಾಟಗಳನ್ನು ನೆನಪಿಡಿ</string>
+    <string name="r7_remember_searches_summary">ಇತ್ತೀಚಿನ ಹುಡುಕಾಟಗಳನ್ನು ಹುಡುಕಾಟದಲ್ಲಿ ಇರಿಸಿ, ಒಂದು ಟ್ಯಾಪ್‌ನಲ್ಲಿ ಸಿಗುತ್ತವೆ.</string>
+    <string name="r7_clear_searches_title">ಇತ್ತೀಚಿನ ಹುಡುಕಾಟಗಳನ್ನು ತೆರವುಗೊಳಿಸಿ</string>
+    <string name="r7_clear_searches_summary">ಹುಡುಕಾಟದಲ್ಲಿರುವ ಹುಡುಕಾಟಗಳನ್ನು ತೆಗೆದುಹಾಕುತ್ತದೆ</string>
+</resources>
