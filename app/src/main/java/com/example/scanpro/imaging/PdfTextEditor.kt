@@ -9,6 +9,7 @@ import com.tom_roush.pdfbox.contentstream.operator.color.SetNonStrokingDeviceGra
 import com.tom_roush.pdfbox.contentstream.operator.color.SetNonStrokingDeviceRGBColor
 import com.tom_roush.pdfbox.cos.COSArray
 import com.tom_roush.pdfbox.cos.COSBase
+import com.tom_roush.pdfbox.cos.COSDictionary
 import com.tom_roush.pdfbox.cos.COSFloat
 import com.tom_roush.pdfbox.cos.COSName
 import com.tom_roush.pdfbox.cos.COSNumber
@@ -314,7 +315,9 @@ internal object PdfTextEditor {
                     opsOfPushed.getOrPut(index) { HashSet() } += ref.op
                 }
             }
-            val failed = if (removal.isEmpty() && rises.isEmpty()) emptySet() else rewrite(doc, page, removal, rises, analysis.ops)
+            // Words the edits take off the page, for the tagged PDF's alternative texts that may repeat them (B16).
+            val gone = chosen.flatMap { plan -> plan.lines.flatMap { words(it.span.text) } }.toSet() - words(chosen.joinToString(" ") { it.edit.text }).toSet()
+            val failed = if (removal.isEmpty() && rises.isEmpty()) emptySet() else rewrite(doc, page, removal, rises, analysis.ops, gone)
             for ((edit, ops) in opsOfEdit) if (ops.any { it in failed }) needsCover += edit
             for ((index, ops) in opsOfPushed) if (ops.none { it in failed }) moved[pageIndex to index] = push.getValue(index)
             PDPageContentStream(doc, page, PDPageContentStream.AppendMode.APPEND, true, true).use { stream ->
@@ -813,8 +816,13 @@ internal object PdfTextEditor {
      * and the caller covers those it meant to cut.
      */
     private fun rewrite(
-        doc: PDDocument, page: PDPage, removal: Map<Int, Set<Int>>, rises: Map<Int, Map<Int, Float>>, ops: Map<Int, OpState>
+        doc: PDDocument, page: PDPage, removal: Map<Int, Set<Int>>, rises: Map<Int, Map<Int, Float>>, ops: Map<Int, OpState>,
+        gone: Set<String> = emptySet()
     ): Set<Int> {
+        // Marked content open at each instruction (BDC ... EMC: its property list, or null for BMC), and those around a
+        // letter cut out: their /ActualText, /Alt and /E would still hold the old words (B16).
+        val open = ArrayList<COSDictionary?>()
+        val cutInside = Collections.newSetFromMap(IdentityHashMap<COSDictionary, Boolean>())
         val parser = PDFStreamParser(page)
         parser.parse()
         val tokens = parser.tokens
@@ -833,6 +841,16 @@ internal object PdfTextEditor {
                     runCatching { withoutGlyphs(token, operands, remove.orEmpty(), rise.orEmpty(), state) }.getOrNull()
                 } else null
                 if (touched && replaced == null) failed += opIndex
+                when (token.name) {
+                    "BDC" -> open += when (val properties = operands.getOrNull(1)) {
+                        is COSDictionary -> properties
+                        is COSName -> runCatching { page.resources?.getProperties(properties)?.cosObject }.getOrNull()
+                        else -> null
+                    }
+                    "BMC" -> open += null
+                    "EMC" -> if (open.isNotEmpty()) open.removeAt(open.lastIndex)
+                }
+                if (!remove.isNullOrEmpty()) open.forEach { it?.let(cutInside::add) }
                 if (replaced != null) out.addAll(replaced) else { out.addAll(operands); out.add(token) }
                 operands.clear()
             } else {
@@ -842,10 +860,74 @@ internal object PdfTextEditor {
         out.addAll(operands)
         // Nothing could be cut: leave the page's content exactly as it was.
         if (failed.containsAll(removal.keys + rises.keys)) return failed
+        // Before the content is written: the property lists written into it are among those changed.
+        if (cutInside.isNotEmpty()) runCatching { dropAlternatives(doc, page, cutInside, gone) }
         val stream = PDStream(doc)
         stream.createOutputStream(COSName.FLATE_DECODE).use { ContentStreamWriter(it).writeTokens(out) }
         page.setContents(stream)
         return failed
+    }
+
+    /** The words of [text] as compared for [dropAlternatives]: split at anything not a letter or digit, small letters. */
+    private fun words(text: String): List<String> = text.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }
+
+    private val ALTERNATIVES = listOf("ActualText", "Alt", "E").map { COSName.getPDFName(it) }
+
+    /**
+     * A tagged PDF's alternative texts that could still hold words just cut out (B16): the /ActualText, /Alt and /E of
+     * the marked content around the cut letters ([cutInside], in the content or the page's /Properties) and of the
+     * structure elements that own it (by MCID, through the structure tree's parent tree), which describe those very
+     * letters, are taken out; those of the elements above them only when they hold one of the words [gone]. Readers
+     * then read the letters themselves, old and new. The new words are not tagged (they are added at the end).
+     */
+    private fun dropAlternatives(doc: PDDocument, page: PDPage, cutInside: Set<COSDictionary>, gone: Set<String>) {
+        val ids = HashSet<Int>()
+        for (properties in cutInside) {
+            ALTERNATIVES.forEach(properties::removeItem)
+            (properties.getDictionaryObject(COSName.getPDFName("MCID")) as? COSNumber)?.let { ids += it.intValue() }
+        }
+        val root = doc.documentCatalog.structureTreeRoot ?: return
+        val key = page.structParents
+        if (ids.isEmpty() || key < 0) return
+        val tree = root.cosObject.getDictionaryObject(COSName.getPDFName("ParentTree")) as? COSDictionary ?: return
+        val owners = numberTreeValue(tree, key, 0) as? COSArray ?: return
+        val seen = Collections.newSetFromMap(IdentityHashMap<COSDictionary, Boolean>())
+        for (id in ids) {
+            var element = (if (id in 0 until owners.size()) owners.getObject(id) else null) as? COSDictionary
+            var own = true
+            while (element != null && element !== root.cosObject && seen.add(element) && seen.size < 10_000) {
+                for (name in ALTERNATIVES) {
+                    val value = (element.getDictionaryObject(name) as? COSString)?.string ?: continue
+                    if (own || words(value).any { it in gone }) element.removeItem(name)
+                }
+                own = false
+                element = element.getDictionaryObject(COSName.P) as? COSDictionary
+            }
+        }
+    }
+
+    /** The value for [key] in the number tree [node] (its /Nums, or the kid whose /Limits hold the key). */
+    private fun numberTreeValue(node: COSDictionary, key: Int, depth: Int): COSBase? {
+        if (depth > 32) return null
+        (node.getDictionaryObject(COSName.NUMS) as? COSArray)?.let { nums ->
+            var i = 0
+            while (i + 1 < nums.size()) {
+                if ((nums.getObject(i) as? COSNumber)?.intValue() == key) return nums.getObject(i + 1)
+                i += 2
+            }
+        }
+        val kids = node.getDictionaryObject(COSName.KIDS) as? COSArray ?: return null
+        for (k in 0 until kids.size()) {
+            val kid = kids.getObject(k) as? COSDictionary ?: continue
+            val limits = kid.getDictionaryObject(COSName.LIMITS) as? COSArray
+            if (limits != null && limits.size() >= 2) {
+                val low = (limits.getObject(0) as? COSNumber)?.intValue() ?: continue
+                val high = (limits.getObject(1) as? COSNumber)?.intValue() ?: continue
+                if (key < low || key > high) continue
+            }
+            numberTreeValue(kid, key, depth + 1)?.let { return it }
+        }
+        return null
     }
 
     /**

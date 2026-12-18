@@ -4,20 +4,34 @@ import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.contentstream.operator.Operator
+import com.tom_roush.pdfbox.cos.COSArray
+import com.tom_roush.pdfbox.cos.COSBase
+import com.tom_roush.pdfbox.cos.COSDictionary
+import com.tom_roush.pdfbox.cos.COSInteger
+import com.tom_roush.pdfbox.cos.COSName
 import com.tom_roush.pdfbox.cos.COSNumber
+import com.tom_roush.pdfbox.cos.COSObject
+import com.tom_roush.pdfbox.cos.COSStream
+import com.tom_roush.pdfbox.cos.COSString
 import com.tom_roush.pdfbox.pdfparser.PDFStreamParser
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.PDPage
 import com.tom_roush.pdfbox.pdmodel.PDPageContentStream
+import com.tom_roush.pdfbox.pdmodel.PDResources
+import com.tom_roush.pdfbox.pdmodel.common.PDStream
+import com.tom_roush.pdfbox.pdmodel.documentinterchange.logicalstructure.PDStructureTreeRoot
+import com.tom_roush.pdfbox.pdmodel.graphics.form.PDFormXObject
 import com.tom_roush.pdfbox.pdmodel.common.PDRectangle
 import com.tom_roush.pdfbox.pdmodel.font.PDType1Font
 import com.tom_roush.pdfbox.pdmodel.font.PDType0Font
 import com.tom_roush.pdfbox.text.PDFTextStripper
 import com.tom_roush.pdfbox.text.TextPosition
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assume
 import org.junit.Before
+import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -262,6 +276,120 @@ class PdfTextEditorFidelityTest {
                 // The line still starts where it did.
                 assertEquals(before[0].second, after[0].second, 0.05f)
             }
+        }
+    }
+
+    // ---- B16: no deleted words left in a tagged PDF's alternative texts -------------------------------------------
+
+    /** Every string and every decoded stream in the saved file, searched for [word] (case ignored). */
+    private fun anywhere(doc: PDDocument, word: String): List<String> {
+        val bytes = ByteArrayOutputStream().also { doc.save(it) }.toByteArray()
+        val found = ArrayList<String>()
+        PDDocument.load(bytes).use { saved ->
+            val seen = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<COSBase, Boolean>())
+            fun walk(value: COSBase?, where: String) {
+                val base = if (value is COSObject) value.`object` else value
+                if (base == null || !seen.add(base)) return
+                when (base) {
+                    is COSString -> if (base.string.contains(word, ignoreCase = true)) found += "$where: ${base.string}"
+                    is COSStream -> {
+                        val data = base.createInputStream().use { it.readBytes() }
+                        if (String(data, Charsets.ISO_8859_1).contains(word, ignoreCase = true)) found += "$where: stream"
+                        base.entrySet().forEach { (k, v) -> walk(v, "$where/${k.name}") }
+                    }
+                    is COSDictionary -> base.entrySet().forEach { (k, v) -> walk(v, "$where/${k.name}") }
+                    is COSArray -> for (i in 0 until base.size()) walk(base.get(i), "$where[$i]")
+                    else -> {}
+                }
+            }
+            walk(saved.document.trailer, "trailer")
+        }
+        return found
+    }
+
+    /**
+     * A tagged page: "Call 555 1234 now" in a /P (MCID 0) holding a /Span with that /ActualText inline, "Kept line" in a
+     * /P (MCID 1) whose element has an /Alt, and "Phone 555 1234" in a /Span whose /ActualText is in the page's
+     * /Properties. The structure elements repeat the words in /ActualText, and their /Sect parent's /Alt holds 1234.
+     */
+    private fun tagged(): PDDocument {
+        val doc = PDDocument()
+        val page = PDPage(PDRectangle.A4)
+        doc.addPage(page)
+        val resources = PDResources()
+        val font = resources.add(PDType1Font.HELVETICA)
+        val properties = COSDictionary()
+        properties.setItem(COSName.getPDFName("MC0"), COSDictionary().apply { setString(COSName.getPDFName("ActualText"), "Phone 555 1234") })
+        resources.cosObject.setItem(COSName.PROPERTIES, properties)
+        page.resources = resources
+        val f = font.name
+        val content = """
+            /P <</MCID 0>> BDC /Span <</ActualText (Call 555 1234 now)>> BDC
+            BT /$f 12 Tf 72 700 Td (Call 555 1234 now) Tj ET
+            EMC EMC
+            /P <</MCID 1>> BDC BT /$f 12 Tf 72 680 Td (Kept line) Tj ET EMC
+            /Span /MC0 BDC BT /$f 12 Tf 72 660 Td (Phone 555 1234) Tj ET EMC
+        """.trimIndent()
+        val stream = PDStream(doc)
+        stream.createOutputStream().use { it.write(content.toByteArray(Charsets.ISO_8859_1)) }
+        page.setContents(stream)
+        val root = PDStructureTreeRoot()
+        doc.documentCatalog.structureTreeRoot = root
+        val section = COSDictionary().apply {
+            setName(COSName.TYPE, "StructElem"); setName(COSName.S, "Sect"); setItem(COSName.P, root.cosObject)
+            setString(COSName.getPDFName("Alt"), "Contact section 1234")
+        }
+        fun element(id: Int, key: String, words: String) = COSDictionary().apply {
+            setName(COSName.TYPE, "StructElem"); setName(COSName.S, "P"); setItem(COSName.P, section)
+            setItem(COSName.PG, page.cosObject); setInt(COSName.K, id); setString(COSName.getPDFName(key), words)
+        }
+        val first = element(0, "ActualText", "Call 555 1234 now")
+        val second = element(1, "Alt", "A line that stays")
+        section.setItem(COSName.K, COSArray().apply { add(first); add(second) })
+        root.cosObject.setItem(COSName.K, section)
+        val owners = COSArray().apply { add(first); add(second) }
+        root.cosObject.setItem(COSName.getPDFName("ParentTree"), COSDictionary().apply { setItem(COSName.NUMS, COSArray().apply { add(COSInteger.get(0)); add(owners) }) })
+        page.structParents = 0
+        return reload(doc)
+    }
+
+    @Test fun deletedWordsLeaveNoActualTextOrAltBehind() {
+        tagged().use { doc0 ->
+            assertTrue(anywhere(doc0, "1234").size >= 4)
+            val spans = PdfTextEditor.spans(doc0, 0)
+            val call = spans.single { it.text == "Call 555 1234 now" }
+            val phone = spans.single { it.text == "Phone 555 1234" }
+            PdfTextEditor.apply(doc0, listOf(PdfTextEditor.unchanged(call).copy(text = "Call us now"), PdfTextEditor.unchanged(phone).copy(text = "")))
+            reload(doc0).use { doc ->
+                val all = text(doc)
+                assertFalse(all, all.contains("1234"))
+                assertTrue(all, all.contains("Call us now") && all.contains("Kept line"))
+                assertEquals(emptyList<String>(), anywhere(doc, "1234"))
+                assertEquals(emptyList<String>(), anywhere(doc, "555"))
+                // The untouched line's element keeps its /Alt, and the marked content stays balanced.
+                assertEquals(1, anywhere(doc, "A line that stays").size)
+                val ops = operators(doc).map { it.first }
+                assertEquals(ops.count { it == "BDC" || it == "BMC" }, ops.count { it == "EMC" })
+            }
+        }
+    }
+
+    // ---- B1 (wave 2): text in a nested drawing ----------------------------------------------------------------
+
+    @Ignore("B1, wave 2: text inside a form XObject is only covered with a white box; its old words stay in the file")
+    @Test fun deletedTextInsideANestedDrawingLeavesTheFile() {
+        val doc0 = PDDocument()
+        val page = PDPage(PDRectangle.A4); doc0.addPage(page)
+        val form = PDFormXObject(doc0)
+        form.bBox = PDRectangle(0f, 0f, 300f, 100f)
+        form.resources = PDResources()
+        PDPageContentStream(doc0, form, form.stream.createOutputStream()).use { cs ->
+            cs.beginText(); cs.setFont(PDType1Font.HELVETICA, 12f); cs.newLineAtOffset(10f, 50f); cs.showText("Phone 555 1234"); cs.endText()
+        }
+        PDPageContentStream(doc0, page).use { cs -> cs.drawForm(form) }
+        reload(doc0).use { doc ->
+            PdfTextEditor.apply(doc, listOf(PdfTextEditor.unchanged(PdfTextEditor.spans(doc, 0).single()).copy(text = "")))
+            reload(doc).use { d2 -> assertEquals(emptyList<String>(), anywhere(d2, "1234")) }
         }
     }
 }
