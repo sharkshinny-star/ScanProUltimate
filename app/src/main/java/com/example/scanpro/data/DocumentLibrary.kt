@@ -33,6 +33,13 @@ class DocumentLibrary @Inject constructor(
     private val _storageBytes = MutableStateFlow(0L)
     val storageBytes: StateFlow<Long> = _storageBytes.asStateFlow()
 
+    private val storageLock = Any()
+    private var storageJob: Job? = null
+
+    /** True when the library changed while nobody was showing the total: the next reader gets a fresh one. */
+    @Volatile
+    private var storageStale = true
+
     init {
         scope.launch {
             runCatching { refresh() }
@@ -73,9 +80,6 @@ class DocumentLibrary @Inject constructor(
         refreshStorageLater()
     }
 
-    private val storageLock = Any()
-    private var storageJob: Job? = null
-
     /**
      * Totals the size of every file in the library off the caller's path. [refresh] runs after each edit while the
      * edit queue is held, and walking tens of thousands of page files there held up the next edit; a newer request
@@ -93,10 +97,6 @@ class DocumentLibrary @Inject constructor(
             storageJob = scope.launch { _storageBytes.value = repository.storageBytes() }
         }
     }
-
-    /** True when the library changed while nobody was showing the total: the next reader gets a fresh one. */
-    @Volatile
-    private var storageStale = true
 
     init {
         scope.launch {

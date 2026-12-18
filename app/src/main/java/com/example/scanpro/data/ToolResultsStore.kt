@@ -30,6 +30,9 @@ class ToolResultsStore @Inject constructor(@ApplicationContext private val conte
     /** Replaceable in tests, which have no Android context. */
     internal var dirProvider: () -> File = { File(context.filesDir, DIR) }
 
+    /** Files the user deleted but can still bring back with Undo: off the list, still on disk (F433). */
+    private val hidden = HashSet<String>()
+
     init {
         CoroutineScope(Dispatchers.IO).launch { refresh() }
     }
@@ -68,9 +71,6 @@ class ToolResultsStore @Inject constructor(@ApplicationContext private val conte
         refresh()
         return gone
     }
-
-    /** Files the user deleted but can still bring back with Undo: off the list, still on disk (F433). */
-    private val hidden = HashSet<String>()
 
     /** Takes [file] off the list without deleting it; [delete] or [unhide] settles it. */
     @Synchronized

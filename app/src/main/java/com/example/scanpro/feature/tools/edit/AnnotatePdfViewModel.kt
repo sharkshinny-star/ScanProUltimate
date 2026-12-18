@@ -162,6 +162,9 @@ class AnnotatePdfViewModel @Inject constructor(
     private var openJob: Job? = null
     private val wordJobs = HashMap<Int, Job>()
 
+    private var persisted: List<PageAnnotation>? = null
+    private var persistJob: Job? = null
+
     init {
         saved.get<Uri>(KEY_URI)?.let { uri ->
             // A large session was kept in a file rather than in the saved state (see persistAnnotations).
@@ -202,9 +205,6 @@ class AnnotatePdfViewModel @Inject constructor(
             }
         }
     }
-
-    private var persisted: List<PageAnnotation>? = null
-    private var persistJob: Job? = null
 
     /**
      * The annotations as they would come back after the system closed the app. Small sessions go in the saved state;

@@ -72,6 +72,10 @@ class SettingsViewModel @Inject constructor(
     private val _reclaimable = MutableStateFlow<OversizedPdfs?>(null)
     val reclaimable: StateFlow<OversizedPdfs?> = _reclaimable
 
+    // O15: half-finished imports and the room they take; null while there are none (or before the count ends).
+    private val _unfinishedImports = MutableStateFlow<UnfinishedImports?>(null)
+    val unfinishedImports: StateFlow<UnfinishedImports?> = _unfinishedImports
+
     private suspend fun refreshReclaimable() {
         _reclaimable.value = runCatching { repository.oversizedPdfs() }.getOrNull()?.takeIf { it.count > 0 }
     }
@@ -80,10 +84,6 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { refreshReclaimable() }
         viewModelScope.launch { refreshUnfinishedImports() }
     }
-
-    // O15: half-finished imports and the room they take; null while there are none (or before the count ends).
-    private val _unfinishedImports = MutableStateFlow<UnfinishedImports?>(null)
-    val unfinishedImports: StateFlow<UnfinishedImports?> = _unfinishedImports
 
     private suspend fun refreshUnfinishedImports() {
         _unfinishedImports.value = runCatching { repository.unfinishedImportUsage() }.getOrNull()?.takeIf { it.count > 0 }
