@@ -3,7 +3,11 @@ package com.example.scanpro.feature.library
 import android.app.Application
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import com.example.scanpro.R
@@ -37,9 +41,13 @@ class DocumentCardMenuTest {
         onMoveToFolder = { calls += "move" },
         onToggleFavourite = { calls += "favourite" },
         onMoveToRecycleBin = { calls += "trash" },
+        onOpen = { calls += "open" },
+        onSelect = { calls += "select" },
+        onDuplicate = { calls += "duplicate" },
+        onSaveToDevice = { calls += "save" },
     )
 
-    private fun pick(grid: Boolean, label: Int) {
+    private fun pick(grid: Boolean, key: String) {
         compose.setContent {
             ScanProTheme(themeMode = ThemeMode.LIGHT) {
                 if (grid) DocumentGridCard(doc, selected = false, onClick = {}, onLongClick = {}, menu = menu)
@@ -47,31 +55,55 @@ class DocumentCardMenuTest {
             }
         }
         compose.onNodeWithContentDescription(app.getString(R.string.lib_cd_more_options)).performClick()
-        compose.onNodeWithText(app.getString(label)).performClick()
+        compose.onNodeWithTag(docSheetRowTag(key)).performScrollTo().performClick()
+    }
+
+    @Test
+    fun `every sheet row runs its action`() {
+        val expected = mapOf(
+            "open" to "open", "select" to "select", "rename" to "rename", "move" to "move", "favourite" to "favourite",
+            "duplicate" to "duplicate", "share" to "share", "save" to "save", "trash" to "trash",
+        )
+        compose.setContent { ScanProTheme(themeMode = ThemeMode.LIGHT) { DocumentActionsSheet(doc, menu, onDismiss = {}) } }
+        expected.forEach { (key, call) ->
+            calls.clear()
+            compose.onNodeWithTag(docSheetRowTag(key)).performScrollTo().performClick()
+            assertEquals(key, listOf(call), calls)
+        }
     }
 
     @Test
     fun `list card share`() {
-        pick(grid = false, R.string.doc_share_pdf)
+        pick(grid = false, "share")
         assertEquals(listOf("share"), calls)
     }
 
     @Test
     fun `grid card offers Remove from favourites for a favourite`() {
-        pick(grid = true, R.string.lib_menu_remove_from_favorites)
-        assertEquals(listOf("favourite"), calls)
+        compose.setContent { ScanProTheme(themeMode = ThemeMode.LIGHT) { DocumentGridCard(doc, selected = false, onClick = {}, onLongClick = {}, menu = menu) } }
+        compose.onNodeWithContentDescription(app.getString(R.string.lib_cd_more_options)).performClick()
+        compose.onNodeWithText(app.getString(R.string.lib_menu_remove_from_favorites)).assertExists()
     }
 
     @Test
     fun `grid card move to recycle bin`() {
-        pick(grid = true, R.string.doc_move_to_recycle_bin)
+        pick(grid = true, "trash")
         assertEquals(listOf("trash"), calls)
     }
 
     @Test
-    fun `grid card rename`() {
-        pick(grid = true, R.string.common_rename)
-        assertEquals(listOf("rename"), calls)
+    fun `long press opens the sheet and does not select`() {
+        compose.setContent { ScanProTheme(themeMode = ThemeMode.LIGHT) { DocumentListCard(doc, selected = false, onClick = { calls += "click" }, onLongClick = { calls += "longpress" }, menu = menu) } }
+        compose.onNodeWithText("Lease agreement").performTouchInput { longClick() }
+        compose.onNodeWithTag(DOC_SHEET_TAG).assertExists()
+        assertEquals(emptyList<String>(), calls)
+    }
+
+    @Test
+    fun `long press selects while selecting (no menu)`() {
+        compose.setContent { ScanProTheme(themeMode = ThemeMode.LIGHT) { DocumentListCard(doc, selected = true, onClick = {}, onLongClick = { calls += "longpress" }, menu = null) } }
+        compose.onNodeWithText("Lease agreement").performTouchInput { longClick() }
+        assertEquals(listOf("longpress"), calls)
     }
 
     @Test

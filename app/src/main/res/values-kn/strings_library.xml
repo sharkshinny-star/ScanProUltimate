@@ -280,4 +280,20 @@
     <string name="name_pattern_unknown">ಟ್ಯಾಗ್ ಅಲ್ಲ, ಟೈಪ್ ಮಾಡಿದಂತೆಯೇ ಉಳಿಸಲಾಗಿದೆ: %1$s</string>
     <string name="phone_file_gone">ಈ ಫೈಲ್ ಈಗ ಇಲ್ಲ. ಅದನ್ನು ಸರಿಸಿರಬಹುದು ಅಥವಾ ಅಳಿಸಿರಬಹುದು.</string>
     <string name="files_pane_empty">ಇಲ್ಲಿ ನೋಡಲು ಒಂದು ಡಾಕ್ಯುಮೆಂಟ್ ಆಯ್ಕೆಮಾಡಿ.</string>
+    <string name="lib_sheet_group_organise">ವ್ಯವಸ್ಥೆ</string>
+    <string name="lib_sheet_group_export">ರಫ್ತು</string>
+    <string name="lib_sheet_group_details">ವಿವರಗಳು</string>
+    <string name="lib_sheet_select">ಆಯ್ಕೆಮಾಡಿ</string>
+    <string name="lib_sheet_duplicate">ನಕಲು ಮಾಡಿ</string>
+    <string name="lib_sheet_duplicating">ನಕಲು ಮಾಡಲಾಗುತ್ತಿದೆ…</string>
+    <string name="lib_sheet_duplicated">ನಕಲು ಸಿದ್ಧವಾಗಿದೆ</string>
+    <string name="lib_sheet_detail_pages_size">ಪುಟಗಳು ಮತ್ತು ಗಾತ್ರ</string>
+    <string name="lib_sheet_detail_created">ರಚಿಸಿದ ದಿನಾಂಕ</string>
+    <string name="lib_sheet_detail_modified">ಮಾರ್ಪಡಿಸಿದ ದಿನಾಂಕ</string>
+    <string name="lib_sheet_detail_folder">ಫೋಲ್ಡರ್</string>
+    <string name="lib_sheet_no_folder">ಯಾವುದೇ ಫೋಲ್ಡರ್‌ನಲ್ಲಿ ಇಲ್ಲ</string>
+    <plurals name="lib_sheet_delete_note">
+        <item quantity="one">%d ದಿನ ರಿಸೈಕಲ್ ಬಿನ್‌ನಲ್ಲಿರುತ್ತದೆ</item>
+        <item quantity="other">%d ದಿನಗಳು ರಿಸೈಕಲ್ ಬಿನ್‌ನಲ್ಲಿರುತ್ತದೆ</item>
+    </plurals>
 </resources>

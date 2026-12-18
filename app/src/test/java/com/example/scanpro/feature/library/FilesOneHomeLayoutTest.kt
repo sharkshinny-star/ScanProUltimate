@@ -251,7 +251,7 @@ abstract class FilesOneHomeLayoutBase {
     @Test fun aSegmentRequestWhileSelectingEndsTheSelection() {
         FilesSegmentRequest.pending.value = null
         show()
-        rule.onNodeWithText("Acme invoice 0").performTouchInput { longClick() }
+        rule.selectViaSheet(rule.onNodeWithText("Acme invoice 0"))
         rule.waitForIdle()
         val selectedTitle = app.resources.getQuantityString(R.plurals.lib_title_selected_count, 1, 1)
         rule.onNodeWithText(selectedTitle).assertExists()

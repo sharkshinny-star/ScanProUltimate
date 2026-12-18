@@ -76,6 +76,10 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import com.example.scanpro.core.ui.launchOrExplain
+import com.example.scanpro.core.util.fileSafeName
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -195,6 +199,11 @@ fun LibraryRoute(
             onSeeAllResults = { FilesSegmentRequest.madeWithTools(); onTab(ScanProDestinations.FILES) }
         )
     }
+    var saveTarget by rememberSaveable { mutableStateOf<String?>(null) }
+    val savePdfLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
+        val id = saveTarget
+        if (uri != null && id != null) viewModel.savePdfTo(id, uri)
+    }
     val homeRecentPdfs by viewModel.recentPdfs.collectAsStateWithLifecycle()
     val homeToolResults by viewModel.toolResults.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -294,6 +303,9 @@ fun LibraryRoute(
         onBack = onBack,
         onBulkDelete = viewModel::moveManyToTrash,
         onShareSelected = { ids -> viewModel.withFreshPdfs(ids) { docs -> sharePdfs(context, docs) } },
+        onDuplicateDocument = viewModel::duplicateDocument,
+        onSaveDocumentToDevice = { id, title -> saveTarget = id; savePdfLauncher.launchOrExplain(context, "${fileSafeName(title)}.pdf") },
+        trashRetentionDays = viewModel.trashRetentionDays.collectAsStateWithLifecycle().value,
         onShareCombined = { ids ->
             viewModel.combinePdfs(ids) { file -> shareFile(context, file.absolutePath, "application/pdf", file.name) }
         },
@@ -395,6 +407,10 @@ internal fun LibraryScreen(
     /** The ids among those given that are still in the library; the default keeps every one (previews). */
     existingIds: suspend (Set<String>) -> Set<String> = { it },
     onShareSelected: (Set<String>) -> Unit,
+    /** The card sheet's Duplicate and Save to device; null hides the row. */
+    onDuplicateDocument: ((String) -> Unit)? = null,
+    onSaveDocumentToDevice: ((id: String, title: String) -> Unit)? = null,
+    trashRetentionDays: Int = 30,
     /** Shares the selection as one combined PDF, in selection order. */
     onShareCombined: (List<String>) -> Unit = {},
     onRenameFolder: (String, String) -> Unit,
@@ -452,13 +468,6 @@ internal fun LibraryScreen(
     var movingDocument by rememberSaveable { mutableStateOf<String?>(null) }
     // The document whose card ⋮ asked to rename it (id to current title); null when the dialog is closed.
     var renamingDocument by rememberSaveable { mutableStateOf<Pair<String, String>?>(null) }
-    fun cardMenu(doc: DocumentSummary) = DocumentCardMenu(
-        onRename = { renamingDocument = doc.id to doc.title },
-        onShare = { onShareSelected(setOf(doc.id)) },
-        onMoveToFolder = { movingDocument = doc.id },
-        onToggleFavourite = { onSetFavorite(setOf(doc.id), !doc.isFavorite) },
-        onMoveToRecycleBin = { onBulkDelete(setOf(doc.id)) }
-    )
     var deleteFolderOpen by rememberSaveable { mutableStateOf(false) }
     var renameMergeTarget by rememberSaveable { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
@@ -548,6 +557,19 @@ internal fun LibraryScreen(
         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
         if (id in selected) selected.remove(id) else selected.add(id)
     }
+
+    fun cardMenu(doc: DocumentSummary) = DocumentCardMenu(
+        onRename = { renamingDocument = doc.id to doc.title },
+        onShare = { onShareSelected(setOf(doc.id)) },
+        onMoveToFolder = { movingDocument = doc.id },
+        onToggleFavourite = { onSetFavorite(setOf(doc.id), !doc.isFavorite) },
+        onMoveToRecycleBin = { onBulkDelete(setOf(doc.id)) },
+        onOpen = { onOpenDocument(doc.id) },
+        onSelect = { toggleSelection(doc.id) },
+        onDuplicate = onDuplicateDocument?.let { f -> { f(doc.id) } },
+        onSaveToDevice = onSaveDocumentToDevice?.let { f -> { f(doc.id, doc.title) } },
+        retentionDays = trashRetentionDays
+    )
 
     // Standard selection mode: system back leaves selection before leaving the screen.
     BackHandler(enabled = selected.isNotEmpty()) { selected.clear() }

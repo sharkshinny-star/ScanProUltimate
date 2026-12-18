@@ -234,7 +234,7 @@ class FilesSearchReviewLayoutTest {
         show(ScanProDestinations.FILES, grid = false)
         // The first name takes two lines beside its star and ⋮; without ⋮ it used to fit on one, and the list moved up.
         val before = top(titles[1])
-        rule.onNodeWithText(titles[2]).performTouchInput { longClick() }
+        rule.selectViaSheet(rule.onNodeWithText(titles[2]))
         rule.waitForIdle()
         rule.onNodeWithText("1 selected").assertExists()
         assertEquals("the second row stays where it was", before, top(titles[1]), 1f)
@@ -341,7 +341,7 @@ class FilesSearchReviewLayoutTest {
     @Test
     fun selectionModeTapTargetsAre48dp() {
         show(ScanProDestinations.FILES, grid = true)
-        rule.onNodeWithText(titles[0]).performTouchInput { longClick() }
+        rule.selectViaSheet(rule.onNodeWithText(titles[0]))
         rule.waitForIdle()
         rule.onNodeWithText("1 selected").assertExists()
         assertTrue("under 48 dp: ${smallTargets()}", smallTargets().isEmpty())

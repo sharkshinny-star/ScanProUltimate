@@ -280,4 +280,20 @@
     <string name="name_pattern_unknown">ట్యాగ్ కాదు, టైప్ చేసినట్లే ఉంచింది: %1$s</string>
     <string name="phone_file_gone">ఈ ఫైల్ ఇప్పుడు లేదు. దాన్ని తరలించి ఉండవచ్చు లేదా తొలగించి ఉండవచ్చు.</string>
     <string name="files_pane_empty">ఇక్కడ చూడటానికి ఒక డాక్యుమెంట్‌ను ఎంచుకోండి.</string>
+    <string name="lib_sheet_group_organise">ఏర్పాటు</string>
+    <string name="lib_sheet_group_export">ఎగుమతి</string>
+    <string name="lib_sheet_group_details">వివరాలు</string>
+    <string name="lib_sheet_select">ఎంచుకోండి</string>
+    <string name="lib_sheet_duplicate">నకలు చేయండి</string>
+    <string name="lib_sheet_duplicating">నకలు చేస్తోంది…</string>
+    <string name="lib_sheet_duplicated">నకలు సిద్ధమైంది</string>
+    <string name="lib_sheet_detail_pages_size">పేజీలు మరియు పరిమాణం</string>
+    <string name="lib_sheet_detail_created">సృష్టించిన తేదీ</string>
+    <string name="lib_sheet_detail_modified">మార్చిన తేదీ</string>
+    <string name="lib_sheet_detail_folder">ఫోల్డర్</string>
+    <string name="lib_sheet_no_folder">ఫోల్డర్‌లో లేదు</string>
+    <plurals name="lib_sheet_delete_note">
+        <item quantity="one">%d రోజు రీసైకిల్ బిన్‌లో ఉంటుంది</item>
+        <item quantity="other">%d రోజులు రీసైకిల్ బిన్‌లో ఉంటుంది</item>
+    </plurals>
 </resources>

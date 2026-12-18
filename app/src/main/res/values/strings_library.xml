@@ -329,4 +329,20 @@
     <string name="settings_stat_recycle_bin">In recycle bin</string>
     <string name="phone_file_gone">This file is no longer there. It may have been moved or deleted.</string>
     <string name="files_pane_empty">Choose a document to see it here.</string>
+    <string name="lib_sheet_group_organise">Organise</string>
+    <string name="lib_sheet_group_export">Export</string>
+    <string name="lib_sheet_group_details">Details</string>
+    <string name="lib_sheet_select">Select</string>
+    <string name="lib_sheet_duplicate">Duplicate</string>
+    <string name="lib_sheet_duplicating">Duplicating…</string>
+    <string name="lib_sheet_duplicated">Copy made</string>
+    <string name="lib_sheet_detail_pages_size">Pages and size</string>
+    <string name="lib_sheet_detail_created">Created</string>
+    <string name="lib_sheet_detail_modified">Modified</string>
+    <string name="lib_sheet_detail_folder">Folder</string>
+    <string name="lib_sheet_no_folder">Not in a folder</string>
+    <plurals name="lib_sheet_delete_note">
+        <item quantity="one">Moves to the Recycle bin for %d day</item>
+        <item quantity="other">Moves to the Recycle bin for %d days</item>
+    </plurals>
 </resources>

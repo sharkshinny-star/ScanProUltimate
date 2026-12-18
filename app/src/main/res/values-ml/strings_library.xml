@@ -280,4 +280,20 @@
     <string name="name_pattern_unknown">ടാഗ് അല്ല, ടൈപ്പ് ചെയ്തതുപോലെ സൂക്ഷിച്ചു: %1$s</string>
     <string name="phone_file_gone">ഈ ഫയൽ ഇപ്പോൾ ഇവിടെ ഇല്ല. അത് മാറ്റുകയോ ഇല്ലാതാക്കുകയോ ചെയ്തിരിക്കാം.</string>
     <string name="files_pane_empty">ഇവിടെ കാണാൻ ഒരു ഡോക്യുമെന്റ് തിരഞ്ഞെടുക്കുക.</string>
+    <string name="lib_sheet_group_organise">ക്രമീകരിക്കുക</string>
+    <string name="lib_sheet_group_export">എക്സ്പോർട്ട്</string>
+    <string name="lib_sheet_group_details">വിശദാംശങ്ങൾ</string>
+    <string name="lib_sheet_select">തിരഞ്ഞെടുക്കുക</string>
+    <string name="lib_sheet_duplicate">പകർപ്പെടുക്കുക</string>
+    <string name="lib_sheet_duplicating">പകർപ്പെടുക്കുന്നു…</string>
+    <string name="lib_sheet_duplicated">പകർപ്പ് തയ്യാറായി</string>
+    <string name="lib_sheet_detail_pages_size">പേജുകളും വലുപ്പവും</string>
+    <string name="lib_sheet_detail_created">സൃഷ്ടിച്ചത്</string>
+    <string name="lib_sheet_detail_modified">മാറ്റിയത്</string>
+    <string name="lib_sheet_detail_folder">ഫോൾഡർ</string>
+    <string name="lib_sheet_no_folder">ഫോൾഡറിൽ ഇല്ല</string>
+    <plurals name="lib_sheet_delete_note">
+        <item quantity="one">%d ദിവസം റീസൈക്കിൾ ബിന്നിൽ ഉണ്ടാകും</item>
+        <item quantity="other">%d ദിവസം റീസൈക്കിൾ ബിന്നിൽ ഉണ്ടാകും</item>
+    </plurals>
 </resources>

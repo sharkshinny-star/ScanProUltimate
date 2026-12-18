@@ -280,4 +280,20 @@
     <string name="name_pattern_unknown">यह टैग नहीं है, जैसा लिखा वैसा रखा गया: %1$s</string>
     <string name="phone_file_gone">यह फ़ाइल अब यहाँ नहीं है। हो सकता है इसे हटाया या मिटाया गया हो।</string>
     <string name="files_pane_empty">यहाँ देखने के लिए कोई डॉक्यूमेंट चुनें।</string>
+    <string name="lib_sheet_group_organise">व्यवस्थित करें</string>
+    <string name="lib_sheet_group_export">निर्यात</string>
+    <string name="lib_sheet_group_details">विवरण</string>
+    <string name="lib_sheet_select">चुनें</string>
+    <string name="lib_sheet_duplicate">प्रतिलिपि बनाएँ</string>
+    <string name="lib_sheet_duplicating">प्रतिलिपि बन रही है…</string>
+    <string name="lib_sheet_duplicated">प्रतिलिपि बन गई</string>
+    <string name="lib_sheet_detail_pages_size">पेज और आकार</string>
+    <string name="lib_sheet_detail_created">बनाया गया</string>
+    <string name="lib_sheet_detail_modified">बदला गया</string>
+    <string name="lib_sheet_detail_folder">फ़ोल्डर</string>
+    <string name="lib_sheet_no_folder">किसी फ़ोल्डर में नहीं</string>
+    <plurals name="lib_sheet_delete_note">
+        <item quantity="one">%d दिन के लिए रीसायकल बिन में जाएगा</item>
+        <item quantity="other">%d दिनों के लिए रीसायकल बिन में जाएगा</item>
+    </plurals>
 </resources>

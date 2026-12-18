@@ -176,7 +176,7 @@ class OneSearchLayoutTest {
     @Test
     fun aLongPressOnAScanHitSelectsItAsInFilesAndATapThenTogglesIt() {
         show { Screen(full()) }
-        rule.onNodeWithText("Invoice scan 2").performTouchInput { longClick() }
+        rule.selectViaSheet(rule.onNodeWithText("Invoice scan 2"))
         rule.waitForIdle()
         rule.onNodeWithText("1 selected").assertExists()
         rule.onNodeWithText("Invoice scan 3").performClick()

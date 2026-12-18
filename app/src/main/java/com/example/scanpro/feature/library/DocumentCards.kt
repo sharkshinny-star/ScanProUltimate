@@ -244,6 +244,8 @@ internal fun DocumentListCard(
     reserveMenuSpace: Boolean = false
 ) {
     val updatedText = rememberUpdatedText(document.updatedAt)
+    var sheetOpen by remember { mutableStateOf(false) }
+    if (sheetOpen && menu != null) DocumentActionsSheet(document, menu, onDismiss = { sheetOpen = false })
     val (container, border) = cardColors(selected)
     val cardScale = selectedCardScale(selected)
     val shape = MaterialTheme.shapes.medium
@@ -260,7 +262,7 @@ internal fun DocumentListCard(
                 onClickLabel = stringResource(R.string.lib_card_open),
                 onLongClickLabel = stringResource(if (selected) R.string.lib_card_deselect else R.string.lib_card_select),
                 onClick = onClick,
-                onLongClick = onLongClick
+                onLongClick = if (menu != null) ({ sheetOpen = true }) else onLongClick
             )
             // One traversal group per card: its name, then its ⋮ menu, before the next card (R277).
             .semantics { this.selected = selected; isTraversalGroup = true }
@@ -320,7 +322,7 @@ internal fun DocumentListCard(
             Spacer(Modifier.width(8.dp))
             Icon(Icons.Rounded.Star, contentDescription = stringResource(R.string.lib_cd_favorite), tint = favouriteStarColour(), modifier = Modifier.size(18.dp))
         }
-        if (menu != null) DocumentCardMenuButton(document, menu)
+        if (menu != null) DocumentCardMenuButton({ sheetOpen = true })
         else if (reserveMenuSpace) Spacer(Modifier.size(48.dp))
     }
 }
@@ -354,31 +356,27 @@ internal class DocumentCardMenu(
     val onShare: () -> Unit,
     val onMoveToFolder: () -> Unit,
     val onToggleFavourite: () -> Unit,
-    val onMoveToRecycleBin: () -> Unit
+    val onMoveToRecycleBin: () -> Unit,
+    /** Opens the document (the sheet's first row). */
+    val onOpen: () -> Unit = {},
+    /** Starts multi-select with this document (long-press now opens the sheet instead); null hides the row. */
+    val onSelect: (() -> Unit)? = null,
+    /** Null hides the row. */
+    val onDuplicate: (() -> Unit)? = null,
+    /** Null hides the row. */
+    val onSaveToDevice: (() -> Unit)? = null,
+    /** Days the Recycle bin keeps a document, from Settings. */
+    val retentionDays: Int = 30
 )
 
 @Composable
-private fun DocumentCardMenuButton(document: DocumentSummary, menu: DocumentCardMenu, modifier: Modifier = Modifier) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        IconButton(onClick = { open = true }, modifier = modifier) {
-            Icon(
-                Icons.Default.MoreVert,
-                contentDescription = stringResource(R.string.lib_cd_more_options),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            // Rename first: it was only inside the document's own menu, while other scanners offer it on the card.
-            DropdownMenuItem(text = { Text(stringResource(R.string.common_rename)) }, onClick = { open = false; menu.onRename() })
-            DropdownMenuItem(text = { Text(stringResource(R.string.doc_share_pdf)) }, onClick = { open = false; menu.onShare() })
-            DropdownMenuItem(text = { Text(stringResource(R.string.lib_menu_move_to_folder)) }, onClick = { open = false; menu.onMoveToFolder() })
-            DropdownMenuItem(
-                text = { Text(stringResource(if (document.isFavorite) R.string.lib_menu_remove_from_favorites else R.string.lib_menu_add_to_favorites)) },
-                onClick = { open = false; menu.onToggleFavourite() }
-            )
-            DropdownMenuItem(text = { Text(stringResource(R.string.doc_move_to_recycle_bin)) }, onClick = { open = false; menu.onMoveToRecycleBin() })
-        }
+private fun DocumentCardMenuButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    IconButton(onClick = onClick, modifier = modifier) {
+        Icon(
+            Icons.Default.MoreVert,
+            contentDescription = stringResource(R.string.lib_cd_more_options),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 
@@ -397,6 +395,8 @@ internal fun DocumentGridCard(
      */
     singleColumn: Boolean = false
 ) {
+    var sheetOpen by remember { mutableStateOf(false) }
+    if (sheetOpen && menu != null) DocumentActionsSheet(document, menu, onDismiss = { sheetOpen = false })
     val (container, border) = cardColors(selected)
     val cardScale = selectedCardScale(selected)
     val shape = MaterialTheme.shapes.medium
@@ -418,7 +418,7 @@ internal fun DocumentGridCard(
                 onClickLabel = stringResource(R.string.lib_card_open),
                 onLongClickLabel = stringResource(if (selected) R.string.lib_card_deselect else R.string.lib_card_select),
                 onClick = onClick,
-                onLongClick = onLongClick
+                onLongClick = if (menu != null) ({ sheetOpen = true }) else onLongClick
             )
             // One traversal group per card: its name, then its ⋮ menu, before the next card (R277).
             .semantics { this.selected = selected; isTraversalGroup = true }
@@ -471,7 +471,7 @@ internal fun DocumentGridCard(
                 modifier = Modifier.weight(1f).padding(vertical = 4.dp)
             )
             // 48 dp: the smallest touch target Android recommends (it was 32 dp).
-            if (menu != null) DocumentCardMenuButton(document, menu, Modifier.size(48.dp))
+            if (menu != null) DocumentCardMenuButton({ sheetOpen = true }, Modifier.size(48.dp))
         }
     }
 }

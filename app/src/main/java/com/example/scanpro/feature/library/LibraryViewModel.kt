@@ -24,6 +24,10 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
+import com.example.scanpro.core.text.userError
+import com.example.scanpro.core.ui.copyFileToUri
+import com.example.scanpro.data.DEFAULT_TRASH_RETENTION_DAYS
+import com.example.scanpro.feature.document.savePdfCopy
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
@@ -430,6 +434,30 @@ class LibraryViewModel @Inject constructor(
 
     /** The ids among [ids] still in the library, so a selection can drop documents deleted elsewhere. */
     suspend fun existingIds(ids: Set<String>): Set<String> = repository.existingIds(ids)
+
+    /** Days the Recycle bin keeps a document; the card sheet says so under Delete. */
+    val trashRetentionDays: StateFlow<Int> = settings.trashRetentionDays.stateIn(viewModelScope, SharingStarted.Eagerly, DEFAULT_TRASH_RETENTION_DAYS)
+
+    /** Makes a copy of one document ("name copy"): the card sheet's Duplicate. */
+    fun duplicateDocument(id: String) {
+        operations.enqueue(context.getString(R.string.lib_sheet_duplicating), context.getString(R.string.lib_sheet_duplicated)) {
+            repository.duplicateDocument(id)
+        }
+    }
+
+    /** Rebuilds the PDF if it is stale and copies it to [destination], chosen with the system picker (Save to device). */
+    fun savePdfTo(id: String, destination: android.net.Uri) {
+        operations.enqueue(context.getString(R.string.msg_preparing_pdf), null) {
+            val saved = savePdfCopy(
+                ensurePdf = { repository.ensurePdf(id).pdfPath },
+                copy = { path -> withContext(Dispatchers.IO) { copyFileToUri(context, path, destination) } },
+                deleteDestination = {
+                    withContext(Dispatchers.IO) { runCatching { android.provider.DocumentsContract.deleteDocument(context.contentResolver, destination) } }
+                }
+            )
+            if (!saved) userError(R.string.doc_could_not_save_pdf)
+        }
+    }
 
     /** False when nothing was selected, so the caller keeps its selection. */
     fun moveManyToTrash(ids: Set<String>): Boolean {
