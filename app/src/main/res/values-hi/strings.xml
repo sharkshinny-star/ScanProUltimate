@@ -16,4 +16,5 @@
     <string name="crash_prompt_share">रिपोर्ट शेयर करें</string>
     <string name="crash_prompt_dismiss">अभी नहीं</string>
     <string name="crash_share_subject">ScanAnyTime क्रैश रिपोर्ट</string>
+    <string name="scan_countdown_announce">%1$d में कैप्चर होगा</string>
 </resources>

@@ -16,4 +16,5 @@
     <string name="crash_prompt_share">அறிக்கையைப் பகிர்</string>
     <string name="crash_prompt_dismiss">இப்போது வேண்டாம்</string>
     <string name="crash_share_subject">ScanAnyTime கிராஷ் அறிக்கை</string>
+    <string name="scan_countdown_announce">%1$d இல் எடுக்கப்படும்</string>
 </resources>

@@ -20,7 +20,11 @@ import kotlin.math.hypot
  * Book mode keeps the signature across a gap: book spreads always differ, and a hand resting over the book for a moment
  * must not lead to the same spread twice.
  */
-internal class AutoCaptureGate(private val pageTurn: PageTurnDetector = PageTurnDetector()) {
+internal class AutoCaptureGate(
+    private val pageTurn: PageTurnDetector = PageTurnDetector(),
+    /** The 3-2-1 before a shot; null (the default, and in most tests) takes the shot on the first candidate. */
+    private val countdown: AutoCountdown? = null,
+) {
     private var armed = true
     private var lostFrames = 0
     private var capturedQuad: CropQuad? = null
@@ -31,7 +35,12 @@ internal class AutoCaptureGate(private val pageTurn: PageTurnDetector = PageTurn
     private var adoptNextFrame = false
 
     /** What one frame decided. [duplicate]: a candidate that shows the page just captured (the guidance says so). */
-    data class Decision(val candidate: Boolean, val duplicate: Boolean, val capture: Boolean)
+    data class Decision(
+        val candidate: Boolean,
+        val duplicate: Boolean,
+        val capture: Boolean,
+        val countdown: AutoCountdown.State = AutoCountdown.IDLE,
+    )
 
     /**
      * The user took the page with the shutter (F602). The gate used to hear only of its own captures, so after a manual
@@ -40,6 +49,7 @@ internal class AutoCaptureGate(private val pageTurn: PageTurnDetector = PageTurn
      * frame that shows one.
      */
     fun noteManualCapture(now: Long) {
+        countdown?.reset()
         armed = false
         capturedQuad = null
         capturedSignature = null
@@ -51,6 +61,7 @@ internal class AutoCaptureGate(private val pageTurn: PageTurnDetector = PageTurn
 
     /** A shot failed or was retaken: the same page may trigger again, and no turn is being watched. */
     fun rearm() {
+        countdown?.reset()
         adoptNextFrame = false
         armed = true
         capturedQuad = null
@@ -124,8 +135,12 @@ internal class AutoCaptureGate(private val pageTurn: PageTurnDetector = PageTurn
             val last = capturedSignature
             duplicate = current != null && last != null && PageSignature.isSamePage(current, last)
         }
-        val capture = candidate && !duplicate && sharpEnough()
+        // With a countdown, a ready frame (a candidate that is not a duplicate) counts; any other frame cancels it. The
+        // shot is taken when the count is complete and the frame is sharp (a blurred one waits at "1", as before).
+        val count = countdown?.update(now, candidate && !duplicate)
+        val capture = candidate && !duplicate && (count == null || count.complete) && sharpEnough()
         if (capture) {
+            countdown?.reset()
             armed = false
             capturedQuad = quad
             capturedSignature = if (quad != null) sig() else null
@@ -133,7 +148,7 @@ internal class AutoCaptureGate(private val pageTurn: PageTurnDetector = PageTurn
             pageTurn.onCaptured(now)
             lastCaptureAt = now
         }
-        return Decision(candidate, duplicate, capture)
+        return Decision(candidate, duplicate, capture, if (capture) AutoCountdown.IDLE else count ?: AutoCountdown.IDLE)
     }
 
     private fun sinceLastCapture(now: Long) = if (lastCaptureAt == Long.MIN_VALUE) Long.MAX_VALUE else now - lastCaptureAt

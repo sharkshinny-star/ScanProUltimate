@@ -38,4 +38,5 @@
     <string name="settings_whats_new_subtitle">Explore the latest features and improvements</string>
     <!-- Under the wordmark in the launch animation (ui/LaunchIntro.kt) -->
     <string name="launch_tagline">Scan anything. Anytime.</string>
+    <string name="scan_countdown_announce">Capturing in %1$d</string>
 </resources>

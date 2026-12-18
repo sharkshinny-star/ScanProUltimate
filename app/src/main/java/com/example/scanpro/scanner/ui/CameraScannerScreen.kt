@@ -37,6 +37,7 @@ import com.example.scanpro.scanner.PageInspector
 import com.example.scanpro.scanner.PageIssue
 import com.example.scanpro.scanner.PageQuality
 import com.example.scanpro.scanner.PreShutterFocus
+import com.example.scanpro.scanner.AutoCountdown
 import com.example.scanpro.scanner.RegionalShutterSound
 import com.example.scanpro.scanner.ScanSessionClaims
 import com.example.scanpro.scanner.isSessionId
@@ -104,6 +105,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -489,6 +491,8 @@ fun CameraScannerScreen(
     var stable by remember { mutableStateOf(false) }
     // How close the page is to being steady enough to capture; fills the ring round the shutter.
     var steadiness by remember { mutableFloatStateOf(0f) }
+    // The 3-2-1 before an automatic shot: 3, 2, 1, or 0 when none is running (see AutoCountdown).
+    var countdownNumber by remember { mutableIntStateOf(0) }
     // The outline as drawn: it follows the detector with a little lag so it glides instead of jittering.
     var shownQuad by remember { mutableStateOf<CropQuad?>(null) }
     // Holds the outline over a missed frame, ignores a single stray one and damps trembling (2026-11-19).
@@ -983,6 +987,11 @@ fun CameraScannerScreen(
                 }
             },
             onAutoCapture = { autoCaptureSignal++ },
+            onCountdown = { number ->
+                countdownNumber = number
+                // A light tick on each number; follows the system touch-feedback setting like the other haptics. No sound.
+                if (number > 0) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            },
             onUnavailable = { cameraError = resources.getString(cameraErrorText(R.string.scan_error_detector_unavailable, offerCompat)) }
         )
     }
@@ -1587,6 +1596,8 @@ fun CameraScannerScreen(
             status = null
         }
     }
+
+    LaunchedEffect(autoCaptureActive) { if (!autoCaptureActive) countdownNumber = 0 }
 
     LaunchedEffect(autoCaptureSignal) {
         if (autoCaptureSignal > 0 && autoCapture && !scanState.capturing && !scanState.reviewing && (retaking || pages.size < pageLimit)) {
@@ -2868,6 +2879,14 @@ fun CameraScannerScreen(
                         }
                     }
                 } else {
+                val countdownMotion = rememberMotionEnabled()
+                val countdownFill = remember { Animatable(0f) }
+                LaunchedEffect(countdownNumber > 0, countdownMotion) {
+                    if (countdownNumber > 0 && countdownMotion) {
+                        countdownFill.snapTo(0f)
+                        countdownFill.animateTo(1f, tween(AutoCountdown.STEPS * AutoCountdown.STEP_MS.toInt(), easing = LinearEasing))
+                    } else countdownFill.snapTo(0f)
+                }
                 val shutterScale by androidx.compose.animation.core.animateFloatAsState(if (scanState.capturing) 0.86f else 1f, spring(stiffness = 900f), label = "shutter")
                 Box(
                     Modifier
@@ -2877,7 +2896,20 @@ fun CameraScannerScreen(
                             val strokeWidth = 4.dp.toPx()
                             val inset = strokeWidth / 2
                             drawCircle(Color.White.copy(alpha = 0.35f), radius = size.minDimension / 2 - inset, style = Stroke(strokeWidth))
-                            if (ringProgress.value > 0f) {
+                            val counting = countdownNumber
+                            if (counting > 0) {
+                                // The countdown's own fill replaces the steadiness ring: full over 3, 2, 1.
+                                val filled = if (countdownMotion) countdownFill.value else (AutoCountdown.STEPS + 1 - counting) / AutoCountdown.STEPS.toFloat()
+                                drawArc(
+                                    color = scanLine,
+                                    startAngle = -90f,
+                                    sweepAngle = 360f * filled.coerceIn(0f, 1f),
+                                    useCenter = false,
+                                    topLeft = Offset(inset, inset),
+                                    size = Size(size.width - strokeWidth, size.height - strokeWidth),
+                                    style = Stroke(strokeWidth, cap = StrokeCap.Round)
+                                )
+                            } else if (ringProgress.value > 0f) {
                                 drawArc(
                                     color = scanLine,
                                     startAngle = -90f,
@@ -2911,6 +2943,7 @@ fun CameraScannerScreen(
                         // The shutter has no visible label, so screen readers need one.
                         modifier = Modifier.fillMaxSize().semantics { contentDescription = takePhotoDescription }
                     ) {}
+                    ShutterCountdownNumber(countdownNumber, countdownMotion)
                 }
                 }
 

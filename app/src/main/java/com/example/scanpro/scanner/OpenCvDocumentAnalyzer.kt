@@ -17,6 +17,8 @@ class OpenCvDocumentAnalyzer(
     /** Each analysed frame: the detection, whether the page is steady, and how far along the steadiness count is (0..1). */
     private val onDetection: (DocumentDetection, Boolean, Float) -> Unit,
     private val onAutoCapture: () -> Unit,
+    /** The number of the 3-2-1 before an automatic shot (3, 2, 1; 0 when none), called only when it changes. */
+    private val onCountdown: (Int) -> Unit = {},
     /** Called once if the native detector cannot be loaded on this device; frames are then dropped. */
     private val onUnavailable: () -> Unit = {},
 ) : ImageAnalysis.Analyzer {
@@ -29,7 +31,8 @@ class OpenCvDocumentAnalyzer(
     // When to auto-capture: re-armed only when the page has really gone, a clearly different page is in view, or the
     // page's content changed and settled (a page turned or swapped in place, R151, B7); a page held in view is never
     // taken twice (R32). See AutoCaptureGate.
-    private val gate = AutoCaptureGate()
+    private val gate = AutoCaptureGate(countdown = AutoCountdown())
+    private var shownCountdown = 0
     // The sharpness of the recent steady frames, so the shutter can wait for a sharp one.
     private val recentBlur = ArrayDeque<Double>()
 
@@ -215,6 +218,11 @@ class OpenCvDocumentAnalyzer(
                 if (decision.duplicate) result = result.copy(guidance = Guidance.SAME_PAGE)
                 main.post { if (!closed) onDetection(result, stable, progress) }
 
+                if (decision.countdown.number != shownCountdown) {
+                    shownCountdown = decision.countdown.number
+                    val number = shownCountdown
+                    main.post { if (!closed) onCountdown(number) }
+                }
                 if (decision.capture) {
                     steadiness.reset()
                     recentBlur.clear()

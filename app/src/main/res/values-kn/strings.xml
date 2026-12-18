@@ -16,4 +16,5 @@
     <string name="crash_prompt_share">ವರದಿ ಹಂಚಿಕೊಳ್ಳಿ</string>
     <string name="crash_prompt_dismiss">ಈಗ ಬೇಡ</string>
     <string name="crash_share_subject">ScanAnyTime ಕ್ರ್ಯಾಶ್ ವರದಿ</string>
+    <string name="scan_countdown_announce">%1$d ರಲ್ಲಿ ಸೆರೆಹಿಡಿಯಲಾಗುತ್ತದೆ</string>
 </resources>
