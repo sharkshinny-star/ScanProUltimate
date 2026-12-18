@@ -4,6 +4,7 @@
     <string name="sign_unprotected_note">ഈ PDF സംരക്ഷിതമാണ്. ഒപ്പിട്ട പകർപ്പ് സംരക്ഷണമില്ലാതെ സേവ് ചെയ്യും.</string>
     <string name="sign_hint">ഒപ്പോ വാചകമോ ചേർക്കൂ, എന്നിട്ട് അത് ശരിയായ സ്ഥലത്തേക്ക് വലിച്ചിടൂ.</string>
     <string name="sign_page_of" tools:ignore="PluralsCandidate">പേജ് %1$d / %2$d</string>
+    <string name="sign_page_of_signed" tools:ignore="PluralsCandidate">പേജ് %1$d / %2$d · ഒപ്പിട്ടു</string>
     <string name="sign_previous_page">മുമ്പത്തെ പേജ്</string>
     <string name="sign_next_page">അടുത്ത പേജ്</string>
     <string name="sign_add_signature">ഒപ്പ്</string>

@@ -4,6 +4,7 @@
     <string name="sign_unprotected_note">यह PDF सुरक्षित है। हस्ताक्षर की गई प्रति बिना सुरक्षा के सहेजी जाती है।</string>
     <string name="sign_hint">हस्ताक्षर या टेक्स्ट जोड़ें, फिर उसे सही जगह खींचकर रखें।</string>
     <string name="sign_page_of" tools:ignore="PluralsCandidate">पृष्ठ %1$d / %2$d</string>
+    <string name="sign_page_of_signed" tools:ignore="PluralsCandidate">पृष्ठ %1$d / %2$d · हस्ताक्षरित</string>
     <string name="sign_previous_page">पिछला पृष्ठ</string>
     <string name="sign_next_page">अगला पृष्ठ</string>
     <string name="sign_add_signature">हस्ताक्षर</string>

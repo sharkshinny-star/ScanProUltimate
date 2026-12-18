@@ -46,6 +46,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -183,8 +188,10 @@ fun SignPdfScreen(
                             IconButton(onClick = { viewModel.showPage(state.page - 1) }, enabled = state.page > 0) {
                                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.sign_previous_page))
                             }
+                            val signedHere = state.placements.any { it.pageIndex == state.page }
                             Text(
-                                stringResource(R.string.sign_page_of, state.page + 1, state.pageCount),
+                                if (signedHere) stringResource(R.string.sign_page_of_signed, state.page + 1, state.pageCount)
+                                else stringResource(R.string.sign_page_of, state.page + 1, state.pageCount),
                                 style = MaterialTheme.typography.labelLarge,
                                 modifier = Modifier.weight(1f),
                                 textAlign = TextAlign.Center
@@ -350,7 +357,11 @@ fun SignPdfScreen(
     }
 }
 
-/** The page being signed, with the stamps placed on it; dragging a stamp moves it. */
+/**
+ * The pages being signed as a horizontal pager: a swipe on the empty page changes the page, a drag on a stamp moves the
+ * stamp and does not. Only the visible page and its neighbours are drawn (a small cache); their pictures are recycled
+ * when a page leaves the composition.
+ */
 @Composable
 private fun SignPagePreview(
     viewModel: SignPdfViewModel,
@@ -358,25 +369,46 @@ private fun SignPagePreview(
     file: File,
     pageImage: suspend (File, Int, Int) -> Bitmap?,
 ) {
-    val page = state.page
-    val rendered by produceState<Bitmap?>(null, file, page) {
-        value = null
-        value = pageImage(file, page, PAGE_RENDER_WIDTH)
+    val pagerState = rememberPagerState(initialPage = state.page.coerceIn(0, (state.pageCount - 1).coerceAtLeast(0))) { state.pageCount }
+    var stampDragging by remember { mutableStateOf(false) }
+    // Arrows and restored state move the pager; a swipe moves the state. Each follows the other once it has settled.
+    LaunchedEffect(state.page) {
+        if (pagerState.currentPage != state.page && state.page in 0 until pagerState.pageCount) pagerState.animateScrollToPage(state.page)
     }
-    val image = rendered
-    if (image == null) {
-        FileLoadingAnimation()
-        return
+    LaunchedEffect(pagerState) {
+        snapshotFlow { pagerState.settledPage }.collect { settled -> if (settled != viewModel.state.value.page) viewModel.showPage(settled) }
     }
-    SignPageSurface(
-        image = image,
-        page = page,
-        placements = state.placements,
-        selected = state.selected,
-        onBackground = { _, _ -> viewModel.select(-1) },
-        onSelect = viewModel::select,
-        onMove = viewModel::move
-    )
+    val announce = stringResource(R.string.sign_page_of, state.page + 1, state.pageCount)
+    HorizontalPager(
+        state = pagerState,
+        beyondViewportPageCount = 1,
+        userScrollEnabled = !stampDragging,
+        key = { it },
+        modifier = Modifier.fillMaxSize().semantics { contentDescription = announce }
+    ) { page ->
+        val rendered by produceState<Bitmap?>(null, file, page) {
+            value = pageImage(file, page, PAGE_RENDER_WIDTH)
+        }
+        val image = rendered
+        DisposableEffect(image) { onDispose { image?.takeIf { !it.isRecycled }?.recycle() } }
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            if (image == null || image.isRecycled) {
+                FileLoadingAnimation()
+            } else {
+                SignPageSurface(
+                    image = image,
+                    page = page,
+                    placements = state.placements,
+                    selected = state.selected,
+                    onBackground = { _, _ -> viewModel.select(-1) },
+                    onSelect = viewModel::select,
+                    onMove = viewModel::move,
+                    onDragStart = { stampDragging = true },
+                    onDragEnd = { stampDragging = false }
+                )
+            }
+        }
+    }
 }
 
 /**

@@ -4,6 +4,7 @@
     <string name="sign_unprotected_note">இந்த PDF பாதுகாக்கப்பட்டது. கையொப்பமிட்ட நகல் பாதுகாப்பு இல்லாமல் சேமிக்கப்படும்.</string>
     <string name="sign_hint">கையொப்பம் அல்லது உரையைச் சேர்த்து, பின் சரியான இடத்திற்கு இழுக்கவும்.</string>
     <string name="sign_page_of" tools:ignore="PluralsCandidate">பக்கம் %1$d / %2$d</string>
+    <string name="sign_page_of_signed" tools:ignore="PluralsCandidate">பக்கம் %1$d / %2$d · கையொப்பமிடப்பட்டது</string>
     <string name="sign_previous_page">முந்தைய பக்கம்</string>
     <string name="sign_next_page">அடுத்த பக்கம்</string>
     <string name="sign_add_signature">கையொப்பம்</string>

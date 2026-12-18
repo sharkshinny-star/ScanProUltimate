@@ -4,6 +4,7 @@
     <string name="sign_unprotected_note">This PDF is protected. The signed copy is saved without protection.</string>
     <string name="sign_hint">Add a signature or text, then drag it into place.</string>
     <string name="sign_page_of" tools:ignore="PluralsCandidate">Page %1$d of %2$d</string>
+    <string name="sign_page_of_signed" tools:ignore="PluralsCandidate">Page %1$d of %2$d · signed</string>
     <string name="sign_previous_page">Previous page</string>
     <string name="sign_next_page">Next page</string>
     <string name="sign_add_signature">Signature</string>

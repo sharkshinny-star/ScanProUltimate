@@ -4,6 +4,7 @@
     <string name="sign_unprotected_note">ಈ PDF ರಕ್ಷಿತವಾಗಿದೆ. ಸಹಿ ಮಾಡಿದ ಪ್ರತಿಯನ್ನು ರಕ್ಷಣೆ ಇಲ್ಲದೆ ಉಳಿಸಲಾಗುತ್ತದೆ.</string>
     <string name="sign_hint">ಸಹಿ ಅಥವಾ ಪಠ್ಯ ಸೇರಿಸಿ, ನಂತರ ಅದನ್ನು ಸರಿಯಾದ ಜಾಗಕ್ಕೆ ಎಳೆಯಿರಿ.</string>
     <string name="sign_page_of" tools:ignore="PluralsCandidate">ಪುಟ %1$d / %2$d</string>
+    <string name="sign_page_of_signed" tools:ignore="PluralsCandidate">ಪುಟ %1$d / %2$d · ಸಹಿ ಮಾಡಲಾಗಿದೆ</string>
     <string name="sign_previous_page">ಹಿಂದಿನ ಪುಟ</string>
     <string name="sign_next_page">ಮುಂದಿನ ಪುಟ</string>
     <string name="sign_add_signature">ಸಹಿ</string>
