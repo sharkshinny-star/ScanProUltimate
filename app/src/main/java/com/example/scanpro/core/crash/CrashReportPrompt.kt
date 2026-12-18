@@ -47,9 +47,13 @@ fun CrashReportPrompt() {
             val chooserTitle = stringResource(R.string.crash_prompt_share)
             TextButton(onClick = {
                 val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", current)
+                // Addressed to support with the version and phone in the subject, so the user only taps Send (owner,
+                // 2026-12-18); it still goes through the chooser, and nothing is sent unless they send it.
+                val version = runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty()
                 val send = Intent(Intent.ACTION_SEND)
                     .setType("text/plain")
-                    .putExtra(Intent.EXTRA_SUBJECT, subject)
+                    .putExtra(Intent.EXTRA_EMAIL, arrayOf(com.example.scanpro.core.ui.SupportLinks.EMAIL))
+                    .putExtra(Intent.EXTRA_SUBJECT, "$subject ($version, ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL})")
                     .putExtra(Intent.EXTRA_STREAM, uri)
                     .putExtra(Intent.EXTRA_TEXT, runCatching { current.readText().take(4000) }.getOrDefault(""))
                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
