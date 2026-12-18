@@ -15,6 +15,13 @@ import java.util.Locale
 import java.util.TimeZone
 import android.util.Log
 import com.example.scanpro.core.util.DeviceMemory
+import android.graphics.ImageFormat
+import android.hardware.camera2.CameraCharacteristics
+import android.hardware.camera2.CameraManager
+import com.example.scanpro.data.prefs.ScannerPrefs
+import com.example.scanpro.scanner.CameraSetup
+import com.google.android.gms.common.ConnectionResult
+import com.google.android.gms.common.GoogleApiAvailability
 
 /**
  * Diagnostic logger and system info collector for support issue reports.
@@ -158,6 +165,96 @@ object AppDiagnostics {
         appendLine("System Low RAM: ${memInfo.lowMemory} (Avail: ${memInfo.availMem / (1024 * 1024)}MB / Threshold: ${memInfo.threshold / (1024 * 1024)}MB)")
         appendLine("Internal Storage: ${freeSpaceMb}MB free of ${totalSpaceMb}MB")
         appendLine("App Cache: ~${cacheSizeMb}MB")
+        appendLine()
+
+        appendLine("[CAMERA & GOOGLE SERVICES]")
+        append(cameraSection(context))
+    }
+
+    /** What the report says about the back camera, as plain facts. Hardware, never a photo, a name or a place. */
+    internal data class CameraFacts(
+        /** [CameraCharacteristics.INFO_SUPPORTED_HARDWARE_LEVEL], or null when the phone has no readable back camera. */
+        val hardwareLevel: Int?,
+        /** [CameraCharacteristics.LENS_INFO_MINIMUM_FOCUS_DISTANCE] in dioptres (0 = fixed focus); null when not reported. */
+        val minFocusDioptres: Float?,
+        /** The largest JPEG the camera offers, in pixels, as "WxH"; null when unknown. */
+        val largestJpeg: String?,
+        /** [com.google.android.gms.common.ConnectionResult] code from Google Play services, or null when it could not be asked. */
+        val playServicesStatus: Int?,
+        /** Installed Google Play services version code, or null. */
+        val playServicesVersion: Long?,
+        /** The scanner's working [CameraSetup] in this process. */
+        val setup: CameraSetup,
+        /** The saved HD switch (null: never touched, so the default applies). */
+        val hdChoice: Boolean?,
+    )
+
+    internal fun hardwareLevelName(level: Int?): String = when (level) {
+        null -> "unknown"
+        CameraCharacteristics.INFO_SUPPORTED_HARDWARE_LEVEL_LEGACY -> "LEGACY"
+        CameraCharacteristics.INFO_SUPPORTED_HARDWARE_LEVEL_LIMITED -> "LIMITED"
+        CameraCharacteristics.INFO_SUPPORTED_HARDWARE_LEVEL_FULL -> "FULL"
+        CameraCharacteristics.INFO_SUPPORTED_HARDWARE_LEVEL_3 -> "LEVEL_3"
+        CameraCharacteristics.INFO_SUPPORTED_HARDWARE_LEVEL_EXTERNAL -> "EXTERNAL"
+        else -> "other ($level)"
+    }
+
+    internal fun focusDistanceText(dioptres: Float?): String = when {
+        dioptres == null -> "not reported"
+        dioptres <= 0f -> "fixed focus (0 dioptres)"
+        else -> "%.1f cm (%.2f dioptres)".format(Locale.ROOT, 100f / dioptres, dioptres)
+    }
+
+    internal fun playServicesText(status: Int?, version: Long?): String = when (status) {
+        null -> "unknown"
+        ConnectionResult.SUCCESS -> "available" + (version?.let { " (version code $it)" } ?: "")
+        ConnectionResult.SERVICE_MISSING -> "missing"
+        ConnectionResult.SERVICE_UPDATING -> "updating"
+        ConnectionResult.SERVICE_VERSION_UPDATE_REQUIRED -> "update required" + (version?.let { " (version code $it)" } ?: "")
+        ConnectionResult.SERVICE_DISABLED -> "disabled"
+        ConnectionResult.SERVICE_INVALID -> "invalid"
+        else -> "not available (code $status)"
+    }
+
+    /** The section's lines, from [facts]; pure so the wording is tested without a camera. */
+    internal fun cameraLines(facts: CameraFacts): String = buildString {
+        appendLine("Back camera hardware level: ${hardwareLevelName(facts.hardwareLevel)}")
+        appendLine("Back camera minimum focus distance: ${focusDistanceText(facts.minFocusDioptres)}")
+        appendLine("Back camera largest JPEG: ${facts.largestJpeg ?: "unknown"}")
+        appendLine(
+            "Scanner camera setup: ${facts.setup.name} (${if (facts.setup.allStreams) "preview, photo and live detection" else "preview and one more stream"}; " +
+                "high-resolution photos ${if (facts.setup.highResolution) "allowed" else "not allowed"})"
+        )
+        appendLine("HD capture switch: ${when (facts.hdChoice) { true -> "on (saved)"; false -> "off (saved)"; null -> "default (never changed)" }}")
+        appendLine("Google Play services: ${playServicesText(facts.playServicesStatus, facts.playServicesVersion)}")
+    }
+
+    private fun cameraSection(context: Context): String = cameraLines(readCameraFacts(context))
+
+    /** Reads the facts without opening the camera or needing its permission; each is unknown when the phone will not say. */
+    private fun readCameraFacts(context: Context): CameraFacts {
+        var level: Int? = null
+        var focus: Float? = null
+        var largest: String? = null
+        runCatching {
+            val manager = context.getSystemService(Context.CAMERA_SERVICE) as CameraManager
+            val back = manager.cameraIdList.map { it to manager.getCameraCharacteristics(it) }
+                .firstOrNull { (_, c) -> c.get(CameraCharacteristics.LENS_FACING) == CameraCharacteristics.LENS_FACING_BACK }
+                ?.second
+            if (back != null) {
+                level = back.get(CameraCharacteristics.INFO_SUPPORTED_HARDWARE_LEVEL)
+                focus = back.get(CameraCharacteristics.LENS_INFO_MINIMUM_FOCUS_DISTANCE)
+                largest = back.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP)?.getOutputSizes(ImageFormat.JPEG)
+                    ?.maxByOrNull { it.width.toLong() * it.height }?.let { "${it.width}x${it.height}" }
+            }
+        }
+        val status = runCatching { GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(context) }.getOrNull()
+        val version = runCatching {
+            @Suppress("DEPRECATION")
+            context.packageManager.getPackageInfo("com.google.android.gms", 0).let { if (Build.VERSION.SDK_INT >= 28) it.longVersionCode else it.versionCode.toLong() }
+        }.getOrNull()
+        val hd = runCatching { ScannerPrefs(context).let { if (it.contains("hd")) it.getBoolean("hd", true) else null } }.getOrNull()
+        return CameraFacts(level, focus, largest, status, version, CameraSetup.working, hd)
     }
 
     /**
