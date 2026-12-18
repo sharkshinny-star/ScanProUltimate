@@ -6,7 +6,11 @@ import com.example.scanpro.R
 import com.example.scanpro.core.concurrent.BackgroundWork
 import com.example.scanpro.core.text.AppStrings
 import com.example.scanpro.core.text.userRequire
+import com.tom_roush.pdfbox.cos.COSArray
+import com.tom_roush.pdfbox.cos.COSBase
+import com.tom_roush.pdfbox.cos.COSDictionary
 import com.tom_roush.pdfbox.cos.COSName
+import com.tom_roush.pdfbox.cos.COSObject
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.PDPage
 import com.tom_roush.pdfbox.pdmodel.PDPageContentStream
@@ -27,6 +31,8 @@ import com.tom_roush.pdfbox.text.PDFTextStripper
 import com.tom_roush.pdfbox.text.TextPosition
 import java.io.File
 import java.util.Calendar
+import java.util.Collections
+import java.util.IdentityHashMap
 import java.util.UUID
 import kotlin.math.hypot
 import kotlin.math.sqrt
@@ -599,8 +605,10 @@ object PdfAnnotateTools {
                 drop += item.source
             }
             if (drop.isEmpty()) continue
-            // A removed annotation's pop-up window goes with it (found by position: COSArrayList removes by index).
-            val popups = drop.mapNotNull { runCatching { (list[it] as? PDAnnotationMarkup)?.popup?.cosObject }.getOrNull() }
+            // A removed annotation's pop-up window goes with it (found by position: COSArrayList removes by index). A
+            // rewritten one keeps its pop-up: it is handed to the new annotation with the comment ([carryOver], M1).
+            val deleted = onPage.filter { it.value.removed }.map { it.value.source }.toSet()
+            val popups = drop.filter { it in deleted }.mapNotNull { runCatching { (list[it] as? PDAnnotationMarkup)?.popup?.cosObject }.getOrNull() }
             val withPopups = java.util.TreeSet<Int>(java.util.Collections.reverseOrder())
             withPopups += drop
             list.forEachIndexed { index, annotation -> if (popups.any { it === annotation.cosObject }) withPopups += index }
@@ -608,13 +616,14 @@ object PdfAnnotateTools {
             page.annotations = list
         }
         var added = 0
+        val rewritten = IdentityHashMap<COSDictionary, PDAnnotationMarkup>()
         for ((at, raw) in items.withIndex()) {
             if (raw.removed || at in leave || raw.page !in 0 until doc.numberOfPages) continue
             val page = doc.getPage(raw.page)
             val shape = Shape.of(page)
             val item = if (raw.kind == Kind.TEXTBOX) fitTextBox(raw, shape.displayWidth, shape.displayHeight) else raw
             val annotation = build(item, shape, author, now) ?: continue
-            originals[raw.page to raw.source]?.let { carryOver(it, annotation) }
+            originals[raw.page to raw.source]?.let { carryOver(it, annotation, item); rewritten[it.cosObject] = annotation }
             if (item.kind != Kind.TEXTBOX) runCatching { annotation.constructAppearances(doc) }
             if (annotation.appearance?.normalAppearance?.isStream != true) drawAppearance(doc, annotation, item, shape)
             val list = page.annotations
@@ -622,15 +631,125 @@ object PdfAnnotateTools {
             page.annotations = list
             added++
         }
+        val deleted = Collections.newSetFromMap(IdentityHashMap<COSDictionary, Boolean>())
+        for (original in originals.values) if (original.cosObject !in rewritten) deleted += original.cosObject
+        if (deleted.isNotEmpty() || rewritten.isNotEmpty()) runCatching { tidyAfter(doc, deleted, rewritten) }
         return added
     }
 
-    /** What a rewritten annotation keeps of the one it replaces: its author, date made and name. */
-    private fun carryOver(original: PDAnnotation, rewritten: PDAnnotationMarkup) = runCatching {
+    /** Kinds whose comment the editor reads and edits as the item's own text ([readOne]); the others' is carried over. */
+    private fun readsText(kind: Kind) = kind in setOf(Kind.HIGHLIGHT, Kind.UNDERLINE, Kind.STRIKEOUT, Kind.TEXTBOX, Kind.NOTE)
+
+    private val RC = COSName.getPDFName("RC")
+    private val POPUP = COSName.getPDFName("Popup")
+    private val IRT = COSName.getPDFName("IRT")
+    private val OBJ = COSName.getPDFName("Obj")
+    private val OBJR = COSName.getPDFName("OBJR")
+    private val STRUCT_PARENT = COSName.getPDFName("StructParent")
+    private val RICH_MEDIA = COSName.getPDFName("RichMedia")
+
+    /**
+     * What a rewritten annotation keeps of the one it replaces: its author, date made, name, subject, pop-up, place in
+     * the tagged PDF's structure and, for shapes and ink (whose comment the editor does not show), its comment. Rich text
+     * goes with it only while the comment is unchanged, so it never shows words the user took out (M1).
+     */
+    private fun carryOver(original: PDAnnotation, rewritten: PDAnnotationMarkup, item: PageAnnotation) = runCatching {
         val from = original as? PDAnnotationMarkup
         from?.titlePopup?.let { rewritten.titlePopup = it }
         from?.creationDate?.let { rewritten.creationDate = it }
         original.annotationName?.let { rewritten.annotationName = it }
+        val old = original.cosObject
+        val new = rewritten.cosObject
+        if (!readsText(item.kind)) old.getItem(COSName.CONTENTS)?.let { new.setItem(COSName.CONTENTS, it) }
+        val same = (new.getString(COSName.CONTENTS) ?: "") == (old.getString(COSName.CONTENTS) ?: "")
+        if (same) old.getItem(RC)?.let { new.setItem(RC, it) }
+        old.getItem(COSName.SUBJ)?.let { new.setItem(COSName.SUBJ, it) }
+        old.getItem(STRUCT_PARENT)?.let { new.setItem(STRUCT_PARENT, it) }
+        (old.getDictionaryObject(POPUP) as? COSDictionary)?.let { popup ->
+            new.setItem(POPUP, popup)
+            popup.setItem(COSName.PARENT, new)
+        }
+    }
+
+    /**
+     * After originals were taken out ([deleted]) or replaced ([rewritten], original to new): nothing in the file keeps
+     * what the user took out (M1). Replies (/IRT) to a deleted comment go with it, with their pop-ups; replies to a
+     * rewritten one point at the new annotation. The tagged PDF's structure drops (or moves) its reference. Each original
+     * left behind is emptied of its words and appearance, so a reference this misses carries nothing.
+     */
+    private fun tidyAfter(doc: PDDocument, deleted: MutableSet<COSDictionary>, rewritten: IdentityHashMap<COSDictionary, PDAnnotationMarkup>) {
+        val pages = (0 until doc.numberOfPages).map { doc.getPage(it) }
+        fun annotsOf(page: PDPage) = page.cosObject.getDictionaryObject(COSName.ANNOTS) as? COSArray
+        fun deref(base: COSBase?): COSBase? = if (base is COSObject) base.getObject() else base
+        // Replies to replies too: until no more are found.
+        var grew = true
+        while (grew) {
+            grew = false
+            for (page in pages) for (entry in annotsOf(page) ?: continue) {
+                val a = deref(entry) as? COSDictionary ?: continue
+                if (a in deleted) continue
+                val parent = deref(a.getItem(IRT)) as? COSDictionary ?: continue
+                if (parent in deleted) { deleted += a; grew = true }
+            }
+        }
+        // Their pop-ups (and any pop-up whose parent went) go too.
+        for (page in pages) for (entry in annotsOf(page) ?: continue) {
+            val a = deref(entry) as? COSDictionary ?: continue
+            val parent = deref(a.getItem(COSName.PARENT)) as? COSDictionary
+            if (a.getCOSName(COSName.SUBTYPE)?.name == "Popup" && parent != null && parent in deleted) deleted += a
+        }
+        for (a in deleted.toList()) (deref(a.getItem(POPUP)) as? COSDictionary)?.let { deleted += it }
+        for (page in pages) {
+            val annots = annotsOf(page) ?: continue
+            var changed = false
+            for (i in annots.size() - 1 downTo 0) {
+                val a = deref(annots.get(i)) as? COSDictionary ?: continue
+                if (a in deleted) { annots.remove(i); changed = true; continue }
+                val parent = deref(a.getItem(IRT)) as? COSDictionary
+                parent?.let { rewritten[it] }?.let { a.setItem(IRT, it.cosObject) }
+                val popupOf = deref(a.getItem(COSName.PARENT)) as? COSDictionary
+                popupOf?.let { rewritten[it] }?.let { a.setItem(COSName.PARENT, it.cosObject) }
+            }
+            if (changed) page.cosObject.setItem(COSName.ANNOTS, annots)
+        }
+        doc.documentCatalog.cosObject.getDictionaryObject(COSName.STRUCT_TREE_ROOT)?.let { restructure(it, deleted, rewritten) }
+        for (a in deleted + rewritten.keys) scrub(a)
+    }
+
+    /** Takes [deleted] annotations' references out of the structure tree under [root] and points [rewritten] ones' at the new. */
+    private fun restructure(root: COSBase, deleted: Set<COSDictionary>, rewritten: IdentityHashMap<COSDictionary, PDAnnotationMarkup>) {
+        val seen = Collections.newSetFromMap(IdentityHashMap<COSBase, Boolean>())
+        fun target(objr: COSDictionary): COSDictionary? {
+            if (objr.getCOSName(COSName.TYPE) != OBJR) return null
+            return (objr.getDictionaryObject(OBJ) as? COSDictionary)
+        }
+        /** Whether [kid] (an element's /K entry) is a reference to a deleted annotation, after re-pointing one to a rewritten one. */
+        fun gone(kid: COSBase?): Boolean {
+            val dict = (if (kid is COSObject) kid.getObject() else kid) as? COSDictionary ?: return false
+            val obj = target(dict) ?: return false
+            rewritten[obj]?.let { dict.setItem(OBJ, it.cosObject); return false }
+            return obj in deleted
+        }
+        val stack = ArrayDeque<COSBase>()
+        stack += root
+        while (stack.isNotEmpty()) {
+            val node = stack.removeLast().let { if (it is COSObject) it.getObject() else it } ?: continue
+            if (!seen.add(node)) continue
+            val element = node as? COSDictionary ?: continue
+            when (val k = element.getDictionaryObject(COSName.K)) {
+                is COSArray -> {
+                    for (i in k.size() - 1 downTo 0) if (gone(k.get(i))) k.remove(i)
+                    for (i in 0 until k.size()) k.get(i)?.let { stack += it }
+                }
+                is COSDictionary -> if (gone(k)) element.removeItem(COSName.K) else stack += k
+                else -> Unit
+            }
+        }
+    }
+
+    /** Empties an annotation taken out of the page of its words, appearance and links, so any reference left carries nothing. */
+    private fun scrub(a: COSDictionary) {
+        for (key in listOf(COSName.CONTENTS, RC, COSName.AP, POPUP, COSName.SUBJ, COSName.T, RICH_MEDIA, IRT, COSName.PARENT)) a.removeItem(key)
     }
 
     private fun rgb(colour: Int): PDColor = PDColor(
