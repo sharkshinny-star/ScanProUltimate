@@ -135,7 +135,7 @@ class GoogleScanStagingTest {
     fun `an interrupted copy keeps the request, so Retry keeps the gallery look and does not auto-crop`() {
         val root = File(temp.root, SESSION_ROOT)
         val pages = scannerPages(4)
-        val adjustments = PageAdjustments(enhance = true)
+        val adjustments = PageAdjustments(contrast = 1.3f)
         var session: File? = null
         try {
             GoogleScanStaging.stage(root, pages, PageFilter.BW, adjustments, "Receipts", GoogleScanStaging.GALLERY_PREFIX, skipUnreadable = true) { uri, file ->
@@ -157,7 +157,7 @@ class GoogleScanStagingTest {
         assertNull("gallery pages are never auto-cropped", retry.getString(ImportScanWorker.KEY_DETECT_CROPS))
         assertEquals(List(2) { PageFilter.BW.name }, retry.getNullableStringArray(ImportScanWorker.KEY_FILTERS)!!.toList())
         assertEquals(2, retry.getNullableStringArray(ImportScanWorker.KEY_ADJUSTMENTS)!!.size)
-        assertTrue(retry.getNullableStringArray(ImportScanWorker.KEY_ADJUSTMENTS)!!.all { com.example.scanpro.data.JsonCodec.decodeAdjustments(it!!).enhance })
+        assertTrue(retry.getNullableStringArray(ImportScanWorker.KEY_ADJUSTMENTS)!!.all { com.example.scanpro.data.JsonCodec.decodeAdjustments(it!!).contrast == 1.3f })
         assertEquals("Receipts", retry.getString(ImportScanWorker.KEY_FOLDER))
     }
 

@@ -231,7 +231,7 @@ class KeptScanStoreTest {
                 "raw_1.jpg" to SessionPageReview(),
             ),
             mode = ScanMode.BOOK, name = "Lease", folder = "Bills", fallbackFilter = PageFilter.ORIGINAL,
-            fallbackAdjustments = PageAdjustments(enhance = true), bookHalves = listOf("raw_1.jpg"),
+            fallbackAdjustments = PageAdjustments(contrast = 1.3f), bookHalves = listOf("raw_1.jpg"),
         ))
         val scan = KeptScanStore.collect(root, emptySet()).single()
         assertEquals(ScanMode.BOOK, scan.mode)
@@ -249,7 +249,7 @@ class KeptScanStoreTest {
         assertEquals(listOf(PageFilter.ORIGINAL.name, PageFilter.entries.last().name, PageFilter.ORIGINAL.name), input.getNullableStringArray(ImportScanWorker.KEY_FILTERS)!!.toList())
         val adjustments = input.getNullableStringArray(ImportScanWorker.KEY_ADJUSTMENTS)!!.map { JsonCodec.decodeAdjustments(it) }
         assertEquals(PenInk.BLUE, adjustments[0].penInk)
-        assertEquals(PageAdjustments(enhance = true), adjustments[1])
+        assertEquals(PageAdjustments(contrast = 1.3f), adjustments[1])
         // What the worker reads: the blank entry keeps its place.
         val read = ImportScanWorker.cropsOf(crops, detectCrops = true)
         assertEquals(listOf(quad, null, CropQuad.DEFAULT), read)
