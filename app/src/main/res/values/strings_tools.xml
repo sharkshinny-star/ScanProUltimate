@@ -736,4 +736,5 @@
     <string name="msg_tools_adding_scan">Adding the scanned pages…</string>
     <string name="msg_tools_add_scan_failed">Could not add the scanned pages. They are kept in Unsaved scans.</string>
     <string name="msg_tools_scan_kept">The PDF was no longer open, so the scanned pages are kept in Unsaved scans.</string>
+    <string name="strip_page_marked" tools:ignore="PluralsCandidate">Page %1$d of %2$d, has marks</string>
 </resources>

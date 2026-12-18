@@ -119,6 +119,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.scanpro.R
+import com.example.scanpro.core.ui.PageThumbStrip
 import com.example.scanpro.core.ui.UnsavedChangesSheet
 import com.example.scanpro.imaging.InkSmoothing
 import com.example.scanpro.imaging.PdfAnnotateTools
@@ -349,19 +350,16 @@ internal fun AnnotatePdfEditor(
                     Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp) {
                         Column(Modifier.navigationBarsPadding()) {
                             if (state.pageCount > 1) {
-                                Row(
-                                    Modifier.fillMaxWidth().requiredHeight(48.dp).padding(horizontal = 8.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.Center
-                                ) {
-                                    IconButton(onClick = { viewModel.setPage(page - 1) }, enabled = page > 0) {
-                                        Icon(Icons.AutoMirrored.Filled.NavigateBefore, contentDescription = stringResource(R.string.tools_redact_box_previous))
-                                    }
-                                    Text(stringResource(R.string.viewer_page_of, page + 1, state.pageCount), style = MaterialTheme.typography.labelLarge)
-                                    IconButton(onClick = { viewModel.setPage(page + 1) }, enabled = page < state.pageCount - 1) {
-                                        Icon(Icons.AutoMirrored.Filled.NavigateNext, contentDescription = stringResource(R.string.tools_redact_box_next))
-                                    }
-                                }
+                                PageThumbStrip(
+                                    pageCount = state.pageCount,
+                                    currentPage = page,
+                                    onJump = { viewModel.setPage(it) },
+                                    cacheKey = pageImages,
+                                    thumbnail = { pageImages?.render(it, 96) },
+                                    marked = state.annotations.mapTo(HashSet()) { it.page },
+                                    floating = false,
+                                    modifier = Modifier.fillMaxWidth().testTag("annotate_strip")
+                                )
                             }
                             // Inside the Edit PDF screen, Save is on its mode bar.
                             if (host == null) Button(

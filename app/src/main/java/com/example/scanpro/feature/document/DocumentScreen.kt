@@ -879,8 +879,7 @@ internal fun DocumentDetailScreen(
                                     enabled = !busy,
                                     onSelect = { ui.selectedPageId = it.id },
                                     onOptions = { ui.openPageOptions(it.id) },
-                                    onMoveEarlier = if (currentIndex > 0) ({ onMove(currentPage.id, -1) }) else null,
-                                    onMoveLater = if (currentIndex < pages.lastIndex) ({ onMove(currentPage.id, 1) }) else null
+                                    onMove = { moved, delta -> onMove(moved.id, delta) }
                                 )
                             }
                         }
@@ -1604,12 +1603,11 @@ internal fun DocumentDetailScreen(
 
     if (dialogs.previewOpen && currentPage != null && !dialogs.cropOpen) {
         PagePreviewDialog(
-            page = currentPage,
+            pages = pages,
             index = currentIndex,
-            count = pages.size,
             onDismiss = { dialogs.previewOpen = false },
             onCrop = { dialogs.cropOpen = true },
-            onPage = if (pages.size > 1) ({ delta -> pages.getOrNull(currentIndex + delta)?.let { ui.selectedPageId = it.id } }) else null
+            onPage = if (pages.size > 1) ({ target -> pages.getOrNull(target)?.let { ui.selectedPageId = it.id } }) else null
         )
     }
 

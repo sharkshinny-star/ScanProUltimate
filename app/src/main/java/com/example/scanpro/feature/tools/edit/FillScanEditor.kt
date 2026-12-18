@@ -102,6 +102,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.scanpro.R
+import com.example.scanpro.core.ui.PageThumbStrip
 import com.example.scanpro.core.ui.UnsavedChangesSheet
 import com.example.scanpro.imaging.PdfFillScanTools
 import com.example.scanpro.imaging.PdfFillScanTools.FieldKind
@@ -258,22 +259,20 @@ internal fun FillScanEditor(
                     Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp) {
                         Column(Modifier.navigationBarsPadding()) {
                             if (state.pageCount > 1) {
-                                Row(
-                                    Modifier.fillMaxWidth().requiredHeight(48.dp).padding(horizontal = 8.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.Center
-                                ) {
-                                    // No page turning while text is being typed: it would be written on the page
-                                    // turned to, not the one it was started on.
-                                    val idle = draftArea == null && editing < 0
-                                    IconButton(onClick = { viewModel.select(-1); viewModel.setPage(page - 1) }, enabled = idle && page > 0) {
-                                        Icon(Icons.AutoMirrored.Filled.NavigateBefore, contentDescription = stringResource(R.string.tools_redact_box_previous))
-                                    }
-                                    Text(stringResource(R.string.viewer_page_of, page + 1, state.pageCount), style = MaterialTheme.typography.labelLarge)
-                                    IconButton(onClick = { viewModel.select(-1); viewModel.setPage(page + 1) }, enabled = idle && page < state.pageCount - 1) {
-                                        Icon(Icons.AutoMirrored.Filled.NavigateNext, contentDescription = stringResource(R.string.tools_redact_box_next))
-                                    }
-                                }
+                                // No page turning while text is being typed: it would be written on the page
+                                // turned to, not the one it was started on.
+                                val idle = draftArea == null && editing < 0
+                                PageThumbStrip(
+                                    pageCount = state.pageCount,
+                                    currentPage = page,
+                                    onJump = { viewModel.select(-1); viewModel.setPage(it) },
+                                    cacheKey = pageImages,
+                                    thumbnail = { pageImages?.render(it, 96) },
+                                    marked = state.entries.mapTo(HashSet()) { it.page },
+                                    enabled = idle,
+                                    floating = false,
+                                    modifier = Modifier.fillMaxWidth().testTag("fill_strip")
+                                )
                             }
                             if (draftArea != null || editing >= 0) {
                                 // Typing happens here, under the page, so the place being filled stays in view.

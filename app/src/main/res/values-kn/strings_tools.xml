@@ -703,4 +703,5 @@
     <string name="msg_tools_adding_scan">ಸ್ಕ್ಯಾನ್ ಮಾಡಿದ ಪುಟಗಳನ್ನು ಸೇರಿಸಲಾಗುತ್ತಿದೆ…</string>
     <string name="msg_tools_add_scan_failed">ಸ್ಕ್ಯಾನ್ ಮಾಡಿದ ಪುಟಗಳನ್ನು ಸೇರಿಸಲಾಗಲಿಲ್ಲ. ಅವುಗಳನ್ನು ಉಳಿಸದ ಸ್ಕ್ಯಾನ್‌ಗಳಲ್ಲಿ ಇರಿಸಲಾಗಿದೆ.</string>
     <string name="msg_tools_scan_kept">PDF ಇನ್ನು ತೆರೆದಿರಲಿಲ್ಲ, ಆದ್ದರಿಂದ ಸ್ಕ್ಯಾನ್ ಮಾಡಿದ ಪುಟಗಳನ್ನು ಉಳಿಸದ ಸ್ಕ್ಯಾನ್‌ಗಳಲ್ಲಿ ಇರಿಸಲಾಗಿದೆ.</string>
+    <string name="strip_page_marked">%2$d ರಲ್ಲಿ ಪುಟ %1$d, ಗುರುತುಗಳಿವೆ</string>
 </resources>

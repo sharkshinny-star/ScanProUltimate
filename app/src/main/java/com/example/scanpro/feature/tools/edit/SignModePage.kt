@@ -58,6 +58,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.scanpro.R
+import com.example.scanpro.core.ui.PageThumbStrip
 import com.example.scanpro.core.designsystem.scenes.FileLoadingAnimation
 import com.example.scanpro.core.ui.SignaturePadDialog
 import com.example.scanpro.core.ui.rememberPdfPreviewSession
@@ -177,19 +178,16 @@ internal fun SignModePage(
                                 }
                             }
                             if (pageCount > 1) {
-                                Row(
-                                    Modifier.fillMaxWidth().requiredHeight(48.dp).padding(horizontal = 8.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.Center
-                                ) {
-                                    IconButton(onClick = { host.onPage(page - 1) }, enabled = page > 0) {
-                                        Icon(Icons.AutoMirrored.Filled.NavigateBefore, contentDescription = stringResource(R.string.sign_previous_page))
-                                    }
-                                    Text(stringResource(R.string.sign_page_of, page + 1, pageCount), style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
-                                    IconButton(onClick = { host.onPage(page + 1) }, enabled = page < pageCount - 1) {
-                                        Icon(Icons.AutoMirrored.Filled.NavigateNext, contentDescription = stringResource(R.string.sign_next_page))
-                                    }
-                                }
+                                PageThumbStrip(
+                                    pageCount = pageCount,
+                                    currentPage = page,
+                                    onJump = { host.onPage(it) },
+                                    cacheKey = source,
+                                    thumbnail = { source?.render(it, 96) },
+                                    marked = state.placements.mapTo(HashSet()) { it.pageIndex },
+                                    floating = false,
+                                    modifier = Modifier.fillMaxWidth().testTag("sign_strip")
+                                )
                             }
                             // The five things to put on the page; the row scrolls sideways where they do not fit (Tamil, large text).
                             Row(

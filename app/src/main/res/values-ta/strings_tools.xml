@@ -703,4 +703,5 @@
     <string name="msg_tools_adding_scan">ஸ்கேன் செய்த பக்கங்கள் சேர்க்கப்படுகின்றன…</string>
     <string name="msg_tools_add_scan_failed">ஸ்கேன் செய்த பக்கங்களைச் சேர்க்க முடியவில்லை. அவை சேமிக்கப்படாத ஸ்கேன்களில் வைக்கப்பட்டுள்ளன.</string>
     <string name="msg_tools_scan_kept">PDF இனி திறந்திருக்கவில்லை, எனவே ஸ்கேன் செய்த பக்கங்கள் சேமிக்கப்படாத ஸ்கேன்களில் வைக்கப்பட்டுள்ளன.</string>
+    <string name="strip_page_marked">பக்கம் %1$d / %2$d, குறிகள் உள்ளன</string>
 </resources>

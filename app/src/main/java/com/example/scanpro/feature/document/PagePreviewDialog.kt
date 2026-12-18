@@ -2,6 +2,14 @@ package com.example.scanpro.feature.document
 
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.testTag
+import com.example.scanpro.core.ui.PageThumbStrip
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
@@ -74,19 +82,29 @@ import com.example.scanpro.core.designsystem.scenes.FileLoadingAnimation
  */
 @Composable
 internal fun PagePreviewDialog(
-    page: ScanPage,
+    pages: List<ScanPage>,
     index: Int,
-    count: Int,
     onDismiss: () -> Unit,
     onCrop: () -> Unit,
-    /** Moves by the given number of pages (-1 earlier, 1 later); null hides the arrows. */
-    onPage: ((delta: Int) -> Unit)?
+    /** Called with the page's index when the reader swipes or taps another page in the strip; null: a single page, no strip. */
+    onPage: ((index: Int) -> Unit)?
 ) {
+    val count = pages.size
+    val pagerState = rememberPagerState(initialPage = index.coerceIn(0, (count - 1).coerceAtLeast(0))) { count }
+    // The document's selected page and the pager follow each other.
+    LaunchedEffect(index, count) { if (index in 0 until count && pagerState.currentPage != index) pagerState.scrollToPage(index) }
+    val latestOnPage by rememberUpdatedState(onPage)
+    LaunchedEffect(pagerState) {
+        snapshotFlow { pagerState.settledPage }.collect { settled -> if (settled != index && settled in 0 until count) latestOnPage?.invoke(settled) }
+    }
+    val page = pages.getOrNull(pagerState.currentPage) ?: pages.first()
+    val shownIndex = pagerState.currentPage
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         // Keyed by the page object, so a re-rendered page (new crop, filter) is decoded again.
         val bitmap by produceState<Bitmap?>(initialValue = null, page) {
             value = withContext(Dispatchers.IO) { runCatching { ImageProcessor.decodeOrientedScaled(page.imagePath, 2400) }.getOrNull() }
         }
+        var viewport by remember { mutableStateOf(androidx.compose.ui.geometry.Size.Zero) }
         val canCompare = page.filter != PageFilter.ORIGINAL || !page.adjustments.isNeutral()
         var holdingOriginal by remember(page.id) { mutableStateOf(false) }
         var lockedOriginal by remember(page.id) { mutableStateOf(false) }
@@ -119,7 +137,7 @@ internal fun PagePreviewDialog(
             ) {
                 GlassIconButton(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.common_back), onClick = onDismiss)
                 Text(
-                    stringResource(R.string.viewer_page_of, index + 1, count),
+                    stringResource(R.string.viewer_page_of, shownIndex + 1, count),
                     color = DarkChrome.text,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
@@ -131,32 +149,62 @@ internal fun PagePreviewDialog(
                     .weight(1f)
                     .fillMaxWidth()
                     .padding(16.dp)
+                    .onSizeChanged { viewport = androidx.compose.ui.geometry.Size(it.width.toFloat(), it.height.toFloat()) }
                     .pointerInput(page.id) {
                         detectTransformGestures { _, pan, zoom, _ ->
                             scale = (scale * zoom).coerceIn(1f, 5f)
-                            offset = if (scale == 1f) Offset.Zero else offset + pan
+                            // Kept so the page cannot be dragged off the screen and lost.
+                            offset = if (scale == 1f) Offset.Zero else clampPan(offset + pan, scale, viewport)
                         }
                     }
                     .pointerInput(page.id) {
                         // Double tap toggles between fitted and 2.5x.
                         detectTapGestures(onDoubleTap = {
-                            if (scale > 1f) { scale = 1f; offset = Offset.Zero } else scale = 2.5f
+                            if (scale > 1f) { scale = 1f; offset = Offset.Zero } else { scale = 2.5f; offset = clampPan(offset, scale, viewport) }
                         })
                     },
                 contentAlignment = Alignment.Center
             ) {
-                val shownBitmap = if (comparing) (originalBitmap ?: bitmap) else bitmap
-                shownBitmap?.let { image ->
-                    Image(
-                        bitmap = image.asImageBitmap(),
-                        contentDescription = pagePreview,
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier.fillMaxSize().graphicsLayer {
-                            scaleX = scale; scaleY = scale
-                            translationX = offset.x; translationY = offset.y
-                        }
-                    )
-                } ?: FileLoadingAnimation(onDark = true)
+                HorizontalPager(
+                    state = pagerState,
+                    // Pinched in, a drag pans the page; the pager takes over again at fit size.
+                    userScrollEnabled = scale <= 1.01f,
+                    beyondViewportPageCount = 0,
+                    key = { pages[it].id },
+                    modifier = Modifier.fillMaxSize()
+                ) { slot ->
+                    val isShown = slot == pagerState.currentPage
+                    val slotPage = pages[slot]
+                    val slotBitmap = if (isShown) bitmap else null
+                    val other by produceState<Bitmap?>(initialValue = null, slotPage, isShown) {
+                        value = if (isShown) null else withContext(Dispatchers.IO) { runCatching { ImageProcessor.decodeOrientedScaled(slotPage.imagePath, 1200) }.getOrNull() }
+                    }
+                    val shownBitmap = if (isShown) (if (comparing) (originalBitmap ?: slotBitmap) else slotBitmap) else other
+                    shownBitmap?.let { image ->
+                        Image(
+                            bitmap = image.asImageBitmap(),
+                            contentDescription = pagePreview,
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.fillMaxSize().graphicsLayer {
+                                if (isShown) {
+                                    scaleX = scale; scaleY = scale
+                                    translationX = offset.x; translationY = offset.y
+                                }
+                            }
+                        )
+                    } ?: FileLoadingAnimation(onDark = true)
+                }
+            }
+            if (onPage != null && count > 1) {
+                PageThumbStrip(
+                    pageCount = count,
+                    currentPage = shownIndex,
+                    onJump = { target -> latestOnPage?.invoke(target) },
+                    cacheKey = pages,
+                    thumbnail = { i -> ImageProcessor.decodeOrientedScaled(pages[i].imagePath, 96) },
+                    floating = false,
+                    modifier = Modifier.fillMaxWidth().background(DarkChrome.panel).testTag(PAGE_PREVIEW_STRIP_TAG)
+                )
             }
             Row(
                 Modifier
@@ -167,14 +215,6 @@ internal fun PagePreviewDialog(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                if (onPage != null) {
-                    IconButton(onClick = { onPage(-1) }, enabled = index > 0) {
-                        Icon(Icons.AutoMirrored.Filled.NavigateBefore, stringResource(R.string.scan_review_previous_page), tint = DarkChrome.text)
-                    }
-                    IconButton(onClick = { onPage(1) }, enabled = index < count - 1) {
-                        Icon(Icons.AutoMirrored.Filled.NavigateNext, stringResource(R.string.scan_review_next_page), tint = DarkChrome.text)
-                    }
-                }
                 Spacer(Modifier.weight(1f))
                 if (canCompare) {
                     val originalLabel = stringResource(R.string.img_tool_original)
@@ -222,4 +262,17 @@ internal fun PagePreviewDialog(
             }
         }
     }
+}
+
+/** The test tag of the filmstrip under the full-screen page. */
+internal const val PAGE_PREVIEW_STRIP_TAG = "pagePreviewStrip"
+
+/**
+ * [pan] limited so a page shown at [scale] in a [viewport] keeps overlapping it: it can be dragged only as far as its
+ * zoomed edge reaches the viewport's edge, so it cannot be lost off the screen.
+ */
+internal fun clampPan(pan: Offset, scale: Float, viewport: androidx.compose.ui.geometry.Size): Offset {
+    val maxX = viewport.width * (scale - 1f).coerceAtLeast(0f) / 2f
+    val maxY = viewport.height * (scale - 1f).coerceAtLeast(0f) / 2f
+    return Offset(pan.x.coerceIn(-maxX, maxX), pan.y.coerceIn(-maxY, maxY))
 }

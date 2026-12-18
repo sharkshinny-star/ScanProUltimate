@@ -703,4 +703,5 @@
     <string name="msg_tools_adding_scan">స్కాన్ చేసిన పేజీలను జోడిస్తోంది…</string>
     <string name="msg_tools_add_scan_failed">స్కాన్ చేసిన పేజీలను జోడించలేకపోయాము. వాటిని సేవ్ కాని స్కాన్‌లలో ఉంచాము.</string>
     <string name="msg_tools_scan_kept">PDF ఇక తెరిచి లేదు, కాబట్టి స్కాన్ చేసిన పేజీలను సేవ్ కాని స్కాన్‌లలో ఉంచాము.</string>
+    <string name="strip_page_marked">పేజీ %1$d / %2$d, గుర్తులు ఉన్నాయి</string>
 </resources>

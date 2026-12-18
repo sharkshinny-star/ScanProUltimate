@@ -22,8 +22,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Tag
 import androidx.compose.material3.AssistChip
@@ -34,7 +32,23 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.zIndex
+import com.example.scanpro.core.ui.dragTarget
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -192,8 +206,9 @@ internal fun LargePageCard(
 }
 
 /**
- * Every page as a small thumbnail: a tap makes it the large one, a long press opens its tools. The earlier and later
- * buttons at the end move the current page in the order.
+ * Every page as a small thumbnail: a tap makes it the large one, a long press opens its tools. Dragging a thumbnail
+ * after a long press moves it, as in the scan review (a long press released without moving still opens the page's
+ * tools); screen readers get "Move earlier" and "Move later" actions on each thumbnail instead.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -203,8 +218,8 @@ internal fun PageStrip(
     enabled: Boolean,
     onSelect: (ScanPage) -> Unit,
     onOptions: (ScanPage) -> Unit,
-    onMoveEarlier: (() -> Unit)?,
-    onMoveLater: (() -> Unit)?,
+    /** Moves the page by [delta] places in one edit (undoable like the old arrows); null: no reordering. */
+    onMove: ((page: ScanPage, delta: Int) -> Unit)?,
     modifier: Modifier = Modifier
 ) {
     val state = rememberLazyListState()
@@ -213,6 +228,13 @@ internal fun PageStrip(
         if (state.layoutInfo.visibleItemsInfo.none { it.index == currentIndex }) state.scrollToItem(currentIndex)
     }
     val optionsLabel = stringResource(R.string.doc_page_options)
+    val earlierLabel = stringResource(R.string.doc_move_earlier)
+    val laterLabel = stringResource(R.string.doc_move_later)
+    val step = with(LocalDensity.current) { (56.dp + 8.dp).toPx() }
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val latestMove by rememberUpdatedState(onMove)
+    var draggingId by remember { mutableStateOf<String?>(null) }
+    var dragOffset by remember { mutableFloatStateOf(0f) }
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
     LazyRow(
         state = state,
@@ -224,21 +246,45 @@ internal fun PageStrip(
             val current = index == currentIndex
             val shape = RoundedCornerShape(8.dp)
             val description = stringResource(R.string.viewer_page_of, index + 1, pages.size)
+            val dragging = draggingId == page.id
             Box(
                 Modifier
                     .testTag(DOC_PAGE_CELL_TAG)
+                    .then(if (dragging) Modifier.zIndex(1f) else Modifier)
+                    // Outside the lift below, so the finger's movement is not scaled by it.
+                    .pointerInput(enabled, page.id, pages.size) {
+                        if (!enabled) return@pointerInput
+                        detectDragGesturesAfterLongPress(
+                            onDragStart = { draggingId = page.id; dragOffset = 0f },
+                            onDrag = { change, amount -> change.consume(); dragOffset += amount.x },
+                            onDragEnd = {
+                                val from = pages.indexOfFirst { it.id == page.id }
+                                val to = dragTarget(from, if (rtl) -dragOffset else dragOffset, step, pages.size)
+                                val moved = kotlin.math.abs(dragOffset) > 8f
+                                draggingId = null; dragOffset = 0f
+                                if (from >= 0 && to != from && latestMove != null) latestMove?.invoke(page, to - from) else if (!moved) onOptions(page)
+                            },
+                            onDragCancel = {
+                                // A release in place ends here too in some gesture versions: still a long press.
+                                val moved = kotlin.math.abs(dragOffset) > 8f
+                                draggingId = null; dragOffset = 0f
+                                if (!moved) onOptions(page)
+                            }
+                        )
+                    }
+                    .graphicsLayer { if (dragging) { translationX = dragOffset; scaleX = 1.08f; scaleY = 1.08f } }
                     .size(width = 56.dp, height = 80.dp)
                     .clip(shape)
                     .border(2.dp, if (current) MaterialTheme.colorScheme.primary else Color.Transparent, shape)
-                    .combinedClickable(
-                        enabled = enabled,
-                        role = Role.Button,
-                        onClickLabel = description,
-                        onLongClickLabel = optionsLabel,
-                        onClick = { onSelect(page) },
-                        onLongClick = { onOptions(page) }
-                    )
-                    .semantics { selected = current }
+                    .clickable(enabled = enabled, role = Role.Button, onClickLabel = description) { onSelect(page) }
+                    .semantics {
+                        selected = current
+                        if (enabled) onLongClick(label = optionsLabel) { onOptions(page); true }
+                        if (latestMove != null && enabled) customActions = buildList {
+                            if (index > 0) add(CustomAccessibilityAction(earlierLabel) { latestMove?.invoke(page, -1); true })
+                            if (index < pages.lastIndex) add(CustomAccessibilityAction(laterLabel) { latestMove?.invoke(page, 1); true })
+                        }
+                    }
                     .padding(3.dp)
             ) {
                 PageThumbnail(
@@ -253,7 +299,5 @@ internal fun PageStrip(
             }
         }
     }
-    MoveButton(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.doc_move_earlier), enabled, onMoveEarlier)
-    MoveButton(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.doc_move_later), enabled, onMoveLater)
     }
 }

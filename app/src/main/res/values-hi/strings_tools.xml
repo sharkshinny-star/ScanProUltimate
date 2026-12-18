@@ -703,4 +703,5 @@
     <string name="msg_tools_adding_scan">स्कैन किए गए पेज जोड़े जा रहे हैं…</string>
     <string name="msg_tools_add_scan_failed">स्कैन किए गए पेज नहीं जोड़े जा सके। वे बिना सेव हुए स्कैन में रखे गए हैं।</string>
     <string name="msg_tools_scan_kept">PDF अब खुली नहीं थी, इसलिए स्कैन किए गए पेज बिना सेव हुए स्कैन में रखे गए हैं।</string>
+    <string name="strip_page_marked">पेज %1$d / %2$d, निशान हैं</string>
 </resources>

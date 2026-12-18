@@ -703,4 +703,5 @@
     <string name="msg_tools_adding_scan">സ്കാൻ ചെയ്ത പേജുകൾ ചേർക്കുന്നു…</string>
     <string name="msg_tools_add_scan_failed">സ്കാൻ ചെയ്ത പേജുകൾ ചേർക്കാനായില്ല. അവ സേവ് ചെയ്യാത്ത സ്കാനുകളിൽ സൂക്ഷിച്ചിരിക്കുന്നു.</string>
     <string name="msg_tools_scan_kept">PDF തുറന്നിരുന്നില്ല, അതിനാൽ സ്കാൻ ചെയ്ത പേജുകൾ സേവ് ചെയ്യാത്ത സ്കാനുകളിൽ സൂക്ഷിച്ചിരിക്കുന്നു.</string>
+    <string name="strip_page_marked">പേജ് %1$d / %2$d, അടയാളങ്ങളുണ്ട്</string>
 </resources>

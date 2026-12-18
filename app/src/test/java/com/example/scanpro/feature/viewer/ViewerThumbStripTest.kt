@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import com.example.scanpro.core.designsystem.ScanProTheme
+import com.example.scanpro.core.ui.PageThumbStrip
 import com.example.scanpro.model.ThemeMode
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.pdmodel.PDDocument
@@ -43,11 +44,11 @@ class ViewerThumbStripTest {
         val jumps = mutableListOf<Int>()
         rule.setContent {
             ScanProTheme(themeMode = ThemeMode.LIGHT) {
-                PageThumbStrip(renderer = renderer, renderLock = Mutex(), pageCount = 4, currentPage = 2, onJump = { jumps += it })
+                PageThumbStrip(pageCount = 4, currentPage = 1, cacheKey = renderer, thumbnail = { null }, marked = setOf(2), onJump = { jumps += it })
             }
         }
         rule.onNodeWithContentDescription("Page 2 of 4").assertIsSelected()
-        rule.onNodeWithContentDescription("Page 3 of 4").performClick()
+        rule.onNodeWithContentDescription("Page 3 of 4, has marks").performClick()
         assertEquals(listOf(2), jumps)
         rule.onNodeWithContentDescription("Page 1 of 4").performClick()
         assertEquals(listOf(2, 0), jumps)

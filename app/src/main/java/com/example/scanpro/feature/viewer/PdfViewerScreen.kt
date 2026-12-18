@@ -106,6 +106,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.createBitmap
 import com.example.scanpro.R
+import com.example.scanpro.core.ui.PageThumbStrip
 import com.example.scanpro.core.designsystem.IconTile
 import com.example.scanpro.core.designsystem.TileTone
 import com.example.scanpro.core.ui.printPdfFile
@@ -1157,10 +1158,11 @@ fun PdfViewerScreen(
                         if (pageCount > 1 && zoomedOut && renderer != null) {
                             Spacer(Modifier.height(8.dp))
                             PageThumbStrip(
-                                renderer = renderer,
-                                renderLock = renderLock,
                                 pageCount = pageCount,
-                                currentPage = currentPage,
+                                currentPage = currentPage - 1,
+                                cacheKey = renderer,
+                                thumbnail = { index -> renderPage(renderer, renderLock, index, 96) {} },
+                                marked = markup.strokes.mapTo(HashSet()) { it.page },
                                 onJump = { index -> scope.launch { listState.animateScrollToItem(index) } }
                             )
                         }
@@ -1320,85 +1322,6 @@ fun PdfViewerScreen(
                     }
                 }
             )
-        }
-    }
-}
-
-/** Small first renders of every page in a floating strip; the current page is outlined and kept in view. */
-@Composable
-internal fun PageThumbStrip(
-    renderer: PdfRenderer,
-    renderLock: Mutex,
-    pageCount: Int,
-    currentPage: Int,
-    onJump: (Int) -> Unit
-) {
-    val thumbs = remember(renderer) {
-        MemoryTrim.track(object : LruCache<Int, Bitmap>(6 * 1024 * 1024) {
-            override fun sizeOf(key: Int, value: Bitmap) = value.byteCount
-        })
-    }
-    val stripState = rememberLazyListState()
-    LaunchedEffect(currentPage) {
-        val visible = stripState.layoutInfo.visibleItemsInfo.map { it.index }
-        if ((currentPage - 1) !in visible) stripState.animateScrollToItem((currentPage - 2).coerceAtLeast(0))
-    }
-    Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
-        shadowElevation = 6.dp,
-        modifier = Modifier.widthIn(max = 360.dp)
-    ) {
-        LazyRow(
-            state = stripState,
-            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
-            items(count = pageCount, key = { it }) { index ->
-                val selected = index == currentPage - 1
-                var thumb by remember(renderer, index) { mutableStateOf(thumbs[index]) }
-                LaunchedEffect(renderer, index) {
-                    if (thumb != null) return@LaunchedEffect
-                    thumb = withContext(Dispatchers.IO) {
-                        runCatching { renderPage(renderer, renderLock, index, 96) {} }.getOrNull()?.also { thumbs.put(index, it) }
-                    }
-                }
-                val label = stringResource(R.string.viewer_page_of, index + 1, pageCount)
-                PageThumbCell(label, selected, thumb) { onJump(index) }
-            }
-        }
-    }
-}
-
-/** One thumbnail in the page strip: a 48 dp touch target around a 34 x 46 dp page, so the strip layout is unchanged in width. */
-@Composable
-internal fun PageThumbCell(label: String, selected: Boolean, thumb: Bitmap?, onJump: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .requiredSize(48.dp)
-            .clickable(role = Role.Button, onClickLabel = label) { onJump() }
-            .semantics { contentDescription = label; this.selected = selected },
-        contentAlignment = Alignment.Center
-    ) {
-        Box(
-            modifier = Modifier
-                .size(width = 34.dp, height = 46.dp)
-                .background(Color.White, RoundedCornerShape(4.dp))
-                .border(
-                    width = if (selected) 2.dp else 0.5.dp,
-                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
-                    shape = RoundedCornerShape(4.dp)
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            thumb?.let {
-                Image(
-                    bitmap = it.asImageBitmap(),
-                    contentDescription = null,
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier.fillMaxSize().padding(1.dp)
-                )
-            }
         }
     }
 }

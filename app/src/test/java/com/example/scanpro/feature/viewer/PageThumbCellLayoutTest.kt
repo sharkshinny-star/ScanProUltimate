@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.viewer
 
+import com.example.scanpro.core.ui.PageThumbCell
 import android.app.Application
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.MaterialTheme
@@ -29,7 +30,7 @@ class PageThumbCellLayoutTest {
     fun thumbnailCellsAre48dpTargetsAroundThe34x46Page() {
         rule.setContent {
             MaterialTheme {
-                Row { for (i in 1..3) PageThumbCell("Page $i of 3", selected = i == 2, thumb = null, onJump = {}) }
+                Row { for (i in 1..3) PageThumbCell("Page $i of 3", current = i == 2, thumb = null, onJump = {}) }
             }
         }
         val cells = rule.onAllNodes(hasClickAction())
