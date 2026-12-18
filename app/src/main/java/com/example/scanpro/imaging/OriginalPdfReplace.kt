@@ -11,6 +11,12 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.DocumentsContract
 import com.tom_roush.pdfbox.io.MemoryUsageSetting
+import com.tom_roush.pdfbox.pdmodel.encryption.InvalidPasswordException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.withTimeoutOrNull
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 
 /**
@@ -118,12 +124,40 @@ fun canWriteOriginal(context: Context, uri: Uri): Boolean = runCatching {
 }.getOrDefault(false)
 
 /** True when the PDF at [uri] carries a digital signature; false when it cannot be read. Call it off the main thread. */
-fun isDigitallySigned(context: Context, uri: Uri): Boolean = runCatching {
+fun isDigitallySigned(context: Context, uri: Uri): Boolean = signatureState(context, uri) == SignatureState.SIGNED
+
+/** What the signed-PDF check before Save found (m-c): [UNKNOWN] when it could not tell (a password, or too slow). */
+enum class SignatureState { SIGNED, NOT_SIGNED, UNKNOWN }
+
+/** How long Save waits for the signed-PDF check (m-c) before it warns that the PDF might be signed. */
+const val SIGNATURE_CHECK_TIMEOUT_MS = 5_000L
+
+/**
+ * Whether the PDF at [uri] carries a digital signature. A PDF that needs a password to open can't be checked, so the
+ * answer is [SignatureState.UNKNOWN] and Save warns as for a signed one; one that can't be read at all is
+ * [SignatureState.NOT_SIGNED]. Call it off the main thread.
+ */
+fun signatureState(context: Context, uri: Uri): SignatureState = try {
     context.contentResolver.openInputStream(uri)?.use { input ->
-        PDDocument.load(input, MemoryUsageSetting.setupTempFileOnly())
-            .use { it.signatureDictionaries.isNotEmpty() }
-    } ?: false
-}.getOrDefault(false)
+        PDDocument.load(input, MemoryUsageSetting.setupTempFileOnly()).use {
+            if (it.signatureDictionaries.isNotEmpty()) SignatureState.SIGNED else SignatureState.NOT_SIGNED
+        }
+    } ?: SignatureState.NOT_SIGNED
+} catch (_: InvalidPasswordException) {
+    SignatureState.UNKNOWN
+} catch (_: Exception) {
+    SignatureState.NOT_SIGNED
+}
+
+/**
+ * [check] run on [dispatcher], or [fallback] when it has not answered within [timeoutMs] (m-c: a slow provider kept
+ * Save disabled for as long as it took) or failed. A check still running is cancelled and its answer dropped; a
+ * blocking read finishes in the background.
+ */
+suspend fun <T> answerWithin(timeoutMs: Long, fallback: T, dispatcher: CoroutineDispatcher = Dispatchers.IO, check: () -> T): T {
+    val answer = CoroutineScope(dispatcher).async { runCatching(check).getOrNull() }
+    return withTimeoutOrNull(timeoutMs) { answer.await() } ?: run { answer.cancel(); fallback }
+}
 
 /**
  * True when the PDF at [uri] is encrypted (an open password or only an owner password with restrictions), or cannot be

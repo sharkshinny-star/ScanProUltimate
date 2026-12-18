@@ -142,4 +142,32 @@ class PdfSignatureCheckTest {
         assertEquals(null, PdfSignatureCheck.decodeSlot("<zz>".toByteArray()))
         assertEquals(null, PdfSignatureCheck.decodeSlot("abc".toByteArray()))
     }
+
+    @Test
+    fun theSaveCheckTellsSignedUnsignedAndPasswordProtectedApart() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val plain = unsigned()
+        assertEquals(SignatureState.NOT_SIGNED, signatureState(context, android.net.Uri.fromFile(plain)))
+        assertEquals(SignatureState.SIGNED, signatureState(context, android.net.Uri.fromFile(signed(plain, "signed.pdf"))))
+        // m-c: a PDF that needs a password can't be checked: it might be signed, and Save says so.
+        val locked = File(folder.root, "locked.pdf")
+        PDDocument().use { doc ->
+            doc.addPage(PDPage())
+            doc.protect(com.tom_roush.pdfbox.pdmodel.encryption.StandardProtectionPolicy("owner", "user", com.tom_roush.pdfbox.pdmodel.encryption.AccessPermission()).apply { encryptionKeyLength = 128 })
+            doc.save(locked)
+        }
+        assertEquals(SignatureState.UNKNOWN, signatureState(context, android.net.Uri.fromFile(locked)))
+    }
+
+    @Test
+    fun aSlowCheckGivesTheConservativeAnswerInTime() = kotlinx.coroutines.runBlocking {
+        val started = System.nanoTime()
+        val answer = answerWithin(200L, SignatureState.UNKNOWN) { Thread.sleep(5_000); SignatureState.NOT_SIGNED }
+        val tookMs = (System.nanoTime() - started) / 1_000_000
+        assertEquals(SignatureState.UNKNOWN, answer)
+        assertTrue("answered after $tookMs ms", tookMs < 2_000)
+        assertEquals(SignatureState.SIGNED, answerWithin(2_000L, SignatureState.UNKNOWN) { SignatureState.SIGNED })
+        assertEquals(SignatureState.UNKNOWN, answerWithin(2_000L, SignatureState.UNKNOWN) { error("unreadable") })
+        assertEquals(5_000L, SIGNATURE_CHECK_TIMEOUT_MS)
+    }
 }

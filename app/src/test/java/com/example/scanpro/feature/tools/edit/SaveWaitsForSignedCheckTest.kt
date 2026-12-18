@@ -62,6 +62,17 @@ class SaveWaitsForSignedCheckTest {
         assertEquals(1, chosen)
     }
 
+    // m-c: a check that timed out or met a password warns that the PDF might be signed, for both Save buttons.
+    @Test fun anUnsureCheckWarnsThatThePdfMightBeSigned() {
+        val unsure = StateBox(true)
+        rule.setContent { MaterialTheme { SignedCopyWarning(onConfirm = {}, onDismiss = {}, unsure = unsure.value) } }
+        rule.onNodeWithText(context.getString(com.example.scanpro.R.string.ep2_fix_signed_unsure_title)).assertExists()
+        rule.onNodeWithText(context.getString(com.example.scanpro.R.string.ep2_fix_signed_unsure_copy_body)).assertExists()
+        unsure.value = false
+        rule.waitForIdle()
+        rule.onNodeWithText(context.getString(com.example.scanpro.R.string.edit_session_signed_title)).assertExists()
+    }
+
 
 }
 

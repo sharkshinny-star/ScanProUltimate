@@ -132,7 +132,10 @@ import com.example.scanpro.feature.tools.edit.EditPdfSessionViewModel
 import com.example.scanpro.feature.tools.edit.EditPdfShell
 import com.example.scanpro.imaging.BatchTools
 import com.example.scanpro.imaging.HtmlToPdf
-import com.example.scanpro.imaging.isDigitallySigned
+import com.example.scanpro.imaging.SIGNATURE_CHECK_TIMEOUT_MS
+import com.example.scanpro.imaging.SignatureState
+import com.example.scanpro.imaging.answerWithin
+import com.example.scanpro.imaging.signatureState
 import com.example.scanpro.navigation.isWideWindow
 
 /** What the Office to PDF picker offers; the converter checks the file itself too. */
@@ -794,9 +797,13 @@ fun PdfToolsScreen(
                     // Null until the check has finished (m10): the Save dialog waits for it, so a fast tap cannot skip the
                     // warning. Keyed on the source only, and reset with it, so a new file never shows the last one's answer.
                     // Also when the original cannot be written: Save a copy warns that the copy's signature is not valid (W1-D).
-                    var signedCheck by remember(session.source) { mutableStateOf<Boolean?>(null) }
+                    // A check that takes longer than SIGNATURE_CHECK_TIMEOUT_MS (a slow provider), or a PDF that needs a
+                    // password, answers UNKNOWN: Save is enabled and warns that the PDF might be signed (m-c).
+                    var signedCheck by remember(session.source) { mutableStateOf<SignatureState?>(null) }
                     LaunchedEffect(session.source) {
-                        signedCheck = withContext(Dispatchers.IO) { isDigitallySigned(context, Uri.parse(session.source)) }
+                        signedCheck = answerWithin(SIGNATURE_CHECK_TIMEOUT_MS, SignatureState.UNKNOWN) {
+                            signatureState(context, Uri.parse(session.source))
+                        }
                     }
                     EditPdfShell(
                         session = editSession,
@@ -816,7 +823,8 @@ fun PdfToolsScreen(
                                 )
                             }
                         },
-                        originalSigned = signedCheck == true,
+                        originalSigned = signedCheck == SignatureState.SIGNED || signedCheck == SignatureState.UNKNOWN,
+                        signedUnsure = signedCheck == SignatureState.UNKNOWN,
                         signedChecking = signedCheck == null
                     )
                 }

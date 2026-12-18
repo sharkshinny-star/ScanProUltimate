@@ -110,7 +110,9 @@ internal fun EditPdfShell(
     /** The opened PDF is digitally signed: Save to the original warns first that the signature stops being valid, and Save a copy that the copy's signature is not valid. */
     originalSigned: Boolean = false,
     /** The signed-PDF check is still running (m10): Save waits for it, so a fast tap cannot skip the warning. */
-    signedChecking: Boolean = false
+    signedChecking: Boolean = false,
+    /** The check could not tell (too slow, or a password): [originalSigned] is set and the warnings say "might be signed" (m-c). */
+    signedUnsure: Boolean = false
 ) {
     val current by session.state.collectAsStateWithLifecycle()
     val state = current ?: return
@@ -266,7 +268,8 @@ internal fun EditPdfShell(
             onSaveCopy = { name -> askSave = false; typedName = ""; onSave(state, pending, name) },
             onSaveToOriginal = onSaveToOriginal?.let { save -> { askSave = false; typedName = ""; save(state, pending) } },
             originalSigned = originalSigned,
-            signedChecking = signedChecking
+            signedChecking = signedChecking,
+            signedUnsure = signedUnsure
         )
     }
 }
@@ -285,18 +288,20 @@ internal fun EditSaveDialog(
     onSaveToOriginal: (() -> Unit)? = null,
     originalSigned: Boolean = false,
     /** The signed-PDF check has not finished: both Save buttons wait for it (m10), so no warning is skipped by a fast tap. */
-    signedChecking: Boolean = false
+    signedChecking: Boolean = false,
+    /** The check could not tell whether the PDF is signed: the warnings say it might be (m-c). */
+    signedUnsure: Boolean = false
 ) {
     var name by rememberSaveable { mutableStateOf(suggested) }
     var askSigned by rememberSaveable { mutableStateOf(false) }
     var askSignedCopy by rememberSaveable { mutableStateOf(false) }
     if (askSigned && onSaveToOriginal != null) {
-        SignedOriginalWarning(onConfirm = { askSigned = false; onSaveToOriginal() }, onDismiss = { askSigned = false })
+        SignedOriginalWarning(onConfirm = { askSigned = false; onSaveToOriginal() }, onDismiss = { askSigned = false }, unsure = signedUnsure)
         return
     }
     // A copy of a signed PDF carries no valid signature either (W1-D): said before it is made, as for the original.
     if (askSignedCopy) {
-        SignedCopyWarning(onConfirm = { askSignedCopy = false; onSaveCopy(name.trim()) }, onDismiss = { askSignedCopy = false })
+        SignedCopyWarning(onConfirm = { askSignedCopy = false; onSaveCopy(name.trim()) }, onDismiss = { askSignedCopy = false }, unsure = signedUnsure)
         return
     }
     val saveCopy = {
@@ -382,11 +387,11 @@ internal fun SaveToOriginalChoice(enabled: Boolean = true, onClick: () -> Unit) 
 
 /** Asked before saving over a digitally signed PDF: the saved file's signature stops being valid. */
 @Composable
-internal fun SignedOriginalWarning(onConfirm: () -> Unit, onDismiss: () -> Unit) {
+internal fun SignedOriginalWarning(onConfirm: () -> Unit, onDismiss: () -> Unit, unsure: Boolean = false) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.edit_session_signed_title)) },
-        text = { Text(stringResource(R.string.edit_session_signed_body)) },
+        title = { Text(stringResource(if (unsure) R.string.ep2_fix_signed_unsure_title else R.string.edit_session_signed_title)) },
+        text = { Text(stringResource(if (unsure) R.string.ep2_fix_signed_unsure_body else R.string.edit_session_signed_body)) },
         confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(R.string.edit_session_signed_confirm)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } }
     )
@@ -394,11 +399,11 @@ internal fun SignedOriginalWarning(onConfirm: () -> Unit, onDismiss: () -> Unit)
 
 /** Asked before saving a copy of a digitally signed PDF: the copy's signature is not valid, the original is untouched. */
 @Composable
-internal fun SignedCopyWarning(onConfirm: () -> Unit, onDismiss: () -> Unit) {
+internal fun SignedCopyWarning(onConfirm: () -> Unit, onDismiss: () -> Unit, unsure: Boolean = false) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.edit_session_signed_title)) },
-        text = { Text(stringResource(R.string.ep1_signed_copy_body)) },
+        title = { Text(stringResource(if (unsure) R.string.ep2_fix_signed_unsure_title else R.string.edit_session_signed_title)) },
+        text = { Text(stringResource(if (unsure) R.string.ep2_fix_signed_unsure_copy_body else R.string.ep1_signed_copy_body)) },
         confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(R.string.ep1_signed_copy_confirm)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } }
     )
