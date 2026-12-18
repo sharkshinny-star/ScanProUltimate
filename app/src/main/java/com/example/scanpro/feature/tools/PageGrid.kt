@@ -80,8 +80,11 @@ internal fun <T : Any> ReorderablePageGrid(
     contentPadding: PaddingValues = PaddingValues(12.dp),
     onDragStarted: () -> Unit = {},
     onDragFinished: () -> Unit = {},
+    /** Scrolls with the pages, full width above them (Merge puts its options here). */
+    header: (@Composable () -> Unit)? = null,
     itemContent: @Composable (item: T, index: Int, isDragging: Boolean) -> Unit
 ) {
+    val headerCount = if (header != null) 1 else 0
     val gridState = rememberLazyGridState()
     val haptic = LocalHapticFeedback.current
     val latestItems by rememberUpdatedState(items)
@@ -120,6 +123,7 @@ internal fun <T : Any> ReorderablePageGrid(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
+        if (header != null) item(key = "grid_header", span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }, contentType = "header") { header() }
         itemsIndexed(items, key = { _, item -> key(item) }, contentType = { _, _ -> "page" }) { index, item ->
             val itemKey = key(item)
             val dragging = draggedKey == itemKey
@@ -176,8 +180,9 @@ internal fun <T : Any> ReorderablePageGrid(
                                     }
                                     if (over != null) {
                                         val from = latestItems.indexOfFirst { latestKey(it) == itemKey }
-                                        if (from >= 0 && from != over.index) {
-                                            latestOnMove(from, over.index)
+                                        val target = over.index - headerCount
+                                        if (from >= 0 && target >= 0 && from != target) {
+                                            latestOnMove(from, target)
                                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                         }
                                     }

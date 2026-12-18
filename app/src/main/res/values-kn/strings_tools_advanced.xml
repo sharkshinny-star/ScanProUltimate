@@ -68,4 +68,15 @@
     <string name="bookmarks_keeps_link">ಈ ಬುಕ್‌ಮಾರ್ಕ್ ವೆಬ್ ಪುಟ ಅಥವಾ ಇನ್ನೊಂದು ಫೈಲ್ ತೆರೆಯುತ್ತದೆ. ಅದನ್ನು ಉಳಿಸಲು ಪುಟವನ್ನು ಖಾಲಿ ಬಿಡಿ, ಅಥವಾ ಅಲ್ಲಿಗೆ ಕಳುಹಿಸಲು ಪುಟ ಸಂಖ್ಯೆ ನಮೂದಿಸಿ.</string>
     <string name="tools_result_repeat">ಇನ್ನೊಂದು PDF ಮೇಲೆ ಇದೇ ಸೆಟ್ಟಿಂಗ್‌ಗಳು</string>
     <string name="tools_result_copy_text">ಪಠ್ಯ ನಕಲಿಸಿ</string>
+    <string name="tools_merge_preview">ವಿಲೀನ ಫಲಿತಾಂಶ ನೋಡಿ</string>
+    <string name="tools_merge_preview_title">ವಿಲೀನ ಫಲಿತಾಂಶ</string>
+    <string name="tools_merge_from_file">%1$s ನಿಂದ</string>
+    <string name="tools_merge_choose_pages">ಪುಟಗಳನ್ನು ಆರಿಸಿ</string>
+    <string name="tools_merge_pages_included">%2$d ರಲ್ಲಿ %1$d ಪುಟಗಳು ಸೇರಿವೆ</string>
+    <string name="tools_merge_page_include">ಪುಟ %1$d ಸೇರಿಸಿ</string>
+    <string name="tools_merge_page_leave_out">ಪುಟ %1$d ಬಿಡಿ</string>
+    <string name="tools_merge_turn_left">ಎಡಕ್ಕೆ ತಿರುಗಿಸಿ</string>
+    <string name="tools_merge_turn_right">ಬಲಕ್ಕೆ ತಿರುಗಿಸಿ</string>
+    <string name="tools_merge_strip_hint">ಪುಟವನ್ನು ಟ್ಯಾಪ್ ಮಾಡಿ, ನಂತರ ಸೇರಿಸಿ, ಬಿಡಿ ಅಥವಾ ತಿರುಗಿಸಿ.</string>
+    <string name="tools_merge_all_left_out">ಎಲ್ಲಾ ಪುಟಗಳನ್ನು ಬಿಡಲಾಗಿದೆ. ಕನಿಷ್ಠ ಒಂದು ಪುಟ ಸೇರಿಸಿ.</string>
 </resources>

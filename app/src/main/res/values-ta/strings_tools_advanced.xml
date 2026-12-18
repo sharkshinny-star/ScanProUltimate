@@ -68,4 +68,15 @@
     <string name="bookmarks_keeps_link">இந்தப் புக்மார்க் ஒரு வலைப்பக்கத்தை அல்லது வேறு கோப்பைத் திறக்கிறது. அதை வைத்திருக்கப் பக்கத்தை வெறுமையாக விடவும், அல்லது அங்கே செல்லப் பக்க எண்ணை உள்ளிடவும்.</string>
     <string name="tools_result_repeat">வேறு PDF-இல் இதே அமைப்புகள்</string>
     <string name="tools_result_copy_text">உரையை நகலெடு</string>
+    <string name="tools_merge_preview">இணைத்த முடிவைப் பார்க்கவும்</string>
+    <string name="tools_merge_preview_title">இணைத்த முடிவு</string>
+    <string name="tools_merge_from_file">%1$s இலிருந்து</string>
+    <string name="tools_merge_choose_pages">பக்கங்களைத் தேர்வுசெய்</string>
+    <string name="tools_merge_pages_included">%2$d இல் %1$d பக்கங்கள் சேர்க்கப்பட்டன</string>
+    <string name="tools_merge_page_include">பக்கம் %1$d சேர்</string>
+    <string name="tools_merge_page_leave_out">பக்கம் %1$d விடு</string>
+    <string name="tools_merge_turn_left">இடப்புறம் திருப்பு</string>
+    <string name="tools_merge_turn_right">வலப்புறம் திருப்பு</string>
+    <string name="tools_merge_strip_hint">ஒரு பக்கத்தைத் தட்டி, பிறகு சேர்க்கவும், விடவும் அல்லது திருப்பவும்.</string>
+    <string name="tools_merge_all_left_out">எல்லா பக்கங்களும் விடப்பட்டுள்ளன. குறைந்தது ஒரு பக்கத்தைச் சேர்க்கவும்.</string>
 </resources>

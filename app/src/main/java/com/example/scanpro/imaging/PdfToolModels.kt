@@ -37,15 +37,24 @@ enum class SplitOutput { ZIP, SEPARATE }
  * out of pages first leaves the others' extra pages at the end. [reverseSecond] reads the second file last page first,
  * for backs scanned with the stack turned over.
  */
-data class MergeOptions(val interleave: Boolean = false, val reverseSecond: Boolean = false) {
+data class MergeOptions(
+    val interleave: Boolean = false,
+    val reverseSecond: Boolean = false,
+    /** Pages left out, per file index (0-based pages): dropped before the order is worked out (T12). */
+    val excluded: Map<Int, Set<Int>> = emptyMap(),
+    /** Clockwise turns (90, 180, 270) added to a page, per file index and 0-based page (T12). */
+    val rotations: Map<Int, Map<Int, Int>> = emptyMap()
+) {
     companion object {
         /**
          * The merged order as (file index, page index) pairs for files of [pageCounts] pages. Pure, so it is unit-tested
-         * without PDFs. [MergeOptions.reverseSecond] only applies with [MergeOptions.interleave].
+         * without PDFs. [MergeOptions.reverseSecond] only applies with [MergeOptions.interleave]. [MergeOptions.excluded]
+         * pages are gone before the files take turns or the second file is reversed.
          */
         fun pageOrder(pageCounts: List<Int>, options: MergeOptions): List<Pair<Int, Int>> {
             val sequences = pageCounts.mapIndexed { file, count ->
-                val pages = (0 until count.coerceAtLeast(0)).map { file to it }
+                val skip = options.excluded[file].orEmpty()
+                val pages = (0 until count.coerceAtLeast(0)).filter { it !in skip }.map { file to it }
                 if (options.interleave && options.reverseSecond && file == 1) pages.asReversed() else pages
             }
             if (!options.interleave) return sequences.flatten()

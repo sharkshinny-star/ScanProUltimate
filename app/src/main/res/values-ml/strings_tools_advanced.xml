@@ -68,4 +68,15 @@
     <string name="bookmarks_keeps_link">ഈ ബുക്ക്‌മാർക്ക് ഒരു വെബ് പേജോ മറ്റൊരു ഫയലോ തുറക്കുന്നു. അത് നിലനിർത്താൻ പേജ് ശൂന്യമായി വിടുക, അല്ലെങ്കിൽ അവിടേക്ക് പോകാൻ ഒരു പേജ് നമ്പർ നൽകുക.</string>
     <string name="tools_result_repeat">മറ്റൊരു PDF-ൽ ഇതേ ക്രമീകരണങ്ങൾ</string>
     <string name="tools_result_copy_text">ടെക്സ്റ്റ് പകർത്തുക</string>
+    <string name="tools_merge_preview">ലയിപ്പിച്ച ഫലം പ്രിവ്യൂ ചെയ്യുക</string>
+    <string name="tools_merge_preview_title">ലയിപ്പിച്ച ഫലം</string>
+    <string name="tools_merge_from_file">%1$s-ൽ നിന്ന്</string>
+    <string name="tools_merge_choose_pages">പേജുകൾ തിരഞ്ഞെടുക്കുക</string>
+    <string name="tools_merge_pages_included">%2$d-ൽ %1$d പേജുകൾ ഉൾപ്പെടുത്തി</string>
+    <string name="tools_merge_page_include">പേജ് %1$d ഉൾപ്പെടുത്തുക</string>
+    <string name="tools_merge_page_leave_out">പേജ് %1$d ഒഴിവാക്കുക</string>
+    <string name="tools_merge_turn_left">ഇടത്തേക്ക് തിരിക്കുക</string>
+    <string name="tools_merge_turn_right">വലത്തേക്ക് തിരിക്കുക</string>
+    <string name="tools_merge_strip_hint">ഒരു പേജിൽ ടാപ്പ് ചെയ്യുക, എന്നിട്ട് ഉൾപ്പെടുത്തുക, ഒഴിവാക്കുക അല്ലെങ്കിൽ തിരിക്കുക.</string>
+    <string name="tools_merge_all_left_out">എല്ലാ പേജുകളും ഒഴിവാക്കി. ഒരു പേജെങ്കിലും ഉൾപ്പെടുത്തുക.</string>
 </resources>

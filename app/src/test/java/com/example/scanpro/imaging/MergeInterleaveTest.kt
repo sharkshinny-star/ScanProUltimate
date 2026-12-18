@@ -91,6 +91,30 @@ class MergeInterleaveTest {
         }
     }
 
+    /** T12: the saved file is exactly the selection: left-out pages gone, turns applied, interleave order kept. */
+    @Test
+    fun mergedFileEqualsTheSelection() = runBlocking {
+        val fronts = pdf("fronts2.pdf", widths = listOf(101f, 102f, 103f))
+        val backs = pdf("backs2.pdf", widths = listOf(203f, 202f, 201f))
+        val output = File(dir, "out2.pdf")
+        val options = MergeOptions(
+            interleave = true, reverseSecond = true,
+            excluded = mapOf(0 to setOf(1), 1 to setOf(0)), // fronts p2 and the backs' last-scanned (p1 = 203) are left out
+            rotations = mapOf(0 to mapOf(2 to 90), 1 to mapOf(2 to 270))
+        )
+        val expected = MergeOptions.pageOrder(listOf(3, 3), options)
+        assertEquals(listOf(0 to 0, 1 to 2, 0 to 2, 1 to 1), expected)
+
+        val result = PdfToolsEngine.mergePdfs(context, listOf(fronts, backs), output, options = options)
+
+        assertEquals(expected.size, result.pageCount)
+        PDDocument.load(output).use { doc ->
+            assertEquals(expected.size, doc.numberOfPages)
+            assertEquals(listOf(101f, 201f, 103f, 202f), doc.pages.map { it.mediaBox.width })
+            assertEquals(listOf(0, 270, 90, 0), doc.pages.map { it.rotation })
+        }
+    }
+
     private fun pdf(name: String, widths: List<Float>): Uri {
         val file = File(dir, name)
         PDDocument().use { doc ->

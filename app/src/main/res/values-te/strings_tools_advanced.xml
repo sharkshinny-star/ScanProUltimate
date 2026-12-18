@@ -68,4 +68,15 @@
     <string name="bookmarks_keeps_link">ఈ బుక్‌మార్క్ ఒక వెబ్ పేజీని లేదా వేరే ఫైల్‌ను తెరుస్తుంది. దాన్ని ఉంచడానికి పేజీని ఖాళీగా వదలండి, లేదా అక్కడికి వెళ్లేలా పేజీ సంఖ్య ఇవ్వండి.</string>
     <string name="tools_result_repeat">మరో PDFపై ఇవే సెట్టింగ్‌లు</string>
     <string name="tools_result_copy_text">టెక్స్ట్ కాపీ చేయండి</string>
+    <string name="tools_merge_preview">విలీనం చేసిన ఫలితాన్ని చూడండి</string>
+    <string name="tools_merge_preview_title">విలీనం ఫలితం</string>
+    <string name="tools_merge_from_file">%1$s నుండి</string>
+    <string name="tools_merge_choose_pages">పేజీలను ఎంచుకోండి</string>
+    <string name="tools_merge_pages_included">%2$dలో %1$d పేజీలు చేర్చబడ్డాయి</string>
+    <string name="tools_merge_page_include">పేజీ %1$d చేర్చండి</string>
+    <string name="tools_merge_page_leave_out">పేజీ %1$d వదిలేయండి</string>
+    <string name="tools_merge_turn_left">ఎడమకు తిప్పండి</string>
+    <string name="tools_merge_turn_right">కుడికి తిప్పండి</string>
+    <string name="tools_merge_strip_hint">ఒక పేజీని తాకండి, తర్వాత దాన్ని చేర్చండి, వదిలేయండి లేదా తిప్పండి.</string>
+    <string name="tools_merge_all_left_out">అన్ని పేజీలు వదిలేశారు. కనీసం ఒక పేజీ చేర్చండి.</string>
 </resources>

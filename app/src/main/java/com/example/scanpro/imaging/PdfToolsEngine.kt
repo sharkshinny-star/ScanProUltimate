@@ -188,6 +188,9 @@ object PdfToolsEngine {
             // Every file is open before a page is added, so the files can also take turns (MergeOptions.interleave).
             for ((file, page) in MergeOptions.pageOrder(sources.map { it.numberOfPages }, options)) {
                 mergedDoc.addImportedPage(sources[file].getPage(page))
+                val imported = mergedDoc.getPage(mergedDoc.numberOfPages - 1)
+                val turn = options.rotations[file]?.get(page) ?: 0
+                if (turn % 360 != 0) imported.rotation = (((imported.rotation + turn) % 360) + 360) % 360
                 totalPagesMerged++
             }
             // Each file's bookmarks and form come along (R94); best effort, a damaged outline never stops a merge. Pages

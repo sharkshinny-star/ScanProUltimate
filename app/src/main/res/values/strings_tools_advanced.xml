@@ -69,4 +69,15 @@
     <string name="bookmarks_keeps_link">This bookmark opens a web page or another file. Leave the page empty to keep that, or type a page to send it there instead.</string>
     <string name="tools_result_repeat">Same settings on another PDF</string>
     <string name="tools_result_copy_text">Copy text</string>
+    <string name="tools_merge_preview">Preview merged result</string>
+    <string name="tools_merge_preview_title">Merged result</string>
+    <string name="tools_merge_from_file">From %1$s</string>
+    <string name="tools_merge_choose_pages">Choose pages</string>
+    <string name="tools_merge_pages_included">%1$d of %2$d pages included</string>
+    <string name="tools_merge_page_include">Include page %1$d</string>
+    <string name="tools_merge_page_leave_out">Leave out page %1$d</string>
+    <string name="tools_merge_turn_left">Turn left</string>
+    <string name="tools_merge_turn_right">Turn right</string>
+    <string name="tools_merge_strip_hint">Tap a page, then include it, leave it out or turn it.</string>
+    <string name="tools_merge_all_left_out">Every page is left out. Include at least one page.</string>
 </resources>

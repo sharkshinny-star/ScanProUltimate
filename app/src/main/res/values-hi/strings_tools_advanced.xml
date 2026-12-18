@@ -68,4 +68,15 @@
     <string name="bookmarks_keeps_link">यह बुकमार्क कोई वेब पेज या दूसरी फ़ाइल खोलता है। उसे रखने के लिए पेज खाली छोड़ें, या पेज नंबर लिखें ताकि यह उस पेज पर जाए।</string>
     <string name="tools_result_repeat">दूसरी PDF पर यही सेटिंग</string>
     <string name="tools_result_copy_text">टेक्स्ट कॉपी करें</string>
+    <string name="tools_merge_preview">मर्ज किया गया परिणाम देखें</string>
+    <string name="tools_merge_preview_title">मर्ज का परिणाम</string>
+    <string name="tools_merge_from_file">%1$s से</string>
+    <string name="tools_merge_choose_pages">पेज चुनें</string>
+    <string name="tools_merge_pages_included">%2$d में से %1$d पेज शामिल</string>
+    <string name="tools_merge_page_include">पेज %1$d शामिल करें</string>
+    <string name="tools_merge_page_leave_out">पेज %1$d छोड़ें</string>
+    <string name="tools_merge_turn_left">बाएँ घुमाएँ</string>
+    <string name="tools_merge_turn_right">दाएँ घुमाएँ</string>
+    <string name="tools_merge_strip_hint">किसी पेज पर टैप करें, फिर उसे शामिल करें, छोड़ें या घुमाएँ।</string>
+    <string name="tools_merge_all_left_out">सभी पेज छोड़े गए हैं। कम से कम एक पेज शामिल करें।</string>
 </resources>

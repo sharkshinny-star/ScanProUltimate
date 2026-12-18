@@ -99,6 +99,16 @@ import com.example.scanpro.core.designsystem.DragHintLayout
 import com.example.scanpro.core.ui.DiscardEditsDialog
 import com.example.scanpro.feature.tools.firstPageThumbWidth
 import com.example.scanpro.imaging.MergeOptions
+import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.RotateLeft
+import androidx.compose.material.icons.filled.RotateRight
+import androidx.compose.material3.OutlinedButton as MergeOutlinedButton
+import androidx.compose.runtime.mutableStateMapOf as mergeStateMapOf
+import androidx.compose.foundation.layout.fillMaxHeight
+import android.graphics.Matrix
+import com.example.scanpro.core.ui.PageThumbStrip
 
 /**
  * What the Merge editor shows about one picked PDF. [pages] is null when it could not be counted: [locked] when the
@@ -138,7 +148,30 @@ private fun loadMergeInfo(context: Context, uri: Uri, name: String, thumbHeightP
 }
 
 /**
- * Arranges the PDFs before they are merged: each file is a card with its first page, page count and size; press and
+ * Page [page] (0-based) of [uri] as a bitmap [width] px wide, turned clockwise by [turn] degrees (the rotation chosen in
+ * the editor). Null when the file cannot be rendered (locked or damaged). Called off the main thread.
+ */
+internal fun renderMergePage(context: Context, uri: Uri, page: Int, width: Int, turn: Int): Bitmap? {
+    return runCatching {
+        context.contentResolver.openFileDescriptor(uri, "r")?.use { pfd ->
+            PdfRenderer(pfd).use { renderer ->
+                if (page !in 0 until renderer.pageCount) return@runCatching null
+                renderer.openPage(page).use { p ->
+                    val w = width.coerceAtLeast(16)
+                    val h = (w.toFloat() * p.height / p.width.coerceAtLeast(1)).toInt().coerceAtLeast(1)
+                    val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+                    bitmap.eraseColor(AndroidColor.WHITE)
+                    p.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                    if (turn % 360 == 0) bitmap
+                    else Bitmap.createBitmap(bitmap, 0, 0, w, h, Matrix().apply { postRotate(((turn % 360) + 360) % 360f) }, true)
+                }
+            }
+        }
+    }.getOrNull()
+}
+
+/**
+ * Arranges the PDFs before they are merged: each file is a card with its first page, page count and size (tap it for a strip of its pages to leave out or turn); press and
  * hold a card to drag it up or down, remove it with the cross, or add more files. The first card comes first in the
  * merged PDF. [onConfirm] gets the files in the order shown.
  */
@@ -164,6 +197,12 @@ internal fun MergeEditor(
             restore = { saved -> mutableStateListOf(*saved.map(Uri::parse).toTypedArray()) }
         )
     ) { mutableStateListOf<Uri>().apply { addAll(initialUris.distinct()) } }
+    // T12: pages left out and turned per file, the file open in the page strip, and the merged-result preview.
+    val excluded = remember { mergeStateMapOf<Uri, Set<Int>>() }
+    val turns = remember { mergeStateMapOf<Uri, Map<Int, Int>>() }
+    val currentPage = remember { mergeStateMapOf<Uri, Int>() }
+    var expanded by rememberSaveable { mutableStateOf<String?>(null) }
+    var previewing by rememberSaveable { mutableStateOf(false) }
     // Read once per file, off the main thread, and kept while the editor is open: the cards and the totals both use it
     // (F210; each card used to read its file again whenever it scrolled back into view).
     val infos = remember { mutableStateMapOf<Uri, MergeFileInfo>() }
@@ -176,15 +215,56 @@ internal fun MergeEditor(
             if (uri !in infos) infos[uri] = withContext(BackgroundWork.thumbnails) { loadMergeInfo(context, uri, displayName(uri), thumbPx) }
         }
     }
+    val buildOptions = {
+        val alternate = interleave && order.size == 2
+        val files = order.toList()
+        MergeOptions(
+            interleave = alternate,
+            reverseSecond = alternate && reverseSecond,
+            excluded = files.mapIndexedNotNull { i, u -> excluded[u]?.takeIf { it.isNotEmpty() }?.let { i to it } }.toMap(),
+            rotations = files.mapIndexedNotNull { i, u -> turns[u]?.filterValues { it % 360 != 0 }?.takeIf { it.isNotEmpty() }?.let { i to it } }.toMap()
+        )
+    }
+    val counts = orderNow.map { infos[it]?.pages }
+    // What the merge will contain, in order: the same list the engine uses, so the preview and the saved file agree.
+    val mergedOrder = if (order.size >= 2 && counts.all { it != null }) MergeOptions.pageOrder(counts.map { it ?: 0 }, buildOptions()) else null
+    val confirm = {
+        val options = buildOptions()
+        saveToolBool(context, PREF_MERGE_INTERLEAVE, interleave)
+        saveToolBool(context, PREF_MERGE_REVERSE, reverseSecond)
+        onConfirm(order.toList(), options)
+    }
     // Closing after the list was rearranged, added to or trimmed asks first, as Organise and Sign do.
     var confirmDiscard by rememberSaveable { mutableStateOf(false) }
-    val close = { if (order.toList() != initialUris) confirmDiscard = true else onDismiss() }
+    val close = { if (order.toList() != initialUris || excluded.values.any { it.isNotEmpty() } || turns.values.any { t -> t.values.any { it % 360 != 0 } }) confirmDiscard = true else onDismiss() }
     if (confirmDiscard) {
         DiscardEditsDialog(onKeepEditing = { confirmDiscard = false }, onDiscard = { confirmDiscard = false; onDismiss() })
     }
     val addFiles = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         val fresh = uris.filter { it !in order }
         if (fresh.isNotEmpty()) { order.addAll(fresh); onPicked(fresh) }
+    }
+    if (previewing) {
+        val sequence = mergedOrder.orEmpty()
+        val files = order.toList()
+        val seen = HashSet<Int>()
+        // The note goes under the first page of each file: "From Invoice.pdf".
+        val firstOfFile = sequence.mapIndexedNotNull { i, (file, _) -> if (seen.add(file)) i to file else null }.toMap()
+        val fromFile = stringResource(R.string.tools_merge_from_file, "%s")
+        val options = buildOptions()
+        ResultPreviewScreen(
+            title = stringResource(R.string.tools_merge_preview_title),
+            pageCount = sequence.size,
+            render = { index, width ->
+                val (file, page) = sequence[index]
+                val uri = files[file]
+                withContext(BackgroundWork.thumbnails) { renderMergePage(context, uri, page, width, options.rotations[file]?.get(page) ?: 0) }
+            },
+            confirmLabel = stringResource(R.string.tools_merge_action, files.size),
+            onConfirm = { previewing = false; confirm() },
+            onBack = { previewing = false },
+            noteFor = { index -> firstOfFile[index]?.let { file -> fromFile.replace("%s", infos[files[file]]?.name ?: displayName(files[file])) } }
+        )
     }
     Dialog(
         onDismissRequest = close,
@@ -214,26 +294,12 @@ internal fun MergeEditor(
                   }
                 },
                 bottomBar = {
-                    Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp) {
+                    Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp, modifier = Modifier.testTag("merge_bottom_bar")) {
                         Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp)) {
-                            if (orderNow.size == 2) {
-                                MergeOrderOptions(
-                                    interleave = interleave,
-                                    reverseSecond = reverseSecond,
-                                    pageCounts = orderNow.map { infos[it]?.pages },
-                                    onInterleave = { interleave = it },
-                                    onReverseSecond = { reverseSecond = it }
-                                )
-                            }
-                            MergeSummary(orderNow, infos)
+                            MergeSummary(orderNow, infos, mergedOrder?.size)
                             Button(
-                                onClick = {
-                                    val alternate = interleave && order.size == 2
-                                    saveToolBool(context, PREF_MERGE_INTERLEAVE, interleave)
-                                    saveToolBool(context, PREF_MERGE_REVERSE, reverseSecond)
-                                    onConfirm(order.toList(), MergeOptions(interleave = alternate, reverseSecond = alternate && reverseSecond))
-                                },
-                                enabled = order.size >= 2,
+                                onClick = confirm,
+                                enabled = order.size >= 2 && mergedOrder?.isEmpty() != true,
                                 shape = RoundedCornerShape(16.dp),
                                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
                             ) {
@@ -248,7 +314,6 @@ internal fun MergeEditor(
                 }
             ) { padding ->
                 Column(Modifier.fillMaxSize().padding(padding)) {
-                    Box(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) { ToolDemoCard("merge") }
                     if (order.isEmpty()) {
                         Column(
                             Modifier.fillMaxSize().padding(32.dp),
@@ -270,23 +335,64 @@ internal fun MergeEditor(
                             }
                         }
                     } else {
-                        ReorderHintBanner(
-                            stringResource(R.string.tools_merge_hint),
-                            DragHintLayout.List,
-                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)
-                        )
                         ReorderablePageGrid(
                             items = order.toList(),
                             key = { it.toString() },
                             onMove = { from, to -> if (from in order.indices) order.add(to.coerceIn(0, order.lastIndex), order.removeAt(from)) },
                             columns = GridCells.Fixed(1),
-                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                            header = {
+                                Column(Modifier.fillMaxWidth()) {
+                                    ToolDemoCard("merge")
+                                    if (orderNow.size == 2) {
+                                        MergeOrderOptions(
+                                            interleave = interleave,
+                                            reverseSecond = reverseSecond,
+                                            pageCounts = counts,
+                                            onInterleave = { interleave = it },
+                                            onReverseSecond = { reverseSecond = it }
+                                        )
+                                    }
+                                    if (mergedOrder?.isEmpty() == true) {
+                                        Text(stringResource(R.string.tools_merge_all_left_out), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(vertical = 4.dp))
+                                    }
+                                    MergeOutlinedButton(
+                                        onClick = { previewing = true },
+                                        enabled = !mergedOrder.isNullOrEmpty(),
+                                        shape = RoundedCornerShape(16.dp),
+                                        modifier = Modifier.testTag("merge_preview").fillMaxWidth().heightIn(min = 48.dp)
+                                    ) { Text(stringResource(R.string.tools_merge_preview), maxLines = 2, textAlign = TextAlign.Center) }
+                                    ReorderHintBanner(stringResource(R.string.tools_merge_hint), DragHintLayout.List, modifier = Modifier.padding(vertical = 4.dp))
+                                }
+                            }
                         ) { uri, index, dragging ->
                             MergeFileCard(
                                 info = infos[uri],
                                 position = index + 1,
                                 lifted = dragging,
                                 onRemove = { order.remove(uri) },
+                                expanded = expanded == uri.toString(),
+                                onToggle = { expanded = if (expanded == uri.toString()) null else uri.toString() },
+                                pagePanel = {
+                                    val count = infos[uri]?.pages
+                                    if (count != null && count > 0) MergePagePanel(
+                                        context = context,
+                                        uri = uri,
+                                        pageCount = count,
+                                        excluded = excluded[uri].orEmpty(),
+                                        turns = turns[uri].orEmpty(),
+                                        current = (currentPage[uri] ?: 0).coerceIn(0, count - 1),
+                                        onCurrent = { currentPage[uri] = it },
+                                        onToggleInclude = { page ->
+                                            val now = excluded[uri].orEmpty()
+                                            excluded[uri] = if (page in now) now - page else now + page
+                                        },
+                                        onTurn = { page, by ->
+                                            val now = turns[uri].orEmpty()
+                                            turns[uri] = now + (page to (((now[page] ?: 0) + by) % 360 + 360) % 360)
+                                        }
+                                    )
+                                },
                                 onMoveUp = if (index > 0) ({ order.add(index - 1, order.removeAt(index)) }) else null,
                                 onMoveDown = if (index < order.lastIndex) ({ order.add(index + 1, order.removeAt(index)) }) else null,
                                 context = context
@@ -305,6 +411,9 @@ private fun MergeFileCard(
     position: Int,
     lifted: Boolean,
     onRemove: () -> Unit,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    pagePanel: @Composable () -> Unit,
     onMoveUp: (() -> Unit)?,
     onMoveDown: (() -> Unit)?,
     context: Context
@@ -324,7 +433,12 @@ private fun MergeFileCard(
             }
         }
     ) {
-        Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column {
+        val chooseLabel = stringResource(R.string.tools_merge_choose_pages)
+        Row(
+            Modifier.clickable(role = Role.Button, onClickLabel = chooseLabel, onClick = onToggle).padding(10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Text("$position", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, modifier = Modifier.width(28.dp))
             Box(
                 Modifier.size(width = 64.dp, height = 88.dp).clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surfaceVariant),
@@ -354,10 +468,13 @@ private fun MergeFileCard(
                     )
                 }
             }
+            Icon(if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             Icon(Icons.Default.DragHandle, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             IconButton(onClick = onRemove) {
                 Icon(Icons.Default.Close, contentDescription = stringResource(R.string.tools_merge_remove, info?.name ?: ""))
             }
+        }
+        if (expanded) Box(Modifier.padding(start = 10.dp, end = 10.dp, bottom = 10.dp)) { pagePanel() }
         }
     }
 }
@@ -431,14 +548,69 @@ private fun MergeSwitchRow(title: String, subtitle: String, checked: Boolean, on
  * "Counting pages" while files are still being read. Files that need a password are counted when the merge asks for it.
  */
 @Composable
-private fun MergeSummary(order: List<Uri>, infos: Map<Uri, MergeFileInfo>) {
+private fun MergePagePanel(
+    context: Context,
+    uri: Uri,
+    pageCount: Int,
+    excluded: Set<Int>,
+    turns: Map<Int, Int>,
+    current: Int,
+    onCurrent: (Int) -> Unit,
+    onToggleInclude: (Int) -> Unit,
+    onTurn: (page: Int, by: Int) -> Unit
+) {
+    val included = (0 until pageCount).filter { it !in excluded }.toSet()
+    Column(Modifier.fillMaxWidth().testTag("merge_page_panel")) {
+        Text(
+            stringResource(R.string.tools_merge_pages_included, included.size, pageCount),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+        )
+        PageThumbStrip(
+            pageCount = pageCount,
+            currentPage = current,
+            onJump = onCurrent,
+            cacheKey = uri to turns,
+            thumbnail = { page -> renderMergePage(context, uri, page, 96, turns[page] ?: 0) },
+            selected = included,
+            floating = false,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            MergeOutlinedButton(
+                onClick = { onToggleInclude(current) },
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("merge_toggle_page")
+            ) {
+                Text(
+                    stringResource(if (current in excluded) R.string.tools_merge_page_include else R.string.tools_merge_page_leave_out, current + 1),
+                    maxLines = 2, textAlign = TextAlign.Center, style = MaterialTheme.typography.labelLarge
+                )
+            }
+            IconButton(onClick = { onTurn(current, 270) }, modifier = Modifier.size(48.dp).testTag("merge_turn_left")) {
+                Icon(Icons.Default.RotateLeft, contentDescription = stringResource(R.string.tools_merge_turn_left))
+            }
+            IconButton(onClick = { onTurn(current, 90) }, modifier = Modifier.size(48.dp).testTag("merge_turn_right")) {
+                Icon(Icons.Default.RotateRight, contentDescription = stringResource(R.string.tools_merge_turn_right))
+            }
+        }
+    }
+}
+
+/**
+ * What the merge will make, above its button: one PDF of so many pages and about so big (the sizes added up), or
+ * "Counting pages" while files are still being read. [includedPages], when known, is the count after pages were left out.
+ */
+@Composable
+private fun MergeSummary(order: List<Uri>, infos: Map<Uri, MergeFileInfo>, includedPages: Int? = null) {
     if (order.size < 2) return
     val context = LocalContext.current
     val known = order.mapNotNull { infos[it] }
     val text = if (known.size < order.size) {
         stringResource(R.string.pages_merge_counting)
     } else {
-        val pages = known.sumOf { it.pages ?: 0 }
+        val pages = includedPages ?: known.sumOf { it.pages ?: 0 }
         val bytes = known.sumOf { it.sizeBytes }
         val pagesText = pluralStringResource(R.plurals.pdf_outcome_pages, pages, pages)
         val unknown = known.count { it.pages == null }
