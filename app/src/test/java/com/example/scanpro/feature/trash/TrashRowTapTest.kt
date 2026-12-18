@@ -11,6 +11,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -59,10 +60,11 @@ class TrashRowTapTest {
         val row = rule.onNodeWithTag(TRASH_ROW_TAG_PREFIX + "a")
         val config = row.fetchSemanticsNode().config
         assertEquals(Role.Button, config.getOrNull(SemanticsProperties.Role))
-        assertEquals("More actions", config.getOrNull(SemanticsActions.OnClick)?.label)
+        assertEquals("View document", config.getOrNull(SemanticsActions.OnClick)?.label)
         row.performClick()
         rule.waitForIdle()
-        rule.onNodeWithText("Restore").assertIsDisplayed()
+        // H8: the tap shows the document read-only, with Restore (naming the destination) and Delete permanently.
+        rule.onNodeWithText("Restore to Files").assertIsDisplayed()
         rule.onNodeWithText("Delete permanently").assertIsDisplayed()
     }
 
@@ -98,7 +100,9 @@ class TrashRowTapTest {
         rule.waitForIdle()
         rule.onNodeWithText("Delete permanently").performClick()
         rule.waitForIdle()
-        rule.onNodeWithText("\u201cPassport scan\u201d will be deleted for good. This can't be undone.").assertIsDisplayed()
+        rule.onNodeWithText("This document will be deleted for good. This can't be undone.").assertIsDisplayed()
+        // The confirm shows the name beside the cover (H8): the row behind it and the dialog header.
+        assertTrue(rule.onAllNodesWithText("Passport scan", useUnmergedTree = true).fetchSemanticsNodes().size >= 2)
     }
 
     @Test fun deleteDialogFallsBackWhenTheTitleIsBlank() {

@@ -1,10 +1,15 @@
 package com.example.scanpro.feature.trash
 
+import com.example.scanpro.core.designsystem.FileNameText
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -129,6 +134,8 @@ internal fun TrashScreen(
     var showEmptyDialog by rememberSaveable { mutableStateOf(false) }
     var deleteSingleDocId by rememberSaveable { mutableStateOf<String?>(null) }
     var activeMenuDocId by rememberSaveable { mutableStateOf<String?>(null) }
+    // H8: tapping a row shows the document read-only (cover, name, details) with Restore and Delete forever.
+    var viewingDocId by rememberSaveable { mutableStateOf<String?>(null) }
     var topMenuExpanded by rememberSaveable { mutableStateOf(false) }
 
     var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -294,8 +301,8 @@ internal fun TrashScreen(
                                 .animateItem()
                                 .fillMaxWidth()
                                 .clip(MaterialTheme.shapes.medium)
-                                .clickable(enabled = !busy, onClickLabel = moreActionsLabel, role = Role.Button) {
-                                    activeMenuDocId = doc.id
+                                .clickable(enabled = !busy, onClickLabel = stringResource(R.string.trash_view_label), role = Role.Button) {
+                                    viewingDocId = doc.id
                                 }
                                 .testTag(TRASH_ROW_TAG_PREFIX + doc.id),
                             shape = MaterialTheme.shapes.medium,
@@ -323,7 +330,7 @@ internal fun TrashScreen(
                                 }
                                 Spacer(Modifier.width(14.dp))
                                 Column(Modifier.weight(1f)) {
-                                    Text(doc.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    FileNameText(doc.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                                     Spacer(Modifier.height(3.dp))
                                     val pagesLabel = pluralStringResource(R.plurals.trash_pages, doc.pageCount, doc.pageCount)
                                     Text(stringResource(R.string.trash_doc_meta, pagesLabel, formatBytes(LocalContext.current, doc.sizeBytes)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -354,7 +361,7 @@ internal fun TrashScreen(
                                         onDismissRequest = { activeMenuDocId = null }
                                     ) {
                                         DropdownMenuItem(
-                                            text = { Text(stringResource(R.string.trash_restore)) },
+                                            text = { Text(if (doc.folderName.isNotBlank()) stringResource(R.string.trash_restore_to, doc.folderName) else stringResource(R.string.trash_restore_to_files)) },
                                             leadingIcon = { Icon(Icons.Default.Restore, contentDescription = null) },
                                             onClick = {
                                                 activeMenuDocId = null
@@ -379,20 +386,37 @@ internal fun TrashScreen(
         }
     }
 
-    if (deleteSingleDocId != null) {
-        ConfirmDialog(
-            title = stringResource(R.string.trash_delete_dialog_title),
-            // Name the document: the action cannot be undone and the list may hold several similar scans.
-            message = documents.firstOrNull { it.id == deleteSingleDocId }?.title?.takeIf { it.isNotBlank() }
-                ?.let { stringResource(R.string.trash_delete_dialog_named, it) }
-                ?: stringResource(R.string.trash_delete_dialog_message),
-            confirmLabel = stringResource(R.string.common_delete),
-            destructive = true,
-            onDismiss = { deleteSingleDocId = null },
-            onConfirm = {
-                val id = deleteSingleDocId
-                deleteSingleDocId = null
-                if (id != null) onDeleteForever(id)
+    viewingDocId?.let { id ->
+        val doc = documents.firstOrNull { it.id == id }
+        if (doc == null) viewingDocId = null else TrashDocDialog(
+            doc = doc,
+            retentionDays = retentionDays,
+            nowMs = nowMs,
+            onClose = { viewingDocId = null },
+            onRestore = { viewingDocId = null; onRestore(doc.id) },
+            onDelete = { viewingDocId = null; deleteSingleDocId = doc.id }
+        )
+    }
+
+    deleteSingleDocId?.let { id ->
+        val doc = documents.firstOrNull { it.id == id }
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { deleteSingleDocId = null },
+            title = { Text(stringResource(R.string.trash_delete_dialog_title)) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    if (doc != null) TrashDocHeader(doc)
+                    // The action cannot be undone and the list may hold several similar scans, so the name and cover show.
+                    Text(stringResource(R.string.trash_delete_dialog_message), style = MaterialTheme.typography.bodyMedium)
+                }
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = { deleteSingleDocId = null; onDeleteForever(id) }) {
+                    Text(stringResource(R.string.common_delete), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = { deleteSingleDocId = null }) { Text(stringResource(R.string.common_cancel)) }
             }
         )
     }
@@ -411,4 +435,53 @@ internal fun TrashScreen(
             }
         )
     }
+}
+
+/** Cover thumbnail beside the (up to two line) name and details of a trashed document. */
+@Composable
+private fun TrashDocHeader(doc: DocumentSummary, large: Boolean = false) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Surface(shape = RoundedCornerShape(8.dp), color = MaterialTheme.colorScheme.surfaceContainerLowest, shadowElevation = 3.dp) {
+            PageThumbnail(
+                doc.coverPath,
+                Modifier.requiredSize(width = if (large) 96.dp else 50.dp, height = if (large) 128.dp else 66.dp),
+                THUMBNAIL_SMALL,
+                version = doc.updatedAt,
+                shape = RoundedCornerShape(8.dp),
+                background = androidx.compose.ui.graphics.Color.Transparent
+            )
+        }
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            FileNameText(doc.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            val pagesLabel = pluralStringResource(R.plurals.trash_pages, doc.pageCount, doc.pageCount)
+            Text(stringResource(R.string.trash_doc_meta, pagesLabel, formatBytes(LocalContext.current, doc.sizeBytes)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/** Read-only look at a trashed document: Restore names the folder it returns to; Delete forever asks again. */
+@Composable
+private fun TrashDocDialog(doc: DocumentSummary, retentionDays: Int, nowMs: Long, onClose: () -> Unit, onRestore: () -> Unit, onDelete: () -> Unit) {
+    val destination = doc.folderName.takeIf { it.isNotBlank() }
+    val restoreLabel = if (destination != null) stringResource(R.string.trash_restore_to, destination) else stringResource(R.string.trash_restore_to_files)
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onClose,
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.trash_view_title), Modifier.weight(1f))
+                IconButton(onClick = onClose) { Icon(Icons.Default.Close, contentDescription = stringResource(R.string.phone_files_close)) }
+            }
+        },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                TrashDocHeader(doc, large = true)
+                Text(formatTrashCountdown(LocalContext.current, doc.trashedAt, nowMs, retentionDays).first, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        },
+        confirmButton = { androidx.compose.material3.Button(onClick = onRestore) { Text(restoreLabel) } },
+        dismissButton = {
+            androidx.compose.material3.TextButton(onClick = onDelete) { Text(stringResource(R.string.trash_delete_permanently), color = MaterialTheme.colorScheme.error) }
+        }
+    )
 }

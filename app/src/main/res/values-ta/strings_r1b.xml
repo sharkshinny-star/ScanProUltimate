@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="file_name_saved_as">இப்படிச் சேமிக்கப்படும்: %1$s</string>
+    <plurals name="kept_banner_review">
+        <item quantity="one">%1$d பக்கத்தைப் பார்க்கவும்</item>
+        <item quantity="other">%1$d பக்கங்களைப் பார்க்கவும்</item>
+    </plurals>
+    <string name="trash_restore_to">%1$s க்கு மீட்டெடுக்கவும்</string>
+    <string name="trash_restore_to_files">கோப்புகளுக்கு மீட்டெடுக்கவும்</string>
+    <string name="trash_view_label">ஆவணத்தைப் பார்க்க</string>
+    <string name="trash_view_title">குப்பையிலுள்ள ஆவணம்</string>
+</resources>

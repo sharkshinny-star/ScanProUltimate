@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools
 
+import com.example.scanpro.core.designsystem.FileNameText
 import android.content.Context
 import android.graphics.pdf.PdfRenderer
 import android.net.Uri
@@ -121,13 +122,7 @@ internal fun PickedFileRow(uri: Uri, modifier: Modifier = Modifier, onPreview: (
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(
-                    info?.name.orEmpty(),
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.MiddleEllipsis
-                )
+                FileNameText(info?.name.orEmpty(), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                 val details = info?.let { file ->
                     listOfNotNull(
                         file.sizeBytes.takeIf { it > 0 }?.let { formatBytes(context, it) },

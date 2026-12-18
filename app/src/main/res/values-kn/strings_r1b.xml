@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="file_name_saved_as">ಹೀಗೆ ಉಳಿಸಲಾಗುತ್ತದೆ: %1$s</string>
+    <plurals name="kept_banner_review">
+        <item quantity="one">%1$d ಪುಟ ನೋಡಿ</item>
+        <item quantity="other">%1$d ಪುಟಗಳನ್ನು ನೋಡಿ</item>
+    </plurals>
+    <string name="trash_restore_to">%1$s ಗೆ ಮರುಸ್ಥಾಪಿಸಿ</string>
+    <string name="trash_restore_to_files">ಫೈಲ್‌ಗಳಿಗೆ ಮರುಸ್ಥಾಪಿಸಿ</string>
+    <string name="trash_view_label">ದಾಖಲೆ ನೋಡಿ</string>
+    <string name="trash_view_title">ಕಸದ ಬುಟ್ಟಿಯ ದಾಖಲೆ</string>
+</resources>

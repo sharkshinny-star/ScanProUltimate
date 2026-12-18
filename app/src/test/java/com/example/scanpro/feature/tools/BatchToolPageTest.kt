@@ -68,7 +68,8 @@ class BatchToolPageTest {
             }
         }
         rule.onNodeWithText("3 PDFs picked").assertExists()
-        rule.onNodeWithText("Invoice March, Invoice April, Receipt").assertExists()
+        // One row per file instead of a comma list (A2, S8).
+        listOf("Invoice March", "Invoice April", "Receipt").forEach { rule.onNodeWithText(it).assertExists() }
         rule.onNodeWithText("Process 3 files").assertIsNotEnabled()
 
         // A ready-made chain fills the list.

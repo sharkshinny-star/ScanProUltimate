@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools.pages
 
+import com.example.scanpro.core.designsystem.FileNameText
 import com.example.scanpro.feature.tools.LocalToolPageHeader
 import com.example.scanpro.feature.tools.ToolPageDescription
 import com.example.scanpro.feature.tools.ReorderablePageGrid
@@ -338,7 +339,7 @@ private fun MergeFileCard(
                 }
             }
             Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                Text(info?.name ?: stringResource(R.string.tools_file_fallback_name), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                FileNameText(info?.name ?: stringResource(R.string.tools_file_fallback_name), style = MaterialTheme.typography.bodyLarge)
                 val loaded = info
                 if (loaded != null) {
                     val size = Formatter.formatShortFileSize(context, loaded.sizeBytes)

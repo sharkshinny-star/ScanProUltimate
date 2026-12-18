@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="file_name_saved_as">Saved as: %1$s</string>
+    <plurals name="kept_banner_review">
+        <item quantity="one">Review %1$d page</item>
+        <item quantity="other">Review %1$d pages</item>
+    </plurals>
+    <string name="trash_restore_to">Restore to %1$s</string>
+    <string name="trash_restore_to_files">Restore to Files</string>
+    <string name="trash_view_label">View document</string>
+    <string name="trash_view_title">Trashed document</string>
+</resources>

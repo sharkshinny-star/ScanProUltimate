@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools.convert
 
+import com.example.scanpro.core.designsystem.FileNameText
 import com.example.scanpro.feature.tools.FileThumbnail
 import com.example.scanpro.feature.tools.ToolHint
 import com.example.scanpro.feature.tools.ToolPage
@@ -129,13 +130,10 @@ private fun CompareFileRow(role: String, uri: Uri?, displayName: (Uri) -> String
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(role, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(
+                FileNameText(
                     if (uri == null) stringResource(R.string.tools_compare_choose) else name ?: "",
                     style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Medium,
-                    color = if (uri == null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.MiddleEllipsis
+                    color = if (uri == null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
                 )
             }
         }

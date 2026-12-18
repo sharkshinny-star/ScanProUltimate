@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools.convert
 
+import com.example.scanpro.core.designsystem.FileNameText
 import com.example.scanpro.feature.tools.ToolHint
 import com.example.scanpro.feature.tools.ToolPage
 import com.example.scanpro.feature.tools.ToolSection
@@ -44,7 +45,7 @@ internal fun PdfAExportPage(fileName: String?, onDismiss: () -> Unit, onConfirm:
         about = stringResource(R.string.hint_tool_pdfa)
     ) {
         if (!fileName.isNullOrBlank()) {
-            Text(fileName, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
+            FileNameText(fileName, style = MaterialTheme.typography.titleMedium)
         }
         ToolSection(stringResource(R.string.pdfa_changes_title)) {
             Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {

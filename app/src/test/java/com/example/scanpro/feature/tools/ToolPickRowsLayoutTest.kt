@@ -71,7 +71,7 @@ class ToolPickRowsLayoutTest {
             assertTrue("rows overlap at $i", b.top >= prevBottom - 0.5.dp)
             prevBottom = b.bottom
         }
-        val name = compose.onAllNodesWithTag("tool-pick-name", useUnmergedTree = true)[0]
+        val name = compose.onAllNodesWithTag("file-name", useUnmergedTree = true)[0]
         val node = name.fetchSemanticsNode()
         val text = node.config[androidx.compose.ui.semantics.SemanticsProperties.Text].joinToString("")
         assertTrue("extension visible: $text", text.endsWith(".pdf"))
@@ -98,9 +98,9 @@ class ToolPickRowsLayoutTest {
 
     @Test fun longPressShowsTheFullName() {
         show(1f)
-        compose.onAllNodesWithTag("tool-pick-name", useUnmergedTree = true)[0].performTouchInput { longClick() }
-        compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag("tool-pick-name-tip"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
-        val tip = compose.onAllNodes(hasTestTag("tool-pick-name-tip"), useUnmergedTree = true)[0].fetchSemanticsNode()
+        compose.onAllNodesWithTag("file-name", useUnmergedTree = true)[0].performTouchInput { longClick() }
+        compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag("file-name-tip"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+        val tip = compose.onAllNodes(hasTestTag("file-name-tip"), useUnmergedTree = true)[0].fetchSemanticsNode()
         assertEquals(LONG, tip.config[androidx.compose.ui.semantics.SemanticsProperties.Text].joinToString(""))
     }
 }

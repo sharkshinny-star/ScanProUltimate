@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools
 
+import com.example.scanpro.core.designsystem.FileNameText
 import com.example.scanpro.feature.tools.edit.kind
 import com.example.scanpro.feature.tools.image.ImageToolNotice
 import androidx.compose.foundation.layout.Arrangement
@@ -131,14 +132,9 @@ internal fun BatchDialog(
     ) {
         ToolSection(stringResource(R.string.tools_batch_files_title)) {
             ToolHint(pluralStringResource(R.plurals.tools_batch_files_count, fileNames.size, fileNames.size))
-            val shown = fileNames.take(FILES_SHOWN).joinToString(", ")
             val more = fileNames.size - FILES_SHOWN
-            Text(
-                if (more > 0) "$shown, " + pluralStringResource(R.plurals.tools_batch_files_more, more, more) else shown,
-                style = MaterialTheme.typography.bodyMedium,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis
-            )
+            fileNames.take(FILES_SHOWN).forEach { FileNameText(it, Modifier.fillMaxWidth().padding(vertical = 4.dp)) }
+            if (more > 0) Text(pluralStringResource(R.plurals.tools_batch_files_more, more, more), style = MaterialTheme.typography.bodyMedium)
             if (trimmed) ImageToolNotice(stringResource(R.string.tools_batch_too_many, BatchTools.MAX_FILES))
         }
 

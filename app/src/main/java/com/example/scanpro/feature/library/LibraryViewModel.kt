@@ -352,6 +352,11 @@ class LibraryViewModel @Inject constructor(
         .map { it.size }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
+    /** The newest kept scan's first photo and page count, for the Home banner's thumbnail and "Review 4 pages" (H7). */
+    val keptScanPreview: StateFlow<KeptPreview?> = keptScans.scans
+        .map { list -> list.firstOrNull()?.let { KeptPreview(it.photos.firstOrNull()?.path, it.photos.size) } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
     val busy: StateFlow<Boolean> = operations.busy
     val busyLabel: StateFlow<String?> = operations.busyLabel
     /** False while a scan is being saved, which cannot be stopped; Stop is hidden then. */

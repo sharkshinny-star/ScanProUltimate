@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="file_name_saved_as">ഇങ്ങനെ സേവ് ചെയ്യും: %1$s</string>
+    <plurals name="kept_banner_review">
+        <item quantity="one">%1$d പേജ് കാണുക</item>
+        <item quantity="other">%1$d പേജുകൾ കാണുക</item>
+    </plurals>
+    <string name="trash_restore_to">%1$s ലേക്ക് പുനഃസ്ഥാപിക്കുക</string>
+    <string name="trash_restore_to_files">ഫയലുകളിലേക്ക് പുനഃസ്ഥാപിക്കുക</string>
+    <string name="trash_view_label">രേഖ കാണുക</string>
+    <string name="trash_view_title">ട്രാഷിലെ രേഖ</string>
+</resources>

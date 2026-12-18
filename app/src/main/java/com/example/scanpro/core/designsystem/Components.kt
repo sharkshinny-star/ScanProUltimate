@@ -191,6 +191,8 @@ fun TextInputDialog(
     allowBlank: Boolean = false,
     /** An optional explanation above the field. */
     message: String? = null,
+    /** When set (".pdf"), the field is a [FileNameField]: 2-3 lines, fixed extension suffix, "Saved as" line (H11). */
+    fileExtension: String? = null,
     onDismiss: () -> Unit,
     onConfirm: (String) -> Unit
 ) {
@@ -212,6 +214,9 @@ fun TextInputDialog(
                 if (message != null) {
                     Text(message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 12.dp))
                 }
+                if (fileExtension != null) {
+                    FileNameField(value, { value = it }, label, Modifier, fileExtension, onDone = { if (canConfirm) onConfirm(value.text) }, focusRequester = focusRequester)
+                } else {
                 OutlinedTextField(
                     value = value,
                     onValueChange = { value = it },
@@ -225,6 +230,7 @@ fun TextInputDialog(
                     ),
                     keyboardActions = KeyboardActions(onDone = { if (canConfirm) onConfirm(value.text) })
                 )
+                }
             }
         },
         confirmButton = {

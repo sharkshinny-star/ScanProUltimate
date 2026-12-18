@@ -29,6 +29,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.requiredSize
+import com.example.scanpro.core.designsystem.PageThumbnail
+import com.example.scanpro.core.designsystem.THUMBNAIL_SMALL
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.lazy.LazyListScope
@@ -373,6 +376,7 @@ internal fun HomeDashboard(
     onOpenDocument: (String) -> Unit,
     onToggleSelection: (String) -> Unit,
     keptScanCount: Int = 0,
+    keptScanPreview: KeptPreview? = null,
     onKeptScans: () -> Unit = {},
     showTips: Boolean = false,
     onHideTips: () -> Unit = {},
@@ -428,7 +432,7 @@ internal fun HomeDashboard(
         }
         if (keptScanCount > 0) {
             item(key = "kept_scans", contentType = "kept_scans") {
-                KeptScansBanner(count = keptScanCount, onClick = onKeptScans, modifier = Modifier.padding(horizontal = 16.dp))
+                KeptScansBanner(count = keptScanCount, preview = keptScanPreview, onClick = onKeptScans, modifier = Modifier.padding(horizontal = 16.dp))
             }
         }
         // Home redesign (2026-11-16): scanning is what the app is for, so the brand card that starts a scan is always
@@ -523,24 +527,26 @@ private fun LazyListScope.quickActionsItem(busy: Boolean, onImportImages: () -> 
     }
 }
 
+/** The newest kept scan: its first photo and page count. */
+data class KeptPreview(val photoPath: String?, val pages: Int)
+
 /** Shown on Home while a camera scan could not be saved; its photos wait under "Unsaved scans". */
 @Composable
-private fun KeptScansBanner(count: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun KeptScansBanner(count: Int, preview: KeptPreview?, onClick: () -> Unit, modifier: Modifier = Modifier) {
     // A one-line pill (Home polish 2026-12-11): the two-line red block outweighed the scan card for a problem that is
     // safe to deal with later (the photos are kept). Screen readers still hear the whole message, body included.
     val title = pluralStringResource(R.plurals.kept_banner_title, count, count)
     val body = stringResource(R.string.kept_banner_body)
     // A visible action word (design review 2026-12-16): a lone chevron did not say the pill could be tapped.
-    val action = stringResource(R.string.lib_card_open)
+    val action = if (preview != null && preview.pages > 0) pluralStringResource(R.plurals.kept_banner_review, preview.pages, preview.pages) else stringResource(R.string.lib_card_open)
     Surface(
         onClick = onClick,
         // Rounded, not a full pill: at a 200 % font size the title takes two lines (WCAG 1.4.4, 200 % renders 2026-12-11).
         shape = RoundedCornerShape(24.dp),
         // In dark the error container is a saturated red slab, louder than the scan card below it (audit D1): it is
         // toned down over the page colour there; the light pink of the light theme stays.
-        color = MaterialTheme.colorScheme.errorContainer.let { red ->
-            if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) red.copy(alpha = HERO_NOTICE_DARK_ALPHA).compositeOver(MaterialTheme.colorScheme.surface) else red
-        },
+        // H7: amber (tertiary) rather than error red: the photos are kept, so this is a nudge, not a failure.
+        color = MaterialTheme.colorScheme.tertiaryContainer,
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
@@ -552,13 +558,23 @@ private fun KeptScansBanner(count: Int, onClick: () -> Unit, modifier: Modifier 
             }
     ) {
         Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Rounded.ErrorOutline, contentDescription = null, tint = MaterialTheme.colorScheme.onErrorContainer, modifier = Modifier.size(20.dp))
+            if (preview?.photoPath != null) {
+                PageThumbnail(
+                    preview.photoPath,
+                    Modifier.requiredSize(width = 36.dp, height = 48.dp),
+                    THUMBNAIL_SMALL,
+                    shape = RoundedCornerShape(6.dp),
+                    background = androidx.compose.ui.graphics.Color.Transparent
+                )
+            } else {
+                Icon(Icons.Rounded.ErrorOutline, contentDescription = null, tint = MaterialTheme.colorScheme.onTertiaryContainer, modifier = Modifier.size(20.dp))
+            }
             Spacer(Modifier.width(10.dp))
             Text(
                 title,
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onErrorContainer,
+                color = MaterialTheme.colorScheme.onTertiaryContainer,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
@@ -567,10 +583,12 @@ private fun KeptScansBanner(count: Int, onClick: () -> Unit, modifier: Modifier 
             Text(
                 action,
                 style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onErrorContainer,
-                maxLines = 1
+                color = MaterialTheme.colorScheme.onTertiaryContainer,
+                fontWeight = FontWeight.Bold,
+                maxLines = 2,
+                modifier = Modifier.widthIn(max = 120.dp)
             )
-            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onErrorContainer, modifier = Modifier.size(20.dp))
+            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onTertiaryContainer, modifier = Modifier.size(20.dp))
         }
     }
 }
@@ -910,49 +928,6 @@ private fun QuickActions(enabled: Boolean, actions: List<QuickAction>, modifier:
             }
         }
     }
-}
-
-/** Picks an existing folder, types a new one, or takes the documents out of any folder. */
-@Composable
-private fun MoveToFolderDialog(folders: List<String>, count: Int, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
-    var name by rememberSaveable { mutableStateOf("") }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(pluralStringResource(R.plurals.lib_move_documents_title, count, count)) },
-        text = {
-            Column {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it.take(80) },
-                    label = { Text(stringResource(R.string.lib_rename_folder_label)) },
-                    placeholder = { Text(stringResource(R.string.lib_folder_name_placeholder)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                if (folders.isNotEmpty()) {
-                    Spacer(Modifier.height(8.dp))
-                    LazyColumn(Modifier.heightIn(max = 240.dp)) {
-                        items(folders, key = { it }) { existing ->
-                            TextButton(onClick = { name = existing }, modifier = Modifier.fillMaxWidth()) {
-                                Icon(Icons.Rounded.Folder, contentDescription = null)
-                                Spacer(Modifier.width(8.dp))
-                                Text(existing, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            Button(onClick = { onConfirm(name.trim()) }, enabled = name.isNotBlank()) { Text(stringResource(R.string.lib_move)) }
-        },
-        dismissButton = {
-            Row {
-                TextButton(onClick = { onConfirm("") }) { Text(stringResource(R.string.lib_no_folder)) }
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) }
-            }
-        }
-    )
 }
 
 /** The share of the hero card's width the headline and Start scanning may take; the scan glyph has the rest. */

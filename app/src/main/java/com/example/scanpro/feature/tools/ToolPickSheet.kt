@@ -369,33 +369,5 @@ private fun PickFileRow(
     }
 }
 
-/**
- * The file name over at most two lines; when it still does not fit it is cut in the middle of the line so the extension
- * stays visible. Long-press shows the whole name in a tooltip above it; TalkBack reads the whole name.
- */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun PickFileName(name: String) {
-    var shown by remember(name) { mutableStateOf(name) }
-    TooltipBox(
-        positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
-        tooltip = { PlainTooltip { Text(name, modifier = Modifier.testTag("tool-pick-name-tip")) } },
-        state = rememberTooltipState()
-    ) {
-        Text(
-            shown,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.Medium,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            onTextLayout = { layout ->
-                if (shown == name && layout.hasVisualOverflow && layout.lineCount >= 2) {
-                    val ext = name.substringAfterLast('.', "").let { if (it.isEmpty() || it.length > 6) "" else ".$it" }
-                    val keep = (layout.getLineEnd(1, visibleEnd = true) - ext.length - 3).coerceAtLeast(1)
-                    shown = name.take(keep).trimEnd() + "\u2026" + ext
-                }
-            },
-            modifier = Modifier.semantics { contentDescription = name }.testTag("tool-pick-name")
-        )
-    }
-}
+private fun PickFileName(name: String) = com.example.scanpro.core.designsystem.FileNameText(name)

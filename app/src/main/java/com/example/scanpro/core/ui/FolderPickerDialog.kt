@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -77,7 +78,15 @@ internal fun FolderPickerDialog(
     var name by rememberSaveable { mutableStateOf(initial) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(title) },
+        title = {
+            // H19: a close X beside the title in place of a lonely Cancel button.
+            androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Text(title, Modifier.weight(1f))
+                androidx.compose.material3.IconButton(onClick = onDismiss, modifier = Modifier.testTag("folder-picker-close")) {
+                    Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.phone_files_close))
+                }
+            }
+        },
         text = {
             FolderPickerFields(name, { name = it }, folders, onDone = { if (name.isNotBlank()) onConfirm(name.trim()) }, onPick = { onConfirm(it) }, suggested = suggested)
         },
@@ -85,10 +94,7 @@ internal fun FolderPickerDialog(
             Button(onClick = { onConfirm(name.trim()) }, enabled = name.isNotBlank()) { Text(confirmLabel) }
         },
         dismissButton = {
-            Row {
-                TextButton(onClick = { onConfirm("") }) { Text(stringResource(R.string.lib_no_folder)) }
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) }
-            }
+            TextButton(onClick = { onConfirm("") }) { Text(stringResource(R.string.lib_no_folder)) }
         }
     )
 }

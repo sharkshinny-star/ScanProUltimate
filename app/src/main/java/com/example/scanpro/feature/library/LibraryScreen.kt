@@ -209,6 +209,7 @@ fun LibraryRoute(
     val items = if (mode == ScanProDestinations.HOME || mode == ScanProDestinations.SEARCH) null else viewModel.documents.collectAsLazyPagingItems()
     val trashCount by viewModel.trashCount.collectAsStateWithLifecycle()
     val keptScanCount by viewModel.keptScanCount.collectAsStateWithLifecycle()
+    val keptScanPreview by viewModel.keptScanPreview.collectAsStateWithLifecycle()
     val query by viewModel.query.collectAsStateWithLifecycle()
     val busy by viewModel.busy.collectAsStateWithLifecycle()
     val busyLabel by viewModel.busyLabel.collectAsStateWithLifecycle()
@@ -276,6 +277,7 @@ fun LibraryRoute(
         existingIds = viewModel::existingIds,
         trashCount = trashCount,
         keptScanCount = keptScanCount,
+        keptScanPreview = keptScanPreview,
         onKeptScans = onKeptScans,
         query = query,
         busy = busy,
@@ -401,6 +403,7 @@ internal fun LibraryScreen(
     onQuickScan: (String) -> Unit = {},
     onOpenTools: () -> Unit = {},
     keptScanCount: Int = 0,
+    keptScanPreview: KeptPreview? = null,
     onKeptScans: () -> Unit = {},
     showTips: Boolean = false,
     onHideTips: () -> Unit = {},
@@ -808,6 +811,7 @@ internal fun LibraryScreen(
                     overview = overview,
                     trashCount = trashCount,
                     keptScanCount = keptScanCount,
+                    keptScanPreview = keptScanPreview,
                     onKeptScans = onKeptScans,
                     busy = busy,
                     selected = selected,
@@ -1135,6 +1139,7 @@ internal fun LibraryScreen(
             initial = title,
             label = stringResource(R.string.doc_name),
             confirmLabel = stringResource(R.string.common_rename),
+            fileExtension = ".pdf",
             onDismiss = { renamingDocument = null },
         ) { name ->
             val clean = name.trim().takeWhole(120)

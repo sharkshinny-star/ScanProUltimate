@@ -149,12 +149,11 @@ internal fun DocumentTopBar(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(Modifier.weight(1f, fill = false)) {
-                Text(
+                com.example.scanpro.core.designsystem.FileNameText(
                     title,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    tooltip = false,
                     // The title arrives from the Files card it was tapped on (U7, F397).
                     modifier = (if (documentId != null) Modifier.sharedDocumentTitle(documentId) else Modifier).semantics { heading() }
                 )

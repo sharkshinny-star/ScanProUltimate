@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.library
 
+import com.example.scanpro.core.designsystem.FileNameText
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
@@ -323,7 +324,7 @@ internal fun MoveHereSheet(
                                 Checkbox(checked = on, onCheckedChange = null)
                                 Spacer(Modifier.width(12.dp))
                                 Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
-                                    Text(doc.title, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                    FileNameText(doc.title, style = MaterialTheme.typography.bodyLarge)
                                     if (doc.folderName.isNotBlank()) {
                                         val fromLocked = FolderLock.key(doc.folderName) in lockedFolders
                                         Row(verticalAlignment = Alignment.CenterVertically) {

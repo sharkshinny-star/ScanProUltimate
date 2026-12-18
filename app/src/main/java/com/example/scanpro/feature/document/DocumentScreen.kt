@@ -1435,7 +1435,7 @@ internal fun DocumentDetailScreen(
         }
     }
 
-    if (dialogs.renameOpen) TextInputDialog(stringResource(R.string.doc_rename_document), document.title, stringResource(R.string.doc_name), onDismiss = { dialogs.renameOpen = false }) { onRename(it.takeWhole(120)); dialogs.renameOpen = false }
+    if (dialogs.renameOpen) TextInputDialog(stringResource(R.string.doc_rename_document), document.title, stringResource(R.string.doc_name), fileExtension = ".pdf", onDismiss = { dialogs.renameOpen = false }) { onRename(it.takeWhole(120)); dialogs.renameOpen = false }
     dialogs.reOcrConfirm?.let { action ->
         ConfirmDialog(
             title = stringResource(R.string.doc_replace_corrected_title),

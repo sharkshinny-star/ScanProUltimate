@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.library
 
+import com.example.scanpro.core.designsystem.FileNameText
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.material3.IconButton
@@ -272,14 +273,14 @@ internal fun DocumentListCard(
         }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            Text(
+            FileNameText(
                 document.title,
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
                 // Two lines, like the grid card (audit 2026-12-11, U10): one line cut "Acme Supplies invoice 4471" before
-                // the number that tells two invoices apart. More at a large text size, as on the grid card.
+                // the number that tells two invoices apart. More at a large text size, as on the grid card; when it still
+                // does not fit, the middle ellipsis keeps the ending and a long-press shows the whole name (A2).
                 maxLines = listTitleLines(),
-                overflow = TextOverflow.Ellipsis,
                 // Travels to the document screen's title bar when opened (U7, F397).
                 modifier = Modifier.sharedDocumentTitle(document.id)
             )
@@ -450,13 +451,12 @@ internal fun DocumentGridCard(
         // so scans could not be told apart by name. Two lines are always reserved so the cards in a row line up.
         // The whole card width (UI pass 2026-12-11, item 3): the ⋮ button beside the name cut it to "Acme Supplies in…";
         // it now sits beside the page count and size, which are short.
-        Text(
+        FileNameText(
             document.title,
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.Bold,
             maxLines = cardTitleLines(),
             minLines = if (singleColumn) 1 else cardTitleLines(),
-            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.fillMaxWidth().sharedDocumentTitle(document.id)
         )
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 48.dp)) {

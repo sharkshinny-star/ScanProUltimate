@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="file_name_saved_as">इस नाम से सहेजा जाएगा: %1$s</string>
+    <plurals name="kept_banner_review">
+        <item quantity="one">%1$d पेज देखें</item>
+        <item quantity="other">%1$d पेज देखें</item>
+    </plurals>
+    <string name="trash_restore_to">%1$s में वापस लाएँ</string>
+    <string name="trash_restore_to_files">फ़ाइलें में वापस लाएँ</string>
+    <string name="trash_view_label">दस्तावेज़ देखें</string>
+    <string name="trash_view_title">रिसाइकल बिन का दस्तावेज़</string>
+</resources>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="file_name_saved_as">ఇలా సేవ్ అవుతుంది: %1$s</string>
+    <plurals name="kept_banner_review">
+        <item quantity="one">%1$d పేజీని చూడండి</item>
+        <item quantity="other">%1$d పేజీలను చూడండి</item>
+    </plurals>
+    <string name="trash_restore_to">%1$s కి పునరుద్ధరించండి</string>
+    <string name="trash_restore_to_files">ఫైళ్లకు పునరుద్ధరించండి</string>
+    <string name="trash_view_label">పత్రాన్ని చూడండి</string>
+    <string name="trash_view_title">ట్రాష్‌లోని పత్రం</string>
+</resources>
