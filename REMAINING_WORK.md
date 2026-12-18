@@ -41,7 +41,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-190 open items: 1 P0, 35 P1, 101 P2, 53 P3.
+192 open items: 1 P0, 36 P1, 101 P2, 54 P3.
 
 ### P0
 
@@ -58,6 +58,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
   - Next: Build as Edit PDF round 2; device checks after.
 - **R343** (Device check: crash fix, Edit PDF review fixes, camera highlight (F698-F700); F698, F699, F700). Nothing in F698-F700 was seen on a phone.
   - Next: On the OnePlus (release build): open Settings ten times from a cold start (no crash, F698); in Annotate with stylus only on, rest a palm while drawing with a pen (no pinch, stroke kept); edit text on a page whose drawing is shared with another page and check the Save warning names it; Save on a password-protected or slow signed PDF shows "This PDF might be signed"; camera: the found page is a see-through blue patch, stronger when steady, and nothing is drawn over a non-page (TapScanner showed nothing over a laptop where ScanAnyTime drew a large outline, owner's screenshots 2026-12-18).
+- **R344** (Device check: phone-findings camera fixes, countdown, review in three steps, Files, Split, Home glyph (F701-F708); F701-F708). Nothing in F701-F708 was seen on a phone.
+  - Next: On the OnePlus (release build): rescan the patterned certificate (no Blurred flag, auto-capture fires, hint not stuck, outline does not jump after a capture); a laptop at an angle gets no outline, pages and brochures still do; Auto mode 3-2-1 countdown (cancel on movement, tap skips, haptics, TalkBack, Book/ID modes); review: sliders change the preview at once, Auto Clean vs Magic Colour on a dark screen photo, Crop and Filters screens, Save step, no Enhance anywhere; no "Receipt" name on a laptop photo; Files segments and empty states at 2x font and Tamil; Split: preview tap, ZIP vs separate, Save all / Share all; Home compact card: Start scanning clear of the glyph.
 - **R341** (Device check (F692-F694); see F692-F694). Unit and Robolectric tests only.
   - Next: On a phone: a justified/tracked Word PDF edit; an invoice item name longer than its cell; a ₹ in a subset font; TalkBack on a tagged PDF after an edit and the line nodes; Tamil, Hindi and Arabic edits searchable in a viewer; pen feel with finger and stylus; tap slack on a dense page; Image or stamp on page 7 of a mixed portrait/landscape PDF; Save a copy of a signed PDF; the tab row in Tamil at 200 %.
 - **R339** (Device check (F688-F691); see F688-F691). Unit and Robolectric tests only.
@@ -328,6 +330,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 ### P3
 
+- **R345** (LeakCanary (debug, OnePlus, 2026-12-18): a closed Compose `PopupLayout` (about 34 kB) stays reachable after using the camera's QR mode ⋮ menu and then Create barcode; Compose UI internals: `AndroidComposeView.layoutNodes` → `NodeChain.cachedDiffer` → `NodeChain$Diffe, …). The anchor node's cached modifier differ still lists the popup's old `onGloballyPositioned` element after the popup is removed, so the detached popup is kept until that node's modifiers change again.
+  - Next: Re-check after the next Compose BOM update (its own task, with the checksum rules); if it persists, reproduce in a minimal screen and report upstream. Do not suppress it in LeakCanary.
 - **R319** (Device check (F623: auto-capture); `scanner/AutoCaptureGate.kt`, `scanner/PageTurnDetector.kt`). Unit tests only.
   - Next: On the phone with auto-capture on: take a sheet with the shutter and lift it off the stack straight away: the next sheet is auto-captured (no "same page" hint). In Book mode, hold still on a captured spread while the light changes slowly: no second capture of the same spread.
 - **R294** (Device check (F591b); `RelockClock.kt`, `AppViewModel.kt`, `core/notifications/AppNotifications.kt`). Unit tests only; nothing seen on a phone.
