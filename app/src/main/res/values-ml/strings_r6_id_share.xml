@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="id_preview_title">ID പേജ് പരിശോധിക്കുക</string>
+    <string name="id_preview_close">അടച്ച് എഡിറ്റിങ് തുടരുക</string>
+    <string name="id_preview_layout">ലേഔട്ട്</string>
+    <string name="id_preview_one_page">ഒരു പേജ്</string>
+    <string name="id_preview_separate">വേറെ വേറെ പേജുകൾ</string>
+    <string name="id_preview_size">വലുപ്പം</string>
+    <string name="id_preview_real_size">യഥാർത്ഥ വലുപ്പം</string>
+    <string name="id_preview_fill">പേജ് നിറയ്ക്കുക</string>
+    <string name="id_preview_drag_hint">ഒരു വശം നീക്കാൻ വലിക്കുക. യഥാർത്ഥ വലുപ്പം 85.6 × 54 മി.മീ. ആയി പ്രിന്റ് ചെയ്യും.</string>
+    <string name="id_preview_page">പേജ് %1$d / %2$d</string>
+    <string name="id_preview_side_front">ID-യുടെ മുൻവശം</string>
+    <string name="id_preview_side_back">ID-യുടെ പിൻവശം</string>
+    <string name="id_preview_save">സേവ് ചെയ്യുക</string>
+    <string name="id_preview_share">പങ്കിടുക</string>
+    <string name="id_share_hide_numbers">നമ്പറുകൾ മറയ്ക്കുക</string>
+    <string name="id_share_hide_numbers_hint">നീളമുള്ള നമ്പറുകളുടെ അവസാന 4 അക്ഷരങ്ങൾ ഒഴികെ എല്ലാം മറയ്ക്കുന്നു. ബോക്സ് ചേർക്കാനോ നീക്കാനോ പേജിൽ ടാപ്പ് ചെയ്യുക.</string>
+    <string name="id_share_finding_numbers">ഈ ഫോണിൽ തന്നെ നമ്പറുകൾ തിരയുന്നു…</string>
+    <string name="id_share_boxes_found">ബോക്സുകൾ: %1$d</string>
+    <string name="id_share_watermark">വാട്ടർമാർക്ക് ചേർക്കുക</string>
+    <string name="id_share_purpose">ആവശ്യം, ഉദാ. ബാങ്ക് അക്കൗണ്ട്</string>
+    <string name="id_share_watermark_text">%1$s-ന് മാത്രം · %2$s</string>
+    <string name="id_share_watermark_plain">പകർപ്പ് · %1$s</string>
+    <string name="id_share_strip">മറഞ്ഞ വിവരങ്ങൾ നീക്കുക</string>
+    <string name="id_share_strip_hint">ഫയലിൽ തീയതികൾ, ആപ്പിന്റെ പേര്, മറ്റ് മറഞ്ഞ ഡാറ്റ എന്നിവ ഉണ്ടാകില്ല.</string>
+</resources>

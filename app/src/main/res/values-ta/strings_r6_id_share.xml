@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="id_preview_title">அடையாள அட்டைப் பக்கத்தைச் சரிபார்க்கவும்</string>
+    <string name="id_preview_close">மூடி, திருத்துவதைத் தொடரவும்</string>
+    <string name="id_preview_layout">அமைப்பு</string>
+    <string name="id_preview_one_page">ஒரே பக்கம்</string>
+    <string name="id_preview_separate">தனித்தனி பக்கங்கள்</string>
+    <string name="id_preview_size">அளவு</string>
+    <string name="id_preview_real_size">உண்மையான அளவு</string>
+    <string name="id_preview_fill">பக்கத்தை நிரப்பு</string>
+    <string name="id_preview_drag_hint">ஒரு பக்கத்தை நகர்த்த இழுக்கவும். உண்மையான அளவு 85.6 × 54 மி.மீ. அளவில் அச்சாகும்.</string>
+    <string name="id_preview_page">பக்கம் %1$d / %2$d</string>
+    <string name="id_preview_side_front">அட்டையின் முன்பக்கம்</string>
+    <string name="id_preview_side_back">அட்டையின் பின்பக்கம்</string>
+    <string name="id_preview_save">சேமி</string>
+    <string name="id_preview_share">பகிர்</string>
+    <string name="id_share_hide_numbers">எண்களை மறை</string>
+    <string name="id_share_hide_numbers_hint">நீண்ட எண்களின் கடைசி 4 எழுத்துகளைத் தவிர மற்றவற்றை மூடுகிறது. பெட்டியைச் சேர்க்க அல்லது நீக்க பக்கத்தைத் தட்டவும்.</string>
+    <string name="id_share_finding_numbers">இந்த ஃபோனிலேயே எண்களைத் தேடுகிறது…</string>
+    <string name="id_share_boxes_found">பெட்டிகள்: %1$d</string>
+    <string name="id_share_watermark">வாட்டர்மார்க் சேர்</string>
+    <string name="id_share_purpose">நோக்கம், எ.கா. வங்கிக் கணக்கு</string>
+    <string name="id_share_watermark_text">%1$s க்கு மட்டும் · %2$s</string>
+    <string name="id_share_watermark_plain">நகல் · %1$s</string>
+    <string name="id_share_strip">மறைந்த விவரங்களை நீக்கு</string>
+    <string name="id_share_strip_hint">கோப்பில் தேதிகள், ஆப்ஸ் பெயர் மற்றும் பிற மறைந்த தரவு இருக்காது.</string>
+</resources>

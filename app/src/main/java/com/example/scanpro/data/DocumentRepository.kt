@@ -306,6 +306,10 @@ class DocumentRepository @Inject constructor(
         exporter.exportPdfSelection(id, pageIds, quality, maxBytes)
 
     suspend fun exportIdCopy(id: String): File = exporter.exportIdCopy(id)
+    suspend fun exportIdShare(id: String, request: com.example.scanpro.imaging.IdShare.Request): File = exporter.exportIdShare(id, request)
+    /** D4: the words on a page picture, read on the phone (Latin script reads the digits of any ID). */
+    suspend fun recogniseWords(imagePath: String): List<com.example.scanpro.model.OcrWord> =
+        store.ocr.recognizeDetailed(File(imagePath), com.example.scanpro.model.OcrScript.LATIN).words
 
     suspend fun exportLongImage(id: String): File = exporter.exportLongImage(id)
 

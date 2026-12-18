@@ -15,6 +15,7 @@ import com.example.scanpro.imaging.DocxExporter
 import com.example.scanpro.imaging.ImageProcessor
 import com.example.scanpro.imaging.PdfSecurity
 import com.example.scanpro.imaging.SpecialExporters
+import com.example.scanpro.imaging.IdShare
 import com.example.scanpro.imaging.XlsxExporter
 import com.example.scanpro.intelligence.OcrLayout
 import java.io.File
@@ -89,6 +90,20 @@ internal class DocumentExporter(
         val doc = requireDocument(id)
         val file = freshExportFile("${safeName(doc.title)}_ID", "pdf")
         SpecialExporters.exportIdCopy(doc.pages, file, doc.pdfQuality)
+        file
+    }
+
+    /**
+     * D4: the ID copy as previewed (layout, boxes over numbers, watermark). Named "ID_copy" unless the user kept every
+     * detail, because a document's title can hold the very number that was covered.
+     */
+    suspend fun exportIdShare(id: String, request: IdShare.Request): File = withContext(Dispatchers.IO) {
+        val doc = requireDocument(id)
+        val sides = doc.pages.sortedBy { it.position }.take(2)
+        userRequire(sides.isNotEmpty(), R.string.export_err_id_copy_no_pages)
+        val private = request.stripDetails || request.masks.any { it.isNotEmpty() }
+        val file = freshExportFile(if (private) "ID_copy" else "${safeName(doc.title)}_ID", "pdf")
+        IdShare.export(sides.map { it.imagePath }, request, file)
         file
     }
 

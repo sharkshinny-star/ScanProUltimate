@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- R6 S18 and D4: the ID page preview and the privacy-safe ID share. -->
+    <string name="id_preview_title">Check the ID page</string>
+    <string name="id_preview_close">Close and keep editing</string>
+    <string name="id_preview_layout">Layout</string>
+    <string name="id_preview_one_page">One page</string>
+    <string name="id_preview_separate">Separate pages</string>
+    <string name="id_preview_size">Size</string>
+    <string name="id_preview_real_size">Real size</string>
+    <string name="id_preview_fill">Fill the page</string>
+    <string name="id_preview_drag_hint">Drag a side to move it. Real size prints at 85.6 × 54 mm.</string>
+    <string name="id_preview_page">Page %1$d of %2$d</string>
+    <string name="id_preview_side_front">Front of the ID</string>
+    <string name="id_preview_side_back">Back of the ID</string>
+    <string name="id_preview_save">Save</string>
+    <string name="id_preview_share">Share</string>
+    <string name="id_share_hide_numbers">Hide numbers</string>
+    <string name="id_share_hide_numbers_hint">Covers all but the last 4 characters of long numbers. Tap the page to add or remove a box.</string>
+    <string name="id_share_finding_numbers">Looking for numbers on this phone…</string>
+    <string name="id_share_boxes_found">Boxes: %1$d</string>
+    <string name="id_share_watermark">Add watermark</string>
+    <string name="id_share_purpose">Purpose, such as bank account</string>
+    <string name="id_share_watermark_text">For %1$s only · %2$s</string>
+    <string name="id_share_watermark_plain">Copy · %1$s</string>
+    <string name="id_share_strip">Remove hidden details</string>
+    <string name="id_share_strip_hint">Leaves out the dates, app name and other hidden data in the file.</string>
+</resources>

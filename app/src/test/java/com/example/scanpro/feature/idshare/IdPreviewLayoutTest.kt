@@ -1,0 +1,138 @@
+package com.example.scanpro.feature.idshare
+
+import android.app.Application
+import android.graphics.Bitmap
+import android.graphics.Color
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.width
+import androidx.test.core.app.ApplicationProvider
+import com.example.scanpro.R
+import com.example.scanpro.core.designsystem.ScanProTheme
+import com.example.scanpro.imaging.IdShare
+import com.example.scanpro.model.ThemeMode
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** Shared body of the UI-3 checks: the preview and the share options at 360 x 640, text at 100 % and 200 %. */
+internal abstract class IdPreviewLayoutChecks {
+    @get:Rule
+    val rule = createComposeRule()
+    private val context = ApplicationProvider.getApplicationContext<Application>()
+    private val sides = List(2) { i ->
+        Bitmap.createBitmap(856, 540, Bitmap.Config.ARGB_8888).apply { eraseColor(if (i == 0) Color.RED else Color.BLUE) }.asImageBitmap()
+    }
+
+    @Composable
+    private fun Screen(state: IdPreviewState, share: Boolean, fontScale: Float) {
+        val base = LocalDensity.current
+        CompositionLocalProvider(LocalDensity provides Density(base.density, fontScale)) {
+            ScanProTheme(themeMode = ThemeMode.LIGHT) {
+                IdPreviewContent(sides, state, share, context.getString(if (share) R.string.id_preview_share else R.string.id_preview_save), {}, {})
+            }
+        }
+    }
+
+    protected fun checkPreview(fontScale: Float) {
+        val state = IdPreviewState()
+        rule.setContent { Screen(state, share = false, fontScale = fontScale) }
+        val root = rule.onRoot().getUnclippedBoundsInRoot()
+        assertEquals(640f, root.height.value, 1f)
+        // The pages keep their fixed height; the Save button stays on screen, full width and at least 48 dp tall.
+        val pages = rule.onNodeWithTag("idPreviewPages").getUnclippedBoundsInRoot()
+        assertEquals(300f, pages.height.value, 0.5f)
+        val confirm = rule.onNodeWithTag("idPreviewConfirm").assertIsDisplayed().getUnclippedBoundsInRoot()
+        assertTrue(confirm.bottom <= root.bottom + 0.5.dp && confirm.height >= 48.dp && confirm.width >= 300.dp)
+        rule.onNodeWithTag("idPreviewTitle").assertIsDisplayed()
+        // The page is A4 and fits the width; a real-size card is 85.6 / 210 of it.
+        val page = rule.onNodeWithTag("idPreviewPage0").getUnclippedBoundsInRoot()
+        assertEquals(297f / 210f, page.height.value / page.width.value, 0.01f)
+        val side = rule.onNodeWithTag("idPreviewSide0", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertEquals(85.6f / 210f, side.width.value / page.width.value, 0.01f)
+        // Dragging a side moves it on the page model that the saved page is drawn from.
+        rule.onNodeWithTag("idPreviewPage0").performTouchInput {
+            val start = Offset(centerX, (side.top - page.top).toPx() + 10f)
+            swipe(start, start + Offset(-40f, 60f), 300)
+        }
+        rule.waitForIdle()
+        assertTrue(state.sheet.moved.containsKey(0))
+        // Separate pages: two A4 pages side by side, both inside the screen width.
+        rule.onNodeWithText(context.getString(R.string.id_preview_separate)).performScrollTo().performClick()
+        rule.waitForIdle()
+        assertEquals(IdShare.Layout.SEPARATE, state.sheet.layout)
+        val second = rule.onNodeWithTag("idPreviewPage1").getUnclippedBoundsInRoot()
+        assertTrue(second.right <= root.right + 0.5.dp)
+        rule.onNodeWithText(context.getString(R.string.id_preview_fill)).performScrollTo().performClick()
+        assertEquals(IdShare.Size.FILL, state.sheet.size)
+    }
+
+    protected fun checkShareOptions(fontScale: Float) {
+        val state = IdPreviewState()
+        rule.setContent { Screen(state, share = true, fontScale = fontScale) }
+        listOf("idShareHide", "idShareWatermark", "idShareStrip").forEach { tag ->
+            val row = rule.onNodeWithTag(tag).performScrollTo().assertIsDisplayed().getUnclippedBoundsInRoot()
+            assertTrue("$tag is ${row.height}", row.height >= 48.dp && row.right <= 360.dp)
+        }
+        rule.onNodeWithTag("idShareHide").performScrollTo().performClick()
+        rule.onNodeWithTag("idShareWatermark").performScrollTo().performClick()
+        rule.waitForIdle()
+        assertTrue(state.hideNumbers && state.watermark)
+        rule.onNodeWithTag("idSharePurpose").performScrollTo().assertIsDisplayed()
+        // A tap on a side adds a box there; a second tap on it removes it.
+        val page = rule.onNodeWithTag("idPreviewPage0").performScrollTo().getUnclippedBoundsInRoot()
+        val side = rule.onNodeWithTag("idPreviewSide0", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val at = Offset((side.left - page.left + side.width / 2).value, (side.top - page.top + side.height / 2).value)
+        rule.onNodeWithTag("idPreviewPage0").performTouchInput { click(Offset(at.x * density, at.y * density)) }
+        rule.waitForIdle()
+        assertEquals(1, state.masks[0].size)
+        rule.onNodeWithTag("idMask0_0", useUnmergedTree = true).assertIsDisplayed()
+        rule.onNodeWithTag("idPreviewPage0").performTouchInput { click(Offset(at.x * density, at.y * density)) }
+        rule.waitForIdle()
+        assertEquals(0, state.masks[0].size)
+        val confirm = rule.onNodeWithTag("idPreviewConfirm").assertIsDisplayed().getUnclippedBoundsInRoot()
+        assertTrue(confirm.bottom <= 640.dp)
+    }
+}
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], application = Application::class, qualifiers = "w360dp-h640dp-xxhdpi")
+internal class IdPreviewLayoutTest : IdPreviewLayoutChecks() {
+    @Test fun previewAtNormalText() = checkPreview(1f)
+    @Test fun previewAtDoubleText() = checkPreview(2f)
+    @Test fun shareOptionsAtNormalText() = checkShareOptions(1f)
+    @Test fun shareOptionsAtDoubleText() = checkShareOptions(2f)
+}
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], application = Application::class, qualifiers = "ta-w360dp-h640dp-xxhdpi")
+internal class IdPreviewTamilLayoutTest : IdPreviewLayoutChecks() {
+    @Test fun previewAtNormalText() = checkPreview(1f)
+    @Test fun previewAtDoubleText() = checkPreview(2f)
+    @Test fun shareOptionsAtNormalText() = checkShareOptions(1f)
+    @Test fun shareOptionsAtDoubleText() = checkShareOptions(2f)
+}

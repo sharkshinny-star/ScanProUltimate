@@ -376,6 +376,8 @@ fun DocumentRoute(
             onUpdateOcrText = viewModel::updatePageOcrText,
             onOcrScript = { script -> viewModel.reOcr(script) },
             onExportIdCopy = viewModel::exportIdCopy,
+            onShareIdCopy = viewModel::shareIdCopy,
+            onFindIdWords = viewModel::idSideWords,
             onExportLongImage = viewModel::exportLongImage,
             onExportPng = viewModel::exportPng,
             onDuplicateDocument = viewModel::duplicateDocument,
@@ -486,6 +488,8 @@ internal fun DocumentDetailScreen(
     val onUpdateOcrText = actions.onUpdateOcrText
     val onOcrScript = actions.onOcrScript
     val onExportIdCopy = actions.onExportIdCopy
+    val onShareIdCopy = actions.onShareIdCopy
+    val onFindIdWords = actions.onFindIdWords
     val onExportLongImage = actions.onExportLongImage
     val onExportOcrTextFile = actions.onExportOcrTextFile
     val onExportWord = actions.onExportWord
@@ -508,6 +512,8 @@ internal fun DocumentDetailScreen(
     // The selected page and which dialogs and sheets are open (C3): see DocumentScreenState.
     val ui = rememberDocumentScreenState(document.id) { pages.firstOrNull()?.id }
     val dialogs = ui.dialogs
+    // S18/D4: the ID copy preview (layout, hide numbers, watermark) before sharing.
+    var idPreviewOpen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     val currentPage = pages.firstOrNull { it.id == ui.selectedPageId } ?: pages.firstOrNull()
     val currentIndex = pages.indexOfFirst { it.id == currentPage?.id }.coerceAtLeast(0)
     // Joined once per page set: the document's text is built from every page on each read, which ran several times a
@@ -1309,7 +1315,7 @@ internal fun DocumentDetailScreen(
                     choosePages = run { dialogs.sharePdfOpen = true },
                     protectedPdf = run { dialogs.passwordOpen = true },
                     longImage = run(onExportLongImage),
-                    idCopy = run(onExportIdCopy),
+                    idCopy = run { if (onShareIdCopy != null) idPreviewOpen = true else onExportIdCopy() },
                     print = run { onWithFreshPdf({}) { fresh, host -> printPdf(host, fresh) } },
                     word = run(onExportWord),
                     excel = run(onExportExcel),
@@ -1319,6 +1325,10 @@ internal fun DocumentDetailScreen(
                 onClose = { dialogs.exportOpen = false }
             )
         }
+    }
+
+    if (idPreviewOpen && onShareIdCopy != null) {
+        IdCopyPreview(pages, onShareIdCopy, onFindIdWords) { idPreviewOpen = false }
     }
 
     if (dialogs.pageSheetOpen && currentPage != null) {

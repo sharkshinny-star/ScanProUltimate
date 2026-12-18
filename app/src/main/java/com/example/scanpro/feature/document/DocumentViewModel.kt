@@ -330,6 +330,16 @@ class DocumentViewModel @Inject constructor(
         operations.publishExport(ExportArtifact(file.absolutePath, MimeTypes.PDF, context.getString(R.string.msg_share_id_copy)))
     }
 
+    /** D4: the ID copy as the user previewed it. */
+    fun shareIdCopy(request: com.example.scanpro.imaging.IdShare.Request) = run(R.string.msg_creating_id_copy, null) {
+        val file = repository.exportIdShare(id, request)
+        operations.publishExport(ExportArtifact(file.absolutePath, MimeTypes.PDF, context.getString(R.string.msg_share_id_copy)))
+    }
+
+    /** D4: [page]'s words read afresh on the phone; its stored words when recognition cannot run. */
+    suspend fun idSideWords(page: com.example.scanpro.model.ScanPage): List<com.example.scanpro.model.OcrWord> =
+        runCatching { repository.recogniseWords(page.imagePath) }.getOrNull() ?: page.ocrWords
+
     fun exportLongImage() = run(R.string.msg_creating_long_image, null) {
         val file = repository.exportLongImage(id)
         operations.publishExport(ExportArtifact(file.absolutePath, MimeTypes.JPEG, context.getString(R.string.msg_share_long_image)))

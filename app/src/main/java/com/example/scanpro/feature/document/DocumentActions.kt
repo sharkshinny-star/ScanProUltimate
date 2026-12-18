@@ -73,6 +73,10 @@ internal class DocumentActions(
     val onUpdateOcrText: (String, String) -> Unit,
     val onOcrScript: (OcrScript) -> Unit,
     val onExportIdCopy: () -> Unit,
+    /** S18/D4: with this, ID copy opens the preview with privacy options and shares what it shows. */
+    val onShareIdCopy: ((com.example.scanpro.imaging.IdShare.Request) -> Unit)? = null,
+    /** D4: a side page's words for "Hide numbers". */
+    val onFindIdWords: (suspend (com.example.scanpro.model.ScanPage) -> List<com.example.scanpro.model.OcrWord>)? = null,
     val onExportLongImage: () -> Unit,
     val onExportOcrTextFile: () -> Unit,
     val onExportWord: () -> Unit = {},
