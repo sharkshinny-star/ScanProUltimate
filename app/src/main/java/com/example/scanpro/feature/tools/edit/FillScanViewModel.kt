@@ -244,8 +244,9 @@ class FillScanViewModel @Inject constructor(
         private const val KEY_PAGE = "fillscan_page"
         private const val KEY_ITEMS = "fillscan_items"
         private const val KEY_TEXTS = "fillscan_texts"
-        private const val PREFS = "fill_scan_stamps"
-        private const val KEY_INITIALS = "initials"
+        /** Also read and written by Edit PDF's Sign mode, which offers the same initials (W2-C). */
+        const val PREFS = "fill_scan_stamps"
+        const val KEY_INITIALS = "initials"
 
         /** An entry without its text: page, tick, the four edges and (W8-E) the kind of stamp. */
         fun encode(e: FillEntry): String = listOf(e.page, if (e.tick) 1 else 0, e.left, e.top, e.right, e.bottom, e.mark.name).joinToString(",")

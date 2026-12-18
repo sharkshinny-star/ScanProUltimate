@@ -368,11 +368,41 @@ private fun SignPagePreview(
         FileLoadingAnimation()
         return
     }
+    SignPageSurface(
+        image = image,
+        page = page,
+        placements = state.placements,
+        selected = state.selected,
+        onBackground = { _, _ -> viewModel.select(-1) },
+        onSelect = viewModel::select,
+        onMove = viewModel::move
+    )
+}
+
+/**
+ * A page picture with the stamps [placements] that are on [page], each draggable (also used inside Edit PDF's Sign
+ * mode). [onMove] gets the stamp's index and the drag as a fraction of the page's width and height. [onBackground] is
+ * a tap on the page itself, with the tap's place as fractions of the page; [onDragStart] and [onDragEnd] bracket a drag.
+ */
+@Composable
+internal fun SignPageSurface(
+    image: Bitmap,
+    page: Int,
+    placements: List<SignPlacement>,
+    selected: Int,
+    onBackground: (x: Float, y: Float) -> Unit,
+    onSelect: (Int) -> Unit,
+    onMove: (index: Int, dx: Float, dy: Float) -> Unit,
+    onDragStart: (Int) -> Unit = {},
+    onDragEnd: () -> Unit = {},
+    modifier: Modifier = Modifier.fillMaxSize()
+) {
     // Wrapped once per page picture: this recomposes on every frame of a stamp drag, and a new wrapper each time gave
     // the page's Image a new painter and redrew it.
     val pageBitmap = remember(image) { image.asImageBitmap() }
     val density = LocalDensity.current
-    BoxWithConstraints(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+    val background by rememberUpdatedState(onBackground)
+    BoxWithConstraints(modifier = modifier, contentAlignment = Alignment.Center) {
         val aspect = image.width.toFloat() / image.height.toFloat()
         val pageWidth = if (maxWidth / maxHeight > aspect) maxHeight * aspect else maxWidth
         val pageHeight = pageWidth / aspect
@@ -381,7 +411,7 @@ private fun SignPagePreview(
         Box(
             modifier = Modifier
                 .size(pageWidth, pageHeight)
-                .pointerInput(Unit) { detectTapGestures { viewModel.select(-1) } }
+                .pointerInput(Unit) { detectTapGestures { at -> background(at.x / size.width, at.y / size.height) } }
         ) {
             Image(
                 bitmap = pageBitmap,
@@ -390,16 +420,18 @@ private fun SignPagePreview(
                 modifier = Modifier.fillMaxSize()
             )
             val description = stringResource(R.string.sign_stamp_description, page + 1)
-            state.placements.forEachIndexed { index, placement ->
+            placements.forEachIndexed { index, placement ->
                 if (placement.pageIndex == page) {
                     SignStamp(
                         placement = placement,
-                        selected = index == state.selected,
+                        selected = index == selected,
                         pageWidthPx = pageWidthPx,
                         pageHeightPx = pageHeightPx,
                         description = description,
-                        onSelect = { viewModel.select(index) },
-                        onMove = { dx, dy -> viewModel.move(index, dx / pageWidthPx, dy / pageHeightPx) }
+                        onSelect = { onSelect(index) },
+                        onDragStart = { onDragStart(index) },
+                        onDragEnd = onDragEnd,
+                        onMove = { dx, dy -> onMove(index, dx / pageWidthPx, dy / pageHeightPx) }
                     )
                 }
             }
@@ -415,7 +447,9 @@ private fun SignStamp(
     pageHeightPx: Float,
     description: String,
     onSelect: () -> Unit,
-    onMove: (dx: Float, dy: Float) -> Unit
+    onMove: (dx: Float, dy: Float) -> Unit,
+    onDragStart: () -> Unit = {},
+    onDragEnd: () -> Unit = {}
 ) {
     val picture by produceState<Bitmap?>(null, placement.imageFile) {
         value = withContext(Dispatchers.IO) { ImageProcessor.decodeScaled(placement.imageFile.absolutePath, 600) }
@@ -427,6 +461,8 @@ private fun SignStamp(
     // The gesture blocks below outlive a recomposition; they must call the latest callbacks, not the first ones.
     val currentOnSelect by rememberUpdatedState(onSelect)
     val currentOnMove by rememberUpdatedState(onMove)
+    val currentOnDragStart by rememberUpdatedState(onDragStart)
+    val currentOnDragEnd by rememberUpdatedState(onDragEnd)
     val widthPx = placement.widthFraction * pageWidthPx
     val heightPx = widthPx * bitmap.height.toFloat() / bitmap.width.toFloat()
     val left = placement.centerX * pageWidthPx - widthPx / 2f
@@ -439,7 +475,11 @@ private fun SignStamp(
             .semantics { contentDescription = description }
             .pointerInput(Unit) { detectTapGestures { currentOnSelect() } }
             .pointerInput(pageWidthPx, pageHeightPx) {
-                detectDragGestures(onDragStart = { currentOnSelect() }) { change, drag ->
+                detectDragGestures(
+                    onDragStart = { currentOnSelect(); currentOnDragStart() },
+                    onDragEnd = { currentOnDragEnd() },
+                    onDragCancel = { currentOnDragEnd() }
+                ) { change, drag ->
                     change.consume()
                     currentOnMove(drag.x, drag.y)
                 }
@@ -495,9 +535,13 @@ private fun SignPasswordDialog(wrong: Boolean, onDismiss: () -> Unit, onConfirm:
 }
 
 @Composable
-private fun SignTextDialog(onDismiss: () -> Unit, onConfirm: (String, Color, Typeface?) -> Unit) {
-    // Starts as today's date, the usual thing to put beside a signature.
-    var text by remember { mutableStateOf(DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date())) }
+internal fun SignTextDialog(
+    onDismiss: () -> Unit,
+    onConfirm: (String, Color, Typeface?) -> Unit,
+    // Starts as today's date, the usual thing to put beside a signature (Edit PDF's Sign mode starts empty: a typed name).
+    initial: String = DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date())
+) {
+    var text by remember { mutableStateOf(initial) }
     var color by remember { mutableStateOf(InkColors.first().second) }
     var typeface by remember { mutableStateOf<Typeface?>(Typeface.DEFAULT) }
     val fonts = listOf(

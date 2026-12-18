@@ -23,6 +23,7 @@ import androidx.compose.material.icons.automirrored.filled.Redo
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.AddPhotoAlternate
 import androidx.compose.material.icons.filled.BorderColor
+import androidx.compose.material.icons.filled.Draw
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material3.AlertDialog
@@ -39,6 +40,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -46,6 +48,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -109,6 +113,7 @@ internal fun EditPdfShell(
     val busy by session.busy.collectAsStateWithLifecycle()
     val failure by session.failure.collectAsStateWithLifecycle()
     val annotateState by annotate.state.collectAsStateWithLifecycle()
+    val signState by session.sign.state.collectAsStateWithLifecycle()
     var addTextRequest by rememberSaveable { mutableIntStateOf(0) }
     var askClose by rememberSaveable { mutableStateOf(false) }
     var askSave by rememberSaveable { mutableStateOf(false) }
@@ -125,6 +130,7 @@ internal fun EditPdfShell(
         EditorKind.TEXT -> PendingEdits.Text(TextSnapshot(textEdits, text.history.toList())).takeUnless { it.isEmpty }
         EditorKind.MARK_UP -> PendingEdits.MarkUp(MarkUpSnapshot(annotateState.annotations, annotateState.undo)).takeUnless { it.isEmpty }
         EditorKind.IMAGE -> null
+        EditorKind.SIGN -> PendingEdits.Sign(SignSnapshot(signState.placements, signState.undo)).takeUnless { it.isEmpty }
     }
     val hasChanges = state.applied || pending != null
 
@@ -144,6 +150,7 @@ internal fun EditPdfShell(
             EditorKind.TEXT -> text.clear()
             EditorKind.MARK_UP -> annotate.close()
             EditorKind.IMAGE -> Unit
+            EditorKind.SIGN -> session.sign.clear()
         }
     }
     val onMode: (EditMode) -> Unit = { next ->
@@ -204,6 +211,13 @@ internal fun EditPdfShell(
             onConfirm = session::applyImage,
             host = host,
             pageIndex = shownPage
+        )
+        EditorKind.SIGN -> SignModePage(
+            uri = base,
+            draft = session.sign,
+            pageIndex = shownPage,
+            onClose = close,
+            host = host
         )
     }
 
@@ -355,6 +369,7 @@ private fun EditMode.label(): Int = when (this) {
     EditMode.ADD_TEXT -> R.string.edit_session_mode_add_text
     EditMode.MARK_UP -> R.string.edit_session_mode_mark_up
     EditMode.IMAGE -> R.string.edit_session_mode_image
+    EditMode.SIGN -> R.string.edit_session_mode_sign
 }
 
 private fun EditMode.icon(): ImageVector = when (this) {
@@ -362,10 +377,11 @@ private fun EditMode.icon(): ImageVector = when (this) {
     EditMode.ADD_TEXT -> Icons.Default.TextFields
     EditMode.MARK_UP -> Icons.Default.BorderColor
     EditMode.IMAGE -> Icons.Default.AddPhotoAlternate
+    EditMode.SIGN -> Icons.Default.Draw
 }
 
 /**
- * The mode bar: the four modes (scrolling sideways when they do not fit), then Undo, Redo and Save, which stay in
+ * The mode bar: the modes (scrolling sideways when they do not fit), then Undo, Redo and Save, which stay in
  * place. A fixed 56 dp tall row: it sits inside each editor's column (project rule after F294: bounded sizes in a bar).
  */
 @Composable
@@ -380,6 +396,11 @@ internal fun EditModeBar(
     onSave: () -> Unit,
     enabled: Boolean = true
 ) {
+    // The chosen mode is scrolled into view: with Sign last, it is off the end of a narrow phone's bar.
+    val chipScroll = rememberScrollState()
+    val chipStart = remember { mutableStateMapOf<EditMode, Int>() }
+    val chosenStart = chipStart[mode]
+    LaunchedEffect(mode, chosenStart) { chosenStart?.let { chipScroll.animateScrollTo((it - 24).coerceAtLeast(0)) } }
     Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
         Row(
             Modifier.fillMaxWidth().requiredHeight(56.dp).testTag(EDIT_MODE_BAR_TAG),
@@ -388,7 +409,7 @@ internal fun EditModeBar(
             Row(
                 Modifier
                     .weight(1f)
-                    .horizontalScroll(rememberScrollState())
+                    .horizontalScroll(chipScroll)
                     .padding(start = 8.dp)
                     .selectableGroup()
                     .semantics { heading() },
@@ -402,7 +423,7 @@ internal fun EditModeBar(
                         enabled = enabled,
                         label = { Text(stringResource(m.label()), maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = if (m == mode) FontWeight.SemiBold else null) },
                         leadingIcon = { Icon(m.icon(), contentDescription = null, modifier = Modifier.size(18.dp)) },
-                        modifier = Modifier.heightIn(min = 40.dp).testTag("edit_mode_${m.name}")
+                        modifier = Modifier.heightIn(min = 40.dp).onGloballyPositioned { chipStart[m] = it.positionInParent().x.toInt() }.testTag("edit_mode_${m.name}")
                     )
                 }
                 Spacer(Modifier.width(2.dp))
@@ -435,6 +456,7 @@ internal fun stepBackIntoEditor(session: EditPdfSessionViewModel, text: EditPdfT
     when (open) {
         EditorKind.TEXT -> text.clear()
         EditorKind.MARK_UP -> annotate.close()
+        EditorKind.SIGN -> session.sign.clear()
         else -> Unit
     }
     when (segment.kind) {
@@ -447,6 +469,10 @@ internal fun stepBackIntoEditor(session: EditPdfSessionViewModel, text: EditPdfT
             annotate.undo()
         }
         EditorKind.IMAGE -> Unit
+        EditorKind.SIGN -> SignSnapshot.decode(segment.snapshot)?.let { snap ->
+            session.sign.restore(snap)
+            session.sign.undo()
+        }
     }
 }
 

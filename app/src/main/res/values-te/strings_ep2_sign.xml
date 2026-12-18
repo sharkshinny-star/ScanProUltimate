@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Edit PDF round 2 W2-C: Sign mode, and the wait for the signed-PDF check. -->
+    <string name="edit_session_mode_sign">సంతకం చేయండి</string>
+    <string name="ep2_sign_type">టైప్ చేయండి</string>
+    <string name="ep2_sign_picture">చిత్రం</string>
+    <string name="ep2_sign_hint_idle">సంతకం, ఇనీషియల్స్ లేదా తేదీని ఎంచుకుని, పేజీలో అది ఉండాల్సిన చోట నొక్కండి.</string>
+    <string name="ep2_sign_hint_place">పేజీలో అది ఉండాల్సిన చోట నొక్కండి.</string>
+    <string name="ep2_sign_hint_adjust">కదపడానికి లాగండి. పరిమాణం మార్చడానికి స్లైడర్ ఉపయోగించండి.</string>
+    <string name="ep2_sign_hint_select">కదపడానికి లేదా పరిమాణం మార్చడానికి సంతకాన్ని నొక్కండి.</string>
+    <string name="ep2_sign_checking">PDFకి సంతకం ఉందో లేదో తనిఖీ చేస్తోంది…</string>
+</resources>

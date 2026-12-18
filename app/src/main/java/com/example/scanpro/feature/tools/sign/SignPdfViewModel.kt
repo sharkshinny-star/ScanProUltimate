@@ -252,7 +252,7 @@ class SignPdfViewModel @Inject constructor(
         viewModelScope.launch(Dispatchers.IO) {
             val stamp = newStampFile()
             val made = makeStamp(stamp, target) {
-                val bitmap = textBitmap(clean, color.toArgb(), typeface)
+                val bitmap = textStampBitmap(clean, color.toArgb(), typeface)
                 try {
                     ImageProcessor.saveSignature(bitmap, stamp)
                 } finally {
@@ -446,21 +446,6 @@ class SignPdfViewModel @Inject constructor(
         viewModelScope.launch(Dispatchers.IO) { library.delete(file) }
     }
 
-    private fun textBitmap(text: String, colorArgb: Int, tf: Typeface?): Bitmap {
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = colorArgb
-            textSize = TEXT_SIZE
-            typeface = tf ?: Typeface.DEFAULT
-        }
-        val padding = TEXT_PADDING
-        val metrics = paint.fontMetrics
-        val width = ceil(paint.measureText(text)).toInt() + padding * 2
-        val height = ceil(metrics.descent - metrics.ascent).toInt() + padding * 2
-        val bitmap = createBitmap(width.coerceAtLeast(1), height.coerceAtLeast(1))
-        Canvas(bitmap).drawText(text, padding.toFloat(), padding - metrics.ascent, paint)
-        return bitmap
-    }
-
     override fun onCleared() {
         // The session is app-private cache; drop it with the screen's owner rather than leave pages around.
         deleteWorkingFiles(_state.value.file)
@@ -469,6 +454,25 @@ class SignPdfViewModel @Inject constructor(
     companion object {
         const val MIN_WIDTH = 0.05f
         const val MAX_WIDTH = 0.9f
+        const val SIGNATURE_WIDTH = 0.35f
+        const val TEXT_WIDTH = 0.3f
+
+        /** [text] drawn on a transparent picture in [colorArgb] and [tf]: a typed signature, a date or initials stamp. */
+        internal fun textStampBitmap(text: String, colorArgb: Int, tf: Typeface?): Bitmap {
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = colorArgb
+                textSize = TEXT_SIZE
+                typeface = tf ?: Typeface.DEFAULT
+            }
+            val padding = TEXT_PADDING
+            val metrics = paint.fontMetrics
+            val width = ceil(paint.measureText(text)).toInt() + padding * 2
+            val height = ceil(metrics.descent - metrics.ascent).toInt() + padding * 2
+            val bitmap = createBitmap(width.coerceAtLeast(1), height.coerceAtLeast(1))
+            Canvas(bitmap).drawText(text, padding.toFloat(), padding - metrics.ascent, paint)
+            return bitmap
+        }
+
 
         /**
          * [p] kept whole on its page (B09): no wider than the page and no taller than it for a stamp shaped
@@ -493,8 +497,6 @@ class SignPdfViewModel @Inject constructor(
         internal fun snapRotation(degrees: Float): Float =
             floatArrayOf(-180f, -90f, 0f, 90f, 180f).firstOrNull { abs(degrees - it) <= SNAP_DEGREES } ?: degrees
 
-        private const val SIGNATURE_WIDTH = 0.35f
-        private const val TEXT_WIDTH = 0.3f
         private const val MAX_TEXT_LENGTH = 80
         private const val MAX_PAGE_HEIGHT = 4000
         private const val TEXT_SIZE = 96f

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Edit PDF round 2 W2-C: Sign mode, and the wait for the signed-PDF check. -->
+    <string name="edit_session_mode_sign">ಸಹಿ ಮಾಡಿ</string>
+    <string name="ep2_sign_type">ಟೈಪ್ ಮಾಡಿ</string>
+    <string name="ep2_sign_picture">ಚಿತ್ರ</string>
+    <string name="ep2_sign_hint_idle">ಸಹಿ, ಮೊದಲಕ್ಷರಗಳು ಅಥವಾ ದಿನಾಂಕವನ್ನು ಆರಿಸಿ, ನಂತರ ಅದು ಎಲ್ಲಿ ಬರಬೇಕೋ ಆ ಪುಟದ ಸ್ಥಳವನ್ನು ಟ್ಯಾಪ್ ಮಾಡಿ.</string>
+    <string name="ep2_sign_hint_place">ಪುಟದಲ್ಲಿ ಅದು ಎಲ್ಲಿ ಬರಬೇಕೋ ಅಲ್ಲಿ ಟ್ಯಾಪ್ ಮಾಡಿ.</string>
+    <string name="ep2_sign_hint_adjust">ಸರಿಸಲು ಎಳೆಯಿರಿ. ಗಾತ್ರ ಬದಲಿಸಲು ಸ್ಲೈಡರ್ ಬಳಸಿ.</string>
+    <string name="ep2_sign_hint_select">ಸರಿಸಲು ಅಥವಾ ಗಾತ್ರ ಬದಲಿಸಲು ಸಹಿಯನ್ನು ಟ್ಯಾಪ್ ಮಾಡಿ.</string>
+    <string name="ep2_sign_checking">PDF ಗೆ ಸಹಿ ಇದೆಯೇ ಎಂದು ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ…</string>
+</resources>

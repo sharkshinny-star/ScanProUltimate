@@ -2,15 +2,18 @@ package com.example.scanpro.feature.tools.edit
 
 import com.example.scanpro.imaging.PdfAnnotateTools.PageAnnotation
 import com.example.scanpro.imaging.PdfTextEditor
+import com.example.scanpro.imaging.SignPlacement
+import java.io.File
 import org.json.JSONArray
 import org.json.JSONObject
 
 /**
  * The one Edit PDF screen (P2-1): a mode bar over the existing editors. Edit text and Add text share the text editor;
- * Mark up is the Annotate editor; Image or stamp is the Add image page. Watermark stays a tool of its own.
+ * Mark up is the Annotate editor; Image or stamp is the Add image page; Sign places a signature, initials or a date
+ * (W2-C). Watermark stays a tool of its own.
  */
 internal enum class EditMode {
-    EDIT_TEXT, ADD_TEXT, MARK_UP, IMAGE;
+    EDIT_TEXT, ADD_TEXT, MARK_UP, IMAGE, SIGN;
 
     /** The editor that holds this mode's changes. */
     val editor: EditorKind
@@ -18,10 +21,11 @@ internal enum class EditMode {
             EDIT_TEXT, ADD_TEXT -> EditorKind.TEXT
             MARK_UP -> EditorKind.MARK_UP
             IMAGE -> EditorKind.IMAGE
+            SIGN -> EditorKind.SIGN
         }
 }
 
-internal enum class EditorKind { TEXT, MARK_UP, IMAGE }
+internal enum class EditorKind { TEXT, MARK_UP, IMAGE, SIGN }
 
 /** The mode each old tile opens the screen in (tool ids unchanged): Edit PDF, Annotate PDF, Add image or stamp. */
 internal fun editModeForTool(toolId: String): EditMode? = when (toolId) {
@@ -85,6 +89,7 @@ internal data class EditSessionState(
             EditorKind.TEXT -> if (mode == EditMode.ADD_TEXT) EditMode.ADD_TEXT else EditMode.EDIT_TEXT
             EditorKind.MARK_UP -> EditMode.MARK_UP
             EditorKind.IMAGE -> EditMode.IMAGE
+            EditorKind.SIGN -> EditMode.SIGN
         }
         return copy(segments = segments.dropLast(1), mode = mode) to last
     }
@@ -181,6 +186,43 @@ internal data class MarkUpSnapshot(val annotations: List<PageAnnotation>, val un
         private fun decodeList(arr: JSONArray): List<PageAnnotation> = (0 until arr.length()).mapNotNull { i ->
             val pair = arr.getJSONArray(i)
             AnnotatePdfViewModel.decode(pair.getString(0), pair.getString(1))
+        }
+    }
+}
+
+/**
+ * The Sign mode's stamps and their Undo steps, as kept in a segment (W2-C). A stamp is a [SignPlacement] (page, picture
+ * file in the session's own folder, centre and width as fractions of the page); the pictures stay until the session ends,
+ * so Undo can step back into this segment.
+ */
+internal data class SignSnapshot(val placements: List<SignPlacement>, val history: List<List<SignPlacement>>) {
+    fun encode(): String = JSONObject()
+        .put("placements", encodeList(placements))
+        .put("history", JSONArray().also { arr -> history.forEach { arr.put(encodeList(it)) } })
+        .toString()
+
+    companion object {
+        fun decode(json: String): SignSnapshot? = runCatching {
+            val o = JSONObject(json)
+            val history = o.getJSONArray("history")
+            SignSnapshot(decodeList(o.getJSONArray("placements")), (0 until history.length()).map { decodeList(history.getJSONArray(it)) })
+        }.getOrNull()
+
+        private fun encodeList(list: List<SignPlacement>) = JSONArray().also { arr ->
+            list.forEach { p ->
+                arr.put(
+                    JSONArray().put(p.pageIndex).put(p.imageFile.path).put(p.centerX.toDouble()).put(p.centerY.toDouble())
+                        .put(p.widthFraction.toDouble()).put(p.rotationDegrees.toDouble())
+                )
+            }
+        }
+
+        private fun decodeList(arr: JSONArray): List<SignPlacement> = (0 until arr.length()).map { i ->
+            val f = arr.getJSONArray(i)
+            SignPlacement(
+                f.getInt(0), File(f.getString(1)), f.getDouble(2).toFloat(), f.getDouble(3).toFloat(),
+                f.getDouble(4).toFloat(), f.getDouble(5).toFloat()
+            )
         }
     }
 }

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Edit PDF round 2 W2-C: Sign mode, and the wait for the signed-PDF check. -->
+    <string name="edit_session_mode_sign">கையொப்பமிடு</string>
+    <string name="ep2_sign_type">தட்டச்சு</string>
+    <string name="ep2_sign_picture">படம்</string>
+    <string name="ep2_sign_hint_idle">கையொப்பம், முதலெழுத்துகள் அல்லது தேதியைத் தேர்ந்தெடுத்து, பக்கத்தில் அது வர வேண்டிய இடத்தைத் தட்டவும்.</string>
+    <string name="ep2_sign_hint_place">பக்கத்தில் அது வர வேண்டிய இடத்தைத் தட்டவும்.</string>
+    <string name="ep2_sign_hint_adjust">நகர்த்த இழுக்கவும். அளவை மாற்ற ஸ்லைடரைப் பயன்படுத்தவும்.</string>
+    <string name="ep2_sign_hint_select">நகர்த்த அல்லது அளவை மாற்ற ஒரு கையொப்பத்தைத் தட்டவும்.</string>
+    <string name="ep2_sign_checking">PDF-இல் கையொப்பம் உள்ளதா எனச் சரிபார்க்கிறது…</string>
+</resources>

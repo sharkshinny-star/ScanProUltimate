@@ -7,9 +7,13 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.scanpro.R
+import com.example.scanpro.data.SignatureLibrary
 import com.example.scanpro.imaging.PdfAddImageTools
+import com.example.scanpro.imaging.PdfToolsEngine
+import com.example.scanpro.imaging.SignPdfEngine
 import com.example.scanpro.imaging.PdfAnnotateTools
 import com.example.scanpro.imaging.PdfTextEditTool
+import com.example.scanpro.imaging.SignPlacement
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -36,6 +40,11 @@ internal sealed interface PendingEdits {
     data class MarkUp(val snapshot: MarkUpSnapshot) : PendingEdits {
         override val isEmpty: Boolean get() = snapshot.annotations.isEmpty()
     }
+
+    /** Signatures, initials and dates placed in Sign mode (W2-C). */
+    data class Sign(val snapshot: SignSnapshot) : PendingEdits {
+        override val isEmpty: Boolean get() = snapshot.placements.isEmpty()
+    }
 }
 
 /**
@@ -47,7 +56,8 @@ internal sealed interface PendingEdits {
 @HiltViewModel
 class EditPdfSessionViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val saved: SavedStateHandle
+    private val saved: SavedStateHandle,
+    library: SignatureLibrary = SignatureLibrary(context)
 ) : ViewModel() {
     private val _state = MutableStateFlow<EditSessionState?>(null)
     internal val state: StateFlow<EditSessionState?> = _state.asStateFlow()
@@ -70,6 +80,9 @@ class EditPdfSessionViewModel @Inject constructor(
     fun clearNotice() { _notice.value = 0 }
 
     private var dir: File? = saved.get<String>(KEY_DIR)?.let(::File)
+
+    /** Sign mode's stamps before Save (W2-C); their pictures live in the session's own folder. */
+    internal val sign = EditSignDraft(context, saved, viewModelScope, library) { dir?.let { File(it, "stamps") } }
 
     init {
         val folder = dir
@@ -133,6 +146,7 @@ class EditPdfSessionViewModel @Inject constructor(
         if (current != null && current.source == source.toString()) return
         val folder = File(context.cacheDir, "pdfedit_session_${UUID.randomUUID()}")
         dropFolder()
+        sign.clear()
         dir = folder
         saved[KEY_DIR] = folder.path
         _failure.value = 0
@@ -141,6 +155,7 @@ class EditPdfSessionViewModel @Inject constructor(
 
     /** Ends the session: its working copies are deleted. */
     fun close() {
+        sign.clear()
         _state.value = null
         _busy.value = false
         _failure.value = 0
@@ -191,11 +206,26 @@ class EditPdfSessionViewModel @Inject constructor(
             is PendingEdits.MarkUp -> PdfAnnotateTools.annotatePdf(
                 context, base, pending.snapshot.annotations, out, context.getString(R.string.app_name)
             )
+            is PendingEdits.Sign -> signStamp(base, pending.snapshot.placements, out)
         }
+
+    /**
+     * Stamps [placements] on [base] with the Sign PDF tool's own engine (the geometry, the transparency and the page
+     * rotation handling are the tool's, not a copy). The engine wants a file: a provider's PDF is copied first.
+     */
+    private suspend fun signStamp(base: Uri, placements: List<SignPlacement>, out: File): PdfToolResult {
+        val copy = PdfToolsEngine.copyUriToTemp(context, base, "edit_sign_in_${UUID.randomUUID()}.pdf")
+        try {
+            return SignPdfEngine.stamp(copy, placements, out)
+        } finally {
+            copy.delete()
+        }
+    }
 
     private fun PendingEdits.kindAndSnapshot(): Pair<EditorKind, String> = when (this) {
         is PendingEdits.Text -> EditorKind.TEXT to snapshot.encode()
         is PendingEdits.MarkUp -> EditorKind.MARK_UP to snapshot.encode()
+        is PendingEdits.Sign -> EditorKind.SIGN to snapshot.encode()
     }
 
     private fun apply(
