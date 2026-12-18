@@ -182,7 +182,12 @@ class MainActivity : FragmentActivity() {
         val splash = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) installSplashScreen() else null
         super.onCreate(savedInstanceState)
         androidx.core.app.ActivityCompat.setPermissionCompatDelegate(OwnLaunchPermissionDelegate)
-        ContextCompat.registerReceiver(this, screenOffReceiver, android.content.IntentFilter(Intent.ACTION_SCREEN_OFF), ContextCompat.RECEIVER_NOT_EXPORTED)
+        // Screen off is a protected broadcast only the system sends. Below Android 13 ContextCompat guards a not-exported
+        // receiver with a signature permission, which Robolectric's older SDKs refuse at registration; plain
+        // registration is safe there, since no app can send this broadcast.
+        val screenOff = android.content.IntentFilter(Intent.ACTION_SCREEN_OFF)
+        if (android.os.Build.VERSION.SDK_INT >= 33) registerReceiver(screenOffReceiver, screenOff, RECEIVER_NOT_EXPORTED)
+        else registerReceiver(screenOffReceiver, screenOff)
         // A recreation (rotation, language or theme change) has no launch screen to finish: its state is already
         // loaded, so it must not be held back for the launch animation either.
         // F140: a saved state does not always mean a recreation. When Android ends the process in the background (OnePlus
