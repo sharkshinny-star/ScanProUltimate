@@ -245,31 +245,3 @@ internal fun NextToolsRow(tools: List<PdfToolCard>, onPick: (PdfToolCard) -> Uni
         }
     }
 }
-
-/** The short list behind a chooser tile ("Redact": Redact text or Redact areas; "Fill form" likewise). */
-@Composable
-internal fun ToolChooser(tile: PdfToolCard, onPick: (PdfToolCard) -> Unit, onDismiss: () -> Unit) {
-    val tools = chooserTools(tile.id)
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(tile.title)) },
-        text = {
-            Column {
-                tools.forEach { tool ->
-                    ListItem(
-                        headlineContent = { Text(stringResource(tool.title)) },
-                        supportingContent = TOOL_DESCRIPTIONS[tool.id]?.let { res -> { Text(stringResource(res)) } },
-                        leadingContent = { IconTile(tool.icon, tool.tone, size = 40.dp, corner = 12.dp, iconSize = 20.dp) },
-                        colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(MaterialTheme.shapes.medium)
-                            .testTag("chooser-${tool.id}")
-                            .clickable { onPick(tool) }
-                    )
-                }
-            }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } }
-    )
-}

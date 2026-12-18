@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Group chooser bottom sheet: one question per group, one example line per option. -->
+<resources>
+    <string name="chooser_q_redact">മറയ്ക്കേണ്ടത് എങ്ങനെ കണ്ടെത്തണം?</string>
+    <string name="chooser_q_fill">ഇത് ഏതുതരം ഫോം ആണ്?</string>
+    <string name="chooser_q_pdf2img">നിങ്ങൾ എന്താണ് സേവ് ചെയ്യാൻ ആഗ്രഹിക്കുന്നത്?</string>
+    <string name="chooser_q_headers">ഓരോ പേജിലും എന്താണ് ചേർക്കേണ്ടത്?</string>
+    <string name="chooser_q_colours">നിറങ്ങൾ എങ്ങനെ മാറണം?</string>
+    <string name="chooser_q_info">ഫയലിന്റെ വിവരങ്ങൾ കൊണ്ട് എന്ത് ചെയ്യണം?</string>
+    <string name="chooser_q_image">ചിത്രം കൊണ്ട് എന്ത് ചെയ്യണം?</string>
+    <string name="chooser_last_used">അവസാനം ഉപയോഗിച്ചത്</string>
+    <string name="chooser_ex_redact">ഒരു വാക്ക്, നമ്പർ അല്ലെങ്കിൽ ഇമെയിൽ ടൈപ്പ് ചെയ്ത് ഓരോ പൊരുത്തവും മറയ്ക്കുക</string>
+    <string name="chooser_ex_redact_box">ഒപ്പിന്റെയോ ഫോട്ടോയുടെയോ മുകളിൽ വലിച്ച് മൂടുക</string>
+    <string name="chooser_ex_fill">PDF ഫോമിലെ ഫീൽഡുകളിൽ തൊട്ട് ടൈപ്പ് ചെയ്യുക</string>
+    <string name="chooser_ex_fill_scan">പേപ്പർ ഫോമിന്റെ ഫോട്ടോയിലോ സ്കാനിലോ ടെക്സ്റ്റ് വയ്ക്കുക</string>
+    <string name="chooser_ex_pdf2img">ഓരോ പേജും ഒരു JPG അല്ലെങ്കിൽ PNG ആകും</string>
+    <string name="chooser_ex_extract_images">പേജുകൾക്കുള്ളിലെ ഫോട്ടോകളും ലോഗോകളും മാത്രം</string>
+    <string name="chooser_ex_page_numbers">ഓരോ പേജിന്റെയും താഴെ \"പേജ് 1 / 10\"</string>
+    <string name="chooser_ex_header_footer">ഓരോ പേജിലും തലക്കെട്ട്, തീയതി അല്ലെങ്കിൽ കമ്പനി പേര്</string>
+    <string name="chooser_ex_greyscale">നിറമുള്ള പേജുകൾ ചാരനിറമാകും, മഷി ലാഭം</string>
+    <string name="chooser_ex_invert_pdf">ഇളം പേജുകൾ ഇരുണ്ടതാകും, രാത്രിയിൽ കണ്ണിന് സുഖം</string>
+    <string name="chooser_ex_pdf_info">തലക്കെട്ട്, രചയിതാവ്, തീയതികൾ കാണുക അല്ലെങ്കിൽ മാറ്റുക</string>
+    <string name="chooser_ex_sanitise">പങ്കിടും മുമ്പ് രചയിതാവ്, തീയതികൾ, മറഞ്ഞ സ്ക്രിപ്റ്റുകൾ, അറ്റാച്ച്‌മെന്റുകൾ നീക്കുക</string>
+    <string name="chooser_ex_compress_img">ഇമെയിലിനോ അപ്‌ലോഡിനോ ഫോട്ടോ ചെറുതാക്കുക</string>
+    <string name="chooser_ex_convert_img">JPG, PNG അല്ലെങ്കിൽ WebP മറ്റൊരു ഫോർമാറ്റിലേക്ക് മാറ്റുക</string>
+</resources>

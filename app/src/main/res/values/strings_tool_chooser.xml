@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Group chooser bottom sheet: one question per group, one example line per option. -->
+<resources>
+    <string name="chooser_q_redact">How do you want to find what to hide?</string>
+    <string name="chooser_q_fill">What kind of form is it?</string>
+    <string name="chooser_q_pdf2img">What do you want to save?</string>
+    <string name="chooser_q_headers">What do you want to add to each page?</string>
+    <string name="chooser_q_colours">How should the colours change?</string>
+    <string name="chooser_q_info">What do you want to do with the file\'s details?</string>
+    <string name="chooser_q_image">What do you want to do with the image?</string>
+    <string name="chooser_last_used">Last used</string>
+    <string name="chooser_ex_redact">Type a word, number or email and hide every match</string>
+    <string name="chooser_ex_redact_box">Drag over a signature or photo to cover it</string>
+    <string name="chooser_ex_fill">Tap the fields of a PDF form and type</string>
+    <string name="chooser_ex_fill_scan">Place text on a photo or scan of a paper form</string>
+    <string name="chooser_ex_pdf2img">Every page becomes a JPG or PNG</string>
+    <string name="chooser_ex_extract_images">Only the photos and logos inside the pages</string>
+    <string name="chooser_ex_page_numbers">\"Page 1 of 10\" at the foot of each page</string>
+    <string name="chooser_ex_header_footer">A title, date or company name on every page</string>
+    <string name="chooser_ex_greyscale">Colour pages turn into shades of grey, which saves ink</string>
+    <string name="chooser_ex_invert_pdf">Light pages turn dark, easier on the eyes at night</string>
+    <string name="chooser_ex_pdf_info">See or edit title, author and dates</string>
+    <string name="chooser_ex_sanitise">Strip author, dates, hidden scripts and attachments before sharing</string>
+    <string name="chooser_ex_compress_img">Make a photo smaller to email or upload</string>
+    <string name="chooser_ex_convert_img">Change JPG, PNG or WebP into another format</string>
+</resources>

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Group chooser bottom sheet: one question per group, one example line per option. -->
+<resources>
+    <string name="chooser_q_redact">மறைக்க வேண்டியதை எப்படி கண்டறிவது?</string>
+    <string name="chooser_q_fill">இது எந்த வகை படிவம்?</string>
+    <string name="chooser_q_pdf2img">நீங்கள் எதைச் சேமிக்க விரும்புகிறீர்கள்?</string>
+    <string name="chooser_q_headers">ஒவ்வொரு பக்கத்திலும் என்ன சேர்க்க வேண்டும்?</string>
+    <string name="chooser_q_colours">நிறங்கள் எப்படி மாற வேண்டும்?</string>
+    <string name="chooser_q_info">கோப்பின் விவரங்களுடன் என்ன செய்ய விரும்புகிறீர்கள்?</string>
+    <string name="chooser_q_image">படத்துடன் என்ன செய்ய விரும்புகிறீர்கள்?</string>
+    <string name="chooser_last_used">கடைசியாகப் பயன்படுத்தியது</string>
+    <string name="chooser_ex_redact">ஒரு சொல், எண் அல்லது மின்னஞ்சலை உள்ளிட்டு ஒவ்வொரு பொருத்தத்தையும் மறைக்கவும்</string>
+    <string name="chooser_ex_redact_box">கையொப்பம் அல்லது புகைப்படத்தின் மேல் இழுத்து மூடவும்</string>
+    <string name="chooser_ex_fill">PDF படிவத்தின் புலங்களைத் தொட்டு தட்டச்சு செய்யவும்</string>
+    <string name="chooser_ex_fill_scan">காகிதப் படிவத்தின் புகைப்படம் அல்லது ஸ்கேனில் உரையை வைக்கவும்</string>
+    <string name="chooser_ex_pdf2img">ஒவ்வொரு பக்கமும் ஒரு JPG அல்லது PNG ஆகும்</string>
+    <string name="chooser_ex_extract_images">பக்கங்களுக்குள் உள்ள புகைப்படங்கள், லோகோக்கள் மட்டும்</string>
+    <string name="chooser_ex_page_numbers">ஒவ்வொரு பக்கத்தின் அடியிலும் \"பக்கம் 1 / 10\"</string>
+    <string name="chooser_ex_header_footer">ஒவ்வொரு பக்கத்திலும் தலைப்பு, தேதி அல்லது நிறுவனப் பெயர்</string>
+    <string name="chooser_ex_greyscale">நிறப் பக்கங்கள் சாம்பல் நிறமாகும், மை சேமிக்கப்படும்</string>
+    <string name="chooser_ex_invert_pdf">வெளிர் பக்கங்கள் இருளாகும், இரவில் கண்களுக்கு இதமானது</string>
+    <string name="chooser_ex_pdf_info">தலைப்பு, ஆசிரியர், தேதிகளைப் பார்க்கவும் அல்லது மாற்றவும்</string>
+    <string name="chooser_ex_sanitise">பகிரும் முன் ஆசிரியர், தேதிகள், மறைந்த ஸ்கிரிப்டுகள், இணைப்புகளை நீக்கவும்</string>
+    <string name="chooser_ex_compress_img">மின்னஞ்சல் அல்லது பதிவேற்றத்திற்காக புகைப்படத்தைச் சிறியதாக்கவும்</string>
+    <string name="chooser_ex_convert_img">JPG, PNG அல்லது WebP ஐ மற்றொரு வடிவத்திற்கு மாற்றவும்</string>
+</resources>

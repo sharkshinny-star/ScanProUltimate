@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Group chooser bottom sheet: one question per group, one example line per option. -->
+<resources>
+    <string name="chooser_q_redact">छिपाने वाली चीज़ कैसे ढूँढें?</string>
+    <string name="chooser_q_fill">फ़ॉर्म किस तरह का है?</string>
+    <string name="chooser_q_pdf2img">आप क्या सेव करना चाहते हैं?</string>
+    <string name="chooser_q_headers">हर पेज पर क्या जोड़ना है?</string>
+    <string name="chooser_q_colours">रंग कैसे बदलने हैं?</string>
+    <string name="chooser_q_info">फ़ाइल के विवरण के साथ क्या करना है?</string>
+    <string name="chooser_q_image">इमेज के साथ क्या करना है?</string>
+    <string name="chooser_last_used">पिछली बार चुना</string>
+    <string name="chooser_ex_redact">कोई शब्द, नंबर या ईमेल लिखें और हर मिलान छिपाएँ</string>
+    <string name="chooser_ex_redact_box">हस्ताक्षर या फ़ोटो पर खींचकर उसे ढकें</string>
+    <string name="chooser_ex_fill">PDF फ़ॉर्म के फ़ील्ड पर टैप करके लिखें</string>
+    <string name="chooser_ex_fill_scan">काग़ज़ वाले फ़ॉर्म की फ़ोटो या स्कैन पर टेक्स्ट रखें</string>
+    <string name="chooser_ex_pdf2img">हर पेज एक JPG या PNG बन जाता है</string>
+    <string name="chooser_ex_extract_images">सिर्फ़ पेजों के अंदर की फ़ोटो और लोगो</string>
+    <string name="chooser_ex_page_numbers">हर पेज के नीचे \"पेज 1 / 10\"</string>
+    <string name="chooser_ex_header_footer">हर पेज पर शीर्षक, तारीख़ या कंपनी का नाम</string>
+    <string name="chooser_ex_greyscale">रंगीन पेज ग्रे शेड में बदलते हैं, स्याही बचती है</string>
+    <string name="chooser_ex_invert_pdf">हल्के पेज गहरे हो जाते हैं, रात में आँखों को आराम</string>
+    <string name="chooser_ex_pdf_info">शीर्षक, लेखक और तारीख़ें देखें या बदलें</string>
+    <string name="chooser_ex_sanitise">शेयर करने से पहले लेखक, तारीख़ें, छिपी स्क्रिप्ट और अटैचमेंट हटाएँ</string>
+    <string name="chooser_ex_compress_img">ईमेल या अपलोड के लिए फ़ोटो छोटी करें</string>
+    <string name="chooser_ex_convert_img">JPG, PNG या WebP को दूसरे फ़ॉर्मैट में बदलें</string>
+</resources>

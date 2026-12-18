@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Group chooser bottom sheet: one question per group, one example line per option. -->
+<resources>
+    <string name="chooser_q_redact">ಮರೆಮಾಡಬೇಕಾದದ್ದನ್ನು ಹೇಗೆ ಹುಡುಕುವುದು?</string>
+    <string name="chooser_q_fill">ಇದು ಯಾವ ರೀತಿಯ ಫಾರ್ಮ್?</string>
+    <string name="chooser_q_pdf2img">ನೀವು ಏನನ್ನು ಉಳಿಸಲು ಬಯಸುತ್ತೀರಿ?</string>
+    <string name="chooser_q_headers">ಪ್ರತಿ ಪುಟಕ್ಕೆ ಏನು ಸೇರಿಸಬೇಕು?</string>
+    <string name="chooser_q_colours">ಬಣ್ಣಗಳು ಹೇಗೆ ಬದಲಾಗಬೇಕು?</string>
+    <string name="chooser_q_info">ಫೈಲ್‌ನ ವಿವರಗಳೊಂದಿಗೆ ಏನು ಮಾಡಲು ಬಯಸುತ್ತೀರಿ?</string>
+    <string name="chooser_q_image">ಚಿತ್ರದೊಂದಿಗೆ ಏನು ಮಾಡಲು ಬಯಸುತ್ತೀರಿ?</string>
+    <string name="chooser_last_used">ಕೊನೆಯದಾಗಿ ಬಳಸಿದ್ದು</string>
+    <string name="chooser_ex_redact">ಪದ, ಸಂಖ್ಯೆ ಅಥವಾ ಇಮೇಲ್ ಟೈಪ್ ಮಾಡಿ, ಪ್ರತಿ ಹೊಂದಾಣಿಕೆಯನ್ನು ಮರೆಮಾಡಿ</string>
+    <string name="chooser_ex_redact_box">ಸಹಿ ಅಥವಾ ಫೋಟೋ ಮೇಲೆ ಎಳೆದು ಮುಚ್ಚಿ</string>
+    <string name="chooser_ex_fill">PDF ಫಾರ್ಮ್‌ನ ಕ್ಷೇತ್ರಗಳನ್ನು ಟ್ಯಾಪ್ ಮಾಡಿ ಟೈಪ್ ಮಾಡಿ</string>
+    <string name="chooser_ex_fill_scan">ಕಾಗದದ ಫಾರ್ಮ್‌ನ ಫೋಟೋ ಅಥವಾ ಸ್ಕ್ಯಾನ್ ಮೇಲೆ ಪಠ್ಯ ಇರಿಸಿ</string>
+    <string name="chooser_ex_pdf2img">ಪ್ರತಿ ಪುಟವೂ ಒಂದು JPG ಅಥವಾ PNG ಆಗುತ್ತದೆ</string>
+    <string name="chooser_ex_extract_images">ಪುಟಗಳ ಒಳಗಿನ ಫೋಟೋ ಮತ್ತು ಲೋಗೋಗಳು ಮಾತ್ರ</string>
+    <string name="chooser_ex_page_numbers">ಪ್ರತಿ ಪುಟದ ಕೆಳಗೆ \"ಪುಟ 1 / 10\"</string>
+    <string name="chooser_ex_header_footer">ಪ್ರತಿ ಪುಟದಲ್ಲಿ ಶೀರ್ಷಿಕೆ, ದಿನಾಂಕ ಅಥವಾ ಕಂಪನಿ ಹೆಸರು</string>
+    <string name="chooser_ex_greyscale">ಬಣ್ಣದ ಪುಟಗಳು ಬೂದು ಛಾಯೆಗೆ ತಿರುಗುತ್ತವೆ, ಶಾಯಿ ಉಳಿತಾಯ</string>
+    <string name="chooser_ex_invert_pdf">ತಿಳಿ ಪುಟಗಳು ಗಾಢವಾಗುತ್ತವೆ, ರಾತ್ರಿ ಕಣ್ಣಿಗೆ ಹಿತ</string>
+    <string name="chooser_ex_pdf_info">ಶೀರ್ಷಿಕೆ, ಲೇಖಕ, ದಿನಾಂಕಗಳನ್ನು ನೋಡಿ ಅಥವಾ ಬದಲಿಸಿ</string>
+    <string name="chooser_ex_sanitise">ಹಂಚುವ ಮೊದಲು ಲೇಖಕ, ದಿನಾಂಕ, ಅಡಗಿದ ಸ್ಕ್ರಿಪ್ಟ್, ಲಗತ್ತುಗಳನ್ನು ತೆಗೆಯಿರಿ</string>
+    <string name="chooser_ex_compress_img">ಇಮೇಲ್ ಅಥವಾ ಅಪ್‌ಲೋಡ್‌ಗಾಗಿ ಫೋಟೋ ಚಿಕ್ಕದಾಗಿಸಿ</string>
+    <string name="chooser_ex_convert_img">JPG, PNG ಅಥವಾ WebP ಅನ್ನು ಇನ್ನೊಂದು ಫಾರ್ಮ್ಯಾಟ್‌ಗೆ ಬದಲಿಸಿ</string>
+</resources>
