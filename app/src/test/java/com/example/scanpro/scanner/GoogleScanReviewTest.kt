@@ -120,6 +120,7 @@ class GoogleScanReviewTest {
         val pages = scannerPages()
         // Made outside the composition: the camera's QR history is not part of what is tested here.
         val qrScans = QrScanViewModel(ScanHistoryStore(File(temp.root, "history.bin")), SettingsStore(app))
+        val folderSuggestions = com.example.scanpro.scanner.ui.FolderSuggestionViewModel { emptyList() }
         compose.setContent {
             ScanProTheme(themeMode = ThemeMode.LIGHT) {
                 CameraScannerScreen(
@@ -138,6 +139,7 @@ class GoogleScanReviewTest {
                     onFallbackScanner = { error("no Google button in this review") },
                     offerGoogleScanner = false,
                     qrScans = qrScans,
+                    folderSuggestions = folderSuggestions,
                     enhanceNewPages = true,
                     compatScannerAvailable = false
                 )

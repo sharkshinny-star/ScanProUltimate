@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Suggested existing folder for a new scan (W5-B). -->
+    <string name="r5_folder_suggest">%1$s ಗೆ ಉಳಿಸುವುದೇ?</string>
+    <string name="r5_folder_suggested">ಸೂಚಿಸಲಾಗಿದೆ</string>
+</resources>

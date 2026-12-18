@@ -6,6 +6,8 @@ import com.example.scanpro.data.prefs.ScannerPrefs
 
 import com.example.scanpro.scanner.cameraOffersGoogleScanner
 import com.example.scanpro.scanner.backWaitsForIncomingCopy
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.scanpro.scanner.FolderSuggestion
 import com.example.scanpro.scanner.GoogleReviewRequest
 import com.example.scanpro.scanner.GoogleReviewResult
 import com.example.scanpro.scanner.googlePagesSettling
@@ -398,6 +400,8 @@ fun CameraScannerScreen(
      */
     offerGoogleScanner: Boolean = true,
     qrScans: QrScanViewModel = hiltViewModel(),
+    /** W5-B: where earlier scans went, to suggest an existing folder for a new one. */
+    folderSuggestions: FolderSuggestionViewModel = hiltViewModel(),
     /** Tests: whether new pages are enhanced, instead of Settings › Scanning › Enhance photos automatically. */
     enhanceNewPages: Boolean? = null,
     /** Tests: whether the compatibility scanner can run, instead of asking Google Play services (T51, T52). */
@@ -843,6 +847,18 @@ fun CameraScannerScreen(
     // every page, as before.
     val reviewShowing = (scanState.reviewing || !permissionGranted) && pages.isNotEmpty() &&
         !importingIncoming && !googlePagesSettling(incomingFromGoogle, googleSettling, scanState.reviewing)
+    // W5-B: the folder most like this scan, read once the review is up; only ever one of [folders], never a new one.
+    LaunchedEffect(reviewShowing && namingOffered) { if (reviewShowing && namingOffered) folderSuggestions.load() }
+    val folderHistory by folderSuggestions.samples.collectAsStateWithLifecycle()
+    val suggestedFolder = remember(folderHistory, folders, scanState.scanMode, scanState.documentName, suggestedName, scanState.documentFolder) {
+        FolderSuggestion.suggest(
+            mode = scanState.scanMode,
+            name = scanState.documentName.ifBlank { suggestedName.orEmpty() },
+            samples = folderHistory,
+            folders = folders,
+            current = scanState.documentFolder
+        )?.folder
+    }
     LaunchedEffect(reviewShowing, firstPage, scanState.scanMode) {
         val suggest = suggestName ?: return@LaunchedEffect
         val first = firstPage ?: return@LaunchedEffect
@@ -2043,6 +2059,7 @@ fun CameraScannerScreen(
             onNameChange = if (retakeOfPage == null && !appending) ({ scanState.documentName = it }) else null,
             folder = scanState.documentFolder,
             folders = folders,
+            suggestedFolder = suggestedFolder.takeIf { namingOffered },
             onFolderChange = if (retakeOfPage == null && !appending) ({ scanState.documentFolder = it }) else null,
             onRotated = { turned ->
                 // The inspector keeps one result per file, found on the photo the way up it was then, and Save falls

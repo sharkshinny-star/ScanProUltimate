@@ -10,6 +10,7 @@ import com.example.scanpro.scanner.reviewSliders
 import com.example.scanpro.scanner.rotateQuad
 import androidx.compose.material.icons.filled.Folder
 import com.example.scanpro.core.ui.FolderPickerDialog
+import com.example.scanpro.core.ui.SuggestedFolderChip
 import androidx.compose.material.icons.filled.Edit
 import com.example.scanpro.core.designsystem.TextInputDialog
 import androidx.compose.ui.graphics.graphicsLayer
@@ -274,6 +275,11 @@ fun ScanReviewScreen(
     /** Shows the Folder choice when set; null for a retake, like [onNameChange]. */
     onFolderChange: ((String) -> Unit)? = null,
     /**
+     * W5-B: an existing folder ([folders]) the scan probably belongs in, offered as "Save to X?" while no folder is
+     * chosen; null for none. Applying it is one tap, and a folder is never created.
+     */
+    suggestedFolder: String? = null,
+    /**
      * The pages whose photos were just turned (their EXIF orientation rewritten): anything worked out from a photo
      * the old way up no longer fits it.
      */
@@ -335,6 +341,9 @@ fun ScanReviewScreen(
     }
     var naming by rememberSaveable { mutableStateOf(false) }
     var choosingFolder by rememberSaveable { mutableStateOf(false) }
+    // Once the folder choice has been opened the person is deciding for themselves: the suggestion stops being offered.
+    var folderChoiceSeen by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(choosingFolder) { if (choosingFolder) folderChoiceSeen = true }
     var panel by rememberSaveable { mutableIntStateOf(PANEL_FILTERS) }
     // The Reorder panel opens from the overflow menu; with one page left there is nothing to reorder.
     LaunchedEffect(pages.size) { if (pages.size <= 1 && panel == PANEL_REORDER) panel = PANEL_FILTERS }
@@ -652,6 +661,7 @@ fun ScanReviewScreen(
             confirmLabel = stringResource(R.string.common_done),
             folders = folders,
             initial = folder,
+            suggested = suggestedFolder,
             onDismiss = { choosingFolder = false },
             onConfirm = { chosen -> onFolderChange(chosen.trim()); choosingFolder = false }
         )
@@ -1328,11 +1338,23 @@ fun ScanReviewScreen(
                         )
                     }
                 }
-                if (stackNameRow) {
-                    Column(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 2.dp)) { cells(Modifier.fillMaxWidth()) }
-                } else {
-                    Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        cells(Modifier.weight(1f))
+                Column(Modifier.fillMaxWidth()) {
+                    if (stackNameRow) {
+                        Column(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 2.dp)) { cells(Modifier.fillMaxWidth()) }
+                    } else {
+                        Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            cells(Modifier.weight(1f))
+                        }
+                    }
+                    // W5-B: an existing folder the scan probably belongs in; one tap applies it, nothing is created. Gone
+                    // once a folder is chosen or the folder choice has been opened.
+                    if (onFolderChange != null && showFolderSuggestion(suggestedFolder, folders, folder, folderChoiceSeen)) {
+                        SuggestedFolderChip(
+                            folder = suggestedFolder.orEmpty(),
+                            onApply = { onFolderChange(suggestedFolder.orEmpty()) },
+                            enabled = !blocked,
+                            modifier = Modifier.padding(start = 12.dp, end = 12.dp)
+                        )
                     }
                 }
             }
@@ -1566,3 +1588,10 @@ internal fun reviewPageDescription(resources: android.content.res.Resources, pos
 /** What the review's Name row reads: the typed name, else the automatic name once it is known, else "Automatic". */
 internal fun reviewNameShown(typed: String, suggested: String?, automatic: String): String =
     typed.ifBlank { suggested?.takeIf { it.isNotBlank() } ?: automatic }
+
+/**
+ * W5-B: whether "Save to [suggested]?" is offered: there is a suggestion, it is one of the [folders] a scan can be
+ * saved into (so never a new or a locked one), no folder is chosen yet, and the folder choice has not been opened.
+ */
+internal fun showFolderSuggestion(suggested: String?, folders: List<String>, chosen: String, choiceSeen: Boolean): Boolean =
+    !suggested.isNullOrBlank() && chosen.isBlank() && !choiceSeen && folders.contains(suggested)

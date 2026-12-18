@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Suggested existing folder for a new scan (W5-B). -->
+    <string name="r5_folder_suggest">%1$s-இல் சேமிக்கவா?</string>
+    <string name="r5_folder_suggested">பரிந்துரைக்கப்பட்டது</string>
+</resources>
