@@ -251,6 +251,19 @@ class PdfTextEditorFidelityTest {
         assertEquals(0.8f, PdfTextEditor.scaleOf(80f), 1e-6f)
     }
 
+    @Test fun indianWordsKeepTheirVowelSignsSoAnAncestorsAlternativeTextGoes() {
+        // m-a: vowel signs and viramas split "சுரேஷ்" into one-letter pieces, all of which the new text also had, so
+        // nothing counted as gone and a section's /ActualText kept the old name.
+        val tamil = PdfTextEditor.goneWords(listOf("சுரேஷ்"), listOf("ரமேஷ் சுந்தர்"))
+        assertEquals(setOf("சுரேஷ்"), tamil)
+        assertTrue(PdfTextEditor.mentions("வாடிக்கையாளர்: சுரேஷ்", tamil))
+        assertFalse(PdfTextEditor.mentions("வாடிக்கையாளர்: ரமேஷ்", tamil))
+        val hindi = PdfTextEditor.goneWords(listOf("ग्राहक सुरेश"), listOf("ग्राहक रमेश सुंदर"))
+        assertEquals(setOf("सुरेश"), hindi)
+        assertTrue(PdfTextEditor.mentions("ग्राहक: सुरेश कुमार", hindi))
+        assertFalse(PdfTextEditor.mentions("ग्राहक: रमेश", hindi))
+    }
+
     @Test fun ancestorAlternativeTextsAreMatchedWithoutSpacesHyphensOrBreaks() {
         // m4: a section's /ActualText written differently from the cut words still counts.
         assertTrue(PdfTextEditor.mentions("This is confidential", setOf("confi", "dential")))

@@ -381,7 +381,7 @@ internal object PdfTextEditor {
                 }
             }
             // Words the edits take off the page, for the tagged PDF's alternative texts that may repeat them (B16).
-            val gone = chosen.flatMap { plan -> plan.lines.flatMap { words(it.span.text) } }.toSet() - words(chosen.joinToString(" ") { it.edit.text }).toSet()
+            val gone = goneWords(chosen.flatMap { plan -> plan.lines.map { it.span.text } }, chosen.map { it.edit.text })
             val failed = if (removal.isEmpty() && rises.isEmpty() && dropMarks.isEmpty()) emptySet()
             else rewrite(doc, page, removal, rises, analysis.ops, gone, dropMarks)
             for ((edit, ops) in opsOfEdit) if (ops.any { it in failed }) needsCover += edit
@@ -1167,7 +1167,17 @@ internal object PdfTextEditor {
     }
 
     /** The words of [text] as compared for [dropAlternatives]: split at anything not a letter or digit, small letters. */
-    private fun words(text: String): List<String> = text.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }
+    /**
+     * The words of a text: letters, digits and the marks that belong to them. Vowel signs and viramas (\p{M}) are part
+     * of a word, so a Hindi or Tamil word is not broken into one-letter pieces (m-a).
+     */
+    private fun words(text: String): List<String> = text.lowercase().split(WORD_BREAK).filter { it.isNotEmpty() }
+
+    private val WORD_BREAK = Regex("[^\\p{L}\\p{M}\\p{N}]+")
+
+    /** The words of the lines [cut] that the texts [written] in their place no longer have (B16). */
+    internal fun goneWords(cut: List<String>, written: List<String>): Set<String> =
+        cut.flatMap(::words).toSet() - words(written.joinToString(" ")).toSet()
 
     private val ALTERNATIVES = listOf("ActualText", "Alt", "E").map { COSName.getPDFName(it) }
 
@@ -1225,7 +1235,9 @@ internal object PdfTextEditor {
     }
 
     /** [text] with everything but letters and digits taken out, in small letters. */
-    private fun squeeze(text: String): String = text.lowercase().filter { it.isLetterOrDigit() }
+    private fun squeeze(text: String): String = text.lowercase().filter { it.isLetterOrDigit() || Character.getType(it).toByte() in MARKS }
+
+    private val MARKS = setOf(Character.NON_SPACING_MARK, Character.COMBINING_SPACING_MARK, Character.ENCLOSING_MARK)
 
     private fun isCjk(c: Char): Boolean = when (Character.UnicodeScript.of(c.code)) {
         Character.UnicodeScript.HAN, Character.UnicodeScript.HIRAGANA, Character.UnicodeScript.KATAKANA, Character.UnicodeScript.HANGUL -> true
