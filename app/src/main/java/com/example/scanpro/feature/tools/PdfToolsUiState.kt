@@ -76,6 +76,8 @@ internal class PdfToolsUiState {
     var showFlattenDialog by mutableStateOf(false)
     var showCropPdfDialog by mutableStateOf(false)
     var showRedactDialog by mutableStateOf(false)
+    /** E21: Make searchable was opened from Redact text, so its result offers Redact text first. */
+    var redactAfterOcr by mutableStateOf(false)
     var showNupDialog by mutableStateOf(false)
     var showPdfADialog by mutableStateOf(false)
     var showRedactBoxesEditor by mutableStateOf(false)

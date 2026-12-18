@@ -1657,7 +1657,7 @@ class PdfToolsViewModel @Inject constructor(
             PdfCropTools.cropPdfPlan(context, uri, plan, named(uri, "cropped"), ::report)
         }
 
-    fun redact(uri: Uri, terms: List<String>, matchCase: Boolean, wholeWords: Boolean = true): Unit =
+    fun redact(uri: Uri, terms: List<String>, matchCase: Boolean, wholeWords: Boolean = true, kept: Set<Int> = emptySet()): Unit =
         launchTool(R.string.tools_redact_progress, R.string.tools_redact_err_failed, Repeat("redact") { redact(it, terms, matchCase, wholeWords) }) {
             // A file name holding a redacted word would give it away: such a copy is named by the time instead.
             val base = PdfToolsEngine.sourceBaseName(context, uri)
@@ -1666,7 +1666,7 @@ class PdfToolsViewModel @Inject constructor(
             } else {
                 named(uri, "redacted")
             }
-            PdfRedactTools.redact(context, uri, terms, matchCase, out, ::report, wholeWords = wholeWords)
+            PdfRedactTools.redact(context, uri, terms, matchCase, out, ::report, wholeWords = wholeWords, kept = kept)
         }
 
     /**

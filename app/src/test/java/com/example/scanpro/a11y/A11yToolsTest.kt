@@ -118,6 +118,6 @@ class A11yToolsTest {
     }
 
     @Test fun redactDialog() = check("dialog-redact") {
-        RedactDialog(uri = pdf("a11y_redact.pdf"), onDismiss = {}, onConfirm = { _, _, _ -> })
+        RedactDialog(uri = pdf("a11y_redact.pdf"), onDismiss = {}, onConfirm = { _, _, _, _ -> })
     }
 }

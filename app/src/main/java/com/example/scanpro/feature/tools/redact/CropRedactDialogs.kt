@@ -32,6 +32,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.isActive
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.geometry.Offset
@@ -301,7 +303,13 @@ internal fun matchesInsideLongerWords(index: PdfRedactTools.TextIndex, terms: Li
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun RedactDialog(uri: Uri, onDismiss: () -> Unit, onConfirm: (terms: List<String>, matchCase: Boolean, wholeWords: Boolean) -> Unit) {
+internal fun RedactDialog(
+    uri: Uri,
+    onDismiss: () -> Unit,
+    onConfirm: (terms: List<String>, matchCase: Boolean, wholeWords: Boolean, kept: Set<Int>) -> Unit,
+    /** E21: opens Make searchable on this file, for a scan without text; null hides the offer. */
+    onRunOcr: (() -> Unit)? = null
+) {
     val context = LocalContext.current
     var text by rememberSaveable { mutableStateOf("") }
     var matchCase by rememberSaveable { mutableStateOf(false) }
@@ -339,6 +347,16 @@ internal fun RedactDialog(uri: Uri, onDismiss: () -> Unit, onConfirm: (terms: Li
     val found = current?.search
     val leftOut = current?.insideLongerWords ?: 0
     val shown = last?.search
+    // E21: places the person chose to keep readable, by their number in the search, and the order they were changed
+    // in for Undo. A new search numbers the places afresh, so both start again when the words or switches change.
+    val kept = rememberSaveable(terms, matchCase, wholeWords, saver = IntListSaver) { mutableStateListOf<Int>() }
+    val keptHistory = rememberSaveable(terms, matchCase, wholeWords, saver = IntListSaver) { mutableStateListOf<Int>() }
+    val keptSet = kept.toSet()
+    val toggleKept: (Int) -> Unit = { occurrence ->
+        if (!kept.remove(occurrence)) kept.add(occurrence)
+        keptHistory.add(occurrence)
+    }
+    var previewPage by rememberSaveable { mutableStateOf<Int?>(null) }
     val f = facts
     val perPage by rememberPagePictureBytes(f, PdfRedactTools.REDACT_DPI, PdfRedactTools.REDACT_JPEG_QUALITY, PdfRedactTools.REDACT_MAX_SIDE)
     val outcome = redactOutcome(f, shown, perPage)
@@ -348,18 +366,20 @@ internal fun RedactDialog(uri: Uri, onDismiss: () -> Unit, onConfirm: (terms: Li
         index != null && !index.hasText -> stringResource(R.string.edit_redact_no_text)
         terms.isEmpty() -> stringResource(R.string.edit_redact_need_words)
         found != null && found.occurrences == 0 -> stringResource(R.string.tools_redact_err_no_matches)
+        found != null && kept.size >= found.occurrences -> stringResource(R.string.tools_redact_all_kept)
         else -> null
     }
     ToolPage(
         title = stringResource(R.string.tools_card_redact),
         onClose = onDismiss,
         actionLabel = stringResource(R.string.tools_redact_action),
-        onAction = { onConfirm(terms, matchCase, wholeWords) },
+        onAction = { onConfirm(terms, matchCase, wholeWords, keptSet) },
         actionEnabled = reason == null && found != null && found.occurrences > 0,
         actionSupport = reason ?: shown?.let {
+            val going = (it.occurrences - kept.size).coerceAtLeast(0)
             stringResource(
                 R.string.edit_redact_found,
-                pluralStringResource(R.plurals.edit_redact_matches, it.occurrences, it.occurrences),
+                pluralStringResource(R.plurals.edit_redact_matches, going, going),
                 pluralStringResource(R.plurals.pdf_outcome_pages, it.pages, it.pages)
             )
         },
@@ -416,6 +436,12 @@ internal fun RedactDialog(uri: Uri, onDismiss: () -> Unit, onConfirm: (terms: Li
         // Shown once, while the text is read; while typing, the words wait without a count instead (no line that
         // comes and goes with every key and moves the page below it).
         if (load == null) ToolHint(stringResource(R.string.edit_redact_reading))
+        // E21: a scan has no words to find until Make searchable has read them; offer it here rather than a dead end.
+        if (index != null && !index.hasText && onRunOcr != null) {
+            OutlinedButton(onClick = onRunOcr, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("redact_run_ocr")) {
+                Text(stringResource(R.string.tools_redact_run_ocr_first))
+            }
+        }
 
         // E10: personal details found in the text, for the user to tick and add to the words above.
         if (index != null && index.hasText) {
@@ -440,11 +466,42 @@ internal fun RedactDialog(uri: Uri, onDismiss: () -> Unit, onConfirm: (terms: Li
 
         val firstPage = shown?.boxesOn(0).orEmpty()
         val marks: (DrawScope.(Rect, Int) -> Unit)? = if (f == null || shown == null) null
-        else fun DrawScope.(page: Rect, index: Int) { drawOnPage(page, f, shown.boxesOn(index), Color.Black) }
+        else fun DrawScope.(page: Rect, index: Int) { drawOnPage(page, f, shown.boxesOn(index, keptSet), Color.Black) }
         PdfResultPreview(f, result = if (shown?.occurrences == 0) null else marks, uri = uri, resultOnEveryPage = true)
         if (shown != null && shown.occurrences > 0 && firstPage.isEmpty()) ToolHint(stringResource(R.string.edit_redact_none_on_first))
         // B01: every page with a match, with its boxes, so what goes beyond the first page is seen before it runs.
-        if (shown != null && shown.occurrences > 0) MatchedPagesStrip(uri, shown)
+        if (shown != null && shown.occurrences > 0) {
+            // E21: said plainly, next to the boxes: the words go from the file, they are not hidden under a layer.
+            ToolHint(stringResource(R.string.tools_redact_removed_note))
+            MatchedPagesStrip(uri, shown, keptSet) { page -> previewPage = page }
+            if (kept.isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    pluralStringResource(R.plurals.tools_redact_kept, kept.size, kept.size),
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.weight(1f).testTag("redact_kept_count")
+                )
+                TextButton(onClick = { kept.clear(); keptHistory.clear() }, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.tools_redact_keep_none))
+                }
+            }
+        }
+        val openPage = previewPage
+        if (openPage != null && index != null && shown != null && shown.occurrences > 0) {
+            RedactMatchesPreview(
+                uri = uri,
+                index = index,
+                search = shown,
+                startPage = openPage,
+                kept = keptSet,
+                canUndo = keptHistory.isNotEmpty(),
+                onToggle = toggleKept,
+                onUndo = {
+                    val last = keptHistory.removeAt(keptHistory.lastIndex)
+                    if (!kept.remove(last)) kept.add(last)
+                },
+                onClose = { previewPage = null }
+            )
+        }
         if (f != null) PdfOutcomeRow(f, outcome)
 
         ToolSection(stringResource(R.string.edit_section_what_happens)) {
@@ -460,7 +517,7 @@ internal fun RedactDialog(uri: Uri, onDismiss: () -> Unit, onConfirm: (terms: Li
  * are drawn when scrolled to; each thumbnail has a fixed size, so the row never grows with the page.
  */
 @Composable
-private fun MatchedPagesStrip(uri: Uri, search: PdfRedactTools.RedactSearch) {
+private fun MatchedPagesStrip(uri: Uri, search: PdfRedactTools.RedactSearch, kept: Set<Int>, onOpen: (Int) -> Unit) {
     val pages = search.matchedPages
     if (pages.isEmpty()) return
     val context = LocalContext.current
@@ -474,13 +531,17 @@ private fun MatchedPagesStrip(uri: Uri, search: PdfRedactTools.RedactSearch) {
             Modifier.fillMaxWidth().requiredHeight(MATCHED_THUMB_HEIGHT).testTag("redact_matched_pages"),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            items(pages, key = { it }) { page -> MatchedPageThumb(session, page, search.boxesOn(page)) }
+            items(pages, key = { it }) { page -> MatchedPageThumb(session, page, search.boxesOn(page, kept)) { onOpen(page) } }
+        }
+        // E21: the full-screen review, where a place can be kept; a thumbnail opens it at its own page.
+        OutlinedButton(onClick = { onOpen(pages.first()) }, modifier = Modifier.heightIn(min = 48.dp).testTag("redact_review_matches")) {
+            Text(stringResource(R.string.tools_redact_preview_open))
         }
     }
 }
 
 @Composable
-private fun MatchedPageThumb(session: PdfPreviewSession?, page: Int, boxes: List<RectF>) {
+private fun MatchedPageThumb(session: PdfPreviewSession?, page: Int, boxes: List<RectF>, onOpen: () -> Unit) {
     val shot by produceState<Pair<android.graphics.Bitmap, Pair<Int, Int>>?>(null, session, page) {
         val open = session ?: return@produceState
         value = withContext(Dispatchers.IO) {
@@ -496,6 +557,7 @@ private fun MatchedPageThumb(session: PdfPreviewSession?, page: Int, boxes: List
             .requiredSize(MATCHED_THUMB_WIDTH, MATCHED_THUMB_HEIGHT)
             .clip(RoundedCornerShape(10.dp))
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .clickable(onClick = onOpen)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center
     ) {
@@ -534,6 +596,11 @@ internal fun appendRedactTerms(text: String, values: List<String>): String {
     val base = text.trimEnd()
     return (if (base.isEmpty()) "" else base + "\n") + fresh.joinToString("\n")
 }
+
+private val IntListSaver = listSaver<SnapshotStateList<Int>, Int>(
+    save = { it.toList() },
+    restore = { it.toMutableStateList() }
+)
 
 private val StringListSaver = listSaver<SnapshotStateList<String>, String>(
     save = { it.toList() },

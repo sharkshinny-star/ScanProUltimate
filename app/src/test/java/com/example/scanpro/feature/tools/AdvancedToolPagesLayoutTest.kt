@@ -120,7 +120,7 @@ class AdvancedToolPagesLayoutTest {
     @Test fun redactFindsPersonalDetailsAndAddsTheTickedOnes() {
         val uri = pdf(listOf("Call 9876543210 today", "Mail jane@example.com"), pages = 1)
         var terms: List<String>? = null
-        rule.setContent { MaterialTheme { RedactDialog(uri, onDismiss = {}, onConfirm = { words, _, _ -> terms = words }) } }
+        rule.setContent { MaterialTheme { RedactDialog(uri, onDismiss = {}, onConfirm = { words, _, _, _ -> terms = words }) } }
         waitForText("Find personal details")
         rule.onNodeWithText("Find personal details").performScrollTo().performClick()
         waitForText("Phone numbers")
@@ -141,7 +141,7 @@ class AdvancedToolPagesLayoutTest {
     @Test fun redactCountsWholeWordsAndListsTheMatchedPages() {
         val uri = pdf(listOf("Ann sent the Annual report"), pages = 2)
         var asked: Triple<List<String>, Boolean, Boolean>? = null
-        rule.setContent { MaterialTheme { RedactDialog(uri, onDismiss = {}, onConfirm = { words, case, whole -> asked = Triple(words, case, whole) }) } }
+        rule.setContent { MaterialTheme { RedactDialog(uri, onDismiss = {}, onConfirm = { words, case, whole, _ -> asked = Triple(words, case, whole) }) } }
         waitForText("Words to black out")
         val field = rule.onNode(hasSetTextAction())
         field.performScrollTo().performTextReplacement("Ann")

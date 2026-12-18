@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- E17 (viewer search results) and E21 (Redact text review). -->
+<resources>
+    <string name="viewer_search_position">%2$d ರಲ್ಲಿ %1$d</string>
+    <string name="viewer_search_show_all">ಎಲ್ಲವನ್ನೂ ತೋರಿಸಿ</string>
+    <plurals name="viewer_search_results_title">
+        <item quantity="one">“%2$s” ಗಾಗಿ %1$d ಫಲಿತಾಂಶ</item>
+        <item quantity="other">“%2$s” ಗಾಗಿ %1$d ಫಲಿತಾಂಶಗಳು</item>
+    </plurals>
+    <string name="tools_redact_review_title">ಹೊಂದಾಣಿಕೆಗಳನ್ನು ಪರಿಶೀಲಿಸಿ</string>
+    <string name="tools_redact_preview_hint">ಆ ಸ್ಥಳವನ್ನು ಓದಬಹುದಾದಂತೆ ಇರಿಸಲು ಕಪ್ಪು ಪೆಟ್ಟಿಗೆಯನ್ನು ಟ್ಯಾಪ್ ಮಾಡಿ. ಮತ್ತೆ ಟ್ಯಾಪ್ ಮಾಡಿದರೆ ಕಪ್ಪಾಗುತ್ತದೆ.</string>
+    <string name="tools_redact_preview_open">ಹೊಂದಾಣಿಕೆಗಳನ್ನು ಪೂರ್ಣ ಪರದೆಯಲ್ಲಿ ನೋಡಿ</string>
+    <plurals name="tools_redact_kept">
+        <item quantity="one">%d ಸ್ಥಳವನ್ನು ಓದಬಹುದಾದಂತೆ ಇರಿಸಲಾಗಿದೆ</item>
+        <item quantity="other">%d ಸ್ಥಳಗಳನ್ನು ಓದಬಹುದಾದಂತೆ ಇರಿಸಲಾಗಿದೆ</item>
+    </plurals>
+    <string name="tools_redact_box_kept">ಓದಬಹುದಾದಂತೆ ಇರಿಸಲಾಗಿದೆ. ಕಪ್ಪಾಗಿಸಲು ಟ್ಯಾಪ್ ಮಾಡಿ</string>
+    <string name="tools_redact_box_hidden">ಕಪ್ಪಾಗಿಸಲಾಗಿದೆ. ಓದಬಹುದಾದಂತೆ ಇರಿಸಲು ಟ್ಯಾಪ್ ಮಾಡಿ</string>
+    <string name="tools_redact_all_kept">ಪ್ರತಿ ಹೊಂದಾಣಿಕೆಯನ್ನು ಇರಿಸಲಾಗಿದೆ, ಆದ್ದರಿಂದ ಏನೂ ಕಪ್ಪಾಗುವುದಿಲ್ಲ.</string>
+    <string name="tools_redact_run_ocr_first">ಮೊದಲು OCR ಚಲಾಯಿಸಿ</string>
+    <string name="tools_redact_removed_note">ಹೊಂದಿದ ಪದಗಳನ್ನು ಫೈಲ್‌ನಿಂದ ತೆಗೆದುಹಾಕಲಾಗುತ್ತದೆ, ಕೇವಲ ಮುಚ್ಚಲಾಗುವುದಿಲ್ಲ: ಹೊಂದಾಣಿಕೆ ಇರುವ ಪ್ರತಿ ಪುಟವನ್ನು ಪಠ್ಯವಿಲ್ಲದ ಚಿತ್ರವಾಗಿ ಉಳಿಸಲಾಗುತ್ತದೆ.</string>
+    <string name="tools_redact_keep_none">ಎಲ್ಲವನ್ನೂ ಕಪ್ಪಾಗಿಸಿ</string>
+</resources>

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- E17 (viewer search results) and E21 (Redact text review). -->
+<resources>
+    <string name="viewer_search_position">%2$d ൽ %1$d</string>
+    <string name="viewer_search_show_all">എല്ലാം കാണിക്കുക</string>
+    <plurals name="viewer_search_results_title">
+        <item quantity="one">“%2$s” എന്നതിന് %1$d ഫലം</item>
+        <item quantity="other">“%2$s” എന്നതിന് %1$d ഫലങ്ങൾ</item>
+    </plurals>
+    <string name="tools_redact_review_title">പൊരുത്തങ്ങൾ പരിശോധിക്കുക</string>
+    <string name="tools_redact_preview_hint">ആ സ്ഥലം വായിക്കാവുന്നതായി നിലനിർത്താൻ കറുത്ത ബോക്സിൽ ടാപ്പ് ചെയ്യുക. വീണ്ടും ടാപ്പ് ചെയ്താൽ കറുപ്പാകും.</string>
+    <string name="tools_redact_preview_open">പൊരുത്തങ്ങൾ പൂർണ്ണ സ്ക്രീനിൽ കാണുക</string>
+    <plurals name="tools_redact_kept">
+        <item quantity="one">%d സ്ഥലം വായിക്കാവുന്നതായി നിലനിർത്തി</item>
+        <item quantity="other">%d സ്ഥലങ്ങൾ വായിക്കാവുന്നതായി നിലനിർത്തി</item>
+    </plurals>
+    <string name="tools_redact_box_kept">വായിക്കാവുന്നതായി നിലനിർത്തി. കറുപ്പിക്കാൻ ടാപ്പ് ചെയ്യുക</string>
+    <string name="tools_redact_box_hidden">കറുപ്പിച്ചു. വായിക്കാവുന്നതായി നിലനിർത്താൻ ടാപ്പ് ചെയ്യുക</string>
+    <string name="tools_redact_all_kept">എല്ലാ പൊരുത്തങ്ങളും നിലനിർത്തി, അതിനാൽ ഒന്നും കറുപ്പിക്കില്ല.</string>
+    <string name="tools_redact_run_ocr_first">ആദ്യം OCR പ്രവർത്തിപ്പിക്കുക</string>
+    <string name="tools_redact_removed_note">പൊരുത്തപ്പെട്ട വാക്കുകൾ ഫയലിൽ നിന്ന് നീക്കം ചെയ്യുന്നു, മറയ്ക്കുക മാത്രമല്ല: പൊരുത്തമുള്ള ഓരോ പേജും ടെക്സ്റ്റ് ഇല്ലാത്ത ചിത്രമായി സേവ് ചെയ്യുന്നു.</string>
+    <string name="tools_redact_keep_none">എല്ലാം കറുപ്പിക്കുക</string>
+</resources>

@@ -232,7 +232,7 @@ class ToolPageLayoutTest {
         val uri = pdf()
         val pages: List<Pair<String, @Composable () -> Unit>> = listOf(
             "pdfa" to { PdfAExportPage(fileName = "Lease agreement.pdf", onDismiss = {}, onConfirm = {}) },
-            "redact" to { RedactDialog(uri, onDismiss = {}, onConfirm = { _, _, _ -> }) },
+            "redact" to { RedactDialog(uri, onDismiss = {}, onConfirm = { _, _, _, _ -> }) },
             "header_footer" to { HeaderFooterDialog(uri, onDismiss = {}, onConfirm = {}) },
             "greyscale" to { RecolourPdfPage(uri = uri, invert = false, onDismiss = {}, onConfirm = {}) },
             "invert_pdf" to { RecolourPdfPage(uri = uri, invert = true, onDismiss = {}, onConfirm = {}) }

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- E17 (viewer search results) and E21 (Redact text review). -->
+<resources>
+    <string name="viewer_search_position">%1$d of %2$d</string>
+    <string name="viewer_search_show_all">Show all</string>
+    <plurals name="viewer_search_results_title">
+        <item quantity="one">%1$d result for “%2$s”</item>
+        <item quantity="other">%1$d results for “%2$s”</item>
+    </plurals>
+    <string name="tools_redact_review_title">Review matches</string>
+    <string name="tools_redact_preview_hint">Tap a black box to keep that place readable. Tap it again to black it out.</string>
+    <string name="tools_redact_preview_open">Review matches full screen</string>
+    <plurals name="tools_redact_kept">
+        <item quantity="one">%d place kept readable</item>
+        <item quantity="other">%d places kept readable</item>
+    </plurals>
+    <string name="tools_redact_box_kept">Kept readable. Tap to black out</string>
+    <string name="tools_redact_box_hidden">Blacked out. Tap to keep readable</string>
+    <string name="tools_redact_all_kept">Every match is kept, so nothing would be blacked out.</string>
+    <string name="tools_redact_run_ocr_first">Run OCR first</string>
+    <string name="tools_redact_removed_note">Matched words are removed from the file, not just covered: each page with a match is saved as a picture without its text.</string>
+    <string name="tools_redact_keep_none">Black out all</string>
+</resources>

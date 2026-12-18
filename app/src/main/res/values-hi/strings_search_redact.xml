@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- E17 (viewer search results) and E21 (Redact text review). -->
+<resources>
+    <string name="viewer_search_position">%2$d में से %1$d</string>
+    <string name="viewer_search_show_all">सभी दिखाएँ</string>
+    <plurals name="viewer_search_results_title">
+        <item quantity="one">“%2$s” के लिए %1$d परिणाम</item>
+        <item quantity="other">“%2$s” के लिए %1$d परिणाम</item>
+    </plurals>
+    <string name="tools_redact_review_title">मिलान देखें</string>
+    <string name="tools_redact_preview_hint">किसी काले बॉक्स पर टैप करें ताकि वह जगह पढ़ने योग्य रहे। फिर से टैप करने पर वह काला हो जाएगा।</string>
+    <string name="tools_redact_preview_open">मिलान पूरी स्क्रीन पर देखें</string>
+    <plurals name="tools_redact_kept">
+        <item quantity="one">%d जगह पढ़ने योग्य रखी गई</item>
+        <item quantity="other">%d जगहें पढ़ने योग्य रखी गईं</item>
+    </plurals>
+    <string name="tools_redact_box_kept">पढ़ने योग्य रखा गया। काला करने के लिए टैप करें</string>
+    <string name="tools_redact_box_hidden">काला किया गया। पढ़ने योग्य रखने के लिए टैप करें</string>
+    <string name="tools_redact_all_kept">हर मिलान रखा गया है, इसलिए कुछ भी काला नहीं होगा।</string>
+    <string name="tools_redact_run_ocr_first">पहले OCR चलाएँ</string>
+    <string name="tools_redact_removed_note">मिले हुए शब्द फ़ाइल से हटा दिए जाते हैं, सिर्फ़ ढके नहीं जाते: मिलान वाला हर पेज बिना टेक्स्ट के चित्र के रूप में सहेजा जाता है।</string>
+    <string name="tools_redact_keep_none">सभी काला करें</string>
+</resources>

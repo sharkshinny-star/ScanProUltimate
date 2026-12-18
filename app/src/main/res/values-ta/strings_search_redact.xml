@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- E17 (viewer search results) and E21 (Redact text review). -->
+<resources>
+    <string name="viewer_search_position">%2$d இல் %1$d</string>
+    <string name="viewer_search_show_all">அனைத்தையும் காட்டு</string>
+    <plurals name="viewer_search_results_title">
+        <item quantity="one">“%2$s” க்கு %1$d முடிவு</item>
+        <item quantity="other">“%2$s” க்கு %1$d முடிவுகள்</item>
+    </plurals>
+    <string name="tools_redact_review_title">பொருத்தங்களைச் சரிபார்க்கவும்</string>
+    <string name="tools_redact_preview_hint">அந்த இடத்தைப் படிக்கக்கூடியதாக வைக்க கருப்புப் பெட்டியைத் தட்டவும். மீண்டும் தட்டினால் கருப்பாகும்.</string>
+    <string name="tools_redact_preview_open">பொருத்தங்களை முழுத் திரையில் பார்க்கவும்</string>
+    <plurals name="tools_redact_kept">
+        <item quantity="one">%d இடம் படிக்கக்கூடியதாக வைக்கப்பட்டது</item>
+        <item quantity="other">%d இடங்கள் படிக்கக்கூடியதாக வைக்கப்பட்டன</item>
+    </plurals>
+    <string name="tools_redact_box_kept">படிக்கக்கூடியதாக வைக்கப்பட்டது. கருப்பாக்கத் தட்டவும்</string>
+    <string name="tools_redact_box_hidden">கருப்பாக்கப்பட்டது. படிக்கக்கூடியதாக வைக்கத் தட்டவும்</string>
+    <string name="tools_redact_all_kept">ஒவ்வொரு பொருத்தமும் வைக்கப்பட்டுள்ளது, எனவே எதுவும் கருப்பாக்கப்படாது.</string>
+    <string name="tools_redact_run_ocr_first">முதலில் OCR இயக்கவும்</string>
+    <string name="tools_redact_removed_note">பொருந்திய சொற்கள் கோப்பிலிருந்து நீக்கப்படும், மூடப்படுவது மட்டுமல்ல: பொருத்தம் உள்ள ஒவ்வொரு பக்கமும் உரை இல்லாத படமாகச் சேமிக்கப்படும்.</string>
+    <string name="tools_redact_keep_none">அனைத்தையும் கருப்பாக்கு</string>
+</resources>

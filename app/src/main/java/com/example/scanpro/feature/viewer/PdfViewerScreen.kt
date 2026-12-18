@@ -104,6 +104,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Density
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.core.graphics.createBitmap
 import com.example.scanpro.R
 import com.example.scanpro.core.ui.PageThumbStrip
@@ -114,7 +116,7 @@ import com.example.scanpro.imaging.ImageProcessor
 import com.example.scanpro.imaging.PdfProtection
 import com.example.scanpro.imaging.PdfSecurity
 import com.tom_roush.pdfbox.pdmodel.PDDocument
-import com.tom_roush.pdfbox.text.PDFTextStripper
+import com.example.scanpro.imaging.PdfRedactTools
 import java.io.File
 import java.io.FileOutputStream
 import kotlin.time.Duration.Companion.milliseconds
@@ -242,7 +244,10 @@ fun PdfViewerScreen(
     // Saved so a rotation keeps the open search bar, the query and the match being looked at.
     var isSearchActive by rememberSaveable { mutableStateOf(false) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
-    var matchingPageIndices by remember { mutableStateOf<List<Int>>(emptyList()) }
+    // E17: every place found (not every page), in page order, with its boxes and context.
+    var searchHits by remember { mutableStateOf<List<PdfRedactTools.TextHit>>(emptyList()) }
+    val matchingPageIndices = remember(searchHits) { searchHits.map { it.page } }
+    var showSearchResults by remember { mutableStateOf(false) }
     var currentMatchIdx by rememberSaveable { mutableIntStateOf(0) }
     // True until the search effect has run once: after a recreation it must redo the search without jumping.
     var searchRestoring by remember { mutableStateOf(searchQuery.isNotBlank()) }
@@ -323,8 +328,8 @@ fun PdfViewerScreen(
         })
     }
     DisposableEffect(Unit) { onDispose { pageCache.evictAll() } }
-    // The text of every page, read once per file; each search then scans these strings.
-    var pageTexts by remember { mutableStateOf<List<String>?>(null) }
+    // The text of every page with its glyph boxes, read once per file; each search then scans it (E17).
+    var searchIndex by remember { mutableStateOf<PdfRedactTools.TextIndex?>(null) }
     // Copies made for viewing (including decrypted ones) are removed when the viewer closes.
     // Added to from the loading and unlock coroutines and read on the main thread when the viewer closes, so it must
     // tolerate both at once.
@@ -332,7 +337,7 @@ fun PdfViewerScreen(
     var needsPassword by remember { mutableStateOf(false) }
     // The file actually on screen: an unlocked or unrestricted copy when the original is protected.
     var openedFile by remember { mutableStateOf<File?>(null) }
-    LaunchedEffect(openedFile) { pageTexts = null }
+    LaunchedEffect(openedFile) { searchIndex = null }
     var lockedFile by remember { mutableStateOf<File?>(null) }
     var passwordError by remember { mutableStateOf<String?>(null) }
 
@@ -515,6 +520,15 @@ fun PdfViewerScreen(
         }
     }
 
+    val pageSideMarginPx = with(LocalDensity.current) { 24.dp.toPx() }
+    // E17: the hit's page, scrolled so the hit sits about a third of the way down the screen, not at the page's top.
+    suspend fun scrollToHit(hit: PdfRedactTools.TextHit) {
+        val widthPt = pageWidthsPt[hit.page] ?: 595f
+        val scale = (viewportSize.width - pageSideMarginPx).coerceAtLeast(1f) / widthPt.coerceAtLeast(1f)
+        val top = hit.boxes.minOfOrNull { it.top } ?: 0f
+        listState.scrollToItem(hit.page, (top * scale - viewportSize.height * 0.3f).toInt().coerceAtLeast(0))
+    }
+
     BackHandler(enabled = isSearchActive) {
         isSearchActive = false
         searchQuery = ""
@@ -522,7 +536,7 @@ fun PdfViewerScreen(
 
     LaunchedEffect(searchQuery, openedFile) {
         if (searchQuery.isBlank() || isImageMode) {
-            matchingPageIndices = emptyList()
+            searchHits = emptyList()
             if (!searchRestoring) currentMatchIdx = 0
             isSearchingText = false
             searchFailed = false
@@ -535,7 +549,7 @@ fun PdfViewerScreen(
         searchFailed = false
         try {
             val query = searchQuery
-            val texts = pageTexts ?: withContext(Dispatchers.IO) {
+            val index = searchIndex ?: withContext(Dispatchers.IO) {
                 // Read once per file (and once per protected copy); later queries only scan the strings.
                 val tempPdf = File(context.cacheDir, "search_temp_${System.currentTimeMillis()}.pdf")
                 try {
@@ -546,38 +560,33 @@ fun PdfViewerScreen(
                         copyStreamCapped(context.contentResolver.openInputStream(pdfUri), tempPdf)
                         tempPdf
                     }
-                    if (!stream.exists()) emptyList()
+                    // Glyph positions as Redact text reads them (hidden OCR text included), so every place found has
+                    // boxes to highlight; line breaks and runs of spaces are one space, and hyphenated words join.
+                    if (!stream.exists()) PdfRedactTools.TextIndex(emptyList())
                     else PDDocument.load(stream, MemoryUsageSetting.setupTempFileOnly()).use { pdDoc ->
-                        val stripper = PDFTextStripper()
-                        (0 until pdDoc.numberOfPages).map { i ->
-                            // Stop as soon as a newer query replaces this one.
-                            ensureActive()
-                            stripper.startPage = i + 1
-                            stripper.endPage = i + 1
-                            // A line break or a run of spaces is one space, so a phrase that wraps onto the next line is still found.
-                            runCatching { stripper.getText(pdDoc) }.getOrDefault("").replace(SEARCH_WHITESPACE, " ")
-                        }
+                        // Stop as soon as a newer query replaces this one.
+                        PdfRedactTools.buildIndex(pdDoc) { ensureActive() }
                     }
                 } finally {
                     // The copy is read once; never leave it behind.
                     tempPdf.delete()
                 }
-            }.also { pageTexts = it }
-            val needle = query.trim().replace(SEARCH_WHITESPACE, " ")
-            val matches = texts.withIndex().filter { (_, text) -> text.contains(needle, ignoreCase = true) }.map { it.index }
-            matchingPageIndices = matches
+            }.also { searchIndex = it }
+            val hits = withContext(Dispatchers.Default) { PdfRedactTools.findHits(index, query) }
+            searchHits = hits
+            val matches = hits.map { it.page }
             if (searchRestoring) {
                 searchRestoring = false
                 currentMatchIdx = currentMatchIdx.coerceIn(0, (matches.size - 1).coerceAtLeast(0))
             } else {
                 // Start from the page being read, not page 1: a search started on page 30 goes to the next match from there.
                 currentMatchIdx = firstMatchFrom(matches, currentPage - 1)
-                if (matches.isNotEmpty()) listState.scrollToItem(matches[currentMatchIdx])
+                if (matches.isNotEmpty()) scrollToHit(hits[currentMatchIdx])
             }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
-            matchingPageIndices = emptyList()
+            searchHits = emptyList()
             searchFailed = true
         } finally {
             isSearchingText = false
@@ -586,7 +595,7 @@ fun PdfViewerScreen(
 
     // Why nothing was found: a scan with no text layer or an unreadable file is not the same as a word that is missing.
     val searchNotice = if (isSearchActive && searchQuery.isNotBlank() && !isSearchingText) {
-        searchNotice(pageTexts, searchFailed, matchingPageIndices)
+        searchNoticeFor(searchIndex?.takeIf { it.pageCount > 0 }?.hasText, searchFailed, matchingPageIndices)
     } else null
 
     val pdfReady = !isLoading && errorMessage == null && !isImageMode && pageCount > 0 && pdfRenderer != null
@@ -669,6 +678,12 @@ fun PdfViewerScreen(
                             val searchFocus = remember { FocusRequester() }
                             LaunchedEffect(Unit) { runCatching { searchFocus.requestFocus() } }
                             val searchKeyboard = LocalSoftwareKeyboardController.current
+                            // The bar is a fixed 64 dp: at very large text the outlined field grew to 80 dp and spilled out
+                            // of it (E17 UI-3), so its text grows only to 1.1x inside the bar.
+                            val barDensity = LocalDensity.current
+                            CompositionLocalProvider(
+                                LocalDensity provides Density(barDensity.density, barDensity.fontScale.coerceAtMost(SEARCH_FIELD_MAX_FONT_SCALE))
+                            ) {
                             OutlinedTextField(
                                 value = searchQuery,
                                 onValueChange = { searchQuery = it },
@@ -689,6 +704,7 @@ fun PdfViewerScreen(
                                     }
                                 }
                             )
+                            }
                         } else {
                             Column(modifier = Modifier.fillMaxWidth()) {
                                 Text(
@@ -717,18 +733,13 @@ fun PdfViewerScreen(
                     actions = {
                         if (isSearchActive) {
                             if (matchingPageIndices.isNotEmpty()) {
-                                Text(
-                                    stringResource(R.string.viewer_match_position, currentMatchIdx + 1, matchingPageIndices.size),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.padding(horizontal = 4.dp)
-                                )
+                                // The count ("3 of 17") is under the bar with Show all (E17), so the field keeps its width.
                                 IconButton(
                                     onClick = {
                                         if (matchingPageIndices.isNotEmpty()) {
                                             currentMatchIdx = steppedMatchIndex(matchingPageIndices, currentMatchIdx, -1, listState)
                                                 ?: previousMatchIndex(matchingPageIndices, currentPage - 1)
-                                            scope.launch { listState.scrollToItem(matchingPageIndices[currentMatchIdx]) }
+                                            scope.launch { scrollToHit(searchHits[currentMatchIdx]) }
                                         }
                                     }
                                 ) {
@@ -739,7 +750,7 @@ fun PdfViewerScreen(
                                         if (matchingPageIndices.isNotEmpty()) {
                                             currentMatchIdx = steppedMatchIndex(matchingPageIndices, currentMatchIdx, 1, listState)
                                                 ?: nextMatchIndex(matchingPageIndices, currentPage - 1)
-                                            scope.launch { listState.scrollToItem(matchingPageIndices[currentMatchIdx]) }
+                                            scope.launch { scrollToHit(searchHits[currentMatchIdx]) }
                                         }
                                     }
                                 ) {
@@ -867,6 +878,13 @@ fun PdfViewerScreen(
                         }
                     }
                 )
+                if (isSearchActive && searchHits.isNotEmpty() && !isSearchingText) {
+                    SearchResultsRow(
+                        position = currentMatchIdx + 1,
+                        total = searchHits.size,
+                        onShowAll = { showSearchResults = true }
+                    )
+                }
                 if (searchNotice != null && searchNotice != R.string.viewer_no_matches) {
                     // Under the bar, not in it: the bar is a fixed 64 dp and a sentence there would squeeze the search field.
                     Text(
@@ -1094,7 +1112,9 @@ fun PdfViewerScreen(
                                     pageIndex = index,
                                     pageCount = pageCount,
                                     knownAspect = pageAspects[index],
-                                    overlay = Modifier.markupLayer(index, markup, liveInk) { pageWidthsPt[index] ?: 595f }
+                                    overlay = Modifier
+                                        .searchHighlights(index, { if (isSearchActive) searchHits else emptyList() }, { currentMatchIdx }) { pageWidthsPt[index] ?: 595f }
+                                        .markupLayer(index, markup, liveInk) { pageWidthsPt[index] ?: 595f }
                                 )
                             }
                         }
@@ -1310,6 +1330,20 @@ fun PdfViewerScreen(
             )
         }
 
+        if (showSearchResults && isSearchActive && searchHits.isNotEmpty()) {
+            SearchResultsSheet(
+                query = searchQuery.trim(),
+                hits = searchHits,
+                current = currentMatchIdx,
+                pageCount = pageCount,
+                onPick = { i ->
+                    showSearchResults = false
+                    currentMatchIdx = i
+                    scope.launch { scrollToHit(searchHits[i]) }
+                },
+                onDismiss = { showSearchResults = false }
+            )
+        }
         if (showJumpDialog) {
             JumpToPageDialog(
                 pageCount = pageCount,
@@ -1461,10 +1495,14 @@ internal fun firstMatchFrom(matches: List<Int>, currentPage: Int): Int =
  * (null when none were read). A PDF whose pages are all blank has no text layer (a scan), which is not the same as the
  * word being missing; [failed] means the file could not be read at all.
  */
-internal fun searchNotice(texts: List<String>?, failed: Boolean, matches: List<Int>): Int? = when {
+internal fun searchNotice(texts: List<String>?, failed: Boolean, matches: List<Int>): Int? =
+    searchNoticeFor(if (texts.isNullOrEmpty()) null else texts.any { it.isNotBlank() }, failed, matches)
+
+/** [searchNotice] for a read text index: [hasText] is null when nothing was read, false for a scan without OCR. */
+internal fun searchNoticeFor(hasText: Boolean?, failed: Boolean, matches: List<Int>): Int? = when {
     matches.isNotEmpty() -> null
     failed -> R.string.viewer_search_failed
-    !texts.isNullOrEmpty() && texts.all { it.isBlank() } -> R.string.viewer_search_no_text
+    hasText == false -> R.string.viewer_search_no_text
     else -> R.string.viewer_no_matches
 }
 
@@ -1472,8 +1510,6 @@ internal fun searchNotice(texts: List<String>?, failed: Boolean, matches: List<I
 internal fun previousMatchIndex(matches: List<Int>, currentPage: Int): Int =
     matches.indexOfLast { it < currentPage }.takeIf { it >= 0 } ?: matches.lastIndex
 
-/** Any run of white space (spaces, tabs, line breaks) in page text or in a search, compared as one space. */
-private val SEARCH_WHITESPACE = Regex("\\s+")
 
 /** Largest page bitmap at normal size, in pixels (about 24 MB as ARGB). */
 private const val PAGE_PIXEL_BUDGET = 6_000_000f
@@ -1558,6 +1594,7 @@ internal fun PdfPasswordFields(password: String, onPasswordChange: (String) -> U
 }
 
 internal const val JUMP_PAGE_FIELD_TAG = "viewer-jump-page-field"
+private const val SEARCH_FIELD_MAX_FONT_SCALE = 1.1f
 internal const val SEARCH_FIELD_TAG = "viewer-search-field"
 internal const val SEARCH_NOTICE_TAG = "viewer-search-notice"
 internal const val VIEWER_PASSWORD_FIELD_TAG = "viewer-password-field"

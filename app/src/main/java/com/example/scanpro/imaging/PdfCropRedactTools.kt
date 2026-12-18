@@ -369,7 +369,8 @@ object PdfCropTools {
  */
 object PdfRedactTools {
     /** Rectangles are in display points from the page's top-left corner (the page as it is shown, after /Rotate). */
-    internal class Match(val page: Int, val rect: RectF)
+    /** [occurrence] numbers the place found (one place over two lines has two boxes with the same number); -1 for drawn boxes. */
+    internal class Match(val page: Int, val rect: RectF, val occurrence: Int = -1)
 
     /** What a search found: the boxes to black out, how many places matched, and on how many pages. */
     class RedactSearch internal constructor(
@@ -384,6 +385,14 @@ object PdfRedactTools {
 
         /** The pages (0-based) holding at least one match, in order: each is previewed before the tool runs (B01). */
         val matchedPages: List<Int> get() = matches.map { it.page }.distinct().sorted()
+
+        /** E21: each place found on [page] (0-based), by its number, with its boxes, so one can be kept. */
+        fun occurrencesOn(page: Int): Map<Int, List<RectF>> =
+            matches.filter { it.page == page }.groupBy({ it.occurrence }, { it.rect })
+
+        /** The boxes on [page] that will be blacked out: those of the places in [kept] stay readable. */
+        fun boxesOn(page: Int, kept: Set<Int>): List<RectF> =
+            matches.filter { it.page == page && it.occurrence !in kept }.map { it.rect }
     }
 
     /** One page's searchable text: glyph boxes, their lines, and the text as searched (exact and folded). */
@@ -397,6 +406,9 @@ object PdfRedactTools {
         val folded: String,
         val foldedMap: IntArray,
         val annotations: List<AnnotationText>,
+        /** The page's size as shown (after /Rotate), in points. */
+        val widthPt: Float = 0f,
+        val heightPt: Float = 0f,
     )
 
     /** The words in one comment or form field, and where it sits on the page (display points). */
@@ -408,7 +420,17 @@ object PdfRedactTools {
 
         /** False for a scan without a text layer: nothing can be found until Make searchable has run. */
         val hasText: Boolean get() = pages.any { it.exact.isNotBlank() || it.annotations.isNotEmpty() }
+
+        /** Page [page]'s size as shown (after /Rotate), in points; A4 when it could not be read. */
+        fun pageSize(page: Int): Pair<Float, Float> = pages.getOrNull(page)
+            ?.takeIf { it.widthPt > 0f && it.heightPt > 0f }?.let { it.widthPt to it.heightPt } ?: (595f to 842f)
     }
+
+    /**
+     * E17: one place where a search was found, for the viewer: its page, its boxes (display points from the page's
+     * top-left corner, one per line) and the words around it, so a list of results can show it in context.
+     */
+    class TextHit internal constructor(val page: Int, val boxes: List<RectF>, val before: String, val match: String, val after: String)
 
     internal const val REDACT_DPI = 200
     internal const val REDACT_MAX_SIDE = 3500
@@ -479,7 +501,14 @@ object PdfRedactTools {
         }
         val (exact, exactMap) = haystack(units, glyphText, fold = false)
         val (folded, foldedMap) = haystack(units, glyphText, fold = true)
-        return PageText(boxes, lineOf.toIntArray(), exact, exactMap, folded, foldedMap, annotationTexts(page))
+        val crop = runCatching { page.cropBox }.getOrNull()
+        val turned = ((rotation % 360) + 360) % 360 == 90 || ((rotation % 360) + 360) % 360 == 270
+        val w = crop?.width ?: 0f
+        val h = crop?.height ?: 0f
+        return PageText(
+            boxes, lineOf.toIntArray(), exact, exactMap, folded, foldedMap, annotationTexts(page),
+            widthPt = if (turned) h else w, heightPt = if (turned) w else h
+        )
     }
 
     /**
@@ -638,6 +667,7 @@ object PdfRedactTools {
         val matches = ArrayList<Match>()
         val perTerm = IntArray(wanted.size)
         val pagesHit = HashSet<Int>()
+        var occurrence = 0
         index.pages.forEachIndexed { pageIndex, page ->
             val hay = if (fold) page.folded else page.exact
             val map = if (fold) page.foldedMap else page.exactMap
@@ -646,7 +676,8 @@ object PdfRedactTools {
                     for (from in occurrences(hay, needle, wholeWords)) {
                         val boxes = boxesFor(page, map, from, from + needle.length)
                         if (boxes.isNotEmpty()) {
-                            boxes.forEach { matches += Match(pageIndex, it) }
+                            val number = occurrence++
+                            boxes.forEach { matches += Match(pageIndex, it, number) }
                             perTerm[t]++
                             pagesHit += pageIndex
                         }
@@ -655,7 +686,7 @@ object PdfRedactTools {
                 for (annotation in page.annotations) {
                     val text = if (fold) annotation.folded else annotation.exact
                     if (needles.any { occurrences(text, it, wholeWords).isNotEmpty() }) {
-                        matches += Match(pageIndex, RectF(annotation.rect))
+                        matches += Match(pageIndex, RectF(annotation.rect), occurrence++)
                         perTerm[t]++
                         pagesHit += pageIndex
                     }
@@ -664,6 +695,56 @@ object PdfRedactTools {
         }
         return RedactSearch(matches, perTerm.sum(), pagesHit.size, perTerm.toList())
     }
+
+    /**
+     * E17: every place [query] is found in the pages' text (case and accents ignored, inside longer words too, as the
+     * viewer has always searched), in page order, with boxes and context. Hidden OCR text counts: it is page text.
+     */
+    fun findHits(index: TextIndex, query: String, contextChars: Int = SNIPPET_CONTEXT): List<TextHit> {
+        val variants = needles(query, fold = true)
+        if (variants.isEmpty()) return emptyList()
+        val hits = ArrayList<TextHit>()
+        index.pages.forEachIndexed { pageIndex, page ->
+            // Each place once, even when the hyphen-free form of the words finds it again.
+            val found = java.util.TreeMap<Int, Int>()
+            for (needle in variants) {
+                for (from in occurrences(page.folded, needle, wholeWords = false)) {
+                    if (found.keys.none { it < from + needle.length && from < it + found.getValue(it) }) found[from] = needle.length
+                }
+            }
+            for ((from, length) in found) {
+                val boxes = boxesFor(page, page.foldedMap, from, from + length)
+                if (boxes.isEmpty()) continue
+                val (before, match, after) = snippet(page, from, from + length, contextChars)
+                hits += TextHit(pageIndex, boxes, before, match, after)
+            }
+        }
+        return hits
+    }
+
+    /** The words around folded characters [from] until [to], taken from the page's own (unfolded) text. */
+    private fun snippet(page: PageText, from: Int, to: Int, context: Int): Triple<String, String, String> {
+        var first = Int.MAX_VALUE
+        var last = -1
+        for (k in from until min(to, page.foldedMap.size)) {
+            val g = page.foldedMap[k]
+            if (g >= 0) { first = min(first, g); last = max(last, g) }
+        }
+        val map = page.exactMap
+        val start = map.indexOfFirst { it >= first }.takeIf { it >= 0 } ?: return Triple("", "", "")
+        val end = (map.indexOfLast { it in 0..last } + 1).coerceAtLeast(start)
+        val text = page.exact
+        var a = (start - context).coerceAtLeast(0)
+        var b = (end + context).coerceAtMost(text.length)
+        // Whole words at the edges: cut back to a space when there is one near.
+        if (a > 0) text.indexOf(' ', a).takeIf { it in a until start }?.let { a = it + 1 }
+        if (b < text.length) text.lastIndexOf(' ', b).takeIf { it >= end }?.let { b = it }
+        val before = (if (a > 0) "…" else "") + text.substring(a, start)
+        val after = text.substring(end, b) + (if (b < text.length) "…" else "")
+        return Triple(before, text.substring(start, end), after)
+    }
+
+    private const val SNIPPET_CONTEXT = 32
 
     /** Every occurrence of every term, page by page. Terms are trimmed; empty ones are ignored. */
     internal fun findMatches(doc: PDDocument, terms: List<String>, matchCase: Boolean, wholeWords: Boolean = true): List<Match> =
@@ -739,7 +820,12 @@ object PdfRedactTools {
         /** The searched words, for the check of the written file; empty for drawn boxes. */
         terms: List<String> = emptyList(),
         /** Whether [terms] were searched as whole words, so the check of the written file looks for them the same way. */
-        wholeWords: Boolean = true
+        wholeWords: Boolean = true,
+        /**
+         * E21: places (by [Match.occurrence]) the person chose to keep. Their page is still made a picture, so no
+         * searched word stays in the file as text, but their boxes are not painted and the words stay readable.
+         */
+        kept: Set<Int> = emptySet()
     ): Int {
         val byPage = matches.groupBy { it.page }
         var bitmap: Bitmap? = null
@@ -774,6 +860,7 @@ object PdfRedactTools {
                     draw(i, canvas)
                     val painter = Canvas(canvas)
                     boxes?.forEach { m ->
+                        if (m.occurrence >= 0 && m.occurrence in kept) return@forEach
                         painter.drawRect(m.rect.left * scale, m.rect.top * scale, m.rect.right * scale, m.rect.bottom * scale, paint)
                     }
                     buffer.reset()
@@ -1101,7 +1188,9 @@ object PdfRedactTools {
         outputFile: File,
         onProgress: (current: Int, total: Int, label: String) -> Unit = { _, _, _ -> },
         /** B01: match whole words only (the default), so a short name does not black out parts of longer words. */
-        wholeWords: Boolean = true
+        wholeWords: Boolean = true,
+        /** E21: places found (numbered in search order) to leave readable; the rest are blacked out. */
+        kept: Set<Int> = emptySet()
     ): PdfToolResult = withContext(BackgroundWork.tools) {
         val temp = PdfToolsEngine.copyUriToTemp(context, inputUri, "redact_in_${UUID.randomUUID()}.pdf")
         var flatCopy: File? = null
@@ -1113,6 +1202,8 @@ object PdfRedactTools {
                 val job = coroutineContext[Job]
                 val found = search(buildIndex(doc) { job?.ensureActive() }, terms, matchCase, wholeWords)
                 if (found.matches.isEmpty()) userError(R.string.tools_redact_err_no_matches)
+                val keptHere = kept.filter { it in 0 until found.occurrences }.toSet()
+                if (keptHere.size >= found.occurrences) userError(R.string.tools_redact_err_no_matches)
                 // Android's renderer draws no form values or annotations, so a changed page would lose its stamps,
                 // highlights and filled fields: its picture is drawn from a copy with them flattened in, as in
                 // [redactBoxes]. The words are still searched, and the matched ones blacked out, on the original.
@@ -1128,6 +1219,7 @@ object PdfRedactTools {
                                 matches = found.matches,
                                 terms = terms,
                                 wholeWords = wholeWords,
+                                kept = keptHere,
                                 pageSize = { i -> page(i).let { it.width.toFloat() to it.height.toFloat() } },
                                 draw = { i, target -> page(i).render(target, null, null, PdfRenderer.Page.RENDER_MODE_FOR_PRINT) },
                                 outputFile = outputFile,
@@ -1145,7 +1237,7 @@ object PdfRedactTools {
                     outputSizeBytes = outputFile.length(),
                     message = AppStrings.get(
                         R.string.tools_redact_done,
-                        AppStrings.plural(R.plurals.tools_redact_matches, found.occurrences, found.occurrences),
+                        AppStrings.plural(R.plurals.tools_redact_matches, found.occurrences - keptHere.size, found.occurrences - keptHere.size),
                         AppStrings.plural(R.plurals.tools_redact_pages, pages, pages)
                     )
                 )

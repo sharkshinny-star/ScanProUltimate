@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- E17 (viewer search results) and E21 (Redact text review). -->
+<resources>
+    <string name="viewer_search_position">%2$dలో %1$d</string>
+    <string name="viewer_search_show_all">అన్నీ చూపు</string>
+    <plurals name="viewer_search_results_title">
+        <item quantity="one">“%2$s” కోసం %1$d ఫలితం</item>
+        <item quantity="other">“%2$s” కోసం %1$d ఫలితాలు</item>
+    </plurals>
+    <string name="tools_redact_review_title">సరిపోలికలను సమీక్షించండి</string>
+    <string name="tools_redact_preview_hint">ఆ స్థానాన్ని చదవగలిగేలా ఉంచడానికి నల్ల పెట్టెను నొక్కండి. మళ్లీ నొక్కితే నల్లగా మారుతుంది.</string>
+    <string name="tools_redact_preview_open">సరిపోలికలను పూర్తి స్క్రీన్‌లో చూడండి</string>
+    <plurals name="tools_redact_kept">
+        <item quantity="one">%d స్థానం చదవగలిగేలా ఉంచబడింది</item>
+        <item quantity="other">%d స్థానాలు చదవగలిగేలా ఉంచబడ్డాయి</item>
+    </plurals>
+    <string name="tools_redact_box_kept">చదవగలిగేలా ఉంచబడింది. నల్లగా చేయడానికి నొక్కండి</string>
+    <string name="tools_redact_box_hidden">నల్లగా చేయబడింది. చదవగలిగేలా ఉంచడానికి నొక్కండి</string>
+    <string name="tools_redact_all_kept">ప్రతి సరిపోలిక ఉంచబడింది, కాబట్టి ఏదీ నల్లగా చేయబడదు.</string>
+    <string name="tools_redact_run_ocr_first">ముందు OCR అమలు చేయండి</string>
+    <string name="tools_redact_removed_note">సరిపోలిన పదాలు ఫైల్ నుండి తీసివేయబడతాయి, కేవలం కప్పబడవు: సరిపోలిక ఉన్న ప్రతి పేజీ టెక్స్ట్ లేని చిత్రంగా సేవ్ అవుతుంది.</string>
+    <string name="tools_redact_keep_none">అన్నీ నల్లగా చేయి</string>
+</resources>

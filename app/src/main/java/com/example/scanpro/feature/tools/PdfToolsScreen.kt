@@ -974,9 +974,14 @@ fun PdfToolsScreen(
                         else openFile(context, file.absolutePath, mimeFor(file), file.name)
                     },
                     // A protected result would only ask for its password again, so nothing is offered after Protect.
-                    nextTools = if (ui.selectedTool == "protect" || result.parts.size > 1) emptyList() else nextToolsFor(result.outputFile.extension, ui.selectedTool),
+                    nextTools = if (ui.selectedTool == "protect" || result.parts.size > 1) emptyList() else {
+                        val usual = nextToolsFor(result.outputFile.extension, ui.selectedTool)
+                        // E21: back to Redact text after Make searchable was started from it.
+                        if (ui.redactAfterOcr && ui.selectedTool == "ocr") ALL_TOOLS.filter { it.id == "redact" } + usual else usual
+                    },
                     onContinue = { next ->
                         val file = result.outputFile
+                        ui.redactAfterOcr = false
                         viewModel.clearResult()
                         startTool(next.id, Uri.fromFile(file))
                     },
@@ -1416,7 +1421,9 @@ fun PdfToolsScreen(
                     RedactDialog(
                         uri = uri,
                         onDismiss = { ui.showRedactDialog = false; ui.backToStartPage() },
-                        onConfirm = { terms, matchCase, wholeWords -> ui.showRedactDialog = false; viewModel.redact(uri, terms, matchCase, wholeWords) }
+                        onConfirm = { terms, matchCase, wholeWords, kept -> ui.showRedactDialog = false; viewModel.redact(uri, terms, matchCase, wholeWords, kept) },
+                        // E21: Make searchable on this scan; its result then offers Redact text first, on the searchable copy.
+                        onRunOcr = { ui.showRedactDialog = false; ui.redactAfterOcr = true; openTool("ocr", uri) }
                     )
                 }
             }
