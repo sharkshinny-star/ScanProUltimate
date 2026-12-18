@@ -464,6 +464,7 @@ internal fun EditPdfTextEditor(
             preview == null && failedPage == pageIndex -> R.string.tools_edit_err_open
             // Said before Save (W2-A): a change inside a drawing that can't be opened up is only covered.
             preview?.covered?.isNotEmpty() == true -> R.string.ep2_cover_inside_drawing
+            preview?.sharedWith?.isNotEmpty() == true -> R.string.ep2_fix_shared_drawing_notice
             (preview?.clipped ?: 0) > 0 -> R.string.ep2_clipped_notice
             pageSpans != null && pageSpans.isEmpty() && pageEdits.isEmpty() -> R.string.tools_edit_no_text
             runsPastPageEdge(boxes, pageEdits, preview?.width ?: 595f) -> R.string.tools_edit_past_edge

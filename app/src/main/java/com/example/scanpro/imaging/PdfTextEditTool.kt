@@ -87,6 +87,7 @@ internal class PdfTextEditSession private constructor(private val source: File, 
                     moved = outcome?.moved.orEmpty().mapKeys { it.key.second },
                     covered = outcome?.coveredEdits.orEmpty().map { it.copy(page = page) },
                     clipped = outcome?.clipped ?: 0,
+                    sharedWith = outcome?.drawnIn?.get(0)?.let { pagesSharing(page, it) }.orEmpty(),
                 )
             } ?: plain()
         } catch (_: Exception) {
@@ -94,6 +95,19 @@ internal class PdfTextEditSession private constructor(private val source: File, 
         } finally {
             preview.delete()
         }
+    }
+
+    /** Each page's drawings (forms), read once, for [pagesSharing]. */
+    private val formsOfPage = HashMap<Int, Set<com.tom_roush.pdfbox.cos.COSStream>>()
+
+    /**
+     * Other pages (0-based) that draw a drawing with words in it that the drawings called [names] on [page] hold: the
+     * preview is made from the page alone, so it can't see them (M2). Said before Save: the old words stay there.
+     */
+    @Synchronized
+    fun pagesSharing(page: Int, names: Set<String>): Set<Int> {
+        if (closed || names.isEmpty()) return emptySet()
+        return runCatching { PdfFormInliner.pagesSharing(document, page, names, formsOfPage) }.getOrDefault(emptySet())
     }
 
     /** How many times a preview has read the whole source file; for tests (PLAN-perf-1). */
@@ -201,6 +215,8 @@ internal class PagePreview(
     val covered: List<PdfTextEditor.Edit> = emptyList(),
     /** How many edits are too long for their column even at half size and are cut off at its edge. */
     val clipped: Int = 0,
+    /** Other pages (0-based) that draw a drawing whose words the edits cut here: the old words stay in the file there (M2). */
+    val sharedWith: Set<Int> = emptySet(),
 )
 
 /**
@@ -377,6 +393,11 @@ internal object PdfTextEditTool {
                     if (similar > 0) add(AppStrings.plural(R.plurals.tools_edit_similar_font, similar, similar))
                     if (outcome.skipped > 0) add(AppStrings.plural(R.plurals.tools_edit_skipped, outcome.skipped, outcome.skipped))
                     if (outcome.covered > 0) add(AppStrings.plural(R.plurals.ep2_covered, outcome.covered, outcome.covered))
+                    // Words cut from a drawing another page also draws stay in the file there (M2).
+                    if (outcome.sharedPages.isNotEmpty()) {
+                        val list = outcome.sharedPages.sorted().joinToString(", ") { (it + 1).toString() }
+                        add(AppStrings.get(R.string.ep2_fix_shared_drawing, list))
+                    } else if (outcome.sharedElsewhere) add(AppStrings.get(R.string.ep2_fix_shared_drawing_elsewhere))
                     if (outcome.clipped > 0) add(AppStrings.plural(R.plurals.ep2_clipped, outcome.clipped, outcome.clipped))
                 }
                 val notes = listOf(AppStrings.plural(R.plurals.tools_edit_done, outcome.applied, outcome.applied)) + warnings

@@ -215,7 +215,15 @@ internal object PdfTextEditor {
         /** The edits whose old words could not be cut out and are covered with a box instead (they stay in the file). */
         val coveredEdits: List<Edit> = emptyList(),
         /** Edits too long for their column even at half size, cut off at its edge ([fit], m2). */
-        val clipped: Int = 0
+        val clipped: Int = 0,
+        /**
+         * Other pages (0-based) that draw a drawing whose words an edit cut on its own page: the old words stay in the file
+         * there (M2). [sharedElsewhere]: still in the file through something else that uses the drawing.
+         */
+        val sharedPages: Set<Int> = emptySet(),
+        val sharedElsewhere: Boolean = false,
+        /** For each page edited, the names (in its resources) of the drawings drawn into its own content. */
+        val drawnIn: Map<Int, Set<String>> = emptyMap()
     )
 
     /** The box of [edit]'s words as drawn, in display points from the shown page's top-left. */
@@ -293,6 +301,10 @@ internal object PdfTextEditor {
         val coveredEdits = ArrayList<Edit>()
         val placed = ArrayList<Placed>()
         val moved = HashMap<Pair<Int, Int>, Float>()
+        val sharedPages = HashSet<Int>()
+        var sharedElsewhere = false
+        val drawnIn = HashMap<Int, Set<String>>()
+        val inlined = ArrayList<Pair<PDPage, PdfFormInliner.Report>>()
         var unicode: PDFont? = null
         var unicodeLoaded = false
         val unicodeOnce: () -> PDFont? = {
@@ -302,7 +314,9 @@ internal object PdfTextEditor {
         for ((pageIndex, pageEdits) in edits.groupBy { it.page }.toSortedMap()) {
             if (pageIndex !in 0 until doc.numberOfPages) continue
             val page = doc.getPage(pageIndex)
-            val analysis = inlineForms(doc, page, pageIndex, analyse(doc, pageIndex), pageEdits)
+            val report = PdfFormInliner.Report()
+            val analysis = inlineForms(doc, page, pageIndex, analyse(doc, pageIndex), pageEdits, report)
+            if (report.forms.isNotEmpty()) { drawnIn[pageIndex] = report.names.toSet(); inlined += page to report }
             val removal = HashMap<Int, MutableSet<Int>>()
             val opsOfEdit = HashMap<Edit, MutableSet<Int>>()
             val needsCover = HashSet<Edit>()
@@ -418,7 +432,13 @@ internal object PdfTextEditor {
                 }
             }
         }
-        return Outcome(applied, same, similar, covered, skipped, placed, moved, shaped, coveredEdits, clipped)
+        // Once every page is done (another page edited may have drawn in the same form): forms drawn in leave the file
+        // unless something still draws them (M2).
+        for ((page, report) in inlined) runCatching { PdfFormInliner.forget(doc, page, report) }.getOrNull()?.let { shared ->
+            sharedPages += shared.pages
+            sharedElsewhere = sharedElsewhere || shared.elsewhere
+        }
+        return Outcome(applied, same, similar, covered, skipped, placed, moved, shaped, coveredEdits, clipped, sharedPages, sharedElsewhere, drawnIn)
     }
 
     /**
@@ -426,7 +446,7 @@ internal object PdfTextEditor {
      * content (W2-A), read again; or [analysis] itself when there are none, or drawing them in failed or would change
      * what the page's lines read (then the page is put back exactly as it was and those letters are covered).
      */
-    private fun inlineForms(doc: PDDocument, page: PDPage, pageIndex: Int, analysis: PageAnalysis, edits: List<Edit>): PageAnalysis {
+    private fun inlineForms(doc: PDDocument, page: PDPage, pageIndex: Int, analysis: PageAnalysis, edits: List<Edit>, report: PdfFormInliner.Report): PageAnalysis {
         val forms = HashSet<Int>()
         for (edit in edits) {
             if (edit.isNew) continue
@@ -435,13 +455,18 @@ internal object PdfTextEditor {
         }
         if (forms.isEmpty()) return analysis
         val before = PdfFormInliner.Snapshot(page)
-        val drawn = runCatching { PdfFormInliner.inline(doc, page, forms) }.getOrDefault(0)
+        val trial = PdfFormInliner.Report()
+        val drawn = runCatching { PdfFormInliner.inline(doc, page, forms, trial) }.getOrDefault(0)
         if (drawn == 0) { before.restore(); return analysis }
         val again = runCatching { analyse(doc, pageIndex) }.getOrNull()
         val same = again != null && again.spans.size == analysis.spans.size && again.spans.zip(analysis.spans).all { (a, b) ->
             a.span.text == b.span.text && abs(a.span.left - b.span.left) < 0.5f && abs(a.span.top - b.span.top) < 0.5f
         }
         if (again == null || !same) { before.restore(); return analysis }
+        // Kept: what was drawn in is reported, for tidying shared resources and telling the user (M2).
+        report.names += trial.names
+        report.forms += trial.forms
+        report.withText += trial.withText
         return again
     }
 

@@ -31,8 +31,12 @@ import java.util.IdentityHashMap
  *
  * Left as they are (the caller then covers what it can't cut): transparency groups (blending would change), forms in
  * an optional-content group (a layer that can be hidden), forms whose instructions are not balanced (q/Q, BT/ET,
- * BDC/EMC), and forms that draw themselves. The form objects are never changed, so another page that uses the same
- * form looks exactly as it did; the page gets its own copy of its resources before anything is added to them.
+ * BDC/EMC), forms that paint with a pattern (a pattern is placed in the form's space, so drawn in it would move and
+ * change size, M3) and forms that draw themselves. What a form draws is never changed, so another page that uses the
+ * same form looks exactly as it did; the page gets its own copy of its resources before anything is added to them.
+ *
+ * A form drawn in can stay in the file through resources other pages share or inherit ([forget], M2): pages that list
+ * it without drawing it get their own resources without it; pages that draw it keep it, and the caller says so.
  */
 internal object PdfFormInliner {
     /** How many levels of forms inside forms are drawn in. */
@@ -59,12 +63,25 @@ internal object PdfFormInliner {
         }
     }
 
+    /** What [inline] drew in, for [forget] and for telling the user (M2). */
+    class Report {
+        /** The page's names (in its resources) of the forms its own content drew that were drawn in. */
+        val names = HashSet<String>()
+        /** Every form drawn in, at any depth. */
+        val forms: MutableSet<COSStream> = Collections.newSetFromMap(IdentityHashMap())
+        /** Those of [forms] whose own instructions show text: the ones that can hold the words cut. */
+        val withText: MutableSet<COSStream> = Collections.newSetFromMap(IdentityHashMap())
+    }
+
+    /** Where forms drawn in are still used after [forget]: other pages that draw them (0-based), or [elsewhere] in the file. */
+    data class Shared(val pages: Set<Int>, val elsewhere: Boolean)
+
     /**
      * Draws into [page]'s content the forms its own `Do` instructions number [ops] draw (counted as the Edit PDF engine
      * counts the page's instructions, from 0); null draws in every form the page's content draws. Returns how many forms
-     * were drawn in (0 leaves the page exactly as it was).
+     * were drawn in (0 leaves the page exactly as it was); [report], when given, is told which.
      */
-    fun inline(doc: PDDocument, page: PDPage, ops: Set<Int>? = null): Int {
+    fun inline(doc: PDDocument, page: PDPage, ops: Set<Int>? = null, report: Report? = null): Int {
         if (ops != null && ops.isEmpty()) return 0
         val parser = PDFStreamParser(page)
         parser.parse()
@@ -77,6 +94,7 @@ internal object PdfFormInliner {
         var opIndex = -1
         var count = 0
         val drawnIn = HashSet<COSName>()
+        val streams = ArrayList<Pair<COSStream, Boolean>>()
         for (token in tokens) {
             if (token !is Operator) { operands += token; continue }
             opIndex++
@@ -88,6 +106,7 @@ internal object PdfFormInliner {
                 out.addAll(drawn.tokens)
                 count += drawn.forms
                 drawnIn += operands.last() as COSName
+                streams += drawn.streams
             } else {
                 out.addAll(operands)
                 out.add(token)
@@ -100,6 +119,10 @@ internal object PdfFormInliner {
         val stillDrawn = HashSet<COSName>()
         for (i in out.indices) if ((out[i] as? Operator)?.name == "Do") (out.getOrNull(i - 1) as? COSName)?.let(stillDrawn::add)
         val gone = drawnIn - stillDrawn
+        report?.let { r ->
+            drawnIn.mapTo(r.names) { it.name }
+            for ((stream, text) in streams) { r.forms += stream; if (text) r.withText += stream }
+        }
         if (gone.isNotEmpty()) {
             val xobjects = pageResources.writable(XOBJECT)
             gone.forEach(xobjects::removeItem)
@@ -110,8 +133,8 @@ internal object PdfFormInliner {
         return count
     }
 
-    /** Instructions that stand for one `Do`, and how many forms they draw in. */
-    private class Drawn(val tokens: List<Any>, val forms: Int)
+    /** Instructions that stand for one `Do`, how many forms they draw in, and those forms (with whether each shows text). */
+    private class Drawn(val tokens: List<Any>, val forms: Int, val streams: List<Pair<COSStream, Boolean>>)
 
     /** The page's own resources, and the categories of them already copied for the page alone. */
     private class Target(val resources: COSDictionary) {
@@ -200,6 +223,8 @@ internal object PdfFormInliner {
             val body = ArrayList<Any>()
             val operands = ArrayList<Any>()
             var forms = 1
+            val streams = ArrayList<Pair<COSStream, Boolean>>()
+            var text = false
             var saves = 0
             var texts = 0
             var marks = 0
@@ -212,6 +237,9 @@ internal object PdfFormInliner {
                     "ET" -> if (--texts < 0) return null
                     "BDC", "BMC" -> marks++
                     "EMC" -> if (--marks < 0) return null
+                    "Tj", "TJ", "'", "\"" -> text = true
+                    // A pattern is placed in the form's own space: drawn into the page it would move and change size (M3).
+                    "scn", "SCN" -> if (operands.lastOrNull() is COSName) return null
                 }
                 if (token.name == "Do") {
                     val inner = operands.lastOrNull() as? COSName
@@ -219,6 +247,7 @@ internal object PdfFormInliner {
                     if (drawn != null) {
                         body.addAll(drawn.tokens)
                         forms += drawn.forms
+                        streams += drawn.streams
                         operands.clear()
                         continue
                     }
@@ -247,11 +276,178 @@ internal object PdfFormInliner {
             }
             out.addAll(body)
             out += Operator.getOperator("Q")
-            return Drawn(out, forms)
+            streams += stream to text
+            return Drawn(out, forms, streams)
         } catch (_: Exception) {
             return null
         } finally {
             path.remove(stream)
+        }
+    }
+
+    /**
+     * After [inline] on [edited] (and the caller kept the result): the forms it drew in that nothing else draws are made
+     * unreachable, so their words leave the file on a full save (M2). A page, a form, a pattern or an appearance whose
+     * resources list one without drawing it gets its own copy of its resources without it (copy on write: a dictionary
+     * shared with others is never changed); a /Pages node whose pages all have resources of their own loses it the same
+     * way. Returns where the forms that show text are still drawn.
+     */
+    fun forget(doc: PDDocument, edited: PDPage, report: Report): Shared {
+        val forms = identitySet<COSStream>()
+        forms += report.forms
+        // A form the edited page still draws (another `Do` of it, not drawn in) is not gone.
+        forms -= drawnForms(edited, edited.resources?.cosObject)
+        if (forms.isEmpty()) return Shared(emptySet(), false)
+        val pages = HashSet<Int>()
+        for (index in 0 until doc.numberOfPages) {
+            val page = doc.getPage(index)
+            val resources = page.resources?.cosObject ?: continue
+            val xobjects = resources.getDictionaryObject(XOBJECT) as? COSDictionary ?: continue
+            val listed = xobjects.keySet().filter { (xobjects.getDictionaryObject(it) as? COSStream)?.let(forms::contains) == true }
+            if (listed.isEmpty()) continue
+            val drawn = drawnForms(page, resources)
+            if (drawn.any { it in report.withText && it in forms }) pages += index
+            val unused = listed.filter { xobjects.getDictionaryObject(it) !in drawn }
+            if (unused.isNotEmpty()) page.cosObject.setItem(COSName.RESOURCES, without(resources, xobjects, unused))
+        }
+        // Everything else that lists one: forms, patterns, appearances, /Pages nodes.
+        for ((owner, names) in owners(doc, forms)) {
+            if (owner.getCOSName(COSName.TYPE) == COSName.PAGE) continue
+            val resources = owner.getDictionaryObject(COSName.RESOURCES) as? COSDictionary ?: continue
+            val xobjects = resources.getDictionaryObject(XOBJECT) as? COSDictionary ?: continue
+            val unused = when {
+                owner is COSStream -> {
+                    val used = runCatching { doNames(PDFStreamParser(PDFormXObject(owner)).also { it.parse() }.tokens) }.getOrNull() ?: continue
+                    names.filter { it !in used }
+                }
+                owner.getCOSName(COSName.TYPE) == COSName.PAGES && !anyInherits(owner) -> names
+                else -> emptyList()
+            }
+            if (unused.isNotEmpty()) owner.setItem(COSName.RESOURCES, without(resources, xobjects, unused))
+        }
+        val texty = identitySet<COSStream>()
+        texty += forms.filter { it in report.withText }
+        val elsewhere = pages.isEmpty() && texty.isNotEmpty() && reachable(doc, texty)
+        return Shared(pages, elsewhere)
+    }
+
+    /**
+     * For an editor that shows one page alone: the other pages of [doc] (0-based) that draw a form showing text that the
+     * forms called [names] on page [pageIndex] draw (themselves or inside them). [cache] keeps each page's forms between calls.
+     */
+    fun pagesSharing(doc: PDDocument, pageIndex: Int, names: Set<String>, cache: MutableMap<Int, Set<COSStream>>): Set<Int> {
+        if (names.isEmpty() || pageIndex !in 0 until doc.numberOfPages) return emptySet()
+        val page = doc.getPage(pageIndex)
+        val resources = page.resources?.cosObject ?: return emptySet()
+        val xobjects = resources.getDictionaryObject(XOBJECT) as? COSDictionary ?: return emptySet()
+        val mine = identitySet<COSStream>()
+        for (name in names) {
+            val stream = xobjects.getDictionaryObject(COSName.getPDFName(name)) as? COSStream ?: continue
+            if (stream.getCOSName(COSName.SUBTYPE) != COSName.FORM) continue
+            mine += stream
+            mine += drawnForms(PDFormXObject(stream), stream.getDictionaryObject(COSName.RESOURCES) as? COSDictionary ?: resources)
+        }
+        val texty = mine.filter { showsText(it) }
+        if (texty.isEmpty()) return emptySet()
+        val out = HashSet<Int>()
+        for (index in 0 until doc.numberOfPages) {
+            if (index == pageIndex) continue
+            val drawn = cache.getOrPut(index) {
+                runCatching { doc.getPage(index).let { drawnForms(it, it.resources?.cosObject) } }.getOrDefault(emptySet())
+            }
+            if (texty.any { it in drawn }) out += index
+        }
+        return out
+    }
+
+    private fun <T> identitySet(): MutableSet<T> = Collections.newSetFromMap(IdentityHashMap())
+
+    private fun showsText(stream: COSStream): Boolean = runCatching {
+        PDFStreamParser(PDFormXObject(stream)).also { it.parse() }.tokens.any { (it as? Operator)?.name in TEXT_SHOWING }
+    }.getOrDefault(true)
+
+    private val TEXT_SHOWING = setOf("Tj", "TJ", "'", "\"")
+
+    /** The names the instructions [tokens] draw with `Do`. */
+    private fun doNames(tokens: List<Any>): Set<COSName> {
+        val out = HashSet<COSName>()
+        for (i in tokens.indices) if ((tokens[i] as? Operator)?.name == "Do") (tokens.getOrNull(i - 1) as? COSName)?.let(out::add)
+        return out
+    }
+
+    /** Every form [content] draws, with [resources], and those they draw in turn (to [MAX_DEPTH] levels). */
+    private fun drawnForms(content: com.tom_roush.pdfbox.contentstream.PDContentStream, resources: COSDictionary?): Set<COSStream> {
+        val out = identitySet<COSStream>()
+        fun walk(content: com.tom_roush.pdfbox.contentstream.PDContentStream, resources: COSDictionary?, depth: Int) {
+            if (depth > MAX_DEPTH + 2) return
+            val xobjects = resources?.getDictionaryObject(XOBJECT) as? COSDictionary ?: return
+            val names = runCatching { doNames(PDFStreamParser(content).also { it.parse() }.tokens) }.getOrDefault(emptySet())
+            for (name in names) {
+                val stream = xobjects.getDictionaryObject(name) as? COSStream ?: continue
+                if (stream.getCOSName(COSName.SUBTYPE) != COSName.FORM || !out.add(stream)) continue
+                walk(PDFormXObject(stream), stream.getDictionaryObject(COSName.RESOURCES) as? COSDictionary ?: resources, depth + 1)
+            }
+        }
+        walk(content, resources, 0)
+        return out
+    }
+
+    /** A copy of [resources] whose /XObject (a copy of [xobjects]) lacks [names]. */
+    private fun without(resources: COSDictionary, xobjects: COSDictionary, names: List<COSName>): COSDictionary {
+        val copy = COSDictionary()
+        for (key in resources.keySet()) copy.setItem(key, resources.getItem(key))
+        val list = COSDictionary()
+        for (key in xobjects.keySet()) if (key !in names) list.setItem(key, xobjects.getItem(key))
+        copy.setItem(XOBJECT, list)
+        return copy
+    }
+
+    /** Whether a page under the /Pages node [node] takes its resources from it (has none of its own on the way down). */
+    private fun anyInherits(node: COSDictionary): Boolean {
+        val kids = node.getDictionaryObject(COSName.KIDS) as? COSArray ?: return false
+        for (i in 0 until kids.size()) {
+            val kid = kids.getObject(i) as? COSDictionary ?: continue
+            if (kid.containsKey(COSName.RESOURCES)) continue
+            if (kid.getCOSName(COSName.TYPE) == COSName.PAGES) { if (anyInherits(kid)) return true } else return true
+        }
+        return false
+    }
+
+    /** Each object reachable in [doc] whose /Resources list one of [forms] as an XObject, with the names it lists them by. */
+    private fun owners(doc: PDDocument, forms: Set<COSStream>): List<Pair<COSDictionary, List<COSName>>> {
+        val out = ArrayList<Pair<COSDictionary, List<COSName>>>()
+        visit(doc) { dict ->
+            val xobjects = (dict.getDictionaryObject(COSName.RESOURCES) as? COSDictionary)?.getDictionaryObject(XOBJECT) as? COSDictionary
+            val names = xobjects?.keySet()?.filter { (xobjects.getDictionaryObject(it) as? COSStream)?.let(forms::contains) == true }.orEmpty()
+            if (names.isNotEmpty()) out += dict to names
+            false
+        }
+        return out
+    }
+
+    /** Whether any of [forms] can still be reached from the document's trailer (so a full save writes it). */
+    private fun reachable(doc: PDDocument, forms: Set<COSStream>): Boolean {
+        var found = false
+        visit(doc) { dict -> (dict is COSStream && dict in forms).also { if (it) found = true } }
+        return found
+    }
+
+    /** Calls [onDict] for each dictionary and stream reachable from [doc]'s trailer, once; stops when it answers true. */
+    private fun visit(doc: PDDocument, onDict: (COSDictionary) -> Boolean) {
+        val seen = identitySet<COSBase>()
+        val stack = ArrayDeque<COSBase>()
+        stack += doc.document.trailer
+        while (stack.isNotEmpty()) {
+            val node = stack.removeLast().let { if (it is COSObject) it.getObject() else it } ?: continue
+            if (!seen.add(node)) continue
+            when (node) {
+                is COSDictionary -> {
+                    if (onDict(node)) return
+                    for (value in node.values) value?.let { stack += it }
+                }
+                is COSArray -> for (i in 0 until node.size()) node.get(i)?.let { stack += it }
+                else -> Unit
+            }
         }
     }
 
