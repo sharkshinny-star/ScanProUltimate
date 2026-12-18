@@ -530,7 +530,7 @@ private fun toolIcon(tool: AnnotateTool): ImageVector = when (tool) {
 }
 
 /** An eraser: the material icon set has none. A tilted block with its lower end worn flat. */
-private val EraserIcon: ImageVector by lazy {
+internal val EraserIcon: ImageVector by lazy {
     ImageVector.Builder("Eraser", 24.dp, 24.dp, 24f, 24f).addPath(
         pathData = PathParser().parsePathString(
             "M16.24,3.56l4.95,4.94c0.78,0.79 0.78,2.05 0,2.84L12,20.53c-1.56,1.56 -4.1,1.56 -5.66,0L2.81,17c-0.78,-0.79 -0.78,-2.05 0,-2.84l10.6,-10.6c0.79,-0.78 2.05,-0.78 2.83,0z" +

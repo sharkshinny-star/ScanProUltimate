@@ -1,0 +1,298 @@
+package com.example.scanpro.feature.viewer
+
+import android.content.Context
+import android.net.Uri
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.example.scanpro.imaging.InkSmoothing
+import com.example.scanpro.imaging.OriginalPdfReplace
+import com.example.scanpro.imaging.PdfAnnotateTools
+import com.example.scanpro.imaging.PdfAnnotateTools.Kind
+import com.example.scanpro.imaging.PdfAnnotateTools.PageAnnotation
+import com.example.scanpro.imaging.PdfCleanupTools
+import com.example.scanpro.imaging.PdfToolsEngine
+import java.io.File
+import java.util.UUID
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
+
+/**
+ * Immersive reading (viewer round): the controls (top bar, page strip, Mark up button) slide away when the reader scrolls
+ * and come back on a tap. Kept apart from the screen so the rule is tested without a UI: scrolling hides, a tap toggles,
+ * scrolling hides again.
+ */
+internal class ViewerChromeState(visible: Boolean = true) {
+    var visible by mutableStateOf(visible)
+        private set
+
+    /** The reader's finger scrolled the pages (not a jump the app made itself). */
+    fun onUserScroll() { visible = false }
+
+    /** A single tap on a page. */
+    fun onTap() { visible = !visible }
+
+    fun show() { visible = true }
+}
+
+internal enum class MarkupTool { PEN, HIGHLIGHTER, ERASER }
+
+/** One freehand mark: [points] are x, y shares of the page (0..1), [widthPt] is the line width in PDF points. */
+internal data class MarkupStroke(
+    val page: Int,
+    val highlighter: Boolean,
+    val colour: Int,
+    val widthPt: Float,
+    val points: List<Float>
+)
+
+/** The colours and sizes offered by the Pen and Highlighter popovers. */
+internal object MarkupChoices {
+    val PEN_COLOURS = listOf(0xFF212121.toInt(), 0xFFE53935.toInt(), 0xFF1E63E9.toInt(), 0xFF2E9E4F.toInt(), 0xFFF57C00.toInt(), 0xFF8E24AA.toInt())
+    val HIGHLIGHT_COLOURS = listOf(0xFFFFEB3B.toInt(), 0xFF7CE35E.toInt(), 0xFFFF8FC8.toInt(), 0xFFFFA726.toInt(), 0xFF6EC6FF.toInt(), 0xFFC792FF.toInt())
+    /** Pen widths in points; the highlighter's are wider. */
+    val PEN_WIDTHS = listOf(1.5f, 3f, 6f)
+    val HIGHLIGHT_WIDTHS = listOf(10f, 16f, 24f)
+}
+
+/**
+ * The markup made in the viewer: strokes on every page, with one Undo and Redo history across all of them. Strokes are
+ * kept as plain lists, so a snapshot of the history is cheap and a drawing frame only reads [strokes] in the draw phase.
+ */
+internal class ViewerMarkup {
+    var active by mutableStateOf(false)
+    var tool by mutableStateOf(MarkupTool.PEN)
+    var penColour by mutableStateOf(MarkupChoices.PEN_COLOURS[1])
+    var penSize by mutableStateOf(1)
+    var highlightColour by mutableStateOf(MarkupChoices.HIGHLIGHT_COLOURS[0])
+    var highlightSize by mutableStateOf(1)
+    /** The eye: false hides the marks so they can be compared with the page. Drawing turns them back on. */
+    var visible by mutableStateOf(true)
+
+    var strokes by mutableStateOf<List<MarkupStroke>>(emptyList())
+        private set
+    var canUndo by mutableStateOf(false)
+        private set
+    var canRedo by mutableStateOf(false)
+        private set
+
+    private val undoStack = ArrayDeque<List<MarkupStroke>>()
+    private val redoStack = ArrayDeque<List<MarkupStroke>>()
+    private var eraseStart: List<MarkupStroke>? = null
+
+    val hasChanges: Boolean get() = strokes.isNotEmpty()
+
+    private fun record(before: List<MarkupStroke>) {
+        undoStack.addLast(before)
+        if (undoStack.size > MAX_HISTORY) undoStack.removeFirst()
+        redoStack.clear()
+        sync()
+    }
+
+    private fun sync() { canUndo = undoStack.isNotEmpty(); canRedo = redoStack.isNotEmpty() }
+
+    /** The stroke the pen or highlighter is about to draw, from a finished touch. */
+    fun newStroke(page: Int, points: List<Float>): MarkupStroke {
+        val highlighter = tool == MarkupTool.HIGHLIGHTER
+        return MarkupStroke(
+            page = page,
+            highlighter = highlighter,
+            colour = if (highlighter) highlightColour else penColour,
+            widthPt = if (highlighter) MarkupChoices.HIGHLIGHT_WIDTHS[highlightSize] else MarkupChoices.PEN_WIDTHS[penSize],
+            points = points
+        )
+    }
+
+    fun add(stroke: MarkupStroke) {
+        record(strokes)
+        strokes = strokes + stroke
+        visible = true
+    }
+
+    fun beginErase() { eraseStart = strokes }
+
+    /** Removes the strokes on [page] that the segment [path] (x, y pairs) touches; true when any went. */
+    fun eraseAlong(page: Int, path: List<Float>): Boolean {
+        val asInk = strokes.map { PageAnnotation(it.page, Kind.INK, it.colour, it.widthPt, it.points) }
+        val hit = PdfAnnotateTools.inkTouchedBy(asInk, page, path).toSet()
+        if (hit.isEmpty()) return false
+        strokes = strokes.filterIndexed { i, _ -> i !in hit }
+        return true
+    }
+
+    /** One Undo step for everything one eraser drag removed. */
+    fun endErase() {
+        val before = eraseStart ?: return
+        eraseStart = null
+        if (before != strokes) record(before)
+    }
+
+    fun clearPage(page: Int) {
+        if (strokes.none { it.page == page }) return
+        record(strokes)
+        strokes = strokes.filter { it.page != page }
+    }
+
+    fun undo() {
+        val back = undoStack.removeLastOrNull() ?: return
+        redoStack.addLast(strokes)
+        strokes = back
+        sync()
+    }
+
+    fun redo() {
+        val next = redoStack.removeLastOrNull() ?: return
+        undoStack.addLast(strokes)
+        strokes = next
+        sync()
+    }
+
+    /** Forgets every mark and its history and leaves markup mode (after a save, or Discard). */
+    fun reset() {
+        strokes = emptyList(); undoStack.clear(); redoStack.clear(); eraseStart = null
+        sync(); active = false; visible = true
+    }
+
+    fun pageHasMarks(page: Int) = strokes.any { it.page == page }
+
+    /**
+     * The strokes as PDF annotations: a pen stroke is an ink annotation; a highlighter stroke is a real highlight whose
+     * rectangles follow the stroke, so other readers show it (and Annotate edits it) like any highlight.
+     * [pageSizePt] gives a page's width and height in points.
+     */
+    fun toAnnotations(pageSizePt: (Int) -> Pair<Float, Float>): List<PageAnnotation> = strokes.mapNotNull { s ->
+        val (w, h) = pageSizePt(s.page)
+        if (s.points.size < 2) return@mapNotNull null
+        if (!s.highlighter) {
+            val pts = if (s.points.size == 2) s.points + s.points else s.points
+            PageAnnotation(s.page, Kind.INK, s.colour, s.widthPt, pts)
+        } else {
+            val rects = highlightRects(s.points, s.widthPt, w, h)
+            PageAnnotation(s.page, Kind.HIGHLIGHT, s.colour, 0f, rects)
+        }
+    }
+
+    companion object {
+        const val MAX_HISTORY = 200
+        private const val MAX_HIGHLIGHT_RECTS = 80
+
+        /** The rectangles (left, top, right, bottom per rectangle) that cover a flat-tipped stroke of [widthPt] along [points]. */
+        fun highlightRects(points: List<Float>, widthPt: Float, pageWidthPt: Float, pageHeightPt: Float): List<Float> {
+            val hw = widthPt / 2f / pageWidthPt
+            val hh = widthPt / 2f / pageHeightPt
+            var p = points
+            var tolerance = 0.002f
+            while (p.size / 2 - 1 > MAX_HIGHLIGHT_RECTS && tolerance < 0.2f) { tolerance *= 1.7f; p = PdfAnnotateTools.thin(points, tolerance) }
+            val n = p.size / 2
+            val out = ArrayList<Float>()
+            fun rect(ax: Float, ay: Float, bx: Float, by: Float) {
+                out += (minOf(ax, bx) - hw).coerceIn(0f, 1f); out += (minOf(ay, by) - hh).coerceIn(0f, 1f)
+                out += (maxOf(ax, bx) + hw).coerceIn(0f, 1f); out += (maxOf(ay, by) + hh).coerceIn(0f, 1f)
+            }
+            if (n == 1) rect(p[0], p[1], p[0], p[1])
+            for (i in 0 until n - 1) rect(p[i * 2], p[i * 2 + 1], p[i * 2 + 2], p[i * 2 + 3])
+            return out
+        }
+
+        /** A finished touch as the stroke to keep: smoothed and thinned like Annotate's ink. */
+        fun finish(points: List<Float>, pageWidthPt: Float, pageHeightPt: Float): List<Float> =
+            InkSmoothing.smooth(points, pageWidthPt, pageHeightPt)
+    }
+}
+
+/** How a marked-up PDF is saved. */
+internal enum class SaveChoice { SAVE, COPY }
+
+/** Remembered between visits: the last Save choice, the last page read in each PDF, and keeping the screen on. */
+internal object ViewerPrefs {
+    private const val FILE = "viewer_prefs"
+    private fun prefs(context: Context) = (context.applicationContext ?: context).getSharedPreferences(FILE, Context.MODE_PRIVATE)
+    private fun pageKey(uri: Uri) = "page_" + uri.toString().hashCode()
+
+    fun lastPage(context: Context, uri: Uri): Int = prefs(context).getInt(pageKey(uri), 0)
+
+    fun setLastPage(context: Context, uri: Uri, page: Int) {
+        prefs(context).edit().putInt(pageKey(uri), page).apply()
+    }
+
+    fun lastChoice(context: Context): SaveChoice =
+        if (prefs(context).getString("save_choice", null) == SaveChoice.SAVE.name) SaveChoice.SAVE else SaveChoice.COPY
+
+    fun setLastChoice(context: Context, choice: SaveChoice) {
+        prefs(context).edit().putString("save_choice", choice.name).apply()
+    }
+
+    fun keepScreenOn(context: Context): Boolean = prefs(context).getBoolean("keep_screen_on", false)
+
+    fun setKeepScreenOn(context: Context, on: Boolean) {
+        prefs(context).edit().putBoolean("keep_screen_on", on).apply()
+    }
+}
+
+/**
+ * Writes the viewer's markup. [keep] moves a finished file into the app's results (ToolResultsStore.keep), where it can
+ * be shared or saved to the device. The original is never changed by [saveAsCopy]; [saveOver] keeps a copy of it first.
+ */
+internal class ViewerMarkupSaver(private val context: Context, private val keep: (File) -> File) {
+
+    /** "<name> (marked up)" in the results. [source] is read, never written. */
+    suspend fun saveAsCopy(
+        source: Uri,
+        baseName: String,
+        annotations: List<PageAnnotation>,
+        flatten: Boolean,
+        author: String
+    ): File = withContext(Dispatchers.IO) {
+        val out = PdfToolsEngine.outputLocation(context, "$baseName (marked up).pdf")
+        try {
+            writeMarkup(source, annotations, flatten, author, out)
+            keep(out)
+        } catch (error: Throwable) {
+            out.delete()
+            throw error
+        }
+    }
+
+    /** Updates the PDF at [original] in place; the version before is kept in the results. Returns where that is. */
+    suspend fun saveOver(
+        original: Uri,
+        baseName: String,
+        annotations: List<PageAnnotation>,
+        flatten: Boolean,
+        author: String
+    ): File? = withContext(NonCancellable + Dispatchers.IO) {
+        val edited = PdfToolsEngine.outputLocation(context, "$baseName marked_${UUID.randomUUID().toString().take(6)}.pdf")
+        val safety = PdfToolsEngine.outputLocation(context, "$baseName (before markup).pdf")
+        try {
+            writeMarkup(original, annotations, flatten, author, edited)
+            val outcome = OriginalPdfReplace.replace(
+                edited = edited,
+                password = null,
+                expectProtected = false,
+                safetyCopy = safety,
+                readOriginal = { context.contentResolver.openInputStream(original) },
+                writeOriginal = { context.contentResolver.openOutputStream(original, "wt") }
+            )
+            val kept = outcome.safetyCopy?.let(keep)
+            check(outcome is OriginalPdfReplace.Outcome.Replaced) { "the PDF was not updated" }
+            kept
+        } finally {
+            edited.delete()
+        }
+    }
+
+    private suspend fun writeMarkup(source: Uri, annotations: List<PageAnnotation>, flatten: Boolean, author: String, out: File) {
+        if (!flatten) {
+            PdfAnnotateTools.annotatePdf(context, source, annotations, out, author)
+            return
+        }
+        val stage = PdfToolsEngine.outputLocation(context, "markup_stage_${UUID.randomUUID().toString().take(6)}.pdf")
+        try {
+            PdfAnnotateTools.annotatePdf(context, source, annotations, stage, author)
+            PdfCleanupTools.flatten(context, Uri.fromFile(stage), out)
+        } finally {
+            stage.delete()
+        }
+    }
+}

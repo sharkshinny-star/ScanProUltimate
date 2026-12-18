@@ -6,6 +6,7 @@ import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.flow.collectLatest
 import com.example.scanpro.core.concurrent.BackgroundWork
 import androidx.compose.ui.layout.onSizeChanged
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.pdf.PdfRenderer
 import android.net.Uri
@@ -129,6 +130,42 @@ import android.util.LruCache
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.Dp
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import com.example.scanpro.core.util.findActivity
+import android.view.accessibility.AccessibilityManager
+import kotlin.math.roundToInt
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.material3.TopAppBarDefaults
@@ -211,6 +248,27 @@ fun PdfViewerScreen(
     var searchFailed by remember { mutableStateOf(false) }
 
     val listState = rememberLazyListState()
+    // Immersive reading and markup (viewer round): see ViewerMarkup.kt and ViewerMarkupUi.kt.
+    val chrome = remember { ViewerChromeState() }
+    val markup = remember { ViewerMarkup() }
+    val liveInk = remember { LiveInk() }
+    var stylusSeen by remember { mutableStateOf(false) }
+    val pageWidthsPt = remember { mutableStateMapOf<Int, Float>() }
+    var viewportSize by remember { mutableStateOf(IntSize.Zero) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    var popoverTool by remember { mutableStateOf<MarkupTool?>(null) }
+    var showDiscard by remember { mutableStateOf(false) }
+    var showClearPage by remember { mutableStateOf(false) }
+    var showSaveSheet by remember { mutableStateOf(false) }
+    // Bumped after Save updated the PDF in place: the file is opened again so the pages show the saved markup.
+    var reloadKey by remember { mutableIntStateOf(0) }
+    var keepScreenOn by remember { mutableStateOf(ViewerPrefs.keepScreenOn(context)) }
+    var dragging by remember { mutableStateOf(false) }
+    var handleVisible by remember { mutableStateOf(false) }
+    var pageFlash by remember { mutableStateOf(false) }
+    val touchExploration = remember {
+        (context.getSystemService(Context.ACCESSIBILITY_SERVICE) as? AccessibilityManager)?.isTouchExplorationEnabled == true
+    }
     var scale by rememberSaveable { mutableFloatStateOf(1f) }
     var offsetX by rememberSaveable { mutableFloatStateOf(0f) }
     var offsetY by rememberSaveable { mutableFloatStateOf(0f) }
@@ -281,13 +339,22 @@ fun PdfViewerScreen(
     val pageAspects = remember { mutableStateMapOf<Int, Float>() }
     LaunchedEffect(pdfRenderer) {
         pageAspects.clear()
+        pageWidthsPt.clear()
         val renderer = pdfRenderer ?: return@LaunchedEffect
         val batch = HashMap<Int, Float>()
         for (index in 0 until renderer.pageCount) {
             ensureActive()
             val aspect = withContext(Dispatchers.IO) {
                 // The lock is taken per page, so page renders on screen are never kept waiting for the whole document.
-                runCatching { renderLock.withLock { renderer.openPage(index).use { it.width.toFloat() / it.height } } }.getOrNull()
+                runCatching {
+                    renderLock.withLock {
+                        renderer.openPage(index).use {
+                            // The page's own size in points: markup widths and the saved annotations are in points.
+                            pageWidthsPt[index] = it.width.toFloat()
+                            it.width.toFloat() / it.height
+                        }
+                    }
+                }.getOrNull()
             }
             // A renderer that has been closed throws for every page: stop instead of trying them all.
             if (aspect == null) break
@@ -352,7 +419,7 @@ fun PdfViewerScreen(
         }
     }
 
-    DisposableEffect(pdfUri) {
+    DisposableEffect(pdfUri, reloadKey) {
         val job = scope.launch(Dispatchers.IO) {
             try {
                 isLoading = true
@@ -519,9 +586,77 @@ fun PdfViewerScreen(
         searchNotice(pageTexts, searchFailed, matchingPageIndices)
     } else null
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
+    val pdfReady = !isLoading && errorMessage == null && !isImageMode && pageCount > 0 && pdfRenderer != null
+    // The controls stay up while markup, search or a password dialog needs them, and for TalkBack users, who have no
+    // scroll to hide them with and have the "Show controls" action instead.
+    val controlsShown = chrome.visible || markup.active || isSearchActive || touchExploration || !pdfReady || needsPassword
+    val topInset = WindowInsets.statusBarsIgnoringVisibility.asPaddingValues().calculateTopPadding()
+    val view = LocalView.current
+    val hideBars = pdfReady && !controlsShown
+    DisposableEffect(hideBars) {
+        // Edge to edge while reading: the system bars slide away and come back with a swipe from the edge.
+        val controller = context.findActivity()?.window?.let { WindowCompat.getInsetsController(it, view) }
+        if (controller != null) {
+            if (hideBars) {
+                controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                controller.hide(WindowInsetsCompat.Type.systemBars())
+            } else controller.show(WindowInsetsCompat.Type.systemBars())
+        }
+        onDispose { controller?.show(WindowInsetsCompat.Type.systemBars()) }
+    }
+    DisposableEffect(keepScreenOn) {
+        view.keepScreenOn = keepScreenOn
+        onDispose { view.keepScreenOn = false }
+    }
+    // A finger scrolling the pages hides the controls; a jump the app made (thumbnail, search, "go to page") does not.
+    val hideOnScroll = remember {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (source == NestedScrollSource.UserInput && available.y != 0f) chrome.onUserScroll()
+                return Offset.Zero
+            }
+        }
+    }
+    LaunchedEffect(Unit) {
+        snapshotFlow { listState.isScrollInProgress || dragging }.collectLatest { busy ->
+            if (busy) handleVisible = true else { delay(1200.milliseconds); handleVisible = false }
+        }
+    }
+    var shownPage by remember { mutableIntStateOf(0) }
+    LaunchedEffect(currentPage) {
+        // "Page n of N" for a moment when the page changes with the controls away.
+        if (shownPage != 0 && shownPage != currentPage && !controlsShown && !dragging) {
+            pageFlash = true
+            delay(1100.milliseconds)
+            pageFlash = false
+        }
+        shownPage = currentPage
+    }
+    var lastPageRestored by remember(pdfUri) { mutableStateOf(false) }
+    LaunchedEffect(pageCount, pdfUri) {
+        if (pageCount > 1 && !lastPageRestored && !isImageMode) {
+            lastPageRestored = true
+            val saved = ViewerPrefs.lastPage(context, pdfUri)
+            if (saved in 2..pageCount && listState.firstVisibleItemIndex == 0) listState.scrollToItem(saved - 1)
+        }
+    }
+    LaunchedEffect(pdfUri) {
+        snapshotFlow { currentPage }.collectLatest { page ->
+            delay(600.milliseconds)
+            if (lastPageRestored && pageCount > 1) ViewerPrefs.setLastPage(context, pdfUri, page)
+        }
+    }
+    val leaveMarkup = { if (markup.hasChanges) showDiscard = true else { markup.active = false; popoverTool = null } }
+    BackHandler(enabled = markup.active) { leaveMarkup() }
+    BackHandler(enabled = popoverTool != null) { popoverTool = null }
+    LaunchedEffect(markup.strokes.size) { popoverTool = null }
+    val pageSizePt: (Int) -> Pair<Float, Float> = { page ->
+        val w = pageWidthsPt[page] ?: 595f
+        w to w / (pageAspects[page] ?: 0.707f)
+    }
+    val showControlsLabel = stringResource(R.string.viewer_show_controls)
+    val density = LocalDensity.current
+    val normalTopBar: @Composable () -> Unit = {
             Column(modifier = Modifier.fillMaxWidth().wrapContentHeight()) {
                 TopAppBar(
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
@@ -656,6 +791,20 @@ fun PdfViewerScreen(
                                         )
                                     }
                                     if (showAddToLibrary) HorizontalDivider()
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.viewer_mk_edit)) },
+                                        onClick = { showMenu = false; markup.active = true },
+                                        leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.viewer_keep_screen_on)) },
+                                        onClick = {
+                                            keepScreenOn = !keepScreenOn
+                                            ViewerPrefs.setKeepScreenOn(context, keepScreenOn)
+                                        },
+                                        trailingIcon = { if (keepScreenOn) Icon(Icons.Default.Check, contentDescription = null) },
+                                        leadingIcon = { Icon(Icons.Default.Visibility, contentDescription = null) }
+                                    )
                                     if (pageCount > 1) {
                                         DropdownMenuItem(
                                             text = { Text(stringResource(R.string.viewer_go_to_page)) },
@@ -735,13 +884,19 @@ fun PdfViewerScreen(
                     )
                 }
             }
-        }
+    }
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        contentWindowInsets = WindowInsets(0),
+        snackbarHost = { SnackbarHost(snackbarHostState, modifier = Modifier.navigationBarsPadding()) }
     ) { padding ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
                 .background(MaterialTheme.colorScheme.background)
+                .onSizeChanged { viewportSize = it }
+                .semantics { customActions = listOf(CustomAccessibilityAction(showControlsLabel) { chrome.show(); true }) }
         ) {
             when {
                 isLoading -> {
@@ -833,21 +988,81 @@ fun PdfViewerScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .pointerInput(Unit) {
-                                detectTransformGestures { _, pan, zoom, _ ->
-                                    scale = (scale * zoom).coerceIn(1f, 3.5f)
-                                    if (scale > 1f) {
-                                        // Kept within the zoomed page (2026-11-18): it could be panned right off the screen.
-                                        val maxX = size.width * (scale - 1f) / 2f
-                                        val maxY = size.height * (scale - 1f) / 2f
-                                        offsetX = (offsetX + pan.x).coerceIn(-maxX, maxX)
-                                        offsetY = (offsetY + pan.y).coerceIn(-maxY, maxY)
-                                    } else {
-                                        offsetX = 0f
-                                        offsetY = 0f
-                                    }
+                            .then(
+                                if (markup.active) {
+                                    Modifier.markupPointer(
+                                        markup = markup,
+                                        live = liveInk,
+                                        hitPage = { p ->
+                                            val w = viewportSize.width.toFloat()
+                                            val h = viewportSize.height.toFloat()
+                                            val cx = w / 2f + (p.x - w / 2f - offsetX) / scale
+                                            val cy = h / 2f + (p.y - h / 2f - offsetY) / scale
+                                            val info = listState.layoutInfo
+                                            val pad = with(density) { 12.dp.toPx() }
+                                            info.visibleItemsInfo.firstOrNull {
+                                                val top = (it.offset - info.viewportStartOffset).toFloat()
+                                                cy >= top && cy <= top + it.size
+                                            }?.takeIf { cx in pad..(w - pad) }?.let {
+                                                PageHit(it.index, pad, (it.offset - info.viewportStartOffset).toFloat(), w - 2f * pad, it.size.toFloat())
+                                            }
+                                        },
+                                        pageSizePt = pageSizePt,
+                                        onTransform = { pan, zoom ->
+                                            scale = (scale * zoom).coerceIn(1f, 3.5f)
+                                            if (scale > 1f) {
+                                                val maxX = viewportSize.width * (scale - 1f) / 2f
+                                                val maxY = viewportSize.height * (scale - 1f) / 2f
+                                                offsetX = (offsetX + pan.x).coerceIn(-maxX, maxX)
+                                                offsetY = offsetY.coerceIn(-maxY, maxY)
+                                            } else {
+                                                offsetX = 0f
+                                                offsetY = 0f
+                                            }
+                                            // Inside the zoomed layer the list moves by the screen distance over the zoom.
+                                            listState.dispatchRawDelta(-pan.y / scale)
+                                        },
+                                        stylusSeen = { stylusSeen },
+                                        onStylus = { stylusSeen = true }
+                                    )
+                                } else {
+                                    Modifier
+                                        .pointerInput(Unit) {
+                                            detectTransformGestures { _, pan, zoom, _ ->
+                                                scale = (scale * zoom).coerceIn(1f, 3.5f)
+                                                if (scale > 1f) {
+                                                    // Kept within the zoomed page (2026-11-18): it could be panned right off the screen.
+                                                    val maxX = size.width * (scale - 1f) / 2f
+                                                    val maxY = size.height * (scale - 1f) / 2f
+                                                    offsetX = (offsetX + pan.x).coerceIn(-maxX, maxX)
+                                                    offsetY = (offsetY + pan.y).coerceIn(-maxY, maxY)
+                                                } else {
+                                                    offsetX = 0f
+                                                    offsetY = 0f
+                                                }
+                                            }
+                                        }
+                                        .pointerInput(Unit) {
+                                            detectTapGestures(
+                                                // One tap shows or hides the controls.
+                                                onTap = { chrome.onTap() },
+                                                // Double tap zooms in on the spot, and out again.
+                                                onDoubleTap = { at ->
+                                                    if (scale > 1.01f) {
+                                                        scale = 1f; offsetX = 0f; offsetY = 0f
+                                                    } else {
+                                                        val target = 2.2f
+                                                        val maxX = size.width * (target - 1f) / 2f
+                                                        val maxY = size.height * (target - 1f) / 2f
+                                                        scale = target
+                                                        offsetX = ((1f - target) * (at.x - size.width / 2f)).coerceIn(-maxX, maxX)
+                                                        offsetY = ((1f - target) * (at.y - size.height / 2f)).coerceIn(-maxY, maxY)
+                                                    }
+                                                }
+                                            )
+                                        }
                                 }
-                            }
+                            )
                             .graphicsLayer {
                                 scaleX = scale
                                 scaleY = scale
@@ -859,9 +1074,11 @@ fun PdfViewerScreen(
                         val activeRenderer = pdfRenderer
                         LazyColumn(
                             state = listState,
-                            modifier = Modifier.fillMaxSize(),
-                            // Pages sit as sheets on the tonal backdrop, with room for the page counter at the end.
-                            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = if (pageCount > 1) 150.dp else 56.dp),
+                            modifier = Modifier.fillMaxSize().nestedScroll(hideOnScroll),
+                            // In markup a finger draws: pages are moved with two fingers instead (see markupPointer).
+                            userScrollEnabled = !markup.active,
+                            // Room at the top for the bar that slides over the first page, and at the end for the strip.
+                            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = topInset + 64.dp + 8.dp, bottom = if (pageCount > 1) 190.dp else 96.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             items(count = pageCount, key = { it }, contentType = { "pdf_page" }) { index ->
@@ -873,49 +1090,172 @@ fun PdfViewerScreen(
                                     pageCache = pageCache,
                                     pageIndex = index,
                                     pageCount = pageCount,
-                                    knownAspect = pageAspects[index]
+                                    knownAspect = pageAspects[index],
+                                    overlay = Modifier.markupLayer(index, markup, liveInk) { pageWidthsPt[index] ?: 595f }
                                 )
                             }
                         }
                     }
 
-                    if (pageCount > 1) {
-                        // Page thumbnails under the counter (as iLovePDF's viewer has): see where you are, tap to jump.
-                        Column(
-                            modifier = Modifier
-                                .align(Alignment.BottomCenter)
-                                .padding(bottom = 12.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Surface(
-                                shape = CircleShape,
-                                color = MaterialTheme.colorScheme.inverseSurface.copy(alpha = 0.92f),
-                                shadowElevation = 6.dp
+                }
+            }
+
+            if (pdfReady) {
+                if (pageCount > 1) {
+                    FastScrollHandle(
+                        listState = listState,
+                        pageCount = pageCount,
+                        currentPage = currentPage,
+                        visible = handleVisible,
+                        onDragging = { dragging = it },
+                        onJump = { index -> scope.launch { listState.scrollToItem(index) } },
+                        modifier = Modifier.align(Alignment.TopEnd).fillMaxHeight().padding(top = topInset + 72.dp, bottom = 130.dp)
+                    )
+                }
+                // "Page 3 of 18" for a moment after the page changes with the controls away.
+                AnimatedVisibility(
+                    visible = pageFlash && !dragging && !controlsShown,
+                    enter = fadeIn(),
+                    exit = fadeOut(),
+                    modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 24.dp)
+                ) {
+                    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.inverseSurface.copy(alpha = 0.92f), shadowElevation = 6.dp) {
+                        Text(
+                            text = stringResource(R.string.viewer_page_counter, currentPage, pageCount),
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.inverseOnSurface
+                        )
+                    }
+                }
+                // Bottom: the strip of every page and the Mark up button, or the markup toolbar.
+                AnimatedVisibility(
+                    visible = controlsShown && !markup.active && !isSearchActive,
+                    enter = slideInVertically { it } + fadeIn(),
+                    exit = slideOutVertically { it } + fadeOut(),
+                    modifier = Modifier.align(Alignment.BottomCenter)
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Row(Modifier.fillMaxWidth().padding(end = 16.dp), horizontalArrangement = Arrangement.End) {
+                            FloatingActionButton(
+                                onClick = { markup.active = true },
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary,
+                                modifier = Modifier.testTag(MARKUP_FAB_TAG)
                             ) {
-                                Text(
-                                    text = stringResource(R.string.viewer_page_counter, currentPage, pageCount),
-                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.inverseOnSurface
-                                )
+                                Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.viewer_mk_edit))
                             }
-                            if (zoomedOut) {
-                                val renderer = pdfRenderer
-                                if (renderer != null) {
-                                    Spacer(Modifier.height(8.dp))
-                                    PageThumbStrip(
-                                        renderer = renderer,
-                                        renderLock = renderLock,
-                                        pageCount = pageCount,
-                                        currentPage = currentPage,
-                                        onJump = { index -> scope.launch { listState.animateScrollToItem(index) } }
-                                    )
-                                }
-                            }
+                        }
+                        val renderer = pdfRenderer
+                        if (pageCount > 1 && zoomedOut && renderer != null) {
+                            Spacer(Modifier.height(8.dp))
+                            PageThumbStrip(
+                                renderer = renderer,
+                                renderLock = renderLock,
+                                pageCount = pageCount,
+                                currentPage = currentPage,
+                                onJump = { index -> scope.launch { listState.animateScrollToItem(index) } }
+                            )
                         }
                     }
                 }
+                if (markup.active) {
+                    Column(
+                        modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 16.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        popoverTool?.let { tool ->
+                            MarkupPopover(
+                                markup = markup,
+                                tool = tool,
+                                onClearPage = { popoverTool = null; showClearPage = true },
+                                onDismiss = { popoverTool = null }
+                            )
+                            Spacer(Modifier.height(8.dp))
+                        }
+                        MarkupToolbar(
+                            markup = markup,
+                            onTool = { markup.tool = it; popoverTool = null },
+                            onPopover = { popoverTool = if (popoverTool == it) null else it }
+                        )
+                    }
+                }
+            }
+
+            // The bar slides over the first page and away again; in markup it holds Back (guarded) and Save.
+            AnimatedVisibility(
+                visible = controlsShown,
+                enter = slideInVertically { -it } + fadeIn(),
+                exit = slideOutVertically { -it } + fadeOut(),
+                modifier = Modifier.align(Alignment.TopCenter)
+            ) {
+                if (markup.active) {
+                    TopAppBar(
+                        colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+                        title = { Text(stringResource(R.string.viewer_mk_title), fontWeight = FontWeight.Bold) },
+                        navigationIcon = {
+                            IconButton(onClick = leaveMarkup) {
+                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
+                            }
+                        },
+                        actions = {
+                            Button(
+                                onClick = { popoverTool = null; showSaveSheet = true },
+                                enabled = markup.hasChanges,
+                                modifier = Modifier.heightIn(min = 48.dp).padding(end = 8.dp).testTag("viewer_markup_save")
+                            ) { Text(stringResource(R.string.common_save)) }
+                        }
+                    )
+                } else {
+                    normalTopBar()
+                }
+            }
+        }
+
+        if (markup.active) {
+            MarkupSaveFlow(
+                markup = markup,
+                pdfUri = pdfUri,
+                openedFile = openedFile,
+                title = title,
+                pageSizePt = pageSizePt,
+                sheetRequested = showSaveSheet,
+                onSheetDismiss = { showSaveSheet = false },
+                snackbar = snackbarHostState,
+                onFinished = { reload ->
+                    markup.reset()
+                    if (reload) reloadKey++
+                }
+            )
+            if (showDiscard) {
+                AlertDialog(
+                    onDismissRequest = { showDiscard = false },
+                    title = { Text(stringResource(R.string.viewer_mk_discard_title)) },
+                    text = { Text(stringResource(R.string.viewer_mk_discard_body)) },
+                    confirmButton = {
+                        TextButton(onClick = { showDiscard = false; markup.reset() }) {
+                            Text(stringResource(R.string.viewer_mk_discard), color = MaterialTheme.colorScheme.error)
+                        }
+                    },
+                    dismissButton = { TextButton(onClick = { showDiscard = false }) { Text(stringResource(R.string.viewer_mk_keep_editing)) } }
+                )
+            }
+            if (showClearPage) {
+                AlertDialog(
+                    onDismissRequest = { showClearPage = false },
+                    title = { Text(stringResource(R.string.viewer_mk_clear_title)) },
+                    text = { Text(stringResource(R.string.viewer_mk_clear_body, currentPage)) },
+                    confirmButton = {
+                        TextButton(onClick = { showClearPage = false; markup.clearPage(currentPage - 1) }) {
+                            Text(stringResource(R.string.viewer_mk_clear_confirm), color = MaterialTheme.colorScheme.error)
+                        }
+                    },
+                    dismissButton = { TextButton(onClick = { showClearPage = false }) { Text(stringResource(R.string.common_cancel)) } }
+                )
             }
         }
 
@@ -1054,7 +1394,8 @@ private fun PdfPageItem(
     pageCache: LruCache<Int, Bitmap>,
     pageIndex: Int,
     pageCount: Int,
-    knownAspect: Float? = null
+    knownAspect: Float? = null,
+    overlay: Modifier = Modifier
 ) {
     var bitmap by remember { mutableStateOf<Bitmap?>(null) }
     var sharp by remember { mutableStateOf<Bitmap?>(null) }
@@ -1129,7 +1470,8 @@ private fun PdfPageItem(
                 .fillMaxWidth()
                 .aspectRatio(aspectRatio)
                 .background(Color.White)
-                .onSizeChanged { widthPx = it.width },
+                .onSizeChanged { widthPx = it.width }
+                .then(overlay),
             contentAlignment = Alignment.Center
         ) {
             val shown = sharp ?: bitmap
