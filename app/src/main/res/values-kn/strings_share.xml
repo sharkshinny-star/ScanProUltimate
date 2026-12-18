@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_as">ಈ ರೂಪದಲ್ಲಿ ಹಂಚಿಕೊಳ್ಳಿ:</string>
+    <string name="share_mode_whole">ಪೂರ್ಣ PDF (%1$s)</string>
+    <string name="share_mode_pages">ಆಯ್ದ ಪುಟಗಳು</string>
+    <string name="share_mode_smaller">ಚಿಕ್ಕ ಪ್ರತಿ</string>
+    <string name="share_mode_images">ಚಿತ್ರಗಳಾಗಿ</string>
+    <string name="share_mode_images_hint">ಪ್ರತಿ ಪುಟಕ್ಕೆ ಒಂದು ಚಿತ್ರ</string>
+    <string name="share_pages_hint">ಪುಟಗಳು, ಉದಾಹರಣೆಗೆ 1-3, 5</string>
+    <string name="share_pages_invalid">ಪುಟ ಸಂಖ್ಯೆಗಳನ್ನು ಪರಿಶೀಲಿಸಿ</string>
+    <string name="share_large_notice">ಚಾಟ್ ಆ್ಯಪ್‌ಗಳಿಗೆ ದೊಡ್ಡದಾಗಿದೆ. ಚಿಕ್ಕದಾಗಿಸಬೇಕೇ (ಸುಮಾರು %1$s)?</string>
+    <string name="share_make_smaller">ಚಿಕ್ಕದಾಗಿಸಿ</string>
+    <string name="share_working">ಸಿದ್ಧಪಡಿಸಲಾಗುತ್ತಿದೆ…</string>
+    <string name="share_failed">ಹಂಚಿಕೊಳ್ಳಲು ಫೈಲ್ ಸಿದ್ಧಪಡಿಸಲು ಆಗಲಿಲ್ಲ.</string>
+    <string name="share_tip">ಸಲಹೆ: ಚಿಕ್ಕ ಪ್ರತಿ ಚಾಟ್ ಆ್ಯಪ್‌ಗಳಿಗೆ ಹೊಂದುತ್ತದೆ. ನಿಮ್ಮ ಮೂಲ ಫೈಲ್ ಬದಲಾಗುವುದಿಲ್ಲ.</string>
+</resources>

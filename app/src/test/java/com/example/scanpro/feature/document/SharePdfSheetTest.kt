@@ -15,6 +15,7 @@ import android.text.format.Formatter
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import com.example.scanpro.core.designsystem.ScanProTheme
 import com.example.scanpro.model.PdfQuality
@@ -90,5 +91,21 @@ class SharePdfSheetTest {
         pages.indices.forEach { compose.onNodeWithContentDescription("Page ${it + 1} of 3").performClick() }
         compose.onNodeWithText("0 of 3 pages").assertExists()
         shareButton().assertIsNotEnabled()
+    }
+
+    @Test
+    fun `a file over 16 MB offers a 3 MB copy and the original can still be shared`() {
+        val big = mapOf(PdfQuality.HIGH to 30_000_000L, PdfQuality.BALANCED to 22_000_000L, PdfQuality.SMALL to 9_000_000L)
+        show(sizes = big)
+        compose.onNodeWithTag("share-large-notice").assertExists()
+        compose.onNodeWithText("Make it smaller").performClick()
+        shareButton().performClick()
+        assertEquals(Triple(pages.map { it.id }.toSet(), PdfQuality.SMALL, 3_000_000L), shared)
+    }
+
+    @Test
+    fun `a small file shows no size guard`() {
+        show()
+        compose.onNodeWithTag("share-large-notice").assertDoesNotExist()
     }
 }

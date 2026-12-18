@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_as">Share as:</string>
+    <string name="share_mode_whole">Whole PDF (%1$s)</string>
+    <string name="share_mode_pages">Selected pages</string>
+    <string name="share_mode_smaller">Smaller copy</string>
+    <string name="share_mode_images">As images</string>
+    <string name="share_mode_images_hint">One picture for each page</string>
+    <string name="share_pages_hint">Pages, for example 1-3, 5</string>
+    <string name="share_pages_invalid">Check the page numbers</string>
+    <string name="share_large_notice">Large for chat apps. Make it smaller (about %1$s)?</string>
+    <string name="share_make_smaller">Make it smaller</string>
+    <string name="share_working">Preparing…</string>
+    <string name="share_failed">Could not prepare the file to share.</string>
+    <string name="share_tip">Tip: a smaller copy fits chat apps. Your original is never changed.</string>
+</resources>

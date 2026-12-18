@@ -220,6 +220,8 @@ fun PdfViewerScreen(
     var addedToLibrary by remember { mutableStateOf(false) }
     // The password that opened this PDF, kept only in memory for "Add to library".
     var acceptedPassword by remember { mutableStateOf<String?>(null) }
+    // The Share sheet (E19): whole PDF, some pages, a smaller copy or pictures.
+    var shareSheetOpen by remember { mutableStateOf(false) }
     val showAddToLibrary = onAddToLibrary != null || onAddToLibraryWithPassword != null
     val canAddToLibrary = showAddToLibrary && !isLoading && errorMessage == null && !addedToLibrary
     val addToLibrary = {
@@ -769,7 +771,7 @@ fun PdfViewerScreen(
                                     Icon(Icons.Default.Search, contentDescription = stringResource(R.string.viewer_search_pdf))
                                 }
                             }
-                            IconButton(onClick = onShare) {
+                            IconButton(onClick = { if (pdfRenderer != null && pageCount > 0 && !isImageMode) shareSheetOpen = true else onShare() }) {
                                 Icon(Icons.Default.Share, contentDescription = stringResource(R.string.common_share))
                             }
                             if (!isImageMode) {
@@ -1260,6 +1262,20 @@ fun PdfViewerScreen(
             }
         }
 
+        if (shareSheetOpen && !needsPassword) {
+            ViewerShare(
+                source = openedFile?.let { Uri.fromFile(it) } ?: pdfUri,
+                original = pdfUri,
+                title = title,
+                pageCount = pageCount,
+                thumbnail = { index ->
+                    val renderer = pdfRenderer
+                    if (renderer == null) null else withContext(Dispatchers.IO) { renderPage(renderer, renderLock, index, 120) {} }
+                },
+                onShareOriginal = onShare,
+                onDismiss = { shareSheetOpen = false }
+            )
+        }
         if (needsPassword) {
             PdfPasswordDialog(
                 error = passwordError,

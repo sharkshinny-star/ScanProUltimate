@@ -6,6 +6,19 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.border
+import androidx.compose.material.icons.filled.SaveAlt
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.testTag
+import com.example.scanpro.core.designsystem.FileNameText
+import com.example.scanpro.data.FirstRunHints
+import com.example.scanpro.imaging.ViewerShareEngine
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -79,7 +92,11 @@ fun SharePdfSheet(
     busy: Boolean,
     onEstimate: (Set<String>) -> Unit,
     onShare: (pageIds: Set<String>, quality: PdfQuality, maxBytes: Long?) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    /** The document's name, shown as "Share as: Invoice.pdf (1.2 MB)"; blank hides the name. */
+    fileName: String = "",
+    /** Saves the same choice to the phone (the system file picker); null hides "Save to device". */
+    onSave: ((pageIds: Set<String>, quality: PdfQuality, maxBytes: Long?) -> Unit)? = null
 ) {
     val context = LocalContext.current
     var selected by rememberSaveable { mutableStateOf(pages.map { it.id }.toSet()) }
@@ -94,6 +111,16 @@ fun SharePdfSheet(
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
             SheetHeader(stringResource(R.string.doc_share_pdf), onClose = onDismiss)
+            val chosenBytes = estimates?.get(quality)?.takeIf { selected.isNotEmpty() }
+            val first = pages.firstOrNull { it.id in selected } ?: pages.firstOrNull()
+            ShareAsHeader(fileName, chosenBytes, pages.size) {
+                if (first != null) PageThumbnail(first.imagePath, Modifier.fillMaxSize(), THUMBNAIL_SMALL, version = first)
+            }
+            // Delight 1: over what chat apps take, offer a copy of about 3 MB; the original can still be shared.
+            if (chosenBytes != null && maxBytes == null && ViewerShareEngine.isLarge(chosenBytes)) {
+                LargeFileNotice(onShrink = { maxBytes = ViewerShareEngine.SMALL_TARGET })
+            }
+            ShareFirstTimeTip()
 
             // Pages, all ticked to start with.
             Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -190,7 +217,7 @@ fun SharePdfSheet(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 FilterChip(selected = maxBytes == null, onClick = { maxBytes = null }, label = { Text(stringResource(R.string.doc_share_pdf_no_limit)) })
-                PdfShare.SIZE_TARGETS.forEach { target ->
+                (PdfShare.SIZE_TARGETS + ViewerShareEngine.SMALL_TARGET).distinct().sorted().forEach { target ->
                     FilterChip(selected = maxBytes == target, onClick = { maxBytes = target }, label = { Text(Formatter.formatShortFileSize(context, target)) })
                 }
             }
@@ -205,15 +232,105 @@ fun SharePdfSheet(
             }
 
             Spacer(Modifier.height(16.dp))
-            Button(
-                onClick = { onShare(selected, quality, maxBytes); onDismiss() },
-                enabled = !busy && selected.isNotEmpty(),
-                modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp)
-            ) {
-                Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.doc_share_pdf))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = { onShare(selected, quality, maxBytes); onDismiss() },
+                    enabled = !busy && selected.isNotEmpty(),
+                    modifier = Modifier.weight(1f).heightIn(min = 50.dp)
+                ) {
+                    Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.doc_share_pdf))
+                }
+                if (onSave != null) {
+                    OutlinedButton(
+                        onClick = { onSave(selected, quality, maxBytes); onDismiss() },
+                        enabled = !busy && selected.isNotEmpty(),
+                        modifier = Modifier.weight(1f).heightIn(min = 50.dp)
+                    ) {
+                        Icon(Icons.Default.SaveAlt, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.doc_save_to_device))
+                    }
+                }
             }
         }
+    }
+}
+
+/** A stack of pages for the file about to be sent: [top] is the first page, two plain sheets sit behind it. Fixed size. */
+@Composable
+internal fun PageStack(pages: Int, modifier: Modifier = Modifier, top: @Composable BoxScope.() -> Unit) {
+    Box(modifier.requiredSize(width = 64.dp, height = 84.dp)) {
+        val behind = (pages - 1).coerceIn(0, 2)
+        for (layer in behind downTo 1) {
+            Box(
+                Modifier.align(Alignment.TopStart).offset(x = (layer * 4).dp, y = (layer * 4).dp)
+                    .requiredSize(width = 56.dp, height = 76.dp)
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(6.dp))
+            )
+        }
+        Box(
+            Modifier.align(Alignment.TopStart).requiredSize(width = 56.dp, height = 76.dp)
+                .clip(RoundedCornerShape(6.dp))
+                .background(Color.White)
+                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(6.dp)),
+            content = top
+        )
+    }
+}
+
+/** "Share as: Invoice.pdf (1.2 MB)" beside the page stack; the name keeps its extension when long (FileNameText). */
+@Composable
+internal fun ShareAsHeader(fileName: String, bytes: Long?, pages: Int, top: @Composable BoxScope.() -> Unit) {
+    val context = LocalContext.current
+    Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        PageStack(pages, top = top)
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.share_as), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (fileName.isNotBlank()) FileNameText(fileName, maxLines = 2)
+            Text(
+                if (bytes == null) stringResource(R.string.doc_share_pdf_estimating) else "(${Formatter.formatShortFileSize(context, bytes)})",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+/** Delight 1: "Large for chat apps. Make it smaller (about 3 MB)?" with the choice to carry on with the original. */
+@Composable
+internal fun LargeFileNotice(onShrink: () -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.tertiaryContainer,
+        modifier = Modifier.fillMaxWidth().padding(top = 12.dp).testTag("share-large-notice")
+    ) {
+        Column(Modifier.padding(12.dp)) {
+            Text(
+                stringResource(R.string.share_large_notice, Formatter.formatShortFileSize(LocalContext.current, ViewerShareEngine.SMALL_TARGET)),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onTertiaryContainer
+            )
+            TextButton(onClick = onShrink, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.share_make_smaller)) }
+        }
+    }
+}
+
+/** The one-time tip (H18): shown the first time the sheet opens after the welcome, then never again. */
+@Composable
+internal fun ShareFirstTimeTip() {
+    val context = LocalContext.current
+    val due = remember { FirstRunHints.isDue(context, FirstRunHints.SHARE_SHEET) }
+    LaunchedEffect(due) { if (due) FirstRunHints.markSeen(context, FirstRunHints.SHARE_SHEET) }
+    if (due) {
+        Text(
+            stringResource(R.string.share_tip),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 10.dp)
+        )
     }
 }

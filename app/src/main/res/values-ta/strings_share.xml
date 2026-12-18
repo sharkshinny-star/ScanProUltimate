@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_as">இப்படிப் பகிரவும்:</string>
+    <string name="share_mode_whole">முழு PDF (%1$s)</string>
+    <string name="share_mode_pages">தேர்ந்தெடுத்த பக்கங்கள்</string>
+    <string name="share_mode_smaller">சிறிய நகல்</string>
+    <string name="share_mode_images">படங்களாக</string>
+    <string name="share_mode_images_hint">ஒவ்வொரு பக்கத்திற்கும் ஒரு படம்</string>
+    <string name="share_pages_hint">பக்கங்கள், எ.கா. 1-3, 5</string>
+    <string name="share_pages_invalid">பக்க எண்களைச் சரிபார்க்கவும்</string>
+    <string name="share_large_notice">அரட்டை செயலிகளுக்குப் பெரியது. சிறிதாக்கலாமா (சுமார் %1$s)?</string>
+    <string name="share_make_smaller">சிறிதாக்கு</string>
+    <string name="share_working">தயாராகிறது…</string>
+    <string name="share_failed">பகிர்வதற்கான கோப்பைத் தயாரிக்க முடியவில்லை.</string>
+    <string name="share_tip">குறிப்பு: சிறிய நகல் அரட்டை செயலிகளுக்குப் பொருந்தும். உங்கள் அசல் கோப்பு மாறாது.</string>
+</resources>

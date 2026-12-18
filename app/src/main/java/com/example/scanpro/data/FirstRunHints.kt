@@ -34,6 +34,9 @@ object FirstRunHints {
         return true
     }
 
+    /** The one-line tip the Share sheet shows the first time it opens (H18). */
+    const val SHARE_SHEET = "share_sheet"
+
     /** The introduction a tool shows the first time it is opened. */
     fun toolKey(toolId: String) = "tool_$toolId"
 

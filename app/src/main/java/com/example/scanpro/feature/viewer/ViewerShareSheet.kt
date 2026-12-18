@@ -1,0 +1,320 @@
+package com.example.scanpro.feature.viewer
+
+import android.graphics.Bitmap
+import android.text.format.Formatter
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
+import com.example.scanpro.R
+import com.example.scanpro.core.designsystem.SheetHeader
+import com.example.scanpro.feature.document.LargeFileNotice
+import com.example.scanpro.feature.document.ShareAsHeader
+import com.example.scanpro.feature.document.ShareFirstTimeTip
+import com.example.scanpro.imaging.ViewerShareEngine
+
+/** How the viewer's Share sheet sends the PDF (E19). [WHOLE] is preselected so one tap still shares. */
+enum class ViewerShareMode { WHOLE, PAGES, SMALLER, IMAGES }
+
+/** The sheet's answer: the [mode] and, for [ViewerShareMode.PAGES] and [ViewerShareMode.IMAGES], the 1-based [pages] (null: all). */
+data class ViewerShareChoice(val mode: ViewerShareMode, val pages: List<Int>? = null)
+
+/**
+ * The Share sheet of the PDF viewer: the same header as the document's Share sheet (page stack, "Share as: name (size)")
+ * and four ways to send the file. [smallerBytes] is the Compress engine's estimate for a smaller copy (null while it is
+ * worked out); [thumbnail] draws a page small, 0-based, or null when it cannot.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ViewerShareSheet(
+    fileName: String,
+    sizeBytes: Long,
+    pageCount: Int,
+    smallerBytes: Long?,
+    busy: Boolean,
+    thumbnail: suspend (pageIndex: Int) -> Bitmap?,
+    onShare: (ViewerShareChoice) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val context = LocalContext.current
+    fun size(bytes: Long) = Formatter.formatShortFileSize(context, bytes)
+    var mode by rememberSaveable { mutableStateOf(ViewerShareMode.WHOLE) }
+    var selected by rememberSaveable { mutableStateOf(setOf(1)) }
+    var rangeText by rememberSaveable { mutableStateOf("") }
+    val rangeResult = remember(rangeText, pageCount) {
+        if (rangeText.isBlank()) null else ViewerShareEngine.pagesFromRanges(rangeText, pageCount)
+    }
+    val rangeInvalid = rangeResult?.isFailure == true
+    // A one-page PDF cannot be cut into pages, and smaller copies only make sense when there is something to save.
+    val canPickPages = pageCount > 1
+    val chosenPages = selected.sorted()
+    val canShare = !busy && when (mode) {
+        ViewerShareMode.PAGES -> canPickPages && chosenPages.isNotEmpty() && !rangeInvalid
+        else -> true
+    }
+
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
+            SheetHeader(stringResource(R.string.common_share), onClose = onDismiss)
+            val first by produceState<Bitmap?>(null, pageCount) { value = runCatching { thumbnail(0) }.getOrNull() }
+            ShareAsHeader(fileName, sizeBytes, pageCount) {
+                first?.let { Image(it.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
+            }
+            if (ViewerShareEngine.isLarge(sizeBytes) && mode == ViewerShareMode.WHOLE) {
+                LargeFileNotice(onShrink = { mode = ViewerShareMode.SMALLER })
+            }
+            ShareFirstTimeTip()
+
+            Column(Modifier.fillMaxWidth().padding(top = 12.dp).selectableGroup()) {
+                ModeRow(ViewerShareMode.WHOLE, mode, stringResource(R.string.share_mode_whole, size(sizeBytes)), null) { mode = it }
+                if (canPickPages) {
+                    ModeRow(ViewerShareMode.PAGES, mode, stringResource(R.string.share_mode_pages), null) { mode = it }
+                }
+                ModeRow(
+                    ViewerShareMode.SMALLER, mode, stringResource(R.string.share_mode_smaller),
+                    smallerBytes?.let { stringResource(R.string.doc_share_pdf_about, size(minOf(it, sizeBytes))) }
+                        ?: stringResource(R.string.doc_share_pdf_estimating)
+                ) { mode = it }
+                ModeRow(ViewerShareMode.IMAGES, mode, stringResource(R.string.share_mode_images), stringResource(R.string.share_mode_images_hint)) { mode = it }
+            }
+
+            if (mode == ViewerShareMode.PAGES) {
+                PagePicker(
+                    pageCount = pageCount,
+                    selected = selected,
+                    rangeText = rangeText,
+                    rangeInvalid = rangeInvalid,
+                    thumbnail = thumbnail,
+                    onToggle = { page, on -> selected = if (on) selected + page else selected - page; rangeText = "" },
+                    onRange = { text ->
+                        rangeText = text
+                        ViewerShareEngine.pagesFromRanges(text, pageCount).getOrNull()?.let { selected = it.toSet() }
+                    }
+                )
+            }
+
+            Spacer(Modifier.height(16.dp))
+            Button(
+                onClick = {
+                    onShare(
+                        when (mode) {
+                            ViewerShareMode.PAGES -> ViewerShareChoice(mode, chosenPages)
+                            else -> ViewerShareChoice(mode)
+                        }
+                    )
+                },
+                enabled = canShare,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp).testTag("viewer-share-go")
+            ) {
+                if (busy) CircularProgressIndicator(Modifier.requiredSize(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
+                else Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(if (busy) stringResource(R.string.share_working) else stringResource(R.string.common_share))
+            }
+        }
+    }
+}
+
+@Composable
+private fun ModeRow(mode: ViewerShareMode, current: ViewerShareMode, label: String, detail: String?, onPick: (ViewerShareMode) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp)
+            .selectable(selected = mode == current, role = Role.RadioButton, onClick = { onPick(mode) })
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        RadioButton(selected = mode == current, onClick = null)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(label, style = MaterialTheme.typography.bodyLarge)
+            if (detail != null) Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun PagePicker(
+    pageCount: Int,
+    selected: Set<Int>,
+    rangeText: String,
+    rangeInvalid: Boolean,
+    thumbnail: suspend (Int) -> Bitmap?,
+    onToggle: (page: Int, on: Boolean) -> Unit,
+    onRange: (String) -> Unit
+) {
+    Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        Text(
+            stringResource(R.string.doc_share_pdf_pages_some, selected.size, pageCount),
+            style = MaterialTheme.typography.titleSmall
+        )
+        OutlinedTextField(
+            value = rangeText,
+            onValueChange = onRange,
+            isError = rangeInvalid,
+            singleLine = true,
+            label = { Text(stringResource(R.string.share_pages_hint)) },
+            supportingText = if (rangeInvalid) { { Text(stringResource(R.string.share_pages_invalid)) } } else null,
+            modifier = Modifier.fillMaxWidth().padding(top = 6.dp).testTag("viewer-share-range")
+        )
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
+            items((1..pageCount).toList(), key = { it }, contentType = { "share_page" }) { page ->
+                val on = page in selected
+                val bitmap by produceState<Bitmap?>(null, page) { value = runCatching { thumbnail(page - 1) }.getOrNull() }
+                val label = stringResource(R.string.viewer_page_of, page, pageCount)
+                Box(
+                    Modifier.requiredSize(width = 60.dp, height = 80.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                        .toggleable(value = on, role = Role.Checkbox, onValueChange = { onToggle(page, it) })
+                        .semantics { contentDescription = label }
+                ) {
+                    bitmap?.let { Image(it.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
+                    if (!on) Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.45f)))
+                    Box(
+                        Modifier.align(Alignment.TopEnd).padding(4.dp).size(22.dp).clip(CircleShape)
+                            .background(if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (on) Icon(Icons.Default.Check, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(16.dp))
+                        else Text(page.toString(), style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** A PDF's size: a file's length, or the size a content provider reports. 0 when unknown. */
+internal fun pdfSizeBytes(context: android.content.Context, uri: android.net.Uri): Long {
+    if (uri.scheme == "file") return uri.path?.let { java.io.File(it).length() } ?: 0L
+    return runCatching {
+        context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.SIZE), null, null, null)?.use { c ->
+            if (c.moveToFirst() && !c.isNull(0)) c.getLong(0) else 0L
+        }
+    }.getOrNull() ?: 0L
+}
+
+/**
+ * Opens the Share sheet for the PDF on screen and does what was chosen. [original] is the file as it came (shared
+ * as it is for "Whole PDF", so a protected PDF stays protected); [source] is the copy the viewer can read, which is
+ * the unlocked one for a protected PDF, so pages, smaller copies and pictures work after the password was given.
+ */
+@Composable
+internal fun ViewerShare(
+    source: android.net.Uri,
+    title: String,
+    pageCount: Int,
+    thumbnail: suspend (pageIndex: Int) -> Bitmap?,
+    onShareOriginal: () -> Unit,
+    onDismiss: () -> Unit,
+    original: android.net.Uri = source
+) {
+    val context = LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+    val sizeBytes by produceState(0L, original) { value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { pdfSizeBytes(context, original) } }
+    val smaller by produceState<Long?>(null, source) {
+        value = runCatching { com.example.scanpro.imaging.CompressPdfEngine.estimate(context, source).bytes[com.example.scanpro.imaging.CompressionPreset.BALANCED] }
+            .getOrNull() ?: ViewerShareEngine.SMALL_TARGET
+    }
+    val baseName = title.substringBeforeLast('.', title).ifBlank { "document" }
+    val failed = stringResource(R.string.share_failed)
+    ViewerShareSheet(
+        fileName = if (title.endsWith(".pdf", ignoreCase = true)) title else "$title.pdf",
+        sizeBytes = sizeBytes,
+        pageCount = pageCount,
+        smallerBytes = smaller,
+        busy = busy,
+        thumbnail = thumbnail,
+        onShare = { choice ->
+            if (choice.mode == ViewerShareMode.WHOLE) {
+                onShareOriginal(); onDismiss()
+            } else {
+                busy = true
+                scope.launch {
+                    try {
+                        when (choice.mode) {
+                            ViewerShareMode.PAGES -> {
+                                val file = ViewerShareEngine.selectedPages(context, source, choice.pages.orEmpty(), "$baseName (pages).pdf")
+                                com.example.scanpro.core.ui.shareFile(context, file.path, "application/pdf", title)
+                            }
+                            ViewerShareMode.SMALLER ->
+                                if (sizeBytes in 1..ViewerShareEngine.SMALL_TARGET) onShareOriginal()
+                                else {
+                                    val result = ViewerShareEngine.smallerCopy(context, source, "$baseName (smaller).pdf")
+                                    com.example.scanpro.core.ui.shareFile(context, result.outputFile.path, "application/pdf", title)
+                                }
+                            else -> {
+                                val images = ViewerShareEngine.asImages(context, source, choice.pages)
+                                if (images.isNotEmpty()) com.example.scanpro.core.ui.shareFile(
+                                    context, images.first().path, "image/jpeg", title, images.drop(1).map { it.path }
+                                )
+                            }
+                        }
+                        onDismiss()
+                    } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                        throw cancelled
+                    } catch (error: Exception) {
+                        android.widget.Toast.makeText(context, com.example.scanpro.core.text.failureText(error, failed), android.widget.Toast.LENGTH_LONG).show()
+                    } finally {
+                        busy = false
+                    }
+                }
+            }
+        },
+        onDismiss = { if (!busy) onDismiss() }
+    )
+}

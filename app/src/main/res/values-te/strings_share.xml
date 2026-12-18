@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_as">ఈ రూపంలో షేర్ చేయండి:</string>
+    <string name="share_mode_whole">మొత్తం PDF (%1$s)</string>
+    <string name="share_mode_pages">ఎంచుకున్న పేజీలు</string>
+    <string name="share_mode_smaller">చిన్న కాపీ</string>
+    <string name="share_mode_images">చిత్రాలుగా</string>
+    <string name="share_mode_images_hint">ప్రతి పేజీకి ఒక చిత్రం</string>
+    <string name="share_pages_hint">పేజీలు, ఉదాహరణకు 1-3, 5</string>
+    <string name="share_pages_invalid">పేజీ నంబర్లను తనిఖీ చేయండి</string>
+    <string name="share_large_notice">చాట్ యాప్‌లకు పెద్దది. చిన్నదిగా చేయాలా (సుమారు %1$s)?</string>
+    <string name="share_make_smaller">చిన్నదిగా చేయండి</string>
+    <string name="share_working">సిద్ధం చేస్తోంది…</string>
+    <string name="share_failed">షేర్ చేయడానికి ఫైల్‌ను సిద్ధం చేయలేకపోయాం.</string>
+    <string name="share_tip">చిట్కా: చిన్న కాపీ చాట్ యాప్‌లకు సరిపోతుంది. మీ అసలు ఫైల్ మారదు.</string>
+</resources>

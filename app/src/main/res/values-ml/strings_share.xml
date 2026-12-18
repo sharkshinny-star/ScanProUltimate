@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_as">ഈ രൂപത്തിൽ പങ്കിടുക:</string>
+    <string name="share_mode_whole">മുഴുവൻ PDF (%1$s)</string>
+    <string name="share_mode_pages">തിരഞ്ഞെടുത്ത പേജുകൾ</string>
+    <string name="share_mode_smaller">ചെറിയ പകർപ്പ്</string>
+    <string name="share_mode_images">ചിത്രങ്ങളായി</string>
+    <string name="share_mode_images_hint">ഓരോ പേജിനും ഒരു ചിത്രം</string>
+    <string name="share_pages_hint">പേജുകൾ, ഉദാഹരണം 1-3, 5</string>
+    <string name="share_pages_invalid">പേജ് നമ്പറുകൾ പരിശോധിക്കുക</string>
+    <string name="share_large_notice">ചാറ്റ് ആപ്പുകൾക്ക് വലുതാണ്. ചെറുതാക്കട്ടെ (ഏകദേശം %1$s)?</string>
+    <string name="share_make_smaller">ചെറുതാക്കുക</string>
+    <string name="share_working">തയ്യാറാക്കുന്നു…</string>
+    <string name="share_failed">പങ്കിടാനുള്ള ഫയൽ തയ്യാറാക്കാൻ കഴിഞ്ഞില്ല.</string>
+    <string name="share_tip">നുറുങ്ങ്: ചെറിയ പകർപ്പ് ചാറ്റ് ആപ്പുകൾക്ക് യോജിക്കും. നിങ്ങളുടെ യഥാർത്ഥ ഫയൽ മാറില്ല.</string>
+</resources>
