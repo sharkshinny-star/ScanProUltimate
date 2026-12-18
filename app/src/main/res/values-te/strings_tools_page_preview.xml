@@ -34,4 +34,6 @@
     <string name="orgp_save_with_new">PDF సేవ్ చేయండి (%1$d పేజీలు, %2$d కొత్తవి)</string>
     <string name="orgp_crop_kept_whole">పూర్తిగా ఉంచబడింది</string>
     <string name="orgp_crop_hint">ప్రతి పేజీ క్రాప్ అయ్యాక ఎలా ఉంటుందో. ఒక పేజీని తాకి వెనక్కి వెళ్లి సరిచేయండి, తర్వాత క్రాప్ చేయండి.</string>
+    <string name="orgp_result_hint">ప్రతి పేజీ సేవ్ అయ్యే విధంగా చూడండి. పూర్తి స్క్రీన్‌లో చూడడానికి పేజీని తాకండి.</string>
+    <string name="orgp_back_to_edit">సవరణకు వెనక్కి</string>
 </resources>

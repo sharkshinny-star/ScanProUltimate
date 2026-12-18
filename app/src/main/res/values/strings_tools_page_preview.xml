@@ -34,4 +34,6 @@
     <string name="orgp_save_with_new">Save PDF (%1$d pages, %2$d new)</string>
     <string name="orgp_crop_kept_whole">Kept whole</string>
     <string name="orgp_crop_hint">Every page as it will be cropped. Tap a page to go back and adjust it, then crop.</string>
+    <string name="orgp_result_hint">Check each page as it will be saved. Tap a page to see it full screen.</string>
+    <string name="orgp_back_to_edit">Back to edit</string>
 </resources>

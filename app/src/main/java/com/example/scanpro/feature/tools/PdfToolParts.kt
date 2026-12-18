@@ -207,6 +207,8 @@ internal fun PdfResultPreview(
     height: Dp = 300.dp,
     uri: Uri? = null,
     resultOnEveryPage: Boolean = false,
+    /** A tap on the card opens the large preview of the result (Page numbers). */
+    onOpen: (() -> Unit)? = null,
 ) {
     var showOriginal by rememberSaveable { mutableStateOf(false) }
     val hasResult = result != null || resultFilter != null
@@ -220,6 +222,7 @@ internal fun PdfResultPreview(
             .fillMaxWidth()
             .height(height)
             .clip(RoundedCornerShape(20.dp))
+            .then(if (onOpen != null) Modifier.clickable(onClickLabel = stringResource(R.string.orgp_view_preview), onClick = onOpen) else Modifier)
             .padding(4.dp)
         if (swipeable) {
             val pager = rememberPagerState { pageCount }

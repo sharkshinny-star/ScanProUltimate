@@ -34,4 +34,6 @@
     <string name="orgp_save_with_new">PDF सहेजें (%1$d पेज, %2$d नए)</string>
     <string name="orgp_crop_kept_whole">पूरा रखा गया</string>
     <string name="orgp_crop_hint">हर पेज वैसा ही जैसा क्रॉप होगा। किसी पेज को छूकर वापस जाएँ और ठीक करें, फिर क्रॉप करें।</string>
+    <string name="orgp_result_hint">हर पेज वैसा ही देखें जैसा सहेजा जाएगा। पूरी स्क्रीन पर देखने के लिए पेज को छुएँ।</string>
+    <string name="orgp_back_to_edit">संपादन पर वापस</string>
 </resources>

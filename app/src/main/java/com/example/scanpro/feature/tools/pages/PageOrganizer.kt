@@ -97,6 +97,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -186,6 +187,7 @@ internal fun PdfPageOrganizerSheet(
     val protectedError = stringResource(R.string.tools_organizer_protected)
     val openFailedError = stringResource(R.string.tools_organizer_open_failed)
     val unchangedSnackbar = stringResource(R.string.orgp_unchanged_snackbar)
+    val resources = LocalResources.current
     val removeUndoLabel = stringResource(R.string.common_undo)
     // Every change is recorded first, so Undo steps back through deletes, moves and rotations.
     val undoStack = remember { mutableStateListOf<List<ThumbnailPageModel>>() }
@@ -290,7 +292,7 @@ internal fun PdfPageOrganizerSheet(
             change { replacePages(keepPage(pages.toList(), index, false)) }
             val steps = undoStack.size
             // Undo only while nothing else was done since, so it never takes back a later edit.
-            say(context.getString(R.string.orgp_removed_snackbar, number), removeUndoLabel) { if (undoStack.size == steps) undo() }
+            say(resources.getString(R.string.orgp_removed_snackbar, number), removeUndoLabel) { if (undoStack.size == steps) undo() }
         }
     )
 

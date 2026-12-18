@@ -173,7 +173,7 @@ class AdvancedToolPagesLayoutTest {
     @Test @Config(shadows = [ThreePagePdfRenderer::class]) fun batesFieldsStayOneLineAndReachTheConfig() {
         val uri = pdf(listOf("Body text"))
         var asked: PageNumbersConfig? = null
-        rule.setContent { MaterialTheme { PageNumbersPdfDialog(uri, onDismiss = {}, onConfirm = { asked = it }) } }
+        rule.setContent { MaterialTheme { PageNumbersPdfDialog(uri, onDismiss = {}, onConfirm = { asked = it }, reviewFirst = false) } }
         waitForText("Bates number")
         rule.onNodeWithText("Bates number").performScrollTo().performClick()
         rule.waitForIdle()
@@ -195,7 +195,7 @@ class AdvancedToolPagesLayoutTest {
     @Test @Config(shadows = [ThreePagePdfRenderer::class]) fun coverCanBeLeftOutOfTheCount() {
         val uri = pdf(listOf("Body text"))
         var asked: PageNumbersConfig? = null
-        rule.setContent { MaterialTheme { PageNumbersPdfDialog(uri, onDismiss = {}, onConfirm = { asked = it }) } }
+        rule.setContent { MaterialTheme { PageNumbersPdfDialog(uri, onDismiss = {}, onConfirm = { asked = it }, reviewFirst = false) } }
         waitForText("More options")
         rule.onNodeWithText("More options").performScrollTo().performClick()
         waitForText("Skip first page (cover)")

@@ -34,6 +34,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.RotateLeft
 import androidx.compose.material.icons.automirrored.filled.RotateRight
 import androidx.compose.material.icons.automirrored.filled.Undo
@@ -581,4 +582,45 @@ internal fun OrganizerViewSwitch(view: String, onChange: (String) -> Unit, modif
             )
         }
     }
+}
+
+/**
+ * The shared "check before you save" screen for tools that change how pages look: every page of the result large, one per
+ * row, "Page n of N" (an optional [noteFor] line under it), a tap opening the page full screen with zoom, Back to edit,
+ * and a confirm button the caller words ("Add page numbers", "Save PDF (N pages)"). [render] gives page n of the result,
+ * drawn on the fly or read from a temporary PDF; it is called off the main thread.
+ */
+@Composable
+internal fun ResultPreviewScreen(
+    title: String,
+    pageCount: Int,
+    render: suspend (index: Int, width: Int) -> Bitmap?,
+    confirmLabel: String,
+    onConfirm: () -> Unit,
+    onBack: () -> Unit,
+    hint: String = stringResource(R.string.orgp_result_hint),
+    noteFor: (index: Int) -> String? = { null }
+) {
+    val pages = remember(pageCount) { (0 until pageCount).map { ThumbnailPageModel(it) } }
+    val none = remember { PageEdits(PreviewCapabilities(canMove = false, canRotate = false, canRemove = false), { _, _ -> }, { _, _ -> }, {}) }
+    var viewerId by remember { mutableStateOf<Int?>(null) }
+    Dialog(onDismissRequest = onBack, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(Modifier.fillMaxSize()) {
+            Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+                Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = onBack, modifier = Modifier.requiredSize(48.dp)) {
+                        Icon(androidx.compose.material.icons.Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.orgp_back_to_edit))
+                    }
+                    Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, modifier = Modifier.weight(1f))
+                    TextButton(onClick = onBack, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.orgp_back_to_edit), maxLines = 1) }
+                }
+                OrganizerPreviewPane(
+                    mode = "result", pages = pages, render = render, edits = none, onRestore = {}, onOpen = { viewerId = it },
+                    saveLabel = confirmLabel, saveEnabled = pageCount > 0, saveReason = null, reasonIsError = false, onSave = onConfirm,
+                    modifier = Modifier.weight(1f), hint = hint, noteFor = noteFor
+                )
+            }
+        }
+    }
+    viewerId?.let { id -> OrganizerPageViewer(pages, id, render, none) { viewerId = null } }
 }

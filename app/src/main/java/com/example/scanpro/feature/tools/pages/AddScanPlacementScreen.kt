@@ -51,6 +51,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -100,6 +101,7 @@ internal fun AddScanPlacementScreen(
     onCancel: () -> Unit
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     var session by remember { mutableStateOf<PdfPreviewSession?>(null) }
     var drawn by remember { mutableStateOf<List<Uri>?>(null) }
@@ -171,7 +173,7 @@ internal fun AddScanPlacementScreen(
             val number = resultOf("organize", pages).indexOfFirst { it.index == index } + 1
             change(keepPage(pages.toList(), index, false))
             val steps = undoStack.size
-            say(context.getString(R.string.orgp_removed_snackbar, number), undoLabel) { if (undoStack.size == steps) undo() }
+            say(resources.getString(R.string.orgp_removed_snackbar, number), undoLabel) { if (undoStack.size == steps) undo() }
         }
     )
     val total = resultOf("organize", pages).size

@@ -139,7 +139,9 @@ internal fun PageNumbersPdfDialog(
     onDismiss: () -> Unit,
     onConfirm: (PageNumbersConfig) -> Unit,
     /** Only take the PDF's own page numbers out (F295). */
-    onRemove: () -> Unit = {}
+    onRemove: () -> Unit = {},
+    /** Show the numbered result for a last check before confirming (tests that only read the settings turn it off). */
+    reviewFirst: Boolean = true
 ) {
     val context = LocalContext.current
     val facts by rememberPdfFacts(uri)
@@ -239,6 +241,16 @@ internal fun PageNumbersPdfDialog(
         else -> null
     }
 
+    var reviewing by rememberSaveable { mutableStateOf(false) }
+    if (reviewing && !removeOnly) {
+        PageNumbersResultPreview(
+            uri = uri,
+            config = config,
+            confirmLabel = stringResource(R.string.tools_page_numbers_action),
+            onConfirm = { reviewing = false; rememberPageNumberStyle(context, config); onConfirm(config) },
+            onBack = { reviewing = false }
+        )
+    }
     ToolPage(
         title = stringResource(R.string.tools_card_page_numbers),
         onClose = onDismiss,
@@ -252,10 +264,8 @@ internal fun PageNumbersPdfDialog(
         ),
         actionIcon = Icons.Default.FormatListNumbered,
         onAction = {
-            if (removeOnly) onRemove() else {
-                rememberPageNumberStyle(context, config)
-                onConfirm(config)
-            }
+            // Adding numbers first shows the numbered result; Confirm then saves it.
+            if (removeOnly) onRemove() else if (reviewFirst) reviewing = true else { rememberPageNumberStyle(context, config); onConfirm(config) }
         },
         actionEnabled = removeOnly || problem == null,
         actionSupport = if (removeOnly) null else problem ?: if (pages != null) pluralStringResource(R.plurals.pages_numbers_numbered, numbered, numbered) else null,
@@ -290,6 +300,7 @@ internal fun PageNumbersPdfDialog(
             if (removeOnly) return@ToolPage
         }
         PdfResultPreview(
+            onOpen = if (problem == null) ({ reviewing = true }) else null,
             facts = shownFacts,
             result = { page ->
                 // The same text, size and place as the engine: points scaled to the page as drawn.

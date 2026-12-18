@@ -34,4 +34,6 @@
     <string name="orgp_save_with_new">PDF ಉಳಿಸಿ (%1$d ಪುಟಗಳು, %2$d ಹೊಸವು)</string>
     <string name="orgp_crop_kept_whole">ಪೂರ್ತಿ ಉಳಿಸಲಾಗಿದೆ</string>
     <string name="orgp_crop_hint">ಕ್ರಾಪ್ ಆದ ನಂತರ ಪ್ರತಿ ಪುಟ ಹೇಗಿರುತ್ತದೆ. ಒಂದು ಪುಟವನ್ನು ಮುಟ್ಟಿ ಹಿಂದೆ ಹೋಗಿ ಸರಿಪಡಿಸಿ, ನಂತರ ಕ್ರಾಪ್ ಮಾಡಿ.</string>
+    <string name="orgp_result_hint">ಪ್ರತಿ ಪುಟ ಉಳಿಸುವ ರೂಪದಲ್ಲಿ ನೋಡಿ. ಪೂರ್ಣ ಪರದೆಯಲ್ಲಿ ನೋಡಲು ಪುಟವನ್ನು ಮುಟ್ಟಿ.</string>
+    <string name="orgp_back_to_edit">ಸಂಪಾದನೆಗೆ ಹಿಂತಿರುಗಿ</string>
 </resources>
