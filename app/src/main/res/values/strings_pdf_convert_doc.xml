@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PDF to Word, Excel or text on the document model: Excel choices, sheet names and the summary after converting. -->
+<resources>
+    <string name="tools_pdf2excel_tables_only">Tables only (leave out other text)</string>
+    <string name="cvt_text_after_excel">Excel workbook, a sheet per table</string>
+    <string name="cvt_xlsx_sheet_table">Table %1$d</string>
+    <string name="cvt_xlsx_sheet_other">Other text</string>
+    <string name="cvt_xlsx_sheet_tables">Tables</string>
+    <plurals name="cvt_sum_pages">
+        <item quantity="one">%d page</item>
+        <item quantity="other">%d pages</item>
+    </plurals>
+    <plurals name="cvt_sum_tables">
+        <item quantity="one">%d table</item>
+        <item quantity="other">%d tables</item>
+    </plurals>
+    <plurals name="cvt_sum_paragraphs">
+        <item quantity="one">%d paragraph</item>
+        <item quantity="other">%d paragraphs</item>
+    </plurals>
+    <plurals name="cvt_sum_images">
+        <item quantity="one">%d image</item>
+        <item quantity="other">%d images</item>
+    </plurals>
+</resources>

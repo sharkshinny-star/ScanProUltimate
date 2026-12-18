@@ -1048,15 +1048,25 @@ class PdfToolsViewModel @Inject constructor(
         }
     }
 
-    fun pdfToText(uri: Uri, format: TextExportFormat, script: OcrScript, password: String? = null, oneSheet: Boolean = false) {
-        launchTool(R.string.msg_pdf_text_reading, R.string.msg_pdf_text_failed, Repeat("pdf2text") { pdfToText(it, format, script, oneSheet = oneSheet) }) {
+    fun pdfToText(uri: Uri, format: TextExportFormat, script: OcrScript, password: String? = null, oneSheet: Boolean = false, tablesOnly: Boolean = false) {
+        launchTool(R.string.msg_pdf_text_reading, R.string.msg_pdf_text_failed, Repeat("pdf2text") { pdfToText(it, format, script, oneSheet = oneSheet, tablesOnly = tablesOnly) }) {
             try {
                 val base = PdfToolsEngine.sourceBaseName(context, uri)
                 val outcome = PdfToTextEngine.convert(
                     context, uri, format, script, ocr, base,
-                    PdfToolsEngine.outputLocation(context, "$base.${format.extension}"), password, ::report, oneSheet
+                    PdfToolsEngine.outputLocation(context, "$base.${format.extension}"), password, ::report, oneSheet, tablesOnly
                 )
+                val res = context.resources
                 val parts = listOfNotNull(
+                    // "3 pages · 2 tables · 14 paragraphs · 1 image": what the file holds.
+                    outcome.summary?.let { sum ->
+                        listOf(
+                            res.getQuantityString(R.plurals.cvt_sum_pages, sum.pages, sum.pages),
+                            res.getQuantityString(R.plurals.cvt_sum_tables, sum.tables, sum.tables),
+                            res.getQuantityString(R.plurals.cvt_sum_paragraphs, sum.paragraphs, sum.paragraphs),
+                            res.getQuantityString(R.plurals.cvt_sum_images, sum.images, sum.images)
+                        ).joinToString(" · ") + "."
+                    },
                     context.getString(R.string.msg_pdf_text_done, outcome.pageCount - outcome.emptyPages.size, outcome.pageCount),
                     outcome.ocrPages.takeIf { it.isNotEmpty() }
                         ?.let { context.getString(R.string.msg_pdf_text_ocr_pages, PdfToTextEngine.pageList(it)) },
@@ -1074,7 +1084,7 @@ class PdfToolsViewModel @Inject constructor(
                     message = parts.joinToString(" ")
                 )
             } catch (locked: PdfPasswordNeededException) {
-                askSourcePassword(locked, PasswordPurpose.TEXT) { typed -> pdfToText(uri, format, script, typed, oneSheet) }
+                askSourcePassword(locked, PasswordPurpose.TEXT) { typed -> pdfToText(uri, format, script, typed, oneSheet, tablesOnly) }
                 null
             }
         }

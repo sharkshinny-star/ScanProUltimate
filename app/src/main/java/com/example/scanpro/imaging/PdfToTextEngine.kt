@@ -9,6 +9,13 @@ import com.example.scanpro.R
 import com.example.scanpro.core.text.AppStrings
 import com.example.scanpro.core.text.userRequire
 import com.example.scanpro.model.OcrScript
+import com.example.scanpro.imaging.doc.DocExtractor
+import com.example.scanpro.imaging.doc.DocModel
+import com.example.scanpro.imaging.doc.DocTextWriter
+import com.example.scanpro.imaging.doc.DocXlsxWriter
+import com.example.scanpro.imaging.doc.DocxWriter
+import com.example.scanpro.imaging.doc.FixedItem
+import com.example.scanpro.imaging.doc.BlockKind
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.encryption.InvalidPasswordException
 import com.tom_roush.pdfbox.text.PDFTextStripper
@@ -46,8 +53,22 @@ data class PdfTextOutcome(
     val textLayerPages: Int,
     val ocrPages: List<Int>,
     val emptyPages: List<Int>,
-    val originalSizeBytes: Long
+    val originalSizeBytes: Long,
+    /** What the converted file holds (Word, Excel and text; null for PowerPoint). */
+    val summary: ConvertSummary? = null
 )
+
+/** "3 pages · 2 tables · 14 paragraphs · 1 image", shown after converting. */
+data class ConvertSummary(val pages: Int, val tables: Int, val paragraphs: Int, val images: Int) {
+    companion object {
+        internal fun of(model: DocModel) = ConvertSummary(
+            pages = model.pages.size,
+            tables = model.tableCount,
+            paragraphs = model.pages.sumOf { p -> p.textBlocks.filter { it.kind != BlockKind.HEADER_FOOTER }.sumOf { it.paragraphs.size } },
+            images = model.pages.sumOf { p -> p.fixed.count { it is FixedItem.Image && !(p.hasText && it.rect.width * it.rect.height >= p.width * p.height * 0.6f) } }
+        )
+    }
+}
 
 /**
  * Turns a PDF into plain text or a Word document. A page with a text layer is read with PDFBox's text stripper; a
@@ -108,7 +129,7 @@ object PdfToTextEngine {
                     continue
                 }
                 val text = read.text.trim()
-                pages += PdfTextPage(text, if (text.isEmpty()) PageTextSource.NONE else PageTextSource.OCR, if (withWords) read.words else emptyList())
+                pages += PdfTextPage(text, if (text.isEmpty()) PageTextSource.NONE else PageTextSource.OCR, read.words)
             } else {
                 // The OCR result is used only when it reads more than the layer holds; if OCR fails, the layer stays.
                 val read = try {
@@ -120,7 +141,7 @@ object PdfToTextEngine {
                 }
                 val text = read?.text?.trim().orEmpty()
                 pages += if (read != null && PageTextRules.countVisible(text) > visible) {
-                    PdfTextPage(text, PageTextSource.OCR, if (withWords) read.words else emptyList())
+                    PdfTextPage(text, PageTextSource.OCR, read.words)
                 } else layerPage()
             }
         }
@@ -165,6 +186,49 @@ object PdfToTextEngine {
         }
     }
 
+    /**
+     * The document model of the read pages (plan R1): a page with a text layer from its own text, drawing and links; a
+     * page read by OCR from where its words sit; a page with no text empty. [withImages] reads image files for Word.
+     */
+    internal fun buildModel(document: PDDocument, pages: List<PdfTextPage>, withImages: Boolean): DocModel {
+        val options = DocExtractor.Options(withImageData = withImages)
+        val raws = pages.mapIndexed { index, page ->
+            val pdPage = document.getPage(index)
+            val turned = ((pdPage.rotation % 360) + 360) % 360 in setOf(90, 270)
+            val width = if (turned) pdPage.cropBox.height else pdPage.cropBox.width
+            val height = if (turned) pdPage.cropBox.width else pdPage.cropBox.height
+            when (page.source) {
+                PageTextSource.TEXT_LAYER -> DocExtractor.raw(document, index, options).takeIf { raw -> raw.lines.isNotEmpty() }
+                    ?: DocExtractor.rawFromText(index, width, height, page.text)
+                PageTextSource.OCR -> if (page.words.isNotEmpty()) DocExtractor.rawFromWords(index, width, height, page.words)
+                    else DocExtractor.rawFromText(index, width, height, page.text)
+                PageTextSource.NONE -> DocExtractor.Raw(index, width, height, 0, emptyList(), emptyList())
+            }
+        }
+        return DocExtractor.build(raws, options)
+    }
+
+    /** Writes [model] as [format] (not PowerPoint); [stacked] and [tablesOnly] are the Excel choices. */
+    internal fun writeModel(model: DocModel, format: TextExportFormat, outputFile: File, stacked: Boolean = false, tablesOnly: Boolean = false) {
+        outputFile.parentFile?.mkdirs()
+        when (format) {
+            TextExportFormat.TEXT -> outputFile.writeText(DocTextWriter.text(model), Charsets.UTF_8)
+            TextExportFormat.WORD -> outputFile.outputStream().use { DocxWriter.write(model, it) }
+            TextExportFormat.EXCEL -> outputFile.outputStream().use {
+                DocXlsxWriter.write(
+                    model, it,
+                    DocXlsxWriter.Options(
+                        stacked = stacked, tablesOnly = tablesOnly,
+                        tableName = { n -> AppStrings.get(R.string.cvt_xlsx_sheet_table, n) },
+                        otherText = AppStrings.get(R.string.cvt_xlsx_sheet_other),
+                        stackedName = AppStrings.get(R.string.cvt_xlsx_sheet_tables)
+                    )
+                )
+            }
+            TextExportFormat.POWERPOINT -> error("PowerPoint is written from the page texts")
+        }
+    }
+
     /** A page as spreadsheet rows: a table rebuilt from word positions when known, else one row per line of text. */
     internal fun sheetRows(page: PdfTextPage): List<List<String>> = when {
         page.source == PageTextSource.NONE -> listOf(listOf(AppStrings.get(R.string.tools_text_page_empty)))
@@ -197,7 +261,8 @@ object PdfToTextEngine {
         outputFile: File,
         password: String? = null,
         onProgress: (current: Int, total: Int, label: String) -> Unit = { _, _, _ -> },
-        oneSheet: Boolean = false
+        oneSheet: Boolean = false,
+        tablesOnly: Boolean = false
     ): PdfTextOutcome = withContext(BackgroundWork.tools) {
         val input = PdfToolsEngine.copyUriToTemp(context, inputUri, "pdftext_in_${UUID.randomUUID()}.pdf")
         // PdfRenderer cannot draw a protected file, so pages that need reading are drawn from an unprotected copy.
@@ -230,8 +295,10 @@ object PdfToTextEngine {
 
                 userRequire(pages.any { it.source != PageTextSource.NONE }, R.string.tools_err_pdf_text_none)
                 onProgress(total, total, AppStrings.get(R.string.tools_progress_saving_text))
+                // Word, Excel and text are written from the document model; PowerPoint from the page texts.
+                val model = if (format == TextExportFormat.POWERPOINT) null else buildModel(document, pages, withImages = format == TextExportFormat.WORD)
                 try {
-                    write(title, pages, format, outputFile, oneSheet)
+                    if (model != null) writeModel(model, format, outputFile, oneSheet, tablesOnly) else write(title, pages, format, outputFile, oneSheet)
                 } catch (error: Throwable) {
                     outputFile.delete()
                     throw error
@@ -242,7 +309,8 @@ object PdfToTextEngine {
                     textLayerPages = pages.count { it.source == PageTextSource.TEXT_LAYER },
                     ocrPages = pages.withIndex().filter { it.value.source == PageTextSource.OCR }.map { it.index + 1 },
                     emptyPages = pages.withIndex().filter { it.value.source == PageTextSource.NONE }.map { it.index + 1 },
-                    originalSizeBytes = input.length()
+                    originalSizeBytes = input.length(),
+                    summary = model?.let { ConvertSummary.of(it) }
                 )
             }
         } finally {

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PDF to Word, Excel or text on the document model: Excel choices, sheet names and the summary after converting. -->
+<resources>
+    <string name="tools_pdf2excel_tables_only">పట్టికలు మాత్రమే (మిగతా వచనం వదిలేయి)</string>
+    <string name="cvt_text_after_excel">Excel వర్క్‌బుక్, ప్రతి పట్టికకు ఒక షీట్</string>
+    <string name="cvt_xlsx_sheet_table">పట్టిక %1$d</string>
+    <string name="cvt_xlsx_sheet_other">ఇతర వచనం</string>
+    <string name="cvt_xlsx_sheet_tables">పట్టికలు</string>
+    <plurals name="cvt_sum_pages">
+        <item quantity="one">%d పేజీ</item>
+        <item quantity="other">%d పేజీలు</item>
+    </plurals>
+    <plurals name="cvt_sum_tables">
+        <item quantity="one">%d పట్టిక</item>
+        <item quantity="other">%d పట్టికలు</item>
+    </plurals>
+    <plurals name="cvt_sum_paragraphs">
+        <item quantity="one">%d పేరా</item>
+        <item quantity="other">%d పేరాలు</item>
+    </plurals>
+    <plurals name="cvt_sum_images">
+        <item quantity="one">%d చిత్రం</item>
+        <item quantity="other">%d చిత్రాలు</item>
+    </plurals>
+</resources>

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PDF to Word, Excel or text on the document model: Excel choices, sheet names and the summary after converting. -->
+<resources>
+    <string name="tools_pdf2excel_tables_only">ಕೋಷ್ಟಕಗಳು ಮಾತ್ರ (ಉಳಿದ ಪಠ್ಯ ಬಿಡಿ)</string>
+    <string name="cvt_text_after_excel">Excel ವರ್ಕ್‌ಬುಕ್, ಪ್ರತಿ ಕೋಷ್ಟಕಕ್ಕೆ ಒಂದು ಶೀಟ್</string>
+    <string name="cvt_xlsx_sheet_table">ಕೋಷ್ಟಕ %1$d</string>
+    <string name="cvt_xlsx_sheet_other">ಇತರ ಪಠ್ಯ</string>
+    <string name="cvt_xlsx_sheet_tables">ಕೋಷ್ಟಕಗಳು</string>
+    <plurals name="cvt_sum_pages">
+        <item quantity="one">%d ಪುಟ</item>
+        <item quantity="other">%d ಪುಟಗಳು</item>
+    </plurals>
+    <plurals name="cvt_sum_tables">
+        <item quantity="one">%d ಕೋಷ್ಟಕ</item>
+        <item quantity="other">%d ಕೋಷ್ಟಕಗಳು</item>
+    </plurals>
+    <plurals name="cvt_sum_paragraphs">
+        <item quantity="one">%d ಪ್ಯಾರಾ</item>
+        <item quantity="other">%d ಪ್ಯಾರಾಗಳು</item>
+    </plurals>
+    <plurals name="cvt_sum_images">
+        <item quantity="one">%d ಚಿತ್ರ</item>
+        <item quantity="other">%d ಚಿತ್ರಗಳು</item>
+    </plurals>
+</resources>

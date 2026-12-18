@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PDF to Word, Excel or text on the document model: Excel choices, sheet names and the summary after converting. -->
+<resources>
+    <string name="tools_pdf2excel_tables_only">പട്ടികകൾ മാത്രം (മറ്റ് വാചകം ഒഴിവാക്കുക)</string>
+    <string name="cvt_text_after_excel">Excel വർക്ക്ബുക്ക്, ഓരോ പട്ടികയ്ക്കും ഒരു ഷീറ്റ്</string>
+    <string name="cvt_xlsx_sheet_table">പട്ടിക %1$d</string>
+    <string name="cvt_xlsx_sheet_other">മറ്റ് വാചകം</string>
+    <string name="cvt_xlsx_sheet_tables">പട്ടികകൾ</string>
+    <plurals name="cvt_sum_pages">
+        <item quantity="one">%d പേജ്</item>
+        <item quantity="other">%d പേജുകൾ</item>
+    </plurals>
+    <plurals name="cvt_sum_tables">
+        <item quantity="one">%d പട്ടിക</item>
+        <item quantity="other">%d പട്ടികകൾ</item>
+    </plurals>
+    <plurals name="cvt_sum_paragraphs">
+        <item quantity="one">%d ഖണ്ഡിക</item>
+        <item quantity="other">%d ഖണ്ഡികകൾ</item>
+    </plurals>
+    <plurals name="cvt_sum_images">
+        <item quantity="one">%d ചിത്രം</item>
+        <item quantity="other">%d ചിത്രങ്ങൾ</item>
+    </plurals>
+</resources>

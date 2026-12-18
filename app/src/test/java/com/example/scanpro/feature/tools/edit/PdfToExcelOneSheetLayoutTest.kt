@@ -79,9 +79,9 @@ class PdfToExcelOneSheetLayoutTest {
         val uri = pdf()
         var asked: Pair<TextExportFormat, Boolean>? = null
         rule.setContent {
-            MaterialTheme { PdfToTextDialog(uri, onDismiss = {}, onConfirm = { format, _, one -> asked = format to one }, initialFormat = TextExportFormat.EXCEL) }
+            MaterialTheme { PdfToTextDialog(uri, onDismiss = {}, onConfirm = { format, _, one, _ -> asked = format to one }, initialFormat = TextExportFormat.EXCEL) }
         }
-        rule.waitUntil(15_000) { rule.onAllNodesWithText("All pages on one sheet").fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(15_000) { rule.onAllNodesWithText("All tables on one sheet").fetchSemanticsNodes().isNotEmpty() }
         val row = rule.onNodeWithTag("pdf2excel_one_sheet")
         row.performScrollTo()
         assertTrue("switch row ${heightDp(row)} dp", heightDp(row) in 48f..72f * 2)
@@ -105,7 +105,7 @@ class PdfToExcelOneSheetLayoutTest {
 
     @Test fun wordAndPlainTextDoNotShowTheSwitch() {
         val uri = pdf()
-        rule.setContent { MaterialTheme { PdfToTextDialog(uri, onDismiss = {}, onConfirm = { _, _, _ -> }, initialFormat = TextExportFormat.WORD) } }
+        rule.setContent { MaterialTheme { PdfToTextDialog(uri, onDismiss = {}, onConfirm = { _, _, _, _ -> }, initialFormat = TextExportFormat.WORD) } }
         rule.waitUntil(15_000) { rule.onAllNodesWithText("Convert to Word").fetchSemanticsNodes().isNotEmpty() }
         rule.waitForIdle()
         rule.onNodeWithTag("pdf2excel_one_sheet").assertDoesNotExist()
@@ -119,7 +119,7 @@ class PdfToExcelOneSheetLayoutTest {
         val uri = pdf()
         var asked: TextExportFormat? = null
         rule.setContent {
-            MaterialTheme { PdfToTextDialog(uri, onDismiss = {}, onConfirm = { format, _, _ -> asked = format }, initialFormat = TextExportFormat.WORD) }
+            MaterialTheme { PdfToTextDialog(uri, onDismiss = {}, onConfirm = { format, _, _, _ -> asked = format }, initialFormat = TextExportFormat.WORD) }
         }
         rule.waitUntil(15_000) { rule.onAllNodesWithText("Convert to Word").fetchSemanticsNodes().isNotEmpty() }
         val card = rule.onNodeWithText("PowerPoint presentation (.pptx)").performScrollTo()

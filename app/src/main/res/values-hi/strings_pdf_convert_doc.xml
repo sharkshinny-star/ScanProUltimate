@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PDF to Word, Excel or text on the document model: Excel choices, sheet names and the summary after converting. -->
+<resources>
+    <string name="tools_pdf2excel_tables_only">केवल तालिकाएँ (बाकी टेक्स्ट छोड़ें)</string>
+    <string name="cvt_text_after_excel">Excel वर्कबुक, हर तालिका की अलग शीट</string>
+    <string name="cvt_xlsx_sheet_table">तालिका %1$d</string>
+    <string name="cvt_xlsx_sheet_other">अन्य टेक्स्ट</string>
+    <string name="cvt_xlsx_sheet_tables">तालिकाएँ</string>
+    <plurals name="cvt_sum_pages">
+        <item quantity="one">%d पेज</item>
+        <item quantity="other">%d पेज</item>
+    </plurals>
+    <plurals name="cvt_sum_tables">
+        <item quantity="one">%d तालिका</item>
+        <item quantity="other">%d तालिकाएँ</item>
+    </plurals>
+    <plurals name="cvt_sum_paragraphs">
+        <item quantity="one">%d अनुच्छेद</item>
+        <item quantity="other">%d अनुच्छेद</item>
+    </plurals>
+    <plurals name="cvt_sum_images">
+        <item quantity="one">%d चित्र</item>
+        <item quantity="other">%d चित्र</item>
+    </plurals>
+</resources>

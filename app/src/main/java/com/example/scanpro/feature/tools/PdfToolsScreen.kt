@@ -1225,9 +1225,9 @@ fun PdfToolsScreen(
                         uri = uri,
                         initialFormat = ui.pdfTextFormat,
                         onDismiss = { ui.showPdfToTextDialog = false; ui.backToStartPage() },
-                        onConfirm = { format, script, oneSheet ->
+                        onConfirm = { format, script, oneSheet, tablesOnly ->
                             ui.showPdfToTextDialog = false
-                            viewModel.pdfToText(uri, format, script, oneSheet = oneSheet)
+                            viewModel.pdfToText(uri, format, script, oneSheet = oneSheet, tablesOnly = tablesOnly)
                         }
                     )
                 }

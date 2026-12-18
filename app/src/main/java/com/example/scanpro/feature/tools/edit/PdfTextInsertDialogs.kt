@@ -93,21 +93,21 @@ enum class PasswordPurpose(@StringRes val prompt: Int, @StringRes val note: Int)
 internal fun PdfToTextDialog(
     uri: Uri,
     onDismiss: () -> Unit,
-    onConfirm: (TextExportFormat, OcrScript, oneSheet: Boolean) -> Unit,
+    onConfirm: (TextExportFormat, OcrScript, oneSheet: Boolean, tablesOnly: Boolean) -> Unit,
     initialFormat: TextExportFormat = TextExportFormat.WORD
 ) {
     val context = LocalContext.current
     var format by rememberSaveable { mutableStateOf(initialFormat) }
     var script by rememberSaveable { mutableStateOf(initialOcrScript(context)) }
     var oneSheet by rememberSaveable { mutableStateOf(initialExcelOneSheet(context)) }
+    var tablesOnly by rememberSaveable { mutableStateOf(false) }
     // Before running (F211): which pages are copied and which are read with OCR, by the engine's own rule.
     val facts by rememberPdfFacts(uri)
     val surveyed by rememberPdfSurvey(uri) { PdfTextSurvey.of(it) }
     val result = surveyed
     val survey = (result as? Survey.Ready<PdfTextSurvey>)?.value
-    val pageCount = facts?.pageCount ?: survey?.pageCount
-    // The one-sheet choice only means something for Excel and a PDF of more than one page.
-    val offerOneSheet = format == TextExportFormat.EXCEL && (pageCount ?: 0) > 1
+    // Excel's choices: every table on its own sheet or all on one, and whether text outside tables comes too.
+    val offerOneSheet = format == TextExportFormat.EXCEL
     ToolPage(
         // One tool for Word, Excel and plain text (the PDF to Excel tile was merged into it).
         title = stringResource(R.string.tools_card_pdf2text),
@@ -124,7 +124,7 @@ internal fun PdfToTextDialog(
         onAction = {
             rememberOcrScriptChoice(context, script)
             if (offerOneSheet) rememberExcelOneSheet(context, oneSheet)
-            onConfirm(format, script, offerOneSheet && oneSheet)
+            onConfirm(format, script, offerOneSheet && oneSheet, offerOneSheet && tablesOnly)
         },
         actionEnabled = result != Survey.Failed,
         actionSupport = when {
@@ -139,8 +139,8 @@ internal fun PdfToTextDialog(
             val pages = before.pageCount ?: survey?.pageCount
             val label = when (format) {
                 TextExportFormat.WORD -> stringResource(R.string.cvt_text_after_word)
-                TextExportFormat.EXCEL -> if (offerOneSheet && oneSheet) pluralStringResource(R.plurals.cvt_text_after_sheets, 1, 1)
-                    else pages?.let { pluralStringResource(R.plurals.cvt_text_after_sheets, it, it) }
+                TextExportFormat.EXCEL -> if (oneSheet) pluralStringResource(R.plurals.cvt_text_after_sheets, 1, 1)
+                    else stringResource(R.string.cvt_text_after_excel)
                 TextExportFormat.TEXT -> stringResource(R.string.cvt_text_after_text)
                 TextExportFormat.POWERPOINT -> stringResource(R.string.cvt_text_after_pptx)
             }
@@ -178,6 +178,14 @@ internal fun PdfToTextDialog(
                 ) {
                     Text(stringResource(R.string.tools_pdf2excel_one_sheet), Modifier.weight(1f).padding(end = 12.dp), style = MaterialTheme.typography.bodyMedium)
                     Switch(checked = oneSheet, onCheckedChange = null)
+                }
+                Row(
+                    Modifier.fillMaxWidth().wrapContentHeight().heightIn(min = 48.dp).testTag("pdf2excel_tables_only")
+                        .toggleable(value = tablesOnly, role = Role.Switch, onValueChange = { tablesOnly = it }),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(stringResource(R.string.tools_pdf2excel_tables_only), Modifier.weight(1f).padding(end = 12.dp), style = MaterialTheme.typography.bodyMedium)
+                    Switch(checked = tablesOnly, onCheckedChange = null)
                 }
             }
         }

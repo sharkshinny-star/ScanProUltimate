@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PDF to Word, Excel or text on the document model: Excel choices, sheet names and the summary after converting. -->
+<resources>
+    <string name="tools_pdf2excel_tables_only">அட்டவணைகள் மட்டும் (பிற உரையை விடு)</string>
+    <string name="cvt_text_after_excel">Excel பணிப்புத்தகம், ஒவ்வொரு அட்டவணைக்கும் ஒரு தாள்</string>
+    <string name="cvt_xlsx_sheet_table">அட்டவணை %1$d</string>
+    <string name="cvt_xlsx_sheet_other">பிற உரை</string>
+    <string name="cvt_xlsx_sheet_tables">அட்டவணைகள்</string>
+    <plurals name="cvt_sum_pages">
+        <item quantity="one">%d பக்கம்</item>
+        <item quantity="other">%d பக்கங்கள்</item>
+    </plurals>
+    <plurals name="cvt_sum_tables">
+        <item quantity="one">%d அட்டவணை</item>
+        <item quantity="other">%d அட்டவணைகள்</item>
+    </plurals>
+    <plurals name="cvt_sum_paragraphs">
+        <item quantity="one">%d பத்தி</item>
+        <item quantity="other">%d பத்திகள்</item>
+    </plurals>
+    <plurals name="cvt_sum_images">
+        <item quantity="one">%d படம்</item>
+        <item quantity="other">%d படங்கள்</item>
+    </plurals>
+</resources>
