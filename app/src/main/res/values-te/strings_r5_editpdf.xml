@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Edit PDF (W4-C): the panel's tabs by plain names (Text, Insert, Page, Changes), and the chevron that opens the rest of the formatting. -->
+    <string name="r5_edit_tab_text">టెక్స్ట్</string>
+    <string name="r5_edit_tab_page">పేజీ</string>
+    <string name="r5_edit_tab_changes">మార్పులు</string>
+    <string name="r5_edit_more_options">మరిన్ని ఫార్మాటింగ్ చూపండి</string>
+    <string name="r5_edit_fewer_options">తక్కువ ఫార్మాటింగ్ చూపండి</string>
+</resources>

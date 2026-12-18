@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Edit PDF (W4-C): the panel's tabs by plain names (Text, Insert, Page, Changes), and the chevron that opens the rest of the formatting. -->
+    <string name="r5_edit_tab_text">ടെക്സ്റ്റ്</string>
+    <string name="r5_edit_tab_page">പേജ്</string>
+    <string name="r5_edit_tab_changes">മാറ്റങ്ങൾ</string>
+    <string name="r5_edit_more_options">കൂടുതൽ ഫോർമാറ്റിംഗ് കാണിക്കുക</string>
+    <string name="r5_edit_fewer_options">കുറഞ്ഞ ഫോർമാറ്റിംഗ് കാണിക്കുക</string>
+</resources>

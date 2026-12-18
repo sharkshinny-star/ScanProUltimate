@@ -15,6 +15,7 @@ import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -31,7 +32,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** a11y-adaptive-1: the Home tab's wrap on/off pill is a 48 dp switch that reports its state, also at 200% text. */
+/** a11y-adaptive-1: the Text tab's (opened) wrap on/off pill is a 48 dp switch that reports its state, also at 200% text. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w360dp-h800dp-xxhdpi", application = Application::class)
 class EditPdfWrapToggleLayoutTest {
@@ -61,6 +62,9 @@ class EditPdfWrapToggleLayoutTest {
                 }
             }
         }
+        // W4-C: the wrapping switch is under the toolbar row's chevron, folded until it is opened.
+        compose.onNodeWithTag("edit_toolbar_more").performClick()
+        compose.waitForIdle()
         val toggle = compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Switch))
         toggle.assert(SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf(text(R.string.tools_edit_wrapping))))
         val bounds = toggle.getUnclippedBoundsInRoot()

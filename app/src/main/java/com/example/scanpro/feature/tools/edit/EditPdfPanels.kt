@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -61,6 +62,7 @@ import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.StrikethroughS
+import androidx.compose.material.icons.filled.Style
 import androidx.compose.material.icons.filled.Subscript
 import androidx.compose.material.icons.filled.Superscript
 import androidx.compose.material.icons.filled.TextFields
@@ -221,14 +223,20 @@ internal fun sentenceCase(text: String): String {
 
 // ---- the panel at the bottom ----------------------------------------------------------------------------------
 
+/** The panel's tabs, by the plain words they are: what is typed, what is added, the page's layout, what changed. */
+private val PANEL_TABS = listOf(R.string.r5_edit_tab_text, R.string.tools_edit_tab_insert, R.string.r5_edit_tab_page, R.string.r5_edit_tab_changes)
+
+/** The height of the formatting toolbar row and of every control on it (W4-C): fixed, so large text cannot grow the panel. */
+internal val ToolbarRowHeight = 48.dp
+
 /**
- * The formatting panel under the page: Home (font, size, bold to strike-through, colour, alignment, wrapping), Insert,
- * Layout and Review. Its controls change the selected line at once; with nothing selected they are dimmed.
+ * The panel under the page (W4-C): Text (one toolbar row of font, size, bold, italic, underline, colour and alignment,
+ * which scrolls sideways on a narrow phone, and a chevron that opens the rest), Insert, Page and Changes. Its controls
+ * change the selected line at once; with nothing selected they are dimmed.
  */
 @Composable
 internal fun FormatPanel(state: EditorState, calls: EditorCalls, initialTab: Int = 0) {
     var tab by rememberSaveable { mutableIntStateOf(initialTab) }
-    val edit = state.current
     Surface(
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         color = MaterialTheme.colorScheme.surface,
@@ -236,23 +244,12 @@ internal fun FormatPanel(state: EditorState, calls: EditorCalls, initialTab: Int
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(Modifier.navigationBarsPadding().padding(horizontal = 16.dp).padding(bottom = 10.dp)) {
-            Box(Modifier.padding(top = 8.dp, bottom = 6.dp).size(40.dp, 4.dp).clip(CircleShape).background(MaterialTheme.colorScheme.outlineVariant).align(Alignment.CenterHorizontally))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.tools_edit_panel_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                // "Text selected", not "Aa Active" (design review 2026-12-16); bounded so a long translation leaves room for the title.
-                if (edit != null) Surface(shape = RoundedCornerShape(10.dp), color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.widthIn(max = 180.dp)) {
-                    Text(
-                        stringResource(R.string.tools_edit_active), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.primary, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                    )
-                }
-            }
-            Row(Modifier.fillMaxWidth().padding(top = 4.dp)) {
-                listOf(R.string.tools_edit_tab_home, R.string.tools_edit_tab_insert, R.string.tools_edit_tab_layout, R.string.tools_edit_tab_review).forEachIndexed { index, label ->
+            Box(Modifier.padding(top = 8.dp, bottom = 2.dp).size(40.dp, 4.dp).clip(CircleShape).background(MaterialTheme.colorScheme.outlineVariant).align(Alignment.CenterHorizontally))
+            Row(Modifier.fillMaxWidth().selectableGroup().testTag("edit_panel_tabs")) {
+                PANEL_TABS.forEachIndexed { index, label ->
                     val chosen = tab == index
                     Column(
-                        Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).clickable(role = Role.Tab) { tab = index }.padding(top = 8.dp),
+                        Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).selectable(selected = chosen, role = Role.Tab) { tab = index }.padding(top = 8.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
@@ -266,9 +263,9 @@ internal fun FormatPanel(state: EditorState, calls: EditorCalls, initialTab: Int
                 }
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
-            Column(Modifier.fillMaxWidth().heightIn(min = 148.dp).padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.fillMaxWidth().heightIn(min = 96.dp).padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 when (tab) {
-                    0 -> HomeTab(state, calls)
+                    0 -> TextTab(state, calls)
                     1 -> InsertTab(state, calls)
                     2 -> LayoutTab(state, calls)
                     else -> ReviewTab(state, calls)
@@ -278,39 +275,34 @@ internal fun FormatPanel(state: EditorState, calls: EditorCalls, initialTab: Int
     }
 }
 
+/**
+ * The Text tab (order: bold, italic, underline and colour first, so they are on screen on a 360 dp phone; then size, font and
+ * alignment, a swipe away): one toolbar row, [ToolbarRowHeight] tall whatever the text size, that scrolls sideways when it does not
+ * fit, with a chevron at its end that opens the finer controls (strike-through, wrapping, styles, typography) under it.
+ * The one colour entry of the editor is the "A" button on this row.
+ */
 @Composable
-private fun HomeTab(state: EditorState, calls: EditorCalls) {
+private fun TextTab(state: EditorState, calls: EditorCalls) {
     val edit = state.current
     val on = edit != null
     val shown = edit ?: PdfTextEditor.Edit(0, 0, "", bold = false, italic = false, size = 12f)
-    Column(Modifier.alpha(if (on) 1f else 0.42f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Outlined(Modifier.weight(1.5f).heightIn(min = 48.dp).clickable(enabled = on) { calls.onSheet(EditorSheet.FONT) }) {
-                Text(
-                    familyName(shown.family), fontFamily = fontOf(shown.family), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 14.dp)
-                )
-                Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, modifier = Modifier.padding(end = 8.dp).size(20.dp), tint = MaterialTheme.colorScheme.primary)
-            }
-            Stepper(
-                number(shown.size), enabled = on, modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                minusLabel = stringResource(R.string.tools_edit_smaller), plusLabel = stringResource(R.string.tools_edit_larger),
-                onMinus = { calls.onChange { it.copy(size = stepSize(it.size, up = false)) } },
-                onPlus = { calls.onChange { it.copy(size = stepSize(it.size, up = true)) } }
-            )
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Square(Icons.Default.FormatBold, stringResource(R.string.tools_edit_bold), shown.bold, on) { calls.onChange { it.copy(bold = !it.bold) } }
-            Square(Icons.Default.FormatItalic, stringResource(R.string.tools_edit_italic), shown.italic, on) { calls.onChange { it.copy(italic = !it.italic) } }
-            Square(Icons.Default.FormatUnderlined, stringResource(R.string.tools_edit_underline), shown.underline, on) { calls.onChange { it.copy(underline = !it.underline) } }
-            Square(Icons.Default.StrikethroughS, stringResource(R.string.tools_edit_strike), shown.strike, on) { calls.onChange { it.copy(strike = !it.strike) } }
-            // The letter A over a bar of the text's colour.
+    var more by rememberSaveable { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth().height(ToolbarRowHeight).testTag("edit_toolbar_row"), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.weight(1f).height(ToolbarRowHeight).alpha(if (on) 1f else 0.42f).horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically
+        ) {
+            Square(Icons.Default.FormatBold, stringResource(R.string.tools_edit_bold), shown.bold, on, fixed = true) { calls.onChange { it.copy(bold = !it.bold) } }
+            Square(Icons.Default.FormatItalic, stringResource(R.string.tools_edit_italic), shown.italic, on, fixed = true) { calls.onChange { it.copy(italic = !it.italic) } }
+            Square(Icons.Default.FormatUnderlined, stringResource(R.string.tools_edit_underline), shown.underline, on, fixed = true) { calls.onChange { it.copy(underline = !it.underline) } }
+            // The letter A over a bar of the text's colour: the editor's one way into colours.
             val colourLabel = stringResource(R.string.tools_edit_colour)
             Box(
-                Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp))
+                Modifier.size(ToolbarRowHeight).clip(RoundedCornerShape(12.dp))
                     .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp))
                     .clickable(enabled = on, role = Role.Button) { calls.onSheet(EditorSheet.COLOUR) }
-                    .semantics { contentDescription = colourLabel },
+                    .semantics { contentDescription = colourLabel }
+                    .testTag("edit_colour_button"),
                 contentAlignment = Alignment.Center
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -318,30 +310,49 @@ private fun HomeTab(state: EditorState, calls: EditorCalls) {
                     Box(Modifier.size(18.dp, 3.dp).clip(CircleShape).background(Color(0xFF000000.toInt() or (shown.colour ?: state.originalColour))))
                 }
             }
-            Box(Modifier.padding(horizontal = 2.dp).size(1.dp, 24.dp).background(MaterialTheme.colorScheme.outlineVariant))
-            // A single-choice group of its own: the style buttons and colour box beside it are not part of it.
-            Row(Modifier.weight(4f).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            listOf(
-                Triple(PdfTextEditor.Align.LEFT, Icons.AutoMirrored.Filled.FormatAlignLeft, R.string.tools_edit_align_left),
-                Triple(PdfTextEditor.Align.CENTRE, Icons.Default.FormatAlignCenter, R.string.tools_edit_align_centre),
-                Triple(PdfTextEditor.Align.RIGHT, Icons.AutoMirrored.Filled.FormatAlignRight, R.string.tools_edit_align_right),
-                Triple(PdfTextEditor.Align.JUSTIFY, Icons.Default.FormatAlignJustify, R.string.tools_edit_align_justify)
-            ).forEach { (align, icon, label) ->
-                Square(icon, stringResource(label), shown.align == align, on, bordered = false, radio = true) {
-                    // Justify only shows on text that runs over several lines, so it turns wrapping on.
-                    calls.onChange { it.copy(align = align, wrap = it.wrap || align == PdfTextEditor.Align.JUSTIFY) }
+            Stepper(
+                number(shown.size), enabled = on, modifier = Modifier.width(132.dp).height(ToolbarRowHeight),
+                minusLabel = stringResource(R.string.tools_edit_smaller), plusLabel = stringResource(R.string.tools_edit_larger),
+                onMinus = { calls.onChange { it.copy(size = stepSize(it.size, up = false)) } },
+                onPlus = { calls.onChange { it.copy(size = stepSize(it.size, up = true)) } }
+            )
+            Outlined(Modifier.width(120.dp).height(ToolbarRowHeight).clickable(enabled = on) { calls.onSheet(EditorSheet.FONT) }) {
+                Text(
+                    familyName(shown.family), fontFamily = fontOf(shown.family), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 12.dp)
+                )
+                Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, modifier = Modifier.padding(end = 6.dp).size(20.dp), tint = MaterialTheme.colorScheme.primary)
+            }
+            // The four alignments as one connected group, the same size and look as the style buttons beside it. A single-
+            // choice group of its own: the style buttons and colour box are not part of it.
+            Outlined(Modifier.height(ToolbarRowHeight).selectableGroup()) {
+                listOf(
+                    Triple(PdfTextEditor.Align.LEFT, Icons.AutoMirrored.Filled.FormatAlignLeft, R.string.tools_edit_align_left),
+                    Triple(PdfTextEditor.Align.CENTRE, Icons.Default.FormatAlignCenter, R.string.tools_edit_align_centre),
+                    Triple(PdfTextEditor.Align.RIGHT, Icons.AutoMirrored.Filled.FormatAlignRight, R.string.tools_edit_align_right),
+                    Triple(PdfTextEditor.Align.JUSTIFY, Icons.Default.FormatAlignJustify, R.string.tools_edit_align_justify)
+                ).forEach { (align, icon, label) ->
+                    Square(icon, stringResource(label), shown.align == align, on, bordered = false, radio = true, fixed = true) {
+                        // Justify only shows on text that runs over several lines, so it turns wrapping on.
+                        calls.onChange { it.copy(align = align, wrap = it.wrap || align == PdfTextEditor.Align.JUSTIFY) }
+                    }
                 }
             }
-            }
+        }
+        val moreLabel = stringResource(if (more) R.string.r5_edit_fewer_options else R.string.r5_edit_more_options)
+        IconButton(onClick = { more = !more }, modifier = Modifier.size(ToolbarRowHeight).testTag("edit_toolbar_more")) {
+            Icon(if (more) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown, contentDescription = moreLabel, tint = MaterialTheme.colorScheme.primary)
         }
     }
     if (!on) {
         Text(stringResource(R.string.tools_edit_select_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    } else {
+    }
+    if (more && on) {
         Row(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            Square(Icons.Default.StrikethroughS, stringResource(R.string.tools_edit_strike), shown.strike, on, fixed = true) { calls.onChange { it.copy(strike = !it.strike) } }
             Segment(Icons.AutoMirrored.Filled.WrapText, stringResource(R.string.tools_edit_wrapping), Modifier.weight(1f)) { calls.onSheet(EditorSheet.PARAGRAPH) }
             // A switch with a 48 dp touch area round the pill; the pill grows with large text rather than clipping it.
             val wrapLabel = stringResource(R.string.tools_edit_wrapping)
@@ -359,8 +370,9 @@ private fun HomeTab(state: EditorState, calls: EditorCalls) {
                     )
                 }
             }
-            // Styles and colours, and the finer typography: icons, to leave the row to the wrapping control.
-            IconButton(onClick = { calls.onSheet(EditorSheet.STYLES) }) { Icon(Icons.Default.Palette, contentDescription = stringResource(R.string.tools_edit_styles), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp)) }
+            // Ready-made styles (with a marker colour behind the words), and the finer typography: icons, to leave the row to
+            // the wrapping control. Not the colour entry: that is the "A" button above.
+            IconButton(onClick = { calls.onSheet(EditorSheet.STYLES) }) { Icon(Icons.Default.Style, contentDescription = stringResource(R.string.tools_edit_styles), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp)) }
             IconButton(onClick = { calls.onSheet(EditorSheet.TYPOGRAPHY) }) { Icon(Icons.Default.Tune, contentDescription = stringResource(R.string.tools_edit_sheet_typo), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp)) }
         }
     }

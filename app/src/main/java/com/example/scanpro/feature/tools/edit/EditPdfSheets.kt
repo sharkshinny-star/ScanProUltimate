@@ -377,7 +377,6 @@ private fun ActionsSheet(onClose: () -> Unit, calls: EditorCalls) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Tile(stringResource(R.string.tools_edit_dialog_title), Icons.Default.Edit, true, Modifier.weight(1f)) { calls.onSheet(EditorSheet.TEXT) }
             Tile(stringResource(R.string.tools_edit_format), Icons.Default.TextFormat, false, Modifier.weight(1f)) { calls.onSheet(EditorSheet.FONT) }
-            Tile(stringResource(R.string.tools_edit_colour), Icons.Default.FormatColorText, false, Modifier.weight(1f)) { calls.onSheet(EditorSheet.COLOUR) }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Tile(stringResource(R.string.tools_edit_duplicate), Icons.Default.ContentCopy, false, Modifier.weight(1f)) { calls.onDuplicate(); onClose() }

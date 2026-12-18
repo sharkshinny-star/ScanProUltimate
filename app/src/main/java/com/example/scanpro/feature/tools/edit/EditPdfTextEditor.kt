@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FindReplace
 import androidx.compose.material.icons.filled.FormatColorText
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.TextFields
@@ -612,13 +613,9 @@ private fun EditorHeader(state: EditorState, calls: EditorCalls, hosted: Boolean
         verticalAlignment = Alignment.CenterVertically
     ) {
         IconButton(onClick = calls.onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back)) }
-        Box(
-            Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.primaryContainer),
-            contentAlignment = Alignment.Center
-        ) { Icon(Icons.Default.PictureAsPdf, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp)) }
-        Spacer(Modifier.width(10.dp))
+        // The name as the person knows it, without ".pdf" and without an icon tile taking its width (W4-C).
         Column(Modifier.weight(1f)) {
-            Text(state.fileName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(state.fileName.removeSuffix(".pdf").removeSuffix(".PDF"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(7.dp).clip(CircleShape).background(ChangedGreen))
                 Spacer(Modifier.width(6.dp))
@@ -879,21 +876,22 @@ private fun PageCanvas(state: EditorState, bitmap: Bitmap, calls: EditorCalls) {
 private fun FloatingActions(calls: EditorCalls, modifier: Modifier) {
     Surface(modifier, shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface, shadowElevation = 8.dp) {
         Row(Modifier.padding(4.dp)) {
+            // Colour is not here: the "A" button on the panel's toolbar row is the one way into colours (W4-C).
             FloatingAction(Icons.Default.Edit, stringResource(R.string.tools_edit_edit)) { calls.onSheet(EditorSheet.TEXT) }
             FloatingAction(Icons.Default.TextFormat, stringResource(R.string.tools_edit_format)) { calls.onSheet(EditorSheet.FONT) }
-            FloatingAction(Icons.Default.FormatColorText, stringResource(R.string.tools_edit_colour)) { calls.onSheet(EditorSheet.COLOUR) }
+            FloatingAction(Icons.Default.Delete, stringResource(R.string.common_delete), tint = MaterialTheme.colorScheme.error) { calls.onDelete() }
             FloatingAction(Icons.Default.MoreHoriz, stringResource(R.string.common_more)) { calls.onSheet(EditorSheet.ACTIONS) }
         }
     }
 }
 
 @Composable
-private fun FloatingAction(icon: ImageVector, label: String, onClick: () -> Unit) {
+private fun FloatingAction(icon: ImageVector, label: String, tint: Color = MaterialTheme.colorScheme.primary, onClick: () -> Unit) {
     Column(
         Modifier.clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick).padding(horizontal = 10.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+        Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp), tint = tint)
         Text(label, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }

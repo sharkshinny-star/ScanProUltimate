@@ -112,12 +112,17 @@ internal fun Stepper(
     }
 }
 
-/** A square on/off button with an icon, as wide as its share of the row. */
+/** A square on/off button with an icon, as wide as its share of the row (or [fixed] at 48 dp). */
 @Composable
-internal fun RowScope.Square(icon: ImageVector, label: String, selected: Boolean, enabled: Boolean, bordered: Boolean = true, radio: Boolean = false, onClick: () -> Unit) {
+internal fun RowScope.Square(
+    icon: ImageVector, label: String, selected: Boolean, enabled: Boolean, bordered: Boolean = true, radio: Boolean = false,
+    /** A 48 dp square of its own instead of a share of the row: for a row that scrolls sideways. */
+    fixed: Boolean = false,
+    onClick: () -> Unit
+) {
     val shape = RoundedCornerShape(12.dp)
     Box(
-        Modifier.weight(1f).heightIn(min = 48.dp).clip(shape)
+        (if (fixed) Modifier.size(48.dp) else Modifier.weight(1f).heightIn(min = 48.dp)).clip(shape)
             .background(if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
             .then(if (bordered || selected) Modifier.border(1.dp, if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.5f) else MaterialTheme.colorScheme.outlineVariant, shape) else Modifier)
             // Reports on/off (or chosen) to TalkBack, not just a colour: toggleable for styles, selectable for a choice of one.
