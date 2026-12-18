@@ -1028,14 +1028,14 @@ internal fun LibraryScreen(
                                 }
                                 gridItems(
                                     entries,
-                                    key = { entry -> if (entry is DatedEntry.Item) list.peek(entry.index)?.id ?: "slot_${entry.index}" else "header_" + (entry as DatedEntry.Header).bucket.key },
+                                    key = { entry -> if (entry is DatedEntry.Item) list.peekSafe(entry.index)?.id ?: "slot_${entry.index}" else "header_" + (entry as DatedEntry.Header).bucket.key },
                                     span = { entry -> if (entry is DatedEntry.Header) GridItemSpan(maxLineSpan) else GridItemSpan(1) },
                                     contentType = { entry -> if (entry is DatedEntry.Header) "date_header" else "document_grid_card" }
                                 ) { entry ->
                                     when (entry) {
                                         is DatedEntry.Header -> DateHeader(entry.bucket, Modifier.animateItem())
                                         is DatedEntry.Item -> {
-                                            val doc = list[entry.index] ?: return@gridItems
+                                            val doc = list.getSafe(entry.index) ?: return@gridItems
                                             // New, deleted and re-sorted documents fade and glide into place (F146).
                                             Box(Modifier.animateItem()) {
                                                 DocumentGridCard(
@@ -1062,13 +1062,13 @@ internal fun LibraryScreen(
                             }
                             items(
                                 entries,
-                                key = { entry -> if (entry is DatedEntry.Item) list.peek(entry.index)?.id ?: "slot_${entry.index}" else "header_" + (entry as DatedEntry.Header).bucket.key },
+                                key = { entry -> if (entry is DatedEntry.Item) list.peekSafe(entry.index)?.id ?: "slot_${entry.index}" else "header_" + (entry as DatedEntry.Header).bucket.key },
                                 contentType = { entry -> if (entry is DatedEntry.Header) "date_header" else "document_list_card" }
                             ) { entry ->
                                 when (entry) {
                                     is DatedEntry.Header -> DateHeader(entry.bucket, Modifier.animateItem())
                                     is DatedEntry.Item -> {
-                                        val doc = list[entry.index] ?: return@items
+                                        val doc = list.getSafe(entry.index) ?: return@items
                                         Box(Modifier.animateItem()) {
                                             DocumentListCard(
                                                 document = doc,
@@ -1221,3 +1221,14 @@ internal fun LibraryScreen(
 /** The height of the sky and scene strip beside Home's name: the full height of the bar. */
 internal val HOME_SCENE_STRIP_HEIGHT = 64.dp
 internal const val HOME_SCENE_STRIP_TAG = "home-scene-strip"
+
+/**
+ * The date-grouped entries are worked out from an earlier item count, so after a delete or a filter change a row can
+ * ask for an index the paged list no longer has; Paging then throws (crash on a OnePlus, 2026-12-18). Out of range means
+ * "no item": the row is skipped and the next frame lays out the new list.
+ */
+internal fun <T : Any> androidx.paging.compose.LazyPagingItems<T>.peekSafe(index: Int): T? =
+    if (index in 0 until itemCount) peek(index) else null
+
+internal fun <T : Any> androidx.paging.compose.LazyPagingItems<T>.getSafe(index: Int): T? =
+    if (index in 0 until itemCount) get(index) else null
