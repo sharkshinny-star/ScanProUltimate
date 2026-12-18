@@ -168,7 +168,7 @@
     <string name="settings_scanner_engine_title">സ്കാനർ എഞ്ചിൻ</string>
     <string name="settings_scanner_engine_subtitle">AI-പവർ സ്കാനർ അല്ലെങ്കിൽ നേറ്റീവ് ക്യാമറ</string>
     <string name="settings_scanner_engine_mlkit">Google AI സ്കാനർ</string>
-    <string name="settings_scanner_engine_mlkit_desc">Google-ന്റെ ഉപകരണത്തിലെ സ്കാനർ: പേജ് കണ്ടെത്തി മുറിക്കുന്നു, സ്വന്തം ഫിൽട്ടറുകൾ കൊണ്ട് നിഴൽ, കറ, മടക്കുകൾ നീക്കുന്നു.</string>
+    <string name="settings_scanner_engine_mlkit_desc">Google-ന്റെ ഉപകരണത്തിലെ സ്കാനർ: പേജ് കണ്ടെത്തി മുറിക്കുന്നു, സ്വന്തം ഫിൽട്ടറുകൾ കൊണ്ട് നിഴൽ, കറ, മടക്കുകൾ നീക്കുന്നു. ScanAnyTime സ്കാനറിനെക്കാൾ കുറഞ്ഞ റെസല്യൂഷനിലാണ് പേജുകൾ സേവ് ചെയ്യുന്നത്.</string>
     <string name="settings_scanner_engine_native">ScanAnyTime സ്കാനർ</string>
     <string name="settings_scanner_engine_native_desc">ലൈവ് എഡ്ജ് HUD, സ്പിരിറ്റ് ലെവൽ, ഐഡി കാർഡ് / ബുക്ക് മോഡുകൾ ഉള്ള CameraX &amp; OpenCV</string>
     <string name="scan_ev">EV</string>

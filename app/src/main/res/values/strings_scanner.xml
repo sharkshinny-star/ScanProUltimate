@@ -190,7 +190,7 @@
     <string name="settings_scanner_engine_title">Scanner engine</string>
     <string name="settings_scanner_engine_subtitle">AI-powered scanner or native pro camera</string>
     <string name="settings_scanner_engine_mlkit">Google AI Scanner</string>
-    <string name="settings_scanner_engine_mlkit_desc">Google\'s on-device scanner: finds and crops the page, and cleans up shadows, stains and folds with its own filters.</string>
+    <string name="settings_scanner_engine_mlkit_desc">Google\'s on-device scanner: finds and crops the page, and cleans up shadows, stains and folds with its own filters. Pages are saved at a lower resolution than with ScanAnyTime Scanner.</string>
     <string name="settings_scanner_engine_native">ScanAnyTime Scanner</string>
     <string name="settings_scanner_engine_native_desc">CameraX &amp; OpenCV with live edge HUD, level indicator, and ID card / Book modes</string>
     <string name="scan_ev">EV</string>

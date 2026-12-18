@@ -262,6 +262,11 @@ internal const val COMPAT_SCANNER_PAGE_LIMIT = com.example.scanpro.model.MAX_SCA
  * (shadows, stains, fingers, wrinkles from folds) and its filters run before the pages come back, so they start as
  * Original with Enhance off in the app ([GOOGLE_PAGE_FILTER]) instead of being cleaned a second time. The PDF the
  * scanner can also make is not asked for: the app builds its own.
+ *
+ * Resolution (phone test, 2026-12-17: a page came back as a 0.92 MB JPEG, against 6.2 MB from the ScanAnyTime camera):
+ * the scanner (play-services-mlkit-document-scanner 16.0.0) has no option for it. Its builder offers only gallery
+ * import, the page limit, the result formats (JPEG, PDF) and the scanner mode; the PDF holds the same pictures. So the
+ * engine's description in Settings says that its pages are saved at a lower resolution.
  */
 internal fun compatScannerOptions(pageLimit: Int = COMPAT_SCANNER_PAGE_LIMIT): GmsDocumentScannerOptions = GmsDocumentScannerOptions.Builder()
     .setGalleryImportAllowed(true)
