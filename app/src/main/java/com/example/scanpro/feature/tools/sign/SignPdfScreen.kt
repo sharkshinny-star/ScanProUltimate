@@ -393,16 +393,16 @@ internal fun SignPageSurface(
     onBackground: (x: Float, y: Float) -> Unit,
     onSelect: (Int) -> Unit,
     onMove: (index: Int, dx: Float, dy: Float) -> Unit,
+    modifier: Modifier = Modifier,
     onDragStart: (Int) -> Unit = {},
-    onDragEnd: () -> Unit = {},
-    modifier: Modifier = Modifier.fillMaxSize()
+    onDragEnd: () -> Unit = {}
 ) {
     // Wrapped once per page picture: this recomposes on every frame of a stamp drag, and a new wrapper each time gave
     // the page's Image a new painter and redrew it.
     val pageBitmap = remember(image) { image.asImageBitmap() }
     val density = LocalDensity.current
     val background by rememberUpdatedState(onBackground)
-    BoxWithConstraints(modifier = modifier, contentAlignment = Alignment.Center) {
+    BoxWithConstraints(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         val aspect = image.width.toFloat() / image.height.toFloat()
         val pageWidth = if (maxWidth / maxHeight > aspect) maxHeight * aspect else maxWidth
         val pageHeight = pageWidth / aspect

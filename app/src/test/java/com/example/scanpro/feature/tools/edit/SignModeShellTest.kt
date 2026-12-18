@@ -59,8 +59,9 @@ class SignModeShellTest {
     @Test fun signIsInTheModeBarSaveFollowsTheStampsAndLeavingWritesThem() {
         val session = EditPdfSessionViewModel(context, SavedStateHandle()).also { sessions += it }
         val annotate = AnnotatePdfViewModel(context, SavedStateHandle()).also { annotators += it }
+        val textEditor = EditPdfTextViewModel(SavedStateHandle())
         session.start(Uri.fromFile(pdf()), EditMode.SIGN)
-        rule.setContent { MaterialTheme { EditPdfShell(session, EditPdfTextViewModel(SavedStateHandle()), annotate, "Letter", onSave = { _, _, _ -> }, onClosed = {}) } }
+        rule.setContent { MaterialTheme { EditPdfShell(session, textEditor, annotate, "Letter", onSave = { _, _, _ -> }, onClosed = {}) } }
         rule.waitForIdle()
         rule.onNodeWithTag("edit_mode_SIGN").assertIsSelected()
         rule.onNodeWithTag(SIGN_TOOLS_TAG).assertExists()
