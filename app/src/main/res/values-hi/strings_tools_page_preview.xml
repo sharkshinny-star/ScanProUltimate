@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="orgp_view_pages">पेज</string>
+    <string name="orgp_view_preview">पूर्वावलोकन</string>
+    <string name="orgp_review">जाँचें</string>
+    <string name="orgp_page_of">पेज %1$d / %2$d</string>
+    <string name="orgp_was">पहले पेज %1$d था</string>
+    <string name="orgp_move_up">पेज %1$d ऊपर ले जाएँ</string>
+    <string name="orgp_move_down">पेज %1$d नीचे ले जाएँ</string>
+    <string name="orgp_rotate_left">पेज %1$d बाएँ घुमाएँ</string>
+    <string name="orgp_rotate_right">पेज %1$d दाएँ घुमाएँ</string>
+    <string name="orgp_remove">पेज %1$d हटाएँ</string>
+    <string name="orgp_restore">पेज %1$d वापस लाएँ</string>
+    <string name="orgp_hint">हर पेज को उसके अंतिम क्रम में जाँचें। यहीं पेज खिसकाएँ, घुमाएँ या हटाएँ, फिर सहेजें।</string>
+    <string name="orgp_unchanged_hint">अभी कुछ नहीं बदला है। अलग PDF सहेजने के लिए कोई पेज खिसकाएँ, घुमाएँ या हटाएँ।</string>
+    <string name="orgp_unchanged_snackbar">अभी सहेजने को कुछ नहीं: PDF वैसी ही रहेगी।</string>
+    <string name="orgp_removed_title">हटाए गए पेज (%1$d)</string>
+    <string name="orgp_removed_snackbar">पेज %1$d हटाया गया</string>
+    <string name="orgp_moved_desc">खिसकाया गया, पहले पेज %1$d था</string>
+    <string name="orgp_select_page">पेज %1$d चुनें</string>
+    <string name="orgp_empty">कोई पेज नहीं बचा। सहेजने के लिए कोई पेज वापस लाएँ।</string>
+    <string name="orgp_page_image">पेज %1$d, जैसा सहेजा जाएगा</string>
+    <plurals name="orgp_save_pdf">
+        <item quantity="one">PDF सहेजें (%1$d पेज)</item>
+        <item quantity="other">PDF सहेजें (%1$d पेज)</item>
+    </plurals>
+    <string name="orgp_new">नया</string>
+    <string name="orgp_restore_short">वापस लाएँ</string>
+</resources>

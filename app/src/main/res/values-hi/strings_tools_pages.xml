@@ -78,7 +78,6 @@
         <item quantity="one">%1$d पेज घुमाया गया</item>
         <item quantity="other">%1$d पेज घुमाए गए</item>
     </plurals>
-    <string name="pages_org_nothing_changed">पहले कोई पेज खिसकाएँ, घुमाएँ या हटाएँ: अभी PDF बिल्कुल वैसा ही निकलेगा।</string>
     <string name="pages_org_turn_one">किसी पेज को घुमाने के लिए उस पर टैप करें: अभी कोई पेज नहीं घुमाया गया है।</string>
     <string name="pages_org_pick_pages">जो पेज निकालने हैं उन पर टैप करें।</string>
 

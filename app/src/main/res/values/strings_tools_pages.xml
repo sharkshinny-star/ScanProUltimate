@@ -107,7 +107,6 @@
         <item quantity="one">%1$d page turned</item>
         <item quantity="other">%1$d pages turned</item>
     </plurals>
-    <string name="pages_org_nothing_changed">Move, turn or remove a page first: as it is, the PDF would come out the same.</string>
     <string name="pages_org_turn_one">Tap a page to turn it: nothing is turned yet.</string>
     <string name="pages_org_pick_pages">Tap the pages to take out.</string>
 

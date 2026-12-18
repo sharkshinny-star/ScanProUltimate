@@ -42,6 +42,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -119,10 +123,23 @@ internal fun <T : Any> ReorderablePageGrid(
         itemsIndexed(items, key = { _, item -> key(item) }, contentType = { _, _ -> "page" }) { index, item ->
             val itemKey = key(item)
             val dragging = draggedKey == itemKey
+            // The outer box keeps the page's slot, so while the page is carried the slot it will drop into is outlined
+            // (an insertion marker that follows the live reordering); the inner box is the page under the finger.
+            val marker = MaterialTheme.colorScheme.primary
             Box(
                 Modifier
                     .then(if (dragging) Modifier else Modifier.animateItem())
                     .zIndex(if (dragging) 1f else 0f)
+                    .then(
+                        if (dragging) Modifier.drawBehind {
+                            val radius = CornerRadius(14.dp.toPx())
+                            drawRoundRect(marker.copy(alpha = 0.12f), cornerRadius = radius)
+                            drawRoundRect(marker, cornerRadius = radius, style = Stroke(width = 3.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(18f, 12f))))
+                        } else Modifier
+                    )
+            ) {
+            Box(
+                Modifier
                     .graphicsLayer {
                         if (dragging) {
                             // Keep the page under the finger: its slot may have changed since the drag began.
@@ -180,6 +197,7 @@ internal fun <T : Any> ReorderablePageGrid(
                     )
             ) {
                 itemContent(item, index, dragging)
+            }
             }
         }
     }

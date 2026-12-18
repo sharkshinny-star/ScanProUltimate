@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="orgp_view_pages">பக்கங்கள்</string>
+    <string name="orgp_view_preview">முன்னோட்டம்</string>
+    <string name="orgp_review">சரிபார்</string>
+    <string name="orgp_page_of">பக்கம் %1$d / %2$d</string>
+    <string name="orgp_was">முன்பு பக்கம் %1$d</string>
+    <string name="orgp_move_up">பக்கம் %1$d ஐ மேலே நகர்த்து</string>
+    <string name="orgp_move_down">பக்கம் %1$d ஐ கீழே நகர்த்து</string>
+    <string name="orgp_rotate_left">பக்கம் %1$d ஐ இடப்புறம் சுழற்று</string>
+    <string name="orgp_rotate_right">பக்கம் %1$d ஐ வலப்புறம் சுழற்று</string>
+    <string name="orgp_remove">பக்கம் %1$d ஐ நீக்கு</string>
+    <string name="orgp_restore">பக்கம் %1$d ஐ மீட்டெடு</string>
+    <string name="orgp_hint">ஒவ்வொரு பக்கத்தையும் இறுதி வரிசையில் சரிபாருங்கள். இங்கேயே பக்கத்தை நகர்த்தலாம், சுழற்றலாம் அல்லது நீக்கலாம்; பிறகு சேமியுங்கள்.</string>
+    <string name="orgp_unchanged_hint">இன்னும் எதுவும் மாறவில்லை. வேறு PDF சேமிக்க ஒரு பக்கத்தை நகர்த்துங்கள், சுழற்றுங்கள் அல்லது நீக்குங்கள்.</string>
+    <string name="orgp_unchanged_snackbar">சேமிக்க இன்னும் எதுவும் இல்லை: PDF அப்படியே இருக்கும்.</string>
+    <string name="orgp_removed_title">நீக்கிய பக்கங்கள் (%1$d)</string>
+    <string name="orgp_removed_snackbar">பக்கம் %1$d நீக்கப்பட்டது</string>
+    <string name="orgp_moved_desc">நகர்த்தப்பட்டது, முன்பு பக்கம் %1$d</string>
+    <string name="orgp_select_page">பக்கம் %1$d ஐத் தேர்ந்தெடு</string>
+    <string name="orgp_empty">பக்கங்கள் இல்லை. சேமிக்க ஒரு பக்கத்தை மீட்டெடுங்கள்.</string>
+    <string name="orgp_page_image">பக்கம் %1$d, சேமிக்கப்படும் விதத்தில்</string>
+    <plurals name="orgp_save_pdf">
+        <item quantity="one">PDF சேமி (%1$d பக்கம்)</item>
+        <item quantity="other">PDF சேமி (%1$d பக்கங்கள்)</item>
+    </plurals>
+    <string name="orgp_new">புதிய</string>
+    <string name="orgp_restore_short">மீட்டெடு</string>
+</resources>

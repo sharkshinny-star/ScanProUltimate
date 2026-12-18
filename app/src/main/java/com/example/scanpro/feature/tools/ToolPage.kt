@@ -260,7 +260,9 @@ internal fun <T> SegmentedChoice(options: List<Pair<T, String>>, selected: T, on
                 selected = value == selected,
                 onClick = { onSelect(value) },
                 shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
-                label = { Text(label, maxLines = 1) }
+                // The selected segment is shown by its fill alone: the default tick squeezed the label off centre.
+                icon = {},
+                label = { Text(label, maxLines = 1, textAlign = TextAlign.Center) }
             )
         }
     }

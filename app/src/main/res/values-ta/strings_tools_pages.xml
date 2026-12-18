@@ -78,7 +78,6 @@
         <item quantity="one">%1$d பக்கம் சுழற்றப்பட்டது</item>
         <item quantity="other">%1$d பக்கங்கள் சுழற்றப்பட்டன</item>
     </plurals>
-    <string name="pages_org_nothing_changed">முதலில் ஒரு பக்கத்தை நகர்த்துங்கள், சுழற்றுங்கள் அல்லது அகற்றுங்கள்: இப்போதுள்ளபடி PDF அப்படியே வரும்.</string>
     <string name="pages_org_turn_one">ஒரு பக்கத்தைச் சுழற்ற அதைத் தட்டுங்கள்: இன்னும் எதுவும் சுழற்றப்படவில்லை.</string>
     <string name="pages_org_pick_pages">பிரித்தெடுக்க வேண்டிய பக்கங்களைத் தட்டுங்கள்.</string>
 

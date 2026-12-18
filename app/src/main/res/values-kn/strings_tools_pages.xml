@@ -78,7 +78,6 @@
         <item quantity="one">%1$d ಪುಟ ತಿರುಗಿಸಲಾಗಿದೆ</item>
         <item quantity="other">%1$d ಪುಟಗಳನ್ನು ತಿರುಗಿಸಲಾಗಿದೆ</item>
     </plurals>
-    <string name="pages_org_nothing_changed">ಮೊದಲು ಒಂದು ಪುಟವನ್ನು ಸರಿಸಿ, ತಿರುಗಿಸಿ ಅಥವಾ ತೆಗೆಯಿರಿ: ಈಗಿರುವಂತೆ PDF ಹಾಗೆಯೇ ಬರುತ್ತದೆ.</string>
     <string name="pages_org_turn_one">ಪುಟವನ್ನು ತಿರುಗಿಸಲು ಅದರ ಮೇಲೆ ಟ್ಯಾಪ್ ಮಾಡಿ: ಇನ್ನೂ ಯಾವುದನ್ನೂ ತಿರುಗಿಸಿಲ್ಲ.</string>
     <string name="pages_org_pick_pages">ಹೊರತೆಗೆಯಬೇಕಾದ ಪುಟಗಳ ಮೇಲೆ ಟ್ಯಾಪ್ ಮಾಡಿ.</string>
 

@@ -69,6 +69,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -180,6 +185,8 @@ internal fun PdfPageOrganizerSheet(
     // Read here: the loading coroutine below is not a composable scope.
     val protectedError = stringResource(R.string.tools_organizer_protected)
     val openFailedError = stringResource(R.string.tools_organizer_open_failed)
+    val unchangedSnackbar = stringResource(R.string.orgp_unchanged_snackbar)
+    val removeUndoLabel = stringResource(R.string.common_undo)
     // Every change is recorded first, so Undo steps back through deletes, moves and rotations.
     val undoStack = remember { mutableStateListOf<List<ThumbnailPageModel>>() }
     fun change(block: () -> Unit) {
@@ -192,6 +199,7 @@ internal fun PdfPageOrganizerSheet(
         pages.clear()
         pages.addAll(previous)
     }
+    fun replacePages(next: List<ThumbnailPageModel>) { pages.clear(); pages.addAll(next) }
 
     DisposableEffect(uri) {
         var opened: PdfPreviewSession? = null
@@ -240,10 +248,51 @@ internal fun PdfPageOrganizerSheet(
         "delete" -> pages.all { it.selected }
         else -> false
     }
-    var previewPage by remember { mutableStateOf<ThumbnailPageModel?>(null) }
+    // The page opened full screen (by original index), and which view is showing: the grid to arrange, or the preview of the result.
+    var viewerId by rememberSaveable { mutableStateOf<Int?>(null) }
+    var view by rememberSaveable { mutableStateOf("grid") }
+    val snackbar = remember { SnackbarHostState() }
+    val movedMap by remember(mode) { derivedStateOf { movedFrom(resultOf(mode, pages)) } }
+    val render: suspend (Int, Int) -> Bitmap? = { page, width -> session?.render(page, width) }
     var actionPage by remember { mutableStateOf<ThumbnailPageModel?>(null) }
     // Extracting every page gives back the same document, so that is not offered: select fewer.
     val extractsEverything = mode == "extract" && pages.isNotEmpty() && keptCount == pages.size
+    // Why saving is not offered yet. Having nothing left is an error; "nothing has changed" is only said calmly.
+    val hardBlocked = pages.isNotEmpty() && ((mode != "rotate" && keptCount == 0) || extractsEverything)
+    val blockedReason: String? = when {
+        pages.isEmpty() -> null
+        mode != "rotate" && keptCount == 0 -> stringResource(if (mode == "extract") R.string.pages_org_pick_pages else R.string.tools_err_keep_one_page)
+        extractsEverything -> stringResource(R.string.tools_extract_all_selected)
+        unchanged -> stringResource(if (mode == "rotate") R.string.pages_org_turn_one else R.string.orgp_unchanged_hint)
+        else -> null
+    }
+    val canSave = !isLoading && pages.isNotEmpty() && blockedReason == null
+    fun applyNow() {
+        // Exactly the pages the preview shows, in its order and with its turns.
+        val specs = pageSpecsOf(mode, pages)
+        val extracted = pages.filter { it.selected }.map { it.index }
+        val rotations = pages.associate { it.index to it.rotation }
+        onApply(specs, extracted, rotations)
+    }
+    fun say(message: String, action: String? = null, onAction: () -> Unit = {}) {
+        scope.launch {
+            snackbar.currentSnackbarData?.dismiss()
+            if (snackbar.showSnackbar(message, actionLabel = action, duration = SnackbarDuration.Short) == SnackbarResult.ActionPerformed) onAction()
+        }
+    }
+    // The preview's and the full-screen viewer's edits: the same list and undo stack as the grid.
+    val edits = PageEdits(
+        capabilities = previewCapabilitiesFor(mode),
+        onMove = { index, delta -> change { replacePages(movePageBy(mode, pages.toList(), index, delta)) } },
+        onTurn = { index, quarters -> change { replacePages(turnPageBy(pages.toList(), index, quarters)) } },
+        onRemove = { index ->
+            val number = resultOf(mode, pages).indexOfFirst { it.index == index } + 1
+            change { replacePages(keepPage(pages.toList(), index, false)) }
+            val steps = undoStack.size
+            // Undo only while nothing else was done since, so it never takes back a later edit.
+            say(context.getString(R.string.orgp_removed_snackbar, number), removeUndoLabel) { if (undoStack.size == steps) undo() }
+        }
+    )
 
     if (mode == "organize" || mode == "extract" || mode == "delete") {
         if (isLoading) {
@@ -369,6 +418,7 @@ internal fun PdfPageOrganizerSheet(
         pages.addAll(reset)
         undoStack.clear()
         picked.clear()
+        view = "grid"
         onModeChange?.invoke(target)
     }
     var pendingMode by rememberSaveable { mutableStateOf<String?>(null) }
@@ -383,6 +433,7 @@ internal fun PdfPageOrganizerSheet(
     // the status and navigation bars: taking those insets again here left a dark band under the pages and a gap above.
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             var organizerMenu by remember { mutableStateOf(false) }
             OrganizerTopBar(
@@ -435,20 +486,20 @@ internal fun PdfPageOrganizerSheet(
                         }
                     )
                 },
-                saveLabel = when (mode) {
+                saveLabel = if (view == "grid") stringResource(R.string.orgp_review) else when (mode) {
                     "extract" -> stringResource(R.string.tools_organizer_extract_count, keptCount)
                     "organize" -> stringResource(R.string.tools_organizer_save_count, keptCount)
                     "delete" -> (pages.size - keptCount).let { pluralStringResource(R.plurals.tools_delete_pages_action, it, it) }
                     else -> stringResource(R.string.tools_organizer_save_pdf)
                 },
-                // Nothing to extract or keep would only end in an error message.
-                saveEnabled = !isLoading && pages.isNotEmpty() && (mode == "rotate" || keptCount > 0) && !extractsEverything && !unchanged,
+                // Nothing to keep or extract would only end in an error; with nothing changed a tap explains politely.
+                saveEnabled = !isLoading && pages.isNotEmpty() && !hardBlocked,
                 onSave = {
-                    // Organise and Delete pages drop the pages marked removed; Rotate keeps every page.
-                    val specs = pages.filter { mode == "rotate" || it.selected }.map { PageSpec(it.index, it.rotation) }
-                    val extracted = pages.filter { it.selected }.map { it.index }
-                    val rotations = pages.associate { it.index to it.rotation }
-                    onApply(specs, extracted, rotations)
+                    when {
+                        unchanged -> say(unchangedSnackbar)
+                        view == "grid" -> view = "preview"
+                        else -> applyNow()
+                    }
                 }
             )
         }
@@ -463,8 +514,8 @@ internal fun PdfPageOrganizerSheet(
                 loadError != null -> Text(loadError!!, modifier = Modifier.padding(24.dp), color = MaterialTheme.colorScheme.error)
                 isLoading -> FileLoadingState(stringResource(R.string.tools_organizer_opening), Modifier.fillMaxSize())
                 else -> Column(Modifier.fillMaxSize().widthIn(max = 1200.dp)) {
-                    // Delete pages is a tool of its own: no switch to Arrange, Rotate or Extract.
-                    if (onModeChange != null && mode != "delete") {
+                    // Delete pages is a tool of its own: no switch to Arrange, Rotate or Extract. The preview has the room.
+                    if (onModeChange != null && mode != "delete" && view == "grid") {
                         SegmentedChoice(
                             options = listOf(
                                 "organize" to stringResource(R.string.tools_mode_arrange),
@@ -480,6 +531,23 @@ internal fun PdfPageOrganizerSheet(
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                         )
                     }
+                    OrganizerViewSwitch(view, { view = it }, Modifier.padding(horizontal = 16.dp))
+                    if (view == "preview") {
+                        OrganizerPreviewPane(
+                            mode = mode,
+                            pages = pages,
+                            render = render,
+                            edits = edits,
+                            onRestore = { index -> change { replacePages(keepPage(pages.toList(), index, true)) } },
+                            onOpen = { viewerId = it },
+                            saveLabel = savePdfLabel(mode, keptCount, pages.size),
+                            saveEnabled = canSave,
+                            saveReason = blockedReason,
+                            reasonIsError = mode != "rotate" && keptCount == 0,
+                            onSave = ::applyNow,
+                            modifier = Modifier.weight(1f)
+                        )
+                    } else {
                     OrganizerHint(mode, extractsEverything)
                     OrganizerOutcome(
                         mode = mode,
@@ -491,9 +559,10 @@ internal fun PdfPageOrganizerSheet(
                             pages.isEmpty() -> null
                             mode != "rotate" && keptCount == 0 -> stringResource(if (mode == "extract") R.string.pages_org_pick_pages else R.string.tools_err_keep_one_page)
                             // Delete pages says how in the line above, so nothing marked yet is not shown as an error.
-                            unchanged && mode != "delete" -> stringResource(if (mode == "rotate") R.string.pages_org_turn_one else R.string.pages_org_nothing_changed)
+                            unchanged && mode != "delete" -> stringResource(if (mode == "rotate") R.string.pages_org_turn_one else R.string.orgp_unchanged_hint)
                             else -> null
-                        }
+                        },
+                        reasonIsError = keptCount == 0
                     )
                     ReorderablePageGrid(
                         items = pages,
@@ -520,15 +589,22 @@ internal fun PdfPageOrganizerSheet(
                             mode = mode,
                             isDragging = dragging,
                             picked = item.index in picked,
+                            movedFrom = movedMap[item.index],
+                            onTogglePick = if (mode == "organize") ({ if (item.index in picked) picked.remove(item.index) else picked.add(item.index) }) else null,
                             onClick = {
                                 when (mode) {
-                                    // A tap selects (several can be), the bar below acts on them; the card's own menu has the single-page actions.
-                                    "organize" -> if (item.index in picked) picked.remove(item.index) else picked.add(item.index)
+                                    // A tap opens the page large (with the controls); once pages are selected a tap selects more, and the
+                                    // circle under a page selects it at any time. A removed page opens its menu, which can keep it again.
+                                    "organize" -> when {
+                                        !item.selected -> actionPage = item
+                                        picked.isNotEmpty() -> if (item.index in picked) picked.remove(item.index) else picked.add(item.index)
+                                        else -> viewerId = item.index
+                                    }
                                     "rotate" -> change { pages[index] = item.copy(rotation = (item.rotation + 90) % 360) }
                                     else -> change { pages[index] = item.copy(selected = !item.selected) }
                                 }
                             },
-                            onPreview = { previewPage = item },
+                            onPreview = { viewerId = item.index },
                             onMore = { actionPage = item }
                         )
                     }
@@ -560,6 +636,7 @@ internal fun PdfPageOrganizerSheet(
                             onClear = { picked.clear() }
                         )
                     }
+                    }
                 }
             }
             actionPage?.let { target ->
@@ -576,97 +653,15 @@ internal fun PdfPageOrganizerSheet(
                             PageAction(Icons.Default.KeyboardArrowDown, stringResource(R.string.tools_page_move_later), index < pages.lastIndex) { change { pages.add(index + 1, pages.removeAt(index)) } },
                             PageAction(Icons.Default.VerticalAlignBottom, stringResource(R.string.tools_page_move_end), index < pages.lastIndex) { change { pages.add(pages.removeAt(index)) } },
                             PageAction(Icons.AutoMirrored.Filled.RotateRight, stringResource(R.string.tools_page_rotate)) { change { pages[index] = current.copy(rotation = (current.rotation + 90) % 360) } },
-                            PageAction(Icons.Default.Fullscreen, stringResource(R.string.tools_page_view)) { previewPage = current },
+                            PageAction(Icons.Default.Fullscreen, stringResource(R.string.tools_page_view)) { viewerId = current.index },
                             if (current.selected) PageAction(Icons.Default.Delete, stringResource(R.string.tools_page_remove), destructive = true) { change { pages[index] = current.copy(selected = false) } }
                             else PageAction(Icons.AutoMirrored.Filled.Undo, stringResource(R.string.tools_page_keep)) { change { pages[index] = current.copy(selected = true) } }
                         )
                     )
                 }
             }
-            previewPage?.let { page ->
-                PdfPagePreviewDialog(
-                    page = page,
-                    session = session,
-                    onDismiss = { previewPage = null }
-                )
-            }
-        }
-    }
-}
-
-/** Full-resolution preview of a single page when tapped or long-pressed in the organiser. */
-@Composable
-private fun PdfPagePreviewDialog(
-    page: ThumbnailPageModel,
-    session: PdfPreviewSession?,
-    onDismiss: () -> Unit
-) {
-    val fullBitmap by produceState<Bitmap?>(initialValue = null, page.index, session) {
-        val preview = session ?: return@produceState
-        value = withContext(BackgroundWork.thumbnails) { preview.render(page.index, 1400) }
-    }
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(DarkChrome.backdrop)
-                .clickable(onClick = onDismiss)
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .statusBarsPadding()
-                    .navigationBarsPadding()
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = stringResource(R.string.tools_page_number, page.index + 1),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = DarkChrome.text
-                    )
-                    IconButton(onClick = onDismiss) {
-                        Icon(
-                            Icons.Default.Close,
-                            contentDescription = stringResource(R.string.common_close),
-                            tint = DarkChrome.text
-                        )
-                    }
-                }
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f)
-                        .padding(16.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    val bitmap = fullBitmap
-                    if (bitmap != null) {
-                        Image(
-                            bitmap = bitmap.asImageBitmap(),
-                            contentDescription = stringResource(R.string.tools_page_number, page.index + 1),
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .graphicsLayer {
-                                    rotationZ = page.rotation.toFloat()
-                                    val fit = turnedFitScale(bitmap.width, bitmap.height, size.width, size.height, page.rotation)
-                                    scaleX = fit
-                                    scaleY = fit
-                                },
-                            contentScale = ContentScale.Fit
-                        )
-                    } else {
-                        FileLoadingAnimation(size = 96.dp, onDark = true)
-                    }
-                }
+            viewerId?.let { id ->
+                OrganizerPageViewer(result = resultOf(mode, pages), startIndex = id, render = render, edits = edits, onDismiss = { viewerId = null })
             }
         }
     }
@@ -677,7 +672,7 @@ private fun PdfPagePreviewDialog(
  * or, in the error colour, why saving is not offered yet.
  */
 @Composable
-internal fun OrganizerOutcome(mode: String, totalPages: Int, keptCount: Int, turnedCount: Int, fileSize: Long, reason: String?) {
+internal fun OrganizerOutcome(mode: String, totalPages: Int, keptCount: Int, turnedCount: Int, fileSize: Long, reason: String?, reasonIsError: Boolean = true) {
     val context = LocalContext.current
     val after = if (mode == "rotate") totalPages else keptCount
     val text = reason ?: buildString {
@@ -698,7 +693,7 @@ internal fun OrganizerOutcome(mode: String, totalPages: Int, keptCount: Int, tur
     Text(
         text,
         style = MaterialTheme.typography.bodySmall,
-        color = if (reason != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+        color = if (reason != null && reasonIsError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 2.dp)

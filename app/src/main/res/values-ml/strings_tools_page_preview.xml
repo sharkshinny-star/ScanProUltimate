@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="orgp_view_pages">പേജുകൾ</string>
+    <string name="orgp_view_preview">പ്രിവ്യൂ</string>
+    <string name="orgp_review">പരിശോധിക്കുക</string>
+    <string name="orgp_page_of">പേജ് %1$d / %2$d</string>
+    <string name="orgp_was">മുമ്പ് പേജ് %1$d</string>
+    <string name="orgp_move_up">പേജ് %1$d മുകളിലേക്ക് നീക്കുക</string>
+    <string name="orgp_move_down">പേജ് %1$d താഴേക്ക് നീക്കുക</string>
+    <string name="orgp_rotate_left">പേജ് %1$d ഇടത്തേക്ക് തിരിക്കുക</string>
+    <string name="orgp_rotate_right">പേജ് %1$d വലത്തേക്ക് തിരിക്കുക</string>
+    <string name="orgp_remove">പേജ് %1$d നീക്കം ചെയ്യുക</string>
+    <string name="orgp_restore">പേജ് %1$d തിരികെ ചേർക്കുക</string>
+    <string name="orgp_hint">ഓരോ പേജും അവസാന ക്രമത്തിൽ പരിശോധിക്കുക. ഇവിടെ തന്നെ പേജ് നീക്കാം, തിരിക്കാം അല്ലെങ്കിൽ നീക്കം ചെയ്യാം; തുടർന്ന് സേവ് ചെയ്യുക.</string>
+    <string name="orgp_unchanged_hint">ഇതുവരെ ഒന്നും മാറിയിട്ടില്ല. മറ്റൊരു PDF സേവ് ചെയ്യാൻ ഒരു പേജ് നീക്കുകയോ തിരിക്കുകയോ നീക്കം ചെയ്യുകയോ ചെയ്യുക.</string>
+    <string name="orgp_unchanged_snackbar">സേവ് ചെയ്യാൻ ഒന്നുമില്ല: PDF അതുപോലെ തന്നെ ആയിരിക്കും.</string>
+    <string name="orgp_removed_title">നീക്കിയ പേജുകൾ (%1$d)</string>
+    <string name="orgp_removed_snackbar">പേജ് %1$d നീക്കം ചെയ്തു</string>
+    <string name="orgp_moved_desc">നീക്കി, മുമ്പ് പേജ് %1$d</string>
+    <string name="orgp_select_page">പേജ് %1$d തിരഞ്ഞെടുക്കുക</string>
+    <string name="orgp_empty">പേജുകൾ ബാക്കിയില്ല. സേവ് ചെയ്യാൻ ഒരു പേജ് തിരികെ ചേർക്കുക.</string>
+    <string name="orgp_page_image">പേജ് %1$d, സേവ് ചെയ്യുന്ന രൂപത്തിൽ</string>
+    <plurals name="orgp_save_pdf">
+        <item quantity="one">PDF സേവ് ചെയ്യുക (%1$d പേജ്)</item>
+        <item quantity="other">PDF സേവ് ചെയ്യുക (%1$d പേജുകൾ)</item>
+    </plurals>
+    <string name="orgp_new">പുതിയത്</string>
+    <string name="orgp_restore_short">തിരികെ ചേർക്കുക</string>
+</resources>

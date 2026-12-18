@@ -78,7 +78,6 @@
         <item quantity="one">%1$d పేజీ తిప్పబడింది</item>
         <item quantity="other">%1$d పేజీలు తిప్పబడ్డాయి</item>
     </plurals>
-    <string name="pages_org_nothing_changed">ముందు ఒక పేజీని జరపండి, తిప్పండి లేదా తీసివేయండి: ఇప్పుడున్నట్లయితే PDF అలాగే వస్తుంది.</string>
     <string name="pages_org_turn_one">పేజీని తిప్పడానికి దానిపై ట్యాప్ చేయండి: ఇంకా ఏదీ తిప్పలేదు.</string>
     <string name="pages_org_pick_pages">బయటకు తీయాల్సిన పేజీలపై ట్యాప్ చేయండి.</string>
 

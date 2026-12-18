@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="orgp_view_pages">పేజీలు</string>
+    <string name="orgp_view_preview">ప్రివ్యూ</string>
+    <string name="orgp_review">సమీక్షించు</string>
+    <string name="orgp_page_of">పేజీ %1$d / %2$d</string>
+    <string name="orgp_was">ముందు పేజీ %1$d</string>
+    <string name="orgp_move_up">పేజీ %1$d ను పైకి జరపండి</string>
+    <string name="orgp_move_down">పేజీ %1$d ను కిందికి జరపండి</string>
+    <string name="orgp_rotate_left">పేజీ %1$d ను ఎడమకు తిప్పండి</string>
+    <string name="orgp_rotate_right">పేజీ %1$d ను కుడికి తిప్పండి</string>
+    <string name="orgp_remove">పేజీ %1$d తీసివేయండి</string>
+    <string name="orgp_restore">పేజీ %1$d తిరిగి ఉంచండి</string>
+    <string name="orgp_hint">ప్రతి పేజీని చివరి క్రమంలో చూడండి. ఇక్కడే పేజీని జరపండి, తిప్పండి లేదా తీసివేయండి, తర్వాత సేవ్ చేయండి.</string>
+    <string name="orgp_unchanged_hint">ఇంకా ఏమీ మారలేదు. వేరే PDF సేవ్ చేయడానికి ఒక పేజీని జరపండి, తిప్పండి లేదా తీసివేయండి.</string>
+    <string name="orgp_unchanged_snackbar">ఇంకా సేవ్ చేయడానికి ఏమీ లేదు: PDF అలాగే ఉంటుంది.</string>
+    <string name="orgp_removed_title">తీసివేసిన పేజీలు (%1$d)</string>
+    <string name="orgp_removed_snackbar">పేజీ %1$d తీసివేయబడింది</string>
+    <string name="orgp_moved_desc">జరిపారు, ముందు పేజీ %1$d</string>
+    <string name="orgp_select_page">పేజీ %1$d ఎంచుకోండి</string>
+    <string name="orgp_empty">పేజీలు లేవు. సేవ్ చేయడానికి ఒక పేజీని తిరిగి ఉంచండి.</string>
+    <string name="orgp_page_image">పేజీ %1$d, సేవ్ అయ్యే విధంగా</string>
+    <plurals name="orgp_save_pdf">
+        <item quantity="one">PDF సేవ్ చేయండి (%1$d పేజీ)</item>
+        <item quantity="other">PDF సేవ్ చేయండి (%1$d పేజీలు)</item>
+    </plurals>
+    <string name="orgp_new">కొత్త</string>
+    <string name="orgp_restore_short">తిరిగి ఉంచు</string>
+</resources>

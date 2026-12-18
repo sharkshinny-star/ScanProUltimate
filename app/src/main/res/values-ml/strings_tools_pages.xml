@@ -78,7 +78,6 @@
         <item quantity="one">%1$d പേജ് തിരിച്ചു</item>
         <item quantity="other">%1$d പേജുകൾ തിരിച്ചു</item>
     </plurals>
-    <string name="pages_org_nothing_changed">ആദ്യം ഒരു പേജ് നീക്കുക, തിരിക്കുക അല്ലെങ്കിൽ നീക്കം ചെയ്യുക: ഇപ്പോഴത്തെ നിലയിൽ PDF അതേപടി വരും.</string>
     <string name="pages_org_turn_one">ഒരു പേജ് തിരിക്കാൻ അതിൽ ടാപ്പ് ചെയ്യുക: ഇതുവരെ ഒന്നും തിരിച്ചിട്ടില്ല.</string>
     <string name="pages_org_pick_pages">പുറത്തെടുക്കേണ്ട പേജുകളിൽ ടാപ്പ് ചെയ്യുക.</string>
 

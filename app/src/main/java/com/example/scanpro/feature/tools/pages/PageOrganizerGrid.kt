@@ -15,6 +15,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.requiredHeight
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.material.icons.filled.SwapVert
+import androidx.compose.material.icons.automirrored.filled.RotateRight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.platform.testTag
 import com.example.scanpro.core.designsystem.cappedFontScale
@@ -139,7 +143,11 @@ internal fun OrganizerPageCard(
     onPreview: () -> Unit,
     onMore: () -> Unit,
     /** Organise: this page is selected for the bar's actions (a tap selects; the bar acts on every selected page). */
-    picked: Boolean = false
+    picked: Boolean = false,
+    /** Organise: the page's original number when it is no longer where it was, shown as a badge. */
+    movedFrom: Int? = null,
+    /** Organise: selects or unselects this page from its circle, whatever a tap on the page itself does. */
+    onTogglePick: (() -> Unit)? = null
 ) {
     val extract = mode == "extract"
     val removed = (mode == "organize" || mode == "delete") && !item.selected
@@ -151,6 +159,8 @@ internal fun OrganizerPageCard(
     val previewLabel = stringResource(R.string.tools_organizer_preview_page, position)
     val pickedLabel = stringResource(R.string.ux3_org_state_selected)
     val optionsLabel = stringResource(R.string.ux3_org_page_options)
+    val movedLabel = movedFrom?.let { stringResource(R.string.orgp_moved_desc, it) }
+    val selectLabel = stringResource(R.string.orgp_select_page, position)
     Surface(
         shape = RoundedCornerShape(14.dp),
         color = if (chosen) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -168,7 +178,7 @@ internal fun OrganizerPageCard(
             .semantics {
                 // The name stays constant; "Removed" and the turn are the state, so TalkBack announces them when they change.
                 contentDescription = pageName
-                val stateText = listOfNotNull(if (removed) removedLabel else null, turnedLabel, if (mode == "organize" && picked) pickedLabel else null).joinToString(", ")
+                val stateText = listOfNotNull(if (removed) removedLabel else null, turnedLabel, movedLabel, if (mode == "organize" && picked) pickedLabel else null).joinToString(", ")
                 if (stateText.isNotEmpty()) stateDescription = stateText
                 // Organise: a tap selects, so the page's own menu is also offered to screen readers as an action.
                 if (mode == "organize") customActions = listOf(CustomAccessibilityAction(optionsLabel) { onMore(); true })
@@ -213,6 +223,13 @@ internal fun OrganizerPageCard(
                 }
                 // W2-D: the page's number on the page itself, so it is read at a glance in a grid of three.
                 PageNumberBadge(position, Modifier.align(Alignment.TopStart).padding(start = 4.dp, top = 4.dp))
+                // What changed on this page, at a glance: turned (degrees) and moved (where it was).
+                if (!removed && (turned != 0 || movedFrom != null)) {
+                    Row(Modifier.align(Alignment.BottomStart).padding(start = 4.dp, bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        if (turned != 0) ChangeBadge(Icons.AutoMirrored.Filled.RotateRight, "$turned°")
+                        if (movedFrom != null) ChangeBadge(Icons.Default.SwapVert, "$movedFrom")
+                    }
+                }
                 if (removed) {
                     // On a faded page, in a chip of its own so it reads over any content.
                     Surface(shape = RoundedCornerShape(8.dp), color = MaterialTheme.colorScheme.errorContainer) {
@@ -230,17 +247,27 @@ internal fun OrganizerPageCard(
                 Modifier
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
-                    .padding(start = 12.dp, end = 2.dp),
+                    .padding(start = if (mode == "organize" && onTogglePick != null) 0.dp else 12.dp, end = 2.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 // The position is the badge on the page above; Organise shows here whether the page is selected.
                 if (mode == "organize") {
-                    Icon(
-                        if (picked) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
-                        contentDescription = null,
-                        tint = if (picked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
-                        modifier = Modifier.padding(start = 2.dp).size(24.dp)
-                    )
+                    val circle: @Composable () -> Unit = {
+                        Icon(
+                            if (picked) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
+                            contentDescription = null,
+                            tint = if (picked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+                    if (onTogglePick != null) {
+                        Box(
+                            Modifier.requiredSize(48.dp).clickable(role = Role.Checkbox, onClickLabel = selectLabel, onClick = onTogglePick),
+                            contentAlignment = Alignment.Center
+                        ) { circle() }
+                    } else {
+                        Box(Modifier.padding(start = 2.dp)) { circle() }
+                    }
                 }
                 Spacer(Modifier.weight(1f))
                 when (mode) {
@@ -286,6 +313,22 @@ internal fun PageNumberBadge(position: Int, modifier: Modifier = Modifier) {
     ) {
         Box(contentAlignment = Alignment.Center) {
             Text("$position", style = MaterialTheme.typography.labelSmall.cappedFontScale(), fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+        }
+    }
+}
+
+/** A small chip on a thumbnail saying what changed on the page: an icon and a short value ("90°", or the page's old number). */
+@Composable
+private fun ChangeBadge(icon: androidx.compose.ui.graphics.vector.ImageVector, text: String) {
+    Surface(
+        shape = RoundedCornerShape(8.dp),
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        modifier = Modifier.requiredHeight(20.dp).clearAndSetSemantics { }
+    ) {
+        Row(Modifier.padding(horizontal = 5.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            Icon(icon, contentDescription = null, modifier = Modifier.size(12.dp))
+            Text(text, style = MaterialTheme.typography.labelSmall.cappedFontScale(), fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
         }
     }
 }
