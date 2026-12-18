@@ -265,7 +265,8 @@ class DocumentViewModel @Inject constructor(
         viewModelScope.launch(Dispatchers.IO) { signatures.delete(file) }
     }
 
-    fun addTextAnnotation(pageId: String, text: String) = editor.submit(id, DocumentEdit.AddTextAnnotation(pageId, text))
+    fun addTextAnnotation(pageId: String, text: String, placement: com.example.scanpro.model.TextPlacement? = null) =
+        editor.submit(id, DocumentEdit.AddTextAnnotation(pageId, text, placement))
 
     fun addHighlight(pageId: String) = editor.submit(id, DocumentEdit.AddHighlight(pageId))
 

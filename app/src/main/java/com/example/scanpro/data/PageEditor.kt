@@ -28,6 +28,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import com.example.scanpro.model.SignaturePlacement
+import com.example.scanpro.model.TextPlacement
 import kotlinx.coroutines.CancellationException
 
 /** Edits to one page or its look: filters, crop, markup, text, signature, watermark, OCR and Undo/Redo (R9). */
@@ -166,17 +167,22 @@ internal class PageEditor(private val store: DocumentStore) {
         }
     }
 
-    suspend fun addTextAnnotation(documentId: String, pageId: String, text: String) =
+    /**
+     * Adds typed text. With a [placement] (S3: placed on the page, by default in its largest blank area) the box and
+     * colour are exactly those shown while placing; without one (older queued edits) it goes to the old fixed spot.
+     */
+    suspend fun addTextAnnotation(documentId: String, pageId: String, text: String, placement: TextPlacement? = null) =
         addAnnotation(
             documentId,
             pageId,
             PageAnnotation(
                 type = AnnotationType.TEXT,
-                x = 0.08f,
-                y = 0.08f,
-                width = 0.58f,
-                height = 0.12f,
-                text = text.trim().take(400)
+                x = placement?.x?.coerceIn(0f, 0.99f) ?: 0.08f,
+                y = placement?.y?.coerceIn(0f, 0.99f) ?: 0.08f,
+                width = placement?.let { it.width.coerceIn(0.01f, 1f - it.x.coerceIn(0f, 0.99f)) } ?: 0.58f,
+                height = placement?.let { it.height.coerceIn(0.005f, 1f - it.y.coerceIn(0f, 0.99f)) } ?: 0.12f,
+                text = text.trim().take(400),
+                color = placement?.color ?: PageAnnotation.DEFAULT_TEXT_COLOR
             )
         )
 
@@ -277,6 +283,7 @@ internal class PageEditor(private val store: DocumentStore) {
                 y = placement?.y?.coerceIn(0f, 0.99f) ?: 0.78f,
                 width = placement?.width?.coerceIn(0.01f, 1f) ?: 0.34f,
                 height = placement?.height?.coerceIn(0.01f, 1f) ?: 0.12f,
+                rotationDegrees = placement?.rotationDegrees ?: 0f,
                 assetPath = asset.absolutePath
             )
             try {

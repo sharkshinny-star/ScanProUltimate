@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- R5-a: markup editor (S4), signature turn, Add text on the page (S3). -->
+<resources>
+    <string name="r5a_markup_hint">పెట్టెను జరపడానికి లాగండి, పరిమాణం మార్చడానికి గుండ్రని మూలను లాగండి. పెట్టెపై రెండు వేళ్లు దాన్ని తిప్పుతాయి, పరిమాణం మారుస్తాయి; వేరే చోట పేజీని జూమ్ చేస్తాయి.</string>
+    <string name="r5a_markup_zoom" formatted="true">పేజీ జూమ్ %1$d%%</string>
+    <string name="r5a_signature_hint">జరపడానికి లాగండి. పరిమాణానికి పించ్ చేయండి, తిప్పడానికి రెండు వేళ్లతో మెలితిప్పండి, లేదా మూలను లాగండి.</string>
+    <string name="r5a_text_place_hint">పేజీపైనే టైప్ చేయండి. పెట్టెను జరపడానికి, పరిమాణం మార్చడానికి లాగండి లేదా పించ్ చేయండి; అక్కడ ఉంచడానికి పేజీపై నొక్కండి.</string>
+    <string name="r5a_text_place_type_here">ఇక్కడ టైప్ చేయండి</string>
+</resources>

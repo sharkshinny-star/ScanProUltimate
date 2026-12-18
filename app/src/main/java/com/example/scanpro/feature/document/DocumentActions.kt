@@ -56,6 +56,8 @@ internal class DocumentActions(
     val onSignSaved: (String, java.io.File, SignaturePlacement?) -> Unit = { _, _, _ -> },
     val onDeleteSignature: (java.io.File) -> Unit = {},
     val onTextAnnotation: (String, String) -> Unit,
+    /** Text placed on the page (S3): page, text and where it goes. Null falls back to [onTextAnnotation]'s fixed spot. */
+    val onPlaceText: ((String, String, com.example.scanpro.model.TextPlacement) -> Unit)? = null,
     val onHighlight: (String) -> Unit,
     val onRedact: (String) -> Unit,
     val onUndoAnnotation: (String) -> Unit,

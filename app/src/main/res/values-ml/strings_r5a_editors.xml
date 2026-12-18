@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- R5-a: markup editor (S4), signature turn, Add text on the page (S3). -->
+<resources>
+    <string name="r5a_markup_hint">പെട്ടി നീക്കാൻ വലിക്കുക, വലുപ്പം മാറ്റാൻ ഉരുണ്ട മൂല വലിക്കുക. പെട്ടിയിൽ രണ്ട് വിരലുകൾ അതിനെ തിരിക്കുകയും വലുപ്പം മാറ്റുകയും ചെയ്യും; മറ്റിടങ്ങളിൽ പേജ് സൂം ചെയ്യും.</string>
+    <string name="r5a_markup_zoom" formatted="true">പേജ് സൂം %1$d%%</string>
+    <string name="r5a_signature_hint">നീക്കാൻ വലിക്കുക. വലുപ്പത്തിന് പിഞ്ച് ചെയ്യുക, തിരിക്കാൻ രണ്ട് വിരലുകൾ കൊണ്ട് തിരിക്കുക, അല്ലെങ്കിൽ മൂല വലിക്കുക.</string>
+    <string name="r5a_text_place_hint">പേജിൽ തന്നെ ടൈപ്പ് ചെയ്യുക. പെട്ടി നീക്കാനും വലുപ്പം മാറ്റാനും വലിക്കുക അല്ലെങ്കിൽ പിഞ്ച് ചെയ്യുക; അവിടെ വെക്കാൻ പേജിൽ ടാപ്പ് ചെയ്യുക.</string>
+    <string name="r5a_text_place_type_here">ഇവിടെ ടൈപ്പ് ചെയ്യുക</string>
+</resources>

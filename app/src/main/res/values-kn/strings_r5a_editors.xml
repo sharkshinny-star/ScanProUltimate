@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- R5-a: markup editor (S4), signature turn, Add text on the page (S3). -->
+<resources>
+    <string name="r5a_markup_hint">ಪೆಟ್ಟಿಗೆಯನ್ನು ಸರಿಸಲು ಎಳೆಯಿರಿ, ಗಾತ್ರ ಬದಲಿಸಲು ದುಂಡು ಮೂಲೆಯನ್ನು ಎಳೆಯಿರಿ. ಪೆಟ್ಟಿಗೆಯ ಮೇಲೆ ಎರಡು ಬೆರಳುಗಳು ಅದನ್ನು ತಿರುಗಿಸುತ್ತವೆ ಮತ್ತು ಗಾತ್ರ ಬದಲಿಸುತ್ತವೆ; ಬೇರೆಡೆ ಪುಟವನ್ನು ಜೂಮ್ ಮಾಡುತ್ತವೆ.</string>
+    <string name="r5a_markup_zoom" formatted="true">ಪುಟ ಜೂಮ್ %1$d%%</string>
+    <string name="r5a_signature_hint">ಸರಿಸಲು ಎಳೆಯಿರಿ. ಗಾತ್ರಕ್ಕೆ ಪಿಂಚ್ ಮಾಡಿ, ತಿರುಗಿಸಲು ಎರಡು ಬೆರಳುಗಳಿಂದ ತಿರುಚಿ, ಅಥವಾ ಮೂಲೆಯನ್ನು ಎಳೆಯಿರಿ.</string>
+    <string name="r5a_text_place_hint">ಪುಟದ ಮೇಲೆಯೇ ಟೈಪ್ ಮಾಡಿ. ಪೆಟ್ಟಿಗೆಯನ್ನು ಸರಿಸಲು ಮತ್ತು ಗಾತ್ರ ನೀಡಲು ಎಳೆಯಿರಿ ಅಥವಾ ಪಿಂಚ್ ಮಾಡಿ; ಅಲ್ಲಿ ಇಡಲು ಪುಟವನ್ನು ಟ್ಯಾಪ್ ಮಾಡಿ.</string>
+    <string name="r5a_text_place_type_here">ಇಲ್ಲಿ ಟೈಪ್ ಮಾಡಿ</string>
+</resources>

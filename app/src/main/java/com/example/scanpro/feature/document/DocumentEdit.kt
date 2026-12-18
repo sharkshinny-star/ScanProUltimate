@@ -1,6 +1,7 @@
 package com.example.scanpro.feature.document
 
 import com.example.scanpro.model.CropQuad
+import com.example.scanpro.model.TextPlacement
 import com.example.scanpro.data.JsonCodec
 import com.example.scanpro.model.NormalizedPoint
 import com.example.scanpro.model.OcrScript
@@ -110,9 +111,15 @@ sealed interface DocumentEdit {
         override fun encodeArgs(json: JSONObject) { json.put("page", pageId) }
     }
     data object DuplicateDocument : DocumentEdit { override val type = "duplicateDocument" }
-    data class AddTextAnnotation(val pageId: String, val text: String) : DocumentEdit {
+    /** Typed text; [placement] is where it was placed on the page (S3), null for the old fixed spot. */
+    data class AddTextAnnotation(val pageId: String, val text: String, val placement: TextPlacement? = null) : DocumentEdit {
         override val type = "textNote"
-        override fun encodeArgs(json: JSONObject) { json.put("page", pageId).put("text", text) }
+        override fun encodeArgs(json: JSONObject) {
+            json.put("page", pageId).put("text", text)
+            placement?.let { p ->
+                json.put("x", p.x.toDouble()).put("y", p.y.toDouble()).put("w", p.width.toDouble()).put("h", p.height.toDouble()).put("color", p.color)
+            }
+        }
     }
     data class AddHighlight(val pageId: String) : DocumentEdit {
         override val type = "highlight"
@@ -209,7 +216,10 @@ sealed interface DocumentEdit {
                 "splitSpread" -> SplitBookSpread(page(), float("fraction"))
                 "deletePage" -> DeletePage(page())
                 "duplicateDocument" -> DuplicateDocument
-                "textNote" -> AddTextAnnotation(page(), a.getString("text"))
+                "textNote" -> AddTextAnnotation(
+                    page(), a.getString("text"),
+                    if (a.has("x")) TextPlacement(float("x"), float("y"), float("w"), float("h"), a.getInt("color")) else null
+                )
                 "highlight" -> AddHighlight(page())
                 "redaction" -> AddRedaction(page())
                 "removeAnnotation" -> RemoveLastAnnotation(page())

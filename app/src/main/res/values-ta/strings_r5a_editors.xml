@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- R5-a: markup editor (S4), signature turn, Add text on the page (S3). -->
+<resources>
+    <string name="r5a_markup_hint">பெட்டியை நகர்த்த இழுக்கவும், அளவை மாற்ற வட்ட மூலையை இழுக்கவும். பெட்டியின் மேல் இரண்டு விரல்கள் அதைச் சுழற்றி அளவை மாற்றும்; மற்ற இடங்களில் பக்கத்தைப் பெரிதாக்கும்.</string>
+    <string name="r5a_markup_zoom" formatted="true">பக்க அளவு %1$d%%</string>
+    <string name="r5a_signature_hint">நகர்த்த இழுக்கவும். அளவை மாற்ற பிஞ்ச் செய்யவும், சுழற்ற இரண்டு விரல்களால் திருப்பவும், அல்லது மூலையை இழுக்கவும்.</string>
+    <string name="r5a_text_place_hint">பக்கத்திலேயே தட்டச்சு செய்யவும். பெட்டியை நகர்த்தவும் அளவை மாற்றவும் இழுக்கவும் அல்லது பிஞ்ச் செய்யவும்; அங்கே வைக்க பக்கத்தைத் தட்டவும்.</string>
+    <string name="r5a_text_place_type_here">இங்கே தட்டச்சு செய்யவும்</string>
+</resources>

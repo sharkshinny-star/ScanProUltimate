@@ -74,8 +74,6 @@ import androidx.compose.material.icons.automirrored.filled.BrandingWatermark
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.filled.Notes
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material.icons.automirrored.filled.Redo
-import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AddToDrive
 import androidx.compose.material.icons.filled.ArrowDropDown
@@ -216,6 +214,7 @@ import com.example.scanpro.model.PdfQuality
 import com.example.scanpro.model.ScanDocument
 import com.example.scanpro.model.ScanMode
 import com.example.scanpro.data.UndoState
+import com.example.scanpro.core.ui.UndoRedoActions
 import com.example.scanpro.model.WatermarkStyle
 import com.example.scanpro.imaging.ImageProcessor
 import com.example.scanpro.imaging.PdfSecurity
@@ -361,7 +360,8 @@ fun DocumentRoute(
             onSign = viewModel::stampSignature,
             onSignSaved = viewModel::stampSavedSignature,
             onDeleteSignature = viewModel::deleteSavedSignature,
-            onTextAnnotation = viewModel::addTextAnnotation,
+            onTextAnnotation = { pageId, text -> viewModel.addTextAnnotation(pageId, text) },
+            onPlaceText = viewModel::addTextAnnotation,
             onHighlight = viewModel::addHighlight,
             onRedact = viewModel::addRedaction,
             onUndoAnnotation = viewModel::undoLastAnnotation,
@@ -471,6 +471,7 @@ internal fun DocumentDetailScreen(
     val onSignSaved = actions.onSignSaved
     val onDeleteSignature = actions.onDeleteSignature
     val onTextAnnotation = actions.onTextAnnotation
+    val onPlaceText = actions.onPlaceText ?: { pageId, text, _ -> onTextAnnotation(pageId, text) }
     val onHighlight = actions.onHighlight
     val onRedact = actions.onRedact
     val onUndoAnnotation = actions.onUndoAnnotation
@@ -700,6 +701,16 @@ internal fun DocumentDetailScreen(
                         documentId = document.id,
                         onTitleClick = if (busy) null else ({ dialogs.renameOpen = true })
                     ) {
+                        // S16: Undo and Redo sit in the bar while either is possible (page edits made in this session:
+                        // filters, crop, clean-up, mark-up, text, order); they were hidden in the overflow menu.
+                        UndoRedoActions(
+                            canUndo = undoState.canUndo,
+                            canRedo = undoState.canRedo,
+                            onUndo = onUndo,
+                            onRedo = onRedo,
+                            enabled = !busy,
+                            hideWhenIdle = true
+                        )
                         val favoriteState = stringResource(if (document.isFavorite) R.string.a11y_favorite_on else R.string.a11y_favorite_off)
                         IconButton(onClick = onToggleFavorite, enabled = !busy, modifier = Modifier.semantics { stateDescription = favoriteState }) {
                             Icon(
@@ -722,12 +733,6 @@ internal fun DocumentDetailScreen(
                                 MenuItem(stringResource(R.string.doc_move_to_folder), Icons.Default.Folder, !busy) { dialogs.menuOpen = false; dialogs.folderOpen = true }
                                 MenuItem(stringResource(R.string.doc_details), Icons.Default.Info) { dialogs.menuOpen = false; dialogs.detailsOpen = true }
                                 MenuItem(stringResource(R.string.doc_tab_pdf_settings), Icons.Default.PictureAsPdf) { dialogs.menuOpen = false; dialogs.pdfSettingsOpen = true }
-                                HorizontalDivider()
-                                // Undo and redo cover page edits made in this session (filters, crop, clean-up, mark-up, text, order).
-                                MenuItem(stringResource(R.string.common_undo), Icons.AutoMirrored.Filled.Undo, !busy && undoState.canUndo) { dialogs.menuOpen = false; onUndo() }
-                                if (undoState.canRedo) {
-                                    MenuItem(stringResource(R.string.common_redo), Icons.AutoMirrored.Filled.Redo, !busy) { dialogs.menuOpen = false; onRedo() }
-                                }
                                 HorizontalDivider()
                                 MenuItem(stringResource(R.string.doc_open_pdf), Icons.AutoMirrored.Filled.OpenInNew, !busy) { dialogs.menuOpen = false; onWithFreshPdf({}) { fresh, host -> openPdf(host, fresh) } }
                                 MenuItem(stringResource(R.string.doc_share_png), Icons.Default.Image, !busy) { dialogs.menuOpen = false; onExportPng() }
@@ -1489,7 +1494,17 @@ internal fun DocumentDetailScreen(
         warning = if (document.hidesContent()) stringResource(R.string.backup_warning_unredacted_document) else null,
         confirmTwice = true
     ) { onExportEncryptedBackup(it); dialogs.backupPasswordOpen = false }
-    if (dialogs.annotationTextOpen && currentPage != null) TextInputDialog(stringResource(R.string.doc_add_text_to_page), label = stringResource(R.string.doc_text), confirmLabel = stringResource(R.string.doc_add), maxLines = 3, onDismiss = { dialogs.annotationTextOpen = false }) { onTextAnnotation(currentPage.id, it); dialogs.annotationTextOpen = false }
+    // S3: the text is typed on the page itself, dropped in its largest blank area, then moved and sized there.
+    if (dialogs.annotationTextOpen && currentPage != null) {
+        val page = currentPage
+        TextPlacementDialog(
+            loadPage = { java.io.File(page.imagePath) },
+            words = page.ocrWords,
+            annotations = page.annotations,
+            onDismiss = { dialogs.annotationTextOpen = false },
+            onAdd = { text, placement -> dialogs.annotationTextOpen = false; onPlaceText(page.id, text, placement) }
+        )
+    }
     if (dialogs.ocrEditOpen && currentPage != null) TextInputDialog(
         title = stringResource(R.string.doc_edit_recognized_text),
         initial = currentPage.ocrText,

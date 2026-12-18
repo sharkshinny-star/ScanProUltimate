@@ -4,6 +4,10 @@ import android.app.Application
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -48,7 +52,7 @@ class DocumentToolsAndGridLayoutTest {
         pages = (0 until 6).map { ScanPage("p$it", "d1", it, "", "", ocrText = "") }, sizeBytes = 300_000L
     )
 
-    private fun show(dark: Boolean = false, onOpenTools: (() -> Unit)?) {
+    private fun show(dark: Boolean = false, undoState: com.example.scanpro.data.UndoState = com.example.scanpro.data.UndoState(), onUndo: () -> Unit = {}, onOpenTools: (() -> Unit)?) {
         rule.setContent {
             ScanProTheme(themeMode = if (dark) ThemeMode.DARK else ThemeMode.LIGHT) {
                 DocumentDetailScreen(
@@ -56,6 +60,7 @@ class DocumentToolsAndGridLayoutTest {
                     otherDocuments = emptyList(),
                     busy = false,
                     busyLabel = null,
+                    undoState = undoState,
                     snackbarHostState = remember { SnackbarHostState() },
                     actions = DocumentActions(
                         onLoadMarkupBase = { File("unused") },
@@ -101,6 +106,7 @@ class DocumentToolsAndGridLayoutTest {
                         onExportEncryptedBackup = {},
                         onSavePdfTo = {},
                         onOpenTools = onOpenTools,
+                        onUndo = onUndo,
                         onDeleteDocument = {}
                     )
                 )
@@ -135,6 +141,32 @@ class DocumentToolsAndGridLayoutTest {
         assertEquals(4, icons.size)
         val tops = icons.map { it.boundsInRoot.top / rule.density.density }
         assertTrue("icon tops in dp: $tops", tops.max() - tops.min() < 0.5f)
+    }
+
+    // S16: Undo and Redo are in the top bar while either is possible, not in the overflow menu; none before an edit.
+    @Test
+    @Config(fontScale = 2.0f)
+    fun undoAndRedoShowInTheTopBarAfterAnEdit() {
+        var undone = 0
+        show(undoState = com.example.scanpro.data.UndoState(undoSteps = 1, redoSteps = 0), onUndo = { undone++ }) { }
+        val undo = rule.onNodeWithTag(com.example.scanpro.core.ui.UNDO_ACTION_TAG)
+        val redo = rule.onNodeWithTag(com.example.scanpro.core.ui.REDO_ACTION_TAG)
+        undo.assertIsDisplayed().assertIsEnabled()
+        redo.assertIsDisplayed().assertIsNotEnabled()
+        val more = rule.onNodeWithContentDescription(text(R.string.doc_more_options)).getBoundsInRoot()
+        val u = undo.getBoundsInRoot()
+        assertTrue("Undo before the menu, inside 360 dp: $u $more", u.right <= more.left && more.right <= 360.dp && (u.bottom - u.top) >= 48.dp)
+        undo.performClick()
+        assertEquals(1, undone)
+        rule.onNodeWithContentDescription(text(R.string.doc_more_options)).performClick()
+        rule.waitForIdle()
+        assertTrue(rule.onAllNodesWithText(text(R.string.common_undo)).fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test
+    fun noUndoOrRedoInTheBarBeforeAnyEdit() {
+        show { }
+        assertTrue(rule.onAllNodesWithTag(com.example.scanpro.core.ui.UNDO_ACTION_TAG).fetchSemanticsNodes().isEmpty())
     }
 
     @Test

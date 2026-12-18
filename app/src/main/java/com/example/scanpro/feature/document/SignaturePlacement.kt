@@ -1,12 +1,17 @@
 package com.example.scanpro.feature.document
 
 import com.example.scanpro.model.SignaturePlacement
+import com.example.scanpro.model.AnnotationType
+import com.example.scanpro.model.PageAnnotation
+import com.example.scanpro.imaging.MarkupGeometry
+import com.example.scanpro.imaging.StampGesture
+import androidx.compose.ui.graphics.drawscope.rotate
 import com.example.scanpro.core.ui.DiscardEditsDialog
 import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.detectTransformGestures
+import com.example.scanpro.core.ui.detectEditorGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -32,6 +37,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.testTag
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -83,11 +90,14 @@ fun SignaturePlacementDialog(
     var centerX by rememberSaveable { mutableFloatStateOf(SIGNATURE_START_X) }
     var centerY by rememberSaveable { mutableFloatStateOf(SIGNATURE_START_Y) }
     var width by rememberSaveable { mutableFloatStateOf(SIGNATURE_START_WIDTH) }
+    // Turn in degrees clockwise (S4): two fingers twist it, clinging to straight and quarter turns like stamps do.
+    var turnDegrees by rememberSaveable { mutableFloatStateOf(0f) }
+    var rawTurn by remember { mutableFloatStateOf(0f) }
     // Back and Close ask before throwing away a signature that was moved or resized, like the Pen and the other
     // editors (R61); an untouched placement closes at once.
     var confirmDiscard by rememberSaveable { mutableStateOf(false) }
     val close = {
-        if (placementChanged(centerX, centerY, width)) confirmDiscard = true else onDismiss()
+        if (placementChanged(centerX, centerY, width, turnDegrees)) confirmDiscard = true else onDismiss()
     }
     if (confirmDiscard) {
         DiscardEditsDialog(onKeepEditing = { confirmDiscard = false }, onDiscard = { confirmDiscard = false; onDismiss() })
@@ -104,7 +114,7 @@ fun SignaturePlacementDialog(
                 IconButton(onClick = close) { Icon(Icons.Default.Close, stringResource(R.string.common_cancel), tint = Color.White) }
                 Column(Modifier.weight(1f)) {
                     Text(stringResource(R.string.doc_place_signature), color = Color.White, style = MaterialTheme.typography.titleMedium)
-                    Text(stringResource(R.string.doc_place_signature_hint), color = Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.bodySmall)
+                    Text(stringResource(R.string.r5a_signature_hint), color = Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.bodySmall)
                 }
             }
 
@@ -133,12 +143,20 @@ fun SignaturePlacementDialog(
                 Box(
                     Modifier
                         .size(with(density) { shownW.toDp() }, with(density) { shownH.toDp() })
+                        .testTag(SIGNATURE_PAGE_TAG)
                         .pointerInput(shownW, shownH) {
-                            // Drag anywhere to move; pinch to resize.
-                            detectTransformGestures { _, pan, zoom, _ ->
-                                width *= zoom
-                                centerX += pan.x / shownW
-                                centerY += pan.y / shownH
+                            // Drag anywhere to move; pinch to resize; twist to turn.
+                            // The shared editor detector: a twist counts from the moment two fingers are down, as in the mark-up editor.
+                            detectEditorGestures { _, pan, zoom, rotation, _ ->
+                                val step = StampGesture.step(
+                                    StampGesture.Pose(centerX, centerY, width, turnDegrees), rawTurn,
+                                    pan.x / shownW, pan.y / shownH, zoom, rotation, MIN_WIDTH, MAX_WIDTH
+                                )
+                                rawTurn = step.raw
+                                width = step.pose.width
+                                centerX = step.pose.centreX
+                                centerY = step.pose.centreY
+                                turnDegrees = step.pose.rotation
                                 clampAll()
                             }
                         }
@@ -150,19 +168,25 @@ fun SignaturePlacementDialog(
                         val top = (centerY - sigH / 2f) * size.height
                         val w = width * size.width
                         val h = sigH * size.height
-                        drawImage(sig.asImageBitmap(), dstOffset = IntOffset(left.roundToInt(), top.roundToInt()), dstSize = IntSize(w.roundToInt().coerceAtLeast(1), h.roundToInt().coerceAtLeast(1)))
-                        drawRect(
-                            Color(0xFF2FD6A6),
-                            topLeft = Offset(left, top),
-                            size = Size(w, h),
-                            style = Stroke(width = 2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 8f)))
-                        )
+                        rotate(turnDegrees, pivot = Offset(centerX * size.width, centerY * size.height)) {
+                            drawImage(sig.asImageBitmap(), dstOffset = IntOffset(left.roundToInt(), top.roundToInt()), dstSize = IntSize(w.roundToInt().coerceAtLeast(1), h.roundToInt().coerceAtLeast(1)))
+                            drawRect(
+                                Color(0xFF2FD6A6),
+                                topLeft = Offset(left, top),
+                                size = Size(w, h),
+                                style = Stroke(width = 2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 8f)))
+                            )
+                        }
                     }
                     // Corner handle: one-finger resize, keeping the top-left corner where it is.
                     val handle = 28.dp
                     val handlePx = with(density) { handle.toPx() }
-                    val rightPx = (centerX + width / 2f) * shownW
-                    val bottomPx = (centerY + sigH / 2f) * shownH
+                    // The lower right corner of the signature, turned with it.
+                    val cornerTurn = Math.toRadians(turnDegrees.toDouble())
+                    val halfW = width / 2f * shownW
+                    val halfH = sigH / 2f * shownH
+                    val rightPx = centerX * shownW + (halfW * kotlin.math.cos(cornerTurn) - halfH * kotlin.math.sin(cornerTurn)).toFloat()
+                    val bottomPx = centerY * shownH + (halfW * kotlin.math.sin(cornerTurn) + halfH * kotlin.math.cos(cornerTurn)).toFloat()
                     val resizeLabel = stringResource(R.string.doc_signature_resize)
                     Box(
                         Modifier
@@ -173,12 +197,17 @@ fun SignaturePlacementDialog(
                             .pointerInput(shownW, shownH) {
                                 detectDragGestures { change, drag ->
                                     change.consume()
-                                    val left = centerX - width / 2f
-                                    val newWidth = (width + drag.x / shownW).coerceIn(MIN_WIDTH, MAX_WIDTH)
-                                    val oldTop = centerY - heightFor(width) / 2f
+                                    // The drag along the signature's own width (it may be turned); the opposite corner stays put.
+                                    val r = Math.toRadians(turnDegrees.toDouble())
+                                    val c = kotlin.math.cos(r).toFloat()
+                                    val sn = kotlin.math.sin(r).toFloat()
+                                    val along = drag.x * c + drag.y * sn
+                                    val newWidth = (width + along / shownW).coerceIn(MIN_WIDTH, MAX_WIDTH)
+                                    val dw = (newWidth - width) * shownW / 2f
+                                    val dh = (heightFor(newWidth) - heightFor(width)) * shownH / 2f
                                     width = newWidth
-                                    centerX = left + newWidth / 2f
-                                    centerY = oldTop + heightFor(newWidth) / 2f
+                                    centerX += (dw * c - dh * sn) / shownW
+                                    centerY += (dw * sn + dh * c) / shownH
                                     clampAll()
                                 }
                             }
@@ -190,8 +219,9 @@ fun SignaturePlacementDialog(
                 Button(
                     enabled = page != null && signature != null,
                     onClick = {
-                        val h = signature?.let { s -> page?.let { p -> width * (s.height.toFloat() / s.width) * (p.width.toFloat() / p.height) } } ?: return@Button
-                        onSave(SignaturePlacement(x = centerX - width / 2f, y = centerY - h / 2f, width = width, height = h))
+                        val s = signature ?: return@Button
+                        val p = page ?: return@Button
+                        onSave(signaturePlacementFor(centerX, centerY, width, turnDegrees, s.width, s.height, p.width, p.height))
                     }
                 ) { Text(stringResource(R.string.common_save)) }
             }
@@ -199,13 +229,33 @@ fun SignaturePlacementDialog(
     }
 }
 
+internal const val SIGNATURE_PAGE_TAG = "signature_page"
+
 /** Where a new signature starts: centre and width as fractions of the page. */
 internal const val SIGNATURE_START_X = 0.73f
 internal const val SIGNATURE_START_Y = 0.84f
 internal const val SIGNATURE_START_WIDTH = 0.34f
 
 /** Whether the signature was moved or resized from where it started (beyond rounding), so closing would lose work. */
-internal fun placementChanged(centerX: Float, centerY: Float, width: Float): Boolean =
+internal fun placementChanged(centerX: Float, centerY: Float, width: Float, turnDegrees: Float = 0f): Boolean =
     abs(centerX - SIGNATURE_START_X) > 0.002f ||
         abs(centerY - SIGNATURE_START_Y) > 0.002f ||
-        abs(width - SIGNATURE_START_WIDTH) > 0.002f
+        abs(width - SIGNATURE_START_WIDTH) > 0.002f ||
+        abs(StampGesture.normalise(turnDegrees)) > 0.5f
+
+/**
+ * The saved placement for a signature shown centred at ([centerX], [centerY]), [width] of the page wide and turned
+ * [turnDegrees]: the box the renderer turns it in, so the stamped page matches what was shown.
+ */
+internal fun signaturePlacementFor(
+    centerX: Float, centerY: Float, width: Float, turnDegrees: Float,
+    signatureW: Int, signatureH: Int, pageW: Int, pageH: Int
+): SignaturePlacement {
+    val contentW = width * pageW
+    val contentH = contentW * signatureH.toFloat() / signatureW.coerceAtLeast(1)
+    val box = MarkupGeometry.place(
+        PageAnnotation(type = AnnotationType.SIGNATURE, x = 0f, y = 0f, width = 0f, height = 0f),
+        centerX, centerY, contentW, contentH, turnDegrees, pageW.toFloat(), pageH.toFloat(), 0.01f
+    )
+    return SignaturePlacement(box.x, box.y, box.width, box.height, box.rotationDegrees)
+}

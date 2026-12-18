@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- R5-a: markup editor (S4), signature turn, Add text on the page (S3). -->
+<resources>
+    <string name="r5a_markup_hint">Drag a box to move it, or a round corner to resize it. Two fingers on a box turn and size it; elsewhere they zoom the page.</string>
+    <string name="r5a_markup_zoom" formatted="true">Page zoom %1$d%%</string>
+    <string name="r5a_signature_hint">Drag to move. Pinch to resize, twist with two fingers to turn, or drag the corner.</string>
+    <string name="r5a_text_place_hint">Type on the page. Drag or pinch the box to move and size it; tap the page to put it there.</string>
+    <string name="r5a_text_place_type_here">Type here</string>
+</resources>

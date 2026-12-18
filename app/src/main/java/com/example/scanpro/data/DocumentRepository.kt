@@ -224,7 +224,8 @@ class DocumentRepository @Inject constructor(
         annotations: List<PageAnnotation>
     ) =
         editor.replaceAnnotations(documentId, pageId, annotations)
-    suspend fun addTextAnnotation(documentId: String, pageId: String, text: String) = editor.addTextAnnotation(documentId, pageId, text)
+    suspend fun addTextAnnotation(documentId: String, pageId: String, text: String, placement: com.example.scanpro.model.TextPlacement? = null) =
+        editor.addTextAnnotation(documentId, pageId, text, placement)
     suspend fun addHighlight(documentId: String, pageId: String) = editor.addHighlight(documentId, pageId)
     suspend fun addRedaction(documentId: String, pageId: String) = editor.addRedaction(documentId, pageId)
     suspend fun removeLastAnnotation(documentId: String, pageId: String) = editor.removeLastAnnotation(documentId, pageId)

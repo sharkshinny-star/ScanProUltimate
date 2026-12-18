@@ -19,8 +19,6 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Redo
-import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.AddPhotoAlternate
 import androidx.compose.material.icons.filled.BorderColor
 import androidx.compose.material.icons.filled.Draw
@@ -31,7 +29,16 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import com.example.scanpro.core.ui.UndoRedoActions
+import com.example.scanpro.core.ui.UndoStack
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -78,6 +85,10 @@ internal class EditorUndo(
 ) {
     companion object {
         val None = EditorUndo(false, false, {}, {})
+
+        /** The bar's Undo and Redo for an editor that keeps its state in an [UndoStack] (A7), so other editors can adopt it. */
+        fun <T> of(stack: UndoStack<T>, onChange: (UndoStack<T>) -> Unit, leading: (@Composable () -> Unit)? = null) =
+            EditorUndo(stack.canUndo, stack.canRedo, { onChange(stack.undo()) }, { onChange(stack.redo()) }, leading)
     }
 }
 
@@ -426,6 +437,10 @@ internal fun EditModeBar(
                             checked = m == mode,
                             onCheckedChange = { onMode(m) },
                             enabled = enabled,
+                            colors = IconButtonDefaults.filledTonalIconToggleButtonColors(
+                                checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                            ),
                             modifier = Modifier.size(48.dp).onGloballyPositioned { chipStart[m] = it.positionInParent().x.toInt() }
                                 .semantics { contentDescription = addLabel }.testTag("edit_mode_${m.name}")
                         ) { Icon(m.icon(), contentDescription = null, modifier = Modifier.size(20.dp)) }
@@ -437,17 +452,23 @@ internal fun EditModeBar(
                         enabled = enabled,
                         label = { Text(stringResource(m.label()), maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = if (m == mode) FontWeight.SemiBold else null) },
                         leadingIcon = { Icon(m.icon(), contentDescription = null, modifier = Modifier.size(18.dp)) },
-                        modifier = Modifier.heightIn(min = 40.dp).onGloballyPositioned { chipStart[m] = it.positionInParent().x.toInt() }.testTag("edit_mode_${m.name}")
+                        // E13: the chosen mode is filled in the primary container colour with a bar under its label,
+                        // so it reads as chosen at a glance (the tonal default was close to the bar's own colour).
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                            selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimaryContainer
+                        ),
+                        border = if (m == mode) BorderStroke(1.dp, MaterialTheme.colorScheme.primary) else FilterChipDefaults.filterChipBorder(enabled = enabled, selected = false),
+                        modifier = Modifier.heightIn(min = 40.dp).onGloballyPositioned { chipStart[m] = it.positionInParent().x.toInt() }
+                            .then(if (m == mode) Modifier.selectedModeIndicator(MaterialTheme.colorScheme.primary) else Modifier)
+                            .testTag("edit_mode_${m.name}")
                     )
                 }
                 Spacer(Modifier.width(2.dp))
             }
-            IconButton(onClick = onUndo, enabled = enabled && canUndo, modifier = Modifier.size(48.dp)) {
-                Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = stringResource(R.string.common_undo))
-            }
-            IconButton(onClick = onRedo, enabled = enabled && canRedo, modifier = Modifier.size(48.dp)) {
-                Icon(Icons.AutoMirrored.Filled.Redo, contentDescription = stringResource(R.string.common_redo))
-            }
+            // The shared pair (A7), always just before Save.
+            UndoRedoActions(canUndo = canUndo, canRedo = canRedo, onUndo = onUndo, onRedo = onRedo, enabled = enabled)
             FilledTonalButton(
                 onClick = onSave,
                 enabled = enabled && canSave,
@@ -458,6 +479,15 @@ internal fun EditModeBar(
         }
     }
 }
+
+/** A 3 dp bar under the chosen mode's chip (E13), drawn inside the chip's own bounds so the row's size does not change. */
+private fun Modifier.selectedModeIndicator(colour: Color): Modifier = this
+    .drawWithContent {
+        drawContent()
+        val bar = 3.dp.toPx()
+        val inset = 12.dp.toPx()
+        drawRoundRect(colour, topLeft = Offset(inset, size.height - bar), size = Size(size.width - 2 * inset, bar), cornerRadius = CornerRadius(bar / 2f))
+    }
 
 /**
  * Undo with nothing left in the open editor: the newest working copy is taken back and the editor it came from is

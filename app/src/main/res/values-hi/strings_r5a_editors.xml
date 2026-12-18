@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- R5-a: markup editor (S4), signature turn, Add text on the page (S3). -->
+<resources>
+    <string name="r5a_markup_hint">बॉक्स को खिसकाने के लिए खींचें, या आकार बदलने के लिए गोल कोना खींचें। बॉक्स पर दो उंगलियाँ उसे घुमाती और छोटा-बड़ा करती हैं; कहीं और वे पेज को ज़ूम करती हैं।</string>
+    <string name="r5a_markup_zoom" formatted="true">पेज ज़ूम %1$d%%</string>
+    <string name="r5a_signature_hint">खिसकाने के लिए खींचें। आकार के लिए पिंच करें, घुमाने के लिए दो उंगलियों से मोड़ें, या कोना खींचें।</string>
+    <string name="r5a_text_place_hint">पेज पर ही लिखें। बॉक्स को खिसकाने और आकार देने के लिए खींचें या पिंच करें; उसे वहाँ रखने के लिए पेज पर टैप करें।</string>
+    <string name="r5a_text_place_type_here">यहाँ लिखें</string>
+</resources>

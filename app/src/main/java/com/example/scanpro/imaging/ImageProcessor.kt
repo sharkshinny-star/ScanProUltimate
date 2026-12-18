@@ -1036,16 +1036,7 @@ object ImageProcessor {
                 AnnotationType.TEXT -> if (item.background != null) {
                     drawReplacementText(output, canvas, item, rect, box, turned)
                 } else {
-                    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                        color = Color.argb(
-                            (255 * item.opacity.coerceIn(0.05f, 1f)).toInt(),
-                            Color.red(item.color), Color.green(item.color), Color.blue(item.color)
-                        )
-                        textSize = max(22f, rect.height() * 0.52f)
-                        isFakeBoldText = false
-                    }
-                    fitTextToBox(item.text.take(400), rect, paint)
-                    drawWrappedText(canvas, item.text.take(400), rect, paint)
+                    drawTextAnnotation(canvas, item, rect)
                 }
                 AnnotationType.SIGNATURE -> {
                     if (item.assetPath.isNotBlank()) {
@@ -1220,9 +1211,26 @@ object ImageProcessor {
     }
 
     /** True when [degrees] is nearer a quarter turn than upright or upside down. */
-    private fun quarterTurned(degrees: Float): Boolean {
-        val turn = ((degrees % 180f) + 180f) % 180f
-        return turn in 45f..135f
+    private fun quarterTurned(degrees: Float): Boolean = MarkupGeometry.quarterTurned(degrees)
+
+    /**
+     * Typed text (no paper colour behind it) laid out in [rect], in page pixels. The page renderer and the Add text
+     * step's preview (S3) both draw with this, so the text saved is the text that was placed.
+     */
+    internal fun drawTextAnnotation(canvas: Canvas, item: PageAnnotation, rect: RectF) {
+        val paint = textPaint(item, rect)
+        fitTextToBox(item.text.take(400), rect, paint)
+        drawWrappedText(canvas, item.text.take(400), rect, paint)
+    }
+
+    /** The paint typed text starts from in a [rect] (before it is shrunk to fit): its size follows the box's height. */
+    internal fun textPaint(item: PageAnnotation, rect: RectF): Paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.argb(
+            (255 * item.opacity.coerceIn(0.05f, 1f)).toInt(),
+            Color.red(item.color), Color.green(item.color), Color.blue(item.color)
+        )
+        textSize = max(MIN_TEXT_SIZE, rect.height() * TEXT_SIZE_SHARE)
+        isFakeBoldText = false
     }
 
     /** Shrinks [paint] until every word fits the box's width and the wrapped lines fit its height. */
@@ -1326,3 +1334,6 @@ object ImageProcessor {
 /** Longest side kept when a mirrored photo is rewritten upright (the same ceiling as an HD page). */
 private const val MIRRORED_FIX_MAX_SIDE = 4600
 private const val MIN_TEXT_SIZE = 22f
+
+/** Typed text starts at this share of its box's height (see ImageProcessor.textPaint). */
+internal const val TEXT_SIZE_SHARE = 0.52f

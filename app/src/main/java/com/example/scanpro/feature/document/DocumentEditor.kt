@@ -175,7 +175,7 @@ class DocumentEditor @Inject constructor(
                     })
                 )
             }
-            is DocumentEdit.AddTextAnnotation -> repository.addTextAnnotation(id, edit.pageId, edit.text)
+            is DocumentEdit.AddTextAnnotation -> repository.addTextAnnotation(id, edit.pageId, edit.text, edit.placement)
             is DocumentEdit.AddHighlight -> repository.addHighlight(id, edit.pageId)
             is DocumentEdit.AddRedaction -> repository.addRedaction(id, edit.pageId)
             is DocumentEdit.RemoveLastAnnotation -> repository.removeLastAnnotation(id, edit.pageId)
