@@ -35,17 +35,17 @@ internal class PdfDocPageSource(private val context: Context, private val uri: U
     private var copy: File? = null
     private var fonts: DocScreenFonts? = null
     private val lock = Mutex()
-    private var closed = false
+    @Volatile private var closed = false
 
     override suspend fun original(page: Int, widthPx: Int): Bitmap? = withContext(Dispatchers.IO) {
-        val s = lock.withLock { if (closed) null else session ?: runCatching { PdfPreviewSession.open(context, uri) }.getOrNull()?.also { session = it } }
+        val s = lock.withLock { if (closed) null else session ?: runCatching { PdfPreviewSession.open(context, uri) }.getOrNull()?.let { made -> if (closed) { runCatching { made.close() }; null } else made.also { session = it } } }
         s?.render(page, widthPx)
     }
 
     /** The copy of the PDF the edited pages and fonts come from, made once (under [lock]). */
     private suspend fun copyLocked(): File? = copy ?: withContext(Dispatchers.IO) {
         runCatching { PdfToolsEngine.copyUriToTemp(context, uri, "pdfedit_docsrc_${UUID.randomUUID()}.pdf") }.getOrNull()
-    }?.also { copy = it }
+    }?.also { if (closed) it.delete() else copy = it }?.takeIf { !closed }
 
     override suspend fun edited(page: Int, model: DocModel, original: DocModel, widthPx: Int): Bitmap? {
         val file = lock.withLock { if (closed) return null else copyLocked() } ?: return null
@@ -62,7 +62,7 @@ internal class PdfDocPageSource(private val context: Context, private val uri: U
                     DocScreenFonts(doc, DocEditTool.options(context, true), context.cacheDir)
                 }.getOrNull()
             }
-        }?.also { fonts = it }
+        }?.let { made -> if (closed) { runCatching { made.close() }; null } else made.also { fonts = it } }
     }
 
     override fun close() {

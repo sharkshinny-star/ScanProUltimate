@@ -75,7 +75,11 @@ internal object DocSaver {
     }
 
     /** Why text below an edit did not move with it. */
-    enum class StopReason { DRAWING, FILLED_BOX, FORM_FIELD, CLIP, NESTED_DRAWING, SCANNED_TEXT, TABLE_OVERFLOW }
+    enum class StopReason {
+        DRAWING, FILLED_BOX, FORM_FIELD, CLIP, NESTED_DRAWING, SCANNED_TEXT, TABLE_OVERFLOW,
+        /** A curved or slanted drawing lies across the table's cells, so its rows keep their height (the changed cell is still saved). */
+        TABLE_SHAPE
+    }
 
     data class FlowStop(val page: Int, val blockId: Int, val reason: StopReason)
 
@@ -247,6 +251,9 @@ internal object DocSaver {
             kept += counts[0]; dropped += counts[1]; notes += counts[2]
         }
 
+        // An edited page's stored thumbnail and applications' private copies still show the old words: out with them.
+        for (plan in plans) (listOfNotNull(plan.source) + newPageObjects[plan].orEmpty()).forEach(::dropStalePictures)
+
         // 4b. Scanned pages: old ink painted out of the photo, hidden words cut, new words written (R6).
         var scanEdited = 0
         val scanTooLong = ArrayList<FlowStop>()
@@ -265,7 +272,7 @@ internal object DocSaver {
                 DocScanPatch.patch(doc, index, blocks, before.pages.firstOrNull { it.index == page.index }, richFonts(doc, options), options, family)
             }.getOrElse { DocScanPatch.Result(emptyList(), emptyList(), blocks.map { it.id }, emptyList()) }
             scanEdited += result.edited.size
-            if (result.edited.isNotEmpty()) scanPages += index
+            if (result.edited.isNotEmpty()) { scanPages += index; dropStalePictures(doc.getPage(index)) }
             cutTexts += result.cutTexts
             result.tooLong.forEach { skipped += it; scanTooLong += FlowStop(page.index, it, StopReason.SCANNED_TEXT) }
             result.failed.forEach { skipped += it; scanFailed += FlowStop(page.index, it, StopReason.SCANNED_TEXT) }
@@ -282,6 +289,12 @@ internal object DocSaver {
             plans.sumOf { it.dirty.size } + scanEdited, shifted, newPages.sorted(), stops, skipped, kept, dropped, notes, scrubbed, outcome, mentions,
             scanEdited, scanTooLong, scanFailed
         )
+    }
+
+    /** Takes [page]'s thumbnail (/Thumb) and private application data (/PieceInfo) off: both can hold the page as it was. */
+    private fun dropStalePictures(page: PDPage) {
+        page.cosObject.removeItem(COSName.getPDFName("Thumb"))
+        page.cosObject.removeItem(COSName.getPDFName("PieceInfo"))
     }
 
     /** The bottom margin: the smallest the document keeps below its body text, 24 to 72 points. */
@@ -509,7 +522,9 @@ internal object DocSaver {
      * cells' words move down by the rows above them that grew, and everything below the table moves down by the total
      * (the caller adds it to the flow). The table's drawn rules and fills are taken out of the content and drawn again at
      * their new places. Returns how far the table grew, or null when it would run past the page bottom: then its rows keep
-     * their height, the table does not move and the flow below stops ([StopReason.TABLE_OVERFLOW]).
+     * their height, the table does not move and the flow below stops ([StopReason.TABLE_OVERFLOW]). A table with a curved
+     * or slanted drawing across its cells keeps its rows' heights too ([StopReason.TABLE_SHAPE]) and moves as a whole.
+     * Either way the changed cells are cut and written again, so words taken out of a cell never stay in the file.
      */
     private fun planTable(
         plan: PagePlan, page: DocPage, t: DocTable, dyIn: Float, runs: List<Pair<LineRun, Float>>, objects: List<DocObjects.PageObject>,
@@ -519,15 +534,12 @@ internal object DocSaver {
         val pad = DocTables.CELL_PAD
         // Only paths that are positively rules or shading are taken out and redrawn. Any other drawing in a cell is kept
         // and moves with its row; a curve or slanted line that is not inside one cell (rules mixed with other drawing in
-        // one path) cannot be told apart, so the table is left as it is.
+        // one path) cannot be told apart, so the table's rows keep their heights and its drawings move as they are.
         val mineAll = objects.filter { plan.objectOwner[it] === t }
         fun inOneCell(r: DocRect) = t.cells.any { c ->
             r.left >= t.colEdges[c.col] && r.right <= t.colEdges[c.col + c.colSpan] && r.top >= t.rowEdges[c.row] && r.bottom <= t.rowEdges[c.row + c.rowSpan]
         }
-        if (mineAll.any { it.kind == DocObjects.Kind.PATH && !it.simple && !inOneCell(it.rect) }) {
-            stops += FlowStop(page.index, t.id, StopReason.TABLE_OVERFLOW)
-            return null
-        }
+        val rigid = mineAll.any { it.kind == DocObjects.Kind.PATH && !it.simple && !inOneCell(it.rect) }
         fun cellRect(c: DocCell) = DocRect(t.colEdges[c.col], t.rowEdges[c.row], t.colEdges[c.col + c.colSpan], t.rowEdges[c.row + c.rowSpan])
         val blockOf = t.cellBlocks.associateBy { it.id }
         val grow = FloatArray(rows)
@@ -545,6 +557,10 @@ internal object DocSaver {
         var total = grow.sum()
         var dy = dyIn
         var overflowed = false
+        if (rigid && total > 0f) {
+            stops += FlowStop(page.index, t.id, StopReason.TABLE_SHAPE)
+            grow.fill(0f); total = 0f
+        }
         if ((frozen && total > 0f) || (t.region.bottom + dy + total > floor + 0.5f && (total > 0f || dy > 0f))) {
             stops += FlowStop(page.index, t.id, StopReason.TABLE_OVERFLOW)
             grow.fill(0f); total = 0f; dy = 0f; overflowed = true
@@ -593,7 +609,7 @@ internal object DocSaver {
         // The drawn things: rules and shading out of the content and drawn again; pictures move with their row.
         val mine = mineAll
         val paths = mine.filter { it.kind == DocObjects.Kind.PATH && it.simple }
-        if (paths.isNotEmpty() && (total != 0f || dy != 0f)) {
+        if (!rigid && paths.isNotEmpty() && (total != 0f || dy != 0f)) {
             plan.objectRemoves += paths
             val region = DocRect(t.region.left - 2f, t.region.top - 2f, t.region.right + 2f, t.region.bottom + 2f)
             fun inside(r: DocRect) = r.left >= region.left && r.right <= region.right && r.top >= region.top && r.bottom <= region.bottom
@@ -612,7 +628,7 @@ internal object DocSaver {
             }
         }
         for (o in mine) {
-            if (o.kind != DocObjects.Kind.IMAGE && !(o.kind == DocObjects.Kind.PATH && !o.simple)) continue
+            if (o.kind != DocObjects.Kind.IMAGE && !(o.kind == DocObjects.Kind.PATH && (rigid || !o.simple))) continue
             val row = (0 until rows).lastOrNull { t.rowEdges[it] <= o.rect.centreY }?.coerceAtLeast(0) ?: 0
             val shift = dy + cum[row]
             if (shift != 0f) flow += Unit(o, o.rect.top, o.rect.bottom, obj = o, dy = shift)
@@ -711,6 +727,7 @@ internal object DocSaver {
         val keep = ArrayList<PDAnnotation>()
         val moved = HashMap<Int, MutableList<PDAnnotation>>()
         var kept = 0; var dropped = 0; var notes = 0
+        val gone = ArrayList<PDAnnotation>()
         val blocks = plan.page.blocks
         for (a in annots) {
             val r = a.rectangle
@@ -748,13 +765,13 @@ internal object DocSaver {
                 continue
             }
             if (owner.id in plan.dirty && laid != null && owner is TextBlock && owner.dirty) {
-                if (a !is PDAnnotationLink) { notes++; continue }
+                if (a !is PDAnnotationLink) { notes++; gone += a; continue }
                 val uri = (a.action as? PDActionURI)?.uri
                 val hit = plan.units.filter { it.owner === owner && it.laid != null }.firstNotNullOfOrNull { u ->
                     val pieces = u.laid!!.pieces.filter { uri != null && it.link == uri }
                     if (pieces.isEmpty()) null else u to DocRect(pieces.minOf { it.x }, u.laid.top + u.dy, pieces.maxOf { it.right }, u.laid.bottom + u.dy)
                 }
-                if (hit == null) { dropped++; continue }
+                if (hit == null) { dropped++; gone += a; continue }
                 val (u, box) = hit
                 a.cosObject.removeItem(COSName.getPDFName("QuadPoints"))
                 if (u.cont >= 0 && u.cont < made.size) {
@@ -778,6 +795,29 @@ internal object DocSaver {
                 keep += a
             }
             if (a is PDAnnotationLink) kept++
+        }
+        if (gone.isNotEmpty()) {
+            // A note or link taken off goes with its pop-up and replies, and is emptied: nothing of it stays in the file
+            // behind another reference to it (a pop-up's /Parent, a reply's /IRT, the structure tree's /OBJR).
+            val dead = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<Any, Boolean>())
+            gone.forEach { dead += it.cosObject }
+            val irt = COSName.getPDFName("IRT")
+            fun orphan(a: PDAnnotation): Boolean {
+                val d = a.cosObject
+                if (a is PDAnnotationWidget) return false
+                val to = d.getDictionaryObject(irt) ?: d.getDictionaryObject(COSName.PARENT).takeIf { d.getNameAsString(COSName.SUBTYPE) == "Popup" }
+                return to != null && to in dead
+            }
+            val lists = listOf<MutableList<PDAnnotation>>(keep) + moved.values
+            var more = true
+            while (more) {
+                more = false
+                for (list in lists) {
+                    val it = list.iterator()
+                    while (it.hasNext()) { val a = it.next(); if (orphan(a)) { dead += a.cosObject; it.remove(); notes++; more = true } }
+                }
+            }
+            for (d in dead) (d as com.tom_roush.pdfbox.cos.COSDictionary).let { dict -> dict.keySet().toList().forEach(dict::removeItem) }
         }
         page.annotations = keep
         for ((k, list) in moved) {

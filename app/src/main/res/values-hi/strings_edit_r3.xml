@@ -10,6 +10,7 @@
     <string name="doc_save_scrub_switch">इन उल्लेखों को भी हटाएँ</string>
     <string name="doc_note_stop_drawing">पृष्ठ %1$d का टेक्स्ट किसी चित्र के पार नहीं जा सका।</string>
     <string name="doc_note_stop_table">पृष्ठ %1$d की एक तालिका पृष्ठ के नीचे से आगे निकल जाती, इसलिए उसकी पंक्तियाँ ऊँची नहीं की गईं।</string>
+    <string name="doc_note_stop_table_shape">पृष्ठ %1$d की एक तालिका के खानों के ऊपर एक घुमावदार या तिरछा चित्र है, इसलिए उसकी पंक्तियाँ ऊँची नहीं की गईं। देख लें कि बदला हुआ टेक्स्ट ठीक से समा रहा है।</string>
     <string name="doc_note_stop_box">पृष्ठ %1$d का टेक्स्ट भरे हुए डिब्बे के पार नहीं जा सका।</string>
     <string name="doc_note_stop_form">पृष्ठ %1$d का टेक्स्ट फ़ॉर्म फ़ील्ड के पार नहीं जा सका।</string>
     <string name="doc_note_stop_scan">पृष्ठ %1$d का टेक्स्ट स्कैन का हिस्सा है, इसलिए नहीं खिसका।</string>

@@ -69,6 +69,9 @@ internal object RichText {
         while (p < max && old.text[p] == newText[p]) p++
         var s = 0
         while (s < max - p && old.text[old.text.length - 1 - s] == newText[newText.length - 1 - s]) s++
+        // Never cut between the two halves of an emoji (any letter written as a surrogate pair): they must stay in one run.
+        if (p > 0 && old.text[p - 1].isHighSurrogate()) p--
+        if (s > 0 && old.text[old.text.length - s].isLowSurrogate()) s--
         var delEnd = old.text.length - s
         var ins = newText.substring(p, newText.length - s)
         // An Enter is the same text whichever of two equal places it went: put it in the paragraph the cursor was in.

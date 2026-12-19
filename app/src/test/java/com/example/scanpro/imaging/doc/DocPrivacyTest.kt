@@ -71,4 +71,50 @@ class DocPrivacyTest {
         assertFalse(PdfByteScan.contains(out, "trouble"))
         assertTrue(PdfByteScan.contains(out, "Delta"))
     }
+
+    @Test
+    fun aNoteOnEditedTextGoesWithItsPopUpAndRepliesAndTheOldThumbnailGoesToo() {
+        val plain = DocR2Fixtures.article(dir)
+        val input = File(dir, "noted.pdf")
+        PDDocument.load(plain).use { doc ->
+            val m = DocExtractor.extract(doc)
+            val para = m.pages[0].textBlocks.flatMap { it.paragraphs }.first { "Bravo" in it.text }
+            val page = doc.getPage(0)
+            val h = page.cropBox.height
+            val r = para.region
+            val mark = com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationTextMarkup(com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationTextMarkup.SUB_TYPE_HIGHLIGHT).apply {
+                rectangle = com.tom_roush.pdfbox.pdmodel.common.PDRectangle(r.left, h - r.bottom, r.width, r.height)
+                contents = "margin remark xyzzy"
+            }
+            val popup = com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationPopup().apply {
+                rectangle = com.tom_roush.pdfbox.pdmodel.common.PDRectangle(540f, 5f, 40f, 20f)
+                parent = mark
+            }
+            mark.popup = popup
+            val reply = com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationText().apply {
+                rectangle = com.tom_roush.pdfbox.pdmodel.common.PDRectangle(540f, 30f, 20f, 20f)
+                contents = "a reply plugh"
+                cosObject.setItem(COSName.getPDFName("IRT"), mark.cosObject)
+            }
+            page.annotations = page.annotations + listOf(mark, popup, reply)
+            val thumb = doc.document.createCOSStream()
+            thumb.createOutputStream().use { it.write("old page picture frotz".toByteArray()) }
+            page.cosObject.setItem(COSName.getPDFName("Thumb"), thumb)
+            doc.save(input)
+        }
+        for (w in listOf("xyzzy", "plugh", "frotz")) assertTrue(w, PdfByteScan.contains(input, w))
+        val m = PDDocument.load(input).use { DocExtractor.extract(it) }
+        val block = m.pages[0].textBlocks.first { b -> b.paragraphs.any { "Bravo" in it.text } }
+        val paras = block.paragraphs.map { p -> if ("Bravo" in p.text) p.withText(p.text.replace("Bravo", "Delta")) else p }
+        val out = File(dir, "noted_out.pdf")
+        // The switch for bookmarks and notes that quote removed words is off: these go because the text they were on changed.
+        val report = DocSaver.saveTo(input, m.withBlock(0, block.edited(paras)), out, DocSaver.Options(scrubMentions = false))
+        assertTrue(report.annotationsDropped >= 3)
+        for (w in listOf("xyzzy", "plugh", "frotz", "Bravo")) assertFalse("$w survives", PdfByteScan.contains(out, w))
+        PDDocument.load(out).use { doc ->
+            val page = doc.getPage(0)
+            assertTrue(page.annotations.none { it.subtype == "Popup" || it.subtype == "Highlight" || it.subtype == "Text" })
+            assertTrue(page.cosObject.getDictionaryObject(COSName.getPDFName("Thumb")) == null)
+        }
+    }
 }

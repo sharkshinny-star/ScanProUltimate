@@ -45,7 +45,7 @@ class DocTableEditTest {
     }
 
     /** A 3 x 3 ruled table (rules as lines), links on "Beta" (row 1), "Gamma" (row 2) and on the text below the table. */
-    private fun fixture(circle: Boolean = false): File {
+    private fun fixture(circle: Boolean = false, slant: Boolean = false): File {
         val doc = PDDocument()
         val page = PDPage(PDRectangle(595f, h))
         doc.addPage(page)
@@ -65,6 +65,10 @@ class DocTableEditTest {
                 cs.curveTo(cx - r, cy - k, cx - k, cy - r, cx, cy - r); cs.curveTo(cx + k, cy - r, cx + r, cy - k, cx + r, cy)
                 cs.fill()
                 cs.setNonStrokingColor(0, 0, 0)
+            }
+            if (slant) {
+                // A slanted line from the cell "Beta" into "Open": neither a rule nor inside one cell.
+                cs.moveTo(xs[1] + 60f, h - (ys[1] + 4f)); cs.lineTo(xs[2] + 60f, h - (ys[1] + 16f)); cs.stroke()
             }
             cs.beginText(); cs.setFont(PDType1Font.HELVETICA, 10f); cs.newLineAtOffset(50f, h - 230f); cs.showText("Read the terms"); cs.endText()
         }
@@ -182,5 +186,39 @@ class DocTableEditTest {
         assertEquals(shapeBefore.centreY + grew, shapeAfter.centreY, 0.6f)
         assertEquals(shapeBefore.centreX, shapeAfter.centreX, 0.6f)
         assertTrue(hRules(out).any { abs(it - (ys[3] + grew)) < 1f })
+    }
+
+    @Test
+    fun aSlantedDrawingAcrossCellsKeepsTheRowsButTheChangedCellIsStillSavedAndSaidPlainly() {
+        val input = fixture(slant = true)
+        val m = model(input)
+        val cell = cellBlock(m, "Beta")
+        val before = lines(input)
+        val (out, report) = saved(input, m.withBlock(0, cell.edited(listOf(cell.paragraphs.single().withText(long)))), "slant.pdf")
+        // Its own reason and its own words, not "would run past the bottom of the page".
+        assertEquals(listOf(DocSaver.StopReason.TABLE_SHAPE), report.stops.map { it.reason })
+        assertEquals(com.example.scanpro.R.string.doc_note_stop_table_shape, DocEditTool.stopRes(DocSaver.StopReason.TABLE_SHAPE))
+        assertEquals(com.example.scanpro.R.string.doc_note_stop_table, DocEditTool.stopRes(DocSaver.StopReason.TABLE_OVERFLOW))
+        assertTrue(context.getString(com.example.scanpro.R.string.doc_note_stop_table_shape, 1).contains("drawing"))
+        // The rows did not grow and nothing below moved, but the cell holds the new words and none of the old.
+        val after = lines(out)
+        assertEquals(before.first { it.text.startsWith("Ravi") }.baseline, after.first { it.text.startsWith("Ravi") }.baseline, 0.5f)
+        assertEquals(before.first { it.text.startsWith("Read the terms") }.baseline, after.first { it.text.startsWith("Read the terms") }.baseline, 0.5f)
+        assertFalse(PdfByteScan.contains(out, "Beta"))
+        assertTrue(PdfByteScan.contains(out, "wraps"))
+        // The drawing is still there, where it was.
+        val slants = { f: File -> PDDocument.load(f).use { d -> DocObjects.scan(d, 0).filter { it.kind == DocObjects.Kind.PATH && !it.simple }.map { it.rect } } }
+        assertEquals(1, slants(out).size)
+        assertEquals(slants(input).single().centreY, slants(out).single().centreY, 0.6f)
+    }
+
+    @Test
+    fun wordsDeletedFromACellOfATableWithASlantedDrawingAreGoneFromTheFile() {
+        val input = fixture(slant = true)
+        val m = model(input)
+        val (out, report) = saved(input, m.withBlock(0, cellBlock(m, "Beta").edited(emptyList())), "slantcut.pdf")
+        assertTrue(report.stops.isEmpty())
+        assertFalse(PdfByteScan.contains(out, "Beta"))
+        assertTrue(PdfByteScan.contains(out, "Gamma"))
     }
 }

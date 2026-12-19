@@ -99,7 +99,7 @@ internal fun DocEditScreen(
     LaunchedEffect(uri) {
         if (vm.model == null && !vm.failed) {
             runCatching { if (source != null) extract() else PdfDocPageSource.extract(context, uri) }
-                .onSuccess(vm::loaded).onFailure { vm.loadFailed() }
+                .onSuccess { vm.load(it) }.onFailure { vm.loadFailed() }
         }
     }
     val model = vm.model

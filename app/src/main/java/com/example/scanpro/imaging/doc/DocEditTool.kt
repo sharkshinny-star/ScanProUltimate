@@ -42,6 +42,7 @@ internal object DocEditTool {
         DocSaver.StopReason.FORM_FIELD -> R.string.doc_note_stop_form
         DocSaver.StopReason.SCANNED_TEXT -> R.string.doc_note_stop_scan
         DocSaver.StopReason.TABLE_OVERFLOW -> R.string.doc_note_stop_table
+        DocSaver.StopReason.TABLE_SHAPE -> R.string.doc_note_stop_table_shape
         else -> R.string.doc_note_stop_drawing
     }
 

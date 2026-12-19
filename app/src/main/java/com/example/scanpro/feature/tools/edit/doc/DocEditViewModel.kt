@@ -41,6 +41,8 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
         private set
     private var stateFile: File? = null
     private var restore: String? = null
+    /** The kept steps' file, still to be read when the model is in ([load] reads it off the main thread). */
+    private var restoreFile: File? = null
 
     var original: DocModel? by mutableStateOf(null)
         private set
@@ -79,20 +81,37 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
         if (source == uri) { if (stateFile == null) stateFile = file; return }
         source = uri
         stateFile = file
-        restore = runCatching { file?.takeIf { it.isFile }?.readText() }.getOrNull()?.takeIf { text ->
-            runCatching { org.json.JSONObject(text).getString("source") == uri }.getOrDefault(false)
-        }
+        restore = null
+        restoreFile = file
         original = null; stack = null; focus = null; failed = false
         typingBlock = -1 to -1
     }
 
     /** The extraction finished: the model is [model], with the steps kept from before when there are any. */
-    fun loaded(model: DocModel) {
-        original = model
-        val kept = restore?.let { text ->
-            runCatching { DocSnapshot.decode(org.json.JSONObject(text).getString("snapshot"), model) }.getOrNull()
+    fun loaded(model: DocModel) = finishLoad(model, keptSteps(restore, restoreFile, source, model))
+
+    /** [loaded], with the kept steps read and decoded off the main thread (they can be a hundred copies of the changed blocks). */
+    suspend fun load(model: DocModel) {
+        val uri = source
+        val text = restore
+        val file = restoreFile
+        if (text == null && file == null) { finishLoad(model, null); return }
+        val kept = kotlinx.coroutines.withContext(Dispatchers.IO) { keptSteps(text, file, uri, model) }
+        if (source == uri) finishLoad(model, kept)
+    }
+
+    /** The steps kept in [text] (else in [file], when they are for the PDF [uri]) over [model]; null when there are none. */
+    private fun keptSteps(text: String?, file: File?, uri: String?, model: DocModel): DocSnapshot? {
+        val json = text ?: runCatching { file?.takeIf { it.isFile }?.readText() }.getOrNull()?.takeIf { t ->
+            runCatching { org.json.JSONObject(t).getString("source") == uri }.getOrDefault(false)
         }
+        return json?.let { runCatching { DocSnapshot.decode(org.json.JSONObject(it).getString("snapshot"), model) }.getOrNull() }
+    }
+
+    private fun finishLoad(model: DocModel, kept: DocSnapshot?) {
+        original = model
         restore = null
+        restoreFile = null
         stack = if (kept != null) UndoStack.restore(kept.models, kept.index, STEPS) else UndoStack(model, STEPS)
         if (undoAfterLoad) { undoAfterLoad = false; stack = stack?.undo() }
         failed = false
@@ -126,11 +145,15 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
     /** Forgets everything: the editor was closed or its changes were written into a working copy. */
     fun clear() {
         val file = stateFile
-        source = null; stateFile = null; restore = null; latest = null
+        source = null; stateFile = null; restore = null; restoreFile = null; latest = null
         original = null; stack = null; focus = null; failed = false
         mentions = 0; stops = emptyList(); newPages = 0
         typingBlock = -1 to -1
-        if (file != null) viewModelScope.launch(Dispatchers.IO) { runCatching { file.delete() } }
+        // Under the writers' lock, and only while nothing new is to be written: a write still on its way cannot bring the
+        // file (which holds the document's words, removed ones too) back after this.
+        if (file != null) viewModelScope.launch(Dispatchers.IO) {
+            synchronized(writeLock) { if (latest == null) runCatching { file.delete(); File(file.path + PART).delete() } }
+        }
     }
 
     fun snapshot(): DocSnapshot? {
@@ -385,11 +408,15 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
         latest = Triple(file, uri, snapshot() ?: return)
         viewModelScope.launch(Dispatchers.IO) {
             // Whatever is newest when this runs is written: a burst of keystrokes makes a few writes, never an older one last.
-            val (f, u, snap) = latest ?: return@launch
             synchronized(writeLock) {
+                // Read under the lock: once clear() has run there is nothing to write.
+                val (f, u, snap) = latest ?: return@launch
                 runCatching {
                     f.parentFile?.mkdirs()
-                    f.writeText(org.json.JSONObject().put("source", u).put("snapshot", snap.encode()).toString())
+                    // Written whole beside the file, then put in its place: a write cut short never leaves half a file.
+                    val part = File(f.path + PART)
+                    part.writeText(org.json.JSONObject().put("source", u).put("snapshot", snap.encode()).toString())
+                    if (!part.renameTo(f)) { part.copyTo(f, overwrite = true); part.delete() }
                 }
             }
         }
@@ -398,6 +425,7 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
     internal companion object {
         const val STEPS = 100
         const val COALESCE_MS = 1000L
+        private const val PART = ".part"
     }
 }
 

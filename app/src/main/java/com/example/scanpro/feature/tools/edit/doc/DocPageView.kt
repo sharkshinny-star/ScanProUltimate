@@ -7,6 +7,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Box
@@ -57,6 +59,8 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.ParagraphStyle
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
@@ -113,11 +117,104 @@ internal fun docTextStyle(block: TextBlock, scale: Float, density: androidx.comp
             fontSize = (style.size * scale).toSp(), lineHeight = (style.size * spacing * scale).toSp(),
             fontFamily = style.fontFamily(), fontWeight = if (style.bold) FontWeight.Bold else FontWeight.Normal,
             fontStyle = if (style.italic) FontStyle.Italic else FontStyle.Normal, color = Color(0xFF000000.toInt() or style.colour),
-            textAlign = when (block.paragraphs.firstOrNull()?.align) {
-                DocAlign.CENTRE -> TextAlign.Center; DocAlign.RIGHT -> TextAlign.End; DocAlign.JUSTIFY -> TextAlign.Justify; else -> TextAlign.Start
-            }
+            textAlign = (block.paragraphs.firstOrNull()?.align ?: DocAlign.LEFT).textAlign()
         )
     }
+}
+
+private fun DocAlign.textAlign() = when (this) {
+    DocAlign.CENTRE -> TextAlign.Center; DocAlign.RIGHT -> TextAlign.End; DocAlign.JUSTIFY -> TextAlign.Justify; else -> TextAlign.Start
+}
+
+private fun docSpanStyle(s: RunStyle, scale: Float, density: androidx.compose.ui.unit.Density) = SpanStyle(
+    fontSize = with(density) { (s.size * scale).toSp() }, fontWeight = if (s.bold) FontWeight.Bold else FontWeight.Normal,
+    fontStyle = if (s.italic) FontStyle.Italic else FontStyle.Normal, color = Color(0xFF000000.toInt() or s.colour),
+    textDecoration = listOfNotNull(
+        TextDecoration.Underline.takeIf { s.underline }, TextDecoration.LineThrough.takeIf { s.strike }
+    ).let { if (it.isEmpty()) null else TextDecoration.combine(it) }
+)
+
+/** Shown in place of the new line that ends a paragraph with its own alignment: a paragraph style breaks the line itself. */
+internal const val DOC_BREAK = '\u200B'
+
+/** How many marker letters are shown before the text offset [pos] ([inclusive]: a marker at [pos] itself counts). */
+private fun markerShift(markers: List<Pair<Int, String>>, pos: Int, inclusive: Boolean) =
+    markers.filter { if (inclusive) it.first <= pos else it.first < pos }.sumOf { it.second.length }
+
+/** [text] (a block's text) as the field shows it: each list item's marker before it. */
+internal fun docDisplayText(text: CharSequence, markers: List<Pair<Int, String>>): String {
+    val out = StringBuilder(text)
+    for ((at, marker) in markers.asReversed()) if (at <= out.length) out.insert(at, marker)
+    return out.toString()
+}
+
+/**
+ * The offset in a block's text for [display], an offset in the text as shown with [markers] before the list items: the
+ * markers are not letters of the block, so they are counted out, and a touch on a marker is the start of its item.
+ */
+internal fun docModelOffset(markers: List<Pair<Int, String>>, display: Int, length: Int): Int {
+    var shift = 0
+    for ((at, marker) in markers) {
+        val start = at + shift
+        if (display < start) break
+        if (display <= start + marker.length) return at.coerceIn(0, length)
+        shift += marker.length
+    }
+    return (display - shift).coerceIn(0, length)
+}
+
+/**
+ * Each paragraph of [display] (a block's text as shown) with its own alignment, as ranges that hold the new line after
+ * them; empty when [aligns] are all alike (the field's one alignment is right then). The new line that ends a range
+ * is to be shown as [DOC_BREAK] ([docBreaks]): with a real one the paragraph would end in an empty line. Only a new line
+ * that is the text's last letter stays real, so the empty line after it is still there to put the cursor on.
+ */
+internal fun docAlignRanges(display: CharSequence, aligns: List<DocAlign>): List<Triple<Int, Int, DocAlign>> {
+    if (aligns.distinct().size < 2) return emptyList()
+    val out = ArrayList<Triple<Int, Int, DocAlign>>()
+    var start = 0
+    var k = 0
+    while (start < display.length) {
+        val nl = display.indexOf('\n', start)
+        val end = if (nl < 0) display.length else nl + 1
+        out += Triple(start, end, aligns.getOrElse(k) { aligns.last() })
+        start = end
+        k++
+    }
+    return out
+}
+
+/**
+ * The offset in [layout] (a block as shown, [docDisplay]) for a touch at [at]. A paragraph in its own alignment is a line
+ * of its own that ends in [DOC_BREAK], and a touch at its far end comes back as the place after the break, which is the
+ * start of the next paragraph: it is put before the break, where the line the touch is on ends.
+ */
+internal fun docOffsetAt(layout: androidx.compose.ui.text.TextLayoutResult, at: Offset): Int {
+    val o = layout.getOffsetForPosition(at)
+    val text = layout.layoutInput.text
+    return if (o in 1..text.length && text[o - 1] == DOC_BREAK && layout.getLineForOffset(o - 1) == layout.getLineForVerticalPosition(at.y)) o - 1 else o
+}
+
+/** The new lines of [display] that [ranges] show as [DOC_BREAK]: the one ending each range, but not the text's very last letter. */
+internal fun docBreaks(display: CharSequence, ranges: List<Triple<Int, Int, DocAlign>>): List<Int> =
+    ranges.map { it.second - 1 }.filter { it >= 0 && it < display.length - 1 && display[it] == '\n' }
+
+/**
+ * [block]'s text as the field shows it, for placing a touch (the same markers, run styles and paragraph alignments as
+ * the field's output transformation), with the markers to count out of an offset in it ([docModelOffset]).
+ */
+internal fun docDisplay(block: TextBlock, scale: Float, density: androidx.compose.ui.unit.Density): Pair<AnnotatedString, List<Pair<Int, String>>> {
+    val markers = docMarkers(block)
+    val shown = StringBuilder(docDisplayText(block.text, markers))
+    val aligned = docAlignRanges(shown, block.paragraphs.map { it.align })
+    for (b in docBreaks(shown, aligned)) shown.setCharAt(b, DOC_BREAK)
+    val spans = docRunRanges(block).mapNotNull { (from, to, s) ->
+        val a = from + markerShift(markers, from, true)
+        val z = to + markerShift(markers, to, false)
+        if (z > shown.length || z <= a) null else AnnotatedString.Range(docSpanStyle(s, scale, density), a, z)
+    }
+    val paragraphs = aligned.map { (a, z, align) -> AnnotatedString.Range(ParagraphStyle(textAlign = align.textAlign()), a, z) }
+    return AnnotatedString(shown.toString(), spans, paragraphs) to markers
 }
 
 /** The spans of [block]'s text (paragraphs joined by a new line) in their own styles, for the field's output transformation. */
@@ -231,10 +328,13 @@ internal fun DocPageView(
         val onReset by rememberUpdatedState(onResetZoom)
         var menuFor by remember(page.index) { mutableStateOf<Triple<Int, Offset, Int>?>(null) }
         val slack = TAP_SLACK_DP * density.density / scale
-        fun layoutOf(block: TextBlock) = measurer.measure(
-            androidx.compose.ui.text.AnnotatedString(block.text), docTextStyle(block, scale, density),
-            constraints = Constraints(maxWidth = (block.region.width * scale).toInt().coerceAtLeast(1))
-        )
+        // The block measured as the field shows it (markers, run styles, paragraph alignments), so a touch finds its letter.
+        fun layoutOf(block: TextBlock): Pair<androidx.compose.ui.text.TextLayoutResult, (Int) -> Int> {
+            val (shown, markers) = docDisplay(block, scale, density)
+            val width = (block.region.width * scale).toInt().coerceAtLeast(1)
+            val layout = measurer.measure(shown, docTextStyle(block, scale, density), constraints = Constraints(minWidth = width, maxWidth = width))
+            return layout to { display -> docModelOffset(markers, display, block.text.length) }
+        }
         Box(
             Modifier.fillMaxSize().pointerInput(page.index, current, zoom > 1f) {
                 detectTapGestures(
@@ -244,7 +344,8 @@ internal fun DocPageView(
                         val hit = blockAt(current, x, y, slack)
                         if (hit != null) {
                             val local = Offset(at.x - hit.region.left * scale, at.y - hit.region.top * scale)
-                            onTap(hit.id, layoutOf(hit).getOffsetForPosition(local))
+                            val (layout, toModel) = layoutOf(hit)
+                            onTap(hit.id, toModel(docOffsetAt(layout, local)))
                         } else {
                             val column = if (current.kind == PageKind.SCANNED) null else columnAt(current, x)
                             if (column != null) onBlank(x, y, column.first, column.second) else onBlurNow()
@@ -253,10 +354,11 @@ internal fun DocPageView(
                     },
                     onLongPress = { at ->
                         val hit = blockAt(current, at.x / scale, at.y / scale, slack) ?: return@detectTapGestures
-                        val layout = layoutOf(hit)
-                        val offset = layout.getOffsetForPosition(Offset(at.x - hit.region.left * scale, at.y - hit.region.top * scale))
-                        onLong(hit.id, layout.getWordBoundary(offset.coerceIn(0, hit.text.length)))
-                        menuFor = Triple(hit.id, at, offset.coerceIn(0, hit.text.length))
+                        val (layout, toModel) = layoutOf(hit)
+                        val shown = docOffsetAt(layout, Offset(at.x - hit.region.left * scale, at.y - hit.region.top * scale))
+                        val word = layout.getWordBoundary(shown.coerceIn(0, layout.layoutInput.text.length))
+                        onLong(hit.id, TextRange(toModel(word.start), toModel(word.end)))
+                        menuFor = Triple(hit.id, at, toModel(shown))
                     }
                 )
             }
@@ -329,26 +431,22 @@ private fun DocField(f: RichBlockState, block: TextBlock, scale: Float, focus: B
     val requester = remember(f) { FocusRequester() }
     val ranges = docRunRanges(block)
     val markers = docMarkers(block)
-    val transformation = remember(ranges, markers, scale) {
+    val aligns = block.paragraphs.map { it.align }
+    val transformation = remember(ranges, markers, aligns, scale) {
         OutputTransformation {
             // List markers are not in the text: they are shown before each item, and the styles are moved past them.
             for ((at, marker) in markers.asReversed()) if (at <= length) replace(at, at, marker)
-            fun shift(pos: Int, inclusive: Boolean) = markers.filter { if (inclusive) it.first <= pos else it.first < pos }.sumOf { it.second.length }
             for ((from, to, s) in ranges) {
-                val a = from + shift(from, true)
-                val z = to + shift(to, false)
+                val a = from + markerShift(markers, from, true)
+                val z = to + markerShift(markers, to, false)
                 if (z > length) continue
-                addStyle(
-                    SpanStyle(
-                        fontSize = with(density) { (s.size * scale).toSp() }, fontWeight = if (s.bold) FontWeight.Bold else FontWeight.Normal,
-                        fontStyle = if (s.italic) FontStyle.Italic else FontStyle.Normal, color = Color(0xFF000000.toInt() or s.colour),
-                        textDecoration = listOfNotNull(
-                            TextDecoration.Underline.takeIf { s.underline }, TextDecoration.LineThrough.takeIf { s.strike }
-                        ).let { if (it.isEmpty()) null else TextDecoration.combine(it) }
-                    ),
-                    a, z
-                )
+                addStyle(docSpanStyle(s, scale, density), a, z)
             }
+            // Each paragraph in its own alignment (read from the text as it is now, so the ranges always fit it).
+            val shown = asCharSequence().toString()
+            val aligned = docAlignRanges(shown, aligns)
+            for (b in docBreaks(shown, aligned)) replace(b, b + 1, DOC_BREAK.toString())
+            for ((a, z, align) in aligned) addStyle(ParagraphStyle(textAlign = align.textAlign()), a, z)
         }
     }
     // The text last pushed to the model: a model text that differs from it was changed by Undo or Redo, so the field follows.
@@ -366,6 +464,9 @@ private fun DocField(f: RichBlockState, block: TextBlock, scale: Float, focus: B
     LaunchedEffect(f) { runCatching { requester.requestFocus() } }
     val w = with(density) { (block.region.width * scale).toDp() }
     val h = with(density) { (block.region.height * scale).toDp() }
+    val measurer = rememberTextMeasurer()
+    val shownBlock by rememberUpdatedState(block)
+    val shownScale by rememberUpdatedState(scale)
     BasicTextField(
         state = f.field,
         textStyle = style,
@@ -378,6 +479,28 @@ private fun DocField(f: RichBlockState, block: TextBlock, scale: Float, focus: B
             .background(Color.White)
             .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f))
             .focusRequester(requester)
+            .pointerInput(f) {
+                // A touch at the far end of a paragraph shown in its own alignment: the field puts the cursor after the
+                // paragraph's break, at the start of the next one. Once it has, the cursor goes back before the break
+                // ([docOffsetAt]). Nothing is consumed: the field handles the touch as always.
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false, pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                    var last: Offset
+                    do {
+                        val event = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Final)
+                        last = event.changes.first().position
+                    } while (event.changes.any { it.pressed })
+                    val b = shownBlock
+                    val sel = f.field.selection
+                    if (!sel.collapsed || sel.start < 1 || b.paragraphs.map { it.align }.distinct().size < 2) return@awaitEachGesture
+                    val (shown, marks) = docDisplay(b, shownScale, density)
+                    val at = sel.start + markerShift(marks, sel.start, false)
+                    if (at !in 1..shown.length || shown[at - 1] != DOC_BREAK) return@awaitEachGesture
+                    val width = (b.region.width * shownScale).toInt().coerceAtLeast(1)
+                    val layout = measurer.measure(shown, docTextStyle(b, shownScale, density), constraints = Constraints(minWidth = width, maxWidth = width))
+                    if (layout.getLineForOffset(at - 1) == layout.getLineForVerticalPosition(last.y)) f.field.edit { selection = TextRange(sel.start - 1) }
+                }
+            }
             .onPreviewKeyEvent { e ->
                 // Backspace with the cursor at the very start joins the block with the one before it (or drops its bullet).
                 e.type == KeyEventType.KeyDown && e.key == Key.Backspace && f.field.selection.collapsed && f.field.selection.start == 0 &&
