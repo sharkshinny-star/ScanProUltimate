@@ -118,7 +118,18 @@ class OperationRunner @Inject constructor(
     fun clearOpenDocumentRequest() { _openDocumentRequest.value = null }
     fun requestOpenWhenIdle(id: String) { _openWhenIdleRequest.value = id }
     fun clearOpenWhenIdleRequest() { _openWhenIdleRequest.value = null }
-    fun offerScanSaved(id: String) { _scanSaved.value = id }
+    /**
+     * [imagesFolder]: the scan was also written as pictures (the Save step's "Images (JPG)") into the device folder of
+     * that name (blank when the folder has no name of its own); null for a scan saved as a PDF only.
+     */
+    fun offerScanSaved(id: String, imagesFolder: String? = null) {
+        _scanSavedImages.value = imagesFolder?.let { id to it }
+        _scanSaved.value = id
+    }
+
+    private val _scanSavedImages = MutableStateFlow<Pair<String, String>?>(null)
+    /** The just-scanned document ([scanSaved]) that was saved as pictures too, with the device folder they went to. */
+    val scanSavedImages: StateFlow<Pair<String, String>?> = _scanSavedImages.asStateFlow()
 
     private val _textReading = MutableStateFlow<Set<String>>(emptySet())
     /** Ids of saved scans whose text is still being read in the background; their screens show a quiet "Reading text…". */
@@ -131,7 +142,10 @@ class OperationRunner @Inject constructor(
     suspend fun libraryChanged() {
         runCatching { withContext(kotlinx.coroutines.NonCancellable) { library.refresh() } }
     }
-    fun clearScanSaved(id: String) { _scanSaved.compareAndSet(id, null) }
+    fun clearScanSaved(id: String) {
+        _scanSaved.compareAndSet(id, null)
+        _scanSavedImages.update { if (it?.first == id) null else it }
+    }
 
     private val _feedbackPrompt = MutableStateFlow(false)
     /** True when "Rate your experience" should show: set as a "Scan saved" sheet closes and the schedule is due. */

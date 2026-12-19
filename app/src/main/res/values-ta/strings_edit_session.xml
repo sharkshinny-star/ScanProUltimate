@@ -20,4 +20,7 @@
     <string name="tools_handover_discard_title">திறந்துள்ள கருவியின் வேலையை நீக்கவா?</string>
     <string name="tools_handover_discard_body">இங்கே ஒரு கருவியில் வேறொரு PDF திறந்துள்ளது, அதன் வேலை சேமிக்கப்படவில்லை. இந்த PDF-ஐத் திறந்தால் அந்த வேலை நீக்கப்படும்.</string>
     <string name="viewer_share_images_unprotected">படங்களுக்குக் கடவுச்சொல் பாதுகாப்பு வைக்க முடியாது: அவை கடவுச்சொல் இல்லாமலே திறக்கும்.</string>
+    <string name="viewer_share_unrestricted_title">கட்டுப்பாடுகள் இல்லாமல் பகிரவா?</string>
+    <string name="viewer_share_unrestricted_body">இந்த PDF அச்சிட, நகலெடுக்க அல்லது திருத்த அனுமதிக்காது. நகலுக்கு அதே கட்டுப்பாடுகளை வைக்க முடியவில்லை, எனவே அது அவை இல்லாமல் திறக்கும்.</string>
+    <string name="viewer_share_unrestricted_confirm">இருந்தாலும் பகிர்</string>
 </resources>

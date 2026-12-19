@@ -14,9 +14,9 @@
     <string name="id_preview_side_back">ID-യുടെ പിൻവശം</string>
     <string name="id_preview_save">സേവ് ചെയ്യുക</string>
     <string name="id_preview_share">പങ്കിടുക</string>
-    <string name="id_share_hide_numbers">നമ്പറുകൾ മറയ്ക്കുക</string>
-    <string name="id_share_hide_numbers_hint">നീളമുള്ള നമ്പറുകളുടെ അവസാന 4 അക്ഷരങ്ങൾ ഒഴികെ എല്ലാം മറയ്ക്കുന്നു. ബോക്സ് ചേർക്കാനോ നീക്കാനോ പേജിൽ ടാപ്പ് ചെയ്യുക.</string>
-    <string name="id_share_finding_numbers">ഈ ഫോണിൽ തന്നെ നമ്പറുകൾ തിരയുന്നു…</string>
+    <string name="id_share_hide_numbers">നമ്പറുകളും തീയതികളും മറയ്ക്കുക</string>
+    <string name="id_share_hide_numbers_hint">തീയതികളും, നീളമുള്ള നമ്പറുകളുടെ അവസാന 4 അക്ഷരങ്ങൾ ഒഴികെയുള്ളതും മറയ്ക്കുന്നു. ബോക്സ് ചേർക്കാനോ നീക്കാനോ പേജിൽ ടാപ്പ് ചെയ്യുക.</string>
+    <string name="id_share_finding_numbers">ഈ ഫോണിൽ തന്നെ നമ്പറുകളും തീയതികളും തിരയുന്നു…</string>
     <string name="id_share_boxes_found">ബോക്സുകൾ: %1$d</string>
     <string name="id_share_watermark">വാട്ടർമാർക്ക് ചേർക്കുക</string>
     <string name="id_share_purpose">ആവശ്യം, ഉദാ. ബാങ്ക് അക്കൗണ്ട്</string>
@@ -24,7 +24,7 @@
     <string name="id_share_watermark_plain">പകർപ്പ് · %1$s</string>
     <string name="id_share_strip">മറഞ്ഞ വിവരങ്ങൾ നീക്കുക</string>
     <string name="id_share_strip_hint">ഫയലിൽ തീയതികൾ, ആപ്പിന്റെ പേര്, മറ്റ് മറഞ്ഞ ഡാറ്റ എന്നിവ ഉണ്ടാകില്ല.</string>
-    <string name="id_share_find_failed">ഈ ഫോണിൽ നമ്പറുകൾ വായിക്കാനായില്ല, അതിനാൽ ഇതുവരെ ഒന്നും മറച്ചിട്ടില്ല. വീണ്ടും ശ്രമിക്കുക, നമ്പറുകൾ മറയ്ക്കാൻ കാർഡിൽ ടാപ്പ് ചെയ്യുക, അല്ലെങ്കിൽ നമ്പറുകൾ കാണുന്ന രീതിയിൽ പങ്കിടുക.</string>
+    <string name="id_share_find_failed">ഈ ഫോണിൽ നമ്പറുകളും തീയതികളും വായിക്കാനായില്ല, അതിനാൽ ഇതുവരെ ഒന്നും മറച്ചിട്ടില്ല. വീണ്ടും ശ്രമിക്കുക, അവ മറയ്ക്കാൻ കാർഡിൽ ടാപ്പ് ചെയ്യുക, അല്ലെങ്കിൽ അവ കാണുന്ന രീതിയിൽ പങ്കിടുക.</string>
     <string name="id_share_find_retry">വീണ്ടും ശ്രമിക്കുക</string>
-    <string name="id_share_unhidden">നമ്പറുകൾ കാണുന്ന രീതിയിൽ പങ്കിടുക</string>
+    <string name="id_share_unhidden">നമ്പറുകളും തീയതികളും കാണുന്ന രീതിയിൽ പങ്കിടുക</string>
 </resources>

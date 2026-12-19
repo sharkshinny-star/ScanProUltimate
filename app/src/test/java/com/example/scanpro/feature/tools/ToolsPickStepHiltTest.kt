@@ -121,10 +121,16 @@ class ToolsPickStepHiltTest {
         show()
         tapMerge()
         // Merge takes several files: tick two rows, then the page's button, "Merge 2 PDFs", opens the merge editor on them.
+        // The recent files are listed off the main thread: wait for both rows rather than tap one that is not there yet.
+        compose.waitUntil(10_000) { compose.onAllNodes(hasTestTag("tool-pick-row")).fetchSemanticsNodes().size == 2 }
         val rows = compose.onAllNodes(hasTestTag("tool-pick-row"))
         rows[0].performClick()
         rows[1].performClick()
-        compose.onNodeWithText(compose.activity.resources.getQuantityString(R.plurals.tools_pick_merge_count, 2, 2)).performClick()
+        val mergeTwo = compose.activity.resources.getQuantityString(R.plurals.tools_pick_merge_count, 2, 2)
+        compose.waitUntil(10_000) { compose.onAllNodesWithText(mergeTwo).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText(mergeTwo).performClick()
+        // The files are checked and the editor prepared off the main thread, as for a single-file tool below.
+        compose.waitUntil(10_000) { filesOnPage() == 0 }
         compose.waitForIdle()
         assertEquals(0, filesOnPage())
         val editorTitle = compose.activity.getString(R.string.tools_order_merge_title)

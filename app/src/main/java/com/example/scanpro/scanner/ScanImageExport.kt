@@ -25,6 +25,13 @@ internal fun scanImageFileName(title: String, index: Int, total: Int): String {
 }
 
 /**
+ * The name of the folder the pictures went to, from the picked tree's document id ("primary:Pictures/Scans" is "Scans");
+ * blank for a storage root, which has no name of its own in the id. The Scan saved sheet shows it ("Images · in Scans").
+ */
+internal fun scanImagesFolderName(treeDocumentId: String): String =
+    treeDocumentId.substringAfterLast(':').trimEnd('/').substringAfterLast('/').trim()
+
+/**
  * The Save step's "Images (JPG)": draws every page exactly as the PDF page is drawn (same crop, look and sliders, same
  * renderer) and writes the pictures into the folder [tree] the user picked. Returns how many were written; the caller
  * treats fewer than [pages] as a failure and keeps the scan unsaved. The scan goes into the library as usual afterwards.

@@ -20,4 +20,7 @@
     <string name="tools_handover_discard_title">ತೆರೆದಿರುವ ಟೂಲ್‌ನ ಕೆಲಸವನ್ನು ತೆಗೆದುಹಾಕಬೇಕೆ?</string>
     <string name="tools_handover_discard_body">ಇಲ್ಲಿ ಒಂದು ಟೂಲ್‌ನಲ್ಲಿ ಇನ್ನೊಂದು PDF ತೆರೆದಿದೆ, ಅದರ ಕೆಲಸ ಉಳಿಸಲಾಗಿಲ್ಲ. ಈ PDF ತೆರೆದರೆ ಆ ಕೆಲಸ ಹೋಗುತ್ತದೆ.</string>
     <string name="viewer_share_images_unprotected">ಚಿತ್ರಗಳಿಗೆ ಪಾಸ್‌ವರ್ಡ್ ರಕ್ಷಣೆ ಹಾಕಲು ಸಾಧ್ಯವಿಲ್ಲ: ಅವು ಪಾಸ್‌ವರ್ಡ್ ಇಲ್ಲದೆ ತೆರೆಯುತ್ತವೆ.</string>
+    <string name="viewer_share_unrestricted_title">ನಿರ್ಬಂಧಗಳಿಲ್ಲದೆ ಹಂಚಿಕೊಳ್ಳಬೇಕೇ?</string>
+    <string name="viewer_share_unrestricted_body">ಈ PDF ಮುದ್ರಣ, ನಕಲು ಅಥವಾ ಬದಲಾವಣೆಗೆ ಅನುಮತಿಸುವುದಿಲ್ಲ. ಪ್ರತಿಗೆ ಅದೇ ನಿರ್ಬಂಧಗಳನ್ನು ಹಾಕಲು ಆಗಲಿಲ್ಲ, ಹಾಗಾಗಿ ಅದು ಅವುಗಳಿಲ್ಲದೆ ತೆರೆಯುತ್ತದೆ.</string>
+    <string name="viewer_share_unrestricted_confirm">ಆದರೂ ಹಂಚಿಕೊಳ್ಳಿ</string>
 </resources>

@@ -14,9 +14,9 @@
     <string name="id_preview_side_back">आईडी का पीछे का भाग</string>
     <string name="id_preview_save">सहेजें</string>
     <string name="id_preview_share">शेयर करें</string>
-    <string name="id_share_hide_numbers">नंबर छिपाएँ</string>
-    <string name="id_share_hide_numbers_hint">लंबे नंबरों के आख़िरी 4 अक्षरों को छोड़कर सब ढक देता है। बॉक्स जोड़ने या हटाने के लिए पेज पर टैप करें।</string>
-    <string name="id_share_finding_numbers">इसी फ़ोन पर नंबर ढूँढ रहे हैं…</string>
+    <string name="id_share_hide_numbers">नंबर और तारीख़ें छिपाएँ</string>
+    <string name="id_share_hide_numbers_hint">तारीख़ें, और लंबे नंबरों के आख़िरी 4 अक्षरों को छोड़कर बाक़ी सब ढक देता है। बॉक्स जोड़ने या हटाने के लिए पेज पर टैप करें।</string>
+    <string name="id_share_finding_numbers">इसी फ़ोन पर नंबर और तारीख़ें ढूँढ रहे हैं…</string>
     <string name="id_share_boxes_found">बॉक्स: %1$d</string>
     <string name="id_share_watermark">वॉटरमार्क जोड़ें</string>
     <string name="id_share_purpose">उद्देश्य, जैसे बैंक खाता</string>
@@ -24,7 +24,7 @@
     <string name="id_share_watermark_plain">कॉपी · %1$s</string>
     <string name="id_share_strip">छिपी जानकारी हटाएँ</string>
     <string name="id_share_strip_hint">फ़ाइल में तारीख़, ऐप का नाम और दूसरी छिपी जानकारी नहीं रखता।</string>
-    <string name="id_share_find_failed">इस फ़ोन पर नंबर पढ़े नहीं जा सके, इसलिए अभी कुछ भी छिपा नहीं है। फिर से कोशिश करें, नंबर ढकने के लिए कार्ड पर टैप करें, या नंबर दिखते हुए शेयर करें।</string>
+    <string name="id_share_find_failed">इस फ़ोन पर नंबर और तारीख़ें पढ़ी नहीं जा सकीं, इसलिए अभी कुछ भी छिपा नहीं है। फिर से कोशिश करें, उन्हें ढकने के लिए कार्ड पर टैप करें, या उन्हें दिखते हुए शेयर करें।</string>
     <string name="id_share_find_retry">फिर से कोशिश करें</string>
-    <string name="id_share_unhidden">नंबर दिखते हुए शेयर करें</string>
+    <string name="id_share_unhidden">नंबर और तारीख़ें दिखते हुए शेयर करें</string>
 </resources>

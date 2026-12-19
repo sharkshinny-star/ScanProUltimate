@@ -21,4 +21,7 @@
     <string name="tools_handover_discard_title">Discard the open tool\'s work?</string>
     <string name="tools_handover_discard_body">Another PDF is open in a tool here with work that hasn\'t been saved. Opening this PDF will discard it.</string>
     <string name="viewer_share_images_unprotected">Pictures can\'t be password-protected: they open without a password.</string>
+    <string name="viewer_share_unrestricted_title">Share without its limits?</string>
+    <string name="viewer_share_unrestricted_body">This PDF doesn\'t allow printing, copying or editing. The copy couldn\'t be given the same limits, so it would open without them.</string>
+    <string name="viewer_share_unrestricted_confirm">Share anyway</string>
 </resources>

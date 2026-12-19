@@ -257,6 +257,8 @@ internal fun pdfSizeBytes(context: android.content.Context, uri: android.net.Uri
  * as it is for "Whole PDF", so a protected PDF stays protected); [source] is the copy the viewer can read, which is
  * the unlocked one for a protected PDF, so pages, smaller copies and pictures work after the password was given.
  * [password] is the one the PDF was opened with: selected pages and a smaller copy are locked with it again (M6).
+ * A PDF that opens without a password but does not allow printing, copying or editing keeps those limits on its pages
+ * and its smaller copy too; if they cannot be put on, the user is asked before the copy is shared without them.
  */
 @Composable
 internal fun ViewerShare(
@@ -272,6 +274,8 @@ internal fun ViewerShare(
     val context = LocalContext.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
+    // A copy whose source's limits could not be put on it: it waits here for the user's answer.
+    var unrestricted by remember { mutableStateOf<java.io.File?>(null) }
     val sizeBytes by produceState(0L, original) { value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { pdfSizeBytes(context, original) } }
     val smaller by produceState<Long?>(null, source) {
         value = runCatching { com.example.scanpro.imaging.CompressPdfEngine.estimate(context, source).bytes[com.example.scanpro.imaging.CompressionPreset.BALANCED] }
@@ -293,16 +297,18 @@ internal fun ViewerShare(
                 busy = true
                 scope.launch {
                     try {
+                        // Read before any copy is made: a failure here shares nothing.
+                        val limits = if (password == null && choice.mode != ViewerShareMode.IMAGES) sourceRestrictions(context, original) else null
                         when (choice.mode) {
                             ViewerShareMode.PAGES -> {
-                                val file = lockSharedCopy(ViewerShareEngine.selectedPages(context, source, choice.pages.orEmpty(), "$baseName (pages).pdf"), password)
+                                val file = lockSharedCopy(ViewerShareEngine.selectedPages(context, source, choice.pages.orEmpty(), "$baseName (pages).pdf"), password, limits)
                                 com.example.scanpro.core.ui.shareFile(context, file.path, "application/pdf", title)
                             }
                             ViewerShareMode.SMALLER ->
                                 if (sizeBytes in 1..ViewerShareEngine.SMALL_TARGET) onShareOriginal()
                                 else {
                                     val result = ViewerShareEngine.smallerCopy(context, source, "$baseName (smaller).pdf")
-                                    val file = lockSharedCopy(result.outputFile, password)
+                                    val file = lockSharedCopy(result.outputFile, password, limits)
                                     com.example.scanpro.core.ui.shareFile(context, file.path, "application/pdf", title)
                                 }
                             else -> {
@@ -315,6 +321,8 @@ internal fun ViewerShare(
                         onDismiss()
                     } catch (cancelled: kotlinx.coroutines.CancellationException) {
                         throw cancelled
+                    } catch (open: SharedCopyNotRestricted) {
+                        unrestricted = open.file
                     } catch (error: Exception) {
                         android.widget.Toast.makeText(context, com.example.scanpro.core.text.failureText(error, failed), android.widget.Toast.LENGTH_LONG).show()
                     } finally {
@@ -326,15 +334,101 @@ internal fun ViewerShare(
         onDismiss = { if (!busy) onDismiss() },
         passwordProtected = password != null
     )
+    unrestricted?.let { file ->
+        UnrestrictedShareDialog(
+            onShare = {
+                unrestricted = null
+                com.example.scanpro.core.ui.shareFile(context, file.path, "application/pdf", title)
+                onDismiss()
+            },
+            onCancel = {
+                file.delete()
+                unrestricted = null
+            }
+        )
+    }
 }
+
+internal const val VIEWER_SHARE_UNRESTRICTED_TAG = "viewer_share_unrestricted"
+internal const val VIEWER_SHARE_UNRESTRICTED_CONFIRM_TAG = "viewer_share_unrestricted_confirm"
+
+/**
+ * Asked when a copy of a restricted PDF could not be given the same limits: it says so plainly, and nothing is shared
+ * unless the user chooses "Share anyway". Cancel (or a tap outside) shares nothing.
+ */
+@Composable
+internal fun UnrestrictedShareDialog(onShare: () -> Unit, onCancel: () -> Unit) {
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onCancel,
+        modifier = Modifier.testTag(VIEWER_SHARE_UNRESTRICTED_TAG),
+        title = { Text(stringResource(R.string.viewer_share_unrestricted_title)) },
+        text = { Text(stringResource(R.string.viewer_share_unrestricted_body)) },
+        confirmButton = {
+            androidx.compose.material3.TextButton(onClick = onShare, modifier = Modifier.testTag(VIEWER_SHARE_UNRESTRICTED_CONFIRM_TAG)) {
+                Text(stringResource(R.string.viewer_share_unrestricted_confirm))
+            }
+        },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = onCancel) { Text(stringResource(R.string.common_cancel)) } }
+    )
+}
+
+/** A copy of a restricted PDF that could not be restricted again; [file] is the copy, still without limits and not yet shared. */
+internal class SharedCopyNotRestricted(val file: java.io.File, cause: Throwable) : Exception(cause)
+
+/**
+ * The permission flags of the PDF at [original] when it opens without a password but with limits (no printing, copying
+ * or editing), else null. A link that is not a file is read through a temporary copy, deleted at once.
+ */
+internal suspend fun sourceRestrictions(context: android.content.Context, original: android.net.Uri): Int? =
+    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        val direct = original.takeIf { it.scheme == "file" }?.path?.let { java.io.File(it) }
+        val file = direct ?: java.io.File(context.cacheDir, "share_limits_${java.util.UUID.randomUUID()}.pdf").also { temp ->
+            try {
+                (context.contentResolver.openInputStream(original) ?: throw java.io.FileNotFoundException()).use { input ->
+                    temp.outputStream().use { input.copyTo(it) }
+                }
+            } catch (error: Throwable) {
+                temp.delete()
+                throw error
+            }
+        }
+        try {
+            com.example.scanpro.imaging.PdfSecurity.restrictionFlags(file)
+        } catch (_: com.tom_roush.pdfbox.pdmodel.encryption.InvalidPasswordException) {
+            null
+        } finally {
+            if (direct == null) file.delete()
+        }
+    }
 
 /**
  * M6: a copy made from the unlocked copy of a protected PDF is locked again with [password] before it is shared, as the
- * tools lock their results again; it is never shared open. Null [password]: [file] as it is. If locking fails, the
- * copy is deleted and the error goes to the share's failure message.
+ * tools lock their results again; it is never shared open. If locking fails, the copy is deleted and the error goes to
+ * the share's failure message.
+ *
+ * No [password] but [restrictions] (the source opens freely yet forbids printing, copying or editing, see
+ * [sourceRestrictions]): the copy gets the same permission flags under a fresh random owner password, since the source's
+ * own is not known. If that fails the copy is kept and [SharedCopyNotRestricted] is thrown, so the user can be asked.
+ * Neither: [file] as it is.
  */
-internal suspend fun lockSharedCopy(file: java.io.File, password: String?): java.io.File {
-    if (password == null) return file
+internal suspend fun lockSharedCopy(
+    file: java.io.File,
+    password: String?,
+    restrictions: Int? = null,
+    restrict: (java.io.File, java.io.File, Int) -> Unit = { from, to, flags -> com.example.scanpro.imaging.PdfSecurity.restrict(from, to, flags) }
+): java.io.File {
+    if (password == null) return if (restrictions == null) file else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        val staged = java.io.File(file.parentFile, file.name + ".locking")
+        try {
+            restrict(file, staged, restrictions)
+            if (!staged.renameTo(file)) staged.copyTo(file, overwrite = true)
+            file
+        } catch (error: Exception) {
+            throw SharedCopyNotRestricted(file, error)
+        } finally {
+            staged.delete()
+        }
+    }
     return kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         val staged = java.io.File(file.parentFile, file.name + ".locking")
         try {

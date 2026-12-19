@@ -14,9 +14,9 @@
     <string name="id_preview_side_back">ID ಹಿಂಭಾಗ</string>
     <string name="id_preview_save">ಉಳಿಸಿ</string>
     <string name="id_preview_share">ಹಂಚಿಕೊಳ್ಳಿ</string>
-    <string name="id_share_hide_numbers">ಸಂಖ್ಯೆಗಳನ್ನು ಮರೆಮಾಡಿ</string>
-    <string name="id_share_hide_numbers_hint">ಉದ್ದದ ಸಂಖ್ಯೆಗಳ ಕೊನೆಯ 4 ಅಕ್ಷರಗಳನ್ನು ಬಿಟ್ಟು ಎಲ್ಲವನ್ನೂ ಮುಚ್ಚುತ್ತದೆ. ಬಾಕ್ಸ್ ಸೇರಿಸಲು ಅಥವಾ ತೆಗೆಯಲು ಪುಟವನ್ನು ಟ್ಯಾಪ್ ಮಾಡಿ.</string>
-    <string name="id_share_finding_numbers">ಈ ಫೋನ್‌ನಲ್ಲೇ ಸಂಖ್ಯೆಗಳನ್ನು ಹುಡುಕುತ್ತಿದೆ…</string>
+    <string name="id_share_hide_numbers">ಸಂಖ್ಯೆಗಳು ಮತ್ತು ದಿನಾಂಕಗಳನ್ನು ಮರೆಮಾಡಿ</string>
+    <string name="id_share_hide_numbers_hint">ದಿನಾಂಕಗಳನ್ನು, ಮತ್ತು ಉದ್ದದ ಸಂಖ್ಯೆಗಳ ಕೊನೆಯ 4 ಅಕ್ಷರಗಳನ್ನು ಬಿಟ್ಟು ಉಳಿದೆಲ್ಲವನ್ನೂ ಮುಚ್ಚುತ್ತದೆ. ಬಾಕ್ಸ್ ಸೇರಿಸಲು ಅಥವಾ ತೆಗೆಯಲು ಪುಟವನ್ನು ಟ್ಯಾಪ್ ಮಾಡಿ.</string>
+    <string name="id_share_finding_numbers">ಈ ಫೋನ್‌ನಲ್ಲೇ ಸಂಖ್ಯೆಗಳು ಮತ್ತು ದಿನಾಂಕಗಳನ್ನು ಹುಡುಕುತ್ತಿದೆ…</string>
     <string name="id_share_boxes_found">ಬಾಕ್ಸ್‌ಗಳು: %1$d</string>
     <string name="id_share_watermark">ವಾಟರ್‌ಮಾರ್ಕ್ ಸೇರಿಸಿ</string>
     <string name="id_share_purpose">ಉದ್ದೇಶ, ಉದಾ. ಬ್ಯಾಂಕ್ ಖಾತೆ</string>
@@ -24,7 +24,7 @@
     <string name="id_share_watermark_plain">ಪ್ರತಿ · %1$s</string>
     <string name="id_share_strip">ಮರೆಮಾಡಿದ ವಿವರಗಳನ್ನು ತೆಗೆದುಹಾಕಿ</string>
     <string name="id_share_strip_hint">ಫೈಲ್‌ನಲ್ಲಿ ದಿನಾಂಕಗಳು, ಆ್ಯಪ್ ಹೆಸರು ಮತ್ತು ಇತರ ಮರೆಮಾಡಿದ ಡೇಟಾ ಇರುವುದಿಲ್ಲ.</string>
-    <string name="id_share_find_failed">ಈ ಫೋನ್‌ನಲ್ಲಿ ಸಂಖ್ಯೆಗಳನ್ನು ಓದಲಾಗಲಿಲ್ಲ, ಹಾಗಾಗಿ ಇನ್ನೂ ಏನನ್ನೂ ಮರೆಮಾಡಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ, ಸಂಖ್ಯೆಗಳನ್ನು ಮುಚ್ಚಲು ಕಾರ್ಡ್ ಮೇಲೆ ಟ್ಯಾಪ್ ಮಾಡಿ, ಅಥವಾ ಸಂಖ್ಯೆಗಳು ಕಾಣುವಂತೆ ಹಂಚಿಕೊಳ್ಳಿ.</string>
+    <string name="id_share_find_failed">ಈ ಫೋನ್‌ನಲ್ಲಿ ಸಂಖ್ಯೆಗಳು ಮತ್ತು ದಿನಾಂಕಗಳನ್ನು ಓದಲಾಗಲಿಲ್ಲ, ಹಾಗಾಗಿ ಇನ್ನೂ ಏನನ್ನೂ ಮರೆಮಾಡಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ, ಅವುಗಳನ್ನು ಮುಚ್ಚಲು ಕಾರ್ಡ್ ಮೇಲೆ ಟ್ಯಾಪ್ ಮಾಡಿ, ಅಥವಾ ಅವು ಕಾಣುವಂತೆ ಹಂಚಿಕೊಳ್ಳಿ.</string>
     <string name="id_share_find_retry">ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ</string>
-    <string name="id_share_unhidden">ಸಂಖ್ಯೆಗಳು ಕಾಣುವಂತೆ ಹಂಚಿಕೊಳ್ಳಿ</string>
+    <string name="id_share_unhidden">ಸಂಖ್ಯೆಗಳು ಮತ್ತು ದಿನಾಂಕಗಳು ಕಾಣುವಂತೆ ಹಂಚಿಕೊಳ್ಳಿ</string>
 </resources>

@@ -15,9 +15,9 @@
     <string name="id_preview_side_back">Back of the ID</string>
     <string name="id_preview_save">Save</string>
     <string name="id_preview_share">Share</string>
-    <string name="id_share_hide_numbers">Hide numbers</string>
-    <string name="id_share_hide_numbers_hint">Covers all but the last 4 characters of long numbers. Tap the page to add or remove a box.</string>
-    <string name="id_share_finding_numbers">Looking for numbers on this phone…</string>
+    <string name="id_share_hide_numbers">Hide numbers and dates</string>
+    <string name="id_share_hide_numbers_hint">Covers dates, and all but the last 4 characters of long numbers. Tap the page to add or remove a box.</string>
+    <string name="id_share_finding_numbers">Looking for numbers and dates on this phone…</string>
     <string name="id_share_boxes_found">Boxes: %1$d</string>
     <string name="id_share_watermark">Add watermark</string>
     <string name="id_share_purpose">Purpose, such as bank account</string>
@@ -25,7 +25,7 @@
     <string name="id_share_watermark_plain">Copy · %1$s</string>
     <string name="id_share_strip">Remove hidden details</string>
     <string name="id_share_strip_hint">Leaves out the dates, app name and other hidden data in the file.</string>
-    <string name="id_share_find_failed">Could not read the numbers on this phone, so nothing is hidden yet. Retry, tap the card to cover numbers by hand, or share with the numbers visible.</string>
+    <string name="id_share_find_failed">Could not read the numbers and dates on this phone, so nothing is hidden yet. Retry, tap the card to cover them by hand, or share with them visible.</string>
     <string name="id_share_find_retry">Retry</string>
-    <string name="id_share_unhidden">Share with numbers visible</string>
+    <string name="id_share_unhidden">Share with numbers and dates visible</string>
 </resources>

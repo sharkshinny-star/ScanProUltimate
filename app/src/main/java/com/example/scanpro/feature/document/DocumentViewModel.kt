@@ -140,6 +140,14 @@ class DocumentViewModel @Inject constructor(
         .map { it == id }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), operations.scanSaved.value == id)
 
+    /**
+     * The device folder this just-saved scan's pages were also written to as pictures (blank: a folder with no name of
+     * its own); null when it was saved as a PDF only. The Scan saved sheet then says "Images", not "PDF".
+     */
+    val scanSavedImagesFolder: StateFlow<String?> = operations.scanSavedImages
+        .map { saved -> saved?.takeIf { it.first == id }?.second }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), operations.scanSavedImages.value?.takeIf { it.first == id }?.second)
+
     /** A run of the text worker for this document was seen to end (it finished, or left pages for a retry). */
     private var textRunSeen = false
 

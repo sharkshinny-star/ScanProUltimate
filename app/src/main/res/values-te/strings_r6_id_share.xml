@@ -14,9 +14,9 @@
     <string name="id_preview_side_back">ID వెనుక భాగం</string>
     <string name="id_preview_save">సేవ్ చేయండి</string>
     <string name="id_preview_share">షేర్ చేయండి</string>
-    <string name="id_share_hide_numbers">నంబర్లను దాచండి</string>
-    <string name="id_share_hide_numbers_hint">పొడవైన నంబర్లలో చివరి 4 అక్షరాలు తప్ప అన్నీ కప్పుతుంది. బాక్స్ జోడించడానికి లేదా తీసివేయడానికి పేజీపై నొక్కండి.</string>
-    <string name="id_share_finding_numbers">ఈ ఫోన్‌లోనే నంబర్ల కోసం వెతుకుతోంది…</string>
+    <string name="id_share_hide_numbers">నంబర్లు, తేదీలను దాచండి</string>
+    <string name="id_share_hide_numbers_hint">తేదీలను, పొడవైన నంబర్లలో చివరి 4 అక్షరాలు తప్ప మిగతావన్నీ కప్పుతుంది. బాక్స్ జోడించడానికి లేదా తీసివేయడానికి పేజీపై నొక్కండి.</string>
+    <string name="id_share_finding_numbers">ఈ ఫోన్‌లోనే నంబర్లు, తేదీల కోసం వెతుకుతోంది…</string>
     <string name="id_share_boxes_found">బాక్స్‌లు: %1$d</string>
     <string name="id_share_watermark">వాటర్‌మార్క్ జోడించండి</string>
     <string name="id_share_purpose">ఉద్దేశ్యం, ఉదా. బ్యాంక్ ఖాతా</string>
@@ -24,7 +24,7 @@
     <string name="id_share_watermark_plain">కాపీ · %1$s</string>
     <string name="id_share_strip">దాచిన వివరాలను తీసివేయండి</string>
     <string name="id_share_strip_hint">ఫైల్‌లో తేదీలు, యాప్ పేరు, ఇతర దాచిన డేటా ఉంచదు.</string>
-    <string name="id_share_find_failed">ఈ ఫోన్‌లో నంబర్లను చదవలేకపోయింది, కాబట్టి ఇంకా ఏదీ దాచబడలేదు. మళ్ళీ ప్రయత్నించండి, నంబర్లను కప్పడానికి కార్డుపై నొక్కండి, లేదా నంబర్లు కనిపించేలా షేర్ చేయండి.</string>
+    <string name="id_share_find_failed">ఈ ఫోన్‌లో నంబర్లు, తేదీలను చదవలేకపోయింది, కాబట్టి ఇంకా ఏదీ దాచబడలేదు. మళ్ళీ ప్రయత్నించండి, వాటిని కప్పడానికి కార్డుపై నొక్కండి, లేదా అవి కనిపించేలా షేర్ చేయండి.</string>
     <string name="id_share_find_retry">మళ్ళీ ప్రయత్నించండి</string>
-    <string name="id_share_unhidden">నంబర్లు కనిపించేలా షేర్ చేయండి</string>
+    <string name="id_share_unhidden">నంబర్లు, తేదీలు కనిపించేలా షేర్ చేయండి</string>
 </resources>

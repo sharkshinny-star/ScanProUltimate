@@ -121,7 +121,7 @@ class IdPreviewState(initialPurpose: String = "", sides: Int = 2, passport: Bool
         get() = finding != true && !(hideNumbers && findFailed && masks.all { it.isEmpty() } && !shareUnhiddenConfirmed)
 
     /**
-     * Looks for numbers on each of [sides] sides with [find]. A failure is shown (no silent "0 boxes"); a cancel (the
+     * Looks for numbers and dates on each of [sides] sides with [find]. A failure is shown (no silent "0 boxes"); a cancel (the
      * switch turned off meanwhile) leaves the look undone so turning it on again looks again.
      */
     suspend fun findNumbers(sides: Int, find: suspend (Int) -> List<com.example.scanpro.model.OcrWord>) {
@@ -129,7 +129,7 @@ class IdPreviewState(initialPurpose: String = "", sides: Int = 2, passport: Bool
         finding = true
         findFailed = false
         try {
-            masks = (0 until sides).map { i -> IdShare.findNumberMasks(find(i)) }
+            masks = (0 until sides).map { i -> IdShare.findSensitiveMasks(find(i)) }
             finding = false
         } catch (e: CancellationException) {
             finding = null

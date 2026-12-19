@@ -206,7 +206,7 @@ class ImportScanWorker @AssistedInject constructor(
         sessionDirs.forEach { it.deleteRecursively() }
         FeedbackPrompts.recordCompletedScan(applicationContext)
         // Text scans copy their text instead; every other scan offers share/save straight away.
-        if (mode == ScanMode.TEXT) copyRecognizedText(document) else operations.offerScanSaved(document.id)
+        if (mode == ScanMode.TEXT) copyRecognizedText(document) else operations.offerScanSaved(document.id, inputData.getString(KEY_IMAGES_FOLDER))
         // Opens the document only if the user is still on a top-level screen; see ScanProApp.
         operations.requestOpenWhenIdle(document.id)
         // Photos that could not be read were left out: say how many, so a shorter scan is never a surprise (S2).
@@ -274,6 +274,12 @@ class ImportScanWorker @AssistedInject constructor(
         internal const val KEY_DETECT_CROPS = "detect_crops"
         /** The folder chosen on the review screen; absent for none. */
         internal const val KEY_FOLDER = "folder"
+        /**
+         * Present when the Save step's "Images (JPG)" also wrote the pages as pictures: the name of the device folder they
+         * went to (blank when it has none). Part of the request, so the Scan saved sheet says "Images" even when the
+         * import runs after the app was restarted.
+         */
+        internal const val KEY_IMAGES_FOLDER = "images_folder"
         private const val MAX_AUTOMATIC_ATTEMPTS = 3
         /** The wait before an automatic retry, growing by the same amount each time (10 s, then 20 s): WorkManager's shortest. */
         internal const val RETRY_BACKOFF_MS = WorkRequest.MIN_BACKOFF_MILLIS
@@ -345,7 +351,9 @@ class ImportScanWorker @AssistedInject constructor(
             /** The name typed on the review screen; null or blank names the document automatically. */
             title: String? = null,
             /** The folder chosen on the review screen; null or blank saves it outside any folder. */
-            folder: String? = null
+            folder: String? = null,
+            /** The device folder the pages were also saved to as pictures (blank: no name of its own); null when they were not. */
+            imagesFolder: String? = null
         ): ImportRequest = ImportRequest.Builder()
             .putStringArray(KEY_URIS, uris.map { it.toString() }.toTypedArray())
             .putString(KEY_MODE, mode.name)
@@ -354,6 +362,7 @@ class ImportScanWorker @AssistedInject constructor(
             .putStringArray(KEY_ADJUSTMENTS, adjustments.map { it?.let(JsonCodec::encodeAdjustments) ?: "" }.toTypedArray())
             .apply { title?.trim()?.takeIf { it.isNotEmpty() }?.let { putString(KEY_TITLE, it) } }
             .apply { folder?.trim()?.takeIf { it.isNotEmpty() }?.let { putString(KEY_FOLDER, it) } }
+            .apply { imagesFolder?.let { putString(KEY_IMAGES_FOLDER, it.trim()) } }
             .build()
 
         /**

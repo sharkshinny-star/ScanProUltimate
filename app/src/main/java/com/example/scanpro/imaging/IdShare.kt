@@ -8,6 +8,7 @@ import android.graphics.Rect
 import android.graphics.RectF
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.withRotation
+import com.example.scanpro.intelligence.CalendarDate
 import com.example.scanpro.intelligence.TextDates
 import com.example.scanpro.model.OcrWord
 import com.tom_roush.pdfbox.pdmodel.PDDocument
@@ -170,6 +171,96 @@ object IdShare {
         }
         return boxes
     }
+
+    /**
+     * What "Hide numbers and dates" covers on a side: every date ([findDateMasks], whole) and every long number
+     * ([findNumberMasks], all but its last [KEEP_LAST] characters). A number box that lies inside a date box is left out
+     * ("18 12 1990" reads as both), so one tap on the page removes the cover.
+     */
+    fun findSensitiveMasks(words: List<OcrWord>): List<Box> {
+        val dates = findDateMasks(words)
+        val numbers = findNumberMasks(words).filterNot { n ->
+            dates.any { d -> n.left >= d.left - EDGE && n.right <= d.right + EDGE && n.top >= d.top - EDGE && n.bottom <= d.bottom + EDGE }
+        }
+        return dates + numbers
+    }
+
+    /**
+     * Dates on a side (birth, issue, expiry), from its OCR [words]: day, month and year in digits with slashes, hyphens
+     * or dots ("18/12/1990", "18-12-90", "1990.12.18"), or with spaces ("18 12 1990"); a day with an English month name
+     * and a year ("18 Dec 1990", "December 18, 1990"); and a card's month and year ("12/2031"). Digits in Devanagari,
+     * Telugu, Kannada, Tamil and Malayalam numerals are read as well. Only real calendar dates count, so ordinary
+     * words and other numbers are left alone. Each date is covered whole: one box per word it touches, cut to the date's
+     * own characters.
+     */
+    fun findDateMasks(words: List<OcrWord>): List<Box> {
+        val boxes = ArrayList<Box>()
+        lines(words).forEach { line ->
+            // The line as text, one space between words, and where each word starts in it.
+            val starts = IntArray(line.size)
+            val text = StringBuilder()
+            line.forEachIndexed { i, word ->
+                if (i > 0) text.append(' ')
+                starts[i] = text.length
+                text.append(word.text)
+            }
+            dateRanges(text.toString()).forEach { range ->
+                line.forEachIndexed { i, word ->
+                    val length = word.text.length
+                    val from = maxOf(range.first, starts[i]) - starts[i]
+                    val to = minOf(range.last + 1, starts[i] + length) - starts[i]
+                    if (length > 0 && to > from) {
+                        val width = word.right - word.left
+                        // A word's own edges are used as they are, so a box over a whole word is exactly that word.
+                        val left = if (from == 0) word.left else word.left + width * from / length
+                        val right = if (to == length) word.right else word.left + width * to / length
+                        boxes += Box(left, word.top, right, word.bottom)
+                    }
+                }
+            }
+        }
+        return boxes
+    }
+
+    /** Where the dates are in [line], as character ranges that do not overlap. */
+    internal fun dateRanges(line: String): List<IntRange> {
+        val text = TextDates.asciiDigits(line)
+        val found = ArrayList<IntRange>()
+        TextDates.find(text).forEach { found += it.start until it.end }
+        fun year(raw: String) = raw.toInt().let { if (raw.length == 2) 2000 + it else it }
+        fun dayAndMonth(a: Int, b: Int, year: Int) = CalendarDate.of(year, b, a) != null || CalendarDate.of(year, a, b) != null
+        SPACED_SEPARATORS.findAll(text).forEach { m ->
+            if (dayAndMonth(m.groupValues[1].toInt(), m.groupValues[2].toInt(), year(m.groupValues[3]))) found += m.range
+        }
+        YEAR_FIRST.findAll(text).forEach { m ->
+            if (CalendarDate.of(m.groupValues[1].toInt(), m.groupValues[2].toInt(), m.groupValues[3].toInt()) != null) found += m.range
+        }
+        SPACES_ONLY.findAll(text).forEach { m ->
+            val year = m.groupValues[3].toInt()
+            if (year in YEARS && dayAndMonth(m.groupValues[1].toInt(), m.groupValues[2].toInt(), year)) found += m.range
+        }
+        MONTH_AND_YEAR.findAll(text).forEach { m ->
+            if (m.groupValues[1].toInt() in 1..12 && m.groupValues[2].toInt() in YEARS) found += m.range
+        }
+        val merged = ArrayList<IntRange>()
+        found.sortedBy { it.first }.forEach { range ->
+            val last = merged.lastOrNull()
+            if (last != null && range.first <= last.last) merged[merged.size - 1] = last.first..maxOf(last.last, range.last)
+            else merged += range
+        }
+        return merged
+    }
+
+    /** "18 / 12 / 1990", "18-12-90", "18.12.1990": as OCR often splits them, a space may sit beside a separator. */
+    private val SPACED_SEPARATORS = Regex("(?<![\\d./\\-])(\\d{1,2}) ?[/.\\-] ?(\\d{1,2}) ?[/.\\-] ?(\\d{4}|\\d{2})(?!\\d)")
+    /** "1990.12.18", "1990/12/18", "1990-12-18". */
+    private val YEAR_FIRST = Regex("(?<![\\d./\\-])(\\d{4}) ?[/.\\-] ?(\\d{1,2}) ?[/.\\-] ?(\\d{1,2})(?!\\d)")
+    /** "18 12 1990": never part of a longer run of digit groups (an Aadhaar number is "1234 5678 9012"). */
+    private val SPACES_ONLY = Regex("(?<![\\p{L}\\d./\\-])(?<!\\d )(\\d{1,2}) (\\d{1,2}) (\\d{4})(?![\\p{L}\\d./\\-])(?! \\d)")
+    /** A card's "valid thru": "12/2031", "12-2031". */
+    private val MONTH_AND_YEAR = Regex("(?<![\\p{L}\\d./\\-])(\\d{1,2}) ?[/\\-] ?(\\d{4})(?![\\p{L}\\d/\\-])")
+    private val YEARS = 1900..2100
+    private const val EDGE = 0.0005f
 
     /**
      * A word that can be part of an ID number: letters and digits with at least one digit, and inside it (never at

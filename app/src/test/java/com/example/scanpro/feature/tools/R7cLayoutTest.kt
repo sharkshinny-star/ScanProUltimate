@@ -83,7 +83,8 @@ open class R7cLayoutTest {
     private fun ocr(scale: Float) {
         val uri = Uri.parse("file:///none.pdf")
         withScale(scale) { OcrScriptDialogContent(uri, onDismiss = {}, onConfirm = { _, _ -> }, reader = { _, _ -> invoice }, pageBitmap = page()) }
-        rule.waitUntil(10_000) { rule.onAllNodes(hasTestTag(OCR_PREVIEW_TAG)).fetchSemanticsNodes().isNotEmpty() }
+        // The reader runs on a background thread; under a full suite it can take longer than 10 s to get its turn.
+        rule.waitUntil(30_000) { rule.onAllNodes(hasTestTag(OCR_PREVIEW_TAG)).fetchSemanticsNodes().isNotEmpty() }
         val preview = rule.onNodeWithTag(OCR_PREVIEW_TAG).performScrollTo()
         preview.insideWidth()
         assertEquals(300f, preview.fetchSemanticsNode().boundsInRoot.height / rule.density.density, 0.6f)
@@ -120,7 +121,8 @@ open class R7cLayoutTest {
         rule.onNodeWithTag("straighten_detail").assertExists()
         rule.onNodeWithTag("straighten_anyway").performScrollTo().insideWidth()
         rule.onNodeWithTag("straighten_anyway").performClick()
-        rule.waitUntil(10_000) { runCatching { rule.onNodeWithTag("straighten_slider").fetchSemanticsNode() }.isSuccess }
+        // The tilt is measured on a background thread, as the rows above are: the same 30 s.
+        rule.waitUntil(30_000) { runCatching { rule.onNodeWithTag("straighten_slider").fetchSemanticsNode() }.isSuccess }
         rule.onNodeWithTag("straighten_slider").performScrollTo().insideWidth()
         rule.onNodeWithTag("straighten_minus").performScrollTo().insideWidth()
         rule.onNodeWithTag("straighten_plus").performScrollTo().insideWidth()

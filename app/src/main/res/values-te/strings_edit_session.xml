@@ -20,4 +20,7 @@
     <string name="tools_handover_discard_title">తెరిచిన టూల్‌లోని పనిని తీసివేయాలా?</string>
     <string name="tools_handover_discard_body">ఇక్కడ ఒక టూల్‌లో మరో PDF తెరిచి ఉంది, దాని పని సేవ్ కాలేదు. ఈ PDFను తెరిస్తే ఆ పని పోతుంది.</string>
     <string name="viewer_share_images_unprotected">చిత్రాలకు పాస్‌వర్డ్ రక్షణ పెట్టలేము: అవి పాస్‌వర్డ్ లేకుండానే తెరుచుకుంటాయి.</string>
+    <string name="viewer_share_unrestricted_title">పరిమితులు లేకుండా షేర్ చేయాలా?</string>
+    <string name="viewer_share_unrestricted_body">ఈ PDF ప్రింట్, కాపీ లేదా మార్పులను అనుమతించదు. కాపీకి అవే పరిమితులు పెట్టడం కుదరలేదు, కాబట్టి అది వాటి లేకుండా తెరుచుకుంటుంది.</string>
+    <string name="viewer_share_unrestricted_confirm">అయినా షేర్ చేయండి</string>
 </resources>

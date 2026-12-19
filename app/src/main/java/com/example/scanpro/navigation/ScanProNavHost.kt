@@ -83,7 +83,7 @@ fun ScanProNavHost(
     snackbarHostState: SnackbarHostState,
     onImportImages: () -> Unit,
     onImportPdf: () -> Unit,
-    onCameraScanComplete: (List<Uri>, ScanMode, List<CropQuad>, List<PageFilter>, List<PageAdjustments?>, String?, String?) -> Unit,
+    onCameraScanComplete: (List<Uri>, ScanMode, List<CropQuad>, List<PageFilter>, List<PageAdjustments?>, String?, String?, String?) -> Unit,
     onCameraRetakeComplete: (RetakeTarget, Uri, CropQuad, PageFilter, PageAdjustments?) -> Unit,
     /** Opens the Google AI Scanner; its pages are saved into the folder given (the Files folder scanned from; null: none). */
     onFallbackScanner: (folder: String?) -> Unit,
@@ -336,7 +336,7 @@ fun ScanProNavHost(
                 onOpenQrHistory = { if (resumed()) navController.navigate(ScanProDestinations.QR_HISTORY) { launchSingleTop = true } },
                 onOpenQrGenerator = { if (resumed()) navController.navigate(ScanProDestinations.QR_GENERATOR) { launchSingleTop = true } },
                 onClose = dropUnlessResumed { navController.popBackStack() },
-                onComplete = { uris, mode, crops, filters, adjustments, name, folder ->
+                onComplete = { uris, mode, crops, filters, adjustments, name, folder, imagesFolder ->
                     if (resumed()) {
                         // A new scan goes to "Saving your scan" and from there to its document, not back to wherever the
                         // camera was opened from (U29): the Home detour made the app jump around.
@@ -347,7 +347,7 @@ fun ScanProNavHost(
                                 navController.previousBackStackEntry?.destination?.route, navController.previousBackStackEntry?.savedStateHandle,
                                 returnsToTools, ToolScanPages(uris, crops, filters, adjustments)
                             )) {
-                            onCameraScanComplete(uris, mode, crops, filters, adjustments, name, folder)
+                            onCameraScanComplete(uris, mode, crops, filters, adjustments, name, folder, imagesFolder)
                             savingScan = uris.isNotEmpty()
                         }
                         if (savingScan) navController.showSavingScan(uris.size, scanSessionKey(uris), leaving = entry.destination.id)

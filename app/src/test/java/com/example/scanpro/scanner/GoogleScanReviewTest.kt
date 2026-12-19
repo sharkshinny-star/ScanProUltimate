@@ -131,7 +131,7 @@ class GoogleScanReviewTest {
                     reviewMode = mode,
                     initialFolder = "Bills",
                     onClose = { closed = true },
-                    onComplete = { uris, _, crops, _, _, name, folder -> onSaved(Saved(uris, crops, folder, name)) },
+                    onComplete = { uris, _, crops, _, _, name, folder, _ -> onSaved(Saved(uris, crops, folder, name)) },
                     onDiscardForUndo = { id, count -> discards += id to count },
                     onGoogleScanForReview = { googleRequests += it },
                     googleReviewResult = googleResult.value,

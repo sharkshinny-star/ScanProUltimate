@@ -409,6 +409,7 @@ fun DocumentRoute(
         savedSignatures = savedSignatures,
         canStop = viewModel.stoppable.collectAsStateWithLifecycle().value,
         scanSaved = scanSaved,
+        scanImagesFolder = viewModel.scanSavedImagesFolder.collectAsStateWithLifecycle().value,
         readingText = readingText,
         undoState = undoState,
         folders = viewModel.saveFolders.collectAsStateWithLifecycle().value,
@@ -435,6 +436,8 @@ internal fun DocumentDetailScreen(
     canStop: Boolean = true,
     /** True right after this document was scanned: offer share, save and rename straight away. */
     scanSaved: Boolean = false,
+    /** The device folder this just-saved scan also went to as pictures (blank: no name); null when it is a PDF only. */
+    scanImagesFolder: String? = null,
     /** The text of this just-saved scan is still being read in the background. */
     readingText: Boolean = false,
     undoState: UndoState = UndoState(),
@@ -658,6 +661,8 @@ internal fun DocumentDetailScreen(
             onScanAnother = onScanAnother,
             readingText = readingText,
             onChooseFolder = { savedFolderOpen = true },
+            savedAsImages = scanImagesFolder != null,
+            imagesFolder = scanImagesFolder.orEmpty(),
             // The page under the sheet is the one signed; without a page there is nothing to sign.
             onSign = if (currentPage != null) ({ dialogs.signatureOpen = true }) else null
         )

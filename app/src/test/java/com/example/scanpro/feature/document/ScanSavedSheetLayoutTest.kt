@@ -150,6 +150,43 @@ class ScanSavedSheetLayoutTest {
 
     @Test @Config(qualifiers = "ta-w360dp-h640dp-xhdpi", fontScale = 2.0f) fun tamilAtTwiceTheTextSize() = check("scan_saved_ux4_ta_2x", largeText = true)
 
+    /**
+     * A scan saved as "Images (JPG)": the where line says Images and names the device folder the pictures went to. It is
+     * not a button there (that folder cannot be changed here), stays inside the sheet, and the library folder line of a
+     * PDF-only scan is unchanged.
+     */
+    @Test fun aScanSavedAsImagesNamesTheFolderThePicturesWentTo() {
+        val doc = ScanDocument(
+            id = "d1", title = "Scan 1", createdAt = 0L, updatedAt = 0L, pdfPath = "", folderName = "Work",
+            pages = listOf(ScanPage("p1", "d1", 0, "", "", ocrText = "")), sizeBytes = 182_000L
+        )
+        var folderAsked = 0
+        val images = androidx.compose.runtime.mutableStateOf<String?>("Holiday scans")
+        compose.setContent {
+            ScanProTheme(themeMode = ThemeMode.LIGHT) {
+                ScanSavedSheet(
+                    document = doc, busy = false, onRename = {}, onSharePdf = {}, onShareJpg = {}, onSaveToDevice = {},
+                    onSaveToDrive = {}, onPrint = {}, onDismiss = {}, onChooseFolder = { folderAsked++ },
+                    savedAsImages = images.value != null, imagesFolder = images.value.orEmpty()
+                )
+            }
+        }
+        compose.waitForIdle()
+        val format = app.getString(R.string.ux4_saved_format_images)
+        compose.onNodeWithText(app.getString(R.string.ux4_saved_where, format, "Holiday scans")).assertExists()
+        compose.onAllNodesWithText(app.getString(R.string.ux4_saved_where, app.getString(R.string.scan_save_format_pdf), "Work")).assertCountEquals(0)
+        val where = compose.onNodeWithTag(SCAN_SAVED_WHERE_TAG).fetchSemanticsNode()
+        assertTrue("not a button for the pictures' folder", where.config.getOrNull(SemanticsActions.OnClick) == null)
+        val sheet = bounds(SCAN_SAVED_DONE_TAG)
+        assertTrue("the line stays inside the sheet: ${where.boundsInRoot}", where.boundsInRoot.right <= sheet.right + 1f && where.boundsInRoot.height > 0f)
+        // Saved as a PDF only: "PDF · in Work", and a tap opens the folder picker.
+        images.value = null
+        compose.waitForIdle()
+        compose.onNodeWithText(app.getString(R.string.ux4_saved_where, app.getString(R.string.scan_save_format_pdf), "Work")).assertExists()
+        compose.onNodeWithTag(SCAN_SAVED_WHERE_TAG).performClick()
+        assertEquals(1, folderAsked)
+    }
+
     /** One page: no page-count badge is needed, and the where line of a scan in no folder says so. */
     @Test fun aScanInNoFolderSaysSo() {
         val doc = ScanDocument(

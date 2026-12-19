@@ -127,6 +127,69 @@ class IdShareTest {
         assertEquals(0.50f + 0.40f * 0.6f, pan.right, 0.001f)
     }
 
+    /** One word per entry on its own line, 0.5 wide, so a covered share of a word is easy to read off. */
+    private fun dateBoxes(vararg lines: String): List<List<IdShare.Box>> = lines.map { text ->
+        val parts = text.split(' ')
+        val step = 0.8f / parts.size
+        IdShare.findDateMasks(parts.mapIndexed { i, t -> OcrWord(t, 0.1f + i * step, 0.4f, 0.1f + (i + 1) * step - 0.01f, 0.45f) })
+    }
+
+    @Test
+    fun datesInDigitsAreCoveredWhole() {
+        // dd/mm/yyyy, dd-mm-yy, yyyy.mm.dd and dd mm yyyy; a label before the date stays readable.
+        val boxes = dateBoxes("18/12/1990", "18-12-90", "1990.12.18", "18.12.1990", "DOB: 18/12/1990", "18 12 1990", "18 / 12 / 1990", "12/2031")
+        assertEquals(listOf(1, 1, 1, 1, 1, 3, 5, 1), boxes.map { it.size })
+        // A whole word: from its left edge to its right edge.
+        assertEquals(0.1f, boxes[0].single().left, 0.001f)
+        assertEquals(0.89f, boxes[0].single().right, 0.001f)
+        // "DOB:" is the first of two words: the box starts at the second.
+        assertEquals(0.5f, boxes[4].single().left, 0.001f)
+    }
+
+    @Test
+    fun datesWithAMonthNameAreCoveredWhole() {
+        val boxes = dateBoxes("18 Dec 1990", "18 December 1990", "December 18, 1990", "Valid till 05-Jan-2031", "Issued 1st March 2020 Delhi")
+        assertEquals(listOf(3, 3, 3, 1, 3), boxes.map { it.size })
+        // "Issued" and "Delhi" stay: the boxes are the three words between them.
+        assertTrue(boxes[4].all { it.left >= 0.25f && it.right <= 0.74f })
+    }
+
+    @Test
+    fun datesInIndianNumeralsAreCovered() {
+        // Devanagari, Telugu, Kannada, Tamil and Malayalam digits for 18/12/1990.
+        val boxes = dateBoxes("१८/१२/१९९०", "౧౮/౧౨/౧౯౯౦", "೧೮/೧೨/೧೯೯೦", "௧௮/௧௨/௧௯௯௦", "൧൮/൧൨/൧൯൯൦", "१८ १२ १९९०")
+        assertEquals(listOf(1, 1, 1, 1, 1, 3), boxes.map { it.size })
+    }
+
+    @Test
+    fun ordinaryWordsAndOtherNumbersAreNotDates() {
+        val boxes = dateBoxes(
+            "Government of India", "May Kumar", "March Road 12", "1234 5678 9012", "45/13/1990", "32.01.2020", "Ward 12 34 5678",
+            "Flat 12/4 Main Road", "ABCDE1234F", "Height 172 cm", "DL-0420110149646", "Blood group B+",
+        )
+        assertEquals(List(12) { 0 }, boxes.map { it.size })
+    }
+
+    @Test
+    fun hideNumbersAndDatesCoversBothWithOneBoxEach() {
+        fun w(t: String, l: Float, r: Float, top: Float) = OcrWord(t, l, top, r, top + 0.05f)
+        val words = listOf(
+            w("1234", 0.10f, 0.20f, 0.70f), w("5678", 0.22f, 0.32f, 0.70f), w("9012", 0.34f, 0.44f, 0.70f),
+            w("DOB:", 0.10f, 0.18f, 0.40f), w("18/12/1990", 0.20f, 0.40f, 0.40f),
+            w("Expiry", 0.10f, 0.20f, 0.25f), w("05", 0.22f, 0.26f, 0.25f), w("11", 0.28f, 0.32f, 0.25f), w("2031", 0.34f, 0.42f, 0.25f),
+            w("Government", 0.10f, 0.40f, 0.10f),
+        )
+        val boxes = IdShare.findSensitiveMasks(words)
+        // The date of birth, whole; the label beside it and the heading stay.
+        assertEquals(listOf(IdShare.Box(0.20f, 0.40f, 0.40f, 0.40f + 0.05f)), boxes.filter { it.top == 0.40f })
+        assertTrue(boxes.none { it.top == 0.10f })
+        // "05 11 2031" reads as a number too: only the date's three boxes are kept, the year included.
+        assertEquals(listOf(0.22f, 0.28f, 0.34f), boxes.filter { it.top == 0.25f }.map { it.left })
+        // The Aadhaar number keeps its last four digits, as before.
+        assertEquals(2, boxes.count { it.top == 0.70f })
+        assertEquals(6, boxes.size)
+    }
+
     @Test
     fun numbersWithHyphensOrSlashesAreCoveredButDatesStay() {
         fun w(t: String, top: Float) = OcrWord(t, 0.10f, top, 0.60f, top + 0.05f)

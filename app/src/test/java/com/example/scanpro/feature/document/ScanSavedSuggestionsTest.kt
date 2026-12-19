@@ -152,7 +152,8 @@ class ScanSavedSuggestionsTest {
         show("")
         compose.onAllNodesWithTag(SCAN_SAVED_NAMES_TAG).assertCountEquals(0)
         doc = document(receipt, "Scan 1")
-        compose.waitForIdle()
+        // The names are worked out off the main thread (Dispatchers.Default), which waitForIdle does not wait for.
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag(SCAN_SAVED_NAMES_TAG).fetchSemanticsNodes().isNotEmpty() }
         compose.onAllNodesWithTag(SCAN_SAVED_NAMES_TAG).assertCountEquals(1)
         assertTrue(chipTexts().isNotEmpty())
     }

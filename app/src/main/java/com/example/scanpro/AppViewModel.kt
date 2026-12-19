@@ -587,11 +587,13 @@ class AppViewModel @Inject constructor(
         /** Typed on the review screen; null names the document automatically. */
         title: String? = null,
         /** Chosen on the review screen; null saves the document outside any folder. */
-        folder: String? = null
+        folder: String? = null,
+        /** The device folder the pages were also written to as pictures (blank: it has no name); null for a PDF-only save. */
+        imagesFolder: String? = null
     ) {
         if (imageUris.isEmpty()) return
         // As WorkManager work, so the scan is finished even if the app is swiped away meanwhile.
-        ImportScanWorker.enqueue(context, ImportScanWorker.inputFor(imageUris, mode, crops, filters, adjustments, title, folder))
+        ImportScanWorker.enqueue(context, ImportScanWorker.inputFor(imageUris, mode, crops, filters, adjustments, title, folder, imagesFolder))
         _scanSaveStarted.value = ScanSaveStart(imageUris.size, scanSessionKey(imageUris))
     }
 

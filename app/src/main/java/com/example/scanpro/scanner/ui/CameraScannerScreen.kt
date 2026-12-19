@@ -385,7 +385,9 @@ fun CameraScannerScreen(
      * Pages, mode, outlines, filters, slider adjustments, then the name typed on the review screen (null: automatic) and
      * the folder chosen there (null: none).
      */
-    onComplete: (List<Uri>, ScanMode, List<CropQuad>, List<PageFilter>, List<PageAdjustments?>, String?, String?) -> Unit,
+    // The last value is the device folder the pages were also written to as pictures ("Images (JPG)"; blank when the
+    // folder has no name of its own), or null for a scan saved as a PDF only.
+    onComplete: (List<Uri>, ScanMode, List<CropQuad>, List<PageFilter>, List<PageAdjustments?>, String?, String?, String?) -> Unit,
     /** Existing folders a new scan can be saved into (locked ones left out). */
     folders: List<String> = emptyList(),
     /**
@@ -1176,7 +1178,10 @@ fun CameraScannerScreen(
                     inputs.map { it.first }, scanState.scanMode, crops, chosen, inputs.map { (uri, _) -> adjustments[uri.toString()] ?: newPageAdjustments },
                     // The typed name, else the automatic one the Name row showed, so what was seen is what is saved.
                     reviewedScanName(scanState.documentName, suggestedName.takeIf { namingOffered }),
-                    scanState.documentFolder.trim().ifBlank { null }
+                    scanState.documentFolder.trim().ifBlank { null },
+                    imagesTree?.let { tree ->
+                        com.example.scanpro.scanner.scanImagesFolderName(runCatching { android.provider.DocumentsContract.getTreeDocumentId(tree) }.getOrNull().orEmpty())
+                    }
                 )
             }
         }

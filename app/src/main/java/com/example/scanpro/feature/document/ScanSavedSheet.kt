@@ -180,7 +180,12 @@ fun ScanSavedSheet(
     /** Sets and cancels the date reminders; null uses the app's own (WorkManager and the notification settings). */
     reminderActions: ReminderActions? = null,
     /** The scan was also written as one picture per page (the Save step's "Images" choice): the where-line says Images, not PDF. */
-    savedAsImages: Boolean = false
+    savedAsImages: Boolean = false,
+    /**
+     * With [savedAsImages]: the name of the device folder the pictures went to. The where-line then names that folder
+     * ("Images · in Scans") and is no button: the library folder is chosen on the Folder row below.
+     */
+    imagesFolder: String = ""
 ) {
     // What the user typed, or null while the name is untouched: an untouched field follows the document's title, so a name the
     // text gives a moment after saving shows here, and closing the sheet never writes the older name back over it.
@@ -297,10 +302,11 @@ fun ScanSavedSheet(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     // U11: where it went, in the first view: the format and the folder. One tap opens the folder picker.
+                    val picturesFolder = imagesFolder.takeIf { savedAsImages && it.isNotBlank() }
                     SavedWhereLine(
                         format = stringResource(if (savedAsImages) R.string.ux4_saved_format_images else R.string.scan_save_format_pdf),
-                        folder = document.folderName,
-                        onClick = if (onChooseFolder != null && !busy) ({ focus.clearFocus(); onChooseFolder() }) else null
+                        folder = picturesFolder ?: document.folderName,
+                        onClick = if (onChooseFolder != null && !busy && picturesFolder == null) ({ focus.clearFocus(); onChooseFolder() }) else null
                     )
                     // The text was read: it is a searchable PDF and every word can be found later.
                     if (text.isNotBlank()) {

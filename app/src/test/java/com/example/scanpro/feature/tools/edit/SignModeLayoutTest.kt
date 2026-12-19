@@ -128,6 +128,12 @@ class SignModeLayoutTest {
             }
         }
         rule.waitUntil(30_000) { rule.onAllNodesWithTagCount(SIGN_PAGE_TAG) > 0 }
+        // The page picture and its facts come from background threads; the placed stamp, its handles and its actions are
+        // drawn only once they have arrived, so wait for them rather than for the empty page area alone.
+        rule.waitUntil(30_000) {
+            rule.onAllNodesWithTagCount(SIGN_STAMP_TAG) > 0 && rule.onAllNodesWithTagCount(SIGN_HANDLE_TAG) == 4 &&
+                rule.onAllNodesWithTagCount(SIGN_ACTIONS_TAG) > 0 && rule.onAllNodesWithTagCount(SIGN_DELETE_CHIP_TAG) > 0
+        }
         rule.waitForIdle()
         System.getenv("SCANPRO_SIGN_RENDERS")?.let { dir ->
             File(dir).mkdirs()
@@ -190,6 +196,7 @@ class SignModeLayoutTest {
 
         // Nothing selected: the tool row.
         rule.runOnIdle { draft.select(-1) }
+        rule.waitUntil(30_000) { rule.onAllNodesWithTagCount(SIGN_TOOLS_TAG) > 0 }
         rule.waitForIdle()
         inWidth(SIGN_TOOLS_TAG)
         val tools = listOf("edit_sign_signature", "edit_sign_type", "edit_sign_initials", "edit_sign_date", "edit_sign_picture")
@@ -201,6 +208,7 @@ class SignModeLayoutTest {
         rule.runOnIdle { draft.addSaved(signature()) }
         waitArmed()
         rule.waitUntil(30_000) { rule.onAllNodesWithTagCount(SIGN_SUGGEST_TAG) > 0 }
+        rule.waitForIdle()
         inWidth(SIGN_SUGGEST_TAG)
         tall(SIGN_SUGGEST_TAG, 55.5f)
         pageKeepsRoom()

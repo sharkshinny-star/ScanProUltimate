@@ -49,14 +49,37 @@ object PdfSecurity {
         }
         // With both, the same word for both would open the file with every right: the restrictions would mean nothing.
         userRequire(open == null || owner == null || open != owner, R.string.r7_protect_err_same_passwords)
+        return encrypt(source, destination, owner ?: open.orEmpty(), open.orEmpty()) { if (owner == null) AccessPermission() else restrictedPermissions() }
+    }
+
+    /**
+     * The permission flags (the P entry) of a PDF that opens without a password but carries restrictions, or null when it
+     * has none (not encrypted, or opened with every right). A PDF that needs a password throws [InvalidPasswordException].
+     */
+    fun restrictionFlags(file: File): Int? = PDDocument.load(file, SCRATCH()).use { document ->
+        if (!document.isEncrypted) null else document.currentAccessPermission.takeIf { !it.isOwnerPermission }?.permissionBytes
+    }
+
+    /**
+     * Writes [destination] with the restrictions [permissionFlags] (as [restrictionFlags] read them from another PDF) and
+     * no password to open, and returns its page count. For a copy made from a restricted PDF whose permissions password
+     * is not known: the owner password is fresh and random and kept nowhere, so the copy stays as restricted as its source
+     * (readers honour the same "no printing, copying or editing") and nobody, the user included, can lift them.
+     */
+    fun restrict(source: File, destination: File, permissionFlags: Int): Int {
+        val random = ByteArray(24).also { java.security.SecureRandom().nextBytes(it) }
+        val owner = random.joinToString("") { "%02x".format(it) }
+        return encrypt(source, destination, owner, "") { AccessPermission(permissionFlags) }
+    }
+
+    private fun encrypt(source: File, destination: File, ownerPassword: String, userPassword: String, permissions: () -> AccessPermission): Int {
         destination.parentFile?.mkdirs()
         // AES-256 first; a device whose crypto provider rejects it still gets AES-128 rather than a failure.
         var failure: Exception? = null
         for (keyLength in intArrayOf(256, 128)) {
             try {
                 PDDocument.load(source, SCRATCH()).use { document ->
-                    val permissions = if (owner == null) AccessPermission() else restrictedPermissions()
-                    val policy = StandardProtectionPolicy(owner ?: open, open ?: "", permissions).apply {
+                    val policy = StandardProtectionPolicy(ownerPassword, userPassword, permissions()).apply {
                         encryptionKeyLength = keyLength
                         isPreferAES = true
                     }

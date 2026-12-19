@@ -52,7 +52,7 @@ class ShareInThreeTapsTest {
 
     private var shares = 0
 
-    private fun show(dark: Boolean = false, scanSaved: Boolean = false) = rule.setContent {
+    private fun show(dark: Boolean = false, scanSaved: Boolean = false, scanImagesFolder: String? = null) = rule.setContent {
         ScanProTheme(themeMode = if (dark) ThemeMode.DARK else ThemeMode.LIGHT) {
             DocumentDetailScreen(
                 document = document,
@@ -60,6 +60,7 @@ class ShareInThreeTapsTest {
                 busy = false,
                 busyLabel = null,
                 scanSaved = scanSaved,
+                scanImagesFolder = scanImagesFolder,
                 folders = listOf("Tax", "Work"),
                 snackbarHostState = remember { SnackbarHostState() },
                 actions = DocumentActions(
@@ -132,6 +133,14 @@ class ShareInThreeTapsTest {
      * Right after a scan (either scanner): the "Scan saved" sheet is up over the document, and its Share as PDF shares
      * at once. One tap in the app, then the app to share to. The folder row and Sign are there without getting in the way.
      */
+    /** The document screen passes the scan's real format on: saved as Images, the sheet says so with the pictures' folder. */
+    @Test
+    fun aScanSavedAsImagesSaysImagesOnTheSheet() {
+        show(scanSaved = true, scanImagesFolder = "Scans")
+        rule.waitForIdle()
+        rule.onNodeWithText(app.getString(R.string.ux4_saved_where, text(R.string.ux4_saved_format_images), "Scans")).assertExists()
+    }
+
     @Test
     fun aJustSavedScanIsSharedInOneTapPlusTheApp() {
         show(scanSaved = true)
