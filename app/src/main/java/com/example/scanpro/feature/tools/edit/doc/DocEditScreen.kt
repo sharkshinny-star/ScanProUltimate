@@ -1,5 +1,7 @@
 package com.example.scanpro.feature.tools.edit.doc
 
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -114,6 +116,9 @@ internal fun DocEditScreen(
         if (model != null && !hintShown) { hintShown = true; snackbar.showSnackbar(hint) }
     }
     var zoom by rememberSaveable { mutableFloatStateOf(1f) }
+    val scope = rememberCoroutineScope()
+    val scanNote = stringResource(R.string.doc_scan_note)
+    val scanNoText = stringResource(R.string.doc_scan_no_text)
 
     val leading: @Composable () -> Unit = {
         IconButton(onClick = { if (vm.focus != null) vm.blur() else host.onClose() }, modifier = Modifier.size(48.dp)) {
@@ -170,7 +175,10 @@ internal fun DocEditScreen(
                                 items(model.pages, key = { it.index }) { page ->
                                     DocPageView(
                                         page = page, model = model, original = original, source = pages, focus = vm.focus, zoom = zoom,
-                                        onTapBlock = { id, offset -> vm.focusBlock(page.index, id, offset) },
+                                        onTapBlock = { id, offset ->
+                                            if (vm.scanNoteDue(page.index, id)) scope.launch { snackbar.currentSnackbarData?.dismiss(); snackbar.showSnackbar(scanNote) }
+                                            vm.focusBlock(page.index, id, offset)
+                                        },
                                         onLongPressBlock = { id, selection -> vm.focusBlock(page.index, id, selection = selection) },
                                         onTapBlank = { x, y, left, right ->
                                             vm.newBlock(page.index, left, y - 6f, right - left, styleNear(page, x, y))
@@ -184,6 +192,7 @@ internal fun DocEditScreen(
                                         onBackspaceAtStart = { id -> vm.backspaceAtStart(page.index, id) },
                                         onMoveLine = onMoveLine,
                                         onResetZoom = { zoom = 1f },
+                                        onScanWithoutText = { scope.launch { snackbar.currentSnackbarData?.dismiss(); snackbar.showSnackbar(scanNoText) } },
                                         modifier = Modifier.fillMaxWidth()
                                     )
                                 }

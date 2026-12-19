@@ -77,6 +77,7 @@ import com.example.scanpro.imaging.doc.DocAlign
 import com.example.scanpro.imaging.doc.DocLayout
 import com.example.scanpro.imaging.doc.DocModel
 import com.example.scanpro.imaging.doc.DocPage
+import com.example.scanpro.imaging.doc.DocScanPatch
 import com.example.scanpro.imaging.doc.DocRect
 import com.example.scanpro.imaging.doc.PageKind
 import com.example.scanpro.imaging.doc.RunStyle
@@ -142,9 +143,12 @@ internal fun docMarkers(block: TextBlock): List<Pair<Int, String>> {
     return out
 }
 
-/** The block of [page] under a touch at [x],[y] points (within [slack]), the nearest when several; OCR text is left to R6. */
+/** The block of [page] under a touch at [x],[y] points (within [slack]), the nearest when several; OCR text only on a scan (R6). */
+/** OCR words can be edited on a scan (R6, [DocScanPatch]); elsewhere they stay as they are. */
+internal fun editableKind(page: DocPage, block: TextBlock): Boolean = block.kind != BlockKind.OCR || DocScanPatch.editable(page)
+
 internal fun blockAt(page: DocPage, x: Float, y: Float, slack: Float): TextBlock? =
-    page.textBlocks.filter { it.kind != BlockKind.OCR && it.region.contains(x, y, slack) }
+    page.textBlocks.filter { editableKind(page, it) && it.region.contains(x, y, slack) }
         .minByOrNull { b -> val dx = x - b.region.centreX; val dy = y - b.region.centreY; dx * dx + dy * dy }
 
 /** The column a touch at [x] on blank space is in: the page's column band, or the extent of its text; null off the text. */
@@ -182,6 +186,8 @@ internal fun DocPageView(
     onBackspaceAtStart: (blockId: Int) -> Boolean,
     onMoveLine: () -> Unit,
     onResetZoom: () -> Unit,
+    /** A tap on a scan with no words (R6): the screen says it can't be edited until it is made searchable. */
+    onScanWithoutText: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val density = LocalDensity.current
@@ -221,6 +227,7 @@ internal fun DocPageView(
         val onLong by rememberUpdatedState(onLongPressBlock)
         val onBlank by rememberUpdatedState(onTapBlank)
         val onBlurNow by rememberUpdatedState(onBlur)
+        val onNoText by rememberUpdatedState(onScanWithoutText)
         val onReset by rememberUpdatedState(onResetZoom)
         var menuFor by remember(page.index) { mutableStateOf<Triple<Int, Offset, Int>?>(null) }
         val slack = TAP_SLACK_DP * density.density / scale
@@ -241,6 +248,7 @@ internal fun DocPageView(
                         } else {
                             val column = if (current.kind == PageKind.SCANNED) null else columnAt(current, x)
                             if (column != null) onBlank(x, y, column.first, column.second) else onBlurNow()
+                            if (DocScanPatch.scanWithoutText(current)) onNoText()
                         }
                     },
                     onLongPress = { at ->
@@ -264,7 +272,7 @@ internal fun DocPageView(
         val edit = stringResource(R.string.doc_edit_action_edit)
         val delete = stringResource(R.string.doc_edit_action_delete)
         for (block in current.textBlocks) {
-            if (block.kind == BlockKind.OCR) continue
+            if (!editableKind(current, block)) continue
             val description = stringResource(R.string.doc_edit_block_desc, block.text)
             Box(
                 Modifier

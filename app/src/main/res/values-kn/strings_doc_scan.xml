@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Edit PDF document mode on scanned pages (R6). -->
+<resources>
+    <string name="doc_scan_note">ಈ ಪುಟ ಒಂದು ಸ್ಕ್ಯಾನ್. ಸಂಪಾದಿಸಿದ ಪದಗಳನ್ನು ಹೋಲುವ ಫಾಂಟ್‌ನಲ್ಲಿ ಮತ್ತೆ ಟೈಪ್ ಮಾಡಲಾಗುತ್ತದೆ.</string>
+    <string name="doc_scan_no_text">ಈ ಪುಟ ಪಠ್ಯವಿಲ್ಲದ ಸ್ಕ್ಯಾನ್, ಆದ್ದರಿಂದ ಇಲ್ಲಿ ಸಂಪಾದಿಸಲಾಗುವುದಿಲ್ಲ. ಮೊದಲು ಹುಡುಕಬಹುದಾದಂತೆ ಮಾಡಿ, ನಂತರ ಸಂಪಾದಿಸಿ.</string>
+    <string name="doc_scan_too_long">ಪುಟ %1$d ರ ಪಠ್ಯ ಸ್ಕ್ಯಾನ್‌ನ ಸಾಲುಗಳಲ್ಲಿ ಹಿಡಿಸಲಿಲ್ಲ, ಹಾಗೆಯೇ ಬಿಡಲಾಗಿದೆ.</string>
+    <string name="doc_scan_failed">ಪುಟ %1$d ರ ಪಠ್ಯವನ್ನು ಸ್ಕ್ಯಾನ್‌ನಲ್ಲಿ ಬದಲಿಸಲಾಗಲಿಲ್ಲ, ಹಾಗೆಯೇ ಬಿಡಲಾಗಿದೆ.</string>
+</resources>

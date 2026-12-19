@@ -262,9 +262,24 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
         persist()
     }
 
-    /** The text blocks of [page] in reading order, OCR text left out (it is edited in R6). */
-    private fun readingOrder(m: DocModel, page: Int) =
-        m.pages.firstOrNull { it.index == page }?.textBlocks.orEmpty().filter { it.kind != com.example.scanpro.imaging.doc.BlockKind.OCR }.sortedBy { it.order }
+    /** The text blocks of [page] in reading order, OCR text left out except on a scan (R6). */
+    private fun readingOrder(m: DocModel, page: Int): List<TextBlock> {
+        val p = m.pages.firstOrNull { it.index == page } ?: return emptyList()
+        return p.textBlocks.filter { editableKind(p, it) }.sortedBy { it.order }
+    }
+
+    /** Whether the scan note is still to show: true once, for the first block tapped on a scanned page (R6). */
+    var scanNoteShown: Boolean by mutableStateOf(false)
+        private set
+
+    fun scanNoteDue(page: Int, blockId: Int): Boolean {
+        if (scanNoteShown) return false
+        val p = model?.pages?.firstOrNull { it.index == page } ?: return false
+        val block = p.textBlocks.firstOrNull { it.id == blockId } ?: return false
+        if (block.kind != com.example.scanpro.imaging.doc.BlockKind.OCR || !com.example.scanpro.imaging.doc.DocScanPatch.editable(p)) return false
+        scanNoteShown = true
+        return true
+    }
 
     fun hasNext(page: Int, blockId: Int): Boolean {
         val all = readingOrder(model ?: return false, page)

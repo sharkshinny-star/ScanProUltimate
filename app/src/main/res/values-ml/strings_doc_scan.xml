@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Edit PDF document mode on scanned pages (R6). -->
+<resources>
+    <string name="doc_scan_note">ഈ പേജ് ഒരു സ്കാൻ ആണ്. എഡിറ്റ് ചെയ്ത വാക്കുകൾ സമാനമായ ഫോണ്ടിൽ വീണ്ടും ടൈപ്പ് ചെയ്യും.</string>
+    <string name="doc_scan_no_text">ഈ പേജ് ടെക്സ്റ്റ് ഇല്ലാത്ത സ്കാൻ ആണ്, അതിനാൽ ഇവിടെ എഡിറ്റ് ചെയ്യാനാവില്ല. ആദ്യം തിരയാവുന്നതാക്കുക, പിന്നെ എഡിറ്റ് ചെയ്യുക.</string>
+    <string name="doc_scan_too_long">പേജ് %1$d-ലെ ടെക്സ്റ്റ് സ്കാനിന്റെ വരികളിൽ ഒതുങ്ങിയില്ല, അതുപോലെ വിട്ടു.</string>
+    <string name="doc_scan_failed">പേജ് %1$d-ലെ ടെക്സ്റ്റ് സ്കാനിൽ മാറ്റാനായില്ല, അതുപോലെ വിട്ടു.</string>
+</resources>

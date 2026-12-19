@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Edit PDF document mode on scanned pages (R6). -->
+<resources>
+    <string name="doc_scan_note">ఈ పేజీ ఒక స్కాన్. సవరించిన పదాలు ఇలాంటి ఫాంట్‌లో మళ్లీ టైప్ చేయబడతాయి.</string>
+    <string name="doc_scan_no_text">ఈ పేజీ టెక్స్ట్ లేని స్కాన్, కాబట్టి ఇక్కడ సవరించలేరు. ముందుగా “సెర్చ్ చేయగలిగేలా చేయండి” ఉపయోగించి, ఆపై సవరించండి.</string>
+    <string name="doc_scan_too_long">పేజీ %1$dలోని టెక్స్ట్ స్కాన్ పంక్తులలో సరిపోలేదు, అలాగే ఉంచబడింది.</string>
+    <string name="doc_scan_failed">పేజీ %1$dలోని టెక్స్ట్‌ను స్కాన్‌పై మార్చలేకపోయాం, అలాగే ఉంచబడింది.</string>
+</resources>

@@ -41,7 +41,9 @@ internal object DocSaver {
         val fonts: PdfTextEditor.FontSource? = null,
         val background: PdfTextEditor.Background? = null,
         /** Also clear bookmark titles, document details and other notes that quote removed words (R3; the save step's switch). */
-        val scrubMentions: Boolean = true
+        val scrubMentions: Boolean = true,
+        /** Reads and writes the JPEG of a scanned page whose OCR text is edited (R6); null: such pages can't be edited. */
+        val scanCodec: DocScanPatch.Codec? = DocScanPatch.AndroidCodec
     )
 
     /** The RichFonts the save measures and draws [doc]'s changed text with, for [options]; the screen makes the same (R5). */
@@ -83,7 +85,7 @@ internal object DocSaver {
         /** Pages inserted for text that no longer fits, as indices in the saved document. */
         val newPages: List<Int>,
         val stops: List<FlowStop>,
-        /** Blocks left out: hidden OCR text (R6 handles scans). */
+        /** Blocks left out: hidden OCR text not on a scan, or a scan that could not be changed (see [scanFailed]). */
         val skipped: List<Int>,
         val linksKept: Int,
         val linksDropped: Int,
@@ -93,7 +95,11 @@ internal object DocSaver {
         val scrubbed: Int,
         val outcome: PdfTextEditor.Outcome?,
         /** Bookmarks, document details and notes that quote removed words: cleared when [Options.scrubMentions], else left (R3). */
-        val mentions: Int = 0
+        val mentions: Int = 0,
+        /** Scanned pages (R6): OCR blocks retyped; ones too long for their lines (left as they were); ones that could not be changed. */
+        val scanEdited: Int = 0,
+        val scanTooLong: List<FlowStop> = emptyList(),
+        val scanFailed: List<FlowStop> = emptyList()
     )
 
     /** Loads [input], saves [model]'s changes into it and writes it whole to [output] (never an incremental update). */
@@ -147,11 +153,15 @@ internal object DocSaver {
         val margin = bottomMargin(model)
         val plans = ArrayList<PagePlan>()
         val cutTexts = ArrayList<String>()
+        // Scanned pages: their edited OCR blocks are patched into the photo after the rest (R6); the page objects are
+        // kept because continuation pages inserted before them renumber the pages.
+        val scans = model.pages.filter { p -> p.index in 0 until doc.numberOfPages && p.textBlocks.any { it.dirty && it.kind == BlockKind.OCR } }
+            .map { it to doc.getPage(it.index) }
         for (page in model.pages) {
-            if (page.textBlocks.none { it.dirty } || page.index !in 0 until doc.numberOfPages) continue
+            if (page.textBlocks.none { it.dirty && it.kind != BlockKind.OCR } || page.index !in 0 until doc.numberOfPages) continue
             plans += plan(doc, page, before.pages.firstOrNull { it.index == page.index }, rich, margin, stops, skipped, cutTexts)
         }
-        if (plans.isEmpty()) return Report(0, 0, emptyList(), stops, skipped, 0, 0, 0, 0, null)
+        if (plans.isEmpty() && scans.isEmpty()) return Report(0, 0, emptyList(), stops, skipped, 0, 0, 0, 0, null)
 
         // 1. Pictures and rules: moved, or taken out for a continuation page (before the text, whose rewrite renumbers).
         val copies = HashMap<DocObjects.PageObject, List<Any>>()
@@ -228,15 +238,40 @@ internal object DocSaver {
             kept += counts[0]; dropped += counts[1]; notes += counts[2]
         }
 
+        // 4b. Scanned pages: old ink painted out of the photo, hidden words cut, new words written (R6).
+        var scanEdited = 0
+        val scanTooLong = ArrayList<FlowStop>()
+        val scanFailed = ArrayList<FlowStop>()
+        val scanPages = ArrayList<Int>()
+        for ((page, pdPage) in scans) {
+            val index = doc.pages.indexOf(pdPage)
+            if (index < 0) continue
+            val blocks = page.textBlocks.filter { it.dirty && it.kind == BlockKind.OCR }
+            if (page.kind != PageKind.SCANNED) {
+                blocks.forEach { skipped += it.id; scanFailed += FlowStop(page.index, it.id, StopReason.SCANNED_TEXT) }
+                continue
+            }
+            val family = if (options.fonts != null) PdfTextEditor.Family.ROBOTO else PdfTextEditor.Family.SANS
+            val result = runCatching {
+                DocScanPatch.patch(doc, index, blocks, before.pages.firstOrNull { it.index == page.index }, richFonts(doc, options), options, family)
+            }.getOrElse { DocScanPatch.Result(emptyList(), emptyList(), blocks.map { it.id }, emptyList()) }
+            scanEdited += result.edited.size
+            if (result.edited.isNotEmpty()) scanPages += index
+            cutTexts += result.cutTexts
+            result.tooLong.forEach { skipped += it; scanTooLong += FlowStop(page.index, it, StopReason.SCANNED_TEXT) }
+            result.failed.forEach { skipped += it; scanFailed += FlowStop(page.index, it, StopReason.SCANNED_TEXT) }
+        }
+
         // 5. Words that left the document: out of alternative texts and the structure tree too.
         val finalText = runCatching { PDFTextStripper().getText(doc) }.getOrDefault("")
         val gone = PdfTextEditor.goneWords(cutTexts, listOf(finalText))
-        val scrubbed = DocScrub.scrub(doc, gone, plans.map { it.page.index })
+        val scrubbed = DocScrub.scrub(doc, gone, plans.map { it.page.index } + scanPages)
         val mentions = DocScrub.mentions(doc, gone, options.scrubMentions)
 
         val shifted = plans.sumOf { p -> p.shiftOf.count { (k, v) -> v != 0f && k !in p.contOf } }
         return Report(
-            plans.sumOf { it.dirty.size }, shifted, newPages.sorted(), stops, skipped, kept, dropped, notes, scrubbed, outcome, mentions
+            plans.sumOf { it.dirty.size } + scanEdited, shifted, newPages.sorted(), stops, skipped, kept, dropped, notes, scrubbed, outcome, mentions,
+            scanEdited, scanTooLong, scanFailed
         )
     }
 
@@ -286,7 +321,7 @@ internal object DocSaver {
         val measure = shaperFor(rich, page)
         val dirty = page.textBlocks.filter { it.dirty }
         for (b in dirty) {
-            if (b.kind == BlockKind.OCR) { skipped += b.id; continue }
+            if (b.kind == BlockKind.OCR) continue
             plan.dirty += b.id
         }
         // Spans shared with a block that is not re-laid: its runs are drawn again where they are.

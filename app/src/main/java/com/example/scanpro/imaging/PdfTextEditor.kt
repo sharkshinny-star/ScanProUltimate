@@ -209,7 +209,13 @@ internal object PdfTextEditor {
         /** For [runs]: stretch the last line too (a justified paragraph cut where it continues on the next page). */
         val justifyLast: Boolean = false,
         /** For [runs]: the page whose fonts the run styles name ([RunStyle.fontRef]); -1 for [page] itself. */
-        val fontsFrom: Int = -1
+        val fontsFrom: Int = -1,
+        /**
+         * Document mode on a scan (R6): cut hidden OCR words ([Span.invisible]) too, with an empty [text]. They are taken
+         * out of the content like any other letters (never covered: a box would hide the photo); the caller writes the
+         * new words and paints the photo's old ink out itself ([com.example.scanpro.imaging.doc.DocScanPatch]).
+         */
+        val cutHidden: Boolean = false
     ) {
         val isNew: Boolean get() = index == NEW
     }
@@ -472,8 +478,8 @@ internal object PdfTextEditor {
                 val choice = if (data == null || edit.text.isEmpty()) null else chooseFont(page, data, edit, unicodeOnce, shaper, carried)
                 // Hidden OCR text: cutting it would change nothing seen, and drawing new words would put them over the
                 // photo of the old ones. Left as it was.
-                if (data == null || data.span.invisible || (edit.text.isNotEmpty() && choice == null)) { skipped++; continue }
-                val joined = edit.joined.filter { it != edit.index }.mapNotNull { analysis.spans.getOrNull(it) }.filterNot { it.span.invisible }
+                if (data == null || (data.span.invisible && !edit.cutHidden) || (edit.text.isNotEmpty() && choice == null)) { skipped++; continue }
+                val joined = edit.joined.filter { it != edit.index }.mapNotNull { analysis.spans.getOrNull(it) }.filterNot { it.span.invisible && !edit.cutHidden }
                 val plan = Planned(edit, data, choice, analysis, joined)
                 chosen += plan
                 val ops = opsOfEdit.getOrPut(edit) { HashSet() }
@@ -540,7 +546,8 @@ internal object PdfTextEditor {
                 for (plan in chosen) {
                     val (edit, data, choice) = plan
                     if (edit in needsCover) {
-                        plan.lines.forEach { cover(stream, it, colourOf[it] ?: 0xFFFFFF) }
+                        // Hidden words that could not be cut are not boxed over a photo: the caller is told instead.
+                        if (!edit.cutHidden) plan.lines.forEach { cover(stream, it, colourOf[it] ?: 0xFFFFFF) }
                         covered++
                         coveredEdits += edit
                     }
@@ -604,7 +611,7 @@ internal object PdfTextEditor {
         val forms = HashSet<Int>()
         for (edit in edits) {
             if (edit.isNew) continue
-            val lines = (listOf(edit.index) + edit.joined).mapNotNull { analysis.spans.getOrNull(it) }.filter { it.shaped == null && !it.span.invisible }
+            val lines = (listOf(edit.index) + edit.joined).mapNotNull { analysis.spans.getOrNull(it) }.filter { it.shaped == null && (!it.span.invisible || edit.cutHidden) }
             for (line in lines) for (glyph in glyphsOf(analysis, line)) if (glyph.ref == null && glyph.form >= 0) forms += glyph.form
         }
         if (forms.isEmpty()) return analysis

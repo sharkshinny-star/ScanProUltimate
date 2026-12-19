@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Edit PDF document mode on scanned pages (R6). -->
+<resources>
+    <string name="doc_scan_note">இந்தப் பக்கம் ஒரு ஸ்கேன். திருத்திய சொற்கள் ஒத்த எழுத்துருவில் மீண்டும் தட்டச்சு செய்யப்படும்.</string>
+    <string name="doc_scan_no_text">இந்தப் பக்கம் உரை இல்லாத ஸ்கேன், எனவே இங்கே திருத்த முடியாது. முதலில் தேடக்கூடியதாக்கி, பிறகு திருத்துங்கள்.</string>
+    <string name="doc_scan_too_long">பக்கம் %1$d இன் உரை ஸ்கேனின் வரிகளில் பொருந்தவில்லை, அப்படியே விடப்பட்டது.</string>
+    <string name="doc_scan_failed">பக்கம் %1$d இன் உரையை ஸ்கேனில் மாற்ற முடியவில்லை, அப்படியே விடப்பட்டது.</string>
+</resources>

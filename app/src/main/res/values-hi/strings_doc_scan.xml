@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Edit PDF document mode on scanned pages (R6). -->
+<resources>
+    <string name="doc_scan_note">यह पृष्ठ एक स्कैन है। संपादित शब्द मिलते-जुलते फ़ॉन्ट में दोबारा लिखे जाते हैं।</string>
+    <string name="doc_scan_no_text">यह पृष्ठ बिना टेक्स्ट वाला स्कैन है, इसलिए इसे यहाँ संपादित नहीं किया जा सकता। पहले “खोजने लायक बनाएं” चलाएँ, फिर संपादित करें।</string>
+    <string name="doc_scan_too_long">पृष्ठ %1$d का टेक्स्ट स्कैन की पंक्तियों में नहीं समाया और जैसा था वैसा छोड़ दिया गया।</string>
+    <string name="doc_scan_failed">पृष्ठ %1$d का टेक्स्ट स्कैन पर बदला नहीं जा सका और जैसा था वैसा छोड़ दिया गया।</string>
+</resources>
