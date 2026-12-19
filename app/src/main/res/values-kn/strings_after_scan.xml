@@ -14,7 +14,6 @@
         <item quantity="one">%1$d ಪುಟವನ್ನು ಉಳಿಸಿ</item>
         <item quantity="other">%1$d ಪುಟಗಳನ್ನು ಉಳಿಸಿ</item>
     </plurals>
-    <string name="scan_quit_keep">ಸ್ಕ್ಯಾನ್ ಮಾಡುತ್ತಿರಿ</string>
     <plurals name="scan_discarded_pages">
         <item quantity="one">%1$d ಪುಟವನ್ನು ತ್ಯಜಿಸಲಾಗಿದೆ</item>
         <item quantity="other">%1$d ಪುಟಗಳನ್ನು ತ್ಯಜಿಸಲಾಗಿದೆ</item>

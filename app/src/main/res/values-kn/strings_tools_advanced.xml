@@ -77,6 +77,5 @@
     <string name="tools_merge_page_leave_out">ಪುಟ %1$d ಬಿಡಿ</string>
     <string name="tools_merge_turn_left">ಎಡಕ್ಕೆ ತಿರುಗಿಸಿ</string>
     <string name="tools_merge_turn_right">ಬಲಕ್ಕೆ ತಿರುಗಿಸಿ</string>
-    <string name="tools_merge_strip_hint">ಪುಟವನ್ನು ಟ್ಯಾಪ್ ಮಾಡಿ, ನಂತರ ಸೇರಿಸಿ, ಬಿಡಿ ಅಥವಾ ತಿರುಗಿಸಿ.</string>
     <string name="tools_merge_all_left_out">ಎಲ್ಲಾ ಪುಟಗಳನ್ನು ಬಿಡಲಾಗಿದೆ. ಕನಿಷ್ಠ ಒಂದು ಪುಟ ಸೇರಿಸಿ.</string>
 </resources>

@@ -120,18 +120,12 @@
     <string name="doc_remove_shadows_hint">कागज़ पर परछाई और कम-ज़्यादा रोशनी को एक जैसा करता है</string>
     <string name="doc_remove_fingers">उंगलियां हटाएं</string>
     <string name="doc_remove_fingers_hint">पेज के किनारे पकड़ी उंगलियों को छिपा देता है</string>
-    <plurals name="doc_clean_up_all_pages">
-        <item quantity="one">%1$d पेज साफ़ करें</item>
-        <item quantity="other">सभी %1$d पेज साफ़ करें</item>
-    </plurals>
-    <string name="doc_clean_up_all_pages_hint">ऊपर चुनी गई सभी सफ़ाई हर पेज पर लागू करें</string>
     <string name="doc_brightness">ब्राइटनेस</string>
     <string name="doc_contrast">कंट्रास्ट</string>
     <string name="doc_saturation">सैचुरेशन</string>
     <string name="doc_percent_value">%1$d%%</string>
     <string name="doc_split_book_spread">किताब के खुले पन्ने बांटें</string>
     <string name="doc_split_book_hint">लाइन को दोनों पेजों के बीच वाली जगह पर ले जाएं।</string>
-    <string name="doc_loading_page">पेज लोड हो रहा है…</string>
     <string name="doc_split">बांटें</string>
     <string name="doc_auto_crop">ऑटो क्रॉप</string>
     <string name="doc_curve">मोड़</string>
@@ -151,7 +145,6 @@
     <string name="doc_brush_medium">मीडियम</string>
     <string name="doc_brush_wide">मोटा</string>
     <string name="doc_erase">मिटाएं</string>
-    <string name="doc_markup_hint">बॉक्स को खिसकाने के लिए उसे खींचें। साइज़ बदलने के लिए गोल हैंडल खींचें। चुनने के लिए बॉक्स पर टैप करें।</string>
     <string name="doc_smaller">छोटा</string>
     <string name="doc_larger">बड़ा</string>
     <string name="doc_reading_text">टेक्स्ट पढ़ा जा रहा है…</string>
@@ -172,12 +165,8 @@
     <string name="doc_ink_blue">नीला</string>
     <string name="doc_ink_description">%1$s स्याही</string>
     <string name="doc_add_signature">सिग्नेचर जोड़ें</string>
-    <string name="doc_saved_signatures">सेव किए गए सिग्नेचर</string>
-    <string name="doc_sign_below">नीचे साइन करें। सिग्नेचर मौजूदा पेज पर लगा दिया जाएगा।</string>
-    <string name="doc_or_draw_new">या नीचे नया बनाएं।</string>
     <string name="doc_save_for_next_time">अगली बार के लिए सेव करें</string>
     <string name="doc_place_signature">सिग्नेचर लगाएं</string>
-    <string name="doc_place_signature_hint">खिसकाने के लिए खींचें। साइज़ बदलने के लिए पिंच करें या कोना खींचें।</string>
     <string name="doc_signature_resize">सिग्नेचर का साइज़ बदलें</string>
     <string name="doc_clear">साफ़ करें</string>
     <string name="doc_delete_saved_signature">सेव किया गया सिग्नेचर डिलीट करें?</string>
@@ -281,7 +270,6 @@
     <string name="doc_colour_picker_title">रंग चुनें</string>
     <string name="doc_colour_use">यह रंग लगाएँ</string>
     <string name="doc_ink_custom">अपना रंग</string>
-    <string name="doc_save_for_next_time_hint">अगली बार इसे सेव किए गए हस्ताक्षरों से चुनें</string>
     <string name="doc_translate_download_title">भाषा पैक डाउनलोड करें?</string>
     <string name="doc_translate_download_body">%1$s में पहली बार अनुवाद करने पर उसका भाषा पैक Google से डाउनलोड होता है (हर भाषा के लिए लगभग 30 MB), उसी कनेक्शन से जो आपका फ़ोन अभी इस्तेमाल कर रहा है, मोबाइल डेटा सहित। इसके बाद %1$s में अनुवाद ऑफ़लाइन चलता है।</string>
     <string name="doc_translate_download_confirm">डाउनलोड करके अनुवाद करें</string>

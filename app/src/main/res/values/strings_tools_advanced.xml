@@ -78,6 +78,5 @@
     <string name="tools_merge_page_leave_out">Leave out page %1$d</string>
     <string name="tools_merge_turn_left">Turn left</string>
     <string name="tools_merge_turn_right">Turn right</string>
-    <string name="tools_merge_strip_hint">Tap a page, then include it, leave it out or turn it.</string>
     <string name="tools_merge_all_left_out">Every page is left out. Include at least one page.</string>
 </resources>

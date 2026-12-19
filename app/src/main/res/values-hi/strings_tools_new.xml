@@ -389,7 +389,6 @@
     <string name="annotate_hint_markup">शब्दों पर उंगली खींचकर उन्हें चिह्नित करें</string>
     <string name="annotate_hint_draw">ड्रॉ करने के लिए खींचें। ज़ूम करने के लिए दो उंगलियों से पिंच करें</string>
     <string name="annotate_hint_note">जहाँ नोट चाहिए वहाँ टैप करें</string>
-    <string name="annotate_hint_select">रंग बदलने या हटाने के लिए किसी टिप्पणी पर टैप करें। पेज बदलने के लिए स्वाइप करें</string>
     <string name="annotate_note_title">नोट</string>
     <string name="annotate_note_placeholder">अपना नोट लिखें</string>
     <string name="annotate_note_edit">नोट बदलें</string>
@@ -418,7 +417,6 @@
     <string name="straighten_page">पेज %1$d</string>
     <string name="straighten_tilt">%1$s° टेढ़ा</string>
     <string name="straighten_straight">सीधा</string>
-    <string name="straighten_has_text">टेक्स्ट है, पहले से सीधा</string>
     <string name="straighten_unmeasured">मापने के लिए पेज पर बहुत कम है</string>
     <string name="straighten_note">पेज अपने केंद्र पर घूमते हैं और आकार वही रहता है, इसलिए घुमाए गए स्कैन के कोने थोड़े कट जाते हैं।</string>
     <string name="straighten_save">सीधा करें (%1$d)</string>
@@ -545,8 +543,6 @@
     <string name="bookmarks_new_title">नया बुकमार्क</string>
     <string name="bookmarks_edit_title">बुकमार्क संपादित करें</string>
     <string name="bookmarks_title_label">शीर्षक</string>
-    <string name="bookmarks_page_label">पृष्ठ (1 से %1$d)</string>
-    <string name="bookmarks_page_invalid">1 से %1$d तक का पृष्ठ दर्ज करें।</string>
     <string name="bookmarks_headings_title">मिले हुए शीर्षक</string>
     <string name="bookmarks_headings_none">कोई शीर्षक नहीं मिला। शीर्षक वे पंक्तियाँ हैं जो मुख्य टेक्स्ट से बड़ी या मोटी हों, या “1.2 शीर्षक” जैसी क्रमांकित हों। स्कैन किए पृष्ठों के लिए पहले OCR चाहिए।</string>
     <string name="bookmarks_headings_body">जो पंक्ति शीर्षक नहीं है उसका निशान हटाएँ। बुकमार्क सहेजें पर टैप करने तक कुछ नहीं सहेजा जाता।</string>

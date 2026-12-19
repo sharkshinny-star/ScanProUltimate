@@ -389,7 +389,6 @@
     <string name="annotate_hint_markup">పదాలను గుర్తించడానికి వాటిపై లాగండి</string>
     <string name="annotate_hint_draw">గీయడానికి లాగండి. జూమ్ చేయడానికి రెండు వేళ్లతో పించ్ చేయండి</string>
     <string name="annotate_hint_note">నోట్ కావలసిన చోట నొక్కండి</string>
-    <string name="annotate_hint_select">రంగు మార్చడానికి లేదా తొలగించడానికి ఒక వ్యాఖ్యను నొక్కండి. పేజీ మార్చడానికి స్వైప్ చేయండి</string>
     <string name="annotate_note_title">నోట్</string>
     <string name="annotate_note_placeholder">మీ నోట్ టైప్ చేయండి</string>
     <string name="annotate_note_edit">నోట్ సవరించండి</string>
@@ -418,7 +417,6 @@
     <string name="straighten_page">పేజీ %1$d</string>
     <string name="straighten_tilt">%1$s° వంగింది</string>
     <string name="straighten_straight">నిటారుగా ఉంది</string>
-    <string name="straighten_has_text">టెక్స్ట్ ఉంది, ఇప్పటికే నిటారు</string>
     <string name="straighten_unmeasured">కొలవడానికి పేజీలో చాలా తక్కువ ఉంది</string>
     <string name="straighten_note">పేజీలు వాటి మధ్యలో తిరుగుతాయి, పరిమాణం మారదు, కాబట్టి తిప్పిన స్కాన్ మూలలు కొద్దిగా కత్తిరించబడతాయి.</string>
     <string name="straighten_save">నిటారుగా చేయండి (%1$d)</string>
@@ -545,8 +543,6 @@
     <string name="bookmarks_new_title">కొత్త బుక్‌మార్క్</string>
     <string name="bookmarks_edit_title">బుక్‌మార్క్‌ను సవరించండి</string>
     <string name="bookmarks_title_label">శీర్షిక</string>
-    <string name="bookmarks_page_label">పేజీ (1 నుండి %1$d)</string>
-    <string name="bookmarks_page_invalid">1 నుండి %1$d వరకు పేజీని నమోదు చేయండి.</string>
     <string name="bookmarks_headings_title">కనుగొన్న శీర్షికలు</string>
     <string name="bookmarks_headings_none">శీర్షికలు ఏవీ కనబడలేదు. ప్రధాన వచనం కంటే పెద్దగా లేదా బోల్డ్‌గా ఉన్న పంక్తులు, లేదా “1.2 శీర్షిక” లాగా సంఖ్యలున్నవి శీర్షికలు. స్కాన్ చేసిన పేజీలకు ముందు OCR అవసరం.</string>
     <string name="bookmarks_headings_body">శీర్షిక కాని పంక్తి టిక్ తీసివేయండి. బుక్‌మార్క్‌లను సేవ్ చేయండి నొక్కే వరకు ఏదీ సేవ్ కాదు.</string>

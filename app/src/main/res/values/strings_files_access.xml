@@ -40,7 +40,6 @@
         <item quantity="other">%1$d selected</item>
     </plurals>
     <string name="phone_pdfs_loading">Looking for files…</string>
-    <string name="phone_pdfs_empty">No files found on this phone.</string>
     <string name="phone_pdfs_no_match">No files match \"%1$s\".</string>
     <string name="phone_pdfs_more">More options for %1$s</string>
     <string name="phone_pdfs_open">Open</string>

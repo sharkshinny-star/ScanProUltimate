@@ -10,7 +10,6 @@
     </plurals>
     <string name="tools_pick_clear_recent">சமீபத்திய PDF-களை அழி</string>
     <string name="home_recent_more_actions">மேலும் செயல்கள்</string>
-    <string name="processed_empty_results">கருவிகள் உருவாக்கிய கோப்புகள் இங்கே தோன்றும்.</string>
     <plurals name="tools_pick_merge_count">
         <item quantity="one">%1$d PDF-ஐ இணை</item>
         <item quantity="other">%1$d PDF-களை இணை</item>

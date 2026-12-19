@@ -40,7 +40,6 @@
         <item quantity="other">%1$d चुनी गईं</item>
     </plurals>
     <string name="phone_pdfs_loading">फ़ाइलें ढूँढी जा रही हैं…</string>
-    <string name="phone_pdfs_empty">इस फ़ोन पर कोई फ़ाइल नहीं मिली।</string>
     <string name="phone_pdfs_no_match">\"%1$s\" से मेल खाती कोई फ़ाइल नहीं।</string>
     <string name="phone_pdfs_more">%1$s के लिए और विकल्प</string>
     <string name="phone_pdfs_open">खोलें</string>

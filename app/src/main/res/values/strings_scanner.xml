@@ -23,7 +23,6 @@
     <string name="ui_pdf_password_import">Import</string>
 
     <!-- Welcome screen (first launch) -->
-    <string name="ui_welcome_get_started">Get started</string>
     <string name="welcome_scan_first">Scan your first page</string>
     <string name="ui_permissions_title">Allow access</string>
     <string name="ui_permission_camera_title">Camera</string>
@@ -324,5 +323,4 @@
     <string name="scan_review_save_title">Save document</string>
     <string name="scan_review_editor_cancel">Cancel editing</string>
     <string name="scan_review_editor_done">Apply and close</string>
-    <string name="scan_review_editor_title">Edit filters</string>
 </resources>

@@ -14,7 +14,6 @@
         <item quantity="one">%1$d పేజీని సేవ్ చేయండి</item>
         <item quantity="other">%1$d పేజీలను సేవ్ చేయండి</item>
     </plurals>
-    <string name="scan_quit_keep">స్కాన్ చేస్తూ ఉండండి</string>
     <plurals name="scan_discarded_pages">
         <item quantity="one">పేజీ తీసేయబడింది</item>
         <item quantity="other">%1$d పేజీలు తీసేయబడ్డాయి</item>

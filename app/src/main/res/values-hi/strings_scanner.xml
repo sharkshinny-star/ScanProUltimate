@@ -19,7 +19,6 @@
     <string name="ui_pdf_password_body">यह PDF सुरक्षित है। इंपोर्ट करने के लिए इसका पासवर्ड डालें।</string>
     <string name="ui_pdf_password_wrong">यह पासवर्ड सही नहीं है</string>
     <string name="ui_pdf_password_import">इंपोर्ट करें</string>
-    <string name="ui_welcome_get_started">शुरू करें</string>
     <string name="welcome_scan_first">अपना पहला पेज स्कैन करें</string>
     <string name="ui_permissions_title">अनुमति दें</string>
     <string name="ui_permission_camera_title">कैमरा</string>
@@ -300,5 +299,4 @@
     <string name="scan_review_save_title">दस्तावेज़ सहेजें</string>
     <string name="scan_review_editor_cancel">बदलाव रद्द करें</string>
     <string name="scan_review_editor_done">लागू करें और बंद करें</string>
-    <string name="scan_review_editor_title">फ़िल्टर बदलें</string>
 </resources>

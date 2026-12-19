@@ -10,7 +10,6 @@
     <string name="orgp_rotate_left">பக்கம் %1$d ஐ இடப்புறம் சுழற்று</string>
     <string name="orgp_rotate_right">பக்கம் %1$d ஐ வலப்புறம் சுழற்று</string>
     <string name="orgp_remove">பக்கம் %1$d ஐ நீக்கு</string>
-    <string name="orgp_restore">பக்கம் %1$d ஐ மீட்டெடு</string>
     <string name="orgp_hint">ஒவ்வொரு பக்கத்தையும் இறுதி வரிசையில் சரிபாருங்கள். இங்கேயே பக்கத்தை நகர்த்தலாம், சுழற்றலாம் அல்லது நீக்கலாம்; பிறகு சேமியுங்கள்.</string>
     <string name="orgp_unchanged_hint">இன்னும் எதுவும் மாறவில்லை. வேறு PDF சேமிக்க ஒரு பக்கத்தை நகர்த்துங்கள், சுழற்றுங்கள் அல்லது நீக்குங்கள்.</string>
     <string name="orgp_unchanged_snackbar">சேமிக்க இன்னும் எதுவும் இல்லை: PDF அப்படியே இருக்கும்.</string>

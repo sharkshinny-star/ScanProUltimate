@@ -68,7 +68,6 @@
     </plurals>
     <string name="tools_form_discard_title">நீங்கள் உள்ளிட்டவற்றை நிராகரிக்கவா?</string>
     <string name="tools_form_discard_body">படிவம் சேமிக்கப்படவில்லை. நீங்கள் உள்ளிட்டவை இழக்கப்படும்.</string>
-    <string name="tools_form_discard">நிராகரி</string>
     <string name="tools_form_keep_editing">தொடர்ந்து திருத்து</string>
     <string name="tools_form_read_only_label">%1$s (படிக்க மட்டும்)</string>
     <string name="tools_form_char_count">%1$d / %2$d</string>
@@ -82,7 +81,6 @@
     <string name="viewer_clear">அழி</string>
     <string name="viewer_image_preview">பட முன்னோட்டம்</string>
     <string name="viewer_page_of">பக்கம் %1$d / %2$d</string>
-    <string name="viewer_match_position">%1$d/%2$d</string>
     <string name="viewer_previous_match">முந்தைய பொருத்தம்</string>
     <string name="viewer_next_match">அடுத்த பொருத்தம்</string>
     <string name="viewer_no_matches">0 பொருத்தங்கள்</string>
@@ -363,10 +361,7 @@
     <string name="tools_no_match">“%1$s” உடன் பொருந்தும் கருவி இல்லை</string>
     <string name="tools_no_match_hint">merge, shrink, password அல்லது JPG போன்ற சொல்லை முயலவும்.</string>
     <string name="tools_no_match_show_all">எல்லா கருவிகளையும் காட்டு</string>
-    <string name="tools_pinned">பின் செய்தவை</string>
-    <string name="tools_recent_tools">சமீபத்தில் பயன்படுத்தியவை</string>
     <string name="tools_pin_hint">ஒரு கருவியை இங்கே பின் செய்ய அதை அழுத்திப் பிடிக்கவும்.</string>
-    <string name="tools_quick_access">விரைவு அணுகல்</string>
     <string name="tools_resize_fit_label">வடிவம் வேறுபட்டால்</string>
     <string name="tools_resize_fit_fit">உள்ளே பொருத்து</string>
     <string name="tools_resize_fit_fill">நிரப்பி வெட்டு</string>
@@ -527,10 +522,6 @@
         <item quantity="one">%1$d மாற்றம் ஒத்த எழுத்துருவைப் பயன்படுத்துகிறது: PDF-இன் எழுத்துருவில் சில எழுத்துகள் இல்லை.</item>
         <item quantity="other">%1$d மாற்றங்கள் ஒத்த எழுத்துருவைப் பயன்படுத்துகின்றன: PDF-இன் எழுத்துருவில் சில எழுத்துகள் இல்லை.</item>
     </plurals>
-    <plurals name="tools_edit_covered">
-        <item quantity="one">%1$d மாற்றம் வெள்ளைப் பெட்டியின் மேல் எழுதப்பட்டது: பழைய சொற்கள் கோப்பில் கீழே இன்னும் உள்ளன.</item>
-        <item quantity="other">%1$d மாற்றங்கள் வெள்ளைப் பெட்டிகளின் மேல் எழுதப்பட்டன: பழைய சொற்கள் கோப்பில் கீழே இன்னும் உள்ளன.</item>
-    </plurals>
     <plurals name="tools_edit_skipped">
         <item quantity="one">%1$d மாற்றம் விடப்பட்டது: இந்த போனின் எந்த எழுத்துருவும் அதன் எழுத்துகளை வரைய முடியாது, எனவே அந்த வரி முன்பு போலவே உள்ளது.</item>
         <item quantity="other">%1$d மாற்றங்கள் விடப்பட்டன: இந்த போனின் எந்த எழுத்துருவும் அவற்றின் எழுத்துகளை வரைய முடியாது, எனவே அந்த வரிகள் முன்பு போலவே உள்ளன.</item>
@@ -602,13 +593,9 @@
         <item quantity="one">%1$d மாற்றம்</item>
         <item quantity="other">%1$d மாற்றங்கள்</item>
     </plurals>
-    <string name="tools_edit_status">திருத்துகிறது · %1$s</string>
-    <string name="tools_edit_status_none">திருத்துகிறது · இன்னும் மாற்றங்கள் இல்லை</string>
-    <string name="tools_edit_mode">உரை திருத்தும் முறை</string>
     <string name="tools_edit_select_hint">தேர்ந்தெடுக்க பக்கத்தில் ஒரு வரியைத் தட்டவும். தேர்ந்தெடுத்த வரியை நகர்த்த இழுக்கவும்.</string>
     <string name="tools_edit_tab_home">முகப்பு</string>
     <string name="tools_edit_tab_insert">சேர்</string>
-    <string name="tools_edit_tab_layout">அமைப்பு</string>
     <string name="tools_edit_tab_review">மதிப்பாய்வு</string>
     <string name="tools_edit_underline">அடிக்கோடு</string>
     <string name="tools_edit_strike">குறுக்குக்கோடு</string>

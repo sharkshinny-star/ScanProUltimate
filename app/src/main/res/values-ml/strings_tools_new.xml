@@ -389,7 +389,6 @@
     <string name="annotate_hint_markup">വാക്കുകൾ അടയാളപ്പെടുത്താൻ അവയ്ക്ക് മുകളിലൂടെ വലിക്കുക</string>
     <string name="annotate_hint_draw">വരയ്ക്കാൻ വലിക്കുക. സൂം ചെയ്യാൻ രണ്ട് വിരലുകൾ കൊണ്ട് പിഞ്ച് ചെയ്യുക</string>
     <string name="annotate_hint_note">കുറിപ്പ് വേണ്ട സ്ഥലത്ത് ടാപ്പ് ചെയ്യുക</string>
-    <string name="annotate_hint_select">നിറം മാറ്റാനോ ഇല്ലാതാക്കാനോ ഒരു അനോട്ടേഷനിൽ ടാപ്പ് ചെയ്യുക. പേജ് മാറ്റാൻ സ്വൈപ്പ് ചെയ്യുക</string>
     <string name="annotate_note_title">കുറിപ്പ്</string>
     <string name="annotate_note_placeholder">നിങ്ങളുടെ കുറിപ്പ് ടൈപ്പ് ചെയ്യുക</string>
     <string name="annotate_note_edit">കുറിപ്പ് തിരുത്തുക</string>
@@ -418,7 +417,6 @@
     <string name="straighten_page">പേജ് %1$d</string>
     <string name="straighten_tilt">%1$s° ചരിഞ്ഞത്</string>
     <string name="straighten_straight">നേരെ</string>
-    <string name="straighten_has_text">ടെക്സ്റ്റ് ഉണ്ട്, ഇതിനകം നേരെ</string>
     <string name="straighten_unmeasured">അളക്കാൻ പേജിൽ വളരെ കുറവേ ഉള്ളൂ</string>
     <string name="straighten_note">പേജുകൾ അവയുടെ മധ്യത്തിൽ തിരിയുകയും വലുപ്പം മാറാതിരിക്കുകയും ചെയ്യുന്നു, അതിനാൽ തിരിച്ച സ്കാനിന്റെ മൂലകൾ അൽപ്പം മുറിയും.</string>
     <string name="straighten_save">നേരെയാക്കുക (%1$d)</string>
@@ -545,8 +543,6 @@
     <string name="bookmarks_new_title">പുതിയ ബുക്ക്മാർക്ക്</string>
     <string name="bookmarks_edit_title">ബുക്ക്മാർക്ക് എഡിറ്റ് ചെയ്യുക</string>
     <string name="bookmarks_title_label">തലക്കെട്ട്</string>
-    <string name="bookmarks_page_label">പേജ് (1 മുതൽ %1$d വരെ)</string>
-    <string name="bookmarks_page_invalid">1 മുതൽ %1$d വരെയുള്ള പേജ് നൽകുക.</string>
     <string name="bookmarks_headings_title">കണ്ടെത്തിയ തലക്കെട്ടുകൾ</string>
     <string name="bookmarks_headings_none">തലക്കെട്ടുകളൊന്നും കണ്ടെത്തിയില്ല. പ്രധാന ടെക്സ്റ്റിനേക്കാൾ വലുതോ കട്ടിയുള്ളതോ ആയ വരികൾ, അല്ലെങ്കിൽ “1.2 തലക്കെട്ട്” പോലെ നമ്പറിട്ടവയാണ് തലക്കെട്ടുകൾ. സ്കാൻ ചെയ്ത പേജുകൾക്ക് ആദ്യം OCR വേണം.</string>
     <string name="bookmarks_headings_body">തലക്കെട്ടല്ലാത്ത വരിയുടെ ടിക്ക് മാറ്റുക. ബുക്ക്മാർക്കുകൾ സേവ് ചെയ്യുക ടാപ്പ് ചെയ്യുന്നതുവരെ ഒന്നും സേവ് ചെയ്യില്ല.</string>

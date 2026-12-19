@@ -10,7 +10,6 @@
     </plurals>
     <string name="tools_pick_clear_recent">ఇటీవలి PDFలను క్లియర్ చేయండి</string>
     <string name="home_recent_more_actions">మరిన్ని చర్యలు</string>
-    <string name="processed_empty_results">టూల్స్ రూపొందించిన ఫైళ్లు ఇక్కడ కనిపిస్తాయి.</string>
     <plurals name="tools_pick_merge_count">
         <item quantity="one">%1$d PDF విలీనం చేయండి</item>
         <item quantity="other">%1$d PDFలను విలీనం చేయండి</item>

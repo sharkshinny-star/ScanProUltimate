@@ -14,7 +14,6 @@
     <string name="edit_flatten_what_happens">సొంత రూపం ఉన్న ఫారమ్ సమాధానాలు, వ్యాఖ్యలు, హైలైట్‌లు, స్టాంపులు పేజీలలోకి గీయబడతాయి, కాబట్టి వాటిని ఫీల్డ్‌లుగా లేదా వ్యాఖ్యలుగా మార్చలేరు. సమాధానాలు చదవగల, ఎంచుకోగల వచనంగానే ఉంటాయి, PDF ఎడిటర్‌తో పేజీ విషయాన్ని ఇంకా మార్చవచ్చు. లింక్‌లు, సొంత రూపం లేని వ్యాఖ్యలు అలాగే ఉంటాయి. ఏదీ దాచబడదు: పదాలను తీసేయడానికి Redact ఉపయోగించండి.</string>
     <string name="edit_flatten_links">లింక్‌లు (అలాగే ఉంటాయి)</string>
 
-    <string name="edit_crop_section_how">ఎలా కత్తిరించాలి</string>
     <string name="edit_crop_size_change">పేజీ 1: %1$s → %2$s</string>
     <string name="edit_crop_first_blank">పేజీ 1 ఖాళీగా ఉన్నట్లుంది, కాబట్టి అది అలాగే ఉంటుంది. విషయం ఉన్న పేజీలు కత్తిరించబడతాయి.</string>
     <string name="edit_crop_auto_hint">ఆటో ట్రిమ్ పేజీ 1లో ఏమి ఉంచుతుందో ఫ్రేమ్ చూపిస్తుంది; ప్రతి పేజీకి దాని స్వంత ఫ్రేమ్ ఉంటుంది.</string>
@@ -68,7 +67,6 @@
     </plurals>
     <!-- F234-F243 (2026-11-19). Machine translation, not yet reviewed by a speaker. -->
     <string name="edit_crop_adjust">సరిచేయండి</string>
-    <string name="edit_crop_apply_to">డ్రాగ్ చేస్తే మారేది</string>
     <string name="edit_crop_drag_hint">ఉంచాలనుకున్న భాగాన్ని ఎంచుకోవడానికి మూల లేదా వైపును లాగండి; కదిలించడానికి ఫ్రేమ్ లోపల లాగండి.</string>
     <string name="edit_crop_frame_description">క్రాప్ ఫ్రేమ్‌తో ఉన్న పేజీ; దాని మూలలు లేదా వైపులను లాగండి</string>
     <string name="edit_crop_mode_manual">చేతితో</string>

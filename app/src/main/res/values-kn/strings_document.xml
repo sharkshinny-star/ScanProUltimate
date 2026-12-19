@@ -120,18 +120,12 @@
     <string name="doc_remove_shadows_hint">ಕಾಗದದ ಮೇಲಿನ ನೆರಳು ಮತ್ತು ಅಸಮ ಬೆಳಕನ್ನು ಸರಿಮಾಡುತ್ತದೆ</string>
     <string name="doc_remove_fingers">ಬೆರಳು ತೆಗೆಯಿರಿ</string>
     <string name="doc_remove_fingers_hint">ಪುಟದ ಅಂಚು ಹಿಡಿದ ಬೆರಳುಗಳ ಮೇಲೆ ಬಣ್ಣ ತುಂಬುತ್ತದೆ</string>
-    <plurals name="doc_clean_up_all_pages">
-        <item quantity="one">%1$d ಪುಟವನ್ನು ಕ್ಲೀನ್ ಮಾಡಿ</item>
-        <item quantity="other">ಎಲ್ಲಾ %1$d ಪುಟಗಳನ್ನು ಕ್ಲೀನ್ ಮಾಡಿ</item>
-    </plurals>
-    <string name="doc_clean_up_all_pages_hint">ಮೇಲಿನ ಎಲ್ಲಾ ಸ್ವಚ್ಛತೆ ಆಯ್ಕೆಗಳನ್ನು ಪ್ರತಿ ಪುಟಕ್ಕೂ ಅನ್ವಯಿಸಿ</string>
     <string name="doc_brightness">ಪ್ರಕಾಶ</string>
     <string name="doc_contrast">ಕಾಂಟ್ರಾಸ್ಟ್</string>
     <string name="doc_saturation">ಸ್ಯಾಚುರೇಶನ್</string>
     <string name="doc_percent_value">%1$d%%</string>
     <string name="doc_split_book_spread">ಪುಸ್ತಕದ ಎರಡು ಪುಟ ಬೇರ್ಪಡಿಸಿ</string>
     <string name="doc_split_book_hint">ಗೆರೆಯನ್ನು ಎರಡು ಪುಟಗಳ ನಡುವಿನ ಮಡಿಕೆಗೆ ಸರಿಸಿ.</string>
-    <string name="doc_loading_page">ಪುಟ ಲೋಡ್ ಆಗುತ್ತಿದೆ…</string>
     <string name="doc_split">ವಿಭಜಿಸಿ</string>
     <string name="doc_auto_crop">ಆಟೋ ಕ್ರಾಪ್</string>
     <string name="doc_curve">ವಕ್ರ</string>
@@ -151,7 +145,6 @@
     <string name="doc_brush_medium">ಮಧ್ಯಮ</string>
     <string name="doc_brush_wide">ಅಗಲ</string>
     <string name="doc_erase">ಅಳಿಸಿ</string>
-    <string name="doc_markup_hint">ಬಾಕ್ಸ್ ಸರಿಸಲು ಎಳೆಯಿರಿ. ಗಾತ್ರ ಬದಲಿಸಲು ದುಂಡಗಿನ ಹ್ಯಾಂಡಲ್ ಎಳೆಯಿರಿ. ಆಯ್ಕೆಮಾಡಲು ಬಾಕ್ಸ್ ಟ್ಯಾಪ್ ಮಾಡಿ.</string>
     <string name="doc_smaller">ಚಿಕ್ಕದು</string>
     <string name="doc_larger">ದೊಡ್ಡದು</string>
     <string name="doc_reading_text">ಪಠ್ಯ ಓದಲಾಗುತ್ತಿದೆ…</string>
@@ -172,12 +165,8 @@
     <string name="doc_ink_blue">ನೀಲಿ</string>
     <string name="doc_ink_description">%1$s ಶಾಯಿ</string>
     <string name="doc_add_signature">ಸಹಿ ಸೇರಿಸಿ</string>
-    <string name="doc_saved_signatures">ಉಳಿಸಿದ ಸಹಿಗಳು</string>
-    <string name="doc_sign_below">ಕೆಳಗೆ ಸಹಿ ಮಾಡಿ. ಸಹಿಯನ್ನು ಈಗಿನ ಪುಟದ ಮೇಲೆ ಶಾಶ್ವತವಾಗಿ ಸೇರಿಸಲಾಗುತ್ತದೆ.</string>
-    <string name="doc_or_draw_new">ಅಥವಾ ಕೆಳಗೆ ಹೊಸದನ್ನು ಬರೆಯಿರಿ.</string>
     <string name="doc_save_for_next_time">ಮುಂದಿನ ಬಾರಿಗಾಗಿ ಉಳಿಸಿ</string>
     <string name="doc_place_signature">ಸಹಿ ಇರಿಸಿ</string>
-    <string name="doc_place_signature_hint">ಸರಿಸಲು ಎಳೆಯಿರಿ. ಗಾತ್ರ ಬದಲಿಸಲು ಪಿಂಚ್ ಮಾಡಿ ಅಥವಾ ಮೂಲೆಯನ್ನು ಎಳೆಯಿರಿ.</string>
     <string name="doc_signature_resize">ಸಹಿಯ ಗಾತ್ರ ಬದಲಿಸಿ</string>
     <string name="doc_clear">ತೆರವುಗೊಳಿಸಿ</string>
     <string name="doc_delete_saved_signature">ಉಳಿಸಿದ ಸಹಿ ಅಳಿಸಬೇಕೇ?</string>
@@ -281,7 +270,6 @@
     <string name="doc_colour_picker_title">ಬಣ್ಣ ಆಯ್ಕೆಮಾಡಿ</string>
     <string name="doc_colour_use">ಈ ಬಣ್ಣ ಬಳಸಿ</string>
     <string name="doc_ink_custom">ನಿಮ್ಮ ಬಣ್ಣ</string>
-    <string name="doc_save_for_next_time_hint">ಮುಂದೆ ಉಳಿಸಿದ ಸಹಿಗಳಿಂದ ಇದನ್ನು ಆಯ್ಕೆಮಾಡಿ</string>
     <string name="doc_translate_download_title">ಭಾಷಾ ಪ್ಯಾಕ್ ಡೌನ್‌ಲೋಡ್ ಮಾಡಬೇಕೆ?</string>
     <string name="doc_translate_download_body">%1$s ಗೆ ಮೊದಲ ಬಾರಿ ಅನುವಾದಿಸುವಾಗ ಅದರ ಭಾಷಾ ಪ್ಯಾಕ್ Google ನಿಂದ ಡೌನ್‌ಲೋಡ್ ಆಗುತ್ತದೆ (ಪ್ರತಿ ಭಾಷೆಗೆ ಸುಮಾರು 30 MB), ನಿಮ್ಮ ಫೋನ್ ಈಗ ಬಳಸುತ್ತಿರುವ ಸಂಪರ್ಕದ ಮೂಲಕ, ಮೊಬೈಲ್ ಡೇಟಾ ಸೇರಿ. ನಂತರ %1$s ಗೆ ಅನುವಾದ ಆಫ್‌ಲೈನ್‌ನಲ್ಲಿ ನಡೆಯುತ್ತದೆ.</string>
     <string name="doc_translate_download_confirm">ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ ಅನುವಾದಿಸಿ</string>

@@ -10,7 +10,6 @@
     <string name="orgp_rotate_left">പേജ് %1$d ഇടത്തേക്ക് തിരിക്കുക</string>
     <string name="orgp_rotate_right">പേജ് %1$d വലത്തേക്ക് തിരിക്കുക</string>
     <string name="orgp_remove">പേജ് %1$d നീക്കം ചെയ്യുക</string>
-    <string name="orgp_restore">പേജ് %1$d തിരികെ ചേർക്കുക</string>
     <string name="orgp_hint">ഓരോ പേജും അവസാന ക്രമത്തിൽ പരിശോധിക്കുക. ഇവിടെ തന്നെ പേജ് നീക്കാം, തിരിക്കാം അല്ലെങ്കിൽ നീക്കം ചെയ്യാം; തുടർന്ന് സേവ് ചെയ്യുക.</string>
     <string name="orgp_unchanged_hint">ഇതുവരെ ഒന്നും മാറിയിട്ടില്ല. മറ്റൊരു PDF സേവ് ചെയ്യാൻ ഒരു പേജ് നീക്കുകയോ തിരിക്കുകയോ നീക്കം ചെയ്യുകയോ ചെയ്യുക.</string>
     <string name="orgp_unchanged_snackbar">സേവ് ചെയ്യാൻ ഒന്നുമില്ല: PDF അതുപോലെ തന്നെ ആയിരിക്കും.</string>

@@ -77,6 +77,5 @@
     <string name="tools_merge_page_leave_out">பக்கம் %1$d விடு</string>
     <string name="tools_merge_turn_left">இடப்புறம் திருப்பு</string>
     <string name="tools_merge_turn_right">வலப்புறம் திருப்பு</string>
-    <string name="tools_merge_strip_hint">ஒரு பக்கத்தைத் தட்டி, பிறகு சேர்க்கவும், விடவும் அல்லது திருப்பவும்.</string>
     <string name="tools_merge_all_left_out">எல்லா பக்கங்களும் விடப்பட்டுள்ளன. குறைந்தது ஒரு பக்கத்தைச் சேர்க்கவும்.</string>
 </resources>

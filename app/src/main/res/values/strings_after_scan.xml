@@ -14,7 +14,6 @@
         <item quantity="one">Save %1$d page</item>
         <item quantity="other">Save %1$d pages</item>
     </plurals>
-    <string name="scan_quit_keep">Keep scanning</string>
     <plurals name="scan_discarded_pages">
         <item quantity="one">Page discarded</item>
         <item quantity="other">%1$d pages discarded</item>

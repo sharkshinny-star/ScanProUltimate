@@ -14,7 +14,6 @@
     <string name="edit_flatten_what_happens">தனக்கென தோற்றம் உள்ள படிவ விடைகள், குறிப்புகள், சிறப்புக்குறிகள், முத்திரைகள் பக்கங்களுக்குள் வரையப்படும், அதனால் அவற்றைப் புலமாகவோ குறிப்பாகவோ திருத்த முடியாது. விடைகள் படிக்கவும் தேர்ந்தெடுக்கவும் கூடிய உரையாகவே இருக்கும், PDF திருத்தியால் பக்க உள்ளடக்கத்தை இன்னும் மாற்றலாம். இணைப்புகளும், தனித் தோற்றம் இல்லாத குறிப்புகளும் அப்படியே இருக்கும். எதுவும் மறைக்கப்படுவதில்லை: சொற்களை நீக்க Redact-ஐப் பயன்படுத்தவும்.</string>
     <string name="edit_flatten_links">இணைப்புகள் (அப்படியே இருக்கும்)</string>
 
-    <string name="edit_crop_section_how">எப்படி வெட்டுவது</string>
     <string name="edit_crop_size_change">பக்கம் 1: %1$s → %2$s</string>
     <string name="edit_crop_first_blank">பக்கம் 1 வெறுமையாகத் தெரிகிறது, அதனால் அது அப்படியே இருக்கும். உள்ளடக்கம் உள்ள பக்கங்கள் வெட்டப்படும்.</string>
     <string name="edit_crop_auto_hint">தானியங்கி வெட்டு பக்கம் 1-இல் எதை வைத்திருக்கும் என்பதைச் சட்டம் காட்டுகிறது; ஒவ்வொரு பக்கத்துக்கும் தனிச் சட்டம்.</string>
@@ -68,7 +67,6 @@
     </plurals>
     <!-- F234-F243 (2026-11-19). Machine translation, not yet reviewed by a speaker. -->
     <string name="edit_crop_adjust">சரிசெய்</string>
-    <string name="edit_crop_apply_to">இழுத்தால் மாறுவது</string>
     <string name="edit_crop_drag_hint">எதை வைத்திருக்க வேண்டும் என்பதைத் தேர்வு செய்ய ஒரு மூலையை அல்லது பக்கத்தை இழுக்கவும்; சட்டத்தை நகர்த்த அதன் உள்ளே இழுக்கவும்.</string>
     <string name="edit_crop_frame_description">செதுக்கும் சட்டத்துடன் பக்கம்; அதன் மூலைகளை அல்லது பக்கங்களை இழுக்கவும்</string>
     <string name="edit_crop_mode_manual">கையால்</string>

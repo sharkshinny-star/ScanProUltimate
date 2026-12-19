@@ -14,7 +14,6 @@
         <item quantity="one">%1$d पेज सहेजें</item>
         <item quantity="other">%1$d पेज सहेजें</item>
     </plurals>
-    <string name="scan_quit_keep">स्कैन करते रहें</string>
     <plurals name="scan_discarded_pages">
         <item quantity="one">%1$d पेज हटाया गया</item>
         <item quantity="other">%1$d पेज हटाए गए</item>

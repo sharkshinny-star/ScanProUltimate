@@ -77,6 +77,5 @@
     <string name="tools_merge_page_leave_out">പേജ് %1$d ഒഴിവാക്കുക</string>
     <string name="tools_merge_turn_left">ഇടത്തേക്ക് തിരിക്കുക</string>
     <string name="tools_merge_turn_right">വലത്തേക്ക് തിരിക്കുക</string>
-    <string name="tools_merge_strip_hint">ഒരു പേജിൽ ടാപ്പ് ചെയ്യുക, എന്നിട്ട് ഉൾപ്പെടുത്തുക, ഒഴിവാക്കുക അല്ലെങ്കിൽ തിരിക്കുക.</string>
     <string name="tools_merge_all_left_out">എല്ലാ പേജുകളും ഒഴിവാക്കി. ഒരു പേജെങ്കിലും ഉൾപ്പെടുത്തുക.</string>
 </resources>

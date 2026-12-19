@@ -77,6 +77,5 @@
     <string name="tools_merge_page_leave_out">పేజీ %1$d వదిలేయండి</string>
     <string name="tools_merge_turn_left">ఎడమకు తిప్పండి</string>
     <string name="tools_merge_turn_right">కుడికి తిప్పండి</string>
-    <string name="tools_merge_strip_hint">ఒక పేజీని తాకండి, తర్వాత దాన్ని చేర్చండి, వదిలేయండి లేదా తిప్పండి.</string>
     <string name="tools_merge_all_left_out">అన్ని పేజీలు వదిలేశారు. కనీసం ఒక పేజీ చేర్చండి.</string>
 </resources>

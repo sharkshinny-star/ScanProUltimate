@@ -68,7 +68,6 @@
     </plurals>
     <string name="tools_form_discard_title">आपकी एंट्री हटाएं?</string>
     <string name="tools_form_discard_body">फ़ॉर्म सेव नहीं हुआ है। आपने जो भरा है वह मिट जाएगा।</string>
-    <string name="tools_form_discard">हटाएं</string>
     <string name="tools_form_keep_editing">एडिट जारी रखें</string>
     <string name="tools_form_read_only_label">%1$s (सिर्फ़ पढ़ने के लिए)</string>
     <string name="tools_form_char_count">%1$d / %2$d</string>
@@ -82,7 +81,6 @@
     <string name="viewer_clear">साफ़ करें</string>
     <string name="viewer_image_preview">इमेज प्रीव्यू</string>
     <string name="viewer_page_of">पेज %1$d / %2$d</string>
-    <string name="viewer_match_position">%1$d/%2$d</string>
     <string name="viewer_previous_match">पिछला नतीजा</string>
     <string name="viewer_next_match">अगला नतीजा</string>
     <string name="viewer_no_matches">0 नतीजे</string>
@@ -363,10 +361,7 @@
     <string name="tools_no_match">“%1$s” से मेल खाता कोई टूल नहीं</string>
     <string name="tools_no_match_hint">merge, shrink, password या JPG जैसा शब्द आज़माएँ।</string>
     <string name="tools_no_match_show_all">सभी टूल दिखाएं</string>
-    <string name="tools_pinned">पिन किए गए</string>
-    <string name="tools_recent_tools">हाल में इस्तेमाल किए</string>
     <string name="tools_pin_hint">किसी टूल को यहाँ पिन करने के लिए उसे देर तक दबाएँ।</string>
-    <string name="tools_quick_access">त्वरित पहुँच</string>
     <string name="tools_resize_fit_label">आकार अलग होने पर</string>
     <string name="tools_resize_fit_fit">अंदर फ़िट करें</string>
     <string name="tools_resize_fit_fill">भरें और क्रॉप करें</string>
@@ -527,10 +522,6 @@
         <item quantity="one">%1$d बदलाव मिलते-जुलते फ़ॉन्ट में है: PDF के फ़ॉन्ट में कुछ अक्षर नहीं हैं।</item>
         <item quantity="other">%1$d बदलाव मिलते-जुलते फ़ॉन्ट में हैं: PDF के फ़ॉन्ट में कुछ अक्षर नहीं हैं।</item>
     </plurals>
-    <plurals name="tools_edit_covered">
-        <item quantity="one">%1$d बदलाव सफ़ेद बॉक्स के ऊपर लिखा है: पुराने शब्द फ़ाइल में नीचे अब भी हैं।</item>
-        <item quantity="other">%1$d बदलाव सफ़ेद बॉक्स के ऊपर लिखे हैं: पुराने शब्द फ़ाइल में नीचे अब भी हैं।</item>
-    </plurals>
     <plurals name="tools_edit_skipped">
         <item quantity="one">%1$d बदलाव छोड़ा गया: इस फ़ोन का कोई फ़ॉन्ट उसके अक्षर नहीं बना सकता, इसलिए वह पंक्ति पहले जैसी है।</item>
         <item quantity="other">%1$d बदलाव छोड़े गए: इस फ़ोन का कोई फ़ॉन्ट उनके अक्षर नहीं बना सकता, इसलिए वे पंक्तियाँ पहले जैसी हैं।</item>
@@ -602,13 +593,9 @@
         <item quantity="one">%1$d बदलाव</item>
         <item quantity="other">%1$d बदलाव</item>
     </plurals>
-    <string name="tools_edit_status">संपादन · %1$s</string>
-    <string name="tools_edit_status_none">संपादन · अभी कोई बदलाव नहीं</string>
-    <string name="tools_edit_mode">टेक्स्ट संपादन मोड</string>
     <string name="tools_edit_select_hint">चुनने के लिए पेज पर किसी पंक्ति पर टैप करें। चुनी हुई पंक्ति को खिसकाने के लिए खींचें।</string>
     <string name="tools_edit_tab_home">होम</string>
     <string name="tools_edit_tab_insert">जोड़ें</string>
-    <string name="tools_edit_tab_layout">लेआउट</string>
     <string name="tools_edit_tab_review">समीक्षा</string>
     <string name="tools_edit_underline">रेखांकित</string>
     <string name="tools_edit_strike">काटी हुई रेखा</string>

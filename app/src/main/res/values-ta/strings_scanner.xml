@@ -19,7 +19,6 @@
     <string name="ui_pdf_password_body">இந்த PDF பாதுகாக்கப்பட்டுள்ளது. இறக்குமதி செய்ய அதன் பாஸ்வேர்டை உள்ளிடுங்கள்.</string>
     <string name="ui_pdf_password_wrong">அந்தப் பாஸ்வேர்டு சரியில்லை</string>
     <string name="ui_pdf_password_import">இறக்குமதி</string>
-    <string name="ui_welcome_get_started">தொடங்குங்கள்</string>
     <string name="welcome_scan_first">உங்கள் முதல் பக்கத்தை ஸ்கேன் செய்யுங்கள்</string>
     <string name="ui_permissions_title">அனுமதி அளியுங்கள்</string>
     <string name="ui_permission_camera_title">கேமரா</string>
@@ -300,5 +299,4 @@
     <string name="scan_review_save_title">ஆவணத்தைச் சேமி</string>
     <string name="scan_review_editor_cancel">மாற்றங்களை ரத்து செய்</string>
     <string name="scan_review_editor_done">பயன்படுத்தி மூடு</string>
-    <string name="scan_review_editor_title">வடிகட்டிகளை மாற்று</string>
 </resources>

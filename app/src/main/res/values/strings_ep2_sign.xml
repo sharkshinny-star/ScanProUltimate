@@ -6,7 +6,5 @@
     <string name="ep2_sign_picture">Picture</string>
     <string name="ep2_sign_hint_idle">Choose a signature, initials or the date, then tap the page where it should go.</string>
     <string name="ep2_sign_hint_place">Tap the page where it should go.</string>
-    <string name="ep2_sign_hint_adjust">Drag it to move. Use the slider to change its size.</string>
     <string name="ep2_sign_hint_select">Tap a signature to move or resize it.</string>
-    <string name="ep2_sign_checking">Checking whether the PDF is signed…</string>
 </resources>

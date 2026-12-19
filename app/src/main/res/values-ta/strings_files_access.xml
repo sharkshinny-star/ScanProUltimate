@@ -40,7 +40,6 @@
         <item quantity="other">%1$d தேர்ந்தெடுக்கப்பட்டன</item>
     </plurals>
     <string name="phone_pdfs_loading">கோப்புகளைத் தேடுகிறது…</string>
-    <string name="phone_pdfs_empty">இந்த ஃபோனில் கோப்புகள் எதுவும் இல்லை.</string>
     <string name="phone_pdfs_no_match">\"%1$s\" உடன் பொருந்தும் கோப்புகள் இல்லை.</string>
     <string name="phone_pdfs_more">%1$sக்கான கூடுதல் விருப்பங்கள்</string>
     <string name="phone_pdfs_open">திற</string>

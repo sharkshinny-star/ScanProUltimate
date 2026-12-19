@@ -10,7 +10,6 @@
     <string name="orgp_rotate_left">पेज %1$d बाएँ घुमाएँ</string>
     <string name="orgp_rotate_right">पेज %1$d दाएँ घुमाएँ</string>
     <string name="orgp_remove">पेज %1$d हटाएँ</string>
-    <string name="orgp_restore">पेज %1$d वापस लाएँ</string>
     <string name="orgp_hint">हर पेज को उसके अंतिम क्रम में जाँचें। यहीं पेज खिसकाएँ, घुमाएँ या हटाएँ, फिर सहेजें।</string>
     <string name="orgp_unchanged_hint">अभी कुछ नहीं बदला है। अलग PDF सहेजने के लिए कोई पेज खिसकाएँ, घुमाएँ या हटाएँ।</string>
     <string name="orgp_unchanged_snackbar">अभी सहेजने को कुछ नहीं: PDF वैसी ही रहेगी।</string>

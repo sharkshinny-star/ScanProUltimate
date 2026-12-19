@@ -20,7 +20,6 @@
     <string name="cvt_format_jpg">JPG: ಸ್ಕ್ಯಾನ್ ಮತ್ತು ಫೋಟೋಗಳಿಗೆ ಅತಿ ಚಿಕ್ಕ ಫೈಲ್‌ಗಳು.</string>
     <string name="cvt_format_png">PNG: ನಷ್ಟವಿಲ್ಲ, ಪಠ್ಯ ಮತ್ತು ಗೆರೆಗಳು ಸ್ಪಷ್ಟವಾಗಿರುತ್ತವೆ; ಫೈಲ್‌ಗಳು ದೊಡ್ಡವು.</string>
     <string name="cvt_format_webp">WebP: JPG ಗಿಂತ ಚಿಕ್ಕದು, ಆದರೆ ಕೆಲವು ಹಳೆಯ ಆ್ಯಪ್‌ಗಳು ಇದನ್ನು ತೆರೆಯುವುದಿಲ್ಲ.</string>
-    <string name="cvt_pages_type">ರಫ್ತು ಮಾಡುವ ಪುಟಗಳನ್ನು ಬರೆಯಿರಿ, ಉದಾ. 1–3, 7</string>
     <string name="cvt_pdf2img_mixed">ಪುಟಗಳ ಗಾತ್ರ ಬೇರೆ ಬೇರೆ; ಅತಿ ದೊಡ್ಡ ಚಿತ್ರವನ್ನು ತೋರಿಸಲಾಗಿದೆ.</string>
     <string name="cvt_pdf2img_single">ಒಂದು %1$s ಚಿತ್ರ, ಹಂಚಲು ಸಿದ್ಧ</string>
     <plurals name="cvt_pdf2img_zip">
@@ -34,10 +33,6 @@
     <plurals name="cvt_pdf2img_capped">
         <item quantity="one">%1$d ಪುಟ ಈ ರೆಸಲ್ಯೂಶನ್‌ಗೆ ತುಂಬಾ ದೊಡ್ಡದು, ಆದ್ದರಿಂದ ಅದರ ಚಿತ್ರ ಉದ್ದದ ಬದಿಯಲ್ಲಿ %2$d px ಆಗುತ್ತದೆ.</item>
         <item quantity="other">%1$d ಪುಟಗಳು ಈ ರೆಸಲ್ಯೂಶನ್‌ಗೆ ತುಂಬಾ ದೊಡ್ಡವು, ಆದ್ದರಿಂದ ಅವುಗಳ ಚಿತ್ರಗಳು ಉದ್ದದ ಬದಿಯಲ್ಲಿ %2$d px ಆಗುತ್ತವೆ.</item>
-    </plurals>
-    <plurals name="cvt_pages_chosen">
-        <item quantity="one">%1$d ಪುಟ ಆಯ್ಕೆಯಾಗಿದೆ</item>
-        <item quantity="other">%1$d ಪುಟಗಳು ಆಯ್ಕೆಯಾಗಿವೆ</item>
     </plurals>
     <string name="cvt_reading_images">ಚಿತ್ರಗಳನ್ನು ಓದಲಾಗುತ್ತಿದೆ…</string>
     <string name="cvt_img2pdf_orientation">ಪ್ರತಿ ಪುಟವೂ ತನ್ನ ಚಿತ್ರಕ್ಕೆ ತಕ್ಕಂತೆ ನೇರ ಅಥವಾ ಅಡ್ಡ ಆಗುತ್ತದೆ.</string>
@@ -117,20 +112,12 @@
         <item quantity="one">%1$d ಪುಟವನ್ನು ಪಠ್ಯ ಗುರುತಿಸುವಿಕೆಯಿಂದ ಓದಲಾಗುತ್ತದೆ, ಕೆಲವು ಸೆಕೆಂಡ್ ಬೇಕು.</item>
         <item quantity="other">%1$d ಪುಟಗಳನ್ನು ಪಠ್ಯ ಗುರುತಿಸುವಿಕೆಯಿಂದ ಓದಲಾಗುತ್ತದೆ, ಪ್ರತಿಯೊಂದಕ್ಕೂ ಕೆಲವು ಸೆಕೆಂಡ್ ಬೇಕು.</item>
     </plurals>
-    <plurals name="cvt_ocr_action">
-        <item quantity="one">%1$d ಪುಟ ಓದಿ</item>
-        <item quantity="other">%1$d ಪುಟಗಳನ್ನು ಓದಿ</item>
-    </plurals>
     <string name="cvt_ximg_looking">ಚಿತ್ರಗಳನ್ನು ಹುಡುಕಲಾಗುತ್ತಿದೆ…</string>
     <string name="cvt_ximg_zip">ಒಟ್ಟಿಗೆ ಒಂದು zip ಫೈಲ್ ಆಗಿ ಹಂಚಲಾಗುತ್ತದೆ</string>
     <string name="cvt_ximg_fact_pictures">ಚಿತ್ರಗಳು</string>
     <string name="cvt_ximg_fact_pages">ಚಿತ್ರಗಳಿರುವ ಪುಟಗಳು</string>
     <string name="cvt_ximg_fact_formats">ಫಾರ್ಮ್ಯಾಟ್‌ಗಳು</string>
     <string name="cvt_ximg_hint">JPG ಚಿತ್ರಗಳನ್ನು ಇದ್ದಂತೆಯೇ ಉಳಿಸಲಾಗುತ್ತದೆ, ಗುಣಮಟ್ಟ ಕಳೆಯದೆ; ಉಳಿದವು ಮತ್ತು ಪಾರದರ್ಶಕ ಭಾಗವಿರುವವು PNG ಆಗಿ ಉಳಿಯುತ್ತವೆ. ಹಲವು ಪುಟಗಳಲ್ಲಿ ಬಳಸಿದ ಚಿತ್ರವನ್ನು ಒಮ್ಮೆ ಮಾತ್ರ ಉಳಿಸಲಾಗುತ್ತದೆ.</string>
-    <plurals name="cvt_ximg_action">
-        <item quantity="one">%1$d ಚಿತ್ರ ಉಳಿಸಿ</item>
-        <item quantity="other">%1$d ಚಿತ್ರಗಳನ್ನು ಉಳಿಸಿ</item>
-    </plurals>
     <plurals name="cvt_ximg_tiny">
         <item quantity="one">%1$d ತುಂಬಾ ಚಿಕ್ಕ ಚಿತ್ರ (ಗೆರೆ, ಬುಲೆಟ್ ಅಥವಾ ಖಾಲಿ ಜಾಗ) ಬಿಡಲಾಗಿದೆ.</item>
         <item quantity="other">%1$d ತುಂಬಾ ಚಿಕ್ಕ ಚಿತ್ರಗಳನ್ನು (ಗೆರೆಗಳು, ಬುಲೆಟ್‌ಗಳು, ಖಾಲಿ ಜಾಗ) ಬಿಡಲಾಗಿದೆ.</item>

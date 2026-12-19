@@ -27,12 +27,6 @@
     <string name="viewer_mk_clear_title">Clear this page?</string>
     <string name="viewer_mk_clear_body">All pen and highlighter marks on page %1$d are removed. You can undo this.</string>
     <string name="viewer_mk_clear_confirm">Clear</string>
-    <string name="viewer_mk_save_title">Save your markup</string>
-    <string name="viewer_mk_save_over">Save</string>
-    <string name="viewer_mk_save_over_body">Update this PDF. The version before is kept in Made with tools.</string>
-    <string name="viewer_mk_save_copy">Save as copy</string>
-    <string name="viewer_mk_save_copy_body">A new file, \"%1$s\". The original stays as it is.</string>
-    <string name="viewer_mk_last_used">Last used</string>
     <string name="viewer_mk_flatten">Flatten markup</string>
     <string name="viewer_mk_flatten_body">Burns the marks into the page. They can\'t be edited later.</string>
     <string name="viewer_mk_note_protected">This PDF is protected. The copy is saved without the password.</string>
@@ -42,7 +36,6 @@
     <string name="viewer_mk_discard">Discard</string>
     <string name="viewer_mk_keep_editing">Keep marking up</string>
     <string name="viewer_mk_saving">Saving your markup…</string>
-    <string name="viewer_mk_saved_over">Saved to this PDF</string>
     <string name="viewer_mk_saved_copy">Saved as \"%1$s\"</string>
     <string name="viewer_mk_saved_copy_body">It is kept in Files > Made with tools. Share it or save it to your device.</string>
     <string name="viewer_mk_share">Share</string>

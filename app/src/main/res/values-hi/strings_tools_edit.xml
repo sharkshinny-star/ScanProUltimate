@@ -14,7 +14,6 @@
     <string name="edit_flatten_what_happens">जिन फ़ॉर्म उत्तरों, टिप्पणियों, हाइलाइट और स्टैम्प का अपना रूप है, वे पेजों में बना दिए जाते हैं, इसलिए उन्हें फ़ील्ड या टिप्पणी की तरह बदला नहीं जा सकता। उत्तर पढ़ने और चुनने लायक टेक्स्ट बने रहते हैं, और PDF एडिटर से पेज की सामग्री अब भी बदली जा सकती है। लिंक, और बिना अपने रूप वाली टिप्पणियाँ, जैसी हैं वैसी रहती हैं। कुछ छिपाया नहीं जाता: शब्द हटाने के लिए Redact का उपयोग करें।</string>
     <string name="edit_flatten_links">लिंक (बने रहेंगे)</string>
 
-    <string name="edit_crop_section_how">कैसे क्रॉप करें</string>
     <string name="edit_crop_size_change">पेज 1: %1$s → %2$s</string>
     <string name="edit_crop_first_blank">पेज 1 खाली लगता है, इसलिए वह जैसा है वैसा रहेगा। सामग्री वाले पेज ट्रिम होंगे।</string>
     <string name="edit_crop_auto_hint">फ़्रेम दिखाता है कि ऑटो ट्रिम पेज 1 का कितना हिस्सा रखेगा; हर पेज का अपना फ़्रेम बनता है।</string>
@@ -68,7 +67,6 @@
     </plurals>
     <!-- F234-F243 (2026-11-19). Machine translation, not yet reviewed by a speaker. -->
     <string name="edit_crop_adjust">ठीक करें</string>
-    <string name="edit_crop_apply_to">एक बार खींचने से बदलता है</string>
     <string name="edit_crop_drag_hint">क्या रखना है यह चुनने के लिए कोना या किनारा खींचें; फ़्रेम को खिसकाने के लिए उसके अंदर खींचें।</string>
     <string name="edit_crop_frame_description">क्रॉप फ़्रेम के साथ पेज; इसके कोने या किनारे खींचें</string>
     <string name="edit_crop_mode_manual">हाथ से</string>

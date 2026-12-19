@@ -6,7 +6,5 @@
     <string name="ep2_sign_picture">तस्वीर</string>
     <string name="ep2_sign_hint_idle">हस्ताक्षर, आद्याक्षर या तारीख चुनें, फिर पेज पर जहाँ रखना है वहाँ टैप करें।</string>
     <string name="ep2_sign_hint_place">पेज पर जहाँ रखना है वहाँ टैप करें।</string>
-    <string name="ep2_sign_hint_adjust">खिसकाने के लिए खींचें। आकार बदलने के लिए स्लाइडर इस्तेमाल करें।</string>
     <string name="ep2_sign_hint_select">हिलाने या आकार बदलने के लिए किसी हस्ताक्षर पर टैप करें।</string>
-    <string name="ep2_sign_checking">जाँच रहे हैं कि PDF पर हस्ताक्षर हैं या नहीं…</string>
 </resources>

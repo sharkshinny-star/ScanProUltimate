@@ -68,7 +68,6 @@
     </plurals>
     <string name="tools_form_discard_title">మీ ఎంట్రీలను తీసేయాలా?</string>
     <string name="tools_form_discard_body">ఫారమ్ సేవ్ కాలేదు. మీరు నమోదు చేసినది పోతుంది.</string>
-    <string name="tools_form_discard">తీసేయండి</string>
     <string name="tools_form_keep_editing">ఎడిట్ చేస్తూ ఉండండి</string>
     <string name="tools_form_read_only_label">%1$s (చదవడానికి మాత్రమే)</string>
     <string name="tools_form_char_count">%1$d / %2$d</string>
@@ -82,7 +81,6 @@
     <string name="viewer_clear">క్లియర్ చేయండి</string>
     <string name="viewer_image_preview">చిత్రం ప్రివ్యూ</string>
     <string name="viewer_page_of">పేజీ %1$d / %2$d</string>
-    <string name="viewer_match_position">%1$d/%2$d</string>
     <string name="viewer_previous_match">మునుపటి ఫలితం</string>
     <string name="viewer_next_match">తర్వాతి ఫలితం</string>
     <string name="viewer_no_matches">0 ఫలితాలు</string>
@@ -363,10 +361,7 @@
     <string name="tools_no_match">“%1$s”కి సరిపోయే టూల్ లేదు</string>
     <string name="tools_no_match_hint">merge, shrink, password లేదా JPG లాంటి పదాన్ని ప్రయత్నించండి.</string>
     <string name="tools_no_match_show_all">అన్ని టూల్స్ చూపించు</string>
-    <string name="tools_pinned">పిన్ చేసినవి</string>
-    <string name="tools_recent_tools">ఇటీవల వాడినవి</string>
     <string name="tools_pin_hint">టూల్‌ను ఇక్కడ పిన్ చేయడానికి దాన్ని నొక్కి ఉంచండి.</string>
-    <string name="tools_quick_access">త్వరిత యాక్సెస్</string>
     <string name="tools_resize_fit_label">ఆకారం వేరుగా ఉంటే</string>
     <string name="tools_resize_fit_fit">లోపల సరిపోయేలా</string>
     <string name="tools_resize_fit_fill">నింపి కత్తిరించు</string>
@@ -527,10 +522,6 @@
         <item quantity="one">%1$d మార్పు పోలిన ఫాంట్ వాడుతుంది: PDF ఫాంట్‌లో కొన్ని అక్షరాలు లేవు.</item>
         <item quantity="other">%1$d మార్పులు పోలిన ఫాంట్ వాడుతాయి: PDF ఫాంట్‌లో కొన్ని అక్షరాలు లేవు.</item>
     </plurals>
-    <plurals name="tools_edit_covered">
-        <item quantity="one">%1$d మార్పు తెల్లని పెట్టెపై రాయబడింది: పాత పదాలు ఫైల్‌లో కింద ఇంకా ఉన్నాయి.</item>
-        <item quantity="other">%1$d మార్పులు తెల్లని పెట్టెలపై రాయబడ్డాయి: పాత పదాలు ఫైల్‌లో కింద ఇంకా ఉన్నాయి.</item>
-    </plurals>
     <plurals name="tools_edit_skipped">
         <item quantity="one">%1$d మార్పు వదిలేయబడింది: ఈ ఫోన్‌లోని ఏ ఫాంట్ కూడా దాని అక్షరాలను గీయలేదు, కాబట్టి ఆ వరుస ముందులాగే ఉంది.</item>
         <item quantity="other">%1$d మార్పులు వదిలేయబడ్డాయి: ఈ ఫోన్‌లోని ఏ ఫాంట్ కూడా వాటి అక్షరాలను గీయలేదు, కాబట్టి ఆ వరుసలు ముందులాగే ఉన్నాయి.</item>
@@ -602,13 +593,9 @@
         <item quantity="one">%1$d మార్పు</item>
         <item quantity="other">%1$d మార్పులు</item>
     </plurals>
-    <string name="tools_edit_status">సవరిస్తోంది · %1$s</string>
-    <string name="tools_edit_status_none">సవరిస్తోంది · ఇంకా మార్పులు లేవు</string>
-    <string name="tools_edit_mode">టెక్స్ట్ సవరణ మోడ్</string>
     <string name="tools_edit_select_hint">ఎంచుకోవడానికి పేజీలోని ఒక లైన్‌పై నొక్కండి. ఎంచుకున్న లైన్‌ను జరపడానికి లాగండి.</string>
     <string name="tools_edit_tab_home">హోమ్</string>
     <string name="tools_edit_tab_insert">చేర్చు</string>
-    <string name="tools_edit_tab_layout">లేఅవుట్</string>
     <string name="tools_edit_tab_review">సమీక్ష</string>
     <string name="tools_edit_underline">అండర్‌లైన్</string>
     <string name="tools_edit_strike">కొట్టివేత గీత</string>

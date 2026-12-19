@@ -14,7 +14,6 @@
     <string name="edit_flatten_what_happens">സ്വന്തം രൂപമുള്ള ഫോം ഉത്തരങ്ങൾ, കമന്റുകൾ, ഹൈലൈറ്റുകൾ, സ്റ്റാമ്പുകൾ എന്നിവ പേജുകളിലേക്ക് വരച്ചുചേർക്കുന്നു, അതിനാൽ അവ ഫീൽഡോ കമന്റോ ആയി മാറ്റാനാവില്ല. ഉത്തരങ്ങൾ വായിക്കാനും തിരഞ്ഞെടുക്കാനും കഴിയുന്ന ടെക്സ്റ്റായി തുടരും, PDF എഡിറ്റർ ഉപയോഗിച്ച് പേജിന്റെ ഉള്ളടക്കം ഇപ്പോഴും മാറ്റാം. ലിങ്കുകളും സ്വന്തം രൂപമില്ലാത്ത കമന്റുകളും അതുപോലെ നിലനിൽക്കും. ഒന്നും മറയ്ക്കുന്നില്ല: വാക്കുകൾ നീക്കാൻ Redact ഉപയോഗിക്കുക.</string>
     <string name="edit_flatten_links">ലിങ്കുകൾ (നിലനിൽക്കും)</string>
 
-    <string name="edit_crop_section_how">എങ്ങനെ ക്രോപ്പ് ചെയ്യാം</string>
     <string name="edit_crop_size_change">പേജ് 1: %1$s → %2$s</string>
     <string name="edit_crop_first_blank">പേജ് 1 ശൂന്യമാണെന്ന് തോന്നുന്നു, അതിനാൽ അത് അതുപോലെ നിലനിൽക്കും. ഉള്ളടക്കമുള്ള പേജുകൾ മുറിക്കും.</string>
     <string name="edit_crop_auto_hint">ഓട്ടോ ട്രിം പേജ് 1-ൽ എന്ത് നിലനിർത്തുമെന്ന് ഫ്രെയിം കാണിക്കുന്നു; ഓരോ പേജിനും സ്വന്തം ഫ്രെയിം ഉണ്ട്.</string>
@@ -68,7 +67,6 @@
     </plurals>
     <!-- F234-F243 (2026-11-19). Machine translation, not yet reviewed by a speaker. -->
     <string name="edit_crop_adjust">ക്രമീകരിക്കുക</string>
-    <string name="edit_crop_apply_to">വലിച്ചാൽ മാറുന്നത്</string>
     <string name="edit_crop_drag_hint">സൂക്ഷിക്കേണ്ട ഭാഗം തിരഞ്ഞെടുക്കാൻ ഒരു മൂലയോ വശമോ വലിക്കുക; ഫ്രെയിം നീക്കാൻ അതിനുള്ളിൽ വലിക്കുക.</string>
     <string name="edit_crop_frame_description">ക്രോപ്പ് ഫ്രെയിമോടുകൂടിയ പേജ്; അതിന്റെ മൂലകളോ വശങ്ങളോ വലിക്കുക</string>
     <string name="edit_crop_mode_manual">സ്വയം</string>

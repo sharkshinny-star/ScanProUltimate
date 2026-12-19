@@ -14,7 +14,6 @@
     <string name="edit_flatten_what_happens">ತಮ್ಮದೇ ರೂಪ ಇರುವ ಫಾರ್ಮ್ ಉತ್ತರಗಳು, ಟಿಪ್ಪಣಿಗಳು, ಹೈಲೈಟ್‌ಗಳು ಮತ್ತು ಸ್ಟ್ಯಾಂಪ್‌ಗಳನ್ನು ಪುಟಗಳೊಳಗೆ ಚಿತ್ರಿಸಲಾಗುತ್ತದೆ, ಆದ್ದರಿಂದ ಅವನ್ನು ಫೀಲ್ಡ್ ಅಥವಾ ಟಿಪ್ಪಣಿಯಾಗಿ ಬದಲಿಸಲಾಗುವುದಿಲ್ಲ. ಉತ್ತರಗಳು ಓದಬಹುದಾದ, ಆಯ್ಕೆಮಾಡಬಹುದಾದ ಪಠ್ಯವಾಗಿಯೇ ಉಳಿಯುತ್ತವೆ, ಮತ್ತು PDF ಎಡಿಟರ್‌ನಿಂದ ಪುಟದ ವಿಷಯವನ್ನು ಇನ್ನೂ ಬದಲಿಸಬಹುದು. ಲಿಂಕ್‌ಗಳು ಮತ್ತು ತಮ್ಮದೇ ರೂಪ ಇಲ್ಲದ ಟಿಪ್ಪಣಿಗಳು ಹಾಗೆಯೇ ಉಳಿಯುತ್ತವೆ. ಏನೂ ಮರೆಯಾಗುವುದಿಲ್ಲ: ಪದಗಳನ್ನು ತೆಗೆದುಹಾಕಲು Redact ಬಳಸಿ.</string>
     <string name="edit_flatten_links">ಲಿಂಕ್‌ಗಳು (ಉಳಿಯುತ್ತವೆ)</string>
 
-    <string name="edit_crop_section_how">ಹೇಗೆ ಕ್ರಾಪ್ ಮಾಡಬೇಕು</string>
     <string name="edit_crop_size_change">ಪುಟ 1: %1$s → %2$s</string>
     <string name="edit_crop_first_blank">ಪುಟ 1 ಖಾಲಿಯಾಗಿರುವಂತಿದೆ, ಆದ್ದರಿಂದ ಅದು ಹಾಗೆಯೇ ಇರುತ್ತದೆ. ವಿಷಯ ಇರುವ ಪುಟಗಳನ್ನು ಕತ್ತರಿಸಲಾಗುತ್ತದೆ.</string>
     <string name="edit_crop_auto_hint">ಆಟೋ ಟ್ರಿಮ್ ಪುಟ 1 ರಲ್ಲಿ ಏನನ್ನು ಉಳಿಸುತ್ತದೆ ಎಂದು ಫ್ರೇಮ್ ತೋರಿಸುತ್ತದೆ; ಪ್ರತಿ ಪುಟಕ್ಕೂ ತನ್ನದೇ ಫ್ರೇಮ್ ಇರುತ್ತದೆ.</string>
@@ -68,7 +67,6 @@
     </plurals>
     <!-- F234-F243 (2026-11-19). Machine translation, not yet reviewed by a speaker. -->
     <string name="edit_crop_adjust">ಹೊಂದಿಸಿ</string>
-    <string name="edit_crop_apply_to">ಎಳೆದಾಗ ಬದಲಾಗುವುದು</string>
     <string name="edit_crop_drag_hint">ಯಾವುದನ್ನು ಉಳಿಸಬೇಕೆಂದು ಆರಿಸಲು ಮೂಲೆ ಅಥವಾ ಬದಿಯನ್ನು ಎಳೆಯಿರಿ; ಚೌಕಟ್ಟನ್ನು ಸರಿಸಲು ಅದರ ಒಳಗೆ ಎಳೆಯಿರಿ.</string>
     <string name="edit_crop_frame_description">ಕ್ರಾಪ್ ಚೌಕಟ್ಟಿನೊಂದಿಗೆ ಪುಟ; ಅದರ ಮೂಲೆಗಳು ಅಥವಾ ಬದಿಗಳನ್ನು ಎಳೆಯಿರಿ</string>
     <string name="edit_crop_mode_manual">ಕೈಯಾರೆ</string>

@@ -68,7 +68,6 @@
     </plurals>
     <string name="tools_form_discard_title">ನಮೂದಿಸಿದ್ದನ್ನು ತ್ಯಜಿಸಬೇಕೇ?</string>
     <string name="tools_form_discard_body">ಫಾರ್ಮ್ ಉಳಿಸಿಲ್ಲ. ನೀವು ನಮೂದಿಸಿದ್ದು ಕಳೆದುಹೋಗುತ್ತದೆ.</string>
-    <string name="tools_form_discard">ತ್ಯಜಿಸಿ</string>
     <string name="tools_form_keep_editing">ಎಡಿಟ್ ಮುಂದುವರಿಸಿ</string>
     <string name="tools_form_read_only_label">%1$s (ಓದಲು ಮಾತ್ರ)</string>
     <string name="tools_form_char_count">%1$d / %2$d</string>
@@ -82,7 +81,6 @@
     <string name="viewer_clear">ತೆರವುಗೊಳಿಸಿ</string>
     <string name="viewer_image_preview">ಚಿತ್ರದ ಪ್ರಿವ್ಯೂ</string>
     <string name="viewer_page_of">%2$d ರಲ್ಲಿ ಪುಟ %1$d</string>
-    <string name="viewer_match_position">%1$d/%2$d</string>
     <string name="viewer_previous_match">ಹಿಂದಿನ ಹೊಂದಾಣಿಕೆ</string>
     <string name="viewer_next_match">ಮುಂದಿನ ಹೊಂದಾಣಿಕೆ</string>
     <string name="viewer_no_matches">0 ಹೊಂದಾಣಿಕೆಗಳು</string>
@@ -363,10 +361,7 @@
     <string name="tools_no_match">“%1$s” ಗೆ ಹೊಂದುವ ಟೂಲ್ ಇಲ್ಲ</string>
     <string name="tools_no_match_hint">merge, shrink, password ಅಥವಾ JPG ಮುಂತಾದ ಪದವನ್ನು ಪ್ರಯತ್ನಿಸಿ.</string>
     <string name="tools_no_match_show_all">ಎಲ್ಲಾ ಟೂಲ್‌ಗಳನ್ನು ತೋರಿಸಿ</string>
-    <string name="tools_pinned">ಪಿನ್ ಮಾಡಿದವು</string>
-    <string name="tools_recent_tools">ಇತ್ತೀಚೆಗೆ ಬಳಸಿದವು</string>
     <string name="tools_pin_hint">ಟೂಲ್ ಅನ್ನು ಇಲ್ಲಿ ಪಿನ್ ಮಾಡಲು ಅದನ್ನು ದೀರ್ಘವಾಗಿ ಒತ್ತಿರಿ.</string>
-    <string name="tools_quick_access">ತ್ವರಿತ ಪ್ರವೇಶ</string>
     <string name="tools_resize_fit_label">ಆಕಾರ ಬೇರೆಯಾದರೆ</string>
     <string name="tools_resize_fit_fit">ಒಳಗೆ ಹೊಂದಿಸಿ</string>
     <string name="tools_resize_fit_fill">ತುಂಬಿ ಕ್ರಾಪ್ ಮಾಡಿ</string>
@@ -527,10 +522,6 @@
         <item quantity="one">%1$d ಬದಲಾವಣೆ ಹೋಲುವ ಫಾಂಟ್ ಬಳಸುತ್ತದೆ: PDF ನ ಫಾಂಟ್‌ನಲ್ಲಿ ಕೆಲವು ಅಕ್ಷರಗಳಿಲ್ಲ.</item>
         <item quantity="other">%1$d ಬದಲಾವಣೆಗಳು ಹೋಲುವ ಫಾಂಟ್ ಬಳಸುತ್ತವೆ: PDF ನ ಫಾಂಟ್‌ನಲ್ಲಿ ಕೆಲವು ಅಕ್ಷರಗಳಿಲ್ಲ.</item>
     </plurals>
-    <plurals name="tools_edit_covered">
-        <item quantity="one">%1$d ಬದಲಾವಣೆ ಬಿಳಿ ಪೆಟ್ಟಿಗೆಯ ಮೇಲೆ ಬರೆಯಲಾಗಿದೆ: ಹಳೆಯ ಪದಗಳು ಕೆಳಗೆ ಫೈಲ್‌ನಲ್ಲಿ ಇನ್ನೂ ಇವೆ.</item>
-        <item quantity="other">%1$d ಬದಲಾವಣೆಗಳು ಬಿಳಿ ಪೆಟ್ಟಿಗೆಗಳ ಮೇಲೆ ಬರೆಯಲಾಗಿವೆ: ಹಳೆಯ ಪದಗಳು ಕೆಳಗೆ ಫೈಲ್‌ನಲ್ಲಿ ಇನ್ನೂ ಇವೆ.</item>
-    </plurals>
     <plurals name="tools_edit_skipped">
         <item quantity="one">%1$d ಬದಲಾವಣೆ ಬಿಡಲಾಗಿದೆ: ಈ ಫೋನ್‌ನ ಯಾವ ಫಾಂಟ್ ಕೂಡ ಅದರ ಅಕ್ಷರಗಳನ್ನು ಬರೆಯಲಾರದು, ಆದ್ದರಿಂದ ಆ ಸಾಲು ಹಿಂದಿನಂತೆಯೇ ಇದೆ.</item>
         <item quantity="other">%1$d ಬದಲಾವಣೆಗಳನ್ನು ಬಿಡಲಾಗಿದೆ: ಈ ಫೋನ್‌ನ ಯಾವ ಫಾಂಟ್ ಕೂಡ ಅವುಗಳ ಅಕ್ಷರಗಳನ್ನು ಬರೆಯಲಾರದು, ಆದ್ದರಿಂದ ಆ ಸಾಲುಗಳು ಹಿಂದಿನಂತೆಯೇ ಇವೆ.</item>
@@ -602,13 +593,9 @@
         <item quantity="one">%1$d ಬದಲಾವಣೆ</item>
         <item quantity="other">%1$d ಬದಲಾವಣೆಗಳು</item>
     </plurals>
-    <string name="tools_edit_status">ಸಂಪಾದನೆ · %1$s</string>
-    <string name="tools_edit_status_none">ಸಂಪಾದನೆ · ಇನ್ನೂ ಬದಲಾವಣೆಗಳಿಲ್ಲ</string>
-    <string name="tools_edit_mode">ಪಠ್ಯ ಸಂಪಾದನೆ ಮೋಡ್</string>
     <string name="tools_edit_select_hint">ಆಯ್ಕೆ ಮಾಡಲು ಪುಟದ ಸಾಲಿನ ಮೇಲೆ ಟ್ಯಾಪ್ ಮಾಡಿ. ಆಯ್ಕೆ ಮಾಡಿದ ಸಾಲನ್ನು ಸರಿಸಲು ಎಳೆಯಿರಿ.</string>
     <string name="tools_edit_tab_home">ಮುಖ್ಯ</string>
     <string name="tools_edit_tab_insert">ಸೇರಿಸಿ</string>
-    <string name="tools_edit_tab_layout">ವಿನ್ಯಾಸ</string>
     <string name="tools_edit_tab_review">ಪರಿಶೀಲನೆ</string>
     <string name="tools_edit_underline">ಅಡಿಗೆರೆ</string>
     <string name="tools_edit_strike">ಹೊಡೆದ ಗೆರೆ</string>

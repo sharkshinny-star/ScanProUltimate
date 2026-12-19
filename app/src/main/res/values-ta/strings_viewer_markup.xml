@@ -27,12 +27,6 @@
     <string name="viewer_mk_clear_title">இந்தப் பக்கத்தை அழிக்கவா?</string>
     <string name="viewer_mk_clear_body">பக்கம் %1$d இலுள்ள அனைத்து பேனா மற்றும் ஹைலைட்டர் குறிகளும் நீக்கப்படும். இதை செயல்தவிர்க்கலாம்.</string>
     <string name="viewer_mk_clear_confirm">அழி</string>
-    <string name="viewer_mk_save_title">உங்கள் மார்க்அப்பைச் சேமிக்கவும்</string>
-    <string name="viewer_mk_save_over">சேமி</string>
-    <string name="viewer_mk_save_over_body">இந்த PDF ஐப் புதுப்பிக்கவும். முந்தைய பதிப்பு \'கருவிகளால் உருவாக்கியவை\'யில் இருக்கும்.</string>
-    <string name="viewer_mk_save_copy">நகலாகச் சேமி</string>
-    <string name="viewer_mk_save_copy_body">புதிய கோப்பு, \"%1$s\". அசல் கோப்பு அப்படியே இருக்கும்.</string>
-    <string name="viewer_mk_last_used">கடைசியாகப் பயன்படுத்தியது</string>
     <string name="viewer_mk_flatten">மார்க்அப்பைத் தட்டையாக்கு</string>
     <string name="viewer_mk_flatten_body">குறிகள் பக்கத்தில் பதிந்துவிடும். பின்னர் அவற்றைத் திருத்த முடியாது.</string>
     <string name="viewer_mk_note_protected">இந்த PDF பாதுகாக்கப்பட்டது. நகல் கடவுச்சொல் இல்லாமல் சேமிக்கப்படும்.</string>
@@ -42,7 +36,6 @@
     <string name="viewer_mk_discard">நிராகரி</string>
     <string name="viewer_mk_keep_editing">மார்க் அப்பைத் தொடரவும்</string>
     <string name="viewer_mk_saving">உங்கள் மார்க்அப் சேமிக்கப்படுகிறது…</string>
-    <string name="viewer_mk_saved_over">இந்த PDF இல் சேமிக்கப்பட்டது</string>
     <string name="viewer_mk_saved_copy">\"%1$s\" ஆகச் சேமிக்கப்பட்டது</string>
     <string name="viewer_mk_saved_copy_body">இது கோப்புகள் > \'கருவிகளால் உருவாக்கியவை\'யில் உள்ளது. இதைப் பகிரவும் அல்லது சாதனத்தில் சேமிக்கவும்.</string>
     <string name="viewer_mk_share">பகிர்</string>

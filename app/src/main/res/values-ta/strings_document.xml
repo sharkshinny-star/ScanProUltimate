@@ -120,18 +120,12 @@
     <string name="doc_remove_shadows_hint">காகிதத்திலுள்ள நிழல்களையும் சீரற்ற வெளிச்சத்தையும் சமன் செய்யும்</string>
     <string name="doc_remove_fingers">விரல்களை நீக்கு</string>
     <string name="doc_remove_fingers_hint">பக்க ஓரங்களைப் பிடித்திருக்கும் விரல்களை மறைக்கும்</string>
-    <plurals name="doc_clean_up_all_pages">
-        <item quantity="one">%1$d பக்கத்தைச் சுத்தம் செய்</item>
-        <item quantity="other">எல்லா %1$d பக்கங்களையும் சுத்தம் செய்</item>
-    </plurals>
-    <string name="doc_clean_up_all_pages_hint">மேலே உள்ள அனைத்து சுத்தம் செய்யும் தேர்வுகளையும் ஒவ்வொரு பக்கத்துக்கும் பயன்படுத்து</string>
     <string name="doc_brightness">பிரகாசம்</string>
     <string name="doc_contrast">கான்ட்ராஸ்ட்</string>
     <string name="doc_saturation">செறிவு</string>
     <string name="doc_percent_value">%1$d%%</string>
     <string name="doc_split_book_spread">புத்தக இருபக்கத்தைப் பிரி</string>
     <string name="doc_split_book_hint">இரண்டு பக்கங்களுக்கும் நடுவிலுள்ள மடிப்புக்குக் கோட்டை நகர்த்துங்கள்.</string>
-    <string name="doc_loading_page">பக்கம் ஏற்றப்படுகிறது…</string>
     <string name="doc_split">பிரி</string>
     <string name="doc_auto_crop">ஆட்டோ க்ராப்</string>
     <string name="doc_curve">வளைவு</string>
@@ -151,7 +145,6 @@
     <string name="doc_brush_medium">நடுத்தர</string>
     <string name="doc_brush_wide">அகலமான</string>
     <string name="doc_erase">அழி</string>
-    <string name="doc_markup_hint">நகர்த்த பெட்டியை இழுங்கள். அளவு மாற்ற வட்டக் கைப்பிடியை இழுங்கள். தேர்ந்தெடுக்க பெட்டியைத் தட்டுங்கள்.</string>
     <string name="doc_smaller">சிறியதாக்கு</string>
     <string name="doc_larger">பெரியதாக்கு</string>
     <string name="doc_reading_text">உரை படிக்கப்படுகிறது…</string>
@@ -172,12 +165,8 @@
     <string name="doc_ink_blue">நீலம்</string>
     <string name="doc_ink_description">%1$s மை</string>
     <string name="doc_add_signature">கையொப்பம் சேர்</string>
-    <string name="doc_saved_signatures">சேமித்த கையொப்பங்கள்</string>
-    <string name="doc_sign_below">கீழே கையொப்பமிடுங்கள். கையொப்பம் தற்போதைய பக்கத்தில் நிரந்தரமாகப் பதிக்கப்படும்.</string>
-    <string name="doc_or_draw_new">அல்லது கீழே புதியதை வரையுங்கள்.</string>
     <string name="doc_save_for_next_time">அடுத்த முறைக்குச் சேமி</string>
     <string name="doc_place_signature">கையொப்பத்தை வை</string>
-    <string name="doc_place_signature_hint">நகர்த்த இழுங்கள். அளவு மாற்ற பிஞ்ச் செய்யுங்கள் அல்லது மூலையை இழுங்கள்.</string>
     <string name="doc_signature_resize">கையொப்ப அளவை மாற்று</string>
     <string name="doc_clear">அழி</string>
     <string name="doc_delete_saved_signature">சேமித்த கையொப்பத்தை நீக்கவா?</string>
@@ -281,7 +270,6 @@
     <string name="doc_colour_picker_title">ஒரு வண்ணத்தைத் தேர்வுசெய்</string>
     <string name="doc_colour_use">இந்த வண்ணத்தைப் பயன்படுத்து</string>
     <string name="doc_ink_custom">விருப்ப வண்ணம்</string>
-    <string name="doc_save_for_next_time_hint">அடுத்த முறை சேமித்த கையொப்பங்களிலிருந்து இதைத் தேர்வுசெய்யலாம்</string>
     <string name="doc_translate_download_title">மொழிப் பொதியைப் பதிவிறக்கவா?</string>
     <string name="doc_translate_download_body">%1$s மொழிக்கு முதல் முறை மொழிபெயர்க்கும்போது அதன் மொழிப் பொதி Google-இலிருந்து பதிவிறங்கும் (ஒவ்வொரு மொழிக்கும் சுமார் 30 MB), உங்கள் ஃபோன் இப்போது பயன்படுத்தும் இணைப்பின் வழியாக, மொபைல் டேட்டா உட்பட. அதன் பிறகு %1$s மொழிபெயர்ப்பு ஆஃப்லைனில் இயங்கும்.</string>
     <string name="doc_translate_download_confirm">பதிவிறக்கி மொழிபெயர்</string>

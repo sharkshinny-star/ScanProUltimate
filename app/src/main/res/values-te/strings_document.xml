@@ -120,18 +120,12 @@
     <string name="doc_remove_shadows_hint">కాగితంపై నీడలు, అసమాన వెలుతురును సరిచేస్తుంది</string>
     <string name="doc_remove_fingers">వేళ్లు తీసేయండి</string>
     <string name="doc_remove_fingers_hint">పేజీ అంచులను పట్టుకున్న వేళ్లను కప్పేస్తుంది</string>
-    <plurals name="doc_clean_up_all_pages">
-        <item quantity="one">%1$d పేజీని క్లీన్ చేయండి</item>
-        <item quantity="other">మొత్తం %1$d పేజీలను క్లీన్ చేయండి</item>
-    </plurals>
-    <string name="doc_clean_up_all_pages_hint">పైన ఉన్న అన్ని శుభ్రపరిచే ఎంపికలను ప్రతి పేజీకి వర్తింపజేయండి</string>
     <string name="doc_brightness">బ్రైట్‌నెస్</string>
     <string name="doc_contrast">కాంట్రాస్ట్</string>
     <string name="doc_saturation">సాచ్యురేషన్</string>
     <string name="doc_percent_value">%1$d%%</string>
     <string name="doc_split_book_spread">పుస్తకం పేజీలు విడదీయండి</string>
     <string name="doc_split_book_hint">రెండు పేజీల మధ్య మడతపైకి గీతను జరపండి.</string>
-    <string name="doc_loading_page">పేజీ లోడ్ అవుతోంది…</string>
     <string name="doc_split">విభజించండి</string>
     <string name="doc_auto_crop">ఆటో క్రాప్</string>
     <string name="doc_curve">వంపు</string>
@@ -151,7 +145,6 @@
     <string name="doc_brush_medium">మధ్యస్థం</string>
     <string name="doc_brush_wide">వెడల్పు</string>
     <string name="doc_erase">చెరిపేయండి</string>
-    <string name="doc_markup_hint">బాక్స్‌ను జరపడానికి లాగండి. సైజ్ మార్చడానికి గుండ్రని హ్యాండిల్‌ను లాగండి. ఎంచుకోవడానికి బాక్స్‌ను ట్యాప్ చేయండి.</string>
     <string name="doc_smaller">చిన్నది</string>
     <string name="doc_larger">పెద్దది</string>
     <string name="doc_reading_text">టెక్స్ట్ చదువుతోంది…</string>
@@ -172,12 +165,8 @@
     <string name="doc_ink_blue">నీలం</string>
     <string name="doc_ink_description">%1$s ఇంక్</string>
     <string name="doc_add_signature">సంతకం జోడించండి</string>
-    <string name="doc_saved_signatures">సేవ్ చేసిన సంతకాలు</string>
-    <string name="doc_sign_below">కింద సంతకం చేయండి. సంతకం ప్రస్తుత పేజీపై శాశ్వతంగా జోడించబడుతుంది.</string>
-    <string name="doc_or_draw_new">లేదా కింద కొత్తది గీయండి.</string>
     <string name="doc_save_for_next_time">తర్వాతి సారి కోసం సేవ్ చేయండి</string>
     <string name="doc_place_signature">సంతకం ఉంచండి</string>
-    <string name="doc_place_signature_hint">జరపడానికి లాగండి. సైజ్ మార్చడానికి పించ్ చేయండి లేదా మూలను లాగండి.</string>
     <string name="doc_signature_resize">సంతకం సైజ్ మార్చండి</string>
     <string name="doc_clear">క్లియర్ చేయండి</string>
     <string name="doc_delete_saved_signature">సేవ్ చేసిన సంతకాన్ని తొలగించాలా?</string>
@@ -281,7 +270,6 @@
     <string name="doc_colour_picker_title">రంగును ఎంచుకోండి</string>
     <string name="doc_colour_use">ఈ రంగు వాడండి</string>
     <string name="doc_ink_custom">మీ రంగు</string>
-    <string name="doc_save_for_next_time_hint">తదుపరి సారి సేవ్ చేసిన సంతకాల నుండి దీన్ని ఎంచుకోండి</string>
     <string name="doc_translate_download_title">భాషా ప్యాక్ డౌన్‌లోడ్ చేయాలా?</string>
     <string name="doc_translate_download_body">%1$s లోకి మొదటిసారి అనువదించినప్పుడు దాని భాషా ప్యాక్ Google నుండి డౌన్‌లోడ్ అవుతుంది (ప్రతి భాషకు సుమారు 30 MB), మీ ఫోన్ ఇప్పుడు వాడుతున్న కనెక్షన్ ద్వారా, మొబైల్ డేటాతో సహా. ఆ తర్వాత %1$s లోకి అనువాదం ఆఫ్‌లైన్‌లో పనిచేస్తుంది.</string>
     <string name="doc_translate_download_confirm">డౌన్‌లోడ్ చేసి అనువదించండి</string>

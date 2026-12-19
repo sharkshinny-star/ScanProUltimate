@@ -14,7 +14,6 @@
         <item quantity="one">%1$d പേജ് സേവ് ചെയ്യുക</item>
         <item quantity="other">%1$d പേജുകൾ സേവ് ചെയ്യുക</item>
     </plurals>
-    <string name="scan_quit_keep">സ്കാൻ തുടരുക</string>
     <plurals name="scan_discarded_pages">
         <item quantity="one">പേജ് ഉപേക്ഷിച്ചു</item>
         <item quantity="other">%1$d പേജുകൾ ഉപേക്ഷിച്ചു</item>

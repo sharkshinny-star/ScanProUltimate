@@ -19,7 +19,6 @@
     <string name="ui_pdf_password_body">ಈ PDF ರಕ್ಷಿತವಾಗಿದೆ. ಇಂಪೋರ್ಟ್ ಮಾಡಲು ಅದರ ಪಾಸ್‌ವರ್ಡ್ ನಮೂದಿಸಿ.</string>
     <string name="ui_pdf_password_wrong">ಆ ಪಾಸ್‌ವರ್ಡ್ ಸರಿಯಿಲ್ಲ</string>
     <string name="ui_pdf_password_import">ಇಂಪೋರ್ಟ್</string>
-    <string name="ui_welcome_get_started">ಶುರು ಮಾಡಿ</string>
     <string name="welcome_scan_first">ನಿಮ್ಮ ಮೊದಲ ಪುಟವನ್ನು ಸ್ಕ್ಯಾನ್ ಮಾಡಿ</string>
     <string name="ui_permissions_title">ಅನುಮತಿ ನೀಡಿ</string>
     <string name="ui_permission_camera_title">ಕ್ಯಾಮೆರಾ</string>
@@ -300,5 +299,4 @@
     <string name="scan_review_save_title">ದಸ್ತಾವೇಜನ್ನು ಉಳಿಸಿ</string>
     <string name="scan_review_editor_cancel">ಬದಲಾವಣೆಗಳನ್ನು ರದ್ದುಗೊಳಿಸಿ</string>
     <string name="scan_review_editor_done">ಅನ್ವಯಿಸಿ ಮತ್ತು ಮುಚ್ಚಿ</string>
-    <string name="scan_review_editor_title">ಫಿಲ್ಟರ್‌ಗಳನ್ನು ಬದಲಿಸಿ</string>
 </resources>

@@ -389,7 +389,6 @@
     <string name="annotate_hint_markup">ಪದಗಳನ್ನು ಗುರುತಿಸಲು ಅವುಗಳ ಮೇಲೆ ಎಳೆಯಿರಿ</string>
     <string name="annotate_hint_draw">ಚಿತ್ರಿಸಲು ಎಳೆಯಿರಿ. ಜೂಮ್ ಮಾಡಲು ಎರಡು ಬೆರಳುಗಳಿಂದ ಪಿಂಚ್ ಮಾಡಿ</string>
     <string name="annotate_hint_note">ನೋಟ್ ಬೇಕಾದ ಸ್ಥಳದಲ್ಲಿ ಟ್ಯಾಪ್ ಮಾಡಿ</string>
-    <string name="annotate_hint_select">ಬಣ್ಣ ಬದಲಿಸಲು ಅಥವಾ ಅಳಿಸಲು ಟಿಪ್ಪಣಿಯ ಮೇಲೆ ಟ್ಯಾಪ್ ಮಾಡಿ. ಪುಟ ಬದಲಿಸಲು ಸ್ವೈಪ್ ಮಾಡಿ</string>
     <string name="annotate_note_title">ನೋಟ್</string>
     <string name="annotate_note_placeholder">ನಿಮ್ಮ ನೋಟ್ ಬರೆಯಿರಿ</string>
     <string name="annotate_note_edit">ನೋಟ್ ಸಂಪಾದಿಸಿ</string>
@@ -418,7 +417,6 @@
     <string name="straighten_page">ಪುಟ %1$d</string>
     <string name="straighten_tilt">%1$s° ಓರೆ</string>
     <string name="straighten_straight">ನೇರ</string>
-    <string name="straighten_has_text">ಪಠ್ಯವಿದೆ, ಈಗಾಗಲೇ ನೇರ</string>
     <string name="straighten_unmeasured">ಅಳೆಯಲು ಪುಟದಲ್ಲಿ ತುಂಬಾ ಕಡಿಮೆ ಇದೆ</string>
     <string name="straighten_note">ಪುಟಗಳು ತಮ್ಮ ಮಧ್ಯದ ಸುತ್ತ ತಿರುಗುತ್ತವೆ ಮತ್ತು ಗಾತ್ರ ಬದಲಾಗುವುದಿಲ್ಲ, ಆದ್ದರಿಂದ ತಿರುಗಿಸಿದ ಸ್ಕ್ಯಾನ್‌ನ ಮೂಲೆಗಳು ಸ್ವಲ್ಪ ಕತ್ತರಿಸಲ್ಪಡುತ್ತವೆ.</string>
     <string name="straighten_save">ನೇರಗೊಳಿಸಿ (%1$d)</string>
@@ -545,8 +543,6 @@
     <string name="bookmarks_new_title">ಹೊಸ ಬುಕ್‌ಮಾರ್ಕ್</string>
     <string name="bookmarks_edit_title">ಬುಕ್‌ಮಾರ್ಕ್ ಸಂಪಾದಿಸಿ</string>
     <string name="bookmarks_title_label">ಶೀರ್ಷಿಕೆ</string>
-    <string name="bookmarks_page_label">ಪುಟ (1 ರಿಂದ %1$d)</string>
-    <string name="bookmarks_page_invalid">1 ರಿಂದ %1$d ವರೆಗಿನ ಪುಟವನ್ನು ನಮೂದಿಸಿ.</string>
     <string name="bookmarks_headings_title">ಸಿಕ್ಕ ಶೀರ್ಷಿಕೆಗಳು</string>
     <string name="bookmarks_headings_none">ಯಾವುದೇ ಶೀರ್ಷಿಕೆ ಸಿಗಲಿಲ್ಲ. ಶೀರ್ಷಿಕೆಗಳು ಮುಖ್ಯ ಪಠ್ಯಕ್ಕಿಂತ ದೊಡ್ಡ ಅಥವಾ ದಪ್ಪ ಸಾಲುಗಳು, ಅಥವಾ “1.2 ಶೀರ್ಷಿಕೆ” ಯಂತೆ ಸಂಖ್ಯೆಯುಳ್ಳವು. ಸ್ಕ್ಯಾನ್ ಮಾಡಿದ ಪುಟಗಳಿಗೆ ಮೊದಲು OCR ಬೇಕು.</string>
     <string name="bookmarks_headings_body">ಶೀರ್ಷಿಕೆಯಲ್ಲದ ಸಾಲಿನ ಗುರುತು ತೆಗೆಯಿರಿ. ಬುಕ್‌ಮಾರ್ಕ್‌ಗಳನ್ನು ಉಳಿಸಿ ಟ್ಯಾಪ್ ಮಾಡುವವರೆಗೆ ಏನೂ ಉಳಿಸಲಾಗುವುದಿಲ್ಲ.</string>

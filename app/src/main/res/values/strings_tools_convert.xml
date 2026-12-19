@@ -28,7 +28,6 @@
     <string name="cvt_format_jpg">JPG: the smallest files for scans and photos.</string>
     <string name="cvt_format_png">PNG: lossless, so text and lines stay crisp; larger files.</string>
     <string name="cvt_format_webp">WebP: smaller than JPG, but some older apps can\'t open it.</string>
-    <string name="cvt_pages_type">Type the pages to export, for example 1–3, 7</string>
     <string name="cvt_pdf2img_mixed">The pages differ in size; the largest picture is shown.</string>
     <string name="cvt_pdf2img_single">One %1$s image, ready to share</string>
     <plurals name="cvt_pdf2img_zip">
@@ -42,10 +41,6 @@
     <plurals name="cvt_pdf2img_capped">
         <item quantity="one">%1$d page is too large for this resolution, so its picture is made %2$d px on its longest side.</item>
         <item quantity="other">%1$d pages are too large for this resolution, so their pictures are made %2$d px on the longest side.</item>
-    </plurals>
-    <plurals name="cvt_pages_chosen">
-        <item quantity="one">%1$d page chosen</item>
-        <item quantity="other">%1$d pages chosen</item>
     </plurals>
 
     <!-- Images to PDF -->
@@ -131,10 +126,6 @@
         <item quantity="one">%1$d page is read with text recognition, which takes a few seconds.</item>
         <item quantity="other">%1$d pages are read with text recognition, which takes a few seconds each.</item>
     </plurals>
-    <plurals name="cvt_ocr_action">
-        <item quantity="one">Read %1$d page</item>
-        <item quantity="other">Read %1$d pages</item>
-    </plurals>
 
     <!-- Extract images -->
     <string name="cvt_ximg_looking">Looking for pictures…</string>
@@ -160,10 +151,6 @@
     <plurals name="cvt_ximg_pick_done">
         <item quantity="one">Done · %1$d selected</item>
         <item quantity="other">Done · %1$d selected</item>
-    </plurals>
-    <plurals name="cvt_ximg_action">
-        <item quantity="one">Save %1$d picture</item>
-        <item quantity="other">Save %1$d pictures</item>
     </plurals>
     <plurals name="cvt_ximg_tiny">
         <item quantity="one">%1$d tiny image (a line, bullet or spacer) is left out.</item>

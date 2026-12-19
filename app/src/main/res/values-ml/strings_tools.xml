@@ -68,7 +68,6 @@
     </plurals>
     <string name="tools_form_discard_title">നൽകിയ വിവരങ്ങൾ ഉപേക്ഷിക്കണോ?</string>
     <string name="tools_form_discard_body">ഫോം സേവ് ചെയ്തിട്ടില്ല. നിങ്ങൾ നൽകിയത് നഷ്ടമാകും.</string>
-    <string name="tools_form_discard">ഉപേക്ഷിക്കുക</string>
     <string name="tools_form_keep_editing">എഡിറ്റിംഗ് തുടരുക</string>
     <string name="tools_form_read_only_label">%1$s (വായിക്കാൻ മാത്രം)</string>
     <string name="tools_form_char_count">%1$d / %2$d</string>
@@ -82,7 +81,6 @@
     <string name="viewer_clear">മായ്ക്കുക</string>
     <string name="viewer_image_preview">ചിത്രം പ്രിവ്യൂ</string>
     <string name="viewer_page_of">പേജ് %1$d / %2$d</string>
-    <string name="viewer_match_position">%1$d/%2$d</string>
     <string name="viewer_previous_match">മുമ്പത്തെ ഫലം</string>
     <string name="viewer_next_match">അടുത്ത ഫലം</string>
     <string name="viewer_no_matches">0 ഫലങ്ങൾ</string>
@@ -363,10 +361,7 @@
     <string name="tools_no_match">“%1$s” ന് യോജിക്കുന്ന ടൂൾ ഇല്ല</string>
     <string name="tools_no_match_hint">merge, shrink, password അല്ലെങ്കിൽ JPG പോലുള്ള വാക്ക് പരീക്ഷിക്കുക.</string>
     <string name="tools_no_match_show_all">എല്ലാ ടൂളുകളും കാണിക്കുക</string>
-    <string name="tools_pinned">പിൻ ചെയ്തവ</string>
-    <string name="tools_recent_tools">അടുത്തിടെ ഉപയോഗിച്ചവ</string>
     <string name="tools_pin_hint">ഒരു ടൂൾ ഇവിടെ പിൻ ചെയ്യാൻ അതിൽ ദീർഘനേരം അമർത്തുക.</string>
-    <string name="tools_quick_access">ദ്രുത ആക്സസ്</string>
     <string name="tools_resize_fit_label">ആകൃതി വ്യത്യസ്തമാണെങ്കിൽ</string>
     <string name="tools_resize_fit_fit">ഉള്ളിൽ ഒതുക്കുക</string>
     <string name="tools_resize_fit_fill">നിറച്ച് ക്രോപ്പ് ചെയ്യുക</string>
@@ -527,10 +522,6 @@
         <item quantity="one">%1$d മാറ്റം സമാനമായ ഫോണ്ട് ഉപയോഗിക്കുന്നു: PDF-ന്റെ ഫോണ്ടിൽ ചില അക്ഷരങ്ങൾ ഇല്ല.</item>
         <item quantity="other">%1$d മാറ്റങ്ങൾ സമാനമായ ഫോണ്ട് ഉപയോഗിക്കുന്നു: PDF-ന്റെ ഫോണ്ടിൽ ചില അക്ഷരങ്ങൾ ഇല്ല.</item>
     </plurals>
-    <plurals name="tools_edit_covered">
-        <item quantity="one">%1$d മാറ്റം വെള്ള ബോക്സിന് മുകളിൽ എഴുതി: പഴയ വാക്കുകൾ ഫയലിൽ താഴെ ഇപ്പോഴും ഉണ്ട്.</item>
-        <item quantity="other">%1$d മാറ്റങ്ങൾ വെള്ള ബോക്സുകൾക്ക് മുകളിൽ എഴുതി: പഴയ വാക്കുകൾ ഫയലിൽ താഴെ ഇപ്പോഴും ഉണ്ട്.</item>
-    </plurals>
     <plurals name="tools_edit_skipped">
         <item quantity="one">%1$d മാറ്റം ഒഴിവാക്കി: ഈ ഫോണിലെ ഒരു ഫോണ്ടിനും അതിന്റെ അക്ഷരങ്ങൾ വരയ്ക്കാനാവില്ല, അതിനാൽ ആ വരി പഴയതുപോലെയാണ്.</item>
         <item quantity="other">%1$d മാറ്റങ്ങൾ ഒഴിവാക്കി: ഈ ഫോണിലെ ഒരു ഫോണ്ടിനും അവയുടെ അക്ഷരങ്ങൾ വരയ്ക്കാനാവില്ല, അതിനാൽ ആ വരികൾ പഴയതുപോലെയാണ്.</item>
@@ -602,13 +593,9 @@
         <item quantity="one">%1$d മാറ്റം</item>
         <item quantity="other">%1$d മാറ്റങ്ങൾ</item>
     </plurals>
-    <string name="tools_edit_status">എഡിറ്റിംഗ് · %1$s</string>
-    <string name="tools_edit_status_none">എഡിറ്റിംഗ് · ഇതുവരെ മാറ്റങ്ങളില്ല</string>
-    <string name="tools_edit_mode">ടെക്സ്റ്റ് എഡിറ്റ് മോഡ്</string>
     <string name="tools_edit_select_hint">തിരഞ്ഞെടുക്കാൻ പേജിലെ ഒരു വരിയിൽ ടാപ്പ് ചെയ്യുക. തിരഞ്ഞെടുത്ത വരി നീക്കാൻ വലിക്കുക.</string>
     <string name="tools_edit_tab_home">ഹോം</string>
     <string name="tools_edit_tab_insert">ചേർക്കുക</string>
-    <string name="tools_edit_tab_layout">ലേഔട്ട്</string>
     <string name="tools_edit_tab_review">അവലോകനം</string>
     <string name="tools_edit_underline">അടിവര</string>
     <string name="tools_edit_strike">വെട്ടിയ വര</string>

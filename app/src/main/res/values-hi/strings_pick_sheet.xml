@@ -10,7 +10,6 @@
     </plurals>
     <string name="tools_pick_clear_recent">हाल की PDF साफ़ करें</string>
     <string name="home_recent_more_actions">और विकल्प</string>
-    <string name="processed_empty_results">टूल से बनी फ़ाइलें यहाँ दिखेंगी।</string>
     <plurals name="tools_pick_merge_count">
         <item quantity="one">%1$d PDF मर्ज करें</item>
         <item quantity="other">%1$d PDF मर्ज करें</item>

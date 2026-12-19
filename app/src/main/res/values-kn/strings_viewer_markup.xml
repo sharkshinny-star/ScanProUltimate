@@ -27,12 +27,6 @@
     <string name="viewer_mk_clear_title">ಈ ಪುಟವನ್ನು ತೆರವುಗೊಳಿಸಬೇಕೇ?</string>
     <string name="viewer_mk_clear_body">ಪುಟ %1$d ರಲ್ಲಿನ ಎಲ್ಲಾ ಪೆನ್ ಮತ್ತು ಹೈಲೈಟರ್ ಗುರುತುಗಳನ್ನು ತೆಗೆದುಹಾಕಲಾಗುತ್ತದೆ. ನೀವು ಇದನ್ನು ರದ್ದುಗೊಳಿಸಬಹುದು.</string>
     <string name="viewer_mk_clear_confirm">ತೆರವುಗೊಳಿಸಿ</string>
-    <string name="viewer_mk_save_title">ನಿಮ್ಮ ಮಾರ್ಕ್ ಅಪ್ ಉಳಿಸಿ</string>
-    <string name="viewer_mk_save_over">ಉಳಿಸಿ</string>
-    <string name="viewer_mk_save_over_body">ಈ PDF ಅನ್ನು ಅಪ್‌ಡೇಟ್ ಮಾಡಿ. ಹಿಂದಿನ ಆವೃತ್ತಿ \'ಟೂಲ್‌ಗಳಿಂದ ಮಾಡಿದವು\' ನಲ್ಲಿ ಉಳಿಯುತ್ತದೆ.</string>
-    <string name="viewer_mk_save_copy">ಪ್ರತಿಯಾಗಿ ಉಳಿಸಿ</string>
-    <string name="viewer_mk_save_copy_body">ಹೊಸ ಫೈಲ್, \"%1$s\". ಮೂಲ ಫೈಲ್ ಹಾಗೆಯೇ ಇರುತ್ತದೆ.</string>
-    <string name="viewer_mk_last_used">ಕೊನೆಯದಾಗಿ ಬಳಸಿದ್ದು</string>
     <string name="viewer_mk_flatten">ಮಾರ್ಕ್ ಅಪ್ ಅನ್ನು ಫ್ಲಾಟನ್ ಮಾಡಿ</string>
     <string name="viewer_mk_flatten_body">ಗುರುತುಗಳು ಪುಟದಲ್ಲೇ ಸೇರಿಹೋಗುತ್ತವೆ. ನಂತರ ಅವುಗಳನ್ನು ಸಂಪಾದಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ.</string>
     <string name="viewer_mk_note_protected">ಈ PDF ರಕ್ಷಿತವಾಗಿದೆ. ಪ್ರತಿಯು ಪಾಸ್‌ವರ್ಡ್ ಇಲ್ಲದೆ ಉಳಿಯುತ್ತದೆ.</string>
@@ -42,7 +36,6 @@
     <string name="viewer_mk_discard">ತ್ಯಜಿಸಿ</string>
     <string name="viewer_mk_keep_editing">ಮಾರ್ಕ್ ಅಪ್ ಮುಂದುವರಿಸಿ</string>
     <string name="viewer_mk_saving">ನಿಮ್ಮ ಮಾರ್ಕ್ ಅಪ್ ಉಳಿಸಲಾಗುತ್ತಿದೆ…</string>
-    <string name="viewer_mk_saved_over">ಈ PDF ನಲ್ಲಿ ಉಳಿಸಲಾಗಿದೆ</string>
     <string name="viewer_mk_saved_copy">\"%1$s\" ಆಗಿ ಉಳಿಸಲಾಗಿದೆ</string>
     <string name="viewer_mk_saved_copy_body">ಇದು ಫೈಲ್ಸ್ > \'ಟೂಲ್‌ಗಳಿಂದ ಮಾಡಿದವು\' ನಲ್ಲಿದೆ. ಇದನ್ನು ಹಂಚಿಕೊಳ್ಳಿ ಅಥವಾ ಸಾಧನಕ್ಕೆ ಉಳಿಸಿ.</string>
     <string name="viewer_mk_share">ಹಂಚಿಕೊಳ್ಳಿ</string>

@@ -19,7 +19,6 @@
     <string name="ui_pdf_password_body">ഈ PDF സംരക്ഷിച്ചതാണ്. ഇംപോർട്ട് ചെയ്യാൻ അതിന്റെ പാസ്‌വേഡ് നൽകുക.</string>
     <string name="ui_pdf_password_wrong">ആ പാസ്‌വേഡ് ശരിയായില്ല</string>
     <string name="ui_pdf_password_import">ഇംപോർട്ട്</string>
-    <string name="ui_welcome_get_started">തുടങ്ങാം</string>
     <string name="welcome_scan_first">നിങ്ങളുടെ ആദ്യ പേജ് സ്കാൻ ചെയ്യുക</string>
     <string name="ui_permissions_title">അനുമതി നൽകുക</string>
     <string name="ui_permission_camera_title">ക്യാമറ</string>
@@ -300,5 +299,4 @@
     <string name="scan_review_save_title">ഡോക്യുമെന്റ് സേവ് ചെയ്യുക</string>
     <string name="scan_review_editor_cancel">മാറ്റങ്ങൾ റദ്ദാക്കുക</string>
     <string name="scan_review_editor_done">പ്രയോഗിച്ച് അടയ്ക്കുക</string>
-    <string name="scan_review_editor_title">ഫിൽട്ടറുകൾ മാറ്റുക</string>
 </resources>

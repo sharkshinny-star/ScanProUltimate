@@ -77,6 +77,5 @@
     <string name="tools_merge_page_leave_out">पेज %1$d छोड़ें</string>
     <string name="tools_merge_turn_left">बाएँ घुमाएँ</string>
     <string name="tools_merge_turn_right">दाएँ घुमाएँ</string>
-    <string name="tools_merge_strip_hint">किसी पेज पर टैप करें, फिर उसे शामिल करें, छोड़ें या घुमाएँ।</string>
     <string name="tools_merge_all_left_out">सभी पेज छोड़े गए हैं। कम से कम एक पेज शामिल करें।</string>
 </resources>

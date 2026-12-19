@@ -10,7 +10,6 @@
     <string name="orgp_rotate_left">ಪುಟ %1$d ಎಡಕ್ಕೆ ತಿರುಗಿಸಿ</string>
     <string name="orgp_rotate_right">ಪುಟ %1$d ಬಲಕ್ಕೆ ತಿರುಗಿಸಿ</string>
     <string name="orgp_remove">ಪುಟ %1$d ತೆಗೆಯಿರಿ</string>
-    <string name="orgp_restore">ಪುಟ %1$d ಮರಳಿ ಇಡಿ</string>
     <string name="orgp_hint">ಪ್ರತಿ ಪುಟವನ್ನು ಅಂತಿಮ ಕ್ರಮದಲ್ಲಿ ಪರಿಶೀಲಿಸಿ. ಇಲ್ಲಿಯೇ ಪುಟವನ್ನು ಸರಿಸಿ, ತಿರುಗಿಸಿ ಅಥವಾ ತೆಗೆಯಿರಿ, ನಂತರ ಉಳಿಸಿ.</string>
     <string name="orgp_unchanged_hint">ಇನ್ನೂ ಏನೂ ಬದಲಾಗಿಲ್ಲ. ಬೇರೆ PDF ಉಳಿಸಲು ಒಂದು ಪುಟವನ್ನು ಸರಿಸಿ, ತಿರುಗಿಸಿ ಅಥವಾ ತೆಗೆಯಿರಿ.</string>
     <string name="orgp_unchanged_snackbar">ಉಳಿಸಲು ಇನ್ನೂ ಏನೂ ಇಲ್ಲ: PDF ಹಾಗೆಯೇ ಇರುತ್ತದೆ.</string>

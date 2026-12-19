@@ -14,7 +14,6 @@
         <item quantity="one">%1$d பக்கத்தைச் சேமி</item>
         <item quantity="other">%1$d பக்கங்களைச் சேமி</item>
     </plurals>
-    <string name="scan_quit_keep">ஸ்கேன் செய்துகொண்டே இரு</string>
     <plurals name="scan_discarded_pages">
         <item quantity="one">பக்கம் நிராகரிக்கப்பட்டது</item>
         <item quantity="other">%1$d பக்கங்கள் நிராகரிக்கப்பட்டன</item>

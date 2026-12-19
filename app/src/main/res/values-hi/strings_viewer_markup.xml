@@ -27,12 +27,6 @@
     <string name="viewer_mk_clear_title">यह पेज साफ़ करें?</string>
     <string name="viewer_mk_clear_body">पेज %1$d के सभी पेन और हाइलाइटर निशान हट जाएँगे। आप इसे पूर्ववत कर सकते हैं।</string>
     <string name="viewer_mk_clear_confirm">साफ़ करें</string>
-    <string name="viewer_mk_save_title">अपना मार्कअप सेव करें</string>
-    <string name="viewer_mk_save_over">सेव करें</string>
-    <string name="viewer_mk_save_over_body">इस PDF को अपडेट करें। पहले वाला संस्करण \'टूल से बने\' में रखा जाता है।</string>
-    <string name="viewer_mk_save_copy">कॉपी के रूप में सेव करें</string>
-    <string name="viewer_mk_save_copy_body">एक नई फ़ाइल, \"%1$s\"। मूल फ़ाइल जैसी है वैसी रहेगी।</string>
-    <string name="viewer_mk_last_used">पिछली बार</string>
     <string name="viewer_mk_flatten">मार्कअप को फ़्लैट करें</string>
     <string name="viewer_mk_flatten_body">निशान पेज में जम जाते हैं। उन्हें बाद में बदला नहीं जा सकता।</string>
     <string name="viewer_mk_note_protected">यह PDF सुरक्षित है। कॉपी बिना पासवर्ड के सेव होगी।</string>
@@ -42,7 +36,6 @@
     <string name="viewer_mk_discard">छोड़ें</string>
     <string name="viewer_mk_keep_editing">मार्क अप जारी रखें</string>
     <string name="viewer_mk_saving">आपका मार्कअप सेव हो रहा है…</string>
-    <string name="viewer_mk_saved_over">इस PDF में सेव हो गया</string>
     <string name="viewer_mk_saved_copy">\"%1$s\" के रूप में सेव हुआ</string>
     <string name="viewer_mk_saved_copy_body">यह फ़ाइल्स > \'टूल से बने\' में रखी है। इसे शेयर करें या डिवाइस में सेव करें।</string>
     <string name="viewer_mk_share">शेयर करें</string>

@@ -120,18 +120,12 @@
     <string name="doc_remove_shadows_hint">പേപ്പറിലെ നിഴലുകളും അസമമായ വെളിച്ചവും ശരിയാക്കുന്നു</string>
     <string name="doc_remove_fingers">വിരലുകൾ നീക്കുക</string>
     <string name="doc_remove_fingers_hint">പേജിന്റെ അരികിൽ പിടിച്ച വിരലുകൾ മായ്ക്കുന്നു</string>
-    <plurals name="doc_clean_up_all_pages">
-        <item quantity="one">%1$d പേജ് വൃത്തിയാക്കുക</item>
-        <item quantity="other">എല്ലാ %1$d പേജുകളും വൃത്തിയാക്കുക</item>
-    </plurals>
-    <string name="doc_clean_up_all_pages_hint">മുകളിലെ എല്ലാ വൃത്തിയാക്കൽ തിരഞ്ഞെടുപ്പുകളും എല്ലാ പേജിലും പ്രയോഗിക്കുക</string>
     <string name="doc_brightness">തെളിച്ചം</string>
     <string name="doc_contrast">കോൺട്രാസ്റ്റ്</string>
     <string name="doc_saturation">സാച്ചുറേഷൻ</string>
     <string name="doc_percent_value">%1$d%%</string>
     <string name="doc_split_book_spread">തുറന്ന പുസ്തകപ്പേജ് വിഭജിക്കുക</string>
     <string name="doc_split_book_hint">രണ്ട് പേജുകൾക്കിടയിലെ മടക്കിലേക്ക് വര നീക്കുക.</string>
-    <string name="doc_loading_page">പേജ് ലോഡ് ചെയ്യുന്നു…</string>
     <string name="doc_split">വിഭജിക്കുക</string>
     <string name="doc_auto_crop">ഓട്ടോ ക്രോപ്പ്</string>
     <string name="doc_curve">വളവ്</string>
@@ -151,7 +145,6 @@
     <string name="doc_brush_medium">ഇടത്തരം</string>
     <string name="doc_brush_wide">വീതിയുള്ളത്</string>
     <string name="doc_erase">മായ്ക്കുക</string>
-    <string name="doc_markup_hint">ബോക്സ് നീക്കാൻ വലിക്കുക. വലുപ്പം മാറ്റാൻ വട്ടത്തിലുള്ള ഹാൻഡിൽ വലിക്കുക. തിരഞ്ഞെടുക്കാൻ ബോക്സിൽ ടാപ്പ് ചെയ്യുക.</string>
     <string name="doc_smaller">ചെറുതാക്കുക</string>
     <string name="doc_larger">വലുതാക്കുക</string>
     <string name="doc_reading_text">ടെക്സ്റ്റ് വായിക്കുന്നു…</string>
@@ -172,12 +165,8 @@
     <string name="doc_ink_blue">നീല</string>
     <string name="doc_ink_description">%1$s മഷി</string>
     <string name="doc_add_signature">ഒപ്പ് ചേർക്കുക</string>
-    <string name="doc_saved_signatures">സേവ് ചെയ്ത ഒപ്പുകൾ</string>
-    <string name="doc_sign_below">താഴെ ഒപ്പിടുക. ഒപ്പ് ഈ പേജിൽ സ്ഥിരമായി ചേർക്കും.</string>
-    <string name="doc_or_draw_new">അല്ലെങ്കിൽ താഴെ പുതിയത് വരയ്ക്കുക.</string>
     <string name="doc_save_for_next_time">അടുത്ത തവണത്തേക്ക് സേവ് ചെയ്യുക</string>
     <string name="doc_place_signature">ഒപ്പ് വയ്ക്കുക</string>
-    <string name="doc_place_signature_hint">നീക്കാൻ വലിക്കുക. വലുപ്പം മാറ്റാൻ പിഞ്ച് ചെയ്യുക അല്ലെങ്കിൽ മൂല വലിക്കുക.</string>
     <string name="doc_signature_resize">ഒപ്പിന്റെ വലുപ്പം മാറ്റുക</string>
     <string name="doc_clear">മായ്ക്കുക</string>
     <string name="doc_delete_saved_signature">സേവ് ചെയ്ത ഒപ്പ് ഡിലീറ്റ് ചെയ്യണോ?</string>
@@ -281,7 +270,6 @@
     <string name="doc_colour_picker_title">ഒരു നിറം തിരഞ്ഞെടുക്കുക</string>
     <string name="doc_colour_use">ഈ നിറം ഉപയോഗിക്കുക</string>
     <string name="doc_ink_custom">ഇഷ്ടമുള്ള നിറം</string>
-    <string name="doc_save_for_next_time_hint">അടുത്ത തവണ സേവ് ചെയ്ത ഒപ്പുകളിൽ നിന്ന് ഇത് തിരഞ്ഞെടുക്കാം</string>
     <string name="doc_translate_download_title">ഭാഷാ പായ്ക്ക് ഡൗൺലോഡ് ചെയ്യണോ?</string>
     <string name="doc_translate_download_body">%1$s ലേക്ക് ആദ്യമായി വിവർത്തനം ചെയ്യുമ്പോൾ അതിന്റെ ഭാഷാ പായ്ക്ക് Google-ൽ നിന്ന് ഡൗൺലോഡ് ആകും (ഓരോ ഭാഷയ്ക്കും ഏകദേശം 30 MB), നിങ്ങളുടെ ഫോൺ ഇപ്പോൾ ഉപയോഗിക്കുന്ന കണക്ഷനിലൂടെ, മൊബൈൽ ഡാറ്റ ഉൾപ്പെടെ. അതിനുശേഷം %1$s ലേക്കുള്ള വിവർത്തനം ഓഫ്‌ലൈനായി പ്രവർത്തിക്കും.</string>
     <string name="doc_translate_download_confirm">ഡൗൺലോഡ് ചെയ്ത് വിവർത്തനം ചെയ്യുക</string>

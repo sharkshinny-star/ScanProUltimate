@@ -27,12 +27,6 @@
     <string name="viewer_mk_clear_title">ഈ പേജ് ക്ലിയർ ചെയ്യണോ?</string>
     <string name="viewer_mk_clear_body">പേജ് %1$d ലെ എല്ലാ പേന, ഹൈലൈറ്റർ അടയാളങ്ങളും നീക്കം ചെയ്യും. ഇത് പഴയപടിയാക്കാം.</string>
     <string name="viewer_mk_clear_confirm">ക്ലിയർ</string>
-    <string name="viewer_mk_save_title">നിങ്ങളുടെ മാർക്ക് അപ്പ് സേവ് ചെയ്യുക</string>
-    <string name="viewer_mk_save_over">സേവ് ചെയ്യുക</string>
-    <string name="viewer_mk_save_over_body">ഈ PDF അപ്ഡേറ്റ് ചെയ്യുക. മുമ്പത്തെ പതിപ്പ് \'ടൂളുകൾ ഉപയോഗിച്ച് ഉണ്ടാക്കിയവ\'യിൽ സൂക്ഷിക്കും.</string>
-    <string name="viewer_mk_save_copy">പകർപ്പായി സേവ് ചെയ്യുക</string>
-    <string name="viewer_mk_save_copy_body">പുതിയ ഫയൽ, \"%1$s\". യഥാർത്ഥ ഫയൽ അതേപടി നിൽക്കും.</string>
-    <string name="viewer_mk_last_used">അവസാനം ഉപയോഗിച്ചത്</string>
     <string name="viewer_mk_flatten">മാർക്ക് അപ്പ് ഫ്ലാറ്റൻ ചെയ്യുക</string>
     <string name="viewer_mk_flatten_body">അടയാളങ്ങൾ പേജിൽ ചേർന്നുപോകും. പിന്നീട് എഡിറ്റ് ചെയ്യാൻ കഴിയില്ല.</string>
     <string name="viewer_mk_note_protected">ഈ PDF സംരക്ഷിതമാണ്. പകർപ്പ് പാസ്‌വേഡ് ഇല്ലാതെ സേവ് ചെയ്യും.</string>
@@ -42,7 +36,6 @@
     <string name="viewer_mk_discard">ഉപേക്ഷിക്കുക</string>
     <string name="viewer_mk_keep_editing">മാർക്ക് അപ്പ് തുടരുക</string>
     <string name="viewer_mk_saving">നിങ്ങളുടെ മാർക്ക് അപ്പ് സേവ് ചെയ്യുന്നു…</string>
-    <string name="viewer_mk_saved_over">ഈ PDF ൽ സേവ് ചെയ്തു</string>
     <string name="viewer_mk_saved_copy">\"%1$s\" ആയി സേവ് ചെയ്തു</string>
     <string name="viewer_mk_saved_copy_body">ഇത് ഫയലുകൾ > \'ടൂളുകൾ ഉപയോഗിച്ച് ഉണ്ടാക്കിയവ\'യിൽ ഉണ്ട്. ഇത് ഷെയർ ചെയ്യുകയോ ഉപകരണത്തിലേക്ക് സേവ് ചെയ്യുകയോ ചെയ്യാം.</string>
     <string name="viewer_mk_share">ഷെയർ ചെയ്യുക</string>

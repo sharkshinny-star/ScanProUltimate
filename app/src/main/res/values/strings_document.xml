@@ -138,11 +138,6 @@
     <string name="doc_remove_shadows_hint">Evens out shadows and uneven light on the paper</string>
     <string name="doc_remove_fingers">Remove fingers</string>
     <string name="doc_remove_fingers_hint">Paints over fingers holding the page edges</string>
-    <plurals name="doc_clean_up_all_pages">
-        <item quantity="one">Clean up the %1$d page</item>
-        <item quantity="other">Clean up all %1$d pages</item>
-    </plurals>
-    <string name="doc_clean_up_all_pages_hint">Apply the clean-up choices above to every page</string>
     <string name="doc_brightness">Brightness</string>
     <string name="doc_contrast">Contrast</string>
     <string name="doc_saturation">Saturation</string>
@@ -151,7 +146,6 @@
     <!-- Book split dialog -->
     <string name="doc_split_book_spread">Split book spread</string>
     <string name="doc_split_book_hint">Move the line to the gutter between the two pages.</string>
-    <string name="doc_loading_page">Loading page…</string>
     <string name="doc_split">Split</string>
 
     <string name="doc_auto_crop">Auto crop</string>
@@ -178,7 +172,6 @@
     <string name="doc_erase">Erase</string>
 
     <!-- Markup editor dialog -->
-    <string name="doc_markup_hint">Drag a box to move it. Drag the round handle to resize. Tap a box to select it.</string>
     <string name="doc_smaller">Smaller</string>
     <string name="doc_larger">Larger</string>
 
@@ -203,11 +196,7 @@
     <string name="doc_ink_blue">Blue</string>
     <string name="doc_ink_description">%1$s ink</string>
     <string name="doc_add_signature">Add signature</string>
-    <string name="doc_saved_signatures">Saved signatures</string>
-    <string name="doc_sign_below">Sign below. The signature will be flattened onto the current page.</string>
-    <string name="doc_or_draw_new">Or draw a new one below.</string>
     <string name="doc_save_for_next_time">Save for next time</string>
-    <string name="doc_save_for_next_time_hint">Pick it from Saved signatures in future</string>
     <string name="doc_ink_custom">Custom colour</string>
     <string name="doc_colour_picker_title">Choose a colour</string>
     <string name="doc_colour_palette">Colour palette</string>
@@ -218,7 +207,6 @@
     <string name="doc_colour_use">Use colour</string>
     <string name="doc_place_signature">Place signature</string>
     <!-- Placement screen shown after drawing or choosing a signature -->
-    <string name="doc_place_signature_hint">Drag to move. Pinch or drag the corner to resize.</string>
     <string name="doc_signature_resize">Resize signature</string>
     <string name="doc_clear">Clear</string>
     <string name="doc_delete_saved_signature">Delete saved signature?</string>

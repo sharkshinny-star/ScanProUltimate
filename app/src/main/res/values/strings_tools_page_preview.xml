@@ -10,7 +10,6 @@
     <string name="orgp_rotate_left">Rotate page %1$d left</string>
     <string name="orgp_rotate_right">Rotate page %1$d right</string>
     <string name="orgp_remove">Remove page %1$d</string>
-    <string name="orgp_restore">Restore page %1$d</string>
     <string name="orgp_hint">Check each page in its final order. Move, turn or remove a page here, then save.</string>
     <string name="orgp_unchanged_hint">Nothing has changed yet. Move, turn or remove a page to save a different PDF.</string>
     <string name="orgp_unchanged_snackbar">Nothing to save yet: the PDF would come out the same.</string>
