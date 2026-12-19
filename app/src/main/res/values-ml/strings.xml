@@ -25,4 +25,5 @@
     <string name="scan_save_images_no_folder">ഫോൾഡർ തിരഞ്ഞെടുത്തിട്ടില്ല, അതിനാൽ ഒന്നും സേവ് ചെയ്തില്ല. ഫോൾഡർ തിരഞ്ഞെടുക്കുക അല്ലെങ്കിൽ PDF ആയി സേവ് ചെയ്യുക.</string>
     <string name="scan_save_images_failed">ആ ഫോൾഡറിൽ ചിത്രങ്ങൾ സേവ് ചെയ്യാനായില്ല, അതിനാൽ ഒന്നും സേവ് ചെയ്തില്ല. മറ്റൊരു ഫോൾഡർ ശ്രമിക്കുക അല്ലെങ്കിൽ PDF ആയി സേവ് ചെയ്യുക.</string>
     <string name="scan_save_images_default_name">സ്കാൻ</string>
+    <string name="tools_compress_page1_sample">പേജ് 1 സാമ്പിൾ: മറ്റു പേജുകളും ഇതേ രീതിയിൽ ചുരുക്കും, പക്ഷേ ഇവിടെ കാണിക്കില്ല.</string>
 </resources>

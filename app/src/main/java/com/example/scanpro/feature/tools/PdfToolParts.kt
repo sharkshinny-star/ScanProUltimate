@@ -211,11 +211,16 @@ internal fun PdfResultPreview(
     height: Dp? = null,
     uri: Uri? = null,
     resultOnEveryPage: Boolean = false,
+    /**
+     * Like [result], on every page, and given the page's own picture ([Bitmap]) so it can redraw the page itself (the
+     * header and footer's make-room preview shrinks or extends each page, not only the first). Used instead of [result].
+     */
+    resultOnPage: (DrawScope.(page: Rect, index: Int, bitmap: Bitmap) -> Unit)? = null,
     /** A tap on the card opens the large preview of the result (Page numbers). */
     onOpen: (() -> Unit)? = null,
 ) {
     var showOriginal by rememberSaveable { mutableStateOf(false) }
-    val hasResult = result != null || resultFilter != null
+    val hasResult = result != null || resultOnPage != null || resultFilter != null
     val pageCount = facts?.pageCount ?: 0
     val swipeable = uri != null && pageCount > 1 && facts?.firstPage != null
     val context = LocalContext.current
@@ -247,7 +252,12 @@ internal fun PdfResultPreview(
                     else PreviewPageCanvas(
                         bitmap,
                         filter = if (showOriginal) null else resultFilter,
-                        overlay = if (showOriginal || (index > 0 && !resultOnEveryPage)) null else result?.let { draw -> { page: Rect -> draw(page, index) } },
+                        overlay = when {
+                            showOriginal -> null
+                            resultOnPage != null -> { page: Rect -> resultOnPage(page, index, bitmap) }
+                            index > 0 && !resultOnEveryPage -> null
+                            else -> result?.let { draw -> { page: Rect -> draw(page, index) } }
+                        },
                         description = stringResource(R.string.viewer_page_of, index + 1, pageCount)
                     )
                 }
@@ -269,7 +279,11 @@ internal fun PdfResultPreview(
                     PreviewPageCanvas(
                         bitmap,
                         filter = if (showOriginal) null else resultFilter,
-                        overlay = if (showOriginal) null else result?.let { draw -> { page: Rect -> draw(page, 0) } },
+                        overlay = when {
+                            showOriginal -> null
+                            resultOnPage != null -> { page: Rect -> resultOnPage(page, 0, bitmap) }
+                            else -> result?.let { draw -> { page: Rect -> draw(page, 0) } }
+                        },
                         description = stringResource(if (hasResult && !showOriginal) R.string.img_tool_result else R.string.img_tool_original)
                     )
                 }
@@ -287,7 +301,12 @@ internal fun PdfResultPreview(
         val density = LocalDensity.current
         val first = facts.firstPage
         val total = if (pageCount > 0) pageCount else 1
-        fun draw(bitmap: Bitmap, index: Int): Bitmap = composeResultBitmap(bitmap, resultFilter, result?.takeIf { index == 0 || resultOnEveryPage }?.let { d -> { page: Rect -> d(page, index) } }, density)
+        fun draw(bitmap: Bitmap, index: Int): Bitmap = composeResultBitmap(
+            bitmap, resultFilter,
+            resultOnPage?.let { d -> { page: Rect -> d(page, index, bitmap) } }
+                ?: result?.takeIf { index == 0 || resultOnEveryPage }?.let { d -> { page: Rect -> d(page, index) } },
+            density
+        )
         ResultPreviewScreen(
             title = stringResource(R.string.orgp_view_preview),
             pageCount = total,

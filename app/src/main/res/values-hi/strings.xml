@@ -25,4 +25,5 @@
     <string name="scan_save_images_no_folder">कोई फ़ोल्डर नहीं चुना गया, इसलिए कुछ सहेजा नहीं गया। फ़ोल्डर चुनें या PDF के रूप में सहेजें।</string>
     <string name="scan_save_images_failed">चित्र उस फ़ोल्डर में सहेजे नहीं जा सके, इसलिए कुछ सहेजा नहीं गया। दूसरा फ़ोल्डर आज़माएँ या PDF के रूप में सहेजें।</string>
     <string name="scan_save_images_default_name">स्कैन</string>
+    <string name="tools_compress_page1_sample">पेज 1 का नमूना: बाकी पेज उसी तरह कम किए जाते हैं, पर यहाँ नहीं दिखते।</string>
 </resources>

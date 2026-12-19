@@ -25,4 +25,5 @@
     <string name="scan_save_images_no_folder">கோப்புறை தேர்ந்தெடுக்கப்படவில்லை, எனவே எதுவும் சேமிக்கப்படவில்லை. கோப்புறையைத் தேர்ந்தெடுக்கவும் அல்லது PDF ஆகச் சேமிக்கவும்.</string>
     <string name="scan_save_images_failed">அந்தக் கோப்புறையில் படங்களைச் சேமிக்க முடியவில்லை, எனவே எதுவும் சேமிக்கப்படவில்லை. வேறு கோப்புறையை முயலவும் அல்லது PDF ஆகச் சேமிக்கவும்.</string>
     <string name="scan_save_images_default_name">ஸ்கேன்</string>
+    <string name="tools_compress_page1_sample">பக்கம் 1 மாதிரி: மற்ற பக்கங்களும் இதேபோல் சுருக்கப்படும், ஆனால் இங்கே காட்டப்படாது.</string>
 </resources>

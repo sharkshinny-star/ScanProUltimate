@@ -174,6 +174,8 @@ internal fun CompressPdfDialog(
                 )
             }
         PdfResultPreview(facts = facts, result = drawResult, uri = uri)
+        // The engine's preview is the first page only; the other pages are squeezed the same way but not drawn here.
+        if (image != null && (facts?.pageCount ?: 0) > 1) ToolHint(stringResource(R.string.tools_compress_page1_sample))
         val loaded = facts
         if (loaded != null) {
             PdfOutcomeRow(loaded, if (est == null || expected == null) null else PdfOutcome(pages = loaded.pageCount ?: est.pageCount, bytes = expected))

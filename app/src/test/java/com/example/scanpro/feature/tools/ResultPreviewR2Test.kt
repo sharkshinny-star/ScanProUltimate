@@ -9,6 +9,8 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -109,4 +111,36 @@ class ResultPreviewR2Test {
         assertEquals("the original is returned untouched when nothing is applied", source, composeResultBitmap(source, null, null, density))
     }
 
+    /** Make room: a later page is redrawn from its own bitmap (smaller, on white), not only page 1. */
+    @Test fun aLaterPageIsRedrawnFromItsOwnBitmapByAMakeRoomOverlay() {
+        val source = Bitmap.createBitmap(100, 100, Bitmap.Config.ARGB_8888).apply { eraseColor(AndroidColor.RED) }
+        val room: DrawScope.(Rect, Int, Bitmap) -> Unit = { page, _, bitmap ->
+            drawRect(Color.White, page.topLeft, page.size)
+            drawIntoCanvas { it.nativeCanvas.drawBitmap(bitmap, null, android.graphics.RectF(25f, 25f, 75f, 75f), null) }
+        }
+        val shown = composeResultBitmap(source, null, { page -> room(page, 2, source) }, Density(1f))
+        assertEquals("margin is white", AndroidColor.WHITE, shown.getPixel(5, 5))
+        assertEquals("content shrunk into the middle", AndroidColor.RED, shown.getPixel(50, 50))
+    }
+
+    private fun checkMakeRoomPreview(fontScale: Float) {
+        val page = Bitmap.createBitmap(200, 300, Bitmap.Config.ARGB_8888).apply { eraseColor(AndroidColor.WHITE) }
+        val facts = PdfFacts(pageCount = 1, sizeBytes = 10, firstPage = page, pageWidthPt = 595, pageHeightPt = 842)
+        rule.setContent {
+            val d = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(d.density, fontScale)) {
+                MaterialTheme { PdfResultPreview(facts, resultOnPage = { p, _, _ -> drawRect(Color.Blue, p.topLeft, p.size) }) }
+            }
+        }
+        rule.waitForIdle()
+        val b = rule.onNodeWithContentDescription(context.getString(R.string.img_tool_result)).fetchSemanticsNode().boundsInRoot
+        assertTrue("preview inside 360 dp: ${b.left}..${b.right}", b.left >= 0f && b.right / rule.density.density <= 360.5f)
+        rule.onNodeWithText(context.getString(R.string.img_tool_original)).assertExists()
+    }
+
+    @Test fun makeRoomPreviewFitsAtNormalText() = checkMakeRoomPreview(1f)
+
+    @Test fun makeRoomPreviewFitsAtTwoTimesText() = checkMakeRoomPreview(2f)
+
+    @Test @Config(qualifiers = "ta-w360dp-h640dp-xxhdpi") fun makeRoomPreviewFitsInTamilAtTwoTimesText() = checkMakeRoomPreview(2f)
 }

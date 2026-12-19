@@ -47,4 +47,5 @@
     <string name="scan_save_images_no_folder">No folder chosen, so nothing was saved. Choose a folder, or save as PDF.</string>
     <string name="scan_save_images_failed">Couldn\'t save the pictures to that folder, so nothing was saved. Try another folder or save as PDF.</string>
     <string name="scan_save_images_default_name">Scan</string>
+    <string name="tools_compress_page1_sample">Page 1 sample: the other pages are compressed the same way but not shown here.</string>
 </resources>

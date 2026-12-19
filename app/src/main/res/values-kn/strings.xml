@@ -25,4 +25,5 @@
     <string name="scan_save_images_no_folder">ಫೋಲ್ಡರ್ ಆರಿಸಿಲ್ಲ, ಆದ್ದರಿಂದ ಏನೂ ಉಳಿಸಿಲ್ಲ. ಫೋಲ್ಡರ್ ಆರಿಸಿ ಅಥವಾ PDF ಆಗಿ ಉಳಿಸಿ.</string>
     <string name="scan_save_images_failed">ಆ ಫೋಲ್ಡರ್‌ಗೆ ಚಿತ್ರಗಳನ್ನು ಉಳಿಸಲಾಗಲಿಲ್ಲ, ಆದ್ದರಿಂದ ಏನೂ ಉಳಿಸಿಲ್ಲ. ಬೇರೆ ಫೋಲ್ಡರ್ ಪ್ರಯತ್ನಿಸಿ ಅಥವಾ PDF ಆಗಿ ಉಳಿಸಿ.</string>
     <string name="scan_save_images_default_name">ಸ್ಕ್ಯಾನ್</string>
+    <string name="tools_compress_page1_sample">ಪುಟ 1 ಮಾದರಿ: ಉಳಿದ ಪುಟಗಳನ್ನು ಅದೇ ರೀತಿ ಸಂಕುಚಿತಗೊಳಿಸಲಾಗುತ್ತದೆ, ಆದರೆ ಇಲ್ಲಿ ತೋರಿಸಿಲ್ಲ.</string>
 </resources>
