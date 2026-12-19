@@ -11,6 +11,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -93,14 +94,37 @@ class ToolPickSheetTest {
         assertEquals(2, pickLimitFor("compare"))
     }
 
-    private fun show(fontScale: Float, several: Boolean = false, files: List<PickFile> = six(), onUse: (List<PickFile>) -> Unit = {}, onBrowse: () -> Unit = {}) {
+    /** UX audit 2026-12-19, item 10: the sheet says which tool the file is for, whole and on screen, at 200 % and in Tamil too. */
+    private fun checkTitleNamesTheTool(fontScale: Float) {
+        val app = androidx.test.core.app.ApplicationProvider.getApplicationContext<Application>()
+        val tool = app.getString(com.example.scanpro.R.string.tools_card_compress)
+        show(fontScale, toolName = tool)
+        val title = compose.onNodeWithText(app.getString(com.example.scanpro.R.string.tools_pick_title_for, tool))
+        val b = title.assertIsDisplayed().getUnclippedBoundsInRoot()
+        assertTrue("title $b on a 360 dp screen", b.left >= 0.dp && b.right <= 360.5.dp && b.top >= 0.dp)
+        // Never cut short: every line of it is laid out.
+        val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+        title.fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        // (Height only: a one-line title narrower than the sheet reports a width "overflow" that is not one.)
+        assertTrue("title not cut", layouts.isNotEmpty() && !layouts.first().didOverflowHeight)
+    }
+
+    @Test fun theTitleNamesTheTool() = checkTitleNamesTheTool(1f)
+
+    @Test fun theTitleNamesTheToolAt200PercentText() = checkTitleNamesTheTool(2f)
+
+    @Test @Config(qualifiers = "ta-w360dp-h640dp-xxhdpi") fun theTitleNamesTheToolInTamil() = checkTitleNamesTheTool(1f)
+
+    @Test @Config(qualifiers = "ta-w360dp-h640dp-xxhdpi") fun theTitleNamesTheToolInTamilAt200PercentText() = checkTitleNamesTheTool(2f)
+
+    private fun show(fontScale: Float, several: Boolean = false, files: List<PickFile> = six(), onUse: (List<PickFile>) -> Unit = {}, onBrowse: () -> Unit = {}, toolName: String? = null) {
         compose.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
                 ScanProTheme(themeMode = ThemeMode.LIGHT) {
                     // A sheet is never taller than the window: a box as high as this one stands in for it.
                     Box(Modifier.width(360.dp).height(560.dp)) {
-                        ToolPickSheetContent(files, several, maxPick = if (several) 2 else 6, onBrowse = onBrowse, onUse = onUse, onRemoveRecent = {}, onClearRecent = {})
+                        ToolPickSheetContent(files, several, maxPick = if (several) 2 else 6, onBrowse = onBrowse, onUse = onUse, onRemoveRecent = {}, onClearRecent = {}, toolName = toolName)
                     }
                 }
             }

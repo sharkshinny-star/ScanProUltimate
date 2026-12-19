@@ -309,6 +309,8 @@ internal fun ToolsTabs(selected: ToolsTab, onSelect: (ToolsTab) -> Unit, modifie
                 selected = tab == selected,
                 onClick = { onSelect(tab) },
                 shape = SegmentedButtonDefaults.itemShape(index, ToolsTab.entries.size),
+                // The chosen side is the filled one; no tick beside its name (P3).
+                icon = {},
                 modifier = Modifier.heightIn(min = 48.dp).testTag("tools-tab-${tab.key}")
             ) {
                 Text(

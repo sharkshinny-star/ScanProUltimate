@@ -144,10 +144,12 @@ internal fun ToolPickSheet(
     onUse: (List<PickFile>) -> Unit,
     onRemoveRecent: (RecentPdf) -> Unit,
     onClearRecent: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    /** The tool the file is for: the title then says so ("Compress PDF: choose a file") instead of only "Choose a file" (P2). */
+    toolName: String? = null
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        ToolPickSheetContent(files, several, maxPick, onBrowse, onUse, onRemoveRecent, onClearRecent)
+        ToolPickSheetContent(files, several, maxPick, onBrowse, onUse, onRemoveRecent, onClearRecent, toolName = toolName)
     }
 }
 
@@ -170,7 +172,9 @@ internal fun ToolPickSheetContent(
     inline: Boolean = false,
     /** Merge: the badge shows the tap order and a note under the list says the files are joined in it. */
     orderMatters: Boolean = false,
-    onTickedChange: (List<PickFile>) -> Unit = {}
+    onTickedChange: (List<PickFile>) -> Unit = {},
+    /** The tool's name for the sheet's title; null keeps the plain "Choose a file". */
+    toolName: String? = null
 ) {
     // Ticked files by address: kept through a turn of the phone, dropped from the tick list when the file leaves the list.
     var ticked by rememberSaveable { mutableStateOf(emptyList<String>()) }
@@ -185,7 +189,7 @@ internal fun ToolPickSheetContent(
     Column(frame) {
         if (!inline) {
             Text(
-                stringResource(R.string.tools_pick_title),
+                if (toolName != null) stringResource(R.string.tools_pick_title_for, toolName) else stringResource(R.string.tools_pick_title),
                 style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.semantics { heading() }
             )

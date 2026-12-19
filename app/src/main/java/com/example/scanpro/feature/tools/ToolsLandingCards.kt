@@ -112,14 +112,13 @@ private fun ToolCard(
                 }
             }
             Spacer(Modifier.height(8.dp))
-            // The short label (U18), in a slot of exactly two lines: every tile in a row is as tall as its neighbours
-            // whether its label takes one line or two, and a label that needs a third is caught by the render test
-            // (ToolsLandingLanguagesTest) instead of being cut off here.
+            // The short label (U18), on one line or two. A row is as tall as its tallest label needs (the row measures
+            // its tiles together), so a row of one-line names no longer keeps an empty second line under them; a label
+            // that needs a third line is caught by the render test (ToolsLandingLanguagesTest) instead of being cut off.
             Text(
                 stringResource(tool.label),
                 style = MaterialTheme.typography.labelLarge,
                 textAlign = TextAlign.Center,
-                minLines = 2,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.testTag(TOOL_LABEL_TAG)

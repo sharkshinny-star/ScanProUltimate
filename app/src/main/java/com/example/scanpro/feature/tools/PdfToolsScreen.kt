@@ -759,7 +759,8 @@ fun PdfToolsScreen(
                 },
                 onRemoveRecent = { pdf -> viewModel.forgetPdf(pdf.uri) },
                 onClearRecent = viewModel::clearRecentPdfs,
-                onDismiss = { pickSheetTool = null; ui.repeatPending = null }
+                onDismiss = { pickSheetTool = null; ui.repeatPending = null },
+                toolName = stringResource(tool.label)
             )
         }
     }
