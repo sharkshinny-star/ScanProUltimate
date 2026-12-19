@@ -150,7 +150,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.exifinterface.media.ExifInterface
+import com.example.scanpro.scanner.rotatePhotoAtomically
 import com.example.scanpro.R
 import com.example.scanpro.feature.tools.ChoiceCards
 import com.example.scanpro.feature.tools.ChoiceOption
@@ -596,9 +596,7 @@ fun ScanReviewScreen(
             // downscaled, and every later step reads the tag. The outline turns with it.
             val result = withContext(Dispatchers.IO) {
                 runCatching {
-                    val exif = ExifInterface(uri.path.orEmpty())
-                    exif.rotate(if (clockwise) 90 else -90)
-                    exif.saveAttributes()
+                    rotatePhotoAtomically(File(uri.path.orEmpty()), if (clockwise) 90 else -90)
                 }
             }
             result.onSuccess {
@@ -626,7 +624,7 @@ fun ScanReviewScreen(
             val all = pages.toList()
             val turned = withContext(Dispatchers.IO) {
                 all.filter { page ->
-                    runCatching { ExifInterface(page.path.orEmpty()).apply { rotate(90) }.saveAttributes() }.isSuccess
+                    runCatching { rotatePhotoAtomically(File(page.path.orEmpty()), 90) }.isSuccess
                 }
             }
             turned.forEach { page -> page.toString().let { k -> quads[k]?.let { quads[k] = rotateQuad(it, true) } } }

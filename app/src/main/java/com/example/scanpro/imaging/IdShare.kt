@@ -8,6 +8,7 @@ import android.graphics.Rect
 import android.graphics.RectF
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.withRotation
+import com.example.scanpro.intelligence.TextDates
 import com.example.scanpro.model.OcrWord
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.PDDocumentInformation
@@ -148,34 +149,54 @@ object IdShare {
      * Long numbers on a side, from its OCR [words] (positions 0 to 1): a run of letter-and-digit words on one line with at
      * least 8 characters and 4 digits (Aadhaar "1234 5678 9012", PAN "ABCDE1234F", passport "K1234567"). Each box covers
      * the run except its last [KEEP_LAST] characters; dates ("18/12/2026") and words without digits are left alone.
+     * Review m5 (2026-12-19): a hyphen or slash inside a word ("DL-0420110149646", "1234-5678-9012") no longer hides it;
+     * the separators do not count towards the 8 characters and 4 digits, and a word that reads as a date stays visible.
      */
     fun findNumberMasks(words: List<OcrWord>): List<Box> {
         val boxes = ArrayList<Box>()
         lines(words).forEach { line ->
             var run = ArrayList<Pair<OcrWord, String>>()
             fun flush() {
-                val chars = run.sumOf { it.second.length }
+                val chars = run.sumOf { (_, t) -> t.count(Char::isLetterOrDigit) }
                 val digits = run.sumOf { (_, t) -> t.count(Char::isDigit) }
                 if (chars >= 8 && digits >= 4) boxes += cover(run, chars - KEEP_LAST)
                 run = ArrayList()
             }
             line.forEach { word ->
                 val token = word.text.trim(',', '.', ':', ';')
-                val numberish = token.isNotEmpty() && token.all { it.isLetterOrDigit() } && token.any(Char::isDigit)
-                if (numberish) run += word to token else flush()
+                if (isNumberish(token)) run += word to token else flush()
             }
             flush()
         }
         return boxes
     }
 
-    /** Boxes over the first [count] characters of [run], a word at a time, the last one cut where the kept part starts. */
+    /**
+     * A word that can be part of an ID number: letters and digits with at least one digit, and inside it (never at
+     * either end) hyphens or slashes, unless the word reads as a date.
+     */
+    internal fun isNumberish(token: String): Boolean {
+        if (token.isEmpty() || !token.first().isLetterOrDigit() || !token.last().isLetterOrDigit()) return false
+        if (!token.all { it.isLetterOrDigit() || it == '-' || it == '/' } || token.none(Char::isDigit)) return false
+        if (token.none { it == '-' || it == '/' }) return true
+        return TextDates.find(token).none { it.start == 0 && it.end == token.length }
+    }
+
+    /**
+     * Boxes over the first [count] letters and digits of [run], a word at a time, the last one cut where the kept part
+     * starts (separators before that point are covered with it).
+     */
     private fun cover(run: List<Pair<OcrWord, String>>, count: Int): List<Box> {
         var left = count
         return run.mapNotNull { (word, token) ->
             if (left <= 0) return@mapNotNull null
-            val share = (left.toFloat() / token.length).coerceAtMost(1f)
-            left -= token.length
+            val alnum = token.count(Char::isLetterOrDigit)
+            val share = if (left >= alnum) 1f else {
+                var seen = 0
+                val end = token.indexOfFirst { c -> c.isLetterOrDigit() && ++seen == left } + 1
+                end.toFloat() / token.length
+            }
+            left -= alnum
             Box(word.left, word.top, word.left + (word.right - word.left) * share, word.bottom)
         }
     }

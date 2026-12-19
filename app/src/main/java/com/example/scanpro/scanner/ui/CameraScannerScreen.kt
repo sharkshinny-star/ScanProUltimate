@@ -1401,7 +1401,13 @@ fun CameraScannerScreen(
                         // A rotation recreated the screen while the shutter ran: hand the photo to the new
                         // composition (same session folder) instead of losing the page.
                         val rotating = (context as? Activity)?.isChangingConfigurations == true
-                        if (rotating && raw.exists()) {
+                        // Review m3: a screen only covered (or recreated by the system) keeps its session, so keep
+                        // this page too; it goes only with the session.
+                        val sessionDeleted = shouldDeleteCaptureSession(
+                            scanState.completed, rotating, discardRequested.get(), lifecycleOwner.lifecycle.currentState,
+                            activityDestroyedWithoutFinishing(context.findActivity())
+                        )
+                        if (keepShotFinishedAfterDispose(rotating, scanState.completed, sessionDeleted) && raw.exists()) {
                             lateCaptures.update { it + (sessionId to (it[sessionId].orEmpty() + Uri.fromFile(raw).toString())) }
                         } else {
                             raw.delete()
@@ -1929,10 +1935,12 @@ fun CameraScannerScreen(
             // Leaving without Done discards the session's captures. A rotation recreates the screen
             // with the same saved pages, so keep the files then.
             val changingConfigurations = (context as? Activity)?.isChangingConfigurations == true
+            // Review M1: the system destroying the activity (saved state restores the pages) is not a leave.
+            val activityRecreating = activityDestroyedWithoutFinishing(context.findActivity())
             // R332: edits made in the last moment before leaving (the write waits for them to settle) are written now, when
             // the pages stay on disk to be picked up again: kept for Undo, or the screen closed without Done or Discard.
             val deleting = !discardDeferred.get() && !releaseClaimOnDispose(scanState.completed, changingConfigurations, retakeOfPage == null && !appending) &&
-                shouldDeleteCaptureSession(scanState.completed, changingConfigurations, discardRequested.get(), lifecycleOwner.lifecycle.currentState)
+                shouldDeleteCaptureSession(scanState.completed, changingConfigurations, discardRequested.get(), lifecycleOwner.lifecycle.currentState, activityRecreating)
             if (!deleting && !scanState.completed && !changingConfigurations) {
                 SessionReviewWriter.write(
                     sessionDir,
@@ -1952,7 +1960,7 @@ fun CameraScannerScreen(
                 // Done: the saving work holds the folder now (claimed when it was queued), so a scan whose save fails is
                 // listed under "Unsaved scans" instead of staying held by this screen until the process ends.
                 ScanSessionClaims.release(sessionId, ScanSessionClaims.SCREEN)
-            } else if (shouldDeleteCaptureSession(scanState.completed, changingConfigurations, discardRequested.get(), lifecycleOwner.lifecycle.currentState)) {
+            } else if (shouldDeleteCaptureSession(scanState.completed, changingConfigurations, discardRequested.get(), lifecycleOwner.lifecycle.currentState, activityRecreating)) {
                 Thread {
                     sessionDir.deleteRecursively()
                     ScanSessionClaims.release(sessionId, ScanSessionClaims.SCREEN)

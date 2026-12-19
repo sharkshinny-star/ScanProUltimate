@@ -25,4 +25,7 @@
     <string name="id_share_watermark_plain">Copy · %1$s</string>
     <string name="id_share_strip">Remove hidden details</string>
     <string name="id_share_strip_hint">Leaves out the dates, app name and other hidden data in the file.</string>
+    <string name="id_share_find_failed">Could not read the numbers on this phone, so nothing is hidden yet. Retry, tap the card to cover numbers by hand, or share with the numbers visible.</string>
+    <string name="id_share_find_retry">Retry</string>
+    <string name="id_share_unhidden">Share with numbers visible</string>
 </resources>

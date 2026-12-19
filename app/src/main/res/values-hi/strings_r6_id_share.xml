@@ -24,4 +24,7 @@
     <string name="id_share_watermark_plain">कॉपी · %1$s</string>
     <string name="id_share_strip">छिपी जानकारी हटाएँ</string>
     <string name="id_share_strip_hint">फ़ाइल में तारीख़, ऐप का नाम और दूसरी छिपी जानकारी नहीं रखता।</string>
+    <string name="id_share_find_failed">इस फ़ोन पर नंबर पढ़े नहीं जा सके, इसलिए अभी कुछ भी छिपा नहीं है। फिर से कोशिश करें, नंबर ढकने के लिए कार्ड पर टैप करें, या नंबर दिखते हुए शेयर करें।</string>
+    <string name="id_share_find_retry">फिर से कोशिश करें</string>
+    <string name="id_share_unhidden">नंबर दिखते हुए शेयर करें</string>
 </resources>

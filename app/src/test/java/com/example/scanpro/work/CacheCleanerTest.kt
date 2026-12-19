@@ -91,6 +91,25 @@ class CacheCleanerTest {
     }
 
     @Test
+    fun `rendered scan pages, header plan copies and page previews left by a killed run are swept (review m1)`() {
+        val cache = temp.newFolder("cache")
+        val old = now - 2 * 60 * 60 * 1000
+        val files = listOf(
+            "hf_plan_1.pdf", "signature_check.pdf", "edit_sign_in_2.pdf", "translate_3.txt", "review_4.pdf",
+            "pn_preview_5.pdf", "nup_preview_6.pdf",
+        ).map { name -> File(cache, name).apply { writeText("x"); setLastModified(old) } }
+        val folders = listOf("scan_jpg_7", "ocr-preview", "name-preview").map { name ->
+            File(cache, name).apply { mkdirs(); File(this, "p.jpg").writeText("x"); setLastModified(old) }
+        }
+        val restored = File(cache, "restored_8").apply { mkdirs(); File(this, "doc.pdf").writeText("x"); setLastModified(old) }
+        val running = File(cache, "scan_jpg_running").apply { mkdirs(); setLastModified(now - 5 * 60 * 1000) }
+        CacheCleaner.purgeFolders(cache, temp.newFolder("files"), now)
+        (files + folders).forEach { assertFalse(it.name, it.exists()) }
+        assertTrue("a Trash restore's staged copy is user data", restored.exists())
+        assertTrue("a run in progress keeps its folder", running.exists())
+    }
+
+    @Test
     fun `extract image previews, sign stamps, and old shared zip parts are swept independently`() {
         val cache = temp.newFolder("cache")
         val oldStamps = File(cache, "sign_stamps").apply {

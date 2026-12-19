@@ -8,6 +8,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -28,7 +30,14 @@ import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.ScanProTheme
 import com.example.scanpro.imaging.IdShare
 import com.example.scanpro.model.ThemeMode
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -129,6 +138,67 @@ internal abstract class IdPreviewLayoutChecks {
         val confirm = rule.onNodeWithTag("idPreviewConfirm").assertIsDisplayed().getUnclippedBoundsInRoot()
         assertTrue(confirm.bottom <= 640.dp)
     }
+
+    /**
+     * Review M2: a failed look for numbers fails closed. The notice shows with Retry and "Share with numbers visible",
+     * both inside the screen and at least 48 dp tall; Share stays off until a box is added by hand or sharing the numbers
+     * visible is chosen; Retry looks again.
+     */
+    protected fun checkFindFailed(fontScale: Float) {
+        val state = IdPreviewState().apply { hideNumbers = true }
+        runBlocking { state.findNumbers(2) { throw IllegalStateException("model downloading") } }
+        assertTrue(state.findFailed)
+        assertEquals(false, state.finding)
+        assertFalse(state.canConfirm)
+        rule.setContent { Screen(state, share = true, fontScale = fontScale) }
+        rule.onNodeWithTag("idShareBoxes").assertDoesNotExist()
+        val notice = rule.onNodeWithTag("idShareFindFailed").performScrollTo().assertIsDisplayed().getUnclippedBoundsInRoot()
+        assertTrue("notice is ${notice.width} wide", notice.right <= 360.dp + 0.5.dp)
+        listOf("idShareRetryFind", "idShareUnhidden").forEach { tag ->
+            val button = rule.onNodeWithTag(tag).performScrollTo().assertIsDisplayed().getUnclippedBoundsInRoot()
+            assertTrue("$tag is ${button.height}", button.height >= 48.dp && button.right <= 360.dp + 0.5.dp && button.height < 200.dp)
+        }
+        rule.onNodeWithTag("idPreviewConfirm").assertIsNotEnabled()
+        // A box added by hand is enough to share.
+        state.toggleMask(0, 0.5f, 0.5f)
+        rule.waitForIdle()
+        rule.onNodeWithTag("idPreviewConfirm").assertIsEnabled()
+        state.toggleMask(0, 0.5f, 0.5f)
+        rule.waitForIdle()
+        rule.onNodeWithTag("idPreviewConfirm").assertIsNotEnabled()
+        // Or the explicit choice to share the numbers visible.
+        rule.onNodeWithTag("idShareUnhidden").performScrollTo().performClick()
+        rule.waitForIdle()
+        assertTrue(state.shareUnhiddenConfirmed)
+        rule.onNodeWithTag("idPreviewConfirm").assertIsEnabled()
+        // Retry clears the failure and asks for a new look.
+        rule.onNodeWithTag("idShareRetryFind").performScrollTo().performClick()
+        rule.waitForIdle()
+        assertFalse(state.findFailed)
+        assertNull(state.finding)
+        assertEquals(1, state.findAttempt)
+    }
+
+    /** Review M2: turning the switch off mid-look cancels it without storing "0 boxes"; turning it on looks again. */
+    protected fun checkFindCancelled() {
+        val state = IdPreviewState().apply { hideNumbers = true }
+        runBlocking {
+            val job = launch(start = CoroutineStart.UNDISPATCHED) {
+                try {
+                    state.findNumbers(2) { awaitCancellation() }
+                } catch (_: CancellationException) {
+                }
+            }
+            assertEquals(true, state.finding)
+            job.cancel()
+            job.join()
+        }
+        assertNull(state.finding)
+        assertFalse(state.findFailed)
+        runBlocking { state.findNumbers(2) { emptyList() } }
+        assertEquals(false, state.finding)
+        assertTrue(state.canConfirm)
+    }
 }
 
 @RunWith(RobolectricTestRunner::class)
@@ -140,6 +210,9 @@ internal class IdPreviewLayoutTest : IdPreviewLayoutChecks() {
     @Test fun shareOptionsAtNormalText() = checkShareOptions(1f)
     @Test fun shareOptionsAtDoubleText() = checkShareOptions(2f)
     @Test fun oneSideCardAtNormalAndDoubleText() { checkSingleSide(1f, false) }
+    @Test fun findFailedAtNormalText() = checkFindFailed(1f)
+    @Test fun findFailedAtDoubleText() = checkFindFailed(2f)
+    @Test fun findCancelledLooksAgain() = checkFindCancelled()
 }
 
 @RunWith(RobolectricTestRunner::class)
@@ -151,4 +224,6 @@ internal class IdPreviewTamilLayoutTest : IdPreviewLayoutChecks() {
     @Test fun shareOptionsAtNormalText() = checkShareOptions(1f)
     @Test fun shareOptionsAtDoubleText() = checkShareOptions(2f)
     @Test fun passportPageAtDoubleText() { checkSingleSide(2f, true) }
+    @Test fun findFailedAtNormalText() = checkFindFailed(1f)
+    @Test fun findFailedAtDoubleText() = checkFindFailed(2f)
 }

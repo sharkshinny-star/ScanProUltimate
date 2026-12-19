@@ -32,6 +32,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -72,6 +73,7 @@ import com.example.scanpro.feature.tools.ChoiceCards
 import com.example.scanpro.feature.tools.ChoiceOption
 import com.example.scanpro.imaging.IdShare
 import java.text.SimpleDateFormat
+import kotlin.coroutines.cancellation.CancellationException
 import java.util.Date
 
 /** The ID preview's choices (S18) and, when sharing, its privacy options (D4). */
@@ -88,6 +90,14 @@ class IdPreviewState(initialPurpose: String = "", sides: Int = 2, passport: Bool
     var masks by mutableStateOf(List(sides) { emptyList<IdShare.Box>() })
     /** Null until the numbers were looked for once; then whether the look is still running. */
     var finding by mutableStateOf<Boolean?>(null)
+    /** Review M2: the last look for numbers failed (OCR not ready or an error); "Hide numbers" covers nothing yet. */
+    var findFailed by mutableStateOf(false)
+        private set
+    /** After a failed look: the person chose to share with the numbers visible. */
+    var shareUnhiddenConfirmed by mutableStateOf(false)
+    /** Bumped by Retry so the look runs again. */
+    var findAttempt by mutableStateOf(0)
+        private set
     var watermark by mutableStateOf(false)
     var purpose by mutableStateOf(initialPurpose)
     var stripDetails by mutableStateOf(true)
@@ -101,6 +111,41 @@ class IdPreviewState(initialPurpose: String = "", sides: Int = 2, passport: Bool
             (x + NEW_BOX_W / 2).coerceIn(NEW_BOX_W, 1f), (y + NEW_BOX_H / 2).coerceIn(NEW_BOX_H, 1f),
         )
         masks = masks.toMutableList().also { it[side] = next }
+    }
+
+    /**
+     * Review M2: fails closed. With "Hide numbers" on and the look for numbers failed, Share waits until the person
+     * covers something by hand or confirms sharing with the numbers visible.
+     */
+    val canConfirm: Boolean
+        get() = finding != true && !(hideNumbers && findFailed && masks.all { it.isEmpty() } && !shareUnhiddenConfirmed)
+
+    /**
+     * Looks for numbers on each of [sides] sides with [find]. A failure is shown (no silent "0 boxes"); a cancel (the
+     * switch turned off meanwhile) leaves the look undone so turning it on again looks again.
+     */
+    suspend fun findNumbers(sides: Int, find: suspend (Int) -> List<com.example.scanpro.model.OcrWord>) {
+        if (!hideNumbers || finding != null) return
+        finding = true
+        findFailed = false
+        try {
+            masks = (0 until sides).map { i -> IdShare.findNumberMasks(find(i)) }
+            finding = false
+        } catch (e: CancellationException) {
+            finding = null
+            throw e
+        } catch (e: Exception) {
+            findFailed = true
+            finding = false
+        }
+    }
+
+    /** Retry after a failed look. */
+    fun retryFind() {
+        finding = null
+        findFailed = false
+        shareUnhiddenConfirmed = false
+        findAttempt++
     }
 
     fun request(watermarkText: String?) = IdShare.Request(
@@ -150,12 +195,9 @@ fun IdPreviewDialog(
 ) {
     val context = LocalContext.current
     val words by rememberUpdatedState(findWords)
-    LaunchedEffect(state.hideNumbers) {
-        val find = words
-        if (!state.hideNumbers || state.finding != null || find == null) return@LaunchedEffect
-        state.finding = true
-        state.masks = sides.indices.map { i -> runCatching { IdShare.findNumberMasks(find(i)) }.getOrDefault(emptyList()) }
-        state.finding = false
+    LaunchedEffect(state.hideNumbers, state.findAttempt) {
+        val find = words ?: return@LaunchedEffect
+        state.findNumbers(sides.size, find)
     }
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         val images = remember(sides) { sides.map { it.asImage() } }
@@ -222,7 +264,9 @@ fun IdPreviewContent(
                     SwitchRow(stringResource(R.string.id_share_hide_numbers), stringResource(R.string.id_share_hide_numbers_hint), state.hideNumbers, "idShareHide") {
                         state.hideNumbers = it
                     }
-                    if (state.hideNumbers) {
+                    if (state.hideNumbers && state.findFailed && state.finding != true) {
+                        FindFailedNotice(state)
+                    } else if (state.hideNumbers) {
                         Text(
                             if (state.finding == true) stringResource(R.string.id_share_finding_numbers)
                             else stringResource(R.string.id_share_boxes_found, state.masks.sumOf { it.size }),
@@ -244,9 +288,33 @@ fun IdPreviewContent(
                 Spacer(Modifier.requiredHeight(4.dp))
             }
             Button(
-                onClick = onConfirm, enabled = state.finding != true,
+                onClick = onConfirm, enabled = state.canConfirm,
                 modifier = Modifier.fillMaxWidth().padding(16.dp).heightIn(min = 48.dp).testTag("idPreviewConfirm"),
             ) { Text(confirmLabel, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+        }
+    }
+}
+
+/** Review M2: the numbers could not be read; Retry, cover them by hand, or share them visible on purpose. */
+@Composable
+private fun FindFailedNotice(state: IdPreviewState) {
+    Column(Modifier.fillMaxWidth().testTag("idShareFindFailed"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            stringResource(R.string.id_share_find_failed), style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.error,
+        )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            OutlinedButton(
+                onClick = state::retryFind,
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("idShareRetryFind"),
+            ) { Text(stringResource(R.string.id_share_find_retry), maxLines = 2, overflow = TextOverflow.Ellipsis) }
+            if (state.masks.all { it.isEmpty() }) {
+                OutlinedButton(
+                    onClick = { state.shareUnhiddenConfirmed = true },
+                    enabled = !state.shareUnhiddenConfirmed,
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("idShareUnhidden"),
+                ) { Text(stringResource(R.string.id_share_unhidden), maxLines = 3, overflow = TextOverflow.Ellipsis) }
+            }
         }
     }
 }

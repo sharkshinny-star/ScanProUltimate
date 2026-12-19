@@ -24,4 +24,7 @@
     <string name="id_share_watermark_plain">కాపీ · %1$s</string>
     <string name="id_share_strip">దాచిన వివరాలను తీసివేయండి</string>
     <string name="id_share_strip_hint">ఫైల్‌లో తేదీలు, యాప్ పేరు, ఇతర దాచిన డేటా ఉంచదు.</string>
+    <string name="id_share_find_failed">ఈ ఫోన్‌లో నంబర్లను చదవలేకపోయింది, కాబట్టి ఇంకా ఏదీ దాచబడలేదు. మళ్ళీ ప్రయత్నించండి, నంబర్లను కప్పడానికి కార్డుపై నొక్కండి, లేదా నంబర్లు కనిపించేలా షేర్ చేయండి.</string>
+    <string name="id_share_find_retry">మళ్ళీ ప్రయత్నించండి</string>
+    <string name="id_share_unhidden">నంబర్లు కనిపించేలా షేర్ చేయండి</string>
 </resources>

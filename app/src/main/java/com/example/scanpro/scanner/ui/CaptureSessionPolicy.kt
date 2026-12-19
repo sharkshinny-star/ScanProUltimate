@@ -1,7 +1,9 @@
 package com.example.scanpro.scanner.ui
 
+import android.app.Activity
 import androidx.camera.core.ImageCapture
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
 import com.example.scanpro.R
 
 /**
@@ -10,13 +12,36 @@ import com.example.scanpro.R
  * in the background, a notification or widget destination on top), and its saved page list then pointed at deleted
  * files. Now the files go only when the user chose to leave ([discardRequested]) or its navigation entry is destroyed;
  * anything else is left for the one-day sweep of abandoned sessions ([CacheCleaner]).
+ *
+ * Review M1 (2026-12-19): the entry is also DESTROYED when Android destroys the activity without finishing it ("Don't
+ * keep activities", or a background activity reclaimed while the process lives); the saved state then restores the page
+ * list, so the files must stay. [activityRecreating] is true in that case ([activityDestroyedWithoutFinishing]).
  */
 internal fun shouldDeleteCaptureSession(
     completed: Boolean,
     changingConfigurations: Boolean,
     discardRequested: Boolean,
-    state: Lifecycle.State
-): Boolean = !completed && !changingConfigurations && (discardRequested || state == Lifecycle.State.DESTROYED)
+    state: Lifecycle.State,
+    activityRecreating: Boolean = false
+): Boolean = !completed && !changingConfigurations &&
+    (discardRequested || (state == Lifecycle.State.DESTROYED && !activityRecreating))
+
+/**
+ * Whether [activity] is being destroyed by the system rather than finished (its saved state will restore the screen).
+ * A navigation entry popped while the activity lives gives false: that is a real leave.
+ */
+internal fun activityDestroyedWithoutFinishing(activity: Activity?): Boolean {
+    if (activity == null || activity.isFinishing) return false
+    return activity.isDestroyed || (activity as? LifecycleOwner)?.lifecycle?.currentState == Lifecycle.State.DESTROYED
+}
+
+/**
+ * Review m3: whether a photo that finished after the screen left composition is kept and handed to the next incarnation
+ * of the screen (pending late captures). Kept on a turn, and whenever the session folder itself stays (screen only
+ * covered, or the activity recreated by the system); dropped once Done handed the pages over or the session is deleted.
+ */
+internal fun keepShotFinishedAfterDispose(rotating: Boolean, completed: Boolean, sessionDeleted: Boolean): Boolean =
+    rotating || (!completed && !sessionDeleted)
 
 /** Audit A2: opening the review unbinds the camera, which fails a shot that is still being taken and loses that page. */
 internal fun canOpenReview(capturing: Boolean): Boolean = !capturing

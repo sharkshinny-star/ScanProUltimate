@@ -22,6 +22,21 @@ class CaptureSessionPolicyTest {
     }
 
     @Test
+    fun `the system destroying the activity keeps the session its saved state restores (review M1)`() {
+        assertFalse(shouldDeleteCaptureSession(completed = false, changingConfigurations = false, discardRequested = false, state = Lifecycle.State.DESTROYED, activityRecreating = true))
+        // Discard chosen before that still discards.
+        assertTrue(shouldDeleteCaptureSession(completed = false, changingConfigurations = false, discardRequested = true, state = Lifecycle.State.DESTROYED, activityRecreating = true))
+    }
+
+    @Test
+    fun `a shot finished after the screen left is kept while its session is (review m3)`() {
+        assertTrue(keepShotFinishedAfterDispose(rotating = true, completed = false, sessionDeleted = false))
+        assertTrue("screen only covered", keepShotFinishedAfterDispose(rotating = false, completed = false, sessionDeleted = false))
+        assertFalse(keepShotFinishedAfterDispose(rotating = false, completed = false, sessionDeleted = true))
+        assertFalse(keepShotFinishedAfterDispose(rotating = false, completed = true, sessionDeleted = false))
+    }
+
+    @Test
     fun `done and rotation never delete`() {
         assertFalse(shouldDeleteCaptureSession(completed = true, changingConfigurations = false, discardRequested = true, state = Lifecycle.State.DESTROYED))
         assertFalse(shouldDeleteCaptureSession(completed = false, changingConfigurations = true, discardRequested = true, state = Lifecycle.State.DESTROYED))

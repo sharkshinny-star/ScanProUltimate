@@ -157,7 +157,7 @@ fun QrGeneratorRoute(onBack: () -> Unit, viewModel: QrGeneratorViewModel = hiltV
                 val ok = when (output) {
                     QrOutput.SHARE -> viewModel.writePng(bitmap ?: return@launch toast(saveFailed))?.let { shareFile(context, it.path, "image/png", shareTitle) } != null
                     QrOutput.GALLERY -> bitmap != null && viewModel.saveToGallery(bitmap).also { if (it) toast(savedToGallery) }
-                    QrOutput.DOCUMENT -> viewModel.writePng(bitmap ?: return@launch toast(saveFailed))?.let { viewModel.saveAsDocument(it) } != null
+                    QrOutput.DOCUMENT -> viewModel.writePng(bitmap ?: return@launch toast(saveFailed), forDocument = true)?.let { viewModel.saveAsDocument(it) } != null
                     QrOutput.COPY -> true
                 }
                 if (ok) viewModel.recordCreated(code.content, code.kind.format) else toast(saveFailed)

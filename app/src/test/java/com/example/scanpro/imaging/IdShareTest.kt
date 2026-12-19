@@ -128,6 +128,25 @@ class IdShareTest {
     }
 
     @Test
+    fun numbersWithHyphensOrSlashesAreCoveredButDatesStay() {
+        fun w(t: String, top: Float) = OcrWord(t, 0.10f, top, 0.60f, top + 0.05f)
+        val words = listOf(
+            w("DL-0420110149646", 0.10f), w("123-45-6789", 0.20f), w("1234-5678-9012", 0.30f), w("AB/1234/5678", 0.40f),
+            w("18-12-1990", 0.50f), w("1990-12-18", 0.60f), w("18/12/1990", 0.70f), w("-1234-", 0.80f),
+        )
+        val boxes = IdShare.findNumberMasks(words)
+        assertEquals(listOf(0.10f, 0.20f, 0.30f, 0.40f), boxes.map { it.top })
+        // "123-45-6789": 9 characters, the first 5 ("123-45") covered: 6 of the 11 printed characters, the hyphen after
+        // them left with the kept digits.
+        val ssn = boxes.single { it.top == 0.20f }
+        assertEquals(0.10f + 0.50f * 6f / 11f, ssn.right, 0.001f)
+        assertTrue(IdShare.isNumberish("K1234567"))
+        assertFalse(IdShare.isNumberish("18-12-1990"))
+        assertFalse(IdShare.isNumberish("-1234-"))
+        assertFalse(IdShare.isNumberish("A-B"))
+    }
+
+    @Test
     fun theMaskedShareHasNoDigitsAnywhereAndSolidBoxes() {
         val number = "1234 5678 9012"
         val side = createBitmapWithText(number)

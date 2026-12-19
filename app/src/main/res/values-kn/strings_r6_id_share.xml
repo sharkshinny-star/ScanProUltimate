@@ -24,4 +24,7 @@
     <string name="id_share_watermark_plain">ಪ್ರತಿ · %1$s</string>
     <string name="id_share_strip">ಮರೆಮಾಡಿದ ವಿವರಗಳನ್ನು ತೆಗೆದುಹಾಕಿ</string>
     <string name="id_share_strip_hint">ಫೈಲ್‌ನಲ್ಲಿ ದಿನಾಂಕಗಳು, ಆ್ಯಪ್ ಹೆಸರು ಮತ್ತು ಇತರ ಮರೆಮಾಡಿದ ಡೇಟಾ ಇರುವುದಿಲ್ಲ.</string>
+    <string name="id_share_find_failed">ಈ ಫೋನ್‌ನಲ್ಲಿ ಸಂಖ್ಯೆಗಳನ್ನು ಓದಲಾಗಲಿಲ್ಲ, ಹಾಗಾಗಿ ಇನ್ನೂ ಏನನ್ನೂ ಮರೆಮಾಡಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ, ಸಂಖ್ಯೆಗಳನ್ನು ಮುಚ್ಚಲು ಕಾರ್ಡ್ ಮೇಲೆ ಟ್ಯಾಪ್ ಮಾಡಿ, ಅಥವಾ ಸಂಖ್ಯೆಗಳು ಕಾಣುವಂತೆ ಹಂಚಿಕೊಳ್ಳಿ.</string>
+    <string name="id_share_find_retry">ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ</string>
+    <string name="id_share_unhidden">ಸಂಖ್ಯೆಗಳು ಕಾಣುವಂತೆ ಹಂಚಿಕೊಳ್ಳಿ</string>
 </resources>

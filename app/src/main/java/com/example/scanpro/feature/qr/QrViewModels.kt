@@ -129,11 +129,10 @@ class QrGeneratorViewModel @Inject constructor(
     }
 
     /** Writes [bitmap] as a PNG in the cache folder that ScanPro shares from; null when the file can't be written. */
-    suspend fun writePng(bitmap: Bitmap): File? = withContext(Dispatchers.IO) {
+    suspend fun writePng(bitmap: Bitmap, forDocument: Boolean = false): File? = withContext(Dispatchers.IO) {
         runCatching {
             val folder = File(context.cacheDir, "exports").apply { mkdirs() }
-            // A fixed name: sharing it again replaces the last one, so these files don't pile up.
-            val file = File(folder, "qr-code.png")
+            val file = qrExportFile(folder, forDocument)
             file.outputStream().use { out -> check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)) }
             file
         }.getOrNull()
@@ -142,7 +141,25 @@ class QrGeneratorViewModel @Inject constructor(
     /** Saves the PNG at [file] as a one-page document in the library, with the usual progress and "saved" messages. */
     fun saveAsDocument(file: File) {
         operations.enqueue(context.getString(R.string.msg_import_images_progress), context.getString(R.string.msg_document_saved)) {
-            repository.importScan(null, listOf(Uri.fromFile(file)), settings.pdfQuality.first(), settings.autoTitle.first())
+            useThenDelete(file) {
+                repository.importScan(null, listOf(Uri.fromFile(file)), settings.pdfQuality.first(), settings.autoTitle.first())
+            }
         }
     }
 }
+
+/**
+ * Where a code's PNG is written. Shared: a fixed name, so sharing again replaces the last one and these files don't pile
+ * up. Saved as a document (review m4, 2026-12-19): a name of its own, because the import reads it later and a code
+ * shared or saved meanwhile must not replace it.
+ */
+internal fun qrExportFile(folder: File, forDocument: Boolean): File =
+    if (forDocument) File(folder, "qr-doc-${java.util.UUID.randomUUID()}.png") else File(folder, "qr-code.png")
+
+/** Runs [block] and deletes [file] afterwards, whatever happened: a Wi-Fi code's picture holds its password. */
+internal suspend fun <T> useThenDelete(file: File, block: suspend () -> T): T =
+    try {
+        block()
+    } finally {
+        file.delete()
+    }

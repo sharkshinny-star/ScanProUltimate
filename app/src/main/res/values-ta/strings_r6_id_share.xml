@@ -24,4 +24,7 @@
     <string name="id_share_watermark_plain">நகல் · %1$s</string>
     <string name="id_share_strip">மறைந்த விவரங்களை நீக்கு</string>
     <string name="id_share_strip_hint">கோப்பில் தேதிகள், ஆப்ஸ் பெயர் மற்றும் பிற மறைந்த தரவு இருக்காது.</string>
+    <string name="id_share_find_failed">இந்த ஃபோனில் எண்களைப் படிக்க முடியவில்லை, எனவே இன்னும் எதுவும் மறைக்கப்படவில்லை. மீண்டும் முயலவும், எண்களை மறைக்க அட்டையைத் தட்டவும், அல்லது எண்கள் தெரியும்படி பகிரவும்.</string>
+    <string name="id_share_find_retry">மீண்டும் முயல்க</string>
+    <string name="id_share_unhidden">எண்கள் தெரியும்படி பகிர்</string>
 </resources>
