@@ -41,7 +41,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-205 open items: 1 P0, 47 P1, 103 P2, 54 P3.
+206 open items: 1 P0, 48 P1, 103 P2, 54 P3.
 
 ### P0
 
@@ -82,6 +82,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
   - Next: On the OnePlus: a PDF with embedded fonts shows its own fonts while editing; type Hindi, Telugu, Kannada, Tamil and Malayalam words and check that lines wrap without splitting letters, and that the saved file looks the same as the screen and its text can be searched/copied in another reader. Known limits: no Indic font ships (the phone's Noto fonts are used); PDFBox has no GSUB, so edited Indic text is saved as shaped outlines with an invisible Unicode text layer; PDFBox-made subsets fall back on screen; unchanged paragraphs may re-wrap on screen until the page redraws (the save keeps their original breaks).
 - **R358** (Device check: Edit PDF on scanned pages (F755); F755). Not seen on a phone.
   - Next: On the OnePlus: open a scan made searchable, tap a line (one-time note), change words, save; the old ink is gone (paper colour matches, no patch edge), the new words look close, search finds the new words and not the old ones in another reader; a scan without words says to use Make searchable first. Known limits: retyped in Roboto/Sans only (serif or bold scans not matched); grey JPEG scans are re-stored losslessly on the phone, so the file grows; JBIG2, JPX, CMYK JPEG and scans inside a form are not editable (the save says so); the note shows once per editing session, not once ever.
+- **R359** (Device check: Edit PDF tables and links (F756); then retire the old line editor; F756). Not seen on a phone. The old line editor (long-press) is kept and marked "Retire after device check R355–R358" in `EditPdfShell`, `EditPdfSession`, `EditPdfTextEditor`, `EditPdfTextViewModel`.
+  - Next: On the OnePlus: edit a cell in a ruled table so it grows; after save the row is taller, the rules are redrawn, text below moved down, shapes inside cells kept; links move with their rows and a link whose words were deleted is gone; the scan note shows once ever. When R355–R359 pass, remove the old line editor. Known limits: the screen does not preview row growth (the save does it); a table that would pass the page bottom keeps its rows and says so; a table with curved or slanted paths across cells is left unchanged with a stop note (wording "rows were not made taller" is approximate); ruleless tables are not cell-editable.
 - **R341** (Device check (F692-F694); see F692-F694). Unit and Robolectric tests only.
   - Next: On a phone: a justified/tracked Word PDF edit; an invoice item name longer than its cell; a ₹ in a subset font; TalkBack on a tagged PDF after an edit and the line nodes; Tamil, Hindi and Arabic edits searchable in a viewer; pen feel with finger and stylus; tap slack on a dense page; Image or stamp on page 7 of a mixed portrait/landscape PDF; Save a copy of a signed PDF; the tab row in Tamil at 200 %.
 - **R339** (Device check (F688-F691); see F688-F691). Unit and Robolectric tests only.
