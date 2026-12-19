@@ -41,7 +41,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-206 open items: 1 P0, 48 P1, 103 P2, 54 P3.
+207 open items: 1 P0, 49 P1, 103 P2, 54 P3.
 
 ### P0
 
@@ -84,6 +84,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
   - Next: On the OnePlus: open a scan made searchable, tap a line (one-time note), change words, save; the old ink is gone (paper colour matches, no patch edge), the new words look close, search finds the new words and not the old ones in another reader; a scan without words says to use Make searchable first. Known limits: retyped in Roboto/Sans only (serif or bold scans not matched); grey JPEG scans are re-stored losslessly on the phone, so the file grows; JBIG2, JPX, CMYK JPEG and scans inside a form are not editable (the save says so); the note shows once per editing session, not once ever.
 - **R359** (Device check: Edit PDF tables and links (F756); then retire the old line editor; F756). Not seen on a phone. The old line editor (long-press) is kept and marked "Retire after device check R355–R358" in `EditPdfShell`, `EditPdfSession`, `EditPdfTextEditor`, `EditPdfTextViewModel`.
   - Next: On the OnePlus: edit a cell in a ruled table so it grows; after save the row is taller, the rules are redrawn, text below moved down, shapes inside cells kept; links move with their rows and a link whose words were deleted is gone; the scan note shows once ever. When R355–R359 pass, remove the old line editor. Known limits: the screen does not preview row growth (the save does it); a table that would pass the page bottom keeps its rows and says so; a table with curved or slanted paths across cells is left unchanged with a stop note (wording "rows were not made taller" is approximate); ruleless tables are not cell-editable.
+- **R360** (Whole-app review (Fable 5.2, 2026-12-19, code reading only): 0 blockers, 9 majors, 21 minors not yet fixed; `research_notes/app_review_2026-12-19/review_scanner.md`, `review_data.md`, `review_tools.md`). Majors: locked folders fail open on a settings read error (`SettingsStore.kt:66-68`, `FolderLock.kt:27-35`); ID "Hide numbers" shares numbers visible when OCR fails (`IdPreviewScreen.kt:153-159`); viewer Share of pages or a smaller copy of a protected PDF goes out unprotected; unsaved scan session… (more in the row)
+  - Next: Fix round pending the owner's go-ahead; each fix with a test.
 - **R341** (Device check (F692-F694); see F692-F694). Unit and Robolectric tests only.
   - Next: On a phone: a justified/tracked Word PDF edit; an invoice item name longer than its cell; a ₹ in a subset font; TalkBack on a tagged PDF after an edit and the line nodes; Tamil, Hindi and Arabic edits searchable in a viewer; pen feel with finger and stylus; tap slack on a dense page; Image or stamp on page 7 of a mixed portrait/landscape PDF; Save a copy of a signed PDF; the tab row in Tamil at 200 %.
 - **R339** (Device check (F688-F691); see F688-F691). Unit and Robolectric tests only.
