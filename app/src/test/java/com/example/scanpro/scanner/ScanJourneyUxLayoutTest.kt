@@ -262,7 +262,11 @@ class ScanJourneyUxLayoutTest {
 
     @Test
     fun aTipShowsOnceEver() {
+        // Starts from "never seen", whatever ran before in this process, and waits for the tip (it is shown from an effect).
+        com.example.scanpro.data.FirstRunHints.reset(app)
         show()
+        compose.waitUntil(5_000) { exists(SCAN_TIP_TAG) }
+        compose.waitForIdle()
         assertTrue(exists(SCAN_TIP_TAG))
         assertFalse("remembered the moment it appears", com.example.scanpro.data.FirstRunHints.isUnseen(app, com.example.scanpro.scanner.ui.SCAN_TIP_REORDER))
         assertTrue("the editor's own tip is still due", com.example.scanpro.data.FirstRunHints.isUnseen(app, com.example.scanpro.scanner.ui.SCAN_TIP_EDITOR))
