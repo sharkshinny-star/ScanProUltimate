@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Scan journey UX pass (2026-12-19): review summary line, editor scope, tips, quality sheet. -->
+    <string name="scan_review_summary_change">Change name, folder or format</string>
+    <string name="scan_review_scope_this">This page</string>
+    <string name="scan_review_scope_all">All pages</string>
+    <string name="scan_review_applied_all" tools:ignore="PluralsCandidate">Applied to %1$d pages</string>
+    <string name="scan_review_changes_discarded">Changes discarded</string>
+    <string name="scan_tip_camera_pages">Tap a page to check it. Hold it to remove it.</string>
+    <string name="scan_tip_review_reorder">Hold a page and drag it to change the order.</string>
+    <string name="scan_tip_editor">Hold Original to compare. Double-tap a slider to reset it.</string>
+    <string name="scan_quality_retake_page">Retake page %1$d</string>
+    <string name="scan_quality_keep_as_is">Keep as it is</string>
+    <string name="scan_quality_glare_tip">Tilt the phone or turn off the flash.</string>
+    <string name="scan_review_reset_slider">Reset %1$s</string>
+</resources>

@@ -3,6 +3,12 @@ package com.example.scanpro.scanner.ui
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.requiredHeight
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
+import com.example.scanpro.core.designsystem.FitText
+import com.example.scanpro.core.designsystem.cappedFontScale
 import androidx.compose.foundation.layout.sizeIn
 import android.provider.Settings
 import androidx.annotation.StringRes
@@ -384,5 +390,79 @@ internal fun CameraGridToggle(
         modifier = modifier, state = if (showGrid) onLabel else offLabel,
     ) {
         Icon(if (showGrid) Icons.Default.GridOn else Icons.Default.GridOff, contentDescription = null, modifier = Modifier.padding(6.dp).size(20.dp))
+    }
+}
+
+/** The format last chosen in the review's Save step (true for Images), offered again on the next scan. */
+internal const val LAST_SAVE_AS_IMAGES_KEY = "last_save_as_images"
+
+/** The folder last chosen in the review's Save step; used for the next scan only while it still exists. */
+internal const val LAST_SAVE_FOLDER_KEY = "last_save_folder"
+
+internal const val CAMERA_DONE_TAG = "camera_done"
+internal const val CAMERA_DETECT_MODE_TAG = "camera_detect_mode"
+
+/**
+ * The camera's way to finish: the word "Done" and the number of pages on a badge (it was a tick and a bare number, with
+ * "Done" only for screen readers). 48 dp tall at least and never wider than its 104 dp slot: a long word shrinks.
+ */
+@Composable
+internal fun CameraDonePill(count: Int, onClick: () -> Unit, enabled: Boolean, color: Color, modifier: Modifier = Modifier) {
+    val done = stringResource(R.string.common_done)
+    val pages = pluralStringResource(R.plurals.pdf_outcome_pages, count, count)
+    BottomPill(
+        onClick = onClick,
+        enabled = enabled,
+        color = color,
+        contentColor = Color(0xFF04281E),
+        modifier = modifier.widthIn(max = 104.dp).testTag(CAMERA_DONE_TAG).semantics { contentDescription = "$done, $pages" }
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            FitText(
+                done,
+                style = MaterialTheme.typography.labelLarge.cappedFontScale(),
+                fontWeight = FontWeight.Bold,
+                minScale = 0.5f,
+                modifier = Modifier.weight(1f, fill = false)
+            )
+            Spacer(Modifier.width(6.dp))
+            Text(
+                "$count",
+                style = MaterialTheme.typography.labelLarge.cappedFontScale(),
+                fontWeight = FontWeight.Bold,
+                color = color,
+                maxLines = 1,
+                softWrap = false,
+                modifier = Modifier.background(Color(0xFF04281E), RoundedCornerShape(50)).padding(horizontal = 7.dp, vertical = 1.dp)
+            )
+        }
+    }
+}
+
+/**
+ * Auto or Manual capture, in the camera's top bar: always in the same place, before and after the first page. Names the
+ * current state; lit while Auto. 48 dp tall, as wide as its word and never wider than 104 dp or the room it is given.
+ */
+@Composable
+internal fun DetectModeChip(auto: Boolean, onLabel: String, offLabel: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val description = stringResource(R.string.scan_detection_mode)
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(50),
+        color = if (auto) TorchOn else CameraGlass,
+        contentColor = if (auto) Color(0xFF222222) else Color.White,
+        modifier = modifier
+            .requiredHeight(48.dp)
+            .widthIn(min = 64.dp, max = 104.dp)
+            .testTag(CAMERA_DETECT_MODE_TAG)
+            .semantics { contentDescription = description; stateDescription = if (auto) onLabel else offLabel; role = Role.Switch }
+    ) {
+        Box(Modifier.padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
+            FitText(
+                stringResource(if (auto) R.string.scan_detect_auto else R.string.scan_detect_manual),
+                style = MaterialTheme.typography.labelLarge.cappedFontScale(),
+                minScale = 0.5f
+            )
+        }
     }
 }

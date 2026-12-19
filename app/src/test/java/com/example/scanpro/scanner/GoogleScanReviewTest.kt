@@ -8,6 +8,7 @@ import android.os.Looper
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import com.example.scanpro.R
@@ -162,7 +163,7 @@ class GoogleScanReviewTest {
     @Test fun withAlwaysTheReturnedPagesOpenInTheReview() {
         render(ReviewMode.ALWAYS)
         waitFor("the review") { compose.reviewPages(2) > 0 }
-        compose.onNodeWithText(app.getString(R.string.scan_review_next)).assertExists()
+        compose.onNodeWithTag(com.example.scanpro.scanner.ui.REVIEW_NEXT_BUTTON_TAG).assertExists()
         // Its arrow is a plain Back (it asks before discarding), not "Back to camera": no camera was used for these pages.
         compose.onNodeWithContentDescription(app.getString(R.string.common_back)).assertExists()
         compose.onNodeWithContentDescription(app.getString(R.string.scan_review_back_to_camera)).assertDoesNotExist()
@@ -170,7 +171,7 @@ class GoogleScanReviewTest {
         waitFor("the discard question") { compose.onAllNodesWithTextCount(app.getString(R.string.scan_quit_title)) > 0 }
         compose.onNodeWithContentDescription("Close sheet").performClick()
         waitFor("the review again, pages kept") { compose.onAllNodesWithTextCount(app.getString(R.string.scan_quit_title)) == 0 }
-        compose.onNodeWithText(app.getString(R.string.scan_review_next)).assertExists()
+        compose.onNodeWithTag(com.example.scanpro.scanner.ui.REVIEW_NEXT_BUTTON_TAG).assertExists()
     }
 
     /** The Google AI Scanner's pages get the same Name row as camera pages: the automatic name is shown, and saved as shown. */
@@ -178,7 +179,8 @@ class GoogleScanReviewTest {
         var saved: Saved? = null
         render(ReviewMode.ALWAYS, suggestedName = "Invoice – Acme Traders") { saved = it }
         waitFor("the review") { compose.reviewPages(2) > 0 }
-        compose.onNodeWithText(app.getString(R.string.scan_review_next)).performClick()
+        // The summary line above Save names what will be saved, and opens the Save step.
+        compose.onNodeWithTag(com.example.scanpro.scanner.ui.REVIEW_NEXT_BUTTON_TAG).performClick()
         waitFor("the automatic name in the Name row") { compose.onAllNodesWithTextCount("Invoice – Acme Traders") > 0 }
         compose.onNodeWithText(app.getString(R.string.scan_review_name_auto)).assertDoesNotExist()
         compose.onNodeWithText(app.getString(R.string.scan_review_save_all, 2)).performClick()

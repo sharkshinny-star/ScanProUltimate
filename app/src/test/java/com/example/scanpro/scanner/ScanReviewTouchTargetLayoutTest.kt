@@ -94,15 +94,18 @@ class ScanReviewTouchTargetLayoutTest {
 
     private fun assertSaveOnScreen() {
         val root = compose.onRoot().getUnclippedBoundsInRoot()
-        val save = button(app.getString(R.string.scan_review_next)).getUnclippedBoundsInRoot()
-        assertTrue("Next $save outside $root", save.top >= root.top && save.bottom <= root.bottom && save.left >= root.left && save.right <= root.right)
+        // Since 2026-12-19 the main review's button is Save itself; the summary line above it opens the Save step.
+        val save = compose.onNode(androidx.compose.ui.test.hasTestTag(com.example.scanpro.scanner.ui.REVIEW_SAVE_BUTTON_TAG)).getUnclippedBoundsInRoot()
+        val line = compose.onNode(androidx.compose.ui.test.hasTestTag(com.example.scanpro.scanner.ui.REVIEW_NEXT_BUTTON_TAG)).getUnclippedBoundsInRoot()
+        assertTrue("summary line $line outside $root or under 48 dp", line.top >= root.top && line.bottom <= save.top + 0.5.dp && line.left >= root.left && line.right <= root.right && line.bottom - line.top >= 47.5.dp)
+        assertTrue("Save $save outside $root", save.top >= root.top && save.bottom <= root.bottom && save.left >= root.left && save.right <= root.right)
     }
 
     @Test
     fun toolTabsCropButtonsAndSaveRowsTakeTapsOn48dp() {
         show()
         listOf(R.string.doc_crop, R.string.doc_filters, R.string.scan_review_rotate, R.string.scan_review_action_delete).forEach { assertTarget(app.getString(it)) }
-        assertTarget(app.getString(R.string.scan_review_next))
+        assertTrue(compose.onNode(androidx.compose.ui.test.hasTestTag(com.example.scanpro.scanner.ui.REVIEW_SAVE_BUTTON_TAG)).getUnclippedBoundsInRoot().let { it.bottom - it.top >= 47.5.dp })
         assertSaveOnScreen()
         button(app.getString(R.string.doc_crop)).performClick()
         compose.waitUntil(5_000) {
@@ -116,8 +119,10 @@ class ScanReviewTouchTargetLayoutTest {
         compose.waitForIdle()
         assertSaveOnScreen()
         compose.openReviewSaveStep()
-        assertTarget(app.getString(R.string.scan_review_name_label))
-        assertTarget(app.getString(R.string.scan_review_folder_label))
+        listOf(com.example.scanpro.scanner.ui.REVIEW_NAME_FIELD_TAG, com.example.scanpro.scanner.ui.REVIEW_FOLDER_CELL_TAG).forEach { tag ->
+            val b = compose.onNode(androidx.compose.ui.test.hasTestTag(tag)).getUnclippedBoundsInRoot()
+            assertTrue("$tag height ${b.bottom - b.top}", b.bottom - b.top >= 47.5.dp)
+        }
     }
 
     // UI standards pass 2026-12-11: the screen reads as edit above, save below. Name, Folder and Save sit inside the
@@ -131,8 +136,8 @@ class ScanReviewTouchTargetLayoutTest {
         assertTrue("save area $area must end on screen $root", area.bottom <= root.bottom)
         val save = button(app.getString(R.string.scan_review_save_all, 2)).getUnclippedBoundsInRoot()
         assertTrue("Save $save inside the save area $area", save.top >= area.top && save.bottom <= area.bottom)
-        listOf(app.getString(R.string.scan_review_name_label), app.getString(R.string.scan_review_folder_label)).forEach { label ->
-            val b = button(label).getUnclippedBoundsInRoot()
+        listOf(com.example.scanpro.scanner.ui.REVIEW_NAME_FIELD_TAG, com.example.scanpro.scanner.ui.REVIEW_FOLDER_CELL_TAG).forEach { label ->
+            val b = compose.onNode(androidx.compose.ui.test.hasTestTag(label)).getUnclippedBoundsInRoot()
             assertTrue("$label $b above the save area $area", b.bottom <= area.top)
         }
     }
@@ -160,7 +165,7 @@ class ScanReviewTouchTargetLayoutTest {
         assertTarget(app.getString(R.string.doc_crop))
         assertSaveOnScreen()
         compose.openReviewSaveStep()
-        assertTarget(app.getString(R.string.scan_review_name_label))
+        assertTrue(compose.onNode(androidx.compose.ui.test.hasTestTag(com.example.scanpro.scanner.ui.REVIEW_NAME_FIELD_TAG)).getUnclippedBoundsInRoot().let { it.bottom - it.top >= 47.5.dp })
         val root = compose.onRoot().getUnclippedBoundsInRoot()
         val save = button(app.getString(R.string.scan_review_save_all, 2)).getUnclippedBoundsInRoot()
         assertTrue("Save $save outside $root", save.bottom <= root.bottom && save.right <= root.right)
@@ -173,7 +178,7 @@ class ScanReviewTouchTargetLayoutTest {
         assertTarget(app.getString(R.string.doc_crop))
         assertSaveOnScreen()
         compose.openReviewSaveStep()
-        assertTarget(app.getString(R.string.scan_review_name_label))
+        assertTrue(compose.onNode(androidx.compose.ui.test.hasTestTag(com.example.scanpro.scanner.ui.REVIEW_NAME_FIELD_TAG)).getUnclippedBoundsInRoot().let { it.bottom - it.top >= 47.5.dp })
     }
 
     // a11y-adaptive-2: the Adjust panel's brightness, contrast and saturation rows.

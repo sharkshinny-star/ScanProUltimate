@@ -32,13 +32,18 @@ internal fun ComposeContentTestRule.closeReviewEditor() {
     waitForIdle()
 }
 
-/** Goes from the main review to the Save step with Next. */
+/** Goes from the main review to the Save step by the summary line above Save (name · folder · format). */
 internal fun ComposeContentTestRule.openReviewSaveStep() {
     onNode(hasTestTag(REVIEW_NEXT_BUTTON_TAG)).performClick()
     waitForIdle()
 }
 
-/** The Retake button in the page-note sheet: the same word as the main review's Retake action, which is left out. */
-internal fun sheetRetake(app: android.app.Application) =
-    androidx.compose.ui.test.hasText(app.getString(com.example.scanpro.R.string.scan_quality_retake)) and
-        androidx.compose.ui.test.hasTestTag(com.example.scanpro.scanner.ui.REVIEW_ACTION_RETAKE_TAG).let { androidx.compose.ui.test.SemanticsMatcher("not the action") { n -> !it.matches(n) } }
+/** The Retake button in the page-note sheet ("Retake page 2"), not the main review's Retake action. */
+internal fun sheetRetake(@Suppress("UNUSED_PARAMETER") app: android.app.Application) =
+    androidx.compose.ui.test.hasTestTag(com.example.scanpro.scanner.ui.REVIEW_NOTE_RETAKE_TAG)
+
+/** Whether the top bar's Undo (or Redo) can be pressed now. */
+internal fun ComposeContentTestRule.reviewBarButtonEnabled(tag: String): Boolean {
+    val node = onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().firstOrNull() ?: return false
+    return SemanticsProperties.Disabled !in node.config
+}

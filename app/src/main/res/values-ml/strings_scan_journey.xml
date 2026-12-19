@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Scan journey UX pass (2026-12-19): review summary line, editor scope, tips, quality sheet. -->
+    <string name="scan_review_summary_change">പേര്, ഫോൾഡർ അല്ലെങ്കിൽ ഫോർമാറ്റ് മാറ്റുക</string>
+    <string name="scan_review_scope_this">ഈ പേജ്</string>
+    <string name="scan_review_scope_all">എല്ലാ പേജുകളും</string>
+    <string name="scan_review_applied_all" tools:ignore="PluralsCandidate">%1$d പേജുകളിൽ പ്രയോഗിച്ചു</string>
+    <string name="scan_review_changes_discarded">മാറ്റങ്ങൾ ഒഴിവാക്കി</string>
+    <string name="scan_tip_camera_pages">പേജ് പരിശോധിക്കാൻ അതിൽ ടാപ്പ് ചെയ്യുക. നീക്കം ചെയ്യാൻ അമർത്തിപ്പിടിക്കുക.</string>
+    <string name="scan_tip_review_reorder">ക്രമം മാറ്റാൻ പേജ് അമർത്തിപ്പിടിച്ച് വലിക്കുക.</string>
+    <string name="scan_tip_editor">താരതമ്യം ചെയ്യാൻ യഥാർത്ഥം ബട്ടൺ അമർത്തിപ്പിടിക്കുക. പുനഃസജ്ജമാക്കാൻ സ്ലൈഡറിൽ രണ്ടുതവണ ടാപ്പ് ചെയ്യുക.</string>
+    <string name="scan_quality_retake_page">പേജ് %1$d വീണ്ടും എടുക്കുക</string>
+    <string name="scan_quality_keep_as_is">ഇതുപോലെ സൂക്ഷിക്കുക</string>
+    <string name="scan_quality_glare_tip">ഫോൺ അല്പം ചരിക്കുക അല്ലെങ്കിൽ ഫ്ലാഷ് ഓഫ് ചെയ്യുക.</string>
+    <string name="scan_review_reset_slider">%1$s പുനഃസജ്ജമാക്കുക</string>
+</resources>

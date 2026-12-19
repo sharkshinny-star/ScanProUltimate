@@ -47,8 +47,9 @@ import com.example.scanpro.scanner.ui.REVIEW_NOTE_CHIP_TAG
 import com.example.scanpro.scanner.ui.REVIEW_RETAKE_BACK_TAG
 import com.example.scanpro.scanner.ui.REVIEW_RETAKE_BOTH_TAG
 import com.example.scanpro.scanner.ui.REVIEW_RETAKE_FRONT_TAG
-import com.example.scanpro.scanner.ui.REVIEW_UNDO_CHIP_MS
-import com.example.scanpro.scanner.ui.REVIEW_UNDO_CHIP_TAG
+import com.example.scanpro.scanner.ui.REVIEW_REDO_TAG
+import com.example.scanpro.scanner.ui.REVIEW_ORIGINAL_TAG
+import com.example.scanpro.scanner.ui.REVIEW_UNDO_TAG
 import com.example.scanpro.scanner.ui.REVIEW_PAGE_AREA_TAG
 import com.example.scanpro.scanner.ui.REVIEW_SAVE_BUTTON_TAG
 import com.example.scanpro.scanner.ui.REVIEW_SIDE_BRIGHTNESS_TAG
@@ -303,7 +304,12 @@ class ScanReviewRedesignLayoutTest {
         compose.onNode(hasTestTag(REVIEW_NOTE_CHIP_TAG), useUnmergedTree = true).performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithText(app.getString(R.string.scan_quality_blurry), substring = true).fetchSemanticsNodes().isNotEmpty() }
         compose.onNode(sheetRetake(app) and hasClickAction()).assertExists()
-        compose.onNode(hasText(app.getString(R.string.scan_duplicate_keep)) and hasClickAction()).performClick()
+        // Retake and Keep are the same size, side by side, each a full touch target (2026-12-19).
+        val retake = compose.onNode(sheetRetake(app)).getUnclippedBoundsInRoot()
+        val keep = compose.onNode(hasTestTag(com.example.scanpro.scanner.ui.REVIEW_NOTE_KEEP_TAG)).getUnclippedBoundsInRoot()
+        assertEquals("equal widths", (retake.right - retake.left).value, (keep.right - keep.left).value, 1f)
+        assertTrue("48 dp targets", retake.bottom - retake.top >= 48.dp && keep.bottom - keep.top >= 48.dp)
+        compose.onNode(hasText(app.getString(R.string.scan_quality_keep_as_is)) and hasClickAction()).performClick()
         compose.waitForIdle()
         compose.onAllNodes(hasTestTag(REVIEW_NOTE_CHIP_TAG), useUnmergedTree = true).assertCountEquals(0)
         // The strip still marks the page with a dot (its description says it may need a retake).
@@ -322,12 +328,12 @@ class ScanReviewRedesignLayoutTest {
         // Name and Folder are on the Save step, which Next opens, fully on screen.
         compose.openReviewSaveStep()
         val root = rootBounds()
-        listOf(R.string.scan_review_name_label, R.string.scan_review_folder_label).forEach {
-            val cell = compose.onNode(hasText(app.getString(it), substring = true) and hasClickAction())
+        listOf(com.example.scanpro.scanner.ui.REVIEW_NAME_FIELD_TAG, com.example.scanpro.scanner.ui.REVIEW_FOLDER_CELL_TAG).forEach {
+            val cell = compose.onNode(hasTestTag(it))
             val before = cell.getUnclippedBoundsInRoot()
             if (before.bottom > root.bottom || before.top < root.top) cell.performScrollTo()
             val b = cell.getUnclippedBoundsInRoot()
-            assertTrue("${app.getString(it)} $b on screen $root", b.top >= root.top && b.bottom <= root.bottom && b.left >= root.left && b.right <= root.right)
+            assertTrue("$it $b on screen $root", b.top >= root.top && b.bottom <= root.bottom && b.left >= root.left && b.right <= root.right)
         }
         assertTrue("Save on screen", compose.onNode(hasTestTag(REVIEW_SAVE_BUTTON_TAG)).getUnclippedBoundsInRoot().let { it.bottom <= root.bottom && it.right <= root.right })
     }
@@ -394,10 +400,14 @@ class ScanReviewRedesignLayoutTest {
     // ---- compact tools --------------------------------------------------------------------------------------------
 
     @Test
-    fun filterTilesAreAbout72dpTallWithTheirNamesWhole() {
+    fun filterTilesAre72dpPicturesWithTheirNamesWholeBeneath() {
         show(editor = true)
+        // 2026-12-19: the name no longer lies over the foot of the picture: a 72 dp picture, then the name under it.
         val tile = compose.onAllNodes(hasTestTag("filter_tile"), useUnmergedTree = true)[0].getUnclippedBoundsInRoot()
-        assertTrue("tile ${tile.bottom - tile.top} high", (tile.bottom - tile.top) in 70.dp..74.dp)
+        assertTrue("tile ${tile.bottom - tile.top} high", (tile.bottom - tile.top) in 96.dp..112.dp)
+        val nameBox = compose.onAllNodes(hasTestTag("filter_tile_name"), useUnmergedTree = true)[0].getUnclippedBoundsInRoot()
+        assertTrue("name $nameBox starts under the 72 dp picture of $tile", nameBox.top >= tile.top + 72.dp - 0.5.dp)
+        assertTrue("name $nameBox inside its tile $tile", nameBox.left >= tile.left - 0.5.dp && nameBox.right <= tile.right + 0.5.dp && nameBox.bottom <= tile.bottom + 0.5.dp)
         PageFilter.entries.forEach { f ->
             val nodes = compose.onAllNodes(hasText(app.getString(f.labelRes)), useUnmergedTree = true)
             if (nodes.fetchSemanticsNodes().isNotEmpty()) assertWhole(app.getString(f.labelRes), nodes[0])
@@ -405,13 +415,17 @@ class ScanReviewRedesignLayoutTest {
     }
 
     @Test
-    fun nameAndFolderShareOneLine() {
+    fun nameSitsOverFolderEachTheFullWidth() {
+        // 2026-12-19 (P4): side by side each cell had half the row and cut the name; now the name field is above the folder.
         show()
         compose.openReviewSaveStep()
-        val name = compose.onNode(hasText(app.getString(R.string.scan_review_name_label), substring = true) and hasClickAction()).getUnclippedBoundsInRoot()
-        val folderCell = compose.onNode(hasText(app.getString(R.string.scan_review_folder_label), substring = true) and hasClickAction()).getUnclippedBoundsInRoot()
-        assertEquals(name.top, folderCell.top)
-        assertTrue(name.right <= folderCell.left)
+        val root = rootBounds()
+        val name = compose.onNode(hasTestTag(com.example.scanpro.scanner.ui.REVIEW_NAME_FIELD_TAG)).getUnclippedBoundsInRoot()
+        val folderCell = compose.onNode(hasTestTag(com.example.scanpro.scanner.ui.REVIEW_FOLDER_CELL_TAG)).getUnclippedBoundsInRoot()
+        assertTrue("name $name above folder $folderCell", name.bottom <= folderCell.top + 0.5.dp)
+        assertTrue("name $name is nearly the full width", name.right - name.left >= root.right - root.left - 40.dp && name.left >= root.left && name.right <= root.right)
+        assertTrue("folder $folderCell is nearly the full width", folderCell.right - folderCell.left >= root.right - root.left - 40.dp)
+        assertTrue("targets", name.bottom - name.top >= 48.dp && folderCell.bottom - folderCell.top >= 48.dp)
     }
 
     // ---- the slider's arithmetic ----------------------------------------------------------------------------------
@@ -442,7 +456,7 @@ class ScanReviewRedesignLayoutTest {
 
     // ---- W2-A: Undo chip, Reorder in the menu, Retake front / back --------------------------------------------------
 
-    private fun undoChip() = compose.onAllNodes(hasTestTag(REVIEW_UNDO_CHIP_TAG), useUnmergedTree = true)
+    private fun undoOffered() = compose.reviewBarButtonEnabled(REVIEW_UNDO_TAG)
 
     private fun changeTheLook() {
         val tile = compose.onAllNodes(hasTestTag("filter_tile"), useUnmergedTree = true)[1]
@@ -450,65 +464,58 @@ class ScanReviewRedesignLayoutTest {
         compose.waitForIdle()
     }
 
-    private fun assertChipBounded() {
-        undoChip().assertCountEquals(1)
-        val chip = compose.onNode(hasTestTag(REVIEW_UNDO_CHIP_TAG), useUnmergedTree = true).getUnclippedBoundsInRoot()
+    /** UX pass 2026-12-19: Undo and Redo are 48 dp buttons in the top bar; nothing but "Original" lies over the page. */
+    private fun assertUndoInTheBar() {
         val root = rootBounds()
         val page = pageArea()
-        assertEquals("chip height", 48.dp.value, (chip.bottom - chip.top).value, 0.5f)
-        assertTrue("chip ${chip.right - chip.left} wide", chip.right - chip.left in 88.dp..200.dp)
-        assertTrue("chip $chip on screen $root", chip.left >= root.left && chip.right <= root.right && chip.top >= root.top && chip.bottom <= root.bottom)
-        // At the foot of the page, above the tool tabs and never over the filter tiles.
-        assertTrue("chip $chip inside the page area $page", chip.left >= page.left && chip.bottom <= page.bottom && chip.top >= page.top)
-        // Not over the "Original" chip that sits at the page's other corner.
-        compose.onAllNodes(hasContentDescription(app.getString(R.string.img_tool_original)) and hasClickAction()).fetchSemanticsNodes().takeIf { it.isNotEmpty() }?.let {
-            val original = compose.onNode(hasContentDescription(app.getString(R.string.img_tool_original)) and hasClickAction()).getUnclippedBoundsInRoot()
-            val apart = chip.right <= original.left || chip.left >= original.right || chip.bottom <= original.top || chip.top >= original.bottom
-            assertTrue("chip $chip overlaps the Original chip $original", apart)
+        listOf(REVIEW_UNDO_TAG, REVIEW_REDO_TAG).forEach { tag ->
+            val b = compose.onNode(hasTestTag(tag)).getUnclippedBoundsInRoot()
+            assertEquals("$tag height", 48.dp.value, (b.bottom - b.top).value, 0.5f)
+            assertEquals("$tag width", 48.dp.value, (b.right - b.left).value, 0.5f)
+            assertTrue("$tag $b on screen $root", b.left >= root.left && b.right <= root.right && b.top >= root.top)
+            assertTrue("$tag $b above the page area $page", b.bottom <= page.top + 1.dp)
         }
-        compose.onAllNodes(hasTestTag("filter_tile"), useUnmergedTree = true).fetchSemanticsNodes().indices.forEach { i ->
-            val tile = compose.onAllNodes(hasTestTag("filter_tile"), useUnmergedTree = true)[i].getUnclippedBoundsInRoot()
-            assertTrue("chip $chip over filter tile $tile", chip.bottom <= tile.top || chip.top >= tile.bottom)
-        }
+        // "Original" sits alone at the foot of the page, centred, a full touch target, clear of the filter tiles.
+        val original = compose.onNode(hasTestTag(REVIEW_ORIGINAL_TAG), useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertTrue("Original $original inside the page area $page", original.left >= page.left && original.right <= page.right && original.top >= page.top && original.bottom <= page.bottom)
+        assertTrue("Original ${original.bottom - original.top} tall", original.bottom - original.top >= 48.dp)
+        assertEquals("Original is centred", ((page.left + page.right) / 2).value, ((original.left + original.right) / 2).value, 2f)
     }
 
     @Test
-    fun noUndoChipUntilThePageChanges() {
+    fun noUndoUntilThePageChanges() {
         show(editor = true)
-        undoChip().assertCountEquals(0)
+        assertFalse(undoOffered())
+        assertFalse(compose.reviewBarButtonEnabled(REVIEW_REDO_TAG))
     }
 
     @Test
-    fun aChangeShowsABoundedUndoChipThatTakesItBackAndGoesAfterFiveSeconds() {
+    fun aChangeIsTakenBackByTheTopBarUndoAndBroughtBackByRedo() {
         show(editor = true)
         compose.mainClock.autoAdvance = true
         changeTheLook()
-        assertNotNull(filters[firstPage.toString()])
-        assertChipBounded()
+        val changed = filters[firstPage.toString()]
+        assertNotNull(changed)
+        assertTrue(undoOffered())
+        assertUndoInTheBar()
         shoot("review_undo_chip_360x800")
-        // A polite live region, spoken as "Undo last change".
-        val chipNode = compose.onNode(hasTestTag(REVIEW_UNDO_CHIP_TAG), useUnmergedTree = true).fetchSemanticsNode()
-        assertEquals(LiveRegionMode.Polite, chipNode.config[SemanticsProperties.LiveRegion])
-        assertEquals(app.getString(R.string.ux3_review_undo_chip_cd), chipNode.config[SemanticsProperties.ContentDescription].first())
-        // One tap takes the change back, and the chip goes.
-        compose.onNode(hasTestTag(REVIEW_UNDO_CHIP_TAG), useUnmergedTree = true).performClick()
+        compose.onNode(hasTestTag(REVIEW_UNDO_TAG)).performClick()
         compose.waitForIdle()
         assertNull(filters[firstPage.toString()])
-        compose.mainClock.advanceTimeBy(500)
-        undoChip().assertCountEquals(0)
+        assertFalse(undoOffered())
+        compose.onNode(hasTestTag(REVIEW_REDO_TAG)).performClick()
+        compose.waitForIdle()
+        assertEquals(changed, filters[firstPage.toString()])
     }
 
     @Test
-    fun theUndoChipGoesAfterFiveSecondsOfNoChange() {
+    fun undoStaysOfferedAfterFiveSecondsOfNoChange() {
         show(editor = true)
         changeTheLook()
-        undoChip().assertCountEquals(1)
-        compose.mainClock.advanceTimeBy(REVIEW_UNDO_CHIP_MS - 1_000)
-        undoChip().assertCountEquals(1)
-        compose.mainClock.advanceTimeBy(1_500)
+        assertTrue(undoOffered())
+        compose.mainClock.advanceTimeBy(6_500)
         compose.waitForIdle()
-        undoChip().assertCountEquals(0)
-        // The change itself stays.
+        assertTrue("Undo is a button now: it does not go away by itself", undoOffered())
         assertNotNull(filters[firstPage.toString()])
     }
 
@@ -520,26 +527,26 @@ class ScanReviewRedesignLayoutTest {
         compose.onAllNodes(hasTestTag("filter_tile"), useUnmergedTree = true)[2].performClick()
         compose.waitForIdle()
         assertNotEquals(first, filters[firstPage.toString()])
-        compose.onNode(hasTestTag(REVIEW_UNDO_CHIP_TAG), useUnmergedTree = true).performClick()
+        compose.onNode(hasTestTag(REVIEW_UNDO_TAG)).performClick()
         compose.waitForIdle()
         assertNull(filters[firstPage.toString()])
     }
 
     @Test
     @Config(fontScale = 2.0f)
-    fun theUndoChipStaysBoundedAt200PercentText() {
+    fun undoAndOriginalStayBoundedAt200PercentText() {
         show(editor = true)
         changeTheLook()
-        assertChipBounded()
+        assertUndoInTheBar()
         shoot("review_undo_chip_text200")
     }
 
     @Test
     @Config(qualifiers = "ta-w320dp-h568dp-xhdpi", fontScale = 2.0f)
-    fun theUndoChipStaysBoundedInTamilAt200PercentOnASmallPhone() {
+    fun undoAndOriginalStayBoundedInTamilAt200PercentOnASmallPhone() {
         show(editor = true)
         changeTheLook()
-        assertChipBounded()
+        assertUndoInTheBar()
     }
 
     @Test

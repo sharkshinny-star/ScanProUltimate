@@ -65,10 +65,10 @@ class ScanReviewSlidersTest {
     fun `apply to all pages copies this page's sliders to every page`() {
         adjustments[a.toString()] = brighter
         show()
-        compose.onNodeWithText(app.getString(R.string.scan_review_apply_all)).performClick()
+        compose.onNodeWithText(app.getString(R.string.scan_review_scope_all)).performClick()
         compose.runOnIdle { listOf(a, b, c).forEach { assertEquals(brighter, adjustments[it.toString()]) } }
-        // Every page now matches, so the action has nothing left to do and goes away.
-        compose.onNodeWithText(app.getString(R.string.scan_review_apply_all)).assertDoesNotExist()
+        // The choice stays on screen (2026-12-19: it no longer comes and goes).
+        compose.onNodeWithText(app.getString(R.string.scan_review_scope_all)).assertExists()
     }
 
     @Test

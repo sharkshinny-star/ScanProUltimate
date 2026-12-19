@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -145,8 +147,9 @@ internal fun sideSliderExclusionRect(width: Float, height: Float, header: Float,
 
 /**
  * A thin vertical slider for the edge of the page preview, centred on 0 (the neutral value): drag up for more, down
- * for less, double-tap to reset. The track is 4 dp wide but the touch area is [SideSliderTouchWidth], and it lies on a
- * translucent backing so it reads on a white page and on a dark one. Idle it fades; while dragging it shows its value.
+ * for less, double-tap (or tap its icon) to reset. The track is 4 dp wide but the touch area is [SideSliderTouchWidth], and it lies on a
+ * translucent backing so it reads on a white page and on a dark one. Idle it fades; its value shows under the icon while
+ * dragging and whenever it is not 0.
  * For TalkBack it is a slider with a label, a value and Increase, Decrease and Reset actions.
  */
 @Composable
@@ -222,6 +225,8 @@ internal fun ReviewSideSlider(
                     val top = headerPx
                     val bottom = size.height - footerPx
                     val second = down.uptimeMillis - lastTapAt <= doubleTapMs
+                    // The icon (and the value under it) above the track: a tap there resets this slider.
+                    val onIcon = down.position.y < top - 8.dp.toPx()
                     var moved = false
                     var last = down.uptimeMillis
                     fun apply(y: Float) {
@@ -233,7 +238,7 @@ internal fun ReviewSideSlider(
                     }
                     dragging = true
                     // A touch on the icon and value above the track only starts a drag; it does not jump the value.
-                    if (!second && down.position.y >= top - 8.dp.toPx()) apply(down.position.y)
+                    if (!second && !onIcon) apply(down.position.y)
                     drag(down.id) { change ->
                         if ((change.position - down.position).getDistance() > slop) moved = true
                         if (moved) apply(change.position.y)
@@ -243,7 +248,7 @@ internal fun ReviewSideSlider(
                     dragging = false
                     when {
                         moved -> lastTapAt = Long.MIN_VALUE / 2
-                        second -> { latestReset(); lastTapAt = Long.MIN_VALUE / 2 }
+                        second || onIcon -> { if (latestValue != 0) latestReset(); lastTapAt = Long.MIN_VALUE / 2 }
                         else -> lastTapAt = last
                     }
                 }
@@ -283,7 +288,8 @@ internal fun ReviewSideSlider(
         ) {
             Icon(icon, contentDescription = null, tint = scheme.onSurface, modifier = Modifier.requiredSize(20.dp))
             Text(
-                if (dragging) sideSliderText(value) else "",
+                // The value shows while dragging and stays for as long as the slider is off 0, so the rail is never a bare line.
+                if (dragging || value != 0) sideSliderText(value) else "",
                 style = MaterialTheme.typography.labelSmall.cappedFontScale(1.0f),
                 color = scheme.onSurface,
                 fontWeight = FontWeight.SemiBold,
@@ -381,21 +387,40 @@ internal fun ReviewPageNoteSheet(
                 Text(stringResource(R.string.scan_review_page_n, page), style = MaterialTheme.typography.titleMedium)
             }
             Spacer(Modifier.height(12.dp))
-            qualityMessages(issues).forEach { res ->
-                Text(stringResource(res), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(bottom = 6.dp))
+            // Each thing to look at on its own line with the amber dot; glare also says what to do about it.
+            val noteLine: @Composable (String) -> Unit = { text ->
+                Row(Modifier.padding(bottom = 6.dp)) {
+                    Box(Modifier.padding(top = 6.dp).size(8.dp).background(QualityAmber, CircleShape))
+                    Spacer(Modifier.width(10.dp))
+                    Text(text, style = MaterialTheme.typography.bodyMedium)
+                }
             }
-            if (duplicateOf > 0) {
-                Text(stringResource(R.string.scan_duplicate_notice, page, duplicateOf), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(bottom = 6.dp))
+            qualityMessages(issues).forEach { res -> noteLine(stringResource(res)) }
+            if (PageIssue.GLARE in issues) {
+                Text(
+                    stringResource(R.string.scan_quality_glare_tip), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 18.dp, bottom = 6.dp)
+                )
             }
+            if (duplicateOf > 0) noteLine(stringResource(R.string.scan_duplicate_notice, page, duplicateOf))
             Spacer(Modifier.height(8.dp))
+            // Retake and Keep are the two answers, side by side and the same size (Keep was a faint text button).
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (onRetake != null) {
+                    Button(
+                        onClick = onRetake, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag(REVIEW_NOTE_RETAKE_TAG)
+                    ) { Text(stringResource(R.string.scan_quality_retake_page, page), textAlign = TextAlign.Center) }
+                }
+                FilledTonalButton(
+                    onClick = onKeep, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag(REVIEW_NOTE_KEEP_TAG)
+                ) { Text(stringResource(R.string.scan_quality_keep_as_is), textAlign = TextAlign.Center) }
+            }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (onAdjustCrop != null && PageIssue.CHECK_EDGES in issues) {
                     OutlinedButton(onClick = onAdjustCrop, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.scan_quality_adjust_crop)) }
                 }
-                if (onRetake != null) {
-                    Button(onClick = onRetake, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.scan_quality_retake)) }
-                }
-                TextButton(onClick = onKeep, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.scan_duplicate_keep)) }
                 if (duplicateOf > 0 && onRemove != null) {
                     TextButton(onClick = onRemove, modifier = Modifier.heightIn(min = 48.dp)) {
                         Text(stringResource(R.string.scan_duplicate_remove), color = MaterialTheme.colorScheme.error)
@@ -405,6 +430,9 @@ internal fun ReviewPageNoteSheet(
         }
     }
 }
+
+internal const val REVIEW_NOTE_RETAKE_TAG = "review_note_retake"
+internal const val REVIEW_NOTE_KEEP_TAG = "review_note_keep"
 
 /** Height of the review's filter tiles. */
 internal val REVIEW_FILTER_TILE_HEIGHT = 72.dp

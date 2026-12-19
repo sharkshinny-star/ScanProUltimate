@@ -33,6 +33,9 @@ import com.example.scanpro.core.util.formatBytes
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.ui.draw.drawBehind
+import kotlin.math.abs
 import androidx.compose.foundation.background
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.offset
@@ -368,7 +371,8 @@ internal fun SaveOptionCell(
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = if (chosen) FontWeight.SemiBold else FontWeight.Normal,
                 color = if (chosen) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
+                // Whole: a long folder name takes a second line (and a third at most) rather than an ellipsis (P4).
+                maxLines = 3,
                 overflow = TextOverflow.Ellipsis
             )
         }
@@ -395,9 +399,17 @@ internal const val PANEL_CROP = 2
 internal const val PANEL_REORDER = 3
 internal const val PANEL_MAIN = 4
 
-/** One slider row: label · slider · value, with the value as a whole number from −50 to 50. */
+/**
+ * One slider row: label · slider · value, a whole number from −50 to 50 with its sign (+12, −8). Like the edge sliders,
+ * it is centred on 0: nothing is filled at 0 and the fill grows from the middle (the stock track was filled from the left
+ * to the centre and read as "50 %"); the phone ticks as the thumb crosses 0.
+ */
 @Composable
 internal fun AdjustmentRow(label: String, value: Int, enabled: Boolean, onValueChange: (Int) -> Unit) {
+    val haptic = LocalHapticFeedback.current
+    val scheme = MaterialTheme.colorScheme
+    val active = if (enabled) scheme.primary else scheme.onSurface.copy(alpha = 0.38f)
+    val rest = scheme.onSurface.copy(alpha = if (enabled) 0.3f else 0.12f)
     // At least 48 dp tall so the slider takes taps on a full target; the label wraps to two lines and the value box
     // grows at large font sizes rather than clipping (a11y-adaptive-2).
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -410,13 +422,40 @@ internal fun AdjustmentRow(label: String, value: Int, enabled: Boolean, onValueC
         )
         Slider(
             value = value.toFloat(),
-            onValueChange = { onValueChange(it.roundToInt().coerceIn(REVIEW_SLIDER_MIN, REVIEW_SLIDER_MAX)) },
+            onValueChange = {
+                val next = it.roundToInt().coerceIn(REVIEW_SLIDER_MIN, REVIEW_SLIDER_MAX)
+                if (next != value) {
+                    if (next == 0) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onValueChange(next)
+                }
+            },
             valueRange = REVIEW_SLIDER_MIN.toFloat()..REVIEW_SLIDER_MAX.toFloat(),
             enabled = enabled,
-            modifier = Modifier.weight(1f).semantics { contentDescription = label; stateDescription = value.toString() }
+            // The stock track is hidden and the centred one drawn behind the thumb (this Slider has no track slot for a plain value).
+            colors = SliderDefaults.colors(
+                activeTrackColor = Color.Transparent, inactiveTrackColor = Color.Transparent,
+                disabledActiveTrackColor = Color.Transparent, disabledInactiveTrackColor = Color.Transparent,
+                activeTickColor = Color.Transparent, inactiveTickColor = Color.Transparent
+            ),
+            modifier = Modifier.weight(1f)
+                .drawBehind {
+                    val y = size.height / 2f
+                    val stroke = 4.dp.toPx()
+                    // The thumb's centre travels between these two ends (half the 4 dp thumb in from each side).
+                    val start = 2.dp.toPx()
+                    val end = size.width - 2.dp.toPx()
+                    val mid = (start + end) / 2f
+                    val at = start + (value - REVIEW_SLIDER_MIN) / (REVIEW_SLIDER_MAX - REVIEW_SLIDER_MIN).toFloat() * (end - start)
+                    val shown = if (layoutDirection == LayoutDirection.Rtl) size.width - at else at
+                    drawLine(rest, Offset(start, y), Offset(end, y), stroke, StrokeCap.Round)
+                    if (abs(shown - mid) > 0.5f) drawLine(active, Offset(mid, y), Offset(shown, y), stroke, StrokeCap.Round)
+                    // The neutral mark at 0.
+                    drawLine(rest.copy(alpha = 0.8f), Offset(mid, y - 7.dp.toPx()), Offset(mid, y + 7.dp.toPx()), 1.5.dp.toPx(), StrokeCap.Round)
+                }
+                .semantics { contentDescription = label; stateDescription = value.toString() }
         )
         Text(
-            value.toString(),
+            sideSliderText(value),
             style = MaterialTheme.typography.labelMedium.copy(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Medium),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.End,
@@ -707,56 +746,8 @@ internal fun nextReviewAdjustments(
     return next.takeIf { it != newPage }
 }
 
-internal const val REVIEW_UNDO_CHIP_TAG = "review_undo_chip"
-
-/** How long the Undo chip stays after the last change to the page (W2-A). */
-internal const val REVIEW_UNDO_CHIP_MS = 5_000L
-
-/** Changes closer together than this are one burst: one tap on the Undo chip takes back all of a burst, and no more (R4). */
+/** Changes closer together than this are one burst: one Undo takes back all of a burst, and no more (R4). */
 internal const val REVIEW_UNDO_BURST_MS = 1_500L
-
-/**
- * W2-A: a small "Undo" chip at the foot of the page, shown for a few seconds after each change to the page (crop,
- * filter, sliders) so the last change can be taken back without reaching for the top bar. Fixed 48 dp tall, as wide as
- * its label (never wider than [maxWidth]); a polite live region, so TalkBack says "Undo last change" when it appears.
- */
-@Composable
-internal fun ReviewUndoChip(visible: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, maxWidth: androidx.compose.ui.unit.Dp = 200.dp) {
-    val label = stringResource(R.string.common_undo)
-    val spoken = stringResource(R.string.ux3_review_undo_chip_cd)
-    androidx.compose.animation.AnimatedVisibility(
-        visible = visible,
-        enter = androidx.compose.animation.fadeIn(tween(MotionTokens.SMALL_MS)),
-        exit = androidx.compose.animation.fadeOut(tween(120)),
-        modifier = modifier
-    ) {
-        androidx.compose.material3.Surface(
-            shape = RoundedCornerShape(50),
-            color = MaterialTheme.colorScheme.inverseSurface,
-            contentColor = MaterialTheme.colorScheme.inverseOnSurface,
-            shadowElevation = 4.dp,
-            modifier = Modifier
-                .requiredHeight(48.dp)
-                .widthIn(min = 88.dp, max = maxWidth)
-                .testTag(REVIEW_UNDO_CHIP_TAG)
-                .semantics(mergeDescendants = true) {
-                    contentDescription = spoken
-                    liveRegion = LiveRegionMode.Polite
-                }
-                .clip(RoundedCornerShape(50))
-                .clickable(role = Role.Button, onClick = onClick)
-        ) {
-            Row(
-                Modifier.padding(horizontal = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
-            ) {
-                Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = null, modifier = Modifier.size(18.dp))
-                Text(label, style = MaterialTheme.typography.labelLarge.cappedFontScale(), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-        }
-    }
-}
 
 
 /**
@@ -773,7 +764,7 @@ internal fun ReviewSavePager(
     defaultFilter: PageFilter,
     newPageAdjustments: PageAdjustments,
     startIndex: Int,
-    bigText: Boolean,
+    /** Gives the height: the pictures take what the two lines under them leave. */
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -783,7 +774,7 @@ internal fun ReviewSavePager(
             state = pager,
             pageSpacing = 8.dp,
             contentPadding = PaddingValues(horizontal = 12.dp),
-            modifier = Modifier.fillMaxWidth().requiredHeight(if (bigText) 140.dp else 240.dp).testTag(REVIEW_SAVE_PAGER_TAG)
+            modifier = Modifier.fillMaxWidth().weight(1f).testTag(REVIEW_SAVE_PAGER_TAG)
         ) { index ->
             val uri = pages[index]
             val key = uri.toString()
@@ -814,14 +805,16 @@ internal fun ReviewSavePager(
                 androidx.compose.ui.res.pluralStringResource(R.plurals.pdf_outcome_pages, pages.size, pages.size),
                 formatBytes(context, bytes)
             ),
-            style = MaterialTheme.typography.labelLarge,
+            // 130 % at most, so at a 200 % text size the two lines here do not take the picture's height.
+            style = MaterialTheme.typography.labelLarge.cappedFontScale(),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
             modifier = Modifier.padding(horizontal = 16.dp).testTag(REVIEW_SAVE_SUMMARY_TAG)
         )
         if (pages.size > 1) {
             Text(
                 stringResource(R.string.viewer_page_of, pager.currentPage + 1, pages.size),
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelSmall.cappedFontScale(),
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }

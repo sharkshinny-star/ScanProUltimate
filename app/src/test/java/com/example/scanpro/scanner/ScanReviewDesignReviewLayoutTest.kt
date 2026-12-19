@@ -150,6 +150,9 @@ class ScanReviewDesignReviewLayoutTest {
         val root = compose.onRoot().getUnclippedBoundsInRoot()
         val tile = compose.onNode(hasText(app.getString(R.string.data_filter_auto)), useUnmergedTree = true).getUnclippedBoundsInRoot()
         assertTrue("filter tile label $tile inside the screen $root", tile.bottom <= root.bottom && tile.right <= root.right)
-        compose.onAllNodes(hasTestTag("review_save_area")).assertCountEquals(0)
+        // The foot holds the editor's Cancel and Done (2026-12-19), on screen; Save itself is not in the editor.
+        val done = compose.onNode(hasTestTag(com.example.scanpro.scanner.ui.REVIEW_EDITOR_DONE_TAG)).getUnclippedBoundsInRoot()
+        assertTrue("Done $done inside the screen $root", done.bottom <= root.bottom && done.right <= root.right && done.bottom - done.top >= 48.dp)
+        compose.onAllNodes(hasTestTag(com.example.scanpro.scanner.ui.REVIEW_SAVE_BUTTON_TAG)).assertCountEquals(0)
     }
 }

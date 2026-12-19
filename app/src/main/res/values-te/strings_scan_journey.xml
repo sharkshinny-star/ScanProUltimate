@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Scan journey UX pass (2026-12-19): review summary line, editor scope, tips, quality sheet. -->
+    <string name="scan_review_summary_change">పేరు, ఫోల్డర్ లేదా ఫార్మాట్ మార్చండి</string>
+    <string name="scan_review_scope_this">ఈ పేజీ</string>
+    <string name="scan_review_scope_all">అన్ని పేజీలు</string>
+    <string name="scan_review_applied_all" tools:ignore="PluralsCandidate">%1$d పేజీలకు వర్తింపజేయబడింది</string>
+    <string name="scan_review_changes_discarded">మార్పులు తీసివేయబడ్డాయి</string>
+    <string name="scan_tip_camera_pages">పేజీని చూడటానికి దానిపై నొక్కండి. తీసివేయడానికి నొక్కి పట్టుకోండి.</string>
+    <string name="scan_tip_review_reorder">క్రమం మార్చడానికి పేజీని నొక్కి పట్టుకుని లాగండి.</string>
+    <string name="scan_tip_editor">పోల్చడానికి అసలు బటన్‌ను నొక్కి పట్టుకోండి. రీసెట్ చేయడానికి స్లైడర్‌పై రెండుసార్లు నొక్కండి.</string>
+    <string name="scan_quality_retake_page">పేజీ %1$d మళ్లీ తీయండి</string>
+    <string name="scan_quality_keep_as_is">ఉన్నట్లే ఉంచు</string>
+    <string name="scan_quality_glare_tip">ఫోన్‌ను కొంచెం వంచండి లేదా ఫ్లాష్ ఆపివేయండి.</string>
+    <string name="scan_review_reset_slider">%1$s రీసెట్ చేయండి</string>
+</resources>

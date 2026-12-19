@@ -60,12 +60,13 @@ import android.util.LruCache
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 
 /**
  * A row of polished previews of the page under each filter; tap one to use it.
- * Highlights the active filter with an animated accent border, subtle elevation lift,
- * and a checkmark badge matching modern scanner apps.
+ * Highlights the active filter with an animated accent border and its name in the accent colour (no tick badge:
+ * selection is shown by the ring and the name alone).
  *
  * Previews still being made show a discreet progress indicator. [onDark] picks colours
  * for the dark scanner chrome.
@@ -79,8 +80,8 @@ fun FilterStrip(
     modifier: Modifier = Modifier,
     onDark: Boolean = false,
     /**
-     * 72 dp tiles with the name over the foot of the picture (up to two lines, whole), for screens that need the room
-     * (the scan review gives the page the height). Default tiles are 66 x 82 dp with the name beneath.
+     * 66 x 72 dp pictures with the name beneath on up to two whole lines, the chosen one's name filled with the accent
+     * colour (the scan review). Default tiles are 66 x 82 dp with a one-line name beneath.
      */
     compact: Boolean = false,
 ) {
@@ -174,47 +175,6 @@ fun FilterStrip(
                         )
                     }
 
-                    if (compact) {
-                        // The name lies over the foot of the picture on a dark band, whole: one line, or two when it is long
-                        // (Tamil, "Magic Colour") and shrunk a little if two lines are not enough.
-                        Box(
-                            Modifier
-                                .align(Alignment.BottomCenter)
-                                .fillMaxWidth()
-                                .background(Color.Black.copy(alpha = 0.6f))
-                                .padding(horizontal = 2.dp, vertical = 2.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            FitTextLines(
-                                text = stringResource(filter.labelRes),
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, lineHeight = 12.sp).cappedFontScale(),
-                                color = Color.White,
-                                textAlign = TextAlign.Center,
-                                maxLines = 2,
-                                minScale = 0.75f
-                            )
-                        }
-                    }
-                    if (isSelected) {
-                        Surface(
-                            shape = CircleShape,
-                            color = accent,
-                            shadowElevation = 2.dp,
-                            modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .padding(3.dp)
-                                .size(18.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Check,
-                                    contentDescription = null,
-                                    tint = if (onDark) Color.White else MaterialTheme.colorScheme.onPrimary,
-                                    modifier = Modifier.size(12.dp)
-                                )
-                            }
-                        }
-                    }
                 }
                 if (!compact) Spacer(Modifier.height(5.dp))
                 // A fixed-width tile: its name grows to 130 % at most (cappedFontScale), or a 200 % font size cut every
@@ -231,12 +191,39 @@ fun FilterStrip(
                     // A longer name such as "Magic Colour" shrinks a little to fit instead of being cut off.
                     autoSize = TextAutoSize.StepBased(minFontSize = labelStyle.fontSize * 0.8f, maxFontSize = labelStyle.fontSize)
                 )
+                if (compact) {
+                    // The name sits under the picture, whole (one line, or two when it is long: Tamil, "Magic Colour"), so
+                    // nothing of the small preview is covered. The chosen filter's name is filled with the accent colour:
+                    // with the ring round the picture that is the whole selection mark; there is no tick (owner's rule).
+                    val compactStyle = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, lineHeight = 12.sp).cappedFontScale()
+                    val twoLines = with(LocalDensity.current) { (compactStyle.lineHeight * 2).toDp() } + 4.dp
+                    Box(
+                        Modifier
+                            .padding(top = 3.dp)
+                            .width(66.dp)
+                            .height(twoLines)
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(if (isSelected) accent else Color.Transparent)
+                            .padding(horizontal = 4.dp, vertical = 2.dp)
+                            .testTag("filter_tile_name"),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        FitTextLines(
+                            text = stringResource(filter.labelRes),
+                            style = compactStyle,
+                            color = if (isSelected) (if (onDark) Color.White else MaterialTheme.colorScheme.onPrimary) else text,
+                            textAlign = TextAlign.Center,
+                            maxLines = 2,
+                            minScale = 0.75f
+                        )
+                    }
+                }
             }
         }
     }
 }
 
-/** Height of a tile in the compact strip (the review's), name included. */
+/** Height of a picture in the compact strip (the review's); its name sits under it. */
 private val COMPACT_TILE_HEIGHT = 72.dp
 
 /**

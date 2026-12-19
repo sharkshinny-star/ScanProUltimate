@@ -22,8 +22,12 @@ import com.example.scanpro.model.PageFilter
 import com.example.scanpro.model.ThemeMode
 import com.example.scanpro.scanner.ui.REVIEW_SIDE_BRIGHTNESS_TAG
 import com.example.scanpro.scanner.ui.REVIEW_UNDO_BURST_MS
-import com.example.scanpro.scanner.ui.REVIEW_UNDO_CHIP_MS
-import com.example.scanpro.scanner.ui.REVIEW_UNDO_CHIP_TAG
+import com.example.scanpro.scanner.ui.REVIEW_REDO_TAG
+import com.example.scanpro.scanner.ui.REVIEW_UNDO_TAG
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.unit.dp
+import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
 import com.example.scanpro.scanner.ui.ScanReviewScreen
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -37,8 +41,9 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * The review's Undo chip (W2-A) and what review round 2 found about it: Rotate all turns the chip's outline (R1), a single
- * Rotate lets the chip go on time (R2), the app's own changes raise no chip (R3), and one tap undoes the latest burst only (R4).
+ * The review's Undo (W2-A; since the 2026-12-19 UX pass a top-bar button with Redo, not a pill over the page) and what
+ * review round 2 found about it: Rotate all turns the outlines Undo holds (R1), a single Rotate is not an Undo step (R2),
+ * the app's own changes are no step either (R3), and one tap undoes the latest burst only (R4).
  * Real screen, no OpenCV.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -98,8 +103,7 @@ class ScanReviewUndoChipTest {
         compose.waitForIdle()
     }
 
-    private fun chip() = compose.onAllNodes(hasTestTag(REVIEW_UNDO_CHIP_TAG), useUnmergedTree = true)
-    private fun chipShown() = chip().fetchSemanticsNodes().isNotEmpty()
+    private fun chipShown() = compose.reviewBarButtonEnabled(REVIEW_UNDO_TAG)
 
     private fun pickFilterTile(i: Int) {
         compose.onAllNodes(hasTestTag("filter_tile"), useUnmergedTree = true)[i].performClick()
@@ -107,16 +111,16 @@ class ScanReviewUndoChipTest {
     }
 
     private fun tapChip() {
-        compose.onNode(hasTestTag(REVIEW_UNDO_CHIP_TAG), useUnmergedTree = true).performClick()
+        compose.onNode(hasTestTag(REVIEW_UNDO_TAG)).performClick()
         compose.waitForIdle()
     }
 
     @Test
-    fun rotateAllTurnsTheChipsOutlineSoUndoNeverWritesAnUnturnedOutlineBack() {
+    fun rotateAllTurnsTheUndoOutlinesSoUndoNeverWritesAnUnturnedOutlineBack() {
         show()
         pickFilterTile(1)
-        assertEquals(1, chip().fetchSemanticsNodes().size)
-        // The chip belongs to the Filters editor; rotating happens on the main review, and the chip is still there on return.
+        assertTrue(chipShown())
+        // Undo belongs to the Filters editor; rotating happens on the main review, and Undo is still offered on return.
         compose.closeReviewEditor()
         compose.onNode(hasContentDescription(app.getString(R.string.scan_review_more))).performClick()
         compose.waitForIdle()
@@ -126,7 +130,7 @@ class ScanReviewUndoChipTest {
         compose.waitForIdle()
         assertEquals("the outline turned with the photo", turned, quads[key])
         compose.openReviewEditor()
-        // The chip is still offered for the filter, and what it writes back fits the turned photo.
+        // Undo is still offered for the filter, and what it writes back fits the turned photo.
         compose.waitUntil(5_000) { chipShown() }
         tapChip()
         assertNull("the filter change is taken back", filters[key])
@@ -134,51 +138,80 @@ class ScanReviewUndoChipTest {
     }
 
     @Test
-    fun aSingleRotateLetsTheChipGoAfterItsTime() {
+    fun aSingleRotateIsNotAnUndoStepAndUndoStillTakesBackTheFilter() {
         show()
         pickFilterTile(1)
-        chip().assertCountEquals(1)
+        assertTrue(chipShown())
         compose.closeReviewEditor()
         compose.mainClock.advanceTimeBy(2_000)
         compose.onNode(hasTestTag(com.example.scanpro.scanner.ui.REVIEW_ACTION_ROTATE_TAG)).performClick()
-        compose.waitUntil(10_000) { quads[key] == rotateQuad(outline, clockwise = true) }
+        val turned = rotateQuad(outline, clockwise = true)
+        compose.waitUntil(10_000) { quads[key] == turned }
         compose.waitForIdle()
-        compose.mainClock.advanceTimeBy(REVIEW_UNDO_CHIP_MS + 500)
+        // Undo no longer goes away after five seconds (it is a button in the top bar, not a pill over the page).
+        compose.mainClock.advanceTimeBy(6_000)
         compose.waitForIdle()
         compose.openReviewEditor()
-        chip().assertCountEquals(0)
         assertNotNull("the filter itself stays", filters[key])
+        assertTrue(chipShown())
+        tapChip()
+        assertNull("one Undo takes back the filter, not the turn", filters[key])
+        assertEquals("the outline stays turned", turned, quads[key])
+        assertFalse("nothing further to undo: the turn is not a step", chipShown())
     }
 
     @Test
-    fun aChangeTheAppMakesByItselfRaisesNoChipButTheNextUserChangeDoes() {
+    fun aChangeTheAppMakesByItselfIsNoUndoStepButTheNextUserChangeIs() {
         show()
         compose.runOnIdle {
             autoChanged += key
             filters[key] = PageFilter.WHITEBOARD
         }
         compose.waitForIdle()
-        chip().assertCountEquals(0)
+        assertFalse(chipShown())
         assertEquals(setOf<String>(), autoChanged)
         pickFilterTile(2)
-        chip().assertCountEquals(1)
+        assertTrue(chipShown())
         tapChip()
         assertEquals("Undo goes back to the automatic look, not past it", PageFilter.WHITEBOARD, filters[key])
     }
 
     @Test
-    fun oneUndoTakesBackTheLatestBurstOnly() {
+    fun oneUndoTakesBackTheLatestBurstOnlyAndRedoBringsItBack() {
         show()
         pickFilterTile(1)
         val firstLook = filters[key]
-        // Four seconds on: inside the chip's five seconds but long past a burst.
-        compose.mainClock.advanceTimeBy(REVIEW_UNDO_CHIP_MS - 1_000)
-        assertNotNull(chip().fetchSemanticsNodes().firstOrNull())
+        // Four seconds on: long past a burst.
+        compose.mainClock.advanceTimeBy(4_000)
+        assertTrue(chipShown())
+        assertFalse("nothing to redo yet", compose.reviewBarButtonEnabled(REVIEW_REDO_TAG))
         pickFilterTile(2)
         compose.mainClock.advanceTimeBy(REVIEW_UNDO_BURST_MS / 3)
         pickFilterTile(3)
+        val lastLook = filters[key]
         // The second and third picks are one burst; the first is not part of it.
         tapChip()
         assertEquals(firstLook, filters[key])
+        // Redo brings the burst back; a second Undo and then another go all the way to the page as it came.
+        compose.onNode(hasTestTag(REVIEW_REDO_TAG)).performClick()
+        compose.waitForIdle()
+        assertEquals(lastLook, filters[key])
+        tapChip()
+        tapChip()
+        assertNull(filters[key])
+        assertFalse(chipShown())
+    }
+
+    @Test
+    fun undoAndRedoAre48dpButtonsInTheTopBarAndNoPillCoversThePage() {
+        show()
+        pickFilterTile(1)
+        val page = compose.onNode(hasTestTag(com.example.scanpro.scanner.ui.REVIEW_PAGE_AREA_TAG)).getUnclippedBoundsInRoot()
+        listOf(REVIEW_UNDO_TAG, REVIEW_REDO_TAG).forEach { tag ->
+            val b = compose.onNode(hasTestTag(tag)).getUnclippedBoundsInRoot()
+            assertEquals("$tag width", 48f, (b.right - b.left).value, 0.5f)
+            assertEquals("$tag height", 48f, (b.bottom - b.top).value, 0.5f)
+            assertTrue("$tag is in the top bar, above the page", b.bottom <= page.top + 1.dp)
+        }
     }
 }

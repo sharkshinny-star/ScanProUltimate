@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Scan journey UX pass (2026-12-19): review summary line, editor scope, tips, quality sheet. -->
+    <string name="scan_review_summary_change">பெயர், கோப்புறை அல்லது வடிவத்தை மாற்று</string>
+    <string name="scan_review_scope_this">இந்தப் பக்கம்</string>
+    <string name="scan_review_scope_all">எல்லா பக்கங்களும்</string>
+    <string name="scan_review_applied_all" tools:ignore="PluralsCandidate">%1$d பக்கங்களுக்குப் பயன்படுத்தப்பட்டது</string>
+    <string name="scan_review_changes_discarded">மாற்றங்கள் நீக்கப்பட்டன</string>
+    <string name="scan_tip_camera_pages">பக்கத்தைப் பார்க்க அதைத் தட்டவும். நீக்க அழுத்திப் பிடிக்கவும்.</string>
+    <string name="scan_tip_review_reorder">வரிசையை மாற்ற பக்கத்தை அழுத்திப் பிடித்து இழுக்கவும்.</string>
+    <string name="scan_tip_editor">ஒப்பிட அசல் பொத்தானை அழுத்திப் பிடிக்கவும். மீட்டமைக்க ஸ்லைடரை இருமுறை தட்டவும்.</string>
+    <string name="scan_quality_retake_page">பக்கம் %1$d மீண்டும் எடு</string>
+    <string name="scan_quality_keep_as_is">அப்படியே வைத்திரு</string>
+    <string name="scan_quality_glare_tip">ஃபோனைச் சற்று சாய்க்கவும் அல்லது ஃபிளாஷை அணைக்கவும்.</string>
+    <string name="scan_review_reset_slider">%1$s மீட்டமை</string>
+</resources>

@@ -42,6 +42,9 @@ import com.example.scanpro.scanner.ui.REVIEW_ACTION_ROTATE_TAG
 import com.example.scanpro.scanner.ui.REVIEW_ACTION_ROW_TAG
 import com.example.scanpro.scanner.ui.REVIEW_EDITOR_CANCEL_TAG
 import com.example.scanpro.scanner.ui.REVIEW_NEXT_BUTTON_TAG
+import com.example.scanpro.scanner.ui.REVIEW_SCOPE_THIS_TAG
+import com.example.scanpro.scanner.ui.REVIEW_EDITOR_APPLY_ALL_TAG
+import androidx.compose.ui.test.assert
 import com.example.scanpro.scanner.ui.REVIEW_PAGE_AREA_TAG
 import com.example.scanpro.scanner.ui.REVIEW_PANEL_DONE_TAG
 import com.example.scanpro.scanner.ui.REVIEW_SAVE_BUTTON_TAG
@@ -134,7 +137,7 @@ class ScanReviewStepsLayoutTest {
     // ---- the main review ------------------------------------------------------------------------------------------
 
     @Test
-    fun theMainReviewHasOnlyThePageItsStripOneRowOfActionsAndNext() {
+    fun theMainReviewHasOnlyThePageItsStripOneRowOfActionsTheSummaryLineAndSave() {
         show()
         compose.waitForReviewPage()
         // Nothing of the editor or the save step: no sliders, no filter names, no Name, Folder or Save.
@@ -142,7 +145,12 @@ class ScanReviewStepsLayoutTest {
         compose.onAllNodes(hasText(app.getString(PageFilter.BW.labelRes))).assertCountEquals(0)
         compose.onAllNodes(hasText(app.getString(R.string.scan_review_name_label), substring = true)).assertCountEquals(0)
         compose.onAllNodes(hasText(app.getString(R.string.scan_review_folder_label), substring = true)).assertCountEquals(0)
-        assertFalse(exists(REVIEW_SAVE_BUTTON_TAG))
+        // Owner, 2026-12-19: the main button is Save (four taps from the shutter to a saved file), and the line above it
+        // says what will be saved: name · folder · format.
+        assertTrue(exists(REVIEW_SAVE_BUTTON_TAG))
+        compose.onNode(hasTestTag(REVIEW_NEXT_BUTTON_TAG)).assert(
+            hasText(listOf(app.getString(R.string.scan_review_name_auto), "Work", app.getString(R.string.scan_save_format_pdf)).joinToString(" · "))
+        )
         listOf(REVIEW_ACTION_CROP_TAG, REVIEW_ACTION_FILTERS_TAG, REVIEW_ACTION_ROTATE_TAG, REVIEW_ACTION_DELETE_TAG, REVIEW_ACTION_RETAKE_TAG, REVIEW_NEXT_BUTTON_TAG)
             .forEach { assertTrue("$it missing", exists(it)) }
     }
@@ -264,16 +272,43 @@ class ScanReviewStepsLayoutTest {
     }
 
     @Test
-    fun applyToAllPagesCopiesTheLookAndIsGoneWhenAllMatch() {
+    fun allPagesCopiesTheLookStaysThereAndLaterChangesFollow() {
         show()
         compose.openReviewEditor()
         dragBrightnessUp()
-        compose.onNode(hasText(app.getString(R.string.scan_review_apply_all)) and hasClickAction()).performClick()
+        // 2026-12-19: "This page | All pages" is always there (it was a button that came and went), with This page chosen.
+        assertTrue(exists(REVIEW_SCOPE_THIS_TAG))
+        assertEquals(1, adjustments.size)
+        compose.onNode(hasTestTag(REVIEW_EDITOR_APPLY_ALL_TAG)).performClick()
         compose.waitForIdle()
         assertEquals(3, adjustments.size)
         assertEquals(1, adjustments.values.distinct().size)
-        assertEquals(PageFilter.ORIGINAL, defaultFilterSet)
-        compose.onAllNodes(hasText(app.getString(R.string.scan_review_apply_all))).assertCountEquals(0)
+        // It says what happened and offers Undo.
+        compose.onNode(hasText(app.getString(R.string.scan_review_applied_all, 3))).assertExists()
+        assertTrue("the control stays", exists(REVIEW_EDITOR_APPLY_ALL_TAG))
+        // With All pages chosen a later change goes to every page too.
+        compose.onAllNodes(hasTestTag("filter_tile"), useUnmergedTree = true)[2].performClick()
+        compose.waitForIdle()
+        assertEquals(3, filters.size)
+        assertEquals(1, filters.values.distinct().size)
+        assertEquals(filters.values.first(), defaultFilterSet)
+        // Both halves are full touch targets inside the screen, side by side.
+        val root = compose.onRoot().getUnclippedBoundsInRoot()
+        val one = bounds(REVIEW_SCOPE_THIS_TAG); val all = bounds(REVIEW_EDITOR_APPLY_ALL_TAG)
+        assertTrue("$one $all", one.bottom - one.top >= 48.dp && all.bottom - all.top >= 48.dp && one.right <= all.left + 0.5.dp && all.right <= root.right && one.left >= root.left)
+    }
+
+    @Test
+    fun undoOnTheAppliedMessagePutsTheOtherPagesBack() {
+        show()
+        compose.openReviewEditor()
+        dragBrightnessUp()
+        compose.onNode(hasTestTag(REVIEW_EDITOR_APPLY_ALL_TAG)).performClick()
+        compose.waitForIdle()
+        assertEquals(3, adjustments.size)
+        compose.onNode(hasText(app.getString(R.string.common_undo)) and hasClickAction()).performClick()
+        compose.waitForIdle()
+        assertEquals("only the page that was edited keeps its look", 1, adjustments.size)
     }
 
     // ---- the Save step --------------------------------------------------------------------------------------------
@@ -284,7 +319,7 @@ class ScanReviewStepsLayoutTest {
         compose.waitForReviewPage()
         compose.openReviewSaveStep()
         assertTrue(exists(REVIEW_SAVE_STEP_TAG))
-        compose.onNode(hasText(app.getString(R.string.scan_review_name_label), substring = true) and hasClickAction()).assertExists()
+        compose.onNode(hasTestTag(com.example.scanpro.scanner.ui.REVIEW_NAME_FIELD_TAG)).assertExists()
         compose.onNode(hasText(app.getString(R.string.scan_review_folder_label), substring = true) and hasClickAction()).assertExists()
         // S7: the Save step shows a pager of the final pages and "3 pages · about …"; the dead Format cell is gone.
         assertTrue(exists(REVIEW_SAVE_PAGER_TAG))
@@ -306,8 +341,8 @@ class ScanReviewStepsLayoutTest {
         val root = compose.onRoot().getUnclippedBoundsInRoot()
         val save = bounds(REVIEW_SAVE_BUTTON_TAG)
         assertTrue("Save $save on screen $root", save.bottom <= root.bottom && save.right <= root.right)
-        listOf(R.string.scan_review_name_label, R.string.scan_review_folder_label).forEach {
-            val cell = compose.onNode(hasText(app.getString(it), substring = true) and hasClickAction())
+        listOf(com.example.scanpro.scanner.ui.REVIEW_NAME_FIELD_TAG, com.example.scanpro.scanner.ui.REVIEW_FOLDER_CELL_TAG).forEach {
+            val cell = compose.onNode(hasTestTag(it))
             val b = cell.getUnclippedBoundsInRoot()
             assertTrue("$it $b inside $root", b.left >= root.left && b.right <= root.right)
         }

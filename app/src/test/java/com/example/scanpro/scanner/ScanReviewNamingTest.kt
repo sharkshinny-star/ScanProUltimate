@@ -104,26 +104,26 @@ class ScanReviewNamingTest {
     }
 
     /**
-     * The smallest phone at twice the text size with a long automatic name: the Name cell keeps its half of the row,
-     * stays inside the 320 dp width, and its name stays on one line, so Save is not pushed off the screen.
+     * The smallest phone at twice the text size with a long automatic name: the name field is the full width above the
+     * folder, the name is whole on at most three lines (2026-12-19, P4: it used to be cut to one), and Save stays on screen.
      */
     @Test
     @Config(qualifiers = "w320dp-h640dp-xhdpi", fontScale = 2.0f)
-    fun `a long automatic name stays inside its cell at 320 dp and double text`() {
+    fun `a long automatic name is whole above the folder at 320 dp and double text`() {
         suggested = "Statement – The Hongkong and Shanghai Banking Corporation – 2026-12-16"
         show()
         compose.openReviewSaveStep()
         compose.waitForIdle()
         val density = app.resources.displayMetrics.density
         val width = 320f * density
-        // The texts themselves, not the cells they are merged into for TalkBack.
-        val nameCell = compose.onNodeWithText(suggested!!, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-        val folderCell = compose.onNodeWithText(noFolder, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val field = compose.onNodeWithTag(com.example.scanpro.scanner.ui.REVIEW_NAME_FIELD_TAG).fetchSemanticsNode()
+        val nameCell = field.boundsInRoot
+        val folderCell = compose.onNodeWithTag(com.example.scanpro.scanner.ui.REVIEW_FOLDER_CELL_TAG).fetchSemanticsNode().boundsInRoot
         assertTrue("name inside the screen: $nameCell", nameCell.left >= 0f && nameCell.right <= width)
-        // Side by side where they fit; stacked (Name above Folder) at 200 % text, where two cells would be cut to a few letters.
-        assertTrue("name ends before the folder cell starts, or lies above it: $nameCell / $folderCell", nameCell.right <= folderCell.left || nameCell.bottom <= folderCell.top)
-        // One line of body text at 200 %, not the four or five the full name would need.
-        assertTrue("name on one line: $nameCell", nameCell.height <= 60f * density)
+        assertTrue("name lies above the folder: $nameCell / $folderCell", nameCell.bottom <= folderCell.top + 1f)
+        assertEquals("the whole name is in the field", suggested, field.config[androidx.compose.ui.semantics.SemanticsProperties.EditableText].text)
+        // Three lines at most (the text grows to 130 %, not 200 %), so the field stays a field and not half the screen.
+        assertTrue("name on at most three lines: $nameCell", nameCell.height <= 140f * density)
         val save = compose.onNodeWithTag(REVIEW_SAVE_BUTTON_TAG).fetchSemanticsNode().boundsInRoot
         assertTrue("Save is on screen: $save", save.left >= 0f && save.right <= width && save.bottom <= 640f * density)
     }

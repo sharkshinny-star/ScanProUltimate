@@ -896,6 +896,19 @@ fun CameraScannerScreen(
     var suggestedName by rememberSaveable { mutableStateOf<String?>(null) }
     var suggestedNameFor by rememberSaveable { mutableStateOf<String?>(null) }
     val namingOffered = retakeOfPage == null && !appending
+    // P8 (owner, 2026-12-19): Save on the review saves straight away, so the Save step's choices carry over to the next
+    // scan: the format always, the folder only when the scan was not opened from a folder of its own and the remembered
+    // one still exists among the folders offered (never a new or a locked one). Applied once per scan; a restored scan
+    // keeps what it had.
+    var saveDefaultsApplied by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(folders) {
+        if (saveDefaultsApplied || !namingOffered || resumedReview.value != null) return@LaunchedEffect
+        if (prefs.getBoolean(LAST_SAVE_AS_IMAGES_KEY, false)) scanState.saveAsImages = true
+        val remembered = prefs.getString(LAST_SAVE_FOLDER_KEY, null).orEmpty()
+        if (remembered.isBlank() || scanState.documentFolder.isNotBlank()) { saveDefaultsApplied = true; return@LaunchedEffect }
+        // The folder list arrives a moment after the screen: wait for it before deciding the folder is gone.
+        if (folders.contains(remembered)) { scanState.documentFolder = remembered; saveDefaultsApplied = true }
+    }
     val firstPage = pages.firstOrNull()
     // Only while the review is really on screen: a scan saved without it (fast save) is named when it is saved, from
     // every page, as before.
@@ -2221,9 +2234,16 @@ fun CameraScannerScreen(
             folder = scanState.documentFolder,
             folders = folders,
             suggestedFolder = suggestedFolder.takeIf { namingOffered },
-            onFolderChange = if (retakeOfPage == null && !appending) ({ scanState.documentFolder = it }) else null,
+            onFolderChange = if (retakeOfPage == null && !appending) ({
+                scanState.documentFolder = it
+                saveDefaultsApplied = true
+                prefs.edit { putString(LAST_SAVE_FOLDER_KEY, it) }
+            }) else null,
             saveAsImages = scanState.saveAsImages,
-            onSaveAsImagesChange = if (retakeOfPage == null && !appending && !reviewViaGoogle) ({ scanState.saveAsImages = it }) else null,
+            onSaveAsImagesChange = if (retakeOfPage == null && !appending && !reviewViaGoogle) ({
+                scanState.saveAsImages = it
+                prefs.edit { putBoolean(LAST_SAVE_AS_IMAGES_KEY, it) }
+            }) else null,
             onRotated = { turned ->
                 // The inspector keeps one result per file, found on the photo the way up it was then, and Save falls
                 // back to its outline for a page that has none yet (a gallery pick not shown in the review): drop it
@@ -2571,8 +2591,16 @@ fun CameraScannerScreen(
             Surface(shape = CircleShape, color = CameraGlass) {
                 IconButton(onClick = requestClose) { Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_close), tint = Color.White) }
             }
-            // The page count is on the Done button and on the page strip; it is not repeated here.
-            Spacer(Modifier.weight(1f))
+            // Auto or Manual capture: here before and after the first page (it used to sit where the Done button appears,
+            // so it vanished mid-scan). The page count is on the Done button and on the page strip; it is not repeated here.
+            Box(Modifier.weight(1f).padding(horizontal = 6.dp), contentAlignment = Alignment.CenterStart) {
+                if (!scanState.barcodeMode && scanState.detectMode != DetectMode.NO_DETECT) {
+                    DetectModeChip(
+                        auto = autoCapture, onLabel = onLabel, offLabel = offLabel,
+                        onClick = { scanState.changeDetectMode(if (autoCapture) DetectMode.MANUAL else DetectMode.AUTO) }
+                    )
+                }
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 // HD capture switch: lit mint while on. A scanner has no use for it on a barcode.
                 if (!scanState.barcodeMode && scanState.hdOffered) {
@@ -2707,6 +2735,12 @@ fun CameraScannerScreen(
                         bottom = with(LocalDensity.current) { panelHeightPx.toDp() } + 8.dp
                     )
             ) {
+              Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                // P7: once ever, after the first page: what a tap and a hold on a thumbnail do.
+                var cameraTipClosed by rememberSaveable { mutableStateOf(false) }
+                if (!cameraTipClosed && rememberScanTipDue(context, SCAN_TIP_CAMERA)) {
+                    ScanTip(stringResource(R.string.scan_tip_camera_pages), onDismiss = { cameraTipClosed = true })
+                }
                 CapturedStrip(
                     pages = pages,
                     quads = quads,
@@ -2738,6 +2772,7 @@ fun CameraScannerScreen(
                         undoStatus = status
                     }
                 )
+              }
             }
         }
 
@@ -3036,44 +3071,16 @@ fun CameraScannerScreen(
 
                 Box(if (landscape) Modifier.fillMaxWidth() else Modifier.width(104.dp), contentAlignment = if (landscape) Alignment.Center else Alignment.CenterEnd) {
                     if (pages.isNotEmpty()) {
-                        // The page count; tapping it finishes the scan.
-                        val doneLabel = stringResource(R.string.common_done)
-                        BottomPill(
+                        // "Done" and the page count, in words (it was a tick and a bare number); tapping it finishes the scan.
+                        CameraDonePill(
+                            count = pages.size,
                             onClick = { finishScan() },
                             enabled = !scanState.capturing && doneEnabledInIdMode(scanState.scanMode, scanState.idKind, pages.size, pageLimit),
                             color = scanLine,
-                            contentColor = Color(0xFF04281E),
                             modifier = Modifier
                                 .onGloballyPositioned { counterCenter = it.boundsInRoot().center }
                                 .graphicsLayer { scaleX = counterPulse.value; scaleY = counterPulse.value }
-                                .semantics { contentDescription = doneLabel }
-                        ) {
-                            // A tick beside the count says this is the way to finish, not just a counter.
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(4.dp))
-                                Text("${pages.size}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                            }
-                        }
-                    } else if (!scanState.barcodeMode && scanState.detectMode != DetectMode.NO_DETECT) {
-                        // Auto capture on or off (off is Manual: the page is outlined, the shutter is yours).
-                        val modeDescription = stringResource(R.string.scan_detection_mode)
-                        BottomPill(
-                            onClick = {
-                                scanState.changeDetectMode(if (autoCapture) DetectMode.MANUAL else DetectMode.AUTO)
-                            },
-                            color = if (autoCapture) TorchOn else Color.White.copy(alpha = 0.1f),
-                            contentColor = if (autoCapture) Color(0xFF222222) else Color.White,
-                            modifier = Modifier.semantics { contentDescription = modeDescription; stateDescription = if (autoCapture) onLabel else offLabel }
-                        ) {
-                            // Names the current state (Auto or Manual) instead of "Auto" in both.
-                            Text(
-                                stringResource(if (autoCapture) R.string.scan_detect_auto else R.string.scan_detect_manual),
-                                style = MaterialTheme.typography.labelLarge,
-                                maxLines = 1,
-                                softWrap = false
-                            )
-                        }
+                        )
                     } else if (scanState.barcodeMode && qrBatch && batchCodes.isNotEmpty()) {
                         // The collected codes; tapping the count opens the list.
                         val countLabel = stringResource(R.string.qrscan_batch_count, batchCodes.size)

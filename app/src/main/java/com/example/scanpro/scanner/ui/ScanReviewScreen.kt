@@ -65,6 +65,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.platform.testTag
 import androidx.compose.material.icons.Icons
@@ -72,6 +73,8 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.NavigateBefore
 import androidx.compose.material.icons.automirrored.filled.NavigateNext
 import androidx.compose.material.icons.automirrored.filled.Undo
+import androidx.compose.material.icons.automirrored.filled.Redo
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.AddAPhoto
 import androidx.compose.material.icons.filled.AutoFixHigh
@@ -184,6 +187,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import com.example.scanpro.core.designsystem.rememberMotionEnabled
 import com.example.scanpro.core.ui.FilterPreviewMemory
 import kotlin.math.abs
@@ -316,7 +320,6 @@ fun ScanReviewScreen(
     // removes the page at once and offers Undo; the photo file is deleted only when the message goes without Undo, or
     // when the review closes. The last page still asks first, because removing it closes the review.
     val reviewSnackbar = remember { SnackbarHostState() }
-    val removedLabel = stringResource(R.string.msg_page_removed)
     val undoLabel = stringResource(R.string.common_undo)
     fun removePage() {
         if (pages.size <= 1) { confirmDelete = true; return }
@@ -333,7 +336,9 @@ fun ScanReviewScreen(
         scope.launch {
             var restored = false
             try {
-                val answer = reviewSnackbar.showSnackbar(removedLabel, actionLabel = undoLabel, duration = SnackbarDuration.Long)
+                val answer = reviewSnackbar.showSnackbar(
+                    resources.getString(R.string.scan_status_page_removed, at + 1), actionLabel = undoLabel, duration = SnackbarDuration.Long
+                )
                 if (answer == SnackbarResult.ActionPerformed) {
                     val to = at.coerceAtMost(pages.size)
                     pages.add(to, gone)
@@ -348,7 +353,6 @@ fun ScanReviewScreen(
             }
         }
     }
-    var naming by rememberSaveable { mutableStateOf(false) }
     var choosingFolder by rememberSaveable { mutableStateOf(false) }
     // Once the folder choice has been opened the person is deciding for themselves: the suggestion stops being offered.
     var folderChoiceSeen by rememberSaveable { mutableStateOf(false) }
@@ -528,55 +532,50 @@ fun ScanReviewScreen(
         }
     }
 
-    // Undo returns to the page as it was when it came up here (taken once its outline is known).
-    var snapshot by remember(key) { mutableStateOf<ReviewSnapshot?>(null) }
-    LaunchedEffect(key, previewQuad != null) {
-        val quad = quads[key] ?: return@LaunchedEffect
-        if (snapshot == null) snapshot = ReviewSnapshot(quad, filters[key], adjustments[key])
-    }
-    val canUndo = snapshot?.let { (it.quad != quads[key]) || (it.filter != filters[key]) || (it.adjustments != adjustments[key]) } == true
-    // W2-A: the page as it was before the latest burst of changes, offered as a chip above the tool tabs for a few seconds.
-    // [settled] is the page as last seen; a change moves it on. A burst (a drag, a run of slider steps) is a run of changes
-    // each less than [REVIEW_UNDO_BURST_MS] after the one before: its first change remembers where it began, so one tap
-    // takes back all of that burst and no more. A change after a longer pause starts a new burst and moves the chip on to
-    // the state before it (R4: it used to chain every change made less than five seconds apart, so one tap could take back
-    // a crop drag and a filter picked four seconds later). The chip itself stays [REVIEW_UNDO_CHIP_MS] after the last change.
+    // Undo and Redo (top bar, in the Filters editor and while cropping) step through the page's changes. [settled] is the
+    // page as last seen; a change moves it on. A burst (a drag, a run of slider steps) is a run of changes each less than
+    // [REVIEW_UNDO_BURST_MS] after the one before: its first change puts where it began on the undo stack, so one Undo
+    // takes back all of that burst and no more (R4). A new change empties Redo. The stacks belong to the page on screen.
     var settled by remember(key) { mutableStateOf<ReviewSnapshot?>(null) }
-    var undoTo by remember(key) { mutableStateOf<ReviewSnapshot?>(null) }
+    val undoStack = remember(key) { mutableStateListOf<ReviewSnapshot>() }
+    val redoStack = remember(key) { mutableStateListOf<ReviewSnapshot>() }
     var burstOpen by remember(key) { mutableStateOf(false) }
+    // Bumped when a change lands: the top-bar Undo pulses once, so it is seen without a pill over the page.
+    var undoPulse by remember { mutableIntStateOf(0) }
     val liveLook = quads[key]?.let { ReviewSnapshot(it, filters[key], adjustments[key]) }
     LaunchedEffect(key, liveLook) {
         val now = liveLook ?: return@LaunchedEffect
         val before = settled
         if (before == null) { settled = now; return@LaunchedEffect }
-        if (before == now) {
-            // R2: a turn of the photo changes the live look but not the settled one (both turn together): nothing new to
-            // offer, but a chip that is showing still has to go after its time.
-            if (undoTo == null) return@LaunchedEffect
-        } else {
+        if (before != now) {
             settled = now
-            if (autoChanged.remove(key)) {
-                // R3: a change the app made by itself (an automatic look, a curved outline) raises no chip of its own.
-                if (undoTo == null) return@LaunchedEffect
-            } else {
-                if (!burstOpen) undoTo = before
+            // R3: a change the app made by itself (an automatic look, a curved outline) is not offered for undo.
+            if (!autoChanged.remove(key)) {
+                if (!burstOpen) {
+                    undoStack.add(before)
+                    if (undoStack.size > REVIEW_UNDO_DEPTH) undoStack.removeAt(0)
+                    undoPulse++
+                }
+                redoStack.clear()
                 burstOpen = true
             }
         }
-        delay(REVIEW_UNDO_BURST_MS)
-        burstOpen = false
-        delay(REVIEW_UNDO_CHIP_MS - REVIEW_UNDO_BURST_MS)
-        undoTo = null
+        if (burstOpen) {
+            delay(REVIEW_UNDO_BURST_MS)
+            burstOpen = false
+        }
     }
-    /** The outlines the chip and its baseline hold turn with the photo (a turn is in the photo and is not offered for undo). */
+    val canUndo = undoStack.isNotEmpty()
+    val canRedo = redoStack.isNotEmpty()
+    /** The outlines Undo and Redo hold turn with the photo (a turn is in the photo and is not offered for undo). */
     fun turnChipOutlines(clockwise: Boolean) {
         settled = settled?.let { it.copy(quad = rotateQuad(it.quad, clockwise)) }
-        undoTo = undoTo?.let { it.copy(quad = rotateQuad(it.quad, clockwise)) }
+        undoStack.indices.forEach { i -> undoStack[i] = undoStack[i].copy(quad = rotateQuad(undoStack[i].quad, clockwise)) }
+        redoStack.indices.forEach { i -> redoStack[i] = redoStack[i].copy(quad = rotateQuad(redoStack[i].quad, clockwise)) }
     }
     fun restore(start: ReviewSnapshot) {
-        // Moved on first, so the change below is not mistaken for a new one that deserves its own chip.
+        // Moved on first, so the change below is not mistaken for a new one that deserves its own Undo step.
         settled = start
-        undoTo = null
         burstOpen = false
         quads[key] = start.quad
         if (start.filter == null) filters.remove(key) else filters[key] = start.filter
@@ -584,8 +583,16 @@ fun ScanReviewScreen(
         if (!start.quad.isCurved) curveMode = false
     }
     fun undo() {
-        val start = snapshot ?: return
-        restore(start)
+        val here = liveLook ?: return
+        val to = undoStack.removeLastOrNull() ?: return
+        redoStack.add(here)
+        restore(to)
+    }
+    fun redo() {
+        val here = liveLook ?: return
+        val to = redoStack.removeLastOrNull() ?: return
+        undoStack.add(here)
+        restore(to)
     }
 
     fun rotate(clockwise: Boolean) {
@@ -601,8 +608,6 @@ fun ScanReviewScreen(
             }
             result.onSuccess {
                 quads[key]?.let { quads[key] = rotateQuad(it, clockwise) }
-                // The starting outline turns too, so Undo after a rotation still fits the page.
-                snapshot = snapshot?.let { it.copy(quad = rotateQuad(it.quad, clockwise)) }
                 // A turn is in the photo itself and cannot be undone by the chip: it turns the chip's outlines with it
                 // and offers nothing for the turn.
                 turnChipOutlines(clockwise)
@@ -632,7 +637,6 @@ fun ScanReviewScreen(
             // must then be found on the turned photo.
             if (turned.isNotEmpty()) onRotated(turned)
             if (uri in turned) {
-                snapshot = snapshot?.let { it.copy(quad = rotateQuad(it.quad, true)) }
                 // R1: the chip's outlines turn with the photo, as in rotate(); otherwise Undo wrote an unturned outline back.
                 turnChipOutlines(true)
             }
@@ -678,28 +682,70 @@ fun ScanReviewScreen(
         step = STEP_EDITOR
     }
     fun closeEditor() { step = STEP_MAIN; panel = PANEL_MAIN; editorStart = null }
-    fun cancelEditor() {
-        editorStart?.let { start ->
-            val here = pages.map { it.toString() }.toSet()
-            start.filters.forEach { (k, f) -> if (k in here) { if (f == null) filters.remove(k) else filters[k] = f } }
-            start.adjustments.forEach { (k, a) -> if (k in here) { if (a == null) adjustments.remove(k) else adjustments[k] = a } }
-            if (defaultFilter != start.defaultFilter) onDefaultFilterChange(start.defaultFilter)
-        }
-        closeEditor()
+    /** Every page's look as it is now, to put back later. */
+    fun looksNow() = ReviewEditorStart(
+        filters = pages.associate { it.toString() to filters[it.toString()] },
+        adjustments = pages.associate { it.toString() to adjustments[it.toString()] },
+        defaultFilter = defaultFilter
+    )
+    fun putBack(start: ReviewEditorStart) {
+        val here = pages.map { it.toString() }.toSet()
+        start.filters.forEach { (k, f) -> if (k in here) { if (f == null) filters.remove(k) else filters[k] = f } }
+        start.adjustments.forEach { (k, a) -> if (k in here) { if (a == null) adjustments.remove(k) else adjustments[k] = a } }
+        if (defaultFilter != start.defaultFilter) onDefaultFilterChange(start.defaultFilter)
     }
-
-    if (naming && onNameChange != null) {
-        TextInputDialog(
-            title = stringResource(R.string.scan_review_name_dialog_title),
-            // The automatic name is there to edit, not only to replace.
-            initial = name.ifBlank { suggestedName.orEmpty() },
-            label = stringResource(R.string.scan_review_name_label),
-            confirmLabel = stringResource(R.string.common_done),
-            // Clearing the name hands it back to the automatic title.
-            allowBlank = true,
-            onDismiss = { naming = false },
-            onConfirm = { typed -> onNameChange(typed.trim()); naming = false }
-        )
+    val discardedLabel = stringResource(R.string.scan_review_changes_discarded)
+    fun cancelEditor() {
+        val start = editorStart
+        val edited = looksNow()
+        if (start != null) putBack(start)
+        closeEditor()
+        // Cancel is not a dialog and not final: what was thrown away can be brought back for a few seconds (P2, P5).
+        if (start != null && (start.filters != edited.filters || start.adjustments != edited.adjustments)) {
+            reviewSnackbar.currentSnackbarData?.dismiss()
+            scope.launch {
+                val answer = reviewSnackbar.showSnackbar(discardedLabel, actionLabel = undoLabel, duration = SnackbarDuration.Short)
+                if (answer == SnackbarResult.ActionPerformed) putBack(edited)
+            }
+        }
+    }
+    // "This page | All pages" in the Filters editor: with All pages chosen, a look picked on one page goes to every page.
+    // Remembered for the scan (saved with the screen); a new scan starts on This page.
+    var applyAll by rememberSaveable { mutableStateOf(false) }
+    fun applyLookToAll() {
+        val chosen = adjustments[key]
+        val look = filters[key] ?: defaultFilter
+        pages.forEach { page ->
+            val p = page.toString()
+            if (p != key && filters[p] != look) filters[p] = look
+            if (chosen == null) adjustments.remove(p) else if (adjustments[p] != chosen) adjustments[p] = chosen
+        }
+        if (defaultFilter != look) onDefaultFilterChange(look)
+    }
+    fun chooseScope(all: Boolean) {
+        if (blocked || all == applyAll) return
+        applyAll = all
+        if (!all) return
+        val before = looksNow()
+        applyLookToAll()
+        val after = looksNow()
+        if (before.filters == after.filters && before.adjustments == after.adjustments) return
+        reviewSnackbar.currentSnackbarData?.dismiss()
+        scope.launch {
+            val answer = reviewSnackbar.showSnackbar(
+                resources.getString(R.string.scan_review_applied_all, pages.size), actionLabel = undoLabel, duration = SnackbarDuration.Short
+            )
+            if (answer == SnackbarResult.ActionPerformed) { applyAll = false; putBack(before) }
+        }
+    }
+    // While All pages is chosen, each later change to the page on screen (a filter, a slider, Undo) goes to the others too.
+    // The look the page has when this starts is not pushed: only what changes after it.
+    LaunchedEffect(step == STEP_EDITOR, applyAll, key) {
+        if (step != STEP_EDITOR || !applyAll) return@LaunchedEffect
+        var first = true
+        snapshotFlow { filters[key] to adjustments[key] }.collect {
+            if (first) first = false else applyLookToAll()
+        }
     }
 
     if (choosingFolder && onFolderChange != null) {
@@ -784,8 +830,9 @@ fun ScanReviewScreen(
         }
         Row(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             when (step) {
-                STEP_EDITOR -> IconButton(enabled = !blocked, onClick = ::cancelEditor, modifier = Modifier.testTag(REVIEW_EDITOR_CANCEL_TAG)) {
-                    Icon(Icons.Default.Close, contentDescription = stringResource(R.string.scan_review_editor_cancel))
+                // Back keeps the edits, like Done at the foot; Cancel (also at the foot) is the one that takes them back.
+                STEP_EDITOR -> IconButton(enabled = !blocked, onClick = ::closeEditor) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
                 }
                 STEP_SAVE -> IconButton(enabled = !blocked, onClick = { step = STEP_MAIN }) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
@@ -794,17 +841,56 @@ fun ScanReviewScreen(
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(if (panel != PANEL_MAIN) R.string.common_back else if (backToCamera) R.string.scan_review_back_to_camera else R.string.common_back))
                 }
             }
-            // The title: the editor and the Save step name themselves; the plain review keeps the page marker for screen readers.
+            // The title: the editor and the Save step name themselves; the plain review says which page is on screen.
             val screenTitle = when (step) {
                 STEP_EDITOR -> stringResource(R.string.doc_filters)
                 STEP_SAVE -> stringResource(R.string.scan_review_save_title)
                 else -> if (pages.size > 1) stringResource(R.string.scan_review_adjust_page, current + 1) else stringResource(R.string.scan_review_adjust_page_single)
             }
-            Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.CenterStart) {
-                if (step == STEP_MAIN) {
-                    Box(Modifier.fillMaxSize().semantics { heading(); contentDescription = screenTitle })
+            val barTitleStyle = MaterialTheme.typography.titleMedium.cappedFontScale()
+            if (step == STEP_MAIN) {
+                Row(Modifier.weight(1f).fillMaxHeight(), verticalAlignment = Alignment.CenterVertically) {
                     noteChip()
-                } else {
+                    if (pages.size > 1) {
+                        // "Page 2 of 12", centred; beside the note chip there is only room for "2/12" (the chip wins).
+                        Text(
+                            if (noteVisible) "${current + 1}/${pages.size}" else stringResource(R.string.viewer_page_of, current + 1, pages.size),
+                            style = barTitleStyle,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            softWrap = false,
+                            autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = barTitleStyle.fontSize),
+                            modifier = Modifier.weight(1f).padding(horizontal = 4.dp).testTag(REVIEW_PAGE_TITLE_TAG)
+                                .semantics { heading(); contentDescription = screenTitle }
+                        )
+                    } else {
+                        Box(Modifier.weight(1f).fillMaxHeight().semantics { heading(); contentDescription = screenTitle })
+                    }
+                }
+            } else if (step == STEP_EDITOR && pages.size > 1) {
+                // The editor's pager: "‹ Page 2 of 10 ›". Each page can be given its own look without leaving the editor;
+                // swiping the page turns it too.
+                Row(Modifier.weight(1f).fillMaxHeight().semantics { contentDescription = screenTitle }, verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(
+                        enabled = !blocked && current > 0, onClick = { onIndexChange(current - 1) },
+                        modifier = Modifier.requiredSize(48.dp).testTag(REVIEW_EDITOR_PREVIOUS_TAG)
+                    ) { Icon(Icons.AutoMirrored.Filled.NavigateBefore, contentDescription = stringResource(R.string.scan_review_previous_page)) }
+                    Text(
+                        stringResource(R.string.viewer_page_of, current + 1, pages.size),
+                        style = barTitleStyle,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        softWrap = false,
+                        autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = barTitleStyle.fontSize),
+                        modifier = Modifier.weight(1f).testTag(REVIEW_PAGE_TITLE_TAG).semantics { heading() }
+                    )
+                    IconButton(
+                        enabled = !blocked && current < pages.lastIndex, onClick = { onIndexChange(current + 1) },
+                        modifier = Modifier.requiredSize(48.dp).testTag(REVIEW_EDITOR_NEXT_PAGE_TAG)
+                    ) { Icon(Icons.AutoMirrored.Filled.NavigateNext, contentDescription = stringResource(R.string.scan_review_next_page)) }
+                }
+            } else {
+                Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.CenterStart) {
                     Text(
                         screenTitle,
                         style = MaterialTheme.typography.titleMedium,
@@ -814,16 +900,24 @@ fun ScanReviewScreen(
                     )
                 }
             }
-            // Undo belongs to editing: in the Filters editor and while cropping.
+            // Undo and Redo belong to editing: in the Filters editor and while cropping. Undo pulses once when a change lands.
             if (step == STEP_EDITOR || (step == STEP_MAIN && panel == PANEL_CROP)) {
-                IconButton(enabled = !blocked && canUndo, onClick = ::undo) {
+                val pulseMotion = rememberMotionEnabled()
+                val pulse = remember { androidx.compose.animation.core.Animatable(1f) }
+                LaunchedEffect(undoPulse) {
+                    if (undoPulse > 0 && pulseMotion) {
+                        pulse.animateTo(1.15f, tween(100))
+                        pulse.animateTo(1f, tween(100))
+                    }
+                }
+                IconButton(
+                    enabled = !blocked && canUndo, onClick = ::undo,
+                    modifier = Modifier.requiredSize(48.dp).graphicsLayer { scaleX = pulse.value; scaleY = pulse.value }.testTag(REVIEW_UNDO_TAG)
+                ) {
                     Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = stringResource(R.string.scan_review_undo))
                 }
-            }
-            if (step == STEP_EDITOR) {
-                // Done keeps what was changed and returns to the review; Cancel (left) takes it all back.
-                IconButton(enabled = !blocked, onClick = ::closeEditor, modifier = Modifier.testTag(REVIEW_EDITOR_DONE_TAG)) {
-                    Icon(Icons.Default.Check, contentDescription = stringResource(R.string.scan_review_editor_done), tint = primary)
+                IconButton(enabled = !blocked && canRedo, onClick = ::redo, modifier = Modifier.requiredSize(48.dp).testTag(REVIEW_REDO_TAG)) {
+                    Icon(Icons.AutoMirrored.Filled.Redo, contentDescription = stringResource(R.string.common_redo))
                 }
             }
             // No Save here: the large Next / Save button at the bottom does the same, and two primary buttons for one action
@@ -1025,10 +1119,11 @@ fun ScanReviewScreen(
                                 shadowElevation = 2.dp,
                                 border = BorderStroke(1.dp, if (comparing) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
                                 modifier = Modifier
-                                    .align(Alignment.BottomEnd)
-                                    // Clear of the contrast slider along the right edge.
-                                    .padding(start = 8.dp, top = 8.dp, bottom = 8.dp, end = if (sideSliders) 44.dp else 8.dp)
-                                    .heightIn(min = 36.dp)
+                                    // Alone at the foot of the page, centred, clear of both edge sliders.
+                                    .align(Alignment.BottomCenter)
+                                    .padding(horizontal = if (sideSliders) 52.dp else 8.dp, vertical = 8.dp)
+                                    .heightIn(min = 48.dp)
+                                    .testTag(REVIEW_ORIGINAL_TAG)
                                     .clip(RoundedCornerShape(50))
                                     .pointerInput(key, panel) {
                                         awaitEachGesture {
@@ -1094,16 +1189,21 @@ fun ScanReviewScreen(
                 )
             }
         }
-        // W2-A: the Undo chip, bottom left of the page (Original sits bottom right), clear of the brightness slider.
-        ReviewUndoChip(
-            visible = undoTo != null && !blocked && inEditor,
-            onClick = { undoTo?.let { restore(it) } },
-            // At a large text size the Original chip is too wide to share the row, so Undo sits above it.
-            modifier = Modifier.align(Alignment.BottomStart).padding(
-                start = if (sideSliders) 52.dp else 12.dp,
-                bottom = if (LocalDensity.current.fontScale >= 1.3f) 72.dp else 12.dp
+        // First-time tips (P7), each once ever, at the top of the page area and never over its centre.
+        val tipContext = LocalContext.current
+        val tipKey = when {
+            inEditor -> SCAN_TIP_EDITOR
+            step == STEP_MAIN && panel == PANEL_MAIN && pages.size > 1 -> SCAN_TIP_REORDER
+            else -> null
+        }
+        var tipsClosed by rememberSaveable { mutableStateOf(emptyList<String>()) }
+        if (tipKey != null && bitmap != null && tipKey !in tipsClosed && rememberScanTipDue(tipContext, tipKey)) {
+            ScanTip(
+                text = stringResource(if (tipKey == SCAN_TIP_EDITOR) R.string.scan_tip_editor else R.string.scan_tip_review_reorder),
+                onDismiss = { tipsClosed = tipsClosed + tipKey },
+                modifier = Modifier.align(Alignment.TopCenter).padding(horizontal = if (sideSliders) 52.dp else 10.dp, vertical = 8.dp)
             )
-        )
+        }
         } }
 
         // Thumbnails, filters and sliders; below the page, or beside it in landscape.
@@ -1113,22 +1213,17 @@ fun ScanReviewScreen(
 
         // Name the document before saving, as Adobe Scan and CamScanner allow; left alone, it is named automatically. It sits
         // with the Save button: under the controls in portrait, pinned beside it in landscape.
-        val bigText = LocalDensity.current.fontScale > 1.3f
-        val stackNameRow = bigText
         val nameRow: @Composable () -> Unit = {
             if (onNameChange != null || onFolderChange != null) {
-                // One line where both cells fit; stacked at large text, where each would be cut to a few letters.
-                val cells: @Composable (Modifier) -> Unit = { cellModifier ->
+                // The name over the folder, each the full width, so neither is cut (P4). The name is typed in place.
+                Column(Modifier.fillMaxWidth()) {
                     if (onNameChange != null) {
-                        SaveOptionCell(
-                            label = stringResource(R.string.scan_review_name_label),
-                            value = reviewNameShown(name, suggestedName, stringResource(R.string.scan_review_name_auto)),
-                            chosen = name.isNotBlank(),
-                            icon = Icons.Default.Edit,
+                        ReviewNameField(
+                            name = name,
+                            suggestedName = suggestedName,
                             enabled = !blocked,
-                            onClickLabel = stringResource(R.string.scan_review_name_dialog_title),
-                            onClick = { naming = true },
-                            modifier = cellModifier
+                            onNameChange = onNameChange,
+                            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 6.dp)
                         )
                     }
                     // Where it is saved, as Genius Scan (scan into a folder), Adobe Scan and Lens (save location) allow.
@@ -1141,17 +1236,8 @@ fun ScanReviewScreen(
                             enabled = !blocked,
                             onClickLabel = stringResource(R.string.scan_review_folder_dialog_title),
                             onClick = { choosingFolder = true },
-                            modifier = cellModifier
+                            modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 4.dp).testTag(REVIEW_FOLDER_CELL_TAG)
                         )
-                    }
-                }
-                Column(Modifier.fillMaxWidth()) {
-                    if (stackNameRow) {
-                        Column(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 2.dp)) { cells(Modifier.fillMaxWidth()) }
-                    } else {
-                        Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            cells(Modifier.weight(1f))
-                        }
                     }
                     // W5-B: an existing folder the scan probably belongs in; one tap applies it, nothing is created. Gone
                     // once a folder is chosen or the folder choice has been opened.
@@ -1168,7 +1254,7 @@ fun ScanReviewScreen(
         }
 
         val lowerControls: @Composable ColumnScope.() -> Unit = {
-        if (step == STEP_MAIN && !inCrop) {
+        if (step == STEP_MAIN && !inCrop && panel != PANEL_REORDER) {
             // Every page as a thumbnail: tap one to look at it, "+" takes another page.
             ReviewFilmstrip(
                 pages = pages,
@@ -1182,7 +1268,7 @@ fun ScanReviewScreen(
                 onMove = ::movePage
             )
         }
-        // The main review has one row of large actions (Crop, Filters, Rotate, Delete, Retake) and nothing else: the filters,
+        // The main review has one row of large actions (Retake, Crop, Filters, Rotate, Delete) and nothing else: the filters,
         // sliders and clean-ups are in the Filters editor, the name and folder in the Save step.
         if (step == STEP_MAIN && panel == PANEL_MAIN) {
             val actionScale = remember { androidx.compose.runtime.mutableFloatStateOf(1f) }
@@ -1190,24 +1276,8 @@ fun ScanReviewScreen(
                 Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp).testTag(REVIEW_ACTION_ROW_TAG),
                 horizontalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                ReviewActionButton(
-                    Icons.Default.Crop, stringResource(R.string.doc_crop), !blocked, primary,
-                    onClick = { panel = PANEL_CROP }, modifier = Modifier.weight(1f).testTag(REVIEW_ACTION_CROP_TAG), sharedScale = actionScale
-                )
-                ReviewActionButton(
-                    Icons.Default.ColorLens, stringResource(R.string.doc_filters), !blocked, primary,
-                    onClick = ::openEditor, modifier = Modifier.weight(1f).testTag(REVIEW_ACTION_FILTERS_TAG), sharedScale = actionScale
-                )
-                // Tap turns the page clockwise; a long press turns it the other way.
-                ReviewActionButton(
-                    RotateRightIcon, stringResource(R.string.scan_review_rotate), !blocked, primary,
-                    onClick = { rotate(clockwise = true) }, modifier = Modifier.weight(1f).testTag(REVIEW_ACTION_ROTATE_TAG),
-                    onLongClick = { rotate(clockwise = false) }, onLongClickLabel = stringResource(R.string.scan_review_rotate_left), sharedScale = actionScale
-                )
-                ReviewActionButton(
-                    Icons.Default.Delete, stringResource(R.string.scan_review_action_delete), !blocked, MaterialTheme.colorScheme.error,
-                    onClick = { removePage() }, modifier = Modifier.weight(1f).testTag(REVIEW_ACTION_DELETE_TAG), sharedScale = actionScale
-                )
+                // Retake first and Delete last, at the edge and a little apart: the destructive action is not a finger-width
+                // from Rotate (as Lens and Adobe Scan order them).
                 if (onRetake != null) {
                     Box(Modifier.weight(1f)) {
                         var sideMenu by remember { mutableStateOf(false) }
@@ -1238,6 +1308,25 @@ fun ScanReviewScreen(
                         }
                     }
                 }
+                ReviewActionButton(
+                    Icons.Default.Crop, stringResource(R.string.doc_crop), !blocked, primary,
+                    onClick = { panel = PANEL_CROP }, modifier = Modifier.weight(1f).testTag(REVIEW_ACTION_CROP_TAG), sharedScale = actionScale
+                )
+                ReviewActionButton(
+                    Icons.Default.ColorLens, stringResource(R.string.doc_filters), !blocked, primary,
+                    onClick = ::openEditor, modifier = Modifier.weight(1f).testTag(REVIEW_ACTION_FILTERS_TAG), sharedScale = actionScale
+                )
+                // Tap turns the page clockwise; a long press turns it the other way.
+                ReviewActionButton(
+                    RotateRightIcon, stringResource(R.string.scan_review_rotate), !blocked, primary,
+                    onClick = { rotate(clockwise = true) }, modifier = Modifier.weight(1f).testTag(REVIEW_ACTION_ROTATE_TAG),
+                    onLongClick = { rotate(clockwise = false) }, onLongClickLabel = stringResource(R.string.scan_review_rotate_left), sharedScale = actionScale
+                )
+                Spacer(Modifier.width(10.dp))
+                ReviewActionButton(
+                    Icons.Default.Delete, stringResource(R.string.scan_review_action_delete), !blocked, MaterialTheme.colorScheme.error,
+                    onClick = { removePage() }, modifier = Modifier.weight(1f).testTag(REVIEW_ACTION_DELETE_TAG), sharedScale = actionScale
+                )
             }
         }
         // Each panel's controls have a different height (the crop buttons, the filter strip and clean-ups). Swapped in
@@ -1335,12 +1424,19 @@ fun ScanReviewScreen(
             }
             ReviewPanelDone(enabled = !blocked) { panel = PANEL_MAIN }
         } else if (step == STEP_EDITOR) {
+            // This page or All pages: always there (it used to be a button that came and went), above the filters.
+            if (pages.size > 1) {
+                ReviewScopeToggle(
+                    allPages = applyAll, enabled = !blocked, onChange = ::chooseScope,
+                    modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 4.dp)
+                )
+            }
             // The filters along the foot of the page; the clean-ups and saturation (the old Adjust tab) under them.
             FilterStrip(
                 previews = previews,
                 selected = pageFilter,
                 enabled = !blocked,
-                // One rule: a filter applies to this page only. "Apply to all pages" below applies the look to the whole scan.
+                // A filter applies to this page; with All pages chosen above it goes to every page.
                 onSelect = { filter -> filters[key] = filter },
                 compact = true,
                 modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 4.dp)
@@ -1367,79 +1463,27 @@ fun ScanReviewScreen(
                 }
                 AdjustmentRow(stringResource(R.string.doc_saturation), sliders.third, !blocked) { updateAdjustments(sat = it) }
             }
-            val slidersMoved = adjustments[key] != null
-            val othersDiffer = pages.size > 1 && pages.any {
-                val k = it.toString()
-                (filters[k] ?: defaultFilter) != pageFilter || adjustments[k] != adjustments[key]
-            }
-            if (slidersMoved || othersDiffer) {
+            if (adjustments[key] != null) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.End) {
-                    if (slidersMoved) {
-                        TextButton(enabled = !blocked, onClick = { adjustments.remove(key) }) { Text(stringResource(R.string.common_reset)) }
-                    }
-                    if (othersDiffer) {
-                        TextButton(
-                            enabled = !blocked,
-                            modifier = Modifier.testTag(REVIEW_EDITOR_APPLY_ALL_TAG),
-                            onClick = {
-                                val chosen = adjustments[key]
-                                pages.forEach { page ->
-                                    val p = page.toString()
-                                    filters[p] = pageFilter
-                                    if (chosen == null) adjustments.remove(p) else adjustments[p] = chosen
-                                }
-                                onDefaultFilterChange(pageFilter)
-                            }
-                        ) {
-                            Icon(Icons.Default.DoneAll, contentDescription = null, Modifier.size(16.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text(stringResource(R.string.scan_review_apply_all))
-                        }
-                    }
+                    TextButton(enabled = !blocked, onClick = { adjustments.remove(key) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.common_reset)) }
                 }
             }
         } else if (step == STEP_MAIN && panel == PANEL_REORDER) {
+            // One row: each page's picture with its ‹ › under it (it used to be number-only boxes under the thumbnail strip).
             LazyRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                modifier = Modifier.fillMaxWidth()
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                modifier = Modifier.fillMaxWidth().testTag(REVIEW_REORDER_ROW_TAG)
             ) {
                 itemsIndexed(pages, key = { _, uri -> uri.toString() }, contentType = { _, _ -> "review_reorder_item" }) { index, uri ->
-                    val isCurrent = index == current
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = if (isCurrent) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
-                        border = BorderStroke(1.dp, if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .clickable(enabled = !blocked) { onIndexChange(index) }
-                                .padding(start = 12.dp)
-                        ) {
-                            Text(
-                                text = "${index + 1}",
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = if (isCurrent) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Spacer(Modifier.width(6.dp))
-                            IconButton(
-                                enabled = !blocked && index > 0,
-                                onClick = { movePage(index, index - 1) },
-                                modifier = Modifier.size(48.dp)
-                            ) {
-                                Icon(Icons.AutoMirrored.Filled.NavigateBefore, contentDescription = stringResource(R.string.scan_review_move_earlier), modifier = Modifier.size(18.dp))
-                            }
-                            IconButton(
-                                enabled = !blocked && index < pages.lastIndex,
-                                onClick = { movePage(index, index + 1) },
-                                modifier = Modifier.size(48.dp)
-                            ) {
-                                Icon(Icons.AutoMirrored.Filled.NavigateNext, contentDescription = stringResource(R.string.scan_review_move_later), modifier = Modifier.size(18.dp))
-                            }
-                        }
-                    }
+                    ReviewReorderTile(
+                        uri = uri, refresh = rotationTick, number = index + 1, current = index == current, enabled = !blocked,
+                        canMoveEarlier = index > 0, canMoveLater = index < pages.lastIndex,
+                        onSelect = { onIndexChange(index) },
+                        onMoveEarlier = { movePage(index, index - 1) },
+                        onMoveLater = { movePage(index, index + 1) },
+                        modifier = Modifier.animateItem()
+                    )
                 }
             }
             ReviewPanelDone(enabled = !blocked) { panel = PANEL_MAIN }
@@ -1474,43 +1518,78 @@ fun ScanReviewScreen(
             }
         }
 
-        // The main step's one primary button: Next to the Save step, or Save itself where there is nothing to name or file.
+        // The main step's foot: what will be saved (name · folder · format) on one line, then Save, which saves straight
+        // away with exactly that (owner, 2026-12-19: four taps from the shutter to a saved file). The line opens the Save
+        // step, where the three can be changed; the choices stay for the scan and the next one.
         val hasSaveStep = onNameChange != null || onFolderChange != null
-        val nextButton: @Composable (Modifier) -> Unit = { buttonModifier ->
+        val mainFoot: @Composable ColumnScope.() -> Unit = {
             if (hasSaveStep) {
-                Button(
+                ReviewSaveSummaryLine(
+                    parts = buildList {
+                        if (onNameChange != null) add(reviewNameShown(name, suggestedName, stringResource(R.string.scan_review_name_auto)))
+                        if (onFolderChange != null) add(folder.ifBlank { stringResource(R.string.lib_no_folder) })
+                        if (onSaveAsImagesChange != null) add(stringResource(if (saveAsImages) R.string.scan_save_format_jpg else R.string.scan_save_format_pdf))
+                    },
                     enabled = !blocked,
-                    modifier = buttonModifier.heightIn(min = 48.dp).testTag(REVIEW_NEXT_BUTTON_TAG),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = primary, contentColor = MaterialTheme.colorScheme.onPrimary),
-                    onClick = { step = STEP_SAVE }
-                ) { SaveLabel(stringResource(R.string.scan_review_next)) }
-            } else saveButton(buttonModifier)
+                    onClick = { step = STEP_SAVE },
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)
+                )
+            }
+            saveButton(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 8.dp))
+        }
+        // The Filters editor's foot: Cancel and Done where Save sits in the main step, so the main action is always in one place.
+        val editorFoot: @Composable ColumnScope.() -> Unit = {
+            Row(
+                Modifier.fillMaxWidth().padding(start = 8.dp, end = 16.dp, top = 2.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TextButton(
+                    enabled = !blocked, onClick = ::cancelEditor,
+                    modifier = Modifier.heightIn(min = 48.dp).testTag(REVIEW_EDITOR_CANCEL_TAG)
+                ) { Text(stringResource(R.string.common_cancel), style = MaterialTheme.typography.labelLarge.cappedFontScale(), maxLines = 1) }
+                Spacer(Modifier.weight(1f))
+                Button(
+                    enabled = !blocked, onClick = ::closeEditor,
+                    modifier = Modifier.heightIn(min = 48.dp).widthIn(min = 132.dp).testTag(REVIEW_EDITOR_DONE_TAG),
+                    colors = ButtonDefaults.buttonColors(containerColor = primary, contentColor = MaterialTheme.colorScheme.onPrimary)
+                ) { Text(stringResource(R.string.common_done), style = MaterialTheme.typography.labelLarge.cappedFontScale(), maxLines = 1) }
+            }
         }
 
         if (step == STEP_SAVE) {
-            // The Save step: a small look at the result, the name, the folder, the format and Save.
+            // The Save step: a look at the result, as large as the options leave room for, then the name, the folder, the
+            // format and Save. When they do not all fit (200 % text) the preview keeps its least height and this scrolls.
             Column(Modifier.weight(1f).fillMaxWidth().testTag(REVIEW_SAVE_STEP_TAG)) {
-                Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
-                    ReviewSavePager(pages, quads, filters, adjustments, defaultFilter, newPageAdjustments, index, bigText)
-                    nameRow()
-                    if (onSaveAsImagesChange != null) {
-                        Text(
-                            stringResource(R.string.scan_save_format_label), style = MaterialTheme.typography.titleSmall,
-                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 6.dp)
+                BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                    val region = constraints.maxHeight
+                    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                        ReviewPageAndTools(
+                            regionHeight = region,
+                            minPage = REVIEW_SAVE_PREVIEW_MIN_HEIGHT,
+                            page = { ReviewSavePager(pages, quads, filters, adjustments, defaultFilter, newPageAdjustments, index, Modifier.fillMaxSize()) },
+                            tools = {
+                                nameRow()
+                                if (onSaveAsImagesChange != null) {
+                                    Text(
+                                        stringResource(R.string.scan_save_format_label), style = MaterialTheme.typography.titleSmall,
+                                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 6.dp)
+                                    )
+                                    ChoiceCards(
+                                        listOf(
+                                            ChoiceOption(false, stringResource(R.string.scan_save_format_pdf), stringResource(R.string.scan_save_format_pdf_example), enabled = !blocked),
+                                            ChoiceOption(true, stringResource(R.string.scan_save_format_jpg), stringResource(R.string.scan_save_format_jpg_example), enabled = !blocked),
+                                        ),
+                                        saveAsImages, onSaveAsImagesChange,
+                                        Modifier.padding(horizontal = 16.dp).testTag(REVIEW_SAVE_FORMAT_TAG),
+                                        showExamples = true
+                                    )
+                                }
+                                message?.let {
+                                    Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp))
+                                }
+                                Spacer(Modifier.height(4.dp))
+                            }
                         )
-                        ChoiceCards(
-                            listOf(
-                                ChoiceOption(false, stringResource(R.string.scan_save_format_pdf), stringResource(R.string.scan_save_format_pdf_example), enabled = !blocked),
-                                ChoiceOption(true, stringResource(R.string.scan_save_format_jpg), stringResource(R.string.scan_save_format_jpg_example), enabled = !blocked),
-                            ),
-                            saveAsImages, onSaveAsImagesChange,
-                            Modifier.padding(horizontal = 16.dp).testTag(REVIEW_SAVE_FORMAT_TAG),
-                            showExamples = true
-                        )
-                    }
-                    message?.let {
-                        Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp))
                     }
                 }
                 SaveArea {
@@ -1520,15 +1599,15 @@ fun ScanReviewScreen(
         } else if (landscape) {
             Row(Modifier.weight(1f).fillMaxWidth()) {
                 stage(Modifier.weight(1f).fillMaxHeight().padding(horizontal = 12.dp))
-                Column(Modifier.width(320.dp).fillMaxHeight()) {
-                    // The tools scroll as one; only Next stays fixed.
+                // A wide window (a tablet, a large phone on its side) gives the tools a little more room.
+                Column(Modifier.width(if (LocalConfiguration.current.screenWidthDp >= 800) 360.dp else 320.dp).fillMaxHeight()) {
+                    // The tools scroll as one; only the foot stays fixed.
                     Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).testTag(REVIEW_LANDSCAPE_TOOLS_TAG)) {
                         lowerControls()
                         Spacer(Modifier.height(4.dp))
                     }
-                    if (!inEditor && !inCrop) SaveArea {
-                        nextButton(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 8.dp))
-                    }
+                    if (inEditor) SaveArea(editorFoot)
+                    else if (!inCrop && panel != PANEL_REORDER) SaveArea(mainFoot)
                 }
             }
         } else {
@@ -1545,14 +1624,9 @@ fun ScanReviewScreen(
                     )
                 }
             }
-            if (!inEditor && !inCrop) SaveArea {
-                Row(
-                    Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    nextButton(Modifier.weight(1f))
-                }
-            }
+            // Crop and Reorder have their own Done; Save comes back when they close.
+            if (inEditor) SaveArea(editorFoot)
+            else if (!inCrop && panel != PANEL_REORDER) SaveArea(mainFoot)
         }
     }
     // Above the save area, clear of Save, so Undo is in reach of the same thumb.
@@ -1575,14 +1649,29 @@ internal const val REVIEW_RETAKE_BOTH_TAG = "review_retake_both"
 internal const val REVIEW_LANDSCAPE_TOOLS_TAG = "review_landscape_tools"
 internal const val REVIEW_TOOLS_SCROLL_TAG = "review_tools_scroll"
 
+/** The least height the Save step's look at the result keeps (its page count and size lines included). */
+internal val REVIEW_SAVE_PREVIEW_MIN_HEIGHT = 270.dp
+
+/** How many steps Undo keeps for a page. */
+private const val REVIEW_UNDO_DEPTH = 30
+
+internal const val REVIEW_UNDO_TAG = "review_undo"
+internal const val REVIEW_REDO_TAG = "review_redo"
+internal const val REVIEW_ORIGINAL_TAG = "review_original"
+internal const val REVIEW_PAGE_TITLE_TAG = "review_page_title"
+internal const val REVIEW_EDITOR_PREVIOUS_TAG = "review_editor_previous"
+internal const val REVIEW_EDITOR_NEXT_PAGE_TAG = "review_editor_next_page"
+internal const val REVIEW_REORDER_ROW_TAG = "review_reorder_row"
+internal const val REVIEW_FOLDER_CELL_TAG = "review_folder_cell"
+
 /** The least height the page keeps in portrait; at 200 % text the tools scroll rather than squeeze it further. */
 internal val REVIEW_PAGE_MIN_HEIGHT = 200.dp
 
 /**
- * Save's label, always whole (design review 2026-12-16: "Save all (…" on a 320 dp phone and in Tamil). The check
- * mark shows only when the label fits beside it at full size; without room it goes, and a label that still does not
- * fit on one line (even 15 % smaller) takes two centred lines instead of an ellipsis. Grows to 130 % at most: at a
- * 200 % font size "Save all (3)" lost its page count.
+ * Save's label, always whole (design review 2026-12-16: "Save all (…" on a 320 dp phone and in Tamil). No tick beside it
+ * (owner's rule: selection and action are shown without ticks). A label that does not fit on one line (even 15 %
+ * smaller) takes two centred lines instead of an ellipsis. Grows to 130 % at most: at a 200 % font size "Save all (3)"
+ * lost its page count.
  */
 @Composable
 private fun SaveLabel(label: String) {
@@ -1594,26 +1683,18 @@ private fun SaveLabel(label: String) {
         val width = remember(label, style, density) {
             measurer.measure(label, style, maxLines = 1, softWrap = false, density = density).size.width
         }
-        val iconRoom = with(density) { (24.dp + 8.dp).roundToPx() }
-        val withIcon = width + iconRoom <= room
         val oneLine = width * 0.85f <= room
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            if (withIcon) {
-                Icon(Icons.Default.Check, contentDescription = null)
-                Spacer(Modifier.width(8.dp))
-            }
-            Text(
-                label,
-                style = style,
-                textAlign = TextAlign.Center,
-                maxLines = if (oneLine) 1 else 2,
-                overflow = TextOverflow.Ellipsis,
-                autoSize = TextAutoSize.StepBased(
-                    minFontSize = style.fontSize * (if (oneLine) 0.85f else 0.7f),
-                    maxFontSize = style.fontSize
-                )
+        Text(
+            label,
+            style = style,
+            textAlign = TextAlign.Center,
+            maxLines = if (oneLine) 1 else 2,
+            overflow = TextOverflow.Ellipsis,
+            autoSize = TextAutoSize.StepBased(
+                minFontSize = style.fontSize * (if (oneLine) 0.85f else 0.7f),
+                maxFontSize = style.fontSize
             )
-        }
+        )
     }
 }
 
@@ -1623,7 +1704,7 @@ private fun SaveLabel(label: String) {
  * of rows. Layout only; nothing in it changed place or behaviour.
  */
 @Composable
-private fun SaveArea(content: @Composable ColumnScope.() -> Unit) {
+internal fun SaveArea(content: @Composable ColumnScope.() -> Unit) {
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),

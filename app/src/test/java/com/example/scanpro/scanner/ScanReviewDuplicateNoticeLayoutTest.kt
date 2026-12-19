@@ -103,12 +103,12 @@ class ScanReviewDuplicateNoticeLayoutTest {
         compose.onNodeWithText(app.getString(R.string.scan_duplicate_chip), useUnmergedTree = true).assertExists()
         waitForNotice()
         val b = compose.onNodeWithText(notice).getUnclippedBoundsInRoot()
-        val keep = compose.onNode(hasText(app.getString(R.string.scan_duplicate_keep)) and hasClickAction()).getUnclippedBoundsInRoot()
+        val keep = compose.onNode(hasText(app.getString(R.string.scan_quality_keep_as_is)) and hasClickAction()).getUnclippedBoundsInRoot()
         val remove = compose.onNode(hasText(app.getString(R.string.scan_duplicate_remove)) and hasClickAction()).getUnclippedBoundsInRoot()
         assertTrue("notice $b", b.right - b.left <= 360.dp && b.bottom - b.top <= 120.dp)
         assertTrue("buttons $keep $remove", keep.bottom - keep.top >= 47.5.dp && remove.bottom - remove.top >= 47.5.dp && remove.right <= 360.dp)
         // Keep takes the chip away for this page.
-        compose.onNode(hasText(app.getString(R.string.scan_duplicate_keep)) and hasClickAction()).performClick()
+        compose.onNode(hasText(app.getString(R.string.scan_quality_keep_as_is)) and hasClickAction()).performClick()
         compose.waitUntil(5_000) { chipNodes().fetchSemanticsNodes().isEmpty() }
         val root = compose.onRoot().getUnclippedBoundsInRoot()
         val save = compose.onNode(hasText(app.getString(R.string.scan_review_save_all, 3), substring = true) and hasClickAction()).getUnclippedBoundsInRoot()
@@ -139,7 +139,8 @@ class ScanReviewDuplicateNoticeLayoutTest {
         compose.onAllNodesWithText(app.getString(R.string.scan_review_delete_confirm)).assertCountEquals(0)
         assertEquals(2, pages.size)
         compose.waitUntil(5_000) { compose.onAllNodesWithText(app.getString(R.string.common_undo)).fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithText(app.getString(R.string.msg_page_removed)).assertExists()
+        // The message names the page that went (2026-12-19).
+        compose.onNodeWithText(app.getString(R.string.scan_status_page_removed, 3)).assertExists()
         compose.onNode(hasText(app.getString(R.string.common_undo)) and hasClickAction()).performClick()
         compose.waitForIdle()
         assertEquals(3, pages.size)
