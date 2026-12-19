@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="doc_fmt_bold">ബോൾഡ്</string>
+    <string name="doc_fmt_italic">ഇറ്റാലിക്</string>
+    <string name="doc_fmt_underline">അടിവര</string>
+    <string name="doc_fmt_size_down">ചെറിയ അക്ഷരം</string>
+    <string name="doc_fmt_size_up">വലിയ അക്ഷരം</string>
+    <string name="doc_fmt_size_value">അക്ഷര വലുപ്പം %1$s പോയിന്റ്</string>
+    <string name="doc_fmt_colour">അക്ഷരത്തിന്റെ നിറം</string>
+    <string name="doc_fmt_colour_black">കറുപ്പ്</string>
+    <string name="doc_fmt_colour_grey">കടും ചാരനിറം</string>
+    <string name="doc_fmt_colour_red">ചുവപ്പ്</string>
+    <string name="doc_fmt_colour_blue">നീല</string>
+    <string name="doc_fmt_colour_green">പച്ച</string>
+    <string name="doc_fmt_colour_original">യഥാർത്ഥ നിറം</string>
+    <string name="doc_fmt_align_left">ഇടത്തേക്ക് വിന്യസിക്കുക</string>
+    <string name="doc_fmt_align_centre">മധ്യത്തിൽ വിന്യസിക്കുക</string>
+    <string name="doc_fmt_align_right">വലത്തേക്ക് വിന്യസിക്കുക</string>
+    <string name="doc_fmt_align_justify">ഇരുവശത്തും വിന്യസിക്കുക</string>
+    <string name="doc_fmt_bullets">ബുള്ളറ്റ് പട്ടിക</string>
+    <string name="doc_fmt_numbers">അക്ക പട്ടിക</string>
+    <string name="doc_fmt_split">ഇവിടെ വിഭജിക്കുക</string>
+    <string name="doc_fmt_join">അടുത്തതുമായി ചേർക്കുക</string>
+</resources>

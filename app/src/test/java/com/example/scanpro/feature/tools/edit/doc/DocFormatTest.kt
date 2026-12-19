@@ -1,0 +1,198 @@
+package com.example.scanpro.feature.tools.edit.doc
+
+import android.app.Application
+import androidx.compose.ui.text.TextRange
+import com.example.scanpro.imaging.PdfTextEditor.ListStyle
+import com.example.scanpro.imaging.doc.DocAlign
+import com.example.scanpro.imaging.doc.DocModel
+import com.example.scanpro.imaging.doc.DocPage
+import com.example.scanpro.imaging.doc.DocRect
+import com.example.scanpro.imaging.doc.DocRun
+import com.example.scanpro.imaging.doc.PageKind
+import com.example.scanpro.imaging.doc.textBlock
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/** R4: formatting at the cursor and on a selection, Enter and Backspace, lists, split and join, all through Undo. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], application = Application::class)
+class DocFormatTest {
+    private fun vm() = DocEditViewModel().also { it.begin("file:///a.pdf"); it.loaded(DocEditTestKit.model()) }
+    private fun DocEditViewModel.block(id: Int = 1) = model!!.textBlock(0, id)!!
+    private fun DocEditViewModel.select(from: Int, to: Int, id: Int = 1) { focusBlock(0, id, selection = TextRange(from, to)) }
+    private fun DocEditViewModel.runs(id: Int = 1) = block(id).paragraphs.flatMap { it.runs }.map { it.text to it.style }
+
+    @Test fun boldOnASelectionStylesOnlyThoseLetters() {
+        val vm = vm()
+        vm.select(6, 11) // "brave"
+        vm.format(FormatOp.Bold)
+        assertEquals(listOf("Hello " to false, "brave" to true, " new world" to false), vm.runs().map { it.first to it.second.bold })
+        // The bar now shows Bold on for that selection, and a second press turns it off again.
+        val state = RichFormat.stateOf(vm.block().paragraphs, vm.focus!!.field.selection, null)
+        assertTrue(state.bold)
+        vm.format(FormatOp.Bold)
+        assertEquals(1, vm.runs().size)
+        assertFalse(vm.runs().single().second.bold)
+    }
+
+    @Test fun sizeColourItalicUnderlineApplyToTheSelection() {
+        val vm = vm()
+        vm.select(0, 5)
+        vm.format(FormatOp.SizeBy(2f)); vm.format(FormatOp.Colour(0xC62828)); vm.format(FormatOp.Italic); vm.format(FormatOp.Underline)
+        val s = vm.runs().first().second
+        assertEquals(14f, s.size, 0f); assertEquals(0xC62828, s.colour); assertTrue(s.italic); assertTrue(s.underline)
+        assertEquals(12f, vm.runs().last().second.size, 0f)
+    }
+
+    @Test fun boldWithNothingSelectedStylesWhatIsTypedNext() {
+        val vm = vm()
+        vm.focusBlock(0, 1, 5)
+        vm.format(FormatOp.Bold)
+        assertTrue(RichFormat.stateOf(vm.block().paragraphs, vm.focus!!.field.selection, vm.focus!!.pendingAtCursor()).bold)
+        assertFalse("not an Undo step", vm.canUndo)
+        vm.typed(0, 1, "Hello!!! brave new world")
+        assertEquals(listOf("Hello" to false, "!!!" to true, " brave new world" to false), vm.runs().map { it.first to it.second.bold })
+        // The chosen style is used up; letters after bold ones are bold only because of the letter before them.
+        assertNull(vm.focus!!.pending)
+    }
+
+    @Test fun anEmptyNewBlockKeepsTheChosenStyle() {
+        val vm = vm()
+        vm.newBlock(0, 72f, 400f, 300f, DocEditTestKit.body)
+        val id = vm.focus!!.blockId
+        vm.format(FormatOp.Bold)
+        vm.typed(0, id, "Title")
+        assertTrue(vm.block(id).paragraphs.single().runs.single().style.bold)
+    }
+
+    @Test fun enterKeepsTheStyleAndBackspaceJoinsParagraphs() {
+        val vm = vm()
+        vm.select(0, 5); vm.format(FormatOp.Bold)
+        vm.typed(0, 1, "Hello\n brave new world")
+        val paragraphs = vm.block().paragraphs
+        assertEquals(listOf("Hello", " brave new world"), paragraphs.map { it.text })
+        assertTrue(paragraphs[0].runs.single().style.bold)
+        // Enter at the end of a bold word: the new paragraph's empty start keeps bold for typing.
+        vm.typed(0, 1, "Hello brave new world")
+        assertEquals(1, vm.block().paragraphs.size)
+        assertEquals(listOf("Hello" to true, " brave new world" to false), vm.runs().map { it.first to it.second.bold })
+    }
+
+    @Test fun anEnterAtTheEndOfABoldRunStartsABoldParagraph() {
+        val vm = vm()
+        vm.select(0, DocEditTestKit.FIRST.length); vm.format(FormatOp.Bold)
+        vm.typed(0, 1, DocEditTestKit.FIRST + "\nMore")
+        val paragraphs = vm.block().paragraphs
+        assertEquals(2, paragraphs.size)
+        assertTrue(paragraphs[1].runs.all { it.style.bold })
+    }
+
+    @Test fun listsAreParagraphPropertiesAndRenumber() {
+        val vm = vm()
+        vm.typed(0, 1, "one\ntwo\nthree")
+        vm.select(0, 13)
+        vm.format(FormatOp.ListOf(ListStyle.NUMBER))
+        assertEquals(listOf("one", "two", "three"), vm.block().paragraphs.map { it.text })
+        assertEquals(listOf("1.", "2.", "3."), vm.block().paragraphs.map { it.listMarker })
+        // A new item in the middle renumbers, and the text still holds no marker.
+        vm.typed(0, 1, "one\nnew\ntwo\nthree")
+        assertEquals(listOf("1.", "2.", "3.", "4."), vm.block().paragraphs.map { it.listMarker })
+        assertFalse("1." in vm.block().text)
+        // Deleting an item closes the gap.
+        vm.typed(0, 1, "one\ntwo\nthree")
+        assertEquals(listOf("1.", "2.", "3."), vm.block().paragraphs.map { it.listMarker })
+        // Bullets on the first item only; the numbers after it count from 1 again.
+        vm.select(0, 0)
+        vm.format(FormatOp.ListOf(ListStyle.BULLET))
+        assertEquals(listOf(ListStyle.BULLET, ListStyle.NUMBER, ListStyle.NUMBER), vm.block().paragraphs.map { it.list })
+        assertEquals(listOf("•", "1.", "2."), vm.block().paragraphs.map { it.listMarker })
+        // The same button again turns the list off.
+        vm.format(FormatOp.ListOf(ListStyle.BULLET))
+        assertEquals(ListStyle.NONE, vm.block().paragraphs[0].list)
+    }
+
+    @Test fun alignmentIsPerParagraph() {
+        val vm = vm()
+        vm.typed(0, 1, "one\ntwo")
+        vm.select(5, 5)
+        vm.format(FormatOp.Align(DocAlign.CENTRE))
+        assertEquals(listOf(DocAlign.LEFT, DocAlign.CENTRE), vm.block().paragraphs.map { it.align })
+    }
+
+    @Test fun splitCutsABlockInTwoAndUndoPutsItBack() {
+        val vm = vm()
+        vm.select(0, 0)
+        vm.select(5, 5)
+        assertTrue(vm.split(0, 1, 5))
+        assertEquals("Hello", vm.block(1).text)
+        val second = vm.focus!!.blockId
+        assertEquals(" brave new world", vm.block(second).text)
+        assertEquals(0, vm.focus!!.field.selection.start)
+        vm.undo()
+        assertEquals(DocEditTestKit.FIRST, vm.block(1).text)
+        assertNull(vm.model!!.textBlock(0, second))
+        assertNull(vm.focus)
+    }
+
+    @Test fun splitAtTheStartOrEndDoesNothing() {
+        val vm = vm()
+        assertFalse(vm.split(0, 1, 0))
+        assertFalse(vm.split(0, 1, DocEditTestKit.FIRST.length))
+    }
+
+    @Test fun joinWithNextTakesTheNextBlockInAndUndoRestoresBoth() {
+        val vm = vm()
+        assertTrue(vm.hasNext(0, 1))
+        assertFalse(vm.hasNext(0, 2))
+        assertTrue(vm.joinWithNext(0, 1))
+        assertEquals("${DocEditTestKit.FIRST} Second block", vm.block(1).text)
+        assertEquals(DocEditTestKit.FIRST.length, vm.focus!!.field.selection.start)
+        assertTrue(vm.block(2).paragraphs.isEmpty())
+        vm.undo()
+        assertEquals(DocEditTestKit.FIRST, vm.block(1).text)
+        assertEquals("Second block", vm.block(2).text)
+    }
+
+    @Test fun backspaceAtTheStartJoinsWithThePreviousBlockButFirstDropsABullet() {
+        val vm = vm()
+        vm.focusBlock(0, 2, 0)
+        vm.format(FormatOp.ListOf(ListStyle.BULLET))
+        assertTrue(vm.backspaceAtStart(0, 2))
+        assertEquals(ListStyle.NONE, vm.block(2).paragraphs.single().list)
+        assertEquals("Second block", vm.block(2).text)
+        assertTrue(vm.backspaceAtStart(0, 2))
+        assertEquals("${DocEditTestKit.FIRST}Second block", vm.block(1).text)
+        assertEquals(DocEditTestKit.FIRST.length, vm.focus!!.field.selection.start)
+        // Nothing before the first block.
+        assertFalse(vm.backspaceAtStart(0, 1))
+    }
+
+    @Test fun deletingAWholeBlockAndUndoKeepTheStyles() {
+        val vm = vm()
+        vm.select(0, 5); vm.format(FormatOp.Bold)
+        vm.delete(0, 1)
+        assertTrue(vm.block(1).paragraphs.isEmpty())
+        vm.undo()
+        assertTrue(vm.runs().first().second.bold)
+        assertNotNull(vm.model)
+    }
+
+    @Test fun undoOfAFormatRestoresTheStylesAndSurvivesASnapshotRoundTrip() {
+        val vm = vm()
+        vm.select(0, 5); vm.format(FormatOp.Bold); vm.format(FormatOp.Align(DocAlign.RIGHT))
+        val json = vm.snapshot()!!.encode()
+        val back = DocSnapshot.decode(json, vm.original!!)!!
+        assertTrue(back.current.textBlock(0, 1)!!.paragraphs.first().runs.first().style.bold)
+        assertEquals(DocAlign.RIGHT, back.current.textBlock(0, 1)!!.paragraphs.first().align)
+        vm.undo(); vm.undo()
+        assertFalse(vm.hasChanges)
+        assertEquals(DocAlign.LEFT, vm.block().paragraphs.first().align)
+    }
+}

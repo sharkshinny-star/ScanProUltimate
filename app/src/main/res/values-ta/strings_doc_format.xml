@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="doc_fmt_bold">தடித்த எழுத்து</string>
+    <string name="doc_fmt_italic">சாய்வு</string>
+    <string name="doc_fmt_underline">அடிக்கோடு</string>
+    <string name="doc_fmt_size_down">சிறிய எழுத்து</string>
+    <string name="doc_fmt_size_up">பெரிய எழுத்து</string>
+    <string name="doc_fmt_size_value">எழுத்து அளவு %1$s புள்ளிகள்</string>
+    <string name="doc_fmt_colour">எழுத்து நிறம்</string>
+    <string name="doc_fmt_colour_black">கருப்பு</string>
+    <string name="doc_fmt_colour_grey">அடர் சாம்பல்</string>
+    <string name="doc_fmt_colour_red">சிவப்பு</string>
+    <string name="doc_fmt_colour_blue">நீலம்</string>
+    <string name="doc_fmt_colour_green">பச்சை</string>
+    <string name="doc_fmt_colour_original">அசல் நிறம்</string>
+    <string name="doc_fmt_align_left">இடதுபுறம் சீரமை</string>
+    <string name="doc_fmt_align_centre">நடுவில் சீரமை</string>
+    <string name="doc_fmt_align_right">வலதுபுறம் சீரமை</string>
+    <string name="doc_fmt_align_justify">இருபுறமும் சீரமை</string>
+    <string name="doc_fmt_bullets">புள்ளிப் பட்டியல்</string>
+    <string name="doc_fmt_numbers">எண் பட்டியல்</string>
+    <string name="doc_fmt_split">இங்கே பிரி</string>
+    <string name="doc_fmt_join">அடுத்ததுடன் இணை</string>
+</resources>

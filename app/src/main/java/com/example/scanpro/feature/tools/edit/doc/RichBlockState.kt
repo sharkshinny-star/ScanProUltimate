@@ -1,6 +1,9 @@
 package com.example.scanpro.feature.tools.edit.doc
 
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.TextRange
 import com.example.scanpro.imaging.doc.DocParagraph
 import com.example.scanpro.imaging.doc.DocRect
@@ -14,6 +17,17 @@ import com.example.scanpro.imaging.doc.RunStyle
  */
 internal class RichBlockState(val page: Int, val blockId: Int, text: String, selection: TextRange = TextRange(text.length)) {
     val field = TextFieldState(text, selection)
+
+    /** A style chosen with nothing selected (Word's "typing style"): applies to what is typed at [pendingAt], until the cursor moves. */
+    var pending: RunStyle? by mutableStateOf(null)
+        private set
+    var pendingAt: Int = -1
+        private set
+
+    fun setPending(style: RunStyle?, at: Int) { pending = style; pendingAt = at }
+
+    /** The pending style while the cursor is still where it was chosen. */
+    fun pendingAtCursor(): RunStyle? = pending?.takeIf { field.selection.collapsed && field.selection.start == pendingAt }
 }
 
 /** Text typed into a block, written back onto its paragraphs. Pure Kotlin: tested without a screen. */
@@ -43,7 +57,7 @@ internal object RichText {
      * a paragraph keeps its place, indents and spacing, and one split off by Enter starts like the one it came from,
      * with no extracted baseline. A paragraph whose text is unchanged is returned as the very same object.
      */
-    fun edit(paragraphs: List<DocParagraph>, newText: String): List<DocParagraph> {
+    fun edit(paragraphs: List<DocParagraph>, newText: String, insertStyle: RunStyle? = null): List<DocParagraph> {
         if (paragraphs.isEmpty()) {
             return if (newText.isEmpty()) paragraphs
             else newText.split('\n').map { DocParagraph(listOf(DocRun(it, RunStyle.PLAIN)), DocRect(0f, 0f, 0f, 0f)) }
@@ -68,7 +82,7 @@ internal object RichText {
         val origin = IntArray(n)
         val oldLast = old.text.length - 1
         for (k in 0 until p) { styles += old.styles[k]; links += old.links[k]; origin[k] = old.origin[k] }
-        val styleAt = old.styles.getOrNull(p - 1) ?: old.styles.getOrNull(p) ?: paragraphs.first().runs.firstOrNull()?.style ?: RunStyle.PLAIN
+        val styleAt = insertStyle ?: old.styles.getOrNull(p - 1) ?: old.styles.getOrNull(p) ?: paragraphs.first().runs.firstOrNull()?.style ?: RunStyle.PLAIN
         val linkAt = if (p > 0) old.links.getOrNull(p - 1) else null
         val insOrigin = old.origin.getOrNull(p) ?: old.origin.getOrNull(oldLast) ?: 0
         for (k in ins.indices) { styles += styleAt; links += linkAt; origin[p + k] = insOrigin }
@@ -99,7 +113,7 @@ internal object RichText {
             if (end >= n) break
             start = end + 1
         }
-        return out
+        return if (out.size != paragraphs.size) RichFormat.renumber(out) else out
     }
 
     /** True when typing [typed] starts a new Undo step: a word or paragraph boundary. */

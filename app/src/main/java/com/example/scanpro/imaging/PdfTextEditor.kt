@@ -2331,9 +2331,15 @@ internal object PdfTextEditor {
                 for ((x, y) in corners) { bounds[0] = minOf(bounds[0], x); bounds[1] = minOf(bounds[1], y); bounds[2] = maxOf(bounds[2], x); bounds[3] = maxOf(bounds[3], y) }
                 return
             }
-            stream.moveTo(corners[0].first, corners[0].second)
-            for (i in 1..3) stream.lineTo(corners[i].first, corners[i].second)
-            stream.closePath()
+            val xs = corners.map { it.first }; val ys = corners.map { it.second }
+            if (xs.distinct().size <= 2 && ys.distinct().size <= 2) {
+                // Axis-aligned on the page: a real rectangle ("re"), which Document mode's extractor reads back as an underline or a fill.
+                stream.addRect(xs.min(), ys.min(), xs.max() - xs.min(), ys.max() - ys.min())
+            } else {
+                stream.moveTo(corners[0].first, corners[0].second)
+                for (i in 1..3) stream.lineTo(corners[i].first, corners[i].second)
+                stream.closePath()
+            }
             stream.fill()
         }
         var any = false

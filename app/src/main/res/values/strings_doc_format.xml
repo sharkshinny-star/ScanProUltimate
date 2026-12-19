@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="doc_fmt_bold">Bold</string>
+    <string name="doc_fmt_italic">Italic</string>
+    <string name="doc_fmt_underline">Underline</string>
+    <string name="doc_fmt_size_down">Smaller text</string>
+    <string name="doc_fmt_size_up">Larger text</string>
+    <string name="doc_fmt_size_value">Text size %1$s points</string>
+    <string name="doc_fmt_colour">Text colour</string>
+    <string name="doc_fmt_colour_black">Black</string>
+    <string name="doc_fmt_colour_grey">Dark grey</string>
+    <string name="doc_fmt_colour_red">Red</string>
+    <string name="doc_fmt_colour_blue">Blue</string>
+    <string name="doc_fmt_colour_green">Green</string>
+    <string name="doc_fmt_colour_original">Original colour</string>
+    <string name="doc_fmt_align_left">Align left</string>
+    <string name="doc_fmt_align_centre">Align centre</string>
+    <string name="doc_fmt_align_right">Align right</string>
+    <string name="doc_fmt_align_justify">Justify</string>
+    <string name="doc_fmt_bullets">Bulleted list</string>
+    <string name="doc_fmt_numbers">Numbered list</string>
+    <string name="doc_fmt_split">Split here</string>
+    <string name="doc_fmt_join">Join with next</string>
+</resources>

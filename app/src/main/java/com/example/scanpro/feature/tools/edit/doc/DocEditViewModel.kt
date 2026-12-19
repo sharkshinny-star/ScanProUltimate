@@ -183,7 +183,13 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
     fun typed(page: Int, blockId: Int, text: String) {
         val s = stack ?: return
         val block = s.current.textBlock(page, blockId) ?: return
-        val paragraphs = RichText.edit(block.paragraphs, text)
+        val f = focus?.takeIf { it.page == page && it.blockId == blockId }
+        val grown = text.length - block.text.length
+        val at = commonStart(block.text, text)
+        // A style chosen with nothing selected belongs to the letters typed where the cursor was then.
+        val chosen = f?.pending?.takeIf { grown > 0 && f.pendingAt in (at - grown)..at }
+        val paragraphs = RichText.edit(block.paragraphs, text, chosen)
+        if (chosen != null) f.setPending(null, -1)
         if (paragraphs == block.paragraphs) return
         val next = s.current.withBlock(page, block.edited(paragraphs))
         val now = clock()
@@ -224,6 +230,115 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
         stack = (stack ?: return null).replace(s.current.withNewBlock(page, block))
         focus = RichBlockState(page, id, "", TextRange(0))
         return id
+    }
+
+    // ---- formatting (R4) ---------------------------------------------------------------------------------------
+
+    /**
+     * The formatting bar's [op] on the focused block: character formats on the selection (with nothing selected, they
+     * become the typing style at the cursor, not an Undo step); align and lists on the paragraphs touched. One Undo step.
+     */
+    fun format(op: FormatOp) {
+        val f = focus ?: return
+        val s = stack ?: return
+        val block = s.current.textBlock(f.page, f.blockId) ?: return
+        val sel = f.field.selection
+        val from = sel.min; val to = sel.max
+        val characters = op !is FormatOp.Align && op !is FormatOp.ListOf
+        val state = RichFormat.stateOf(block.paragraphs, sel, f.pendingAtCursor())
+        if (characters && from == to) {
+            val base = f.pendingAtCursor() ?: RichFormat.styleAt(block.paragraphs, from)
+            f.setPending(RichFormat.apply(op, base, RichFormat.toggleTarget(op, state)), from)
+            return
+        }
+        val paragraphs = when (op) {
+            is FormatOp.Align -> RichFormat.align(block.paragraphs, from, to, op.align)
+            is FormatOp.ListOf -> RichFormat.list(block.paragraphs, from, to, op.style)
+            else -> { val on = RichFormat.toggleTarget(op, state); RichFormat.restyle(block.paragraphs, from, to) { RichFormat.apply(op, it, on) } }
+        }
+        if (paragraphs == block.paragraphs) return
+        stack = s.push(s.current.withBlock(f.page, block.edited(paragraphs)))
+        typingBlock = -1 to -1
+        persist()
+    }
+
+    /** The text blocks of [page] in reading order, OCR text left out (it is edited in R6). */
+    private fun readingOrder(m: DocModel, page: Int) =
+        m.pages.firstOrNull { it.index == page }?.textBlocks.orEmpty().filter { it.kind != com.example.scanpro.imaging.doc.BlockKind.OCR }.sortedBy { it.order }
+
+    fun hasNext(page: Int, blockId: Int): Boolean {
+        val all = readingOrder(model ?: return false, page)
+        val i = all.indexOfFirst { it.id == blockId }
+        return i >= 0 && i < all.lastIndex
+    }
+
+    /**
+     * "Split here": block [blockId] cut at character [offset] into two, the second a new block just below with the cursor
+     * at its start, for a paragraph that was wrongly read as one. One Undo step.
+     */
+    fun split(page: Int, blockId: Int, offset: Int): Boolean {
+        val s = stack ?: return false
+        val a = s.current.textBlock(page, blockId) ?: return false
+        val (head, tail) = RichFormat.split(a.paragraphs, offset) ?: return false
+        blur()
+        val total = a.text.length.coerceAtLeast(1)
+        val cutAt = a.region.top + a.region.height * (offset.toFloat() / total).coerceIn(0.1f, 0.9f)
+        val id = (s.current.pages.flatMap { p -> p.blocks.map { it.id } }.maxOrNull() ?: 0) + 1
+        val first = a.edited(head).copy(region = a.region.copy(bottom = cutAt))
+        val order = (s.current.pages.first { it.index == page }.blocks.maxOfOrNull { it.order } ?: 0) + 1
+        val second = TextBlock(
+            id, a.region.copy(top = cutAt), a.column, order, tail, a.kind, a.atTop, dirty = true, band = a.band
+        )
+        val model = s.current.withBlock(page, first).withNewBlock(page, second)
+        stack = s.push(model)
+        focus = RichBlockState(page, id, second.text, TextRange(0))
+        typingBlock = -1 to -1
+        persist()
+        return true
+    }
+
+    /** "Join with next": the next block in reading order taken into block [blockId], the cursor where they meet. One Undo step. */
+    fun joinWithNext(page: Int, blockId: Int): Boolean {
+        val m = model ?: return false
+        val all = readingOrder(m, page)
+        val i = all.indexOfFirst { it.id == blockId }
+        if (i < 0 || i >= all.lastIndex) return false
+        return join(page, all[i].id, all[i + 1].id, space = true)
+    }
+
+    /**
+     * Backspace with the cursor at the start of block [blockId]: a list item first loses its bullet or number, otherwise the
+     * block joins the one before it. False when there is nothing before.
+     */
+    fun backspaceAtStart(page: Int, blockId: Int): Boolean {
+        val m = model ?: return false
+        val block = m.textBlock(page, blockId) ?: return false
+        if (block.paragraphs.firstOrNull()?.list.let { it != null && it != com.example.scanpro.imaging.PdfTextEditor.ListStyle.NONE }) {
+            val f = focus
+            if (f != null) { f.field.edit { selection = TextRange(0) }; format(FormatOp.ListOf(block.paragraphs.first().list)) }
+            return true
+        }
+        val all = readingOrder(m, page)
+        val i = all.indexOfFirst { it.id == blockId }
+        if (i <= 0) return false
+        return join(page, all[i - 1].id, blockId, space = false)
+    }
+
+    private fun join(page: Int, firstId: Int, secondId: Int, space: Boolean): Boolean {
+        val s = stack ?: return false
+        val o = original ?: return false
+        val a = s.current.textBlock(page, firstId) ?: return false
+        val b = s.current.textBlock(page, secondId) ?: return false
+        val (paragraphs, at) = RichFormat.join(a.paragraphs, b.paragraphs, space)
+        val merged = a.edited(paragraphs).copy(region = a.region.union(b.region))
+        var model = s.current.withBlock(page, merged)
+        model = if (o.textBlock(page, secondId) == null) model.withoutBlock(page, secondId) else model.withBlock(page, b.edited(emptyList()))
+        focus = null
+        stack = s.push(model)
+        focus = RichBlockState(page, firstId, merged.text, TextRange(at.coerceIn(0, merged.text.length)))
+        typingBlock = -1 to -1
+        persist()
+        return true
     }
 
     // ---- Undo and Redo -----------------------------------------------------------------------------------------

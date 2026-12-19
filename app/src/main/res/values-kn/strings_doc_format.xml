@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="doc_fmt_bold">ದಪ್ಪ</string>
+    <string name="doc_fmt_italic">ಇಟಾಲಿಕ್</string>
+    <string name="doc_fmt_underline">ಅಂಡರ್‌ಲೈನ್</string>
+    <string name="doc_fmt_size_down">ಚಿಕ್ಕ ಅಕ್ಷರ</string>
+    <string name="doc_fmt_size_up">ದೊಡ್ಡ ಅಕ್ಷರ</string>
+    <string name="doc_fmt_size_value">ಅಕ್ಷರದ ಗಾತ್ರ %1$s ಪಾಯಿಂಟ್</string>
+    <string name="doc_fmt_colour">ಅಕ್ಷರದ ಬಣ್ಣ</string>
+    <string name="doc_fmt_colour_black">ಕಪ್ಪು</string>
+    <string name="doc_fmt_colour_grey">ಗಾಢ ಬೂದು</string>
+    <string name="doc_fmt_colour_red">ಕೆಂಪು</string>
+    <string name="doc_fmt_colour_blue">ನೀಲಿ</string>
+    <string name="doc_fmt_colour_green">ಹಸಿರು</string>
+    <string name="doc_fmt_colour_original">ಮೂಲ ಬಣ್ಣ</string>
+    <string name="doc_fmt_align_left">ಎಡಕ್ಕೆ ಜೋಡಿಸಿ</string>
+    <string name="doc_fmt_align_centre">ಮಧ್ಯಕ್ಕೆ ಜೋಡಿಸಿ</string>
+    <string name="doc_fmt_align_right">ಬಲಕ್ಕೆ ಜೋಡಿಸಿ</string>
+    <string name="doc_fmt_align_justify">ಎರಡೂ ಕಡೆ ಜೋಡಿಸಿ</string>
+    <string name="doc_fmt_bullets">ಬುಲೆಟ್ ಪಟ್ಟಿ</string>
+    <string name="doc_fmt_numbers">ಸಂಖ್ಯೆಯ ಪಟ್ಟಿ</string>
+    <string name="doc_fmt_split">ಇಲ್ಲಿ ವಿಭಜಿಸಿ</string>
+    <string name="doc_fmt_join">ಮುಂದಿನದರೊಂದಿಗೆ ಸೇರಿಸಿ</string>
+</resources>

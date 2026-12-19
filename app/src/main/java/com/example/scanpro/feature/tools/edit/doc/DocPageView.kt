@@ -43,6 +43,11 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
@@ -59,6 +64,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
@@ -67,6 +73,7 @@ import androidx.compose.ui.unit.sp
 import com.example.scanpro.R
 import com.example.scanpro.imaging.PdfTextEditor
 import com.example.scanpro.imaging.doc.BlockKind
+import com.example.scanpro.imaging.doc.DocAlign
 import com.example.scanpro.imaging.doc.DocLayout
 import com.example.scanpro.imaging.doc.DocModel
 import com.example.scanpro.imaging.doc.DocPage
@@ -80,6 +87,8 @@ internal const val DOC_PAGE_TAG = "doc_page_"
 internal const val DOC_BLOCK_TAG = "doc_block_"
 internal const val DOC_FIELD_TAG = "doc_field"
 internal const val DOC_MOVE_LINE_TAG = "doc_move_line"
+internal const val DOC_SPLIT_TAG = "doc_split_here"
+internal const val DOC_JOIN_TAG = "doc_join_next"
 
 /** How far from a block a tap still counts as on it, in dp. */
 private const val TAP_SLACK_DP = 8f
@@ -102,7 +111,10 @@ internal fun docTextStyle(block: TextBlock, scale: Float, density: androidx.comp
         TextStyle(
             fontSize = (style.size * scale).toSp(), lineHeight = (style.size * spacing * scale).toSp(),
             fontFamily = style.fontFamily(), fontWeight = if (style.bold) FontWeight.Bold else FontWeight.Normal,
-            fontStyle = if (style.italic) FontStyle.Italic else FontStyle.Normal, color = Color(0xFF000000.toInt() or style.colour)
+            fontStyle = if (style.italic) FontStyle.Italic else FontStyle.Normal, color = Color(0xFF000000.toInt() or style.colour),
+            textAlign = when (block.paragraphs.firstOrNull()?.align) {
+                DocAlign.CENTRE -> TextAlign.Center; DocAlign.RIGHT -> TextAlign.End; DocAlign.JUSTIFY -> TextAlign.Justify; else -> TextAlign.Start
+            }
         )
     }
 }
@@ -114,6 +126,18 @@ internal fun docRunRanges(block: TextBlock): List<Triple<Int, Int, RunStyle>> {
     block.paragraphs.forEachIndexed { i, p ->
         if (i > 0) at += 1
         for (r in p.runs) { if (r.text.isNotEmpty()) out += Triple(at, at + r.text.length, r.style); at += r.text.length }
+    }
+    return out
+}
+
+/** Where each list item starts in the block's text and the marker shown before it on screen ("• " or "1. "). */
+internal fun docMarkers(block: TextBlock): List<Pair<Int, String>> {
+    val out = ArrayList<Pair<Int, String>>()
+    var at = 0
+    for (p in block.paragraphs) {
+        val m = RichFormat.markerOf(p)
+        if (m.isNotEmpty()) out += at to "$m "
+        at += p.text.length + 1
     }
     return out
 }
@@ -152,6 +176,10 @@ internal fun DocPageView(
     onBlur: () -> Unit,
     onType: (blockId: Int, text: String) -> Unit,
     onDelete: (blockId: Int) -> Unit,
+    onSplit: (blockId: Int, offset: Int) -> Unit,
+    onJoinNext: (blockId: Int) -> Unit,
+    hasNext: (blockId: Int) -> Boolean,
+    onBackspaceAtStart: (blockId: Int) -> Boolean,
     onMoveLine: () -> Unit,
     onResetZoom: () -> Unit,
     modifier: Modifier = Modifier
@@ -185,7 +213,7 @@ internal fun DocPageView(
         val onBlank by rememberUpdatedState(onTapBlank)
         val onBlurNow by rememberUpdatedState(onBlur)
         val onReset by rememberUpdatedState(onResetZoom)
-        var menuFor by remember(page.index) { mutableStateOf<Pair<Int, Offset>?>(null) }
+        var menuFor by remember(page.index) { mutableStateOf<Triple<Int, Offset, Int>?>(null) }
         val slack = TAP_SLACK_DP * density.density / scale
         fun layoutOf(block: TextBlock) = measurer.measure(
             androidx.compose.ui.text.AnnotatedString(block.text), docTextStyle(block, scale, density),
@@ -211,7 +239,7 @@ internal fun DocPageView(
                         val layout = layoutOf(hit)
                         val offset = layout.getOffsetForPosition(Offset(at.x - hit.region.left * scale, at.y - hit.region.top * scale))
                         onLong(hit.id, layout.getWordBoundary(offset.coerceIn(0, hit.text.length)))
-                        menuFor = hit.id to at
+                        menuFor = Triple(hit.id, at, offset.coerceIn(0, hit.text.length))
                     }
                 )
             }
@@ -244,15 +272,25 @@ internal fun DocPageView(
         val box = focused?.let { f -> current.textBlocks.firstOrNull { it.id == f.blockId }?.let { f to it } }
         if (box != null) {
             val (f, block) = box
-            DocField(f, block, scale, focus = true, onType = onType)
+            DocField(f, block, scale, focus = true, onType = onType, onBackspaceAtStart = onBackspaceAtStart)
         }
-        menuFor?.let { (id, at) ->
+        menuFor?.let { (id, at, offset) ->
             Box(Modifier.offset { IntOffset(at.x.toInt(), at.y.toInt()) }) {
                 DropdownMenu(expanded = true, onDismissRequest = { menuFor = null }) {
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.doc_edit_move_line)) },
                         onClick = { menuFor = null; onMoveLine() },
                         modifier = Modifier.testTag(DOC_MOVE_LINE_TAG)
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.doc_fmt_split)) },
+                        onClick = { menuFor = null; onSplit(id, offset) },
+                        modifier = Modifier.testTag(DOC_SPLIT_TAG)
+                    )
+                    if (hasNext(id)) DropdownMenuItem(
+                        text = { Text(stringResource(R.string.doc_fmt_join)) },
+                        onClick = { menuFor = null; onJoinNext(id) },
+                        modifier = Modifier.testTag(DOC_JOIN_TAG)
                     )
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.doc_edit_action_delete)) },
@@ -266,15 +304,21 @@ internal fun DocPageView(
 
 /** The one text field of the page: laid out at the block's width over an opaque patch of paper, with a faint outline. */
 @Composable
-private fun DocField(f: RichBlockState, block: TextBlock, scale: Float, focus: Boolean, onType: (Int, String) -> Unit) {
+private fun DocField(f: RichBlockState, block: TextBlock, scale: Float, focus: Boolean, onType: (Int, String) -> Unit, onBackspaceAtStart: (Int) -> Boolean) {
     val density = LocalDensity.current
     val style = docTextStyle(block, scale, density)
     val requester = remember(f) { FocusRequester() }
     val ranges = docRunRanges(block)
-    val transformation = remember(ranges, scale) {
+    val markers = docMarkers(block)
+    val transformation = remember(ranges, markers, scale) {
         OutputTransformation {
+            // List markers are not in the text: they are shown before each item, and the styles are moved past them.
+            for ((at, marker) in markers.asReversed()) if (at <= length) replace(at, at, marker)
+            fun shift(pos: Int, inclusive: Boolean) = markers.filter { if (inclusive) it.first <= pos else it.first < pos }.sumOf { it.second.length }
             for ((from, to, s) in ranges) {
-                if (to > length) continue
+                val a = from + shift(from, true)
+                val z = to + shift(to, false)
+                if (z > length) continue
                 addStyle(
                     SpanStyle(
                         fontSize = with(density) { (s.size * scale).toSp() }, fontWeight = if (s.bold) FontWeight.Bold else FontWeight.Normal,
@@ -283,7 +327,7 @@ private fun DocField(f: RichBlockState, block: TextBlock, scale: Float, focus: B
                             TextDecoration.Underline.takeIf { s.underline }, TextDecoration.LineThrough.takeIf { s.strike }
                         ).let { if (it.isEmpty()) null else TextDecoration.combine(it) }
                     ),
-                    from, to
+                    a, z
                 )
             }
         }
@@ -315,6 +359,11 @@ private fun DocField(f: RichBlockState, block: TextBlock, scale: Float, focus: B
             .background(Color.White)
             .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f))
             .focusRequester(requester)
+            .onPreviewKeyEvent { e ->
+                // Backspace with the cursor at the very start joins the block with the one before it (or drops its bullet).
+                e.type == KeyEventType.KeyDown && e.key == Key.Backspace && f.field.selection.collapsed && f.field.selection.start == 0 &&
+                    onBackspaceAtStart(block.id)
+            }
             .testTag(DOC_FIELD_TAG)
     )
 }

@@ -58,6 +58,7 @@ import com.example.scanpro.feature.tools.edit.EditHost
 import com.example.scanpro.feature.tools.edit.EditorUndo
 import com.example.scanpro.imaging.doc.DocModel
 import com.example.scanpro.imaging.doc.RunStyle
+import com.example.scanpro.imaging.doc.textBlock
 import java.io.File
 
 internal const val DOC_SCREEN_TAG = "doc_edit_screen"
@@ -177,6 +178,10 @@ internal fun DocEditScreen(
                                         onBlur = vm::blur,
                                         onType = { id, text -> vm.typed(page.index, id, text) },
                                         onDelete = { id -> vm.delete(page.index, id) },
+                                        onSplit = { id, offset -> vm.split(page.index, id, offset) },
+                                        onJoinNext = { id -> vm.joinWithNext(page.index, id) },
+                                        hasNext = { id -> vm.hasNext(page.index, id) },
+                                        onBackspaceAtStart = { id -> vm.backspaceAtStart(page.index, id) },
                                         onMoveLine = onMoveLine,
                                         onResetZoom = { zoom = 1f },
                                         modifier = Modifier.fillMaxWidth()
@@ -186,6 +191,15 @@ internal fun DocEditScreen(
                         }
                     }
                 }
+            }
+            val focused = vm.focus
+            val focusedBlock = if (focused != null) model?.textBlock(focused.page, focused.blockId) else null
+            if (focused != null && focusedBlock != null) {
+                val own = original?.textBlock(focused.page, focused.blockId)?.paragraphs?.firstOrNull()?.runs?.firstOrNull { it.text.isNotEmpty() }?.style?.colour
+                DocFormatBar(
+                    state = RichFormat.stateOf(focusedBlock.paragraphs, focused.field.selection, focused.pendingAtCursor()),
+                    ownColour = own, onOp = vm::format
+                )
             }
             SnackbarHost(snackbar, Modifier.fillMaxWidth())
         }

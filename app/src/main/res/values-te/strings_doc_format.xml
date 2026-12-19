@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="doc_fmt_bold">బోల్డ్</string>
+    <string name="doc_fmt_italic">ఇటాలిక్</string>
+    <string name="doc_fmt_underline">అండర్‌లైన్</string>
+    <string name="doc_fmt_size_down">చిన్న అక్షరాలు</string>
+    <string name="doc_fmt_size_up">పెద్ద అక్షరాలు</string>
+    <string name="doc_fmt_size_value">అక్షరాల పరిమాణం %1$s పాయింట్లు</string>
+    <string name="doc_fmt_colour">అక్షరాల రంగు</string>
+    <string name="doc_fmt_colour_black">నలుపు</string>
+    <string name="doc_fmt_colour_grey">ముదురు బూడిద</string>
+    <string name="doc_fmt_colour_red">ఎరుపు</string>
+    <string name="doc_fmt_colour_blue">నీలం</string>
+    <string name="doc_fmt_colour_green">ఆకుపచ్చ</string>
+    <string name="doc_fmt_colour_original">అసలు రంగు</string>
+    <string name="doc_fmt_align_left">ఎడమకు సర్దు</string>
+    <string name="doc_fmt_align_centre">మధ్యకు సర్దు</string>
+    <string name="doc_fmt_align_right">కుడికి సర్దు</string>
+    <string name="doc_fmt_align_justify">రెండు వైపులా సర్దు</string>
+    <string name="doc_fmt_bullets">బుల్లెట్ జాబితా</string>
+    <string name="doc_fmt_numbers">సంఖ్యల జాబితా</string>
+    <string name="doc_fmt_split">ఇక్కడ విడదీయి</string>
+    <string name="doc_fmt_join">తర్వాతదానితో కలుపు</string>
+</resources>

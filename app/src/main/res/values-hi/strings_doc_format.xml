@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="doc_fmt_bold">बोल्ड</string>
+    <string name="doc_fmt_italic">इटैलिक</string>
+    <string name="doc_fmt_underline">रेखांकित</string>
+    <string name="doc_fmt_size_down">छोटा अक्षर</string>
+    <string name="doc_fmt_size_up">बड़ा अक्षर</string>
+    <string name="doc_fmt_size_value">अक्षर का आकार %1$s पॉइंट</string>
+    <string name="doc_fmt_colour">अक्षर का रंग</string>
+    <string name="doc_fmt_colour_black">काला</string>
+    <string name="doc_fmt_colour_grey">गहरा स्लेटी</string>
+    <string name="doc_fmt_colour_red">लाल</string>
+    <string name="doc_fmt_colour_blue">नीला</string>
+    <string name="doc_fmt_colour_green">हरा</string>
+    <string name="doc_fmt_colour_original">मूल रंग</string>
+    <string name="doc_fmt_align_left">बाएँ संरेखित करें</string>
+    <string name="doc_fmt_align_centre">बीच में संरेखित करें</string>
+    <string name="doc_fmt_align_right">दाएँ संरेखित करें</string>
+    <string name="doc_fmt_align_justify">दोनों ओर संरेखित करें</string>
+    <string name="doc_fmt_bullets">बुलेट सूची</string>
+    <string name="doc_fmt_numbers">क्रमांकित सूची</string>
+    <string name="doc_fmt_split">यहाँ से बाँटें</string>
+    <string name="doc_fmt_join">अगले से जोड़ें</string>
+</resources>
