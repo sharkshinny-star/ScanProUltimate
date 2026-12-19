@@ -45,7 +45,7 @@ class DocTableEditTest {
     }
 
     /** A 3 x 3 ruled table (rules as lines), links on "Beta" (row 1), "Gamma" (row 2) and on the text below the table. */
-    private fun fixture(): File {
+    private fun fixture(circle: Boolean = false): File {
         val doc = PDDocument()
         val page = PDPage(PDRectangle(595f, h))
         doc.addPage(page)
@@ -56,6 +56,16 @@ class DocTableEditTest {
             grid.forEachIndexed { r, row -> row.forEachIndexed { c, s ->
                 cs.beginText(); cs.setFont(PDType1Font.HELVETICA, 10f); cs.newLineAtOffset(xs[c] + 4f, h - (ys[r] + 14f)); cs.showText(s); cs.endText()
             } }
+            if (circle) {
+                // A small filled circle (four curves) in the cell "Closed": not a rule, must survive.
+                val cx = 480f; val cy = h - (ys[2] + 10f); val r = 4f; val k = 0.5523f * r
+                cs.setNonStrokingColor(200, 0, 0)
+                cs.moveTo(cx + r, cy)
+                cs.curveTo(cx + r, cy + k, cx + k, cy + r, cx, cy + r); cs.curveTo(cx - k, cy + r, cx - r, cy + k, cx - r, cy)
+                cs.curveTo(cx - r, cy - k, cx - k, cy - r, cx, cy - r); cs.curveTo(cx + k, cy - r, cx + r, cy - k, cx + r, cy)
+                cs.fill()
+                cs.setNonStrokingColor(0, 0, 0)
+            }
             cs.beginText(); cs.setFont(PDType1Font.HELVETICA, 10f); cs.newLineAtOffset(50f, h - 230f); cs.showText("Read the terms"); cs.endText()
         }
         fun link(x: Float, baselineTop: Float, w: Float, uri: String) = PDAnnotationLink().apply {
@@ -154,5 +164,23 @@ class DocTableEditTest {
         assertEquals("Done", next.pages[0].tables.single().grid()[1][2])
         assertEquals("Done", next.textBlock(0, cell.id)?.text)
         assertNotNull(next.changedBlocks(m).singleOrNull())
+    }
+
+    @Test
+    fun aShapeInACellThatIsNotARuleSurvivesAndMovesWithItsRow() {
+        val input = fixture(circle = true)
+        val shapeBefore = PDDocument.load(input).use { d -> DocObjects.scan(d, 0).single { it.kind == DocObjects.Kind.PATH && !it.simple }.rect }
+        val m = model(input)
+        val cell = cellBlock(m, "Beta")
+        val edited = m.withBlock(0, cell.edited(listOf(cell.paragraphs.single().withText(long))))
+        val before = lines(input)
+        val (out, report) = saved(input, edited, "shape.pdf")
+        assertTrue(report.stops.isEmpty())
+        val grew = lines(out).first { it.text.startsWith("Ravi") }.baseline - before.first { it.text.startsWith("Ravi") }.baseline
+        assertTrue(grew > 20f)
+        val shapeAfter = PDDocument.load(out).use { d -> DocObjects.scan(d, 0).single { it.kind == DocObjects.Kind.PATH && !it.simple }.rect }
+        assertEquals(shapeBefore.centreY + grew, shapeAfter.centreY, 0.6f)
+        assertEquals(shapeBefore.centreX, shapeAfter.centreX, 0.6f)
+        assertTrue(hRules(out).any { abs(it - (ys[3] + grew)) < 1f })
     }
 }

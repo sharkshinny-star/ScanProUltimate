@@ -33,7 +33,9 @@ internal object DocObjects {
      */
     class PageObject(
         val kind: Kind, val rect: DocRect, val firstOp: Int, val lastOp: Int, val ctm: Matrix,
-        val stroke: Int? = null, val fill: Int? = null, val lineWidth: Float = 1f, val name: COSName? = null
+        val stroke: Int? = null, val fill: Int? = null, val lineWidth: Float = 1f, val name: COSName? = null,
+        /** A path of level and upright lines and boxes only (what [FixedItem.Rule] and [FixedItem.Fill] describe); false for curves and slanted lines. */
+        val simple: Boolean = true
     ) {
         /** A line or a thin box: a rule, as [FixedItem.Rule] counts one. */
         val thin: Boolean get() = kind == Kind.PATH && minOf(rect.width, rect.height) <= 2.5f
@@ -204,6 +206,7 @@ internal object DocObjects {
         private var current = PointF(0f, 0f)
         private var start = PointF(0f, 0f)
         private var drawingName: COSName? = null
+        private var complex = false
 
         override fun processOperator(operator: Operator, operands: MutableList<COSBase>) {
             if (depth == 0) {
@@ -273,8 +276,11 @@ internal object DocObjects {
             current = PointF(p0.x, p0.y); start = current
         }
         override fun moveTo(x: Float, y: Float) { point(x, y); current = PointF(x, y); start = current }
-        override fun lineTo(x: Float, y: Float) { point(x, y); current = PointF(x, y) }
-        override fun curveTo(x1: Float, y1: Float, x2: Float, y2: Float, x3: Float, y3: Float) { point(x1, y1); point(x2, y2); point(x3, y3); current = PointF(x3, y3) }
+        override fun lineTo(x: Float, y: Float) {
+            if (abs(x - current.x) > 0.01f && abs(y - current.y) > 0.01f) complex = true
+            point(x, y); current = PointF(x, y)
+        }
+        override fun curveTo(x1: Float, y1: Float, x2: Float, y2: Float, x3: Float, y3: Float) { complex = true; point(x1, y1); point(x2, y2); point(x3, y3); current = PointF(x3, y3) }
         override fun getCurrentPoint(): PointF = current
         override fun closePath() { current = start }
         override fun clip(windingRule: Path.FillType) { if (depth == 0) clipping = true }
@@ -300,11 +306,11 @@ internal object DocObjects {
                         kind, r, pathStart, op, m,
                         stroke = if (stroke) runCatching { graphicsState.strokingColor.toRGB() and 0xFFFFFF }.getOrDefault(0) else null,
                         fill = if (fill) runCatching { graphicsState.nonStrokingColor.toRGB() and 0xFFFFFF }.getOrDefault(0) else null,
-                        lineWidth = graphicsState.lineWidth
+                        lineWidth = graphicsState.lineWidth, simple = !complex
                     )
                 }
             }
-            if (depth == 0) { pathStart = -1; clipping = false; xs.clear(); ys.clear() }
+            if (depth == 0) { pathStart = -1; clipping = false; complex = false; xs.clear(); ys.clear() }
         }
     }
 }

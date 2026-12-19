@@ -517,6 +517,17 @@ internal object DocSaver {
     ): Float? {
         val rows = t.rows
         val pad = DocTables.CELL_PAD
+        // Only paths that are positively rules or shading are taken out and redrawn. Any other drawing in a cell is kept
+        // and moves with its row; a curve or slanted line that is not inside one cell (rules mixed with other drawing in
+        // one path) cannot be told apart, so the table is left as it is.
+        val mineAll = objects.filter { plan.objectOwner[it] === t }
+        fun inOneCell(r: DocRect) = t.cells.any { c ->
+            r.left >= t.colEdges[c.col] && r.right <= t.colEdges[c.col + c.colSpan] && r.top >= t.rowEdges[c.row] && r.bottom <= t.rowEdges[c.row + c.rowSpan]
+        }
+        if (mineAll.any { it.kind == DocObjects.Kind.PATH && !it.simple && !inOneCell(it.rect) }) {
+            stops += FlowStop(page.index, t.id, StopReason.TABLE_OVERFLOW)
+            return null
+        }
         fun cellRect(c: DocCell) = DocRect(t.colEdges[c.col], t.rowEdges[c.row], t.colEdges[c.col + c.colSpan], t.rowEdges[c.row + c.rowSpan])
         val blockOf = t.cellBlocks.associateBy { it.id }
         val grow = FloatArray(rows)
@@ -580,8 +591,8 @@ internal object DocSaver {
             }
         }
         // The drawn things: rules and shading out of the content and drawn again; pictures move with their row.
-        val mine = objects.filter { plan.objectOwner[it] === t }
-        val paths = mine.filter { it.kind == DocObjects.Kind.PATH }
+        val mine = mineAll
+        val paths = mine.filter { it.kind == DocObjects.Kind.PATH && it.simple }
         if (paths.isNotEmpty() && (total != 0f || dy != 0f)) {
             plan.objectRemoves += paths
             val region = DocRect(t.region.left - 2f, t.region.top - 2f, t.region.right + 2f, t.region.bottom + 2f)
@@ -591,7 +602,7 @@ internal object DocSaver {
             }
             for (f in page.fixed.filterIsInstance<FixedItem.Rule>().filter { inside(it.rect) }) {
                 // An underline inside a changed cell goes with the words it was under.
-                val inner = dirtyCells.any { c -> f.rect.left > c.left + 2f && f.rect.right < c.right - 2f && f.rect.top > c.top + 2f && f.rect.bottom < c.bottom - 2f }
+                val inner = f.horizontal && dirtyCells.any { c -> f.rect.left > c.left + 2f && f.rect.right < c.right - 2f && f.rect.top > c.top + 2f && f.rect.bottom < c.bottom - 2f }
                 if (inner) continue
                 val r = f.rect
                 plan.redraw += if (f.horizontal) {
@@ -601,8 +612,9 @@ internal object DocSaver {
             }
         }
         for (o in mine) {
-            if (o.kind != DocObjects.Kind.IMAGE) continue
-            val shift = move(o.rect.centreY) - o.rect.centreY
+            if (o.kind != DocObjects.Kind.IMAGE && !(o.kind == DocObjects.Kind.PATH && !o.simple)) continue
+            val row = (0 until rows).lastOrNull { t.rowEdges[it] <= o.rect.centreY }?.coerceAtLeast(0) ?: 0
+            val shift = dy + cum[row]
             if (shift != 0f) flow += Unit(o, o.rect.top, o.rect.bottom, obj = o, dy = shift)
         }
         return if (overflowed) null else total
