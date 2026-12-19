@@ -2,6 +2,7 @@ package com.example.scanpro.imaging.doc
 
 import com.example.scanpro.imaging.PdfTextEditor
 import com.example.scanpro.imaging.PdfTextEditor.BlockShift
+import kotlin.math.abs
 import com.example.scanpro.imaging.PdfTextEditor.Edit
 import com.example.scanpro.imaging.PdfTextEditor.LineRun
 import com.example.scanpro.imaging.PdfTextEditor.StyledRange
@@ -74,7 +75,7 @@ internal object DocSaver {
     }
 
     /** Why text below an edit did not move with it. */
-    enum class StopReason { DRAWING, FILLED_BOX, FORM_FIELD, CLIP, NESTED_DRAWING, SCANNED_TEXT }
+    enum class StopReason { DRAWING, FILLED_BOX, FORM_FIELD, CLIP, NESTED_DRAWING, SCANNED_TEXT, TABLE_OVERFLOW }
 
     data class FlowStop(val page: Int, val blockId: Int, val reason: StopReason)
 
@@ -138,6 +139,14 @@ internal object DocSaver {
         var byBlock: Map<Int, List<Pair<LineRun, Float>>> = emptyMap()
         val shiftOf = HashMap<Any, Float>()
         val contOf = HashMap<Any, Pair<Int, Float>>()
+        /** Tables with a changed cell (R7), and for each how far a point at a given y moves (rows grow, the rest follows). */
+        val dirtyTables = HashSet<Int>()
+        val tableMove = HashMap<Int, (Float) -> Float>()
+        val runShift = HashMap<LineRun, Float>()
+        /** Words of changed cells: cut, never drawn again as the table's other words are. */
+        val cellWords = HashSet<LineRun>()
+        /** The table's rules and shading in their new places, drawn where the old ones were taken out. */
+        val redraw = ArrayList<Pair<DocRect, Int>>()
     }
 
     /**
@@ -158,14 +167,14 @@ internal object DocSaver {
         val scans = model.pages.filter { p -> p.index in 0 until doc.numberOfPages && p.textBlocks.any { it.dirty && it.kind == BlockKind.OCR } }
             .map { it to doc.getPage(it.index) }
         for (page in model.pages) {
-            if (page.textBlocks.none { it.dirty && it.kind != BlockKind.OCR } || page.index !in 0 until doc.numberOfPages) continue
+            if (page.editBlocks.none { it.dirty && it.kind != BlockKind.OCR } || page.index !in 0 until doc.numberOfPages) continue
             plans += plan(doc, page, before.pages.firstOrNull { it.index == page.index }, rich, margin, stops, skipped, cutTexts)
         }
         if (plans.isEmpty() && scans.isEmpty()) return Report(0, 0, emptyList(), stops, skipped, 0, 0, 0, 0, null)
 
         // 1. Pictures and rules: moved, or taken out for a continuation page (before the text, whose rewrite renumbers).
         val copies = HashMap<DocObjects.PageObject, List<Any>>()
-        for (plan in plans) copies += DocObjects.rewrite(doc, plan.page.index, plan.objectMoves, plan.objectRemoves)
+        for (plan in plans) copies += DocObjects.rewrite(doc, plan.page.index, plan.objectMoves, plan.objectRemoves, plan.redraw)
 
         // 2. The text on the edited pages themselves.
         val edits = ArrayList<Edit>()
@@ -324,6 +333,7 @@ internal object DocSaver {
             if (b.kind == BlockKind.OCR) continue
             plan.dirty += b.id
         }
+        for (t in page.tables) if (t.cellBlocks.any { it.dirty }) plan.dirtyTables += t.id
         // Spans shared with a block that is not re-laid: its runs are drawn again where they are.
         val height = page.height
         val footerTop = page.textBlocks.filter { it.kind == BlockKind.HEADER_FOOTER && !it.atTop }.minOfOrNull { it.region.top }
@@ -338,7 +348,7 @@ internal object DocSaver {
         }
         for (o in objects) ownerOf(o)?.let { plan.objectOwner[o] = it }
         for ((band, blocks) in bands) {
-            val firstDirty = blocks.filter { it is TextBlock && it.id in plan.dirty }.minByOrNull { it.region.top } ?: continue
+            val firstDirty = blocks.filter { (it is TextBlock && it.id in plan.dirty) || (it is DocTable && it.id in plan.dirtyTables) }.minByOrNull { it.region.top } ?: continue
             val zoneTop = firstDirty.region.top
             val sorted = blocks.sortedBy { it.region.top }
             // Floor: the bottom margin, or the first thing below the band that is not in it.
@@ -382,6 +392,10 @@ internal object DocSaver {
                 when {
                     e.obj != null -> {
                         if (dy != 0f) flow += Unit(e.obj, e.obj.rect.top, e.obj.rect.bottom, obj = e.obj, dy = dy)
+                    }
+                    b is DocTable && b.id in plan.dirtyTables -> {
+                        val growth = planTable(plan, page, b, if (stopped) 0f else dy, byBlock[b.id].orEmpty(), objects, measure, floor, stops, flow, stopped)
+                        if (growth == null) stopped = true else if (!stopped) d += growth
                     }
                     b is TextBlock && (b.id in plan.dirty || (b.kind == BlockKind.SHAPED && dy != 0f)) -> {
                         // Paragraphs the user did not change stay as they are (moved with a rise); the rest are re-laid.
@@ -474,8 +488,8 @@ internal object DocSaver {
         for (b in body + page.textBlocks.filter { it.kind == BlockKind.HEADER_FOOTER }) {
             if (b.id in plan.dirty) continue
             for ((r, baseline) in byBlock[b.id].orEmpty()) {
-                if (r.span.index !in plan.cut || r in covered) continue
-                plan.units += Unit(b, r.top, r.bottom, runs = listOf(r to baseline), dy = plan.shiftOf[b] ?: 0f)
+                if (r.span.index !in plan.cut || r in covered || r in plan.cellWords) continue
+                plan.units += Unit(b, r.top, r.bottom, runs = listOf(r to baseline), dy = plan.runShift[r] ?: plan.shiftOf[b] ?: 0f)
             }
         }
         // Every style drawn later is chosen now, while the page still holds its fonts.
@@ -487,6 +501,111 @@ internal object DocSaver {
         for (b in page.textBlocks.filter { it.kind == BlockKind.HEADER_FOOTER }) for ((r, _) in byBlock[b.id].orEmpty()) rich.measure(i).width(r.text, styleOf(r.span))
         plan.cut.forEach { s -> spans.getOrNull(s)?.let { cutTexts += it.text } }
         return plan
+    }
+
+
+    /**
+     * A table with a changed cell (R7): cells that grew make their row taller; each row, its rules and shading and the
+     * cells' words move down by the rows above them that grew, and everything below the table moves down by the total
+     * (the caller adds it to the flow). The table's drawn rules and fills are taken out of the content and drawn again at
+     * their new places. Returns how far the table grew, or null when it would run past the page bottom: then its rows keep
+     * their height, the table does not move and the flow below stops ([StopReason.TABLE_OVERFLOW]).
+     */
+    private fun planTable(
+        plan: PagePlan, page: DocPage, t: DocTable, dyIn: Float, runs: List<Pair<LineRun, Float>>, objects: List<DocObjects.PageObject>,
+        measure: DocLayout.TextShaper, floor: Float, stops: MutableList<FlowStop>, flow: MutableList<Unit>, frozen: Boolean
+    ): Float? {
+        val rows = t.rows
+        val pad = DocTables.CELL_PAD
+        fun cellRect(c: DocCell) = DocRect(t.colEdges[c.col], t.rowEdges[c.row], t.colEdges[c.col + c.colSpan], t.rowEdges[c.row + c.rowSpan])
+        val blockOf = t.cellBlocks.associateBy { it.id }
+        val grow = FloatArray(rows)
+        val needs = t.cells.mapNotNull { c ->
+            val b = blockOf[c.blockId]?.takeIf { it.dirty } ?: return@mapNotNull null
+            val laid = DocLayout.block(b, measure, 0f) { false }
+            val need = if (b.paragraphs.all { it.text.isBlank() }) 0f else laid.bottom + pad - t.rowEdges[c.row]
+            c to need
+        }.sortedBy { it.first.row + it.first.rowSpan }
+        for ((c, need) in needs) {
+            val last = c.row + c.rowSpan - 1
+            val have = (c.row..last).sumOf { (t.rowEdges[it + 1] - t.rowEdges[it] + grow[it]).toDouble() }.toFloat()
+            if (need > have + 0.01f) grow[last] += need - have
+        }
+        var total = grow.sum()
+        var dy = dyIn
+        var overflowed = false
+        if ((frozen && total > 0f) || (t.region.bottom + dy + total > floor + 0.5f && (total > 0f || dy > 0f))) {
+            stops += FlowStop(page.index, t.id, StopReason.TABLE_OVERFLOW)
+            grow.fill(0f); total = 0f; dy = 0f; overflowed = true
+        }
+        val cum = FloatArray(rows + 1)
+        for (r in 0 until rows) cum[r + 1] = cum[r] + grow[r]
+        fun move(y: Float): Float = when {
+            y <= t.rowEdges.first() -> y + dy
+            y >= t.rowEdges.last() -> y + dy + total
+            else -> {
+                val k = (0 until rows).first { y < t.rowEdges[it + 1] }
+                val h = (t.rowEdges[k + 1] - t.rowEdges[k]).coerceAtLeast(0.01f)
+                y + dy + cum[k] + grow[k] * (y - t.rowEdges[k]) / h
+            }
+        }
+        plan.tableMove[t.id] = ::move
+        plan.shiftOf[t] = dy
+        fun rowDy(row: Int) = dy + cum[row]
+        // The words: a changed cell is laid again in its (wider or taller) room, the others move with their row.
+        val dirtyCells = ArrayList<DocRect>()
+        fun cellOfRun(run: LineRun): DocCell? {
+            val cx = (run.left + run.right) / 2f; val cy = (run.top + run.bottom) / 2f
+            return t.cells.firstOrNull { c -> cellRect(c).contains(cx, cy, 0.5f) }
+                ?: t.cells.minByOrNull { c -> val r = cellRect(c); abs(r.centreX - cx) + abs(r.centreY - cy) }
+        }
+        val byCell = runs.groupBy { cellOfRun(it.first) }
+        for (c in t.cells) {
+            val b = blockOf[c.blockId]
+            if (b != null && b.dirty) {
+                dirtyCells += cellRect(c)
+                val laid = DocLayout.block(b, measure, rowDy(c.row)) { false }
+                plan.laid[b.id] = laid
+                plan.dirty += b.id
+                plan.shiftOf[b] = rowDy(c.row)
+                for ((r, _) in byCell[c].orEmpty()) { plan.cut += r.span.index; plan.cellWords += r }
+                for (para in laid.paragraphs) for (line in para.lines) flow += Unit(b, line.top, line.bottom, laid = line, para = para)
+            } else {
+                val shift = rowDy(c.row)
+                val cellRuns = byCell[c].orEmpty()
+                for ((r, _) in cellRuns) plan.runShift[r] = shift
+                if (shift != 0f) cellRuns.groupBy { it.second }.toSortedMap().forEach { (_, rs) ->
+                    flow += Unit(t, rs.minOf { it.first.top }, rs.maxOf { it.first.bottom }, runs = rs, dy = shift)
+                }
+            }
+        }
+        // The drawn things: rules and shading out of the content and drawn again; pictures move with their row.
+        val mine = objects.filter { plan.objectOwner[it] === t }
+        val paths = mine.filter { it.kind == DocObjects.Kind.PATH }
+        if (paths.isNotEmpty() && (total != 0f || dy != 0f)) {
+            plan.objectRemoves += paths
+            val region = DocRect(t.region.left - 2f, t.region.top - 2f, t.region.right + 2f, t.region.bottom + 2f)
+            fun inside(r: DocRect) = r.left >= region.left && r.right <= region.right && r.top >= region.top && r.bottom <= region.bottom
+            for (f in page.fixed.filterIsInstance<FixedItem.Fill>().filter { inside(it.rect) }) {
+                plan.redraw += DocRect(f.rect.left, move(f.rect.top), f.rect.right, move(f.rect.bottom)) to f.colour
+            }
+            for (f in page.fixed.filterIsInstance<FixedItem.Rule>().filter { inside(it.rect) }) {
+                // An underline inside a changed cell goes with the words it was under.
+                val inner = dirtyCells.any { c -> f.rect.left > c.left + 2f && f.rect.right < c.right - 2f && f.rect.top > c.top + 2f && f.rect.bottom < c.bottom - 2f }
+                if (inner) continue
+                val r = f.rect
+                plan.redraw += if (f.horizontal) {
+                    val c = move(r.centreY)
+                    DocRect(r.left, c - r.height / 2f, r.right, c + r.height / 2f) to f.colour
+                } else DocRect(r.left, move(r.top), r.right, move(r.bottom)) to f.colour
+            }
+        }
+        for (o in mine) {
+            if (o.kind != DocObjects.Kind.IMAGE) continue
+            val shift = move(o.rect.centreY) - o.rect.centreY
+            if (shift != 0f) flow += Unit(o, o.rect.top, o.rect.bottom, obj = o, dy = shift)
+        }
+        return if (overflowed) null else total
     }
 
     private fun styleOf(span: PdfTextEditor.Span) = RunStyle(
@@ -585,8 +704,16 @@ internal object DocSaver {
             val r = a.rectangle
             if (r == null || a is PDAnnotationWidget) { keep += a; continue }
             val rect = displayRect(page, r)
-            val owner = blocks.firstOrNull { it.region.contains(rect.centreX, rect.centreY, 1.5f) }
+            var owner = blocks.firstOrNull { it.region.contains(rect.centreX, rect.centreY, 1.5f) }
             if (owner == null) { keep += a; continue }
+            // In a table: a changed cell's link follows its words; any other moves with its row (R7).
+            var tableDy: Float? = null
+            if (owner is DocTable && owner.id in plan.dirtyTables) {
+                val cell = owner.cells.firstOrNull { c -> rect.centreX in owner.colEdges[c.col]..owner.colEdges[c.col + c.colSpan] && rect.centreY in owner.rowEdges[c.row]..owner.rowEdges[c.row + c.rowSpan] }
+                val cellBlock = owner.cellBlocks.firstOrNull { it.id == cell?.blockId }
+                if (cellBlock != null && cellBlock.id in plan.dirty) owner = cellBlock
+                else plan.tableMove[owner.id]?.let { move -> tableDy = move(rect.centreY) - rect.centreY }
+            }
             val laid = plan.laid[owner.id]
             val keptPara = laid?.paragraphs?.firstOrNull { it.kept && it.paragraph.region.contains(rect.centreX, rect.centreY, 1.5f) }
             if (keptPara != null) {
@@ -626,7 +753,7 @@ internal object DocSaver {
                 continue
             }
             val cont = plan.contOf[owner]
-            val dy = cont?.second ?: plan.shiftOf[owner] ?: 0f
+            val dy = cont?.second ?: tableDy ?: plan.shiftOf[owner] ?: 0f
             if (cont != null && cont.first < made.size) {
                 a.rectangle = pageRect(made[cont.first], DocRect(rect.left, rect.top + dy, rect.right, rect.bottom + dy))
                 a.cosObject.removeItem(COSName.getPDFName("QuadPoints"))

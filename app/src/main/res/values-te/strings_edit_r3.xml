@@ -9,6 +9,7 @@
     <string name="doc_save_scrub_line">బుక్‌మార్క్‌లు లేదా వివరాలలో తొలగించిన పదాలు ఇంకా ఉన్నాయి</string>
     <string name="doc_save_scrub_switch">ఆ ప్రస్తావనలను కూడా తొలగించు</string>
     <string name="doc_note_stop_drawing">పేజీ %1$dలోని టెక్స్ట్ ఒక చిత్రాన్ని దాటి జరగలేకపోయింది.</string>
+    <string name="doc_note_stop_table">పేజీ %1$dలోని ఒక పట్టిక పేజీ అడుగు భాగాన్ని దాటిపోతుంది, కాబట్టి దాని అడ్డు వరుసలను ఎత్తు చేయలేదు.</string>
     <string name="doc_note_stop_box">పేజీ %1$dలోని టెక్స్ట్ నింపిన పెట్టెను దాటి జరగలేకపోయింది.</string>
     <string name="doc_note_stop_form">పేజీ %1$dలోని టెక్స్ట్ ఫారమ్ ఫీల్డ్‌ను దాటి జరగలేకపోయింది.</string>
     <string name="doc_note_stop_scan">పేజీ %1$dలోని టెక్స్ట్ స్కాన్‌లో భాగం, అందుకే జరగలేదు.</string>

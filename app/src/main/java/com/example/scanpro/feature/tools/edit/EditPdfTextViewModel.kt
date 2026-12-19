@@ -15,6 +15,7 @@ import com.example.scanpro.imaging.PdfTextEditor
  * they are made, within [SAVED_BUDGET_CHARS] so the bundle stays far under the platform's transaction limit: when the
  * steps are too many or too long, the oldest are dropped first (the changes themselves are always kept).
  */
+// Retire after device check R355–R358 (the old line editor's state).
 internal class EditPdfTextViewModel(private val saved: SavedStateHandle) : ViewModel() {
     /** The PDF these changes belong to; a different one starts a fresh session. */
     private var uri: String? = saved.get<String>(KEY_URI)

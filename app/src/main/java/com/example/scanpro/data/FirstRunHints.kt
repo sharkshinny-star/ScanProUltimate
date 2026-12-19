@@ -56,6 +56,12 @@ object FirstRunHints {
         return prefs.getBoolean(KEY_ARMED, false) && !prefs.getBoolean(SEEN_PREFIX + key, false)
     }
 
+    /** Edit PDF's note on the first tap on a scanned page (R7: once ever, not once per session). */
+    const val DOC_SCAN_NOTE = "doc_scan_note"
+
+    /** Whether [key] has not been seen yet, armed or not: for a note that explains a feature rather than introduces the app. */
+    fun isUnseen(context: Context, key: String): Boolean = !prefs(context).getBoolean(SEEN_PREFIX + key, false)
+
     /** Called on every way out of a hint (its buttons, Back, a tap outside), so it never comes back by itself. */
     fun markSeen(context: Context, key: String) = prefs(context).edit { putBoolean(SEEN_PREFIX + key, true) }
 

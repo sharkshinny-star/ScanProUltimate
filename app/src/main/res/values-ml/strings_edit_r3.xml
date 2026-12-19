@@ -9,6 +9,7 @@
     <string name="doc_save_scrub_line">ബുക്ക്മാർക്കുകളിലോ വിവരങ്ങളിലോ നീക്കം ചെയ്ത വാക്കുകൾ ഇപ്പോഴുമുണ്ട്</string>
     <string name="doc_save_scrub_switch">ആ പരാമർശങ്ങളും നീക്കം ചെയ്യുക</string>
     <string name="doc_note_stop_drawing">പേജ് %1$d-ലെ ടെക്സ്റ്റിന് ഒരു ചിത്രം കടന്ന് നീങ്ങാനായില്ല.</string>
+    <string name="doc_note_stop_table">പേജ് %1$d-ലെ ഒരു പട്ടിക പേജിന്റെ താഴെ കടക്കുമായിരുന്നു, അതിനാൽ അതിന്റെ വരികളുടെ ഉയരം കൂട്ടിയില്ല.</string>
     <string name="doc_note_stop_box">പേജ് %1$d-ലെ ടെക്സ്റ്റിന് നിറച്ച പെട്ടി കടന്ന് നീങ്ങാനായില്ല.</string>
     <string name="doc_note_stop_form">പേജ് %1$d-ലെ ടെക്സ്റ്റിന് ഫോം ഫീൽഡ് കടന്ന് നീങ്ങാനായില്ല.</string>
     <string name="doc_note_stop_scan">പേജ് %1$d-ലെ ടെക്സ്റ്റ് സ്കാനിന്റെ ഭാഗമാണ്, അതിനാൽ നീങ്ങിയില്ല.</string>

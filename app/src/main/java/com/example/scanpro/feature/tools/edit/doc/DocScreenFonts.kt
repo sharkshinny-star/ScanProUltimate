@@ -39,7 +39,7 @@ internal class DocScreenFonts(private val doc: PDDocument, private val options: 
         if (closed) return emptyMap()
         // A fresh set of fonts each time, noted with the blocks as they are now, as the save does.
         val shaper = DocSaver.shaperFor(DocSaver.richFonts(doc, options), page)
-        val laid = page.textBlocks.filter { it.dirty }.mapNotNull { b -> runCatching { b.id to DocLayout.block(b, shaper, keep = DocSaver.keeps(b, original)) }.getOrNull() }.toMap()
+        val laid = page.editBlocks.filter { it.dirty }.mapNotNull { b -> runCatching { b.id to DocLayout.block(b, shaper, keep = DocSaver.keeps(b, original)) }.getOrNull() }.toMap()
         // Which link draws each piece, worked out here (off the main thread, while the copy is in hand) for [runsOf].
         val chain = chain(page.index)
         for (l in laid.values) for (p in l.paragraphs) {

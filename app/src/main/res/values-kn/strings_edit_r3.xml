@@ -9,6 +9,7 @@
     <string name="doc_save_scrub_line">ಬುಕ್‌ಮಾರ್ಕ್‌ಗಳು ಅಥವಾ ವಿವರಗಳಲ್ಲಿ ತೆಗೆದ ಪದಗಳು ಇನ್ನೂ ಇವೆ</string>
     <string name="doc_save_scrub_switch">ಆ ಉಲ್ಲೇಖಗಳನ್ನೂ ತೆಗೆಯಿರಿ</string>
     <string name="doc_note_stop_drawing">ಪುಟ %1$d ರ ಪಠ್ಯ ಚಿತ್ರವನ್ನು ದಾಟಿ ಸರಿಯಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.</string>
+    <string name="doc_note_stop_table">ಪುಟ %1$d ರ ಒಂದು ಕೋಷ್ಟಕ ಪುಟದ ಕೆಳಭಾಗವನ್ನು ದಾಟುತ್ತಿತ್ತು, ಆದ್ದರಿಂದ ಅದರ ಸಾಲುಗಳನ್ನು ಎತ್ತರಗೊಳಿಸಲಿಲ್ಲ.</string>
     <string name="doc_note_stop_box">ಪುಟ %1$d ರ ಪಠ್ಯ ತುಂಬಿದ ಪೆಟ್ಟಿಗೆಯನ್ನು ದಾಟಿ ಸರಿಯಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.</string>
     <string name="doc_note_stop_form">ಪುಟ %1$d ರ ಪಠ್ಯ ಫಾರ್ಮ್ ಕ್ಷೇತ್ರವನ್ನು ದಾಟಿ ಸರಿಯಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.</string>
     <string name="doc_note_stop_scan">ಪುಟ %1$d ರ ಪಠ್ಯ ಸ್ಕ್ಯಾನ್‌ನ ಭಾಗ, ಆದ್ದರಿಂದ ಸರಿಯಲಿಲ್ಲ.</string>

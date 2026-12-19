@@ -82,7 +82,7 @@ internal fun DocEditScreen(
     uri: Uri,
     vm: DocEditViewModel,
     host: EditHost,
-    /** "Move or resize line…" in a block's long-press menu: the old line editor (retired in R7). */
+    /** "Move or resize line…" in a block's long-press menu: the old line editor. Retire after device check R355–R358. */
     onMoveLine: () -> Unit,
     /** A tap on a page in Review and save goes back to it: the page and a counter, so the same page works twice. */
     pageJump: Pair<Int, Int>? = null,
@@ -176,7 +176,7 @@ internal fun DocEditScreen(
                                     DocPageView(
                                         page = page, model = model, original = original, source = pages, focus = vm.focus, zoom = zoom,
                                         onTapBlock = { id, offset ->
-                                            if (vm.scanNoteDue(page.index, id)) scope.launch { snackbar.currentSnackbarData?.dismiss(); snackbar.showSnackbar(scanNote) }
+                                            if (vm.scanNoteDue(page.index, id, context)) scope.launch { snackbar.currentSnackbarData?.dismiss(); snackbar.showSnackbar(scanNote) }
                                             vm.focusBlock(page.index, id, offset)
                                         },
                                         onLongPressBlock = { id, selection -> vm.focusBlock(page.index, id, selection = selection) },
@@ -217,7 +217,7 @@ internal fun DocEditScreen(
 
 /** The style a new block starts in: that of the block nearest the touch on the page, or plain text. */
 internal fun styleNear(page: com.example.scanpro.imaging.doc.DocPage, x: Float, y: Float): RunStyle =
-    page.textBlocks.minByOrNull { b -> val dx = x - b.region.centreX; val dy = y - b.region.centreY; dx * dx + dy * dy }
+    page.editBlocks.minByOrNull { b -> val dx = x - b.region.centreX; val dy = y - b.region.centreY; dx * dx + dy * dy }
         ?.paragraphs?.lastOrNull()?.runs?.lastOrNull { it.text.isNotEmpty() }?.style ?: RunStyle.PLAIN
 
 

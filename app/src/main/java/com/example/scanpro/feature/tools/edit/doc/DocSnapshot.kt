@@ -31,7 +31,7 @@ internal data class DocSnapshot(val models: List<DocModel>, val index: Int, val 
         .toString()
 
     private fun blocksOf(model: DocModel) = JSONArray().also { arr ->
-        for (p in model.pages) for (b in p.textBlocks) if (b.dirty) arr.put(encodeBlock(p.index, b))
+        for (p in model.pages) for (b in p.editBlocks) if (b.dirty) arr.put(encodeBlock(p.index, b))
     }
 
     companion object {

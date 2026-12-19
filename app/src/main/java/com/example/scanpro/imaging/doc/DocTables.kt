@@ -63,12 +63,21 @@ internal object DocTables {
                 texts.getOrPut(k) { ArrayList() } += line to run
             }
             if (texts.count { (_, v) -> v.any { it.second.text.isNotBlank() } } < 2) return null
-            val cells = spans.mapIndexed { k, s ->
+            val made = spans.mapIndexed { k, s ->
                 val runs = texts[k].orEmpty()
                 val cellRect = DocRect(xs[s[1]], ys[s[0]], xs[s[1] + s[3]], ys[s[0] + s[2]])
-                cellOf(s[0], s[1], s[2], s[3], runs, cellRect, style, link)
-            }.sortedWith(compareBy({ it.row }, { it.col }))
-            return DocTable(0, region, 0, 0, rows, cols, cells, ruled = true, colEdges = xs, rowEdges = ys)
+                Triple(cellOf(s[0], s[1], s[2], s[3], runs, cellRect, style, link), cellRect, runs)
+            }.sortedWith(compareBy({ it.first.row }, { it.first.col }))
+            // One editable block per cell (R7); ids are 0, 1, 2 … here and the extractor gives them the page's numbers.
+            val fallback = made.firstOrNull { it.first.text.isNotBlank() }?.first?.style ?: RunStyle.PLAIN
+            val cells = ArrayList<DocCell>()
+            val blocks = ArrayList<TextBlock>()
+            made.forEachIndexed { k, (cell, rect, runs) ->
+                val colStyle = made.firstOrNull { it.first.col == cell.col && it.first.text.isNotBlank() }?.first?.style ?: fallback
+                cells += cell.copy(blockId = k)
+                blocks += cellBlock(k, rect, runs, cell, colStyle, style, link)
+            }
+            return DocTable(0, region, 0, 0, rows, cols, cells, ruled = true, colEdges = xs, rowEdges = ys, cellBlocks = blocks)
         }
     }
 
@@ -252,6 +261,46 @@ internal object DocTables {
         return DocCell(
             row, col, rowSpan, colSpan, text.toString().trim(), first?.let(style) ?: RunStyle.PLAIN, align,
             sorted.firstNotNullOfOrNull { link(it.second) }
+        )
+    }
+
+    /** Cell padding the editor and the save keep: text starts this far inside the rules. */
+    const val CELL_PAD = 3f
+
+    /** The editable block of a cell: its words as one paragraph (wrapped to the cell by the layout), each run in its own style. */
+    private fun cellBlock(
+        id: Int, rect: DocRect, runs: List<Pair<TextLine, LineRun>>, cell: DocCell, emptyStyle: RunStyle,
+        style: (LineRun) -> RunStyle, link: (LineRun) -> String?
+    ): TextBlock {
+        val inner = DocRect(rect.left + CELL_PAD, rect.top, maxOf(rect.left + CELL_PAD + 4f, rect.right - CELL_PAD), rect.bottom)
+        val sorted = runs.filter { it.second.text.isNotBlank() }.sortedWith(compareBy({ it.first.baseline }, { it.second.left }))
+        if (sorted.isEmpty()) {
+            val top = rect.top + CELL_PAD
+            val region = DocRect(inner.left, top, inner.right, top + emptyStyle.size * 1.2f)
+            val para = DocParagraph(listOf(DocRun("", emptyStyle)), region, cell.align)
+            return TextBlock(id, region, 0, 0, listOf(para), BlockKind.CELL, band = inner)
+        }
+        val out = ArrayList<DocRun>()
+        var lastLine: TextLine? = null
+        for ((line, run) in sorted) {
+            val sep = if (lastLine == null) "" else if (line !== lastLine) " " else if (run.spaceBefore) " " else ""
+            val st = style(run)
+            val lk = link(run)
+            val text = sep + run.text
+            val prev = out.lastOrNull()
+            if (prev != null && prev.style == st && prev.link == lk) out[out.lastIndex] = prev.copy(text = prev.text + text) else out += DocRun(text, st, lk)
+            lastLine = line
+        }
+        val baselines = sorted.map { it.first.baseline }.distinct().sorted()
+        val size = out.first().style.size.coerceAtLeast(1f)
+        val spacing = if (baselines.size > 1) ((baselines.last() - baselines.first()) / (baselines.size - 1) / size).coerceIn(0.8f, 4f) else 1.2f
+        val region = DocRect(sorted.minOf { it.second.left }, sorted.minOf { it.second.top }, sorted.maxOf { it.second.right }, sorted.maxOf { it.second.bottom })
+        val para = DocParagraph(
+            out, region, cell.align, lineSpacing = spacing, lineCount = baselines.size, baseline = baselines.first(), lastBaseline = baselines.last()
+        )
+        return TextBlock(
+            id, region, 0, 0, listOf(para), BlockKind.CELL, sourceSpans = sorted.map { it.second.span.index }.distinct().sorted(),
+            band = inner, baseline = baselines.first(), lastBaseline = baselines.last()
         )
     }
 }

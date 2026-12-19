@@ -9,6 +9,7 @@
     <string name="doc_save_scrub_line">புக்மார்க்குகள் அல்லது விவரங்களில் நீக்கிய சொற்கள் இன்னும் உள்ளன</string>
     <string name="doc_save_scrub_switch">இந்தக் குறிப்புகளையும் நீக்கு</string>
     <string name="doc_note_stop_drawing">பக்கம் %1$d இல் உள்ள உரை ஒரு வரைபடத்தைத் தாண்டி நகர முடியவில்லை.</string>
+    <string name="doc_note_stop_table">பக்கம் %1$d இல் உள்ள ஒரு அட்டவணை பக்கத்தின் அடிப்பகுதியைத் தாண்டிவிடும், எனவே அதன் வரிசைகள் உயரமாக்கப்படவில்லை.</string>
     <string name="doc_note_stop_box">பக்கம் %1$d இல் உள்ள உரை நிரப்பப்பட்ட பெட்டியைத் தாண்டி நகர முடியவில்லை.</string>
     <string name="doc_note_stop_form">பக்கம் %1$d இல் உள்ள உரை படிவப் புலத்தைத் தாண்டி நகர முடியவில்லை.</string>
     <string name="doc_note_stop_scan">பக்கம் %1$d இல் உள்ள உரை ஸ்கேனின் பகுதி, அதனால் நகரவில்லை.</string>

@@ -222,7 +222,7 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
         val s = stack ?: return null
         val doc = s.current.pages.firstOrNull { it.index == page } ?: return null
         blur()
-        val id = (s.current.pages.flatMap { p -> p.blocks.map { it.id } }.maxOrNull() ?: 0) + 1
+        val id = (s.current.pages.flatMap { p -> p.blocks.map { it.id } + p.editBlocks.map { it.id } }.maxOrNull() ?: 0) + 1
         val high = style.size * 1.2f
         val region = DocRect(x, y, (x + width).coerceAtMost(doc.width), y + high)
         val paragraph = DocParagraph(listOf(DocRun("", style)), region, DocAlign.LEFT)
@@ -265,19 +265,24 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
     /** The text blocks of [page] in reading order, OCR text left out except on a scan (R6). */
     private fun readingOrder(m: DocModel, page: Int): List<TextBlock> {
         val p = m.pages.firstOrNull { it.index == page } ?: return emptyList()
-        return p.textBlocks.filter { editableKind(p, it) }.sortedBy { it.order }
+        return p.editBlocks.filter { editableKind(p, it) }.sortedBy { it.order }
     }
 
     /** Whether the scan note is still to show: true once, for the first block tapped on a scanned page (R6). */
     var scanNoteShown: Boolean by mutableStateOf(false)
         private set
 
-    fun scanNoteDue(page: Int, blockId: Int): Boolean {
+    fun scanNoteDue(page: Int, blockId: Int, context: android.content.Context? = null): Boolean {
         if (scanNoteShown) return false
         val p = model?.pages?.firstOrNull { it.index == page } ?: return false
-        val block = p.textBlocks.firstOrNull { it.id == blockId } ?: return false
+        val block = p.editBlocks.firstOrNull { it.id == blockId } ?: return false
         if (block.kind != com.example.scanpro.imaging.doc.BlockKind.OCR || !com.example.scanpro.imaging.doc.DocScanPatch.editable(p)) return false
         scanNoteShown = true
+        // Once ever: the first-run hint storage remembers it across sessions (R7).
+        if (context != null) {
+            if (!com.example.scanpro.data.FirstRunHints.isUnseen(context, com.example.scanpro.data.FirstRunHints.DOC_SCAN_NOTE)) return false
+            com.example.scanpro.data.FirstRunHints.markSeen(context, com.example.scanpro.data.FirstRunHints.DOC_SCAN_NOTE)
+        }
         return true
     }
 
@@ -294,11 +299,12 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
     fun split(page: Int, blockId: Int, offset: Int): Boolean {
         val s = stack ?: return false
         val a = s.current.textBlock(page, blockId) ?: return false
+        if (a.kind == com.example.scanpro.imaging.doc.BlockKind.CELL) return false
         val (head, tail) = RichFormat.split(a.paragraphs, offset) ?: return false
         blur()
         val total = a.text.length.coerceAtLeast(1)
         val cutAt = a.region.top + a.region.height * (offset.toFloat() / total).coerceIn(0.1f, 0.9f)
-        val id = (s.current.pages.flatMap { p -> p.blocks.map { it.id } }.maxOrNull() ?: 0) + 1
+        val id = (s.current.pages.flatMap { p -> p.blocks.map { it.id } + p.editBlocks.map { it.id } }.maxOrNull() ?: 0) + 1
         val first = a.edited(head).copy(region = a.region.copy(bottom = cutAt))
         val order = (s.current.pages.first { it.index == page }.blocks.maxOfOrNull { it.order } ?: 0) + 1
         val second = TextBlock(
@@ -344,6 +350,7 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
         val o = original ?: return false
         val a = s.current.textBlock(page, firstId) ?: return false
         val b = s.current.textBlock(page, secondId) ?: return false
+        if (a.kind == com.example.scanpro.imaging.doc.BlockKind.CELL || b.kind == com.example.scanpro.imaging.doc.BlockKind.CELL) return false
         val (paragraphs, at) = RichFormat.join(a.paragraphs, b.paragraphs, space)
         val merged = a.edited(paragraphs).copy(region = a.region.union(b.region))
         var model = s.current.withBlock(page, merged)

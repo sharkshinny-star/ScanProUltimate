@@ -224,7 +224,17 @@ internal object DocExtractor {
             }
             for (item in sorted) when (item) {
                 is Item.Line -> pending += item.line
-                is Item.Table -> { flush(); blocks += item.table.copy(id = id++, column = leaf.column, sourceSpans = spansOf(tableLinesOf[item.table].orEmpty()), band = leaf.band) }
+                is Item.Table -> {
+                    flush()
+                    val tid = id++
+                    val base = id
+                    id += item.table.cellBlocks.size
+                    blocks += item.table.copy(
+                        id = tid, column = leaf.column, sourceSpans = spansOf(tableLinesOf[item.table].orEmpty()), band = leaf.band,
+                        cells = item.table.cells.map { it.copy(blockId = if (it.blockId >= 0) base + it.blockId else -1) },
+                        cellBlocks = item.table.cellBlocks.map { it.copy(id = base + it.id, column = leaf.column) }
+                    )
+                }
                 is Item.Shaped -> {
                     flush()
                     val para = paragraphOf(listOf(item.line), leaf.band, ::styleOf, ::linkOf).let { p ->
@@ -240,7 +250,7 @@ internal object DocExtractor {
             flush()
         }
         runningBlock(bottoms, false)
-        val ordered = blocks.mapIndexed { order, b -> when (b) { is TextBlock -> b.copy(order = order); is DocTable -> b.copy(order = order) } }
+        val ordered = blocks.mapIndexed { order, b -> when (b) { is TextBlock -> b.copy(order = order); is DocTable -> b.copy(order = order, cellBlocks = b.cellBlocks.map { it.copy(order = order) }) } }
 
         val images = raw.fixed.filterIsInstance<FixedItem.Image>()
         val text = raw.lines

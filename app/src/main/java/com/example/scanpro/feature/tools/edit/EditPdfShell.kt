@@ -246,6 +246,7 @@ internal fun EditPdfShell(
             vm = doc,
             host = host,
             // The old line editor, kept one release: the document's changes go into a working copy first (R7 retires it).
+            // Retire after device check R355–R358 (the old line editor stays reachable until then).
             onMoveLine = { session.switchMode(EditMode.EDIT_TEXT, pending, lines = true) { clearEditor(EditorKind.DOC) } },
             pageJump = pageJump,
             stateFile = java.io.File(context.cacheDir, "pdfedit_doc/state.json")

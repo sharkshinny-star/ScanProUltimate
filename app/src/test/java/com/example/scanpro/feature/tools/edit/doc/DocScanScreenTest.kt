@@ -101,6 +101,15 @@ open class DocScanScreenTest {
         rule.mainClock.autoAdvance = true
     }
 
+    @Test fun theNoteShowsOnceEverAcrossTwoSessions() {
+        val first = DocEditViewModel().also { it.begin("file:///scan.pdf"); it.loaded(scanModel()) }
+        assertTrue(first.scanNoteDue(0, 1, context))
+        // A new session (a new view model, as after leaving the tool): the first-run storage remembers.
+        val second = DocEditViewModel().also { it.begin("file:///scan.pdf"); it.loaded(scanModel()) }
+        assertFalse(second.scanNoteDue(0, 1, context))
+        assertFalse(second.scanNoteDue(0, 2, context))
+    }
+
     @Test fun theNoteIsDueOnceAndOnlyForAScan() {
         assertFalse(vm.scanNoteDue(2, 1))
         assertTrue(vm.scanNoteDue(0, 1))

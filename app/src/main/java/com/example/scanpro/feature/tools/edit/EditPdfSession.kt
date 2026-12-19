@@ -67,7 +67,7 @@ internal data class EditSessionState(
      * an open copy of a protected file.
      */
     val locked: Boolean = false,
-    /** Edit text is on the old line editor ("Move or resize line…"), not the document editor. */
+    /** Edit text is on the old line editor ("Move or resize line…"), not the document editor. Retire after device check R355–R358. */
     val lines: Boolean = false
 ) {
     /** The editor open now: [EditMode.editor], except that Edit text is the old line editor while [lines] is set. */

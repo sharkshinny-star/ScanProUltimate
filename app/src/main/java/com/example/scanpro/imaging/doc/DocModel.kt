@@ -44,6 +44,8 @@ internal data class DocPage(
 ) {
     val textBlocks: List<TextBlock> get() = blocks.filterIsInstance<TextBlock>()
     val tables: List<DocTable> get() = blocks.filterIsInstance<DocTable>()
+    /** What the editor can put a cursor in: the text blocks and the cells of tables ([BlockKind.CELL] blocks, R7). */
+    val editBlocks: List<TextBlock> get() = blocks.flatMap { b -> if (b is DocTable) b.cellBlocks else listOfNotNull(b as? TextBlock) }
     val hasText: Boolean get() = blocks.isNotEmpty()
 
     companion object {
@@ -127,7 +129,20 @@ internal fun TextBlock.edited(paragraphs: List<DocParagraph>): TextBlock = copy(
 
 /** [model] with [block] in place of the block with the same id on page [page]. */
 internal fun DocModel.withBlock(page: Int, block: DocBlock): DocModel =
-    copy(pages = pages.map { p -> if (p.index != page) p else p.copy(blocks = p.blocks.map { if (it.id == block.id) block else it }) })
+    copy(pages = pages.map { p ->
+        if (p.index != page) p
+        else if (block is TextBlock && block.kind == BlockKind.CELL) p.copy(blocks = p.blocks.map { t -> if (t is DocTable) t.withCellBlock(block) else t })
+        else p.copy(blocks = p.blocks.map { if (it.id == block.id) block else it })
+    })
+
+/** [this] with cell block [block] in place (its cell's text follows, for the exports). */
+internal fun DocTable.withCellBlock(block: TextBlock): DocTable {
+    if (cellBlocks.none { it.id == block.id }) return this
+    return copy(
+        cellBlocks = cellBlocks.map { if (it.id == block.id) block else it },
+        cells = cells.map { if (it.blockId == block.id) it.copy(text = block.text) else it }
+    )
+}
 
 internal data class RunStyle(
     val fontRef: String,
@@ -165,7 +180,9 @@ internal data class DocTable(
     val rowEdges: List<Float>,
     /** The page's spans its cells' words are in, and its column band (as for [TextBlock]). */
     val sourceSpans: List<Int> = emptyList(),
-    val band: DocRect? = null
+    val band: DocRect? = null,
+    /** One editable block per grid cell, empty cells too (R7): [DocCell.blockId] names it. Ids are the page's block ids. */
+    val cellBlocks: List<TextBlock> = emptyList()
 ) : DocBlock {
     fun cell(row: Int, col: Int): DocCell? = cells.firstOrNull { it.row == row && it.col == col }
     /** Cell text by grid position ("" for none or a position covered by a merged cell). */
@@ -180,7 +197,9 @@ internal data class DocCell(
     val text: String,
     val style: RunStyle = RunStyle.PLAIN,
     val align: DocAlign = DocAlign.LEFT,
-    val link: String? = null
+    val link: String? = null,
+    /** The id of this cell's [DocTable.cellBlocks] block, or -1. */
+    val blockId: Int = -1
 )
 
 /** What is on the page besides text (plan §2): kept in place and steering layout (images, rules, fills, links). */
@@ -214,14 +233,14 @@ internal fun DocModel.withoutBlock(page: Int, id: Int): DocModel =
 
 /** The block [id] of page [page], or null. */
 internal fun DocModel.textBlock(page: Int, id: Int): TextBlock? =
-    pages.firstOrNull { it.index == page }?.textBlocks?.firstOrNull { it.id == id }
+    pages.firstOrNull { it.index == page }?.editBlocks?.firstOrNull { it.id == id }
 
 /**
  * The blocks the user changed: dirty ones, but not a new block that is still empty (it writes nothing). Pairs of page
  * index and block.
  */
 internal fun DocModel.changedBlocks(original: DocModel): List<Pair<Int, TextBlock>> = pages.flatMap { p ->
-    p.textBlocks.filter { b ->
+    p.editBlocks.filter { b ->
         b.dirty && !(b.text.isBlank() && original.textBlock(p.index, b.id) == null)
     }.map { p.index to it }
 }

@@ -148,7 +148,7 @@ internal fun docMarkers(block: TextBlock): List<Pair<Int, String>> {
 internal fun editableKind(page: DocPage, block: TextBlock): Boolean = block.kind != BlockKind.OCR || DocScanPatch.editable(page)
 
 internal fun blockAt(page: DocPage, x: Float, y: Float, slack: Float): TextBlock? =
-    page.textBlocks.filter { editableKind(page, it) && it.region.contains(x, y, slack) }
+    page.editBlocks.filter { editableKind(page, it) && it.region.contains(x, y, slack) }
         .minByOrNull { b -> val dx = x - b.region.centreX; val dy = y - b.region.centreY; dx * dx + dy * dy }
 
 /** The column a touch at [x] on blank space is in: the page's column band, or the extent of its text; null off the text. */
@@ -199,7 +199,7 @@ internal fun DocPageView(
         val scale = widthPx / page.width
         val renderWidth = ((widthPx + 255) / 256 * 256).coerceIn(256, 2048)
         val current = model.pages.firstOrNull { it.index == page.index } ?: page
-        val dirty = current.textBlocks.filter { it.dirty }
+        val dirty = current.editBlocks.filter { it.dirty }
         val focused = focus?.takeIf { it.page == page.index }
         var original0 by remember(page.index) { mutableStateOf<Bitmap?>(null) }
         var edited by remember(page.index) { mutableStateOf<Pair<List<TextBlock>, Bitmap>?>(null) }
@@ -271,7 +271,7 @@ internal fun DocPageView(
         // One TalkBack node per block, with Edit and Delete.
         val edit = stringResource(R.string.doc_edit_action_edit)
         val delete = stringResource(R.string.doc_edit_action_delete)
-        for (block in current.textBlocks) {
+        for (block in current.editBlocks) {
             if (!editableKind(current, block)) continue
             val description = stringResource(R.string.doc_edit_block_desc, block.text)
             Box(
@@ -288,7 +288,7 @@ internal fun DocPageView(
                     }
             )
         }
-        val box = focused?.let { f -> current.textBlocks.firstOrNull { it.id == f.blockId }?.let { f to it } }
+        val box = focused?.let { f -> current.editBlocks.firstOrNull { it.id == f.blockId }?.let { f to it } }
         if (box != null) {
             val (f, block) = box
             DocField(f, block, scale, focus = true, onType = onType, onBackspaceAtStart = onBackspaceAtStart)
@@ -439,7 +439,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawChanged(
     drawIntoCanvas { canvas ->
         val c = canvas.nativeCanvas
         for (block in blocks) {
-            val was = original.pages.firstOrNull { it.index == page.index }?.textBlocks?.firstOrNull { it.id == block.id }?.region ?: block.region
+            val was = original.pages.firstOrNull { it.index == page.index }?.editBlocks?.firstOrNull { it.id == block.id }?.region ?: block.region
             val laid = laidFor?.get(block.id)?.takeIf { it.block == block } ?: runCatching { DocLayout.block(block, measure) }.getOrNull()
             val area = laid?.let { DocRect(minOf(was.left, block.region.left), minOf(was.top, laid.top), maxOf(was.right, block.region.right), maxOf(was.bottom, laid.bottom)) } ?: was
             c.save(); c.scale(scale, scale)

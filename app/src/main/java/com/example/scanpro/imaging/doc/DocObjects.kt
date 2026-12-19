@@ -52,7 +52,11 @@ internal object DocObjects {
      * Rewrites page [pageIndex]'s content: each object of [moves] (from [scan] on the content as it is now) moved by its
      * display points down, those in [remove] taken out. Returns the instructions of each removed object, for [drawCopy].
      */
-    fun rewrite(doc: PDDocument, pageIndex: Int, moves: Map<PageObject, Float>, remove: Collection<PageObject>): Map<PageObject, List<Any>> {
+    fun rewrite(
+        doc: PDDocument, pageIndex: Int, moves: Map<PageObject, Float>, remove: Collection<PageObject>,
+        /** Filled boxes (display points, 0xRRGGBB) drawn where the first removed object was: a table's rules and shading in their new places (R7). */
+        redraw: List<Pair<DocRect, Int>> = emptyList()
+    ): Map<PageObject, List<Any>> {
         if (moves.isEmpty() && remove.isEmpty()) return emptyMap()
         val page = doc.getPage(pageIndex)
         val parser = PDFStreamParser(page)
@@ -72,6 +76,10 @@ internal object DocObjects {
             if (o.firstOp !in opAt.indices || o.lastOp !in opAt.indices) continue
             copies[o] = tokens.subList(opStart[o.firstOp], opAt[o.lastOp] + 1).toList()
             for (k in opStart[o.firstOp]..opAt[o.lastOp]) dropped += k
+        }
+        if (redraw.isNotEmpty()) {
+            val at = remove.filter { it.firstOp in opAt.indices }.minByOrNull { it.firstOp }
+            if (at != null) before.getOrPut(opStart[at.firstOp]) { ArrayList() }.addAll(boxTokens(page, redraw))
         }
         for ((o, dy) in moves) {
             if (o in remove || dy == 0f || o.firstOp !in opAt.indices || o.lastOp !in opAt.indices) continue
@@ -124,6 +132,22 @@ internal object DocObjects {
         val bytes = ByteArrayOutputStream()
         ContentStreamWriter(bytes).writeTokens(body)
         return bytes.toByteArray()
+    }
+
+    /** `q r g b rg x y w h re f Q` for each of [boxes] (display points on [page]). */
+    private fun boxTokens(page: PDPage, boxes: List<Pair<DocRect, Int>>): List<Any> {
+        val shape = Shape(page)
+        val out = ArrayList<Any>()
+        for ((r, colour) in boxes) {
+            val (ax, ay) = shape.page(r.left, r.top)
+            val (bx, by) = shape.page(r.right, r.bottom)
+            out += Operator.getOperator("q")
+            out.addAll(rgb(colour)); out += Operator.getOperator("rg")
+            out.addAll(numbers(minOf(ax, bx), minOf(ay, by), abs(bx - ax), abs(by - ay))); out += Operator.getOperator("re")
+            out += Operator.getOperator("f")
+            out += Operator.getOperator("Q")
+        }
+        return out
     }
 
     private fun rgb(c: Int): Array<COSBase> = numbers(((c shr 16) and 0xFF) / 255f, ((c shr 8) and 0xFF) / 255f, (c and 0xFF) / 255f)

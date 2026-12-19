@@ -315,6 +315,7 @@ private fun closeLater(session: PdfTextEditSession?) {
  * change is drawn on the page as it will be saved, and can be undone. Done asks for a file name and hands the changes
  * back to the tool, which writes a new PDF; the original is not changed.
  */
+// Retire after device check R355–R358 (the old line editor; reachable from the document editor's long-press).
 @Composable
 internal fun EditPdfTextEditor(
     uri: Uri,
