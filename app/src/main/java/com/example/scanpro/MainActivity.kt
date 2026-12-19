@@ -603,16 +603,19 @@ class MainActivity : FragmentActivity() {
             Intent.ACTION_VIEW -> {
                 val uri = intent.data
                 if (uri != null && isAllowedExternalUri(uri)) {
-                    typesScope.resolveTypesThen(listOf(uri), ::typeOf) { types ->
-                        dispatchExternalViewIntent(
-                            uri = uri,
-                            isAllowed = { true },
-                            typeOf = types,
-                            // Queued like an import, so a locked library is opened only after unlock.
-                            onOpenPdf = { pdf -> appViewModel.queueExternalPdfView(pdf, closeAppOnBack = freshStart) },
-                            onImportImages = { images -> appViewModel.submitExternalImport { appViewModel.reviewExternalPhotos(images) } }
-                        )
-                    }
+                    fun dispatch(types: (Uri) -> String) = dispatchExternalViewIntent(
+                        uri = uri,
+                        isAllowed = { true },
+                        typeOf = types,
+                        // Queued like an import, so a locked library is opened only after unlock.
+                        onOpenPdf = { pdf -> appViewModel.queueExternalPdfView(pdf, closeAppOnBack = freshStart) },
+                        onImportImages = { images -> appViewModel.submitExternalImport { appViewModel.reviewExternalPhotos(images) } }
+                    )
+                    // "Open with" from a file manager names the type (or the address ends in .pdf): the viewer is then
+                    // queued at once, before the first frame, so the PDF is the first thing drawn. Only an intent that
+                    // does not say what it is waits for the sender's provider, off the main thread.
+                    val known = typeKnownWithoutProvider(intent.type, uri.toString())
+                    if (known != null) dispatch { known } else typesScope.resolveTypesThen(listOf(uri), ::typeOf, then = ::dispatch)
                 }
             }
         }
@@ -942,6 +945,10 @@ private data class AppTheme(val dark: Boolean, val palette: AccentPalette, val d
  * `providerType` before falling back to `intentType` (senders frequently omit `intent.type` or pass
  * a wildcard or generic `"application/octet-stream"`).
  */
+/** The PDF or image type of an "Open with" intent when its own type or address already says so; null when the sender's provider must be asked. */
+internal fun typeKnownWithoutProvider(intentType: String?, uriString: String?): String? =
+    resolveExternalMimeType(intentType, null, uriString).takeIf { it == MimeTypes.PDF || it.startsWith(MimeTypes.IMAGE_PREFIX) }
+
 internal fun resolveExternalMimeType(
     intentType: String?,
     providerType: String?,

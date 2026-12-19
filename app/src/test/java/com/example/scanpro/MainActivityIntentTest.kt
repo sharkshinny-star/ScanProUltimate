@@ -113,4 +113,19 @@ class MainActivityIntentTest {
             resolveExternalMimeType(intentType = "*/*", providerType = MimeTypes.PDF, uriString = "content://docs/1")
         )
     }
+
+    @Test
+    fun openWithThatNamesAPdfNeedsNoProviderCall() {
+        // The viewer is queued before the first frame only when the type is known without asking the sender.
+        assertEquals(MimeTypes.PDF, typeKnownWithoutProvider(MimeTypes.PDF, "content://files/1"))
+        assertEquals(MimeTypes.PDF, typeKnownWithoutProvider("*/*", "content://files/report.pdf"))
+        assertEquals("image/jpeg", typeKnownWithoutProvider("image/jpeg", "content://files/2"))
+    }
+
+    @Test
+    fun openWithOfAnUnknownTypeAsksTheProvider() {
+        assertEquals(null, typeKnownWithoutProvider(null, "content://files/3"))
+        assertEquals(null, typeKnownWithoutProvider("*/*", "content://files/4"))
+        assertEquals(null, typeKnownWithoutProvider("application/octet-stream", "content://files/5"))
+    }
 }
