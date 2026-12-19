@@ -48,6 +48,8 @@ import com.example.scanpro.scanner.edgeDirection
 import com.example.scanpro.scanner.idSidesOnFile
 import com.example.scanpro.scanner.restoreIdSidesDroppingComposite
 import com.example.scanpro.scanner.sessionPhotos
+import com.example.scanpro.scanner.ScanImagePage
+import com.example.scanpro.scanner.exportScanJpegs
 import com.example.scanpro.scanner.stashIdSides
 import com.example.scanpro.scanner.writeSessionPageOrder
 import com.example.scanpro.scanner.SESSION_REVIEW_WRITE_DELAY_MS
@@ -1106,10 +1108,22 @@ fun CameraScannerScreen(
         }
     }
 
-    /** Applies each page's confirmed crop, then hands the finished images to the importer. */
-    fun saveReviewed() {
+    /** The folder the user picked for "Images (JPG)" while the Save step waits; the save carries on with it (or stops without one). */
+    val onImagesFolderPicked = remember { mutableStateOf<((Uri?) -> Unit)?>(null) }
+    val imagesFolderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree -> onImagesFolderPicked.value?.invoke(tree) }
+
+    /**
+     * Applies each page's confirmed crop, then hands the finished images to the importer. With "Images (JPG)" chosen the
+     * user picks a folder first, each page is written there as a picture, and the scan then goes into the library as usual.
+     */
+    fun saveReviewed(imagesTree: Uri? = null, treeAsked: Boolean = false) {
         // Ignore a second tap during the exit animation; it would import twice.
         if (scanState.completed || scanState.processing || pages.isEmpty()) return
+        if (scanState.saveAsImages && !treeAsked && retakeOfPage == null && !appending) {
+            // Cancelling the picker saves nothing, so the review stays as it was and PDF can still be chosen.
+            imagesFolderPicker.launchOrExplain(context, null)
+            return
+        }
         scanState.processing = true
         val inputs = pages.toList().map { it to quads[it.toString()] }
         val chosen = pages.map { filters[it.toString()] ?: sessionFilter ?: defaultFilter ?: scanState.scanMode.defaultFilter }
@@ -1121,9 +1135,26 @@ fun CameraScannerScreen(
                     quad ?: inspector.of(File(uri.path.orEmpty()))?.first ?: CropQuad.DEFAULT
                 }
             }
-            // The navigation host accepts the scan only while this screen is resumed. If the user left the app
-            // while the outlines were being found, wait for their return instead of marking the scan done and
-            // having it ignored (it then could be neither saved nor imported).
+            val title = reviewedScanName(scanState.documentName, suggestedName.takeIf { namingOffered }) ?: resources.getString(R.string.scan_save_images_default_name)
+            if (imagesTree != null) {
+                val written = withContext(Dispatchers.IO) {
+                    runCatching {
+                        exportScanJpegs(
+                            context,
+                            inputs.mapIndexed { i, (uri, _) ->
+                                ScanImagePage(File(uri.path.orEmpty()), crops[i], chosen[i], adjustments[uri.toString()] ?: newPageAdjustments)
+                            },
+                            title, imagesTree
+                        )
+                    }.getOrDefault(0)
+                }
+                if (written < inputs.size) {
+                    // Nothing is saved yet: the scan stays in the review, so the user can pick another folder or choose PDF.
+                    scanState.processing = false
+                    status = resources.getString(R.string.scan_save_images_failed)
+                    return@launch
+                }
+            }
             lifecycleOwner.lifecycle.withResumed {
                 scanState.completed = true
                 scanState.processing = false
@@ -1135,6 +1166,11 @@ fun CameraScannerScreen(
                 )
             }
         }
+    }
+
+    // Set on every composition (a screen turn while the folder picker is open still finds it).
+    onImagesFolderPicked.value = { tree ->
+        if (tree != null) saveReviewed(tree, treeAsked = true) else status = resources.getString(R.string.scan_save_images_no_folder)
     }
 
     /**
@@ -2177,6 +2213,8 @@ fun CameraScannerScreen(
             folders = folders,
             suggestedFolder = suggestedFolder.takeIf { namingOffered },
             onFolderChange = if (retakeOfPage == null && !appending) ({ scanState.documentFolder = it }) else null,
+            saveAsImages = scanState.saveAsImages,
+            onSaveAsImagesChange = if (retakeOfPage == null && !appending && !reviewViaGoogle) ({ scanState.saveAsImages = it }) else null,
             onRotated = { turned ->
                 // The inspector keeps one result per file, found on the photo the way up it was then, and Save falls
                 // back to its outline for a page that has none yet (a gallery pick not shown in the review): drop it

@@ -97,9 +97,11 @@ internal fun <T> ChoiceCards(
     options: List<ChoiceOption<T>>,
     selected: T,
     onSelect: (T) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** Always the vertical cards, so each option's one-line example shows at normal text size too. */
+    showExamples: Boolean = false
 ) {
-    if (choiceUsesCards(options.size, LocalDensity.current.fontScale)) {
+    if (showExamples || choiceUsesCards(options.size, LocalDensity.current.fontScale)) {
         Column(modifier.fillMaxWidth().widthIn(max = 560.dp).selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             options.forEach { option -> ChoiceOptionCard(option, option.value == selected, onSelect) }
         }

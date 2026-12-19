@@ -89,6 +89,9 @@ internal class CameraScannerState(
     /** The name typed on the review screen; blank leaves it to the automatic title. Saved. */
     var documentName by mutableStateOf("")
 
+    /** The Save step's "Images (JPG)" choice: each page also goes into a folder as a picture. PDF (false) is the default. Saved. */
+    var saveAsImages by mutableStateOf(false)
+
     /** The folder chosen on the review screen; starts as the folder Files was showing. Saved. */
     var documentFolder by mutableStateOf(initialFolder)
 
@@ -370,6 +373,7 @@ internal class CameraScannerState(
         private const val RETURN_TO_REVIEW = "returnToReview"
         private const val CONFIRM_QUIT = "confirmQuit"
         private const val DOCUMENT_NAME = "documentName"
+        private const val SAVE_AS_IMAGES = "saveAsImages"
         private const val DOCUMENT_FOLDER = "documentFolder"
         private const val FLASH_MODE = "flashMode"
         private const val DETECT_MODE = "detectMode"
@@ -386,7 +390,7 @@ internal class CameraScannerState(
 
         /** The keys [saver] writes: exactly the fields the screen kept in `rememberSaveable` before C3. */
         internal val SAVED_KEYS: Set<String> = setOf(
-            REVIEWING, REVIEW_INDEX, RETAKE_INDEX, RETURN_TO_REVIEW, CONFIRM_QUIT, DOCUMENT_NAME, DOCUMENT_FOLDER,
+            REVIEWING, REVIEW_INDEX, RETAKE_INDEX, RETURN_TO_REVIEW, CONFIRM_QUIT, DOCUMENT_NAME, SAVE_AS_IMAGES, DOCUMENT_FOLDER,
             FLASH_MODE, DETECT_MODE, OVERFLOW_OPEN, SHOW_ADJUSTMENTS,
             SCAN_MODE, BARCODE_MODE, ID_KIND, ID_COMPOSITE, BOOK_LAYOUT, BOOK_HALVES, INTRO_SHOWN_FOR, INTRO_MODE,
         )
@@ -404,6 +408,7 @@ internal class CameraScannerState(
                     RETURN_TO_REVIEW to state.returnToReview,
                     CONFIRM_QUIT to state.confirmQuit,
                     DOCUMENT_NAME to state.documentName,
+                    SAVE_AS_IMAGES to state.saveAsImages,
                     DOCUMENT_FOLDER to state.documentFolder,
                     FLASH_MODE to state.flashMode.name,
                     DETECT_MODE to state.detectMode.name,
@@ -427,6 +432,7 @@ internal class CameraScannerState(
                     returnToReview = saved[RETURN_TO_REVIEW] as Boolean
                     confirmQuit = saved[CONFIRM_QUIT] as Boolean
                     documentName = saved[DOCUMENT_NAME] as String
+                    saveAsImages = saved[SAVE_AS_IMAGES] as? Boolean ?: false
                     documentFolder = saved[DOCUMENT_FOLDER] as String
                     flashMode = FlashMode.valueOf(saved[FLASH_MODE] as String)
                     detectMode = DetectMode.valueOf(saved[DETECT_MODE] as String)

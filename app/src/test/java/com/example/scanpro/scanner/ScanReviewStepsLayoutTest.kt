@@ -4,7 +4,10 @@ import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.net.Uri
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.geometry.Offset
@@ -18,6 +21,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -41,6 +45,7 @@ import com.example.scanpro.scanner.ui.REVIEW_NEXT_BUTTON_TAG
 import com.example.scanpro.scanner.ui.REVIEW_PAGE_AREA_TAG
 import com.example.scanpro.scanner.ui.REVIEW_PANEL_DONE_TAG
 import com.example.scanpro.scanner.ui.REVIEW_SAVE_BUTTON_TAG
+import com.example.scanpro.scanner.ui.REVIEW_SAVE_FORMAT_TAG
 import com.example.scanpro.scanner.ui.REVIEW_SAVE_PAGER_TAG
 import com.example.scanpro.scanner.ui.REVIEW_SAVE_SUMMARY_TAG
 import com.example.scanpro.scanner.ui.REVIEW_SAVE_STEP_TAG
@@ -81,6 +86,7 @@ class ScanReviewStepsLayoutTest {
     private val adjustments = mutableStateMapOf<String, PageAdjustments>()
     private val filters = mutableStateMapOf<String, PageFilter>()
     private var saved = 0
+    private var saveAsImages by mutableStateOf(false)
     private var defaultFilterSet: PageFilter? = null
 
     private fun photo(name: String): Uri {
@@ -106,7 +112,8 @@ class ScanReviewStepsLayoutTest {
                 adjustments = adjustments,
                 defaultFilter = defaultFilter, onDefaultFilterChange = { defaultFilterSet = it },
                 index = 0, processing = false, onIndexChange = {}, onAdd = {}, onBack = {}, onDone = { saved++ }, onRetake = {},
-                name = "", onNameChange = {}, folder = "Work", folders = listOf("Work"), onFolderChange = {}
+                name = "", onNameChange = {}, folder = "Work", folders = listOf("Work"), onFolderChange = {},
+                saveAsImages = saveAsImages, onSaveAsImagesChange = { saveAsImages = it }
             )
         }
     }
@@ -319,6 +326,37 @@ class ScanReviewStepsLayoutTest {
         assertTrue("summary $summary inside $root", summary.left >= root.left && summary.right <= root.right)
         assertFalse("pager and summary must not overlap", overlap(pager, summary))
     }
+
+    /** The format cards: PDF first and chosen, each with its one-line example, inside the screen, Save still reachable. */
+    private fun assertFormatCardsFit() {
+        show()
+        compose.waitForReviewPage()
+        compose.openReviewSaveStep()
+        val root = compose.onRoot().getUnclippedBoundsInRoot()
+        val cards = compose.onNode(hasTestTag(REVIEW_SAVE_FORMAT_TAG)).performScrollTo().getUnclippedBoundsInRoot()
+        assertTrue("cards $cards inside $root", cards.left >= root.left && cards.right <= root.right)
+        listOf(R.string.scan_save_format_pdf_example, R.string.scan_save_format_jpg_example).forEach {
+            compose.onNode(hasText(app.getString(it))).assertExists()
+        }
+        assertFalse("PDF is the default", saveAsImages)
+        compose.onNode(hasText(app.getString(R.string.scan_save_format_jpg), substring = true)).performScrollTo().performClick()
+        compose.waitForIdle()
+        assertTrue(saveAsImages)
+        val save = bounds(REVIEW_SAVE_BUTTON_TAG)
+        assertTrue("Save $save on screen $root", save.bottom <= root.bottom && save.right <= root.right)
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h640dp-xxhdpi")
+    fun theFormatCardsFitA360By640PhoneAtNormalText() = assertFormatCardsFit()
+
+    @Test
+    @Config(qualifiers = "w360dp-h640dp-xxhdpi", fontScale = 2.0f)
+    fun theFormatCardsFitA360By640PhoneAtTwoTimesText() = assertFormatCardsFit()
+
+    @Test
+    @Config(qualifiers = "ta-w360dp-h640dp-xxhdpi", fontScale = 2.0f)
+    fun theFormatCardsFitInTamilAtTwoTimesText() = assertFormatCardsFit()
 
     @Test
     @Config(qualifiers = "w360dp-h640dp-xxhdpi")

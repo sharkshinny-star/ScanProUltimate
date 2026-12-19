@@ -17,4 +17,12 @@
     <string name="crash_prompt_dismiss">ఇప్పుడు కాదు</string>
     <string name="crash_share_subject">ScanAnyTime క్రాష్ రిపోర్ట్</string>
     <string name="scan_countdown_announce">%1$d లో తీస్తుంది</string>
+    <string name="scan_save_format_label">ఇలా సేవ్ చేయండి</string>
+    <string name="scan_save_format_pdf">PDF</string>
+    <string name="scan_save_format_pdf_example">అన్ని పేజీలు ఒకే ఫైల్‌లో, మీ లైబ్రరీలో</string>
+    <string name="scan_save_format_jpg">చిత్రాలు (JPG)</string>
+    <string name="scan_save_format_jpg_example">మీరు ఎంచుకున్న ఫోల్డర్‌లో ప్రతి పేజీకి ఒక చిత్రం; లైబ్రరీలో కూడా ఉంచబడుతుంది</string>
+    <string name="scan_save_images_no_folder">ఫోల్డర్ ఎంచుకోలేదు, కాబట్టి ఏదీ సేవ్ కాలేదు. ఫోల్డర్ ఎంచుకోండి లేదా PDFగా సేవ్ చేయండి.</string>
+    <string name="scan_save_images_failed">ఆ ఫోల్డర్‌లో చిత్రాలను సేవ్ చేయలేకపోయాం, కాబట్టి ఏదీ సేవ్ కాలేదు. మరో ఫోల్డర్ ప్రయత్నించండి లేదా PDFగా సేవ్ చేయండి.</string>
+    <string name="scan_save_images_default_name">స్కాన్</string>
 </resources>

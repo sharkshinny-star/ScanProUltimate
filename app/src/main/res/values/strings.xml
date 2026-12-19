@@ -39,4 +39,12 @@
     <!-- Under the wordmark in the launch animation (ui/LaunchIntro.kt) -->
     <string name="launch_tagline">Scan anything. Anytime.</string>
     <string name="scan_countdown_announce">Capturing in %1$d</string>
+    <string name="scan_save_format_label">Save as</string>
+    <string name="scan_save_format_pdf">PDF</string>
+    <string name="scan_save_format_pdf_example">One file with every page, in your library</string>
+    <string name="scan_save_format_jpg">Images (JPG)</string>
+    <string name="scan_save_format_jpg_example">One picture per page in a folder you choose; also kept in your library</string>
+    <string name="scan_save_images_no_folder">No folder chosen, so nothing was saved. Choose a folder, or save as PDF.</string>
+    <string name="scan_save_images_failed">Couldn\'t save the pictures to that folder, so nothing was saved. Try another folder or save as PDF.</string>
+    <string name="scan_save_images_default_name">Scan</string>
 </resources>

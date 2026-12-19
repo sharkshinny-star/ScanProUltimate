@@ -152,6 +152,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.exifinterface.media.ExifInterface
 import com.example.scanpro.R
+import com.example.scanpro.feature.tools.ChoiceCards
+import com.example.scanpro.feature.tools.ChoiceOption
 import com.example.scanpro.core.designsystem.cappedFontScale
 import com.example.scanpro.core.concurrent.BackgroundWork
 import com.example.scanpro.core.ui.FilterStrip
@@ -278,6 +280,9 @@ fun ScanReviewScreen(
     folders: List<String> = emptyList(),
     /** Shows the Folder choice when set; null for a retake, like [onNameChange]. */
     onFolderChange: ((String) -> Unit)? = null,
+    /** The Save step's format choice, PDF or Images (JPG); shown when [onSaveAsImagesChange] is set (a new scan, not a retake). */
+    saveAsImages: Boolean = false,
+    onSaveAsImagesChange: ((Boolean) -> Unit)? = null,
     /**
      * W5-B: an existing folder ([folders]) the scan probably belongs in, offered as "Save to X?" while no folder is
      * chosen; null for none. Applying it is one tap, and a folder is never created.
@@ -1491,6 +1496,21 @@ fun ScanReviewScreen(
                 Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
                     ReviewSavePager(pages, quads, filters, adjustments, defaultFilter, newPageAdjustments, index, bigText)
                     nameRow()
+                    if (onSaveAsImagesChange != null) {
+                        Text(
+                            stringResource(R.string.scan_save_format_label), style = MaterialTheme.typography.titleSmall,
+                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 6.dp)
+                        )
+                        ChoiceCards(
+                            listOf(
+                                ChoiceOption(false, stringResource(R.string.scan_save_format_pdf), stringResource(R.string.scan_save_format_pdf_example), enabled = !blocked),
+                                ChoiceOption(true, stringResource(R.string.scan_save_format_jpg), stringResource(R.string.scan_save_format_jpg_example), enabled = !blocked),
+                            ),
+                            saveAsImages, onSaveAsImagesChange,
+                            Modifier.padding(horizontal = 16.dp).testTag(REVIEW_SAVE_FORMAT_TAG),
+                            showExamples = true
+                        )
+                    }
                     message?.let {
                         Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp))
                     }
@@ -1549,6 +1569,7 @@ fun ScanReviewScreen(
 private val PREVIEW_REST = 40.milliseconds
 
 internal const val REVIEW_SAVE_BUTTON_TAG = "review_save_button"
+internal const val REVIEW_SAVE_FORMAT_TAG = "review_save_format"
 internal const val REVIEW_MENU_REORDER_TAG = "review_menu_reorder"
 internal const val REVIEW_RETAKE_FRONT_TAG = "review_retake_front"
 internal const val REVIEW_RETAKE_BACK_TAG = "review_retake_back"

@@ -17,4 +17,12 @@
     <string name="crash_prompt_dismiss">ಈಗ ಬೇಡ</string>
     <string name="crash_share_subject">ScanAnyTime ಕ್ರ್ಯಾಶ್ ವರದಿ</string>
     <string name="scan_countdown_announce">%1$d ರಲ್ಲಿ ಸೆರೆಹಿಡಿಯಲಾಗುತ್ತದೆ</string>
+    <string name="scan_save_format_label">ಹೀಗೆ ಉಳಿಸಿ</string>
+    <string name="scan_save_format_pdf">PDF</string>
+    <string name="scan_save_format_pdf_example">ಎಲ್ಲಾ ಪುಟಗಳು ಒಂದೇ ಫೈಲ್‌ನಲ್ಲಿ, ನಿಮ್ಮ ಲೈಬ್ರರಿಯಲ್ಲಿ</string>
+    <string name="scan_save_format_jpg">ಚಿತ್ರಗಳು (JPG)</string>
+    <string name="scan_save_format_jpg_example">ನೀವು ಆರಿಸಿದ ಫೋಲ್ಡರ್‌ನಲ್ಲಿ ಪ್ರತಿ ಪುಟಕ್ಕೆ ಒಂದು ಚಿತ್ರ; ಲೈಬ್ರರಿಯಲ್ಲಿಯೂ ಇರುತ್ತದೆ</string>
+    <string name="scan_save_images_no_folder">ಫೋಲ್ಡರ್ ಆರಿಸಿಲ್ಲ, ಆದ್ದರಿಂದ ಏನೂ ಉಳಿಸಿಲ್ಲ. ಫೋಲ್ಡರ್ ಆರಿಸಿ ಅಥವಾ PDF ಆಗಿ ಉಳಿಸಿ.</string>
+    <string name="scan_save_images_failed">ಆ ಫೋಲ್ಡರ್‌ಗೆ ಚಿತ್ರಗಳನ್ನು ಉಳಿಸಲಾಗಲಿಲ್ಲ, ಆದ್ದರಿಂದ ಏನೂ ಉಳಿಸಿಲ್ಲ. ಬೇರೆ ಫೋಲ್ಡರ್ ಪ್ರಯತ್ನಿಸಿ ಅಥವಾ PDF ಆಗಿ ಉಳಿಸಿ.</string>
+    <string name="scan_save_images_default_name">ಸ್ಕ್ಯಾನ್</string>
 </resources>

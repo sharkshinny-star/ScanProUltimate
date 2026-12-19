@@ -17,4 +17,12 @@
     <string name="crash_prompt_dismiss">अभी नहीं</string>
     <string name="crash_share_subject">ScanAnyTime क्रैश रिपोर्ट</string>
     <string name="scan_countdown_announce">%1$d में कैप्चर होगा</string>
+    <string name="scan_save_format_label">इस रूप में सहेजें</string>
+    <string name="scan_save_format_pdf">PDF</string>
+    <string name="scan_save_format_pdf_example">सभी पेज एक फ़ाइल में, आपकी लाइब्रेरी में</string>
+    <string name="scan_save_format_jpg">चित्र (JPG)</string>
+    <string name="scan_save_format_jpg_example">चुने हुए फ़ोल्डर में हर पेज का एक चित्र; लाइब्रेरी में भी रखा जाता है</string>
+    <string name="scan_save_images_no_folder">कोई फ़ोल्डर नहीं चुना गया, इसलिए कुछ सहेजा नहीं गया। फ़ोल्डर चुनें या PDF के रूप में सहेजें।</string>
+    <string name="scan_save_images_failed">चित्र उस फ़ोल्डर में सहेजे नहीं जा सके, इसलिए कुछ सहेजा नहीं गया। दूसरा फ़ोल्डर आज़माएँ या PDF के रूप में सहेजें।</string>
+    <string name="scan_save_images_default_name">स्कैन</string>
 </resources>

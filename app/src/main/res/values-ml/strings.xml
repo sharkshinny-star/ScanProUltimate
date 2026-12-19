@@ -17,4 +17,12 @@
     <string name="crash_prompt_dismiss">ഇപ്പോൾ വേണ്ട</string>
     <string name="crash_share_subject">ScanAnyTime ക്രാഷ് റിപ്പോർട്ട്</string>
     <string name="scan_countdown_announce">%1$d ൽ പകർത്തും</string>
+    <string name="scan_save_format_label">ഇങ്ങനെ സേവ് ചെയ്യുക</string>
+    <string name="scan_save_format_pdf">PDF</string>
+    <string name="scan_save_format_pdf_example">എല്ലാ പേജുകളും ഒരൊറ്റ ഫയലിൽ, നിങ്ങളുടെ ലൈബ്രറിയിൽ</string>
+    <string name="scan_save_format_jpg">ചിത്രങ്ങൾ (JPG)</string>
+    <string name="scan_save_format_jpg_example">നിങ്ങൾ തിരഞ്ഞെടുക്കുന്ന ഫോൾഡറിൽ ഓരോ പേജിനും ഒരു ചിത്രം; ലൈബ്രറിയിലും സൂക്ഷിക്കും</string>
+    <string name="scan_save_images_no_folder">ഫോൾഡർ തിരഞ്ഞെടുത്തിട്ടില്ല, അതിനാൽ ഒന്നും സേവ് ചെയ്തില്ല. ഫോൾഡർ തിരഞ്ഞെടുക്കുക അല്ലെങ്കിൽ PDF ആയി സേവ് ചെയ്യുക.</string>
+    <string name="scan_save_images_failed">ആ ഫോൾഡറിൽ ചിത്രങ്ങൾ സേവ് ചെയ്യാനായില്ല, അതിനാൽ ഒന്നും സേവ് ചെയ്തില്ല. മറ്റൊരു ഫോൾഡർ ശ്രമിക്കുക അല്ലെങ്കിൽ PDF ആയി സേവ് ചെയ്യുക.</string>
+    <string name="scan_save_images_default_name">സ്കാൻ</string>
 </resources>

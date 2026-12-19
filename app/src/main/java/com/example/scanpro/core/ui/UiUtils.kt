@@ -430,7 +430,11 @@ fun copyFilesToTree(context: Context, files: List<File>, tree: Uri): Int {
     return saved
 }
 
-private fun mimeForFile(file: File): String = if (file.extension.equals("pdf", ignoreCase = true)) "application/pdf" else "application/octet-stream"
+private fun mimeForFile(file: File): String = when (file.extension.lowercase()) {
+    "pdf" -> "application/pdf"
+    "jpg", "jpeg" -> "image/jpeg"
+    else -> "application/octet-stream"
+}
 
 fun copyFileToUri(context: Context, sourcePath: String, destination: Uri): Boolean = runCatching {
     val source = File(sourcePath)

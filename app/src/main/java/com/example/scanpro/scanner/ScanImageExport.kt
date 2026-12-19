@@ -1,0 +1,45 @@
+package com.example.scanpro.scanner
+
+import android.content.Context
+import android.net.Uri
+import com.example.scanpro.core.ui.copyFilesToTree
+import com.example.scanpro.core.util.fileSafeName
+import com.example.scanpro.imaging.ImageProcessor
+import com.example.scanpro.model.CropQuad
+import com.example.scanpro.model.PageAdjustments
+import com.example.scanpro.model.PageFilter
+import java.io.File
+import java.util.UUID
+
+/** One scanned page as the review has it: the photo with its confirmed crop, look and sliders. */
+internal class ScanImagePage(val photo: File, val crop: CropQuad, val filter: PageFilter, val adjustments: PageAdjustments)
+
+/**
+ * The file name of picture [index] (0-based) of [total] for a scan called [title]: "Title.jpg" for one page, otherwise
+ * "Title_1.jpg", "Title_2.jpg" and so on, numbered with leading zeros so they sort in page order.
+ */
+internal fun scanImageFileName(title: String, index: Int, total: Int): String {
+    val base = fileSafeName(title)
+    if (total <= 1) return "$base.jpg"
+    val width = total.toString().length
+    return "${base}_${(index + 1).toString().padStart(width, '0')}.jpg"
+}
+
+/**
+ * The Save step's "Images (JPG)": draws every page exactly as the PDF page is drawn (same crop, look and sliders, same
+ * renderer) and writes the pictures into the folder [tree] the user picked. Returns how many were written; the caller
+ * treats fewer than [pages] as a failure and keeps the scan unsaved. The scan goes into the library as usual afterwards.
+ */
+internal fun exportScanJpegs(context: Context, pages: List<ScanImagePage>, title: String, tree: Uri): Int {
+    val work = File(context.cacheDir, "scan_jpg_${UUID.randomUUID()}").apply { mkdirs() }
+    return try {
+        val files = pages.mapIndexed { i, page ->
+            val out = File(work, scanImageFileName(title, i, pages.size))
+            ImageProcessor.renderPage(page.photo, out, page.filter, 0, page.crop, page.adjustments)
+            out
+        }
+        copyFilesToTree(context, files, tree)
+    } finally {
+        work.deleteRecursively()
+    }
+}

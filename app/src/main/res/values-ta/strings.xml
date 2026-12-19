@@ -17,4 +17,12 @@
     <string name="crash_prompt_dismiss">இப்போது வேண்டாம்</string>
     <string name="crash_share_subject">ScanAnyTime கிராஷ் அறிக்கை</string>
     <string name="scan_countdown_announce">%1$d இல் எடுக்கப்படும்</string>
+    <string name="scan_save_format_label">இப்படிச் சேமிக்கவும்</string>
+    <string name="scan_save_format_pdf">PDF</string>
+    <string name="scan_save_format_pdf_example">அனைத்துப் பக்கங்களும் ஒரே கோப்பில், உங்கள் நூலகத்தில்</string>
+    <string name="scan_save_format_jpg">படங்கள் (JPG)</string>
+    <string name="scan_save_format_jpg_example">நீங்கள் தேர்ந்த கோப்புறையில் ஒரு பக்கத்துக்கு ஒரு படம்; நூலகத்திலும் இருக்கும்</string>
+    <string name="scan_save_images_no_folder">கோப்புறை தேர்ந்தெடுக்கப்படவில்லை, எனவே எதுவும் சேமிக்கப்படவில்லை. கோப்புறையைத் தேர்ந்தெடுக்கவும் அல்லது PDF ஆகச் சேமிக்கவும்.</string>
+    <string name="scan_save_images_failed">அந்தக் கோப்புறையில் படங்களைச் சேமிக்க முடியவில்லை, எனவே எதுவும் சேமிக்கப்படவில்லை. வேறு கோப்புறையை முயலவும் அல்லது PDF ஆகச் சேமிக்கவும்.</string>
+    <string name="scan_save_images_default_name">ஸ்கேன்</string>
 </resources>
