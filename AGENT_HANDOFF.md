@@ -15,6 +15,7 @@ Read this first when you pick up the project in a new session or with a differen
 | `PHONE_PASS.md` | The ordered phone-pass runbook for the Mac agent with the OnePlus |
 | `docs/planning/ROADMAP.md` | Plan to make ScanPro the best scanning and PDF app: practices, phases, benchmarks, enhancements |
 
+Last updated: 2026-12-19, Edit PDF document mode R5 (embedded fonts on screen, shared font chain, cluster-safe Indic line breaks) pushed (F754, device check R357). Next: R6 scanned pages, R7 tables and retiring the old line editor.
 Last updated: 2026-12-19, Edit PDF document mode R4 (formatting bar, lists, split/join) pushed (F753, device check R356). Next: R5 fonts and Indian scripts, R6 scanned pages, R7 tables and retiring the old line editor.
 Last updated: 2026-12-19, Edit PDF document mode R2 (save path) and R3 (Word-like screen) pushed with the leftovers batch (F750-F752). Device check R355. Next: Edit PDF R4 (formatting: B/I/U, size, colour, align, lists), then R5 fonts and Indian scripts, R6 scanned pages, R7 tables and retiring the old line editor.
 Last updated: 2026-12-19, Stamp & watermark merge pushed (F749, follow-ups R354). Next: Edit PDF document-mode rounds R2-R7 (`research_notes/app_debate_2026-12-17/editpdf_document_mode_plan.md`) and the leftovers listed under 'Open' in R344-R354.

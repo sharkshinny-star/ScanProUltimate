@@ -41,7 +41,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-203 open items: 1 P0, 45 P1, 103 P2, 54 P3.
+204 open items: 1 P0, 46 P1, 103 P2, 54 P3.
 
 ### P0
 
@@ -78,6 +78,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
   - Next: On the OnePlus: Edit PDF Edit text taps put the cursor under the finger (field aligned over the page picture at 1x and zoomed), typing reflows, Enter/Backspace split and join, a growing paragraph pushes text down and overflows to a new page, the redrawn page after leaving a block, Undo/Redo after a restart, Review and save notes and the "Remove those mentions too" switch; open the saved file in another reader (text, links, fonts). Leftovers: single-side ID and passport preview (125 × 88 mm), scan Save as JPG to a folder, make-room preview on later pages, Merge after rotation, Stamp & watermark Every page review and pin mode. Open: no Behind option for watermarks; line height uses the first run's size; OCR pages not editable yet (R6); formatting is R4.
 - **R356** (Device check: Edit PDF formatting bar (F753); F753). Not seen on a phone.
   - Next: On the OnePlus: the bar shows only while editing and sits above the keyboard; B/I/U, size, colour, alignment and lists apply to a selection and to typing at the cursor; Enter and Backspace keep the style; long-press Split here / Join with next; Undo; open the saved file in another reader and check bold, italic, underline, colour, alignment and list markers. Known limits: the field shows the first paragraph's alignment; split/join guesses the new block's area; list markers are not counted when a tap places the cursor.
+- **R357** (Device check: Edit PDF fonts and Indian scripts (F754); F754). Not seen on a phone.
+  - Next: On the OnePlus: a PDF with embedded fonts shows its own fonts while editing; type Hindi, Telugu, Kannada, Tamil and Malayalam words and check that lines wrap without splitting letters, and that the saved file looks the same as the screen and its text can be searched/copied in another reader. Known limits: no Indic font ships (the phone's Noto fonts are used); PDFBox has no GSUB, so edited Indic text is saved as shaped outlines with an invisible Unicode text layer; PDFBox-made subsets fall back on screen; unchanged paragraphs may re-wrap on screen until the page redraws (the save keeps their original breaks).
 - **R341** (Device check (F692-F694); see F692-F694). Unit and Robolectric tests only.
   - Next: On a phone: a justified/tracked Word PDF edit; an invoice item name longer than its cell; a ₹ in a subset font; TalkBack on a tagged PDF after an edit and the line nodes; Tamil, Hindi and Arabic edits searchable in a viewer; pen feel with finger and stylus; tap slack on a dense page; Image or stamp on page 7 of a mixed portrait/landscape PDF; Save a copy of a signed PDF; the tab row in Tamil at 200 %.
 - **R339** (Device check (F688-F691); see F688-F691). Unit and Robolectric tests only.
