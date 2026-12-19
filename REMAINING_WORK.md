@@ -41,7 +41,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-202 open items: 1 P0, 44 P1, 103 P2, 54 P3.
+203 open items: 1 P0, 45 P1, 103 P2, 54 P3.
 
 ### P0
 
@@ -76,6 +76,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
   - Next: On the OnePlus: fresh install shows intro then camera permission only, "Scan your first page", notifications asked after the first saved scan, files access on the Phone tab, Remember searches off stores nothing; File info staged removals and "Remove N fields?"; Sanitise example values; Protect owner-password mode (opens, cannot print/copy/edit in another reader); backup size line, folder restore summary with Skip duplicates / Replace (replaced in Recycle bin), old backup restores; OCR preview tap/long-press copy; Straighten before/after slider; Bookmarks page picker and drag; Extract images skip tiny; PDF/A facts; viewer search highlights, "n of N", results sheet, scanned PDF search; Redact text full-screen review and keep a match, Run OCR first. Notes: an older app version shows "made by a newer version" for the new backup summary file; the viewer search field caps text at 1.1x.
 - **R355** (Device check: Edit PDF document mode R2-R3 and the leftovers (F750-F752); F750-F752). Nothing in F750-F752 was seen on a phone or in another PDF reader.
   - Next: On the OnePlus: Edit PDF Edit text taps put the cursor under the finger (field aligned over the page picture at 1x and zoomed), typing reflows, Enter/Backspace split and join, a growing paragraph pushes text down and overflows to a new page, the redrawn page after leaving a block, Undo/Redo after a restart, Review and save notes and the "Remove those mentions too" switch; open the saved file in another reader (text, links, fonts). Leftovers: single-side ID and passport preview (125 × 88 mm), scan Save as JPG to a folder, make-room preview on later pages, Merge after rotation, Stamp & watermark Every page review and pin mode. Open: no Behind option for watermarks; line height uses the first run's size; OCR pages not editable yet (R6); formatting is R4.
+- **R356** (Device check: Edit PDF formatting bar (F753); F753). Not seen on a phone.
+  - Next: On the OnePlus: the bar shows only while editing and sits above the keyboard; B/I/U, size, colour, alignment and lists apply to a selection and to typing at the cursor; Enter and Backspace keep the style; long-press Split here / Join with next; Undo; open the saved file in another reader and check bold, italic, underline, colour, alignment and list markers. Known limits: the field shows the first paragraph's alignment; split/join guesses the new block's area; list markers are not counted when a tap places the cursor.
 - **R341** (Device check (F692-F694); see F692-F694). Unit and Robolectric tests only.
   - Next: On a phone: a justified/tracked Word PDF edit; an invoice item name longer than its cell; a ₹ in a subset font; TalkBack on a tagged PDF after an edit and the line nodes; Tamil, Hindi and Arabic edits searchable in a viewer; pen feel with finger and stylus; tap slack on a dense page; Image or stamp on page 7 of a mixed portrait/landscape PDF; Save a copy of a signed PDF; the tab row in Tamil at 200 %.
 - **R339** (Device check (F688-F691); see F688-F691). Unit and Robolectric tests only.
