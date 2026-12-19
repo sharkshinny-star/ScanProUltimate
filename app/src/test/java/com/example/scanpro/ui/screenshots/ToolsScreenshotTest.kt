@@ -134,7 +134,14 @@ class ToolsScreenshotTest(private val dark: Boolean) {
             Scaffold(contentWindowInsets = WindowInsets(0, 0, 0, 0), topBar = {
                 OrganizerTopBar(
                     title = title, onClose = {}, canUndo = true, onUndo = {}, menuEnabled = true, menuOpen = false,
-                    onMenuOpenChange = {}, menu = {}, saveLabel = save, saveEnabled = true, onSave = {}
+                    onMenuOpenChange = {}, menu = {}, saveLabel = save, saveEnabled = true, onSave = {}, showSave = false
+                )
+            }, bottomBar = {
+                // As the real screen (UX audit 2026-12-19, item 4): Save is the bottom button, with the removed pages over it.
+                val kept = pages.count { it.selected }
+                com.example.scanpro.feature.tools.pages.OrganizerSaveBar(
+                    label = com.example.scanpro.feature.tools.pages.organizerActionLabel(mode, kept, pages.size), enabled = true, onSave = {},
+                    removedCount = if (mode == "organize") pages.size - kept else 0
                 )
             }) { pad ->
                 androidx.compose.foundation.layout.Column(Modifier.fillMaxSize().padding(pad)) {
@@ -142,6 +149,14 @@ class ToolsScreenshotTest(private val dark: Boolean) {
                     OrganizerHint(mode, extractsEverything = false)
                     ReorderablePageGrid(items = pages, key = { it.index }, onMove = { _, _ -> }, modifier = Modifier.weight(1f).fillMaxWidth()) { item, index, dragging ->
                         OrganizerPageCard(item = item, position = index + 1, thumbnail = page(item.index), mode = mode, isDragging = dragging,
+                            // Organise shows two pages chosen (the fourth picked first); Extract numbers its pages in order.
+                            picked = mode == "organize" && item.index in setOf(3, 0),
+                            pickOrder = when (mode) {
+                                "organize" -> listOf(3, 0).indexOf(item.index).takeIf { it >= 0 }?.plus(1)
+                                "extract" -> if (item.selected) pages.take(index + 1).count { it.selected } else null
+                                else -> null
+                            },
+                            onTogglePick = if (mode == "organize") ({}) else null,
                             onClick = {}, onPreview = {}, onMore = {})
                     }
                 }
