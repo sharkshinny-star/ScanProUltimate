@@ -62,6 +62,13 @@ class IdShareTest {
     }
 
     @Test
+    fun passportRealSizeIsTheId3DataPage() {
+        val placed = IdShare.place(IdShare.Sheet(realLongMm = IdShare.ID3_LONG_MM), listOf(125f / 88f))
+        assertEquals(125f, placed[0].rect.width, 0.01f)
+        assertEquals(88f, placed[0].rect.height, 0.01f)
+    }
+
+    @Test
     fun fillAndSeparatePagesUseThePage() {
         val fill = IdShare.place(IdShare.Sheet(size = IdShare.Size.FILL), listOf(card, card))
         assertEquals(180f, fill[0].rect.width, 0.01f)

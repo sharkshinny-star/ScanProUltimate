@@ -41,9 +41,16 @@ internal fun shouldIgnoreRepeatedCode(raw: String, lastRaw: String?, lastClosedA
 internal fun releaseClaimOnDispose(completed: Boolean, changingConfigurations: Boolean, handedToImport: Boolean): Boolean =
     completed && !changingConfigurations && handedToImport
 
-/** Both sides of an ID card are shot and still two pages: Done must put them on one page before saving or reviewing. */
-internal fun idCardNeedsComposing(isIdCard: Boolean, bothSides: Boolean, composed: Boolean, pageCount: Int, retaking: Boolean): Boolean =
-    isIdCard && bothSides && !composed && pageCount == 2 && !retaking
+/**
+ * An ID card or passport is shot and not yet on its A4 page: Done opens the preview first (both sides: two pages; one
+ * side: one page; passport: one to four pages), then saves or reviews what it showed.
+ */
+internal fun idCardNeedsComposing(isIdCard: Boolean, kind: IdCardKind, composed: Boolean, pageCount: Int, retaking: Boolean): Boolean =
+    isIdCard && !composed && !retaking && when (kind) {
+        IdCardKind.BOTH_SIDES -> pageCount == 2
+        IdCardKind.ONE_SIDE -> pageCount == 1
+        IdCardKind.PASSPORT -> pageCount in 1..IdCardKind.PASSPORT_MAX_PAGES
+    }
 
 /** How long "Both sides captured" shows before the ID card goes on to the review by itself. */
 internal const val ID_AUTO_FINISH_DELAY_MS = 800L

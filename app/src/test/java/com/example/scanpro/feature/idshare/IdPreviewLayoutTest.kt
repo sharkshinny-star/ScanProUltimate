@@ -42,7 +42,8 @@ internal abstract class IdPreviewLayoutChecks {
     @get:Rule
     val rule = createComposeRule()
     private val context = ApplicationProvider.getApplicationContext<Application>()
-    private val sides = List(2) { i ->
+    private var count = 2
+    private val sides get() = List(count) { i ->
         Bitmap.createBitmap(856, 540, Bitmap.Config.ARGB_8888).apply { eraseColor(if (i == 0) Color.RED else Color.BLUE) }.asImageBitmap()
     }
 
@@ -89,6 +90,19 @@ internal abstract class IdPreviewLayoutChecks {
         assertEquals(IdShare.Size.FILL, state.sheet.size)
     }
 
+    /** One side (ID card or passport page): no layout choice, a real-size passport page is 125 mm wide on the A4 page. */
+    protected fun checkSingleSide(fontScale: Float, passport: Boolean) {
+        count = 1
+        val state = IdPreviewState(sides = 1, passport = passport)
+        rule.setContent { Screen(state, share = false, fontScale = fontScale) }
+        assertEquals(640f, rule.onRoot().getUnclippedBoundsInRoot().height.value, 1f)
+        rule.onNodeWithTag("idPreviewLayout").assertDoesNotExist()
+        rule.onNodeWithTag("idPreviewConfirm").assertIsDisplayed()
+        val page = rule.onNodeWithTag("idPreviewPage0").getUnclippedBoundsInRoot()
+        val side = rule.onNodeWithTag("idPreviewSide0", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertEquals((if (passport) 125f else 85.6f) / 210f, side.width.value / page.width.value, 0.01f)
+    }
+
     protected fun checkShareOptions(fontScale: Float) {
         val state = IdPreviewState()
         rule.setContent { Screen(state, share = true, fontScale = fontScale) }
@@ -125,6 +139,7 @@ internal class IdPreviewLayoutTest : IdPreviewLayoutChecks() {
     @Test fun previewAtDoubleText() = checkPreview(2f)
     @Test fun shareOptionsAtNormalText() = checkShareOptions(1f)
     @Test fun shareOptionsAtDoubleText() = checkShareOptions(2f)
+    @Test fun oneSideCardAtNormalAndDoubleText() { checkSingleSide(1f, false) }
 }
 
 @RunWith(RobolectricTestRunner::class)
@@ -135,4 +150,5 @@ internal class IdPreviewTamilLayoutTest : IdPreviewLayoutChecks() {
     @Test fun previewAtDoubleText() = checkPreview(2f)
     @Test fun shareOptionsAtNormalText() = checkShareOptions(1f)
     @Test fun shareOptionsAtDoubleText() = checkShareOptions(2f)
+    @Test fun passportPageAtDoubleText() { checkSingleSide(2f, true) }
 }

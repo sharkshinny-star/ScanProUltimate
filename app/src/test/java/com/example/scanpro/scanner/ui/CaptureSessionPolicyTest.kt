@@ -43,16 +43,25 @@ class CaptureSessionPolicyTest {
 
     @Test
     fun `the quit dialog's Save composes a both-sides ID card first`() {
-        val needs = idCardNeedsComposing(isIdCard = true, bothSides = true, composed = false, pageCount = 2, retaking = false)
+        val needs = idCardNeedsComposing(isIdCard = true, kind = IdCardKind.BOTH_SIDES, composed = false, pageCount = 2, retaking = false)
         assertTrue(needs)
         assertEquals(QuitSaveRoute.FINISH_FIRST, quitSaveRoute(needs, idCropsPending = false))
         assertEquals(QuitSaveRoute.FINISH_FIRST, quitSaveRoute(needsComposing = false, idCropsPending = true))
         assertEquals(QuitSaveRoute.SAVE_NOW, quitSaveRoute(needsComposing = false, idCropsPending = false))
         // Already composed, one side only, a retake or a plain document: nothing to compose.
-        assertFalse(idCardNeedsComposing(true, true, composed = true, pageCount = 1, retaking = false))
-        assertFalse(idCardNeedsComposing(true, false, composed = false, pageCount = 2, retaking = false))
-        assertFalse(idCardNeedsComposing(true, true, composed = false, pageCount = 2, retaking = true))
-        assertFalse(idCardNeedsComposing(false, true, composed = false, pageCount = 2, retaking = false))
+        assertFalse(idCardNeedsComposing(true, IdCardKind.BOTH_SIDES, composed = true, pageCount = 1, retaking = false))
+        assertFalse(idCardNeedsComposing(true, IdCardKind.BOTH_SIDES, composed = false, pageCount = 1, retaking = false))
+        assertFalse(idCardNeedsComposing(true, IdCardKind.BOTH_SIDES, composed = false, pageCount = 2, retaking = true))
+        assertFalse(idCardNeedsComposing(false, IdCardKind.BOTH_SIDES, composed = false, pageCount = 2, retaking = false))
+    }
+
+    @Test
+    fun `one-side ID cards and passports also open the preview`() {
+        assertTrue(idCardNeedsComposing(true, IdCardKind.ONE_SIDE, composed = false, pageCount = 1, retaking = false))
+        assertFalse(idCardNeedsComposing(true, IdCardKind.ONE_SIDE, composed = true, pageCount = 1, retaking = false))
+        assertTrue(idCardNeedsComposing(true, IdCardKind.PASSPORT, composed = false, pageCount = 1, retaking = false))
+        assertTrue(idCardNeedsComposing(true, IdCardKind.PASSPORT, composed = false, pageCount = 4, retaking = false))
+        assertFalse(idCardNeedsComposing(true, IdCardKind.PASSPORT, composed = false, pageCount = 0, retaking = false))
     }
 
     @Test

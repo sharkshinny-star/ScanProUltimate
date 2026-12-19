@@ -37,6 +37,9 @@ object IdShare {
     /** ID-1 (bank cards, most national ID cards): 85.6 x 54 mm. "Real size" puts a side's long edge at 85.6 mm. */
     const val ID1_LONG_MM = 85.6f
     const val ID1_SHORT_MM = 54f
+    /** ID-3 (passport data page): 125 x 88 mm. */
+    const val ID3_LONG_MM = 125f
+    const val ID3_SHORT_MM = 88f
     const val MARGIN_MM = 15f
     const val GAP_MM = 15f
     /** The scanner's saved page: 250 dpi keeps a real-size card sharp and the page under 25 megapixels of memory. */
@@ -63,6 +66,8 @@ object IdShare {
         val layout: Layout = Layout.ONE_PAGE,
         val size: Size = Size.REAL,
         val moved: Map<Int, Pair<Float, Float>> = emptyMap(),
+        /** The long edge "Real size" gives a side: 85.6 mm for an ID card, 125 mm for a passport page. */
+        val realLongMm: Float = ID1_LONG_MM,
     )
 
     /** A box on a side picture, each edge from 0 to 1 of the picture's width or height. */
@@ -84,7 +89,7 @@ object IdShare {
     fun sideSizeMm(aspect: Float, sheet: Sheet, sides: Int): Pair<Float, Float> {
         val a = aspect.takeIf { it > 0f && it.isFinite() } ?: (ID1_LONG_MM / ID1_SHORT_MM)
         return when (sheet.size) {
-            Size.REAL -> if (a >= 1f) ID1_LONG_MM to ID1_LONG_MM / a else ID1_LONG_MM * a to ID1_LONG_MM
+            Size.REAL -> if (a >= 1f) sheet.realLongMm to sheet.realLongMm / a else sheet.realLongMm * a to sheet.realLongMm
             Size.FILL -> {
                 val boxW = PAGE_WIDTH_MM - 2 * MARGIN_MM
                 val perPage = if (sheet.layout == Layout.ONE_PAGE) sides.coerceAtLeast(1) else 1

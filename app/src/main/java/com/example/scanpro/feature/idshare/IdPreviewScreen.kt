@@ -76,8 +76,14 @@ import java.util.Date
 
 /** The ID preview's choices (S18) and, when sharing, its privacy options (D4). */
 @Stable
-class IdPreviewState(initialPurpose: String = "", sides: Int = 2) {
-    var sheet by mutableStateOf(IdShare.Sheet())
+class IdPreviewState(initialPurpose: String = "", sides: Int = 2, passport: Boolean = false) {
+    /** A passport's real size is the data page (125 mm), not ID-1; pages start one per page. */
+    var sheet by mutableStateOf(
+        IdShare.Sheet(
+            layout = if (sides > 2 || passport) IdShare.Layout.SEPARATE else IdShare.Layout.ONE_PAGE,
+            realLongMm = if (passport) IdShare.ID3_LONG_MM else IdShare.ID1_LONG_MM,
+        )
+    )
     var hideNumbers by mutableStateOf(false)
     var masks by mutableStateOf(List(sides) { emptyList<IdShare.Box>() })
     /** Null until the numbers were looked for once; then whether the look is still running. */
@@ -191,15 +197,18 @@ fun IdPreviewContent(
             ) {
                 IdPages(sides, state, if (shareOptions && state.watermark) watermarkText else null)
                 Text(stringResource(R.string.id_preview_drag_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(stringResource(R.string.id_preview_layout), style = MaterialTheme.typography.titleSmall)
-                ChoiceCards(
-                    listOf(
-                        ChoiceOption(IdShare.Layout.ONE_PAGE, stringResource(R.string.id_preview_one_page)),
-                        ChoiceOption(IdShare.Layout.SEPARATE, stringResource(R.string.id_preview_separate)),
-                    ),
-                    state.sheet.layout, { state.sheet = state.sheet.copy(layout = it, moved = emptyMap()) },
-                    Modifier.testTag("idPreviewLayout"),
-                )
+                // One side has nothing to lay out: one page either way.
+                if (sides.size > 1) {
+                    Text(stringResource(R.string.id_preview_layout), style = MaterialTheme.typography.titleSmall)
+                    ChoiceCards(
+                        listOf(
+                            ChoiceOption(IdShare.Layout.ONE_PAGE, stringResource(R.string.id_preview_one_page)),
+                            ChoiceOption(IdShare.Layout.SEPARATE, stringResource(R.string.id_preview_separate)),
+                        ),
+                        state.sheet.layout, { state.sheet = state.sheet.copy(layout = it, moved = emptyMap()) },
+                        Modifier.testTag("idPreviewLayout"),
+                    )
+                }
                 Text(stringResource(R.string.id_preview_size), style = MaterialTheme.typography.titleSmall)
                 ChoiceCards(
                     listOf(
