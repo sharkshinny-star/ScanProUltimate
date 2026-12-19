@@ -254,6 +254,12 @@ internal interface ScanDao {
     @Query("UPDATE documents SET size_bytes = :sizeBytes WHERE id = :id")
     fun updateSize(id: String, sizeBytes: Long)
 
+    @Query(
+        "UPDATE documents SET pdf_quality = :pdfQuality, pdf_page_size = :pdfPageSize, searchable_pdf = :searchablePdf, " +
+            "page_numbers = :pageNumbers, updated_at = :updatedAt WHERE id = :id",
+    )
+    fun updatePdfSettings(id: String, pdfQuality: String, pdfPageSize: String, searchablePdf: Boolean, pageNumbers: Boolean, updatedAt: Long)
+
     @Query("SELECT ocr_script FROM documents WHERE id = :id LIMIT 1")
     fun loadOcrScript(id: String): String?
 
@@ -494,6 +500,13 @@ class DocumentDatabase internal constructor(
             // R307: a corruption error during a session closes the library and keeps its file for the next start's
             // check; Room's default deleted it.
             .openHelperFactory(SafeOpenHelperFactory())
+            // Records hold absolute paths; after a device-to-device transfer to a profile or storage with another data
+            // folder they would point at nothing, so they are moved onto this install's folder when the library opens.
+            .addCallback(object : RoomDatabase.Callback() {
+                override fun onOpen(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                    runCatching { rebaseStoredPaths(context.filesDir.absolutePath) { sql, args -> db.execSQL(sql, args) } }
+                }
+            })
             .build()
     }
 
@@ -682,6 +695,11 @@ class DocumentDatabase internal constructor(
 
     fun updateSize(id: String, sizeBytes: Long) = dao.updateSize(id, sizeBytes)
 
+    /** Writes only a document's PDF settings (and its edit time), never its pages or search rows. */
+    fun savePdfSettings(document: ScanDocument) = document.toEntity().let {
+        dao.updatePdfSettings(it.id, it.pdfQuality, it.pdfPageSize, it.searchablePdf, it.pageNumbers, it.updatedAt)
+    }
+
     /** Stars or unstars a document without reading its pages; false when it already had that value (or is gone). */
     fun setFavorite(id: String, favorite: Boolean): Boolean = dao.updateFavorite(id, favorite) > 0
 
@@ -697,6 +715,8 @@ class DocumentDatabase internal constructor(
             dao.deleteFtsForDocument(id)
             dao.deleteDocument(id)
         }
+        // The daily copies still hold the record's text: the next start replaces them (LibraryGuard).
+        runCatching { LibraryGuard.markCopiesStale(appContext, databaseName) }
     }
 
     /**
@@ -763,6 +783,24 @@ class DocumentDatabase internal constructor(
             .groupBy(PageEntity::documentId, PageEntity::toModel)
         return entities.map { it.toModel(pages = pagesByDocument[it.id].orEmpty()) }
     }
+}
+
+/**
+ * Moves stored file paths that lie under another install's `files/documents/` (a device-to-device transfer to a
+ * secondary user, work profile or adopted storage) onto [filesDir]. Paths already under [filesDir] are left alone.
+ */
+internal fun rebaseStoredPaths(filesDir: String, exec: (String, Array<Any>) -> Unit) {
+    val prefix = filesDir.trimEnd('/') + "/"
+    val marker = "/files/documents/"
+    // substr from the "/documents/" part of the marker (6 characters past "/files"), so the stored tail is kept exactly.
+    fun rebase(table: String, column: String) = exec(
+        "UPDATE $table SET $column = ? || substr($column, instr($column, ?) + 6) " +
+            "WHERE substr($column, 1, length(?)) != ? AND instr($column, ?) > 0",
+        arrayOf(prefix.removeSuffix("/"), marker, prefix, prefix, marker),
+    )
+    rebase("documents", "pdf_path")
+    rebase("pages", "source_path")
+    rebase("pages", "image_path")
 }
 
 internal fun buildFtsQuery(raw: String): String? {

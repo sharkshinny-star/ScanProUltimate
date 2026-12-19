@@ -32,6 +32,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.retryWhen
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -369,8 +370,13 @@ class SettingsStore @Inject constructor(@ApplicationContext private val context:
     }
 
     private val keyLockedFolders = stringSetPreferencesKey("locked_folders")
-    /** Folder names (lower-cased) whose documents need the phone's unlock; see FolderLock. */
-    val lockedFolders: Flow<Set<String>> = preferences.map { it[keyLockedFolders] ?: emptySet() }
+    /**
+     * Folder names (lower-cased) whose documents need the phone's unlock; see FolderLock. Fails closed, like [appLock]:
+     * a read error emits nothing (never an empty set, which would open every locked folder) and the read is tried
+     * again, so FolderLock keeps hiding every folder until a good read.
+     */
+    val lockedFolders: Flow<Set<String>> =
+        context.scanProSettings.data.map { it[keyLockedFolders] ?: emptySet() }.failClosedOnReadError()
 
     suspend fun setFolderLocked(folderKey: String, locked: Boolean) {
         context.scanProSettings.edit {
@@ -485,3 +491,14 @@ val TRASH_RETENTION_CHOICES = listOf(7, 14, 30)
  * New installs skip it: the welcome already covers everything.
  */
 const val WHATS_NEW_VERSION = 2
+
+/**
+ * On an [IOException] emits nothing and reads again after [retryDelayMs] (longer each time, at most a minute), instead
+ * of falling back to a default. For settings whose default would weaken a lock (the locked-folder list).
+ */
+internal fun <T> Flow<T>.failClosedOnReadError(retryDelayMs: Long = 1_000L): Flow<T> =
+    retryWhen { cause, attempt ->
+        if (cause !is IOException) return@retryWhen false
+        kotlinx.coroutines.delay((retryDelayMs shl attempt.coerceAtMost(6).toInt()).coerceAtMost(60_000L))
+        true
+    }

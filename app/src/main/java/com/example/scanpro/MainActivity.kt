@@ -49,6 +49,7 @@ import androidx.interpolator.view.animation.FastOutSlowInInterpolator
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.example.scanpro.core.crash.CrashReportPrompt
 import com.example.scanpro.core.designsystem.ScanProTheme
@@ -521,10 +522,14 @@ class MainActivity : FragmentActivity() {
         // the ViewModel itself rather than `this`, which would leak a rotated-away Activity.
         val appViewModel = viewModel
         val action = intent.action
+        // Called off the main thread only (resolveTypesThen); the application's resolver, so no Activity is held meanwhile.
+        val resolver = applicationContext.contentResolver
         fun typeOf(uri: Uri?): String {
-            val providerType = uri?.let { runCatching { contentResolver.getType(it) }.getOrNull() }
+            val providerType = uri?.let { runCatching { resolver.getType(it) }.getOrNull() }
             return resolveExternalMimeType(intent.type, providerType, uri?.toString())
         }
+        // The ViewModel's scope: a rotation while the types are being asked for does not drop the shared files.
+        val typesScope = appViewModel.viewModelScope
 
         when (action) {
             ACTION_OPEN_DOCUMENT -> intent.getStringExtra(EXTRA_DOCUMENT_ID)?.let(viewModel::requestOpenDocument)
@@ -558,14 +563,16 @@ class MainActivity : FragmentActivity() {
                 // One shared file is handled as "Open with" is, as other PDF apps do: a PDF opens in the viewer (importing
                 // it drew every page as a picture first, slow for a long file, and added a copy nobody asked for; the
                 // viewer's "Add to library" imports it in one tap); a photo opens in the scan review (F482).
-                if (uri != null) {
-                    dispatchExternalViewIntent(
-                        uri = uri,
-                        isAllowed = ::isAllowedExternalUri,
-                        typeOf = ::typeOf,
-                        onOpenPdf = { pdf -> appViewModel.queueExternalPdfView(pdf, closeAppOnBack = freshStart) },
-                        onImportImages = { images -> appViewModel.submitExternalImport { appViewModel.reviewExternalPhotos(images) } }
-                    )
+                if (uri != null && isAllowedExternalUri(uri)) {
+                    typesScope.resolveTypesThen(listOf(uri), ::typeOf) { types ->
+                        dispatchExternalViewIntent(
+                            uri = uri,
+                            isAllowed = { true },
+                            typeOf = types,
+                            onOpenPdf = { pdf -> appViewModel.queueExternalPdfView(pdf, closeAppOnBack = freshStart) },
+                            onImportImages = { images -> appViewModel.submitExternalImport { appViewModel.reviewExternalPhotos(images) } }
+                        )
+                    }
                 }
             }
             Intent.ACTION_SEND_MULTIPLE -> {
@@ -578,32 +585,34 @@ class MainActivity : FragmentActivity() {
                     )
                 }
                 // Several PDFs arrive as one document each; images become the pages of one document. A sender that says
-                // all are images (or all PDFs) is trusted; otherwise each file's type is asked of its provider once, on
-                // the main thread here, so sharing 100 photos no longer made 200 calls into another app.
+                // all are images (or all PDFs) is trusted; otherwise each file's type is asked of its provider once, off
+                // the main thread, so sharing 100 photos makes no 200 calls into another app and holds no launch.
                 val type = intent.type.orEmpty()
-                val types: (Uri) -> String = when {
-                    type.startsWith(MimeTypes.IMAGE_PREFIX) || type == MimeTypes.PDF -> { _ -> type }
-                    else -> { val known = HashMap<Uri, String>(); { uri -> known.getOrPut(uri) { typeOf(uri) } } }
+                fun dispatchShared(types: (Uri) -> String) {
+                    val pdfs = uris.filter { types(it) == MimeTypes.PDF || it.toString().endsWith(".pdf", ignoreCase = true) }
+                    val images = uris.filter { it !in pdfs && types(it).startsWith(MimeTypes.IMAGE_PREFIX) }
+                    pdfs.forEach { pdf -> appViewModel.submitExternalImport { appViewModel.importPdf(pdf) } }
+                    // The photos open in the scan review first (F482), as one document to crop, filter and order.
+                    if (images.isNotEmpty()) {
+                        appViewModel.submitExternalImport { appViewModel.reviewExternalPhotos(images) }
+                    }
                 }
-                val pdfs = uris.filter { types(it) == MimeTypes.PDF || it.toString().endsWith(".pdf", ignoreCase = true) }
-                val images = uris.filter { it !in pdfs && types(it).startsWith(MimeTypes.IMAGE_PREFIX) }
-                pdfs.forEach { pdf -> appViewModel.submitExternalImport { appViewModel.importPdf(pdf) } }
-                // The photos open in the scan review first (F482), as one document to crop, filter and order.
-                if (images.isNotEmpty()) {
-                    appViewModel.submitExternalImport { appViewModel.reviewExternalPhotos(images) }
-                }
+                if (type.startsWith(MimeTypes.IMAGE_PREFIX) || type == MimeTypes.PDF) dispatchShared { type }
+                else if (uris.isNotEmpty()) typesScope.resolveTypesThen(uris, ::typeOf, then = ::dispatchShared)
             }
             Intent.ACTION_VIEW -> {
                 val uri = intent.data
-                if (uri != null) {
-                    dispatchExternalViewIntent(
-                        uri = uri,
-                        isAllowed = ::isAllowedExternalUri,
-                        typeOf = ::typeOf,
-                        // Queued like an import, so a locked library is opened only after unlock.
-                        onOpenPdf = { pdf -> appViewModel.queueExternalPdfView(pdf, closeAppOnBack = freshStart) },
-                        onImportImages = { images -> appViewModel.submitExternalImport { appViewModel.reviewExternalPhotos(images) } }
-                    )
+                if (uri != null && isAllowedExternalUri(uri)) {
+                    typesScope.resolveTypesThen(listOf(uri), ::typeOf) { types ->
+                        dispatchExternalViewIntent(
+                            uri = uri,
+                            isAllowed = { true },
+                            typeOf = types,
+                            // Queued like an import, so a locked library is opened only after unlock.
+                            onOpenPdf = { pdf -> appViewModel.queueExternalPdfView(pdf, closeAppOnBack = freshStart) },
+                            onImportImages = { images -> appViewModel.submitExternalImport { appViewModel.reviewExternalPhotos(images) } }
+                        )
+                    }
                 }
             }
         }

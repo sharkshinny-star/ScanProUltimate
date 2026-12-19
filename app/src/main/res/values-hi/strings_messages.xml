@@ -19,6 +19,7 @@
     </plurals>
     <string name="msg_renaming_folder">फ़ोल्डर का नाम बदला जा रहा है…</string>
     <string name="msg_folder_renamed">फ़ोल्डर का नाम बदल गया</string>
+    <string name="msg_folder_lock_not_saved">फ़ोल्डर का नाम नहीं बदला: उसका लॉक पढ़ा या सहेजा नहीं जा सका। खाली जगह जाँचें और फिर से कोशिश करें।</string>
     <string name="msg_file_restored">फ़ाइल वापस आ गई।</string>
     <string name="msg_document_permanently_deleted">डॉक्यूमेंट हमेशा के लिए डिलीट हो गया</string>
     <string name="msg_emptying_recycle_bin">रीसायकल बिन खाली हो रहा है…</string>

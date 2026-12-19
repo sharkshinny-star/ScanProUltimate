@@ -60,7 +60,7 @@ internal class CrashReportFiles(private val dir: File, private val keep: Int = 5
     fun write(header: String, error: Throwable, stamp: String, redact: (String) -> String = { it }): File {
         dir.mkdirs()
         val trace = StringWriter().also { error.printStackTrace(PrintWriter(it)) }.toString()
-            .let { raw -> runCatching { redact(raw) }.getOrDefault(raw) }
+            .let { raw -> runCatching { redact(raw) }.getOrElse { classNamesOnly(error) } }
         // The stamp has one-second resolution: a second crash in the same second gets its own file.
         var file = File(dir, "crash-$stamp.txt")
         var n = 2
@@ -69,6 +69,10 @@ internal class CrashReportFiles(private val dir: File, private val keep: Int = 5
         newestFirst().drop(keep).forEach { it.delete() }
         return file
     }
+
+    /** When redaction fails, the raw trace could hold file names: only the exception classes are kept. */
+    private fun classNamesOnly(error: Throwable): String =
+        generateSequence(error) { it.cause }.take(10).joinToString("\ncaused by ", postfix = "\n(details left out: could not be cleaned)\n") { it.javaClass.name }
 
     fun newest(): File? = newestFirst().firstOrNull()
 

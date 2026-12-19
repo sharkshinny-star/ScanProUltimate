@@ -361,6 +361,24 @@ internal class DocumentStore(
         return final
     }
 
+    /**
+     * Changes a document's PDF settings: the PDF is marked stale and only the settings columns are written, under the
+     * PDF lock and then [metadataLock], with the document read inside them. Saving a whole row read earlier would undo a
+     * page-text commit landing in between (the pattern R185 and B10 removed).
+     */
+    internal suspend fun mutatePdfSettings(id: String, block: (ScanDocument) -> ScanDocument): ScanDocument =
+        withContext(Dispatchers.IO) {
+            synchronized(pdfLock(id)) {
+                // Marker first, as in saveWithStalePdf: a stop in between rebuilds needlessly rather than keeping an outdated PDF.
+                requireDocument(id).stalePdfMarker.createNewFile()
+                metadataLock.withLock {
+                    val final = block(requireDocument(id)).copy(updatedAt = now())
+                    db.savePdfSettings(final)
+                    final
+                }
+            }
+        }
+
     internal fun ensurePdfNow(id: String): ScanDocument = synchronized(pdfLock(id)) {
         // Reload inside the lock so the rebuild always uses the latest saved pages.
         val doc = requireDocument(id)

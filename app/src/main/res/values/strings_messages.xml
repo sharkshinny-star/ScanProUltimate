@@ -24,6 +24,7 @@
     </plurals>
     <string name="msg_renaming_folder">Renaming folder…</string>
     <string name="msg_folder_renamed">Folder renamed</string>
+    <string name="msg_folder_lock_not_saved">Folder not renamed: its lock could not be read or saved. Check free space and try again.</string>
 
     <!-- TrashViewModel -->
     <string name="msg_file_restored">File restored successfully.</string>

@@ -97,6 +97,20 @@ class LibraryGuardTest {
         assertEquals(LibraryGuard.Outcome.NONE, LibraryGuard.prepare(context, name, now = 10 * day))
         assertTrue(backups().isEmpty())
     }
+
+    @Test fun afterAPermanentDeleteTheNextStartReplacesEveryCopy() {
+        // Review 2026-12-19 #8: the copies held the deleted record's text for days.
+        writeHealthy("with secret")
+        LibraryGuard.prepare(context, name, now = 10 * day)
+        LibraryGuard.prepare(context, name, now = 11 * day)
+        assertEquals(2, backups().size)
+        writeHealthy("after delete")
+        LibraryGuard.markCopiesStale(context, name)
+        LibraryGuard.prepare(context, name, now = 11 * day + 1_000)
+        val left = backups()
+        assertEquals("one fresh copy, no marker and no side files: ${left.map { it.name }}", 1, left.size)
+        assertEquals("after delete", readMarker(left.single()))
+    }
 }
 
 /** The library opens after a corrupt file instead of losing the records silently, and says so once. */

@@ -81,4 +81,12 @@ class CrashReporterTest {
         chainedCrashHandler(null) { _, _ -> recorded = true }.uncaughtException(Thread.currentThread(), RuntimeException("boom"))
         assertTrue(recorded)
     }
+
+    @Test fun aRedactionThatFailsKeepsOnlyTheExceptionClasses() {
+        // Review 2026-12-19 #7: the raw trace was stored when redaction threw.
+        val error = IllegalStateException("/storage/emulated/0/Download/Passport Jane Doe.pdf", java.io.IOException("secret name"))
+        val text = files().write("", error, "20261219-120000") { throw RuntimeException("redaction broke") }.readText()
+        assertTrue(text, !text.contains("Passport") && !text.contains("secret name"))
+        assertTrue(text, text.contains("java.lang.IllegalStateException") && text.contains("java.io.IOException"))
+    }
 }

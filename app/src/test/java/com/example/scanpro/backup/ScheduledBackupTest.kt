@@ -117,4 +117,11 @@ class ScheduledBackupTest {
         store.enable(Uri.parse("content://tree/y"), "correct horse")
         assertNull(store.run(now = 2_000L).folder)
     }
+
+    @Test fun theFolderOfTheRunJustFinishedIsNeverPruned() {
+        // Review 2026-12-19 #4: with the clock set back, today's folder sorts as the oldest.
+        val names = listOf("ScanAnyTime backup 2026-12-10", "ScanAnyTime backup 2026-12-11", "ScanAnyTime backup 2026-12-12", "ScanAnyTime backup 2020-01-01")
+        assertEquals(listOf("ScanAnyTime backup 2020-01-01"), ScheduledBackupFolders.toPrune(names))
+        assertTrue(ScheduledBackupFolders.toPrune(names, current = "ScanAnyTime backup 2020-01-01").isEmpty())
+    }
 }

@@ -13,7 +13,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
+import com.example.scanpro.R
+import com.example.scanpro.core.diagnostics.SafeLog
+import com.example.scanpro.core.text.UserFacingException
+import java.io.IOException
 
 /**
  * Locked folders: their documents stay out of All, Recent and search, and opening the folder or one of its
@@ -59,15 +64,37 @@ class FolderLock @Inject constructor(
     /** Closes every folder opened this session. */
     fun relockAll() { unlocked.value = emptySet() }
 
-    /** Keeps the lock when a folder is renamed. */
-    fun rename(oldName: String, newName: String) {
-        if (!isLocked(oldName)) return
-        scope.launch {
-            // The new name first: stopped between the two writes, the folder stays locked instead of coming out open (F293).
-            settings.setFolderLocked(key(newName), true)
-            if (key(newName) != key(oldName)) settings.setFolderLocked(key(oldName), false)
+    /** Saves a lock change; tests replace it to simulate a full phone. */
+    internal var writeLock: suspend (folderKey: String, locked: Boolean) -> Unit = settings::setFolderLocked
+
+    /**
+     * Renames a folder and keeps its lock: [moveDocuments] runs only once the new name's lock is saved, and the old
+     * name's lock is removed only after the documents have moved, so no failure or stop leaves them under an unlocked
+     * name (F293). A lock that cannot be saved, or a lock list that cannot be read, refuses the rename before anything
+     * moves. A failure after the new lock is saved leaves both names locked, never neither.
+     */
+    suspend fun rename(oldName: String, newName: String, moveDocuments: suspend () -> Unit) {
+        if (!loaded.value && withTimeoutOrNull(LOAD_WAIT_MS) { loaded.first { it } } == null) {
+            throw UserFacingException(R.string.msg_folder_lock_not_saved)
         }
-        if (key(oldName) in unlocked.value) unlocked.value = unlocked.value - key(oldName) + key(newName)
+        val wasLocked = isLocked(oldName)
+        val oldKey = key(oldName)
+        val newKey = key(newName)
+        if (wasLocked) {
+            // An open folder stays open under its new name; the user is looking at it.
+            if (oldKey in unlocked.value) unlocked.value = unlocked.value + newKey
+            try {
+                writeLock(newKey, true)
+            } catch (failed: IOException) {
+                throw UserFacingException(R.string.msg_folder_lock_not_saved, cause = failed)
+            }
+        }
+        moveDocuments()
+        if (wasLocked && newKey != oldKey) {
+            unlocked.value = unlocked.value - oldKey
+            // A leftover lock on the old, now empty name is harmless; the rename itself has succeeded.
+            try { writeLock(oldKey, false) } catch (failed: IOException) { SafeLog.w("ScanPro", "Old folder lock not removed", failed) }
+        }
     }
 
     companion object {
@@ -75,6 +102,9 @@ class FolderLock @Inject constructor(
 
         /** Marks "not loaded yet": every folder is hidden. */
         private const val ALL = "\u0000all"
+
+        /** Longest a rename waits for the lock list's first read before refusing. */
+        private const val LOAD_WAIT_MS = 2_000L
 
         /** True when documents in [folder] are hidden by [hidden] (a value of [FolderLock.hidden]). */
         fun hides(hidden: Set<String>, folder: String): Boolean =

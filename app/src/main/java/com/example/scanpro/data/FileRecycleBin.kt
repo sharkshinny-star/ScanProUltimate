@@ -86,7 +86,7 @@ class FileRecycleBin internal constructor(private val dirProvider: () -> File, p
     enum class Restore {
         /** The file holds the old bytes again; the version it had is now in the bin. */
         RESTORED,
-        /** Nothing was written (the file cannot be written to any more): the entry stays in the bin. */
+        /** Nothing was written (the file cannot be written to, or its current version cannot be kept first): the entry stays in the bin. */
         NOT_WRITABLE,
         /** The write failed; the file was put back as it was and the entry stays. */
         FAILED
@@ -100,10 +100,13 @@ class FileRecycleBin internal constructor(private val dirProvider: () -> File, p
     @Synchronized
     fun restore(entry: Entry, readCurrent: () -> InputStream?, writeOriginal: () -> OutputStream?): Restore {
         if (!entry.file.isFile) return Restore.FAILED
+        // No safety copy of the version the file holds now (unreadable, write-only grant, empty): write nothing, so the
+        // caller keeps the earlier version as a new file instead and the later edits are never lost.
         val current = runCatching { keepCopy(entry.name, entry.originalUri, readCurrent) }.getOrNull()
+            ?: return Restore.NOT_WRITABLE
         var started = false
         try {
-            (writeOriginal() ?: return Restore.NOT_WRITABLE.also { current?.let(::delete) }).use { out ->
+            (writeOriginal() ?: return Restore.NOT_WRITABLE.also { delete(current) }).use { out ->
                 started = true
                 entry.file.inputStream().use { it.copyTo(out) }
             }
@@ -114,11 +117,11 @@ class FileRecycleBin internal constructor(private val dirProvider: () -> File, p
             return Restore.RESTORED
         } catch (error: Exception) {
             if (!started) {
-                current?.let(::delete)
+                delete(current)
                 return Restore.NOT_WRITABLE
             }
             // Put the later version back; if that fails too, it is still in the bin.
-            if (current != null) runCatching {
+            runCatching {
                 (writeOriginal() ?: error("cannot write")).use { out -> current.file.inputStream().use { it.copyTo(out) } }
             }
             refresh()
@@ -166,11 +169,13 @@ class FileRecycleBin internal constructor(private val dirProvider: () -> File, p
         return Entry(id, name, originalUri, at, data)
     }
 
+    // A record whose date was lost (damaged by a crash or a full disk) takes the kept bytes' date, not 0, so the next
+    // purge does not delete a version the user was told is kept.
     private fun readEntry(meta: File): Entry? = runCatching {
         val id = meta.name.removeSuffix(META)
         val data = File(meta.parentFile, "$id$DATA").takeIf { it.isFile } ?: return null
         val props = Properties().apply { meta.inputStream().use { load(it) } }
-        Entry(id, props.getProperty("name").orEmpty(), props.getProperty("uri").orEmpty(), props.getProperty("at")?.toLongOrNull() ?: 0L, data)
+        Entry(id, props.getProperty("name").orEmpty(), props.getProperty("uri").orEmpty(), props.getProperty("at")?.toLongOrNull() ?: data.lastModified(), data)
     }.getOrNull()
 
     companion object {

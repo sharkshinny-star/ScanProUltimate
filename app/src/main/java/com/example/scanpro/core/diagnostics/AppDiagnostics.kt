@@ -36,7 +36,7 @@ object AppDiagnostics {
 
     /**
      * Takes what is private out of text that is about to leave the phone in a report: the app's folder paths, other
-     * apps' content links, and the names of exported files (they come from document titles). Pure, so it can be
+     * apps' content links, paths in shared storage, and the names of exported files (they come from document titles). Pure, so it can be
      * tested; [redact] fills in this app's paths.
      */
     internal fun redactPaths(text: String, appPaths: List<String>, packageName: String): String {
@@ -45,6 +45,9 @@ object AppDiagnostics {
         out = out.replace(Regex("/data/(?:user/\\d+|data)/" + Regex.escape(packageName)), "<app>")
         // A title can hold spaces ("Passport scan.pdf"): up to a known extension on the same line, or else to the next space.
         out = out.replace(Regex("(exports/)(?:[^\\n\"')\\]]*?\\.(?:pdf|docx|xlsx|pptx|txt|jpe?g|png|webp|zip|scanpro|csv|html?)\\b|[^\\s\"')\\]]+)", RegexOption.IGNORE_CASE), "$1<file>")
+        // Files in shared storage carry the user's own names ("Download/Passport Jane Doe.pdf"): the whole path goes,
+        // matched the same way as exported names.
+        out = out.replace(Regex("(?:/storage/|/sdcard/|/mnt/sdcard/)(?:[^\\n\"')\\]]*?\\.(?:pdf|docx?|xlsx?|pptx?|txt|jpe?g|png|webp|heic|gif|zip|scanpro|csv|html?)\\b|[^\\s\"')\\]:]+)", RegexOption.IGNORE_CASE), "<file>")
         out = out.replace(Regex("content://[^\\s\"')\\]]+"), "<content-uri>")
         return out
     }

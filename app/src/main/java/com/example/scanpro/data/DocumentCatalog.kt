@@ -19,8 +19,6 @@ internal class DocumentCatalog(private val store: DocumentStore) {
     private val rootDir get() = store.rootDir
     private fun requireDocument(id: String) = store.requireDocument(id)
     private suspend fun mutateDocument(id: String, block: (ScanDocument) -> ScanDocument) = store.mutateDocument(id, block)
-    private fun saveWithStalePdf(document: ScanDocument) = store.saveWithStalePdf(document)
-    private fun regenerateAndSave(document: ScanDocument, touch: Boolean = true) = store.regenerateAndSave(document, touch)
     private fun ensurePdfNow(id: String) = store.ensurePdfNow(id)
 
     /** Documents in the library (not in the recycle bin). */
@@ -137,21 +135,14 @@ internal class DocumentCatalog(private val store: DocumentStore) {
 
     // PDF settings mark the PDF stale and rebuild it on the next export, like page edits do, so changing
     // three settings in a row costs one rebuild rather than three blocking ones.
-    suspend fun setPdfQuality(id: String, quality: PdfQuality) = withContext(Dispatchers.IO) {
-        saveWithStalePdf(requireDocument(id).copy(pdfQuality = quality))
-    }
+    suspend fun setPdfQuality(id: String, quality: PdfQuality) = store.mutatePdfSettings(id) { it.copy(pdfQuality = quality) }
 
-    suspend fun setPdfPageSize(id: String, size: PdfPageSize) = withContext(Dispatchers.IO) {
-        saveWithStalePdf(requireDocument(id).copy(pdfPageSize = size))
-    }
+    suspend fun setPdfPageSize(id: String, size: PdfPageSize) = store.mutatePdfSettings(id) { it.copy(pdfPageSize = size) }
 
-    suspend fun setSearchablePdf(id: String, enabled: Boolean) = withContext(Dispatchers.IO) {
-        saveWithStalePdf(requireDocument(id).copy(searchablePdf = enabled))
-    }
+    suspend fun setSearchablePdf(id: String, enabled: Boolean) = store.mutatePdfSettings(id) { it.copy(searchablePdf = enabled) }
 
-    suspend fun setPageNumbers(id: String, enabled: Boolean) = withContext(Dispatchers.IO) {
-        regenerateAndSave(requireDocument(id).copy(pageNumbers = enabled, updatedAt = now()))
-    }
+    // Like the others: the PDF is rebuilt with page numbers when it is next needed (ensurePdfNow).
+    suspend fun setPageNumbers(id: String, enabled: Boolean) = store.mutatePdfSettings(id) { it.copy(pageNumbers = enabled) }
 
     suspend fun setScanMode(id: String, mode: ScanMode) = mutateDocument(id) { doc ->
         doc.copy(scanMode = mode, updatedAt = now())

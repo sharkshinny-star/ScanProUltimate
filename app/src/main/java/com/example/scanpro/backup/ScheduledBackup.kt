@@ -185,10 +185,12 @@ object ScheduledBackupFolders {
      * Names to delete so only the newest [keep] of this app's own backup folders remain, plus the folders named [protect]
      * (the last complete run, with any " (n)" copy the picker made the same day). The user's other folders are untouched.
      * Keeping [protect] after partial runs bounds the folder count at [keep] + 1 instead of letting it grow without limit.
+     * [current], the folder of the run that just finished, is never pruned: with the phone's clock set back its date
+     * sorts as the oldest, and the run would otherwise delete the backup it had just written.
      */
-    fun toPrune(names: List<String>, keep: Int = KEEP, protect: String? = null): List<String> =
+    fun toPrune(names: List<String>, keep: Int = KEEP, protect: String? = null, current: String? = null): List<String> =
         names.filter(pattern::matches).sortedByDescending(::ageKey).drop(keep)
-            .filterNot { protect != null && (it == protect || it.startsWith("$protect (")) }
+            .filterNot { name -> listOfNotNull(protect, current).any { name == it || name.startsWith("$it (") } }
 }
 
 object ScheduledBackupScheduler {

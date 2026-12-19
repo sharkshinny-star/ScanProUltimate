@@ -19,6 +19,7 @@
     </plurals>
     <string name="msg_renaming_folder">ഫോൾഡറിന്റെ പേര് മാറ്റുന്നു…</string>
     <string name="msg_folder_renamed">ഫോൾഡറിന്റെ പേര് മാറ്റി</string>
+    <string name="msg_folder_lock_not_saved">ഫോൾഡറിന്റെ പേര് മാറ്റിയില്ല: അതിന്റെ ലോക്ക് വായിക്കാനോ സേവ് ചെയ്യാനോ കഴിഞ്ഞില്ല. ഒഴിവുള്ള സ്ഥലം പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കുക.</string>
     <string name="msg_file_restored">ഫയൽ പുനഃസ്ഥാപിച്ചു.</string>
     <string name="msg_document_permanently_deleted">ഡോക്യുമെന്റ് എന്നേക്കുമായി ഡിലീറ്റ് ചെയ്തു</string>
     <string name="msg_emptying_recycle_bin">റീസൈക്കിൾ ബിൻ ശൂന്യമാക്കുന്നു…</string>

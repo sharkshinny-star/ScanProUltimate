@@ -59,14 +59,14 @@ class ScheduledBackupWorker @AssistedInject constructor(
             val outcome = repository.backupAll(folder, password, subfolder = ScheduledBackupFolders.nameFor(now), resume = run, listedFolders = settings.listedFolders.first().toList())
             store.clearRun()
             if (ScheduledBackupFolders.shouldPrune(outcome)) {
-                runCatching { prune(folder, protect = null) }
+                runCatching { prune(folder, protect = null, current = ScheduledBackupFolders.nameFor(now)) }
                 store.record(ScheduledBackupStatus.OK, now)
                 notifications.clearScheduledBackupProblem()
             } else {
                 // Skipped documents: keep the last complete run's folder, it may hold the only good copy (BUG-data-1),
                 // but still prune the rest so a document that never reads does not grow the folder without limit.
                 val lastComplete = state.lastRunAt.takeIf { it > 0L }?.let(ScheduledBackupFolders::nameFor)
-                runCatching { prune(folder, protect = lastComplete) }
+                runCatching { prune(folder, protect = lastComplete, current = ScheduledBackupFolders.nameFor(now)) }
                 store.record(ScheduledBackupStatus.PARTIAL, now)
             }
             if (outcome.written > 0) settings.recordBackup(now)
@@ -96,7 +96,7 @@ class ScheduledBackupWorker @AssistedInject constructor(
         }
     }
 
-    private fun prune(tree: Uri, protect: String?) {
+    private fun prune(tree: Uri, protect: String?, current: String) {
         val resolver = applicationContext.contentResolver
         val parentId = DocumentsContract.getTreeDocumentId(tree)
         val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, parentId)
@@ -106,7 +106,7 @@ class ScheduledBackupWorker @AssistedInject constructor(
                 if (c.getString(2) == DocumentsContract.Document.MIME_TYPE_DIR) found[c.getString(1)] = c.getString(0)
             }
         }
-        ScheduledBackupFolders.toPrune(found.keys.toList(), protect = protect).forEach { name ->
+        ScheduledBackupFolders.toPrune(found.keys.toList(), protect = protect, current = current).forEach { name ->
             // The name alone is not proof the folder is ours: one that holds anything but backup files is the
             // person's own and is left alone. If it cannot be read, it is left alone too.
             val id = found.getValue(name)

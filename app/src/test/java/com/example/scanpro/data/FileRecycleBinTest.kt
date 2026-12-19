@@ -89,4 +89,30 @@ class FileRecycleBinTest {
             assertTrue(folder.root.resolve("bin").listFiles().orEmpty().isEmpty())
         }
     }
+
+    @Test fun aCurrentVersionThatCannotBeReadIsNotOverwritten() {
+        // Review 2026-12-19 #3: with no safety copy of the later version, nothing is written over it.
+        val file = folder.newFile("doc.pdf").apply { writeBytes(byteArrayOf(1, 2, 3)) }
+        val bin = bin()
+        val entry = bin.keepCopy("doc.pdf", file.toURI().toString()) { file.inputStream() }
+        file.writeBytes(byteArrayOf(9, 9, 9, 9))
+        var written = false
+        val outcome = bin.restore(entry, { null }) { written = true; file.outputStream() }
+        assertEquals(FileRecycleBin.Restore.NOT_WRITABLE, outcome)
+        assertTrue("nothing written", !written)
+        assertArrayEquals(byteArrayOf(9, 9, 9, 9), file.readBytes())
+        assertEquals(listOf(entry.id), bin.refresh().map { it.id })
+    }
+
+    @Test fun anEntryWhoseDateWasLostIsNotPurgedAtOnce() {
+        // Review 2026-12-19 #11: a damaged record takes the kept bytes' date instead of 0.
+        val bin = bin()
+        val file = folder.newFile("old.pdf").apply { writeBytes(byteArrayOf(1, 2)) }
+        val entry = bin.keepCopy("old.pdf", "content://x/1") { file.inputStream() }
+        val meta = folder.root.resolve("bin").listFiles()!!.single { it.name.startsWith(entry.id) && it != entry.file }
+        meta.writeText(meta.readLines().filterNot { it.startsWith("at=") }.joinToString("\n"))
+        now = entry.file.lastModified() + day
+        assertEquals(0, bin.purgeExpired(30))
+        assertEquals(1, bin.refresh().size)
+    }
 }

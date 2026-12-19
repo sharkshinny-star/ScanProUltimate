@@ -524,9 +524,8 @@ class LibraryViewModel @Inject constructor(
     /** Renames the folder; queued if another job is running. */
     fun renameFolder(oldName: String, newName: String) =
         operations.run(context.getString(R.string.msg_renaming_folder), context.getString(R.string.msg_folder_renamed)) {
-            // The lock moves before the documents do, so no moment shows them under an unlocked name.
-            folderLock.rename(oldName, newName)
-            repository.renameFolder(oldName, newName)
+            // The new name's lock is saved before the documents move, so no moment shows them under an unlocked name.
+            folderLock.rename(oldName, newName) { repository.renameFolder(oldName, newName) }
             settings.renameListedFolder(oldName, newName)
         }
 

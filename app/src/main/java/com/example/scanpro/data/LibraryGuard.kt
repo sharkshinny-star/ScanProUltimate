@@ -38,8 +38,9 @@ internal object LibraryGuard {
         if (!db.isFile) return Outcome.NONE
         // Only a definite corruption sends the library aside. A check that could not run (disk full, a lock) leaves it
         // for Room to open: rolling a healthy library back to a day-old copy would lose that day's scans.
-        if (checkHealth(db, thorough) != false) {
-            runCatching { copyIfDue(context, name, db, now) }
+        val health = checkHealth(db, thorough)
+        if (health != false) {
+            runCatching { copyIfDue(context, name, db, now, healthy = health == true) }
             return Outcome.NONE
         }
         // Set the damaged files aside before anything is restored. If one of them cannot be moved, the ones already
@@ -130,10 +131,24 @@ internal object LibraryGuard {
         backupFolder(context, name).listFiles().orEmpty().filter { it.isFile && it.name.startsWith("$name.bak-") && !it.name.endsWith(".part") }
             .sortedByDescending { it.name }
 
-    private fun copyIfDue(context: Context, name: String, db: File, now: Long) {
+    /**
+     * Called after a document record is deleted for good: the copies still hold its title, tags and page text. The
+     * next start then makes a fresh, compacted copy at once and drops the older ones (when the library checks healthy),
+     * so "Delete permanently" is not undone by the copies. The moved-aside `.corrupt-*` files are not touched: one may
+     * be the only record of a library that could not be restored.
+     */
+    fun markCopiesStale(context: Context, name: String) {
+        File(backupFolder(context, name).apply { mkdirs() }, "$name.copies-stale").writeText("1")
+    }
+
+    private fun copiesStaleMarker(context: Context, name: String) = File(backupFolder(context, name), "$name.copies-stale")
+
+    private fun copyIfDue(context: Context, name: String, db: File, now: Long, healthy: Boolean = true) {
         val folder = backupFolder(context, name).apply { mkdirs() }
+        val stale = copiesStaleMarker(context, name)
+        val replaceAll = stale.isFile
         val newest = newestCopies(context, name).firstOrNull()?.name?.substringAfter(".bak-")?.toLongOrNull()
-        if (newest != null && now - newest < INTERVAL_MS) return
+        if (!replaceAll && newest != null && now - newest < INTERVAL_MS) return
         // Fold the write-ahead log into the main file first, so the copy holds the latest records.
         SQLiteDatabase.openDatabase(db.path, null, SQLiteDatabase.OPEN_READWRITE, KEEP_FILE).use { it.rawQuery("PRAGMA wal_checkpoint(TRUNCATE)", null).use { c -> c.moveToFirst() } }
         // A copy that failed part-way (a full disk) left a .part file that no later step would remove; clear them first.
@@ -146,7 +161,18 @@ internal object LibraryGuard {
             part.delete()
             throw e
         }
+        // VACUUM rewrites the copy without its free pages, where the text of deleted rows can remain.
+        val compacted = replaceAll && runCatching {
+            SQLiteDatabase.openDatabase(part.path, null, SQLiteDatabase.OPEN_READWRITE, KEEP_FILE).use { it.execSQL("VACUUM") }
+        }.isSuccess
+        SUFFIXES.drop(1).plus("-journal").forEach { File(part.path + it).delete() }
         if (!part.renameTo(File(folder, "$name.bak-${"%015d".format(now)}"))) { part.delete(); return }
-        newestCopies(context, name).drop(KEEP).forEach { it.delete() }
+        // Older copies go only when the new one is healthy and compacted; otherwise they stay and the next start tries again.
+        if (compacted && healthy) {
+            newestCopies(context, name).drop(1).forEach { it.delete() }
+            stale.delete()
+        } else {
+            newestCopies(context, name).drop(KEEP).forEach { it.delete() }
+        }
     }
 }

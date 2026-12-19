@@ -369,19 +369,24 @@ fun PhoneFilesPane(
  * A file picked from a cloud drive or another app: a PDF opens in the viewer, a picture goes to Images to PDF and an
  * Office file to Office to PDF (as from the list), anything else opens in an app the user chooses.
  */
-private suspend fun openPicked(context: Context, uri: Uri, actions: PhoneFileActions, openWithTitle: String) {
+internal suspend fun openPicked(context: Context, uri: Uri, actions: PhoneFileActions, openWithTitle: String) {
     val resolver = context.contentResolver
     // Off the main thread: for a cloud file these are calls into another app's provider, which can be slow or still
     // starting, and they ran while the screen came back from the picker.
     val (name, mime) = withContext(Dispatchers.IO) {
-        // Kept, so the file still opens from Recent after the app restarts (the picker's grant would end with it).
-        runCatching { resolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
         val name = runCatching {
             resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
                 if (cursor.moveToFirst()) cursor.getString(0) else null
             }
         }.getOrNull() ?: uri.lastPathSegment.orEmpty().substringAfterLast('/')
-        name to runCatching { resolver.getType(uri) }.getOrNull().orEmpty()
+        val mime = runCatching { resolver.getType(uri) }.getOrNull().orEmpty()
+        // Only a PDF keeps a lasting grant, so it still opens from Recent after the app restarts (RecentPdfStore releases
+        // those beyond its list). Images and Office files are handed over at once and the picker's grant is enough:
+        // lasting grants are limited per app, and when full Android drops the oldest, such as the backup folder's.
+        if (PhoneFiles.kindOf(mime, name) == PhoneFileKind.PDF) {
+            runCatching { resolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+        }
+        name to mime
     }
     fun toTools(tool: String) {
         PhoneFilesToTools.pending.value = PhoneFilesToTools.Request(tool, listOf(uri))

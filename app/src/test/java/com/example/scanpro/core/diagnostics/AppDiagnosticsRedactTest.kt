@@ -42,4 +42,12 @@ class AppDiagnosticsRedactTest {
     fun plainTextIsUntouched() {
         assertEquals("Heap Memory: 40MB used", AppDiagnostics.redactPaths("Heap Memory: 40MB used", paths, pkg))
     }
+
+    @Test
+    fun filesInSharedStorageAreHidden() {
+        // Review 2026-12-19 #7.
+        val out = AppDiagnostics.redactPaths("/storage/emulated/0/Download/Passport Jane Doe.pdf: open failed: ENOENT", paths, pkg)
+        assertEquals("<file>: open failed: ENOENT", out)
+        assertEquals("at <file> x", AppDiagnostics.redactPaths("at /sdcard/DCIM/IMG_1.jpg x", paths, pkg))
+    }
 }

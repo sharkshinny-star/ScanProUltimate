@@ -19,6 +19,7 @@
     </plurals>
     <string name="msg_renaming_folder">ஃபோல்டர் பெயர் மாற்றப்படுகிறது…</string>
     <string name="msg_folder_renamed">ஃபோல்டர் பெயர் மாற்றப்பட்டது</string>
+    <string name="msg_folder_lock_not_saved">கோப்புறையின் பெயர் மாற்றப்படவில்லை: அதன் பூட்டைப் படிக்கவோ சேமிக்கவோ முடியவில்லை. காலி இடத்தைச் சரிபார்த்து மீண்டும் முயலவும்.</string>
     <string name="msg_file_restored">ஃபைல் வெற்றிகரமாக மீட்டெடுக்கப்பட்டது.</string>
     <string name="msg_document_permanently_deleted">ஆவணம் நிரந்தரமாக நீக்கப்பட்டது</string>
     <string name="msg_emptying_recycle_bin">குப்பைத் தொட்டி காலி செய்யப்படுகிறது…</string>
