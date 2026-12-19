@@ -12,5 +12,4 @@
     <string name="scan_quality_retake_page">Retake page %1$d</string>
     <string name="scan_quality_keep_as_is">Keep as it is</string>
     <string name="scan_quality_glare_tip">Tilt the phone or turn off the flash.</string>
-    <string name="scan_review_reset_slider">Reset %1$s</string>
 </resources>

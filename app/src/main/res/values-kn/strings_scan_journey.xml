@@ -12,5 +12,4 @@
     <string name="scan_quality_retake_page">ಪುಟ %1$d ಮತ್ತೆ ತೆಗೆಯಿರಿ</string>
     <string name="scan_quality_keep_as_is">ಇದ್ದಂತೆಯೇ ಇರಿಸಿ</string>
     <string name="scan_quality_glare_tip">ಫೋನ್ ಅನ್ನು ಸ್ವಲ್ಪ ಓರೆಯಾಗಿಸಿ ಅಥವಾ ಫ್ಲ್ಯಾಶ್ ಆಫ್ ಮಾಡಿ.</string>
-    <string name="scan_review_reset_slider">%1$s ಮರುಹೊಂದಿಸಿ</string>
 </resources>

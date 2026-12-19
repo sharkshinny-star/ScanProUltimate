@@ -12,5 +12,4 @@
     <string name="scan_quality_retake_page">పేజీ %1$d మళ్లీ తీయండి</string>
     <string name="scan_quality_keep_as_is">ఉన్నట్లే ఉంచు</string>
     <string name="scan_quality_glare_tip">ఫోన్‌ను కొంచెం వంచండి లేదా ఫ్లాష్ ఆపివేయండి.</string>
-    <string name="scan_review_reset_slider">%1$s రీసెట్ చేయండి</string>
 </resources>

@@ -80,7 +80,8 @@ import com.example.scanpro.model.PageAdjustments
 
 /*
  * The review is three steps (owner, 2026-12-18, after comparing with TapScanner): the main review (page, strip, one row of
- * big actions, Next), the Filters editor (page with brightness and contrast at its sides, the filters, clean-ups, Done) and
+ * big actions, a line saying what will be saved, Save), the Filters editor (page with brightness and contrast at its sides, the
+ * filters, clean-ups, Cancel and Done) and
  * the Save step (name, folder, format, Save). The steps share one state, so going back and forth loses nothing.
  */
 

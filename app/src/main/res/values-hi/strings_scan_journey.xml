@@ -12,5 +12,4 @@
     <string name="scan_quality_retake_page">पेज %1$d फिर से लें</string>
     <string name="scan_quality_keep_as_is">जैसा है वैसा रखें</string>
     <string name="scan_quality_glare_tip">फ़ोन को थोड़ा झुकाएँ या फ़्लैश बंद करें।</string>
-    <string name="scan_review_reset_slider">%1$s रीसेट करें</string>
 </resources>

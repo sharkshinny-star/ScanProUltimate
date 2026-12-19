@@ -82,7 +82,8 @@ class ThumbReachTest {
         inLowerThird(retake.top, "Retake")
         inLowerThird(delete.top, "Delete")
         assertTrue("one row", listOf(crop, filters, rotate, delete, retake).all { it.top == crop.top })
-        assertTrue("order Crop, Filters, Rotate, Delete, Retake", crop.right <= filters.left + 1.dp && filters.right <= rotate.left + 1.dp && rotate.right <= delete.left + 1.dp && delete.right <= retake.left + 1.dp)
+        // 2026-12-19: Retake first, Delete last and a little apart (the destructive action at the edge).
+        assertTrue("order Retake, Crop, Filters, Rotate, Delete", retake.right <= crop.left + 1.dp && crop.right <= filters.left + 1.dp && filters.right <= rotate.left + 1.dp && rotate.right + 10.dp <= delete.left + 1.dp)
         assertTrue("48 dp targets", listOf(crop, filters, rotate, delete, retake).all { (it.right - it.left) >= 47.5.dp && (it.bottom - it.top) >= 47.5.dp })
         assertTrue("Next has room at 2x text: ${next.right - next.left}", next.right - next.left >= 100.dp && next.right <= 360.dp && next.top >= retake.bottom)
         capture("u6_review_bottom_row_dark_2x")
