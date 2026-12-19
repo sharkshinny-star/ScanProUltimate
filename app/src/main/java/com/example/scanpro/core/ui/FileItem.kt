@@ -97,11 +97,13 @@ fun fileMetaLine(where: String, size: String?, whenText: String?): String =
 @Composable
 private fun rememberMeta(model: FileItemModel): String {
     val context = LocalContext.current
-    return remember(model) {
+    // Read as a composable string, so a language change gives the new word.
+    val justNow = androidx.compose.ui.res.stringResource(R.string.common_just_now)
+    return remember(model, justNow) {
         fileMetaLine(
             model.where,
             model.sizeBytes.takeIf { it > 0 }?.let { Formatter.formatShortFileSize(context, it) },
-            model.modifiedAt.takeIf { it > 0 }?.let { recentTime(it, System.currentTimeMillis(), justNow = context.getString(R.string.common_just_now)) }
+            model.modifiedAt.takeIf { it > 0 }?.let { recentTime(it, System.currentTimeMillis(), justNow = justNow) }
         )
     }
 }
