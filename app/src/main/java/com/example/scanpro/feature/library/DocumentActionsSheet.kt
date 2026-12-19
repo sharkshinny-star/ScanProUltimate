@@ -1,5 +1,15 @@
 package com.example.scanpro.feature.library
 
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.SelectAll
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import android.text.format.DateUtils
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -14,7 +24,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
@@ -80,7 +89,7 @@ internal fun DocumentActionsSheet(document: DocumentSummary, menu: DocumentCardM
             }
             fun act(action: () -> Unit): () -> Unit = { onDismiss(); action() }
             SheetRow(Icons.Default.Description, stringResource(R.string.lib_card_open), "open", act(menu.onOpen))
-            menu.onSelect?.let { SheetRow(Icons.Default.CheckCircle, stringResource(R.string.lib_sheet_select), "select", act(it)) }
+            menu.onSelect?.let { SheetRow(Icons.Default.SelectAll, stringResource(R.string.lib_sheet_select), "select", act(it)) }
 
             SheetGroup(stringResource(R.string.lib_sheet_group_organise))
             SheetRow(Icons.Default.Edit, stringResource(R.string.common_rename), "rename", act(menu.onRename))
@@ -96,12 +105,25 @@ internal fun DocumentActionsSheet(document: DocumentSummary, menu: DocumentCardM
             SheetRow(Icons.Default.Share, stringResource(R.string.doc_share_pdf), "share", act(menu.onShare))
             menu.onSaveToDevice?.let { SheetRow(Icons.Default.Download, stringResource(R.string.doc_save_to_device), "save", act(it)) }
 
-            SheetGroup(stringResource(R.string.lib_sheet_group_details))
-            val flags = DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_YEAR or DateUtils.FORMAT_SHOW_TIME
-            DetailLine(stringResource(R.string.lib_sheet_detail_pages_size), stringResource(R.string.lib_card_meta_two, pagesLabel(context, document.pageCount), formatBytes(context, document.sizeBytes)))
-            DetailLine(stringResource(R.string.lib_sheet_detail_created), DateUtils.formatDateTime(context, document.createdAt, flags))
-            DetailLine(stringResource(R.string.lib_sheet_detail_modified), DateUtils.formatDateTime(context, document.updatedAt, flags))
-            DetailLine(stringResource(R.string.lib_sheet_detail_folder), document.folderName.ifBlank { stringResource(R.string.lib_sheet_no_folder) })
+            // Details fold behind one row (UX audit 2026-12-19, item 17): the four lines used to stand between Export and
+            // Delete on every open, and the sheet needed a scroll at a large text size.
+            var detailsOpen by rememberSaveable { mutableStateOf(false) }
+            SheetRow(
+                Icons.Default.Info, stringResource(R.string.lib_sheet_group_details), "details", { detailsOpen = !detailsOpen },
+                trailing = if (detailsOpen) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                stateDescription = stringResource(if (detailsOpen) R.string.sheet_details_shown else R.string.sheet_details_hidden)
+            )
+            if (detailsOpen) {
+                // Short dates in the phone's own order ("19 Dec 2026, 19:38").
+                val flags = DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_YEAR or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_MONTH
+                val created = DateUtils.formatDateTime(context, document.createdAt, flags)
+                val modified = DateUtils.formatDateTime(context, document.updatedAt, flags)
+                DetailLine(stringResource(R.string.lib_sheet_detail_pages_size), stringResource(R.string.lib_card_meta_two, pagesLabel(context, document.pageCount), formatBytes(context, document.sizeBytes)))
+                DetailLine(stringResource(R.string.lib_sheet_detail_created), created)
+                // Modified only when it says something Created does not.
+                if (modified != created) DetailLine(stringResource(R.string.lib_sheet_detail_modified), modified)
+                DetailLine(stringResource(R.string.lib_sheet_detail_folder), document.folderName.ifBlank { stringResource(R.string.lib_sheet_no_folder) })
+            }
 
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
             SheetRow(Icons.Default.Delete, stringResource(R.string.doc_move_to_recycle_bin), "trash", act(menu.onMoveToRecycleBin), tint = MaterialTheme.colorScheme.error)
@@ -126,13 +148,17 @@ private fun SheetGroup(label: String) {
 }
 
 @Composable
-private fun SheetRow(icon: ImageVector, label: String, key: String, onClick: () -> Unit, tint: Color = Color.Unspecified) {
+private fun SheetRow(
+    icon: ImageVector, label: String, key: String, onClick: () -> Unit, tint: Color = Color.Unspecified,
+    trailing: ImageVector? = null, stateDescription: String? = null
+) {
     val colour = if (tint == Color.Unspecified) MaterialTheme.colorScheme.onSurface else tint
     Row(
         Modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
             .clickable(role = Role.Button, onClick = onClick)
+            .then(if (stateDescription != null) Modifier.semantics { this.stateDescription = stateDescription } else Modifier)
             .padding(PaddingValues(horizontal = 20.dp, vertical = 8.dp))
             .testTag(docSheetRowTag(key)),
         verticalAlignment = Alignment.CenterVertically
@@ -140,6 +166,7 @@ private fun SheetRow(icon: ImageVector, label: String, key: String, onClick: () 
         Icon(icon, contentDescription = null, tint = if (tint == Color.Unspecified) MaterialTheme.colorScheme.onSurfaceVariant else tint)
         Spacer(Modifier.width(16.dp))
         Text(label, style = MaterialTheme.typography.bodyLarge, color = colour, modifier = Modifier.weight(1f))
+        if (trailing != null) Icon(trailing, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

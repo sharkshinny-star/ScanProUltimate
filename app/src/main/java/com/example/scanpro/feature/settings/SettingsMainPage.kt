@@ -1,5 +1,9 @@
 package com.example.scanpro.feature.settings
 
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.platform.testTag
+import androidx.compose.foundation.layout.heightIn
 import com.example.scanpro.navigation.ScanProDestinations
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
@@ -135,9 +139,10 @@ internal fun SettingsMainPage(
     onOpenPage: (SettingsPage) -> Unit,
     onOpenFiles: () -> Unit,
     onFreeUpSpace: () -> Unit,
-    onDismissFreeSpace: () -> Unit
+    onDismissFreeSpace: () -> Unit,
+    onOpenRecycleBin: () -> Unit = {}
 ) = SettingsPageColumn {
-    LibraryCard(overview, onOpenFiles, onFreeUpSpace, onDismissFreeSpace)
+    LibraryCard(overview, onOpenFiles, onFreeUpSpace, onDismissFreeSpace, onOpenStorage = { onOpenPage(SettingsPage.BACKUP) }, onOpenRecycleBin = onOpenRecycleBin)
     SettingsPage.entries.groupBy { it.group }.forEach { (group, pages) ->
         SettingsGroup(header = GROUP_HEADERS.getOrNull(group)?.let { stringResource(it) }) {
             pages.forEach { page ->
@@ -217,7 +222,10 @@ internal fun privacySummary(overview: SettingsOverview): String = when {
 
 /** The library on one row (it opens Files), with the "free up space" offer under it when there is one. */
 @Composable
-private fun LibraryCard(overview: SettingsOverview, onOpenFiles: () -> Unit, onFreeUpSpace: () -> Unit, onDismissFreeSpace: () -> Unit) {
+private fun LibraryCard(
+    overview: SettingsOverview, onOpenFiles: () -> Unit, onFreeUpSpace: () -> Unit, onDismissFreeSpace: () -> Unit,
+    onOpenStorage: () -> Unit = {}, onOpenRecycleBin: () -> Unit = {}
+) {
     val context = LocalContext.current
     SettingsGroup {
         SettingsRow(
@@ -230,17 +238,18 @@ private fun LibraryCard(overview: SettingsOverview, onOpenFiles: () -> Unit, onF
         // The library in three figures (2026-11-19); it was one line of small text under the title. With very large text
         // (150 % and up) the three cards no longer fit side by side ("48" lost its "MB", labels broke mid-word), so they
         // are stacked, each one line wide (design review 2026-12-16).
+        // Each figure opens its own page (UX audit 2026-12-19, item 19): the cards looked like buttons and did nothing.
         val stats = listOf(
-            overview.documentCount.toString() to stringResource(R.string.settings_stat_documents),
-            formatBytes(context, overview.storageBytes) to stringResource(R.string.settings_stat_storage),
-            overview.trashCount.toString() to stringResource(R.string.settings_stat_recycle_bin)
+            Triple(overview.documentCount.toString(), stringResource(R.string.settings_stat_documents), onOpenFiles),
+            Triple(formatBytes(context, overview.storageBytes), stringResource(R.string.settings_stat_storage), onOpenStorage),
+            Triple(overview.trashCount.toString(), stringResource(R.string.settings_stat_recycle_bin), onOpenRecycleBin)
         )
         if (LocalDensity.current.fontScale >= STACKED_STATS_FONT_SCALE) {
             Column(
                 Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                stats.forEach { (value, label) -> LibraryStat(value, label, Modifier.fillMaxWidth(), stacked = true) }
+                stats.forEach { (value, label, open) -> LibraryStat(value, label, Modifier.fillMaxWidth(), stacked = true, onClick = open) }
             }
         } else {
             Row(
@@ -250,7 +259,7 @@ private fun LibraryCard(overview: SettingsOverview, onOpenFiles: () -> Unit, onF
                     .padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                stats.forEach { (value, label) -> LibraryStat(value, label, Modifier.weight(1f).fillMaxHeight()) }
+                stats.forEach { (value, label, open) -> LibraryStat(value, label, Modifier.weight(1f).fillMaxHeight(), onClick = open) }
             }
         }
         val reclaimable = overview.reclaimable
@@ -299,13 +308,18 @@ private fun LibraryCard(overview: SettingsOverview, onOpenFiles: () -> Unit, onF
 /** Font scale from which the three library figures are stacked instead of side by side. */
 internal const val STACKED_STATS_FONT_SCALE = 1.5f
 
+/** One of the three library figures on the main page (tests tap them). */
+internal const val SETTINGS_STAT_TAG = "settings_stat"
+
 /** One figure about the library and what it counts. The pair is read out as one phrase. */
 @Composable
-private fun LibraryStat(value: String, label: String, modifier: Modifier = Modifier, stacked: Boolean = false) {
+private fun LibraryStat(value: String, label: String, modifier: Modifier = Modifier, stacked: Boolean = false, onClick: () -> Unit = {}) {
     Surface(
+        onClick = onClick,
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        modifier = modifier.semantics(mergeDescendants = true) {}
+        // Never under a 48 dp target.
+        modifier = modifier.heightIn(min = 48.dp).testTag(SETTINGS_STAT_TAG).semantics(mergeDescendants = true) { role = Role.Button }
     ) {
         if (stacked) {
             // Figure and label on one line, wrapping as a whole rather than cutting the unit off the figure.

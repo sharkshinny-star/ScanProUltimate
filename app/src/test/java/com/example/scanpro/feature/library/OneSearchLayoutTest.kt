@@ -220,7 +220,8 @@ class OneSearchLayoutTest {
     fun noResultsOffersSearchingOnThisPhoneAndSaysScansAreStillBeingRead() {
         val none = OneSearchState("zebra", true, OneSearchResults(phoneSearch = PhoneSearch.NOT_SEARCHED), scansStillReading = 2)
         show { Screen(none) }
-        rule.onNodeWithText("No matching documents").assertExists()
+        // The empty state names the search (UX audit 2026-12-19, item 16).
+        rule.onNodeWithText("No results for “zebra”").assertExists()
         rule.onNodeWithTag(SEARCH_STILL_READING_TAG).assertExists()
         rule.onNodeWithText("2 scans are still being read. They may match in a moment.").assertExists()
         rule.onNodeWithTag(SEARCH_ON_PHONE_TAG).assertExists()
@@ -235,7 +236,8 @@ class OneSearchLayoutTest {
     fun noResultsWithNothingStillBeingReadAndThePhoneAlreadySearchedOffersNothingExtra() {
         val none = OneSearchState("zebra", true, OneSearchResults(phoneSearch = PhoneSearch.DONE), scansStillReading = 0)
         show { Screen(none) }
-        rule.onNodeWithText("No matching documents").assertExists()
+        // The empty state names the search (UX audit 2026-12-19, item 16).
+        rule.onNodeWithText("No results for “zebra”").assertExists()
         rule.onNodeWithTag(SEARCH_STILL_READING_TAG).assertDoesNotExist()
         rule.onNodeWithTag(SEARCH_ON_PHONE_TAG).assertDoesNotExist()
     }

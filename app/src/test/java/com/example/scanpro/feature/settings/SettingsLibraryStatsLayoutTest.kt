@@ -16,6 +16,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import androidx.compose.ui.test.performClick
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -42,12 +43,14 @@ class SettingsLibraryStatsLayoutTest {
         freeingUp = false
     )
 
+    private val opened = mutableListOf<String>()
+
     private fun show(fontScale: Float) {
         compose.setContent {
             val base = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(base.density, fontScale)) {
                 ScanProTheme(themeMode = ThemeMode.LIGHT) {
-                    SettingsMainPage(overview, onOpenPage = {}, onOpenFiles = {}, onFreeUpSpace = {}, onDismissFreeSpace = {})
+                    SettingsMainPage(overview, onOpenPage = { opened += it.name }, onOpenFiles = { opened += "files" }, onFreeUpSpace = {}, onDismissFreeSpace = {}, onOpenRecycleBin = { opened += "bin" })
                 }
             }
         }
@@ -94,6 +97,27 @@ class SettingsLibraryStatsLayoutTest {
         if (stacked) assertTrue("stacked: Storage used (${storage.top}) below Documents (${documents.bottom})", storage.top >= documents.bottom)
         else assertTrue("side by side: Storage used (${storage.left}) right of Documents (${documents.right})", storage.left >= documents.right)
     }
+
+    /** Each figure is a button to its own page (UX audit 2026-12-19, item 19), at least 48 dp tall and on screen. */
+    private fun checkTilesOpenTheirPages(fontScale: Float) {
+        show(fontScale)
+        val tiles = compose.onAllNodes(androidx.compose.ui.test.hasTestTag(SETTINGS_STAT_TAG))
+        val nodes = tiles.fetchSemanticsNodes()
+        assertTrue("three figures: ${nodes.size}", nodes.size == 3)
+        val dp = compose.density.density
+        nodes.forEach { n ->
+            val b = n.boundsInRoot
+            assertTrue("a 48 dp target: ${b.width / dp} x ${b.height / dp}", b.width / dp >= 47.9f && b.height / dp >= 47.9f)
+            assertTrue("inside the screen: ${b.left / dp}..${b.right / dp}", b.left >= 0f && b.right / dp <= 360.01f)
+        }
+        (0..2).forEach { tiles[it].performClick() }
+        compose.waitForIdle()
+        assertTrue("Documents, Storage used and In recycle bin each open their page: $opened", opened == listOf("files", SettingsPage.BACKUP.name, "bin"))
+    }
+
+    @Test fun figuresOpenTheirPages() = checkTilesOpenTheirPages(1f)
+
+    @Test fun figuresOpenTheirPagesAtTheLargestText() = checkTilesOpenTheirPages(2f)
 
     @Test fun normalText() = checkAll(1f, stacked = false)
 

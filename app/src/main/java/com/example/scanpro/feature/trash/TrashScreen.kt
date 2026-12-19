@@ -1,5 +1,8 @@
 package com.example.scanpro.feature.trash
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.AlertDialog
 import com.example.scanpro.core.designsystem.FileNameText
@@ -145,7 +148,6 @@ internal fun TrashScreen(
     var sortOption by rememberSaveable { mutableStateOf(TrashSortOption.EXPIRY) }
     var showEmptyDialog by rememberSaveable { mutableStateOf(false) }
     var deleteSingleDocId by rememberSaveable { mutableStateOf<String?>(null) }
-    var activeMenuDocId by rememberSaveable { mutableStateOf<String?>(null) }
     // H8: tapping a row shows the document read-only (cover, name, details) with Restore and Delete forever.
     var viewingDocId by rememberSaveable { mutableStateOf<String?>(null) }
     var topMenuExpanded by rememberSaveable { mutableStateOf(false) }
@@ -271,7 +273,8 @@ internal fun TrashScreen(
                     Text(stringResource(R.string.trash_restore_all), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
 
-                LazyRow(
+                // Sorting two or three documents is noise; the chips come once the list is longer than a screen shows.
+                if (documents.size > TRASH_SORT_FROM) LazyRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -313,7 +316,7 @@ internal fun TrashScreen(
                         }
                     }
                     items(sortedDocuments, key = { it.id }, contentType = { "trash_item" }) { doc ->
-                        val moreActionsLabel = stringResource(R.string.trash_cd_more_actions)
+                        val restoreBelow = LocalDensity.current.fontScale > 1.3f
                         Surface(
                             // A restored or deleted document fades out while the others close the gap (F146).
                             // Tapping the row opens the same Restore / Delete permanently menu as the three-dot button.
@@ -371,33 +374,12 @@ internal fun TrashScreen(
                                             Text(countdownText, style = MaterialTheme.typography.labelSmall, color = countdownColor, fontWeight = FontWeight.SemiBold)
                                         }
                                     }
+                                    // At a large text size the button goes under the details, so the name keeps the row's width.
+                                    if (restoreBelow) RestoreButton(doc, busy, onRestore)
                                 }
-                                Box {
-                                    IconButton(enabled = !busy, onClick = { activeMenuDocId = doc.id }) {
-                                        Icon(Icons.Default.MoreVert, contentDescription = moreActionsLabel)
-                                    }
-                                    DropdownMenu(
-                                        expanded = activeMenuDocId == doc.id,
-                                        onDismissRequest = { activeMenuDocId = null }
-                                    ) {
-                                        DropdownMenuItem(
-                                            text = { Text(if (doc.folderName.isNotBlank()) stringResource(R.string.trash_restore_to, doc.folderName) else stringResource(R.string.trash_restore_to_files)) },
-                                            leadingIcon = { Icon(Icons.Default.Restore, contentDescription = null) },
-                                            onClick = {
-                                                activeMenuDocId = null
-                                                onRestore(doc.id)
-                                            }
-                                        )
-                                        DropdownMenuItem(
-                                            text = { Text(stringResource(R.string.trash_delete_permanently), color = MaterialTheme.colorScheme.error) },
-                                            leadingIcon = { Icon(Icons.Default.DeleteForever, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
-                                            onClick = {
-                                                activeMenuDocId = null
-                                                deleteSingleDocId = doc.id
-                                            }
-                                        )
-                                    }
-                                }
+                                // Restore is one tap, on the row itself (UX audit 2026-12-19, item 14): it used to be two taps
+                                // into a ⋮ menu. Delete forever stays behind a tap on the row, which asks again.
+                                if (!restoreBelow) RestoreButton(doc, busy, onRestore)
                             }
                         }
                     }
@@ -523,6 +505,24 @@ private fun TrashDocDialog(doc: DocumentSummary, retentionDays: Int, nowMs: Long
 
 /** Test tag prefix of an earlier file version's row; the entry id follows. */
 internal const val TRASH_FILE_ROW_TAG_PREFIX = "trash_file_row_"
+
+/** From this many documents the bin shows its sort chips. */
+internal const val TRASH_SORT_FROM = 5
+
+internal const val TRASH_RESTORE_TAG_PREFIX = "trash_restore_"
+
+/** Restore, on the row: one tap, at least 48 dp tall; TalkBack hears where the document goes back to. */
+@Composable
+private fun RestoreButton(doc: DocumentSummary, busy: Boolean, onRestore: (String) -> Unit) {
+    val description = if (doc.folderName.isNotBlank()) stringResource(R.string.trash_restore_to, doc.folderName) else stringResource(R.string.trash_restore_to_files)
+    TextButton(
+        onClick = { onRestore(doc.id) },
+        enabled = !busy,
+        modifier = Modifier.heightIn(min = 48.dp).testTag(TRASH_RESTORE_TAG_PREFIX + doc.id).semantics { contentDescription = description }
+    ) {
+        Text(stringResource(R.string.trash_restore), maxLines = 1)
+    }
+}
 
 /** One earlier version of a file: its name, the time left, and Restore / Delete forever as plain buttons. */
 @Composable

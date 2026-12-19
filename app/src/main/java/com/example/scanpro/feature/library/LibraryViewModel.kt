@@ -373,14 +373,31 @@ class LibraryViewModel @Inject constructor(
     /** Moves the selected documents into [folder] (blank for the top level). Queued if another job is running. */
     fun moveToFolder(ids: Set<String>, folder: String) = operations.run(
         context.resources.getQuantityString(R.plurals.lib_msg_moving_documents, ids.size, ids.size),
-        if (folder.isBlank()) context.getString(R.string.lib_msg_moved_out_of_folder)
-        else context.getString(R.string.lib_msg_moved_to_folder, folder.trim()),
+        null,
     ) {
-        val accessibleIds = ids.filter { id ->
-            val doc = repository.loadDocument(id) ?: return@filter false
-            !FolderLock.hides(folderLock.hidden.value, doc.folderName)
+        // Where each document was, so the message's Undo puts every one back in its own folder.
+        val before = LinkedHashMap<String, String>()
+        ids.forEach { id ->
+            val doc = repository.loadDocument(id) ?: return@forEach
+            if (!FolderLock.hides(folderLock.hidden.value, doc.folderName)) before[id] = doc.folderName
         }
-        accessibleIds.forEach { repository.setFolder(it, folder) }
+        before.keys.forEach { repository.setFolder(it, folder) }
+        val moved = before.filterValues { it != folder.trim() }
+        operations.showMessage(
+            UiMessage(
+                if (folder.isBlank()) context.getString(R.string.lib_msg_moved_out_of_folder) else context.getString(R.string.lib_msg_moved_to_folder, folder.trim()),
+                actionLabel = if (moved.isEmpty()) null else context.getString(R.string.common_undo),
+                onAction = if (moved.isEmpty()) null else ({ moveBack(moved) })
+            )
+        )
+    }
+
+    /** Undo of [moveToFolder]: every document back to the folder it came from (a folder locked meanwhile is left alone). */
+    private fun moveBack(folders: Map<String, String>) = operations.enqueue(null, context.getString(R.string.lib_msg_move_undone)) {
+        folders.forEach { (id, was) ->
+            val doc = repository.loadDocument(id) ?: return@forEach
+            if (!FolderLock.hides(folderLock.hidden.value, doc.folderName)) repository.setFolder(id, was)
+        }
     }
 
     /** Renames one document from its card's ⋮ menu: the same rules as inside the document (a clash is allowed and said). */

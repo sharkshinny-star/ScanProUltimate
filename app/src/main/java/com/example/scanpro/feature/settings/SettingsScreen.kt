@@ -418,7 +418,8 @@ fun SettingsScreen(
                                         onOpenPage = { page = it },
                                         onOpenFiles = onOpenFiles,
                                         onFreeUpSpace = onFreeUpSpace,
-                                        onDismissFreeSpace = onDismissFreeSpace
+                                        onDismissFreeSpace = onDismissFreeSpace,
+                                        onOpenRecycleBin = onOpenRecycleBin
                                     )
                                 }
                             }

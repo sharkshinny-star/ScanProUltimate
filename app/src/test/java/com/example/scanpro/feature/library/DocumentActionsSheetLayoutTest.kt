@@ -13,6 +13,7 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.TextLayoutResult
@@ -37,7 +38,7 @@ class DocumentActionsSheetLayoutTest {
     val compose = createComposeRule()
 
     private val longName = "Acme Supplies Private Limited quarterly invoice number 4471 for the month of March 2026 final signed copy.pdf"
-    private val keys = listOf("open", "select", "rename", "move", "favourite", "duplicate", "share", "save", "trash")
+    private val keys = listOf("open", "select", "rename", "move", "favourite", "duplicate", "share", "save", "details", "trash")
     private val menu = DocumentCardMenu({}, {}, {}, {}, {}, onOpen = {}, onSelect = {}, onDuplicate = {}, onSaveToDevice = {})
 
     private fun check(fontScale: Float) {
@@ -59,6 +60,14 @@ class DocumentActionsSheetLayoutTest {
         // Every row is at least 48 dp tall; the sheet scrolls so the last one can be reached.
         keys.forEach { compose.onNodeWithTag(docSheetRowTag(it)).performScrollTo().assertHeightIsAtLeast(48.dp) }
         compose.onNodeWithTag(docSheetRowTag("trash")).assertIsDisplayed()
+        // The details fold behind their own row (UX audit 2026-12-19, item 17): closed at first, opened by a tap.
+        val app = androidx.test.core.app.ApplicationProvider.getApplicationContext<Application>()
+        val created = app.getString(com.example.scanpro.R.string.lib_sheet_detail_created)
+        assertTrue(compose.onAllNodes(androidx.compose.ui.test.hasText(created)).fetchSemanticsNodes().isEmpty())
+        compose.onNodeWithTag(docSheetRowTag("details")).performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNode(androidx.compose.ui.test.hasText(created)).assertExists()
+        compose.onNodeWithTag(docSheetRowTag("trash")).performScrollTo().assertIsDisplayed()
     }
 
     @Test fun `english scale 1`() = check(1f)

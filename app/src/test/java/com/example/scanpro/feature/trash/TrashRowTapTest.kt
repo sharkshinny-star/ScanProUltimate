@@ -37,6 +37,7 @@ class TrashRowTapTest {
     @get:Rule val rule = createComposeRule()
 
     private val now = System.currentTimeMillis()
+    private val restored = mutableListOf<String>()
     private fun doc(id: String, title: String) = DocumentSummary(
         id = id, title = title, createdAt = now, updatedAt = now, pdfPath = "", pageCount = 2, coverPath = null,
         sizeBytes = 2048, isTrashed = true, trashedAt = now - 60_000
@@ -47,7 +48,7 @@ class TrashRowTapTest {
             MaterialTheme {
                 TrashScreen(
                     documents = docs, busy = busy,
-                    snackbarHostState = remember { SnackbarHostState() }, onBack = {}, onRestore = {},
+                    snackbarHostState = remember { SnackbarHostState() }, onBack = {}, onRestore = { restored += it },
                     onDeleteForever = {}, onEmptyTrash = {}
                 )
             }
@@ -73,13 +74,17 @@ class TrashRowTapTest {
         val px = rule.density.density
         val rowH = rule.onNodeWithTag(TRASH_ROW_TAG_PREFIX + "a").fetchSemanticsNode().size.height / px
         assertTrue("row height $rowH", rowH >= 48f)
+        // Only the top bar keeps a ⋮ menu; each row has Restore on it (UX audit 2026-12-19, item 14).
         val buttons = rule.onAllNodesWithContentDescription("More actions").fetchSemanticsNodes()
-        // The top bar menu button and one per row.
-        assertEquals(3, buttons.size)
-        // The icon is drawn 40 dp; its touch target is widened to 48 dp.
+        assertEquals(1, buttons.size)
         buttons.forEach {
             val touch = it.touchBoundsInRoot
             assertTrue("button touch $touch", touch.width / px >= 47.5f && touch.height / px >= 47.5f)
+        }
+        listOf("a", "b").forEach { id ->
+            val b = rule.onNodeWithTag(TRASH_RESTORE_TAG_PREFIX + id).fetchSemanticsNode().boundsInRoot
+            assertTrue("Restore is a 48 dp target: ${b.width / px} x ${b.height / px}", b.width / px >= 47.5f && b.height / px >= 47.5f)
+            assertTrue("Restore inside the screen: ${b.right / px}", b.left >= 0f && b.right / px <= 360.01f)
         }
         // Thumbnail 66 dp plus 12 dp padding above and below: the row is not stretched by the new tap target.
         assertTrue("row height $rowH", rowH in 89f..140f)
@@ -90,7 +95,36 @@ class TrashRowTapTest {
         rule.onNodeWithTag(TRASH_ROW_TAG_PREFIX + "b").performClick()
         rule.waitForIdle()
         rule.onNodeWithText("Delete permanently").assertDoesNotExist()
-        rule.onAllNodesWithContentDescription("More actions").fetchSemanticsNodes().let { assertEquals(3, it.size) }
+        rule.onAllNodesWithContentDescription("More actions").fetchSemanticsNodes().let { assertEquals(1, it.size) }
+        // Restore does nothing while the screen is busy.
+        rule.onNodeWithTag(TRASH_RESTORE_TAG_PREFIX + "b").performClick()
+        assertTrue(restored.isEmpty())
+    }
+
+    @Test fun restoreOnTheRowRestoresThatDocumentInOneTap() {
+        render()
+        rule.onNodeWithTag(TRASH_RESTORE_TAG_PREFIX + "b").performClick()
+        rule.waitForIdle()
+        assertEquals(listOf("b"), restored)
+        // With two documents there is nothing to sort: no sort chips.
+        rule.onNodeWithText("Soonest to expire").assertDoesNotExist()
+    }
+
+    @Test fun restoreStaysOnScreenAtTwiceTheTextSizeAndSortChipsComeWithALongList() {
+        val docs = (1..6).map { doc("d$it", "Acme Supplies invoice number $it") }
+        rule.setContent {
+            val base = androidx.compose.ui.platform.LocalDensity.current
+            androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(base.density, 2f)) {
+                MaterialTheme {
+                    TrashScreen(documents = docs, busy = false, snackbarHostState = remember { SnackbarHostState() }, onBack = {}, onRestore = { restored += it }, onDeleteForever = {}, onEmptyTrash = {})
+                }
+            }
+        }
+        val px = rule.density.density
+        val b = rule.onNodeWithTag(TRASH_RESTORE_TAG_PREFIX + "d1").fetchSemanticsNode().boundsInRoot
+        assertTrue("Restore inside the screen at 200 %: ${b.left / px}..${b.right / px}", b.left >= 0f && b.right / px <= 360.01f)
+        assertTrue("Restore 48 dp tall at 200 %: ${b.height / px}", b.height / px >= 47.5f)
+        rule.onNodeWithText("Soonest to expire").assertExists()
     }
 
     /** first-run-home-2: the Delete permanently dialog names the document it will destroy. */

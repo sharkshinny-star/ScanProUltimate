@@ -265,6 +265,8 @@ internal fun EmptyLibrary(
             Spacer(Modifier.height(20.dp))
             Text(
                 when {
+                    // The search is named, so it is plain what found nothing (UX audit 2026-12-19, item 16).
+                    query.isNotBlank() -> stringResource(R.string.search_no_match_query, query.trim())
                     searching -> stringResource(R.string.lib_empty_no_matching)
                     favoritesOnly -> stringResource(R.string.lib_empty_no_favorites_yet)
                     folder.isNotBlank() -> stringResource(R.string.lib_empty_folder_is_empty)
