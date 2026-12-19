@@ -153,7 +153,8 @@ private fun HomeRecentRow(
                     thumbnail = { px -> PaperThumbnail(doc, Modifier.fillMaxSize(), px.coerceAtMost(THUMBNAIL_MEDIUM), corner = 6.dp) },
                     onClick = { if (selecting) onToggleSelection(doc.id) else onOpenDocument(doc.id) },
                     onLongClick = { onToggleSelection(doc.id) },
-                    selected = doc.id in selected
+                    selected = doc.id in selected,
+                    selectionOrder = selected.indexOf(doc.id) + 1
                 )
             }
             is HomeRecentEntry.Made -> {

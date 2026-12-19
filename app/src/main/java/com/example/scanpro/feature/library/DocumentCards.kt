@@ -75,6 +75,7 @@ import com.example.scanpro.core.designsystem.THUMBNAIL_GRID
 import com.example.scanpro.core.designsystem.THUMBNAIL_SMALL
 import com.example.scanpro.core.util.formatBytes
 import com.example.scanpro.core.ui.pagesLabel
+import com.example.scanpro.core.ui.SelectionMark
 import com.example.scanpro.data.DocumentSummary
 import java.text.DateFormat
 import java.util.Date
@@ -124,18 +125,18 @@ internal fun PaperThumbnail(document: DocumentSummary, modifier: Modifier = Modi
 }
 
 @Composable
-private fun SelectionBadge(selected: Boolean, modifier: Modifier = Modifier) {
+private fun SelectionBadge(selected: Boolean, order: Int, modifier: Modifier = Modifier) {
     AnimatedVisibility(
         visible = selected,
         modifier = modifier,
         enter = scaleIn(spring(dampingRatio = 0.55f, stiffness = 900f)) + fadeIn(),
         exit = scaleOut() + fadeOut()
     ) {
-        Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary, shadowElevation = 2.dp, modifier = Modifier.size(24.dp)) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.Check, contentDescription = stringResource(R.string.lib_cd_selected), tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(16.dp))
-            }
-        }
+        // The pick order, not a tick (owner's principle: clear selection, no ticks). The last order is kept while the pill
+        // animates out, so it does not flash an empty pill.
+        val last = remember { IntArray(1) }
+        if (order > 0) last[0] = order
+        SelectionMark(last[0])
     }
 }
 
@@ -177,7 +178,7 @@ private fun cardColors(selected: Boolean): Pair<Color, Color> {
     val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     val border by animateColorAsState(
         when {
-            selected -> MaterialTheme.colorScheme.secondary
+            selected -> MaterialTheme.colorScheme.primary
             dark -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
             else -> Color.Transparent
         },
@@ -234,6 +235,8 @@ internal fun DocumentListCard(
     selected: Boolean,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
+    /** The document's place in the pick order while [selected] (1, 2, 3); 0 when the caller keeps no order. */
+    selectionOrder: Int = 0,
     /** The card's ⋮ quick menu; null hides it (while selecting). */
     menu: DocumentCardMenu? = null,
     /**
@@ -256,7 +259,7 @@ internal fun DocumentListCard(
             .animateContentSize(animationSpec = spring(dampingRatio = 0.82f, stiffness = 500f))
             .clip(shape)
             .background(container)
-            .border(1.5.dp, border, shape)
+            .border(if (selected) 2.dp else 1.5.dp, border, shape)
             .combinedClickable(
                 role = Role.Button,
                 onClickLabel = stringResource(R.string.lib_card_open),
@@ -271,7 +274,7 @@ internal fun DocumentListCard(
     ) {
         Box(Modifier.padding(start = 2.dp, top = 2.dp, bottom = 2.dp)) {
             PaperThumbnail(document, Modifier.size(width = 50.dp, height = 66.dp), THUMBNAIL_SMALL)
-            SelectionBadge(selected, Modifier.align(Alignment.TopStart))
+            SelectionBadge(selected, selectionOrder, Modifier.align(Alignment.TopStart))
         }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
@@ -387,6 +390,8 @@ internal fun DocumentGridCard(
     selected: Boolean,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
+    /** The document's place in the pick order while [selected] (1, 2, 3); 0 when the caller keeps no order. */
+    selectionOrder: Int = 0,
     /** The card's ⋮ quick menu; null hides it (while selecting). */
     menu: DocumentCardMenu? = null,
     /**
@@ -410,7 +415,7 @@ internal fun DocumentGridCard(
             .graphicsLayer { scaleX = cardScale; scaleY = cardScale }
             .clip(shape)
             .background(container)
-            .border(1.5.dp, border, shape)
+            .border(if (selected) 2.dp else 1.5.dp, border, shape)
             .combinedClickable(
                 interactionSource = interaction,
                 indication = ripple(),
@@ -444,7 +449,7 @@ internal fun DocumentGridCard(
                 THUMBNAIL_GRID
             )
             if (document.isFavorite && !selected) FavoriteBadge(Modifier.align(Alignment.TopEnd).padding(6.dp))
-            SelectionBadge(selected, Modifier.align(Alignment.TopEnd).padding(6.dp))
+            SelectionBadge(selected, selectionOrder, Modifier.align(Alignment.TopEnd).padding(6.dp))
         }
         Spacer(Modifier.height(8.dp))
         // Two lines: at half the screen width one line showed only ~10 characters ("Android St…", "Scan 2026-…"),

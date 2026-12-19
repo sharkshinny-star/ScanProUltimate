@@ -186,6 +186,16 @@ object PhoneFiles {
     /** Whether a walk lists the file [name]: a kind this view shows, and not hidden. */
     fun isListedName(name: String) = !name.startsWith(".") && kindOf(null, name) != null
 
+    /**
+     * [folder] as a file row shows it: its last folder name, with "…/" in front when it sits inside others
+     * ("Download/WhatsApp/WhatsApp Documents" gives "…/WhatsApp Documents"), so the line keeps the part that tells
+     * two files apart and still has room for the size and the date.
+     */
+    fun shortFolder(folder: String): String {
+        val path = folder.trim('/')
+        return if ('/' in path) "…/" + path.substringAfterLast('/') else path
+    }
+
     /** The parent folder of [relativePath] for display, e.g. "Download/Bills/x.pdf" gives "Download/Bills". */
     fun folderOf(relativePath: String): String = relativePath.trim('/').substringBeforeLast('/', "")
 

@@ -5,7 +5,9 @@ package com.example.scanpro.core.ui
  * the way the phone says it in its own language. Short because a full date ("October 9, 2026") was always cut on the
  * narrow cards.
  */
-fun recentTime(time: Long, now: Long): String {
+fun recentTime(time: Long, now: Long, justNow: String? = null): String {
+    // Under a minute the phone's own wording is "0 min. ago"; a caller with a translated "Just now" passes it (UX audit 2026-12-19, item 12).
+    if (justNow != null && now - time in 0 until android.text.format.DateUtils.MINUTE_IN_MILLIS) return justNow
     val year = java.util.Calendar.getInstance()
     year.timeInMillis = time
     val then = year.get(java.util.Calendar.YEAR)

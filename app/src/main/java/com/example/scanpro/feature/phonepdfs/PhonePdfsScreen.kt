@@ -1,5 +1,13 @@
 package com.example.scanpro.feature.phonepdfs
 
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.text.rememberTextMeasurer
+import com.example.scanpro.core.ui.SelectionMark
+import com.example.scanpro.core.ui.SelectionActionBar
+import com.example.scanpro.core.ui.SelectionBarAction
+import com.example.scanpro.core.ui.selectionOutline
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.wrapContentHeight
 import com.example.scanpro.data.prefs.PhoneFilesAccessPrefs
 import androidx.compose.foundation.layout.requiredHeight
@@ -67,7 +75,6 @@ import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
-import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Image
@@ -532,7 +539,7 @@ internal fun PhoneFilesList(
     val overview = processedCount != null && !selecting && state.query.isBlank() && state.folderPath == null && state.filter == PhoneFileFilter.ALL
     Column(Modifier.fillMaxSize().widthIn(max = 900.dp)) {
         if (selecting) {
-            SelectionBar(state.selection, onClear = onClearSelection, onAction = onSelectionAction)
+            SelectionBar(state.selection, onClear = onClearSelection)
         }
         // No search pill of its own (W5-A): Files' top bar holds the one search field of this tab, and the Search screen
         // looks through these files too.
@@ -564,7 +571,7 @@ internal fun PhoneFilesList(
         }
         if (!overview) controls(null)
         if (state.browsingFolders) FolderPathBar(path = state.folderPath.orEmpty(), onOpen = onOpenFolder)
-        PullToRefreshBox(isRefreshing = state.loading && shown != null, onRefresh = onRefresh, modifier = Modifier.fillMaxSize()) {
+        PullToRefreshBox(isRefreshing = state.loading && shown != null, onRefresh = onRefresh, modifier = Modifier.weight(1f).fillMaxWidth()) {
             when {
                 shown == null -> Column(Modifier.fillMaxWidth().padding(top = 48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     FileLoadingAnimation(size = 88.dp)
@@ -609,14 +616,17 @@ internal fun PhoneFilesList(
                         )
                     }
                     items(shown, key = { it.uri.toString() }, contentType = { if (state.grid) "phone_file_cell" else "phone_file" }) { file ->
-                        val isSelected = file.uri.toString() in state.selected
+                        // The place in the pick order (1, 2, 3), which is also the order Merge uses.
+                        val order = state.selected.indexOf(file.uri.toString()) + 1
+                        val isSelected = order > 0
                         val click = { if (selecting) onToggleSelection(file) else onOpen(file) }
                         if (state.grid) {
-                            PhoneFileCell(file = file, selected = isSelected, onClick = click, onLongClick = { onToggleSelection(file) })
+                            PhoneFileCell(file = file, selected = isSelected, selectionOrder = order, onClick = click, onLongClick = { onToggleSelection(file) })
                         } else {
                             PhoneFileRow(
                                 file = file,
                                 selected = isSelected,
+                                selectionOrder = order,
                                 selecting = selecting,
                                 onClick = click,
                                 onLongClick = { onToggleSelection(file) },
@@ -627,6 +637,7 @@ internal fun PhoneFilesList(
                 }
             }
         }
+        if (selecting) PhoneSelectionActions(state.selection, onSelectionAction)
     }
 }
 
@@ -648,14 +659,39 @@ private fun StorageOverview(
     val downloads = remember(all) { PhoneFiles.downloadsFolder(all) }
     val downloadsCount = remember(all, downloads) { downloads?.let { PhoneFiles.countUnder(all, it) } ?: 0 }
     Column(Modifier.fillMaxWidth()) {
-        // Side by side, and small (owner, 2026-11-19): the files are what the tab is for.
-        Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            StorageTile(Icons.Rounded.PhoneAndroid, TileTone.Indigo, stringResource(R.string.phone_files_internal_storage), all.size, Modifier.weight(1f).fillMaxHeight()) { onOpenFolder("") }
+        // Inside Files, Made with tools is a segment of its own and the cloud entry lives in the ⋮ menu.
+        val tiles: @Composable (Modifier, Boolean) -> Unit = { tile, wide ->
+            StorageTile(Icons.Rounded.PhoneAndroid, TileTone.Indigo, stringResource(R.string.phone_files_internal_storage), all.size, tile, wide) { onOpenFolder("") }
             if (downloads != null) {
-                StorageTile(Icons.Rounded.Download, TileTone.Sky, stringResource(R.string.phone_files_downloads), downloadsCount, Modifier.weight(1f).fillMaxHeight()) { onOpenFolder(downloads) }
+                StorageTile(Icons.Rounded.Download, TileTone.Sky, stringResource(R.string.phone_files_downloads), downloadsCount, tile, wide) { onOpenFolder(downloads) }
             }
-            // Inside Files, Made with tools is a segment of its own and the cloud entry lives in the ⋮ menu.
-            if (!inFiles) StorageTile(Icons.Rounded.TaskAlt, TileTone.Teal, stringResource(R.string.phone_files_processed), processedCount, Modifier.weight(1f).fillMaxHeight(), onOpenProcessed)
+            if (!inFiles) StorageTile(Icons.Rounded.TaskAlt, TileTone.Teal, stringResource(R.string.phone_files_processed), processedCount, tile, wide, onOpenProcessed)
+        }
+        val tileCount = 1 + (if (downloads != null) 1 else 0) + (if (!inFiles) 1 else 0)
+        val titles = listOfNotNull(
+            stringResource(R.string.phone_files_internal_storage),
+            if (downloads != null) stringResource(R.string.phone_files_downloads) else null,
+            if (!inFiles) stringResource(R.string.phone_files_processed) else null
+        )
+        val measurer = rememberTextMeasurer()
+        val labelStyle = MaterialTheme.typography.labelMedium
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            // Side by side only while every word of every name fits a tile's width: a long word in a third of the screen
+            // (Tamil's "Downloads", or any name at a large text size) was broken in the middle. Otherwise one under the
+            // other, each a full-width line.
+            val tileInner = (maxWidth - 8.dp * (tileCount - 1)) / tileCount - 16.dp
+            val widestWord = remember(titles, labelStyle, LocalDensity.current) {
+                titles.flatMap { it.split(' ', '\n') }.filter { it.isNotBlank() }.maxOfOrNull { measurer.measure(it, labelStyle, maxLines = 1).size.width } ?: 0
+            }
+            if (tileCount > 1 && with(LocalDensity.current) { widestWord.toDp() } > tileInner) {
+                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) { tiles(Modifier.fillMaxWidth(), true) }
+            } else {
+                // Side by side, and small (owner, 2026-11-19): the files are what the tab is for.
+                Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val scope = this
+                    tiles(with(scope) { Modifier.weight(1f).fillMaxHeight() }, false)
+                }
+            }
         }
         if (!inFiles) {
             Spacer(Modifier.height(5.dp))
@@ -675,22 +711,43 @@ private fun CloudRow(onOpenCloud: () -> Unit) {
     )
 }
 
-/** One place files are kept, as a small one-line tile: its icon, its name and how many files. Two or three sit side by side. */
+/**
+ * One place files are kept, as a small tile; two or three sit side by side. The icon and the count share the first line
+ * and the name has the tile's whole width under them (two lines), so "Downloads" is not broken in the middle of the word
+ * as it was beside the icon in a third of the screen (UX audit 2026-12-19, item 7).
+ */
 @Composable
-private fun StorageTile(icon: ImageVector, tone: TileTone, title: String, count: Int, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun StorageTile(icon: ImageVector, tone: TileTone, title: String, count: Int, modifier: Modifier = Modifier, wide: Boolean = false, onClick: () -> Unit) {
     val shape = RoundedCornerShape(12.dp)
     Surface(
         shape = shape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = modifier.clip(shape).clickable(role = Role.Button, onClick = onClick)
+        modifier = modifier.clip(shape).clickable(role = Role.Button, onClick = onClick).testTag(STORAGE_TILE_TAG)
     ) {
-        Row(Modifier.heightIn(min = 40.dp).padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconTile(icon, tone, size = 24.dp, corner = 7.dp, iconSize = 14.dp)
-            Spacer(Modifier.width(6.dp))
-            Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        // A full-width tile (the tiles stacked): icon, name and count on one line.
+        if (wide) {
+            Row(Modifier.heightIn(min = 48.dp).padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconTile(icon, tone, size = 24.dp, corner = 7.dp, iconSize = 14.dp)
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    title, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).testTag(STORAGE_TILE_LABEL_TAG)
+                )
+                Spacer(Modifier.width(8.dp))
                 Text(count.toString(), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, maxLines = 1)
             }
+            return@Surface
+        }
+        Column(Modifier.heightIn(min = 56.dp).padding(horizontal = 8.dp, vertical = 6.dp), verticalArrangement = Arrangement.Center) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconTile(icon, tone, size = 24.dp, corner = 7.dp, iconSize = 14.dp)
+                Spacer(Modifier.width(6.dp))
+                Text(count.toString(), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, maxLines = 1)
+            }
+            Text(
+                title, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp).testTag(STORAGE_TILE_LABEL_TAG)
+            )
         }
     }
 }
@@ -765,9 +822,9 @@ private fun StorageRow(icon: ImageVector, tone: TileTone, title: String, count: 
             IconTile(icon, tone, size = 30.dp, corner = 9.dp, iconSize = 16.dp)
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 if (subtitle != null) {
-                    Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             }
             if (count != null) Text(count, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -830,7 +887,7 @@ private fun FolderRow(folder: PhoneFolder, onClick: () -> Unit) {
 /** A file in the grid view: its thumbnail and name; a long press selects, as in the list. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun PhoneFileCell(file: PhoneFile, selected: Boolean, onClick: () -> Unit, onLongClick: () -> Unit) {
+private fun PhoneFileCell(file: PhoneFile, selected: Boolean, selectionOrder: Int, onClick: () -> Unit, onLongClick: () -> Unit) {
     val shape = RoundedCornerShape(16.dp)
     Surface(
         shape = shape,
@@ -846,17 +903,12 @@ private fun PhoneFileCell(file: PhoneFile, selected: Boolean, onClick: () -> Uni
                 role = Role.Button
             )
             .semantics { this.selected = selected }
-            .then(if (selected) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, shape) else Modifier)
+            .selectionOutline(selected, shape)
     ) {
         Column(Modifier.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Box {
                 KindTile(file, 84.dp)
-                if (selected) Icon(
-                    Icons.Rounded.CheckCircle,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.align(Alignment.TopEnd).size(20.dp).background(MaterialTheme.colorScheme.surface, RoundedCornerShape(10.dp))
-                )
+                if (selected) SelectionMark(selectionOrder, Modifier.align(Alignment.TopEnd).padding(2.dp))
             }
             Spacer(Modifier.height(6.dp))
             Text(
@@ -872,8 +924,9 @@ private fun PhoneFileCell(file: PhoneFile, selected: Boolean, onClick: () -> Uni
     }
 }
 
+/** While files are selected: how many, and the way out. What can be done with them is in [PhoneSelectionActions], at the bottom. */
 @Composable
-private fun SelectionBar(selection: List<PhoneFile>, onClear: () -> Unit, onAction: (SelectionAction) -> Unit) {
+private fun SelectionBar(selection: List<PhoneFile>, onClear: () -> Unit) {
     Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
         Row(Modifier.padding(start = 4.dp, end = 8.dp, top = 2.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onClear) { Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.phone_files_clear_selection)) }
@@ -882,22 +935,31 @@ private fun SelectionBar(selection: List<PhoneFile>, onClear: () -> Unit, onActi
                 style = MaterialTheme.typography.titleSmall,
                 modifier = Modifier.weight(1f)
             )
-            if (PhoneFiles.canMerge(selection)) TextButton(onClick = { onAction(SelectionAction.MERGE) }) {
-                Icon(Icons.Rounded.MergeType, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(4.dp))
-                Text(stringResource(R.string.phone_files_merge))
-            }
-            if (PhoneFiles.canMakePdfFromImages(selection)) TextButton(onClick = { onAction(SelectionAction.IMAGES_TO_PDF) }) {
-                Icon(Icons.Rounded.PictureAsPdf, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(4.dp))
-                Text(stringResource(R.string.phone_files_images_to_pdf))
-            }
-            IconButton(onClick = { onAction(SelectionAction.SHARE) }, enabled = selection.isNotEmpty()) {
-                Icon(Icons.Rounded.Share, contentDescription = stringResource(R.string.phone_pdfs_share))
-            }
         }
     }
 }
+
+/**
+ * The actions for the selected phone files, at the bottom of the list (thumb reach): Share always, Merge for two or
+ * more PDFs, Images to PDF for pictures. These files belong to the phone, not to ScanPro, so there is no Move or Delete
+ * here: ScanPro has no recycle bin for them and a delete could not be undone.
+ */
+@Composable
+private fun PhoneSelectionActions(selection: List<PhoneFile>, onAction: (SelectionAction) -> Unit) {
+    SelectionActionBar(
+        buildList {
+            add(SelectionBarAction(Icons.Rounded.Share, stringResource(R.string.common_share), onClick = { onAction(SelectionAction.SHARE) }, description = stringResource(R.string.phone_pdfs_share), enabled = selection.isNotEmpty()))
+            if (PhoneFiles.canMerge(selection)) add(SelectionBarAction(Icons.Rounded.MergeType, stringResource(R.string.phone_files_merge), onClick = { onAction(SelectionAction.MERGE) }))
+            if (PhoneFiles.canMakePdfFromImages(selection)) add(SelectionBarAction(Icons.Rounded.PictureAsPdf, stringResource(R.string.phone_files_images_to_pdf), onClick = { onAction(SelectionAction.IMAGES_TO_PDF) }))
+        },
+        // The screen's own bottom bar, or its scaffold, already keeps clear of the system navigation bar.
+        insetForNavigationBar = false
+    )
+}
+
+internal const val STORAGE_TILE_TAG = "phone_storage_tile"
+internal const val STORAGE_TILE_LABEL_TAG = "phone_storage_tile_label"
+internal const val PHONE_FILE_META_TAG = "phone_file_meta"
 
 private fun filterLabel(filter: PhoneFileFilter) = when (filter) {
     PhoneFileFilter.ALL -> R.string.phone_files_filter_all
@@ -942,7 +1004,8 @@ private fun details(file: PhoneFile, withFolder: Boolean = true): String {
         )
         // The folder last: a long path ("Download/WhatsApp Documents") used to take the whole line and cut off the
         // size and the date the list is sorted by; now the end of the path is what the line cuts.
-        if (withFolder && file.folder.isNotBlank()) add(file.folder)
+        // Only its last folder, with "…/" for what is above it ("…/WhatsApp Documents"): the name that tells files apart.
+        if (withFolder && file.folder.isNotBlank()) add(PhoneFiles.shortFolder(file.folder))
     }.joinToString(" · ")
 }
 
@@ -951,6 +1014,7 @@ private fun details(file: PhoneFile, withFolder: Boolean = true): String {
 private fun PhoneFileRow(
     file: PhoneFile,
     selected: Boolean,
+    selectionOrder: Int,
     selecting: Boolean,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
@@ -973,22 +1037,17 @@ private fun PhoneFileRow(
                 role = Role.Button
             )
             .semantics { this.selected = selected }
-            .then(if (selected) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, shape) else Modifier)
+            .selectionOutline(selected, shape)
     ) {
         Row(Modifier.padding(start = 10.dp, top = 8.dp, bottom = 8.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Box {
                 KindTile(file, 48.dp)
-                if (selected) Icon(
-                    Icons.Rounded.CheckCircle,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.align(Alignment.TopEnd).size(18.dp).background(MaterialTheme.colorScheme.surface, RoundedCornerShape(9.dp))
-                )
+                if (selected) SelectionMark(selectionOrder, Modifier.align(Alignment.TopEnd))
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(file.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                if (info.isNotEmpty()) Text(info, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (info.isNotEmpty()) Text(info, modifier = Modifier.testTag(PHONE_FILE_META_TAG), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             if (!selecting) Box {
                 IconButton(onClick = { menuOpen = true }) {

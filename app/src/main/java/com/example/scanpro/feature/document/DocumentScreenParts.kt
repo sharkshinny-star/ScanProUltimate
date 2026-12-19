@@ -2,6 +2,7 @@
 
 package com.example.scanpro.feature.document
 
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.PhotoCamera
@@ -127,21 +128,14 @@ internal fun DocumentTopBar(
     onTitleClick: (() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {}
 ) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.background)
-            .statusBarsPadding()
-            .height(52.dp)
-            .padding(horizontal = 4.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back)) }
-        val renameLabel = stringResource(R.string.common_rename)
+    val renameLabel = stringResource(R.string.common_rename)
+    // Large text (over 130 %): the name gets a line of its own under the bar, the whole width and up to three lines.
+    // Beside the back arrow, the star and the menu it had about 40 % of the bar and read "Acme Sup…" (UX audit
+    // 2026-12-19, item 1). A tap still renames, so the small pencil is not needed there.
+    val ownLine = LocalDensity.current.fontScale > 1.3f
+    val titleBlock: @Composable (Modifier) -> Unit = { modifier ->
         Row(
-            Modifier
-                .weight(1f)
-                .padding(end = 4.dp)
+            modifier
                 .heightIn(min = 48.dp)
                 .clip(RoundedCornerShape(8.dp))
                 .then(if (onTitleClick != null) Modifier.clickable(role = Role.Button, onClickLabel = renameLabel, onClick = onTitleClick) else Modifier)
@@ -153,22 +147,39 @@ internal fun DocumentTopBar(
                     title,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
+                    maxLines = if (ownLine) 3 else 2,
                     tooltip = false,
                     // The title arrives from the Files card it was tapped on (U7, F397).
-                    modifier = (if (documentId != null) Modifier.sharedDocumentTitle(documentId) else Modifier).semantics { heading() }
+                    modifier = (if (documentId != null) Modifier.sharedDocumentTitle(documentId) else Modifier).testTag(DOC_TITLE_TAG).semantics { heading() }
                 )
                 if (!status.isNullOrBlank()) {
                     Text(status, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
             // The pencil says the name can be changed here (Genius Scan, TapScanner and Tiny Scanner do the same).
-            if (onTitleClick != null) {
+            if (onTitleClick != null && !ownLine) {
                 Icon(Icons.Default.Edit, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 6.dp).size(14.dp))
             }
         }
-        actions()
+    }
+    Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).statusBarsPadding()) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .height(52.dp)
+                .padding(horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back)) }
+            if (ownLine) Spacer(Modifier.weight(1f)) else titleBlock(Modifier.weight(1f).padding(end = 4.dp))
+            actions()
+        }
+        if (ownLine) titleBlock(Modifier.fillMaxWidth().padding(horizontal = 8.dp))
     }
 }
+
+/** The document's name in the top bar (layout tests measure it). */
+internal const val DOC_TITLE_TAG = "doc_title"
 
 /** Pages · Text · Insights, with the design's 3 dp underline on the selected tab. */
 @Composable

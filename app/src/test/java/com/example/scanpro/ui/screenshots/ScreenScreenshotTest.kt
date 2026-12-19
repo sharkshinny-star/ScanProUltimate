@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
@@ -145,7 +146,10 @@ class ScreenScreenshotTest(private val dark: Boolean) {
     fun filesSelectionText200() = shoot("13i-files-selection-text200", act = ::selectTwo) { LargeText(2f) { Library(ScanProDestinations.FILES) } }
 
     private fun selectTwo() {
+        // A long press opens the actions sheet (H9); its "Select" row starts the selection, and a tap then adds to it.
         compose.onNodeWithText("Acme Supplies invoice 4471").performTouchInput { longClick() }
+        compose.onNodeWithTag(com.example.scanpro.feature.library.docSheetRowTag("select")).performClick()
+        compose.waitForIdle()
         compose.onNodeWithText("Lease agreement, flat 3B").performClick()
     }
 

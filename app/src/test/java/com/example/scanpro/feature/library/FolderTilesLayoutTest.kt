@@ -20,6 +20,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
@@ -60,6 +61,8 @@ internal class FolderHarness {
     val opened = mutableListOf<String>()
     val created = mutableListOf<String>()
     val moved = mutableListOf<Pair<Set<String>, String>>()
+    val deleted = mutableListOf<Set<String>>()
+    val shared = mutableListOf<Set<String>>()
     var scans = 0
 
     val others = (1..3).map { i ->
@@ -93,7 +96,7 @@ internal class FolderHarness {
                     sort = LibrarySort.UPDATED, onFolderChange = { opened += it }, onFavoritesOnlyChange = {}, trashCount = 0, query = "",
                     busy = false, busyLabel = null, snackbarHostState = remember { SnackbarHostState() }, onQueryChange = {},
                     onOpenDocument = {}, onStartScan = { scans++ }, onImportImages = {}, onImportPdf = {}, onTrash = {}, onSearch = {},
-                    onBack = {}, onBulkDelete = { false }, onShareSelected = {}, onRenameFolder = { _, _ -> }, onTab = {},
+                    onBack = {}, onBulkDelete = { deleted += it; true }, onShareSelected = { shared += it }, onRenameFolder = { _, _ -> }, onTab = {},
                     lockedFolders = locked, hiddenFolders = hidden, listedFolders = listed,
                     onCreateFolder = { created += it },
                     onMoveToFolder = { ids, target -> moved += ids to target },
@@ -128,25 +131,33 @@ class FolderTilesLayoutTest {
     private fun bounds(tag: String) = rule.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
     private val dp get() = rule.density.density
 
+    /** A chip's whole rectangle, also when the sideways-scrolling line has part of it off screen (the clipped bounds are empty there). */
+    private fun whole(tag: String) = rule.onNodeWithTag(tag).fetchSemanticsNode().let { androidx.compose.ui.geometry.Rect(it.positionInRoot, androidx.compose.ui.geometry.Size(it.size.width.toFloat(), it.size.height.toFloat())) }
+    private fun centreY(tag: String) = whole(tag).let { (it.top + it.bottom) / 2f }
+
     @Test
-    fun foldersShowAsTilesWithCountsAndANewFolderTileLast() {
+    fun foldersShowAsOneLineOfChipsWithCountsAndNewFolderLast() {
         show { Screen(overview(listOf("Home", "Work", "Taxes"))) }
         listOf("Home", "Work", "Taxes").forEach { rule.onNodeWithTag(folderTileTag(it)).assertExists() }
-        rule.onAllNodes(hasText("3 documents"), useUnmergedTree = true).fetchSemanticsNodes().let { assertEquals(3, it.size) }
+        // The count is a bare figure on the chip; the whole phrase is what TalkBack reads.
+        rule.onAllNodes(hasText("3"), useUnmergedTree = true).fetchSemanticsNodes().let { assertEquals(3, it.size) }
+        rule.onNode(hasTestTag(folderTileTag("Home")) and hasContentDescription("Home folder, 3 documents")).assertExists()
         rule.onNodeWithTag(FOLDER_NEW_TILE_TAG).assertExists()
-        // By name, two columns at 360 dp: Home and Taxes share a row, Work and New folder the next.
-        assertEquals(bounds(folderTileTag("Home")).top, bounds(folderTileTag("Taxes")).top, 1f)
-        assertEquals(bounds(folderTileTag("Work")).top, bounds(FOLDER_NEW_TILE_TAG).top, 1f)
-        assertTrue(bounds(folderTileTag("Work")).top > bounds(folderTileTag("Home")).bottom)
-        listOf(folderTileTag("Home"), folderTileTag("Work"), folderTileTag("Taxes"), FOLDER_NEW_TILE_TAG).forEach {
-            val b = bounds(it)
+        // One line, by name: Home, Taxes, Work, then New folder (UX audit 2026-12-19, item 6).
+        val tags = listOf(folderTileTag("Home"), folderTileTag("Taxes"), folderTileTag("Work"), FOLDER_NEW_TILE_TAG)
+        tags.forEach {
+            val b = whole(it)
+            assertEquals("$it on the one line", centreY(tags.first()), centreY(it), 1f)
             assertTrue("$it is at least 48 dp tall (${b.height / dp})", b.height / dp >= 47.9f)
-            assertTrue("$it stays on the screen", b.left >= 0f && b.right / dp <= 360.01f)
+            assertTrue("$it is at most 220 dp wide (${b.width / dp})", b.width / dp <= 220.1f)
         }
-        // The block takes a small part of the screen, so the first documents are still in view below it.
-        assertTrue("block ${bounds(FOLDER_TILES_TAG).height / dp} dp tall", bounds(FOLDER_TILES_TAG).height / dp < 260f)
+        tags.zipWithNext().forEach { (l, r) -> assertTrue("$l before $r", whole(l).right <= whole(r).left) }
+        assertTrue("the first chip starts inside the screen", bounds(tags.first()).left / dp >= 15.9f)
+        // The block is one chip tall, so the documents start right under it.
+        assertTrue("block ${bounds(FOLDER_TILES_TAG).height / dp} dp tall", bounds(FOLDER_TILES_TAG).height / dp < 64f)
         rule.onNodeWithText("Receipt number 1").assertExists()
-        saveRender(rule, "folders-tiles-360")
+        rule.onNodeWithText("Receipt number 3").assertExists()
+        saveRender(rule, "folders-chips-360")
     }
 
     @Test
@@ -157,10 +168,12 @@ class FolderTilesLayoutTest {
     }
 
     @Test
-    fun aFolderMadeEmptyIsListedWithZeroDocuments() {
+    fun aFolderMadeEmptyIsListedWithoutAZero() {
         show { Screen(overview(listOf("Home")), listed = listOf("Receipts")) }
         rule.onNodeWithTag(folderTileTag("Receipts")).assertExists()
-        rule.onAllNodes(hasText("0 documents"), useUnmergedTree = true).fetchSemanticsNodes().let { assertEquals(1, it.size) }
+        // No "0" on the chip; TalkBack still hears that it is empty.
+        assertTrue(rule.onAllNodes(hasText("0"), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+        rule.onNode(hasTestTag(folderTileTag("Receipts")) and hasContentDescription("Receipts folder, 0 documents")).assertExists()
     }
 
     @Test
@@ -169,37 +182,50 @@ class FolderTilesLayoutTest {
         rule.onNodeWithTag(folderTileTag("Private")).assertExists()
         rule.onNode(hasTestTag(folderTileTag("Private")) and hasContentDescription("Private folder, Locked")).assertExists()
         rule.onNode(hasTestTag(folderTileTag("Home")) and hasContentDescription("Home folder, 3 documents")).assertExists()
+        // Only Home's count is drawn.
+        rule.onAllNodes(hasText("3"), useUnmergedTree = true).fetchSemanticsNodes().let { assertEquals(1, it.size) }
     }
 
     @Test
-    fun moreThanSixFoldersShowSixAndAllFoldersOpensTheRest() {
+    fun allFoldersOpensTheGridOfTilesAndShowFewerClosesIt() {
         val names = (1..8).map { "Folder $it" }
         show { Screen(overview(names)) }
-        names.take(6).forEach { rule.onNodeWithTag(folderTileTag(it)).assertExists() }
-        names.drop(6).forEach { rule.onNodeWithTag(folderTileTag(it)).assertDoesNotExist() }
-        rule.onNodeWithTag(FOLDER_TILES_TOGGLE_TAG).assertExists()
+        // Every folder is on the line (it scrolls sideways), and the line ends in "All folders (8)".
+        names.forEach { rule.onNodeWithTag(folderTileTag(it)).assertExists() }
+        assertEquals(centreY(folderTileTag("Folder 1")), centreY(folderTileTag("Folder 8")), 1f)
+        rule.onNodeWithTag(FOLDER_TILES_TOGGLE_TAG).performScrollTo()
+        assertTrue("the toggle is a 48 dp target", bounds(FOLDER_TILES_TOGGLE_TAG).height / dp >= 47.9f)
         rule.onNodeWithText("All folders (8)").performClick()
         rule.waitForIdle()
+        // The grid: two columns at 360 dp, each tile with its count in words, all inside the screen.
         names.forEach { rule.onNodeWithTag(folderTileTag(it)).assertExists() }
-        rule.onNodeWithText("Show fewer folders").assertExists()
+        assertEquals(bounds(folderTileTag("Folder 1")).top, bounds(folderTileTag("Folder 2")).top, 1f)
+        assertTrue(bounds(folderTileTag("Folder 3")).top > bounds(folderTileTag("Folder 1")).bottom)
+        rule.onAllNodes(hasText("3 documents"), useUnmergedTree = true).fetchSemanticsNodes().let { assertEquals(8, it.size) }
+        names.forEach { bounds(folderTileTag(it)).let { b -> assertTrue("$it inside the screen", b.left >= 0f && b.right / dp <= 360.01f) } }
+        rule.onNodeWithText("Show fewer folders").performClick()
+        rule.waitForIdle()
+        assertEquals(centreY(folderTileTag("Folder 1")), centreY(folderTileTag("Folder 8")), 1f)
     }
 
     @Test
-    fun theBlockIsBoundedAtTwiceTheTextSizeAndALongNameWrapsInsideItsTile() {
+    fun theLineIsBoundedAtTwiceTheTextSizeAndALongNameWrapsInsideItsChip() {
         val long = "Quarterly accounts and supplier invoices for the Northwind studio"
         show { Screen(overview(listOf("Home", long)), fontScale = 2f) }
-        // One column at 200 % on a narrow phone: every tile is the full width, none is cut by the screen.
-        val tile = bounds(folderTileTag(long))
-        assertTrue("tile ${tile.left / dp}..${tile.right / dp}", tile.left / dp >= 15.9f && tile.right / dp <= 344.1f)
-        assertEquals(bounds(folderTileTag("Home")).left, tile.left, 1f)
-        // The name takes at most two lines, then ends in an ellipsis; the tile stays well under a screen.
+        val chip = whole(folderTileTag(long))
+        assertTrue("chip ${chip.width / dp} dp wide", chip.width / dp <= 220.1f)
+        assertTrue("the first chip starts inside the screen", bounds(folderTileTag("Home")).left / dp >= 15.9f)
+        // The name takes at most two lines, then ends in an ellipsis; the line stays a small part of the screen.
         val layout = rule.onNode(hasText(long), useUnmergedTree = true).fetchSemanticsNode().let { n ->
             val out = mutableListOf<TextLayoutResult>(); n.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(out); out.first()
         }
         assertTrue("name lines ${layout.lineCount}", layout.lineCount <= 2)
-        assertTrue("tile height ${tile.height / dp} dp", tile.height / dp < 200f)
-        assertTrue("block ${bounds(FOLDER_TILES_TAG).height / dp} dp", bounds(FOLDER_TILES_TAG).height / dp < 520f)
-        saveRender(rule, "folders-tiles-200pc")
+        assertTrue("chip height ${chip.height / dp} dp", chip.height / dp in 47.9f..120f)
+        assertTrue("block ${bounds(FOLDER_TILES_TAG).height / dp} dp", bounds(FOLDER_TILES_TAG).height / dp < 130f)
+        // New folder is reached by scrolling the line, and is a whole 48 dp target there.
+        rule.onNodeWithTag(FOLDER_NEW_TILE_TAG).performScrollTo()
+        bounds(FOLDER_NEW_TILE_TAG).let { b -> assertTrue("new folder on screen: ${b.left / dp}..${b.right / dp}", b.left >= 0f && b.right / dp <= 360.01f && b.height / dp >= 47.9f) }
+        saveRender(rule, "folders-chips-200pc")
     }
 
     @Test
@@ -281,6 +307,16 @@ class FolderTilesTamilLayoutTest {
         val dp = rule.density.density
         val newLabel = app.getString(com.example.scanpro.R.string.r4f_folder_new)
         assertTrue("translated: $newLabel", newLabel != "New folder" && newLabel.isNotBlank())
+        // The line of chips: each a 48 dp target, each reached whole by scrolling the line.
+        listOf(folderTileTag("Home"), folderTileTag("Receipts and other long names"), FOLDER_NEW_TILE_TAG).forEach {
+            rule.onNodeWithTag(it).performScrollTo()
+            val b = rule.onNodeWithTag(it).fetchSemanticsNode().boundsInRoot
+            assertTrue("chip $it ${b.left / dp}..${b.right / dp}", b.left >= 0f && b.right / dp <= 360.01f)
+            assertTrue("chip $it height ${b.height / dp}", b.height / dp >= 47.9f && b.height / dp < 140f)
+        }
+        // "All folders" opens the grid of tiles, where the counts are written out.
+        rule.onNodeWithTag(FOLDER_TILES_TOGGLE_TAG).performScrollTo().performClick()
+        rule.waitForIdle()
         listOf(folderTileTag("Home"), folderTileTag("Receipts and other long names"), FOLDER_NEW_TILE_TAG).forEach {
             val b = rule.onNodeWithTag(it).fetchSemanticsNode().boundsInRoot
             assertTrue("$it ${b.left / dp}..${b.right / dp}", b.left >= 0f && b.right / dp <= 360.01f)

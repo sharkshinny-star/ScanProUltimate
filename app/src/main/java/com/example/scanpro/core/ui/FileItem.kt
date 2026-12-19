@@ -101,7 +101,7 @@ private fun rememberMeta(model: FileItemModel): String {
         fileMetaLine(
             model.where,
             model.sizeBytes.takeIf { it > 0 }?.let { Formatter.formatShortFileSize(context, it) },
-            model.modifiedAt.takeIf { it > 0 }?.let { recentTime(it, System.currentTimeMillis()) }
+            model.modifiedAt.takeIf { it > 0 }?.let { recentTime(it, System.currentTimeMillis(), justNow = context.getString(R.string.common_just_now)) }
         )
     }
 }
@@ -120,15 +120,6 @@ private fun ExtensionBadge(text: String, modifier: Modifier = Modifier, fixedSiz
     }
 }
 
-@Composable
-private fun SelectedMark(modifier: Modifier = Modifier) {
-    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary, shadowElevation = 2.dp, modifier = modifier.size(24.dp)) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(Icons.Rounded.Check, contentDescription = stringResource(R.string.lib_cd_selected), tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(16.dp))
-        }
-    }
-}
-
 /**
  * A file as a list row. [thumbnail] receives the longest side in pixels to decode at (the slot is 48 x 64 dp), so the
  * caller loads a row-sized bitmap and not a full-size one. [onMore] shows a 48 dp "More options" button.
@@ -142,7 +133,9 @@ fun FileItemRow(
     modifier: Modifier = Modifier,
     selected: Boolean = false,
     onLongClick: (() -> Unit)? = null,
-    onMore: (() -> Unit)? = null
+    onMore: (() -> Unit)? = null,
+    /** The item's place in the pick order while [selected] (1, 2, 3); 0 when the caller keeps no order. */
+    selectionOrder: Int = 0
 ) {
     val title = remember(model.name, model.badge) { if (model.badge != null) model.name else fileTitleWithoutExtension(model.name) }
     val badge = remember(model.name, model.badge) { model.badge ?: fileExtensionBadge(model.name) }
@@ -175,7 +168,7 @@ fun FileItemRow(
             Box(Modifier.requiredSize(FILE_ROW_THUMB_WIDTH, FILE_ROW_THUMB_HEIGHT).clip(RoundedCornerShape(8.dp)).testTag("file-item-thumb")) {
                 thumbnail(thumbPx)
                 if (badge != null) ExtensionBadge(badge, Modifier.align(Alignment.BottomStart).padding(2.dp), fixedSize = true)
-                if (selected) SelectedMark(Modifier.align(Alignment.TopEnd).padding(2.dp))
+                if (selected) SelectionMark(selectionOrder, Modifier.align(Alignment.TopEnd).padding(2.dp))
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
@@ -207,7 +200,9 @@ fun FileItemCard(
     modifier: Modifier = Modifier,
     selected: Boolean = false,
     onLongClick: (() -> Unit)? = null,
-    onMore: (() -> Unit)? = null
+    onMore: (() -> Unit)? = null,
+    /** The item's place in the pick order while [selected] (1, 2, 3); 0 when the caller keeps no order. */
+    selectionOrder: Int = 0
 ) {
     val title = remember(model.name, model.badge) { if (model.badge != null) model.name else fileTitleWithoutExtension(model.name) }
     val badge = remember(model.name, model.badge) { model.badge ?: fileExtensionBadge(model.name) }
@@ -234,7 +229,7 @@ fun FileItemCard(
             Box(Modifier.fillMaxWidth().aspectRatio(0.75f).clip(RoundedCornerShape(10.dp)).testTag("file-item-thumb")) {
                 thumbnail(GRID_THUMB_PX)
                 if (badge != null) ExtensionBadge(badge, Modifier.align(Alignment.BottomStart).padding(6.dp))
-                if (selected) SelectedMark(Modifier.align(Alignment.BottomEnd).padding(6.dp))
+                if (selected) SelectionMark(selectionOrder, Modifier.align(Alignment.BottomEnd).padding(6.dp))
             }
             Column(Modifier.fillMaxWidth().padding(start = 2.dp, end = 2.dp, top = 6.dp)) {
                 Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("file-item-title"))

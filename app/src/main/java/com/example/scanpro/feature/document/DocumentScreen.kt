@@ -2,6 +2,7 @@
 
 package com.example.scanpro.feature.document
 
+import androidx.compose.ui.layout.onSizeChanged
 import com.example.scanpro.model.SignaturePlacement
 import com.example.scanpro.data.prefs.TranslationDownloadPrefs
 import com.example.scanpro.core.ui.SignaturePadDialog
@@ -794,7 +795,26 @@ internal fun DocumentDetailScreen(
                 DocumentTab.PAGES -> BoxWithConstraints(Modifier.fillMaxSize()) {
                     // The large page takes what the header, the move row and the strip leave (U31); fixed, so the
                     // image never decides the height.
-                    val pageHeight = largePageHeight(maxHeight, LocalDensity.current.fontScale)
+                    // The other parts report their heights; until they have, an estimate is used.
+                    val otherHeights = remember { androidx.compose.runtime.mutableStateMapOf<String, Int>() }
+                    val density = LocalDensity.current
+                    @Composable
+                    fun Measured(key: String, content: @Composable () -> Unit) {
+                        Box(Modifier.onSizeChanged { if (otherHeights[key] != it.height) otherHeights[key] = it.height }) { content() }
+                    }
+                    // Only the parts this document shows count (a height stays remembered while its part is scrolled away,
+                    // so the page does not change size under a scrolling finger).
+                    val shownParts = buildList {
+                        add("details"); add("markup")
+                        if (duplicatePages.isNotEmpty()) add("duplicates")
+                        if (currentPage != null && pages.size > 1) add("strip")
+                        if (wide) add("organise")
+                    }
+                    val pageHeight = if (shownParts.any { it !in otherHeights }) largePageHeight(maxHeight, density.fontScale)
+                    else with(density) {
+                        // 4 dp above the list, 4 dp between its parts, and 8 dp kept free above the bottom bar.
+                        largePageHeightMeasured(maxHeight, shownParts.sumOf { otherHeights[it] ?: 0 }.toDp(), (4 + 4 * shownParts.size + 8).dp, density.fontScale)
+                    }
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
@@ -802,6 +822,7 @@ internal fun DocumentDetailScreen(
                     ) {
                         // Where the document lives and what it is (U31); the title is the top bar's, tapped to rename.
                         item(key = "details", contentType = "details") {
+Measured("details") {
                             DocumentDetailsHeader(
                                 document = document,
                                 enabled = !busy,
@@ -809,10 +830,13 @@ internal fun DocumentDetailScreen(
                                 onTags = { dialogs.tagsOpen = true }
                             )
                         }
+                        }
                         if (duplicatePages.isNotEmpty()) {
                             item(key = "duplicates", contentType = "duplicates") {
+Measured("duplicates") {
                                 DuplicatePagesBanner(duplicatePages)
                             }
+                        }
                         }
                         // The first page opens large, as in the scan review; the chips act on it and the strip picks another.
                         if (currentPage != null) {
@@ -829,6 +853,7 @@ internal fun DocumentDetailScreen(
                             }
                         }
                         item(key = "markup", contentType = "markup") {
+Measured("markup") {
                             // S19: two labelled rows. "This page" holds what acts on the page shown; "All pages" what acts on the
                             // whole document, so a watermark is not mistaken for a one-page tool.
                             val canMark = !busy && currentPage != null
@@ -882,8 +907,10 @@ internal fun DocumentDetailScreen(
                                 }
                             }
                         }
+                        }
                         if (currentPage != null && pages.size > 1) {
                             item(key = "strip", contentType = "strip") {
+Measured("strip") {
                                 PageStrip(
                                     pages = pages,
                                     currentIndex = currentIndex,
@@ -894,9 +921,11 @@ internal fun DocumentDetailScreen(
                                 )
                             }
                         }
+                        }
                         // A wide window has no bottom bar, so Add page sits here; Split and Merge are in the menu (U31).
                         if (wide) {
                             item(key = "organise", contentType = "organise") {
+Measured("organise") {
                                 Row(Modifier.padding(top = 4.dp)) {
                                 // Add page offers the camera first, as Genius Scan, ACE and CamScanner do, and photos second.
                                 var addChoice by remember { mutableStateOf(false) }
@@ -926,6 +955,7 @@ internal fun DocumentDetailScreen(
                                 }
                                 }
                             }
+                        }
                         }
                     }
                 }

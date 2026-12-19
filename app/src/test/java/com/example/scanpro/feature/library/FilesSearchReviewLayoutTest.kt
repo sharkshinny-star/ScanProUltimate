@@ -273,7 +273,9 @@ class FilesSearchReviewLayoutTest {
         val node = rule.onNode(hasText("WhatsApp", substring = true), useUnmergedTree = true).fetchSemanticsNode()
         val text = node.config[SemanticsProperties.Text].first().text
         val l = layoutOf(node)
-        val folderAt = text.indexOf("Download/")
+        // The folder is shown by its last name only ("…/WhatsApp Documents": UX audit 2026-12-19, item 7), still after the size and the date.
+        assertTrue("only the last folder is named: \"$text\"", "Download/" !in text && text.endsWith("…/WhatsApp Documents"))
+        val folderAt = text.indexOf("…/")
         assertTrue("size and date come first: \"$text\"", folderAt > text.indexOf("2025") && text.indexOf("2025") > text.indexOf("kB"))
         assertTrue("\"$text\" is shown up to ${l.getLineEnd(0, visibleEnd = true)}", l.getLineEnd(0, visibleEnd = true) >= folderAt)
     }

@@ -245,7 +245,7 @@ internal fun OneSearchResultsList(
         }
         section(SearchSection.SCANS, results.scans, R.string.r4s_section_scans, { it.id }) { doc ->
             DocumentListCard(
-                document = doc, selected = doc.id in selected,
+                document = doc, selected = doc.id in selected, selectionOrder = selected.indexOf(doc.id) + 1,
                 onClick = { if (selecting) onToggleSelection(doc.id) else onOpenDocument(doc.id) },
                 onLongClick = { onToggleSelection(doc.id) },
                 menu = if (selecting) null else cardMenu(doc),

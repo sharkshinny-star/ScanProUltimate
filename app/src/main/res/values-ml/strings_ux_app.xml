@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sel_bar_move">നീക്കുക</string>
+    <string name="lib_msg_move_undone">നീക്കൽ പഴയപടിയാക്കി</string>
+    <string name="common_just_now">ഇപ്പോൾ</string>
+    <string name="search_no_match_query">“%1$s” എന്നതിന് ഫലങ്ങളില്ല</string>
+    <string name="sheet_details_shown">കാണിച്ചിരിക്കുന്നു</string>
+    <string name="sheet_details_hidden">മറച്ചിരിക്കുന്നു</string>
+</resources>

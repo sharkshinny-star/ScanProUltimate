@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sel_bar_move">తరలించు</string>
+    <string name="lib_msg_move_undone">తరలింపు రద్దు చేయబడింది</string>
+    <string name="common_just_now">ఇప్పుడే</string>
+    <string name="search_no_match_query">“%1$s” కోసం ఫలితాలు లేవు</string>
+    <string name="sheet_details_shown">చూపబడింది</string>
+    <string name="sheet_details_hidden">దాచబడింది</string>
+</resources>

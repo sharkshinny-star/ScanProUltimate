@@ -1,5 +1,9 @@
 package com.example.scanpro.feature.library
 
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.draw.clip
 import com.example.scanpro.core.designsystem.FileNameText
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -83,9 +87,6 @@ internal const val MOVE_HERE_SHEET_TAG = "move_here_sheet"
 internal const val MOVE_HERE_LOCK_TAG = "move_here_lock"
 internal fun folderTileTag(name: String) = "folder_tile_$name"
 
-/** How many folder tiles show before "All folders (n)" is needed. */
-internal const val FOLDER_TILES_SHOWN = 6
-
 /** One folder as a tile: [count] documents; [locked] folders show a lock, and a [closed] one (not opened this session) hides its count. */
 internal data class FolderTile(val name: String, val count: Int, val locked: Boolean, val closed: Boolean)
 
@@ -121,9 +122,11 @@ internal fun folderTileColumns(available: Dp, fontScale: Float): Int = when {
 }
 
 /**
- * The folders block at the top of Scans: a header (with "All folders (n)" when there are more than [FOLDER_TILES_SHOWN]),
- * then a grid of tiles ending in "New folder". Not a lazy grid: it is one item of the document list, built from plain
- * rows whose tiles share a height, so it never nests a scroller in a scroller.
+ * The folders block at the top of Scans. Closed (the usual state) it is one sideways-scrolling line of compact chips
+ * (icon, name, and the count when the folder holds something), ending in "New folder" and, with more than two folders,
+ * "All folders (n)": five empty folders used to fill most of the first screen as tiles and push the documents off it
+ * (UX audit 2026-12-19, item 6). "All folders" opens the grid of tiles, with its heading; the choice is kept across a
+ * rotation. Not a lazy grid: it is one item of the document list, so it never nests a vertical scroller in a scroller.
  */
 @Composable
 internal fun FolderTilesSection(
@@ -133,7 +136,21 @@ internal fun FolderTilesSection(
     modifier: Modifier = Modifier
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
-    val shown = if (expanded) tiles else tiles.take(FOLDER_TILES_SHOWN)
+    val canExpand = tiles.size > 2
+    if (!expanded || !canExpand) {
+        Row(
+            modifier.fillMaxWidth().testTag(FOLDER_TILES_TAG).horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            tiles.forEach { tile -> FolderChip(tile, onClick = { onOpen(tile) }) }
+            NewFolderChip(onNewFolder)
+            if (canExpand) TextButton(onClick = { expanded = true }, modifier = Modifier.heightIn(min = 48.dp).testTag(FOLDER_TILES_TOGGLE_TAG)) {
+                Text(stringResource(R.string.r4f_folders_all, tiles.size), maxLines = 1)
+            }
+        }
+        return
+    }
     Column(modifier.fillMaxWidth().testTag(FOLDER_TILES_TAG)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -142,20 +159,14 @@ internal fun FolderTilesSection(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f).padding(start = 4.dp).semantics { heading() }
             )
-            if (tiles.size > FOLDER_TILES_SHOWN) {
-                TextButton(onClick = { expanded = !expanded }, modifier = Modifier.testTag(FOLDER_TILES_TOGGLE_TAG)) {
-                    Text(
-                        stringResource(if (expanded) R.string.r4f_folders_fewer else R.string.r4f_folders_all, tiles.size),
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
+            TextButton(onClick = { expanded = false }, modifier = Modifier.testTag(FOLDER_TILES_TOGGLE_TAG)) {
+                Text(stringResource(R.string.r4f_folders_fewer), maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val columns = folderTileColumns(maxWidth, LocalDensity.current.fontScale)
             // The tiles, then "New folder" as the last cell (null stands for it).
-            val cells: List<FolderTile?> = shown + listOf(null)
+            val cells: List<FolderTile?> = tiles + listOf(null)
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 cells.chunked(columns).forEach { row ->
                     // Every tile of a row is as tall as the tallest: a two-line name does not leave its neighbour short.
@@ -170,6 +181,64 @@ internal fun FolderTilesSection(
                 }
             }
         }
+    }
+}
+
+private val ChipShape = RoundedCornerShape(14.dp)
+
+/** A folder on the one-line row: never under 48 dp tall, never wider than 220 dp (a long name takes a second line). */
+@Composable
+private fun FolderChip(tile: FolderTile, onClick: () -> Unit) {
+    val countText = if (tile.closed) stringResource(R.string.r4f_folder_locked) else pluralStringResource(R.plurals.lib_document_count, tile.count, tile.count)
+    val description = stringResource(R.string.r4f_folder_tile_cd, tile.name, countText)
+    Surface(
+        onClick = onClick,
+        shape = ChipShape,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        modifier = Modifier.heightIn(min = 48.dp).widthIn(max = 220.dp).testTag(folderTileTag(tile.name)).semantics(mergeDescendants = true) { contentDescription = description }
+    ) {
+        Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                if (tile.locked) Icons.Rounded.Lock else Icons.Rounded.Folder,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(20.dp)
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(tile.name, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            // An empty folder shows no "0", and a closed locked one keeps its count to itself.
+            if (tile.count > 0 && !tile.closed) {
+                Spacer(Modifier.width(8.dp))
+                Text(tile.count.toString(), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            }
+        }
+    }
+}
+
+@Composable
+private fun NewFolderChip(onClick: () -> Unit) {
+    val outline = MaterialTheme.colorScheme.outline
+    val stroke = with(LocalDensity.current) { 1.5.dp.toPx() }
+    val dash = with(LocalDensity.current) { 6.dp.toPx() }
+    Row(
+        Modifier
+            .heightIn(min = 48.dp).widthIn(max = 220.dp)
+            .testTag(FOLDER_NEW_TILE_TAG)
+            .drawBehind {
+                drawRoundRect(
+                    color = outline,
+                    cornerRadius = CornerRadius(14.dp.toPx()),
+                    style = Stroke(width = stroke, pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, dash)))
+                )
+            }
+            .clip(ChipShape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(Icons.Rounded.Add, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(stringResource(R.string.r4f_folder_new), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 

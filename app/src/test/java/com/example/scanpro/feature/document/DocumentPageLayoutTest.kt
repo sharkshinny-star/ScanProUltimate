@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHasClickAction
+import org.junit.Assert.assertEquals
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -233,6 +234,66 @@ class DocumentPageLayoutTest {
         show(document(folderName = "வீட்டு ஆவணங்கள் மற்றும் வாடகை ஒப்பந்தங்கள்", tags = listOf("வாடகை", "ஒப்பந்தம்")))
         assertChipsAndStripAboveTheBar(scrollFirst = true)
         capture("document-page-ta-200-chips")
+    }
+
+    /** The title's laid-out text: its node is merged into the rename button, so it is read from the unmerged tree. */
+    private fun titleLayout(): androidx.compose.ui.text.TextLayoutResult {
+        val out = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+        rule.onNodeWithTag(DOC_TITLE_TAG, useUnmergedTree = true).fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult].action!!.invoke(out)
+        return out.first()
+    }
+
+    private fun assertTitleOnItsOwnLineAndWhole(title: String) {
+        val name = rule.onNodeWithTag(DOC_TITLE_TAG, useUnmergedTree = true).getBoundsInRoot()
+        val back = rule.onNodeWithContentDescription(text(R.string.common_back)).getBoundsInRoot()
+        // Under the bar's buttons, with the screen's width to itself (UX audit 2026-12-19, item 1).
+        assertTrue("title under the bar: $name, back $back", name.top >= back.bottom - 1.dp)
+        assertTrue("title inside the screen: $name", name.left >= 0.dp && name.right <= 360.dp)
+        val layout = titleLayout()
+        assertTrue("title on at most three lines: ${layout.lineCount}", layout.lineCount <= 3)
+        assertEquals("the title is not cut", title.length, layout.getLineEnd(layout.lineCount - 1, visibleEnd = true))
+        // A tap on it still renames, and the target is at least 48 dp tall.
+        val button = rule.onNodeWithText(title)
+        button.assertHasClickAction()
+        assertTrue("rename target 48 dp tall", button.getBoundsInRoot().let { it.bottom - it.top } >= 48.dp)
+    }
+
+    @Test
+    @Config(fontScale = 2.0f)
+    fun atTwiceTheTextSizeTheTitleHasItsOwnLineAndThePageTakesTheSpareHeight() {
+        val title = "Acme Supplies invoice 4471"
+        show(document(title = title))
+        assertTitleOnItsOwnLineAndWhole(title)
+        assertPageLayout(minVisibleLargePage = 100.dp)
+        // The folder, the details and the tags share one line: the header is one chip tall, not three rows.
+        val details = bounds(DOC_DETAILS_LINE_TAG)
+        assertTrue("details line is one chip tall: ${details.heightDp}", details.heightDp <= 72.dp)
+        // No band of empty space under the strip: the page took it (unless it is already at its least height).
+        val strip = rule.onNodeWithTag(DOC_PAGE_STRIP_TAG).getUnclippedBoundsInRoot()
+        val bar = bounds(DOC_ACTION_BAR_TAG)
+        val largePage = bounds(DOC_LARGE_PAGE_TAG)
+        assertTrue("strip above the bar: $strip $bar", strip.bottom <= bar.top + 1.dp)
+        assertTrue("no dead space under the strip: strip $strip, bar $bar, page ${largePage.heightDp}", bar.top - strip.bottom <= 24.dp || largePage.heightDp <= 101.dp)
+        capture("document-page-200-title")
+    }
+
+    @Test
+    @Config(qualifiers = "ta-w360dp-h640dp-xxhdpi", fontScale = 2.0f)
+    fun inTamilAtTwiceTheTextSizeTheTitleHasItsOwnLine() {
+        val title = "குத்தகை ஒப்பந்தம் 2026"
+        show(document(title = title, folderName = "வீட்டு ஆவணங்கள்", tags = listOf("வாடகை")))
+        assertTitleOnItsOwnLineAndWhole(title)
+        assertPageLayout(minVisibleLargePage = 100.dp)
+        capture("document-page-ta-200-title")
+    }
+
+    @Test
+    fun atNormalTextThePageTakesWhatTheRestLeaves() {
+        show(document())
+        val strip = rule.onNodeWithTag(DOC_PAGE_STRIP_TAG).getUnclippedBoundsInRoot()
+        val bar = bounds(DOC_ACTION_BAR_TAG)
+        assertTrue("strip above the bar: $strip $bar", strip.bottom <= bar.top + 1.dp)
+        assertTrue("no dead space under the strip: $strip $bar", bar.top - strip.bottom <= 24.dp)
     }
 
     @Test

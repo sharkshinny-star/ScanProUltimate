@@ -1,5 +1,7 @@
 package com.example.scanpro.feature.document
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import android.text.format.DateUtils
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -84,14 +86,25 @@ internal const val DOC_PAGE_STRIP_TAG = "docPageStrip"
 /** The page strip's cell is 56 x 80 dp with 3 dp inside: its thumbnail is decoded at its longer side in pixels, not at the grid's 420 px. */
 internal fun stripThumbnailPx(density: Float): Int = kotlin.math.ceil(74f * density).toInt().coerceAtLeast(1)
 
-/** Height of the large page: what is left of the tab once the header, the tool chips and the strip are taken out. */
+/** Height of the large page before the rest of the tab has been measured: an estimate of what the header, the tool chips and the strip take. */
 internal fun largePageHeight(available: Dp, fontScale: Float = 1f): Dp {
     // Large text makes the header, the chips and the bar taller, so the page gives way (never below 100 dp) and the tool
     // chips and the strip stay above the bottom bar (R6 polish); at normal text it is as before.
     val extra = if (fontScale > 1f) (110f * (fontScale - 1f).coerceAtMost(1f)).dp else 0.dp
-    val floor = if (fontScale > 1.3f) 100.dp else 170.dp
-    return (available - 260.dp - extra).coerceIn(floor, 560.dp)
+    return (available - 260.dp - extra).coerceIn(largePageFloor(fontScale), 560.dp)
 }
+
+/** The least the large page is given, however much the rest of the tab takes. */
+internal fun largePageFloor(fontScale: Float): Dp = if (fontScale > 1.3f) 100.dp else 170.dp
+
+/**
+ * Height of the large page once the other parts of the tab are measured: exactly what they leave of [available]
+ * ([others] is their summed height, [gaps] the spacing and padding between them), so no band of empty space is left
+ * under the page strip when the estimate of [largePageHeight] was too careful (UX audit 2026-12-19, item 1: about
+ * 100 dp was left empty at 200 % text). Never under [largePageFloor] nor over 560 dp.
+ */
+internal fun largePageHeightMeasured(available: Dp, others: Dp, gaps: Dp, fontScale: Float): Dp =
+    (available - others - gaps).coerceIn(largePageFloor(fontScale), 560.dp)
 
 /**
  * Where the document lives and what it is (U31): the folder as a chip that opens Move to folder, then "2 pages ·
@@ -115,6 +128,45 @@ internal fun DocumentDetailsHeader(
     }
     val folder = document.folderName.ifBlank { stringResource(R.string.lib_no_folder) }
     val folderDescription = stringResource(R.string.doc_details_folder, folder)
+    // Large text (over 130 %): the folder, the details and the tags share one line that scrolls sideways, so the header
+    // stays one chip tall and the page under it keeps the height (UX audit 2026-12-19, item 1). Nothing is cut: the
+    // details are on one line of their own width and the line scrolls to the last tag.
+    if (LocalDensity.current.fontScale > 1.3f) {
+        Row(
+            modifier.fillMaxWidth().testTag(DOC_DETAILS_LINE_TAG).horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            AssistChip(
+                onClick = onFolder,
+                enabled = enabled,
+                label = { Text(folder, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                leadingIcon = { Icon(Icons.Default.Folder, contentDescription = null, modifier = Modifier.size(AssistChipDefaults.IconSize)) },
+                modifier = Modifier.widthIn(max = 260.dp).semantics { contentDescription = folderDescription }
+            )
+            Text(
+                stringResource(R.string.r4_doc_details_with_date, pagesAndSize, date),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1
+            )
+            if (document.tags.isEmpty()) {
+                IconButton(onClick = onTags, enabled = enabled) {
+                    Icon(Icons.Default.Tag, contentDescription = stringResource(R.string.doc_tags), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            document.tags.forEach { tag ->
+                AssistChip(
+                    onClick = onTags,
+                    enabled = enabled,
+                    label = { Text(tag, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    leadingIcon = { Icon(Icons.Default.Tag, contentDescription = null, modifier = Modifier.size(AssistChipDefaults.IconSize)) },
+                    modifier = Modifier.widthIn(max = 260.dp)
+                )
+            }
+        }
+        return
+    }
     androidx.compose.foundation.layout.Column(modifier.fillMaxWidth().testTag(DOC_DETAILS_LINE_TAG)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AssistChip(

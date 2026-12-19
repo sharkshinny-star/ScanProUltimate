@@ -38,6 +38,7 @@ import androidx.compose.material.icons.rounded.Cloud
 import com.example.scanpro.feature.phonepdfs.FilesSearchPill
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.rounded.SelectAll
+import androidx.compose.material.icons.rounded.Deselect
 import androidx.compose.material.icons.rounded.FolderDelete
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
@@ -659,66 +660,17 @@ internal fun LibraryScreen(
                     },
                     actions = {
                         if (selecting) {
-                            // Several documents: separate PDFs, or one combined PDF in the order they were picked.
-                            var shareChoice by remember { mutableStateOf(false) }
-                            Box {
-                                IconButton(onClick = { if (selected.size > 1) shareChoice = true else onShareSelected(selected.toSet()) }) {
-                                    Icon(Icons.Rounded.Share, contentDescription = stringResource(R.string.lib_cd_share_selected))
-                                }
-                                DropdownMenu(expanded = shareChoice, onDismissRequest = { shareChoice = false }) {
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.lib_share_separate, selected.size)) },
-                                        onClick = { shareChoice = false; onShareSelected(selected.toSet()) }
-                                    )
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.lib_share_one_pdf)) },
-                                        onClick = { shareChoice = false; onShareCombined(selected.toList()) }
-                                    )
-                                }
-                            }
-                            IconButton(onClick = {
-                                // The selection stays if the app was busy and nothing moved.
-                                if (onBulkDelete(selected.toSet())) selected.clear()
-                            }) {
-                                Icon(Icons.Rounded.Delete, contentDescription = stringResource(R.string.lib_cd_move_selected_to_trash))
-                            }
-                            var selectionMenuOpen by remember { mutableStateOf(false) }
-                            val expenses = rememberExpenseExporter(loadForExport)
-                            Box {
-                                IconButton(onClick = { selectionMenuOpen = true }) {
-                                    Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.lib_cd_more_selection_actions))
-                                }
-                                DropdownMenu(expanded = selectionMenuOpen, onDismissRequest = { selectionMenuOpen = false }) {
-                                    val allSelected = visible.all { it.id in selected }
-                                    DropdownMenuItem(
-                                        text = { Text(if (allSelected) stringResource(R.string.lib_cd_clear_selection) else stringResource(R.string.lib_select_all_count, visible.size)) },
-                                        leadingIcon = { Icon(Icons.Rounded.SelectAll, contentDescription = null) },
-                                        onClick = {
-                                            selectionMenuOpen = false
-                                            if (allSelected) selected.clear() else visible.forEach { if (it.id !in selected) selected.add(it.id) }
-                                        }
-                                    )
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.lib_menu_move_to_folder)) },
-                                        leadingIcon = { Icon(Icons.Rounded.Folder, contentDescription = null) },
-                                        enabled = !busy,
-                                        onClick = { selectionMenuOpen = false; moveToFolderOpen = true }
-                                    )
-                                    // Selected documents not in the loaded pages count as unstarred, so the action stars them.
-                                    val loadedFavorites = visible.filter { it.isFavorite }.mapTo(HashSet()) { it.id }
-                                    val anyUnstarred = selected.any { it !in loadedFavorites }
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(if (anyUnstarred) R.string.lib_menu_add_to_favorites else R.string.lib_menu_remove_from_favorites)) },
-                                        leadingIcon = { Icon(Icons.Rounded.Star, contentDescription = null) },
-                                        enabled = !busy,
-                                        onClick = {
-                                            selectionMenuOpen = false
-                                            onSetFavorite(selected.toSet(), anyUnstarred); selected.clear()
-                                        }
-                                    )
-                                    // Receipts to a spreadsheet: date, shop, total, currency, GSTIN (W8-A).
-                                    ExportExpensesMenuItem(expenses, selected.toSet(), enabled = !busy, onClick = { selectionMenuOpen = false })
-                                }
+                            // Only the count, the way out and Select all stay up here; what can be done with the
+                            // selection is in the bar at the bottom, where a thumb reaches it (UX audit 2026-12-19, item 3).
+                            val allSelected = visible.all { it.id in selected }
+                            IconButton(
+                                onClick = { if (allSelected) selected.clear() else visible.forEach { if (it.id !in selected) selected.add(it.id) } },
+                                modifier = Modifier.testTag(SELECT_ALL_TAG)
+                            ) {
+                                Icon(
+                                    if (allSelected) Icons.Rounded.Deselect else Icons.Rounded.SelectAll,
+                                    contentDescription = if (allSelected) stringResource(R.string.lib_cd_clear_selection) else stringResource(R.string.lib_select_all_count, visible.size)
+                                )
                             }
                         } else {
                             if (!isSearch && !isHome && segment == FilesSegment.SCANS) {
@@ -819,8 +771,31 @@ internal fun LibraryScreen(
             }
           }
         },
-        snackbarHost = { SnackbarHost(snackbarHostState, Modifier.padding(bottom = if (!isSearch) ScanButtonRaise else 0.dp)) },
-        bottomBar = { if (!isSearch) ScanProBottomBar(selectedRoute = mode, onTab = onTab, onScan = onStartScan) }
+        snackbarHost = { SnackbarHost(snackbarHostState, Modifier.padding(bottom = if (!isSearch && !selecting) ScanButtonRaise else 0.dp)) },
+        bottomBar = {
+            // While documents are selected the actions take the place of the tabs (also on Search, which has no tabs).
+            if (selecting) FilesSelectionBar(
+                count = selected.size,
+                busy = busy,
+                anyUnstarred = run {
+                    // Selected documents not in the loaded pages count as unstarred, so the action stars them.
+                    val loadedFavorites = visible.filter { it.isFavorite }.mapTo(HashSet()) { it.id }
+                    selected.any { it !in loadedFavorites }
+                },
+                onShareSeparate = { onShareSelected(selected.toSet()) },
+                onShareCombined = { onShareCombined(selected.toList()) },
+                onMove = { moveToFolderOpen = true },
+                // The selection stays if the app was busy and nothing moved. The message offers Undo.
+                onDelete = { if (onBulkDelete(selected.toSet())) selected.clear() },
+                onSetFavorite = { star -> onSetFavorite(selected.toSet(), star); selected.clear() },
+                exportMenuItem = { close ->
+                    // Receipts to a spreadsheet: date, shop, total, currency, GSTIN (W8-A).
+                    val expenses = rememberExpenseExporter(loadForExport)
+                    ExportExpensesMenuItem(expenses, selected.toSet(), enabled = !busy, onClick = close)
+                }
+            )
+            else if (!isSearch) ScanProBottomBar(selectedRoute = mode, onTab = onTab, onScan = onStartScan)
+        }
     ) { padding ->
         Box(
             Modifier
@@ -1063,6 +1038,7 @@ internal fun LibraryScreen(
                                                 DocumentGridCard(
                                                     document = doc,
                                                     selected = doc.id in selected,
+                                                    selectionOrder = selected.indexOf(doc.id) + 1,
                                                     onClick = { if (selecting) toggleSelection(doc.id) else onOpenDocument(doc.id) },
                                                     onLongClick = { toggleSelection(doc.id) },
                                                     menu = if (selecting) null else cardMenu(doc),
@@ -1095,6 +1071,7 @@ internal fun LibraryScreen(
                                             DocumentListCard(
                                                 document = doc,
                                                 selected = doc.id in selected,
+                                                selectionOrder = selected.indexOf(doc.id) + 1,
                                                 onClick = { if (selecting) toggleSelection(doc.id) else onOpenDocument(doc.id) },
                                                 onLongClick = { toggleSelection(doc.id) },
                                                 menu = if (selecting) null else cardMenu(doc),
