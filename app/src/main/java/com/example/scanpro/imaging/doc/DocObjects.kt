@@ -1,0 +1,286 @@
+package com.example.scanpro.imaging.doc
+
+import android.graphics.Path
+import android.graphics.PointF
+import com.tom_roush.pdfbox.contentstream.PDFGraphicsStreamEngine
+import com.tom_roush.pdfbox.contentstream.operator.Operator
+import com.tom_roush.pdfbox.cos.COSBase
+import com.tom_roush.pdfbox.cos.COSName
+import com.tom_roush.pdfbox.pdfparser.PDFStreamParser
+import com.tom_roush.pdfbox.pdfwriter.ContentStreamWriter
+import com.tom_roush.pdfbox.pdmodel.PDDocument
+import com.tom_roush.pdfbox.pdmodel.PDPage
+import com.tom_roush.pdfbox.pdmodel.common.PDStream
+import com.tom_roush.pdfbox.pdmodel.graphics.form.PDFormXObject
+import com.tom_roush.pdfbox.pdmodel.graphics.form.PDTransparencyGroup
+import com.tom_roush.pdfbox.pdmodel.graphics.image.PDImage
+import com.tom_roush.pdfbox.util.Matrix
+import java.io.ByteArrayOutputStream
+import kotlin.math.abs
+
+/**
+ * The drawn things of a page's own content that are not text (document mode reflow, R2): pictures, paths, drawings
+ * (form XObjects), shadings and clips, each with the instructions that draw it and its box in display points. Pictures
+ * and paths can be moved down or up with the text they sit among (wrapped in `q … cm … Q`), taken out, or drawn again
+ * on a continuation page; the rest only stop the flow.
+ */
+internal object DocObjects {
+    enum class Kind { IMAGE, PATH, FORM, SHADING, CLIP }
+
+    /**
+     * Instructions [firstOp] to [lastOp] (counted as the page's content parser counts them) drawing one thing at [rect].
+     * [ctm]: the transformation it was drawn with; for a path, its colours (0xRRGGBB, null for none) and line width.
+     */
+    class PageObject(
+        val kind: Kind, val rect: DocRect, val firstOp: Int, val lastOp: Int, val ctm: Matrix,
+        val stroke: Int? = null, val fill: Int? = null, val lineWidth: Float = 1f, val name: COSName? = null
+    ) {
+        /** A line or a thin box: a rule, as [FixedItem.Rule] counts one. */
+        val thin: Boolean get() = kind == Kind.PATH && minOf(rect.width, rect.height) <= 2.5f
+        val movable: Boolean get() = kind == Kind.IMAGE || kind == Kind.PATH
+        override fun toString() = "$kind $rect ops $firstOp..$lastOp"
+    }
+
+    fun scan(doc: PDDocument, pageIndex: Int): List<PageObject> {
+        val page = doc.getPage(pageIndex)
+        val out = ArrayList<PageObject>()
+        runCatching { Engine(page, out).processPage(page) }
+        return out
+    }
+
+    /**
+     * Rewrites page [pageIndex]'s content: each object of [moves] (from [scan] on the content as it is now) moved by its
+     * display points down, those in [remove] taken out. Returns the instructions of each removed object, for [drawCopy].
+     */
+    fun rewrite(doc: PDDocument, pageIndex: Int, moves: Map<PageObject, Float>, remove: Collection<PageObject>): Map<PageObject, List<Any>> {
+        if (moves.isEmpty() && remove.isEmpty()) return emptyMap()
+        val page = doc.getPage(pageIndex)
+        val parser = PDFStreamParser(page)
+        parser.parse()
+        val tokens = parser.tokens
+        // Where each instruction's operands start and where the instruction is, in [tokens].
+        val opStart = ArrayList<Int>()
+        val opAt = ArrayList<Int>()
+        var operandsFrom = 0
+        tokens.forEachIndexed { i, t -> if (t is Operator) { opStart += operandsFrom; opAt += i; operandsFrom = i + 1 } }
+        val shape = Shape(page)
+        val before = HashMap<Int, MutableList<Any>>()
+        val after = HashMap<Int, MutableList<Any>>()
+        val dropped = HashSet<Int>()
+        val copies = HashMap<PageObject, List<Any>>()
+        for (o in remove) {
+            if (o.firstOp !in opAt.indices || o.lastOp !in opAt.indices) continue
+            copies[o] = tokens.subList(opStart[o.firstOp], opAt[o.lastOp] + 1).toList()
+            for (k in opStart[o.firstOp]..opAt[o.lastOp]) dropped += k
+        }
+        for ((o, dy) in moves) {
+            if (o in remove || dy == 0f || o.firstOp !in opAt.indices || o.lastOp !in opAt.indices) continue
+            val (u, v) = userShift(o.ctm, shape, dy) ?: continue
+            before.getOrPut(opStart[o.firstOp]) { ArrayList() }.addAll(listOf(Operator.getOperator("q"), *numbers(1f, 0f, 0f, 1f, u, v), Operator.getOperator("cm")))
+            after.getOrPut(opAt[o.lastOp]) { ArrayList() } += Operator.getOperator("Q")
+        }
+        val out = ArrayList<Any>(tokens.size + 16)
+        tokens.forEachIndexed { i, t ->
+            before[i]?.let(out::addAll)
+            if (i !in dropped) out += t
+            after[i]?.let(out::addAll)
+        }
+        val stream = PDStream(doc)
+        stream.createOutputStream(COSName.FLATE_DECODE).use { ContentStreamWriter(it).writeTokens(out) }
+        page.setContents(stream)
+        return copies
+    }
+
+    /**
+     * Draws [obj] (whose instructions [tokens] came from page [from]) on page [to], [dy] display points lower: a picture
+     * with its transformation (the picture put in [to]'s resources), a path with its transformation, colours and line
+     * width. The other kinds are not drawn.
+     */
+    fun drawCopy(from: PDPage, to: PDPage, obj: PageObject, tokens: List<Any>, dy: Float): ByteArray? {
+        if (!obj.movable) return null
+        val shape = Shape(to)
+        val (sx, sy) = shape.page(0f, 0f)
+        val (tx, ty) = shape.page(0f, dy)
+        val moved = Matrix.concatenate(Matrix.getTranslateInstance(tx - sx, ty - sy), obj.ctm)
+        val body = ArrayList<Any>()
+        body += Operator.getOperator("q")
+        body.addAll(numbers(moved.scaleX, moved.shearY, moved.shearX, moved.scaleY, moved.translateX, moved.translateY))
+        body += Operator.getOperator("cm")
+        if (obj.kind == Kind.IMAGE) {
+            val name = obj.name
+            if (name != null) {
+                val xobject = runCatching { from.resources?.getXObject(name) }.getOrNull() ?: return null
+                val resources = to.resources ?: com.tom_roush.pdfbox.pdmodel.PDResources().also { to.resources = it }
+                resources.put(name, xobject)
+            }
+            body.addAll(tokens)
+        } else {
+            body.addAll(numbers(obj.lineWidth)); body += Operator.getOperator("w")
+            obj.stroke?.let { body.addAll(rgb(it)); body += Operator.getOperator("RG") }
+            obj.fill?.let { body.addAll(rgb(it)); body += Operator.getOperator("rg") }
+            body.addAll(tokens)
+        }
+        body += Operator.getOperator("Q")
+        val bytes = ByteArrayOutputStream()
+        ContentStreamWriter(bytes).writeTokens(body)
+        return bytes.toByteArray()
+    }
+
+    private fun rgb(c: Int): Array<COSBase> = numbers(((c shr 16) and 0xFF) / 255f, ((c shr 8) and 0xFF) / 255f, (c and 0xFF) / 255f)
+
+    private fun numbers(vararg v: Float): Array<COSBase> = Array(v.size) { com.tom_roush.pdfbox.cos.COSFloat(v[it]) }
+
+    /** A move of [dy] display points down, in the user space of [ctm]: what `1 0 0 1 u v cm` before the object takes. */
+    private fun userShift(ctm: Matrix, shape: Shape, dy: Float): Pair<Float, Float>? {
+        val (ax, ay) = shape.page(0f, 0f)
+        val (bx, by) = shape.page(0f, dy)
+        val tx = bx - ax
+        val ty = by - ay
+        val a = ctm.scaleX; val b = ctm.shearY; val c = ctm.shearX; val d = ctm.scaleY
+        val det = a * d - b * c
+        if (abs(det) < 1e-9f) return null
+        return ((d * tx - c * ty) / det) to ((-b * tx + a * ty) / det)
+    }
+
+    /** Page coordinates and display points, as [com.example.scanpro.imaging.PdfTextEditor] turns them. */
+    private class Shape(page: PDPage) {
+        val box = page.cropBox
+        val rotation = ((page.rotation % 360) + 360) % 360
+
+        fun point(x: Float, y: Float): Pair<Float, Float> {
+            val rx = x - box.lowerLeftX
+            val ry = y - box.lowerLeftY
+            return when (rotation) {
+                90 -> ry to rx
+                180 -> (box.width - rx) to ry
+                270 -> (box.height - ry) to (box.width - rx)
+                else -> rx to (box.height - ry)
+            }
+        }
+
+        fun page(dx: Float, dy: Float): Pair<Float, Float> {
+            val (rx, ry) = when (rotation) {
+                90 -> dy to dx
+                180 -> (box.width - dx) to dy
+                270 -> (box.width - dy) to (box.height - dx)
+                else -> dx to (box.height - dy)
+            }
+            return (box.lowerLeftX + rx) to (box.lowerLeftY + ry)
+        }
+    }
+
+    private class Engine(page: PDPage, val out: MutableList<PageObject>) : PDFGraphicsStreamEngine(page) {
+        private val shape = Shape(page)
+        private var op = -1
+        private var depth = 0
+        private var pathStart = -1
+        private var clipping = false
+        private val xs = ArrayList<Float>()
+        private val ys = ArrayList<Float>()
+        private var current = PointF(0f, 0f)
+        private var start = PointF(0f, 0f)
+        private var drawingName: COSName? = null
+
+        override fun processOperator(operator: Operator, operands: MutableList<COSBase>) {
+            if (depth == 0) {
+                op++
+                drawingName = if (operator.name == "Do") operands.firstOrNull() as? COSName else null
+            }
+            super.processOperator(operator, operands)
+        }
+
+        private fun rectOf(px: List<Float>, py: List<Float>): DocRect {
+            var l = Float.MAX_VALUE; var t = Float.MAX_VALUE; var r = -Float.MAX_VALUE; var b = -Float.MAX_VALUE
+            for (i in px.indices) {
+                val (x, y) = shape.point(px[i], py[i])
+                l = minOf(l, x); t = minOf(t, y); r = maxOf(r, x); b = maxOf(b, y)
+            }
+            return DocRect(l, t, r, b)
+        }
+
+        private fun corners(m: Matrix, x0: Float, y0: Float, x1: Float, y1: Float): DocRect {
+            val px = ArrayList<Float>(); val py = ArrayList<Float>()
+            for ((u, v) in listOf(x0 to y0, x1 to y0, x0 to y1, x1 to y1)) {
+                px += m.scaleX * u + m.shearX * v + m.translateX
+                py += m.shearY * u + m.scaleY * v + m.translateY
+            }
+            return rectOf(px, py)
+        }
+
+        override fun showForm(form: PDFormXObject) {
+            if (depth == 0) {
+                val m = graphicsState.currentTransformationMatrix.clone()
+                val bbox = form.bBox
+                val rect = if (bbox == null) DocRect(0f, 0f, 0f, 0f) else {
+                    val fm = Matrix.concatenate(m, form.matrix)
+                    corners(fm, bbox.lowerLeftX, bbox.lowerLeftY, bbox.upperRightX, bbox.upperRightY)
+                }
+                out += PageObject(Kind.FORM, rect, op, op, m)
+            }
+            depth++
+            try { super.showForm(form) } finally { depth-- }
+        }
+
+        override fun showTransparencyGroup(form: PDTransparencyGroup) {
+            if (depth == 0) {
+                val m = graphicsState.currentTransformationMatrix.clone()
+                val bbox = form.bBox
+                val rect = if (bbox == null) DocRect(0f, 0f, 0f, 0f) else corners(Matrix.concatenate(m, form.matrix), bbox.lowerLeftX, bbox.lowerLeftY, bbox.upperRightX, bbox.upperRightY)
+                out += PageObject(Kind.FORM, rect, op, op, m)
+            }
+            depth++
+            try { super.showTransparencyGroup(form) } finally { depth-- }
+        }
+
+        override fun drawImage(pdImage: PDImage) {
+            if (depth != 0) return
+            val m = graphicsState.currentTransformationMatrix.clone()
+            out += PageObject(Kind.IMAGE, corners(m, 0f, 0f, 1f, 1f), op, op, m, name = drawingName)
+        }
+
+        private fun point(x: Float, y: Float) {
+            if (depth != 0) return
+            if (pathStart < 0) pathStart = op
+            xs += x; ys += y
+        }
+
+        override fun appendRectangle(p0: PointF, p1: PointF, p2: PointF, p3: PointF) {
+            for (p in listOf(p0, p1, p2, p3)) point(p.x, p.y)
+            current = PointF(p0.x, p0.y); start = current
+        }
+        override fun moveTo(x: Float, y: Float) { point(x, y); current = PointF(x, y); start = current }
+        override fun lineTo(x: Float, y: Float) { point(x, y); current = PointF(x, y) }
+        override fun curveTo(x1: Float, y1: Float, x2: Float, y2: Float, x3: Float, y3: Float) { point(x1, y1); point(x2, y2); point(x3, y3); current = PointF(x3, y3) }
+        override fun getCurrentPoint(): PointF = current
+        override fun closePath() { current = start }
+        override fun clip(windingRule: Path.FillType) { if (depth == 0) clipping = true }
+        override fun endPath() = paint(stroke = false, fill = false)
+        override fun strokePath() = paint(stroke = true, fill = false)
+        override fun fillPath(windingRule: Path.FillType) = paint(stroke = false, fill = true)
+        override fun fillAndStrokePath(windingRule: Path.FillType) = paint(stroke = true, fill = true)
+        override fun shadingFill(shadingName: COSName?) {
+            if (depth != 0) return
+            out += PageObject(Kind.SHADING, DocRect(-1e5f, -1e5f, 1e5f, 1e5f), op, op, graphicsState.currentTransformationMatrix.clone())
+        }
+
+        private fun paint(stroke: Boolean, fill: Boolean) {
+            if (depth == 0 && pathStart >= 0 && xs.isNotEmpty()) {
+                val m = graphicsState.currentTransformationMatrix.clone()
+                val rect = rectOf(xs, ys)
+                val kind = if (clipping) Kind.CLIP else Kind.PATH
+                // A stroke reaches half its width past the path.
+                val half = if (stroke) graphicsState.lineWidth * maxOf(abs(m.scaleX), abs(m.scaleY)) / 2f else 0f
+                val r = DocRect(rect.left - half, rect.top - half, rect.right + half, rect.bottom + half)
+                if (kind == Kind.CLIP || stroke || fill) {
+                    out += PageObject(
+                        kind, r, pathStart, op, m,
+                        stroke = if (stroke) runCatching { graphicsState.strokingColor.toRGB() and 0xFFFFFF }.getOrDefault(0) else null,
+                        fill = if (fill) runCatching { graphicsState.nonStrokingColor.toRGB() and 0xFFFFFF }.getOrDefault(0) else null,
+                        lineWidth = graphicsState.lineWidth
+                    )
+                }
+            }
+            if (depth == 0) { pathStart = -1; clipping = false; xs.clear(); ys.clear() }
+        }
+    }
+}

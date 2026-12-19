@@ -70,9 +70,19 @@ internal data class TextBlock(
     val kind: BlockKind = BlockKind.BODY,
     /** Top or bottom of the page, for a [BlockKind.HEADER_FOOTER] block. */
     val atTop: Boolean = false,
-    /** The editor's: changed since extraction, and how far it moved down (R2). */
+    /**
+     * The editor's: changed since extraction (re-laid on save; [RunStyle.fontRef] names the PDF font a run is drawn in,
+     * empty for [RunStyle.family]), and how far it moved down (R2).
+     */
     val dirty: Boolean = false,
-    val shiftY: Float = 0f
+    val shiftY: Float = 0f,
+    /** The page's spans ([PdfTextEditor.Span.index]) this block's words are in: what saving a change cuts out (R2). */
+    val sourceSpans: List<Int> = emptyList(),
+    /** The column band it flows in (its reading-order leaf), or null for one of its own. */
+    val band: DocRect? = null,
+    /** Its first and last baselines as extracted (NaN for a new block): where a re-laid block starts, and how far it grew. */
+    val baseline: Float = Float.NaN,
+    val lastBaseline: Float = Float.NaN
 ) : DocBlock {
     val text: String get() = paragraphs.joinToString("\n") { it.text }
 }
@@ -97,12 +107,27 @@ internal data class DocParagraph(
     val listLevel: Int = 0,
     /** 1 to 3 for a heading (by size and weight against the body text), 0 for body text. */
     val headingLevel: Int = 0,
-    val lineCount: Int = 1
+    val lineCount: Int = 1,
+    /** First baseline as extracted, and how far below the last baseline of the paragraph before it (NaN: new, or first). */
+    val baseline: Float = Float.NaN,
+    val gapBefore: Float = Float.NaN,
+    val lastBaseline: Float = Float.NaN
 ) {
     val text: String get() = runs.joinToString("") { it.text }
 }
 
 internal data class DocRun(val text: String, val style: RunStyle, val link: String? = null)
+
+/** [text] as one paragraph in the style of its first run, its place and spacing kept (for an editor writing plain text back). */
+internal fun DocParagraph.withText(text: String): DocParagraph =
+    copy(runs = listOf(DocRun(text, runs.firstOrNull()?.style ?: RunStyle.PLAIN)))
+
+/** [this] changed by the user: re-laid and saved by [DocSaver] (R2). */
+internal fun TextBlock.edited(paragraphs: List<DocParagraph>): TextBlock = copy(paragraphs = paragraphs, dirty = true)
+
+/** [model] with [block] in place of the block with the same id on page [page]. */
+internal fun DocModel.withBlock(page: Int, block: DocBlock): DocModel =
+    copy(pages = pages.map { p -> if (p.index != page) p else p.copy(blocks = p.blocks.map { if (it.id == block.id) block else it }) })
 
 internal data class RunStyle(
     val fontRef: String,
@@ -137,7 +162,10 @@ internal data class DocTable(
     val cells: List<DocCell>,
     val ruled: Boolean,
     val colEdges: List<Float>,
-    val rowEdges: List<Float>
+    val rowEdges: List<Float>,
+    /** The page's spans its cells' words are in, and its column band (as for [TextBlock]). */
+    val sourceSpans: List<Int> = emptyList(),
+    val band: DocRect? = null
 ) : DocBlock {
     fun cell(row: Int, col: Int): DocCell? = cells.firstOrNull { it.row == row && it.col == col }
     /** Cell text by grid position ("" for none or a position covered by a merged cell). */

@@ -176,6 +176,7 @@ internal object DocExtractor {
 
         val tables = if (options.detectTables) DocTables.detect(body, rules.filter { it !in decoration }, ::styleOf, ::linkOf) else emptyList()
         val tableLines = tables.flatMap { it.lines }.toSet()
+        val tableLinesOf = tables.associate { it.table to it.lines.toList() }
         body = body.filter { it !in tableLines }
 
         val items = body.map { Item.Line(it) } + tables.map { Item.Table(it.table) } + shaped.map { Item.Shaped(it) }
@@ -192,7 +193,7 @@ internal object DocExtractor {
             val paragraphs = ls.groupBy { (it.baseline * 2).roundToInt() }.values.map { same ->
                 val sorted = same.sortedBy { it.left }
                 val joined = joinSameBaseline(sorted)
-                val para = paragraphOf(listOf(joined), DocRect(0f, 0f, raw.width, raw.height), ::styleOf, ::linkOf)
+                val para = paragraphOf(listOf(joined), DocRect(0f, 0f, raw.width, raw.height), ::styleOf, ::linkOf).copy(baseline = joined.baseline, lastBaseline = joined.baseline)
                 val centre = (joined.left + joined.right) / 2f
                 para.copy(align = when {
                     abs(centre - raw.width / 2f) < raw.width * 0.06f -> DocAlign.CENTRE
@@ -200,7 +201,11 @@ internal object DocExtractor {
                     else -> DocAlign.LEFT
                 })
             }
-            blocks += TextBlock(id++, DocRect.around(ls.map { it.rectOf() }), 0, 0, paragraphs, BlockKind.HEADER_FOOTER, atTop = atTop)
+            val sorted = ls.sortedBy { it.baseline }
+            blocks += TextBlock(
+                id++, DocRect.around(ls.map { it.rectOf() }), 0, 0, paragraphs, BlockKind.HEADER_FOOTER, atTop = atTop,
+                sourceSpans = spansOf(ls), band = DocRect(0f, 0f, raw.width, raw.height), baseline = sorted.first().baseline, lastBaseline = sorted.last().baseline
+            )
         }
         runningBlock(tops, true)
         for (leaf in leaves) {
@@ -211,19 +216,25 @@ internal object DocExtractor {
                 if (pending.isEmpty()) return
                 val paragraphs = paragraphs(pending, leaf.band, ::styleOf, ::linkOf, bodySize, leaf.fitRight)
                 val kind = if (pending.all { it.invisible }) BlockKind.OCR else BlockKind.BODY
-                blocks += TextBlock(id++, DocRect.around(pending.map { it.rectOf() }), leaf.column, 0, paragraphs, kind)
+                blocks += TextBlock(
+                    id++, DocRect.around(pending.map { it.rectOf() }), leaf.column, 0, paragraphs, kind,
+                    sourceSpans = spansOf(pending), band = leaf.band, baseline = pending.minOf { it.baseline }, lastBaseline = pending.maxOf { it.baseline }
+                )
                 pending = ArrayList()
             }
             for (item in sorted) when (item) {
                 is Item.Line -> pending += item.line
-                is Item.Table -> { flush(); blocks += item.table.copy(id = id++, column = leaf.column) }
+                is Item.Table -> { flush(); blocks += item.table.copy(id = id++, column = leaf.column, sourceSpans = spansOf(tableLinesOf[item.table].orEmpty()), band = leaf.band) }
                 is Item.Shaped -> {
                     flush()
                     val para = paragraphOf(listOf(item.line), leaf.band, ::styleOf, ::linkOf).let { p ->
                         // Rows of shaped words come as one span with line breaks.
                         p.copy(runs = p.runs.map { r -> r.copy(text = r.text.replace('\n', ' ')) })
                     }
-                    blocks += TextBlock(id++, item.rect, leaf.column, 0, listOf(para), BlockKind.SHAPED)
+                    blocks += TextBlock(
+                        id++, item.rect, leaf.column, 0, listOf(para.copy(baseline = item.line.baseline, lastBaseline = item.line.baseline)), BlockKind.SHAPED,
+                        sourceSpans = spansOf(listOf(item.line)), band = leaf.band, baseline = item.line.baseline, lastBaseline = item.line.baseline
+                    )
                 }
             }
             flush()
@@ -246,6 +257,8 @@ internal object DocExtractor {
     }
 
     private fun TextLine.rectOf() = DocRect(left, top, right, bottom)
+
+    private fun spansOf(lines: Collection<TextLine>): List<Int> = lines.flatMap { l -> l.runs.map { it.span.index } }.distinct().sorted()
 
     private fun familyOf(name: String): PdfTextEditor.Family {
         val n = name.lowercase()
@@ -414,10 +427,10 @@ internal object DocExtractor {
         val out = ArrayList<DocParagraph>()
         var previous: List<TextLine>? = null
         for (g in groups) {
-            var p = paragraphOf(g, band, style, link)
+            var p = paragraphOf(g, band, style, link).copy(baseline = g.first().baseline, lastBaseline = g.last().baseline)
             previous?.let { prev ->
                 val step = g.first().baseline - prev.last().baseline
-                p = p.copy(spaceBefore = (step - prev.last().size * 1.2f).coerceIn(0f, 72f))
+                p = p.copy(spaceBefore = (step - prev.last().size * 1.2f).coerceIn(0f, 72f), gapBefore = step)
             }
             out += withHeading(p, bodySize)
             previous = g

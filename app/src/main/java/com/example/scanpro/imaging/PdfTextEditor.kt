@@ -34,6 +34,8 @@ import com.tom_roush.pdfbox.text.PDFTextStripper
 import com.tom_roush.pdfbox.text.TextPosition
 import com.tom_roush.pdfbox.util.Matrix
 import com.tom_roush.pdfbox.util.Vector
+import com.example.scanpro.imaging.doc.DocLayout
+import com.example.scanpro.imaging.doc.RunStyle
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.util.Collections
@@ -188,10 +190,39 @@ internal object PdfTextEditor {
          * their words are cut out too, [text] is laid out again at the paragraph's width from [index]'s place, and
          * the lines below the paragraph move down when it now takes more room (never up). Empty for one line.
          */
-        val joined: List<Int> = emptyList()
+        val joined: List<Int> = emptyList(),
+        /**
+         * Document mode (R2): the styles of [text] by range, so one edit mixes bold, italic, colour and size (each range
+         * gets its own Tf and rg). Only for new text ([NEW]): it is laid out by [com.example.scanpro.imaging.doc.DocLayout]
+         * from ([x], [y]) (the first line's left end on its baseline), at [width] when that is over 0, else on one line.
+         * Empty: the edit's own style throughout, as before.
+         */
+        val runs: List<StyledRange> = emptyList(),
+        /** For new text: the width to break lines at and to align in (0: as before, up to the next text or the page's text edge). */
+        val width: Float = 0f,
+        /** For [runs]: the first line's extra indent (negative hangs), and the list marker as printed ("•", "3."). */
+        val firstIndent: Float = 0f,
+        val marker: String = "",
+        /** For [runs]: extra room at each space in points (a justified line set one line per edit), and Tz in per cent. */
+        val wordSpacing: Float = 0f,
+        val scaling: Float = 100f,
+        /** For [runs]: stretch the last line too (a justified paragraph cut where it continues on the next page). */
+        val justifyLast: Boolean = false,
+        /** For [runs]: the page whose fonts the run styles name ([RunStyle.fontRef]); -1 for [page] itself. */
+        val fontsFrom: Int = -1
     ) {
         val isNew: Boolean get() = index == NEW
     }
+
+    /** Characters [start] until [end] of an [Edit.text] drawn in [style] (document mode, R2). */
+    data class StyledRange(val start: Int, val end: Int, val style: RunStyle)
+
+    /**
+     * Lines [spans] (indices on [page]) that are not edited moved down by [dy] display points (up when negative), their
+     * own letters kept exactly (each show-text instruction is written again with a text rise). Generalises
+     * [Edit.pushBelow] from the lines under one edit to whole blocks (document mode reflow, R2).
+     */
+    data class BlockShift(val page: Int, val spans: List<Int>, val dy: Float)
 
     /** The [Edit.index] of new text added to a page. */
     const val NEW = -1
@@ -387,7 +418,7 @@ internal object PdfTextEditor {
      */
     fun apply(
         doc: PDDocument, edits: List<Edit>, unicodeFont: (PDDocument) -> PDFont? = { null }, shaper: Shaper? = null, fonts: FontSource? = null,
-        background: Background? = null
+        background: Background? = null, shifts: List<BlockShift> = emptyList(), rich: RichFonts? = null
     ): Outcome {
         // Each carried font is loaded into the document once, however many edits use it.
         val loaded = HashMap<Triple<Family, Boolean, Boolean>, PDFont?>()
@@ -415,7 +446,11 @@ internal object PdfTextEditor {
             if (!unicodeLoaded) { unicode = runCatching { unicodeFont(doc) }.getOrNull(); unicodeLoaded = true }
             unicode
         }
-        for ((pageIndex, pageEdits) in edits.groupBy { it.page }.toSortedMap()) {
+        val fontsForRuns: RichFonts by lazy { rich ?: RichFonts(doc, unicodeFont, shaper, fonts) }
+        val shiftsByPage = shifts.groupBy { it.page }
+        for (pageIndex in (edits.map { it.page } + shiftsByPage.keys).toSortedSet()) {
+            val pageEdits = edits.filter { it.page == pageIndex }
+            val pageShifts = shiftsByPage[pageIndex].orEmpty()
             if (pageIndex !in 0 until doc.numberOfPages) continue
             val page = doc.getPage(pageIndex)
             val report = PdfFormInliner.Report()
@@ -450,9 +485,13 @@ internal object PdfTextEditor {
                     ops += ref.op
                 }
             }
-            if (chosen.isEmpty() && additions.isEmpty()) continue
+            if (chosen.isEmpty() && additions.isEmpty() && pageShifts.isEmpty()) continue
             // Lines pushed down by text that now takes more room, top of the page first so pushes add up.
             val push = HashMap<Int, Float>()
+            // Whole blocks moved by document mode's reflow (R2): the same text rise, up or down.
+            for (shift in pageShifts) for (index in shift.spans.distinct()) {
+                if (index in analysis.spans.indices && shift.dy != 0f) push[index] = (push[index] ?: 0f) + shift.dy
+            }
             for (plan in chosen.sortedBy { it.data.span.top }) {
                 val block = plan.block ?: continue
                 // A paragraph already took the room down to its last line: only what reaches past that pushes.
@@ -485,7 +524,8 @@ internal object PdfTextEditor {
                 }
             }
             // Words the edits take off the page, for the tagged PDF's alternative texts that may repeat them (B16).
-            val gone = goneWords(chosen.flatMap { plan -> plan.lines.map { it.span.text } }, chosen.map { it.edit.text })
+            // Words written back as new text on the page (document mode re-lays a paragraph as new text) are not gone.
+            val gone = goneWords(chosen.flatMap { plan -> plan.lines.map { it.span.text } }, chosen.map { it.edit.text } + additions.map { it.text })
             val failed = if (removal.isEmpty() && rises.isEmpty() && dropMarks.isEmpty()) emptySet()
             else rewrite(doc, page, removal, rises, analysis.ops, gone, dropMarks)
             for ((edit, ops) in opsOfEdit) if (ops.any { it in failed }) needsCover += edit
@@ -514,6 +554,15 @@ internal object PdfTextEditor {
                     if (choice.same) same++ else similar++
                 }
                 for (addition in additions) {
+                    if (addition.runs.isNotEmpty()) {
+                        // Document mode: styled runs laid out by DocLayout, each run in its own font (R2).
+                        val bounds = runCatching { drawRich(stream, analysis.shape, addition, fontsForRuns) }.getOrNull()
+                        if (bounds == null) { skipped++; continue }
+                        placed += placedOf(addition, bounds, analysis.shape)
+                        applied++
+                        same++
+                        continue
+                    }
                     // The nearest line's font stands for "the PDF's font" here, and its colour when none was chosen.
                     val near = analysis.spans.minByOrNull { distance(it.span, addition.x, addition.y) }
                     val choice = near?.let { chooseFont(page, it, addition, unicodeOnce, shaper, carried) }
@@ -522,7 +571,8 @@ internal object PdfTextEditor {
                     val (ux, uy, vx, vy) = analysis.shape.upright()
                     val (ox, oy) = analysis.shape.toPage(addition.x + addition.dx, addition.y + addition.dy)
                     // Wrapping stops before the next text on the line tapped (a column or cell), else at the page's text edge.
-                    val wrapWidth = if (!addition.wrap) null
+                    val wrapWidth = if (addition.width > 0f) addition.width
+                    else if (!addition.wrap) null
                     else nextAfter(analysis, addition)?.let { (it - addition.x).coerceAtLeast(addition.size * 2f) }
                         ?: (rightEdge(analysis) - addition.x).coerceAtLeast(MIN_WRAP_WIDTH)
                     val spacing = Spacing(addition.letterSpacing, 0f, 1f)
@@ -1495,7 +1545,7 @@ internal object PdfTextEditor {
      * The font to write with; [synthBold] and [synthItalic] mean the font lacks the weight or slant and it is drawn on.
      * With a [shaper] the words are drawn as its outlines instead and [font] is not used.
      */
-    private class FontChoice(
+    class FontChoice internal constructor(
         val font: PDFont?, val same: Boolean, val synthBold: Boolean, val synthItalic: Boolean,
         val shaper: Shaper? = null, val family: Family = Family.SANS, val bold: Boolean = false, val italic: Boolean = false,
         /**
@@ -1776,27 +1826,57 @@ internal object PdfTextEditor {
      */
     internal fun layout(text: String, wrapWidth: Float?, width: (String) -> Float): List<String> {
         val lines = ArrayList<String>()
+        var offset = 0
         for (paragraph in text.split('\n')) {
+            val from = offset
+            offset += paragraph.length + 1
             if (wrapWidth == null || width(paragraph) <= wrapWidth) { lines += paragraph; continue }
-            var line = ""
-            for (word in paragraph.split(' ')) {
-                val joined = if (line.isEmpty()) word else "$line $word"
-                if (width(joined) <= wrapWidth) { line = joined; continue }
-                if (line.isNotEmpty()) lines += line
-                line = word
-                while (width(line) > wrapWidth && line.length > 1) {
-                    var cut = line.length - 1
-                    while (cut > 1 && width(line.substring(0, cut)) > wrapWidth) cut--
-                    // Never between the two halves of one character (an emoji, a rare Chinese letter): half of one
-                    // cannot be drawn, and writing it failed the whole save.
-                    if (line[cut].isLowSurrogate() && line[cut - 1].isHighSurrogate()) { if (cut > 1) cut-- else cut++ }
-                    if (cut >= line.length) break
-                    lines += line.substring(0, cut)
-                    line = line.substring(cut)
-                }
-            }
-            lines += line
+            layoutRanges(text, from, from + paragraph.length, { wrapWidth }) { a, b -> width(text.substring(a, b)) }.forEach { lines += text.substring(it.first, it.last + 1) }
         }
+        return lines
+    }
+
+    /**
+     * The lines one paragraph (characters [from] until [to] of [text], no line breaks in it) breaks into, as ranges of
+     * [text]: at a space wherever the next word would pass the line's width ([wrapWidth] by line number from 0, null
+     * for no limit), and a word longer than a whole line where it fills one. [width] measures characters a until b, so
+     * runs in other styles measure in their own fonts (document mode, R2). The space a line breaks at belongs to no
+     * line; an empty paragraph is one empty range.
+     */
+    internal fun layoutRanges(text: String, from: Int, to: Int, wrapWidth: (Int) -> Float?, width: (Int, Int) -> Float): List<IntRange> {
+        val lines = ArrayList<IntRange>()
+        var lineStart = from
+        var lineEnd = from
+        var empty = true
+        var at = from
+        while (at <= to) {
+            var wordEnd = at
+            while (wordEnd < to && text[wordEnd] != ' ') wordEnd++
+            val limit = wrapWidth(lines.size)
+            if (empty || limit == null || width(lineStart, wordEnd) <= limit) {
+                lineEnd = wordEnd
+                empty = false
+            } else {
+                lines += lineStart until lineEnd
+                lineStart = at
+                lineEnd = wordEnd
+            }
+            // A word longer than a whole line is broken where it fills one.
+            while (true) {
+                val room = wrapWidth(lines.size) ?: break
+                if (lineEnd - lineStart <= 1 || width(lineStart, lineEnd) <= room) break
+                var cut = lineEnd - 1
+                while (cut > lineStart + 1 && width(lineStart, cut) > room) cut--
+                // Never between the two halves of one character (an emoji, a rare Chinese letter): half of one
+                // cannot be drawn, and writing it failed the whole save.
+                if (text[cut].isLowSurrogate() && text[cut - 1].isHighSurrogate()) { if (cut > lineStart + 1) cut-- else cut++ }
+                if (cut >= lineEnd) break
+                lines += lineStart until cut
+                lineStart = cut
+            }
+            at = wordEnd + 1
+        }
+        lines += lineStart until lineEnd
         return lines
     }
 
@@ -2107,6 +2187,223 @@ internal object PdfTextEditor {
         stream.restoreGraphicsState()
         @Suppress("DEPRECATION") if (marked) stream.appendRawCommands("EMC\n")
         return bounds
+    }
+
+    // ---- Document mode (R2): styled runs ------------------------------------------------------------------------
+
+    /**
+     * The fonts styled runs ([Edit.runs], [RunStyle]) are drawn in, chosen as for any edit ([chooseFont]: the PDF's own
+     * font named by [RunStyle.fontRef] when it has the letters, its other weight, a carried font, a standard one, the
+     * phone's wide font; a shaper for Indian scripts) and kept, so measuring for layout and drawing agree. Fonts are
+     * looked up on the page they come from before anything is cut; [prepare] the text first so one choice covers all of it.
+     */
+    class RichFonts(
+        private val doc: PDDocument, private val unicodeFont: (PDDocument) -> PDFont? = { null }, private val shaper: Shaper? = null,
+        private val fonts: FontSource? = null
+    ) {
+        private data class Key(val page: Int, val fontRef: String, val family: Family, val bold: Boolean, val italic: Boolean, val shaped: Boolean)
+        private val analyses = HashMap<Int, PageAnalysis?>()
+        private val wanted = HashMap<Key, StringBuilder>()
+        private val chosen = HashMap<Key, FontChoice?>()
+        private val loaded = HashMap<Triple<Family, Boolean, Boolean>, PDFont?>()
+        private var unicode: PDFont? = null
+        private var unicodeLoaded = false
+        private val unicodeOnce: () -> PDFont? = {
+            if (!unicodeLoaded) { unicode = runCatching { unicodeFont(doc) }.getOrNull(); unicodeLoaded = true }
+            unicode
+        }
+        private val carried: (Family, Boolean, Boolean) -> PDFont? = { family, bold, italic ->
+            if (fonts == null || !family.carried) null
+            else loaded.getOrPut(Triple(family, bold, italic)) { runCatching { fonts!!.load(doc, family, bold, italic) }.getOrNull() }
+        }
+
+        private fun keyOf(page: Int, style: RunStyle, text: String) =
+            Key(page, style.fontRef, style.family, style.bold, style.italic, shaper != null && needsShaping(text))
+
+        /** Notes that [text] will be drawn in [style] with fonts from [page] (before the first [measure]). */
+        fun prepare(page: Int, style: RunStyle, text: String) {
+            if (text.isEmpty()) return
+            wanted.getOrPut(keyOf(page, style, text)) { StringBuilder() }.append(text)
+        }
+
+        /** Measures runs with fonts from [page], with [charSpacing] points after each letter and [scale] (Tz as a factor). */
+        fun measure(page: Int, charSpacing: Float = 0f, scale: Float = 1f): DocLayout.Measure = DocLayout.Measure { text, style ->
+            if (text.isEmpty()) 0f
+            else choice(page, style, text)?.let { measure(it, text, style.size.coerceIn(1f, 400f), Spacing(charSpacing, 0f, scale)) } ?: 0f
+        }
+
+        /** True when the run would be drawn as shapes ([Shaper]). */
+        fun shaped(page: Int, style: RunStyle, text: String): Boolean = choice(page, style, text)?.shaper != null
+
+        fun choice(page: Int, style: RunStyle, text: String): FontChoice? {
+            val key = keyOf(page, style, text)
+            if (key in chosen) {
+                val c = chosen[key]
+                if (c != null && covers(c, text)) return c
+                return compute(page, style, text)
+            }
+            val all = (wanted[key]?.toString().orEmpty() + text)
+            val c = compute(page, style, all)
+            chosen[key] = c
+            return if (c != null && covers(c, text)) c else compute(page, style, text)
+        }
+
+        private fun covers(c: FontChoice, text: String): Boolean {
+            if (c.shaper != null) return true
+            val font = c.font ?: return false
+            if (canShow(font, text)) return true
+            val other = c.fallback ?: return false
+            var i = 0
+            while (i < text.length) {
+                val n = Character.charCount(text.codePointAt(i))
+                val letter = text.substring(i, i + n)
+                if (!canShow(font, letter) && !canShow(other, letter)) return false
+                i += n
+            }
+            return true
+        }
+
+        private fun compute(page: Int, style: RunStyle, text: String): FontChoice? {
+            val plain = text.replace('\n', ' ')
+            val family = if (style.family == Family.ORIGINAL) Family.SANS else style.family
+            val edit = Edit(page, 0, plain, family = family, bold = style.bold, italic = style.italic, size = style.size)
+            if (shaper != null && needsShaping(plain)) return chooseStandard(null, edit, unicodeOnce, shaper, carried)
+            if (page !in 0 until doc.numberOfPages) return chooseStandard(null, edit, unicodeOnce, shaper, carried)
+            val analysis = analyses.getOrPut(page) { runCatching { analyse(doc, page) }.getOrNull() }
+            val candidates = if (style.fontRef.isEmpty() || style.family.carried) emptyList()
+            else analysis?.spans.orEmpty().filter { !it.span.invisible && it.shaped == null && it.span.fontName == style.fontRef }
+            val data = candidates.firstOrNull { it.span.bold == style.bold && it.span.italic == style.italic } ?: candidates.firstOrNull()
+            return if (data != null) chooseFont(doc.getPage(page), data, edit.copy(family = Family.ORIGINAL), unicodeOnce, shaper, carried)
+            else chooseStandard(null, edit, unicodeOnce, shaper, carried)
+        }
+    }
+
+    /** [edit]'s text as paragraphs of styled runs ([Edit.runs]), with the edit's paragraph settings. */
+    private fun richParagraphs(edit: Edit): List<com.example.scanpro.imaging.doc.DocParagraph> {
+        val out = ArrayList<com.example.scanpro.imaging.doc.DocParagraph>()
+        var from = 0
+        val align = when (edit.align) {
+            Align.LEFT -> com.example.scanpro.imaging.doc.DocAlign.LEFT
+            Align.CENTRE -> com.example.scanpro.imaging.doc.DocAlign.CENTRE
+            Align.RIGHT -> com.example.scanpro.imaging.doc.DocAlign.RIGHT
+            Align.JUSTIFY -> com.example.scanpro.imaging.doc.DocAlign.JUSTIFY
+        }
+        val base = edit.runs.firstOrNull()?.style ?: RunStyle("", edit.family, edit.size, edit.bold, edit.italic, edit.colour ?: 0)
+        for ((k, paragraph) in edit.text.split('\n').withIndex()) {
+            val to = from + paragraph.length
+            val runs = edit.runs.mapNotNull { r ->
+                val a = maxOf(r.start, from)
+                val b = minOf(r.end, to)
+                if (b > a) com.example.scanpro.imaging.doc.DocRun(edit.text.substring(a, b), r.style) else null
+            }.ifEmpty { listOf(com.example.scanpro.imaging.doc.DocRun(paragraph, base)) }
+            out += com.example.scanpro.imaging.doc.DocParagraph(
+                runs = runs, region = com.example.scanpro.imaging.doc.DocRect(0f, 0f, 0f, 0f), align = align,
+                indentLeft = edit.indentLeft, indentRight = edit.indentRight, firstIndent = if (k == 0) edit.firstIndent else 0f,
+                spaceBefore = edit.spaceBefore, spaceAfter = edit.spaceAfter, lineSpacing = edit.lineSpacing,
+                list = if (k == 0) edit.list else ListStyle.NONE, listMarker = if (k == 0) edit.marker else ""
+            )
+            from = to + 1
+        }
+        return out
+    }
+
+    /**
+     * Draws a new edit with styled runs ([Edit.runs]) laid out by [DocLayout]: each run in its own font, size and colour,
+     * justified lines with Tw (or word by word in a font of two bytes a letter), list marker, marker colour, underline
+     * and strike-through per run. Returns its box in the page's own coordinates, or null when nothing was drawn.
+     */
+    private fun drawRich(stream: PDPageContentStream, shape: PageShape, edit: Edit, rich: RichFonts): FloatArray? {
+        val fontPage = if (edit.fontsFrom >= 0) edit.fontsFrom else edit.page
+        val scale = scaleOf(edit.scaling)
+        val measure = rich.measure(fontPage, edit.letterSpacing, scale)
+        val left = edit.x + edit.dx
+        val right = if (edit.width > 0f) left + edit.width else Float.POSITIVE_INFINITY
+        var baseline = edit.y + edit.dy
+        val (ux, uy, vx, vy) = shape.upright()
+        val bounds = floatArrayOf(Float.MAX_VALUE, Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE)
+        fun colourOf(value: Int) = PDColor(
+            floatArrayOf(((value shr 16) and 0xFF) / 255f, ((value shr 8) and 0xFF) / 255f, (value and 0xFF) / 255f), PDDeviceRGB.INSTANCE
+        )
+        // A display box (x from a to b, y from top to bottom) filled, or only counted into the bounds.
+        fun box(a: Float, b: Float, top: Float, bottom: Float, fill: Boolean) {
+            val corners = listOf(shape.toPage(a, top), shape.toPage(b, top), shape.toPage(b, bottom), shape.toPage(a, bottom))
+            if (!fill) {
+                for ((x, y) in corners) { bounds[0] = minOf(bounds[0], x); bounds[1] = minOf(bounds[1], y); bounds[2] = maxOf(bounds[2], x); bounds[3] = maxOf(bounds[3], y) }
+                return
+            }
+            stream.moveTo(corners[0].first, corners[0].second)
+            for (i in 1..3) stream.lineTo(corners[i].first, corners[i].second)
+            stream.closePath()
+            stream.fill()
+        }
+        var any = false
+        val paragraphs = richParagraphs(edit)
+        for ((k, p) in paragraphs.withIndex()) {
+            if (k > 0) baseline += p.spaceBefore + DocLayout.step(p, DocLayout.firstSize(p))
+            val laid = DocLayout.paragraph(p, left, right, baseline, measure, edit.wordSpacing, edit.justifyLast && k == paragraphs.lastIndex)
+            baseline = laid.lastBaseline + p.spaceAfter
+            val items = laid.lines.flatMap { line -> line.pieces.map { line to it } } + listOfNotNull(laid.marker?.let { laid.lines.first() to it })
+            for ((line, piece) in items) {
+                if (piece.text.isEmpty()) continue
+                val style = piece.style
+                val size = style.size.coerceIn(1f, 400f)
+                val rise = when (style.script) { Script.SUPER -> line.size * 0.33f; Script.SUB -> -line.size * 0.14f; Script.NONE -> 0f }
+                val y = line.baseline - rise
+                val ws = if (piece.start < 0) 0f else line.wordSpacing
+                val choice = rich.choice(fontPage, style, piece.text) ?: continue
+                box(piece.x, piece.right, y - size * 0.9f, y + size * 0.25f, fill = false)
+                stream.saveGraphicsState()
+                style.highlight?.let { marker ->
+                    stream.setNonStrokingColor(colourOf(marker))
+                    box(piece.x, piece.right, y - size * 0.9f, y + size * 0.24f, fill = true)
+                }
+                stream.setNonStrokingColor(colourOf(style.colour))
+                val shapes = choice.shaper
+                if (shapes != null) {
+                    val contours = runCatching { shapes.outline(piece.text, choice.family, choice.bold, choice.italic) }.getOrDefault(emptyList())
+                    var drawn = false
+                    for (contour in contours) {
+                        if (contour.size < 6) continue
+                        for (i in contour.indices step 2) {
+                            val (px, py) = shape.toPage(piece.x + contour[i] * size, y - contour[i + 1] * size)
+                            if (i == 0) stream.moveTo(px, py) else stream.lineTo(px, py)
+                        }
+                        stream.closePath()
+                        drawn = true
+                    }
+                    if (drawn) stream.fill()
+                } else {
+                    if (choice.synthBold) { stream.setStrokingColor(colourOf(style.colour)); stream.setLineWidth(size * 0.035f) }
+                    val lean = if (choice.synthItalic) 0.21f else 0f
+                    stream.beginText()
+                    stream.setFont(choice.font!!, size)
+                    if (choice.synthBold) stream.setRenderingMode(RenderingMode.FILL_STROKE)
+                    if (edit.letterSpacing != 0f) stream.setCharacterSpacing(edit.letterSpacing)
+                    if (scale != 1f) stream.setHorizontalScaling(scale * 100f)
+                    val current = arrayOf<PDFont?>(choice.font)
+                    // Tw stretches a justified line where the font takes it (one byte a letter, no stand-in); else word by word.
+                    val byTw = ws != 0f && choice.fallback == null && choice.font !is PDType0Font
+                    val parts: List<Pair<String, Float>> = if (ws == 0f || byTw) listOf(piece.text to piece.x) else {
+                        var at = piece.x
+                        piece.text.split(' ').map { word -> (word to at).also { at += measure.width("$word ", style) + ws } }
+                    }
+                    if (byTw) stream.setWordSpacing(ws / scale)
+                    for ((text, x) in parts) {
+                        if (text.isEmpty()) continue
+                        val (px, py) = shape.toPage(x, y)
+                        stream.setTextMatrix(Matrix(ux, uy, vx + ux * lean, vy + uy * lean, px, py))
+                        show(stream, choice, text, size, null, current)
+                    }
+                    stream.endText()
+                }
+                stream.setNonStrokingColor(colourOf(style.colour))
+                if (style.underline) box(piece.x, piece.right, y + size * 0.08f, y + size * 0.14f, fill = true)
+                if (style.strike) box(piece.x, piece.right, y - size * 0.31f, y - size * 0.25f, fill = true)
+                stream.restoreGraphicsState()
+                any = true
+            }
+        }
+        return if (any) bounds else null
     }
 
     /** [value] as a PDF number: plain decimals, never an exponent. */
