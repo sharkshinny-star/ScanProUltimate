@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="orgx_pages_removed">
+        <item quantity="one">%1$d page removed</item>
+        <item quantity="other">%1$d pages removed</item>
+    </plurals>
+    <plurals name="orgx_save_pages">
+        <item quantity="one">Save %1$d page</item>
+        <item quantity="other">Save %1$d pages</item>
+    </plurals>
+    <plurals name="orgx_extract_pages">
+        <item quantity="one">Extract %1$d page</item>
+        <item quantity="other">Extract %1$d pages</item>
+    </plurals>
+    <string name="tools_pick_title_for">%1$s: choose a file</string>
+</resources>

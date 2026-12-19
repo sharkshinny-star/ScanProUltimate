@@ -509,8 +509,23 @@ internal fun PdfPageOrganizerSheet(
                         view == "grid" -> view = "preview"
                         else -> applyNow()
                     }
-                }
+                },
+                // Save is the bottom button, as on every other tool page (the review step has its own there too).
+                showSave = false
             )
+        },
+        bottomBar = {
+            // The pages view only: the review step ends in its own Save button in the same place.
+            if (view == "grid" && !isLoading && loadError == null) {
+                OrganizerSaveBar(
+                    label = organizerActionLabel(mode, keptCount, pages.size),
+                    enabled = pages.isNotEmpty() && !hardBlocked,
+                    // P1: the button opens the review of the result, whose button in the same place saves it.
+                    onSave = { if (unchanged) say(unchangedSnackbar) else view = "preview" },
+                    removedCount = if (mode == "organize") pages.size - keptCount else 0,
+                    onRestoreRemoved = { change { pages.indices.forEach { i -> if (!pages[i].selected) pages[i] = pages[i].copy(selected = true) } } }
+                )
+            }
         }
     ) { innerPadding ->
         Box(
@@ -629,12 +644,17 @@ internal fun PdfPageOrganizerSheet(
                             mode = mode,
                             isDragging = dragging,
                             picked = item.index in picked,
+                            // Organise and Rotate: the order the pages were picked in. Extract: the page's place in the result.
+                            pickOrder = when (mode) {
+                                "extract" -> if (item.selected) pages.take(index + 1).count { it.selected } else null
+                                else -> picked.indexOf(item.index).takeIf { it >= 0 }?.plus(1)
+                            },
                             movedFrom = movedMap[item.index],
                             onTogglePick = if (mode == "organize" || mode == "rotate") ({ if (item.index in picked) picked.remove(item.index) else picked.add(item.index) }) else null,
                             onClick = {
                                 when (mode) {
                                     // A tap opens the page large (with the controls); once pages are selected a tap selects more, and the
-                                    // circle under a page selects it at any time. A removed page opens its menu, which can keep it again.
+                                    // number under a page selects it at any time. A removed page opens its menu, which can keep it again.
                                     "organize" -> when {
                                         !item.selected -> actionPage = item
                                         picked.isNotEmpty() -> if (item.index in picked) picked.remove(item.index) else picked.add(item.index)

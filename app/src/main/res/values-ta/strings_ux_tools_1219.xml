@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="orgx_pages_removed">
+        <item quantity="one">%1$d பக்கம் நீக்கப்பட்டது</item>
+        <item quantity="other">%1$d பக்கங்கள் நீக்கப்பட்டன</item>
+    </plurals>
+    <plurals name="orgx_save_pages">
+        <item quantity="one">%1$d பக்கத்தைச் சேமி</item>
+        <item quantity="other">%1$d பக்கங்களைச் சேமி</item>
+    </plurals>
+    <plurals name="orgx_extract_pages">
+        <item quantity="one">%1$d பக்கத்தைப் பிரித்தெடு</item>
+        <item quantity="other">%1$d பக்கங்களைப் பிரித்தெடு</item>
+    </plurals>
+    <string name="tools_pick_title_for">%1$s: கோப்பைத் தேர்ந்தெடுக்கவும்</string>
+</resources>

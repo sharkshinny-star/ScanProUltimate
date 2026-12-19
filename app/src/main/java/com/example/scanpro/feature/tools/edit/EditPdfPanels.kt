@@ -1,5 +1,9 @@
 package com.example.scanpro.feature.tools.edit
 
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -239,6 +243,28 @@ private val PANEL_TABS = listOf(R.string.r5_edit_tab_text, R.string.tools_edit_t
 /** The height of the formatting toolbar row and of every control on it (W4-C): fixed, so large text cannot grow the panel. */
 internal val ToolbarRowHeight = 48.dp
 
+/** Narrower than this (in dp), the toolbar row cannot show the size control whole beside the style buttons and the chevron. */
+internal const val TOOLBAR_FULL_WIDTH_DP = 432
+
+/** Fades the last 24 dp of a row that scrolls sideways while more lies that way, so a cut button reads as "more", not as broken. */
+internal fun Modifier.fadingEnd(scroll: androidx.compose.foundation.ScrollState): Modifier = this
+    .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+    .drawWithContent {
+        drawContent()
+        if (scroll.value < scroll.maxValue) {
+            val w = 24.dp.toPx()
+            val rtl = layoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl
+            drawRect(
+                brush = Brush.horizontalGradient(
+                    colors = if (rtl) listOf(Color.Transparent, Color.Black) else listOf(Color.Black, Color.Transparent),
+                    startX = if (rtl) 0f else size.width - w, endX = if (rtl) w else size.width
+                ),
+                topLeft = Offset(if (rtl) 0f else size.width - w, 0f), size = Size(w, size.height),
+                blendMode = androidx.compose.ui.graphics.BlendMode.DstIn
+            )
+        }
+    }
+
 /**
  * The panel under the page (W4-C): Text (one toolbar row of font, size, bold, italic, underline, colour and alignment,
  * which scrolls sideways on a narrow phone, and a chevron that opens the rest), Insert, Page and Changes. Its controls
@@ -306,9 +332,13 @@ private fun TextTab(state: EditorState, calls: EditorCalls) {
     val on = edit != null
     val shown = edit ?: PdfTextEditor.Edit(0, 0, "", bold = false, italic = false, size = 12f)
     var more by rememberSaveable { mutableStateOf(false) }
+    // On a phone the row cannot show the size control whole after B, I, U and colour (it was cut off after the minus
+    // at 360 dp): there, size and font take the line under the row, which used to be empty.
+    val sizeOnOwnRow = LocalConfiguration.current.screenWidthDp < TOOLBAR_FULL_WIDTH_DP
+    val toolbarScroll = rememberScrollState()
     Row(Modifier.fillMaxWidth().height(ToolbarRowHeight).testTag("edit_toolbar_row"), verticalAlignment = Alignment.CenterVertically) {
         Row(
-            Modifier.weight(1f).height(ToolbarRowHeight).alpha(if (on) 1f else 0.42f).horizontalScroll(rememberScrollState()),
+            Modifier.weight(1f).height(ToolbarRowHeight).alpha(if (on) 1f else 0.42f).fadingEnd(toolbarScroll).horizontalScroll(toolbarScroll),
             horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically
         ) {
             Square(Icons.Default.FormatBold, stringResource(R.string.tools_edit_bold), shown.bold, on, fixed = true) { calls.onChange { it.copy(bold = !it.bold) } }
@@ -329,18 +359,20 @@ private fun TextTab(state: EditorState, calls: EditorCalls) {
                     Box(Modifier.size(18.dp, 3.dp).clip(CircleShape).background(Color(0xFF000000.toInt() or (shown.colour ?: state.originalColour))))
                 }
             }
-            Stepper(
-                number(shown.size), enabled = on, compact = true, modifier = Modifier.widthIn(min = 132.dp).height(ToolbarRowHeight),
-                minusLabel = stringResource(R.string.tools_edit_smaller), plusLabel = stringResource(R.string.tools_edit_larger),
-                onMinus = { calls.onChange { it.copy(size = stepSize(it.size, up = false)) } },
-                onPlus = { calls.onChange { it.copy(size = stepSize(it.size, up = true)) } }
-            )
-            Outlined(Modifier.width(120.dp).height(ToolbarRowHeight).clickable(enabled = on) { calls.onSheet(EditorSheet.FONT) }) {
-                Text(
-                    familyName(shown.family), fontFamily = fontOf(shown.family), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 12.dp)
+            if (!sizeOnOwnRow) {
+                Stepper(
+                    number(shown.size), enabled = on, compact = true, modifier = Modifier.widthIn(min = 132.dp).height(ToolbarRowHeight),
+                    minusLabel = stringResource(R.string.tools_edit_smaller), plusLabel = stringResource(R.string.tools_edit_larger),
+                    onMinus = { calls.onChange { it.copy(size = stepSize(it.size, up = false)) } },
+                    onPlus = { calls.onChange { it.copy(size = stepSize(it.size, up = true)) } }
                 )
-                Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, modifier = Modifier.padding(end = 6.dp).size(20.dp), tint = MaterialTheme.colorScheme.primary)
+                Outlined(Modifier.width(120.dp).height(ToolbarRowHeight).clickable(enabled = on) { calls.onSheet(EditorSheet.FONT) }) {
+                    Text(
+                        familyName(shown.family), fontFamily = fontOf(shown.family), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 12.dp)
+                    )
+                    Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, modifier = Modifier.padding(end = 6.dp).size(20.dp), tint = MaterialTheme.colorScheme.primary)
+                }
             }
             // The four alignments as one connected group, the same size and look as the style buttons beside it. A single-
             // choice group of its own: the style buttons and colour box are not part of it.
@@ -361,6 +393,23 @@ private fun TextTab(state: EditorState, calls: EditorCalls) {
         val moreLabel = stringResource(if (more) R.string.r5_edit_fewer_options else R.string.r5_edit_more_options)
         IconButton(onClick = { more = !more }, modifier = Modifier.size(ToolbarRowHeight).testTag("edit_toolbar_more")) {
             Icon(if (more) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown, contentDescription = moreLabel, tint = MaterialTheme.colorScheme.primary)
+        }
+    }
+    if (sizeOnOwnRow) {
+        Row(Modifier.fillMaxWidth().height(ToolbarRowHeight).alpha(if (on) 1f else 0.42f).testTag("edit_size_row"), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Stepper(
+                number(shown.size), enabled = on, compact = true, modifier = Modifier.widthIn(min = 132.dp).height(ToolbarRowHeight),
+                minusLabel = stringResource(R.string.tools_edit_smaller), plusLabel = stringResource(R.string.tools_edit_larger),
+                onMinus = { calls.onChange { it.copy(size = stepSize(it.size, up = false)) } },
+                onPlus = { calls.onChange { it.copy(size = stepSize(it.size, up = true)) } }
+            )
+            Outlined(Modifier.weight(1f).height(ToolbarRowHeight).clickable(enabled = on) { calls.onSheet(EditorSheet.FONT) }) {
+                Text(
+                    familyName(shown.family), fontFamily = fontOf(shown.family), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 12.dp)
+                )
+                Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, modifier = Modifier.padding(end = 6.dp).size(20.dp), tint = MaterialTheme.colorScheme.primary)
+            }
         }
     }
     if (!on) {

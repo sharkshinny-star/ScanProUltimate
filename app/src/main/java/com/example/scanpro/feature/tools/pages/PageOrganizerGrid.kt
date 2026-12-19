@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.requiredHeight
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.automirrored.filled.RotateLeft
@@ -24,7 +25,6 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.semantics.toggleableState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.platform.testTag
 import com.example.scanpro.core.designsystem.cappedFontScale
 import androidx.compose.foundation.layout.width
@@ -32,13 +32,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.TouchApp
-import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Button
@@ -133,7 +131,8 @@ internal fun OrganizerBanner(text: String, warning: Boolean) {
 
 /**
  * One page in the organiser: a portrait thumbnail and, under it, a footer with the page's current position and what
- * the page offers (Organise: its menu, Rotate: a preview, Extract: whether it is ticked). Nothing is drawn over the page
+ * the page offers (Organise: its menu, Rotate: a preview). A chosen page has a 3 dp border and a numbered pill above the
+ * page picture; there is no tick. Nothing is drawn over the page
  * itself, so the controls never hide its content. A tap does what the tool does (Organise: open the page menu, whose
  * "View" shows the page large; Rotate: turn it; Extract: tick it). Pressing and holding picks the page up to move it.
  */
@@ -157,7 +156,12 @@ internal fun OrganizerPageCard(
     /** Rotate: turns this page a quarter anticlockwise (a tap on the page turns it clockwise); null hides the button. */
     onRotateLeft: (() -> Unit)? = null,
     /** Extract and Delete: a long press marks the start of a range; the next tap chooses every page up to that one. */
-    onLongClick: (() -> Unit)? = null
+    onLongClick: (() -> Unit)? = null,
+    /**
+     * The number in the chosen page's pill: the order it was picked in (Organise, Rotate) or its place in the result
+     * (Extract). Null shows the pill without a number.
+     */
+    pickOrder: Int? = null
 ) {
     val extract = mode == "extract"
     val removed = (mode == "organize" || mode == "delete") && !item.selected
@@ -171,13 +175,18 @@ internal fun OrganizerPageCard(
     val optionsLabel = stringResource(R.string.ux3_org_page_options)
     val movedLabel = movedFrom?.let { stringResource(R.string.orgp_moved_desc, it) }
     val selectLabel = stringResource(R.string.orgp_select_page, position)
+    // The chosen look (P3, no ticks): a 3 dp border in the primary colour and a numbered pill on the card's top corner.
+    // The card starts 8 dp lower and the page 12 dp under that, so the 20 dp pill ends where the page begins.
+    Box(Modifier.fillMaxWidth()) {
     Surface(
         shape = RoundedCornerShape(14.dp),
         color = if (chosen) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
-        border = if (chosen) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
+        border = if (chosen) BorderStroke(3.dp, MaterialTheme.colorScheme.primary) else null,
         shadowElevation = if (isDragging) 8.dp else 0.dp,
         modifier = Modifier
+            .padding(top = SELECTION_PILL_OVERHANG)
             .fillMaxWidth()
+            .testTag(ORGANIZER_CARD_TAG)
             .then(
                 if ((extract || mode == "delete") && onLongClick != null) Modifier
                     .combinedClickable(role = Role.Checkbox, onClick = onClick, onLongClick = onLongClick)
@@ -206,7 +215,8 @@ internal fun OrganizerPageCard(
                 Modifier
                     .fillMaxWidth()
                     .aspectRatio(0.78f)
-                    .padding(start = 10.dp, end = 10.dp, top = 10.dp),
+                    .padding(start = 10.dp, end = 10.dp, top = 12.dp)
+                    .testTag(ORGANIZER_PAGE_IMAGE_TAG),
                 contentAlignment = Alignment.Center
             ) {
                 val bitmap = thumbnail
@@ -236,8 +246,6 @@ internal fun OrganizerPageCard(
                             .background(MaterialTheme.colorScheme.surfaceContainerHighest)
                     ) { LoadingShimmer(Modifier.matchParentSize()) }
                 }
-                // W2-D: the page's number on the page itself, so it is read at a glance in a grid of three.
-                PageNumberBadge(position, Modifier.align(Alignment.TopStart).padding(start = 4.dp, top = 4.dp))
                 // What changed on this page, at a glance: turned (degrees) and moved (where it was).
                 if (!removed && (turned != 0 || movedFrom != null)) {
                     Row(Modifier.align(Alignment.BottomStart).padding(start = 4.dp, bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -265,33 +273,20 @@ internal fun OrganizerPageCard(
                     .padding(start = if (mode == "organize" && onTogglePick != null) 0.dp else 12.dp, end = 2.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // The position is the badge on the page above; Organise shows here whether the page is selected.
-                if (mode == "organize") {
-                    val circle: @Composable () -> Unit = {
-                        Icon(
-                            if (picked) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
-                            contentDescription = null,
-                            tint = if (picked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
-                    if (onTogglePick != null) {
-                        Box(
-                            Modifier.requiredSize(48.dp).clickable(role = Role.Checkbox, onClickLabel = selectLabel, onClick = onTogglePick),
-                            contentAlignment = Alignment.Center
-                        ) { circle() }
-                    } else {
-                        Box(Modifier.padding(start = 2.dp)) { circle() }
-                    }
+                // The page's number, under the page and never on it (P8). In Organise it is also the 48 dp target
+                // that selects the page; the chosen state is the border and the pill, not a tick.
+                if (mode == "organize" && onTogglePick != null) {
+                    Box(
+                        Modifier.requiredSize(48.dp).clickable(role = Role.Checkbox, onClickLabel = selectLabel, onClick = onTogglePick),
+                        contentAlignment = Alignment.Center
+                    ) { PageNumberBadge(position) }
+                } else {
+                    PageNumberBadge(position)
                 }
                 Spacer(Modifier.weight(1f))
                 when (mode) {
-                    "extract" -> Icon(
-                        if (item.selected) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
-                        contentDescription = null,
-                        tint = if (item.selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
-                        modifier = Modifier.padding(end = 8.dp).size(24.dp)
-                    )
+                    // Extract: the border and the pill say the page is chosen; nothing more is drawn here.
+                    "extract" -> Unit
                     "organize" -> IconButton(onClick = onMore, modifier = Modifier.size(48.dp)) {
                         Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.common_more), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
@@ -309,6 +304,33 @@ internal fun OrganizerPageCard(
             }
         }
     }
+    if (chosen) SelectionPill(pickOrder, Modifier.align(Alignment.TopEnd).padding(end = 6.dp))
+    }
+}
+
+/** How far the chosen page's pill stands above its card; the card leaves this much room so nothing moves when it shows. */
+private val SELECTION_PILL_OVERHANG = 8.dp
+internal const val ORGANIZER_CARD_TAG = "organizer_page_card"
+internal const val ORGANIZER_PAGE_IMAGE_TAG = "organizer_page_image"
+internal const val SELECTION_PILL_TAG = "selection_pill"
+
+/**
+ * The mark of a chosen page: a pill in the primary colour with the pick order in it, on the card's top corner and
+ * above the page picture. The same look as the Files selection (3 dp border, numbered pill, no tick), kept here until
+ * the two share one component.
+ */
+@Composable
+internal fun SelectionPill(order: Int?, modifier: Modifier = Modifier) {
+    Surface(
+        shape = RoundedCornerShape(10.dp),
+        color = MaterialTheme.colorScheme.primary,
+        contentColor = MaterialTheme.colorScheme.onPrimary,
+        modifier = modifier.requiredHeight(20.dp).widthIn(min = 24.dp).testTag(SELECTION_PILL_TAG).clearAndSetSemantics { }
+    ) {
+        Box(Modifier.padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
+            Text(order?.toString().orEmpty(), style = MaterialTheme.typography.labelSmall.cappedFontScale(), fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+        }
+    }
 }
 
 /**
@@ -324,16 +346,16 @@ internal fun turnedFitScale(bitmapW: Int, bitmapH: Int, boxW: Float, boxH: Float
     return minOf(1f, boxW / h, boxH / w)
 }
 
-/** The page's number, small and round, on the corner of its thumbnail. */
+/** The page's number, small and round, in the footer under its thumbnail (wider for three digits). */
 @Composable
 internal fun PageNumberBadge(position: Int, modifier: Modifier = Modifier) {
     Surface(
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.inverseSurface.copy(alpha = 0.85f),
-        contentColor = MaterialTheme.colorScheme.inverseOnSurface,
-        modifier = modifier.requiredSize(24.dp).testTag("page_number_badge").clearAndSetSemantics { }
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        modifier = modifier.requiredHeight(24.dp).widthIn(min = 24.dp).testTag("page_number_badge").clearAndSetSemantics { }
     ) {
-        Box(contentAlignment = Alignment.Center) {
+        Box(Modifier.padding(horizontal = 5.dp), contentAlignment = Alignment.Center) {
             Text("$position", style = MaterialTheme.typography.labelSmall.cappedFontScale(), fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
         }
     }

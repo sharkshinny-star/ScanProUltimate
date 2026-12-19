@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="orgx_pages_removed">
+        <item quantity="one">%1$d పేజీ తీసివేయబడింది</item>
+        <item quantity="other">%1$d పేజీలు తీసివేయబడ్డాయి</item>
+    </plurals>
+    <plurals name="orgx_save_pages">
+        <item quantity="one">%1$d పేజీని సేవ్ చేయండి</item>
+        <item quantity="other">%1$d పేజీలను సేవ్ చేయండి</item>
+    </plurals>
+    <plurals name="orgx_extract_pages">
+        <item quantity="one">%1$d పేజీని సంగ్రహించండి</item>
+        <item quantity="other">%1$d పేజీలను సంగ్రహించండి</item>
+    </plurals>
+    <string name="tools_pick_title_for">%1$s: ఫైల్‌ను ఎంచుకోండి</string>
+</resources>

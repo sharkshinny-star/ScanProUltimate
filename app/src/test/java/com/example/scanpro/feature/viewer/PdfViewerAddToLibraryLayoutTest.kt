@@ -162,7 +162,7 @@ class PdfViewerAddToLibraryLayoutTest {
         rule.onNodeWithContentDescription(ctx.getString(R.string.common_more)).performClick()
         rule.waitForIdle()
         val tops = listOf(
-            R.string.viewer_add_to_library, R.string.viewer_zoom_in, R.string.viewer_compress_pdf,
+            R.string.viewer_add_to_library, R.string.viewer_keep_screen_on, R.string.viewer_compress_pdf,
             R.string.viewer_protect_with_password, R.string.viewer_print_save_as_pdf
         ).map { rule.onNodeWithText(ctx.getString(it)).getUnclippedBoundsInRoot().top }
         assertEquals("menu order $tops", tops.sorted(), tops)

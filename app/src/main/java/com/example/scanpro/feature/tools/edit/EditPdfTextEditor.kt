@@ -1,5 +1,9 @@
 package com.example.scanpro.feature.tools.edit
 
+import android.content.Context
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.foundation.layout.PaddingValues
+import com.example.scanpro.core.designsystem.cappedFontScale
 import com.example.scanpro.feature.tools.pages.actions
 import android.graphics.Bitmap
 import android.net.Uri
@@ -709,13 +713,11 @@ internal fun EditPdfTextEditor(
 @Composable
 internal fun EditPdfWorkspace(state: EditorState, calls: EditorCalls, initialTab: Int = 0, host: EditHost? = null) {
     val snackbar = remember { SnackbarHostState() }
-    // The one-time hint (what a tap, a long press and a double-tap do) comes as a snackbar, not as text on the panel.
-    var hintShown by rememberSaveable { mutableStateOf(false) }
-    val hint = stringResource(R.string.edit_r0_hint)
+    // The first-time tip (what a tap, a long press and a double-tap do): one line under the page with "Got it", shown
+    // until it is dismissed once and never again (P7). It takes its own room, so it never lies over the page (P8).
+    val context = LocalContext.current
+    var tipSeen by rememberSaveable { mutableStateOf(EditTipMemory.seen(context)) }
     val addHint = stringResource(R.string.tools_edit_add_hint)
-    LaunchedEffect(state.page != null) {
-        if (state.page != null && !hintShown) { hintShown = true; snackbar.showSnackbar(hint) }
-    }
     // While waiting for the tap that places new text, say so (the mode's pill that said it is gone).
     var wasAdding by remember { mutableStateOf(false) }
     LaunchedEffect(state.adding) {
@@ -743,6 +745,9 @@ internal fun EditPdfWorkspace(state: EditorState, calls: EditorCalls, initialTab
                 }
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                 PageArea(state, calls, Modifier.weight(1f))
+                if (state.page != null && !tipSeen && !state.adding) {
+                    EditTipLine(onDismiss = { tipSeen = true; EditTipMemory.markSeen(context) })
+                }
                 SnackbarHost(snackbar, Modifier.fillMaxWidth())
                 // Hidden until a paragraph or line is selected (or text is being added): nothing to format before that.
                 if (state.current != null) FormatPanel(state, calls, initialTab)
@@ -825,9 +830,12 @@ private fun CompactBar(state: EditorState, calls: EditorCalls) {
             IconButton(onClick = calls.onRedo, enabled = state.canRedo, modifier = Modifier.size(48.dp)) {
                 Icon(Icons.AutoMirrored.Filled.Redo, contentDescription = stringResource(R.string.tools_edit_redo))
             }
-            FilledTonalIconButton(onClick = calls.onDone, modifier = Modifier.padding(end = 8.dp).size(48.dp)) {
-                Icon(Icons.Default.Check, contentDescription = stringResource(R.string.common_done))
-            }
+            // A word, not a bare tick (P2): the same Save as the Edit PDF screen's bar.
+            FilledTonalButton(
+                onClick = calls.onDone,
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+                modifier = Modifier.padding(end = 8.dp).heightIn(min = 48.dp).testTag("edit_compact_save")
+            ) { Text(stringResource(R.string.common_save), style = MaterialTheme.typography.labelLarge.cappedFontScale(), maxLines = 1, softWrap = false, fontWeight = FontWeight.SemiBold) }
         }
     }
 }
@@ -973,8 +981,12 @@ private fun PageCanvas(state: EditorState, bitmap: Bitmap, calls: EditorCalls) {
                                         val top = outline.top * perPoint + drag.y
                                         val bottom = outline.bottom * perPoint + drag.y
                                         val x = (centre - barSize.width / 2f).coerceIn(0f, maxOf(0f, shownW - barSize.width))
-                                        val y = if (top - barSize.height - gap >= 0f) top - barSize.height - gap
-                                        else (bottom + gap).coerceIn(0f, maxOf(0f, shownH - barSize.height))
+                                        // The page's other text, so the bar goes to the side of the selection where it covers least.
+                                        val others = state.boxes.filter { b ->
+                                            val cy = (b.top + b.bottom) / 2f
+                                            b.target != outline.target && (cy < outline.top || cy > outline.bottom)
+                                        }.map { Rect(it.left * perPoint, it.top * perPoint, it.right * perPoint, it.bottom * perPoint) }
+                                        val y = floatingActionsTop(top, bottom, x, barSize.width.toFloat(), barSize.height.toFloat(), gap, shownH, others)
                                         IntOffset(x.roundToInt(), y.roundToInt())
                                     }
                                     .onSizeChanged { barSize = it }
@@ -1070,6 +1082,55 @@ private fun LineNode(box: PageBox, number: Int, total: Int, perPoint: Float, sel
                 )
             }
     )
+}
+
+/**
+ * Where the small bar goes: [gap] above the selection ([selTop] to [selBottom]) or below it, whichever side covers less
+ * of the page's other text ([others]); above when both are equally free. Never over the selection itself while one of
+ * the two sides has room for the bar on the page ([pageHeight]).
+ */
+internal fun floatingActionsTop(
+    selTop: Float, selBottom: Float, x: Float, barWidth: Float, barHeight: Float, gap: Float, pageHeight: Float, others: List<Rect>
+): Float {
+    val above = selTop - barHeight - gap
+    val below = selBottom + gap
+    val aboveFits = above >= 0f
+    val belowFits = below + barHeight <= pageHeight
+    fun covered(y: Float): Float = others.sumOf { r ->
+        val w = minOf(r.right, x + barWidth) - maxOf(r.left, x)
+        val h = minOf(r.bottom, y + barHeight) - maxOf(r.top, y)
+        if (w > 0f && h > 0f) (w * h).toDouble() else 0.0
+    }.toFloat()
+    return when {
+        aboveFits && belowFits -> if (covered(below) < covered(above)) below else above
+        aboveFits -> above
+        else -> below.coerceIn(0f, maxOf(0f, pageHeight - barHeight))
+    }
+}
+
+/** Whether the editor's first-time tip has been dismissed: asked once ever, kept on the phone only. */
+internal object EditTipMemory {
+    private const val FILE = "edit_pdf_tips"
+    private const val KEY = "text_tip_seen"
+    private fun prefs(context: Context) = (context.applicationContext ?: context).getSharedPreferences(FILE, Context.MODE_PRIVATE)
+    fun seen(context: Context): Boolean = prefs(context).getBoolean(KEY, false)
+    fun markSeen(context: Context) = prefs(context).edit().putBoolean(KEY, true).apply()
+}
+
+/** The first-time tip as one line under the page: the words and "Got it" (48 dp), as tall as its words need and no more. */
+@Composable
+private fun EditTipLine(onDismiss: () -> Unit) {
+    Surface(color = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.fillMaxWidth().testTag("edit_tip_line")) {
+        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(R.string.edit_r0_hint), style = MaterialTheme.typography.bodySmall.cappedFontScale(),
+                modifier = Modifier.weight(1f).padding(vertical = 6.dp)
+            )
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp).testTag("edit_tip_got_it")) {
+                Text(stringResource(R.string.hint_got_it), style = MaterialTheme.typography.labelLarge.cappedFontScale(), maxLines = 1, softWrap = false)
+            }
+        }
+    }
 }
 
 /** The small bar by the selection: change its words, format it, colour it, or see everything that can be done. */

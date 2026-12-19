@@ -46,6 +46,16 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.text.TextAutoSize
@@ -92,8 +102,8 @@ private val ORGANIZER_TITLE_MARGINS = 10.dp // 4 dp each side of the title, and 
  * between the close button and Undo, the menu and Save. On a 360 dp phone those leave about 100 dp, and the title
  * used to shrink to about 16 sp to fit there ("Organise PDF", and far longer in Tamil or Malayalam).
  */
-internal fun organizerTitleNeedsOwnLine(barWidth: Dp, titleWidth: Dp, saveLabelWidth: Dp): Boolean {
-    val save = maxOf(ORGANIZER_SAVE_MIN, saveLabelWidth + ORGANIZER_SAVE_PADDING) + ORGANIZER_SAVE_MARGINS
+internal fun organizerTitleNeedsOwnLine(barWidth: Dp, titleWidth: Dp, saveLabelWidth: Dp, showSave: Boolean = true): Boolean {
+    val save = if (!showSave) 0.dp else maxOf(ORGANIZER_SAVE_MIN, saveLabelWidth + ORGANIZER_SAVE_PADDING) + ORGANIZER_SAVE_MARGINS
     return titleWidth > barWidth - ORGANIZER_BAR_NAV - ORGANIZER_BAR_ICONS - save - ORGANIZER_TITLE_MARGINS
 }
 
@@ -115,7 +125,9 @@ internal fun OrganizerTopBar(
     menu: @Composable ColumnScope.() -> Unit,
     saveLabel: String,
     saveEnabled: Boolean,
-    onSave: () -> Unit
+    onSave: () -> Unit,
+    /** False where the screen has its Save in a bottom bar ([OrganizerSaveBar]): the bar then keeps only Undo and the menu. */
+    showSave: Boolean = true
 ) {
     // The same title type as the other screens' bars (Recycle bin, Unsaved scans), grown to 130 % at most
     // (design review 2026-12-16: it was titleMedium, a size smaller).
@@ -137,12 +149,13 @@ internal fun OrganizerTopBar(
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val density = LocalDensity.current
         val barWidth = maxWidth
-        val ownLine = remember(title, saveLabel, titleStyle, saveStyle, barWidth, density) {
+        val ownLine = remember(title, saveLabel, titleStyle, saveStyle, barWidth, density, showSave) {
             with(density) {
                 organizerTitleNeedsOwnLine(
                     barWidth = barWidth,
                     titleWidth = measurer.measure(title, titleStyle, maxLines = 1, softWrap = false).size.width.toDp(),
-                    saveLabelWidth = measurer.measure(saveLabel, saveStyle, maxLines = 1, softWrap = false).size.width.toDp()
+                    saveLabelWidth = measurer.measure(saveLabel, saveStyle, maxLines = 1, softWrap = false).size.width.toDp(),
+                    showSave = showSave
                 )
             }
         }
@@ -168,7 +181,7 @@ internal fun OrganizerTopBar(
                         }
                         DropdownMenu(expanded = menuOpen, onDismissRequest = { onMenuOpenChange(false) }, content = menu)
                     }
-                    Button(
+                    if (showSave) Button(
                         onClick = onSave,
                         enabled = saveEnabled,
                         contentPadding = PaddingValues(horizontal = 14.dp),
@@ -191,3 +204,59 @@ internal fun OrganizerTopBar(
 
 /** The line under the organiser's bar that carries the title when it does not fit beside the actions. */
 internal const val ORGANIZER_TITLE_LINE_TAG = "organizer_title_line"
+
+internal const val ORGANIZER_SAVE_BAR_TAG = "organizer_save_bar"
+internal const val ORGANIZER_SAVE_BUTTON_TAG = "organizer_save_button"
+internal const val ORGANIZER_RESTORE_TAG = "organizer_restore_removed"
+
+/**
+ * The organiser's bottom bar, as on the other tool pages: one full-width button that says what it does and to how many
+ * pages ("Save 6 pages"), and over it, when pages are marked removed, how many and a way to bring them back. As tall
+ * as its content and no taller: one line of note (two at most) and the button.
+ */
+@Composable
+internal fun OrganizerSaveBar(
+    label: String,
+    enabled: Boolean,
+    onSave: () -> Unit,
+    modifier: Modifier = Modifier,
+    /** Pages marked removed (Organise); 0 hides the line. */
+    removedCount: Int = 0,
+    onRestoreRemoved: () -> Unit = {}
+) {
+    Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp, modifier = modifier.fillMaxWidth().testTag(ORGANIZER_SAVE_BAR_TAG)) {
+        Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp)) {
+            if (removedCount > 0) {
+                Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        pluralStringResource(R.plurals.orgx_pages_removed, removedCount, removedCount),
+                        style = MaterialTheme.typography.bodyMedium.cappedFontScale(),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }
+                    )
+                    TextButton(onClick = onRestoreRemoved, modifier = Modifier.heightIn(min = 48.dp).testTag(ORGANIZER_RESTORE_TAG)) {
+                        Text(stringResource(R.string.orgp_restore_short), style = MaterialTheme.typography.labelLarge.cappedFontScale(), maxLines = 1)
+                    }
+                }
+            }
+            Button(
+                onClick = onSave,
+                enabled = enabled,
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag(ORGANIZER_SAVE_BUTTON_TAG)
+            ) {
+                Text(label, style = MaterialTheme.typography.labelLarge.cappedFontScale(), fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 2)
+            }
+        }
+    }
+}
+
+/** The grid's bottom button: the verb, the object and the real count ("Save 6 pages", "Extract 2 pages", "Delete 2 pages"). */
+@Composable
+internal fun organizerActionLabel(mode: String, keptCount: Int, total: Int): String = when (mode) {
+    "extract" -> pluralStringResource(R.plurals.orgx_extract_pages, keptCount, keptCount)
+    "delete" -> (total - keptCount).let { pluralStringResource(R.plurals.tools_delete_pages_action, it, it) }
+    "rotate" -> pluralStringResource(R.plurals.orgx_save_pages, total, total)
+    else -> pluralStringResource(R.plurals.orgx_save_pages, keptCount, keptCount)
+}

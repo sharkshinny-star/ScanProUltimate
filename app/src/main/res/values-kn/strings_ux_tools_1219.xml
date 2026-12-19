@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="orgx_pages_removed">
+        <item quantity="one">%1$d ಪುಟ ತೆಗೆಯಲಾಗಿದೆ</item>
+        <item quantity="other">%1$d ಪುಟಗಳನ್ನು ತೆಗೆಯಲಾಗಿದೆ</item>
+    </plurals>
+    <plurals name="orgx_save_pages">
+        <item quantity="one">%1$d ಪುಟವನ್ನು ಉಳಿಸಿ</item>
+        <item quantity="other">%1$d ಪುಟಗಳನ್ನು ಉಳಿಸಿ</item>
+    </plurals>
+    <plurals name="orgx_extract_pages">
+        <item quantity="one">%1$d ಪುಟವನ್ನು ಹೊರತೆಗೆಯಿರಿ</item>
+        <item quantity="other">%1$d ಪುಟಗಳನ್ನು ಹೊರತೆಗೆಯಿರಿ</item>
+    </plurals>
+    <string name="tools_pick_title_for">%1$s: ಫೈಲ್ ಆಯ್ಕೆಮಾಡಿ</string>
+</resources>

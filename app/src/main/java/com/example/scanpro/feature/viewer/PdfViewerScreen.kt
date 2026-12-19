@@ -1,5 +1,14 @@
 package com.example.scanpro.feature.viewer
 
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.Switch
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.foundation.layout.requiredHeight
+import com.example.scanpro.core.designsystem.cappedFontScale
 import com.example.scanpro.data.copyStreamCapped
 import androidx.compose.ui.platform.testTag
 import androidx.compose.runtime.snapshotFlow
@@ -813,20 +822,6 @@ fun PdfViewerScreen(
                                         )
                                     }
                                     if (showAddToLibrary) HorizontalDivider()
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.viewer_mk_edit)) },
-                                        onClick = { showMenu = false; markup.active = true },
-                                        leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) }
-                                    )
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.viewer_keep_screen_on)) },
-                                        onClick = {
-                                            keepScreenOn = !keepScreenOn
-                                            ViewerPrefs.setKeepScreenOn(context, keepScreenOn)
-                                        },
-                                        trailingIcon = { if (keepScreenOn) Icon(Icons.Default.Check, contentDescription = null) },
-                                        leadingIcon = { Icon(Icons.Default.Visibility, contentDescription = null) }
-                                    )
                                     if (pageCount > 1) {
                                         DropdownMenuItem(
                                             text = { Text(stringResource(R.string.viewer_go_to_page)) },
@@ -835,20 +830,27 @@ fun PdfViewerScreen(
                                             leadingIcon = { Icon(Icons.Default.FormatListNumbered, contentDescription = null) }
                                         )
                                     }
+                                    // Mark up is the labelled button on the page and zooming is a pinch or a double tap: neither is repeated here.
+                                    // On or off is a switch (P3: no tick); the menu stays open so the change is seen.
                                     DropdownMenuItem(
-                                        text = { Text(stringResource(if (scale > 1f) R.string.viewer_reset_zoom else R.string.viewer_zoom_in)) },
+                                        text = { Text(stringResource(R.string.viewer_keep_screen_on)) },
                                         onClick = {
-                                            showMenu = false
-                                            scale = if (scale > 1f) 1f else 1.8f
-                                            offsetX = 0f
-                                            offsetY = 0f
+                                            keepScreenOn = !keepScreenOn
+                                            ViewerPrefs.setKeepScreenOn(context, keepScreenOn)
                                         },
-                                        leadingIcon = {
-                                            Icon(if (scale > 1f) Icons.Default.ZoomOut else Icons.Default.ZoomIn, contentDescription = null)
-                                        }
+                                        trailingIcon = { Switch(checked = keepScreenOn, onCheckedChange = null) },
+                                        leadingIcon = { Icon(Icons.Default.Visibility, contentDescription = null) },
+                                        modifier = Modifier.testTag(KEEP_SCREEN_ON_TAG).semantics { role = Role.Switch; toggleableState = ToggleableState(keepScreenOn) }
                                     )
                                     HorizontalDivider()
                                     if (onOpenTool != null) {
+                                        // What can be made of this PDF, under one heading.
+                                        Text(
+                                            stringResource(R.string.lib_quick_pdf_tools),
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 4.dp).semantics { heading() }
+                                        )
                                         VIEWER_TOOLS.forEach { item ->
                                             DropdownMenuItem(
                                                 text = { Text(stringResource(item.label)) },
@@ -856,6 +858,7 @@ fun PdfViewerScreen(
                                                 leadingIcon = { Icon(item.icon, contentDescription = null) }
                                             )
                                         }
+                                        HorizontalDivider()
                                     }
                                     DropdownMenuItem(
                                         text = { Text(stringResource(R.string.viewer_print_save_as_pdf)) },
@@ -1152,7 +1155,13 @@ fun PdfViewerScreen(
                     exit = fadeOut(),
                     modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 24.dp)
                 ) {
-                    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.inverseSurface.copy(alpha = 0.92f), shadowElevation = 6.dp) {
+                    // A tap on the page number opens Go to page (the menu has it too).
+                    val jumpLabel = stringResource(R.string.viewer_go_to_page)
+                    Surface(
+                        onClick = { if (pageCount > 1) showJumpDialog = true },
+                        shape = CircleShape, color = MaterialTheme.colorScheme.inverseSurface.copy(alpha = 0.92f), shadowElevation = 6.dp,
+                        modifier = Modifier.semantics { onClick(label = jumpLabel, action = null) }
+                    ) {
                         Text(
                             text = stringResource(R.string.viewer_page_counter, currentPage, pageCount),
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
@@ -1174,14 +1183,16 @@ fun PdfViewerScreen(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Row(Modifier.fillMaxWidth().padding(end = 16.dp), horizontalArrangement = Arrangement.End) {
-                            FloatingActionButton(
+                            // The way into markup says what it is (P2): the pencil with "Mark up" beside it, 56 dp tall.
+                            ExtendedFloatingActionButton(
                                 onClick = { markup.active = true },
                                 containerColor = MaterialTheme.colorScheme.primary,
                                 contentColor = MaterialTheme.colorScheme.onPrimary,
-                                modifier = Modifier.testTag(MARKUP_FAB_TAG)
-                            ) {
-                                Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.viewer_mk_edit))
-                            }
+                                // Material hides the label from screen readers, so the icon names the button for them.
+                                icon = { Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.viewer_mk_edit)) },
+                                text = { Text(stringResource(R.string.viewer_mk_edit), style = MaterialTheme.typography.labelLarge.cappedFontScale(), maxLines = 1, softWrap = false) },
+                                modifier = Modifier.requiredHeight(56.dp).testTag(MARKUP_FAB_TAG)
+                            )
                         }
                         val renderer = pdfRenderer
                         if (pageCount > 1 && zoomedOut && renderer != null) {
@@ -1670,3 +1681,6 @@ private val VIEWER_TOOLS = listOf(
 
 /** The pages of an opened PDF (shown once a renderer is open). */
 internal const val VIEWER_PAGES_TAG = "viewer_pages"
+
+/** The menu's Keep screen on row: a switch, not a tick. */
+internal const val KEEP_SCREEN_ON_TAG = "viewer_keep_screen_on"
