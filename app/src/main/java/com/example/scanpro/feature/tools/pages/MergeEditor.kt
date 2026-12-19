@@ -89,6 +89,7 @@ import com.example.scanpro.feature.tools.PREF_MERGE_REVERSE
 import com.example.scanpro.feature.tools.readToolBool
 import com.example.scanpro.feature.tools.saveToolBool
 import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
@@ -147,6 +148,37 @@ private fun loadMergeInfo(context: Context, uri: Uri, name: String, thumbHeightP
     return MergeFileInfo(name, size, pages, thumb, locked)
 }
 
+/** Pages left out per file, as "uri", a newline, then the page numbers joined by commas, so a screen turn keeps them. */
+internal fun encodeMergeExcluded(map: Map<Uri, Set<Int>>): ArrayList<String> =
+    ArrayList(map.filterValues { it.isNotEmpty() }.map { (uri, pages) -> uri.toString() + "\n" + pages.sorted().joinToString(",") })
+
+internal fun decodeMergeExcluded(saved: List<String>): Map<Uri, Set<Int>> = saved.mapNotNull { line ->
+    val (uri, pages) = line.split("\n", limit = 2).takeIf { it.size == 2 } ?: return@mapNotNull null
+    Uri.parse(uri) to pages.split(",").mapNotNull { it.toIntOrNull() }.toSet()
+}.toMap()
+
+/** Turns per file ("uri", a newline, then "page:degrees" pairs joined by commas). */
+internal fun encodeMergeTurns(map: Map<Uri, Map<Int, Int>>): ArrayList<String> =
+    ArrayList(map.filterValues { it.isNotEmpty() }.map { (uri, turns) -> uri.toString() + "\n" + turns.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value}" } })
+
+internal fun decodeMergeTurns(saved: List<String>): Map<Uri, Map<Int, Int>> = saved.mapNotNull { line ->
+    val (uri, turns) = line.split("\n", limit = 2).takeIf { it.size == 2 } ?: return@mapNotNull null
+    Uri.parse(uri) to turns.split(",").mapNotNull { pair ->
+        val (page, degrees) = pair.split(":").takeIf { it.size == 2 } ?: return@mapNotNull null
+        (page.toIntOrNull() ?: return@mapNotNull null) to (degrees.toIntOrNull() ?: return@mapNotNull null)
+    }.toMap()
+}.toMap()
+
+internal val mergeExcludedSaver = listSaver<SnapshotStateMap<Uri, Set<Int>>, String>(
+    save = { encodeMergeExcluded(it) },
+    restore = { saved -> mergeStateMapOf<Uri, Set<Int>>().apply { putAll(decodeMergeExcluded(saved)) } }
+)
+
+internal val mergeTurnsSaver = listSaver<SnapshotStateMap<Uri, Map<Int, Int>>, String>(
+    save = { encodeMergeTurns(it) },
+    restore = { saved -> mergeStateMapOf<Uri, Map<Int, Int>>().apply { putAll(decodeMergeTurns(saved)) } }
+)
+
 /**
  * Page [page] (0-based) of [uri] as a bitmap [width] px wide, turned clockwise by [turn] degrees (the rotation chosen in
  * the editor). Null when the file cannot be rendered (locked or damaged). Called off the main thread.
@@ -198,8 +230,9 @@ internal fun MergeEditor(
         )
     ) { mutableStateListOf<Uri>().apply { addAll(initialUris.distinct()) } }
     // T12: pages left out and turned per file, the file open in the page strip, and the merged-result preview.
-    val excluded = remember { mergeStateMapOf<Uri, Set<Int>>() }
-    val turns = remember { mergeStateMapOf<Uri, Map<Int, Int>>() }
+    // Kept through a screen turn: leaving pages out and turning them is work the user would not want to redo.
+    val excluded = rememberSaveable(saver = mergeExcludedSaver) { mergeStateMapOf<Uri, Set<Int>>() }
+    val turns = rememberSaveable(saver = mergeTurnsSaver) { mergeStateMapOf<Uri, Map<Int, Int>>() }
     val currentPage = remember { mergeStateMapOf<Uri, Int>() }
     var expanded by rememberSaveable { mutableStateOf<String?>(null) }
     var previewing by rememberSaveable { mutableStateOf(false) }
