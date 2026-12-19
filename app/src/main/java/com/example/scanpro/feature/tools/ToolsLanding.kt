@@ -155,6 +155,11 @@ internal class ToolsMemory(private val context: Context, private val scope: Coro
         }
         pinned = read.pinned
         val snapshot = withContext(Dispatchers.IO) { ToolUsageStore(context).read() }
+        // Old Add image / Watermark pins and runs keep their half (On a page / Every page) when they became one tile.
+        withContext(Dispatchers.IO) {
+            val prefs = ToolUiPrefs(context)
+            StampModeMemory.migrate(prefs, prefs.getString(KEY_PINNED, "").orEmpty().split(','), snapshot.usage)
+        }
         usageAt = System.currentTimeMillis()
         usage = snapshot
         tab = read.tab

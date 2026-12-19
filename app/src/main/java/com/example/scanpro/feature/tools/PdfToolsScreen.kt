@@ -111,6 +111,8 @@ import com.example.scanpro.imaging.ImageExportFormat
 import com.example.scanpro.imaging.ImageToolsEngine
 import com.example.scanpro.imaging.PageSpec
 import com.example.scanpro.imaging.PdfProtection
+import com.example.scanpro.data.prefs.ToolUiPrefs
+import com.example.scanpro.imaging.PdfAddImageTools
 import com.example.scanpro.imaging.PdfToolsEngine
 import com.example.scanpro.imaging.PdfFillScanTools
 import com.example.scanpro.feature.tools.pages.ReviewAndSave
@@ -444,7 +446,9 @@ fun PdfToolsScreen(
     fun startTool(toolId: String, uri: Uri) {
         // The old Add image and Watermark ids open the merged tool in their own half.
         val tool = canonicalToolId(toolId)
-        stampModeForLegacyId(toolId)?.let { ui.stampMode = it }
+        val legacyHalf = stampModeForLegacyId(toolId)
+        if (legacyHalf != null) ui.stampMode = legacyHalf
+        else if (tool == STAMP_WATERMARK_ID) StampModeMemory.opening(ToolUiPrefs(context))?.let { ui.stampMode = it }
         // Tools that open the PDF's pages check for an open password first and ask for it, rather than failing later.
         if (tool in OPENS_PAGES) {
             ui.selectedTool = tool
@@ -963,6 +967,7 @@ fun PdfToolsScreen(
                 if (lastResult != null) {
                     // A finished run counts towards Most used (on the Tools tab); the record stays on the phone.
                     ui.selectedTool?.let { ToolUsageStore(context).record(it) }
+                    if (ui.selectedTool == STAMP_WATERMARK_ID) StampModeMemory.rememberRun(ToolUiPrefs(context), ui.stampMode)
                     ui.forgetLastRun()
                     OPTION_PAGES.forEach(optionsMemory::removeState)
                 }
@@ -1015,23 +1020,19 @@ fun PdfToolsScreen(
                 }
             }
 
+            var stampReview by remember { mutableStateOf<StampReview?>(null) }
             if (ui.showWatermarkDialog && uri != null) {
                 optionsMemory.SaveableStateProvider("showWatermarkDialog") {
                     WatermarkEditor(
                         uri = uri,
                         onDismiss = { ui.showWatermarkDialog = false; viewModel.forgetUnlockedSource(); ui.backToStartPage() },
-                        onConfirm = { config ->
-                            ui.showWatermarkDialog = false
-                            viewModel.watermarkPdf(uri, config)
-                        },
+                        // "Every page" shows the real result in the shared preview before anything is saved (Back returns here).
+                        onConfirm = { config -> stampReview = StampReview.Text(config) },
                         onRemove = {
                             ui.showWatermarkDialog = false
                             viewModel.removeWatermark(uri)
                         },
-                        onConfirmPicture = { options ->
-                            ui.showWatermarkDialog = false
-                            viewModel.addPictureToPages(uri, options)
-                        },
+                        onConfirmPicture = { options -> stampReview = StampReview.Picture(options) },
                         onSwitchMode = { next ->
                             if (next == StampMode.ON_PAGE) {
                                 ui.stampMode = StampMode.ON_PAGE
@@ -1039,6 +1040,32 @@ fun PdfToolsScreen(
                                 editSession.start(uri, EditMode.IMAGE, locked = viewModel.isUnlockedCopy(uri))
                             }
                         }
+                    )
+                }
+                stampReview?.let { review ->
+                    val base by produceState("", uri) { value = withContext(Dispatchers.IO) { PdfToolsEngine.sourceBaseName(context, uri) } }
+                    ReviewAndSave(
+                        before = uri,
+                        write = { out ->
+                            when (review) {
+                                is StampReview.Text -> PdfToolsEngine.watermarkPdf(context, uri, review.config, out)
+                                is StampReview.Picture -> PdfAddImageTools.addImage(context, uri, review.options, out)
+                            }
+                        },
+                        family = "watermark",
+                        suggestedName = OutputName.of(base.ifBlank { "PDF" }, "watermarked").removeSuffix(".pdf"),
+                        canReplace = false,
+                        onSave = { request ->
+                            stampReview = null
+                            ui.showWatermarkDialog = false
+                            viewModel.chooseOutputName(uri, STAMP_WATERMARK_ID, request.fileName.removeSuffix(".pdf"))
+                            when (review) {
+                                is StampReview.Text -> viewModel.watermarkPdf(uri, review.config)
+                                is StampReview.Picture -> viewModel.addPictureToPages(uri, review.options)
+                            }
+                        },
+                        onBack = { stampReview = null },
+                        onOpenPage = { stampReview = null }
                     )
                 }
             }
