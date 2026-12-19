@@ -41,7 +41,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-207 open items: 1 P0, 49 P1, 103 P2, 54 P3.
+208 open items: 1 P0, 50 P1, 103 P2, 54 P3.
 
 ### P0
 
@@ -84,8 +84,10 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
   - Next: On the OnePlus: open a scan made searchable, tap a line (one-time note), change words, save; the old ink is gone (paper colour matches, no patch edge), the new words look close, search finds the new words and not the old ones in another reader; a scan without words says to use Make searchable first. Known limits: retyped in Roboto/Sans only (serif or bold scans not matched); grey JPEG scans are re-stored losslessly on the phone, so the file grows; JBIG2, JPX, CMYK JPEG and scans inside a form are not editable (the save says so); the note shows once per editing session, not once ever.
 - **R359** (Device check: Edit PDF tables and links (F756); then retire the old line editor; F756). Not seen on a phone. The old line editor (long-press) is kept and marked "Retire after device check R355–R358" in `EditPdfShell`, `EditPdfSession`, `EditPdfTextEditor`, `EditPdfTextViewModel`.
   - Next: On the OnePlus: edit a cell in a ruled table so it grows; after save the row is taller, the rules are redrawn, text below moved down, shapes inside cells kept; links move with their rows and a link whose words were deleted is gone; the scan note shows once ever. When R355–R359 pass, remove the old line editor. Known limits: the screen does not preview row growth (the save does it); a table that would pass the page bottom keeps its rows and says so; a table with curved or slanted paths across cells is left unchanged with a stop note (wording "rows were not made taller" is approximate); ruleless tables are not cell-editable.
-- **R360** (Whole-app review (Fable 5.2, 2026-12-19, code reading only): 0 blockers, 9 majors, 21 minors not yet fixed; `research_notes/app_review_2026-12-19/review_scanner.md`, …). Majors: locked folders fail open on a settings read error (`SettingsStore.kt:66-68`, `FolderLock.kt:27-35`); ID "Hide numbers" shares numbers visible when OCR fails (`IdPreviewScreen.kt:153-159`); viewer Share of pages or a smaller copy of a protected PDF goes out unprotected; unsaved scan session… (more in the row)
-  - Next: Fix round pending the owner's go-ahead; each fix with a test.
+- **R360** (Device check: the 30 whole-app review fixes (F758-F760), and what they left open; F758-F760). Nothing seen on a phone. Open: viewer Share from a PDF with restrictions but no open password is not re-restricted; the Discard question and Sign password prompt have no screen test (Robolectric could not run them; the decision logic is tested); `.corrupt-*` set-aside database files are kept on… (more in the row)
+  - Next: On the OnePlus with "Don't keep activities" on: scan 3 pages, leave and return, pages still there; ID Hide numbers with OCR failing shows Retry and keeps Share off; locked folder stays hidden, rename keeps it locked; viewer markup Replace this PDF shows pages, Save as copy says Saved as; a tool from the viewer asks before discarding edits; Sign a protected PDF asks the password and the result is protected; Share pages of a protected PDF stays protected.
+- **R361** (UI/UX audit (Fable 5.2, 2026-12-19): 40 improvements not yet built; `research_notes/ux_audit_2026-12-19/ux_scan_journey.md`, …). Scan journey top 8: filter tile tick, Next button summary, cut names in Save, floating Undo pill, page switching in Filters, camera Done pill, slider behaviour, first-time tips.
+  - Next: Build round next.
 - **R341** (Device check (F692-F694); see F692-F694). Unit and Robolectric tests only.
   - Next: On a phone: a justified/tracked Word PDF edit; an invoice item name longer than its cell; a ₹ in a subset font; TalkBack on a tagged PDF after an edit and the line nodes; Tamil, Hindi and Arabic edits searchable in a viewer; pen feel with finger and stylus; tap slack on a dense page; Image or stamp on page 7 of a mixed portrait/landscape PDF; Save a copy of a signed PDF; the tab row in Tamil at 200 %.
 - **R339** (Device check (F688-F691); see F688-F691). Unit and Robolectric tests only.

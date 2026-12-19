@@ -15,6 +15,7 @@ Read this first when you pick up the project in a new session or with a differen
 | `PHONE_PASS.md` | The ordered phone-pass runbook for the Mac agent with the OnePlus |
 | `docs/planning/ROADMAP.md` | Plan to make ScanPro the best scanning and PDF app: practices, phases, benchmarks, enhancements |
 
+Last updated: 2026-12-19, the 30 whole-app review findings are fixed and pushed (F758-F760, device check R360). UI/UX audit saved in `research_notes/ux_audit_2026-12-19/` (R361: 40 improvements); next is building them, scan journey and app top-8 first.
 Last updated: 2026-12-19, Edit PDF R4-R7 review fixes pushed (F757). Whole-app Fable review saved in `research_notes/app_review_2026-12-19/` (R360: 9 majors, 21 minors open); next is the fix round once the owner says go.
 Last updated: 2026-12-19, release bundle and sideload APKs rebuilt on `61923ebf` with all 7 Edit PDF rounds; R8 keep and 16 KB checks pass. Owner to install with `bash scripts/phone-release.sh --serial <serial>` and run device checks R355–R359.
 Last updated: 2026-12-19, Edit PDF document mode R7 (tables, links, scan note once) pushed (F756, device check R359). All 7 Edit PDF rounds are built; the old line editor stays until the owner's phone checks R355–R359 pass, then remove it.
