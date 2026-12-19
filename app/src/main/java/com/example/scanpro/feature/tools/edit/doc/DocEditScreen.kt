@@ -1,0 +1,200 @@
+package com.example.scanpro.feature.tools.edit.doc
+
+import android.net.Uri
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.unit.dp
+import com.example.scanpro.R
+import com.example.scanpro.core.designsystem.scenes.LoadingKind
+import com.example.scanpro.core.designsystem.scenes.ScanProLoading
+import com.example.scanpro.core.ui.UndoStack
+import com.example.scanpro.feature.tools.edit.EditHost
+import com.example.scanpro.feature.tools.edit.EditorUndo
+import com.example.scanpro.imaging.doc.DocModel
+import com.example.scanpro.imaging.doc.RunStyle
+import java.io.File
+
+internal const val DOC_SCREEN_TAG = "doc_edit_screen"
+internal const val DOC_LIST_TAG = "doc_edit_pages"
+internal const val DOC_COUNTER_TAG = "doc_page_counter"
+
+/** The pinch range: fit width (1x) to three times that. */
+internal const val DOC_MAX_ZOOM = 3f
+
+/**
+ * The Word-like Edit text screen (R3, plan §3): one 56 dp bar (Back and "Page n of N" leading, then the Edit PDF modes,
+ * Undo, Redo and Save), under it the pages one after another at full width on a grey desk, pinch zoom 1x to 3x, no
+ * pills over the page. A tap puts the cursor in the block it touched, a long press selects a word (and offers
+ * "Move or resize line…" and Delete), a tap on blank space in a column starts a new block, a tap elsewhere or Back lets
+ * go. What is typed is in the model at once; Undo and Redo step through model snapshots.
+ */
+@Composable
+internal fun DocEditScreen(
+    uri: Uri,
+    vm: DocEditViewModel,
+    host: EditHost,
+    /** "Move or resize line…" in a block's long-press menu: the old line editor (retired in R7). */
+    onMoveLine: () -> Unit,
+    /** A tap on a page in Review and save goes back to it: the page and a counter, so the same page works twice. */
+    pageJump: Pair<Int, Int>? = null,
+    source: DocPageSource? = null,
+    /** Where the Undo steps are kept for a restart (null: not kept). */
+    stateFile: File? = null,
+    /** Reads the document's model; replaceable in tests. */
+    extract: suspend () -> DocModel = { throw IllegalStateException() }
+) {
+    val context = LocalContext.current
+    remember(uri) { vm.begin(uri.toString(), stateFile); true }
+    val pages = remember(uri, source) { source ?: PdfDocPageSource(context, uri) }
+    DisposableEffect(pages) { onDispose { pages.close() } }
+    LaunchedEffect(uri) {
+        if (vm.model == null && !vm.failed) {
+            runCatching { if (source != null) extract() else PdfDocPageSource.extract(context, uri) }
+                .onSuccess(vm::loaded).onFailure { vm.loadFailed() }
+        }
+    }
+    val model = vm.model
+    val original = vm.original
+    val listState = rememberLazyListState()
+    val shown by remember { derivedStateOf { listState.firstVisibleItemIndex } }
+    LaunchedEffect(shown) { host.onPage(shown) }
+    LaunchedEffect(pageJump) { pageJump?.let { listState.scrollToItem(it.first.coerceAtLeast(0)) } }
+    BackHandler(enabled = vm.focus != null) { vm.blur() }
+    val snackbar = remember { SnackbarHostState() }
+    var hintShown by rememberSaveable { mutableStateOf(false) }
+    val hint = stringResource(R.string.doc_edit_hint)
+    LaunchedEffect(model != null) {
+        if (model != null && !hintShown) { hintShown = true; snackbar.showSnackbar(hint) }
+    }
+    var zoom by rememberSaveable { mutableFloatStateOf(1f) }
+
+    val leading: @Composable () -> Unit = {
+        IconButton(onClick = { if (vm.focus != null) vm.blur() else host.onClose() }, modifier = Modifier.size(48.dp)) {
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
+        }
+        if (model != null) {
+            Text(
+                stringResource(R.string.scan_a11y_page_of, (shown + 1).coerceAtMost(model.pages.size.coerceAtLeast(1)), model.pages.size),
+                style = MaterialTheme.typography.labelLarge, maxLines = 1, modifier = Modifier.testTag(DOC_COUNTER_TAG)
+            )
+        }
+    }
+    Surface(Modifier.fillMaxSize().testTag(DOC_SCREEN_TAG), color = MaterialTheme.colorScheme.surface) {
+        Column(Modifier.fillMaxSize()) {
+            Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                Column(Modifier.statusBarsPadding()) {
+                    val stack = vm.stack
+                    host.bar(
+                        if (stack != null) EditorUndo.of(stack, onChange = vm::replaceStack, leading = leading)
+                        else EditorUndo(false, false, {}, {}, leading)
+                    )
+                }
+            }
+            Column(Modifier.weight(1f).fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerHigh)) {
+                when {
+                    vm.failed -> Text(stringResource(R.string.doc_edit_failed), Modifier.padding(24.dp), style = MaterialTheme.typography.bodyMedium)
+                    model == null || original == null -> ScanProLoading(loading = true, kind = LoadingKind.Page)
+                    else -> BoxWithConstraints(
+                        Modifier.fillMaxSize().pointerInput(Unit) {
+                            // Two fingers zoom; one finger is left to scrolling and taps.
+                            awaitEachGesture {
+                                awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                                do {
+                                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                                    if (event.changes.size >= 2 && event.changes.none { it.isConsumed }) {
+                                        val change = event.calculateZoom()
+                                        if (change != 1f) {
+                                            zoom = (zoom * change).coerceIn(1f, DOC_MAX_ZOOM)
+                                            event.changes.forEach { it.consume() }
+                                        }
+                                    }
+                                } while (event.changes.any { it.pressed })
+                            }
+                        }
+                    ) {
+                        val viewport = maxWidth
+                        Column(Modifier.fillMaxSize().horizontalScroll(rememberScrollState(), enabled = zoom > 1f)) {
+                            LazyColumn(
+                                Modifier.requiredWidth(viewport * zoom).fillMaxHeight().testTag(DOC_LIST_TAG),
+                                state = listState,
+                                contentPadding = PaddingValues(vertical = 8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                items(model.pages, key = { it.index }) { page ->
+                                    DocPageView(
+                                        page = page, model = model, original = original, source = pages, focus = vm.focus, zoom = zoom,
+                                        onTapBlock = { id, offset -> vm.focusBlock(page.index, id, offset) },
+                                        onLongPressBlock = { id, selection -> vm.focusBlock(page.index, id, selection = selection) },
+                                        onTapBlank = { x, y, left, right ->
+                                            vm.newBlock(page.index, left, y - 6f, right - left, styleNear(page, x, y))
+                                        },
+                                        onBlur = vm::blur,
+                                        onType = { id, text -> vm.typed(page.index, id, text) },
+                                        onDelete = { id -> vm.delete(page.index, id) },
+                                        onMoveLine = onMoveLine,
+                                        onResetZoom = { zoom = 1f },
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            SnackbarHost(snackbar, Modifier.fillMaxWidth())
+        }
+    }
+}
+
+/** The style a new block starts in: that of the block nearest the touch on the page, or plain text. */
+internal fun styleNear(page: com.example.scanpro.imaging.doc.DocPage, x: Float, y: Float): RunStyle =
+    page.textBlocks.minByOrNull { b -> val dx = x - b.region.centreX; val dy = y - b.region.centreY; dx * dx + dy * dy }
+        ?.paragraphs?.lastOrNull()?.runs?.lastOrNull { it.text.isNotEmpty() }?.style ?: RunStyle.PLAIN
+
+

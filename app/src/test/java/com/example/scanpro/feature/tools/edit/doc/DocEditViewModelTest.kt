@@ -1,0 +1,145 @@
+package com.example.scanpro.feature.tools.edit.doc
+
+import android.app.Application
+import com.example.scanpro.imaging.doc.textBlock
+import java.io.File
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowLooper
+
+/** R3: typing writes into the model, Undo and Redo step through snapshots, typing is coalesced, the steps survive a restart. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], application = Application::class)
+class DocEditViewModelTest {
+    private var now = 0L
+    private fun vm(): DocEditViewModel = DocEditViewModel().also { it.clock = { now }; it.begin("file:///a.pdf"); it.loaded(DocEditTestKit.model()) }
+    private fun DocEditViewModel.text(block: Int = 1) = model!!.textBlock(0, block)!!.text
+
+    @Before fun setUp() { now = 0L }
+
+    @Test fun typingUpdatesTheModelAndMarksTheBlockDirty() {
+        val vm = vm()
+        assertFalse(vm.hasChanges)
+        vm.focusBlock(0, 1, 5)
+        vm.typed(0, 1, DocEditTestKit.FIRST.replaceFirst("Hello", "Hello,"))
+        assertEquals("Hello, brave new world", vm.text())
+        assertTrue(vm.model!!.textBlock(0, 1)!!.dirty)
+        assertTrue(vm.hasChanges)
+        // The other block and the other page are untouched.
+        assertFalse(vm.model!!.textBlock(0, 2)!!.dirty)
+        assertFalse(vm.model!!.textBlock(1, 1)!!.dirty)
+    }
+
+    @Test fun focusPutsTheCursorWhereTheTapWas() {
+        val vm = vm()
+        vm.focusBlock(0, 1, 7)
+        assertEquals(7, vm.focus!!.field.selection.start)
+        vm.focusBlock(0, 1, 3)
+        assertEquals(3, vm.focus!!.field.selection.start)
+        vm.focusBlock(0, 2, 99)
+        assertEquals(2, vm.focus!!.blockId)
+        assertEquals("Second block".length, vm.focus!!.field.selection.start)
+    }
+
+    @Test fun undoRestoresAndRedoReapplies() {
+        val vm = vm()
+        val before = vm.model
+        vm.typed(0, 1, "Changed")
+        assertTrue(vm.canUndo)
+        vm.undo()
+        assertEquals(before, vm.model)
+        assertTrue(vm.canRedo)
+        vm.redo()
+        assertEquals("Changed", vm.text())
+    }
+
+    @Test fun typingWithinASecondIsOneStepAndAWordBoundaryOrAPauseStartsAnother() {
+        val vm = vm()
+        vm.typed(0, 1, "H"); now = 100
+        vm.typed(0, 1, "He"); now = 200
+        vm.typed(0, 1, "Hel")
+        assertEquals(1, vm.stack!!.undoSteps)
+        now = 300
+        vm.typed(0, 1, "Hel ")     // a space: a new step
+        assertEquals(2, vm.stack!!.undoSteps)
+        now = 400
+        vm.typed(0, 1, "Hel w")   // the first letter after the space joins that step
+        assertEquals(2, vm.stack!!.undoSteps)
+        now = 2000
+        vm.typed(0, 1, "Hel wo")  // a pause of more than a second
+        assertEquals(3, vm.stack!!.undoSteps)
+        vm.undo()
+        assertEquals("Hel w", vm.text())
+        vm.undo(); assertEquals("Hel", vm.text())
+        vm.undo(); assertEquals(DocEditTestKit.FIRST, vm.text())
+    }
+
+    @Test fun anEmptyNewBlockIsNotAChangeAndGoesAwayOnBlur() {
+        val vm = vm()
+        val id = vm.newBlock(0, 72f, 400f, 300f, DocEditTestKit.body)!!
+        assertEquals(id, vm.focus!!.blockId)
+        assertFalse(vm.hasChanges)
+        vm.blur()
+        assertNull(vm.model!!.textBlock(0, id))
+        val again = vm.newBlock(0, 72f, 400f, 300f, DocEditTestKit.body)!!
+        vm.typed(0, again, "Typed")
+        vm.blur()
+        assertNotNull(vm.model!!.textBlock(0, again))
+        assertTrue(vm.hasChanges)
+        vm.undo()
+        assertFalse(vm.hasChanges)
+    }
+
+    @Test fun deleteCutsAnExtractedBlockAndDropsANewOne() {
+        val vm = vm()
+        vm.delete(0, 2)
+        assertEquals("", vm.text(2))
+        assertTrue(vm.hasChanges)
+        vm.undo()
+        assertEquals("Second block", vm.text(2))
+    }
+
+    @Test fun theStepsComeBackAfterTheAppWasEnded() {
+        val file = File.createTempFile("docstate", ".json")
+        val first = DocEditViewModel().also { it.clock = { now }; it.begin("file:///a.pdf", file); it.loaded(DocEditTestKit.model()) }
+        first.typed(0, 1, "One"); now = 5000
+        first.typed(0, 1, "One two")
+        first.undo()
+        // The writer runs on its own thread: wait for the file.
+        val until = System.currentTimeMillis() + 10_000
+        while (!(file.length() > 0 && runCatching { DocSnapshot.decode(org.json.JSONObject(file.readText()).getString("snapshot"), DocEditTestKit.model())?.index == 1 }.getOrDefault(false))) {
+            check(System.currentTimeMillis() < until) { "state file not written" }
+            ShadowLooper.idleMainLooper(); Thread.sleep(20)
+        }
+        val second = DocEditViewModel().also { it.begin("file:///a.pdf", file); it.loaded(DocEditTestKit.model()) }
+        assertEquals("One", second.text())
+        assertTrue(second.canUndo)
+        assertTrue(second.canRedo)
+        second.redo()
+        assertEquals("One two", second.text())
+        // A different PDF does not pick them up.
+        val other = DocEditViewModel().also { it.begin("file:///b.pdf", file); it.loaded(DocEditTestKit.model()) }
+        assertEquals(DocEditTestKit.FIRST, other.text())
+        file.delete()
+    }
+
+    @Test fun steppingBackIntoTheEditorUndoesTheLastChange() {
+        val first = vm()
+        first.typed(0, 1, "One"); now = 5000
+        first.typed(0, 1, "One two")
+        val json = first.snapshot()!!.encode()
+        val second = DocEditViewModel()
+        second.stepInto("file:///a.pdf", json)
+        second.begin("file:///a.pdf")
+        second.loaded(DocEditTestKit.model())
+        assertEquals("One", second.text())
+    }
+}

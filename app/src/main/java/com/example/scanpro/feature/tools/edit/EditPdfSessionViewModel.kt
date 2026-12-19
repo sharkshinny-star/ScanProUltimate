@@ -13,6 +13,9 @@ import com.example.scanpro.imaging.PdfToolsEngine
 import com.example.scanpro.imaging.SignPdfEngine
 import com.example.scanpro.imaging.PdfAnnotateTools
 import com.example.scanpro.imaging.PdfTextEditTool
+import com.example.scanpro.feature.tools.edit.doc.DocSnapshot
+import com.example.scanpro.imaging.doc.DocEditTool
+import com.example.scanpro.imaging.doc.DocSaver
 import com.example.scanpro.imaging.SignPlacement
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -39,6 +42,14 @@ internal sealed interface PendingEdits {
 
     data class MarkUp(val snapshot: MarkUpSnapshot) : PendingEdits {
         override val isEmpty: Boolean get() = snapshot.annotations.isEmpty()
+    }
+
+    /**
+     * The document editor's text (R3): [snapshot] holds the model and its Undo steps; [scrubMentions] is the save step's
+     * switch; [onReport] is told what the write found (text that could not move, mentions left) for the save step to show.
+     */
+    data class Doc(val snapshot: DocSnapshot, val scrubMentions: Boolean, val onReport: (DocSaver.Report) -> Unit) : PendingEdits {
+        override val isEmpty: Boolean get() = snapshot.isEmpty
     }
 
     /** Signatures, initials and dates placed in Sign mode (W2-C). */
@@ -168,21 +179,22 @@ class EditPdfSessionViewModel @Inject constructor(
      * Moves to [next]. When the open editor has [pending] changes they are first written into a new working copy, and
      * [onApplied] runs (the caller clears that editor); on failure nothing moves and the changes stay where they are.
      */
-    internal fun switchMode(next: EditMode, pending: PendingEdits?, onApplied: () -> Unit = {}) {
+    internal fun switchMode(next: EditMode, pending: PendingEdits?, lines: Boolean = false, onApplied: () -> Unit = {}) {
         val st = _state.value ?: return
-        if (_busy.value || next == st.mode) return
-        if (pending == null || pending.isEmpty || next.editor == st.mode.editor) {
-            update(st.copy(mode = next))
+        if (_busy.value || (next == st.mode && lines == st.lines)) return
+        val nextEditor = if (next == EditMode.EDIT_TEXT && lines) EditorKind.TEXT else next.editor
+        if (pending == null || pending.isEmpty || nextEditor == st.editor) {
+            update(st.copy(mode = next, lines = lines))
             return
         }
-        apply(st, pending.kindAndSnapshot(), R.string.edit_session_err_apply, next, onApplied) { base, out -> write(pending, base, out) }
+        apply(st, pending.kindAndSnapshot(), R.string.edit_session_err_apply, next, onApplied, lines) { base, out -> write(pending, base, out) }
     }
 
     /** Adds a picture or stamp (Image or stamp mode): written into a new working copy at once. */
     internal fun applyImage(options: PdfAddImageTools.Options) {
         val st = _state.value ?: return
         if (_busy.value) return
-        apply(st, EditorKind.IMAGE to "", R.string.add_image_err_failed, st.mode, {}) { base, out ->
+        apply(st, EditorKind.IMAGE to "", R.string.add_image_err_failed, st.mode, {}, st.lines) { base, out ->
             PdfAddImageTools.addImage(context, base, options, out)
         }
     }
@@ -207,6 +219,9 @@ class EditPdfSessionViewModel @Inject constructor(
                 context, base, pending.snapshot.annotations, out, context.getString(R.string.app_name)
             )
             is PendingEdits.Sign -> signStamp(base, pending.snapshot.placements, out)
+            is PendingEdits.Doc -> DocEditTool.save(
+                context, base, pending.snapshot.current, pending.snapshot.original, pending.scrubMentions, out, pending.onReport
+            )
         }
 
     /**
@@ -226,6 +241,7 @@ class EditPdfSessionViewModel @Inject constructor(
         is PendingEdits.Text -> EditorKind.TEXT to snapshot.encode()
         is PendingEdits.MarkUp -> EditorKind.MARK_UP to snapshot.encode()
         is PendingEdits.Sign -> EditorKind.SIGN to snapshot.encode()
+        is PendingEdits.Doc -> EditorKind.DOC to snapshot.encode()
     }
 
     private fun apply(
@@ -234,6 +250,7 @@ class EditPdfSessionViewModel @Inject constructor(
         @StringRes failureMessage: Int,
         next: EditMode,
         onApplied: () -> Unit,
+        lines: Boolean,
         work: suspend (Uri, File) -> Any
     ) {
         val folder = dir ?: return
@@ -253,7 +270,7 @@ class EditPdfSessionViewModel @Inject constructor(
             // Closed meanwhile: the copy belongs to nothing.
             if (_state.value == null || dir != folder) { out.delete(); return@launch }
             if (outcome.isFailure) { _failure.value = failureMessage; return@launch }
-            update(st.afterApply(made.first, Uri.fromFile(out).toString(), made.second, next, outcome.getOrDefault("")))
+            update(st.afterApply(made.first, Uri.fromFile(out).toString(), made.second, next, outcome.getOrDefault(""), lines))
             onApplied()
         }
     }

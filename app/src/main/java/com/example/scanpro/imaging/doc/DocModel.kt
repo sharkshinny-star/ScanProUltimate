@@ -203,3 +203,31 @@ internal sealed interface FixedItem {
 }
 
 internal data class ColumnBand(val left: Float, val right: Float, val top: Float, val bottom: Float)
+
+/** [model] with [block] added to page [page] (a block the user started by tapping blank space), after the others in reading order. */
+internal fun DocModel.withNewBlock(page: Int, block: DocBlock): DocModel =
+    copy(pages = pages.map { p -> if (p.index != page) p else p.copy(blocks = p.blocks + block) })
+
+/** [this] without the block [id] on page [page]. */
+internal fun DocModel.withoutBlock(page: Int, id: Int): DocModel =
+    copy(pages = pages.map { p -> if (p.index != page) p else p.copy(blocks = p.blocks.filter { it.id != id }) })
+
+/** The block [id] of page [page], or null. */
+internal fun DocModel.textBlock(page: Int, id: Int): TextBlock? =
+    pages.firstOrNull { it.index == page }?.textBlocks?.firstOrNull { it.id == id }
+
+/**
+ * The blocks the user changed: dirty ones, but not a new block that is still empty (it writes nothing). Pairs of page
+ * index and block.
+ */
+internal fun DocModel.changedBlocks(original: DocModel): List<Pair<Int, TextBlock>> = pages.flatMap { p ->
+    p.textBlocks.filter { b ->
+        b.dirty && !(b.text.isBlank() && original.textBlock(p.index, b.id) == null)
+    }.map { p.index to it }
+}
+
+/** [this] with the empty new blocks taken out, as it is saved. */
+internal fun DocModel.withoutEmptyNewBlocks(original: DocModel): DocModel =
+    copy(pages = pages.map { p ->
+        p.copy(blocks = p.blocks.filter { b -> !(b is TextBlock && b.dirty && b.text.isBlank() && original.textBlock(p.index, b.id) == null) })
+    })

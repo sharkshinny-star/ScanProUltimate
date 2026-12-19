@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="doc_edit_block_desc">ടെക്സ്റ്റ് ബ്ലോക്ക്: %1$s</string>
+    <string name="doc_edit_action_edit">എഡിറ്റ് ചെയ്യുക</string>
+    <string name="doc_edit_action_delete">ബ്ലോക്ക് ഇല്ലാതാക്കുക</string>
+    <string name="doc_edit_move_line">വരി നീക്കുക അല്ലെങ്കിൽ വലുപ്പം മാറ്റുക…</string>
+    <string name="doc_edit_failed">ഈ PDF എഡിറ്റ് ചെയ്യാൻ തുറക്കാനായില്ല.</string>
+    <string name="doc_edit_hint">എഡിറ്റ് ചെയ്യാൻ ടെക്സ്റ്റിൽ തൊടുക. ടെക്സ്റ്റ് ചേർക്കാൻ ശൂന്യമായ സ്ഥലത്ത് തൊടുക.</string>
+    <string name="doc_save_scrub_line">ബുക്ക്മാർക്കുകളിലോ വിവരങ്ങളിലോ നീക്കം ചെയ്ത വാക്കുകൾ ഇപ്പോഴുമുണ്ട്</string>
+    <string name="doc_save_scrub_switch">ആ പരാമർശങ്ങളും നീക്കം ചെയ്യുക</string>
+    <string name="doc_note_stop_drawing">പേജ് %1$d-ലെ ടെക്സ്റ്റിന് ഒരു ചിത്രം കടന്ന് നീങ്ങാനായില്ല.</string>
+    <string name="doc_note_stop_box">പേജ് %1$d-ലെ ടെക്സ്റ്റിന് നിറച്ച പെട്ടി കടന്ന് നീങ്ങാനായില്ല.</string>
+    <string name="doc_note_stop_form">പേജ് %1$d-ലെ ടെക്സ്റ്റിന് ഫോം ഫീൽഡ് കടന്ന് നീങ്ങാനായില്ല.</string>
+    <string name="doc_note_stop_scan">പേജ് %1$d-ലെ ടെക്സ്റ്റ് സ്കാനിന്റെ ഭാഗമാണ്, അതിനാൽ നീങ്ങിയില്ല.</string>
+    <string name="doc_note_new_pages">ഇനി ഒതുങ്ങാത്ത ടെക്സ്റ്റ് പുതിയ പേജിൽ തുടരുന്നു.</string>
+    <string name="doc_note_links">എഡിറ്റ് ചെയ്ത ടെക്സ്റ്റിലെ ലിങ്കുകളോ കുറിപ്പുകളോ നീക്കം ചെയ്തു.</string>
+</resources>

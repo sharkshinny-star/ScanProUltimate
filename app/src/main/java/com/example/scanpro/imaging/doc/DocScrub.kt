@@ -81,4 +81,54 @@ internal object DocScrub {
         }
         return removed
     }
+
+    /**
+     * What else could still quote [gone] words (R3 privacy decision): bookmark titles, the document's title, subject,
+     * author and keywords, its XMP metadata, and the notes (/Contents, /RC, /Subj) of annotations anywhere. Returns how
+     * many held one; with [remove] they are cleared too (a bookmark keeps its place with the title "Bookmark").
+     */
+    fun mentions(doc: PDDocument, gone: Set<String>, remove: Boolean): Int {
+        if (gone.isEmpty()) return 0
+        var found = 0
+        fun hit(value: String?) = value != null && PdfTextEditor.mentions(value, gone)
+        runCatching {
+            val seen = Collections.newSetFromMap(IdentityHashMap<Any, Boolean>())
+            val stack = ArrayDeque<com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.outline.PDOutlineNode>()
+            doc.documentCatalog.documentOutline?.let { stack += it }
+            while (stack.isNotEmpty() && seen.size < 50_000) {
+                val node = stack.removeLast()
+                for (child in node.children()) {
+                    if (!seen.add(child.cosObject)) continue
+                    if (hit(child.title)) { found++; if (remove) child.title = "Bookmark" }
+                    stack += child
+                }
+            }
+        }
+        runCatching {
+            val info = doc.documentInformation
+            if (hit(info.title)) { found++; if (remove) info.title = null }
+            if (hit(info.subject)) { found++; if (remove) info.subject = null }
+            if (hit(info.author)) { found++; if (remove) info.author = null }
+            if (hit(info.keywords)) { found++; if (remove) info.keywords = null }
+        }
+        runCatching {
+            val metadata = doc.documentCatalog.metadata
+            if (metadata != null && hit(metadata.createInputStream().use { it.readBytes().toString(Charsets.UTF_8) })) {
+                found++
+                if (remove) doc.documentCatalog.metadata = null
+            }
+        }
+        for (page in doc.pages) runCatching {
+            for (a in page.annotations) {
+                val dict = a.cosObject
+                for (key in listOf("Contents", "RC", "Subj")) {
+                    val name = COSName.getPDFName(key)
+                    val value = dict.getDictionaryObject(name)
+                    val text = (value as? COSString)?.string ?: (value as? com.tom_roush.pdfbox.cos.COSStream)?.let { s -> s.createInputStream().use { it.readBytes().toString(Charsets.UTF_8) } }
+                    if (hit(text)) { found++; if (remove) dict.removeItem(name) }
+                }
+            }
+        }
+        return found
+    }
 }

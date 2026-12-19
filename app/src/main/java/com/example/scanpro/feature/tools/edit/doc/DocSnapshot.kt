@@ -1,0 +1,112 @@
+package com.example.scanpro.feature.tools.edit.doc
+
+import com.example.scanpro.imaging.PdfTextEditor
+import com.example.scanpro.imaging.doc.BlockKind
+import com.example.scanpro.imaging.doc.DocAlign
+import com.example.scanpro.imaging.doc.DocModel
+import com.example.scanpro.imaging.doc.DocParagraph
+import com.example.scanpro.imaging.doc.DocRect
+import com.example.scanpro.imaging.doc.DocRun
+import com.example.scanpro.imaging.doc.RunStyle
+import com.example.scanpro.imaging.doc.TextBlock
+import com.example.scanpro.imaging.doc.changedBlocks
+import com.example.scanpro.imaging.doc.textBlock
+import com.example.scanpro.imaging.doc.withBlock
+import com.example.scanpro.imaging.doc.withNewBlock
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * Document mode's Undo steps as they are kept (R3): every snapshot of the model, oldest first, and which one is
+ * current, each as only its changed blocks (the rest is the PDF as extracted, [original]). Encoded as JSON for the
+ * session's working-copy list and for the file that lets the changes survive the app being ended.
+ */
+internal data class DocSnapshot(val models: List<DocModel>, val index: Int, val original: DocModel) {
+    val current: DocModel get() = models[index]
+    val isEmpty: Boolean get() = current.changedBlocks(original).isEmpty()
+
+    fun encode(): String = JSONObject()
+        .put("index", index)
+        .put("steps", JSONArray().also { steps -> models.forEach { steps.put(blocksOf(it)) } })
+        .toString()
+
+    private fun blocksOf(model: DocModel) = JSONArray().also { arr ->
+        for (p in model.pages) for (b in p.textBlocks) if (b.dirty) arr.put(encodeBlock(p.index, b))
+    }
+
+    companion object {
+        /** The snapshots of [json] over [original]; null when it cannot be read. */
+        fun decode(json: String, original: DocModel): DocSnapshot? = runCatching {
+            val o = JSONObject(json)
+            val steps = o.getJSONArray("steps")
+            val models = (0 until steps.length()).map { i ->
+                var m = original
+                val arr = steps.getJSONArray(i)
+                for (k in 0 until arr.length()) {
+                    val (page, block) = decodeBlock(arr.getJSONObject(k))
+                    m = if (m.textBlock(page, block.id) != null) m.withBlock(page, block) else m.withNewBlock(page, block)
+                }
+                m
+            }
+            DocSnapshot(models, o.getInt("index").coerceIn(0, models.lastIndex), original)
+        }.getOrNull()
+
+        private fun JSONObject.putF(key: String, v: Float) = apply { if (v.isFinite()) put(key, v.toDouble()) }
+        private fun JSONObject.getF(key: String, default: Float = Float.NaN) = if (has(key)) getDouble(key).toFloat() else default
+        private fun rect(r: DocRect) = JSONArray().put(r.left.toDouble()).put(r.top.toDouble()).put(r.right.toDouble()).put(r.bottom.toDouble())
+        private fun rect(a: JSONArray) = DocRect(a.getDouble(0).toFloat(), a.getDouble(1).toFloat(), a.getDouble(2).toFloat(), a.getDouble(3).toFloat())
+
+        private fun encodeBlock(page: Int, b: TextBlock) = JSONObject()
+            .put("page", page).put("id", b.id).put("region", rect(b.region)).put("column", b.column).put("order", b.order)
+            .put("kind", b.kind.name).put("atTop", b.atTop).put("dirty", b.dirty).putF("shiftY", b.shiftY)
+            .put("spans", JSONArray(b.sourceSpans)).apply { b.band?.let { put("band", rect(it)) } }
+            .putF("baseline", b.baseline).putF("lastBaseline", b.lastBaseline)
+            .put("paragraphs", JSONArray().also { arr -> b.paragraphs.forEach { arr.put(encodeParagraph(it)) } })
+
+        private fun encodeParagraph(p: DocParagraph) = JSONObject()
+            .put("runs", JSONArray().also { arr -> p.runs.forEach { arr.put(encodeRun(it)) } })
+            .put("region", rect(p.region)).put("align", p.align.name)
+            .putF("il", p.indentLeft).putF("ir", p.indentRight).putF("fi", p.firstIndent)
+            .putF("sb", p.spaceBefore).putF("sa", p.spaceAfter).putF("ls", p.lineSpacing)
+            .put("list", p.list.name).put("marker", p.listMarker).put("level", p.listLevel).put("heading", p.headingLevel)
+            .put("lines", p.lineCount).putF("baseline", p.baseline).putF("gap", p.gapBefore).putF("last", p.lastBaseline)
+
+        private fun encodeRun(r: DocRun) = JSONObject()
+            .put("t", r.text).put("font", r.style.fontRef).put("family", r.style.family.name).putF("size", r.style.size)
+            .put("b", r.style.bold).put("i", r.style.italic).put("c", r.style.colour).put("u", r.style.underline)
+            .put("s", r.style.strike).apply { r.style.highlight?.let { put("h", it) } }
+            .put("script", r.style.script.name).apply { r.link?.let { put("link", it) } }
+
+        private fun decodeBlock(o: JSONObject): Pair<Int, TextBlock> {
+            val paragraphs = o.getJSONArray("paragraphs").let { a -> (0 until a.length()).map { decodeParagraph(a.getJSONObject(it)) } }
+            val spans = o.getJSONArray("spans").let { a -> (0 until a.length()).map { a.getInt(it) } }
+            return o.getInt("page") to TextBlock(
+                id = o.getInt("id"), region = rect(o.getJSONArray("region")), column = o.getInt("column"), order = o.getInt("order"),
+                paragraphs = paragraphs, kind = BlockKind.valueOf(o.getString("kind")), atTop = o.getBoolean("atTop"),
+                dirty = o.getBoolean("dirty"), shiftY = o.getF("shiftY", 0f), sourceSpans = spans,
+                band = if (o.has("band")) rect(o.getJSONArray("band")) else null,
+                baseline = o.getF("baseline"), lastBaseline = o.getF("lastBaseline")
+            )
+        }
+
+        private fun decodeParagraph(o: JSONObject) = DocParagraph(
+            runs = o.getJSONArray("runs").let { a -> (0 until a.length()).map { decodeRun(a.getJSONObject(it)) } },
+            region = rect(o.getJSONArray("region")), align = DocAlign.valueOf(o.getString("align")),
+            indentLeft = o.getF("il", 0f), indentRight = o.getF("ir", 0f), firstIndent = o.getF("fi", 0f),
+            spaceBefore = o.getF("sb", 0f), spaceAfter = o.getF("sa", 0f), lineSpacing = o.getF("ls", 1.2f),
+            list = PdfTextEditor.ListStyle.valueOf(o.getString("list")), listMarker = o.getString("marker"),
+            listLevel = o.getInt("level"), headingLevel = o.getInt("heading"), lineCount = o.getInt("lines"),
+            baseline = o.getF("baseline"), gapBefore = o.getF("gap"), lastBaseline = o.getF("last")
+        )
+
+        private fun decodeRun(o: JSONObject) = DocRun(
+            o.getString("t"),
+            RunStyle(
+                o.getString("font"), PdfTextEditor.Family.valueOf(o.getString("family")), o.getF("size", 11f),
+                o.getBoolean("b"), o.getBoolean("i"), o.getInt("c"), o.getBoolean("u"), o.getBoolean("s"),
+                if (o.has("h")) o.getInt("h") else null, PdfTextEditor.Script.valueOf(o.getString("script"))
+            ),
+            if (o.has("link")) o.getString("link") else null
+        )
+    }
+}

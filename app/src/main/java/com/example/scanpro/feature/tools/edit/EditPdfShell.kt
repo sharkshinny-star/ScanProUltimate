@@ -5,6 +5,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -77,6 +78,8 @@ import com.example.scanpro.feature.tools.SaveTarget
 import com.example.scanpro.feature.tools.image.AddImagePage
 import com.example.scanpro.feature.tools.StampMode
 import com.example.scanpro.feature.tools.pages.ReviewAndSave
+import com.example.scanpro.feature.tools.edit.doc.DocEditScreen
+import com.example.scanpro.feature.tools.edit.doc.DocEditViewModel
 
 /** The open editor's own Undo and Redo, handed to the mode bar, which also steps back into earlier modes. */
 internal class EditorUndo(
@@ -136,7 +139,9 @@ internal fun EditPdfShell(
     /** The signed-PDF check is still running (m10): Save waits for it, so a fast tap cannot skip the warning. */
     signedChecking: Boolean = false,
     /** The check could not tell (too slow, or a password): [originalSigned] is set and the warnings say "might be signed" (m-c). */
-    signedUnsure: Boolean = false
+    signedUnsure: Boolean = false,
+    /** The document editor's text and Undo steps (R3). */
+    doc: DocEditViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
 ) {
     val current by session.state.collectAsStateWithLifecycle()
     val state = current ?: return
@@ -161,11 +166,12 @@ internal fun EditPdfShell(
 
     // Read here (not only inside the handlers) so the bar's Save follows each change.
     val textEdits = text.edits
-    val pending: PendingEdits? = when (state.mode.editor) {
+    val pending: PendingEdits? = when (state.editor) {
         EditorKind.TEXT -> PendingEdits.Text(TextSnapshot(textEdits, text.history.toList())).takeUnless { it.isEmpty }
         EditorKind.MARK_UP -> PendingEdits.MarkUp(MarkUpSnapshot(annotateState.annotations, annotateState.undo)).takeUnless { it.isEmpty }
         EditorKind.IMAGE -> null
         EditorKind.SIGN -> PendingEdits.Sign(SignSnapshot(signState.placements, signState.undo)).takeUnless { it.isEmpty }
+        EditorKind.DOC -> doc.snapshot()?.let { PendingEdits.Doc(it, doc.scrubMentions, doc::reported) }?.takeUnless { it.isEmpty }
     }
     val hasChanges = state.applied || pending != null
 
@@ -177,7 +183,7 @@ internal fun EditPdfShell(
         } else if (open.uri != null && open.annotations.isEmpty()) {
             annotate.close()
         }
-        if (state.mode.editor != EditorKind.TEXT && text.edits.isEmpty()) text.clear()
+        if (state.editor != EditorKind.TEXT && text.edits.isEmpty()) text.clear()
     }
 
     val clearEditor: (EditorKind) -> Unit = { kind ->
@@ -186,23 +192,24 @@ internal fun EditPdfShell(
             EditorKind.MARK_UP -> annotate.close()
             EditorKind.IMAGE -> Unit
             EditorKind.SIGN -> session.sign.clear()
+            EditorKind.DOC -> doc.clear()
         }
     }
     val onMode: (EditMode) -> Unit = { next ->
-        val leaving = state.mode.editor
+        val leaving = state.editor
         if (next == EditMode.ADD_TEXT) addTextRequest++
         session.switchMode(next, pending) { clearEditor(leaving) }
     }
-    val stepBack: () -> Unit = { stepBackIntoEditor(session, text, annotate) }
+    val stepBack: () -> Unit = { stepBackIntoEditor(session, text, annotate, doc) }
     // The switch to "Every page" closes this screen first: unsaved changes are asked about, as for Close.
     var switchAfterClose by remember { mutableStateOf(false) }
     val close: () -> Unit = {
-        if (hasChanges) askClose = true else { clearEditor(state.mode.editor); session.close(); onClosed() }
+        if (hasChanges) askClose = true else { clearEditor(state.editor); session.close(); onClosed() }
     }
     val switchMode: ((StampMode) -> Unit)? = onSwitchToEveryPage?.let { go ->
         { next ->
             if (next == StampMode.EVERY_PAGE) {
-                if (hasChanges) { switchAfterClose = true; askClose = true } else { clearEditor(state.mode.editor); session.close(); go() }
+                if (hasChanges) { switchAfterClose = true; askClose = true } else { clearEditor(state.editor); session.close(); go() }
             }
         }
     }
@@ -228,12 +235,21 @@ internal fun EditPdfShell(
         onBusy = { editorBusy = it },
         onPage = { shownPage = it },
         onAdding = { adding ->
-            if (!adding && state.mode == EditMode.ADD_TEXT) session.switchMode(EditMode.EDIT_TEXT, null)
+            if (!adding && state.mode == EditMode.ADD_TEXT) session.switchMode(EditMode.EDIT_TEXT, null, lines = true)
             if (adding && state.mode == EditMode.EDIT_TEXT) session.switchMode(EditMode.ADD_TEXT, null)
         }
     )
 
-    when (state.mode.editor) {
+    when (state.editor) {
+        EditorKind.DOC -> DocEditScreen(
+            uri = base,
+            vm = doc,
+            host = host,
+            // The old line editor, kept one release: the document's changes go into a working copy first (R7 retires it).
+            onMoveLine = { session.switchMode(EditMode.EDIT_TEXT, pending, lines = true) { clearEditor(EditorKind.DOC) } },
+            pageJump = pageJump,
+            stateFile = java.io.File(context.cacheDir, "pdfedit_doc/state.json")
+        )
         EditorKind.TEXT -> EditPdfTextEditor(
             uri = base,
             suggestedName = "$fileName edited",
@@ -292,7 +308,7 @@ internal fun EditPdfShell(
             body = stringResource(R.string.tools_edit_discard_body),
             onSave = { askClose = false; switchAfterClose = false; askSave = true },
             onDiscard = {
-                askClose = false; clearEditor(state.mode.editor); session.close()
+                askClose = false; clearEditor(state.editor); session.close()
                 // Leaving for "Every page" is not leaving the tool: the picked file (and its unlocked copy) stay.
                 if (switchAfterClose) { switchAfterClose = false; onSwitchToEveryPage?.invoke() } else onClosed()
             },
@@ -317,12 +333,18 @@ internal fun EditPdfShell(
                 // The signature stops being valid whichever way it is saved: said before anything is written.
                 if (saveStepFor(signedChecking, originalSigned) == SaveStep.WARN) signedRequest = request else runSave(request)
             },
+            notes = if (state.editor == EditorKind.DOC) doc.stops.distinctBy { it.page to it.reason }.map { stop ->
+                stringResource(com.example.scanpro.imaging.doc.DocEditTool.stopRes(stop.reason), stop.page + 1)
+            } else emptyList(),
+            extraContent = if (state.editor == EditorKind.DOC && doc.mentions > 0) {
+                { ScrubMentionsSwitch(doc.scrubMentions) { doc.scrubMentions = it } }
+            } else null,
             onBack = { askSave = false; typedName = "" },
             onOpenPage = { page ->
                 askSave = false
                 shownPage = page
                 pageJump = page to ((pageJump?.second ?: 0) + 1)
-                if (state.mode.editor == EditorKind.MARK_UP) annotate.setPage(page)
+                if (state.editor == EditorKind.MARK_UP) annotate.setPage(page)
             }
         )
         signedRequest?.let { request ->
@@ -336,6 +358,17 @@ internal fun EditPdfShell(
 }
 
 internal const val EDIT_SAVE_FAMILY = "edit_pdf"
+internal const val SCRUB_SWITCH_TAG = "doc_scrub_switch"
+
+/** The save step's privacy line (R3): bookmarks, details or notes still quote removed words; the switch, on by default, removes them too. */
+@Composable
+internal fun ColumnScope.ScrubMentionsSwitch(checked: Boolean, onChange: (Boolean) -> Unit) {
+    Text(stringResource(R.string.doc_save_scrub_line), style = MaterialTheme.typography.bodyMedium)
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(R.string.doc_save_scrub_switch), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        androidx.compose.material3.Switch(checked = checked, onCheckedChange = onChange, modifier = Modifier.testTag(SCRUB_SWITCH_TAG))
+    }
+}
 
 /**
  * Writes the edited PDF into [out] with the same code the save uses: the open mode's [pending] changes on the newest working
@@ -510,7 +543,7 @@ private fun Modifier.selectedModeIndicator(colour: Color): Modifier = this
  * Undo with nothing left in the open editor: the newest working copy is taken back and the editor it came from is
  * opened on it with its own Undo steps, then undoes one change. The screen and its tests both call this.
  */
-internal fun stepBackIntoEditor(session: EditPdfSessionViewModel, text: EditPdfTextViewModel, annotate: AnnotatePdfViewModel) {
+internal fun stepBackIntoEditor(session: EditPdfSessionViewModel, text: EditPdfTextViewModel, annotate: AnnotatePdfViewModel, doc: DocEditViewModel? = null) {
     val open = session.state.value?.mode?.editor
     val segment = session.stepBack() ?: return
     // The open mode had nothing left to undo; its Redo steps go with it.
@@ -518,6 +551,7 @@ internal fun stepBackIntoEditor(session: EditPdfSessionViewModel, text: EditPdfT
         EditorKind.TEXT -> text.clear()
         EditorKind.MARK_UP -> annotate.close()
         EditorKind.SIGN -> session.sign.clear()
+        EditorKind.DOC -> doc?.clear()
         else -> Unit
     }
     when (segment.kind) {
@@ -530,6 +564,7 @@ internal fun stepBackIntoEditor(session: EditPdfSessionViewModel, text: EditPdfT
             annotate.undo()
         }
         EditorKind.IMAGE -> Unit
+        EditorKind.DOC -> doc?.stepInto(segment.base, segment.snapshot)
         EditorKind.SIGN -> SignSnapshot.decode(segment.snapshot)?.let { snap ->
             session.sign.restore(snap)
             session.sign.undo()

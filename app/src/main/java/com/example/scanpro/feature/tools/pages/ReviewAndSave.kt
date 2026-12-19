@@ -99,7 +99,9 @@ internal fun ReviewAndSave(
     onSave: (SaveRequest) -> Unit,
     onBack: () -> Unit,
     onOpenPage: (Int) -> Unit,
-    notes: List<String> = emptyList()
+    notes: List<String> = emptyList(),
+    /** Extra rows in the Save sheet (Edit PDF's privacy switch). */
+    extraContent: (@Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit)? = null
 ) {
     val context = LocalContext.current
     var failed by remember { mutableStateOf(false) }
@@ -155,7 +157,8 @@ internal fun ReviewAndSave(
                     canReplace = canReplace,
                     onSave = { request -> askSave = false; onSave(request) },
                     onDismiss = { askSave = false },
-                    notes = notes
+                    notes = notes,
+                    extraContent = extraContent
                 )
             }
         }

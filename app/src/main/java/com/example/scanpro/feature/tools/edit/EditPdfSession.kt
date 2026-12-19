@@ -18,14 +18,16 @@ internal enum class EditMode {
     /** The editor that holds this mode's changes. */
     val editor: EditorKind
         get() = when (this) {
-            EDIT_TEXT, ADD_TEXT -> EditorKind.TEXT
+            // The Word-like document editor (R3); the old line editor still opens for Add text and "Move or resize line…".
+            EDIT_TEXT -> EditorKind.DOC
+            ADD_TEXT -> EditorKind.TEXT
             MARK_UP -> EditorKind.MARK_UP
             IMAGE -> EditorKind.IMAGE
             SIGN -> EditorKind.SIGN
         }
 }
 
-internal enum class EditorKind { TEXT, MARK_UP, IMAGE, SIGN }
+internal enum class EditorKind { TEXT, MARK_UP, IMAGE, SIGN, DOC }
 
 /** The mode each old tile opens the screen in (tool ids unchanged): Edit PDF, Annotate PDF, Add image or stamp. */
 internal fun editModeForTool(toolId: String): EditMode? = when (toolId) {
@@ -64,8 +66,13 @@ internal data class EditSessionState(
      * session restored after the app was ended can no longer lock a saved copy again, and Save refuses rather than write
      * an open copy of a protected file.
      */
-    val locked: Boolean = false
+    val locked: Boolean = false,
+    /** Edit text is on the old line editor ("Move or resize line…"), not the document editor. */
+    val lines: Boolean = false
 ) {
+    /** The editor open now: [EditMode.editor], except that Edit text is the old line editor while [lines] is set. */
+    val editor: EditorKind get() = if (mode == EditMode.EDIT_TEXT && lines) EditorKind.TEXT else mode.editor
+
     /** The PDF the open editor works on: the newest working copy, or the source. */
     val base: String get() = segments.lastOrNull()?.result ?: source
 
@@ -73,8 +80,8 @@ internal data class EditSessionState(
     val applied: Boolean get() = segments.isNotEmpty()
 
     /** A new working copy [result] made from [base] by the [kind] editor, whose changes were [snapshot]. */
-    fun afterApply(kind: EditorKind, result: String, snapshot: String, next: EditMode = mode, notes: String = ""): EditSessionState =
-        copy(segments = segments + EditSegment(kind, base, result, snapshot, notes), mode = next)
+    fun afterApply(kind: EditorKind, result: String, snapshot: String, next: EditMode = mode, notes: String = "", lines: Boolean = false): EditSessionState =
+        copy(segments = segments + EditSegment(kind, base, result, snapshot, notes), mode = next, lines = lines)
 
     /** What the engine said about the copies made so far, to go with the saved file. */
     val notes: String get() = segments.map { it.notes }.filter { it.isNotBlank() }.distinct().joinToString(" ")
@@ -88,17 +95,19 @@ internal data class EditSessionState(
         val last = segments.lastOrNull() ?: return null
         val mode = when (last.kind) {
             EditorKind.TEXT -> if (mode == EditMode.ADD_TEXT) EditMode.ADD_TEXT else EditMode.EDIT_TEXT
+            EditorKind.DOC -> EditMode.EDIT_TEXT
             EditorKind.MARK_UP -> EditMode.MARK_UP
             EditorKind.IMAGE -> EditMode.IMAGE
             EditorKind.SIGN -> EditMode.SIGN
         }
-        return copy(segments = segments.dropLast(1), mode = mode) to last
+        return copy(segments = segments.dropLast(1), mode = mode, lines = last.kind == EditorKind.TEXT && mode == EditMode.EDIT_TEXT) to last
     }
 
     fun encode(): String = JSONObject()
         .put("source", source)
         .put("mode", mode.name)
         .put("locked", locked)
+        .put("lines", lines)
         .put("segments", JSONArray().also { arr ->
             segments.forEach { s ->
                 arr.put(
@@ -123,7 +132,8 @@ internal data class EditSessionState(
                         s.getString("snapshot"), s.optString("notes", "")
                     )
                 },
-                locked = o.optBoolean("locked", false)
+                locked = o.optBoolean("locked", false),
+                lines = o.optBoolean("lines", false)
             )
         }.getOrNull()
     }

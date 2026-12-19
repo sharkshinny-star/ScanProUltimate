@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="doc_edit_block_desc">టెక్స్ట్ బ్లాక్: %1$s</string>
+    <string name="doc_edit_action_edit">సవరించు</string>
+    <string name="doc_edit_action_delete">బ్లాక్‌ను తొలగించు</string>
+    <string name="doc_edit_move_line">లైన్‌ను జరపండి లేదా పరిమాణం మార్చండి…</string>
+    <string name="doc_edit_failed">ఈ PDFని సవరించడానికి తెరవలేకపోయాం.</string>
+    <string name="doc_edit_hint">సవరించడానికి టెక్స్ట్‌ను నొక్కండి. టెక్స్ట్ జోడించడానికి ఖాళీ స్థలాన్ని నొక్కండి.</string>
+    <string name="doc_save_scrub_line">బుక్‌మార్క్‌లు లేదా వివరాలలో తొలగించిన పదాలు ఇంకా ఉన్నాయి</string>
+    <string name="doc_save_scrub_switch">ఆ ప్రస్తావనలను కూడా తొలగించు</string>
+    <string name="doc_note_stop_drawing">పేజీ %1$dలోని టెక్స్ట్ ఒక చిత్రాన్ని దాటి జరగలేకపోయింది.</string>
+    <string name="doc_note_stop_box">పేజీ %1$dలోని టెక్స్ట్ నింపిన పెట్టెను దాటి జరగలేకపోయింది.</string>
+    <string name="doc_note_stop_form">పేజీ %1$dలోని టెక్స్ట్ ఫారమ్ ఫీల్డ్‌ను దాటి జరగలేకపోయింది.</string>
+    <string name="doc_note_stop_scan">పేజీ %1$dలోని టెక్స్ట్ స్కాన్‌లో భాగం, అందుకే జరగలేదు.</string>
+    <string name="doc_note_new_pages">ఇక పట్టని టెక్స్ట్ కొత్త పేజీలో కొనసాగుతుంది.</string>
+    <string name="doc_note_links">సవరించిన టెక్స్ట్‌పై లింక్‌లు లేదా నోట్లు తీసివేయబడ్డాయి.</string>
+</resources>

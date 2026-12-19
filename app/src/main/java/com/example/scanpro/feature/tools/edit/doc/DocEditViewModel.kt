@@ -1,0 +1,267 @@
+package com.example.scanpro.feature.tools.edit.doc
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.TextRange
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.scanpro.core.ui.UndoStack
+import com.example.scanpro.imaging.doc.DocAlign
+import com.example.scanpro.imaging.doc.DocModel
+import com.example.scanpro.imaging.doc.DocParagraph
+import com.example.scanpro.imaging.doc.DocRect
+import com.example.scanpro.imaging.doc.DocRun
+import com.example.scanpro.imaging.doc.DocSaver
+import com.example.scanpro.imaging.doc.RunStyle
+import com.example.scanpro.imaging.doc.TextBlock
+import com.example.scanpro.imaging.doc.changedBlocks
+import com.example.scanpro.imaging.doc.edited
+import com.example.scanpro.imaging.doc.textBlock
+import com.example.scanpro.imaging.doc.withBlock
+import com.example.scanpro.imaging.doc.withNewBlock
+import com.example.scanpro.imaging.doc.withoutBlock
+import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+
+/**
+ * The Word-like Edit text screen's state (R3, plan §3), outside the screen: the document model as extracted ([original]),
+ * its Undo steps ([stack], model snapshots from [UndoStack]; typing is coalesced into one step for about a second or
+ * up to a word boundary), the block being typed in ([focus]) and what the last save said. The model follows each
+ * keystroke, so Undo and the saved file always agree with what is on the page.
+ *
+ * The steps are written to [stateFile] as they change (only the changed blocks, [DocSnapshot]), so a session the system
+ * ended comes back with its text and Undo steps: [begin] reads them again once the model is extracted.
+ */
+internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStateHandle = SavedStateHandle()) : ViewModel() {
+    /** The PDF these changes are on, and the file their Undo steps are kept in. */
+    var source: String? = null
+        private set
+    private var stateFile: File? = null
+    private var restore: String? = null
+
+    var original: DocModel? by mutableStateOf(null)
+        private set
+    var stack: UndoStack<DocModel>? by mutableStateOf(null)
+        private set
+    var failed: Boolean by mutableStateOf(false)
+        private set
+
+    /** The block being typed in, or null. */
+    var focus: RichBlockState? by mutableStateOf(null)
+        private set
+
+    /** The save step's switch: also remove bookmark titles, document details and notes that quote removed words (default on). */
+    var scrubMentions: Boolean by mutableStateOf(true)
+
+    /** What the last write found: how many of those mentions there are, and where text could not move past a drawing. */
+    var mentions: Int by mutableStateOf(0)
+        private set
+    var stops: List<DocSaver.FlowStop> by mutableStateOf(emptyList())
+        private set
+    var newPages: Int by mutableStateOf(0)
+        private set
+
+    /** Replaceable in tests. */
+    var clock: () -> Long = System::currentTimeMillis
+
+    val model: DocModel? get() = stack?.current
+    val canUndo: Boolean get() = stack?.canUndo == true
+    val canRedo: Boolean get() = stack?.canRedo == true
+
+    private var typingBlock = -1 to -1
+    private var typedAt = 0L
+
+    /** Starts (or keeps) the session for the PDF [uri]; the same one again keeps what was done. */
+    fun begin(uri: String, file: File? = null) {
+        if (source == uri) { if (stateFile == null) stateFile = file; return }
+        source = uri
+        stateFile = file
+        restore = runCatching { file?.takeIf { it.isFile }?.readText() }.getOrNull()?.takeIf { text ->
+            runCatching { org.json.JSONObject(text).getString("source") == uri }.getOrDefault(false)
+        }
+        original = null; stack = null; focus = null; failed = false
+        typingBlock = -1 to -1
+    }
+
+    /** The extraction finished: the model is [model], with the steps kept from before when there are any. */
+    fun loaded(model: DocModel) {
+        original = model
+        val kept = restore?.let { text ->
+            runCatching { DocSnapshot.decode(org.json.JSONObject(text).getString("snapshot"), model) }.getOrNull()
+        }
+        restore = null
+        stack = if (kept != null) UndoStack.restore(kept.models, kept.index, STEPS) else UndoStack(model, STEPS)
+        if (undoAfterLoad) { undoAfterLoad = false; stack = stack?.undo() }
+        failed = false
+    }
+
+    fun loadFailed() { failed = true }
+
+    /** Starts with [snapshot]'s steps: Edit PDF stepping back into this editor (the next Undo takes back the last change). */
+    fun restoreFrom(uri: String, snapshot: DocSnapshot) {
+        source = uri
+        original = snapshot.original
+        stack = UndoStack.restore(snapshot.models, snapshot.index, STEPS)
+        focus = null
+        failed = false
+        persist()
+    }
+
+    /**
+     * Edit PDF stepping back into this editor (Undo with nothing left in the open mode): the PDF [uri] is read again,
+     * [snapshotJson]'s steps are put back over it and the next Undo takes back the last change made there.
+     */
+    fun stepInto(uri: String, snapshotJson: String) {
+        source = uri
+        restore = org.json.JSONObject().put("source", uri).put("snapshot", snapshotJson).toString()
+        undoAfterLoad = true
+        original = null; stack = null; focus = null; failed = false
+    }
+
+    private var undoAfterLoad = false
+
+    /** Forgets everything: the editor was closed or its changes were written into a working copy. */
+    fun clear() {
+        val file = stateFile
+        source = null; stateFile = null; restore = null; latest = null
+        original = null; stack = null; focus = null; failed = false
+        mentions = 0; stops = emptyList(); newPages = 0
+        typingBlock = -1 to -1
+        if (file != null) viewModelScope.launch(Dispatchers.IO) { runCatching { file.delete() } }
+    }
+
+    fun snapshot(): DocSnapshot? {
+        val s = stack ?: return null
+        val (models, index) = s.snapshots()
+        return DocSnapshot(models, index, original ?: return null)
+    }
+
+    /** Whether there is anything to save: a block changed (an empty new block does not count). */
+    val hasChanges: Boolean get() { val m = model ?: return false; val o = original ?: return false; return m.changedBlocks(o).isNotEmpty() }
+
+    /** What a write said, for the save step to show (called from the writer's thread). */
+    fun reported(report: DocSaver.Report) {
+        mentions = report.mentions
+        stops = report.stops
+        newPages = report.newPages.size
+    }
+
+    // ---- focus -------------------------------------------------------------------------------------------------
+
+    /** Puts the cursor in block [blockId] of [page] at character [offset] (the end when null); the one before is let go first. */
+    fun focusBlock(page: Int, blockId: Int, offset: Int? = null, selection: TextRange? = null) {
+        val block = model?.textBlock(page, blockId) ?: return
+        if (focus?.page == page && focus?.blockId == blockId) {
+            val f = focus!!
+            if (selection != null) f.field.edit { this.selection = selection.coerceIn(length) }
+            else if (offset != null) f.field.edit { this.selection = TextRange(offset.coerceIn(0, length)) }
+            return
+        }
+        blur()
+        val text = block.text
+        focus = RichBlockState(page, blockId, text, selection ?: TextRange((offset ?: text.length).coerceIn(0, text.length)))
+    }
+
+    /** Lets go of the block: an empty new block that nothing was typed in goes away; the steps are kept. */
+    fun blur() {
+        val f = focus ?: return
+        focus = null
+        val m = model ?: return
+        val o = original ?: return
+        val block = m.textBlock(f.page, f.blockId)
+        if (block != null && block.dirty && block.text.isBlank() && o.textBlock(f.page, f.blockId) == null) {
+            stack = stack?.replace(m.withoutBlock(f.page, f.blockId))
+        }
+        typingBlock = -1 to -1
+        persist()
+    }
+
+    /** The field's text changed to [text]: the block's runs follow; typing within a second and a word is one Undo step. */
+    fun typed(page: Int, blockId: Int, text: String) {
+        val s = stack ?: return
+        val block = s.current.textBlock(page, blockId) ?: return
+        val paragraphs = RichText.edit(block.paragraphs, text)
+        if (paragraphs == block.paragraphs) return
+        val next = s.current.withBlock(page, block.edited(paragraphs))
+        val now = clock()
+        val inserted = text.length > block.text.length && RichText.boundary(text.substring(commonStart(block.text, text), text.length - commonEnd(block.text, text, commonStart(block.text, text))))
+        val same = typingBlock == (page to blockId) && now - typedAt < COALESCE_MS && !inserted && s.canUndo
+        stack = if (same) s.replace(next) else s.push(next)
+        typingBlock = page to blockId
+        typedAt = now
+        persist()
+    }
+
+    private fun commonStart(a: String, b: String): Int { var i = 0; while (i < minOf(a.length, b.length) && a[i] == b[i]) i++; return i }
+    private fun commonEnd(a: String, b: String, start: Int): Int { var i = 0; while (i < minOf(a.length, b.length) - start && a[a.length - 1 - i] == b[b.length - 1 - i]) i++; return i }
+
+    /** Deletes the whole block (an extracted one is cut on save; a new one is simply dropped). */
+    fun delete(page: Int, blockId: Int) {
+        val s = stack ?: return
+        val o = original ?: return
+        val block = s.current.textBlock(page, blockId) ?: return
+        if (focus?.blockId == blockId && focus?.page == page) focus = null
+        val next = if (o.textBlock(page, blockId) == null) s.current.withoutBlock(page, blockId)
+        else s.current.withBlock(page, block.edited(emptyList()))
+        stack = s.push(next)
+        typingBlock = -1 to -1
+        persist()
+    }
+
+    /** A new, empty block at [x],[y] on [page] (display points), as wide as [width], and the cursor in it. Not an Undo step by itself. */
+    fun newBlock(page: Int, x: Float, y: Float, width: Float, style: RunStyle): Int? {
+        val s = stack ?: return null
+        val doc = s.current.pages.firstOrNull { it.index == page } ?: return null
+        blur()
+        val id = (s.current.pages.flatMap { p -> p.blocks.map { it.id } }.maxOrNull() ?: 0) + 1
+        val high = style.size * 1.2f
+        val region = DocRect(x, y, (x + width).coerceAtMost(doc.width), y + high)
+        val paragraph = DocParagraph(listOf(DocRun("", style)), region, DocAlign.LEFT)
+        val block = TextBlock(id, region, column = 0, order = (doc.blocks.maxOfOrNull { it.order } ?: 0) + 1, paragraphs = listOf(paragraph), dirty = true)
+        stack = (stack ?: return null).replace(s.current.withNewBlock(page, block))
+        focus = RichBlockState(page, id, "", TextRange(0))
+        return id
+    }
+
+    // ---- Undo and Redo -----------------------------------------------------------------------------------------
+
+    fun undo() { stack = stack?.undo(); afterStep() }
+    fun redo() { stack = stack?.redo(); afterStep() }
+    fun replaceStack(next: UndoStack<DocModel>) { stack = next; afterStep() }
+
+    private fun afterStep() {
+        typingBlock = -1 to -1
+        val f = focus
+        if (f != null && model?.textBlock(f.page, f.blockId) == null) focus = null
+        persist()
+    }
+
+    @Volatile private var latest: Triple<File, String, DocSnapshot>? = null
+    private val writeLock = Any()
+
+    private fun persist() {
+        val file = stateFile ?: return
+        val uri = source ?: return
+        latest = Triple(file, uri, snapshot() ?: return)
+        viewModelScope.launch(Dispatchers.IO) {
+            // Whatever is newest when this runs is written: a burst of keystrokes makes a few writes, never an older one last.
+            val (f, u, snap) = latest ?: return@launch
+            synchronized(writeLock) {
+                runCatching {
+                    f.parentFile?.mkdirs()
+                    f.writeText(org.json.JSONObject().put("source", u).put("snapshot", snap.encode()).toString())
+                }
+            }
+        }
+    }
+
+    internal companion object {
+        const val STEPS = 100
+        const val COALESCE_MS = 1000L
+    }
+}
+
+private fun TextRange.coerceIn(length: Int) = TextRange(start.coerceIn(0, length), end.coerceIn(0, length))

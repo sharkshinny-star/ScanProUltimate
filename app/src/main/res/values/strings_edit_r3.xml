@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="doc_edit_block_desc">Text block: %1$s</string>
+    <string name="doc_edit_action_edit">Edit</string>
+    <string name="doc_edit_action_delete">Delete block</string>
+    <string name="doc_edit_move_line">Move or resize line…</string>
+    <string name="doc_edit_failed">This PDF could not be opened for editing.</string>
+    <string name="doc_edit_hint">Tap text to edit it. Tap blank space to add text.</string>
+    <string name="doc_save_scrub_line">Bookmarks or details still mention removed words</string>
+    <string name="doc_save_scrub_switch">Remove those mentions too</string>
+    <string name="doc_note_stop_drawing">Text on page %1$d could not move past a drawing.</string>
+    <string name="doc_note_stop_box">Text on page %1$d could not move past a filled box.</string>
+    <string name="doc_note_stop_form">Text on page %1$d could not move past a form field.</string>
+    <string name="doc_note_stop_scan">Text on page %1$d is part of a scan and did not move.</string>
+    <string name="doc_note_new_pages">Text that no longer fits continues on a new page.</string>
+    <string name="doc_note_links">Links or notes on edited text were removed.</string>
+</resources>

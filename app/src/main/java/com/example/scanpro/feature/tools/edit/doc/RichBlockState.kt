@@ -1,0 +1,107 @@
+package com.example.scanpro.feature.tools.edit.doc
+
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.ui.text.TextRange
+import com.example.scanpro.imaging.doc.DocParagraph
+import com.example.scanpro.imaging.doc.DocRect
+import com.example.scanpro.imaging.doc.DocRun
+import com.example.scanpro.imaging.doc.RunStyle
+
+/**
+ * The one block being typed in (plan §3 "Field to model"): a text field over the block's text, paragraphs joined by a
+ * new line. [RichText.edit] maps each change of the field's text back onto the block's styled runs, so the model
+ * is always the field's text in the right styles (R3 types one style per run; formatting arrives in R4).
+ */
+internal class RichBlockState(val page: Int, val blockId: Int, text: String, selection: TextRange = TextRange(text.length)) {
+    val field = TextFieldState(text, selection)
+}
+
+/** Text typed into a block, written back onto its paragraphs. Pure Kotlin: tested without a screen. */
+internal object RichText {
+    private class Chars(val text: String, val styles: List<RunStyle>, val links: List<String?>, val origin: IntArray)
+
+    private fun flatten(paragraphs: List<DocParagraph>): Chars {
+        val text = StringBuilder()
+        val styles = ArrayList<RunStyle>()
+        val links = ArrayList<String?>()
+        val origin = ArrayList<Int>()
+        paragraphs.forEachIndexed { i, p ->
+            if (i > 0) {
+                text.append('\n')
+                styles += styles.lastOrNull() ?: RunStyle.PLAIN
+                links += null
+                origin += i - 1
+            }
+            for (r in p.runs) for (c in r.text) { text.append(c); styles += r.style; links += r.link; origin += i }
+        }
+        return Chars(text.toString(), styles, links, origin.toIntArray())
+    }
+
+    /**
+     * [paragraphs] after their joined text ("\n" between paragraphs) became [newText]. The change is found as the common
+     * start and end of the two texts; new letters take the style of the letter before them (or after, at the start);
+     * a paragraph keeps its place, indents and spacing, and one split off by Enter starts like the one it came from,
+     * with no extracted baseline. A paragraph whose text is unchanged is returned as the very same object.
+     */
+    fun edit(paragraphs: List<DocParagraph>, newText: String): List<DocParagraph> {
+        if (paragraphs.isEmpty()) {
+            return if (newText.isEmpty()) paragraphs
+            else newText.split('\n').map { DocParagraph(listOf(DocRun(it, RunStyle.PLAIN)), DocRect(0f, 0f, 0f, 0f)) }
+        }
+        val old = flatten(paragraphs)
+        if (old.text == newText) return paragraphs
+        var p = 0
+        val max = minOf(old.text.length, newText.length)
+        while (p < max && old.text[p] == newText[p]) p++
+        var s = 0
+        while (s < max - p && old.text[old.text.length - 1 - s] == newText[newText.length - 1 - s]) s++
+        var delEnd = old.text.length - s
+        var ins = newText.substring(p, newText.length - s)
+        // An Enter is the same text whichever of two equal places it went: put it in the paragraph the cursor was in.
+        while (delEnd == p && p > 0 && ins.endsWith('\n') && newText[p - 1] == '\n') {
+            ins = "\n" + ins.dropLast(1)
+            p--; delEnd--
+        }
+        val n = newText.length
+        val styles = ArrayList<RunStyle>(n)
+        val links = ArrayList<String?>(n)
+        val origin = IntArray(n)
+        val oldLast = old.text.length - 1
+        for (k in 0 until p) { styles += old.styles[k]; links += old.links[k]; origin[k] = old.origin[k] }
+        val styleAt = old.styles.getOrNull(p - 1) ?: old.styles.getOrNull(p) ?: paragraphs.first().runs.firstOrNull()?.style ?: RunStyle.PLAIN
+        val linkAt = if (p > 0) old.links.getOrNull(p - 1) else null
+        val insOrigin = old.origin.getOrNull(p) ?: old.origin.getOrNull(oldLast) ?: 0
+        for (k in ins.indices) { styles += styleAt; links += linkAt; origin[p + k] = insOrigin }
+        for (k in delEnd until old.text.length) { styles += old.styles[k]; links += old.links[k]; origin[styles.size - 1] = old.origin[k] }
+        val used = HashSet<Int>()
+        val out = ArrayList<DocParagraph>()
+        var start = 0
+        while (start <= n) {
+            val end = newText.indexOf('\n', start).let { if (it < 0) n else it }
+            val from = if (n == 0) 0 else origin[minOf(start, n - 1)]
+            val source = paragraphs[from.coerceIn(0, paragraphs.lastIndex)]
+            val first = used.add(from)
+            val text = newText.substring(start, end)
+            if (first && text == source.text) out += source
+            else {
+                val runs = ArrayList<DocRun>()
+                var k = start
+                while (k < end) {
+                    var j = k + 1
+                    while (j < end && styles[j] == styles[k] && links[j] == links[k]) j++
+                    runs += DocRun(newText.substring(k, j), styles[k], links[k])
+                    k = j
+                }
+                if (runs.isEmpty()) runs += DocRun("", styles.getOrNull(start - 1) ?: source.runs.lastOrNull()?.style ?: RunStyle.PLAIN)
+                out += if (first) source.copy(runs = runs)
+                else source.copy(runs = runs, baseline = Float.NaN, lastBaseline = Float.NaN, gapBefore = Float.NaN)
+            }
+            if (end >= n) break
+            start = end + 1
+        }
+        return out
+    }
+
+    /** True when typing [typed] starts a new Undo step: a word or paragraph boundary. */
+    fun boundary(typed: String): Boolean = typed.any { it.isWhitespace() }
+}

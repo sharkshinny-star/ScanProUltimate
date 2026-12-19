@@ -39,7 +39,9 @@ internal object DocSaver {
         val unicodeFont: (PDDocument) -> PDFont? = { null },
         val shaper: PdfTextEditor.Shaper? = null,
         val fonts: PdfTextEditor.FontSource? = null,
-        val background: PdfTextEditor.Background? = null
+        val background: PdfTextEditor.Background? = null,
+        /** Also clear bookmark titles, document details and other notes that quote removed words (R3; the save step's switch). */
+        val scrubMentions: Boolean = true
     )
 
     /** Why text below an edit did not move with it. */
@@ -62,7 +64,9 @@ internal object DocSaver {
         val annotationsDropped: Int,
         /** Alternative texts and structure entries taken out because they held words no longer in the document. */
         val scrubbed: Int,
-        val outcome: PdfTextEditor.Outcome?
+        val outcome: PdfTextEditor.Outcome?,
+        /** Bookmarks, document details and notes that quote removed words: cleared when [Options.scrubMentions], else left (R3). */
+        val mentions: Int = 0
     )
 
     /** Loads [input], saves [model]'s changes into it and writes it whole to [output] (never an incremental update). */
@@ -201,10 +205,11 @@ internal object DocSaver {
         val finalText = runCatching { PDFTextStripper().getText(doc) }.getOrDefault("")
         val gone = PdfTextEditor.goneWords(cutTexts, listOf(finalText))
         val scrubbed = DocScrub.scrub(doc, gone, plans.map { it.page.index })
+        val mentions = DocScrub.mentions(doc, gone, options.scrubMentions)
 
         val shifted = plans.sumOf { p -> p.shiftOf.count { (k, v) -> v != 0f && k !in p.contOf } }
         return Report(
-            plans.sumOf { it.dirty.size }, shifted, newPages.sorted(), stops, skipped, kept, dropped, notes, scrubbed, outcome
+            plans.sumOf { it.dirty.size }, shifted, newPages.sorted(), stops, skipped, kept, dropped, notes, scrubbed, outcome, mentions
         )
     }
 

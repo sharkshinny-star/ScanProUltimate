@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="doc_edit_block_desc">ಪಠ್ಯ ಬ್ಲಾಕ್: %1$s</string>
+    <string name="doc_edit_action_edit">ಸಂಪಾದಿಸಿ</string>
+    <string name="doc_edit_action_delete">ಬ್ಲಾಕ್ ಅಳಿಸಿ</string>
+    <string name="doc_edit_move_line">ಸಾಲನ್ನು ಸರಿಸಿ ಅಥವಾ ಗಾತ್ರ ಬದಲಿಸಿ…</string>
+    <string name="doc_edit_failed">ಈ PDF ಅನ್ನು ಸಂಪಾದನೆಗಾಗಿ ತೆರೆಯಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.</string>
+    <string name="doc_edit_hint">ಸಂಪಾದಿಸಲು ಪಠ್ಯವನ್ನು ಒತ್ತಿ. ಪಠ್ಯ ಸೇರಿಸಲು ಖಾಲಿ ಜಾಗವನ್ನು ಒತ್ತಿ.</string>
+    <string name="doc_save_scrub_line">ಬುಕ್‌ಮಾರ್ಕ್‌ಗಳು ಅಥವಾ ವಿವರಗಳಲ್ಲಿ ತೆಗೆದ ಪದಗಳು ಇನ್ನೂ ಇವೆ</string>
+    <string name="doc_save_scrub_switch">ಆ ಉಲ್ಲೇಖಗಳನ್ನೂ ತೆಗೆಯಿರಿ</string>
+    <string name="doc_note_stop_drawing">ಪುಟ %1$d ರ ಪಠ್ಯ ಚಿತ್ರವನ್ನು ದಾಟಿ ಸರಿಯಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.</string>
+    <string name="doc_note_stop_box">ಪುಟ %1$d ರ ಪಠ್ಯ ತುಂಬಿದ ಪೆಟ್ಟಿಗೆಯನ್ನು ದಾಟಿ ಸರಿಯಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.</string>
+    <string name="doc_note_stop_form">ಪುಟ %1$d ರ ಪಠ್ಯ ಫಾರ್ಮ್ ಕ್ಷೇತ್ರವನ್ನು ದಾಟಿ ಸರಿಯಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.</string>
+    <string name="doc_note_stop_scan">ಪುಟ %1$d ರ ಪಠ್ಯ ಸ್ಕ್ಯಾನ್‌ನ ಭಾಗ, ಆದ್ದರಿಂದ ಸರಿಯಲಿಲ್ಲ.</string>
+    <string name="doc_note_new_pages">ಇನ್ನು ಹಿಡಿಯದ ಪಠ್ಯ ಹೊಸ ಪುಟದಲ್ಲಿ ಮುಂದುವರಿಯುತ್ತದೆ.</string>
+    <string name="doc_note_links">ಸಂಪಾದಿಸಿದ ಪಠ್ಯದ ಲಿಂಕ್‌ಗಳು ಅಥವಾ ಟಿಪ್ಪಣಿಗಳನ್ನು ತೆಗೆಯಲಾಗಿದೆ.</string>
+</resources>
