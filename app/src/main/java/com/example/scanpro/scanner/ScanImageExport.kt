@@ -2,7 +2,6 @@ package com.example.scanpro.scanner
 
 import android.content.Context
 import android.net.Uri
-import com.example.scanpro.core.ui.copyFilesToTree
 import com.example.scanpro.core.util.fileSafeName
 import com.example.scanpro.imaging.ImageProcessor
 import com.example.scanpro.model.CropQuad
@@ -30,7 +29,14 @@ internal fun scanImageFileName(title: String, index: Int, total: Int): String {
  * renderer) and writes the pictures into the folder [tree] the user picked. Returns how many were written; the caller
  * treats fewer than [pages] as a failure and keeps the scan unsaved. The scan goes into the library as usual afterwards.
  */
-internal fun exportScanJpegs(context: Context, pages: List<ScanImagePage>, title: String, tree: Uri): Int {
+internal fun exportScanJpegs(
+    context: Context,
+    pages: List<ScanImagePage>,
+    title: String,
+    tree: Uri,
+    // The UI layer's copier (core.ui), passed in so the scanner package does not depend on it (architecture rules).
+    copyToTree: (Context, List<File>, Uri) -> Int
+): Int {
     val work = File(context.cacheDir, "scan_jpg_${UUID.randomUUID()}").apply { mkdirs() }
     return try {
         val files = pages.mapIndexed { i, page ->
@@ -38,7 +44,7 @@ internal fun exportScanJpegs(context: Context, pages: List<ScanImagePage>, title
             ImageProcessor.renderPage(page.photo, out, page.filter, 0, page.crop, page.adjustments)
             out
         }
-        copyFilesToTree(context, files, tree)
+        copyToTree(context, files, tree)
     } finally {
         work.deleteRecursively()
     }

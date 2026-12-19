@@ -1144,7 +1144,8 @@ fun CameraScannerScreen(
                             inputs.mapIndexed { i, (uri, _) ->
                                 ScanImagePage(File(uri.path.orEmpty()), crops[i], chosen[i], adjustments[uri.toString()] ?: newPageAdjustments)
                             },
-                            title, imagesTree
+                            title, imagesTree,
+                            { c, f, u -> com.example.scanpro.core.ui.copyFilesToTree(c, f, u) }
                         )
                     }.getOrDefault(0)
                 }
