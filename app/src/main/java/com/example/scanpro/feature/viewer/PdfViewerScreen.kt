@@ -124,6 +124,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -222,7 +224,8 @@ fun PdfViewerScreen(
     // One tap only: the copy takes a moment, and a second tap would make a second copy.
     var addedToLibrary by remember { mutableStateOf(false) }
     // The password that opened this PDF, kept only in memory for "Add to library".
-    var acceptedPassword by remember { mutableStateOf<String?>(null) }
+    // Per file: a password typed for one PDF never applies to the next one shown here (M6 locks shared copies with it).
+    var acceptedPassword by remember(pdfUri) { mutableStateOf<String?>(null) }
     // The Share sheet (E19): whole PDF, some pages, a smaller copy or pictures.
     var shareSheetOpen by remember { mutableStateOf(false) }
     val showAddToLibrary = onAddToLibrary != null || onAddToLibraryWithPassword != null
@@ -386,8 +389,11 @@ fun PdfViewerScreen(
                 renderer.close()
                 throw IllegalStateException("The PDF has no pages")
             }
+            // Stale when the viewer has closed, or when this load's effect was disposed (a reload after a save over the
+            // original starts a new one): only the current load may show its renderer.
+            val loadActive = currentCoroutineContext().isActive
             val stale = renderLock.withLock {
-                if (viewerClosed.get()) true else {
+                if (viewerClosed.get() || !loadActive) true else {
                     // Replace (and close) any renderer already open, e.g. after a second password attempt.
                     runCatching { pdfRenderer?.close() }
                     runCatching { pfd?.close() }
@@ -428,6 +434,8 @@ fun PdfViewerScreen(
     }
 
     DisposableEffect(pdfUri, reloadKey) {
+        // The previous key's onDispose set this; a reload (pdfUri or reloadKey changed) is a live viewer again (M1).
+        viewerClosed.set(false)
         val job = scope.launch(Dispatchers.IO) {
             try {
                 isLoading = true
@@ -1009,6 +1017,7 @@ fun PdfViewerScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
+                            .testTag(VIEWER_PAGES_TAG)
                             .then(
                                 if (markup.active) {
                                     Modifier.markupPointer(
@@ -1241,21 +1250,22 @@ fun PdfViewerScreen(
             }
         }
 
+        // Composed even when markup mode has ended: a saved copy's "Saved as" dialog shows after markup.reset() (M2).
+        MarkupSaveFlow(
+            markup = markup,
+            pdfUri = pdfUri,
+            openedFile = openedFile,
+            title = title,
+            pageSizePt = pageSizePt,
+            sheetRequested = showSaveSheet,
+            onSheetDismiss = { showSaveSheet = false },
+            snackbar = snackbarHostState,
+            onFinished = { reload ->
+                markup.reset()
+                if (reload) reloadKey++
+            }
+        )
         if (markup.active) {
-            MarkupSaveFlow(
-                markup = markup,
-                pdfUri = pdfUri,
-                openedFile = openedFile,
-                title = title,
-                pageSizePt = pageSizePt,
-                sheetRequested = showSaveSheet,
-                onSheetDismiss = { showSaveSheet = false },
-                snackbar = snackbarHostState,
-                onFinished = { reload ->
-                    markup.reset()
-                    if (reload) reloadKey++
-                }
-            )
             if (showDiscard) {
                 AlertDialog(
                     onDismissRequest = { showDiscard = false },
@@ -1295,7 +1305,9 @@ fun PdfViewerScreen(
                     if (renderer == null) null else withContext(Dispatchers.IO) { renderPage(renderer, renderLock, index, 120) {} }
                 },
                 onShareOriginal = onShare,
-                onDismiss = { shareSheetOpen = false }
+                onDismiss = { shareSheetOpen = false },
+                // Set only once the PDF was opened with a password: copies made from the unlocked copy are locked again.
+                password = acceptedPassword?.takeIf { openedFile != null }
             )
         }
         if (needsPassword) {
@@ -1655,3 +1667,6 @@ private val VIEWER_TOOLS = listOf(
     ViewerTool("compress", R.string.viewer_compress_pdf, Icons.Default.Compress),
     ViewerTool("protect", R.string.viewer_protect_with_password, Icons.Default.Lock)
 )
+
+/** The pages of an opened PDF (shown once a renderer is open). */
+internal const val VIEWER_PAGES_TAG = "viewer_pages"

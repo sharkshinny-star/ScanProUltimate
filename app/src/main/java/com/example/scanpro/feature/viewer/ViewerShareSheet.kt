@@ -87,7 +87,9 @@ fun ViewerShareSheet(
     busy: Boolean,
     thumbnail: suspend (pageIndex: Int) -> Bitmap?,
     onShare: (ViewerShareChoice) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    /** The PDF opened with a password: pictures cannot carry it, and the sheet says so before they are shared (M6). */
+    passwordProtected: Boolean = false
 ) {
     val context = LocalContext.current
     fun size(bytes: Long) = Formatter.formatShortFileSize(context, bytes)
@@ -128,7 +130,10 @@ fun ViewerShareSheet(
                     smallerBytes?.let { stringResource(R.string.doc_share_pdf_about, size(minOf(it, sizeBytes))) }
                         ?: stringResource(R.string.doc_share_pdf_estimating)
                 ) { mode = it }
-                ModeRow(ViewerShareMode.IMAGES, mode, stringResource(R.string.share_mode_images), stringResource(R.string.share_mode_images_hint)) { mode = it }
+                val imagesDetail = if (passwordProtected) {
+                    stringResource(R.string.share_mode_images_hint) + " " + stringResource(R.string.viewer_share_images_unprotected)
+                } else stringResource(R.string.share_mode_images_hint)
+                ModeRow(ViewerShareMode.IMAGES, mode, stringResource(R.string.share_mode_images), imagesDetail) { mode = it }
             }
 
             if (mode == ViewerShareMode.PAGES) {
@@ -251,6 +256,7 @@ internal fun pdfSizeBytes(context: android.content.Context, uri: android.net.Uri
  * Opens the Share sheet for the PDF on screen and does what was chosen. [original] is the file as it came (shared
  * as it is for "Whole PDF", so a protected PDF stays protected); [source] is the copy the viewer can read, which is
  * the unlocked one for a protected PDF, so pages, smaller copies and pictures work after the password was given.
+ * [password] is the one the PDF was opened with: selected pages and a smaller copy are locked with it again (M6).
  */
 @Composable
 internal fun ViewerShare(
@@ -260,7 +266,8 @@ internal fun ViewerShare(
     thumbnail: suspend (pageIndex: Int) -> Bitmap?,
     onShareOriginal: () -> Unit,
     onDismiss: () -> Unit,
-    original: android.net.Uri = source
+    original: android.net.Uri = source,
+    password: String? = null
 ) {
     val context = LocalContext.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
@@ -288,14 +295,15 @@ internal fun ViewerShare(
                     try {
                         when (choice.mode) {
                             ViewerShareMode.PAGES -> {
-                                val file = ViewerShareEngine.selectedPages(context, source, choice.pages.orEmpty(), "$baseName (pages).pdf")
+                                val file = lockSharedCopy(ViewerShareEngine.selectedPages(context, source, choice.pages.orEmpty(), "$baseName (pages).pdf"), password)
                                 com.example.scanpro.core.ui.shareFile(context, file.path, "application/pdf", title)
                             }
                             ViewerShareMode.SMALLER ->
                                 if (sizeBytes in 1..ViewerShareEngine.SMALL_TARGET) onShareOriginal()
                                 else {
                                     val result = ViewerShareEngine.smallerCopy(context, source, "$baseName (smaller).pdf")
-                                    com.example.scanpro.core.ui.shareFile(context, result.outputFile.path, "application/pdf", title)
+                                    val file = lockSharedCopy(result.outputFile, password)
+                                    com.example.scanpro.core.ui.shareFile(context, file.path, "application/pdf", title)
                                 }
                             else -> {
                                 val images = ViewerShareEngine.asImages(context, source, choice.pages)
@@ -315,6 +323,29 @@ internal fun ViewerShare(
                 }
             }
         },
-        onDismiss = { if (!busy) onDismiss() }
+        onDismiss = { if (!busy) onDismiss() },
+        passwordProtected = password != null
     )
+}
+
+/**
+ * M6: a copy made from the unlocked copy of a protected PDF is locked again with [password] before it is shared, as the
+ * tools lock their results again; it is never shared open. Null [password]: [file] as it is. If locking fails, the
+ * copy is deleted and the error goes to the share's failure message.
+ */
+internal suspend fun lockSharedCopy(file: java.io.File, password: String?): java.io.File {
+    if (password == null) return file
+    return kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        val staged = java.io.File(file.parentFile, file.name + ".locking")
+        try {
+            com.example.scanpro.imaging.PdfSecurity.protect(file, staged, password, enforceMinimum = false)
+            if (!staged.renameTo(file)) staged.copyTo(file, overwrite = true)
+            file
+        } catch (error: Throwable) {
+            file.delete()
+            throw error
+        } finally {
+            staged.delete()
+        }
+    }
 }

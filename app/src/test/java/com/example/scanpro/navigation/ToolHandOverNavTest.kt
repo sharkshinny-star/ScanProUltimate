@@ -1,0 +1,74 @@
+package com.example.scanpro.navigation
+
+import android.app.Application
+import androidx.activity.ComponentActivity
+import androidx.compose.material3.Text
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/**
+ * M4: the viewer's tool menu hands a PDF to Tools. When the viewer was opened from Tools (Home > Tools > Viewer), the
+ * switch must land on the Tools screen itself, not restore the same viewer with the request hidden underneath.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], application = Application::class)
+class ToolHandOverNavTest {
+    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+
+    private lateinit var nav: NavHostController
+
+    private fun setUp() {
+        rule.setContent {
+            nav = rememberNavController()
+            NavHost(nav, startDestination = ScanProDestinations.HOME) {
+                composable(ScanProDestinations.HOME) { Text("home") }
+                composable(ScanProDestinations.FILES) { Text("files") }
+                composable(ScanProDestinations.TOOLS) { Text("tools") }
+                composable(VIEWER) { Text("viewer") }
+            }
+        }
+        rule.waitForIdle()
+    }
+
+    private fun onUi(block: () -> Unit) { rule.runOnUiThread(block); rule.waitForIdle() }
+    private fun route() = nav.currentBackStackEntry?.destination?.route
+
+    @Test fun fromAViewerOpenedInToolsTheToolsScreenShows() {
+        setUp()
+        onUi { nav.navigateToTopLevel(ScanProDestinations.TOOLS) }
+        onUi { nav.navigate(VIEWER) }
+        onUi { nav.showToolsForHandOver() }
+        assertEquals(ScanProDestinations.TOOLS, route())
+        assertFalse(nav.currentBackStack.value.any { it.destination.route == VIEWER })
+    }
+
+    @Test fun fromFilesWithAViewerSavedInToolsTheToolsScreenShows() {
+        setUp()
+        onUi { nav.navigateToTopLevel(ScanProDestinations.TOOLS) }
+        onUi { nav.navigate(VIEWER) }
+        onUi { nav.navigateToTopLevel(ScanProDestinations.FILES) }
+        onUi { nav.navigate(VIEWER) }
+        onUi { nav.showToolsForHandOver() }
+        assertEquals(ScanProDestinations.TOOLS, route())
+    }
+
+    @Test fun aPlainSwitchStillLandsOnTools() {
+        setUp()
+        onUi { nav.showToolsForHandOver() }
+        assertEquals(ScanProDestinations.TOOLS, route())
+    }
+
+    private companion object { const val VIEWER = "test_viewer" }
+}

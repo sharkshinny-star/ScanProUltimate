@@ -20,7 +20,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import com.example.scanpro.R
-import com.example.scanpro.core.ui.copyFileToUri
+import com.example.scanpro.core.ui.copyFileToPickedUri
 import com.example.scanpro.core.ui.shareFile
 import com.example.scanpro.data.FileRecycleBin
 import com.example.scanpro.data.ToolResultsStore
@@ -52,6 +52,19 @@ internal interface ViewerEntryPoint {
     fun fileRecycleBin(): FileRecycleBin
 }
 
+/** The app's saver: results go to Made with tools, the version before a replace to the Recycle bin. */
+internal fun appMarkupSaver(context: Context): ViewerMarkupSaver {
+    val entry = EntryPointAccessors.fromApplication(context.applicationContext, ViewerEntryPoint::class.java)
+    return ViewerMarkupSaver(context, { file -> entry.toolResults().keep(file) }, entry.fileRecycleBin())
+}
+
+/**
+ * m4: what a failed markup save says. A save over the original whose restore failed too names the kept copy of the
+ * version before ([damaged]), as Edit PDF does; any other failure left the PDF as it was ([generic]).
+ */
+internal fun markupFailureText(error: Throwable, generic: String, damaged: (keptName: String) -> String): String =
+    if (error is MarkupOriginalDamaged) damaged(error.keptName) else generic
+
 /** What decides which Save choices are offered for a PDF. */
 internal data class SaveFacts(val writable: Boolean, val protectedPdf: Boolean, val signed: SignatureState)
 
@@ -76,7 +89,8 @@ internal const val SAVE_FAMILY_VIEWER_MARKUP = "viewer_markup"
 /**
  * Everything after Save in markup mode: the shared SaveSheet (a new file, or replace this PDF with the old version kept
  * in the Recycle bin), the work itself, and what follows (a result with Share and Save to device for a new file; a
- * reload for an update in place). A failure leaves the PDF as it was.
+ * reload for an update in place). A failure leaves the PDF as it was, except when restoring it failed too: then the
+ * message names the copy of the version before, kept in Made with tools. [saverFor] is replaced only by tests.
  */
 @Composable
 internal fun MarkupSaveFlow(
@@ -88,7 +102,8 @@ internal fun MarkupSaveFlow(
     sheetRequested: Boolean,
     onSheetDismiss: () -> Unit,
     snackbar: SnackbarHostState,
-    onFinished: (reload: Boolean) -> Unit
+    onFinished: (reload: Boolean) -> Unit,
+    saverFor: (Context) -> ViewerMarkupSaver = ::appMarkupSaver
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
@@ -117,7 +132,8 @@ internal fun MarkupSaveFlow(
     val saveLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { destination ->
         val file = savedCopy
         if (file != null && destination != null) scope.launch {
-            val ok = withContext(Dispatchers.IO) { copyFileToUri(context, file.absolutePath, destination) }
+            // A failed copy deletes the file the picker created, so no empty PDF is left behind (m5).
+            val ok = withContext(Dispatchers.IO) { copyFileToPickedUri(context, file.absolutePath, destination) }
             snackbar.showSnackbar(if (ok) resources.getString(R.string.msg_copy_saved_as, file.name) else resources.getString(R.string.tools_could_not_save_file))
         }
     }
@@ -128,17 +144,16 @@ internal fun MarkupSaveFlow(
         saving = true
         val annotations = markup.toAnnotations(pageSizePt)
         val source = if (known.protectedPdf && openedFile != null) Uri.fromFile(openedFile) else pdfUri
-        val entry = EntryPointAccessors.fromApplication(context.applicationContext, ViewerEntryPoint::class.java)
-        val keep: (File) -> File = { file -> entry.toolResults().keep(file) }
-        val saver = ViewerMarkupSaver(context, keep, entry.fileRecycleBin())
+        val saver = saverFor(context)
         val author = resources.getString(R.string.app_name)
         scope.launch {
             try {
                 if (request.target == SaveTarget.REPLACE_ORIGINAL) {
                     saver.saveOver(pdfUri, copyBase, annotations, flatten, author)
                     saving = false
-                    snackbar.showSnackbar(savedOver)
+                    // Marks and Save end at once (the snackbar waits until it is gone): a second Save cannot write them again (M1).
                     onFinished(true)
+                    snackbar.showSnackbar(savedOver)
                 } else {
                     val file = saver.saveAsCopy(source, request.fileName.ifBlank { copyName }, annotations, flatten, author)
                     saving = false
@@ -147,15 +162,15 @@ internal fun MarkupSaveFlow(
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
-            } catch (_: Throwable) {
+            } catch (error: Throwable) {
                 saving = false
-                snackbar.showSnackbar(failed)
+                snackbar.showSnackbar(markupFailureText(error, failed) { kept -> resources.getString(R.string.msg_edit_original_damaged, kept) })
             }
         }
     }
 
     val known = facts
-    if (sheetRequested && known != null) {
+    if (sheetRequested && markup.active && known != null) {
         val notes = buildList {
             if (known.protectedPdf) add(stringResource(R.string.viewer_mk_note_protected))
             if (known.signed != SignatureState.NOT_SIGNED && !known.protectedPdf) add(stringResource(R.string.viewer_mk_note_signed))

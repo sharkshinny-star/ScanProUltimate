@@ -17,4 +17,7 @@
     <string name="msg_edit_saved_original">मूल फ़ाइल में सेव हो गया। बदलाव से पहले का संस्करण फ़ाइलें › टूल से बनी फ़ाइलें में %1$s नाम से है।</string>
     <string name="msg_edit_original_unchanged">मूल फ़ाइल बदली नहीं जा सकी, इसलिए वह जैसी थी वैसी ही है। आपके बदलाव फ़ाइलें › टूल से बनी फ़ाइलें में कॉपी के रूप में सेव हैं।</string>
     <string name="msg_edit_original_damaged">मूल फ़ाइल सेव नहीं हो सकी और वह खराब हो सकती है। बदलाव से पहले का संस्करण फ़ाइलें › टूल से बनी फ़ाइलें में %1$s नाम से है।</string>
+    <string name="tools_handover_discard_title">खुले टूल का काम हटाएँ?</string>
+    <string name="tools_handover_discard_body">यहाँ एक टूल में दूसरी PDF खुली है जिसका काम सेव नहीं हुआ है। यह PDF खोलने पर वह काम हट जाएगा।</string>
+    <string name="viewer_share_images_unprotected">तस्वीरों पर पासवर्ड नहीं लगाया जा सकता: वे बिना पासवर्ड के खुलती हैं।</string>
 </resources>

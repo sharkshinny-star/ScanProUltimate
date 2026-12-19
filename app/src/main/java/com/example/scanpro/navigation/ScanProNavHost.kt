@@ -136,7 +136,7 @@ fun ScanProNavHost(
     }
     // The viewer's Sign, Fill form, Edit PDF text, Compress and Protect: switch to Tools, then hand it the PDF there.
     val onOpenPdfInTool: (Uri, String) -> Unit = { uri, toolId ->
-        onTab(ScanProDestinations.TOOLS)
+        navController.showToolsForHandOver()
         val tools = runCatching { navController.getBackStackEntry(ScanProDestinations.TOOLS) }.getOrNull()
         handOpenToolToTools(tools?.destination?.route, tools?.savedStateHandle, toolId, uri)
     }
@@ -572,6 +572,16 @@ fun NavHostController.navigateToTopLevel(route: String) {
         launchSingleTop = true
         restoreState = route != ScanProDestinations.SETTINGS
     }
+}
+
+/**
+ * Switches to the Tools tab with the Tools screen itself on top (M4). The tab's saved stack is restored as usual, and a
+ * screen opened from Tools (a viewer on a result, the QR generator) is closed, so the handed-over tool shows at once
+ * instead of the request waiting under the screen the user was already on.
+ */
+internal fun NavHostController.showToolsForHandOver() {
+    navigateToTopLevel(ScanProDestinations.TOOLS)
+    if (currentDestination?.route != ScanProDestinations.TOOLS) popBackStack(ScanProDestinations.TOOLS, inclusive = false)
 }
 
 /**

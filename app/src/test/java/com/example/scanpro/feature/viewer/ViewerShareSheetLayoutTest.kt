@@ -39,7 +39,9 @@ class ViewerShareSheetLayoutTest {
                 ViewerShareSheet(
                     fileName = "Very_Long_Invoice_Statement_2026_Final_Version.pdf", sizeBytes = size, pageCount = 12,
                     smallerBytes = 2_800_000L, busy = false, thumbnail = { null },
-                    onShare = { shared = it }, onDismiss = {}
+                    onShare = { shared = it }, onDismiss = {},
+                    // M6: the longest Pictures line (it says pictures open without a password) must fit too.
+                    passwordProtected = true
                 )
             }
         }

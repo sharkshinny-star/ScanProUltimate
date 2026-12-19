@@ -16,12 +16,12 @@ import com.example.scanpro.imaging.OfficeToHtml
 import android.content.Context
 import android.net.Uri
 import androidx.annotation.StringRes
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import java.io.File
-import com.example.scanpro.core.ui.copyFileToUri
+import com.example.scanpro.core.ui.copyFileToPickedUri
 import com.example.scanpro.core.ui.copyFilesToTree
-import android.provider.DocumentsContract
 import com.example.scanpro.R
 import com.example.scanpro.core.util.formatBytes
 import com.example.scanpro.imaging.CompressPdfEngine
@@ -78,6 +78,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import androidx.annotation.PluralsRes
 import com.example.scanpro.core.operations.BackgroundTool
@@ -153,6 +154,8 @@ class PdfToolsViewModel @Inject constructor(
     private val notifications: AppNotifications,
     /** Where the version before a save over the original goes (plan A3); a test may leave it out. */
     private val recycleBin: FileRecycleBin = FileRecycleBin(context),
+    /** Holds an open form's file and answers (m1), so they come back after the system ended the app in the background. */
+    private val savedState: SavedStateHandle = SavedStateHandle(),
 ) : ViewModel() {
     /**
      * The files a tool's pick step offers before the system picker: PDFs the tools made and PDFs opened recently, merged
@@ -298,9 +301,8 @@ class PdfToolsViewModel @Inject constructor(
      */
     fun saveTo(file: File, destination: Uri) {
         viewModelScope.launch(Dispatchers.IO) {
-            val ok = copyFileToUri(context, file.absolutePath, destination)
-            // The picker already created the destination; don't leave an empty file behind.
-            if (!ok) runCatching { DocumentsContract.deleteDocument(context.contentResolver, destination) }
+            // The picker already created the destination; a failed copy deletes it rather than leave an empty file.
+            val ok = copyFileToPickedUri(context, file.absolutePath, destination)
             // Names the copy (E08): "Saved to requested location" left people asking which location.
             val name = if (!ok) null else runCatching {
                 context.contentResolver.query(destination, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
@@ -407,6 +409,7 @@ class PdfToolsViewModel @Inject constructor(
                     }
                 }
                 kept = result != null
+                if (result != null) chosenOutputName = null
                 // The result is already kept; the card now plays its finish before the result screen takes over.
                 if (result != null) playFinish(shownAt)
                 _result.value = result
@@ -421,6 +424,7 @@ class PdfToolsViewModel @Inject constructor(
                 if (done != null) {
                     // Cancelled after the uncancellable step finished: its file and note are real, so report them.
                     kept = true
+                    chosenOutputName = null
                     _result.value = done
                     releaseWorkingCopy()
                     if (!endedWithQuestion) notifications.taskFinished(done.message)
@@ -514,8 +518,8 @@ class PdfToolsViewModel @Inject constructor(
      * ([OutputName]), or the name chosen on the tool page; a name already in Made with tools gets " (2)" when kept.
      */
     private fun named(uri: Uri, suffix: String, extension: String = "pdf"): File {
+        // Kept until a result is kept (m3): "Try again" after a failure or Cancel uses the typed name again.
         val chosen = chosenOutputName?.takeIf { it.uri == uri && it.suffix == suffix && extension == "pdf" }
-        if (chosen != null) chosenOutputName = null
         val name = chosen?.let { fileSafeName(it.name) + ".$extension" }
             ?: OutputName.of(PdfToolsEngine.sourceBaseName(context, uri), suffix, extension)
         return PdfToolsEngine.outputLocation(context, name)
@@ -575,7 +579,7 @@ class PdfToolsViewModel @Inject constructor(
             }
     }
 
-    fun split(uri: Uri, mode: SplitMode, ranges: String, everyN: Int, maxPartBytes: Long = 0L, output: SplitOutput = SplitOutput.ZIP): Unit = launchTool(R.string.msg_tools_splitting, R.string.msg_tools_split_failed, Repeat("split") { split(it, mode, ranges, everyN, maxPartBytes, output) }) {
+    fun split(uri: Uri, mode: SplitMode, ranges: String, everyN: Int, maxPartBytes: Long = 0L, output: SplitOutput = SplitOutput.ZIP): Unit = launchTool(R.string.msg_tools_splitting, R.string.msg_tools_split_failed, Repeat("split") { split(it, mode, ranges, everyN, maxPartBytes, output) }.takeIf { mode != SplitMode.PAGE_RANGES }) {
         val base = PdfToolsEngine.sourceBaseName(context, uri)
         inScratchDir("$base split") { dir ->
             val files = PdfToolsEngine.splitPdf(context, uri, mode, ranges, everyN, dir, ::report, maxPartBytes)
@@ -727,15 +731,39 @@ class PdfToolsViewModel @Inject constructor(
     private val _form = MutableStateFlow<FormSession?>(null)
     val form: StateFlow<FormSession?> = _form.asStateFlow()
 
-    fun openForm(uri: Uri) = launchTool(R.string.msg_tools_reading_form_fields, R.string.msg_tools_read_form_failed) {
+    /** [answers] are typed values to put back (a form restored after the app was ended, m1); the rest come from the PDF. */
+    fun openForm(uri: Uri, answers: Map<String, String> = emptyMap()) = launchTool(R.string.msg_tools_reading_form_fields, R.string.msg_tools_read_form_failed) {
         val fields = PdfFormEngine.readFields(context, uri)
         if (fields.isEmpty()) {
             // Not a dead end: the screen offers to type on the same PDF with Sign (F146).
             _formWithoutFields.value = uri
         } else {
-            _form.value = FormSession(uri, fields, fields.associateBy({ it.name }) { it.value })
+            _form.value = FormSession(uri, fields, fields.associateBy({ it.name }) { answers[it.name] ?: it.value })
         }
         null
+    }
+
+    /**
+     * m1: the open form (its file and the answers changed so far) is kept in the saved state, and reopened with them
+     * when this view model is made again after the system ended the app. Not for the unlocked copy of a protected PDF:
+     * that copy is deleted at the start and its password was kept in memory only.
+     */
+    private fun restoreForm() {
+        val uri = savedState.get<String>(KEY_FORM_URI)?.let(Uri::parse)
+        val flat = savedState.get<ArrayList<String>>(KEY_FORM_ANSWERS).orEmpty()
+        viewModelScope.launch {
+            // The first value is the empty start, not a closed form: skipping it keeps the saved form until it is reopened.
+            _form.drop(1).collect { session ->
+                if (session == null || isUnlockedCopy(session.uri)) {
+                    savedState.remove<String>(KEY_FORM_URI)
+                    savedState.remove<ArrayList<String>>(KEY_FORM_ANSWERS)
+                } else {
+                    savedState[KEY_FORM_URI] = session.uri.toString()
+                    savedState[KEY_FORM_ANSWERS] = ArrayList(session.changes.flatMap { (name, value) -> listOf(name, value) })
+                }
+            }
+        }
+        if (uri != null) openForm(uri, flat.chunked(2).filter { it.size == 2 }.associate { (name, value) -> name to value })
     }
 
     fun updateFormValue(name: String, value: String) {
@@ -785,7 +813,7 @@ class PdfToolsViewModel @Inject constructor(
     }
 
     /** [pages] (0-based) limits the reading to those pages; null is every page. */
-    fun makeSearchable(uri: Uri, script: OcrScript, pages: Set<Int>? = null): Unit = launchTool(R.string.msg_tools_making_searchable, R.string.msg_tools_make_searchable_failed, Repeat("ocr") { makeSearchable(it, script, pages) }) {
+    fun makeSearchable(uri: Uri, script: OcrScript, pages: Set<Int>? = null): Unit = launchTool(R.string.msg_tools_making_searchable, R.string.msg_tools_make_searchable_failed, Repeat("ocr") { makeSearchable(it, script, pages) }.takeIf { pages == null }) {
         val outcome = PdfOcrEngine.makeSearchable(
             context, uri, script, ocr,
             named(uri, "searchable"), ::report, pages
@@ -1481,7 +1509,7 @@ class PdfToolsViewModel @Inject constructor(
         }
     }
 
-    fun greyscale(uri: Uri, pages: Set<Int>? = null): Unit = launchTool(R.string.tools_grey_progress, R.string.tools_grey_err_failed, Repeat("greyscale") { greyscale(it, pages) }) {
+    fun greyscale(uri: Uri, pages: Set<Int>? = null): Unit = launchTool(R.string.tools_grey_progress, R.string.tools_grey_err_failed, Repeat("greyscale") { greyscale(it, pages) }.takeIf { pages == null }) {
         PdfCleanupTools.greyscale(context, uri, named(uri, ToolOutputNames.GREYSCALED), ::report, pages)
     }
 
@@ -1755,11 +1783,11 @@ class PdfToolsViewModel @Inject constructor(
         result.copy(message = listOf(result.message, note).filter { it.isNotBlank() }.joinToString(" "))
     }
 
-    fun invertColors(uri: Uri, pages: Set<Int>? = null): Unit = launchTool(R.string.tools_invert_progress, R.string.tools_invert_err_failed, Repeat("invert_pdf") { invertColors(it, pages) }) {
+    fun invertColors(uri: Uri, pages: Set<Int>? = null): Unit = launchTool(R.string.tools_invert_progress, R.string.tools_invert_err_failed, Repeat("invert_pdf") { invertColors(it, pages) }.takeIf { pages == null }) {
         PdfCleanupTools.invertColors(context, uri, named(uri, "inverted"), ::report, pages)
     }
 
-    fun flatten(uri: Uri, pages: Set<Int>? = null): Unit = launchTool(R.string.tools_flatten_progress, R.string.tools_flatten_err_failed, Repeat("flatten") { flatten(it, pages) }) {
+    fun flatten(uri: Uri, pages: Set<Int>? = null): Unit = launchTool(R.string.tools_flatten_progress, R.string.tools_flatten_err_failed, Repeat("flatten") { flatten(it, pages) }.takeIf { pages == null }) {
         PdfCleanupTools.flatten(context, uri, named(uri, "flattened"), ::report, pages)
     }
 
@@ -1881,6 +1909,9 @@ class PdfToolsViewModel @Inject constructor(
             FileMetadataEngine.export(session.meta, json, named(session.uri, "details", if (json) "json" else "csv"))
         }
     }
+
+    // Last in the class: the form's restore reads state declared above (m1).
+    init { restoreForm() }
 }
 
 /**
@@ -1893,3 +1924,6 @@ internal suspend fun <T> commitUncancellable(value: T, onCommitted: (T) -> Unit,
     currentCoroutineContext().ensureActive()
     return withContext(NonCancellable) { commit(value).also(onCommitted) }
 }
+
+private const val KEY_FORM_URI = "tools_form_uri"
+private const val KEY_FORM_ANSWERS = "tools_form_answers"

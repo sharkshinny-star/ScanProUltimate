@@ -140,8 +140,9 @@ class SettingsViewModel @Inject constructor(
         operations.enqueue(context.getString(R.string.settings_backup_running), null) {
             val outcome = repository.backupAll(folder, password, listedFolders = settings.listedFolders.first().toList())
             val count = outcome.written
-            // An empty library writes nothing, so it must not show "backed up".
-            if (count > 0) settings.recordBackup()
+            // An empty library writes nothing, and a backup that skipped documents is not complete (m6): neither is
+            // shown as "last backed up" (the message names how many were skipped).
+            if (backupIsComplete(count, outcome.skipped)) settings.recordBackup()
             val done = context.resources.getQuantityString(R.plurals.settings_backup_done, count, count) +
                 // U32: the tool results went in too.
                 if (outcome.toolResults > 0) " " + context.resources.getQuantityString(R.plurals.toolbackup_ux3_backed_up_too, outcome.toolResults, outcome.toolResults) else ""
@@ -305,3 +306,6 @@ class SettingsViewModel @Inject constructor(
 data class PendingFolderRestore(val preview: BackupPreview, val password: String) {
     override fun toString() = "PendingFolderRestore(files=${preview.files.size})"
 }
+
+/** m6: a backup counts for "Last backed up" only when it wrote something and skipped nothing. */
+internal fun backupIsComplete(written: Int, skipped: Int): Boolean = written > 0 && skipped == 0

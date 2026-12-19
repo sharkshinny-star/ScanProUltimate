@@ -447,6 +447,21 @@ fun copyFileToUri(context: Context, sourcePath: String, destination: Uri): Boole
 }.onFailure { com.example.scanpro.core.diagnostics.SafeLog.w("UiUtils", "Copy to the chosen file failed; it may be incomplete", it) }
     .getOrDefault(false)
 
+/**
+ * [copyFileToUri] into a document the system picker has just created; when the copy fails, that document is deleted
+ * ([delete]), so no empty or half-written file is left where the user chose.
+ */
+fun copyFileToPickedUri(
+    context: Context,
+    sourcePath: String,
+    destination: Uri,
+    delete: (Uri) -> Unit = { runCatching { android.provider.DocumentsContract.deleteDocument(context.contentResolver, it) } }
+): Boolean {
+    val ok = copyFileToUri(context, sourcePath, destination)
+    if (!ok) delete(destination)
+    return ok
+}
+
 private class PdfFilePrintAdapter(
     private val file: File
 ) : PrintDocumentAdapter() {

@@ -222,6 +222,9 @@ internal object ViewerPrefs {
     }
 }
 
+/** A save over the original failed and putting the version before back failed too; [keptName] is that version's copy. */
+internal class MarkupOriginalDamaged(val keptName: String, cause: Throwable) : IllegalStateException("the original may be damaged", cause)
+
 /**
  * Writes the viewer's markup. [keep] moves a finished file into the app's results (ToolResultsStore.keep), where it can
  * be shared or saved to the device. The original is never changed by [saveAsCopy]; [saveOver] keeps a copy of it first.
@@ -277,6 +280,8 @@ internal class ViewerMarkupSaver(
                 runCatching { recycleBin.adopt(outcome.safetyCopy, "$baseName.pdf", original.toString()).file }.getOrNull()
             } else null
             val kept = binned ?: outcome.safetyCopy?.let(keep)
+            // Restoring failed: the original may be damaged, and the only good copy is the one just kept (m4).
+            if (outcome is OriginalPdfReplace.Outcome.RestoreFailed) throw MarkupOriginalDamaged(kept?.name.orEmpty(), outcome.cause)
             check(outcome is OriginalPdfReplace.Outcome.Replaced) { "the PDF was not updated" }
             kept
         } finally {

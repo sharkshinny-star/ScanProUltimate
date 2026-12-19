@@ -17,4 +17,7 @@
     <string name="msg_edit_saved_original">అసలు ఫైల్‌లో సేవ్ అయింది. మార్పులకు ముందు ఉన్న వెర్షన్ ఫైల్స్ › టూల్స్‌తో చేసినవి విభాగంలో %1$s పేరుతో ఉంది.</string>
     <string name="msg_edit_original_unchanged">అసలు ఫైల్‌ను మార్చలేకపోయాం, కాబట్టి అది అలాగే ఉంది. మీ మార్పులు ఫైల్స్ › టూల్స్‌తో చేసినవి విభాగంలో కాపీగా సేవ్ అయ్యాయి.</string>
     <string name="msg_edit_original_damaged">అసలు ఫైల్‌ను సేవ్ చేయలేకపోయాం, అది పాడై ఉండవచ్చు. మార్పులకు ముందు ఉన్న వెర్షన్ ఫైల్స్ › టూల్స్‌తో చేసినవి విభాగంలో %1$s పేరుతో ఉంది.</string>
+    <string name="tools_handover_discard_title">తెరిచిన టూల్‌లోని పనిని తీసివేయాలా?</string>
+    <string name="tools_handover_discard_body">ఇక్కడ ఒక టూల్‌లో మరో PDF తెరిచి ఉంది, దాని పని సేవ్ కాలేదు. ఈ PDFను తెరిస్తే ఆ పని పోతుంది.</string>
+    <string name="viewer_share_images_unprotected">చిత్రాలకు పాస్‌వర్డ్ రక్షణ పెట్టలేము: అవి పాస్‌వర్డ్ లేకుండానే తెరుచుకుంటాయి.</string>
 </resources>

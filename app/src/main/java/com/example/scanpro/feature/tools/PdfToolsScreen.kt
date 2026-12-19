@@ -102,6 +102,7 @@ import com.example.scanpro.core.ui.launchOrExplain
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.ScanProTheme
 import com.example.scanpro.core.ui.openFile
+import com.example.scanpro.core.ui.UnsavedChangesSheet
 import com.example.scanpro.core.util.MimeTypes
 import com.example.scanpro.data.FirstRunHints
 import com.example.scanpro.model.PdfPageSize
@@ -472,11 +473,41 @@ fun PdfToolsScreen(
     // The viewer's Sign, Fill form and other menu items: the request is taken first, so a screen turn or a return to
     // this tab does not open the tool a second time. A file that can no longer be read (its grant from another app
     // gone after the app was closed) is reported by the tool's own read, the same as one picked here.
+    // M3: a request while an editor holds work on another file asks first (Keep editing / Discard), as Back does. The
+    // request waits here as strings, so a screen turn keeps the question.
+    var handOverAsked by rememberSaveable { mutableStateOf<List<String>?>(null) }
+    fun takeHandOver(request: ToolOpenRequest) {
+        ui.returnToolPage = null
+        startTool(request.toolId, request.uri)
+    }
     LaunchedEffect(openRequest) {
         val request = openRequest ?: return@LaunchedEffect
         onOpenRequestTaken()
-        ui.returnToolPage = null
-        startTool(request.toolId, request.uri)
+        val asks = handOverEndsOpenWork(
+            requestUri = request.uri,
+            editSessionSource = editSession.state.value?.source,
+            organiserOpen = ui.organiserOpen,
+            formChanged = viewModel.form.value?.changes?.isNotEmpty() == true,
+            fillScanChanged = fillScanViewModel.state.value.entries.isNotEmpty()
+        )
+        if (asks) handOverAsked = listOf(request.toolId, request.uri.toString()) else takeHandOver(request)
+    }
+    handOverAsked?.let { (toolId, uri) ->
+        UnsavedChangesSheet(
+            title = stringResource(R.string.tools_handover_discard_title),
+            body = stringResource(R.string.tools_handover_discard_body),
+            onDiscard = {
+                handOverAsked = null
+                // Every open editor ends with its working copies, and its page closes rather than stay under the new tool.
+                editPdfChanges.clear(); annotateViewModel.close(); editSession.close()
+                ui.showOrganizerSheet = false
+                viewModel.closeForm()
+                fillScanViewModel.close()
+                takeHandOver(ToolOpenRequest(toolId, Uri.parse(uri)))
+            },
+            // The open work stays as it was; the PDF from the viewer is not opened.
+            onKeepEditing = { handOverAsked = null }
+        )
     }
     val toolReady by viewModel.toolReady.collectAsStateWithLifecycle()
     LaunchedEffect(toolReady) {
@@ -1660,11 +1691,26 @@ private val IMAGE_INPUT_TOOLS = setOf("crop_img", "compress_img", "resize_img", 
 private val MULTI_FILE_TOOLS = setOf("merge", "compare", "img2pdf", "office", "convert_img", "batch")
 
 /**
- * Tools that open one PDF's pages and so need it unlocked: a protected file is asked about once and an unlocked working
- * copy is used. Sign and PDF to Word/Excel/text ask for themselves; Unlock, Protect and Repair deal with protection.
+ * M3: whether opening a tool on [requestUri] (handed over from the viewer) would end work open here: an Edit PDF (or
+ * Sign, Mark up, Stamp) session on another file, the Organise pages sheet (its arrangement is not saved until Apply), a
+ * form with changed answers, or Fill scanned PDF with typed entries. The edit session counts even without changes: its
+ * pending edits live in the editors, so the question is asked rather than risk losing them.
  */
-private val OPENS_PAGES = setOf(
-    "compress", "pdf2img", "split", "organize", DELETE_PAGES_ID, "extract", "rotate", "fill", "ocr", "page_numbers", STAMP_WATERMARK_ID,
+internal fun handOverEndsOpenWork(
+    requestUri: Uri,
+    editSessionSource: String?,
+    organiserOpen: Boolean,
+    formChanged: Boolean,
+    fillScanChanged: Boolean
+): Boolean = (editSessionSource != null && editSessionSource != requestUri.toString()) || organiserOpen || formChanged || fillScanChanged
+
+/**
+ * Tools that open one PDF's pages and so need it unlocked: a protected file is asked about once and an unlocked working
+ * copy is used, and the result is locked again with the same password. PDF to Word/Excel/text ask for themselves; Unlock,
+ * Protect and Repair deal with protection. Sign is Edit PDF in its Sign mode (E7), so it is asked about here too (M5).
+ */
+internal val OPENS_PAGES = setOf(
+    "sign", "compress", "pdf2img", "split", "organize", DELETE_PAGES_ID, "extract", "rotate", "fill", "ocr", "page_numbers", STAMP_WATERMARK_ID,
     "blank_pages", "greyscale", "invert_pdf", "edit_pdf", "flatten", "extract_images", "pdf_info", "crop_pdf", "redact", "redact_box", "annotate", "fill_scan", "straighten", "nup", "header_footer",
     ADD_SCAN_ID, "sanitise",
     "bookmarks", "pdfa"
