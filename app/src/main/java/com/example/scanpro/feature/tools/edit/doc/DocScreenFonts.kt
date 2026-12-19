@@ -1,0 +1,111 @@
+package com.example.scanpro.feature.tools.edit.doc
+
+import android.graphics.Typeface
+import android.os.Build
+import com.example.scanpro.imaging.PdfTextEditor
+import com.example.scanpro.imaging.doc.DocFontCache
+import com.example.scanpro.imaging.doc.DocFontChain
+import com.example.scanpro.imaging.doc.DocLayout
+import com.example.scanpro.imaging.doc.DocPage
+import com.example.scanpro.imaging.doc.DocSaver
+import com.example.scanpro.imaging.doc.FontLink
+import com.example.scanpro.imaging.doc.RunStyle
+import com.tom_roush.pdfbox.pdmodel.PDDocument
+import java.io.Closeable
+import java.io.File
+
+/**
+ * The fonts the editor draws changed text with (R5), from the PDF being edited ([doc], a copy the screen owns):
+ * - [layout] lays a page's changed blocks out with the save's own fonts and shaper ([DocSaver.shaperFor]), so the
+ *   screen's line breaks are the save's;
+ * - [chain] is the shared [DocFontChain] for a page, whose links [typeface] turns into Android typefaces: the PDF's
+ *   embedded font (written to `cache/pdfedit_doc/fonts/`), a standard family, or for Indian scripts the same system
+ *   typeface the save's shaper ([com.example.scanpro.imaging.PhoneTextShaper]) draws its outlines with.
+ * [close] closes the copy and deletes the font files.
+ */
+internal class DocScreenFonts(private val doc: PDDocument, private val options: DocSaver.Options, cacheDir: File) : Closeable {
+    /** This session's own folder under `cache/pdfedit_doc/fonts/`, so closing one session never takes another's files. */
+    val cache = DocFontCache(java.io.File(DocFontCache.dirIn(cacheDir), java.util.UUID.randomUUID().toString()))
+    private val chains = HashMap<Int, DocFontChain>()
+    private val faces = HashMap<File, Typeface?>()
+    private var closed = false
+
+    /**
+     * [page]'s changed blocks laid out as the save lays them out, by block id; empty when the copy is closed. Paragraphs
+     * unchanged since [original] are kept where they are, as the save keeps them ([DocSaver.keeps]).
+     */
+    @Synchronized
+    fun layout(page: DocPage, original: DocPage? = null): Map<Int, DocLayout.Laid> {
+        if (closed) return emptyMap()
+        // A fresh set of fonts each time, noted with the blocks as they are now, as the save does.
+        val shaper = DocSaver.shaperFor(DocSaver.richFonts(doc, options), page)
+        val laid = page.textBlocks.filter { it.dirty }.mapNotNull { b -> runCatching { b.id to DocLayout.block(b, shaper, keep = DocSaver.keeps(b, original)) }.getOrNull() }.toMap()
+        // Which link draws each piece, worked out here (off the main thread, while the copy is in hand) for [runsOf].
+        val chain = chain(page.index)
+        for (l in laid.values) for (p in l.paragraphs) {
+            for (piece in p.lines.flatMap { it.pieces } + listOfNotNull(p.marker)) {
+                runs.getOrPut(page.index to (piece.text to piece.style)) { runCatching { chain.runs(piece.style, piece.text) }.getOrDefault(emptyList()) }
+            }
+        }
+        return laid
+    }
+
+    private val runs = java.util.concurrent.ConcurrentHashMap<Pair<Int, Pair<String, RunStyle>>, List<Pair<IntRange, FontLink>>>()
+
+    /** The pieces of [text] in [style] on [page] and the link that draws each, as [layout] found them; null when not known. */
+    fun runsOf(page: Int, text: String, style: RunStyle): List<Pair<IntRange, FontLink>>? = runs[page to (text to style)]?.takeIf { it.isNotEmpty() }
+
+    /** The fallback chain for page [page] (used under this object's lock: it reads the copy). */
+    @Synchronized
+    fun chain(page: Int): DocFontChain = chains.getOrPut(page) {
+        DocFontChain({ ref -> if (closed) null else cache.extract(doc, page, ref) })
+    }
+
+    /** The typeface that draws [link] in [style]. */
+    fun typeface(link: FontLink, style: RunStyle): Typeface = when (link) {
+        is FontLink.Pdf -> loaded(link.font.file)?.let { Typeface.create(it, styleOf(style)) } ?: systemTypeface(style.family, style.bold, style.italic)
+        is FontLink.Standard -> systemTypeface(link.family, style.bold, style.italic)
+        is FontLink.System -> systemTypeface(link.family, style.bold, style.italic)
+        is FontLink.Script -> systemTypeface(style.family, style.bold, style.italic)
+    }
+
+    @Synchronized
+    private fun loaded(file: File): Typeface? = faces.getOrPut(file) { loadTypeface(file) }
+
+    override fun close() {
+        synchronized(this) {
+            closed = true
+            runCatching { doc.close() }
+            faces.clear()
+        }
+        cache.clear()
+    }
+
+    companion object {
+        /** [file] as a typeface, or null when Android cannot load it (the chain then falls back). */
+        fun loadTypeface(file: File): Typeface? = runCatching {
+            if (!file.canRead()) null
+            else if (Build.VERSION.SDK_INT >= 26) Typeface.Builder(file).build()
+            else Typeface.createFromFile(file)
+        }.getOrNull()
+
+        /** The phone's typeface for [family] (the same choice as the save's shaper makes). */
+        fun systemTypeface(family: PdfTextEditor.Family, bold: Boolean, italic: Boolean): Typeface {
+            val base = when (family) {
+                PdfTextEditor.Family.SERIF, PdfTextEditor.Family.GELASIO -> Typeface.SERIF
+                PdfTextEditor.Family.MONO -> Typeface.MONOSPACE
+                else -> Typeface.SANS_SERIF
+            }
+            return Typeface.create(base, styleOf(bold, italic))
+        }
+
+        private fun styleOf(s: RunStyle) = styleOf(s.bold, s.italic)
+
+        private fun styleOf(bold: Boolean, italic: Boolean) = when {
+            bold && italic -> Typeface.BOLD_ITALIC
+            bold -> Typeface.BOLD
+            italic -> Typeface.ITALIC
+            else -> Typeface.NORMAL
+        }
+    }
+}

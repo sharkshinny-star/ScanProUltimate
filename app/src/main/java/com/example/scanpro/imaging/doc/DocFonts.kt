@@ -1,0 +1,160 @@
+package com.example.scanpro.imaging.doc
+
+import com.example.scanpro.imaging.PdfTextEditor
+import com.tom_roush.fontbox.ttf.CmapSubtable
+import com.tom_roush.fontbox.ttf.OTFParser
+import com.tom_roush.fontbox.ttf.TTFParser
+import com.tom_roush.pdfbox.cos.COSName
+import com.tom_roush.pdfbox.pdmodel.PDDocument
+import com.tom_roush.pdfbox.pdmodel.font.PDFont
+import com.tom_roush.pdfbox.pdmodel.font.PDFontDescriptor
+import com.tom_roush.pdfbox.pdmodel.font.PDType0Font
+import com.tom_roush.pdfbox.pdmodel.font.PDType1Font
+import com.tom_roush.pdfbox.pdmodel.font.PDType3Font
+import java.io.ByteArrayInputStream
+import java.io.File
+import java.security.MessageDigest
+
+/**
+ * A font program a PDF embeds, written out as a TrueType or OpenType file the phone can load as a `Typeface` (R5), with
+ * the letters it can draw: only those its Unicode cmap maps to a glyph. A subset holds just the letters the PDF used, so
+ * a letter typed that it lacks goes down the [DocFontChain] instead of showing as an empty box.
+ */
+internal class EmbeddedFont(val fontRef: String, val file: File, private val cmap: CmapSubtable) {
+    /** True when every letter of [text] (spaces and line breaks aside) has a glyph in this font. */
+    fun covers(text: String): Boolean {
+        var i = 0
+        while (i < text.length) {
+            val cp = text.codePointAt(i)
+            i += Character.charCount(cp)
+            if (cp == '\n'.code || cp == '\r'.code) continue
+            if (cmap.getGlyphId(cp) <= 0 && cp != ' '.code) return false
+        }
+        return true
+    }
+}
+
+/**
+ * The PDF's embedded fonts written to [dir] (`cache/pdfedit_doc/fonts/`) for the screen. One file per distinct font
+ * program, named by its digest; [clear] deletes them all when the editing session ends. Fonts that cannot be used come
+ * back null, and the chain falls back: Type 3 (drawn by PDF operators), bare CFF (`FontFile3` of Type1C or CIDFontType0C,
+ * which Android cannot load), Type 1 (`FontFile`), a font that is not embedded, and a TrueType program with no Unicode
+ * cmap (a subset keyed by its own codes).
+ */
+internal class DocFontCache(val dir: File) {
+    private val found = HashMap<Pair<Int, String>, EmbeddedFont?>()
+
+    /** Page [page]'s font named [fontRef] (its name without a subset prefix), or null when it cannot be used on screen. */
+    @Synchronized
+    fun extract(doc: PDDocument, page: Int, fontRef: String): EmbeddedFont? {
+        if (fontRef.isEmpty() || page !in 0 until doc.numberOfPages) return null
+        return found.getOrPut(page to fontRef) {
+            runCatching {
+                val resources = doc.getPage(page).resources ?: return@runCatching null
+                val font = resources.fontNames.asSequence().mapNotNull { runCatching { resources.getFont(it) }.getOrNull() }
+                    .firstOrNull { PdfTextEditor.baseName(it.name) == fontRef } ?: return@runCatching null
+                write(fontRef, font)
+            }.getOrNull()
+        }
+    }
+
+    /** Deletes every file written, and forgets them. */
+    @Synchronized
+    fun clear() {
+        found.clear()
+        dir.deleteRecursively()
+    }
+
+    private fun write(fontRef: String, font: PDFont): EmbeddedFont? {
+        if (font is PDType3Font) return null
+        val descriptor: PDFontDescriptor = (if (font is PDType0Font) font.descendantFont?.fontDescriptor else font.fontDescriptor) ?: return null
+        val (bytes, open) = descriptor.fontFile2?.let { it.toByteArray() to false }
+            ?: descriptor.fontFile3?.takeIf { it.cosObject.getCOSName(COSName.SUBTYPE)?.name == "OpenType" }?.let { it.toByteArray() to true }
+            ?: return null
+        if (bytes.isEmpty()) return null
+        val parsed = if (open) OTFParser(true).parse(ByteArrayInputStream(bytes)) else TTFParser(true).parse(ByteArrayInputStream(bytes))
+        val cmap = try {
+            if (parsed.numberOfGlyphs < 2) null else parsed.getUnicodeCmap(true)
+        } finally {
+            parsed.close()
+        }
+        cmap ?: return null
+        dir.mkdirs()
+        val digest = MessageDigest.getInstance("SHA-256").digest(bytes).take(12).joinToString("") { "%02x".format(it) }
+        val file = File(dir, digest + if (open) ".otf" else ".ttf")
+        if (!file.exists() || file.length() != bytes.size.toLong()) file.writeBytes(bytes)
+        return EmbeddedFont(fontRef, file, cmap)
+    }
+
+    companion object {
+        /** The folder under the app's cache the screen's fonts go in. */
+        fun dirIn(cacheDir: File) = File(cacheDir, "pdfedit_doc/fonts")
+    }
+}
+
+/** One link of [DocFontChain]: what draws a piece of text, on screen and in the saved PDF alike. */
+internal sealed interface FontLink {
+    /** The PDF's own font: its embedded program ([file]) holds every letter. */
+    data class Pdf(val font: EmbeddedFont) : FontLink
+
+    /** A standard PDF font of [family] (Helvetica, Times, Courier): Western letters the PDF's font cannot draw. */
+    data class Standard(val family: PdfTextEditor.Family) : FontLink
+
+    /** An Indian script's font ([file]: the phone's own; null when it has none and Android's fallback draws them). */
+    data class Script(val script: IndicScript, val file: File?) : FontLink
+
+    /** The phone's font for anything else (Greek, Cyrillic, symbols, emoji). */
+    data class System(val family: PdfTextEditor.Family) : FontLink
+}
+
+/**
+ * The one fallback chain (R5) the screen and the save share: the PDF's font, else a matching standard font, else the
+ * script font for Devanagari (hi), Telugu, Kannada, Tamil and Malayalam, else the system font. [runs] cuts a run's text
+ * where the link changes, only between grapheme clusters, so a letter the subset lacks is drawn by the same fallback
+ * on the screen and in the PDF. [embedded] gives the PDF's font for a style's fontRef (null: none usable).
+ */
+internal class DocFontChain(
+    private val embedded: (fontRef: String) -> EmbeddedFont?,
+    private val scriptFile: (IndicScript) -> File? = { s -> File(s.systemFont).takeIf { it.canRead() } }
+) {
+    private val scripts = HashMap<IndicScript, File?>()
+
+    /** The link that draws [cluster] (one grapheme cluster, or a whole run that one link covers) in [style]. */
+    fun pick(style: RunStyle, cluster: String): FontLink {
+        IndicScript.first(cluster)?.let { s -> return FontLink.Script(s, scripts.getOrPut(s) { runCatching { scriptFile(s) }.getOrNull() }) }
+        val own = if (style.fontRef.isEmpty() || style.family.carried) null else runCatching { embedded(style.fontRef) }.getOrNull()
+        if (own != null && own.covers(cluster)) return FontLink.Pdf(own)
+        val family = when (style.family) {
+            PdfTextEditor.Family.SERIF, PdfTextEditor.Family.GELASIO -> PdfTextEditor.Family.SERIF
+            PdfTextEditor.Family.MONO -> PdfTextEditor.Family.MONO
+            else -> PdfTextEditor.Family.SANS
+        }
+        return if (standardCovers(cluster)) FontLink.Standard(family) else FontLink.System(family)
+    }
+
+    /** [text] in [style] cut into pieces each drawn by one link, in order; spaces stay with the piece before them. */
+    fun runs(style: RunStyle, text: String): List<Pair<IntRange, FontLink>> {
+        if (text.isEmpty()) return emptyList()
+        val out = ArrayList<Pair<IntRange, FontLink>>()
+        val cuts = DocClusters.boundaries(text)
+        var start = 0
+        var link: FontLink? = null
+        for (k in 0 until cuts.size - 1) {
+            val a = cuts[k]
+            val b = cuts[k + 1]
+            val cluster = text.substring(a, b)
+            if (cluster.isBlank() && link != null) continue
+            val here = pick(style, cluster)
+            if (link != null && here != link) {
+                out += (start until a) to link
+                start = a
+            }
+            link = here
+        }
+        out += (start until text.length) to (link ?: pick(style, text))
+        return out
+    }
+
+    private fun standardCovers(text: String): Boolean =
+        runCatching { PDType1Font.HELVETICA.encode(text.replace("\n", "")); true }.getOrDefault(false)
+}

@@ -2227,7 +2227,7 @@ internal object PdfTextEditor {
         }
 
         /** Measures runs with fonts from [page], with [charSpacing] points after each letter and [scale] (Tz as a factor). */
-        fun measure(page: Int, charSpacing: Float = 0f, scale: Float = 1f): DocLayout.Measure = DocLayout.Measure { text, style ->
+        fun measure(page: Int, charSpacing: Float = 0f, scale: Float = 1f): DocLayout.TextShaper = DocLayout.TextShaper { text, style ->
             if (text.isEmpty()) 0f
             else choice(page, style, text)?.let { measure(it, text, style.size.coerceIn(1f, 400f), Spacing(charSpacing, 0f, scale)) } ?: 0f
         }

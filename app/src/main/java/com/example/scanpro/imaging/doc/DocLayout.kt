@@ -4,14 +4,18 @@ import com.example.scanpro.imaging.PdfTextEditor
 
 /**
  * Document mode's one layout (plan §4.1, R2): the screen and the saved PDF break and place a block's lines with the
- * same code, so what is typed is what is saved. Greedy line breaking ([PdfTextEditor.layoutRanges]) with each run
- * measured in its own font by a [Measure] (on the phone a Paint, in the PDF the real fonts: `PDFont.getStringWidth`,
+ * same code, so what is typed is what is saved. Greedy line breaking ([breakRanges], never inside a grapheme cluster) with each run
+ * measured in its own font by a [TextShaper] (on the phone a Paint, in the PDF the real fonts: `PDFont.getStringWidth`,
  * the shaper's advances for Indian scripts); justified lines get extra room at each space (Tw in the PDF); list
  * paragraphs hang their marker. Display points from the page's top-left corner, baselines going down.
  */
 internal object DocLayout {
-    /** The width of [text] drawn in [style] at its size, in points. */
-    fun interface Measure {
+    /**
+     * The width of [text] drawn in [style] at its size, in points, shaped as one run (R5): conjuncts, vowel signs and
+     * ligatures measure as drawn. On the phone the screen and the save use the same one ([DocTextShapers]), so their
+     * line breaks are equal; tests use a fake.
+     */
+    fun interface TextShaper {
         fun width(text: String, style: RunStyle): Float
     }
 
@@ -61,7 +65,7 @@ internal object DocLayout {
      * already justified elsewhere); [justifyLast] stretches the last line too.
      */
     fun paragraph(
-        p: DocParagraph, left: Float, right: Float, firstBaseline: Float, measure: Measure, extraWordSpacing: Float = 0f, justifyLast: Boolean = false
+        p: DocParagraph, left: Float, right: Float, firstBaseline: Float, measure: TextShaper, extraWordSpacing: Float = 0f, justifyLast: Boolean = false
     ): Para {
         val text = p.text
         val styles = ArrayList<RunStyle>(text.length)
@@ -94,7 +98,7 @@ internal object DocLayout {
         val firstLeft = if (list) inner else inner + p.firstIndent
         val lineRight = right - p.indentRight
         val wrap = right.isFinite()
-        val ranges = PdfTextEditor.layoutRanges(text, 0, text.length, { n ->
+        val ranges = breakRanges(text, { n ->
             if (!wrap) null else ((lineRight - if (n == 0) firstLeft else inner)).coerceAtLeast(MIN_WIDTH)
         }) { a, b -> width(a, b) }
         val lines = ArrayList<Line>(ranges.size)
@@ -140,7 +144,7 @@ internal object DocLayout {
      * paragraph that grows or shrinks moves the rest and a deleted one closes up. A running head or foot keeps its
      * left end, centre or right end as it was.
      */
-    fun block(block: TextBlock, measure: Measure, dy: Float = 0f, keep: (DocParagraph) -> Boolean = { false }): Laid {
+    fun block(block: TextBlock, measure: TextShaper, dy: Float = 0f, keep: (DocParagraph) -> Boolean = { false }): Laid {
         val band = block.band ?: block.region
         val running = block.kind == BlockKind.HEADER_FOOTER
         val paras = ArrayList<Para>()
@@ -172,6 +176,50 @@ internal object DocLayout {
             else -> 0f
         }
         return Laid(block, paras, delta)
+    }
+
+    /**
+     * Greedy line breaking of [text] (R5): lines break at spaces (a line's range leaves the space out), as
+     * [PdfTextEditor.layoutRanges] does for the save engine's other paths; a word wider than a whole line is cut where it
+     * fills one, but only between grapheme clusters ([DocClusters]), never inside a conjunct, before a vowel sign or
+     * between the halves of an emoji. [wrapWidth] gives line n's room (null: no wrapping); [width] measures characters
+     * a until b shaped as one run.
+     */
+    fun breakRanges(text: String, wrapWidth: (Int) -> Float?, width: (Int, Int) -> Float): List<IntRange> {
+        val lines = ArrayList<IntRange>()
+        var lineStart = 0
+        var lineEnd = 0
+        var empty = true
+        var at = 0
+        val to = text.length
+        while (at <= to) {
+            var wordEnd = at
+            while (wordEnd < to && text[wordEnd] != ' ') wordEnd++
+            val limit = wrapWidth(lines.size)
+            if (empty || limit == null || width(lineStart, wordEnd) <= limit) {
+                lineEnd = wordEnd
+                empty = false
+            } else {
+                lines += lineStart until lineEnd
+                lineStart = at
+                lineEnd = wordEnd
+            }
+            while (true) {
+                val room = wrapWidth(lines.size) ?: break
+                if (width(lineStart, lineEnd) <= room) break
+                val firstCluster = DocClusters.ceiling(text, lineStart + 1)
+                if (firstCluster >= lineEnd) break
+                var cut = DocClusters.floor(text, lineEnd - 1)
+                while (cut > firstCluster && width(lineStart, cut) > room) cut = DocClusters.floor(text, cut - 1)
+                if (cut <= lineStart) cut = firstCluster
+                if (cut >= lineEnd) break
+                lines += lineStart until cut
+                lineStart = cut
+            }
+            at = wordEnd + 1
+        }
+        lines += lineStart until lineEnd
+        return lines
     }
 
     private const val MIN_WIDTH = 12f

@@ -10,7 +10,7 @@ class DocLayoutTest {
     private val plain = RunStyle("F1", PdfTextEditor.Family.SANS, 10f, bold = false, italic = false, colour = 0)
     private val bold = plain.copy(fontRef = "F2", bold = true)
     /** Half a size per letter, bold letters a little wider. */
-    private val measure = DocLayout.Measure { text, style -> text.length * style.size * (if (style.bold) 0.6f else 0.5f) }
+    private val measure = DocLayout.TextShaper { text, style -> text.length * style.size * (if (style.bold) 0.6f else 0.5f) }
 
     private fun para(vararg runs: DocRun, align: DocAlign = DocAlign.LEFT) = DocParagraph(runs.toList(), DocRect(0f, 0f, 0f, 0f), align = align)
 

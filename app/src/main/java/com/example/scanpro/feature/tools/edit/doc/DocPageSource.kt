@@ -24,12 +24,16 @@ internal interface DocPageSource : Closeable {
 
     /** Page [page] with [model]'s changes cut and laid out again as the save does, or null (the screen then draws them itself). */
     suspend fun edited(page: Int, model: DocModel, original: DocModel, widthPx: Int): Bitmap?
+
+    /** The PDF's fonts for drawing changed text as the save lays it out (R5); null: the screen measures with its own. */
+    suspend fun fonts(): DocScreenFonts? = null
 }
 
 /** The phone's [DocPageSource] for the PDF at [uri]: previews through [PdfPreviewSession], edited pages through [DocEditTool.previewPage]. */
 internal class PdfDocPageSource(private val context: Context, private val uri: Uri) : DocPageSource {
     private var session: PdfPreviewSession? = null
     private var copy: File? = null
+    private var fonts: DocScreenFonts? = null
     private val lock = Mutex()
     private var closed = false
 
@@ -38,21 +42,35 @@ internal class PdfDocPageSource(private val context: Context, private val uri: U
         s?.render(page, widthPx)
     }
 
+    /** The copy of the PDF the edited pages and fonts come from, made once (under [lock]). */
+    private suspend fun copyLocked(): File? = copy ?: withContext(Dispatchers.IO) {
+        runCatching { PdfToolsEngine.copyUriToTemp(context, uri, "pdfedit_docsrc_${UUID.randomUUID()}.pdf") }.getOrNull()
+    }?.also { copy = it }
+
     override suspend fun edited(page: Int, model: DocModel, original: DocModel, widthPx: Int): Bitmap? {
-        val file = lock.withLock {
-            if (closed) return null
-            copy ?: withContext(Dispatchers.IO) {
-                runCatching { PdfToolsEngine.copyUriToTemp(context, uri, "pdfedit_docsrc_${UUID.randomUUID()}.pdf") }.getOrNull()
-            }?.also { copy = it }
-        } ?: return null
+        val file = lock.withLock { if (closed) return null else copyLocked() } ?: return null
         return lock.withLock { DocEditTool.previewPage(context, file, page, model, original, widthPx) }
+    }
+
+    override suspend fun fonts(): DocScreenFonts? = lock.withLock {
+        if (closed) return null
+        fonts ?: copyLocked()?.let { file ->
+            withContext(Dispatchers.IO) {
+                runCatching {
+                    val doc = PDDocument.load(file)
+                    if (doc.isEncrypted) doc.isAllSecurityToBeRemoved = true
+                    DocScreenFonts(doc, DocEditTool.options(context, true), context.cacheDir)
+                }.getOrNull()
+            }
+        }?.also { fonts = it }
     }
 
     override fun close() {
         closed = true
-        val s = session; val c = copy
-        session = null; copy = null
-        Thread { runCatching { s?.close() }; c?.delete() }.start()
+        val s = session; val c = copy; val f = fonts
+        session = null; copy = null; fonts = null
+        // The font files under cache/pdfedit_doc/fonts/ go with the session.
+        Thread { runCatching { s?.close() }; runCatching { f?.close() }; c?.delete() }.start()
     }
 
     companion object {

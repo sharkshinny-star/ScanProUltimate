@@ -204,6 +204,15 @@ internal fun DocPageView(
             delay(150)
             source.edited(page.index, model, original, renderWidth)?.let { edited = dirty to it }
         }
+        // The changed blocks laid out with the save's fonts and shaper (R5), off the main thread, for drawing them below.
+        var screenFonts by remember(page.index) { mutableStateOf<DocScreenFonts?>(null) }
+        var laidOut by remember(page.index) { mutableStateOf<Pair<List<TextBlock>, Map<Int, DocLayout.Laid>>?>(null) }
+        LaunchedEffect(dirty) {
+            if (dirty.isEmpty()) return@LaunchedEffect
+            val fonts = source.fonts() ?: return@LaunchedEffect
+            val laid = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { runCatching { fonts.layout(current, original.pages.firstOrNull { it.index == page.index }) }.getOrNull() }
+            if (laid != null) { screenFonts = fonts; laidOut = dirty to laid }
+        }
         val cut = edited?.takeIf { it.first == dirty && dirty.isNotEmpty() }?.second
         val picture: ImageBitmap? = (cut ?: original0)?.asImageBitmap()
         if (picture != null) Image(picture, contentDescription = null, contentScale = ContentScale.FillBounds, modifier = Modifier.fillMaxSize())
@@ -247,7 +256,9 @@ internal fun DocPageView(
         // Changed blocks drawn by the layout until the page's re-cut picture is in (and as a fallback when it cannot be made).
         if (cut == null && dirty.isNotEmpty()) {
             val shown = dirty.filter { it.id != focused?.blockId }
-            Canvas(Modifier.fillMaxSize()) { drawChanged(page, shown, original, scale) }
+            val laid = laidOut?.takeIf { it.first == dirty }?.second
+            val fonts = screenFonts
+            Canvas(Modifier.fillMaxSize()) { drawChanged(page, shown, original, scale, laid, fonts) }
         }
         // One TalkBack node per block, with Edit and Delete.
         val edit = stringResource(R.string.doc_edit_action_edit)
@@ -385,28 +396,51 @@ private fun typefaceOf(s: RunStyle): Typeface {
     return Typeface.create(base, style)
 }
 
-/** Draws [blocks] as [DocLayout] lays them out over a patch of paper where they were: what the save will put on the page. */
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawChanged(page: DocPage, blocks: List<TextBlock>, original: DocModel, scale: Float) {
-    val measure = DocLayout.Measure { text, s -> paint.typeface = typefaceOf(s); paint.textSize = s.size; paint.measureText(text) }
+/**
+ * Draws [blocks] as [DocLayout] lays them out over a patch of paper where they were: what the save will put on the
+ * page. [laid] holds the blocks laid out with the save's own fonts and shaper (R5), so the lines break where the save
+ * breaks them; until it is in, a Paint measures. Each piece is drawn by the links of the shared font chain ([fonts]):
+ * the PDF's own embedded font, a standard family, or the script typeface the save's shaper uses.
+ */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawChanged(
+    page: DocPage, blocks: List<TextBlock>, original: DocModel, scale: Float, laidFor: Map<Int, DocLayout.Laid>?, fonts: DocScreenFonts?
+) {
+    val measure = DocLayout.TextShaper { text, s -> paint.typeface = typefaceOf(s); paint.textSize = s.size; paint.measureText(text) }
+    fun drawPiece(c: android.graphics.Canvas, piece: DocLayout.Piece, baseline: Float) {
+        paint.textSize = piece.style.size; paint.color = 0xFF000000.toInt() or piece.style.colour
+        val runs = fonts?.runsOf(page.index, piece.text, piece.style)
+        if (runs == null || fonts == null) {
+            paint.typeface = typefaceOf(piece.style)
+            c.drawText(piece.text, piece.x, baseline, paint)
+            return
+        }
+        // Each link's part at its own width, all scaled to the width the layout gave the piece.
+        val faces = runs.map { (range, link) -> fonts.typeface(link, piece.style) }
+        val widths = runs.mapIndexed { k, (range, _) -> paint.typeface = faces[k]; paint.measureText(piece.text, range.first, range.last + 1) }
+        val total = widths.sum()
+        val factor = if (total > 0f && piece.width > 0f) piece.width / total else 1f
+        var x = piece.x
+        runs.forEachIndexed { k, (range, _) ->
+            paint.typeface = faces[k]
+            c.save(); c.translate(x, baseline); c.scale(factor, 1f)
+            c.drawText(piece.text, range.first, range.last + 1, 0f, 0f, paint)
+            c.restore()
+            x += widths[k] * factor
+        }
+    }
     drawIntoCanvas { canvas ->
         val c = canvas.nativeCanvas
         for (block in blocks) {
             val was = original.pages.firstOrNull { it.index == page.index }?.textBlocks?.firstOrNull { it.id == block.id }?.region ?: block.region
-            val laid = runCatching { DocLayout.block(block, measure) }.getOrNull()
+            val laid = laidFor?.get(block.id)?.takeIf { it.block == block } ?: runCatching { DocLayout.block(block, measure) }.getOrNull()
             val area = laid?.let { DocRect(minOf(was.left, block.region.left), minOf(was.top, laid.top), maxOf(was.right, block.region.right), maxOf(was.bottom, laid.bottom)) } ?: was
             c.save(); c.scale(scale, scale)
             paint.color = android.graphics.Color.WHITE
             paint.style = Paint.Style.FILL
             c.drawRect(area.left, area.top, area.right, area.bottom, paint)
             laid?.paragraphs?.forEach { p ->
-                (p.marker?.let { listOf(it) } ?: emptyList()).forEach { piece ->
-                    paint.typeface = typefaceOf(piece.style); paint.textSize = piece.style.size; paint.color = 0xFF000000.toInt() or piece.style.colour
-                    c.drawText(piece.text, piece.x, p.firstBaseline, paint)
-                }
-                for (line in p.lines) for (piece in line.pieces) {
-                    paint.typeface = typefaceOf(piece.style); paint.textSize = piece.style.size; paint.color = 0xFF000000.toInt() or piece.style.colour
-                    c.drawText(piece.text, piece.x, line.baseline, paint)
-                }
+                p.marker?.let { drawPiece(c, it, p.firstBaseline) }
+                for (line in p.lines) for (piece in line.pieces) drawPiece(c, piece, line.baseline)
             }
             c.restore()
         }

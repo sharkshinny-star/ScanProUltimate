@@ -44,6 +44,33 @@ internal object DocSaver {
         val scrubMentions: Boolean = true
     )
 
+    /** The RichFonts the save measures and draws [doc]'s changed text with, for [options]; the screen makes the same (R5). */
+    fun richFonts(doc: PDDocument, options: Options) = PdfTextEditor.RichFonts(doc, options.unicodeFont, options.shaper, options.fonts)
+
+    /**
+     * The [DocLayout.TextShaper] the save lays [page]'s changed blocks out with (R5): every run is noted first, so each
+     * style's font is chosen for all its text (the PDF's font, a standard one, the shaper for Indian scripts), then the
+     * runs are measured shaped. The screen calls this with the same [rich] fonts for the same page, so its line breaks
+     * are the save's.
+     */
+    fun shaperFor(rich: PdfTextEditor.RichFonts, page: DocPage): DocLayout.TextShaper {
+        for (b in page.textBlocks) {
+            if (!b.dirty && b.kind != BlockKind.SHAPED) continue
+            for (p in b.paragraphs) {
+                p.runs.forEach { rich.prepare(page.index, it.style, it.text) }
+                p.runs.firstOrNull()?.let { rich.prepare(page.index, it.style, p.listMarker.ifBlank { "•" }) }
+            }
+        }
+        return rich.measure(page.index)
+    }
+
+    /** Which of [b]'s paragraphs stay as they are on the page (the user did not change them), given the [original] page. */
+    fun keeps(b: TextBlock, original: DocPage?): (DocParagraph) -> Boolean {
+        val orig = original?.blocks?.firstOrNull { it.id == b.id } as? TextBlock
+        val keepable = if (b.dirty && orig != null) orig.paragraphs.toSet() else emptySet()
+        return { it in keepable }
+    }
+
     /** Why text below an edit did not move with it. */
     enum class StopReason { DRAWING, FILLED_BOX, FORM_FIELD, CLIP, NESTED_DRAWING, SCANNED_TEXT }
 
@@ -114,7 +141,7 @@ internal object DocSaver {
      */
     fun save(doc: PDDocument, model: DocModel, options: Options = Options(), original: DocModel? = null): Report {
         val before = original ?: DocExtractor.extract(doc)
-        val rich = PdfTextEditor.RichFonts(doc, options.unicodeFont, options.shaper, options.fonts)
+        val rich = richFonts(doc, options)
         val stops = ArrayList<FlowStop>()
         val skipped = ArrayList<Int>()
         val margin = bottomMargin(model)
@@ -256,14 +283,7 @@ internal object DocSaver {
         val widgets = page.fixed.filterIsInstance<FixedItem.Widget>()
 
         // Lay out the changed blocks with the PDF's fonts.
-        for (b in page.textBlocks) {
-            if (!b.dirty && b.kind != BlockKind.SHAPED) continue
-            for (p in b.paragraphs) {
-                p.runs.forEach { rich.prepare(i, it.style, it.text) }
-                p.runs.firstOrNull()?.let { rich.prepare(i, it.style, p.listMarker.ifBlank { "•" }) }
-            }
-        }
-        val measure = rich.measure(i)
+        val measure = shaperFor(rich, page)
         val dirty = page.textBlocks.filter { it.dirty }
         for (b in dirty) {
             if (b.kind == BlockKind.OCR) { skipped += b.id; continue }
@@ -331,8 +351,7 @@ internal object DocSaver {
                     b is TextBlock && (b.id in plan.dirty || (b.kind == BlockKind.SHAPED && dy != 0f)) -> {
                         // Paragraphs the user did not change stay as they are (moved with a rise); the rest are re-laid.
                         val orig = original?.blocks?.firstOrNull { it.id == b.id } as? TextBlock
-                        val keepable = if (b.dirty && orig != null) orig.paragraphs.toSet() else emptySet()
-                        val laid = DocLayout.block(b, measure, dy) { it in keepable }
+                        val laid = DocLayout.block(b, measure, dy, keeps(b, original))
                         plan.laid[b.id] = laid
                         plan.dirty += b.id
                         plan.shiftOf[b] = dy
