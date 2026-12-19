@@ -14,7 +14,9 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.requiredWidthIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -39,7 +41,6 @@ import androidx.compose.material.icons.automirrored.filled.ManageSearch
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.DocumentScanner
 import androidx.compose.material.icons.filled.Draw
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -77,6 +78,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -176,7 +178,9 @@ fun ScanSavedSheet(
     /** Today, for dates in the text (a parameter so a test can fix it). */
     today: CalendarDate = CalendarDate.today(),
     /** Sets and cancels the date reminders; null uses the app's own (WorkManager and the notification settings). */
-    reminderActions: ReminderActions? = null
+    reminderActions: ReminderActions? = null,
+    /** The scan was also written as one picture per page (the Save step's "Images" choice): the where-line says Images, not PDF. */
+    savedAsImages: Boolean = false
 ) {
     // What the user typed, or null while the name is untouched: an untouched field follows the document's title, so a name the
     // text gives a moment after saving shows here, and closing the sheet never writes the older name back over it.
@@ -256,12 +260,16 @@ fun ScanSavedSheet(
         ) {
           // The options scroll; Scan another and Done are pinned below them so the way out is always on screen.
           Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+            // U11: a preview large enough to check the scan by (84x112 dp); the old 60x78 dp at a large font size, where the
+            // text beside it needs the width. Fixed sizes either way, so the header's height stays bounded.
+            val largeText = LocalDensity.current.fontScale >= LARGE_TEXT_SCALE
             Row(verticalAlignment = Alignment.CenterVertically) {
+              Box(Modifier.testTag(SCAN_SAVED_PREVIEW_TAG)) {
                 PageThumbnail(
                     path = document.pages.minByOrNull { it.position }?.imagePath,
                     // Tap to see the pages (the document is open under this sheet): its filters and Enhance are there.
                     modifier = Modifier
-                        .size(width = 60.dp, height = 78.dp)
+                        .requiredSize(width = if (largeText) 60.dp else 84.dp, height = if (largeText) 78.dp else 112.dp)
                         .clickable(role = Role.Button, onClickLabel = stringResource(R.string.msg_open)) {
                             // Keep a name the user has just typed: rename before leaving, as Done and swipe-away do.
                             focus.clearFocus(); commitName(); onDismiss()
@@ -269,6 +277,8 @@ fun ScanSavedSheet(
                     maxDimension = THUMBNAIL_SMALL,
                     shape = RoundedCornerShape(8.dp)
                 )
+                if (document.pageCount > 1) PageCountBadge(document.pageCount, Modifier.align(Alignment.BottomEnd).padding(4.dp))
+              }
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -286,9 +296,15 @@ fun ScanSavedSheet(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    // U11: where it went, in the first view: the format and the folder. One tap opens the folder picker.
+                    SavedWhereLine(
+                        format = stringResource(if (savedAsImages) R.string.ux4_saved_format_images else R.string.scan_save_format_pdf),
+                        folder = document.folderName,
+                        onClick = if (onChooseFolder != null && !busy) ({ focus.clearFocus(); onChooseFolder() }) else null
+                    )
                     // The text was read: it is a searchable PDF and every word can be found later.
                     if (text.isNotBlank()) {
-                        Spacer(Modifier.height(6.dp))
+                        Spacer(Modifier.height(2.dp))
                         Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.secondaryContainer) {
                             Row(Modifier.padding(horizontal = 10.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.AutoMirrored.Filled.ManageSearch, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.size(14.dp))
@@ -298,7 +314,7 @@ fun ScanSavedSheet(
                         }
                     } else if (readingText) {
                         // Quiet and bounded: a 14 dp spinner and one line, nothing that moves the buttons below.
-                        Spacer(Modifier.height(6.dp))
+                        Spacer(Modifier.height(2.dp))
                         Row(Modifier.testTag(SCAN_SAVED_READING_TAG), verticalAlignment = Alignment.CenterVertically) {
                             CircularProgressIndicator(modifier = Modifier.requiredSize(14.dp), strokeWidth = 2.dp)
                             Spacer(Modifier.width(8.dp))
@@ -311,7 +327,8 @@ fun ScanSavedSheet(
             SheetNameField(
                 name = name,
                 busy = busy,
-                onNameChange = { typedName = it.takeWhole(120) },
+                // Two lines are shown (U3), but a name is one line of text: a pasted line break becomes a space.
+                onNameChange = { typedName = it.replace('\n', ' ').replace('\r', ' ').takeWhole(120) },
                 onDone = { focus.clearFocus(); commitName() }
             )
             val offered = if (busy || (typedName != null && typedName != pickedSuggestion)) emptyList() else suggestions.filterNot { it.equals(name, ignoreCase = true) }
@@ -436,19 +453,36 @@ fun ScanSavedSheet(
                             InsetDivider()
                             SheetAction(Icons.Default.AddAPhoto, TileTone.Sky, stringResource(R.string.doc_saved_add_pages), null, !busy, then { onAddPages() })
                         }
-                        if (onScanAnother != null) {
-                            InsetDivider()
-                            SheetAction(Icons.Default.DocumentScanner, TileTone.Indigo, stringResource(R.string.scan_code_scan_another), null, !busy, then { onScanAnother() })
-                        }
                     }
                 }
               }
             }
           }
             Spacer(Modifier.height(10.dp))
-            // Done is pinned under the scrolling options and is the only button there; the way on (Scan another, Add pages) is under More options.
-            // Tonal, not filled: Share as PDF above is the one main action (U5).
-            FilledTonalButton(onClick = then { }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag(SCAN_SAVED_DONE_TAG)) { Text(stringResource(R.string.common_done)) }
+            // Pinned under the scrolling options: Scan another (U11: the commonest next step after a receipt is the next
+            // receipt) and Done. Two styles only in the sheet (U12): the gradient Share as PDF is the one main action, Done
+            // and Copy text are tonal, and Scan another is a text button so it does not compete with either.
+            val done: @Composable (Modifier) -> Unit = { modifier ->
+                FilledTonalButton(onClick = then { }, enabled = !busy, modifier = modifier.heightIn(min = 48.dp).testTag(SCAN_SAVED_DONE_TAG)) {
+                    Text(stringResource(R.string.common_done), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+            val another: @Composable (Modifier) -> Unit = { modifier ->
+                if (onScanAnother != null) {
+                    TextButton(onClick = then { onScanAnother() }, enabled = !busy, modifier = modifier.heightIn(min = 48.dp).testTag(SCAN_SAVED_ANOTHER_TAG)) {
+                        Text(stringResource(R.string.scan_code_scan_another), maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+                    }
+                }
+            }
+            when {
+                onScanAnother == null -> done(Modifier.fillMaxWidth())
+                // Side by side there is no room for two labels at a large font size: stacked, Done lowest.
+                LocalDensity.current.fontScale >= LARGE_TEXT_SCALE -> { another(Modifier.fillMaxWidth()); Spacer(Modifier.height(4.dp)); done(Modifier.fillMaxWidth()) }
+                else -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    another(Modifier.weight(1f))
+                    done(Modifier.weight(1f))
+                }
+            }
             Spacer(Modifier.height(16.dp))
         }
     }
@@ -457,6 +491,9 @@ fun ScanSavedSheet(
 internal const val SCAN_SAVED_NAME_TAG = "scanSavedName"
 internal const val SCAN_SAVED_NAME_CLEAR_TAG = "scanSavedNameClear"
 internal const val SCAN_SAVED_DONE_TAG = "scanSavedDone"
+internal const val SCAN_SAVED_ANOTHER_TAG = "scanSavedAnother"
+internal const val SCAN_SAVED_WHERE_TAG = "scanSavedWhere"
+internal const val SCAN_SAVED_PREVIEW_TAG = "scanSavedPreview"
 internal const val SCAN_SAVED_FOLDER_TAG = "scanSavedFolder"
 internal const val SCAN_SAVED_MORE_TAG = "scanSavedMore"
 internal const val SCAN_SAVED_READING_TAG = "scanSavedReading"
@@ -491,7 +528,9 @@ internal fun SheetNameField(name: String, busy: Boolean, onNameChange: (String) 
             }
         },
         label = { Text(stringResource(R.string.doc_name)) },
-        singleLine = true,
+        // U3: two lines, so a long name ("Receipt Blue Bottle Coffee 2026-12-19") is shown whole and not cut at the field's edge.
+        singleLine = false,
+        maxLines = 2,
         enabled = !busy,
         trailingIcon = if (name.isEmpty() || busy) null else ({
             IconButton(
@@ -617,6 +656,50 @@ internal fun tickStartScale(motion: Boolean): Float = if (motion) 0.3f else 1f
 
 internal const val LARGE_TEXT_SCALE = 1.3f
 
+/**
+ * Where the scan went (U11): "PDF · in Work", or "PDF · not in a folder". With [onClick] it is a button at least 48 dp
+ * tall that opens the folder picker; two lines of text at most, so a long folder name cannot grow the header.
+ */
+@Composable
+private fun SavedWhereLine(format: String, folder: String, onClick: (() -> Unit)?) {
+    val text = if (folder.isBlank()) stringResource(R.string.ux4_saved_where_none, format) else stringResource(R.string.ux4_saved_where, format, folder)
+    val shape = RoundedCornerShape(10.dp)
+    Row(
+        Modifier
+            .heightIn(min = 48.dp)
+            .clip(shape)
+            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClickLabel = stringResource(R.string.doc_move_to_folder), onClick = onClick) else Modifier)
+            .testTag(SCAN_SAVED_WHERE_TAG),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(Icons.Default.Folder, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.requiredSize(16.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(
+            text, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium,
+            color = if (onClick != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false)
+        )
+    }
+}
+
+/** The number of pages, on the corner of the preview. A fixed 20 dp pill whatever the font size; the line beside it says the same in words. */
+@Composable
+private fun PageCountBadge(count: Int, modifier: Modifier = Modifier) {
+    val density = LocalDensity.current
+    androidx.compose.runtime.CompositionLocalProvider(LocalDensity provides androidx.compose.ui.unit.Density(density.density, 1f)) {
+        Surface(
+            shape = RoundedCornerShape(50),
+            color = MaterialTheme.colorScheme.inverseSurface,
+            contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+            modifier = modifier.requiredHeight(20.dp).requiredWidthIn(min = 20.dp, max = 40.dp).clearAndSetSemantics { }
+        ) {
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 5.dp)) {
+                Text(count.toString(), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, maxLines = 1)
+            }
+        }
+    }
+}
+
 /** A secondary action as a full-width row, for large font sizes. */
 @Composable
 private fun WideAction(icon: ImageVector, label: String, enabled: Boolean, onClick: () -> Unit) {
@@ -625,16 +708,17 @@ private fun WideAction(icon: ImageVector, label: String, enabled: Boolean, onCli
         Modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh, shape)
+            // Tonal, the colours of the Done button (U12): the sheet has the gradient main action and this one other style.
+            .background(MaterialTheme.colorScheme.secondaryContainer, shape)
             .clip(shape)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .graphicsLayer { alpha = if (enabled) 1f else 0.45f }
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.size(24.dp))
         Spacer(Modifier.width(12.dp))
-        Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
+        Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSecondaryContainer)
     }
 }
 

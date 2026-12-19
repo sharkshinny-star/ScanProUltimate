@@ -315,4 +315,7 @@
     <string name="doc_translate_download_title">Download the language pack?</string>
     <string name="doc_translate_download_body">Translating into %1$s the first time downloads its language pack from Google (about 30 MB for each language), over the connection your phone is using now, mobile data included. After that, translation into %1$s works offline.</string>
     <string name="doc_translate_download_confirm">Download and translate</string>
+    <string name="ux4_saved_where">%1$s · in %2$s</string>
+    <string name="ux4_saved_where_none">%1$s · not in a folder</string>
+    <string name="ux4_saved_format_images">Images</string>
 </resources>

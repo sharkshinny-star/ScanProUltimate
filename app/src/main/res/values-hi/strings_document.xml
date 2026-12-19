@@ -273,4 +273,7 @@
     <string name="doc_translate_download_title">भाषा पैक डाउनलोड करें?</string>
     <string name="doc_translate_download_body">%1$s में पहली बार अनुवाद करने पर उसका भाषा पैक Google से डाउनलोड होता है (हर भाषा के लिए लगभग 30 MB), उसी कनेक्शन से जो आपका फ़ोन अभी इस्तेमाल कर रहा है, मोबाइल डेटा सहित। इसके बाद %1$s में अनुवाद ऑफ़लाइन चलता है।</string>
     <string name="doc_translate_download_confirm">डाउनलोड करके अनुवाद करें</string>
+    <string name="ux4_saved_where">%1$s · %2$s में</string>
+    <string name="ux4_saved_where_none">%1$s · किसी फ़ोल्डर में नहीं</string>
+    <string name="ux4_saved_format_images">चित्र</string>
 </resources>

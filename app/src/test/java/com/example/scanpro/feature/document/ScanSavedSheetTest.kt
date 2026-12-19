@@ -157,11 +157,9 @@ class ScanSavedSheetTest {
         show(document(""), null)
         // No text read: nothing to search or copy, so no Searchable badge.
         compose.onAllNodesWithText(app.getString(R.string.doc_searchable_pdf)).assertCountEquals(0)
-        // Done is pinned below the scrolling options, so it needs no scrolling to reach; Scan another is under More options.
+        // Done and Scan another are pinned below the scrolling options (U11), so neither needs scrolling or More options.
         compose.onNodeWithText(app.getString(R.string.common_done)).assertExists()
-        compose.onAllNodesWithText(app.getString(R.string.scan_code_scan_another)).assertCountEquals(0)
-        openMore()
-        compose.onNodeWithText(app.getString(R.string.scan_code_scan_another)).performScrollTo().performClick()
+        compose.onNodeWithText(app.getString(R.string.scan_code_scan_another)).performClick()
         assertEquals(1, scannedAnother)
         assertEquals(1, dismissed)
     }
@@ -275,7 +273,7 @@ class ScanSavedSheetTest {
         assertEquals("still one tap to share", 1, sharedPdf)
     }
 
-    /** The first view of the sheet: the name, Share as PDF, Copy text when there is text, Done and one More options row; nothing else. */
+    /** The first view of the sheet: the name, Share as PDF, Copy text when there is text, Scan another, Done and one More options row; nothing else. */
     @Test
     fun theSheetShowsOnlyTheEssentialsUntilMoreOptionsIsOpened() {
         show(document("Some letter text"), null)
@@ -284,17 +282,20 @@ class ScanSavedSheetTest {
         compose.onNodeWithText(app.getString(R.string.doc_saved_copy_text)).assertExists()
         compose.onNodeWithText(app.getString(R.string.common_done)).assertExists()
         compose.onNodeWithText(app.getString(R.string.doc_more_options)).assertExists()
+        compose.onNodeWithText(app.getString(R.string.scan_code_scan_another)).assertExists()
         for (hidden in listOf(
             R.string.scan_review_folder_label, R.string.doc_sign, R.string.doc_share_as_jpg,
             R.string.doc_save_to_device, R.string.doc_save_to_google_drive, R.string.doc_print,
-            R.string.doc_saved_add_pages, R.string.scan_code_scan_another
+            R.string.doc_saved_add_pages
         )) compose.onAllNodesWithText(app.getString(hidden)).assertCountEquals(0)
         openMore()
         for (shown in listOf(
             R.string.scan_review_folder_label, R.string.doc_share_as_jpg,
             R.string.doc_save_to_device, R.string.doc_save_to_google_drive, R.string.doc_print,
-            R.string.doc_sign, R.string.doc_saved_add_pages, R.string.scan_code_scan_another
+            R.string.doc_sign, R.string.doc_saved_add_pages
         )) compose.onNodeWithText(app.getString(shown)).performScrollTo().assertExists()
+        // Scan another is beside Done, once: it is no longer repeated under More options.
+        compose.onAllNodesWithText(app.getString(R.string.scan_code_scan_another)).assertCountEquals(1)
     }
 
     /** The text is read after the save: the name the text gives shows in an untouched field, and is not written back as the old one. */

@@ -273,4 +273,7 @@
     <string name="doc_translate_download_title">భాషా ప్యాక్ డౌన్‌లోడ్ చేయాలా?</string>
     <string name="doc_translate_download_body">%1$s లోకి మొదటిసారి అనువదించినప్పుడు దాని భాషా ప్యాక్ Google నుండి డౌన్‌లోడ్ అవుతుంది (ప్రతి భాషకు సుమారు 30 MB), మీ ఫోన్ ఇప్పుడు వాడుతున్న కనెక్షన్ ద్వారా, మొబైల్ డేటాతో సహా. ఆ తర్వాత %1$s లోకి అనువాదం ఆఫ్‌లైన్‌లో పనిచేస్తుంది.</string>
     <string name="doc_translate_download_confirm">డౌన్‌లోడ్ చేసి అనువదించండి</string>
+    <string name="ux4_saved_where">%1$s · %2$sలో</string>
+    <string name="ux4_saved_where_none">%1$s · ఏ ఫోల్డర్‌లోనూ లేదు</string>
+    <string name="ux4_saved_format_images">చిత్రాలు</string>
 </resources>

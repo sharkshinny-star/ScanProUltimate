@@ -273,4 +273,7 @@
     <string name="doc_translate_download_title">ಭಾಷಾ ಪ್ಯಾಕ್ ಡೌನ್‌ಲೋಡ್ ಮಾಡಬೇಕೆ?</string>
     <string name="doc_translate_download_body">%1$s ಗೆ ಮೊದಲ ಬಾರಿ ಅನುವಾದಿಸುವಾಗ ಅದರ ಭಾಷಾ ಪ್ಯಾಕ್ Google ನಿಂದ ಡೌನ್‌ಲೋಡ್ ಆಗುತ್ತದೆ (ಪ್ರತಿ ಭಾಷೆಗೆ ಸುಮಾರು 30 MB), ನಿಮ್ಮ ಫೋನ್ ಈಗ ಬಳಸುತ್ತಿರುವ ಸಂಪರ್ಕದ ಮೂಲಕ, ಮೊಬೈಲ್ ಡೇಟಾ ಸೇರಿ. ನಂತರ %1$s ಗೆ ಅನುವಾದ ಆಫ್‌ಲೈನ್‌ನಲ್ಲಿ ನಡೆಯುತ್ತದೆ.</string>
     <string name="doc_translate_download_confirm">ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ ಅನುವಾದಿಸಿ</string>
+    <string name="ux4_saved_where">%1$s · %2$s ನಲ್ಲಿ</string>
+    <string name="ux4_saved_where_none">%1$s · ಯಾವ ಫೋಲ್ಡರ್‌ನಲ್ಲೂ ಇಲ್ಲ</string>
+    <string name="ux4_saved_format_images">ಚಿತ್ರಗಳು</string>
 </resources>

@@ -169,6 +169,9 @@ class ScanSavedSuggestionsTest {
         val field = compose.onNodeWithTag(SCAN_SAVED_NAME_TAG).fetchSemanticsNode().boundsInRoot
         // The rows are as wide as the sheet's content and no wider, and one chip tall (a 48 dp touch target), however long the names.
         for (tag in listOf(SCAN_SAVED_NAMES_TAG, SCAN_SAVED_REMIND_TAG)) {
+            // Scrolled to first: with the two-line name field and the larger header, a row can start below the fold at 200 %.
+            compose.onNodeWithTag(tag).performScrollTo()
+            compose.waitForIdle()
             val row = compose.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
             assertTrue("$tag stays within the name field's edges: $row vs $field", row.left >= field.left - 1f && row.right <= field.right + 1f)
             assertTrue("$tag is one chip tall, not stretched: ${row.height / density} dp", row.height <= 64f * density)

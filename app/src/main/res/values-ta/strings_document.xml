@@ -273,4 +273,7 @@
     <string name="doc_translate_download_title">மொழிப் பொதியைப் பதிவிறக்கவா?</string>
     <string name="doc_translate_download_body">%1$s மொழிக்கு முதல் முறை மொழிபெயர்க்கும்போது அதன் மொழிப் பொதி Google-இலிருந்து பதிவிறங்கும் (ஒவ்வொரு மொழிக்கும் சுமார் 30 MB), உங்கள் ஃபோன் இப்போது பயன்படுத்தும் இணைப்பின் வழியாக, மொபைல் டேட்டா உட்பட. அதன் பிறகு %1$s மொழிபெயர்ப்பு ஆஃப்லைனில் இயங்கும்.</string>
     <string name="doc_translate_download_confirm">பதிவிறக்கி மொழிபெயர்</string>
+    <string name="ux4_saved_where">%1$s · %2$s-இல்</string>
+    <string name="ux4_saved_where_none">%1$s · எந்த ஃபோல்டரிலும் இல்லை</string>
+    <string name="ux4_saved_format_images">படங்கள்</string>
 </resources>
