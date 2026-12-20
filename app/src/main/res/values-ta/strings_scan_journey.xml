@@ -8,6 +8,7 @@
     <string name="scan_review_changes_discarded">மாற்றங்கள் நீக்கப்பட்டன</string>
     <string name="scan_tip_camera_pages">பக்கத்தைப் பார்க்க அதைத் தட்டவும். நீக்க அழுத்திப் பிடிக்கவும்.</string>
     <string name="scan_tip_review_reorder">வரிசையை மாற்ற பக்கத்தை அழுத்திப் பிடித்து இழுக்கவும்.</string>
+    <string name="scan_tip_review_swipe_remove">பக்கத்தை நீக்க அதை மேல்நோக்கி ஸ்வைப் செய்யவும்.</string>
     <string name="scan_tip_editor">ஒப்பிட அசல் பொத்தானை அழுத்திப் பிடிக்கவும். மீட்டமைக்க ஸ்லைடரை இருமுறை தட்டவும்.</string>
     <string name="scan_quality_retake_page">பக்கம் %1$d மீண்டும் எடு</string>
     <string name="scan_quality_keep_as_is">அப்படியே வைத்திரு</string>

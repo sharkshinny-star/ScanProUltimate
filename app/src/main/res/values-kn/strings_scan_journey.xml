@@ -8,6 +8,7 @@
     <string name="scan_review_changes_discarded">ಬದಲಾವಣೆಗಳನ್ನು ತೆಗೆದುಹಾಕಲಾಗಿದೆ</string>
     <string name="scan_tip_camera_pages">ಪುಟವನ್ನು ನೋಡಲು ಅದರ ಮೇಲೆ ಟ್ಯಾಪ್ ಮಾಡಿ. ತೆಗೆದುಹಾಕಲು ಒತ್ತಿ ಹಿಡಿಯಿರಿ.</string>
     <string name="scan_tip_review_reorder">ಕ್ರಮ ಬದಲಾಯಿಸಲು ಪುಟವನ್ನು ಒತ್ತಿ ಹಿಡಿದು ಎಳೆಯಿರಿ.</string>
+    <string name="scan_tip_review_swipe_remove">ಪುಟವನ್ನು ತೆಗೆದುಹಾಕಲು ಅದನ್ನು ಮೇಲಕ್ಕೆ ಸ್ವೈಪ್ ಮಾಡಿ.</string>
     <string name="scan_tip_editor">ಹೋಲಿಸಲು ಮೂಲ ಬಟನ್ ಒತ್ತಿ ಹಿಡಿಯಿರಿ. ಮರುಹೊಂದಿಸಲು ಸ್ಲೈಡರ್ ಮೇಲೆ ಎರಡು ಬಾರಿ ಟ್ಯಾಪ್ ಮಾಡಿ.</string>
     <string name="scan_quality_retake_page">ಪುಟ %1$d ಮತ್ತೆ ತೆಗೆಯಿರಿ</string>
     <string name="scan_quality_keep_as_is">ಇದ್ದಂತೆಯೇ ಇರಿಸಿ</string>

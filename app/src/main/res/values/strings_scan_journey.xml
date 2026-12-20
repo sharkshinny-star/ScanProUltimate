@@ -8,6 +8,7 @@
     <string name="scan_review_changes_discarded">Changes discarded</string>
     <string name="scan_tip_camera_pages">Tap a page to check it. Hold it to remove it.</string>
     <string name="scan_tip_review_reorder">Hold a page and drag it to change the order.</string>
+    <string name="scan_tip_review_swipe_remove">Swipe a page up to remove it.</string>
     <string name="scan_tip_editor">Hold Original to compare. Double-tap a slider to reset it.</string>
     <string name="scan_quality_retake_page">Retake page %1$d</string>
     <string name="scan_quality_keep_as_is">Keep as it is</string>

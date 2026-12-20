@@ -39,6 +39,9 @@ internal const val SCAN_TIP_CAMERA = "scan_tip_camera_pages"
 /** Review, first scan with more than one page: hold and drag a thumbnail to reorder. */
 internal const val SCAN_TIP_REORDER = "scan_tip_review_reorder"
 
+/** Review, once the reorder tip has been seen: swipe a thumbnail up to remove that page. */
+internal const val SCAN_TIP_SWIPE_REMOVE = "scan_tip_review_swipe_remove"
+
 /** Filters editor, first time: hold Original to compare, double-tap a slider to reset. */
 internal const val SCAN_TIP_EDITOR = "scan_tip_editor"
 

@@ -34,8 +34,6 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.gestures.detectTransformGestures
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.foundation.gestures.drag
@@ -316,16 +314,17 @@ fun ScanReviewScreen(
     // when the review closes. The last page still asks first, because removing it closes the review.
     val reviewSnackbar = remember { SnackbarHostState() }
     val undoLabel = stringResource(R.string.common_undo)
-    fun removePage() {
+    fun removePage(at: Int = current) {
         if (pages.size <= 1) { confirmDelete = true; return }
-        val at = current
-        val gone = uri
-        val goneKey = key
+        if (at !in pages.indices) return
+        val gone = pages[at]
+        val goneKey = gone.toString()
         val quad = quads.remove(goneKey)
         val filter = filters.remove(goneKey)
         val adjusted = adjustments.remove(goneKey)
         pages.remove(gone)
-        onIndexChange(at.coerceAtMost(pages.lastIndex))
+        // A page swiped off the strip need not be the one shown: the shown page stays the shown page.
+        onIndexChange((if (at < current) current - 1 else current).coerceIn(0, pages.lastIndex))
         // One pending removal at a time: a second Delete settles the first (its file goes) before offering its own Undo.
         reviewSnackbar.currentSnackbarData?.dismiss()
         scope.launch {
@@ -967,9 +966,9 @@ fun ScanReviewScreen(
         var swipe by remember { mutableFloatStateOf(0f) }
         val swipeScope = rememberCoroutineScope()
         var swipeBack by remember { mutableStateOf<Job?>(null) }
-        var scale by remember(key, panel) { mutableFloatStateOf(1f) }
-        var offset by remember(key, panel) { mutableStateOf(Offset.Zero) }
-        val isZoomed = scale > 1.05f
+        // Zoom belongs to the page shown: another page, or another panel, starts at fit again.
+        val zoom = remember(key, panel) { ReviewZoomState() }
+        val isZoomed = zoom.zoomed
         // Pages follow the reading direction: swiping towards the end of the row (left in LTR, right in RTL) goes forward.
         val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
         val haptic = LocalHapticFeedback.current
@@ -1046,36 +1045,9 @@ fun ScanReviewScreen(
                             Modifier
                                 .fillMaxSize()
                                 .clipToBounds()
-                                .pointerInput(key, panel) {
-                                    detectTransformGestures { _, pan, zoom, _ ->
-                                        val newScale = (scale * zoom).coerceIn(1f, 5f)
-                                        scale = newScale
-                                        offset = if (newScale <= 1.05f) {
-                                            Offset.Zero
-                                        } else {
-                                            val next = offset + pan
-                                            val maxBoundX = 1400f * (newScale - 1f)
-                                            val maxBoundY = 1800f * (newScale - 1f)
-                                            Offset(
-                                                next.x.coerceIn(-maxBoundX, maxBoundX),
-                                                next.y.coerceIn(-maxBoundY, maxBoundY)
-                                            )
-                                        }
-                                    }
-                                }
-                                .pointerInput(key, panel) {
-                                    detectTapGestures(
-                                        onDoubleTap = {
-                                            if (scale > 1.05f) {
-                                                scale = 1f
-                                                offset = Offset.Zero
-                                            } else {
-                                                scale = 2.5f
-                                                offset = Offset.Zero
-                                            }
-                                        }
-                                    )
-                                },
+                                .testTag(REVIEW_ZOOM_TAG)
+                                // Leaves a one-finger drag at fit to the page swipe above; zoomed, it pans.
+                                .reviewZoom(zoom, key to panel),
                             contentAlignment = Alignment.Center
                         ) {
                             Image(
@@ -1087,11 +1059,11 @@ fun ScanReviewScreen(
                                 modifier = Modifier
                                     .fillMaxSize()
                                     .graphicsLayer {
-                                        scaleX = scale
-                                        scaleY = scale
-                                        translationX = if (isZoomed) offset.x else swipe
-                                        translationY = if (isZoomed) offset.y else 0f
-                                        if (!isZoomed) {
+                                        scaleX = zoom.scale
+                                        scaleY = zoom.scale
+                                        translationX = if (zoom.zoomed) zoom.offset.x else swipe
+                                        translationY = if (zoom.zoomed) zoom.offset.y else 0f
+                                        if (!zoom.zoomed) {
                                             alpha = (1f - (abs(swipe) / 500f)).coerceIn(0.5f, 1f)
                                         }
                                     }
@@ -1186,15 +1158,26 @@ fun ScanReviewScreen(
         }
         // First-time tips (P7), each once ever, at the top of the page area and never over its centre.
         val tipContext = LocalContext.current
+        var tipsClosed by rememberSaveable { mutableStateOf(emptyList<String>()) }
+        val stripTips = step == STEP_MAIN && panel == PANEL_MAIN && pages.size > 1 && bitmap != null
+        val reorderTipDue = stripTips && rememberScanTipDue(tipContext, SCAN_TIP_REORDER)
         val tipKey = when {
             inEditor -> SCAN_TIP_EDITOR
-            step == STEP_MAIN && panel == PANEL_MAIN && pages.size > 1 -> SCAN_TIP_REORDER
+            // The strip's two gestures, one tip at a time: drag to reorder first, then (after its "Got it", or on a later
+            // scan) swipe up to remove.
+            stripTips && reorderTipDue && SCAN_TIP_REORDER !in tipsClosed -> SCAN_TIP_REORDER
+            stripTips -> SCAN_TIP_SWIPE_REMOVE
             else -> null
         }
-        var tipsClosed by rememberSaveable { mutableStateOf(emptyList<String>()) }
-        if (tipKey != null && bitmap != null && tipKey !in tipsClosed && rememberScanTipDue(tipContext, tipKey)) {
+        if (tipKey != null && bitmap != null && tipKey !in tipsClosed && (tipKey == SCAN_TIP_REORDER || rememberScanTipDue(tipContext, tipKey))) {
             ScanTip(
-                text = stringResource(if (tipKey == SCAN_TIP_EDITOR) R.string.scan_tip_editor else R.string.scan_tip_review_reorder),
+                text = stringResource(
+                    when (tipKey) {
+                        SCAN_TIP_EDITOR -> R.string.scan_tip_editor
+                        SCAN_TIP_SWIPE_REMOVE -> R.string.scan_tip_review_swipe_remove
+                        else -> R.string.scan_tip_review_reorder
+                    }
+                ),
                 onDismiss = { tipsClosed = tipsClosed + tipKey },
                 modifier = Modifier.align(Alignment.TopCenter).padding(horizontal = if (sideSliders) 52.dp else 10.dp, vertical = 8.dp)
             )
@@ -1260,7 +1243,9 @@ fun ScanReviewScreen(
                 enabled = !blocked,
                 onSelect = onIndexChange,
                 onAdd = onAdd,
-                onMove = ::movePage
+                onMove = ::movePage,
+                // Swiped up off the strip: the same removal as Delete, with its "Page n removed · Undo".
+                onRemove = { at -> if (!blocked) removePage(at) }
             )
         }
         // The main review has one row of large actions (Retake, Crop, Filters, Rotate, Delete) and nothing else: the filters,

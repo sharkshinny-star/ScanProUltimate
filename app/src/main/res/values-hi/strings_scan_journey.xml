@@ -8,6 +8,7 @@
     <string name="scan_review_changes_discarded">बदलाव हटा दिए गए</string>
     <string name="scan_tip_camera_pages">पेज देखने के लिए उस पर टैप करें। हटाने के लिए दबाए रखें।</string>
     <string name="scan_tip_review_reorder">क्रम बदलने के लिए पेज को दबाकर खींचें।</string>
+    <string name="scan_tip_review_swipe_remove">पेज हटाने के लिए उसे ऊपर की ओर स्वाइप करें।</string>
     <string name="scan_tip_editor">तुलना के लिए मूल को दबाए रखें। रीसेट करने के लिए स्लाइडर पर दो बार टैप करें।</string>
     <string name="scan_quality_retake_page">पेज %1$d फिर से लें</string>
     <string name="scan_quality_keep_as_is">जैसा है वैसा रखें</string>

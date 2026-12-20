@@ -25,6 +25,15 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.spring
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.withFrameNanos
+import com.example.scanpro.core.designsystem.rememberMotionEnabled
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import android.graphics.Bitmap
 import android.net.Uri
 import java.io.File
@@ -92,6 +101,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -156,8 +166,10 @@ internal fun RoundOutlineButton(icon: ImageVector, label: String, enabled: Boole
 }
 
 /**
- * Thumbnails of every page: tap one to adjust it, long-press and drag one to put the pages in order, "+" at the end
- * takes another page. Screen readers get "Move earlier" and "Move later" actions on each thumbnail instead of the drag.
+ * Thumbnails of every page: tap one to adjust it, long-press and drag one to put the pages in order (the strip scrolls
+ * when the thumbnail is held at either end), swipe one up to remove that page ([onRemove]; never the last page left),
+ * "+" at the end takes another page. Screen readers get "Move earlier", "Move later" and "Remove page" actions on each
+ * thumbnail instead of the gestures.
  */
 @Composable
 internal fun ReviewFilmstrip(
@@ -170,7 +182,9 @@ internal fun ReviewFilmstrip(
     enabled: Boolean,
     onSelect: (Int) -> Unit,
     onAdd: () -> Unit,
-    onMove: (from: Int, to: Int) -> Unit
+    onMove: (from: Int, to: Int) -> Unit,
+    /** Removes the page at this position and offers Undo; null leaves the strip without the swipe. */
+    onRemove: ((Int) -> Unit)? = null
 ) {
     // Bounded (8 MB, about a hundred thumbnails): the strip lives as long as the review, and a plain map kept every
     // thumbnail of every earlier rotation and of every page since deleted.
@@ -199,6 +213,63 @@ internal fun ReviewFilmstrip(
     val step = with(LocalDensity.current) { (48.dp + 8.dp).toPx() }
     var dragOffset by remember { mutableFloatStateOf(0f) }
     val latestOnMove by rememberUpdatedState(onMove)
+    val latestOnRemove by rememberUpdatedState(onRemove)
+    val latestPages by rememberUpdatedState(pages)
+    val removeLabel = stringResource(R.string.tools_page_remove)
+    val motion = rememberMotionEnabled()
+    val scope = rememberCoroutineScope()
+    val density = LocalDensity.current
+    // Swipe up to remove: one thumbnail at a time follows the finger up and fades; past this far it goes on release.
+    val canRemove = enabled && onRemove != null && pages.size > 1
+    val removeAt = with(density) { 40.dp.toPx() }
+    var swipingKey by remember { mutableStateOf<String?>(null) }
+    var swipeUp by remember { mutableFloatStateOf(0f) }
+    var settle by remember { mutableStateOf<Job?>(null) }
+    fun settleBack() {
+        settle?.cancel()
+        if (!motion) { swipeUp = 0f; swipingKey = null; return }
+        settle = scope.launch {
+            animate(swipeUp, 0f, animationSpec = spring(stiffness = 700f)) { value, _ -> swipeUp = value }
+            swipingKey = null
+        }
+    }
+
+    /** Swaps the dragged page with its neighbour once it has been carried a whole thumbnail past it. */
+    fun swapIfPast(key: String) {
+        // Found by key at every step, so another change to the pages mid-drag can't move the wrong one.
+        val from = latestPages.indexOfFirst { it.toString() == key }
+        if (from < 0) return
+        // Towards the end of the row is right in left-to-right layouts and left in right-to-left ones.
+        val forward = if (isRtl) -dragOffset else dragOffset
+        val to = when {
+            forward > step && from < latestPages.lastIndex -> from + 1
+            forward < -step && from > 0 -> from - 1
+            else -> return
+        }
+        // The strip keeps its scroll on the first visible item's key; when that item is the one
+        // moving, pin the position first, or the strip would jump along with it.
+        val first = listState.firstVisibleItemIndex
+        if (first == from || first == to) listState.requestScrollToItem(first, listState.firstVisibleItemScrollOffset)
+        latestOnMove(from, to)
+        // A tick for each place the page moves. TODO(AppHaptics): use the shared haptics once core.ui.AppHaptics lands.
+        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        dragOffset += if ((to > from) != isRtl) -step else step
+    }
+    // Held at an end of the strip while dragging: the strip scrolls under the thumbnail, which keeps swapping along.
+    var edgeScroll by remember { mutableIntStateOf(0) }
+    val edgeZone = with(density) { 16.dp.toPx() }
+    val edgeSpeed = with(density) { 5.dp.toPx() }
+    LaunchedEffect(edgeScroll, draggingKey) {
+        val key = draggingKey ?: return@LaunchedEffect
+        if (edgeScroll == 0) return@LaunchedEffect
+        while (true) {
+            val moved = listState.scrollBy(edgeScroll * edgeSpeed)
+            if (moved == 0f) break
+            dragOffset += if (isRtl) -moved else moved
+            swapIfPast(key)
+            withFrameNanos { }
+        }
+    }
     LazyRow(
         state = listState,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -238,28 +309,69 @@ internal fun ReviewFilmstrip(
                             onDrag = { change, amount ->
                                 change.consume()
                                 dragOffset += amount.x
-                                // Found by key at every step, so another change to the pages mid-drag can't move the wrong one.
-                                val from = pages.indexOfFirst { it.toString() == key }
-                                if (from < 0) return@detectDragGesturesAfterLongPress
-                                // Towards the end of the row is right in left-to-right layouts and left in right-to-left ones.
+                                swapIfPast(key)
+                                val info = listState.layoutInfo
+                                val slot = info.visibleItemsInfo.firstOrNull { it.key == key }
                                 val forward = if (isRtl) -dragOffset else dragOffset
-                                val to = when {
-                                    forward > step && from < pages.lastIndex -> from + 1
-                                    forward < -step && from > 0 -> from - 1
-                                    else -> return@detectDragGesturesAfterLongPress
+                                edgeScroll = when {
+                                    slot == null -> 0
+                                    forward > 0f && slot.offset + forward + slot.size > info.viewportEndOffset - edgeZone -> 1
+                                    forward < 0f && slot.offset + forward < info.viewportStartOffset + edgeZone -> -1
+                                    else -> 0
                                 }
-                                // The strip keeps its scroll on the first visible item's key; when that item is the one
-                                // moving, pin the position first, or the strip would jump along with it.
-                                val first = listState.firstVisibleItemIndex
-                                if (first == from || first == to) listState.requestScrollToItem(first, listState.firstVisibleItemScrollOffset)
-                                latestOnMove(from, to)
-                                dragOffset += if ((to > from) != isRtl) -step else step
                             },
-                            onDragEnd = { draggingKey = null; dragOffset = 0f },
-                            onDragCancel = { draggingKey = null; dragOffset = 0f }
+                            onDragEnd = { draggingKey = null; dragOffset = 0f; edgeScroll = 0 },
+                            onDragCancel = { draggingKey = null; dragOffset = 0f; edgeScroll = 0 }
                         )
                     }
+                    .pointerInput(canRemove) {
+                        if (!canRemove) return@pointerInput
+                        awaitEachGesture {
+                            val down = awaitFirstDown(requireUnconsumed = false)
+                            var travel = Offset.Zero
+                            var started = false
+                            var armed = false
+                            while (true) {
+                                val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                                // The long-press drag (reorder) has this finger: an upward wobble there removes nothing.
+                                if (draggingKey != null) { if (started) settleBack(); break }
+                                if (!change.pressed) {
+                                    if (!started) break
+                                    val at = latestPages.indexOfFirst { it.toString() == key }
+                                    // Never the last page left: removing it would close the review with no Undo to offer.
+                                    if (-swipeUp > removeAt && at >= 0 && latestPages.size > 1) {
+                                        swipingKey = null
+                                        swipeUp = 0f
+                                        latestOnRemove?.invoke(at)
+                                    } else settleBack()
+                                    break
+                                }
+                                val moved = change.positionChange()
+                                if (!started) {
+                                    if (change.isConsumed) break
+                                    travel += moved
+                                    if (travel.getDistance() <= viewConfiguration.touchSlop) continue
+                                    // Decided once, as the strip decides to scroll: only a drag that sets off upwards is a swipe.
+                                    if (-travel.y <= abs(travel.x)) break
+                                    settle?.cancel()
+                                    started = true
+                                    swipingKey = key
+                                    swipeUp = 0f
+                                } else {
+                                    swipeUp = (swipeUp + moved.y).coerceAtMost(0f)
+                                    val over = -swipeUp > removeAt
+                                    // A tick as it passes the point of no return (and back). TODO(AppHaptics)
+                                    if (over != armed) { armed = over; haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
+                                }
+                                change.consume()
+                            }
+                        }
+                    }
                     .graphicsLayer {
+                        if (swipingKey == key) {
+                            translationY = swipeUp
+                            alpha = 1f - 0.6f * (-swipeUp / removeAt).coerceIn(0f, 1f)
+                        }
                         if (dragging) {
                             translationX = dragOffset
                             scaleX = 1.08f
@@ -282,6 +394,7 @@ internal fun ReviewFilmstrip(
                         customActions = buildList {
                             if (index > 0) add(CustomAccessibilityAction(moveEarlierLabel) { latestOnMove(index, index - 1); true })
                             if (index < pages.lastIndex) add(CustomAccessibilityAction(moveLaterLabel) { latestOnMove(index, index + 1); true })
+                            if (canRemove) add(CustomAccessibilityAction(removeLabel) { latestOnRemove?.invoke(index); true })
                         }
                     }
             ) {
@@ -786,14 +899,28 @@ internal fun ReviewSavePager(
                     }.getOrNull()
                 }
             }
-            Box(Modifier.fillMaxSize().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
+            // Each page has its own zoom, and is back at fit once another page has settled in its place.
+            val zoom = remember(key) { ReviewZoomState() }
+            LaunchedEffect(pager.settledPage) { if (pager.settledPage != index) zoom.reset() }
+            Box(
+                Modifier.fillMaxSize().padding(vertical = 8.dp).clipToBounds().testTag(REVIEW_ZOOM_TAG).reviewZoom(zoom, key),
+                contentAlignment = Alignment.Center
+            ) {
                 val shown = bitmap
                 if (shown != null) {
                     Image(
                         bitmap = remember(shown) { shown.asImageBitmap() },
                         contentDescription = stringResource(R.string.viewer_page_of, index + 1, pages.size),
                         contentScale = ContentScale.Fit,
-                        modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(12.dp))
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer {
+                                scaleX = zoom.scale
+                                scaleY = zoom.scale
+                                translationX = zoom.offset.x
+                                translationY = zoom.offset.y
+                            }
+                            .clip(RoundedCornerShape(12.dp))
                     )
                 }
             }

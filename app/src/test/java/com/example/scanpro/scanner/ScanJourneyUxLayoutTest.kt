@@ -139,7 +139,7 @@ class ScanJourneyUxLayoutTest {
     private fun tap(tag: String) { compose.onNode(hasTestTag(tag), useUnmergedTree = true).performClick(); compose.waitForIdle() }
 
     /** A tip sits in the upper half of the page area, whole, with a 48 dp "Got it"; one tap and it is gone. */
-    private fun assertTipThenDismiss() {
+    private fun assertTipThenDismiss(another: Boolean = false) {
         compose.waitUntil(5_000) { exists(SCAN_TIP_TAG) }
         val page = bounds(REVIEW_PAGE_AREA_TAG)
         val tip = bounds(SCAN_TIP_TAG)
@@ -149,7 +149,8 @@ class ScanJourneyUxLayoutTest {
         val gotIt = bounds(SCAN_TIP_GOT_IT_TAG)
         assertTrue("Got it $gotIt is a 48 dp target inside the tip", gotIt.h() >= 48.dp && gotIt.right <= tip.right + 0.5.dp)
         tap(SCAN_TIP_GOT_IT_TAG)
-        assertFalse(exists(SCAN_TIP_TAG))
+        // The strip has two tips, one at a time: the second takes the first one's place.
+        assertEquals(another, exists(SCAN_TIP_TAG))
     }
 
     private fun checkTheJourney() {
@@ -157,7 +158,8 @@ class ScanJourneyUxLayoutTest {
         val root = root()
 
         // ---- main review: the page title, the actions in their new order, the summary line and Save
-        assertTipThenDismiss() // "Hold a page and drag it to change the order."
+        assertTipThenDismiss(another = true) // "Hold a page and drag it to change the order."
+        assertTipThenDismiss() // "Swipe a page up to remove it."
         val title = bounds(REVIEW_PAGE_TITLE_TAG)
         assertOnScreen("page title", title)
         assertTrue("page title $title is in the 48 dp bar", title.bottom <= root.top + 48.dp + 0.5.dp)

@@ -8,6 +8,7 @@
     <string name="scan_review_changes_discarded">മാറ്റങ്ങൾ ഒഴിവാക്കി</string>
     <string name="scan_tip_camera_pages">പേജ് പരിശോധിക്കാൻ അതിൽ ടാപ്പ് ചെയ്യുക. നീക്കം ചെയ്യാൻ അമർത്തിപ്പിടിക്കുക.</string>
     <string name="scan_tip_review_reorder">ക്രമം മാറ്റാൻ പേജ് അമർത്തിപ്പിടിച്ച് വലിക്കുക.</string>
+    <string name="scan_tip_review_swipe_remove">പേജ് നീക്കം ചെയ്യാൻ അത് മുകളിലേക്ക് സ്വൈപ്പ് ചെയ്യുക.</string>
     <string name="scan_tip_editor">താരതമ്യം ചെയ്യാൻ യഥാർത്ഥം ബട്ടൺ അമർത്തിപ്പിടിക്കുക. പുനഃസജ്ജമാക്കാൻ സ്ലൈഡറിൽ രണ്ടുതവണ ടാപ്പ് ചെയ്യുക.</string>
     <string name="scan_quality_retake_page">പേജ് %1$d വീണ്ടും എടുക്കുക</string>
     <string name="scan_quality_keep_as_is">ഇതുപോലെ സൂക്ഷിക്കുക</string>
