@@ -251,7 +251,7 @@ internal fun ReviewFilmstrip(
         val first = listState.firstVisibleItemIndex
         if (first == from || first == to) listState.requestScrollToItem(first, listState.firstVisibleItemScrollOffset)
         latestOnMove(from, to)
-        // A tick for each place the page moves. TODO(AppHaptics): use the shared haptics once core.ui.AppHaptics lands.
+        // A tick for each place the page moves. The platform call: the scanner package does not import core.ui (architecture rule).
         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
         dragOffset += if ((to > from) != isRtl) -step else step
     }
@@ -360,7 +360,7 @@ internal fun ReviewFilmstrip(
                                 } else {
                                     swipeUp = (swipeUp + moved.y).coerceAtMost(0f)
                                     val over = -swipeUp > removeAt
-                                    // A tick as it passes the point of no return (and back). TODO(AppHaptics)
+                                    // A tick as it passes the point of no return (and back). The platform call: the scanner package does not import core.ui (architecture rule).
                                     if (over != armed) { armed = over; haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
                                 }
                                 change.consume()

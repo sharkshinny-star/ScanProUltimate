@@ -30,8 +30,9 @@ fun hapticConstant(event: AppHapticEvent, sdk: Int): Int = when (event) {
  * setting, and does nothing when no view is attached (unit tests).
  */
 @Immutable
-class AppHaptics internal constructor(private val view: View?) {
+class AppHaptics internal constructor(private val view: View?, private val listener: ((AppHapticEvent) -> Unit)? = null) {
     private fun perform(event: AppHapticEvent) {
+        listener?.invoke(event)
         val v = view ?: return
         if (!v.isAttachedToWindow) return
         v.performHapticFeedback(hapticConstant(event, Build.VERSION.SDK_INT))
@@ -56,8 +57,12 @@ class AppHaptics internal constructor(private val view: View?) {
     fun drag() = perform(AppHapticEvent.Drag)
 }
 
+/** Told of every haptic event, before the view is asked to vibrate. Null in the app; tests provide one to see which events fire. */
+val LocalAppHapticsListener = androidx.compose.runtime.staticCompositionLocalOf<((AppHapticEvent) -> Unit)?> { null }
+
 @Composable
 fun rememberAppHaptics(): AppHaptics {
     val view = LocalView.current
-    return remember(view) { AppHaptics(view) }
+    val listener = LocalAppHapticsListener.current
+    return remember(view, listener) { AppHaptics(view, listener) }
 }

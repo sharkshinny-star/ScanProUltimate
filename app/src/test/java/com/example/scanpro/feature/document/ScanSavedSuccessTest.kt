@@ -56,16 +56,13 @@ class ScanSavedSuccessTest {
         pages = listOf(ScanPage("p1", "d1", 0, "", "", ocrText = "Total due 1,240.00")), sizeBytes = 240_000L
     )
 
-    private val haptics = mutableListOf<HapticFeedbackType>()
-    private val recorder = object : HapticFeedback {
-        override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) { haptics += hapticFeedbackType }
-    }
+    private val haptics = mutableListOf<com.example.scanpro.core.ui.AppHapticEvent>()
     private var shared = 0
     private var saved = 0
 
     private fun show(dark: Boolean = false, recompose: (() -> Int)? = null) = compose.setContent {
         recompose?.invoke()
-        CompositionLocalProvider(LocalHapticFeedback provides recorder) {
+        CompositionLocalProvider(com.example.scanpro.core.ui.LocalAppHapticsListener provides { event -> haptics += event }) {
             ScanProTheme(themeMode = if (dark) ThemeMode.DARK else ThemeMode.LIGHT) {
                 ScanSavedSheet(
                     document = document, busy = false, onRename = {},
@@ -87,7 +84,7 @@ class ScanSavedSuccessTest {
         compose.waitForIdle()
         tick++
         compose.waitForIdle()
-        assertEquals(listOf(HapticFeedbackType.Confirm), haptics)
+        assertEquals(listOf(com.example.scanpro.core.ui.AppHapticEvent.Confirm), haptics)
     }
 
     @Test

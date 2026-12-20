@@ -37,10 +37,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -91,8 +89,7 @@ fun SwipeActionsRow(
 ) {
     val scope = rememberCoroutineScope()
     val motion = rememberMotionEnabled()
-    // TODO(AppHaptics): use the shared haptics helper once core/ui/AppHaptics.kt lands.
-    val haptic = LocalHapticFeedback.current
+    val haptic = rememberAppHaptics()
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val revealPx = with(LocalDensity.current) { (SWIPE_ACTION_WIDTH * startActions.size).toPx() }
     var width by remember { mutableIntStateOf(0) }
@@ -113,7 +110,7 @@ fun SwipeActionsRow(
         val before = offsetPx
         offsetPx = (before + if (rtl) -delta else delta).coerceIn(-width.toFloat(), revealPx)
         // One tick as the row passes the point where letting go deletes (and again on the way back).
-        if (commitPx > 0f && (before > -commitPx) != (offsetPx > -commitPx)) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        if (commitPx > 0f && (before > -commitPx) != (offsetPx > -commitPx)) haptic.drag()
     }
 
     Box(modifier.fillMaxWidth().onSizeChanged { width = it.width }) {

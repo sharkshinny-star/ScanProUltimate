@@ -113,9 +113,10 @@ class DocEditViewModelTest {
         first.typed(0, 1, "One"); now = 5000
         first.typed(0, 1, "One two")
         first.undo()
-        // The writer runs on its own thread: wait for the file.
+        // The writer runs on its own thread: wait for the file of the last state (after the undo: a step ahead to redo), not an
+        // earlier write that also stands at index 1.
         val until = System.currentTimeMillis() + 10_000
-        while (!(file.length() > 0 && runCatching { DocSnapshot.decode(org.json.JSONObject(file.readText()).getString("snapshot"), DocEditTestKit.model())?.index == 1 }.getOrDefault(false))) {
+        while (!(file.length() > 0 && runCatching { DocSnapshot.decode(org.json.JSONObject(file.readText()).getString("snapshot"), DocEditTestKit.model())?.let { it.index == 1 && it.models.size > it.index + 1 } == true }.getOrDefault(false))) {
             check(System.currentTimeMillis() < until) { "state file not written" }
             ShadowLooper.idleMainLooper(); Thread.sleep(20)
         }
