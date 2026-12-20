@@ -15,6 +15,7 @@ Read this first when you pick up the project in a new session or with a differen
 | `PHONE_PASS.md` | The ordered phone-pass runbook for the Mac agent with the OnePlus |
 | `docs/planning/ROADMAP.md` | Plan to make ScanPro the best scanning and PDF app: practices, phases, benchmarks, enhancements |
 
+Last updated: 2026-12-20, gestures batch pushed (F766: swipe rows, press-and-hold preview, inline rename, row animations, predictive back handler, AppHaptics, review strip gestures, zoom). Device check R362. Second batch of the owner's 20 ideas (search everything, drag onto folder, shared-element open, skeletons, draggable sheets) not started; wait for the phone check.
 Last updated: 2026-12-20, the 15 UI audit items that were not built are archived by the owner's decision in `research_notes/ux_audit_2026-12-19/skipped_ui_items.md` (not open work; do not build unless asked).
 Last updated: 2026-12-19, leftover mandatory fixes pushed (F765: restricted-PDF share keeps restrictions, ID dates hidden, saved sheet says Images, flaky tests steadied). Release bundle not rebuilt after it. Next: owner's phone checks R355-R361, then retire the old line editor.
 Last updated: 2026-12-19, release bundle and sideload APK rebuilt on `04c62008` (review fixes and UI round included); R8 keep and 16 KB checks pass. Owner to install with `bash scripts/phone-release.sh --serial <serial>` and run device checks R355-R361.
