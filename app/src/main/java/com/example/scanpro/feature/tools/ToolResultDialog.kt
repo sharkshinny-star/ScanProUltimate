@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools
 
+import com.example.scanpro.core.ui.rememberAppHaptics
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.clickable
@@ -105,9 +106,7 @@ import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
 import java.util.Random
 import java.util.zip.ZipInputStream
@@ -318,11 +317,11 @@ internal fun ResultDialog(
 
     // The tick springs in once, so completion feels like an event rather than a screen change.
     var shown by remember { mutableStateOf(false) }
-    val haptics = LocalHapticFeedback.current
+    val haptics = rememberAppHaptics()
     LaunchedEffect(Unit) {
         shown = true
         // One short tick with the tick mark: a long job is often finished while the phone is looked away from.
-        haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+        haptics.confirm()
     }
     // Kept as the State and read only in the tick's layer, so a spring frame redraws the tick instead of composing the
     // whole result again.

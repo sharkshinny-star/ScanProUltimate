@@ -3,6 +3,7 @@ package com.example.scanpro.feature.document
 import com.example.scanpro.core.designsystem.MotionTokens
 
 import com.example.scanpro.core.text.takeWhole
+import com.example.scanpro.core.ui.rememberAppHaptics
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -119,9 +120,7 @@ import kotlinx.coroutines.delay
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
 import com.example.scanpro.core.designsystem.rememberMotionEnabled
 /**
  * What the scan turned out to be, worth one tap right away (Adobe Scan and Microsoft Lens offer the same): a business
@@ -192,12 +191,12 @@ fun ScanSavedSheet(
     var typedName by rememberSaveable(document.id) { mutableStateOf<String?>(null) }
     val name = typedName ?: document.title
     // U4: one short success haptic when the sheet first appears for this document (not again on a rotation).
-    val haptic = LocalHapticFeedback.current
+    val haptic = rememberAppHaptics()
     var celebrated by rememberSaveable(document.id) { mutableStateOf(false) }
     LaunchedEffect(document.id) {
         if (!celebrated) {
             celebrated = true
-            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+            haptic.confirm()
         }
     }
     val focus = LocalFocusManager.current

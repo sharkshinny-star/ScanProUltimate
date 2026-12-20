@@ -10,7 +10,8 @@ import com.example.scanpro.feature.tools.sizeOf
 import com.example.scanpro.core.concurrent.BackgroundWork
 import android.graphics.Bitmap
 import android.net.Uri
-import androidx.activity.compose.BackHandler
+import com.example.scanpro.core.ui.PreviewedBackHandler
+import com.example.scanpro.core.ui.rememberAppHaptics
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -401,10 +402,12 @@ internal fun PdfPageOrganizerSheet(
     // themselves; otherwise closing after a turn of the screen would throw the changes away without asking.
     val hasEdits = undoStack.isNotEmpty() ||
         pages.withIndex().any { (i, p) -> p.index != i || p.rotation % 360 != 0 || p.selected != defaultSelected }
+    val haptics = rememberAppHaptics()
+    val togglePick = { i: Int -> val on = i !in picked; if (on) picked.add(i) else picked.remove(i); haptics.toggle(on) }
     val requestClose = { if (hasEdits) confirmClose = true else onClose() }
-    BackHandler(enabled = hasEdits) { confirmClose = true }
+    PreviewedBackHandler(enabled = hasEdits) { confirmClose = true }
     // Back first lets go of the selection (registered after the one above, so it comes first).
-    BackHandler(enabled = picked.isNotEmpty()) { picked.clear() }
+    PreviewedBackHandler(enabled = picked.isNotEmpty()) { picked.clear() }
     if (confirmClose) {
         DiscardEditsDialog(
             onKeepEditing = { confirmClose = false },
@@ -650,17 +653,17 @@ internal fun PdfPageOrganizerSheet(
                                 else -> picked.indexOf(item.index).takeIf { it >= 0 }?.plus(1)
                             },
                             movedFrom = movedMap[item.index],
-                            onTogglePick = if (mode == "organize" || mode == "rotate") ({ if (item.index in picked) picked.remove(item.index) else picked.add(item.index) }) else null,
+                            onTogglePick = if (mode == "organize" || mode == "rotate") ({ togglePick(item.index) }) else null,
                             onClick = {
                                 when (mode) {
                                     // A tap opens the page large (with the controls); once pages are selected a tap selects more, and the
                                     // number under a page selects it at any time. A removed page opens its menu, which can keep it again.
                                     "organize" -> when {
                                         !item.selected -> actionPage = item
-                                        picked.isNotEmpty() -> if (item.index in picked) picked.remove(item.index) else picked.add(item.index)
+                                        picked.isNotEmpty() -> togglePick(item.index)
                                         else -> viewerId = item.index
                                     }
-                                    "rotate" -> if (picked.isNotEmpty()) { if (item.index in picked) picked.remove(item.index) else picked.add(item.index) }
+                                    "rotate" -> if (picked.isNotEmpty()) { togglePick(item.index) }
                                         else change { pages[index] = item.copy(rotation = turned(item.rotation, 90)) }
                                     else -> {
                                         val start = rangeAnchor
@@ -699,6 +702,7 @@ internal fun PdfPageOrganizerSheet(
                             onRotate = { change { val next = rotatePicked(pages, pickedSet); pages.clear(); pages.addAll(next) } },
                             onDelete = {
                                 val keep = pickedAreAllRemoved(pages, pickedSet)
+                                if (!keep) haptics.delete() else haptics.select()
                                 change { val next = keepPicked(pages, pickedSet, kept = keep); pages.clear(); pages.addAll(next) }
                                 picked.clear()
                             },

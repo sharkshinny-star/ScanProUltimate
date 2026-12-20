@@ -45,7 +45,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
@@ -61,7 +60,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 
 /**
  * A row of polished previews of the page under each filter; tap one to use it.
@@ -85,7 +83,7 @@ fun FilterStrip(
      */
     compact: Boolean = false,
 ) {
-    val haptic = LocalHapticFeedback.current
+    val haptic = rememberAppHaptics()
     val accent = if (onDark) Color(0xFF2F7BFF) else MaterialTheme.colorScheme.primary
     val text = if (onDark) Color.White else MaterialTheme.colorScheme.onSurface
     val frame = if (onDark) Color.White.copy(alpha = 0.22f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
@@ -143,7 +141,7 @@ fun FilterStrip(
                         role = Role.Tab,
                         onClick = {
                             if (!isSelected) {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                haptic.select()
                                 onSelect(filter)
                             }
                         }

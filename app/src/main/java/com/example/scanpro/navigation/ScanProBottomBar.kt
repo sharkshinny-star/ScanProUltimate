@@ -1,5 +1,6 @@
 package com.example.scanpro.navigation
 
+import com.example.scanpro.core.ui.rememberAppHaptics
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -84,8 +85,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.annotation.StringRes
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.Dp
 
 /** Windows at least this wide (tablets, unfolded foldables, split-screen on a large display) get a side rail. */
@@ -300,7 +299,7 @@ fun ScanButton(onClick: () -> Unit, modifier: Modifier = Modifier, size: Dp = Sc
         label = "scanButtonScale"
     )
     val scanLabel = stringResource(R.string.lib_scan)
-    val haptic = LocalHapticFeedback.current
+    val haptic = rememberAppHaptics()
     Box(
         modifier
             .size(size)
@@ -317,7 +316,7 @@ fun ScanButton(onClick: () -> Unit, modifier: Modifier = Modifier, size: Dp = Sc
                 indication = ripple(bounded = true, color = Color.White),
                 role = Role.Button
             ) {
-                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                haptic.select()
                 onClick()
             }
             .semantics { contentDescription = scanLabel },

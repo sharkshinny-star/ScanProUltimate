@@ -1,6 +1,7 @@
 package com.example.scanpro.feature.tools
 
 import com.example.scanpro.feature.tools.pages.actions
+import com.example.scanpro.core.ui.rememberAppHaptics
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.scrollBy
@@ -48,9 +49,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -86,7 +85,7 @@ internal fun <T : Any> ReorderablePageGrid(
 ) {
     val headerCount = if (header != null) 1 else 0
     val gridState = rememberLazyGridState()
-    val haptic = LocalHapticFeedback.current
+    val haptic = rememberAppHaptics()
     val latestItems by rememberUpdatedState(items)
     val latestKey by rememberUpdatedState(key)
     val latestOnMove by rememberUpdatedState(onMove)
@@ -163,7 +162,7 @@ internal fun <T : Any> ReorderablePageGrid(
                                     startOffset = info.offset
                                     dragDelta = Offset.Zero
                                     draggedKey = itemKey
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    haptic.select()
                                     onDragStarted()
                                 },
                                 onDrag = { change, amount ->
@@ -183,7 +182,7 @@ internal fun <T : Any> ReorderablePageGrid(
                                         val target = over.index - headerCount
                                         if (from >= 0 && target >= 0 && from != target) {
                                             latestOnMove(from, target)
-                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            haptic.drag()
                                         }
                                     }
                                 },

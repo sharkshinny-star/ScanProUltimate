@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools
 
+import com.example.scanpro.core.ui.rememberAppHaptics
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -35,8 +36,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
@@ -71,7 +70,7 @@ private fun ToolCard(
     val name = stringResource(tool.title)
     val description = TOOL_DESCRIPTIONS[tool.id]?.let { stringResource(it) }
     val pinLabel = stringResource(if (pinned) R.string.tools_unpin_action else R.string.tools_pin_action)
-    val haptic = LocalHapticFeedback.current
+    val haptic = rememberAppHaptics()
     val interaction = remember { MutableInteractionSource() }
     Column(
         modifier
@@ -87,7 +86,7 @@ private fun ToolCard(
                 onClickLabel = name,
                 onClick = onClick,
                 onLongClickLabel = pinLabel,
-                onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); onTogglePin() }
+                onLongClick = { haptic.toggle(!pinned); onTogglePin() }
             )
             .semantics {
                 // Read once, name then what it does (the texts below are covered by this).
@@ -162,7 +161,7 @@ internal fun WideToolRow(tool: PdfToolCard, pinned: Boolean, onClick: () -> Unit
     val name = stringResource(tool.title)
     val description = TOOL_DESCRIPTIONS[tool.id]?.let { stringResource(it) }
     val pinLabel = stringResource(if (pinned) R.string.tools_unpin_action else R.string.tools_pin_action)
-    val haptic = LocalHapticFeedback.current
+    val haptic = rememberAppHaptics()
     val interaction = remember { MutableInteractionSource() }
     val shape = RoundedCornerShape(24.dp)
     Row(
@@ -181,7 +180,7 @@ internal fun WideToolRow(tool: PdfToolCard, pinned: Boolean, onClick: () -> Unit
                 onClickLabel = name,
                 onClick = onClick,
                 onLongClickLabel = pinLabel,
-                onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); onTogglePin() }
+                onLongClick = { haptic.toggle(!pinned); onTogglePin() }
             )
             .semantics {
                 contentDescription = if (description != null) "$name. $description" else name

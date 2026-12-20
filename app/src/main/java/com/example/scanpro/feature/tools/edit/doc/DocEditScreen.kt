@@ -1,9 +1,9 @@
 package com.example.scanpro.feature.tools.edit.doc
 
 import kotlinx.coroutines.launch
+import com.example.scanpro.core.ui.PreviewedBackHandler
 import androidx.compose.runtime.rememberCoroutineScope
 import android.net.Uri
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -108,7 +108,7 @@ internal fun DocEditScreen(
     val shown by remember { derivedStateOf { listState.firstVisibleItemIndex } }
     LaunchedEffect(shown) { host.onPage(shown) }
     LaunchedEffect(pageJump) { pageJump?.let { listState.scrollToItem(it.first.coerceAtLeast(0)) } }
-    BackHandler(enabled = vm.focus != null) { vm.blur() }
+    PreviewedBackHandler(enabled = vm.focus != null) { vm.blur() }
     val snackbar = remember { SnackbarHostState() }
     var hintShown by rememberSaveable { mutableStateOf(false) }
     val hint = stringResource(R.string.doc_edit_hint)

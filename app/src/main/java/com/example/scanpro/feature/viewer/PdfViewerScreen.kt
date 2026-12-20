@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.viewer
 
+import com.example.scanpro.core.ui.PreviewedBackHandler
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Switch
 import androidx.compose.ui.semantics.role
@@ -141,7 +142,6 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import com.tom_roush.pdfbox.pdmodel.encryption.InvalidPasswordException
 import android.util.LruCache
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.animation.AnimatedVisibility
@@ -546,7 +546,7 @@ fun PdfViewerScreen(
         listState.scrollToItem(hit.page, (top * scale - viewportSize.height * 0.3f).toInt().coerceAtLeast(0))
     }
 
-    BackHandler(enabled = isSearchActive) {
+    PreviewedBackHandler(enabled = isSearchActive) {
         isSearchActive = false
         searchQuery = ""
     }
@@ -676,8 +676,8 @@ fun PdfViewerScreen(
         }
     }
     val leaveMarkup = { if (markup.hasChanges) showDiscard = true else { markup.active = false; popoverTool = null } }
-    BackHandler(enabled = markup.active) { leaveMarkup() }
-    BackHandler(enabled = popoverTool != null) { popoverTool = null }
+    PreviewedBackHandler(enabled = markup.active) { leaveMarkup() }
+    PreviewedBackHandler(enabled = popoverTool != null) { popoverTool = null }
     LaunchedEffect(markup.strokes.size) { popoverTool = null }
     val pageSizePt: (Int) -> Pair<Float, Float> = { page ->
         val w = pageWidthsPt[page] ?: 595f

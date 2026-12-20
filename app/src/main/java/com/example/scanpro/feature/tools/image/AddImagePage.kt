@@ -16,6 +16,7 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.net.Uri
+import com.example.scanpro.core.ui.rememberAppHaptics
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
@@ -26,8 +27,6 @@ import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import com.example.scanpro.imaging.StampGesture
@@ -207,7 +206,7 @@ internal fun AddImagePageContent(
     // Degrees clockwise as seen; [rawTurn] is the twist before it clings to a quarter turn, so a snap can be left again.
     var rotation by rememberSaveable { mutableFloatStateOf(0f) }
     var rawTurn by remember { mutableFloatStateOf(0f) }
-    val haptic = LocalHapticFeedback.current
+    val haptic = rememberAppHaptics()
     // H3: Undo and Redo over where the mark is, how big and how turned.
     val history = rememberSnapshotHistory(
         current = { MarkPose(centreX, centreY, width, rotation) },
@@ -310,7 +309,7 @@ internal fun AddImagePageContent(
                 centreX = moved.centreX; centreY = moved.centreY; width = moved.width
                 rotation = moved.rotationDegrees
                 rawTurn = step.raw
-                if (step.ticked) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                if (step.ticked) haptic.select()
             },
             // The same changes for TalkBack and other switch users, as custom actions on the preview.
             onNudge = { turn, scale ->

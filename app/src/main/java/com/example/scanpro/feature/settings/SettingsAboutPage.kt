@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.settings
 
+import com.example.scanpro.core.ui.PreviewedBackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,7 +11,6 @@ import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,7 +37,7 @@ internal fun AboutPage() = SettingsPageColumn {
     val context = LocalContext.current
     // F417: Open-source licences opens inside this page (Back returns to About); the list is read from the app's own assets.
     var showLicences by rememberSaveable { mutableStateOf(false) }
-    BackHandler(enabled = showLicences) { showLicences = false }
+    PreviewedBackHandler(enabled = showLicences) { showLicences = false }
     if (showLicences) {
         LicencesContent()
         return@SettingsPageColumn

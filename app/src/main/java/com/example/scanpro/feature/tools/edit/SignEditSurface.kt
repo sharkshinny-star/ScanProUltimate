@@ -1,6 +1,7 @@
 package com.example.scanpro.feature.tools.edit
 
 import android.graphics.Bitmap
+import com.example.scanpro.core.ui.rememberAppHaptics
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -30,11 +31,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -185,7 +184,7 @@ private fun EditStamp(
     val bitmap = picture ?: return
     val stampImage = remember(bitmap) { bitmap.asImageBitmap() }
     val density = LocalDensity.current
-    val haptic = LocalHapticFeedback.current
+    val haptic = rememberAppHaptics()
     val act by rememberUpdatedState(actions)
     val currentTurn by rememberUpdatedState(placement.rotationDegrees)
     val currentWidth by rememberUpdatedState(placement.widthFraction)
@@ -228,7 +227,7 @@ private fun EditStamp(
                 ) { _, move, zoom, twist, fingers ->
                     act.onMove(index, move.x / pageWidthPx, move.y / pageHeightPx)
                     if (fingers >= 2 && (zoom != 1f || twist != 0f)) {
-                        if (act.onPinch(index, zoom, twist, rawTurn)) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        if (act.onPinch(index, zoom, twist, rawTurn)) haptic.select()
                         rawTurn = StampGesture.normalise(rawTurn + twist)
                     }
                 }

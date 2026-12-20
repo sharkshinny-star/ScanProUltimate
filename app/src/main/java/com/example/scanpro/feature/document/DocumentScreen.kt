@@ -5,6 +5,7 @@ package com.example.scanpro.feature.document
 import androidx.compose.ui.layout.onSizeChanged
 import com.example.scanpro.model.SignaturePlacement
 import com.example.scanpro.data.prefs.TranslationDownloadPrefs
+import com.example.scanpro.core.ui.rememberAppHaptics
 import com.example.scanpro.core.ui.SignaturePadDialog
 import com.example.scanpro.core.ui.CropEditorDialog
 import com.example.scanpro.core.ui.launchOrExplain
@@ -467,6 +468,7 @@ internal fun DocumentDetailScreen(
     val onDuplicatePage = actions.onDuplicatePage
     val onExtractPage = actions.onExtractPage
     val onSplitBook = actions.onSplitBook
+    val haptics = rememberAppHaptics()
     val onDeletePage = actions.onDeletePage
     val onExportPng = actions.onExportPng
     val onDuplicateDocument = actions.onDuplicateDocument
@@ -1448,7 +1450,7 @@ Measured("organise") {
                 SheetRow(Icons.Default.Output, stringResource(R.string.doc_extract), !busy, run { onExtractPage(currentPage.id) })
                 SheetRow(Icons.AutoMirrored.Filled.MenuBook, stringResource(R.string.doc_split_book), !busy, run { dialogs.bookSplitOpen = true })
                 SheetSection(stringResource(R.string.doc_section_delete))
-                SheetRow(Icons.Default.Delete, stringResource(R.string.doc_delete_page), !busy, run { if (pages.size == 1) dialogs.deletePageOpen = true else onDeletePage(currentPage.id) }, tint = MaterialTheme.colorScheme.error)
+                SheetRow(Icons.Default.Delete, stringResource(R.string.doc_delete_page), !busy, run { if (pages.size == 1) dialogs.deletePageOpen = true else { haptics.delete(); onDeletePage(currentPage.id) } }, tint = MaterialTheme.colorScheme.error)
             }
         }
     }
@@ -1743,6 +1745,7 @@ Measured("organise") {
             onDismiss = { dialogs.deletePageOpen = false },
             onConfirm = {
                 dialogs.deletePageOpen = false
+                haptics.delete()
                 if (pages.size == 1) onDeleteDocument() else onDeletePage(currentPage.id)
             }
         )
@@ -1771,7 +1774,7 @@ Measured("organise") {
             message = stringResource(R.string.doc_move_to_recycle_bin_message),
             confirmLabel = stringResource(R.string.doc_move),
             onDismiss = { dialogs.deleteDocumentOpen = false },
-            onConfirm = { onDeleteDocument(); dialogs.deleteDocumentOpen = false }
+            onConfirm = { haptics.delete(); onDeleteDocument(); dialogs.deleteDocumentOpen = false }
         )
     }
 }

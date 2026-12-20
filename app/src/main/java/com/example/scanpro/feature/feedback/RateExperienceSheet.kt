@@ -2,6 +2,7 @@ package com.example.scanpro.feature.feedback
 
 import com.example.scanpro.core.designsystem.MotionTokens
 
+import com.example.scanpro.core.ui.rememberAppHaptics
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -54,9 +55,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -201,7 +200,7 @@ fun RatePromptContent(rating: Int, onRate: (Int) -> Unit, onNotNow: () -> Unit) 
 @Composable
 private fun StarRow(rating: Int, onRate: (Int) -> Unit) {
     val motion = rememberMotionEnabled()
-    val haptic = LocalHapticFeedback.current
+    val haptic = rememberAppHaptics()
     // A true gold on a light sheet (the theme's own star colour is a brown there, chosen for small stars beside text);
     // on a dark sheet the theme's is already a warm yellow. A filled star also differs from an empty one in shape.
     val scheme = MaterialTheme.colorScheme
@@ -229,7 +228,7 @@ private fun StarRow(rating: Int, onRate: (Int) -> Unit) {
                         selected = mood.rating == rating,
                         role = Role.RadioButton,
                         onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            haptic.select()
                             onRate(mood.rating)
                         }
                     )

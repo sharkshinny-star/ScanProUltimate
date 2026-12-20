@@ -7,7 +7,7 @@ import com.example.scanpro.LockAfter
 import com.example.scanpro.core.designsystem.MotionTokens
 
 import android.net.Uri
-import androidx.activity.compose.BackHandler
+import com.example.scanpro.core.ui.PreviewedBackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -277,7 +277,7 @@ fun SettingsScreen(
     // F140: the main page is the search, the library and one row per page; each page opens on its own. A search result
     // opens its page and lights the row up there.
     var page by rememberSaveable { mutableStateOf<SettingsPage?>(null) }
-    BackHandler(enabled = page != null) { page = null }
+    PreviewedBackHandler(enabled = page != null) { page = null }
     // A page another screen asked for (the scheduled backup notice opens Backup): taken once, then cleared.
     val requestedPage by SettingsDeepLink.pending.collectAsStateWithLifecycle()
     LaunchedEffect(requestedPage) {
@@ -287,7 +287,7 @@ fun SettingsScreen(
         }
     }
     // e2e-ux-5: on the main page, Back clears a typed search first, as Library's selection and the viewer search do.
-    BackHandler(enabled = page == null && query.isNotBlank()) { query = "" }
+    PreviewedBackHandler(enabled = page == null && query.isNotBlank()) { query = "" }
     val resources = LocalResources.current
     val pageBySection = remember(resources) { SettingsPage.entries.associateBy { resources.getString(it.title) } }
     val motion = rememberMotionEnabled()
