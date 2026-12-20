@@ -92,11 +92,16 @@ class DocumentCardMenuTest {
     }
 
     @Test
-    fun `long press opens the sheet and does not select`() {
+    fun `long press opens the preview card and does not select`() {
         compose.setContent { ScanProTheme(themeMode = ThemeMode.LIGHT) { DocumentListCard(doc, selected = false, onClick = { calls += "click" }, onLongClick = { calls += "longpress" }, menu = menu) } }
         compose.onNodeWithText("Lease agreement").performTouchInput { longClick() }
-        compose.onNodeWithTag(DOC_SHEET_TAG).assertExists()
+        compose.onNodeWithTag(DOC_PREVIEW_TAG).assertExists()
+        compose.onNodeWithTag(DOC_SHEET_TAG).assertDoesNotExist()
         assertEquals(emptyList<String>(), calls)
+        // More on the card opens the full sheet, so every action it offered is still reachable.
+        compose.onNodeWithTag(docPreviewActionTag("more")).performClick()
+        compose.onNodeWithTag(DOC_SHEET_TAG).assertExists()
+        compose.onNodeWithTag(DOC_PREVIEW_TAG).assertDoesNotExist()
     }
 
     @Test

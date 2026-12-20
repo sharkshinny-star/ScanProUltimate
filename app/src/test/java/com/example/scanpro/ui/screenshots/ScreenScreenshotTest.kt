@@ -146,9 +146,9 @@ class ScreenScreenshotTest(private val dark: Boolean) {
     fun filesSelectionText200() = shoot("13i-files-selection-text200", act = ::selectTwo) { LargeText(2f) { Library(ScanProDestinations.FILES) } }
 
     private fun selectTwo() {
-        // A long press opens the actions sheet (H9); its "Select" row starts the selection, and a tap then adds to it.
+        // A long press opens the preview card; its "Select" starts the selection, and a tap then adds to it.
         compose.onNodeWithText("Acme Supplies invoice 4471").performTouchInput { longClick() }
-        compose.onNodeWithTag(com.example.scanpro.feature.library.docSheetRowTag("select")).performClick()
+        compose.onNodeWithTag(com.example.scanpro.feature.library.docPreviewActionTag("select")).performClick()
         compose.waitForIdle()
         compose.onNodeWithText("Lease agreement, flat 3B").performClick()
     }

@@ -63,6 +63,7 @@ internal class FolderHarness {
     val moved = mutableListOf<Pair<Set<String>, String>>()
     val deleted = mutableListOf<Set<String>>()
     val shared = mutableListOf<Set<String>>()
+    val renamed = mutableListOf<Pair<String, String>>()
     var scans = 0
 
     val others = (1..3).map { i ->
@@ -84,7 +85,8 @@ internal class FolderHarness {
     @Composable
     fun Screen(
         overview: LibraryOverview, folder: String = "", listed: List<String> = emptyList(), fontScale: Float = 1f,
-        documents: List<DocumentSummary> = others, locked: Set<String> = emptySet(), hidden: Set<String> = emptySet()
+        documents: List<DocumentSummary> = others, locked: Set<String> = emptySet(), hidden: Set<String> = emptySet(),
+        grid: Boolean = true, swipeHint: Boolean = false
     ) {
         val done = LoadStates(LoadState.NotLoading(true), LoadState.NotLoading(true), LoadState.NotLoading(true))
         val items = remember(documents) { flowOf(PagingData.from(documents, sourceLoadStates = done)) }.collectAsLazyPagingItems()
@@ -100,7 +102,8 @@ internal class FolderHarness {
                     lockedFolders = locked, hiddenFolders = hidden, listedFolders = listed,
                     onCreateFolder = { created += it },
                     onMoveToFolder = { ids, target -> moved += ids to target },
-                    documentsToMove = { others }
+                    documentsToMove = { others },
+                    savedGrid = grid, swipeHintDue = swipeHint, onRenameDocument = { id, title -> renamed += id to title }
                 )
             }
         }
