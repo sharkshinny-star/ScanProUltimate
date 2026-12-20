@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lib_swipe_hint">ഫയൽ ഇല്ലാതാക്കാൻ ഇടത്തേക്ക് സ്വൈപ്പ് ചെയ്യുക, പങ്കിടാനോ നീക്കാനോ വലത്തേക്ക്</string>
+    <string name="lib_card_preview">പ്രിവ്യൂവും പ്രവർത്തനങ്ങളും</string>
+</resources>

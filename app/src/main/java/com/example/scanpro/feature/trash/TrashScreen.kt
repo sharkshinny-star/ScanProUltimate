@@ -1,5 +1,7 @@
 package com.example.scanpro.feature.trash
 
+import com.example.scanpro.core.ui.rowMotion
+
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.platform.LocalDensity
@@ -312,7 +314,7 @@ internal fun TrashScreen(
                             Text(stringResource(R.string.trash_files_title), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 4.dp))
                         }
                         items(files, key = { "file_" + it.id }, contentType = { "trash_file" }) { entry ->
-                            TrashFileRow(entry, retentionDays, nowMs, busy, onRestore = { onRestoreFile(entry) }, onDelete = { deleteFileId = entry.id }, modifier = Modifier.animateItem())
+                            TrashFileRow(entry, retentionDays, nowMs, busy, onRestore = { onRestoreFile(entry) }, onDelete = { deleteFileId = entry.id }, modifier = rowMotion())
                         }
                     }
                     items(sortedDocuments, key = { it.id }, contentType = { "trash_item" }) { doc ->
@@ -320,8 +322,7 @@ internal fun TrashScreen(
                         Surface(
                             // A restored or deleted document fades out while the others close the gap (F146).
                             // Tapping the row opens the same Restore / Delete permanently menu as the three-dot button.
-                            modifier = Modifier
-                                .animateItem()
+                            modifier = rowMotion()
                                 .fillMaxWidth()
                                 .clip(MaterialTheme.shapes.medium)
                                 .clickable(enabled = !busy, onClickLabel = stringResource(R.string.trash_view_label), role = Role.Button) {

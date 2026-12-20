@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lib_swipe_hint">Swipe a file left to delete, right to share or move</string>
+    <string name="lib_card_preview">Preview and actions</string>
+</resources>

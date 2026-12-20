@@ -1,5 +1,9 @@
 package com.example.scanpro.feature.library
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.spring
+import com.example.scanpro.core.designsystem.rememberMotionEnabled
+
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -119,7 +123,12 @@ internal fun LazyListScope.homeRecentItems(
 ) {
     // Five rows at most, so one item holding a column (8 dp apart: tighter than the list's 12 dp) is simpler than five lazy items.
     item(key = "recent_rows", contentType = "home_recent_rows") {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // The five rows share one lazy item, so a row that goes (deleted, moved, renamed down the list) cannot use
+        // animateItem: the column closes the gap instead, unless the phone's animations are off.
+        Column(
+            (if (rememberMotionEnabled()) Modifier.animateContentSize(spring(dampingRatio = 0.9f, stiffness = 500f)) else Modifier),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
             entries.forEach { entry ->
                 key(entry.key) { HomeRecentRow(entry, selected, selecting, now, onOpenDocument, onToggleSelection, onOpenPdf, actions) }
             }

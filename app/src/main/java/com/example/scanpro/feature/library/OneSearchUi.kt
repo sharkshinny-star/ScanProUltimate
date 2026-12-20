@@ -1,5 +1,7 @@
 package com.example.scanpro.feature.library
 
+import com.example.scanpro.core.ui.rowMotion
+
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -219,7 +221,10 @@ internal fun OneSearchResultsList(
     /** The scans selected (a long press selects, as in Files), so Share, Move and Delete work on search hits too. */
     selected: List<String> = emptyList(),
     onToggleSelection: (String) -> Unit = {},
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** The scan whose name is being edited in place, and where the new name (null: cancelled) goes. */
+    renamingId: String? = null,
+    onRenameDone: (String?) -> Unit = {}
 ) {
     val selecting = selected.isNotEmpty()
     val results = ui.state.results
@@ -241,15 +246,20 @@ internal fun OneSearchResultsList(
                     if (all) expanded.remove(section.name) else expanded.add(section.name)
                 }
             }
-            items(if (all) hits else hits.take(OneSearch.SECTION_CAP), key = { "${section.name}_${key(it)}" }, contentType = { section.name }) { hit -> row(hit) }
+            items(if (all) hits else hits.take(OneSearch.SECTION_CAP), key = { "${section.name}_${key(it)}" }, contentType = { section.name }) { hit ->
+                // A hit that goes (deleted, moved, renamed out of the search) fades, and the rest slide closed.
+                Box(rowMotion()) { row(hit) }
+            }
         }
         section(SearchSection.SCANS, results.scans, R.string.r4s_section_scans, { it.id }) { doc ->
-            DocumentListCard(
+            SwipeableDocumentListCard(
                 document = doc, selected = doc.id in selected, selectionOrder = selected.indexOf(doc.id) + 1,
                 onClick = { if (selecting) onToggleSelection(doc.id) else onOpenDocument(doc.id) },
                 onLongClick = { onToggleSelection(doc.id) },
                 menu = if (selecting) null else cardMenu(doc),
-                reserveMenuSpace = selecting
+                reserveMenuSpace = selecting,
+                renaming = !selecting && renamingId == doc.id,
+                onRenameDone = onRenameDone
             )
         }
         section(SearchSection.TOOLS, results.tools, R.string.r4s_section_tools, { it.key }) { hit ->

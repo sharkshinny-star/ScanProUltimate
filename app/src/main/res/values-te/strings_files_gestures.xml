@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lib_swipe_hint">ఫైల్‌ను తొలగించడానికి ఎడమకు స్వైప్ చేయండి, షేర్ చేయడానికి లేదా తరలించడానికి కుడికి</string>
+    <string name="lib_card_preview">ప్రివ్యూ మరియు చర్యలు</string>
+</resources>

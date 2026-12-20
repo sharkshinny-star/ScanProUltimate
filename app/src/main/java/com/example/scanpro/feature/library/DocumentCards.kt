@@ -62,6 +62,9 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import com.example.scanpro.core.ui.InlineRenameField
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -228,6 +231,9 @@ internal fun snippetFromMatch(snippet: String, maxLead: Int = 14): String {
     return "…" + snippet.substring(start)
 }
 
+/** Test tag of a document's list row (the whole card: what a swipe, a tap and TalkBack's actions act on). */
+internal fun documentListCardTag(id: String) = "document-list-card-$id"
+
 /** Full-width row: thumbnail, title and metadata. Used by Files in list mode and by the Home recents. */
 @Composable
 internal fun DocumentListCard(
@@ -244,11 +250,18 @@ internal fun DocumentListCard(
      * gained that width, a two-line name became one line and the list moved under the finger that had just
      * long-pressed (seen in the 2026-12-16 review renders).
      */
-    reserveMenuSpace: Boolean = false
+    reserveMenuSpace: Boolean = false,
+    /** The name is being edited in place ([InlineRenameField]); [onRenameDone] gets the new name, or null when cancelled. */
+    renaming: Boolean = false,
+    onRenameDone: (String?) -> Unit = {},
+    /** The row's swipe actions, offered to TalkBack as custom actions (a swipe cannot be made with it on). */
+    customActions: List<CustomAccessibilityAction> = emptyList()
 ) {
     val updatedText = rememberUpdatedText(document.updatedAt)
     var sheetOpen by remember { mutableStateOf(false) }
+    var previewOpen by remember { mutableStateOf(false) }
     if (sheetOpen && menu != null) DocumentActionsSheet(document, menu, onDismiss = { sheetOpen = false })
+    if (previewOpen && menu != null) DocumentPreviewCard(document, menu, onDismiss = { previewOpen = false }, onMore = { previewOpen = false; sheetOpen = true })
     val (container, border) = cardColors(selected)
     val cardScale = selectedCardScale(selected)
     val shape = MaterialTheme.shapes.medium
@@ -263,12 +276,17 @@ internal fun DocumentListCard(
             .combinedClickable(
                 role = Role.Button,
                 onClickLabel = stringResource(R.string.lib_card_open),
-                onLongClickLabel = stringResource(if (selected) R.string.lib_card_deselect else R.string.lib_card_select),
+                onLongClickLabel = stringResource(if (menu != null) R.string.lib_card_preview else if (selected) R.string.lib_card_deselect else R.string.lib_card_select),
                 onClick = onClick,
-                onLongClick = if (menu != null) ({ sheetOpen = true }) else onLongClick
+                // Press and hold: the preview card with the actions (the plain sheet is behind its More and the ⋮ button).
+                onLongClick = if (menu != null) ({ previewOpen = true }) else onLongClick
             )
+            .testTag(documentListCardTag(document.id))
             // One traversal group per card: its name, then its ⋮ menu, before the next card (R277).
-            .semantics { this.selected = selected; isTraversalGroup = true }
+            .semantics {
+                this.selected = selected; isTraversalGroup = true
+                if (customActions.isNotEmpty()) this.customActions = customActions
+            }
             .padding(10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -278,7 +296,8 @@ internal fun DocumentListCard(
         }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            FileNameText(
+            if (renaming) InlineRenameField(document.title, onRenameDone, textStyle = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
+            else FileNameText(
                 document.title,
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
@@ -325,7 +344,8 @@ internal fun DocumentListCard(
             Spacer(Modifier.width(8.dp))
             Icon(Icons.Rounded.Star, contentDescription = stringResource(R.string.lib_cd_favorite), tint = favouriteStarColour(), modifier = Modifier.size(18.dp))
         }
-        if (menu != null) DocumentCardMenuButton({ sheetOpen = true })
+        // No ⋮ while the name is being edited: the field has its own tick, and needs the width.
+        if (menu != null && !renaming) DocumentCardMenuButton({ sheetOpen = true })
         else if (reserveMenuSpace) Spacer(Modifier.size(48.dp))
     }
 }
@@ -398,10 +418,15 @@ internal fun DocumentGridCard(
      * The grid has one column (a narrow phone, or a large text size): the card is as wide as the screen, so the page
      * preview is kept to 200 dp tall and the name takes only the lines it needs (no neighbour to line up with).
      */
-    singleColumn: Boolean = false
+    singleColumn: Boolean = false,
+    /** The name is being edited in place ([InlineRenameField]); [onRenameDone] gets the new name, or null when cancelled. */
+    renaming: Boolean = false,
+    onRenameDone: (String?) -> Unit = {}
 ) {
     var sheetOpen by remember { mutableStateOf(false) }
+    var previewOpen by remember { mutableStateOf(false) }
     if (sheetOpen && menu != null) DocumentActionsSheet(document, menu, onDismiss = { sheetOpen = false })
+    if (previewOpen && menu != null) DocumentPreviewCard(document, menu, onDismiss = { previewOpen = false }, onMore = { previewOpen = false; sheetOpen = true })
     val (container, border) = cardColors(selected)
     val cardScale = selectedCardScale(selected)
     val shape = MaterialTheme.shapes.medium
@@ -421,9 +446,9 @@ internal fun DocumentGridCard(
                 indication = ripple(),
                 role = Role.Button,
                 onClickLabel = stringResource(R.string.lib_card_open),
-                onLongClickLabel = stringResource(if (selected) R.string.lib_card_deselect else R.string.lib_card_select),
+                onLongClickLabel = stringResource(if (menu != null) R.string.lib_card_preview else if (selected) R.string.lib_card_deselect else R.string.lib_card_select),
                 onClick = onClick,
-                onLongClick = if (menu != null) ({ sheetOpen = true }) else onLongClick
+                onLongClick = if (menu != null) ({ previewOpen = true }) else onLongClick
             )
             // One traversal group per card: its name, then its ⋮ menu, before the next card (R277).
             .semantics { this.selected = selected; isTraversalGroup = true }
@@ -456,7 +481,8 @@ internal fun DocumentGridCard(
         // so scans could not be told apart by name. Two lines are always reserved so the cards in a row line up.
         // The whole card width (UI pass 2026-12-11, item 3): the ⋮ button beside the name cut it to "Acme Supplies in…";
         // it now sits beside the page count and size, which are short.
-        FileNameText(
+        if (renaming) InlineRenameField(document.title, onRenameDone, textStyle = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
+        else FileNameText(
             document.title,
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.Bold,

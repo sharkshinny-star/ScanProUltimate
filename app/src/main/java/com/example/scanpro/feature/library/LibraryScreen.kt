@@ -1,5 +1,8 @@
 package com.example.scanpro.feature.library
 
+import com.example.scanpro.core.ui.rowMotion
+import com.example.scanpro.data.FirstRunHints
+
 import com.example.scanpro.core.ui.FolderPickerDialog
 import androidx.compose.foundation.layout.requiredHeightIn
 import com.example.scanpro.core.text.takeWhole
@@ -316,6 +319,8 @@ fun LibraryRoute(
         onCreateFolder = viewModel::createFolder,
         documentsToMove = viewModel::documentsToMove,
         onRenameDocument = viewModel::renameDocument,
+        swipeHintDue = remember { mode == ScanProDestinations.FILES && FirstRunHints.isUnseen(context, FirstRunHints.FILES_SWIPE) },
+        onSwipeHintSeen = { FirstRunHints.markSeen(context, FirstRunHints.FILES_SWIPE) },
         onTab = onTab,
         onQuickScan = onQuickScan,
         onOpenTools = onOpenTools,
@@ -448,7 +453,10 @@ internal fun LibraryScreen(
     /** The documents "Move documents here" offers for the folder given (read off the main thread by the caller). */
     documentsToMove: suspend (folder: String) -> List<DocumentSummary> = { emptyList() },
     /** Search: the sections' results, the Type and Date filters and what a tap on a file does (W5-A); null shows no results. */
-    oneSearch: OneSearchUi? = null
+    oneSearch: OneSearchUi? = null,
+    /** The once-ever line above the list that says rows can be swiped; [onSwipeHintSeen] is called when it has been shown. */
+    swipeHintDue: Boolean = false,
+    onSwipeHintSeen: () -> Unit = {}
 ) {
     val isHome = mode == ScanProDestinations.HOME
     val isSearch = mode == ScanProDestinations.SEARCH
@@ -469,6 +477,14 @@ internal fun LibraryScreen(
     var movingDocument by rememberSaveable { mutableStateOf<String?>(null) }
     // The document whose card ⋮ asked to rename it (id to current title); null when the dialog is closed.
     var renamingDocument by rememberSaveable { mutableStateOf<Pair<String, String>?>(null) }
+    // The name is edited in place on the document's own row or tile; the checks are the rename dialog's.
+    fun finishRename(name: String?) {
+        val (id, title) = renamingDocument ?: return
+        renamingDocument = null
+        val clean = name?.trim()?.takeWhole(120).orEmpty()
+        if (clean.isNotEmpty() && clean != title) onRenameDocument(id, clean)
+    }
+    var swipeHintShown by rememberSaveable { mutableStateOf(swipeHintDue) }
     var deleteFolderOpen by rememberSaveable { mutableStateOf(false) }
     var renameMergeTarget by rememberSaveable { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
@@ -936,7 +952,10 @@ internal fun LibraryScreen(
                                 // Offered while that part was not searched (no access yet) and the phone can list its files.
                                 onSearchOnPhone = if (ui.phoneOffered && found.phoneSearch == PhoneSearch.NOT_SEARCHED) ui.onSearchOnPhone else null
                             )
-                            else -> OneSearchResultsList(ui, folder = folder, cardMenu = ::cardMenu, onOpenDocument = onOpenDocument, selected = selected, onToggleSelection = ::toggleSelection)
+                            else -> OneSearchResultsList(
+                                ui, folder = folder, cardMenu = ::cardMenu, onOpenDocument = onOpenDocument, selected = selected, onToggleSelection = ::toggleSelection,
+                                renamingId = renamingDocument?.first, onRenameDone = ::finishRename
+                            )
                         }
                         return@Column
                     }
@@ -1030,11 +1049,11 @@ internal fun LibraryScreen(
                                     contentType = { entry -> if (entry is DatedEntry.Header) "date_header" else "document_grid_card" }
                                 ) { entry ->
                                     when (entry) {
-                                        is DatedEntry.Header -> DateHeader(entry.bucket, Modifier.animateItem())
+                                        is DatedEntry.Header -> DateHeader(entry.bucket, rowMotion())
                                         is DatedEntry.Item -> {
                                             val doc = list.getSafe(entry.index) ?: return@gridItems
                                             // New, deleted and re-sorted documents fade and glide into place (F146).
-                                            Box(Modifier.animateItem()) {
+                                            Box(rowMotion()) {
                                                 DocumentGridCard(
                                                     document = doc,
                                                     selected = doc.id in selected,
@@ -1042,7 +1061,9 @@ internal fun LibraryScreen(
                                                     onClick = { if (selecting) toggleSelection(doc.id) else onOpenDocument(doc.id) },
                                                     onLongClick = { toggleSelection(doc.id) },
                                                     menu = if (selecting) null else cardMenu(doc),
-                                                    singleColumn = columns == 1
+                                                    singleColumn = columns == 1,
+                                                    renaming = !selecting && renamingDocument?.first == doc.id,
+                                                    onRenameDone = ::finishRename
                                                 )
                                             }
                                         }
@@ -1058,24 +1079,32 @@ internal fun LibraryScreen(
                             if (folderTilesShown) item(key = "folder_tiles", contentType = "folder_tiles") {
                                 FolderTilesSection(folderTiles, onOpen = openFolderTile, onNewFolder = { newFolderOpen = true })
                             }
+                            // Once ever: rows can be swiped (nothing on the row itself says so).
+                            if (swipeHintShown && !selecting) item(key = "swipe_hint", contentType = "swipe_hint") {
+                                LaunchedEffect(Unit) { onSwipeHintSeen() }
+                                SwipeHint(onDismiss = { swipeHintShown = false }, modifier = rowMotion())
+                            }
                             items(
                                 entries,
                                 key = { entry -> if (entry is DatedEntry.Item) list.peekSafe(entry.index)?.id ?: "slot_${entry.index}" else "header_" + (entry as DatedEntry.Header).bucket.key },
                                 contentType = { entry -> if (entry is DatedEntry.Header) "date_header" else "document_list_card" }
                             ) { entry ->
                                 when (entry) {
-                                    is DatedEntry.Header -> DateHeader(entry.bucket, Modifier.animateItem())
+                                    is DatedEntry.Header -> DateHeader(entry.bucket, rowMotion())
                                     is DatedEntry.Item -> {
                                         val doc = list.getSafe(entry.index) ?: return@items
-                                        Box(Modifier.animateItem()) {
-                                            DocumentListCard(
+                                        // New, deleted, moved and re-sorted documents fade, and the others slide closed (F146).
+                                        Box(rowMotion()) {
+                                            SwipeableDocumentListCard(
                                                 document = doc,
                                                 selected = doc.id in selected,
                                                 selectionOrder = selected.indexOf(doc.id) + 1,
                                                 onClick = { if (selecting) toggleSelection(doc.id) else onOpenDocument(doc.id) },
                                                 onLongClick = { toggleSelection(doc.id) },
                                                 menu = if (selecting) null else cardMenu(doc),
-                                                reserveMenuSpace = selecting
+                                                reserveMenuSpace = selecting,
+                                                renaming = !selecting && renamingDocument?.first == doc.id,
+                                                onRenameDone = ::finishRename
                                             )
                                         }
                                     }
@@ -1131,20 +1160,6 @@ internal fun LibraryScreen(
                 onSetFolderLocked(name, true)
             }
         )
-    }
-    renamingDocument?.let { (id, title) ->
-        TextInputDialog(
-            title = stringResource(R.string.doc_rename_document),
-            initial = title,
-            label = stringResource(R.string.doc_name),
-            confirmLabel = stringResource(R.string.common_rename),
-            fileExtension = ".pdf",
-            onDismiss = { renamingDocument = null },
-        ) { name ->
-            val clean = name.trim().takeWhole(120)
-            if (clean.isNotEmpty() && clean != title) onRenameDocument(id, clean)
-            renamingDocument = null
-        }
     }
     renameFolderSource?.let { source ->
         TextInputDialog(
