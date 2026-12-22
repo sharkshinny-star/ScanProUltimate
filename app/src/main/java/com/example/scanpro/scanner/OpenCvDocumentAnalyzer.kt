@@ -152,6 +152,9 @@ class OpenCvDocumentAnalyzer(
         }
     }
 
+    /** Pages found round a printed table or text block, kept for a few frames ([PrintedBlockPage.Memory]). */
+    private val printedBlocks = PrintedBlockPage.Memory()
+
     override fun analyze(image: ImageProxy) {
         if (!enabled || closed) {
             image.close()
@@ -184,7 +187,7 @@ class OpenCvDocumentAnalyzer(
             val (chroma, colourPlanes) = runCatching { colourMatsOf(image) }.getOrDefault(null to null)
             try {
                 val segmentation = runCatching { DocumentMlRuntime.segmentIfReady(gray, colourPlanes) }.getOrNull()
-                val raw = DocumentEdgeDetector.detect(gray, chroma, colourPlanes, segmentation, mode)
+                val raw = DocumentEdgeDetector.detectLive(gray, chroma, colourPlanes, segmentation, mode, printedBlocks)
                 var result = raw.copy(guidance = steadyGuidance(raw.guidance))
                 // Monotonic clock: unaffected by the user or the network changing the wall-clock time.
                 val now = SystemClock.elapsedRealtime()

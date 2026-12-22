@@ -89,7 +89,7 @@ object PdfExporter {
 
         override fun invoke(path: String, maxDimension: Int): Bitmap? {
             val side = side(maxDimension)
-            return ImageProcessor.decodeScaled(path, side, budget(side))
+            return ImageProcessor.decodeScaled(path, side, budget(side), crisp = true)
         }
 
         companion object {

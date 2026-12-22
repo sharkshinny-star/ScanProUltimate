@@ -96,11 +96,21 @@ internal class PageEditor(private val store: DocumentStore) {
         editSinglePage(documentId, pageId) { page ->
             // Mark-up is placed on the cropped page, so move it with its content; otherwise a redaction would
             // slide off the text it hides when the crop changes.
+            val outline = crop.copy(asSeen = keepsShape(page, crop))
             val annotations = ImageProcessor.orientedAspect(page.sourcePath)?.let { aspect ->
-                AnnotationRemap.remap(page.annotations, page.crop, crop, page.rotationDegrees, aspect)
+                AnnotationRemap.remap(page.annotations, page.crop, outline, page.rotationDegrees, aspect)
             } ?: page.annotations
-            renderAndOcr(page.copy(crop = crop, annotations = annotations))
+            renderAndOcr(page.copy(crop = outline, annotations = annotations))
         }
+
+    /**
+     * True when [page], still in its old proportions, stays in them with its new outline [crop]: the outline is the same, or
+     * something on it depends on them. A box (a redaction, a highlight, replaced words) is a share of the page and covers the
+     * same content in either shape; an eraser or pen stroke is as thick as a share of the width, and a turned stamp is turned
+     * on the page as it is shaped, so those would cover something else.
+     */
+    private fun keepsShape(page: ScanPage, crop: CropQuad): Boolean = page.crop.asSeen && !crop.isIdentity() &&
+        (crop.copy(asSeen = true) == page.crop || page.annotations.any { it.strokes.isNotEmpty() || it.rotationDegrees % 90f != 0f })
 
     suspend fun applyAdjustments(documentId: String, pageId: String, adjustments: PageAdjustments) =
         editSinglePage(documentId, pageId) { page ->

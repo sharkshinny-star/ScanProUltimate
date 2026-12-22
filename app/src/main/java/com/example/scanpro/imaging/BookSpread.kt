@@ -39,7 +39,7 @@ object BookSpread {
      * upright JPEGs; the files are the new pages. Throws when the photo cannot be read.
      */
     fun split(source: File, quad: CropQuad, leftFile: File, rightFile: File, fraction: Float = 0.5f) {
-        val spread = ImageProcessor.cropSourceToBitmap(source, quad, 3800)
+        val spread = ImageProcessor.cropSourceToBitmap(source, quad, 3800, trueShape = true)
         try {
             val h = halves(spread.width, fraction)
             val left = Bitmap.createBitmap(spread, h.leftStart, 0, h.leftWidth, spread.height)

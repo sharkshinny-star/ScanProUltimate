@@ -158,7 +158,12 @@ data class CropQuad(
     val bottomBow: NormalizedPoint? = null,
     /** The same for the left and right edges, for a page photographed sideways. */
     val leftBow: NormalizedPoint? = null,
-    val rightBow: NormalizedPoint? = null
+    val rightBow: NormalizedPoint? = null,
+    /**
+     * True for an outline saved before pages got their real proportions (or kept with marks that depend on them): the page is
+     * drawn with the mean lengths of the outline's sides, as it was, so nothing on it changes size or place.
+     */
+    val asSeen: Boolean = false
 ) {
     /** True when any edge is bent enough to be flattened rather than just straightened. */
     val isCurved: Boolean
@@ -193,9 +198,9 @@ data class CropQuad(
         }
         val rotations = listOf(
             this,
-            CropQuad(topRight, bottomRight, bottomLeft, topLeft, topBow = rightBow, rightBow = bottomBow, bottomBow = leftBow, leftBow = topBow),
-            CropQuad(bottomRight, bottomLeft, topLeft, topRight, topBow = bottomBow, rightBow = leftBow, bottomBow = topBow, leftBow = rightBow),
-            CropQuad(bottomLeft, topLeft, topRight, bottomRight, topBow = leftBow, rightBow = topBow, bottomBow = rightBow, leftBow = bottomBow),
+            CropQuad(topRight, bottomRight, bottomLeft, topLeft, topBow = rightBow, rightBow = bottomBow, bottomBow = leftBow, leftBow = topBow, asSeen = asSeen),
+            CropQuad(bottomRight, bottomLeft, topLeft, topRight, topBow = bottomBow, rightBow = leftBow, bottomBow = topBow, leftBow = rightBow, asSeen = asSeen),
+            CropQuad(bottomLeft, topLeft, topRight, bottomRight, topBow = leftBow, rightBow = topBow, bottomBow = rightBow, leftBow = bottomBow, asSeen = asSeen),
         )
         return rotations.minByOrNull { dist(it, target) } ?: this
     }

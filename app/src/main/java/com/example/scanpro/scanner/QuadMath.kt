@@ -19,13 +19,13 @@ internal fun rotateQuad(crop: CropQuad, clockwise: Boolean): CropQuad {
         CropQuad(
             cw(crop.bottomLeft), cw(crop.topLeft), cw(crop.topRight), cw(crop.bottomRight),
             topBow = cwBow(crop.leftBow), bottomBow = cwBow(crop.rightBow),
-            leftBow = cwBow(crop.bottomBow), rightBow = cwBow(crop.topBow)
+            leftBow = cwBow(crop.bottomBow), rightBow = cwBow(crop.topBow), asSeen = crop.asSeen
         )
     } else {
         CropQuad(
             ccw(crop.topRight), ccw(crop.bottomRight), ccw(crop.bottomLeft), ccw(crop.topLeft),
             topBow = ccwBow(crop.rightBow), bottomBow = ccwBow(crop.leftBow),
-            leftBow = ccwBow(crop.topBow), rightBow = ccwBow(crop.bottomBow)
+            leftBow = ccwBow(crop.topBow), rightBow = ccwBow(crop.bottomBow), asSeen = crop.asSeen
         )
     }
 }
