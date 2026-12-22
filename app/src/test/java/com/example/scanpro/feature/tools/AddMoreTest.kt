@@ -281,10 +281,14 @@ class AddMoreTest(private val fontScale: Float, private val language: String) {
         show { ConvertImageDialog(uris, onDismiss = {}, onCropImage = {}, onConfirm = { _, _ -> }, onConvertToPdf = {}, onAddImages = { asked++ }) }
         rule.waitUntil(15_000) { count(hasTestTag(ADD_MORE_TAG)) == 1 }
         cell().performScrollTo(); assertBounded(maxHeight = 200f); cell().performClick()
+        rule.waitForIdle()
+        assertEquals("from one picture", 1, asked)
         uris = listOf(photo("one"), photo("two"))
         rule.waitForIdle()
+        rule.onNodeWithText(context.resources.getQuantityString(R.plurals.img_pictures_count, 2, 2)).performScrollTo()
         cell().performScrollTo(); assertBounded(maxHeight = 121f); cell().performClick()
-        assertEquals(2, asked)
+        rule.waitForIdle()
+        assertEquals("from several", 2, asked)
     }
 
     @Test fun theDocumentStripEndsWithASmallCellForPhotosAndTheCamera() {

@@ -37,7 +37,6 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.SemanticsPropertyKey
 import androidx.compose.ui.semantics.SemanticsPropertyReceiver
 import androidx.compose.ui.semantics.semantics
@@ -242,7 +241,7 @@ fun CoachMarks(
     val nothing by rememberUpdatedState(onNothingShown)
     val latestSteps by rememberUpdatedState(steps)
 
-    val mayStart = ready && LocalWindowInfo.current.isWindowFocused && !WindowInsets.isImeVisible
+    val mayStart = ready && windowInFront() && !WindowInsets.isImeVisible
     val free = state.owner == null || state.owner === token
     val go = !over && free && (started || mayStart)
     LaunchedEffect(go, index, lost) {
@@ -300,6 +299,24 @@ fun CoachMarks(
         onPress = { event -> now?.target?.press(event, now.rect) },
         onTap = { now?.target?.tap(now.rect); end() }
     )
+}
+
+/**
+ * Whether the window this is in is the one in front. Asked of the window itself: Compose's own LocalWindowInfo is shared
+ * between windows, so inside a dialog it can answer for the screen behind it.
+ */
+@Composable
+private fun windowInFront(): Boolean {
+    val view = LocalView.current
+    var focused by remember(view) { mutableStateOf(view.hasWindowFocus()) }
+    DisposableEffect(view) {
+        val listener = ViewTreeObserver.OnWindowFocusChangeListener { focused = it }
+        val observer = view.viewTreeObserver
+        observer.addOnWindowFocusChangeListener(listener)
+        focused = view.hasWindowFocus()
+        onDispose { (if (observer.isAlive) observer else view.viewTreeObserver).removeOnWindowFocusChangeListener(listener) }
+    }
+    return focused
 }
 
 /** The step on show: which one, its button and where the button is on the screen. */

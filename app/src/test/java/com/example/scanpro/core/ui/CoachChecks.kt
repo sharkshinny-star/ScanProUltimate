@@ -5,13 +5,11 @@ import android.graphics.Canvas
 import android.view.View
 import android.view.WindowManager
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -73,7 +71,10 @@ class CoachChecks(private val rule: ComposeTestRule) {
         val top = all.lastOrNull { ((it.layoutParams as? WindowManager.LayoutParams)?.flags ?: 0) and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE == 0 } ?: return
         if (top === front) return
         front = top
-        all.forEach { it.dispatchWindowFocusChanged(it === top) }
+        all.sortedBy { it === top }.forEach {
+            val root = ReflectionHelpers.callInstanceMethod<Any>(it, "getViewRootImpl") ?: return@forEach
+            ReflectionHelpers.callInstanceMethod<Unit>(root, "windowFocusChanged", ReflectionHelpers.ClassParameter.from(Boolean::class.javaPrimitiveType, it === top))
+        }
         rule.waitForIdle()
     }
 
@@ -139,9 +140,13 @@ class CoachChecks(private val rule: ComposeTestRule) {
         canvas.drawColor(android.graphics.Color.WHITE)
         val roots = rule.onAllNodes(isRoot())
         val order = windows()
-        roots.fetchSemanticsNodes().withIndex().sortedBy { order.indexOf(view(it.value).rootView) }.forEach { (i, node) ->
-            val at = onScreen(node)
-            canvas.drawBitmap(roots[i].captureToImage().asAndroidBitmap().copy(Bitmap.Config.ARGB_8888, false), at.left, at.top, null)
+        roots.fetchSemanticsNodes().sortedBy { order.indexOf(view(it).rootView) }.forEach { node ->
+            val decor = view(node).rootView
+            val at = IntArray(2).also(decor::getLocationOnScreen)
+            canvas.save()
+            canvas.translate(at[0].toFloat(), at[1].toFloat())
+            decor.draw(canvas)
+            canvas.restore()
         }
         val dir = File("build/screenshots").apply { mkdirs() }
         File(dir, "tour_$name.png").outputStream().use { out.compress(Bitmap.CompressFormat.PNG, 90, it) }
