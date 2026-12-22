@@ -474,18 +474,14 @@ class PdfToolsViewModel @Inject constructor(
                     releaseWorkingCopy()
                     if (!endedWithQuestion) notifications.taskFinished(done.message)
                 } else {
-                    _message.value = context.getString(R.string.msg_tools_operation_cancelled)
-                    // The screen's own scope is gone (the Tools entry was popped, or the app closed): that is a stop the
-                    // person did not ask for, and it says so (R3-M1); a Stop or Cancel they chose says "cancelled".
-                    if (!viewModelScope.isActive) announceStoppedInBackground()
-                    else if (_minimised.value && !screenShown) operations.showMessage(context.getString(R.string.msg_tools_operation_cancelled))
+                    sayCancelled()
                 }
                 throw cancelled
             } catch (error: Exception) {
                 // The engines stop with an InterruptedException when cancelled mid-way; report that as a cancel.
                 val cancelledMidWay = error is InterruptedException
                 val text = if (cancelledMidWay) context.getString(R.string.msg_tools_operation_cancelled) else failureText(error, failure)
-                if (cancelledMidWay) _message.value = text
+                if (cancelledMidWay) sayCancelled()
                 else {
                     _failure.value = text
                     notifications.taskFailed(text)
@@ -1084,6 +1080,16 @@ class PdfToolsViewModel @Inject constructor(
     }
 
     @Volatile private var stoppedInBackgroundAnnounced = false
+
+    /** A cancelled job, on this screen and, when the person is elsewhere in the app, in the message there. */
+    private fun sayCancelled() {
+        val text = context.getString(R.string.msg_tools_operation_cancelled)
+        _message.value = text
+        // The screen's own scope is gone (the Tools entry was popped, or the app closed): that is a stop the person did
+        // not ask for, and it says so (R3-M1); a Stop or Cancel they chose says "cancelled".
+        if (!viewModelScope.isActive) announceStoppedInBackground()
+        else if (_minimised.value && !screenShown) operations.showMessage(text)
+    }
 
     /**
      * A job that was kept running in the background is being stopped because this view model is gone (Back popped the Tools

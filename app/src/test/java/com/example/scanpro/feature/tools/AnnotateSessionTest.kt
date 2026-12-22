@@ -55,6 +55,8 @@ class AnnotateSessionTest {
         val vm = AnnotatePdfViewModel(context, handle)
         vm.open(missing)
         repeat(3) { vm.add(stroke(it)) }
+        // Opening ends on another thread, which may be the one that hands the last change on here.
+        waitFor { handle.get<ArrayList<String>>(AnnotatePdfViewModel.KEY_ITEMS)?.size == 3 }
         assertEquals(3, handle.get<ArrayList<String>>(AnnotatePdfViewModel.KEY_ITEMS)?.size)
         assertNull(handle.get<Boolean>(AnnotatePdfViewModel.KEY_IN_FILE))
 
