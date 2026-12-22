@@ -214,6 +214,7 @@ import java.io.FileNotFoundException
 import java.util.UUID
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.math.abs
 import kotlin.math.sqrt
 import kotlinx.coroutines.CancellationException
@@ -1501,6 +1502,8 @@ private fun PdfPageItem(
 ) {
     var bitmap by remember { mutableStateOf<Bitmap?>(null) }
     var sharp by remember { mutableStateOf<Bitmap?>(null) }
+    // The file [bitmap] was drawn from: a picture of this file is worth keeping when a redraw fails, another file's is not.
+    val drawnFrom = remember { AtomicReference<PdfRenderer?>(null) }
     var isPageLoading by remember { mutableStateOf(true) }
     var aspectRatio by remember { mutableFloatStateOf(knownAspect ?: 0.707f) }
     LaunchedEffect(knownAspect) { if (knownAspect != null) aspectRatio = knownAspect }
@@ -1516,6 +1519,7 @@ private fun PdfPageItem(
         // matched, and every page scrolled back into view was rendered again.
         pageCache[pageIndex]?.takeIf { it.width >= minOf(targetW, cappedPageWidth(it.width.toFloat() / it.height.toFloat())) - 1 }?.let { cached ->
             bitmap = cached
+            drawnFrom.set(renderer)
             aspectRatio = cached.width.toFloat() / cached.height.toFloat()
             isPageLoading = false
             onDrawn(true)
@@ -1532,17 +1536,19 @@ private fun PdfPageItem(
                 val bmp = renderPage(
                     renderer, renderLock, pageIndex, targetW, quickWidth = quickWidth,
                     // Never cached: a page scrolled back to must not come back soft.
-                    onQuick = { quick = it; bitmap = it; onDrawn(false) }
+                    onQuick = { quick = it; bitmap = it; drawnFrom.set(renderer); onDrawn(false) }
                 ) { widthPt, aspect -> aspectRatio = aspect; onSize(widthPt, aspect) }
                 pageCache.put(pageIndex, bmp)
                 bitmap = bmp
+                drawnFrom.set(renderer)
                 onDrawn(true)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (e: Throwable) {
                 // Out of memory too: one page that cannot be drawn shows blank (or its quick picture, when that much
-                // worked) instead of closing the app.
-                bitmap = quick
+                // worked) instead of closing the app. Drawn again at another width (the phone was turned), it keeps the
+                // picture it had.
+                bitmap = quick ?: bitmap.takeIf { drawnFrom.get() === renderer }
                 onDrawn(true)
             } finally {
                 isPageLoading = false
