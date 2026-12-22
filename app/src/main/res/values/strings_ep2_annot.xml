@@ -22,6 +22,5 @@
     </plurals>
     <string name="annotate_existing_explain">Marks already in this PDF can be moved, changed or deleted. Tap one to select it on the page.</string>
     <string name="annotate_existing_page">Page %d</string>
-    <string name="annotate_tip_gestures">Tips: choose Select, then drag a mark to move it. Pinch to zoom and swipe to turn pages.</string>
     <string name="annotate_tip_got_it">Got it</string>
 </resources>

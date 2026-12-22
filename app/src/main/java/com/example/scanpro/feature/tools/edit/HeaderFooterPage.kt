@@ -56,6 +56,8 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import com.example.scanpro.core.ui.coachTarget
+import com.example.scanpro.feature.tools.ToolTour
 import com.example.scanpro.R
 import com.example.scanpro.imaging.PdfHeaderFooterTools
 import com.example.scanpro.imaging.PdfTextImage
@@ -246,6 +248,7 @@ internal fun HeaderFooterDialog(uri: Uri, onDismiss: () -> Unit, onConfirm: (Pdf
         else if (plan != null && roomPlan.extends) ImageToolNotice(stringResource(R.string.tools_room_extended, kotlin.math.ceil(roomPlan.extendPt).toInt()))
         if (shrunk != null) ImageToolNotice(stringResource(R.string.edit_hf_shrunk, shrunk.roundToInt().coerceAtLeast(1)))
 
+        ToolTour("header_footer", ready = f != null)
         ToolSection(stringResource(R.string.edit_hf_section_text)) {
             OutlinedTextField(
                 value = header,
@@ -263,7 +266,7 @@ internal fun HeaderFooterDialog(uri: Uri, onDismiss: () -> Unit, onConfirm: (Pdf
             )
             ToolHint(stringResource(R.string.tools_hf_placeholders_hint) + " " + stringResource(R.string.edit_hf_placeholders_more))
             Text(stringResource(R.string.edit_hf_quick_footer), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            FlowRow(Modifier.coachTarget("footer-quick"), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 listOf(stringResource(R.string.edit_hf_quick_page_of), "{page} / {total}", "{page}").forEach { pattern ->
                     FilterChip(selected = footer == pattern, onClick = { footer = pattern }, label = { Text(pattern, maxLines = 1) })
                 }
@@ -271,7 +274,7 @@ internal fun HeaderFooterDialog(uri: Uri, onDismiss: () -> Unit, onConfirm: (Pdf
         }
         // Alignment, size and the first page are seldom changed, and the preview above shows them: folded away,
         // still applied while folded.
-        MoreOptions(summary = if (skipFirst) stringResource(R.string.tools_hf_skip_first) else null) {
+        MoreOptions(Modifier.coachTarget("footer-more"), summary = if (skipFirst) stringResource(R.string.tools_hf_skip_first) else null) {
             ToolSection(stringResource(R.string.edit_hf_section_look)) {
                 SegmentedChoice(
                     options = listOf(

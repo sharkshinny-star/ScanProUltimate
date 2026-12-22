@@ -1,18 +1,10 @@
 package com.example.scanpro.feature.tools
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.HintInput
-import com.example.scanpro.core.designsystem.IllustratedDialog
-import com.example.scanpro.core.designsystem.ToolFlowIllustration
-import com.example.scanpro.core.designsystem.scenes.ToolDemo
-import com.example.scanpro.core.designsystem.scenes.toolDemoScene
 
-/** What a tool's first-time introduction says: what it does, what it starts from, and how that is picked. */
+/** What a tool's "How it works" says: what it does, what it starts from, and how that is picked. */
 internal class ToolIntro(@StringRes val description: Int, val input: HintInput) {
     @get:StringRes
     val pickStep: Int
@@ -26,7 +18,7 @@ internal class ToolIntro(@StringRes val description: Int, val input: HintInput) 
         }
 }
 
-/** The introduction for each tile on the Tools screen, by tool id; null for anything without one (it opens at once). */
+/** What each tile on the Tools screen does, by tool id; null for anything without a description. */
 internal fun toolIntro(toolId: String): ToolIntro? = when (toolId) {
     "merge" -> ToolIntro(R.string.hint_tool_merge, HintInput.Pdfs)
     "split" -> ToolIntro(R.string.hint_tool_split, HintInput.Pdf)
@@ -78,26 +70,4 @@ internal fun toolIntro(toolId: String): ToolIntro? = when (toolId) {
     "pdf_info" -> ToolIntro(R.string.hint_tool_pdf_info, HintInput.AnyFile)
     TRANSLATE_ID -> ToolIntro(R.string.hint_tool_translate, HintInput.Pdf)
     else -> null
-}
-
-/**
- * Shown the first time a tool is opened (F146), before its file picker: the tool at work in a little animation, what
- * it does and its three steps. Continue goes on to the picker; Cancel, Back or a tap outside close it.
- */
-@Composable
-internal fun ToolIntroDialog(tool: PdfToolCard, intro: ToolIntro, onContinue: () -> Unit, onCancel: () -> Unit) {
-    IllustratedDialog(
-        title = stringResource(tool.title),
-        body = stringResource(intro.description),
-        // The tool's own demonstration when it has one (F195); the general file-to-tool picture otherwise.
-        illustration = {
-            val scene = toolDemoScene(tool.id)
-            if (scene != null) ToolDemo(scene, Modifier.fillMaxSize())
-            else ToolFlowIllustration(tool.icon, tool.tone, intro.input, Modifier.fillMaxSize())
-        },
-        confirmText = stringResource(R.string.common_continue),
-        onConfirm = onContinue,
-        dismissText = stringResource(R.string.common_cancel),
-        onDismiss = onCancel
-    )
 }

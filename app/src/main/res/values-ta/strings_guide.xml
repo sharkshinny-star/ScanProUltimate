@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="coach_pane">குறிப்பு</string>
+    <string name="guide_share_title">அனுப்புங்கள்</string>
+    <string name="guide_share_body">“பகிர்” மூலம் WhatsApp, மின்னஞ்சல், Drive போன்றவற்றில் அனுப்பலாம்.</string>
+    <string name="guide_save_title">நகல் வைத்திருங்கள்</string>
+    <string name="guide_save_body">“சாதனத்தில் சேமி” இதை ஃபோன் கோப்புறையில் வைக்கும்.</string>
+    <string name="guide_save_all_title">எல்லாவற்றையும் வையுங்கள்</string>
+    <string name="guide_save_all_body">“அனைத்தையும் சேமி” ஒவ்வொரு கோப்பையும் ஃபோன் கோப்புறையில் வைக்கும்.</string>
+</resources>

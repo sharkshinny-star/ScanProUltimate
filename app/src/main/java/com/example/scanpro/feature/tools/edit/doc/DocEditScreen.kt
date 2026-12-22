@@ -58,6 +58,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.dp
+import com.example.scanpro.feature.tools.ToolTour
+import com.example.scanpro.feature.tools.rememberTourDue
 import com.example.scanpro.R
 import com.example.scanpro.core.ui.UndoStack
 import com.example.scanpro.feature.tools.edit.EditHost
@@ -123,8 +125,10 @@ internal fun DocEditScreen(
     val snackbar = remember { SnackbarHostState() }
     var hintShown by rememberSaveable { mutableStateOf(false) }
     val hint = stringResource(R.string.doc_edit_hint)
+    // On a first visit the tour says it instead.
+    val tour = rememberTourDue("edit_pdf")
     LaunchedEffect(model != null) {
-        if (model != null && !hintShown) { hintShown = true; snackbar.showSnackbar(hint) }
+        if (model != null && !hintShown && !tour) { hintShown = true; snackbar.showSnackbar(hint) }
     }
     var zoom by rememberSaveable { mutableFloatStateOf(1f) }
     val scope = rememberCoroutineScope()
@@ -145,6 +149,7 @@ internal fun DocEditScreen(
             heldBack[0] -= listState.dispatchRawDelta(step)
         }
     }
+    ToolTour("edit_pdf", ready = model != null && vm.focus == null && !vm.failed)
     // How far the block being typed in reaches below its page's foot, in pixels: the list can scroll that much further.
     var overhang by remember { mutableIntStateOf(0) }
     LaunchedEffect(vm.focus) { if (vm.focus == null) overhang = 0 }

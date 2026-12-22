@@ -55,6 +55,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.example.scanpro.core.ui.coachTarget
+import com.example.scanpro.feature.tools.ToolTour
 import com.example.scanpro.R
 import com.example.scanpro.imaging.PageRanges
 import com.example.scanpro.imaging.SplitMode
@@ -195,15 +197,18 @@ internal fun SplitDialog(
             return@ToolPage
         }
 
+        ToolTour("split", ready = pages != null)
         ToolSection(stringResource(R.string.pages_split_how)) {
             ChoiceGroup {
                 SplitMode.entries.forEach { item ->
-                    ChoiceCard(
-                        selected = mode == item,
-                        title = stringResource(item.labelRes),
-                        subtitle = stringResource(item.descriptionRes),
-                        onClick = { mode = item }
-                    )
+                    Box(if (item == SplitMode.BY_SIZE) Modifier.coachTarget("split-size") else Modifier) {
+                        ChoiceCard(
+                            selected = mode == item,
+                            title = stringResource(item.labelRes),
+                            subtitle = stringResource(item.descriptionRes),
+                            onClick = { mode = item }
+                        )
+                    }
                 }
             }
             when (mode) {
@@ -286,12 +291,14 @@ internal fun SplitDialog(
                         subtitle = stringResource(R.string.pages_split_save_zip_desc),
                         onClick = { output = SplitOutput.ZIP }
                     )
-                    ChoiceCard(
-                        selected = output == SplitOutput.SEPARATE,
-                        title = stringResource(R.string.pages_split_save_separate),
-                        subtitle = stringResource(R.string.pages_split_save_separate_desc),
-                        onClick = { output = SplitOutput.SEPARATE }
-                    )
+                    Box(Modifier.coachTarget("split-separate")) {
+                        ChoiceCard(
+                            selected = output == SplitOutput.SEPARATE,
+                            title = stringResource(R.string.pages_split_save_separate),
+                            subtitle = stringResource(R.string.pages_split_save_separate_desc),
+                            onClick = { output = SplitOutput.SEPARATE }
+                        )
+                    }
                 }
             }
         }

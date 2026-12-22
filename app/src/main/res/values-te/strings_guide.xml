@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="coach_pane">చిట్కా</string>
+    <string name="guide_share_title">పంపండి</string>
+    <string name="guide_share_body">“షేర్ చేయండి”తో WhatsApp, ఈమెయిల్, Drive మొదలైన వాటికి పంపండి.</string>
+    <string name="guide_save_title">కాపీ ఉంచుకోండి</string>
+    <string name="guide_save_body">“పరికరంలో సేవ్ చేయండి” దీన్ని ఫోన్ ఫోల్డర్‌లో ఉంచుతుంది.</string>
+    <string name="guide_save_all_title">అన్నీ ఉంచుకోండి</string>
+    <string name="guide_save_all_body">“అన్నీ సేవ్ చేయండి” ప్రతి ఫైల్‌నూ ఫోన్ ఫోల్డర్‌లో ఉంచుతుంది.</string>
+</resources>

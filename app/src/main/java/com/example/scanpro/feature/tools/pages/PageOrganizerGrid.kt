@@ -162,7 +162,8 @@ internal fun OrganizerPageCard(
      * The number in the chosen page's pill: the order it was picked in (Organise, Rotate) or its place in the result
      * (Extract). Null shows the pill without a number.
      */
-    pickOrder: Int? = null
+    pickOrder: Int? = null,
+    modifier: Modifier = Modifier
 ) {
     val extract = mode == "extract"
     val removed = (mode == "organize" || mode == "delete") && !item.selected
@@ -178,7 +179,7 @@ internal fun OrganizerPageCard(
     val selectLabel = stringResource(R.string.orgp_select_page, position)
     // The chosen look (P3, no ticks): a 3 dp border in the primary colour and a numbered pill on the card's top corner.
     // The card starts 8 dp lower and the page 12 dp under that, so the 20 dp pill ends where the page begins.
-    Box(Modifier.fillMaxWidth()) {
+    Box(modifier.fillMaxWidth()) {
     Surface(
         shape = RoundedCornerShape(14.dp),
         color = if (chosen) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -316,7 +317,7 @@ internal fun OrganizerPageCard(
 }
 
 /** How far the chosen page's pill stands above its card; the card leaves this much room so nothing moves when it shows. */
-private val SELECTION_PILL_OVERHANG = 8.dp
+internal val SELECTION_PILL_OVERHANG = 8.dp
 internal const val ORGANIZER_CARD_TAG = "organizer_page_card"
 internal const val ORGANIZER_PAGE_IMAGE_TAG = "organizer_page_image"
 internal const val ORGANIZER_CARD_LEFT_TAG = "organizer_card_rotate_left"

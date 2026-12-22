@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="coach_pane">सुझाव</string>
+    <string name="guide_share_title">भेजें</string>
+    <string name="guide_share_body">“शेयर करें” से WhatsApp, ईमेल, Drive आदि पर भेजें।</string>
+    <string name="guide_save_title">कॉपी रखें</string>
+    <string name="guide_save_body">“डिवाइस में सहेजें” इसे फ़ोन के फ़ोल्डर में रखता है।</string>
+    <string name="guide_save_all_title">सब रखें</string>
+    <string name="guide_save_all_body">“सभी सहेजें” हर फ़ाइल को फ़ोन के फ़ोल्डर में रखता है।</string>
+</resources>

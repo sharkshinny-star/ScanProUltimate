@@ -42,6 +42,8 @@ import com.example.scanpro.feature.tools.saveToolInt
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.example.scanpro.core.ui.coachTarget
+import com.example.scanpro.feature.tools.ToolTour
 import com.example.scanpro.R
 import com.example.scanpro.core.concurrent.BackgroundWork
 import com.example.scanpro.imaging.ImageExportFormat
@@ -216,6 +218,7 @@ internal fun PdfToImagesDialog(
         }
         if (pixelSizes != null && !sameSize) ToolHint(stringResource(R.string.cvt_pdf2img_mixed))
 
+        ToolTour("pdf2img", ready = pageCount != null && allPages)
         ToolSection(stringResource(R.string.tools_pdf2img_pages)) {
             SegmentedChoice(
                 options = listOf(
@@ -223,7 +226,8 @@ internal fun PdfToImagesDialog(
                     false to stringResource(R.string.tools_pdf2img_some)
                 ),
                 selected = allPages,
-                onSelect = { allPages = it }
+                onSelect = { allPages = it },
+                modifier = Modifier.coachTarget("pdf2img-pages")
             )
             if (!allPages && pageCount != null) {
                 // A fixed height: the grid scrolls inside it, and the page's own scroll keeps its place around it.

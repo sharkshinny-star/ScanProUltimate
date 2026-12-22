@@ -145,7 +145,7 @@ internal val TOOL_SCREENS: Map<String, ToolScreen> = linkedMapOf(
         InsertPagesDialog(pdf, 3, { "Lease.pdf" }, onDismiss = {}, onConfirm = {})
     },
     "merge" to ToolScreen { MergeEditor(listOf(pdf, pdf2), { it.lastPathSegment.orEmpty() }, onDismiss = {}, onConfirm = { _, _ -> }) },
-    "batch" to ToolScreen(null, listOf({ tap(R.string.tools_batch_chain_shrink) })) { BatchDialog(listOf("Invoice March", "Receipt"), onDismiss = {}, onConfirm = { _, _ -> }) },
+    "batch" to ToolScreen(null, listOf({ tap(R.string.tools_batch_chain_shrink) })) { BatchDialog(listOf("Invoice March", "Receipt"), onDismiss = {}, onConfirm = { _, _ -> }, onAddFiles = {}) },
     "pdfToImages" to ToolScreen { PdfToImagesDialog(pdf, onDismiss = {}, onConfirm = { _, _, _ -> }) },
     "pdfToText" to ToolScreen(R.string.tools_pdf2text_word, listOf { tap(R.string.tools_pdf2text_plain) }) { PdfToTextDialog(pdf, onDismiss = {}, onConfirm = { _, _, _, _ -> }) },
     "pdfToExcel" to ToolScreen(R.string.tools_pdf2text_word) { PdfToTextDialog(pdf, onDismiss = {}, onConfirm = { _, _, _, _ -> }, initialFormat = TextExportFormat.EXCEL) },
@@ -169,7 +169,7 @@ internal val TOOL_SCREENS: Map<String, ToolScreen> = linkedMapOf(
     "protect" to ToolScreen { PasswordDialog(isProtect = true, onDismiss = {}, onConfirmProtect = {}, onConfirm = {}) },
     "unlock" to ToolScreen { PasswordDialog(isProtect = false, onDismiss = {}, onConfirm = {}) },
     "compressImage" to ToolScreen { CompressImageDialog(app, picture, onDismiss = {}, onCrop = {}, onConfirm = {}) },
-    "convertImage" to ToolScreen { ConvertImageDialog(listOf(picture), onDismiss = {}, onCropImage = {}, onConfirm = { _, _ -> }, onConvertToPdf = {}) },
+    "convertImage" to ToolScreen { ConvertImageDialog(listOf(picture), onDismiss = {}, onCropImage = {}, onConfirm = { _, _ -> }, onConvertToPdf = {}, onAddImages = {}) },
     "resizeImage" to ToolScreen { ResizeImageDialog(app, picture, onDismiss = {}, onCrop = {}, onConfirm = {}) },
     "enhanceImage" to ToolScreen { EnhanceImagePage(app, picture, onDismiss = {}, onConfirm = {}, lookFn = { b, _, _, _ -> b.copy(Bitmap.Config.ARGB_8888, true) }) },
     "imageToText" to ToolScreen { ImageToTextPage(app, picture, onDismiss = {}, onConfirm = {}) },

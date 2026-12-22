@@ -85,6 +85,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import com.example.scanpro.core.ui.coachTarget
+import com.example.scanpro.feature.tools.ToolTour
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.scenes.FileLoadingAnimation
 import com.example.scanpro.feature.tools.PREF_ENHANCE_IMG_LOOK
@@ -253,6 +255,9 @@ internal fun EnhanceImagePage(
         },
         header = if (pinned) { { Box(Modifier.padding(horizontal = 16.dp)) { previewBlock() } } } else null,
     ) {
+        // The page opens with last time's look already on, so "nothing touched yet" is what it opened with.
+        val opened = remember { chosen }
+        ToolTour("enhance_img", ready = preview != null && chosen == opened)
         if (!pinned) previewBlock()
         ToolSection(stringResource(R.string.tools_enhance_img_section_look)) {
             Row(
@@ -440,6 +445,7 @@ private fun EnhancePreview(
             val compare = @Composable {
                 Row(
                     Modifier
+                        .coachTarget("enhance-compare")
                         .heightIn(min = 48.dp)
                         .widthIn(max = if (isLargeText()) 320.dp else 220.dp)
                         .clip(RoundedCornerShape(24.dp))

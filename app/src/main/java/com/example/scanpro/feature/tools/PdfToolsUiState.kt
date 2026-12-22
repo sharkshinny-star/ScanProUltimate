@@ -1,6 +1,7 @@
 package com.example.scanpro.feature.tools
 
 import android.net.Uri
+import com.example.scanpro.imaging.BatchTools
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -36,8 +37,6 @@ internal class PdfToolsUiState {
      * the remembered choices instead of opening the options page.
      */
     var repeatPending by mutableStateOf<String?>(null)
-    /** The first time a tile is tapped (F146) its introduction comes before the picker; marked as seen on every way out. */
-    var introToolId by mutableStateOf<String?>(null)
     /** A tile that stands for several tools: its chooser is open. */
     var chooserTileId by mutableStateOf<String?>(null)
     /** W4-B: a tool in [PAGE_TOOL_IDS] is open on its first page (header, file step), before a file is chosen. */
@@ -116,6 +115,10 @@ internal class PdfToolsUiState {
     /** Images to PDF: the pictures being arranged, then the arranged pictures on the options page. */
     var imagesToOrder by mutableStateOf<List<Uri>?>(null)
     var imagesToConvert by mutableStateOf<List<Uri>?>(null)
+    /** Images to PDF: pages the camera just scanned for it, until the editor has them (kept as an unsaved scan meanwhile). */
+    var imagesScan by mutableStateOf<ToolScanPages?>(null)
+    /** The scans among its pages: removed from "Unsaved scans" once the PDF is written. */
+    var imagesScansUsed by mutableStateOf<List<ToolScanPages>>(emptyList())
     /**
      * Compare PDFs (F296): the original and the changed file (either still missing while picked one at a time), the slot
      * the single picker fills, and the pair last compared, which a failure brings back instead of the picker.
@@ -190,7 +193,8 @@ internal class PdfToolsUiState {
             PAGE_STRAIGHTEN -> straightenUri = null
             PAGE_MERGE -> ordering = null
             PAGE_BATCH -> batchFiles = null
-            PAGE_IMAGES -> imagesToConvert = null
+            // The camera's pages among the pictures: in the PDF by now, or still under "Unsaved scans".
+            PAGE_IMAGES -> { imagesToConvert = null; imagesScansUsed = emptyList() }
             PAGE_CROP_IMAGE -> cropClosed()
         }
     }
@@ -344,6 +348,22 @@ internal class PdfToolsUiState {
         if (options.interleave) lastMergeReverse = options.reverseSecond
     }
 
+    /** "Add more" in Batch: [uris] go after the files already there, up to the limit. Returns those that were added. */
+    fun addBatchFiles(uris: List<Uri>): List<Uri>? {
+        val before = batchFiles ?: return null
+        val all = (before + uris).distinct()
+        val kept = all.take(BatchTools.MAX_FILES)
+        batchTrimmed = all.size > kept.size
+        batchFiles = kept
+        return kept.drop(before.size)
+    }
+
+    /** "Add more" in Convert image: the pictures picked go after the ones already there. */
+    fun addPendingImages(uris: List<Uri>) {
+        val before = pendingImageUris ?: return
+        pendingImageUris = before + uris.filter { it !in before }
+    }
+
     /** Images to PDF: the arranged pictures go on to the options page. */
     fun imagesArranged(inOrder: List<Uri>) {
         imagesToOrder = null
@@ -425,7 +445,6 @@ internal class PdfToolsUiState {
                     "officeUri" to s.officeUri,
                     "straightenUri" to s.straightenUri,
                     "repeatPending" to s.repeatPending,
-                    "introToolId" to s.introToolId,
                     "chooserTileId" to s.chooserTileId,
                     "toolPageId" to s.toolPageId,
                     "returnToolPage" to s.returnToolPage,
@@ -464,6 +483,7 @@ internal class PdfToolsUiState {
                     "lastMergeReverse" to s.lastMergeReverse,
                     "imagesToOrder" to saveUris(s.imagesToOrder),
                     "imagesToConvert" to saveUris(s.imagesToConvert),
+                    "imagesScansUsed" to ArrayList(s.imagesScansUsed.map { it.toBundle() }),
                     "compareFiles" to saveSlots(s.compareFiles),
                     "compareSlot" to s.compareSlot,
                     "lastCompare" to saveSlots(s.lastCompare),
@@ -487,7 +507,6 @@ internal class PdfToolsUiState {
                     officeUri = m["officeUri"] as Uri?
                     straightenUri = m["straightenUri"] as Uri?
                     repeatPending = m["repeatPending"] as String?
-                    introToolId = m["introToolId"] as String?
                     chooserTileId = m["chooserTileId"] as String?
                     toolPageId = m["toolPageId"] as String?
                     returnToolPage = m["returnToolPage"] as String?
@@ -526,6 +545,7 @@ internal class PdfToolsUiState {
                     lastMergeReverse = m["lastMergeReverse"] as Boolean? ?: true
                     imagesToOrder = restoreUris(m["imagesToOrder"])
                     imagesToConvert = restoreUris(m["imagesToConvert"])
+                    imagesScansUsed = (m["imagesScansUsed"] as? List<*>).orEmpty().mapNotNull { ToolScanPages.fromBundle(it as? android.os.Bundle) }
                     compareFiles = restoreSlots(m["compareFiles"])
                     compareSlot = m["compareSlot"] as Int? ?: 0
                     lastCompare = restoreSlots(m["lastCompare"])

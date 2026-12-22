@@ -94,6 +94,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.scanpro.R
+import com.example.scanpro.core.ui.AddMoreThumb
 import com.example.scanpro.core.designsystem.Eyebrow
 import com.example.scanpro.core.designsystem.IconTile
 import com.example.scanpro.core.designsystem.PageThumbnail
@@ -690,3 +691,24 @@ internal fun Modifier.endFade(active: Boolean): Modifier = if (!active) this els
             blendMode = BlendMode.DstIn
         )
     }
+
+/** The empty page at the end of the page strip: Add page, with the camera first and photos second, as in the bar below. */
+@Composable
+internal fun AddPageCell(enabled: Boolean, onAddWithCamera: (() -> Unit)?, onAddPhotos: () -> Unit) {
+    var choose by remember { mutableStateOf(false) }
+    Box {
+        AddMoreThumb(stringResource(R.string.doc_add_page), enabled, onClick = { if (onAddWithCamera != null) choose = true else onAddPhotos() })
+        DropdownMenu(expanded = choose, onDismissRequest = { choose = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.doc_add_page_camera)) },
+                leadingIcon = { Icon(Icons.Default.PhotoCamera, contentDescription = null) },
+                onClick = { choose = false; onAddWithCamera?.invoke() }
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.doc_add_page_photos)) },
+                leadingIcon = { Icon(Icons.Default.PhotoLibrary, contentDescription = null) },
+                onClick = { choose = false; onAddPhotos() }
+            )
+        }
+    }
+}

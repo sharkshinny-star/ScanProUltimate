@@ -6,6 +6,8 @@ import android.os.Parcelable
 import androidx.compose.runtime.saveable.SaverScope
 import com.example.scanpro.imaging.MergeOptions
 import com.example.scanpro.imaging.TextExportFormat
+import com.example.scanpro.model.CropQuad
+import com.example.scanpro.model.PageFilter
 import java.io.Serializable
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -374,7 +376,6 @@ class PdfToolsUiStateTest {
             officeUri = other
             straightenUri = file
             repeatPending = "compress"
-            introToolId = "sign"
             chooserTileId = "convert"
             pdfTextFormat = TextExportFormat.EXCEL
             showOcrDialog = true; showCompressDialog = true; showCompressImageDialog = true; showConvertImageDialog = true
@@ -391,7 +392,6 @@ class PdfToolsUiStateTest {
         assertEquals(listOf(file, other), r.pendingImageUris)
         assertEquals(other, r.officeUri)
         assertEquals("compress", r.repeatPending)
-        assertEquals("sign", r.introToolId)
         assertEquals("convert", r.chooserTileId)
         assertEquals(organiserModeFor("rotate") ?: "rotate", r.organizerMode)
         assertEquals(TextExportFormat.EXCEL, r.pdfTextFormat)
@@ -434,5 +434,16 @@ class PdfToolsUiStateTest {
             ui.giveUpHeldPage()
             assertFalse("$page is closed", ui.pageUp)
         }
+    }
+
+    @Test fun scannedPagesInImagesToPdfAreRememberedUntilTheirPdfIsMade() {
+        val scan = ToolScanPages(listOf(file), listOf(CropQuad.DEFAULT), listOf(PageFilter.AUTO), listOf(null))
+        val ui = PdfToolsUiState().apply { imagesToOrder = listOf(file); imagesScansUsed = listOf(scan); imagesArranged(listOf(file)) }
+        ui.holdWhileSaving(PAGE_IMAGES)
+        // The save failed: the page is back and the next try still knows whose scan to remove from "Unsaved scans".
+        ui.savingEditor = null
+        assertEquals(listOf(scan), ui.imagesScansUsed)
+        ui.closeHeld(PAGE_IMAGES)
+        assertTrue("the next PDF does not take them for its own", ui.imagesScansUsed.isEmpty())
     }
 }

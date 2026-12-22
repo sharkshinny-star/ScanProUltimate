@@ -255,10 +255,10 @@ class EveryEditorAsksBeforeLeavingTest(private val editor: String) {
             }
         }
         "imagesToPdf" -> listOf(picture("a.png"), picture("b.png")).map { Uri.fromFile(it) }.let { photos ->
-            Case({ rule.onAllNodes(hasText(text(R.string.common_continue)) and isEnabled()).fetchSemanticsNodes().isNotEmpty() }, {
+            Case({ rule.onAllNodes(hasText(text(R.string.tools_img2pdf_next)) and isEnabled()).fetchSemanticsNodes().isNotEmpty() }, {
                 rule.onAllNodes(hasContentDescription(text(R.string.common_more)) and hasClickAction()).onFirst().performClick()
                 rule.onNode(hasText(text(R.string.tools_img2pdf_rotate_all)) and hasClickAction()).performClick()
-                rule.waitUntil(30_000) { rule.onAllNodes(hasText(text(R.string.common_continue)) and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
+                rule.waitUntil(30_000) { rule.onAllNodes(hasText(text(R.string.tools_img2pdf_next)) and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
             }) { ImagesToPdfEditor(photos, displayName = { it.lastPathSegment.orEmpty() }, onDismiss = leave, onConfirm = { saved++ }) }
         }
         else -> error(editor)

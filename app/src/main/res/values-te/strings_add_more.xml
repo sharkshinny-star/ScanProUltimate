@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tools_add_more">ఇంకా జోడించండి</string>
+    <string name="tools_add_more_detail">ఫోటో, స్కాన్ లేదా PDF</string>
+    <string name="tools_add_more_detail_no_camera">ఫోటో లేదా PDF</string>
+    <string name="tools_add_more_pdfs">PDF ఫైళ్లు</string>
+    <string name="tools_add_pages">పేజీలు జోడించండి</string>
+    <string name="tools_add_more_photos">ఫోటోలు ఎంచుకోండి</string>
+    <string name="tools_add_more_camera">కెమెరాతో స్కాన్ చేయండి</string>
+    <string name="tools_add_more_pdf">PDF నుండి పేజీలు</string>
+    <string name="tools_img2pdf_title_one">మీ పేజీ</string>
+    <string name="tools_img2pdf_one_hint">కత్తిరించడానికి, తిప్పడానికి లేదా తొలగించడానికి పేజీని తట్టండి.</string>
+    <string name="tools_img2pdf_next">తర్వాత: పేజీ సైజ్</string>
+    <string name="tools_org_one_hint">పేజీని ఎంచుకోవడానికి దాన్ని తట్టండి.</string>
+    <plurals name="tools_add_more_pages_action">
+        <item quantity="one">%1$d పేజీ జోడించండి</item>
+        <item quantity="other">%1$d పేజీలు జోడించండి</item>
+    </plurals>
+</resources>

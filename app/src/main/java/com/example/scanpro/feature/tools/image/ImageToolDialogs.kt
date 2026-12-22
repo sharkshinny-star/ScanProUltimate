@@ -1,5 +1,7 @@
 package com.example.scanpro.feature.tools.image
 
+import com.example.scanpro.core.ui.AddMoreThumb
+import com.example.scanpro.core.ui.AddMoreRow
 import com.example.scanpro.feature.tools.PREF_COMPRESS_IMG_MODE
 import com.example.scanpro.data.prefs.ToolUiPrefs
 import com.example.scanpro.feature.tools.PREF_COMPRESS_IMG_QUALITY
@@ -276,7 +278,9 @@ internal fun ConvertImageDialog(
     onDismiss: () -> Unit,
     onCropImage: (Int) -> Unit,
     onConfirm: (targetFormat: ImageExportFormat, quality: Int) -> Unit,
-    onConvertToPdf: () -> Unit
+    onConvertToPdf: () -> Unit,
+    /** Picks more pictures to convert with these; null hides the "Add more" cell. */
+    onAddImages: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val single = uris.size == 1
@@ -333,11 +337,15 @@ internal fun ConvertImageDialog(
         if (single) {
             ImagePreviewCard(img, estimate, onCrop = { onCropImage(0) }, loading = img != null && estimate == null && !exportPdf, failed = unreadable)
             if (img != null && !exportPdf) BeforeAfterRow(context, img, estimate, format)
+            if (onAddImages != null) AddMoreRow(stringResource(R.string.tools_add_more), stringResource(R.string.tools_add_more_photos), onAddImages)
         } else {
             ToolSection(pluralStringResource(R.plurals.img_pictures_count, uris.size, uris.size)) {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     itemsIndexed(uris, key = { index, item -> "$index:$item" }) { index, item ->
                         ConvertThumb(context, item, index, onCrop = { onCropImage(index) })
+                    }
+                    if (onAddImages != null) item(key = "add-more") {
+                        AddMoreThumb(stringResource(R.string.tools_add_more_photos), enabled = true, onClick = onAddImages, width = 96.dp, height = 120.dp)
                     }
                 }
                 ToolHint(stringResource(R.string.img_convert_tap_to_crop))

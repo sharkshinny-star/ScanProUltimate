@@ -44,6 +44,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import com.example.scanpro.core.ui.coachTarget
 import com.example.scanpro.R
 import com.example.scanpro.imaging.PdfSecurity
 import com.example.scanpro.core.designsystem.scenes.ProcessingDots
@@ -211,6 +212,7 @@ internal fun PasswordDialog(
                     )
                 }
                 if (choosing) {
+                    ToolTour("protect", ready = password.isEmpty() && !restrict)
                     Spacer(modifier = Modifier.height(12.dp))
                     ProtectOptionCard(
                         title = stringResource(R.string.r7_protect_option_open),
@@ -225,7 +227,7 @@ internal fun PasswordDialog(
                         example = stringResource(R.string.r7_protect_option_restrict_example),
                         checked = restrict,
                         onChange = { restrict = it; errorText = null },
-                        modifier = Modifier.testTag(PROTECT_RESTRICT_CARD_TAG)
+                        modifier = Modifier.coachTarget("protect-restrict").testTag(PROTECT_RESTRICT_CARD_TAG)
                     )
                     if (!needOpen && !restrict) {
                         Text(

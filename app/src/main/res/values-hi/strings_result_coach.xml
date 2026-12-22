@@ -1,15 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="coach_save_body">डिवाइस में सहेजें आपकी चुनी हुई फ़ोल्डर (जैसे डाउनलोड) में एक कॉपी रखता है, जहाँ दूसरे ऐप और आपका फ़ाइल मैनेजर उसे ढूँढ सकते हैं।</string>
-    <string name="coach_save_more">अगर आप ऐसा नहीं करते, तो फ़ाइल ScanAnyTime (टूल › आपके नतीजे) के अंदर सुरक्षित रहती है, जब तक आप उसे हटा नहीं देते। दूसरे ऐप उसे वहाँ नहीं देख सकते।</string>
-    <string name="coach_share_body">शेयर करें फ़ाइल को सीधे किसी ऐप में भेजता है, जैसे चैट, ईमेल या क्लाउड ड्राइव।</string>
-    <string name="coach_preview_body">सहेजने या शेयर करने से पहले हर पेज देख लें।</string>
     <string name="coach_next">आगे</string>
     <string name="coach_skip">छोड़ें</string>
     <string name="coach_got_it">समझ गया</string>
     <string name="coach_step_of">%1$d / %2$d</string>
-    <string name="coach_generic_chat">चैट</string>
-    <string name="coach_generic_mail">ईमेल</string>
-    <string name="coach_generic_cloud">क्लाउड ड्राइव</string>
     <string name="result_save_hint">ScanAnyTime में सहेजा गया · दूसरे ऐप के लिए डिवाइस में सहेजें</string>
 </resources>

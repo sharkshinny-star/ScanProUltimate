@@ -40,11 +40,44 @@ object FirstRunHints {
     /** The line above the Files list, the first time it is shown as a list: rows can be swiped (read with [isUnseen]). */
     const val FILES_SWIPE = "files_swipe"
 
-    /** The introduction a tool shows the first time it is opened. */
-    fun toolKey(toolId: String) = "tool_$toolId"
-
     /** A tool's "How it works" card, which is open the first time the tool's page is shown and folded from then on. */
     fun demoKey(toolId: String) = "demo_$toolId"
+
+    /** The tour of a tool's own screen (or of the result card), shown on the first visit. */
+    fun tourKey(tourId: String) = "tour_$tourId"
+
+    /** The first tour this phone ever showed has been shown. */
+    private const val TOUR_EVER = "tour_ever"
+
+    // One app session is one run of the process: which tours it has shown, and whether the very first one was among them.
+    private val toursThisSession = LinkedHashSet<String>()
+    private var firstEverThisSession = false
+
+    /**
+     * Whether the tour [tourId] may show now: never seen on this phone (someone who already had the app sees it once too),
+     * and at most one tour per session, not counting the very first one ever. A tour that this session has already begun
+     * may carry on, so turning the phone does not end it.
+     */
+    fun mayStartTour(context: Context, tourId: String): Boolean {
+        if (!isUnseen(context, tourKey(tourId))) return false
+        if (tourId in toursThisSession) return true
+        return toursThisSession.size < if (firstEverThisSession) 2 else 1
+    }
+
+    /** The first card of the tour [tourId] is on the screen. */
+    fun tourStarted(context: Context, tourId: String) {
+        if (isUnseen(context, TOUR_EVER)) { firstEverThisSession = true; markSeen(context, TOUR_EVER) }
+        toursThisSession += tourId
+    }
+
+    /** The tour [tourId] was finished, skipped, or its button was used. */
+    fun tourSeen(context: Context, tourId: String) = markSeen(context, tourKey(tourId))
+
+    /** A new run of the app: tours may show again (also after "Show introductions again"). */
+    fun newTourSession() {
+        toursThisSession.clear()
+        firstEverThisSession = false
+    }
 
     private const val PREFS = "first_run_hints"
     private const val KEY_ARMED = "armed"
@@ -72,9 +105,12 @@ object FirstRunHints {
     fun arm(context: Context) = prefs(context).edit { putBoolean(KEY_ARMED, true) }
 
     /** Settings > Show introductions again: every hint shows once more. */
-    fun reset(context: Context) = prefs(context).edit {
-        clear()
-        putBoolean(KEY_ARMED, true)
-        putBoolean(SEEN_PREFIX + CAMERA_FIRST, true)
+    fun reset(context: Context) {
+        prefs(context).edit {
+            clear()
+            putBoolean(KEY_ARMED, true)
+            putBoolean(SEEN_PREFIX + CAMERA_FIRST, true)
+        }
+        newTourSession()
     }
 }

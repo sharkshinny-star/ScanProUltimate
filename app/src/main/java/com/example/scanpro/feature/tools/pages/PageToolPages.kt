@@ -128,6 +128,8 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.scanpro.core.ui.coachTarget
+import com.example.scanpro.feature.tools.ToolTour
 import com.example.scanpro.R
 import com.example.scanpro.core.concurrent.BackgroundWork
 import com.example.scanpro.imaging.InsertPagesEngine
@@ -237,6 +239,7 @@ internal fun BlankPagesDialog(found: BlankPagesFound, onDismiss: () -> Unit, onR
         demoToolId = "blank_pages"
     ) {
         PickedFileRow(found.uri)
+        ToolTour("blank_pages", ready = !rescanning && count > 0 && !everyPage)
         BlankStrictness(strictStep, rescanning) { strictStep = it }
         when {
             rescanning -> Text(stringResource(R.string.prp_blank_rescanning), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
@@ -251,7 +254,8 @@ internal fun BlankPagesDialog(found: BlankPagesFound, onDismiss: () -> Unit, onR
                             session = session,
                             checked = index in ticked,
                             onToggle = { if (index in ticked) ticked.remove(index) else ticked.add(index) },
-                            onEnlarge = { enlarged = index }
+                            onEnlarge = { enlarged = index },
+                            modifier = if (index == blankList.first()) Modifier.coachTarget("blank-page") else Modifier
                         )
                     }
                 }
@@ -278,7 +282,7 @@ private fun BlankStrictness(step: Int, busy: Boolean, onStep: (Int) -> Unit) {
     val names = listOf(R.string.prp_blank_strict, R.string.prp_blank_normal, R.string.prp_blank_noise).map { stringResource(it) }
     val means = stringResource(listOf(R.string.prp_blank_strict_means, R.string.prp_blank_normal_means, R.string.prp_blank_noise_means)[step])
     ToolSection(stringResource(R.string.prp_blank_how_strict)) {
-        Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("blank_strictness_slider"), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).coachTarget("blank-strict").testTag("blank_strictness_slider"), contentAlignment = Alignment.Center) {
             Slider(
                 value = step.toFloat(),
                 onValueChange = { onStep(it.roundToInt().coerceIn(0, 2)) },
@@ -307,7 +311,7 @@ private fun BlankStrictness(step: Int, busy: Boolean, onStep: (Int) -> Unit) {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun BlankPageTile(index: Int, session: PdfPreviewSession?, checked: Boolean, onToggle: () -> Unit, onEnlarge: () -> Unit) {
+private fun BlankPageTile(index: Int, session: PdfPreviewSession?, checked: Boolean, onToggle: () -> Unit, onEnlarge: () -> Unit, modifier: Modifier = Modifier) {
     val thumbnail by produceState<Bitmap?>(null, session, index) {
         val preview = session ?: return@produceState
         value = withContext(BackgroundWork.thumbnails) { preview.render(index, 360) }
@@ -317,7 +321,7 @@ private fun BlankPageTile(index: Int, session: PdfPreviewSession?, checked: Bool
     Surface(
         shape = RoundedCornerShape(12.dp),
         color = if (checked) MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f) else MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = Modifier
+        modifier = modifier
             .width(140.dp)
             .combinedClickable(role = Role.Checkbox, onClick = onToggle, onLongClick = onEnlarge, onLongClickLabel = enlargeLabel)
             .semantics(mergeDescendants = true) { contentDescription = name; toggleableState = ToggleableState(checked) }

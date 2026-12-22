@@ -75,6 +75,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.scanpro.core.ui.coachTarget
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.withFrameNanos
@@ -385,6 +386,7 @@ internal fun DocPageView(
         // One TalkBack node per block, with Edit and Delete.
         val edit = stringResource(R.string.doc_edit_action_edit)
         val delete = stringResource(R.string.doc_edit_action_delete)
+        val firstWords = current.editBlocks.firstOrNull { editableKind(current, it) }
         for (block in current.editBlocks) {
             if (!editableKind(current, block)) continue
             val description = stringResource(R.string.doc_edit_block_desc, block.text)
@@ -392,6 +394,7 @@ internal fun DocPageView(
             Box(
                 Modifier
                     .offset { IntOffset((at.left * scale).toInt(), (at.top * scale).toInt()) }
+                    .then(if (page.index == 0 && block === firstWords) Modifier.coachTarget("edit-words") else Modifier)
                     .size(with(density) { (at.width * scale).toDp() }, with(density) { (at.height * scale).toDp() })
                     .testTag(DOC_BLOCK_TAG + page.index + "_" + block.id)
                     .semantics(mergeDescendants = true) {

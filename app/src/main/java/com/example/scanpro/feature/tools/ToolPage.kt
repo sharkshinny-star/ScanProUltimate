@@ -81,6 +81,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.example.scanpro.core.ui.coachTarget
 import com.example.scanpro.R
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
@@ -386,7 +387,7 @@ internal fun ToolOutputNameLine(preview: ToolOutputNamePreview, modifier: Modifi
     var editing by remember { mutableStateOf(false) }
     Row(
         modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button, onClickLabel = stringResource(R.string.tool_output_rename_cd)) { editing = true }
-            .padding(horizontal = 4.dp).testTag(TOOL_OUTPUT_NAME_TAG),
+            .padding(horizontal = 4.dp).coachTarget("tool-output-name").testTag(TOOL_OUTPUT_NAME_TAG),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tools_add_more">ಇನ್ನಷ್ಟು ಸೇರಿಸಿ</string>
+    <string name="tools_add_more_detail">ಫೋಟೋ, ಸ್ಕ್ಯಾನ್ ಅಥವಾ PDF</string>
+    <string name="tools_add_more_detail_no_camera">ಫೋಟೋ ಅಥವಾ PDF</string>
+    <string name="tools_add_more_pdfs">PDF ಫೈಲ್‌ಗಳು</string>
+    <string name="tools_add_pages">ಪುಟಗಳನ್ನು ಸೇರಿಸಿ</string>
+    <string name="tools_add_more_photos">ಫೋಟೋಗಳನ್ನು ಆರಿಸಿ</string>
+    <string name="tools_add_more_camera">ಕ್ಯಾಮೆರಾದಿಂದ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ</string>
+    <string name="tools_add_more_pdf">PDF ನಿಂದ ಪುಟಗಳು</string>
+    <string name="tools_img2pdf_title_one">ನಿಮ್ಮ ಪುಟ</string>
+    <string name="tools_img2pdf_one_hint">ಕ್ರಾಪ್, ತಿರುಗಿಸಲು ಅಥವಾ ತೆಗೆಯಲು ಪುಟವನ್ನು ಟ್ಯಾಪ್ ಮಾಡಿ.</string>
+    <string name="tools_img2pdf_next">ಮುಂದೆ: ಪುಟದ ಗಾತ್ರ</string>
+    <string name="tools_org_one_hint">ಪುಟವನ್ನು ಆರಿಸಲು ಅದನ್ನು ಟ್ಯಾಪ್ ಮಾಡಿ.</string>
+    <plurals name="tools_add_more_pages_action">
+        <item quantity="one">%1$d ಪುಟ ಸೇರಿಸಿ</item>
+        <item quantity="other">%1$d ಪುಟಗಳನ್ನು ಸೇರಿಸಿ</item>
+    </plurals>
+</resources>

@@ -1,5 +1,6 @@
 package com.example.scanpro.scanner.ui
 
+import com.example.scanpro.core.ui.AddMoreThumb
 import com.example.scanpro.core.designsystem.MotionTokens
 
 import com.example.scanpro.scanner.DocumentDetection
@@ -53,7 +54,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.border
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.LazyRow
@@ -79,7 +79,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Crop
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -431,15 +430,7 @@ internal fun ReviewFilmstrip(
             }
         }
         item(key = "add-page") {
-            Box(
-                Modifier
-                    .size(48.dp, 56.dp)
-                    .clip(RoundedCornerShape(6.dp))
-                    .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(6.dp))
-                    .clickable(enabled = enabled, role = Role.Button, onClick = onAdd)
-                    .semantics { contentDescription = addLabel },
-                contentAlignment = Alignment.Center
-            ) { Icon(Icons.Default.Add, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
+            AddMoreThumb(addLabel, enabled, onAdd, width = 48.dp, height = 56.dp)
         }
     }
 }

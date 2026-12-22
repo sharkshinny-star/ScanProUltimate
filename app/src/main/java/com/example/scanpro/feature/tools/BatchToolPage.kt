@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools
 
+import com.example.scanpro.core.ui.AddMoreRow
 import com.example.scanpro.core.designsystem.isLargeText
 import com.example.scanpro.core.designsystem.FileNameText
 import com.example.scanpro.feature.tools.edit.kind
@@ -58,6 +59,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.scanpro.core.ui.coachTarget
 import com.example.scanpro.R
 import com.example.scanpro.imaging.BatchChain
 import com.example.scanpro.imaging.BatchChainStore
@@ -94,7 +96,9 @@ internal fun BatchDialog(
     onDismiss: () -> Unit,
     onConfirm: (steps: List<BatchStep>, password: String?) -> Unit,
     /** True when more than [BatchTools.MAX_FILES] were picked and the rest were left out. */
-    trimmed: Boolean = false
+    trimmed: Boolean = false,
+    /** Picks more PDFs for this batch; null hides the "Add more" row. */
+    onAddFiles: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val store = remember { BatchChainStore(context) }
@@ -138,6 +142,8 @@ internal fun BatchDialog(
             val more = fileNames.size - FILES_SHOWN
             fileNames.take(FILES_SHOWN).forEach { FileNameText(it, Modifier.fillMaxWidth().padding(vertical = 4.dp)) }
             if (more > 0) Text(pluralStringResource(R.plurals.tools_batch_files_more, more, more), style = MaterialTheme.typography.bodyMedium)
+            // Nothing more fits once the batch is full.
+            if (onAddFiles != null && fileNames.size < BatchTools.MAX_FILES) AddMoreRow(stringResource(R.string.tools_add_more), stringResource(R.string.tools_add_more_pdfs), onAddFiles)
             if (trimmed) ImageToolNotice(stringResource(R.string.tools_batch_too_many, BatchTools.MAX_FILES))
         }
 
@@ -150,8 +156,9 @@ internal fun BatchDialog(
                 dismissButton = { TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.common_cancel)) } }
             )
         }
+        ToolTour("batch", ready = steps.isEmpty())
         ToolSection(stringResource(R.string.tools_batch_chains_title)) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            FlowRow(Modifier.coachTarget("batch-chains"), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 ReadyMadeChain.entries.forEach { chain ->
                     AssistChip(
                         onClick = { update(chain.steps); saveNote = null },
@@ -198,7 +205,7 @@ internal fun BatchDialog(
                 )
             }
             Box {
-                OutlinedButton(onClick = { adding = true }) {
+                OutlinedButton(onClick = { adding = true }, modifier = Modifier.coachTarget("batch-add")) {
                     Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(R.string.tools_batch_add_step))

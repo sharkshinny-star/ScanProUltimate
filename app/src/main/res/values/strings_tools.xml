@@ -178,7 +178,6 @@
     <string name="tools_img2pdf_crop_button">Crop</string>
     <string name="tools_img2pdf_rotate_button">Rotate</string>
     <string name="tools_img2pdf_rotate_all">Rotate all</string>
-    <string name="tools_img2pdf_add_images">Add images</string>
     <string name="tools_img2pdf_edited_badge">Edited</string>
     <string name="tools_organizer_preview_page">Preview page %1$d</string>
     <plurals name="tools_img2pdf_title">
@@ -419,7 +418,6 @@
     <string name="tools_organizer_rotate_hint">Tap a page to turn it 90°.</string>
     <string name="tools_extract_all_selected">That is the whole document. Select fewer pages to extract.</string>
     <string name="tools_img2pdf_drag_hint">Hold a page and drag it to reorder. Tap a page to crop, rotate or remove it.</string>
-    <string name="tools_img2pdf_pages_count">Pages: %1$d</string>
     <string name="tools_img2pdf_reset">Reset edits</string>
     <string name="tools_img2pdf_remove">Remove image</string>
     <string name="tools_watermark_drag_hint">Drag the text, or tap the page, to place it</string>

@@ -95,6 +95,8 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.scanpro.core.ui.coachTarget
+import com.example.scanpro.feature.tools.ToolTour
 import com.example.scanpro.R
 import com.example.scanpro.core.concurrent.BackgroundWork
 import com.example.scanpro.imaging.CropFraction
@@ -218,12 +220,14 @@ internal fun CropPdfDialog(
             )
         }
         PickedFileRow(uri)
+        ToolTour("crop_pdf", ready = f != null && auto)
         // How first: the two ways look different enough that the rest of the page follows from it.
         // No heading: the two choices say what they do, and the page area below gets the height.
         SegmentedChoice(
             options = listOf(true to stringResource(R.string.tools_crop_pdf_mode_auto), false to stringResource(R.string.edit_crop_mode_manual)),
             selected = auto,
-            onSelect = { auto = it }
+            onSelect = { auto = it },
+            modifier = Modifier.coachTarget("crop-mode")
         )
         if (auto) {
             val frame = MaterialTheme.colorScheme.primary
@@ -463,6 +467,7 @@ internal fun RedactDialog(
             val findings by produceState<List<SensitiveDataFinder.Finding>?>(null, index, findOpen) {
                 value = if (findOpen) withContext(BackgroundWork.tools) { SensitiveDataFinder.find(index) } else null
             }
+            ToolTour("redact", ready = !findOpen && text.isBlank())
             PersonalDetailsPanel(
                 open = findOpen,
                 findings = findings?.filter { found -> terms.none { it.equals(found.text, ignoreCase = true) } },
@@ -636,7 +641,7 @@ private fun PersonalDetailsPanel(
     onClose: () -> Unit
 ) {
     if (!open) {
-        OutlinedButton(onClick = onOpen, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+        OutlinedButton(onClick = onOpen, shape = RoundedCornerShape(14.dp), modifier = Modifier.coachTarget("redact-find").fillMaxWidth().heightIn(min = 48.dp)) {
             Icon(Icons.Default.PersonSearch, contentDescription = null, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(8.dp))
             Column(Modifier.weight(1f)) {

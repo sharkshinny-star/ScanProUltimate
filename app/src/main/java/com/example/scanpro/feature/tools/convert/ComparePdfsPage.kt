@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools.convert
 
+import com.example.scanpro.core.ui.AddMoreRow
 import com.example.scanpro.core.designsystem.FileNameText
 import com.example.scanpro.feature.tools.FileThumbnail
 import com.example.scanpro.feature.tools.ToolHint
@@ -22,7 +23,6 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Difference
-import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -43,6 +43,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.scanpro.core.ui.coachTarget
+import com.example.scanpro.feature.tools.ToolTour
 import com.example.scanpro.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -75,10 +77,11 @@ internal fun ComparePdfsPage(
         demoToolId = "compare",
         about = stringResource(R.string.hint_tool_compare)
     ) {
+        ToolTour("compare", ready)
         ToolSection(stringResource(R.string.tools_compare_files_title)) {
             CompareFileRow(stringResource(R.string.tools_compare_original), original, displayName) { onPick(0) }
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                FilledTonalButton(onClick = onSwap, enabled = original != null || changed != null) {
+                FilledTonalButton(onClick = onSwap, enabled = original != null || changed != null, modifier = Modifier.coachTarget("compare-swap")) {
                     Icon(Icons.Default.SwapVert, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(R.string.tools_compare_swap))
@@ -105,11 +108,13 @@ internal fun ComparePdfsPage(
     }
 }
 
-/** One of the two files: its role, its first page and name (or "Choose a PDF"); tapping it picks another. */
+/** One of the two files: its role, its first page and name (or an empty "Choose a PDF" row); tapping it picks another. */
 @Composable
 private fun CompareFileRow(role: String, uri: Uri?, displayName: (Uri) -> String, onPick: () -> Unit) {
+    // The file still to choose is the same dashed "add" row as in every tool that collects files.
+    if (uri == null) { AddMoreRow(stringResource(R.string.tools_compare_choose), role, onPick); return }
     val name by produceState<String?>(null, uri) {
-        value = uri?.let { withContext(Dispatchers.IO) { runCatching { displayName(it) }.getOrNull() } }
+        value = withContext(Dispatchers.IO) { runCatching { displayName(uri) }.getOrNull() }
     }
     Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
         Row(
@@ -120,21 +125,11 @@ private fun CompareFileRow(role: String, uri: Uri?, displayName: (Uri) -> String
                 .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (uri != null) {
-                FileThumbnail(uri, "pdf", "compare:$uri", Modifier.requiredSize(width = 46.dp, height = 60.dp))
-            } else {
-                Box(Modifier.requiredSize(width = 46.dp, height = 60.dp), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Default.FolderOpen, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                }
-            }
+            FileThumbnail(uri, "pdf", "compare:$uri", Modifier.requiredSize(width = 46.dp, height = 60.dp))
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(role, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                FileNameText(
-                    if (uri == null) stringResource(R.string.tools_compare_choose) else name ?: "",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = if (uri == null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-                )
+                FileNameText(name ?: "", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
             }
         }
     }

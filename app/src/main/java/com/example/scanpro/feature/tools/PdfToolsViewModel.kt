@@ -1356,9 +1356,9 @@ class PdfToolsViewModel @Inject constructor(
     }
 
     /** Pages scanned for Add scan to PDF that have no PDF to go to: kept under "Unsaved scans", and the user is told. */
-    fun keepScanUnsaved(scan: ToolScanPages) {
+    fun keepScanUnsaved(scan: ToolScanPages, tell: Boolean = true) {
         viewModelScope.launch(Dispatchers.IO) { ImportScanWorker.keepUnsaved(scan.toImportRequest(), null) }
-        _message.value = context.getString(R.string.msg_tools_scan_kept)
+        if (tell) _message.value = context.getString(R.string.msg_tools_scan_kept)
     }
 
     private fun deleteScanSession(scan: ToolScanPages) {
@@ -1372,7 +1372,9 @@ class PdfToolsViewModel @Inject constructor(
         uris: List<Uri>,
         pageSize: PdfPageSize = PdfPageSize.AUTO,
         quality: PdfQuality = PdfQuality.BALANCED,
-        margin: ImageMargin = ImageMargin.SMALL
+        margin: ImageMargin = ImageMargin.SMALL,
+        /** Camera scans among [uris]: kept under "Unsaved scans" until the PDF is written, then removed there. */
+        scans: List<ToolScanPages> = emptyList()
     ) =
         launchTool(context.resources.getQuantityString(R.plurals.msg_tools_converting_images, uris.size, uris.size), context.getString(R.string.msg_tools_convert_images_failed)) {
             releaseWorkingCopy() // Never reads the unlocked copy of another tool: its password must not lock this result (review of F298).
@@ -1382,7 +1384,10 @@ class PdfToolsViewModel @Inject constructor(
                     context, uris, pageSize, quality,
                     PdfToolsEngine.outputLocation(context, context.getString(R.string.tools_images_pdf_name, stamp) + ".pdf"), ::report,
                     margin.points
-                ).also { deleteOwnedPrecrop(*uris.toTypedArray()) }
+                ).also {
+                    deleteOwnedPrecrop(*uris.toTypedArray())
+                    withContext(NonCancellable + Dispatchers.IO) { scans.forEach(::deleteScanSession) }
+                }
             } finally {
                 // NonCancellable: after Cancel, withContext would throw on entry and leave the ordered copies behind.
                 withContext(NonCancellable + Dispatchers.IO) {

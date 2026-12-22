@@ -96,6 +96,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.example.scanpro.core.ui.coachTarget
+import com.example.scanpro.feature.tools.ToolTour
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.scenes.LoadingKind
 import com.example.scanpro.core.designsystem.scenes.ScanProLoading
@@ -329,7 +331,7 @@ internal fun RedactBoxesEditor(
                                 IconButton(onClick = { restore(history.redo(boxes.toList()), pageCount) }, enabled = history.canRedo) {
                                     Icon(Icons.AutoMirrored.Filled.Redo, contentDescription = stringResource(R.string.common_redo))
                                 }
-                                IconToggleButton(checked = peek, onCheckedChange = { peek = it }) {
+                                IconToggleButton(checked = peek, onCheckedChange = { peek = it }, modifier = Modifier.coachTarget("redact-peek")) {
                                     Icon(
                                         if (peek) Icons.Default.VisibilityOff else Icons.Default.Visibility,
                                         contentDescription = stringResource(R.string.tools_redact_box_peek)
@@ -403,6 +405,7 @@ internal fun RedactBoxesEditor(
                 }
             ) { padding ->
                 Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
+                    ToolTour("redact_box", ready = bitmap != null && boxes.isEmpty() && preparing == null)
                     Text(
                         stringResource(R.string.tools_redact_box_hint),
                         style = MaterialTheme.typography.bodySmall,

@@ -23,7 +23,9 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performCustomAccessibilityActionWithLabel
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
@@ -37,7 +39,9 @@ import com.example.scanpro.model.CropQuad
 import com.example.scanpro.model.PageFilter
 import com.example.scanpro.model.ThemeMode
 import com.example.scanpro.scanner.ui.REVIEW_ACTION_ROW_TAG
+import com.example.scanpro.scanner.ui.REVIEW_MENU_REORDER_TAG
 import com.example.scanpro.scanner.ui.REVIEW_PAGE_AREA_TAG
+import com.example.scanpro.scanner.ui.REVIEW_REORDER_ROW_TAG
 import com.example.scanpro.scanner.ui.REVIEW_SUMMARY_LINE_TAG
 import com.example.scanpro.scanner.ui.REVIEW_ZOOM_TAG
 import com.example.scanpro.scanner.ui.ReviewZoomScale
@@ -76,6 +80,7 @@ class ScanReviewStripGesturesTest {
     private val filters = mutableStateMapOf<String, PageFilter>()
     private var index by mutableIntStateOf(0)
     private var processing by mutableStateOf(false)
+    private var asked = 0
 
     private fun photo(name: String): Uri {
         val file = folder.newFile("$name.jpg")
@@ -94,7 +99,7 @@ class ScanReviewStripGesturesTest {
                 ScanReviewScreen(
                     pages = pages, quads = quads, filters = filters,
                     defaultFilter = PageFilter.ORIGINAL, onDefaultFilterChange = {}, index = index, processing = processing,
-                    onIndexChange = { index = it }, onAdd = {}, onBack = {}, onDone = {}, onRetake = {},
+                    onIndexChange = { index = it }, onAdd = { asked++ }, onBack = {}, onDone = {}, onRetake = {},
                     name = "", suggestedName = "Receipt Blue Bottle Coffee 2026-12-20", onNameChange = {},
                     folder = "Work", folders = listOf("Work"), onFolderChange = {},
                     saveAsImages = false, onSaveAsImagesChange = {}
@@ -116,6 +121,23 @@ class ScanReviewStripGesturesTest {
     private fun bounds(tag: String) = compose.onNode(hasTestTag(tag), useUnmergedTree = true).getUnclippedBoundsInRoot()
     private fun zoomBox() = compose.onAllNodes(hasTestTag(REVIEW_ZOOM_TAG), useUnmergedTree = true).onFirst()
     private fun zoomScale(): Float = zoomBox().fetchSemanticsNode().config[ReviewZoomScale]
+
+    @Test fun addAnotherPageEndsTheStripAndTheReorderRow() {
+        show(3)
+        val add = app.getString(R.string.scan_review_add_another_page)
+        val inStrip = compose.onNodeWithContentDescription(add).getUnclippedBoundsInRoot()
+        assertTrue("strip cell $inStrip", (inStrip.bottom - inStrip.top).value in 47.5f..60f && (inStrip.right - inStrip.left).value in 47.5f..60f)
+        compose.onNodeWithContentDescription(add).performClick()
+        compose.onNodeWithContentDescription(app.getString(R.string.scan_review_more)).performClick()
+        compose.waitForIdle()
+        compose.onNode(hasTestTag(REVIEW_MENU_REORDER_TAG)).performClick()
+        compose.waitForIdle()
+        compose.onNode(hasTestTag(REVIEW_REORDER_ROW_TAG)).performScrollToNode(hasContentDescription(add))
+        val inRow = compose.onNodeWithContentDescription(add).getUnclippedBoundsInRoot()
+        assertTrue("row cell $inRow", (inRow.bottom - inRow.top).value in 95f..97f && inRow.right.value <= 360.5f)
+        compose.onNodeWithContentDescription(add).performClick()
+        assertEquals(2, asked)
+    }
 
     private fun dragLater(n: Int) = thumb(n).performTouchInput {
         down(center)

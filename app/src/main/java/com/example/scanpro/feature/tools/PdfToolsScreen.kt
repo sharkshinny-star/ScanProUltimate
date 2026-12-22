@@ -148,7 +148,6 @@ import com.example.scanpro.core.ui.LocalUnsavedWork
 import com.example.scanpro.core.ui.EditedFile
 import com.example.scanpro.core.ui.LocalEditedFile
 import com.example.scanpro.core.util.MimeTypes
-import com.example.scanpro.data.FirstRunHints
 import com.example.scanpro.model.PdfPageSize
 import com.example.scanpro.model.PdfQuality
 import com.example.scanpro.model.ThemeMode
@@ -605,7 +604,10 @@ fun PdfToolsScreen(
         val base = ui.pendingUri?.takeIf { ui.selectedTool == ADD_SCAN_ID }
             ?.takeIf { it.scheme != "file" || it.path?.let { path -> File(path).exists() } == true }
         // The user places the new pages (and checks the result) before anything is written.
-        if (base != null) ui.scanPlacement = scan else viewModel.keepScanUnsaved(scan)
+        if (base != null) ui.scanPlacement = scan
+        // Images to PDF opened the camera for more pages: they join the pages waiting there.
+        else if (ui.imagesToOrder != null) ui.imagesScan = scan
+        else viewModel.keepScanUnsaved(scan)
     }
     // The viewer's Sign, Fill form and other menu items: the request is taken first, so a screen turn or a return to
     // this tab does not open the tool a second time. A file that can no longer be read (its grant from another app
@@ -737,7 +739,9 @@ fun PdfToolsScreen(
         fillScanViewModel.close()
         bookmarksViewModel.close()
         // The pages just scanned stay under "Unsaved scans".
-        ui.scanPlacement?.let(viewModel::keepScanUnsaved)
+        ui.scanPlacement?.let { viewModel.keepScanUnsaved(it) }
+        ui.imagesScan?.let { viewModel.keepScanUnsaved(it) }
+        ui.imagesScan = null
         ui.closeWorkPages()
         WORK_PAGES.forEach(optionsMemory::removeState)
     }
@@ -844,6 +848,11 @@ fun PdfToolsScreen(
         if (uris.isNotEmpty()) ui.toolPageId?.let(ui::startPageDone)
         usePickedPdfs(ui.selectedTool, uris)
     }
+    // "Add more" in Batch and Convert image: the new files go after the ones already there.
+    val moreBatchFiles = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        ui.addBatchFiles(uris)?.let(viewModel::rememberPdfs)
+    }
+    val moreImages = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris -> ui.addPendingImages(uris) }
     val compareSlotPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null && ui.compareFiles != null) {
             viewModel.rememberPdfs(listOf(uri))
@@ -908,6 +917,7 @@ fun PdfToolsScreen(
             BatchDialog(
                 fileNames = names,
                 trimmed = ui.batchTrimmed,
+                onAddFiles = { moreBatchFiles.launchOrExplain(context, arrayOf("application/pdf")) },
                 onDismiss = { leavePage(PAGE_BATCH); leaveTool() },
                 onConfirm = { steps, password ->
                     saveFrom(PAGE_BATCH) {
@@ -924,9 +934,24 @@ fun PdfToolsScreen(
             ImagesToPdfEditor(
                 initialUris = picked,
                 displayName = viewModel::displayName,
-                onDismiss = { leaveKept(imagesKeeping); ui.imagesToOrder = null; leaveTool() },
+                onDismiss = {
+                    leaveKept(imagesKeeping)
+                    ui.imagesToOrder = null
+                    // Closed without a PDF: what the camera scanned here stays under "Unsaved scans", and the user is told.
+                    ui.imagesScansUsed.forEach { viewModel.keepScanUnsaved(it) }
+                    ui.imagesScansUsed = emptyList()
+                    leaveTool()
+                },
                 startWith = resumed?.takeIf { it.first == imagesKeeping?.id }?.let { arrangedImages(it.second) },
-                onConfirm = { inOrder -> ui.imagesArranged(inOrder) }
+                onConfirm = { inOrder -> ui.imagesArranged(inOrder) },
+                onScan = onScanForTool,
+                scanned = ui.imagesScan,
+                drawScan = viewModel::prepareScanPlacement,
+                onScannedAdded = { added ->
+                    // Under "Unsaved scans" from now until the PDF is written, so neither a failed save nor a closed app loses them.
+                    ui.imagesScan?.let { viewModel.keepScanUnsaved(it, tell = !added); if (added) ui.imagesScansUsed += it }
+                    ui.imagesScan = null
+                }
             )
             LaunchedEffect(Unit) { resumed = null }
         }
@@ -942,7 +967,7 @@ fun PdfToolsScreen(
             onConfirm = { size, quality, margin ->
                 saveFrom(PAGE_IMAGES) {
                     viewModel.forgetUnlockedSource()
-                    viewModel.imagesToPdf(images, size, quality, margin)
+                    viewModel.imagesToPdf(images, size, quality, margin, scans = ui.imagesScansUsed)
                 }
             }
         )
@@ -986,10 +1011,9 @@ fun PdfToolsScreen(
         ui.repeatPending = null
         ui.returnToolPage = null
         // W4-B: these tools open on a page of their own (description, file step, sticky button) instead of the chooser,
-        // the introduction dialog and the picker.
+        // and the picker.
         if (usesToolPage(tool.id)) { ui.selectedTool = tool.id; ui.toolPageId = tool.id }
         else if (tool.id in TOOL_CHOOSERS) ui.chooserTileId = tool.id
-        else if (toolIntro(tool.id) != null && FirstRunHints.isDue(context, FirstRunHints.toolKey(tool.id))) ui.introToolId = tool.id
         else openTool(tool)
     }
     ui.chooserTileId?.let { id -> CHOOSER_TILES.firstOrNull { it.id == id } }?.let { tile ->
@@ -999,28 +1023,6 @@ fun PdfToolsScreen(
             onDismiss = { ui.chooserTileId = null }
         )
     }
-    ui.introToolId?.let { id ->
-        val tool = ALL_TOOLS.firstOrNull { it.id == id }
-        val intro = toolIntro(id)
-        if (tool == null || intro == null) {
-            ui.introToolId = null
-        } else {
-            ToolIntroDialog(
-                tool = tool,
-                intro = intro,
-                onContinue = {
-                    FirstRunHints.markSeen(context, FirstRunHints.toolKey(id))
-                    ui.introToolId = null
-                    openTool(tool)
-                },
-                onCancel = {
-                    FirstRunHints.markSeen(context, FirstRunHints.toolKey(id))
-                    ui.introToolId = null
-                }
-            )
-        }
-    }
-
     val choosingFiles = remember { mutableStateOf<Job?>(null) }
     /** The files picked from the pick sheet or a tool page's file step: checked, then the tool's own next step. */
     fun useChosenFiles(id: String, kind: PickKind, chosen: List<PickFile>) {
@@ -1572,6 +1574,7 @@ fun PdfToolsScreen(
                             ui.pendingImageUris = null
                             leaveTool()
                         },
+                        onAddImages = { moreImages.launchOrExplain(context, "image/*") },
                         onCropImage = { index ->
                             val targetUri = uris[index]
                             ui.showConvertImageDialog = false

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="coach_pane">സൂചന</string>
+    <string name="guide_share_title">അയയ്ക്കുക</string>
+    <string name="guide_share_body">“പങ്കിടുക” വഴി WhatsApp, ഇമെയിൽ, Drive തുടങ്ങിയവയിൽ അയയ്ക്കാം.</string>
+    <string name="guide_save_title">പകർപ്പ് സൂക്ഷിക്കുക</string>
+    <string name="guide_save_body">“ഉപകരണത്തിൽ സേവ് ചെയ്യുക” ഇത് ഫോൺ ഫോൾഡറിൽ വയ്ക്കും.</string>
+    <string name="guide_save_all_title">എല്ലാം സൂക്ഷിക്കുക</string>
+    <string name="guide_save_all_body">“എല്ലാം സേവ് ചെയ്യുക” ഓരോ ഫയലും ഫോൺ ഫോൾഡറിൽ വയ്ക്കും.</string>
+</resources>
