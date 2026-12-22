@@ -155,7 +155,7 @@ internal fun SaveSheetContent(
         // The choices scroll; Save is under them, always on screen.
         val scroll = rememberScrollState()
         Column(
-            Modifier.fillMaxWidth().weight(1f, fill = false).moreBelowFade(scroll, MaterialTheme.colorScheme.surfaceContainerLow).verticalScroll(scroll),
+            Modifier.fillMaxWidth().weight(1f, fill = false).moreBelowFade(scroll, MaterialTheme.colorScheme.surfaceContainerLow).verticalScroll(scroll).padding(bottom = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
