@@ -22,6 +22,7 @@ import com.example.scanpro.model.ReviewMode
 import com.example.scanpro.model.ThemeMode
 import com.example.scanpro.navigation.ScanProDestinations
 import com.example.scanpro.scanner.ui.CameraScannerScreen
+import com.example.scanpro.scanner.ui.LAST_SAVE_AS_IMAGES_KEY
 import com.example.scanpro.scanner.ui.REVIEW_SAVE_BUTTON_TAG
 import com.example.scanpro.core.designsystem.ScanProTheme
 import java.io.File
@@ -117,7 +118,7 @@ class GoogleScanReviewTest {
     private val discards = mutableListOf<Pair<String, Int>>()
     private var closed = false
 
-    private fun render(mode: ReviewMode, suggestedName: String? = null, onSaved: (Saved) -> Unit = {}) {
+    private fun render(mode: ReviewMode, suggestedName: String? = null, askGoogle: Boolean = true, onSaved: (Saved) -> Unit = {}) {
         val pages = scannerPages()
         // Made outside the composition: the camera's QR history is not part of what is tested here.
         val qrScans = QrScanViewModel(ScanHistoryStore(File(temp.root, "history.bin")), SettingsStore(app))
@@ -133,7 +134,7 @@ class GoogleScanReviewTest {
                     onClose = { closed = true },
                     onComplete = { uris, _, crops, _, _, name, folder, _ -> onSaved(Saved(uris, crops, folder, name)) },
                     onDiscardForUndo = { id, count -> discards += id to count },
-                    onGoogleScanForReview = { googleRequests += it },
+                    onGoogleScanForReview = if (askGoogle) ({ googleRequests += it }) else null,
                     googleReviewResult = googleResult.value,
                     onGoogleReviewResultTaken = { googleResult.value = null },
                     suggestName = suggestedName?.let { name -> { _, _, _ -> name } },
@@ -207,6 +208,47 @@ class GoogleScanReviewTest {
         assertTrue("copied into the camera's own session", result.uris.all { it.path!!.contains(SESSION_ROOT) })
         assertEquals(List(2) { CropQuad.DEFAULT }, result.crops)
         assertEquals("Bills", result.folder)
+    }
+
+    // ---- "Images (JPG)" remembered from the last scan ----
+
+    private fun rememberImages() = app.getSharedPreferences("scanner_prefs", 0).edit().putBoolean(LAST_SAVE_AS_IMAGES_KEY, true).commit()
+
+    private fun folderPickerOpened() =
+        generateSequence { shadowOf(app).nextStartedActivity }.any { it.action == android.content.Intent.ACTION_OPEN_DOCUMENT_TREE }
+
+    /** The review of Google's pages has no format choice, so Save makes a PDF instead of opening a folder picker. */
+    @Test fun rememberedImagesDoNotOpenTheFolderPickerForGooglePages() {
+        rememberImages()
+        var saved: Saved? = null
+        render(ReviewMode.ALWAYS) { saved = it }
+        waitFor("the review") { compose.reviewPages(2) > 0 }
+        compose.onNodeWithTag(REVIEW_SAVE_BUTTON_TAG).performClick()
+        waitFor("the save or the picker") { saved != null || folderPickerOpened() }
+        assertEquals(2, saved?.uris?.size)
+        assertTrue("the choice stays for the next ordinary scan", app.getSharedPreferences("scanner_prefs", 0).getBoolean(LAST_SAVE_AS_IMAGES_KEY, false))
+    }
+
+    /** Fast save: no review showed the format, so nothing asks for a folder. */
+    @Test fun rememberedImagesDoNotOpenTheFolderPickerOnFastSave() {
+        rememberImages()
+        var saved: Saved? = null
+        render(ReviewMode.NEVER, askGoogle = false) { saved = it }
+        waitFor("the save or the picker") { saved != null || folderPickerOpened() }
+        assertEquals(2, saved?.uris?.size)
+    }
+
+    /** A review that does show the format still asks for the folder. */
+    @Test fun rememberedImagesAskForAFolderWhenTheReviewShowsTheFormat() {
+        rememberImages()
+        var saved: Saved? = null
+        render(ReviewMode.ALWAYS, askGoogle = false) { saved = it }
+        waitFor("the review") { compose.reviewPages(2) > 0 }
+        compose.onNodeWithTag(REVIEW_SAVE_BUTTON_TAG).performClick()
+        var asked = false
+        waitFor("the picker") { asked = asked || folderPickerOpened(); asked || saved != null }
+        assertTrue(asked)
+        assertEquals("nothing is saved until a folder is picked", null, saved)
     }
 
     /** How many nodes say "Page 1 of [pages]": the review is up with that many pages (the main review's button no longer counts them). */

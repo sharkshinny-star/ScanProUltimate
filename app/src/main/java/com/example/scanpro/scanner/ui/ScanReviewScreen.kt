@@ -314,6 +314,10 @@ fun ScanReviewScreen(
     // when the review closes. The last page still asks first, because removing it closes the review.
     val reviewSnackbar = remember { SnackbarHostState() }
     val undoLabel = stringResource(R.string.common_undo)
+    // A save takes the pages and looks as they are when it starts, so an Undo after that would show in the review and
+    // still be missing from the document: the message goes when a save starts, and an Undo that arrives later does nothing.
+    val saving by rememberUpdatedState(processing)
+    LaunchedEffect(processing) { if (processing) reviewSnackbar.currentSnackbarData?.dismiss() }
     fun removePage(at: Int = current) {
         if (pages.size <= 1) { confirmDelete = true; return }
         if (at !in pages.indices) return
@@ -333,7 +337,7 @@ fun ScanReviewScreen(
                 val answer = reviewSnackbar.showSnackbar(
                     resources.getString(R.string.scan_status_page_removed, at + 1), actionLabel = undoLabel, duration = SnackbarDuration.Long
                 )
-                if (answer == SnackbarResult.ActionPerformed) {
+                if (answer == SnackbarResult.ActionPerformed && !saving) {
                     val to = at.coerceAtMost(pages.size)
                     pages.add(to, gone)
                     quad?.let { quads[goneKey] = it }
@@ -703,7 +707,7 @@ fun ScanReviewScreen(
             reviewSnackbar.currentSnackbarData?.dismiss()
             scope.launch {
                 val answer = reviewSnackbar.showSnackbar(discardedLabel, actionLabel = undoLabel, duration = SnackbarDuration.Short)
-                if (answer == SnackbarResult.ActionPerformed) putBack(edited)
+                if (answer == SnackbarResult.ActionPerformed && !saving) putBack(edited)
             }
         }
     }
@@ -743,7 +747,7 @@ fun ScanReviewScreen(
             val answer = reviewSnackbar.showSnackbar(
                 resources.getString(R.string.scan_review_applied_all, pages.size), actionLabel = undoLabel, duration = SnackbarDuration.Short
             )
-            if (answer == SnackbarResult.ActionPerformed) { applyAll = false; putBack(before) }
+            if (answer == SnackbarResult.ActionPerformed && !saving) { applyAll = false; putBack(before) }
         }
     }
     // While All pages is chosen, each later change to the page on screen (a filter, a slider, Undo) goes to the others too.

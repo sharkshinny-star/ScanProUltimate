@@ -726,8 +726,11 @@ fun CameraScannerScreen(
         (boundUseCases.firstOrNull { it is ImageAnalysis } as? ImageAnalysis)?.clearAnalyzer()
         onClose()
     }
+    // The "Images (JPG)" pictures are being written: Back and Close wait for them, as they do on the review.
+    var exportingImages by remember { mutableStateOf(false) }
     val requestClose = {
         when {
+            exportingImages -> Unit
             retaking -> scanState.backToReviewFromRetake()
             pages.isNotEmpty() && !scanState.completed -> scanState.confirmQuit = true
             else -> closeScreen()
@@ -916,6 +919,16 @@ fun CameraScannerScreen(
     // every page, as before.
     val reviewShowing = (scanState.reviewing || !permissionGranted) && pages.isNotEmpty() &&
         !importingIncoming && !googlePagesSettling(incomingFromGoogle, googleSettling, scanState.reviewing)
+    // "Images (JPG)" is a choice only where the review shows the format: not when a saved page is shot again or added to,
+    // nor while every page is from Google's scanner. The remembered choice counts once this scan's review has shown it;
+    // a scan saved without that is a PDF, rather than opening a folder picker nothing on screen explains.
+    fun imagesFormatOffered() = namingOffered && !reviewReopensGoogleScanner(
+        allPagesFromGoogle = pages.all { it.toString() in googlePageKeys },
+        canAskGoogle = onGoogleScanForReview != null
+    )
+    var imagesFormatShown by rememberSaveable { mutableStateOf(false) }
+    val showsImagesFormat = reviewShowing && imagesFormatOffered()
+    LaunchedEffect(showsImagesFormat) { if (showsImagesFormat) imagesFormatShown = true }
     // W5-B: the folder most like this scan, read once the review is up; only ever one of [folders], never a new one.
     LaunchedEffect(reviewShowing && namingOffered) { if (reviewShowing && namingOffered) folderSuggestions.load() }
     val folderHistory by folderSuggestions.samples.collectAsStateWithLifecycle()
@@ -1134,7 +1147,7 @@ fun CameraScannerScreen(
     fun saveReviewed(imagesTree: Uri? = null, treeAsked: Boolean = false) {
         // Ignore a second tap during the exit animation; it would import twice.
         if (scanState.completed || scanState.processing || pages.isEmpty()) return
-        if (scanState.saveAsImages && !treeAsked && retakeOfPage == null && !appending) {
+        if (scanState.saveAsImages && !treeAsked && imagesFormatShown && imagesFormatOffered()) {
             // Cancelling the picker saves nothing, so the review stays as it was and PDF can still be chosen.
             imagesFolderPicker.launchOrExplain(context, null)
             return
@@ -1152,8 +1165,9 @@ fun CameraScannerScreen(
             }
             val title = reviewedScanName(scanState.documentName, suggestedName.takeIf { namingOffered }) ?: resources.getString(R.string.scan_save_images_default_name)
             if (imagesTree != null) {
+                exportingImages = true
                 val written = withContext(Dispatchers.IO) {
-                    runCatching {
+                    try {
                         exportScanJpegs(
                             context,
                             inputs.mapIndexed { i, (uri, _) ->
@@ -1162,8 +1176,13 @@ fun CameraScannerScreen(
                             title, imagesTree,
                             { c, f, u -> com.example.scanpro.core.ui.copyFilesToTree(c, f, u) }
                         )
-                    }.getOrDefault(0)
+                    } catch (e: CancellationException) {
+                        throw e // the scan was discarded or the screen closed: nothing more is written or saved
+                    } catch (_: Throwable) {
+                        0 // as before: any failure (storage, memory) keeps the scan in the review
+                    }
                 }
+                exportingImages = false
                 if (written < inputs.size) {
                     // Nothing is saved yet: the scan stays in the review, so the user can pick another folder or choose PDF.
                     scanState.processing = false
@@ -2245,7 +2264,7 @@ fun CameraScannerScreen(
                 prefs.edit { putString(LAST_SAVE_FOLDER_KEY, it) }
             }) else null,
             saveAsImages = scanState.saveAsImages,
-            onSaveAsImagesChange = if (retakeOfPage == null && !appending && !reviewViaGoogle) ({
+            onSaveAsImagesChange = if (imagesFormatOffered()) ({
                 scanState.saveAsImages = it
                 prefs.edit { putBoolean(LAST_SAVE_AS_IMAGES_KEY, it) }
             }) else null,
