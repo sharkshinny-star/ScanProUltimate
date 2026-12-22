@@ -1,5 +1,16 @@
 package com.example.scanpro.feature.viewer
 
+import com.example.scanpro.imaging.PdfAnnotateTools
+import com.example.scanpro.core.designsystem.RainbowBrush
+import com.example.scanpro.core.designsystem.OwnColours
+import com.example.scanpro.core.designsystem.InkColourPickerDialog
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -85,6 +96,7 @@ import kotlin.math.roundToInt
 internal const val MARKUP_TOOLBAR_TAG = "viewer_markup_toolbar"
 internal const val MARKUP_POPOVER_TAG = "viewer_markup_popover"
 internal const val MARKUP_FAB_TAG = "viewer_markup_fab"
+internal const val MARKUP_ANY_COLOUR_TAG = "viewer_markup_any_colour"
 internal const val FAST_SCROLL_TAG = "viewer_fast_scroll"
 
 // ------------------------------------------------------------------ drawing
@@ -103,7 +115,7 @@ internal class LiveInk {
 
     fun begin(page: Int, widthPt: Float, heightPt: Float, style: MarkupStroke) {
         this.page = page; this.style = style
-        live = InkSmoothing.Live(widthPt, heightPt)
+        live = InkSmoothing.Live(widthPt, heightPt, ViewerMarkup.CURVE_GAP_PT)
         raw.clear()
         tick++
     }
@@ -127,21 +139,29 @@ internal class LiveInk {
 /**
  * Draws one page's marks over it, in the draw phase only: the strokes are read here, so adding a stroke or a frame of
  * the pen redraws this layer and does not recompose the page. Highlighter strokes are flat-tipped, translucent and
- * multiplied, so the page's text stays dark under them.
+ * multiplied, so the page's text stays dark under them; all of one colour are laid down as one layer, so going over the
+ * same words twice does not make them darker. The pen is drawn over the highlighter.
  */
 internal fun Modifier.markupLayer(page: Int, markup: ViewerMarkup, live: LiveInk, pageWidthPt: () -> Float): Modifier =
     drawWithContent {
         drawContent()
         val pt = pageWidthPt().coerceAtLeast(1f)
         val scale = size.width / pt
-        if (markup.visible) {
-            for (s in markup.strokes) if (s.page == page) drawStroke(s.points, s.points.size, s.colour, s.widthPt * scale, s.highlighter)
-        }
         live.tick
-        val style = live.style
-        if (live.page == page && style != null && style.widthPt > 0f) {
-            live.preview()?.let { (pts, n) -> drawStroke(pts.asList(), n, style.colour, style.widthPt * scale, style.highlighter) }
+        val style = live.style?.takeIf { live.page == page && it.widthPt > 0f }
+        val ink = if (style != null) live.preview() else null
+        val shown = if (markup.visible) markup.strokes.filter { it.page == page } else emptyList()
+        val colours = LinkedHashSet<Int>()
+        for (s in shown) if (s.highlighter) colours += s.colour
+        if (style != null && style.highlighter) colours += style.colour
+        for (colour in colours) {
+            drawIntoCanvas { it.saveLayer(Rect(Offset.Zero, size), Paint().apply { alpha = PdfAnnotateTools.HIGHLIGHT_OPACITY; blendMode = BlendMode.Multiply }) }
+            for (s in shown) if (s.highlighter && s.colour == colour) drawStroke(s.points, s.points.size, colour, s.widthPt * scale, true)
+            if (style != null && style.highlighter && style.colour == colour && ink != null) drawStroke(ink.first.asList(), ink.second, colour, style.widthPt * scale, true)
+            drawIntoCanvas { it.restore() }
         }
+        for (s in shown) if (!s.highlighter) drawStroke(s.points, s.points.size, s.colour, s.widthPt * scale, false)
+        if (style != null && !style.highlighter && ink != null) drawStroke(ink.first.asList(), ink.second, style.colour, style.widthPt * scale, false)
     }
 
 private fun DrawScope.drawStroke(points: List<Float>, count: Int, colour: Int, widthPx: Float, highlighter: Boolean) {
@@ -153,7 +173,8 @@ private fun DrawScope.drawStroke(points: List<Float>, count: Int, colour: Int, w
     while (i + 1 < count) { path.lineTo(points[i] * size.width, points[i + 1] * size.height); i += 2 }
     val c = Color(colour)
     if (highlighter) {
-        drawPath(path, c.copy(alpha = 0.45f), style = Stroke(widthPx, cap = StrokeCap.Butt, join = StrokeJoin.Bevel), blendMode = BlendMode.Multiply)
+        // Solid here: the layer it is drawn in is see-through.
+        drawPath(path, c, style = Stroke(widthPx, cap = StrokeCap.Butt, join = StrokeJoin.Round))
     } else {
         drawPath(path, c, style = Stroke(widthPx, cap = StrokeCap.Round, join = StrokeJoin.Round))
     }
@@ -179,7 +200,8 @@ internal fun Modifier.markupPointer(
     pageSizePt: (Int) -> Pair<Float, Float>,
     onTransform: (pan: Offset, zoom: Float) -> Unit,
     stylusSeen: () -> Boolean,
-    onStylus: () -> Unit
+    onStylus: () -> Unit,
+    onDraw: () -> Unit = {}
 ): Modifier = pointerInput(markup) {
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false)
@@ -193,6 +215,7 @@ internal fun Modifier.markupPointer(
             val tool = if (type == PointerType.Eraser) MarkupTool.ERASER else markup.tool
             val (wPt, hPt) = pageSizePt(hit.page)
             down.consume()
+            onDraw()
             var lastX = hit.nx(down.position.x); var lastY = hit.ny(down.position.y)
             if (tool == MarkupTool.ERASER) {
                 markup.beginErase()
@@ -221,8 +244,10 @@ internal fun Modifier.markupPointer(
                 change.consume()
                 if (!change.pressed) {
                     if (tool == MarkupTool.ERASER) markup.endErase() else {
-                        val smooth = ViewerMarkup.finish(live.rawPoints(), wPt, hPt)
-                        markup.add(markup.newStroke(hit.page, smooth))
+                        val stroke = markup.newStroke(hit.page, emptyList())
+                        val smooth = if (stroke.highlighter) ViewerMarkup.finishHighlight(live.rawPoints(), stroke.widthPt, wPt, hPt)
+                            else ViewerMarkup.finish(live.rawPoints(), wPt, hPt)
+                        markup.add(stroke.copy(points = smooth))
                         live.clear()
                     }
                     return@awaitEachGesture
@@ -346,7 +371,7 @@ private fun colourName(colour: Int): String = stringResource(
 )
 
 /**
- * Colours (six swatches) and thickness (three sizes, drawn at their real look) for the Pen or Highlighter; the
+ * Colours (six swatches, any colour from the palette, and the own colours last used) and thickness (three sizes, drawn at their real look) for the Pen or Highlighter; the
  * Eraser's choices are "Erase strokes" and "Clear page". Every target is 48 dp.
  */
 @Composable
@@ -374,12 +399,29 @@ internal fun MarkupPopover(
                 val chosen = if (highlighter) markup.highlightColour else markup.penColour
                 val sizes = if (highlighter) MarkupChoices.HIGHLIGHT_WIDTHS else MarkupChoices.PEN_WIDTHS
                 val size = if (highlighter) markup.highlightSize else markup.penSize
-                Row {
-                    for (colour in colours) {
-                        val name = colourName(colour)
+                val context = LocalContext.current
+                val kind = if (highlighter) OwnColours.HIGHLIGHTER else OwnColours.PEN
+                var own by remember(kind) { mutableStateOf(OwnColours.read(context, kind)) }
+                var picking by remember { mutableStateOf(false) }
+                fun choose(colour: Int) { if (highlighter) markup.highlightColour = colour else markup.penColour = colour }
+                val ownName = stringResource(R.string.doc_ink_custom)
+                if (picking) {
+                    InkColourPickerDialog(
+                        initial = Color(chosen),
+                        onDismiss = { picking = false },
+                        onPick = {
+                            picking = false
+                            choose(it.toArgb())
+                            if (it.toArgb() !in colours) own = OwnColours.add(context, kind, it.toArgb())
+                        }
+                    )
+                }
+                FlowRow {
+                    for (colour in colours + own) {
+                        val name = if (colour in colours) colourName(colour) else ownName + " #%06X".format(colour and 0xFFFFFF)
                         Box(
                             Modifier.requiredSize(48.dp).clickable(role = Role.RadioButton, onClickLabel = name) {
-                                if (highlighter) markup.highlightColour = colour else markup.penColour = colour
+                                choose(colour)
                             }.semantics { contentDescription = name; selected = colour == chosen },
                             contentAlignment = Alignment.Center
                         ) {
@@ -387,6 +429,15 @@ internal fun MarkupPopover(
                                 Modifier.size(32.dp).background(Color(colour), CircleShape)
                                     .border(if (colour == chosen) 3.dp else 1.dp, if (colour == chosen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, CircleShape)
                             )
+                        }
+                    }
+                    Box(
+                        Modifier.requiredSize(48.dp).clickable(role = Role.Button, onClickLabel = ownName) { picking = true }
+                            .semantics { contentDescription = ownName }.testTag(MARKUP_ANY_COLOUR_TAG),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Box(Modifier.size(32.dp).background(RainbowBrush, CircleShape), contentAlignment = Alignment.Center) {
+                            Icon(Icons.Default.Add, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
                         }
                     }
                 }
@@ -428,7 +479,7 @@ private fun Modifier.weightedSample(colour: Int, widthPt: Float, highlighter: Bo
         p.cubicTo(size.width * 0.3f, size.height * 0.1f, size.width * 0.6f, size.height * 1.0f, size.width - 8.dp.toPx(), size.height * 0.35f)
         val w = widthPt * density
         val c = Color(colour)
-        if (highlighter) drawPath(p, c.copy(alpha = 0.45f), style = Stroke(w, cap = StrokeCap.Butt), blendMode = BlendMode.Multiply)
+        if (highlighter) drawPath(p, c.copy(alpha = PdfAnnotateTools.HIGHLIGHT_OPACITY), style = Stroke(w, cap = StrokeCap.Butt), blendMode = BlendMode.Multiply)
         else drawPath(p, c, style = Stroke(w, cap = StrokeCap.Round, join = StrokeJoin.Round))
     }
 

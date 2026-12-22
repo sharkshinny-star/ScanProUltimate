@@ -82,6 +82,34 @@ class ViewerMarkupModelTest {
     }
 
     @Test
+    fun highlightsOfOneColourOverEachOtherAreSavedAsOne() {
+        val m = ViewerMarkup()
+        m.tool = MarkupTool.HIGHLIGHTER
+        val line = listOf(0.1f, 0.3f, 0.6f, 0.3f)
+        m.add(m.newStroke(0, line))
+        m.add(m.newStroke(0, listOf(0.4f, 0.3f, 0.9f, 0.3f)))   // over the first
+        m.add(m.newStroke(0, listOf(0.1f, 0.7f, 0.6f, 0.7f)))   // another line
+        m.add(m.newStroke(1, line))                              // another page
+        m.highlightColour = MarkupChoices.HIGHLIGHT_COLOURS[2]
+        m.add(m.newStroke(0, line))                              // another colour
+        val out = m.toAnnotations { 600f to 800f }
+        assertEquals(4, out.size)
+        assertEquals(8, out.maxOf { it.points.size })
+    }
+
+    @Test
+    fun aHighlightAlongALineOfTextIsLevelledAndACurvedOneIsKept() {
+        val wobbly = (0..20).flatMap { listOf(0.1f + it * 0.03f, 0.5f + if (it % 2 == 0) 0.003f else -0.002f) }
+        val band = ViewerMarkup.finishHighlight(wobbly, 16f, 600f, 800f)
+        assertEquals(4, band.size)
+        assertEquals(band[1], band[3], 0f)
+        assertEquals(0.1f, band[0], 0.001f); assertEquals(0.7f, band[2], 0.001f)
+        val slope = (0..20).flatMap { listOf(0.1f + it * 0.03f, 0.3f + it * 0.01f) }
+        val kept = ViewerMarkup.finishHighlight(slope, 16f, 600f, 800f)
+        assertEquals(0.3f, kept[1], 0.001f); assertEquals(0.5f, kept.last(), 0.001f)
+    }
+
+    @Test
     fun hidingTheMarkupDoesNotLoseIt() {
         val m = ViewerMarkup()
         m.draw(0)

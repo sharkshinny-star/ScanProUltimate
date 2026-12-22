@@ -27,7 +27,8 @@ object StorageSpace {
         var probe: File? = dir.absoluteFile
         while (probe != null && !probe.exists()) probe = probe.parentFile
         return try {
-            if (probe == null) Long.MAX_VALUE else StatFs(probe.path).availableBytes
+            // A volume of no size at all was not measured, which is not the same as a full one.
+            if (probe == null) Long.MAX_VALUE else StatFs(probe.path).let { if (it.totalBytes <= 0L) Long.MAX_VALUE else it.availableBytes }
         } catch (_: Exception) {
             // Unknown is not "full": never block work because the volume could not be measured.
             Long.MAX_VALUE

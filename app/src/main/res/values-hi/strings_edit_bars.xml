@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="edit_mode_short_edit_text">टेक्स्ट बदलें</string>
+    <string name="edit_mode_short_add_text">टेक्स्ट जोड़ें</string>
+    <string name="edit_mode_short_mark_up">निशान</string>
+    <string name="edit_mode_short_image">चित्र</string>
+    <string name="edit_mode_short_sign">साइन</string>
+    <string name="doc_fmt_align">संरेखण</string>
+    <string name="doc_fmt_list">सूचियाँ</string>
+    <string name="doc_fmt_paragraph">संरेखण और सूचियाँ</string>
+    <string name="doc_fmt_other_buttons">बाकी बटनों पर वापस</string>
+    <string name="annotate_colour_now">रंग, अभी %1$s</string>
+    <string name="annotate_width_now">रेखा की मोटाई, अभी %1$s</string>
+    <string name="annotate_size_now">अक्षर का आकार, अभी %1$s</string>
+    <string name="annotate_hint_selected">हिलाने के लिए खींचें, आकार बदलने के लिए हैंडल खींचें</string>
+</resources>

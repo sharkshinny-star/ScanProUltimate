@@ -5,7 +5,6 @@
     <string name="tools_desc_translate">टेक्स्ट को दूसरी भाषा में अनुवादित करें</string>
     <string name="tools_desc_qr">लिंक या टेक्स्ट से कोड बनाएँ</string>
     <string name="tools_translate_body">इस PDF का टेक्स्ट आपके फ़ोन पर ही चुनी हुई भाषा में अनुवादित होता है। किसी भाषा के लिए पहली बार उसका भाषा पैक डाउनलोड होता है।</string>
-    <string name="tools_translate_no_text">इस PDF में अनुवाद के लिए कोई टेक्स्ट नहीं है। पहले इसे खोजने योग्य बनाएँ, फिर दोबारा कोशिश करें।</string>
     <string name="settings_notifications_all_off">सभी सूचनाएँ बंद हैं</string>
     <string name="settings_ocr_scripts_note">लैटिन, देवनागरी, चीनी, जापानी और कोरियाई लिपियाँ पढ़ी जाती हैं। तमिल, तेलुगु, कन्नड़ और मलयालम अभी नहीं पहचानी जातीं।</string>
     <string name="hint_tool_translate">PDF के टेक्स्ट को अपने फ़ोन पर ही दूसरी भाषा में अनुवादित करें।</string>

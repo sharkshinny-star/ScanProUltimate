@@ -204,6 +204,7 @@
     <string name="tools_redact_box_err_none">ಈ PDF ಪುಟಗಳಲ್ಲಿ ಯಾವುದೇ ಬಾಕ್ಸ್ ಎಳೆದಿಲ್ಲ.</string>
     <string name="tools_redact_box_err_missing_pages">ಕೆಲವು ಬಾಕ್ಸ್‌ಗಳು ಈ PDF ನಲ್ಲಿ ಇಲ್ಲದ ಪುಟಗಳಲ್ಲಿವೆ (ಪುಟ %1$s; ಇದರಲ್ಲಿ %2$d ಪುಟಗಳಿವೆ). ಯಾವುದೇ ಭಾಗ ಮುಚ್ಚದೆ ಉಳಿಯದಂತೆ ಏನನ್ನೂ ಉಳಿಸಲಾಗಿಲ್ಲ.</string>
     <string name="tools_redact_box_done">%2$s %1$s ಕಪ್ಪಾಗಿಸಲಾಗಿದೆ</string>
+    <string name="tools_redact_marks_lost">ಕಪ್ಪಾಗಿಸಿದ ಪುಟಗಳಲ್ಲಿನ ಫಾರ್ಮ್ ಉತ್ತರಗಳು, ಮುದ್ರೆಗಳು ಮತ್ತು ಕಾಮೆಂಟ್‌ಗಳನ್ನು ಉಳಿಸಿಕೊಳ್ಳಲಾಗಲಿಲ್ಲ.</string>
     <plurals name="tools_redact_areas">
         <item quantity="one">%d ಪ್ರದೇಶವನ್ನು</item>
         <item quantity="other">%d ಪ್ರದೇಶಗಳನ್ನು</item>

@@ -14,9 +14,9 @@ import com.example.scanpro.R
 import com.example.scanpro.core.concurrent.BackgroundWork
 import com.example.scanpro.core.text.AppStrings
 import com.example.scanpro.core.text.userRequire
+import com.example.scanpro.imaging.PdfSanitiseTools
 import com.example.scanpro.imaging.PdfToolResult
 import com.example.scanpro.imaging.PdfToolsEngine
-import com.tom_roush.pdfbox.pdmodel.PDDocumentInformation
 import com.tom_roush.pdfbox.pdmodel.encryption.InvalidPasswordException
 import java.io.File
 import java.security.MessageDigest
@@ -463,9 +463,8 @@ object FileMetadataEngine {
     private fun writePdf(source: File, output: File, edit: MetadataEdit) {
         PdfToolsEngine.loadPdf(source).use { doc ->
             if (edit.removeAll) {
-                doc.documentInformation = PDDocumentInformation()
-                doc.documentCatalog.metadata = null
-                for (page in doc.pages) page.metadata = null
+                // The same routine as Remove hidden data: also the camera and GPS details inside the PDF's pictures (C04, C15).
+                PdfSanitiseTools.removeMetadata(doc)
             } else {
                 val info = doc.documentInformation
                 fun value(id: String, current: String?): String? = if (id in edit.values) edit.values[id]?.trim()?.ifEmpty { null } else current

@@ -83,7 +83,9 @@ class AutoCleanMagicColourTest {
         }
         assumeTrue("no readable bench photos", counted > 0)
         assertTrue("no photo gives the same pixels under both filters ($identical of $counted do)", identical == 0)
-        assertTrue("Magic Colour is more colourful: ${magicSat / counted} vs ${autoSat / counted}", magicSat / counted > autoSat / counted * 1.2)
+        // It was 20 % until 2026-12-22, when Magic Colour stopped pushing photographs so hard (the owner's green walls):
+        // most of these files are whole photographs, where it now adds about a tenth; cut-out pages still get a third more.
+        assertTrue("Magic Colour is more colourful: ${magicSat / counted} vs ${autoSat / counted}", magicSat / counted > autoSat / counted * 1.1)
         assertTrue("Auto Clean's background is whiter: ${autoBg / counted} vs ${magicBg / counted}", autoBg / counted >= magicBg / counted)
     }
 

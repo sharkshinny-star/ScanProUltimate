@@ -250,6 +250,8 @@ internal fun OneSearchResultsList(
             item(key = "h_${section.name}", contentType = "search_header") {
                 SectionHeader(section, stringResource(title, hits.size), canToggle = hits.size > OneSearch.SECTION_CAP, expanded = all) {
                     if (all) expanded.remove(section.name) else expanded.add(section.name)
+                    // Show fewer lets go of the selected scans it hides, so Share, Move and Delete never act on them unseen.
+                    if (all && section == SearchSection.SCANS) results.scans.drop(OneSearch.SECTION_CAP).filter { it.id in selected }.forEach { onToggleSelection(it.id) }
                 }
             }
             items(if (all) hits else hits.take(OneSearch.SECTION_CAP), key = { "${section.name}_${key(it)}" }, contentType = { section.name }) { hit ->

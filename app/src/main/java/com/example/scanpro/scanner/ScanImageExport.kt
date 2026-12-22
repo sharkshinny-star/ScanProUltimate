@@ -9,6 +9,8 @@ import com.example.scanpro.model.PageAdjustments
 import com.example.scanpro.model.PageFilter
 import java.io.File
 import java.util.UUID
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 
 /** One scanned page as the review has it: the photo with its confirmed crop, look and sliders. */
 internal class ScanImagePage(val photo: File, val crop: CropQuad, val filter: PageFilter, val adjustments: PageAdjustments)
@@ -35,23 +37,28 @@ internal fun scanImagesFolderName(treeDocumentId: String): String =
  * The Save step's "Images (JPG)": draws every page exactly as the PDF page is drawn (same crop, look and sliders, same
  * renderer) and writes the pictures into the folder [tree] the user picked. Returns how many were written; the caller
  * treats fewer than [pages] as a failure and keeps the scan unsaved. The scan goes into the library as usual afterwards.
+ * Cancelling (the scan was discarded, the screen closed) stops it before the next page or picture: nothing more is written.
  */
-internal fun exportScanJpegs(
+internal suspend fun exportScanJpegs(
     context: Context,
     pages: List<ScanImagePage>,
     title: String,
     tree: Uri,
     // The UI layer's copier (core.ui), passed in so the scanner package does not depend on it (architecture rules).
-    copyToTree: (Context, List<File>, Uri) -> Int
+    copyToTree: (Context, List<File>, Uri) -> Int,
+    // Replaced in tests, which cannot load OpenCV.
+    render: (ScanImagePage, File) -> Unit = { page, out -> ImageProcessor.renderPage(page.photo, out, page.filter, 0, page.crop, page.adjustments) }
 ): Int {
     val work = File(context.cacheDir, "scan_jpg_${UUID.randomUUID()}").apply { mkdirs() }
     return try {
         val files = pages.mapIndexed { i, page ->
-            val out = File(work, scanImageFileName(title, i, pages.size))
-            ImageProcessor.renderPage(page.photo, out, page.filter, 0, page.crop, page.adjustments)
-            out
+            currentCoroutineContext().ensureActive()
+            File(work, scanImageFileName(title, i, pages.size)).also { render(page, it) }
         }
-        copyToTree(context, files, tree)
+        files.sumOf { file ->
+            currentCoroutineContext().ensureActive()
+            copyToTree(context, listOf(file), tree)
+        }
     } finally {
         work.deleteRecursively()
     }

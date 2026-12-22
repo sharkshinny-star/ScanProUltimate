@@ -53,8 +53,9 @@ internal object InkRemoval {
     fun mask(rgb: Mat, ink: PenInk): Mat {
         val hsv = Mat(); val seed = Mat(); val edge = Mat(); val part = Mat(); val grown = Mat()
         val out = Mat.zeros(rgb.size(), CvType.CV_8UC1)
+        var done = false
         try {
-            if (ink == PenInk.NONE) return out
+            if (ink == PenInk.NONE) { done = true; return out }
             Imgproc.cvtColor(rgb, hsv, Imgproc.COLOR_RGB2HSV)
             seed.create(rgb.size(), CvType.CV_8UC1); seed.setTo(Scalar(0.0))
             edge.create(rgb.size(), CvType.CV_8UC1); edge.setTo(Scalar(0.0))
@@ -83,8 +84,10 @@ internal object InkRemoval {
             grown.release(); seed.release(); edge.release()
 
             removeLargePatches(out)
+            done = true
             return out
         } finally {
+            if (!done) out.release()
             listOf(hsv, seed, edge, part, grown).forEach(Mat::release)
         }
     }

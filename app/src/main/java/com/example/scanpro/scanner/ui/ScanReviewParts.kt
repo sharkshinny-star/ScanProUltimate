@@ -331,39 +331,45 @@ internal fun ReviewFilmstrip(
                             var travel = Offset.Zero
                             var started = false
                             var armed = false
-                            while (true) {
-                                val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
-                                // The long-press drag (reorder) has this finger: an upward wobble there removes nothing.
-                                if (draggingKey != null) { if (started) settleBack(); break }
-                                if (!change.pressed) {
-                                    if (!started) break
-                                    val at = latestPages.indexOfFirst { it.toString() == key }
-                                    // Never the last page left: removing it would close the review with no Undo to offer.
-                                    if (-swipeUp > removeAt && at >= 0 && latestPages.size > 1) {
-                                        swipingKey = null
+                            try {
+                                while (true) {
+                                    val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                                    // The long-press drag (reorder) has this finger: an upward wobble there removes nothing.
+                                    if (draggingKey != null) break
+                                    if (!change.pressed) {
+                                        if (!started) break
+                                        val at = latestPages.indexOfFirst { it.toString() == key }
+                                        // Never the last page left: removing it would close the review with no Undo to offer.
+                                        if (-swipeUp > removeAt && at >= 0 && latestPages.size > 1) {
+                                            swipingKey = null
+                                            swipeUp = 0f
+                                            latestOnRemove?.invoke(at)
+                                        }
+                                        break
+                                    }
+                                    val moved = change.positionChange()
+                                    if (!started) {
+                                        if (change.isConsumed) break
+                                        travel += moved
+                                        if (travel.getDistance() <= viewConfiguration.touchSlop) continue
+                                        // Decided once, as the strip decides to scroll: only a drag that sets off upwards is a swipe.
+                                        if (-travel.y <= abs(travel.x)) break
+                                        settle?.cancel()
+                                        started = true
+                                        swipingKey = key
                                         swipeUp = 0f
-                                        latestOnRemove?.invoke(at)
-                                    } else settleBack()
-                                    break
+                                    } else {
+                                        swipeUp = (swipeUp + moved.y).coerceAtMost(0f)
+                                        val over = -swipeUp > removeAt
+                                        // A tick as it passes the point of no return (and back). The platform call: the scanner package does not import core.ui (architecture rule).
+                                        if (over != armed) { armed = over; haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
+                                    }
+                                    change.consume()
                                 }
-                                val moved = change.positionChange()
-                                if (!started) {
-                                    if (change.isConsumed) break
-                                    travel += moved
-                                    if (travel.getDistance() <= viewConfiguration.touchSlop) continue
-                                    // Decided once, as the strip decides to scroll: only a drag that sets off upwards is a swipe.
-                                    if (-travel.y <= abs(travel.x)) break
-                                    settle?.cancel()
-                                    started = true
-                                    swipingKey = key
-                                    swipeUp = 0f
-                                } else {
-                                    swipeUp = (swipeUp + moved.y).coerceAtMost(0f)
-                                    val over = -swipeUp > removeAt
-                                    // A tick as it passes the point of no return (and back). The platform call: the scanner package does not import core.ui (architecture rule).
-                                    if (over != armed) { armed = over; haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
-                                }
-                                change.consume()
+                            } finally {
+                                // Let go too early, taken over by the reorder drag, or cut short (a save started, so
+                                // removing stopped being possible): the thumbnail goes back to its place either way.
+                                if (started && swipingKey == key) settleBack()
                             }
                         }
                     }

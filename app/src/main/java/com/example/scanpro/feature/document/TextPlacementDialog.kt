@@ -74,6 +74,7 @@ import com.example.scanpro.core.designsystem.AccentButton
 import com.example.scanpro.core.designsystem.DarkChrome
 import com.example.scanpro.core.designsystem.DarkTextButton
 import com.example.scanpro.core.designsystem.scenes.FileLoadingAnimation
+import com.example.scanpro.core.ui.DarkDialogBars
 import com.example.scanpro.core.ui.detectEditorGestures
 import com.example.scanpro.imaging.BlankAreaFinder
 import com.example.scanpro.imaging.ImageProcessor
@@ -178,6 +179,7 @@ internal fun TextPlacementDialog(
 
     Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         LeaveQuestion(guard)
+        DarkDialogBars()
         Surface(Modifier.fillMaxSize(), color = DarkChrome.backdrop) {
             Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding().padding(horizontal = 12.dp, vertical = 8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {

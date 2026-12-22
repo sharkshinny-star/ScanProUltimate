@@ -120,6 +120,7 @@
     <string name="doc_remove_shadows_hint">कागज़ पर परछाई और कम-ज़्यादा रोशनी को एक जैसा करता है</string>
     <string name="doc_remove_fingers">उंगलियां हटाएं</string>
     <string name="doc_remove_fingers_hint">पेज के किनारे पकड़ी उंगलियों को छिपा देता है</string>
+    <string name="doc_no_fingers_found">इस पेज पर कोई उंगली नहीं मिली</string>
     <string name="doc_brightness">ब्राइटनेस</string>
     <string name="doc_contrast">कंट्रास्ट</string>
     <string name="doc_saturation">सैचुरेशन</string>

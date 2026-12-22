@@ -27,7 +27,7 @@ object InkSmoothing {
      * A gap between two samples longer than this stays a straight line: touch samples are a few points apart, so a long
      * gap is a real corner or a stroke too fast to follow, and a curve through it could swing off the drawn line.
      */
-    private const val MAX_CURVE_GAP_PT = 24f
+    const val MAX_CURVE_GAP_PT = 24f
 
     /** One curve point about every this many points of length. */
     private const val CURVE_STEP_PT = 2f
@@ -42,7 +42,8 @@ object InkSmoothing {
         pageWidthPt: Float,
         pageHeightPt: Float,
         tolerancePt: Float = TOLERANCE_PT,
-        maxPoints: Int = MAX_POINTS
+        maxPoints: Int = MAX_POINTS,
+        curveGapPt: Float = MAX_CURVE_GAP_PT
     ): List<Float> {
         val n = points.size / 2
         if (n < 3 || pageWidthPt <= 0f || pageHeightPt <= 0f) return points.take(n * 2)
@@ -50,7 +51,7 @@ object InkSmoothing {
         val ys = FloatArray(n) { points[it * 2 + 1] * pageHeightPt }
         val kept = dropJitter(xs, ys)
         if (kept.size < 3) return listOf(points[0], points[1], points[n * 2 - 2], points[n * 2 - 1])
-        val curve = catmullRom(kept.map { xs[it] }.toFloatArray(), kept.map { ys[it] }.toFloatArray())
+        val curve = catmullRom(kept.map { xs[it] }.toFloatArray(), kept.map { ys[it] }.toFloatArray(), curveGapPt)
         var tolerance = tolerancePt.coerceAtLeast(0.01f)
         var out = simplify(curve.first, curve.second, tolerance)
         var rounds = 0
@@ -86,7 +87,7 @@ object InkSmoothing {
     }
 
     /** Centripetal Catmull-Rom through the samples (Barry-Goldman), end tangents from the reflected neighbour. */
-    private fun catmullRom(px: FloatArray, py: FloatArray): Pair<FloatArray, FloatArray> {
+    private fun catmullRom(px: FloatArray, py: FloatArray, curveGapPt: Float = MAX_CURVE_GAP_PT): Pair<FloatArray, FloatArray> {
         val n = px.size
         val ox = ArrayList<Float>()
         val oy = ArrayList<Float>()
@@ -94,7 +95,7 @@ object InkSmoothing {
         fun y(i: Int) = if (i < 0) 2f * py[0] - py[1] else if (i >= n) 2f * py[n - 1] - py[n - 2] else py[i]
         ox += px[0]; oy += py[0]
         val emit = Emit { ex, ey -> ox += ex; oy += ey }
-        for (i in 0 until n - 1) appendSegment(x(i - 1), y(i - 1), x(i), y(i), x(i + 1), y(i + 1), x(i + 2), y(i + 2), emit)
+        for (i in 0 until n - 1) appendSegment(x(i - 1), y(i - 1), x(i), y(i), x(i + 1), y(i + 1), x(i + 2), y(i + 2), emit, curveGapPt)
         return ox.toFloatArray() to oy.toFloatArray()
     }
 
@@ -108,14 +109,17 @@ object InkSmoothing {
 
     private fun appendSegment(
         x0: Float, y0: Float, x1: Float, y1: Float, x2: Float, y2: Float, x3: Float, y3: Float,
-        emit: Emit
+        emit: Emit,
+        curveGapPt: Float = MAX_CURVE_GAP_PT
     ) {
         val t0 = 0f
         val t1 = t0 + sqrt(hypot(x1 - x0, y1 - y0)).coerceAtLeast(1e-3f)
         val t2 = t1 + sqrt(hypot(x2 - x1, y2 - y1)).coerceAtLeast(1e-3f)
         val t3 = t2 + sqrt(hypot(x3 - x2, y3 - y2)).coerceAtLeast(1e-3f)
         val len = hypot(x2 - x1, y2 - y1)
-        val steps = if (len > MAX_CURVE_GAP_PT) 1 else ceil(len / CURVE_STEP_PT).toInt().coerceIn(1, MAX_SUBDIVISIONS)
+        // A caller that follows faster strokes (the signature pad) gets as many more points as its longer gap needs.
+        val most = (MAX_SUBDIVISIONS * curveGapPt / MAX_CURVE_GAP_PT).toInt()
+        val steps = if (len > curveGapPt) 1 else ceil(len / CURVE_STEP_PT).toInt().coerceIn(1, most)
         for (s in 1 until steps) {
             val t = t1 + (t2 - t1) * s / steps
             fun lerp(a: Float, b: Float, ta: Float, tb: Float) = a + (b - a) * ((t - ta) / (tb - ta))
@@ -150,7 +154,7 @@ object InkSmoothing {
      *
      * Not thread-safe: fed and read on the main thread, one stroke at a time; [reset] between strokes.
      */
-    class Live(private val pageWidthPt: Float, private val pageHeightPt: Float) {
+    class Live(private val pageWidthPt: Float, private val pageHeightPt: Float, private val curveGapPt: Float = MAX_CURVE_GAP_PT) {
         // The kept samples, in points; grown by doubling, never copied per frame (m-e).
         private var keptX = FloatArray(64)
         private var keptY = FloatArray(64)
@@ -215,7 +219,7 @@ object InkSmoothing {
                 val i = finished
                 val bx = if (i - 1 < 0) 2f * keptX[0] - keptX[1] else keptX[i - 1]
                 val by = if (i - 1 < 0) 2f * keptY[0] - keptY[1] else keptY[i - 1]
-                appendSegment(bx, by, keptX[i], keptY[i], keptX[i + 1], keptY[i + 1], keptX[i + 2], keptY[i + 2], toFinished)
+                appendSegment(bx, by, keptX[i], keptY[i], keptX[i + 1], keptY[i + 1], keptX[i + 2], keptY[i + 2], toFinished, curveGapPt)
                 segmentsComputed++
                 finished++
             }
@@ -252,7 +256,7 @@ object InkSmoothing {
             length = finishedLength
             if (finishedLength == 0) toTail.put(px(0), py(0))
             for (i in finished until n - 1) {
-                appendSegment(x(i - 1), y(i - 1), px(i), py(i), px(i + 1), py(i + 1), x(i + 2), y(i + 2), toTail)
+                appendSegment(x(i - 1), y(i - 1), px(i), py(i), px(i + 1), py(i + 1), x(i + 2), y(i + 2), toTail, curveGapPt)
                 segmentsComputed++
             }
             out[0] = firstX; out[1] = firstY

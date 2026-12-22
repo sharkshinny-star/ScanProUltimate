@@ -88,7 +88,7 @@ class EditPdfEditorAccessibilityTest {
                 ScanProTheme {
                     val edit = PdfTextEditor.Edit(0, 1, "Total ₹4,500", bold = false, italic = false, size = 11f, wrap = false)
                     val host = if (hosted) EditHost(
-                        bar = { undo -> EditModeBar(EditMode.EDIT_TEXT, {}, canUndo = false, canRedo = false, onUndo = {}, onRedo = {}, canSave = true, onSave = {}, leading = undo.leading) },
+                        bar = { undo -> EditModeBar(EditMode.EDIT_TEXT, {}, canUndo = false, canRedo = false, onUndo = {}, onRedo = {}, canSave = true, onSave = {}, lead = undo.lead) },
                         onClose = {}
                     ) else null
                     EditPdfWorkspace(
@@ -221,7 +221,8 @@ class EditPdfEditorAccessibilityTest {
         }
         // Each tab is a target of at least 48 dp, and the row does not grow past it with large text.
         val tabNodes = compose.onAllNodes(SemanticsMatcher("is a tab") { it.config.getOrNull(SemanticsProperties.Role) == androidx.compose.ui.semantics.Role.Tab })
-            .fetchSemanticsNodes()
+            // The five modes in the bar above are tabs too.
+            .fetchSemanticsNodes().filterNot { it.config.getOrNull(SemanticsProperties.TestTag).orEmpty().startsWith("edit_mode_") }
         assertEquals(4, tabNodes.size)
         // No tab name is cut short: each name sits inside its own tab (a name too long for its share widens the tab and
         // the row scrolls sideways).

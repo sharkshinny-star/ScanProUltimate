@@ -204,6 +204,7 @@
     <string name="tools_redact_box_err_none">इस PDF के पेजों पर कोई बॉक्स नहीं बनाया गया।</string>
     <string name="tools_redact_box_err_missing_pages">कुछ बॉक्स ऐसे पेजों पर हैं जो इस PDF में नहीं हैं (पेज %1$s; इसमें %2$d पेज हैं)। कुछ भी सेव नहीं किया गया, ताकि कोई हिस्सा बिना ढके न रहे।</string>
     <string name="tools_redact_box_done">%2$s %1$s काले किए</string>
+    <string name="tools_redact_marks_lost">काले किए गए पेजों पर फ़ॉर्म के जवाब, मोहरें और टिप्पणियाँ रखी नहीं जा सकीं।</string>
     <plurals name="tools_redact_areas">
         <item quantity="one">%d क्षेत्र</item>
         <item quantity="other">%d क्षेत्र</item>

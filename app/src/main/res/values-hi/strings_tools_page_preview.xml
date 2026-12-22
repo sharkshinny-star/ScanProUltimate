@@ -35,4 +35,26 @@
     <string name="orgp_crop_hint">हर पेज वैसा ही जैसा क्रॉप होगा। किसी पेज को छूकर वापस जाएँ और ठीक करें, फिर क्रॉप करें।</string>
     <string name="orgp_result_hint">हर पेज वैसा ही देखें जैसा सहेजा जाएगा। पूरी स्क्रीन पर देखने के लिए पेज को छुएँ।</string>
     <string name="orgp_back_to_edit">संपादन पर वापस</string>
+    <string name="orgp_undo_says">पूर्ववत: %1$s</string>
+    <string name="orgp_redo_says">फिर से: %1$s</string>
+    <string name="orgp_change_back">पेज %1$d वापस आ गया</string>
+    <string name="orgp_change_back_many">%1$d पेज वापस आ गए</string>
+    <string name="orgp_change_removed_many">%1$d पेज हटाए गए</string>
+    <string name="orgp_change_ticked">पेज %1$d चुना गया</string>
+    <string name="orgp_change_ticked_many">%1$d पेज चुने गए</string>
+    <string name="orgp_change_unticked">पेज %1$d का चयन हटाया गया</string>
+    <string name="orgp_change_unticked_many">%1$d पेज का चयन हटाया गया</string>
+    <string name="orgp_change_turned">पेज %1$d घुमाया गया</string>
+    <string name="orgp_change_turned_many">%1$d पेज घुमाए गए</string>
+    <string name="orgp_change_moved">पेज %1$d को %2$d पर ले जाया गया</string>
+    <string name="orgp_change_swapped">पेज %1$d और %2$d की अदला-बदली हुई</string>
+    <string name="orgp_change_order">पेज का क्रम बदला</string>
+    <string name="orgp_change_several">कई बदलाव</string>
+    <string name="orgp_hint_delete">ये पेज रहेंगे। जो पेज नहीं चाहिए उसे हटाएं, फिर सेव करें।</string>
+    <string name="orgp_hint_extract">ये पेज नए PDF में जाएंगे। जो नहीं चाहिए उसे हटाएं, फिर सेव करें।</string>
+    <string name="orgp_hint_rotate">हर पेज देखें। जो उल्टा हो उसे घुमाएं, फिर सेव करें।</string>
+    <string name="orgp_unchanged_delete">अभी कुछ नहीं हटाया गया। नया PDF सेव करने के लिए कोई पेज हटाएं।</string>
+    <string name="orgp_page_not_shown">यह पेज नहीं दिखाया जा सका</string>
+    <string name="orgx_choose_to_delete">हटाने के लिए पेज चुनें</string>
+    <string name="orgx_choose_to_extract">निकालने के लिए पेज चुनें</string>
 </resources>

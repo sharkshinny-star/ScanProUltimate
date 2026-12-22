@@ -5,7 +5,41 @@ import java.util.Locale
 
 /** Translates OCR text on the device. The implementation ships in the on-demand `translate` module. */
 interface Translator {
-    suspend fun translate(text: String, targetTag: String): String
+    /**
+     * Gets ready to translate a document into [targetTag]: finds its language from [sample] and downloads the language
+     * pack if it is missing ([onDownload] is called first then). Throws a message for the person when it cannot.
+     */
+    suspend fun open(sample: String, targetTag: String, onDownload: () -> Unit = {}): TranslationSession
+
+    /** Plain text, translated paragraph by paragraph (a blank line ends one); blank lines stay. */
+    suspend fun translate(text: String, targetTag: String): String = open(text, targetTag).use { session ->
+        val out = StringBuilder()
+        var at = 0
+        for (gap in BLANK_LINES.findAll(text)) {
+            out.append(part(text.substring(at, gap.range.first), session)).append(gap.value)
+            at = gap.range.last + 1
+        }
+        out.append(part(text.substring(at), session)).toString()
+    }
+
+    private suspend fun part(text: String, session: TranslationSession): String =
+        if (text.isBlank()) text else TranslationRules.block(text, session)
+
+    private companion object {
+        val BLANK_LINES = Regex("\\n[ \\t]*(?:\\n[ \\t]*)+")
+    }
+}
+
+/** One document being translated. */
+interface TranslationSession : AutoCloseable {
+    /** The document's language. */
+    val sourceTag: String
+
+    /** One paragraph; unchanged when there is nothing to translate in it, or when it is in another language. */
+    suspend fun paragraph(text: String): String
+
+    /** Paragraphs left as they were because they are in a language other than the document's. */
+    val leftInOtherLanguages: Int
 }
 
 object TranslationEngine {

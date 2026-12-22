@@ -138,6 +138,14 @@ class QrGeneratorViewModel @Inject constructor(
         }.getOrNull()
     }
 
+    /** Writes the code as an SVG drawing beside [writePng]'s file; null when it can't be drawn or written. */
+    suspend fun writeSvg(content: String, format: CodeFormat, style: CodeStyle): File? = withContext(Dispatchers.IO) {
+        runCatching {
+            val drawing = checkNotNull(QrEncoder.svg(content, format, style))
+            File(File(context.cacheDir, "exports").apply { mkdirs() }, "qr-code.svg").apply { writeText(drawing) }
+        }.getOrNull()
+    }
+
     /** Saves the PNG at [file] as a one-page document in the library, with the usual progress and "saved" messages. */
     fun saveAsDocument(file: File) {
         operations.enqueue(context.getString(R.string.msg_import_images_progress), context.getString(R.string.msg_document_saved)) {

@@ -137,7 +137,7 @@ fun BarcodeResultSheet(code: ScannedCode, onScanAgain: () -> Unit, onDismiss: ()
                     // and any warning signs are shown first, so a look-alike or shortened link is caught before it opens.
                     val report = LinkSafety.check(url)
                     if (report != null && (uri.scheme.equals("http", true) || uri.scheme.equals("https", true))) {
-                        Action(Icons.AutoMirrored.Filled.OpenInNew, stringResource(R.string.scan_code_open_link), report.host) { pendingLink = report }
+                        Action(Icons.AutoMirrored.Filled.OpenInNew, stringResource(if (com.example.scanpro.feature.qr.WhatsAppLink.isChat(url)) R.string.scan_code_open_chat else R.string.scan_code_open_link), report.host) { pendingLink = report }
                     }
                 }
                 Barcode.TYPE_WIFI -> code.wifi?.let { wifi ->

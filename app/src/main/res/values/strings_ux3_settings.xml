@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="settings_ux3_backup_none_short">No backup yet</string>
-    <string name="settings_ux3_backup_nothing_yet">Nothing to back up yet</string>
+    <string name="settings_ux3_backup_nothing_yet">No scans to back up yet</string>
     <string name="settings_ux3_notifications_on">%1$d of %2$d alerts on</string>
     <string name="settings_ux3_quality_summary">%1$s quality</string>
     <string name="settings_ux3_app_lock_off">App lock off</string>

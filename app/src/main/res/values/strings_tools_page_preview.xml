@@ -35,4 +35,26 @@
     <string name="orgp_crop_hint">Every page as it will be cropped. Tap a page to go back and adjust it, then crop.</string>
     <string name="orgp_result_hint">Check each page as it will be saved. Tap a page to see it full screen.</string>
     <string name="orgp_back_to_edit">Back to edit</string>
+    <string name="orgp_undo_says">Undo: %1$s</string>
+    <string name="orgp_redo_says">Redo: %1$s</string>
+    <string name="orgp_change_back">Page %1$d is back</string>
+    <string name="orgp_change_back_many">%1$d pages are back</string>
+    <string name="orgp_change_removed_many">%1$d pages removed</string>
+    <string name="orgp_change_ticked">Page %1$d ticked</string>
+    <string name="orgp_change_ticked_many">%1$d pages ticked</string>
+    <string name="orgp_change_unticked">Page %1$d unticked</string>
+    <string name="orgp_change_unticked_many">%1$d pages unticked</string>
+    <string name="orgp_change_turned">Page %1$d turned</string>
+    <string name="orgp_change_turned_many">%1$d pages turned</string>
+    <string name="orgp_change_moved">Page %1$d moved to %2$d</string>
+    <string name="orgp_change_swapped">Pages %1$d and %2$d swapped</string>
+    <string name="orgp_change_order">Page order changed</string>
+    <string name="orgp_change_several">Several changes</string>
+    <string name="orgp_hint_delete">These pages stay. Delete any page you don\'t want, then save.</string>
+    <string name="orgp_hint_extract">These pages go into the new PDF. Remove any you don\'t want, then save.</string>
+    <string name="orgp_hint_rotate">Check each page. Turn any that is the wrong way up, then save.</string>
+    <string name="orgp_unchanged_delete">Nothing deleted yet. Delete a page to save a new PDF.</string>
+    <string name="orgp_page_not_shown">This page can\'t be shown</string>
+    <string name="orgx_choose_to_delete">Choose pages to delete</string>
+    <string name="orgx_choose_to_extract">Choose pages to extract</string>
 </resources>

@@ -19,19 +19,19 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.NavigateBefore
 import androidx.compose.material.icons.automirrored.filled.NavigateNext
 import androidx.compose.material.icons.automirrored.filled.Redo
@@ -46,17 +46,14 @@ import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material.icons.filled.TextFormat
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -65,13 +62,10 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEvent
-import androidx.compose.ui.semantics.Role
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -728,14 +722,11 @@ internal fun EditPdfWorkspace(state: EditorState, calls: EditorCalls, initialTab
     }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
         Box(Modifier.fillMaxSize()) {
-            Column(Modifier.fillMaxSize()) {
+            // The format panel reaches under the navigation bar itself; without it the page, the tip and the snackbar stop above it.
+            Column(Modifier.fillMaxSize().then(if (state.current == null) Modifier.navigationBarsPadding() else Modifier)) {
                 if (host != null) {
                     // Inside the Edit PDF screen its bar holds the modes, Undo, Redo and Save; Back and the counter lead it.
-                    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
-                        Box(Modifier.statusBarsPadding()) {
-                            host.bar(EditorUndo(state.canUndo, state.canRedo, calls.onUndo, calls.onRedo, leading = { BackAndPages(state, calls) }))
-                        }
-                    }
+                    EditHostBar(host, EditorUndo(state.canUndo, state.canRedo, calls.onUndo, calls.onRedo, lead = lineEditorLead(state, calls)))
                 } else {
                     CompactBar(state, calls)
                 }
@@ -753,84 +744,45 @@ internal fun EditPdfWorkspace(state: EditorState, calls: EditorCalls, initialTab
     }
 }
 
-/** Back, then the page counter ("1 / 4") that opens the page menu: previous and next page, Find and replace, Changes. */
-@Composable
-private fun BackAndPages(state: EditorState, calls: EditorCalls) {
-    IconButton(onClick = calls.onBack, modifier = Modifier.size(48.dp)) {
-        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
-    }
-    PageMenu(state, calls)
-}
-
-@Composable
-private fun PageMenu(state: EditorState, calls: EditorCalls) {
-    var menu by remember { mutableStateOf(false) }
-    val label = stringResource(R.string.scan_a11y_page_of, state.pageIndex + 1, state.pageCount)
-    Box {
-        Row(
-            Modifier.heightIn(min = 48.dp).widthIn(min = 48.dp).clip(RoundedCornerShape(12.dp))
-                .clickable(role = Role.Button) { menu = true }
-                .semantics { contentDescription = label }
-                .padding(horizontal = 4.dp)
-                .testTag("edit_page_counter"),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text("${state.pageIndex + 1} / ${state.pageCount}", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, maxLines = 1)
-            Icon(Icons.Default.ArrowDropDown, contentDescription = null, modifier = Modifier.size(20.dp))
-        }
-        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-            if (state.pageCount > 1) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.tools_redact_box_previous)) },
-                    leadingIcon = { Icon(Icons.AutoMirrored.Filled.NavigateBefore, contentDescription = null) },
-                    enabled = state.pageIndex > 0,
-                    onClick = { menu = false; calls.onPage(state.pageIndex - 1) }
-                )
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.tools_redact_box_next)) },
-                    leadingIcon = { Icon(Icons.AutoMirrored.Filled.NavigateNext, contentDescription = null) },
-                    enabled = state.pageIndex < state.pageCount - 1,
-                    onClick = { menu = false; calls.onPage(state.pageIndex + 1) }
-                )
-            }
+/** Back, the page shown, and beside the title a menu with Find and replace and Changes. */
+private fun lineEditorLead(state: EditorState, calls: EditorCalls) = EditLead(
+    onBack = calls.onBack, page = state.pageIndex, pageCount = state.pageCount, onPage = calls.onPage,
+    beside = {
+        EditMoreButton { close ->
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.tools_edit_find_replace)) },
                 leadingIcon = { Icon(Icons.Default.FindReplace, contentDescription = null) },
-                onClick = { menu = false; calls.onSheet(EditorSheet.FIND) }
+                onClick = { close(); calls.onSheet(EditorSheet.FIND) }
             )
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.tools_edit_changes_title)) },
                 leadingIcon = { Icon(Icons.Default.History, contentDescription = null) },
                 enabled = state.edits.isNotEmpty(),
-                onClick = { menu = false; calls.onSheet(EditorSheet.CHANGES) }
+                onClick = { close(); calls.onSheet(EditorSheet.CHANGES) }
             )
         }
     }
-}
+)
 
-/** The editor's own bar when it is not inside the Edit PDF screen: one fixed 56 dp row (bounded, F294). */
+/** The editor's own bar when it is not inside the Edit PDF screen: the same top bar, with Add text on it. */
 @Composable
 private fun CompactBar(state: EditorState, calls: EditorCalls) {
     Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
-        Row(Modifier.fillMaxWidth().statusBarsPadding().requiredHeight(56.dp), verticalAlignment = Alignment.CenterVertically) {
-            BackAndPages(state, calls)
-            Spacer(Modifier.weight(1f))
+        EditTopRow(
+            titles = emptyList(), lead = lineEditorLead(state, calls),
+            canUndo = state.canUndo, canRedo = state.canRedo, onUndo = calls.onUndo, onRedo = calls.onRedo,
+            modifier = Modifier.statusBarsPadding()
+        ) {
             val addLabel = stringResource(R.string.tools_edit_add_text)
             FilledTonalIconToggleButton(
                 checked = state.adding, onCheckedChange = { calls.onAddText() },
-                modifier = Modifier.size(48.dp).semantics { contentDescription = addLabel }.testTag("edit_add_text_icon")
+                modifier = Modifier.requiredSize(48.dp).semantics { contentDescription = addLabel }.testTag("edit_add_text_icon")
             ) { Icon(Icons.Default.TextFields, contentDescription = null, modifier = Modifier.size(20.dp)) }
-            IconButton(onClick = calls.onUndo, enabled = state.canUndo, modifier = Modifier.size(48.dp)) {
-                Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = stringResource(R.string.tools_edit_undo))
-            }
-            IconButton(onClick = calls.onRedo, enabled = state.canRedo, modifier = Modifier.size(48.dp)) {
-                Icon(Icons.AutoMirrored.Filled.Redo, contentDescription = stringResource(R.string.tools_edit_redo))
-            }
             // A word, not a bare tick (P2): the same Save as the Edit PDF screen's bar.
             FilledTonalButton(
                 onClick = calls.onDone,
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
-                modifier = Modifier.padding(end = 8.dp).heightIn(min = 48.dp).testTag("edit_compact_save")
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                modifier = Modifier.padding(end = 6.dp).heightIn(min = 48.dp).testTag("edit_compact_save")
             ) { Text(stringResource(R.string.common_save), style = MaterialTheme.typography.labelLarge.cappedFontScale(), maxLines = 1, softWrap = false, fontWeight = FontWeight.SemiBold) }
         }
     }

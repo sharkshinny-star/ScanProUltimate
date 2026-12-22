@@ -5,7 +5,6 @@
     <string name="tools_desc_translate">ടെക്സ്റ്റ് മറ്റൊരു ഭാഷയിലേക്ക് വിവർത്തനം ചെയ്യുക</string>
     <string name="tools_desc_qr">ലിങ്കിൽ നിന്നോ ടെക്സ്റ്റിൽ നിന്നോ കോഡ് ഉണ്ടാക്കുക</string>
     <string name="tools_translate_body">ഈ PDF-ലെ ടെക്സ്റ്റ് നിങ്ങൾ തിരഞ്ഞെടുക്കുന്ന ഭാഷയിലേക്ക് ഫോണിൽ തന്നെ വിവർത്തനം ചെയ്യുന്നു. ഒരു ഭാഷയ്ക്ക് ആദ്യമായി അതിന്റെ ഭാഷാ പാക്ക് ഡൗൺലോഡ് ചെയ്യും.</string>
-    <string name="tools_translate_no_text">ഈ PDF-ൽ വിവർത്തനം ചെയ്യാൻ ടെക്സ്റ്റ് ഇല്ല. ആദ്യം ഇത് തിരയാവുന്നതാക്കി, വീണ്ടും ശ്രമിക്കുക.</string>
     <string name="settings_notifications_all_off">എല്ലാ അറിയിപ്പുകളും ഓഫാണ്</string>
     <string name="settings_ocr_scripts_note">ലാറ്റിൻ, ദേവനാഗരി, ചൈനീസ്, ജാപ്പനീസ്, കൊറിയൻ ലിപികൾ വായിക്കും. തമിഴ്, തെലുങ്ക്, കന്നഡ, മലയാളം ഇതുവരെ തിരിച്ചറിയില്ല.</string>
     <string name="hint_tool_translate">PDF-ലെ ടെക്സ്റ്റ് നിങ്ങളുടെ ഫോണിൽ തന്നെ മറ്റൊരു ഭാഷയിലേക്ക് വിവർത്തനം ചെയ്യുക.</string>

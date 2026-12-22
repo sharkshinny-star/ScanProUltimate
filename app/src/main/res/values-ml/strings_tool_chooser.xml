@@ -7,7 +7,6 @@
     <string name="chooser_q_headers">ഓരോ പേജിലും എന്താണ് ചേർക്കേണ്ടത്?</string>
     <string name="chooser_q_colours">നിറങ്ങൾ എങ്ങനെ മാറണം?</string>
     <string name="chooser_q_info">ഫയലിന്റെ വിവരങ്ങൾ കൊണ്ട് എന്ത് ചെയ്യണം?</string>
-    <string name="chooser_q_image">ചിത്രം കൊണ്ട് എന്ത് ചെയ്യണം?</string>
     <string name="chooser_last_used">അവസാനം ഉപയോഗിച്ചത്</string>
     <string name="chooser_ex_redact">ഒരു വാക്ക്, നമ്പർ അല്ലെങ്കിൽ ഇമെയിൽ ടൈപ്പ് ചെയ്ത് ഓരോ പൊരുത്തവും മറയ്ക്കുക</string>
     <string name="chooser_ex_redact_box">ഒപ്പിന്റെയോ ഫോട്ടോയുടെയോ മുകളിൽ വലിച്ച് മൂടുക</string>
@@ -21,6 +20,4 @@
     <string name="chooser_ex_invert_pdf">ഇളം പേജുകൾ ഇരുണ്ടതാകും, രാത്രിയിൽ കണ്ണിന് സുഖം</string>
     <string name="chooser_ex_pdf_info">തലക്കെട്ട്, രചയിതാവ്, തീയതികൾ കാണുക അല്ലെങ്കിൽ മാറ്റുക</string>
     <string name="chooser_ex_sanitise">പങ്കിടും മുമ്പ് രചയിതാവ്, തീയതികൾ, മറഞ്ഞ സ്ക്രിപ്റ്റുകൾ, അറ്റാച്ച്‌മെന്റുകൾ നീക്കുക</string>
-    <string name="chooser_ex_compress_img">ഇമെയിലിനോ അപ്‌ലോഡിനോ ഫോട്ടോ ചെറുതാക്കുക</string>
-    <string name="chooser_ex_convert_img">JPG, PNG അല്ലെങ്കിൽ WebP മറ്റൊരു ഫോർമാറ്റിലേക്ക് മാറ്റുക</string>
 </resources>

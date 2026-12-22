@@ -35,4 +35,26 @@
     <string name="orgp_crop_hint">ക്രോപ്പ് ചെയ്ത ശേഷം ഓരോ പേജും എങ്ങനെയിരിക്കും. ഒരു പേജ് തൊട്ട് തിരികെ പോയി ക്രമീകരിക്കുക, പിന്നീട് ക്രോപ്പ് ചെയ്യുക.</string>
     <string name="orgp_result_hint">ഓരോ പേജും സേവ് ചെയ്യുന്ന രൂപത്തിൽ കാണുക. പൂർണ്ണ സ്ക്രീനിൽ കാണാൻ പേജ് തൊടുക.</string>
     <string name="orgp_back_to_edit">എഡിറ്റിലേക്ക് മടങ്ങുക</string>
+    <string name="orgp_undo_says">പഴയപടിയാക്കി: %1$s</string>
+    <string name="orgp_redo_says">വീണ്ടും: %1$s</string>
+    <string name="orgp_change_back">പേജ് %1$d തിരികെ വന്നു</string>
+    <string name="orgp_change_back_many">%1$d പേജുകൾ തിരികെ വന്നു</string>
+    <string name="orgp_change_removed_many">%1$d പേജുകൾ നീക്കി</string>
+    <string name="orgp_change_ticked">പേജ് %1$d തിരഞ്ഞെടുത്തു</string>
+    <string name="orgp_change_ticked_many">%1$d പേജുകൾ തിരഞ്ഞെടുത്തു</string>
+    <string name="orgp_change_unticked">പേജ് %1$d തിരഞ്ഞെടുപ്പ് ഒഴിവാക്കി</string>
+    <string name="orgp_change_unticked_many">%1$d പേജുകളുടെ തിരഞ്ഞെടുപ്പ് ഒഴിവാക്കി</string>
+    <string name="orgp_change_turned">പേജ് %1$d തിരിച്ചു</string>
+    <string name="orgp_change_turned_many">%1$d പേജുകൾ തിരിച്ചു</string>
+    <string name="orgp_change_moved">പേജ് %1$d, %2$d-ലേക്ക് മാറ്റി</string>
+    <string name="orgp_change_swapped">പേജുകൾ %1$d, %2$d പരസ്പരം മാറി</string>
+    <string name="orgp_change_order">പേജ് ക്രമം മാറി</string>
+    <string name="orgp_change_several">പല മാറ്റങ്ങൾ</string>
+    <string name="orgp_hint_delete">ഈ പേജുകൾ നിലനിൽക്കും. വേണ്ടാത്ത പേജ് ഇല്ലാതാക്കി സേവ് ചെയ്യുക.</string>
+    <string name="orgp_hint_extract">ഈ പേജുകൾ പുതിയ PDF-ലേക്ക് പോകും. വേണ്ടാത്തവ നീക്കി സേവ് ചെയ്യുക.</string>
+    <string name="orgp_hint_rotate">ഓരോ പേജും നോക്കുക. തലകീഴായത് തിരിച്ച് സേവ് ചെയ്യുക.</string>
+    <string name="orgp_unchanged_delete">ഇതുവരെ ഒന്നും ഇല്ലാതാക്കിയിട്ടില്ല. പുതിയ PDF സേവ് ചെയ്യാൻ ഒരു പേജ് ഇല്ലാതാക്കുക.</string>
+    <string name="orgp_page_not_shown">ഈ പേജ് കാണിക്കാനായില്ല</string>
+    <string name="orgx_choose_to_delete">ഇല്ലാതാക്കാൻ പേജുകൾ തിരഞ്ഞെടുക്കുക</string>
+    <string name="orgx_choose_to_extract">വേർതിരിച്ചെടുക്കാൻ പേജുകൾ തിരഞ്ഞെടുക്കുക</string>
 </resources>

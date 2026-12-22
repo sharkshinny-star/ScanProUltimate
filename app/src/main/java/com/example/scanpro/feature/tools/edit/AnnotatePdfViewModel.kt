@@ -98,6 +98,8 @@ data class AnnotateUiState(
     val fontSize: Float = ANNOTATE_FONT_SIZES[1],
     /** Only a stylus (or its eraser end) draws; a finger pans and zooms. */
     val stylusOnly: Boolean = false,
+    /** A stylus has touched the screen since the PDF was opened: only then is [stylusOnly] offered. */
+    val stylusSeen: Boolean = false,
     val undo: List<List<PageAnnotation>> = emptyList(),
     val redo: List<List<PageAnnotation>> = emptyList(),
     /** Annotations the file already has; kept as they are and shown for reference. */
@@ -211,7 +213,8 @@ class AnnotatePdfViewModel @Inject constructor(
                 colour = saved.get<Int>(KEY_COLOUR) ?: ANNOTATE_COLOURS[0],
                 width = saved.get<Float>(KEY_WIDTH) ?: ANNOTATE_WIDTHS[1],
                 fontSize = saved.get<Float>(KEY_FONT) ?: ANNOTATE_FONT_SIZES[1],
-                stylusOnly = saved.get<Boolean>(KEY_STYLUS) ?: false,
+                stylusOnly = saved.get<Boolean>(KEY_STYLUS) == true && saved.get<Boolean>(KEY_STYLUS_SEEN) == true,
+                stylusSeen = saved.get<Boolean>(KEY_STYLUS_SEEN) == true,
                 annotations = annotations
             )
             load(uri)
@@ -220,7 +223,7 @@ class AnnotatePdfViewModel @Inject constructor(
             _state.collect { st ->
                 val uri = st.uri
                 if (uri == null) {
-                    listOf(KEY_URI, KEY_PAGE, KEY_TOOL, KEY_COLOUR, KEY_WIDTH, KEY_FONT, KEY_STYLUS, KEY_ITEMS, KEY_TEXTS, KEY_IN_FILE).forEach { saved.remove<Any>(it) }
+                    listOf(KEY_URI, KEY_PAGE, KEY_TOOL, KEY_COLOUR, KEY_WIDTH, KEY_FONT, KEY_STYLUS, KEY_STYLUS_SEEN, KEY_ITEMS, KEY_TEXTS, KEY_IN_FILE).forEach { saved.remove<Any>(it) }
                     persistJob?.cancel()
                     persisted = null
                     viewModelScope.launch(Dispatchers.IO) { sessionFile().delete() }
@@ -233,6 +236,7 @@ class AnnotatePdfViewModel @Inject constructor(
                 saved[KEY_WIDTH] = st.width
                 saved[KEY_FONT] = st.fontSize
                 saved[KEY_STYLUS] = st.stylusOnly
+                saved[KEY_STYLUS_SEEN] = st.stylusSeen
                 persistAnnotations(st.annotations)
             }
         }
@@ -429,8 +433,11 @@ class AnnotatePdfViewModel @Inject constructor(
         _state.update { it.copy(width = width).also(::remember) }
     }
 
-    /** Only the stylus draws when [on]; a finger then pans, zooms and selects. */
-    fun setStylusOnly(on: Boolean) = _state.update { it.copy(stylusOnly = on) }
+    /** Only the stylus draws when [on]; a finger then pans, zooms and selects. Never on for someone who has only used a finger. */
+    fun setStylusOnly(on: Boolean) = _state.update { it.copy(stylusOnly = on && it.stylusSeen) }
+
+    /** A stylus (or its eraser end) has touched the screen. */
+    fun stylusTouched() = _state.update { if (it.stylusSeen) it else it.copy(stylusSeen = true) }
 
     /** Chooses the text size for the next text box and, with a text box selected, gives it that size too. */
     fun setFontSize(size: Float) {
@@ -628,6 +635,7 @@ class AnnotatePdfViewModel @Inject constructor(
         const val KEY_WIDTH = "annotate_width"
         const val KEY_FONT = "annotate_font"
         const val KEY_STYLUS = "annotate_stylus"
+        const val KEY_STYLUS_SEEN = "annotate_stylus_seen"
         const val KEY_ITEMS = "annotate_items"
         const val KEY_TEXTS = "annotate_texts"
         const val KEY_IN_FILE = "annotate_in_file"

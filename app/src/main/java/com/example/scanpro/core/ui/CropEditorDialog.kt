@@ -102,10 +102,6 @@ import kotlin.math.hypot
 import kotlin.math.roundToInt
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.runtime.SideEffect
-import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.window.DialogWindowProvider
-import androidx.core.view.WindowCompat
 import com.example.scanpro.core.designsystem.scenes.FileLoadingAnimation
 import com.example.scanpro.scanner.ui.PageOutlineBlue
 
@@ -159,13 +155,8 @@ fun CropEditorDialog(
             dismissOnBackPress = true
         )
     ) {
+        DarkDialogBars()
         LeaveQuestion(guard)
-        // This editor is always dark, but a Dialog has its own window that ignores the app's bar style: in the light
-        // theme the clock and battery came out dark on dark (seen on a device). Light icons, whatever the theme.
-        val dialogWindow = (LocalView.current.parent as? DialogWindowProvider)?.window
-        SideEffect {
-            dialogWindow?.let { WindowCompat.getInsetsController(it, it.decorView).isAppearanceLightStatusBars = false }
-        }
         var loadFailed by rememberSaveable(sourcePath, fallbackPath) { mutableStateOf(false) }
         val unturned by produceState<Bitmap?>(initialValue = null, sourcePath, fallbackPath) {
             loadFailed = false

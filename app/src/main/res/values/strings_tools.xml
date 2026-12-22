@@ -281,9 +281,9 @@
     <string name="tools_section_image">Image tools</string>
     <string name="tools_card_compress_img">Compress image</string>
     <string name="tools_tile_compress_img">Compress</string>
-    <string name="tools_card_convert_img">Convert Image</string>
+    <string name="tools_card_convert_img">Convert image</string>
     <string name="tools_tile_convert_img">Convert</string>
-    <string name="tools_card_resize_img">Resize Image</string>
+    <string name="tools_card_resize_img">Resize image</string>
 
     <string name="tools_compress_img_target_kb">Target size (KB)</string>
     <string name="tools_compress_img_custom_size">Custom</string>

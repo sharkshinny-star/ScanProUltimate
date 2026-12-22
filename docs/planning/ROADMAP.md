@@ -205,7 +205,7 @@ Priority: **P1** = needed to be best-in-class, **P2** = strong differentiator, *
 | X3 | Undo everywhere with clear history; nothing deleted without a way back | P1 | recycle bin exists |
 | X4 | In-app help for every tool (How it works exists), searchable | P3 | |
 | X5 | Privacy dashboard: what is stored, where, and one-tap export/delete of everything | P2 | |
-| X6 | Pro tier for power features (owner decision), no ads, no tracking | P2 | |
+| X6 | Pro tier for power features (owner decision), no ads, no tracking | P2 | idea only, not now (owner, 2026-12-22): `docs/planning/FUTURE_PREMIUM_EDIT_PDF.md`, which also lists the watermark and Edit PDF code to keep |
 | X7 | Play listing: screenshots per language, short videos, rating prompt after successful scans (exists) | P1 | |
 
 ---

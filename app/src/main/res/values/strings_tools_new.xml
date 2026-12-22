@@ -217,6 +217,7 @@
     <string name="tools_redact_box_err_none">No boxes were drawn on this PDF\'s pages.</string>
     <string name="tools_redact_box_err_missing_pages">Some boxes are on pages this PDF doesn\'t have (page %1$s; it has %2$d pages). Nothing was saved, so no area is left uncovered.</string>
     <string name="tools_redact_box_done">Blacked out %1$s on %2$s</string>
+    <string name="tools_redact_marks_lost">Form answers, stamps and comments on the blacked-out pages could not be kept.</string>
     <plurals name="tools_redact_areas">
         <item quantity="one">%d area</item>
         <item quantity="other">%d areas</item>

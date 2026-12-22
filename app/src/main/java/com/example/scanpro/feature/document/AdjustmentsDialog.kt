@@ -44,6 +44,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -142,7 +143,8 @@ internal fun AdjustmentsEditor(
     base: Bitmap?,
     render: (Bitmap, PageAdjustments) -> Bitmap?,
     onDismiss: () -> Unit,
-    onConfirm: (PageAdjustments, Boolean) -> Unit
+    onConfirm: (PageAdjustments, Boolean) -> Unit,
+    findFingers: (Bitmap) -> Boolean = ImageProcessor::hasFingers
 ) {
     var allPages by rememberSaveable(page.id) { mutableStateOf(false) }
     var brightness by rememberSaveable(page.id, page.adjustments) { mutableFloatStateOf(page.adjustments.brightness) }
@@ -152,6 +154,17 @@ internal fun AdjustmentsEditor(
     var removeFingers by rememberSaveable(page.id, page.adjustments) { mutableStateOf(page.adjustments.removeFingers) }
     var penInk by rememberSaveable(page.id, page.adjustments) { mutableStateOf(page.adjustments.penInk) }
     var comparing by remember { mutableStateOf(false) }
+    // Remove fingers looks for a finger first: with none on the page it says so and goes back off.
+    var checkFingers by remember { mutableStateOf(false) }
+    var noFingers by remember { mutableStateOf(false) }
+    LaunchedEffect(checkFingers, base) {
+        val prepared = base
+        if (!checkFingers || prepared == null) return@LaunchedEffect
+        val found = withContext(BackgroundWork.previews) { findFingers(prepared) }
+        checkFingers = false
+        noFingers = !found
+        if (!found && !allPages) removeFingers = false
+    }
     val adjustments = PageAdjustments(brightness, contrast, saturation, removeShadows, removeFingers, penInk = penInk).normalized()
 
     val preview by produceState<Bitmap?>(
@@ -227,7 +240,11 @@ internal fun AdjustmentsEditor(
                     AdjustmentSlider(stringResource(R.string.doc_saturation), true, saturation, 0f..2f) { saturation = it }
                     Spacer(Modifier.height(4.dp))
                     CleanupSwitch(stringResource(R.string.doc_remove_shadows), stringResource(R.string.doc_remove_shadows_hint), removeShadows) { removeShadows = it }
-                    CleanupSwitch(stringResource(R.string.doc_remove_fingers), stringResource(R.string.doc_remove_fingers_hint), removeFingers) { removeFingers = it }
+                    CleanupSwitch(stringResource(R.string.doc_remove_fingers), stringResource(if (noFingers) R.string.doc_no_fingers_found else R.string.doc_remove_fingers_hint), removeFingers) {
+                        removeFingers = it
+                        noFingers = false
+                        checkFingers = it
+                    }
                     PenInkRow(penInk, Modifier.testTag("adjustments_pen_ink")) { penInk = it }
                     if (pageCount > 1) {
                         Card(

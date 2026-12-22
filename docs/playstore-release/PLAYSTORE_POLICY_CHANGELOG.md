@@ -159,7 +159,7 @@ Deadlines in 2027 from the [Policy deadlines](https://support.google.com/googlep
 | Deadline | Policy | Applies to ScanPro? |
 |---|---|---|
 | 2027-01-27 | Contacts (`READ_CONTACTS`, Android Contact Picker) | No |
-| 2027-01-27 | Location (location button, minimum scope) | No (no location permission) |
+| 2027-01-27 | Location (location button, minimum scope) | **Yes since 2026-12-22**: coarse and fine location for "Use my current location" (Create QR code > Location), in the foreground, on a tap, one reading. Re-read the policy before the upload that carries it |
 | 2027-01-27 | `READ_CALL_LOG` no longer allowed for account verification | No |
 | 2027-01-27 | FGS: geofencing removed as an approved use case | No |
 | 2027-01-27 | Subscriptions with eligibility-based discounts | No |

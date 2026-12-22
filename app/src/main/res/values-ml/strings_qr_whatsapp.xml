@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Create QR code: WhatsApp chat, "Use my current location" and the SVG drawing (2026-12-22). -->
+<resources>
+    <string name="qrwa_type">WhatsApp ചാറ്റ്</string>
+    <string name="qrwa_number">WhatsApp നമ്പർ</string>
+    <string name="qrwa_country_chosen">രാജ്യം: %1$s, +%2$s</string>
+    <string name="qrwa_choose_country">രാജ്യം തിരഞ്ഞെടുക്കുക</string>
+    <string name="qrwa_search_country">രാജ്യമോ കോഡോ തിരയുക</string>
+    <string name="qrwa_formatted">നമ്പർ: %1$s</string>
+    <string name="qrwa_check_length">%1$s: അക്കങ്ങളുടെ എണ്ണം പരിശോധിക്കുക</string>
+    <string name="qrwa_error_number">പൂർണ്ണമായ ഫോൺ നമ്പർ നൽകുക</string>
+    <string name="qrwa_counter">%2$d-ൽ %1$d</string>
+    <string name="qrwa_bold">ബോൾഡ്</string>
+    <string name="qrwa_italic">ഇറ്റാലിക്</string>
+    <string name="qrwa_strike">വെട്ടിയെഴുത്ത്</string>
+    <string name="qrwa_mono">തുല്യ വീതിയുള്ള അക്ഷരങ്ങൾ</string>
+    <string name="qrwa_template_info">നമസ്കാരം! എനിക്ക് കൂടുതൽ അറിയണം.</string>
+    <string name="qrwa_template_order">എനിക്ക് ഓർഡർ നൽകണം.</string>
+    <string name="qrwa_template_hours">നിങ്ങൾ എപ്പോഴാണ് തുറക്കുന്നത്?</string>
+    <string name="qrwa_template_prices">ദയവായി വിലവിവരം അയയ്ക്കുക.</string>
+    <string name="qrwa_link_title">ചാറ്റ് ലിങ്ക്</string>
+    <string name="qrwa_copy_link">ലിങ്ക് പകർത്തുക</string>
+    <string name="qrwa_share_link">ലിങ്ക് പങ്കിടുക</string>
+    <string name="qrwa_test">ചാറ്റ് പരീക്ഷിക്കുക</string>
+    <string name="qrgen_share_svg">അച്ചടിക്കാൻ SVG പങ്കിടുക</string>
+    <string name="scan_code_open_chat">ചാറ്റ് തുറക്കുക</string>
+    <string name="qrloc_use_mine">എന്റെ ഇപ്പോഴത്തെ ലൊക്കേഷൻ</string>
+    <string name="qrloc_stop">നിർത്തുക</string>
+    <string name="qrloc_private">താഴെയുള്ള ബോക്സുകൾ പൂരിപ്പിക്കാൻ ഒരു തവണ മാത്രം. സംരക്ഷിക്കില്ല, അയയ്ക്കില്ല.</string>
+    <string name="qrloc_finding">നിങ്ങളുടെ ലൊക്കേഷൻ കണ്ടെത്തുന്നു…</string>
+    <string name="qrloc_found">ചേർത്തു. ഏകദേശം %1$d മീ. വരെ കൃത്യം.</string>
+    <string name="qrloc_found_rough">ചേർത്തു, പക്ഷേ ഏകദേശം %1$d കി.മീ. വരെ മാത്രം കൃത്യം. മാപ്പിൽ പരിശോധിക്കുക.</string>
+    <string name="qrloc_off">ഈ ഫോണിൽ ലൊക്കേഷൻ ഓഫാണ്.</string>
+    <string name="qrloc_turn_on">ലൊക്കേഷൻ ഓണാക്കുക</string>
+    <string name="qrloc_denied">ലൊക്കേഷന് അനുമതിയില്ല. സ്ഥലം ടൈപ്പ് ചെയ്യുകയോ ഒട്ടിക്കുകയോ ചെയ്യാം.</string>
+    <string name="qrloc_open_settings">ആപ്പ് ക്രമീകരണം തുറക്കുക</string>
+    <string name="qrloc_not_found">നിങ്ങളുടെ ലൊക്കേഷൻ കണ്ടെത്താനായില്ല. ജനലിനടുത്ത് വീണ്ടും ശ്രമിക്കുക അല്ലെങ്കിൽ ടൈപ്പ് ചെയ്യുക.</string>
+    <string name="qrloc_short_link">ചെറിയ മാപ്പ് ലിങ്കിൽ സ്ഥലം ഉണ്ടാകില്ല. അത് മാപ്പ് ആപ്പിൽ തുറന്ന് കോർഡിനേറ്റുകൾ പകർത്തുക.</string>
+    <string name="qrloc_pick_map">മാപ്പ് ആപ്പിൽ സ്ഥലം തിരയുക</string>
+    <string name="qrloc_check_map">മാപ്പിൽ നോക്കുക</string>
+</resources>

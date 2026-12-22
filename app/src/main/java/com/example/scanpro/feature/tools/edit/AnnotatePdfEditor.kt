@@ -2,7 +2,6 @@ package com.example.scanpro.feature.tools.edit
 
 import com.example.scanpro.core.ui.rememberLeaveGuard
 import com.example.scanpro.core.ui.LeaveQuestion
-import com.example.scanpro.feature.tools.pages.actions
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.compose.foundation.Canvas
@@ -55,7 +54,6 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FormatStrikethrough
 import androidx.compose.material.icons.filled.FormatUnderlined
-import androidx.compose.material.icons.filled.Draw
 import androidx.compose.material.icons.filled.Gesture
 import androidx.compose.material.icons.filled.HorizontalRule
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
@@ -74,7 +72,13 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.FilterChip
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.text.rememberTextMeasurer
+import com.example.scanpro.core.designsystem.cappedFontScale
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -269,6 +273,18 @@ private const val MAX_ZOOM = 5f
 private const val TEXTBOX_TAP_WIDTH = 0.4f
 private const val TEXTBOX_TAP_HEIGHT = 0.05f
 
+/** Offered in words, and only to someone whose stylus has touched the screen: a palm or finger then scrolls instead of drawing. */
+@Composable
+private fun StylusOnlyChip(on: Boolean, onChange: (Boolean) -> Unit) {
+    FilterChip(
+        selected = on,
+        onClick = { onChange(!on) },
+        label = { Text(stringResource(R.string.ep2_annot_stylus_only), maxLines = 2) },
+        leadingIcon = if (on) ({ Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }) else null,
+        modifier = Modifier.padding(horizontal = 12.dp).heightIn(min = 48.dp).testTag("annotate_stylus")
+    )
+}
+
 /**
  * Annotate PDF (F297): the pages one at a time with tools to highlight, underline and strike through text, draw with
  * a pen, add boxes, arrows and sticky notes. Everything lives in [viewModel], so it survives turning the phone and the
@@ -326,40 +342,39 @@ internal fun AnnotatePdfEditor(
     val close: () -> Unit = { if (host != null) host.onClose() else guard.close() }
 
     Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Surface(
+            Modifier.fillMaxSize().pointerInput(Unit) {
+                // Told once the stylus is lifted: the chip that then appears must not move the page under a stroke.
+                awaitPointerEventScope {
+                    while (true) {
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        if (event.changes.any { it.previousPressed && !it.pressed && (it.type == PointerType.Stylus || it.type == PointerType.Eraser) }) viewModel.stylusTouched()
+                    }
+                }
+            },
+            color = MaterialTheme.colorScheme.background
+        ) {
             Scaffold(
                 containerColor = MaterialTheme.colorScheme.background,
                 topBar = {
-                    TopAppBar(
-                        modifier = Modifier.testTag("annotate_top_bar"),
-                        title = {
-                            Text(
-                                stringResource(if (host != null) R.string.tools_card_edit_pdf else R.string.tools_card_annotate),
-                                style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis
+                    // Inside the Edit PDF screen: the same bars as every other mode, with Back and the page.
+                    if (host != null) EditHostBar(
+                        host,
+                        EditorUndo(
+                            state.undo.isNotEmpty(), state.redo.isNotEmpty(), viewModel::undo, viewModel::redo,
+                            lead = EditLead(
+                                onBack = close, page = page, pageCount = state.pageCount, onPage = viewModel::setPage,
+                                beside = { ToolDemoHelpButton("annotate") }
                             )
-                        },
-                        navigationIcon = { IconButton(onClick = close) { Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_close)) } },
-                        actions = {
-                            ToolDemoHelpButton("annotate")
-                            IconButton(
-                                onClick = { viewModel.setStylusOnly(!state.stylusOnly) },
-                                modifier = Modifier.requiredSize(48.dp).testTag("annotate_stylus").semantics { selected = state.stylusOnly }
-                            ) {
-                                Icon(
-                                    Icons.Default.Draw,
-                                    contentDescription = stringResource(R.string.ep2_annot_stylus_only),
-                                    tint = if (state.stylusOnly) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                            if (host == null) {
-                                IconButton(onClick = viewModel::undo, enabled = state.undo.isNotEmpty()) {
-                                    Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = stringResource(R.string.common_undo))
-                                }
-                                IconButton(onClick = viewModel::redo, enabled = state.redo.isNotEmpty()) {
-                                    Icon(Icons.AutoMirrored.Filled.Redo, contentDescription = stringResource(R.string.common_redo))
-                                }
-                            }
-                        }
+                        )
+                    ) else EditToolBar(
+                        stringResource(R.string.tools_card_annotate),
+                        EditLead(
+                            onBack = close, page = page, pageCount = state.pageCount, onPage = viewModel::setPage, closes = true,
+                            beside = { ToolDemoHelpButton("annotate") }
+                        ),
+                        canUndo = state.undo.isNotEmpty(), canRedo = state.redo.isNotEmpty(), onUndo = viewModel::undo, onRedo = viewModel::redo,
+                        modifier = Modifier.testTag("annotate_top_bar")
                     )
                 },
                 bottomBar = {
@@ -392,7 +407,6 @@ internal fun AnnotatePdfEditor(
                 }
             ) { padding ->
                 Column(Modifier.fillMaxSize().padding(padding)) {
-                    host?.bar?.invoke(EditorUndo(state.undo.isNotEmpty(), state.redo.isNotEmpty(), viewModel::undo, viewModel::redo))
                     if (tipDue) GestureTip(onDismiss = { FirstRunHints.markSeen(context, ANNOTATE_TIP_KEY); tipDue = false })
                     ToolRow(state.tool, viewModel::setTool)
                     OptionsRow(
@@ -401,29 +415,13 @@ internal fun AnnotatePdfEditor(
                         onWidth = viewModel::setWidth,
                         onFontSize = viewModel::setFontSize,
                         onDelete = viewModel::deleteSelected,
+                        hint = stringResource(if (state.selectedAnnotation != null) R.string.annotate_hint_selected else annotateHint(state.tool, state.stylusOnly)),
                         onEditNote = {
                             val chosen = state.selectedAnnotation
                             if (chosen != null) { editingSelected = true; noteText = chosen.text }
                         }
                     )
-                    Text(
-                        stringResource(
-                            when {
-                                state.tool == AnnotateTool.SELECT -> R.string.ep2_annot_hint_select
-                                state.tool == AnnotateTool.HIGHLIGHT || state.tool == AnnotateTool.UNDERLINE || state.tool == AnnotateTool.STRIKEOUT -> R.string.annotate_hint_markup
-                                state.tool == AnnotateTool.NOTE -> R.string.annotate_hint_note
-                                state.tool == AnnotateTool.ERASER -> R.string.ep2_annot_hint_erase
-                                state.tool == AnnotateTool.TEXTBOX -> R.string.ep2_annot_hint_textbox
-                                state.stylusOnly -> R.string.ep2_annot_hint_stylus
-                                else -> R.string.annotate_hint_draw
-                            }
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 4,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).testTag("annotate_hint")
-                    )
+                    if (state.stylusSeen) StylusOnlyChip(state.stylusOnly, viewModel::setStylusOnly)
                     if (state.existing.isNotEmpty()) {
                         AssistChip(
                             onClick = { showExisting = true },
@@ -613,7 +611,8 @@ private fun ToolRow(chosen: AnnotateTool, onChoose: (AnnotateTool) -> Unit) {
                 verticalArrangement = Arrangement.Center
             ) {
                 Icon(toolIcon(tool), contentDescription = null, modifier = Modifier.size(22.dp))
-                Text(label, style = MaterialTheme.typography.labelSmall, fontSize = 11.sp, maxLines = 2, textAlign = TextAlign.Center, softWrap = true)
+                // Half again as large at most: at 200 % "Underline" is wider than the widest tile and broke in two.
+                Text(label, style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp).cappedFontScale(1.5f), maxLines = 2, textAlign = TextAlign.Center, softWrap = true)
             }
         }
     }
@@ -621,7 +620,7 @@ private fun ToolRow(chosen: AnnotateTool, onChoose: (AnnotateTool) -> Unit) {
 
 internal const val ANNOTATE_TIP_KEY = "annotate_gestures"
 
-/** A one-time card with the gestures: select and drag, pinch, swipe, the stylus button. */
+/** A one-time card with the gestures: select and drag, pinch, swipe. */
 @Composable
 private fun GestureTip(onDismiss: () -> Unit) {
     Surface(
@@ -685,9 +684,28 @@ private fun kindLabel(kind: Kind): Int = when (kind) {
     Kind.NOTE -> R.string.annotate_tool_note
 }
 
+/** What the chosen tool does with a drag or a tap, in one sentence. With "stylus only" on, that is what matters for every tool that draws. */
+internal fun annotateHint(tool: AnnotateTool, stylusOnly: Boolean): Int = when {
+    tool == AnnotateTool.SELECT -> R.string.ep2_annot_hint_select
+    tool == AnnotateTool.NOTE -> R.string.annotate_hint_note
+    stylusOnly -> R.string.ep2_annot_hint_stylus
+    tool == AnnotateTool.HIGHLIGHT || tool == AnnotateTool.UNDERLINE || tool == AnnotateTool.STRIKEOUT -> R.string.annotate_hint_markup
+    tool == AnnotateTool.ERASER -> R.string.ep2_annot_hint_erase
+    tool == AnnotateTool.TEXTBOX -> R.string.ep2_annot_hint_textbox
+    else -> R.string.annotate_hint_draw
+}
+
+/** Which choices the options line shows in place of its buttons and the hint. */
+private enum class MarkChoices { COLOUR, WIDTH, SIZE }
+
+/** From this width the options line has all its choices open beside the hint. */
+private val WIDE_OPTIONS = 600.dp
+
 /**
- * With an annotation selected: Delete and, for a note or text box, Edit text; then the colour swatches; then line widths
- * (or text sizes for a text box) for what is selected or, with nothing selected, for the tool. One fixed-height row.
+ * One line for the options and the [hint], so the page keeps the rest: with an annotation selected Delete and, for a note
+ * or text box, Edit text; then a button with the colour in use and one with the line width (or a text box's text size),
+ * for what is selected or, with nothing selected, for the tool; then the hint. A button's choices take the line's place
+ * until one is picked. 48 dp tall; a hint that is long in large text may make it taller, never cut.
  */
 @Composable
 internal fun OptionsRow(
@@ -696,7 +714,8 @@ internal fun OptionsRow(
     onWidth: (Float) -> Unit,
     onDelete: () -> Unit,
     onEditNote: () -> Unit,
-    onFontSize: (Float) -> Unit = {}
+    onFontSize: (Float) -> Unit = {},
+    hint: String = ""
 ) {
     val chosen = state.selectedAnnotation
     val shownColour = chosen?.colour ?: state.colour
@@ -709,81 +728,130 @@ internal fun OptionsRow(
         AnnotateTool.TEXTBOX -> Kind.TEXTBOX
         else -> null
     }
-    Row(
-        Modifier.fillMaxWidth().requiredHeight(48.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp).testTag("annotate_options"),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        if (chosen != null) {
-            IconButton(onClick = onDelete, modifier = Modifier.requiredSize(48.dp).testTag("annotate_delete")) {
-                Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.common_delete))
-            }
-            if (chosen.kind == Kind.NOTE || chosen.kind == Kind.TEXTBOX) {
-                IconButton(onClick = onEditNote, modifier = Modifier.requiredSize(48.dp).testTag("annotate_edit_text")) {
-                    Icon(Icons.Default.Edit, contentDescription = stringResource(if (chosen.kind == Kind.TEXTBOX) R.string.ep2_annot_textbox_edit else R.string.annotate_note_edit))
-                }
-            }
-            Spacer(Modifier.width(6.dp))
-        }
+    val shownWidth = chosen?.width ?: state.width
+    val shownSize = chosen?.fontSize?.takeIf { it > 0f } ?: state.fontSize
+    val hasWidths = widthKind != null && hasWidth(widthKind)
+    val hasSizes = widthKind == Kind.TEXTBOX
+    // Select and the eraser use no colour of their own.
+    val hasColour = chosen != null || (state.tool != AnnotateTool.SELECT && state.tool != AnnotateTool.ERASER)
+    var choices by remember(state.tool, chosen == null) { mutableStateOf<MarkChoices?>(null) }
+    val colours: @Composable () -> Unit = {
         ANNOTATE_COLOURS.forEachIndexed { i, colour ->
-            val label = stringResource(COLOUR_LABELS[i])
-            Box(
-                Modifier
-                    .requiredSize(48.dp)
-                    .clip(CircleShape)
-                    .clickable(role = Role.RadioButton) { onColour(colour) }
-                    .semantics { selected = colour == shownColour; contentDescription = label },
-                contentAlignment = Alignment.Center
-            ) {
-                Box(
-                    Modifier
-                        .requiredSize(if (colour == shownColour) 30.dp else 24.dp)
-                        .clip(CircleShape)
-                        .background(Color(colour))
-                        .border(if (colour == shownColour) 3.dp else 1.dp, if (colour == shownColour) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, CircleShape)
-                )
-            }
+            Choice(colour == shownColour, stringResource(COLOUR_LABELS[i]), CircleShape, fill = false, { choices = null; onColour(colour) }) { ColourDot(colour, colour == shownColour) }
         }
-        if (widthKind != null && hasWidth(widthKind)) {
-            Spacer(Modifier.width(6.dp))
-            val shownWidth = chosen?.width ?: state.width
-            ANNOTATE_WIDTHS.forEachIndexed { i, w ->
-                val label = stringResource(WIDTH_LABELS[i])
-                val on = abs(shownWidth - w) < 0.01f
-                Box(
-                    Modifier
-                        .requiredSize(48.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(if (on) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
-                        .clickable(role = Role.RadioButton) { onWidth(w) }
-                        .semantics { selected = on; contentDescription = label },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Box(Modifier.requiredSize(width = 22.dp, height = (2 + i * 3).dp).clip(RoundedCornerShape(3.dp)).background(MaterialTheme.colorScheme.onSurface))
+    }
+    val widths: @Composable () -> Unit = {
+        ANNOTATE_WIDTHS.forEachIndexed { i, w ->
+            Choice(abs(shownWidth - w) < 0.01f, stringResource(WIDTH_LABELS[i]), onClick = { choices = null; onWidth(w) }) { WidthBar(i) }
+        }
+    }
+    val sizes: @Composable () -> Unit = {
+        ANNOTATE_FONT_SIZES.forEachIndexed { i, size ->
+            Choice(abs(shownSize - size) < 0.01f, stringResource(FONT_LABELS[i]), onClick = { choices = null; onFontSize(size) }) { SizeLetter(i) }
+        }
+    }
+    BoxWithConstraints(Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("annotate_options")) {
+        val wide = maxWidth >= WIDE_OPTIONS
+        val open = choices
+        if (open != null && !wide) {
+            Row(Modifier.fillMaxWidth().requiredHeight(48.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = { choices = null }, modifier = Modifier.requiredSize(48.dp).testTag("annotate_choices_back")) {
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = stringResource(R.string.doc_fmt_other_buttons))
+                }
+                when (open) {
+                    MarkChoices.COLOUR -> colours()
+                    MarkChoices.WIDTH -> widths()
+                    MarkChoices.SIZE -> sizes()
                 }
             }
-        } else if (widthKind == Kind.TEXTBOX) {
-            Spacer(Modifier.width(6.dp))
-            val shownSize = chosen?.fontSize?.takeIf { it > 0f } ?: state.fontSize
-            ANNOTATE_FONT_SIZES.forEachIndexed { i, size ->
-                val label = stringResource(FONT_LABELS[i])
-                val on = abs(shownSize - size) < 0.01f
-                Box(
-                    Modifier
-                        .requiredSize(48.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(if (on) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
-                        .clickable(role = Role.RadioButton) { onFontSize(size) }
-                        .semantics { selected = on; contentDescription = label },
-                    contentAlignment = Alignment.Center
-                ) {
-                    // A fixed size, not scaled with the system font: the letter shows which size it picks.
-                    Text("A", fontSize = with(LocalDensity.current) { (12 + i * 4).dp.toSp() }, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            return@BoxWithConstraints
+        }
+        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (chosen != null) {
+                IconButton(onClick = onDelete, modifier = Modifier.requiredSize(48.dp).testTag("annotate_delete")) {
+                    Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.common_delete))
+                }
+                if (chosen.kind == Kind.NOTE || chosen.kind == Kind.TEXTBOX) {
+                    IconButton(onClick = onEditNote, modifier = Modifier.requiredSize(48.dp).testTag("annotate_edit_text")) {
+                        Icon(Icons.Default.Edit, contentDescription = stringResource(if (chosen.kind == Kind.TEXTBOX) R.string.ep2_annot_textbox_edit else R.string.annotate_note_edit))
+                    }
                 }
             }
+            if (wide) {
+                if (hasColour) colours()
+                if (hasWidths) widths() else if (hasSizes) sizes()
+            } else {
+                if (hasColour) {
+                    val name = ANNOTATE_COLOURS.indexOf(shownColour).takeIf { it >= 0 }?.let { stringResource(COLOUR_LABELS[it]) }.orEmpty()
+                    ChoicesButton(stringResource(R.string.annotate_colour_now, name), "annotate_colour_button", { choices = MarkChoices.COLOUR }) { ColourDot(shownColour, chosen = false) }
+                }
+                if (hasWidths) {
+                    val i = ANNOTATE_WIDTHS.indices.minBy { abs(ANNOTATE_WIDTHS[it] - shownWidth) }
+                    ChoicesButton(stringResource(R.string.annotate_width_now, stringResource(WIDTH_LABELS[i])), "annotate_width_button", { choices = MarkChoices.WIDTH }) { WidthBar(i) }
+                } else if (hasSizes) {
+                    val i = ANNOTATE_FONT_SIZES.indices.minBy { abs(ANNOTATE_FONT_SIZES[it] - shownSize) }
+                    ChoicesButton(stringResource(R.string.annotate_size_now, stringResource(FONT_LABELS[i])), "annotate_size_button", { choices = MarkChoices.SIZE }) { SizeLetter(i) }
+                }
+            }
+            if (hint.isNotEmpty()) OptionsHint(hint, Modifier.weight(1f))
         }
     }
 }
+
+/** The hint beside the options: its text gives up some of a large font size before it takes more than three lines. */
+@Composable
+private fun OptionsHint(hint: String, modifier: Modifier) {
+    val base = MaterialTheme.typography.bodySmall
+    val styles = listOf(base, base.cappedFontScale(1.5f), base.cappedFontScale(1.25f), base.cappedFontScale(1f))
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints(modifier.padding(start = 8.dp, end = 12.dp)) {
+        val room = constraints.maxWidth
+        val style = remember(hint, styles, room) { styles.firstOrNull { measurer.fits(hint, it, room, lines = 3) } ?: styles.last() }
+        Text(hint, style = style, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("annotate_hint"))
+    }
+}
+
+/** One of several choices: a 48 dp radio button. */
+@Composable
+private fun Choice(on: Boolean, label: String, shape: Shape = RoundedCornerShape(10.dp), fill: Boolean = true, onClick: () -> Unit, content: @Composable () -> Unit) {
+    Box(
+        Modifier.requiredSize(48.dp).clip(shape)
+            .background(if (on && fill) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
+            .clickable(role = Role.RadioButton, onClick = onClick)
+            .semantics { selected = on; contentDescription = label },
+        contentAlignment = Alignment.Center
+    ) { content() }
+}
+
+/** The choice in use with an arrow; a tap opens the others in the line's place. */
+@Composable
+private fun ChoicesButton(label: String, tag: String, onClick: () -> Unit, content: @Composable () -> Unit) {
+    Row(
+        Modifier.requiredSize(48.dp).clip(RoundedCornerShape(10.dp)).clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = label }.testTag(tag),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center
+    ) {
+        content()
+        Icon(Icons.Default.ArrowDropDown, contentDescription = null, modifier = Modifier.requiredSize(16.dp))
+    }
+}
+
+@Composable
+private fun ColourDot(colour: Int, chosen: Boolean) {
+    Box(
+        Modifier.requiredSize(if (chosen) 30.dp else 24.dp).clip(CircleShape).background(Color(colour))
+            .border(if (chosen) 3.dp else 1.dp, if (chosen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, CircleShape)
+    )
+}
+
+@Composable
+private fun WidthBar(index: Int) =
+    Box(Modifier.requiredSize(width = 22.dp, height = (2 + index * 3).dp).clip(RoundedCornerShape(3.dp)).background(MaterialTheme.colorScheme.onSurface))
+
+/** A fixed size, not scaled with the system font: the letter shows which size it picks. */
+@Composable
+private fun SizeLetter(index: Int) =
+    Text("A", fontSize = with(LocalDensity.current) { (12 + index * 4).dp.toSp() }, fontWeight = FontWeight.SemiBold, maxLines = 1)
 
 /** Wrapped text of text boxes, kept between frames: laying text out is not free and the boxes do not change per frame. */
 private class TextLayouts {

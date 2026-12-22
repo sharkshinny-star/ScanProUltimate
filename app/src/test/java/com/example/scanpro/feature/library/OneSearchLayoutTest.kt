@@ -197,6 +197,9 @@ class OneSearchLayoutTest {
         rule.waitForIdle()
         rule.onNodeWithTag(SELECT_ALL_TAG).performClick()
         rule.onNodeWithText("5 selected").assertExists()
+        // Show fewer hides two of them again: they leave the selection too.
+        rule.onNodeWithTag(searchShowAllTag(SearchSection.SCANS)).performClick()
+        rule.onNodeWithText("3 selected").assertExists()
     }
 
     /** A Type or Date chip lists other scans, so the selection made before it ends, as with the folder and tag filters. */

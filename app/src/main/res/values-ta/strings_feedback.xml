@@ -37,4 +37,20 @@
     <string name="feedback_attach_failed">அந்தப் படத்தைச் சேர்க்க முடியவில்லை</string>
     <string name="feedback_form_issue_note">சாதன விவரங்களும் சமீபத்திய ஆப் பதிவுகளும் மின்னஞ்சலில் சேர்க்கப்படும். அனுப்பும் முன் அனைத்தையும் சரிபார்க்கலாம்.</string>
     <string name="feedback_form_submit">சமர்ப்பி</string>
+    <string name="scan_q_title">உங்கள் ஸ்கேன் எப்படி வந்தது?</string>
+    <string name="scan_q_what_wrong">என்ன தவறு?</string>
+    <string name="scan_q_blurry">மங்கலாக உள்ளது</string>
+    <string name="scan_q_dark">மிக இருட்டு அல்லது நிழல்</string>
+    <string name="scan_q_edges">ஓரங்கள் தவறாக வெட்டப்பட்டன</string>
+    <string name="scan_q_colours">நிறங்கள் சரியில்லை</string>
+    <string name="scan_q_unreadable">எழுத்தைப் படிப்பது கடினம்</string>
+    <string name="scan_q_finger">விரல் அல்லது பின்னணி தெரிகிறது</string>
+    <string name="scan_q_slow">மிக மெதுவாக உள்ளது</string>
+    <string name="scan_q_other">வேறு ஏதோ</string>
+    <string name="scan_q_fix_retake">இந்தப் பக்கத்தை மீண்டும் எடுக்கவும்</string>
+    <string name="scan_q_fix_crop">ஓரங்களைச் சரிசெய்யவும்</string>
+    <string name="scan_q_fix_clean_up">நிழல் அல்லது விரல்களை நீக்கவும்</string>
+    <string name="scan_q_fix_filter">வேறு ஃபில்டரைத் தேர்வுசெய்யவும்</string>
+    <string name="scan_q_send">டெவலப்பருக்கு மின்னஞ்சலில் சொல்லவும்</string>
+    <string name="scan_q_private">மின்னஞ்சல் அனுப்பும் வரை உங்கள் பதில் இந்த ஃபோனிலேயே இருக்கும்.</string>
 </resources>

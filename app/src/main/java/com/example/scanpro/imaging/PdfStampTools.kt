@@ -55,6 +55,8 @@ object PdfStampTools {
     private val PAGE_NUM = COSName.getPDFName("PageNum")
     private val HEADER = COSName.getPDFName("Header")
     private val FOOTER = COSName.getPDFName("Footer")
+    /** Set on the header and footer lines ScanPro draws: Word and Acrobat label theirs the same way otherwise. */
+    private val OWN = COSName.getPDFName("ScanPro")
 
     /** Starts marked content around a watermark ([watermark] true) or page number, as the PDF standard labels them. */
     internal fun PDPageContentStream.beginStamp(watermark: Boolean) {
@@ -69,17 +71,20 @@ object PdfStampTools {
         val props = COSDictionary()
         props.setItem(COSName.TYPE, PAGINATION)
         props.setItem(COSName.SUBTYPE, if (top) HEADER else FOOTER)
+        props.setBoolean(OWN, true)
         beginMarkedContent(COSName.ARTIFACT, PDPropertyList.create(props))
     }
 
     /**
      * Takes out of [page] the header ([header]) and/or footer ([footer]) lines a previous Header and footer run labelled,
-     * so running the tool again replaces them instead of printing a second line over the first (A07). Only labelled
-     * lines are touched: text the PDF had before is left alone. Returns whether anything was taken out.
+     * so running the tool again replaces them instead of printing a second line over the first (A07). Only lines with
+     * ScanPro's own mark are touched: the header or footer the PDF had before, which Word and Acrobat label the same way,
+     * is left alone. So is a line an older ScanPro stamped without the mark, as it cannot be told apart. Returns whether
+     * anything was taken out.
      */
     internal fun removeEdgeStamps(doc: PDDocument, page: PDPage, header: Boolean, footer: Boolean): Boolean {
         val analysis = runCatching { analyse(page) }.getOrNull() ?: return false
-        val drop = analysis.marked.filter { (header && it.kind == Kind.HEADER) || (footer && it.kind == Kind.FOOTER) }.map { it.range }
+        val drop = analysis.marked.filter { it.own && ((header && it.kind == Kind.HEADER) || (footer && it.kind == Kind.FOOTER)) }.map { it.range }
         if (drop.isEmpty()) return false
         rewrite(doc, page, analysis.tokens, drop)
         return true
@@ -232,7 +237,7 @@ object PdfStampTools {
             if (analysis != null) {
                 val drop = ArrayList<IntRange>()
                 drop += analysis.marked.filter { it.kind == Kind.WATERMARK }.map { it.range }
-                drop += analysis.blocks.filter { it.key in plan.textKeys && it.marking == null }.map { it.range }
+                drop += analysis.blocks.filter { it.key in plan.textKeys && it.marking == null && it.looksLikeWatermark }.map { it.range }
                 drop += analysis.images.filter { it.key in plan.imageKeys && it.marking == null }.map { it.range }
                 if (drop.isNotEmpty()) {
                     rewrite(doc, page, analysis.tokens, drop)
@@ -262,7 +267,6 @@ object PdfStampTools {
         val total = doc.numberOfPages
         val pages = HashMap<Int, PageTokens>()
         val textPages = HashMap<String, MutableSet<Int>>()
-        val textLooks = HashMap<String, Boolean>()
         val imagePages = IdentityHashMap<COSBase, MutableSet<Int>>()
         val touched = HashSet<Int>()
         var labelled = 0
@@ -279,10 +283,9 @@ object PdfStampTools {
                 labelled++
                 if (sample == null) sample = analysis.blocks.firstOrNull { b -> marked.any { b.range.first in it.range } }?.text
             }
-            analysis.blocks.filter { it.marking == null }.forEach { block ->
+            // A watermark is turned or see-through on the pages it is on.
+            analysis.blocks.filter { it.marking == null && it.looksLikeWatermark }.forEach { block ->
                 textPages.getOrPut(block.key) { HashSet() } += index
-                // A watermark is turned or see-through on the pages it is on.
-                textLooks[block.key] = (textLooks[block.key] ?: false) || block.turned || block.seeThrough
             }
             analysis.images.filter { it.marking == null && it.seeThrough }.forEach { use ->
                 imagePages.getOrPut(use.key) { HashSet() } += index
@@ -291,7 +294,7 @@ object PdfStampTools {
         // On most pages (at least two); a one-page PDF needs both a turn and transparency to be sure.
         val needed = if (total <= 1) 1 else maxOf(2, (total + 1) / 2)
         val textKeys = textPages.filter { (key, onPages) ->
-            onPages.size >= needed && textLooks[key] == true && (total > 1 || pages.values.any { p -> p.blocks.any { it.key == key && it.turned && it.seeThrough } })
+            onPages.size >= needed && (total > 1 || pages.values.any { p -> p.blocks.any { it.key == key && it.turned && it.seeThrough } })
         }.keys
         val imageKeys = imagePages.filter { (_, onPages) -> total > 1 && onPages.size >= needed }.keys
         textKeys.forEach { key -> touched += textPages.getValue(key) }
@@ -505,8 +508,12 @@ object PdfStampTools {
 
     private enum class Kind { WATERMARK, PAGE_NUMBER, HEADER, FOOTER, OTHER }
 
-    private class Marked(val range: IntRange, val kind: Kind)
-    private class TextBlock(val range: IntRange, val key: String, val text: String?, val turned: Boolean, val seeThrough: Boolean, val marking: Kind?)
+    /** [own]: a header or footer line with ScanPro's own mark on it. */
+    private class Marked(val range: IntRange, val kind: Kind, val own: Boolean)
+    private class TextBlock(val range: IntRange, val key: String, val text: String?, val turned: Boolean, val seeThrough: Boolean, val marking: Kind?) {
+        /** Turned or see-through, as a watermark is; a plain copy of the same words is ordinary text. */
+        val looksLikeWatermark: Boolean get() = turned || seeThrough
+    }
     private class ImageUse(val range: IntRange, val key: COSBase, val seeThrough: Boolean, val marking: Kind?)
     private class PageTokens(val tokens: List<Any>, val marked: List<Marked>, val blocks: List<TextBlock>, val images: List<ImageUse>)
 
@@ -520,11 +527,12 @@ object PdfStampTools {
         val marked = ArrayList<Marked>()
         val blocks = ArrayList<TextBlock>()
         val images = ArrayList<ImageUse>()
-        val markStack = ArrayList<Pair<Int, Kind>>()
+        val markStack = ArrayList<Triple<Int, Kind, Boolean>>()
         val states = ArrayList<GState>().apply { add(GState()) }
         var operandsFrom = 0
         var blockStart = -1
         var blockTurned = false
+        var blockSeeThrough = false
         val blockBytes = ByteArrayOutputStream()
         fun state() = states.last()
         fun marking(): Kind? = markStack.lastOrNull { it.second != Kind.OTHER }?.second
@@ -538,7 +546,8 @@ object PdfStampTools {
                 "gs" -> {
                     val name = operands.lastOrNull() as? COSName
                     val alpha = name?.let { runCatching { resources?.getExtGState(it)?.nonStrokingAlphaConstant }.getOrNull() }
-                    if (alpha != null && alpha < 0.99f) state().seeThrough = true
+                    // Set back to solid too: without q and Q around it, a see-through shape made all that follows look see-through.
+                    if (alpha != null) state().seeThrough = alpha < 0.99f
                 }
                 "BDC", "BMC" -> {
                     val tag = operands.firstOrNull() as? COSName
@@ -547,21 +556,21 @@ object PdfStampTools {
                         is COSName -> runCatching { resources?.getProperties(p)?.cosObject }.getOrNull()
                         else -> null
                     }
-                    markStack += operandsFrom to kindOf(tag, props)
+                    markStack += Triple(operandsFrom, kindOf(tag, props), props?.getBoolean(OWN, false) == true)
                 }
                 "EMC" -> if (markStack.isNotEmpty()) {
-                    val (start, kind) = markStack.removeAt(markStack.lastIndex)
-                    if (kind != Kind.OTHER) marked += Marked(start..i, kind)
+                    val (start, kind, own) = markStack.removeAt(markStack.lastIndex)
+                    if (kind != Kind.OTHER) marked += Marked(start..i, kind, own)
                 }
-                "BT" -> { blockStart = operandsFrom; blockTurned = false; blockBytes.reset() }
+                "BT" -> { blockStart = operandsFrom; blockTurned = false; blockSeeThrough = false; blockBytes.reset() }
                 "Tm" -> if (operands.size >= 6 && (abs(num(operands[1])) > 0.01f || abs(num(operands[2])) > 0.01f)) blockTurned = true
-                "Tj", "'", "\"" -> (operands.lastOrNull() as? COSString)?.let { blockBytes.write(it.bytes) }
-                "TJ" -> (operands.lastOrNull() as? COSArray)?.forEach { if (it is COSString) blockBytes.write(it.bytes) }
+                "Tj", "'", "\"" -> (operands.lastOrNull() as? COSString)?.let { blockBytes.write(it.bytes); if (state().seeThrough) blockSeeThrough = true }
+                "TJ" -> (operands.lastOrNull() as? COSArray)?.forEach { if (it is COSString) { blockBytes.write(it.bytes); if (state().seeThrough) blockSeeThrough = true } }
                 "ET" -> if (blockStart >= 0) {
                     val bytes = blockBytes.toByteArray()
                     if (bytes.isNotEmpty()) {
                         val readable = String(bytes, Charsets.ISO_8859_1).takeIf { s -> s.all { it.code in 32..126 } }?.trim()
-                        blocks += TextBlock(blockStart..i, bytes.joinToString("") { "%02x".format(it) }, readable, blockTurned || state().turned, state().seeThrough, marking())
+                        blocks += TextBlock(blockStart..i, bytes.joinToString("") { "%02x".format(it) }, readable, blockTurned || state().turned, blockSeeThrough, marking())
                     }
                     blockStart = -1
                 }

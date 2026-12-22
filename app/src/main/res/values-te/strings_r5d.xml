@@ -11,4 +11,5 @@
     </plurals>
     <string name="doc_apply_all_pages_hint">శుభ్రత (నీడలు, వేళ్లు, పెన్ సిరా) ప్రతి పేజీకి వర్తిస్తుంది. ప్రకాశం, కాంట్రాస్ట్, రంగు ఈ పేజీలోనే ఉంటాయి.</string>
     <string name="tools_enhance_img_zoom_hint">ప్రివ్యూను జూమ్ చేయడానికి రెండు వేళ్లతో చిటికెడు.</string>
+    <string name="tools_enhance_img_working">వర్తింపజేస్తోంది…</string>
 </resources>
