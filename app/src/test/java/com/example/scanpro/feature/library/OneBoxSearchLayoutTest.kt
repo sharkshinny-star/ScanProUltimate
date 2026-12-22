@@ -199,8 +199,9 @@ class OneBoxSearchLayoutTest {
         advance(250)
         val b = rule.onNodeWithTag(SEARCH_LOADING_TAG).fetchSemanticsNode().boundsInRoot
         assertTrue("outline inside the screen: ${b.left / dp}..${b.right / dp}", b.left / dp >= 15f && b.right / dp <= 345.01f)
-        // Six rows of the file row's real height (72 dp, 10 dp apart).
-        assertEquals(6 * 72f + 5 * 10f, b.height / dp, 1f)
+        // The rows fill the slot under the filters and are clipped at the bottom of the screen (HomeRecentOutlineTest
+        // checks the height of a row).
+        assertTrue("outline fills its slot: ${b.height / dp}", b.height / dp > 400f && b.bottom / dp <= 640.01f)
     }
 
     @Test fun hitsOfTheWordsBeforeStayWhileTheNextSearchRuns() {
