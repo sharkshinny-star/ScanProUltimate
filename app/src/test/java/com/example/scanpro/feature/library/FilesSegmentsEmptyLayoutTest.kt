@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.library
 
+import androidx.compose.ui.test.onAllNodesWithTag
 import android.app.Application
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredHeight
@@ -88,6 +89,7 @@ abstract class FilesSegmentsEmptyLayoutBase(private val fontScale: Float) {
                 }
             }
         }
+        rule.waitUntil(10_000) { rule.onAllNodesWithTag(LIBRARY_LOADING_TAG).fetchSemanticsNodes().isEmpty() }
         rule.waitForIdle()
     }
 

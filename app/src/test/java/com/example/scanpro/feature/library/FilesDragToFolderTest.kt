@@ -51,7 +51,7 @@ class FilesDragToFolderTest {
 
     private fun show(content: @Composable FolderHarness.() -> Unit) {
         rule.setContent { h.content() }
-        rule.waitUntil(10_000) { rule.onAllNodes(hasTestTag(LIBRARY_FIRST_LOAD_TAG)).fetchSemanticsNodes().isEmpty() }
+        rule.waitUntil(10_000) { rule.onAllNodes(hasTestTag(LIBRARY_LOADING_TAG)).fetchSemanticsNodes().isEmpty() }
         rule.waitForIdle()
     }
 

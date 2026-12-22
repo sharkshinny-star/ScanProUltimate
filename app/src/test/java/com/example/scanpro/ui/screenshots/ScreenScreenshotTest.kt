@@ -23,7 +23,7 @@ import androidx.paging.LoadState
 import androidx.paging.LoadStates
 import androidx.paging.PagingData
 import androidx.compose.ui.test.onAllNodesWithTag
-import com.example.scanpro.feature.library.LIBRARY_FIRST_LOAD_TAG
+import com.example.scanpro.feature.library.LIBRARY_LOADING_TAG
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.example.scanpro.core.designsystem.ScanProTheme
 import com.example.scanpro.model.CropQuad
@@ -392,7 +392,7 @@ class ScreenScreenshotTest(private val dark: Boolean) {
         // captured as the first-load spinner. Wait until the list has replaced it (fails with a timeout instead
         // of writing a misleading picture). Screens without a paged list never show this tag.
         compose.waitUntil(timeoutMillis = 30_000) {
-            compose.onAllNodesWithTag(LIBRARY_FIRST_LOAD_TAG).fetchSemanticsNodes().isEmpty()
+            compose.onAllNodesWithTag(LIBRARY_LOADING_TAG).fetchSemanticsNodes().isEmpty()
         }
         repeat(3) { // and give the cards' thumbnails time to decode
             compose.mainClock.advanceTimeBy(500)

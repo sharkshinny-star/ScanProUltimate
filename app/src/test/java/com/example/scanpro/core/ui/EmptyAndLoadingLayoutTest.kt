@@ -1,5 +1,7 @@
 package com.example.scanpro.core.ui
 
+import com.example.scanpro.feature.library.LIBRARY_LOADING_TAG
+import androidx.compose.ui.test.onAllNodesWithTag
 import android.app.Application
 import android.graphics.Bitmap
 import androidx.compose.foundation.layout.Box
@@ -108,6 +110,7 @@ abstract class EmptyAndLoadingLayoutBase(private val fontScale: Float) {
                 onRenameFolder = { _, _ -> }, onTab = {}
             )
         }
+        rule.waitUntil(10_000) { rule.onAllNodesWithTag(LIBRARY_LOADING_TAG).fetchSemanticsNodes().isEmpty() }
         rule.onNodeWithText(app.getString(R.string.lib_empty_folder_is_empty)).assertExists()
         render("folder")
         assertButton(EMPTY_STATE_PRIMARY_TAG, "scan")

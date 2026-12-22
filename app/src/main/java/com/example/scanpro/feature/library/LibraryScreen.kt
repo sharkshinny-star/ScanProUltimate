@@ -170,6 +170,9 @@ import com.example.scanpro.feature.phonepdfs.PhoneFilesSearchField
 /** Test tag of the page loader shown while the Files and Home list waits for its first page. */
 internal const val LIBRARY_FIRST_LOAD_TAG = "library_first_load"
 
+/** The list's place while its first page is on its way, drawn or not (the outline above shows only after a moment): what a test waits for. */
+internal const val LIBRARY_LOADING_TAG = "library_loading"
+
 @Composable
 fun LibraryRoute(
     mode: String,
@@ -1072,10 +1075,9 @@ internal fun LibraryScreen(
                     }
                     CompositionLocalProvider(LocalFileDrag provides fileDrag.takeIf { dragOn }) {
                     when {
-                        // First page on its way: no "empty" message that would flash, and the page loader after
-                        // 250 ms so a slow first load is not a blank box (fixed 88 dp, centred in the free space).
+                        // First page on its way: no "empty" message that would flash.
                         list == null || (list.itemCount == 0 && loading) -> BoxWithConstraints(
-                            Modifier.weight(1f).fillMaxWidth().clipToBounds().padding(start = 16.dp, end = 16.dp, top = 6.dp)
+                            Modifier.weight(1f).fillMaxWidth().testTag(LIBRARY_LOADING_TAG).clipToBounds().padding(start = 16.dp, end = 16.dp, top = 6.dp)
                         ) {
                             // The outline of the list or grid about to show, in its real row and card sizes, clipped to
                             // the list's slot: no spinner, and nothing at all for a first page that takes under 150 ms.
