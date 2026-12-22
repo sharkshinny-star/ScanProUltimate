@@ -66,8 +66,6 @@
         <item quantity="one">ಈ ಫಾರ್ಮ್‌ನಲ್ಲಿ %1$d ಫೀಲ್ಡ್</item>
         <item quantity="other">ಈ ಫಾರ್ಮ್‌ನಲ್ಲಿ %1$d ಫೀಲ್ಡ್‌ಗಳು</item>
     </plurals>
-    <string name="tools_form_discard_title">ನಮೂದಿಸಿದ್ದನ್ನು ತ್ಯಜಿಸಬೇಕೇ?</string>
-    <string name="tools_form_discard_body">ಫಾರ್ಮ್ ಉಳಿಸಿಲ್ಲ. ನೀವು ನಮೂದಿಸಿದ್ದು ಕಳೆದುಹೋಗುತ್ತದೆ.</string>
     <string name="tools_form_keep_editing">ಎಡಿಟ್ ಮುಂದುವರಿಸಿ</string>
     <string name="tools_form_read_only_label">%1$s (ಓದಲು ಮಾತ್ರ)</string>
     <string name="tools_form_char_count">%1$d / %2$d</string>
@@ -509,9 +507,6 @@
     <string name="tools_edit_larger">ದೊಡ್ಡದು</string>
     <string name="tools_edit_delete">ಪಠ್ಯ ಅಳಿಸಿ</string>
     <string name="tools_edit_undo">ಕೊನೆಯ ಬದಲಾವಣೆ ರದ್ದುಮಾಡಿ</string>
-    <string name="tools_edit_discard_title">ಬದಲಾವಣೆಗಳನ್ನು ಬಿಡುವುದೇ?</string>
-    <string name="tools_edit_discard_body">ಈ PDF ನ ಬದಲಾವಣೆಗಳನ್ನು ಉಳಿಸಿಲ್ಲ.</string>
-    <string name="tools_edit_discard">ಬಿಡಿ</string>
     <string name="tools_edit_progress">ಬದಲಿಸಿದ PDF ಉಳಿಸಲಾಗುತ್ತಿದೆ…</string>
     <string name="tools_edit_err_failed">ಬದಲಿಸಿದ PDF ಉಳಿಸಲು ಆಗಲಿಲ್ಲ. ಫೋನ್‌ನಲ್ಲಿ ಖಾಲಿ ಜಾಗ ಕಡಿಮೆ ಇರಬಹುದು. ಸ್ವಲ್ಪ ಜಾಗ ಖಾಲಿ ಮಾಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.</string>
     <plurals name="tools_edit_done">

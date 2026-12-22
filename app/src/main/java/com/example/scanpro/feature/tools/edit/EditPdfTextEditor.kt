@@ -1,5 +1,7 @@
 package com.example.scanpro.feature.tools.edit
 
+import com.example.scanpro.core.ui.rememberLeaveGuard
+import com.example.scanpro.core.ui.LeaveQuestion
 import android.content.Context
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.foundation.layout.PaddingValues
@@ -369,8 +371,10 @@ internal fun EditPdfTextEditor(
     var sheet by rememberSaveable { mutableStateOf<EditorSheet?>(null) }
     var searching by remember { mutableStateOf(false) }
     LaunchedEffect(searching) { host?.onBusy(searching) }
-    var confirmDiscard by rememberSaveable { mutableStateOf(false) }
     // Back and the close button ask first when there are changes that would be lost.
+    val guard = rememberLeaveGuard(
+        { host == null && edits.isNotEmpty() }, onDismiss, onSave = { sheet = EditorSheet.SAVE }, changedPages = { edits.mapTo(HashSet()) { it.page }.size }
+    )
     // One step at a time: out of the sheet, out of placing new text, out of the selection, then out of the editor.
     val close: () -> Unit = {
         when {
@@ -378,8 +382,7 @@ internal fun EditPdfTextEditor(
             adding -> if (host != null) host.onStopAdding() else adding = false
             selected != null -> selected = null
             host != null -> host.onClose()
-            edits.isEmpty() -> onDismiss()
-            else -> confirmDiscard = true
+            else -> guard.close()
         }
     }
 
@@ -698,15 +701,7 @@ internal fun EditPdfTextEditor(
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
     ) {
         EditPdfWorkspace(state, calls, host = host)
-        if (confirmDiscard) {
-            AlertDialog(
-                onDismissRequest = { confirmDiscard = false },
-                title = { Text(stringResource(R.string.tools_edit_discard_title)) },
-                text = { Text(stringResource(R.string.tools_edit_discard_body)) },
-                confirmButton = { TextButton(onClick = { confirmDiscard = false; onDismiss() }) { Text(stringResource(R.string.tools_edit_discard)) } },
-                dismissButton = { TextButton(onClick = { confirmDiscard = false }) { Text(stringResource(R.string.common_cancel)) } }
-            )
-        }
+        LeaveQuestion(guard)
     }
 }
 

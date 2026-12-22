@@ -168,6 +168,7 @@ internal fun SplitDialog(
     ToolPage(
         title = stringResource(R.string.tools_card_split),
         onClose = onDismiss,
+        unsaved = mode == SplitMode.PAGE_RANGES && rangesText.isNotBlank(),
         actionLabel = stringResource(R.string.tools_split_pdf),
         actionIcon = Icons.AutoMirrored.Filled.CallSplit,
         onAction = {

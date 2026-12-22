@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools.image
 
+import com.example.scanpro.core.ui.rememberChangedFromStart
 import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
@@ -224,10 +225,12 @@ internal fun EnhanceImagePage(
         )
     }
 
+    val changed = rememberChangedFromStart(look, shadows, rotation, flip, brightness, contrast)
     ToolPage(
         title = stringResource(R.string.tools_card_enhance_img),
         demoToolId = "enhance_img",
         onClose = onDismiss,
+        unsaved = changed,
         actionLabel = stringResource(R.string.tools_enhance_img_action),
         onAction = {
             saveToolChoice(context, PREF_ENHANCE_IMG_LOOK, look)

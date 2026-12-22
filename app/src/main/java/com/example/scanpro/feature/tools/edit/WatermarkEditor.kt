@@ -115,7 +115,8 @@ import kotlinx.coroutines.withContext
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.ui.text.style.TextAlign
 import com.example.scanpro.core.designsystem.scenes.FileLoadingAnimation
-import com.example.scanpro.core.ui.DiscardEditsDialog
+import com.example.scanpro.core.ui.LeaveQuestion
+import com.example.scanpro.core.ui.rememberLeaveGuard
 import com.example.scanpro.core.util.formatBytes
 import com.example.scanpro.imaging.PageRanges
 import com.example.scanpro.imaging.PageTextSize
@@ -213,8 +214,6 @@ internal fun WatermarkEditor(
     // Back or Close after choosing a text, colour, size or place asks first (E07); untouched choices just close.
     val changed = !removing && (text != startText || colourIndex != startColour || opacity != startOpacity || sizePt != startSize ||
         picture || angle != startAngle || tiled != startTiled || cx != 0.5f || cy != 0.5f || !allPages || range.isNotEmpty())
-    var confirmClose by rememberSaveable { mutableStateOf(false) }
-    val requestClose = { if (changed) confirmClose = true else onDismiss() }
 
     // The picked file once (pages, size, first page): the preview, the page check and the size all come from it.
     val facts by rememberPdfFacts(uri)
@@ -265,14 +264,52 @@ internal fun WatermarkEditor(
     // The width the PDF writer will use: Helvetica's for Latin text, the picture's for any other script.
     val helveticaWidth = widthPerPt * sizePt
 
+    val canReplace = !removing && (finding?.labelledPages ?: 0) > 0
+    val save: () -> Unit = save@{
+        if (picture) {
+            val source = pictureUri ?: return@save
+            val pages = parsedRanges?.flatMap { r -> r.map { it - 1 } }?.toSet()
+            saveToolFloat(context, PREF_WM_OPACITY, opacity)
+            onConfirmPicture(
+                PdfAddImageTools.Options(
+                    PdfAddImageTools.Mark.Picture(source),
+                    PdfAddImageTools.Placement(cx, cy, pictureShare(sizePt), -angle),
+                    pages,
+                    opacity / 100f
+                )
+            )
+            return@save
+        }
+        ToolUiPrefs(context).putString(PREF_WM_TEXT, text.trim())
+        saveToolInt(context, PREF_WM_COLOUR, colourIndex)
+        saveToolFloat(context, PREF_WM_OPACITY, opacity)
+        saveToolFloat(context, PREF_WM_SIZE, sizePt)
+        saveToolFloat(context, PREF_WM_ANGLE, angle)
+        saveToolBool(context, PREF_WM_TILED, tiled)
+        onConfirm(
+            WatermarkConfig(
+                text = text.trim(),
+                colorRgb = SWATCHES[colourIndex].second,
+                opacityPercent = opacity.toInt(),
+                fontSizePt = sizePt,
+                pageRange = if (allPages) "" else range.trim(),
+                angleDegrees = angle,
+                centerX = cx,
+                centerY = cy,
+                tiled = tiled,
+                replaceExisting = canReplace && replaceExisting
+            )
+        )
+    }
+    val guard = rememberLeaveGuard({ changed }, onDismiss, onSave = save.takeIf { valid && !removing })
+    val requestClose = guard::close
+
     Dialog(
         onDismissRequest = requestClose,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
     ) {
         // Composed inside the editor's window, so it opens on top of it.
-        if (confirmClose) {
-            DiscardEditsDialog(onKeepEditing = { confirmClose = false }, onDiscard = { confirmClose = false; onDismiss() })
-        }
+        LeaveQuestion(guard)
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Scaffold(
                 containerColor = MaterialTheme.colorScheme.background,
@@ -301,7 +338,6 @@ internal fun WatermarkEditor(
                                 modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 10.dp)
                             )
                         }
-                        val canReplace = !removing && (finding?.labelledPages ?: 0) > 0
                         if (canReplace) {
                             // A bounded 48 dp row in the bottom bar: the whole row toggles, the switch only shows it.
                             Row(
@@ -331,42 +367,7 @@ internal fun WatermarkEditor(
                             Spacer(Modifier.width(8.dp))
                             Text(stringResource(R.string.wm_remove_action), fontWeight = FontWeight.SemiBold)
                         } else Button(
-                            onClick = {
-                                if (picture) {
-                                    val source = pictureUri ?: return@Button
-                                    val pages = parsedRanges?.flatMap { r -> r.map { it - 1 } }?.toSet()
-                                    saveToolFloat(context, PREF_WM_OPACITY, opacity)
-                                    onConfirmPicture(
-                                        PdfAddImageTools.Options(
-                                            PdfAddImageTools.Mark.Picture(source),
-                                            PdfAddImageTools.Placement(cx, cy, pictureShare(sizePt), -angle),
-                                            pages,
-                                            opacity / 100f
-                                        )
-                                    )
-                                    return@Button
-                                }
-                                ToolUiPrefs(context).putString(PREF_WM_TEXT, text.trim())
-                                saveToolInt(context, PREF_WM_COLOUR, colourIndex)
-                                saveToolFloat(context, PREF_WM_OPACITY, opacity)
-                                saveToolFloat(context, PREF_WM_SIZE, sizePt)
-                                saveToolFloat(context, PREF_WM_ANGLE, angle)
-                                saveToolBool(context, PREF_WM_TILED, tiled)
-                                onConfirm(
-                                    WatermarkConfig(
-                                        text = text.trim(),
-                                        colorRgb = SWATCHES[colourIndex].second,
-                                        opacityPercent = opacity.toInt(),
-                                        fontSizePt = sizePt,
-                                        pageRange = if (allPages) "" else range.trim(),
-                                        angleDegrees = angle,
-                                        centerX = cx,
-                                        centerY = cy,
-                                        tiled = tiled,
-                                        replaceExisting = canReplace && replaceExisting
-                                    )
-                                )
-                            },
+                            onClick = save,
                             enabled = valid,
                             shape = RoundedCornerShape(16.dp),
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).heightIn(min = 52.dp)

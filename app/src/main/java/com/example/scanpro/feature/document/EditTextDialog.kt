@@ -1,5 +1,7 @@
 package com.example.scanpro.feature.document
 
+import com.example.scanpro.core.ui.rememberLeaveGuard
+import com.example.scanpro.core.ui.LeaveQuestion
 import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -76,15 +78,18 @@ fun EditTextDialog(
     val lines = remember(words) { OcrLayout.lines(words) }
     var selected by rememberSaveable { mutableIntStateOf(-1) }
     var text by rememberSaveable { mutableStateOf("") }
+    val replace = { lines.getOrNull(selected)?.let { onApply(TextEdit(it.left, it.top, it.right, it.bottom, text.trim())) } ?: Unit }
+    val guard = rememberLeaveGuard({ lines.getOrNull(selected).let { it != null && text.trim() != it.text } }, onDismiss, onSave = replace)
     val blue = MaterialTheme.colorScheme.primary
     val pagePreview = stringResource(R.string.a11y_page_preview)
 
     // Edge to edge like the rest of the app: the editor draws behind the bars and pads its own content.
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    Dialog(onDismissRequest = guard::close, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        LeaveQuestion(guard)
         Surface(Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize().systemBarsPadding().imePadding().padding(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onDismiss) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_close)) }
+                    IconButton(onClick = guard::close) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_close)) }
                     Text(stringResource(R.string.doc_edit_text), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 4.dp))
                 }
                 Text(
@@ -164,7 +169,7 @@ fun EditTextDialog(
                     ) { Text(stringResource(R.string.doc_remove_line)) }
                     Button(
                         enabled = line != null && text.trim() != line.text,
-                        onClick = { line?.let { onApply(TextEdit(it.left, it.top, it.right, it.bottom, text.trim())) } }
+                        onClick = replace
                     ) { Text(stringResource(R.string.doc_replace)) }
                 }
             }

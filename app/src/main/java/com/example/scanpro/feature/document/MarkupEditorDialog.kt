@@ -1,7 +1,8 @@
 package com.example.scanpro.feature.document
 
+import com.example.scanpro.core.ui.rememberLeaveGuard
+import com.example.scanpro.core.ui.LeaveQuestion
 import com.example.scanpro.core.ui.DarkDialogBars
-import com.example.scanpro.core.ui.DiscardEditsDialog
 import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -107,9 +108,9 @@ fun MarkupEditorDialog(
     var stack by rememberSaveable(saver = annotationStackSaver()) { mutableStateOf(UndoStack(initial)) }
     val items = stack.current
     var selectedId by rememberSaveable { mutableStateOf(initial.lastOrNull()?.id) }
-    var confirmDiscard by rememberSaveable { mutableStateOf(false) }
     // Back, the arrow and Cancel all ask first when something was changed.
-    val close = { if (stack.current != initial) confirmDiscard = true else onDismiss() }
+    val guard = rememberLeaveGuard({ stack.current != initial }, onDismiss, onSave = { onApply(stack.current) })
+    val close = guard::close
     val base by produceState<Bitmap?>(initialValue = null) {
         value = withContext(Dispatchers.IO) { runCatching { ImageProcessor.decodeScaled(loadBase().absolutePath, 1600) }.getOrNull() }
     }
@@ -132,6 +133,7 @@ fun MarkupEditorDialog(
 
     // Edge to edge like the rest of the app: the editor draws behind the bars and pads its own content.
     Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        LeaveQuestion(guard)
         DarkDialogBars()
         Surface(Modifier.fillMaxSize(), color = DarkChrome.backdrop) {
             Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(12.dp)) {
@@ -325,9 +327,6 @@ fun MarkupEditorDialog(
                 }
             }
         }
-    }
-    if (confirmDiscard) {
-        DiscardEditsDialog(onKeepEditing = { confirmDiscard = false }, onDiscard = { confirmDiscard = false; onDismiss() })
     }
 }
 

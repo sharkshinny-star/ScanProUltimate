@@ -19,14 +19,20 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.example.scanpro.R
 
-/** How one [DecisionAction] looks: one filled primary, plain tonal choices, and red-outline (or red-filled) destructive ones. */
-enum class DecisionStyle { PRIMARY, SECONDARY, DESTRUCTIVE, DESTRUCTIVE_FILLED }
+/**
+ * How one [DecisionAction] looks: one filled primary, plain tonal or outlined choices, red-outline (or red-filled)
+ * destructive ones, and [DESTRUCTIVE_TEXT]: red words only, a little apart from the choices above it.
+ */
+enum class DecisionStyle { PRIMARY, SECONDARY, OUTLINED, DESTRUCTIVE, DESTRUCTIVE_FILLED, DESTRUCTIVE_TEXT }
 
 /** One big action card of a [DecisionSheet]. [label] wraps to as many lines as it needs. */
 data class DecisionAction(
@@ -85,6 +91,10 @@ private fun DecisionCard(action: DecisionAction) {
     when (action.style) {
         DecisionStyle.PRIMARY -> Button(action.onClick, mod, contentPadding = pad) { text() }
         DecisionStyle.SECONDARY -> FilledTonalButton(action.onClick, mod, contentPadding = pad) { text() }
+        DecisionStyle.OUTLINED -> OutlinedButton(action.onClick, mod, contentPadding = pad) { text() }
+        DecisionStyle.DESTRUCTIVE_TEXT -> TextButton(
+            action.onClick, Modifier.padding(top = 8.dp).then(mod), contentPadding = pad, colors = ButtonDefaults.textButtonColors(contentColor = error)
+        ) { text() }
         DecisionStyle.DESTRUCTIVE -> OutlinedButton(
             action.onClick, mod, contentPadding = pad, border = BorderStroke(1.5.dp, error),
             colors = ButtonDefaults.outlinedButtonColors(contentColor = error)
@@ -97,25 +107,21 @@ private fun DecisionCard(action: DecisionAction) {
 }
 
 /**
- * E24: the one "you have unsaved changes" sheet. With [onSave] it offers Save (filled) and Discard (red outline); without
- * it (editors that save from their top bar) Keep editing is the filled choice. Swiping down always keeps editing.
+ * The one "you have unsaved changes" question (E24), the same in every editor: Save (filled), Keep editing (outlined) and,
+ * a little apart, Leave without saving (red words). Back, a tap outside and a swipe down all keep editing. Without
+ * [onSave] (an editor that cannot save as things stand) only the last two are offered. See [LeaveQuestion].
  */
 @Composable
 fun UnsavedChangesSheet(
-    title: String,
     body: String?,
     onDiscard: () -> Unit,
     onKeepEditing: () -> Unit,
     onSave: (() -> Unit)? = null
 ) {
-    val discard = DecisionAction(androidx.compose.ui.res.stringResource(com.example.scanpro.R.string.decision_discard_changes), DecisionStyle.DESTRUCTIVE, "decision_discard", onDiscard)
-    val actions = if (onSave != null) {
-        listOf(DecisionAction(androidx.compose.ui.res.stringResource(com.example.scanpro.R.string.common_save), DecisionStyle.PRIMARY, "decision_save", onSave), discard)
-    } else {
-        listOf(
-            DecisionAction(androidx.compose.ui.res.stringResource(com.example.scanpro.R.string.annotate_keep_editing), DecisionStyle.PRIMARY, "decision_keep", onKeepEditing),
-            discard
-        )
-    }
-    DecisionSheet(title = title, body = body, actions = actions, onDismiss = onKeepEditing)
+    val actions = listOfNotNull(
+        onSave?.let { DecisionAction(stringResource(R.string.common_save), DecisionStyle.PRIMARY, "decision_save", it) },
+        DecisionAction(stringResource(R.string.annotate_keep_editing), DecisionStyle.OUTLINED, "decision_keep", onKeepEditing),
+        DecisionAction(stringResource(R.string.decision_discard_changes), DecisionStyle.DESTRUCTIVE_TEXT, "decision_discard", onDiscard)
+    )
+    DecisionSheet(title = stringResource(R.string.doc_discard_edits_title), body = body, actions = actions, onDismiss = onKeepEditing)
 }

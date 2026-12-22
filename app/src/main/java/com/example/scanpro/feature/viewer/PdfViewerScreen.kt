@@ -1,5 +1,9 @@
 package com.example.scanpro.feature.viewer
 
+import com.example.scanpro.core.ui.EditedFile
+import com.example.scanpro.core.ui.LocalEditedFile
+import com.example.scanpro.core.ui.unsavedBody
+import com.example.scanpro.core.ui.UnsavedChangesSheet
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import com.example.scanpro.core.ui.PreviewedBackHandler
@@ -1371,17 +1375,14 @@ fun PdfViewerScreen(
         )
         if (markup.active) {
             if (showDiscard) {
-                AlertDialog(
-                    onDismissRequest = { showDiscard = false },
-                    title = { Text(stringResource(R.string.viewer_mk_discard_title)) },
-                    text = { Text(stringResource(R.string.viewer_mk_discard_body)) },
-                    confirmButton = {
-                        TextButton(onClick = { showDiscard = false; markup.reset() }) {
-                            Text(stringResource(R.string.viewer_mk_discard), color = MaterialTheme.colorScheme.error)
-                        }
-                    },
-                    dismissButton = { TextButton(onClick = { showDiscard = false }) { Text(stringResource(R.string.viewer_mk_keep_editing)) } }
-                )
+                CompositionLocalProvider(LocalEditedFile provides EditedFile(title.takeIf { it.isNotBlank() })) {
+                    UnsavedChangesSheet(
+                        body = unsavedBody(markup.strokes.mapTo(HashSet()) { it.page }.size),
+                        onSave = { showDiscard = false; showSaveSheet = true },
+                        onDiscard = { showDiscard = false; markup.reset() },
+                        onKeepEditing = { showDiscard = false }
+                    )
+                }
             }
             if (showClearPage) {
                 AlertDialog(

@@ -1,5 +1,8 @@
 package com.example.scanpro.feature.tools.redact
 
+import com.example.scanpro.core.ui.LocalUnsavedWork
+import com.example.scanpro.core.ui.rememberLeaveGuard
+import com.example.scanpro.core.ui.LeaveQuestion
 import com.example.scanpro.feature.tools.edit.AnnotatePageImages
 import com.example.scanpro.feature.tools.edit.ToolDemoHelpButton
 import android.graphics.Bitmap
@@ -169,7 +172,6 @@ internal fun RedactBoxesEditor(
     var selectedIndex by remember { mutableStateOf<Int?>(null) }
     var peek by rememberSaveable { mutableStateOf(false) }
     // Back or Close with boxes drawn asks first (B03, E06): they were lost without a word.
-    var askDiscard by rememberSaveable { mutableStateOf(false) }
     var prepared by remember { mutableStateOf<PreparedRedaction?>(null) }
     var preparing by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     var prepareError by remember { mutableStateOf<String?>(null) }
@@ -179,14 +181,6 @@ internal fun RedactBoxesEditor(
         val open = prepared ?: return
         prepared = null
         Thread { open.session.close(); open.result.outputFile.delete() }.start()
-    }
-    val close: () -> Unit = {
-        when {
-            prepared != null -> dropPrepared()
-            preparing != null -> Unit
-            boxes.isNotEmpty() -> askDiscard = true
-            else -> onDismiss()
-        }
     }
     fun change(next: List<PdfRedactTools.DrawnBox>) {
         history.record(boxes.toList())
@@ -274,6 +268,21 @@ internal fun RedactBoxesEditor(
         }
     }
 
+    // Save opens the check of the redacted copy, as the button does.
+    fun save() = if (images != null) onConfirm(boxes.toList(), null) else makePreview()
+    val guard = rememberLeaveGuard(
+        { boxes.isNotEmpty() }, onDismiss, onSave = { save() }.takeIf { pageCount > 0 && !openFailed },
+        changedPages = { boxes.mapTo(HashSet()) { it.page }.size }
+    )
+    val unsavedWork = LocalUnsavedWork.current
+    val close: () -> Unit = {
+        when {
+            prepared != null -> { dropPrepared(); unsavedWork?.saveCancelled() }
+            preparing != null -> Unit
+            else -> guard.close()
+        }
+    }
+
     Dialog(
         onDismissRequest = close,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
@@ -284,7 +293,7 @@ internal fun RedactBoxesEditor(
                 RedactPreviewStep(
                     pageCount = ready.session.pageCount,
                     images = { page, width -> withContext(Dispatchers.IO) { ready.session.render(page, width) } },
-                    onBack = { dropPrepared() },
+                    onBack = { dropPrepared(); unsavedWork?.saveCancelled() },
                     onConfirm = {
                         handedOver = true
                         prepared = null
@@ -375,7 +384,7 @@ internal fun RedactBoxesEditor(
                                 )
                             }
                             Button(
-                                onClick = { if (images != null) onConfirm(boxes.toList(), null) else makePreview() },
+                                onClick = ::save,
                                 enabled = boxes.isNotEmpty() && preparing == null,
                                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).heightIn(min = 52.dp)
                             ) {
@@ -427,15 +436,7 @@ internal fun RedactBoxesEditor(
                     }
                 }
             }
-            if (askDiscard) {
-                AlertDialog(
-                    onDismissRequest = { askDiscard = false },
-                    title = { Text(stringResource(R.string.tools_redact_box_discard_title)) },
-                    text = { Text(stringResource(R.string.tools_redact_box_discard_body)) },
-                    confirmButton = { TextButton(onClick = { askDiscard = false; onDismiss() }) { Text(stringResource(R.string.annotate_discard)) } },
-                    dismissButton = { TextButton(onClick = { askDiscard = false }) { Text(stringResource(R.string.annotate_keep_editing)) } }
-                )
-            }
+            LeaveQuestion(guard)
         }
     }
 }

@@ -1,5 +1,7 @@
 package com.example.scanpro.feature.tools
 
+import com.example.scanpro.core.ui.rememberLeaveGuard
+import com.example.scanpro.core.ui.LeaveQuestion
 import com.example.scanpro.feature.tools.edit.target
 import com.example.scanpro.feature.tools.pages.actions
 import androidx.compose.animation.AnimatedVisibility
@@ -115,18 +117,22 @@ internal fun ToolPage(
     header: (@Composable () -> Unit)? = null,
     /** False draws the page in place instead of in a window of its own: for a test that takes a picture of it. */
     windowed: Boolean = true,
+    /** Something here was typed or set and would be lost: Back and Close then ask first, with the page's action as Save. */
+    unsaved: Boolean = false,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val guard = rememberLeaveGuard({ unsaved }, onClose, onSave = onAction.takeIf { actionEnabled })
     val frame: @Composable (@Composable () -> Unit) -> Unit = { body ->
         if (windowed) {
             Dialog(
-                onDismissRequest = onClose,
+                onDismissRequest = guard::close,
                 properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
                 content = body
             )
         } else body()
     }
     frame {
+        LeaveQuestion(guard)
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Scaffold(
                 containerColor = MaterialTheme.colorScheme.background,
@@ -135,7 +141,7 @@ internal fun ToolPage(
                         if (barInstead != null) barInstead() else TopAppBar(
                             title = { Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 2, modifier = Modifier.semantics { heading() }) },
                             navigationIcon = {
-                                IconButton(onClick = onClose) {
+                                IconButton(onClick = guard::close) {
                                     Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_close))
                                 }
                             },

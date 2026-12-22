@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools.pages
 
+import com.example.scanpro.core.ui.rememberChangedFromStart
 import com.example.scanpro.feature.tools.ChoiceCard
 import com.example.scanpro.feature.tools.ChoiceGroup
 import com.example.scanpro.feature.tools.MoreOptions
@@ -251,9 +252,14 @@ internal fun PageNumbersPdfDialog(
             onBack = { reviewing = false }
         )
     }
+    val changed = rememberChangedFromStart(
+        position, format, skipCover, countCover, sizePt, colourArgb, font, bold, italic, underline, existingChoice, batesOn, batesPrefix, batesStart, batesDigits,
+        key = preset
+    )
     ToolPage(
         title = stringResource(R.string.tools_card_page_numbers),
         onClose = onDismiss,
+        unsaved = changed,
         actionLabel = stringResource(
             when {
                 existingFound == null -> R.string.tools_page_numbers_action

@@ -1,6 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="decision_discard_changes">மாற்றங்களை நீக்கு</string>
+    <string name="decision_discard_changes">சேமிக்காமல் வெளியேறு</string>
     <string name="scan_quit_undo_hint">சில விநாடிகளுக்கு இதைச் செயல்தவிர்க்கலாம்.</string>
     <string name="scan_review_keep_page">பக்கத்தை வைத்திரு</string>
+    <!-- The "Save your changes?" question: the file's name; for pages, how many were changed and the file's name. -->
+    <string name="unsaved_body">உங்கள் மாற்றங்கள் இன்னும் சேமிக்கப்படவில்லை.</string>
+    <string name="unsaved_body_file">%1$s கோப்பில் உங்கள் மாற்றங்கள் இன்னும் சேமிக்கப்படவில்லை.</string>
+    <plurals name="unsaved_body_pages">
+        <item quantity="one">%2$s கோப்பில் %1$d பக்கத்தை மாற்றியுள்ளீர்கள்.</item>
+        <item quantity="other">%2$s கோப்பில் %1$d பக்கங்களை மாற்றியுள்ளீர்கள்.</item>
+    </plurals>
+    <string name="unsaved_not_kept">இந்தக் கோப்பு கடவுச்சொல்லால் பாதுகாக்கப்பட்டது, எனவே இதைப் பிறகு தொடர வைத்திருக்க முடியாது.</string>
+    <!-- Unfinished work kept on the phone: the "Continue editing" card on the Tools tab and its questions. -->
+    <string name="kept_continue_editing">%1$s திருத்துவதைத் தொடர்</string>
+    <string name="kept_continue_pictures">உங்கள் படங்களின் PDF-ஐத் தொடர்</string>
+    <string name="kept_remove">நீக்கு</string>
+    <string name="kept_keep">வைத்திரு</string>
+    <string name="kept_show_all">அனைத்தையும் காட்டு (%1$d)</string>
+    <string name="kept_show_less">குறைவாகக் காட்டு</string>
+    <string name="kept_remove_title">முடிக்காத இந்த வேலையை நீக்கவா?</string>
+    <string name="kept_remove_body">%1$s கோப்பில் உங்கள் மாற்றங்கள் நீக்கப்படும். கோப்பு அப்படியே இருக்கும்.</string>
+    <string name="kept_remove_body_pictures">இங்கே அடுக்கிய படங்கள் ScanPro-இலிருந்து நீக்கப்படும். உங்கள் சொந்தப் படங்கள் அப்படியே இருக்கும்.</string>
+    <string name="kept_left">சேமிக்காமல் மூடப்பட்டது</string>
+    <string name="kept_gone_title">கோப்பைக் காணவில்லை</string>
+    <string name="kept_gone_body">%1$s நகர்த்தப்பட்டது, நீக்கப்பட்டது அல்லது இனி திறக்க முடியாது. உங்கள் மாற்றங்கள் இன்னும் உள்ளன. தொடர, கோப்பை மீண்டும் தேர்வுசெய்யவும்.</string>
+    <string name="kept_changed_title">கோப்பு மாறியுள்ளது</string>
+    <string name="kept_changed_body">நீங்கள் தொடங்கிய பிறகு %1$s மாறியுள்ளது, எனவே உங்கள் மாற்றங்கள் அதற்குப் பொருந்தாமல் போகலாம்.</string>
+    <string name="kept_choose_again">கோப்பை மீண்டும் தேர்வுசெய்</string>
+    <string name="kept_use_copy">வைத்துள்ள நகலிலிருந்து தொடர்</string>
+    <string name="kept_continue_anyway">இருந்தும் தொடர்</string>
+    <string name="kept_too_many_title">முடிக்காத கோப்புகள் அதிகம்</string>
+    <string name="kept_too_many_body">ScanPro முடிக்காத %1$d கோப்புகளை வைத்திருக்கும். மிகப் பழையது %2$s. அதை நீக்கவா?</string>
+    <string name="kept_too_many_body_pictures">ScanPro முடிக்காத %1$d கோப்புகளை வைத்திருக்கும். மிகப் பழையது படங்களின் PDF. அதை நீக்கவா?</string>
+    <string name="kept_remove_oldest">பழையதை நீக்கு</string>
+    <string name="kept_keep_all">இப்போதைக்கு அனைத்தையும் வைத்திரு</string>
+    <string name="kept_err_restore">உங்கள் மாற்றங்களில் சிலவற்றை மீட்க முடியவில்லை. அவை கருவிகள் தாவலில் இன்னும் உள்ளன.</string>
+    <string name="kept_err_file">இந்தக் கோப்பை இங்கே பயன்படுத்த முடியாது. கடவுச்சொல் இல்லாத அதே PDF-ஐத் தேர்வுசெய்யவும்.</string>
+    <plurals name="kept_pages">
+        <item quantity="one">%1$d பக்கம் மாற்றப்பட்டது</item>
+        <item quantity="other">%1$d பக்கங்கள் மாற்றப்பட்டன</item>
+    </plurals>
 </resources>

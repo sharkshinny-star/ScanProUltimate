@@ -1,6 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="decision_discard_changes">മാറ്റങ്ങൾ ഉപേക്ഷിക്കുക</string>
+    <string name="decision_discard_changes">സേവ് ചെയ്യാതെ പുറത്തുകടക്കുക</string>
     <string name="scan_quit_undo_hint">ഏതാനും സെക്കൻഡ് ഇത് പഴയപടിയാക്കാം.</string>
     <string name="scan_review_keep_page">പേജ് നിലനിർത്തുക</string>
+    <!-- The "Save your changes?" question: the file's name; for pages, how many were changed and the file's name. -->
+    <string name="unsaved_body">നിങ്ങളുടെ മാറ്റങ്ങൾ ഇതുവരെ സേവ് ചെയ്തിട്ടില്ല.</string>
+    <string name="unsaved_body_file">%1$s എന്നതിലെ മാറ്റങ്ങൾ ഇതുവരെ സേവ് ചെയ്തിട്ടില്ല.</string>
+    <plurals name="unsaved_body_pages">
+        <item quantity="one">നിങ്ങൾ %2$s എന്നതിലെ %1$d പേജ് മാറ്റി.</item>
+        <item quantity="other">നിങ്ങൾ %2$s എന്നതിലെ %1$d പേജുകൾ മാറ്റി.</item>
+    </plurals>
+    <string name="unsaved_not_kept">ഈ ഫയൽ പാസ്‌വേഡ് ഉപയോഗിച്ച് സംരക്ഷിച്ചതാണ്, അതിനാൽ പിന്നീടേക്ക് സൂക്ഷിക്കാനാവില്ല.</string>
+    <!-- Unfinished work kept on the phone: the "Continue editing" card on the Tools tab and its questions. -->
+    <string name="kept_continue_editing">%1$s തിരുത്തുന്നത് തുടരുക</string>
+    <string name="kept_continue_pictures">നിങ്ങളുടെ ചിത്രങ്ങളുടെ PDF തുടരുക</string>
+    <string name="kept_remove">നീക്കം ചെയ്യുക</string>
+    <string name="kept_keep">സൂക്ഷിക്കുക</string>
+    <string name="kept_show_all">എല്ലാം കാണിക്കുക (%1$d)</string>
+    <string name="kept_show_less">കുറച്ച് കാണിക്കുക</string>
+    <string name="kept_remove_title">പൂർത്തിയാകാത്ത ഈ ജോലി നീക്കം ചെയ്യണോ?</string>
+    <string name="kept_remove_body">%1$s എന്നതിലെ നിങ്ങളുടെ മാറ്റങ്ങൾ ഇല്ലാതാക്കും. ഫയൽ അതേപടി തുടരും.</string>
+    <string name="kept_remove_body_pictures">ഇവിടെ ക്രമീകരിച്ച ചിത്രങ്ങൾ ScanPro-യിൽ നിന്ന് ഇല്ലാതാക്കും. നിങ്ങളുടെ സ്വന്തം ഫോട്ടോകൾ അതേപടി തുടരും.</string>
+    <string name="kept_left">സേവ് ചെയ്യാതെ അടച്ചു</string>
+    <string name="kept_gone_title">ഫയൽ കണ്ടെത്താനായില്ല</string>
+    <string name="kept_gone_body">%1$s മാറ്റുകയോ ഇല്ലാതാക്കുകയോ ചെയ്തു, അല്ലെങ്കിൽ ഇനി തുറക്കാനാവില്ല. നിങ്ങളുടെ മാറ്റങ്ങൾ ഇപ്പോഴുമുണ്ട്. തുടരാൻ ഫയൽ വീണ്ടും തിരഞ്ഞെടുക്കുക.</string>
+    <string name="kept_changed_title">ഫയൽ മാറിയിട്ടുണ്ട്</string>
+    <string name="kept_changed_body">നിങ്ങൾ തുടങ്ങിയ ശേഷം %1$s മാറി, അതിനാൽ നിങ്ങളുടെ മാറ്റങ്ങൾ അതിന് ചേരണമെന്നില്ല.</string>
+    <string name="kept_choose_again">ഫയൽ വീണ്ടും തിരഞ്ഞെടുക്കുക</string>
+    <string name="kept_use_copy">സൂക്ഷിച്ച പകർപ്പിൽ നിന്ന് തുടരുക</string>
+    <string name="kept_continue_anyway">എന്നാലും തുടരുക</string>
+    <string name="kept_too_many_title">പൂർത്തിയാകാത്ത ഫയലുകൾ കൂടുതലാണ്</string>
+    <string name="kept_too_many_body">ScanPro പൂർത്തിയാകാത്ത %1$d ഫയലുകൾ സൂക്ഷിക്കും. ഏറ്റവും പഴയത് %2$s ആണ്. അത് നീക്കം ചെയ്യണോ?</string>
+    <string name="kept_too_many_body_pictures">ScanPro പൂർത്തിയാകാത്ത %1$d ഫയലുകൾ സൂക്ഷിക്കും. ഏറ്റവും പഴയത് ചിത്രങ്ങളുടെ PDF ആണ്. അത് നീക്കം ചെയ്യണോ?</string>
+    <string name="kept_remove_oldest">പഴയത് നീക്കം ചെയ്യുക</string>
+    <string name="kept_keep_all">ഇപ്പോൾ എല്ലാം സൂക്ഷിക്കുക</string>
+    <string name="kept_err_restore">നിങ്ങളുടെ ചില മാറ്റങ്ങൾ തിരികെ കൊണ്ടുവരാനായില്ല. അവ ടൂൾസ് ടാബിൽ ഇപ്പോഴുമുണ്ട്.</string>
+    <string name="kept_err_file">ഈ ഫയൽ ഇവിടെ ഉപയോഗിക്കാനാവില്ല. പാസ്‌വേഡ് ഇല്ലാത്ത അതേ PDF തിരഞ്ഞെടുക്കുക.</string>
+    <plurals name="kept_pages">
+        <item quantity="one">%1$d പേജ് മാറ്റി</item>
+        <item quantity="other">%1$d പേജുകൾ മാറ്റി</item>
+    </plurals>
 </resources>

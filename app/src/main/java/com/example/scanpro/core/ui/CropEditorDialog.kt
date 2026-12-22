@@ -1,5 +1,6 @@
 package com.example.scanpro.core.ui
 
+import androidx.compose.runtime.LaunchedEffect
 import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -141,10 +142,11 @@ fun CropEditorDialog(
     var crop by rememberSaveable(initial, sourcePath, saver = CropStateSaver) { mutableStateOf(shownInitial) }
     // Back to the unturned photo. An untouched outline is handed back exactly as it came, so it is not taken for an edit.
     fun toSource(shown: CropQuad) = if (shown == shownInitial) initial else turnQuad(shown, -shownTurns)
-    var confirmDiscard by rememberSaveable { mutableStateOf(false) }
     var panelHeightPx by remember { mutableIntStateOf(0) }
     // Back and the arrow ask first once the outline differs from where it started.
-    val close = { if (crop != shownInitial) confirmDiscard = true else onDismiss() }
+    var pictureReady by remember { mutableStateOf(false) }
+    val guard = rememberLeaveGuard({ crop != shownInitial }, onDismiss, onSave = { onConfirm(toSource(crop)) }.takeIf { pictureReady })
+    val close = guard::close
     Dialog(
         onDismissRequest = close,
         properties = DialogProperties(
@@ -155,6 +157,7 @@ fun CropEditorDialog(
         )
     ) {
         DarkDialogBars()
+        LeaveQuestion(guard)
         var loadFailed by rememberSaveable(sourcePath, fallbackPath) { mutableStateOf(false) }
         val unturned by produceState<Bitmap?>(initialValue = null, sourcePath, fallbackPath) {
             loadFailed = false
@@ -207,6 +210,7 @@ fun CropEditorDialog(
             value = TurnedPicture(picture, turns, sourcePath)
         }
         val bitmap = turned?.bitmap
+        LaunchedEffect(bitmap != null) { pictureReady = bitmap != null }
         turned?.let { ready ->
             if (ready.path == sourcePath && ready.turns == turns && shownTurns != turns) {
                 // Rotate was tapped and its picture has arrived: the outline being drawn turns with it.
@@ -601,9 +605,6 @@ fun CropEditorDialog(
                 }
             }
         }
-    }
-    if (confirmDiscard) {
-        DiscardEditsDialog(onKeepEditing = { confirmDiscard = false }, onDiscard = { confirmDiscard = false; onDismiss() })
     }
 }
 

@@ -144,6 +144,8 @@ internal class PdfToolsUiState {
      * everything still drawn or typed; only a finished result closes it (review of F297-F306).
      */
     var savingEditor by mutableStateOf<String?>(null)
+    /** The file [savingEditor]'s page works on, to give the page up when another file is opened meanwhile. */
+    var savingUri by mutableStateOf<Uri?>(null)
     /** The result file that "Save" copies once the system's save dialog answers. */
     var saveSourcePath by mutableStateOf<String?>(null)
     /** The file the options pages' kept settings (R94) belong to. */
@@ -157,29 +159,83 @@ internal class PdfToolsUiState {
      * step gives way to it, and does not come back when it closes.
      */
     val pageToolOptionsOpen: Boolean
-        get() = showCompressDialog || showSplitDialog || showPasswordDialog || showWatermarkDialog || showPageNumbersDialog || ordering != null
+        get() = showCompressDialog || showPasswordDialog || up(PAGE_SPLIT, showSplitDialog) || up(PAGE_WATERMARK, showWatermarkDialog) ||
+            up(PAGE_PAGE_NUMBERS, showPageNumbersDialog) || up(PAGE_MERGE, ordering != null)
+
+    /** Whether [page] is on screen: open, and not hidden while its Save runs. */
+    fun up(page: String, open: Boolean): Boolean = open && savingEditor != page
+
+    /** [page]'s Save starts: it is hidden with its work kept, and comes back unless a result arrives. */
+    fun holdWhileSaving(page: String) {
+        savingEditor = page
+        savingUri = pendingUri
+    }
+
+    /** Closes [page] (its save finished, or its work is given up). The Edit PDF, Fill scan and Bookmarks editors close in the screen. */
+    fun closeHeld(page: String) {
+        when (page) {
+            PAGE_WATERMARK -> showWatermarkDialog = false
+            PAGE_PAGE_NUMBERS -> showPageNumbersDialog = false
+            PAGE_HEADER_FOOTER -> showHeaderFooterDialog = false
+            PAGE_CROP_PDF -> showCropPdfDialog = false
+            PAGE_REDACT -> showRedactDialog = false
+            PAGE_REDACT_BOXES -> showRedactBoxesEditor = false
+            PAGE_SPLIT -> showSplitDialog = false
+            PAGE_ENHANCE -> showEnhanceImagePage = false
+            PAGE_COMPRESS_IMAGE -> showCompressImageDialog = false
+            PAGE_RESIZE_IMAGE -> showResizeImageDialog = false
+            PAGE_ORGANISE -> showOrganizerSheet = false
+            // The organiser's own arrangement went into the inserted result too.
+            PAGE_INSERT -> { insertBase = null; showOrganizerSheet = false }
+            PAGE_STRAIGHTEN -> straightenUri = null
+            PAGE_MERGE -> ordering = null
+            PAGE_BATCH -> batchFiles = null
+            PAGE_IMAGES -> imagesToConvert = null
+            PAGE_CROP_IMAGE -> cropClosed()
+        }
+    }
+
+    /** Another tool or file is opened while a page is hidden for its Save: the page does not come back over it. */
+    fun giveUpHeldPage() {
+        val page = savingEditor?.takeIf { it in WORK_PAGES } ?: return
+        savingEditor = null
+        closeHeld(page)
+    }
+
+    /** Closes every page and arranger that works on a picked file: another tool takes over. */
+    fun closeWorkPages() {
+        WORK_PAGES.forEach(::closeHeld)
+        imagesToOrder = null
+        officeUri = null
+        compareFiles = null
+        scanPlacement = null
+        showConvertImageDialog = false
+        showCompressDialog = false
+        showPasswordDialog = false
+    }
 
     /**
      * Whether a page, editor or dialog kept here is on screen: the tab behind it is then a plain page, not the tools list.
      * One list for every tool, and each condition is the one the screen draws the page on, so a page that is not drawn
-     * (its file is gone) never leaves the tab blank. The bottom sheets that open over the list are not here.
+     * (its file is gone, or it is hidden while its Save runs) never leaves the tab blank. The bottom sheets that open over the list are not here.
      * `PdfToolsUiStateTest` sets every `show…` flag in turn, so a new page cannot be left out.
      */
     val pageUp: Boolean
         get() = toolPageId != null || onFilePages || organiserOpen ||
             (showPasswordDialog && pendingUri != null && selectedTool != null) ||
             (showConvertImageDialog && !pendingImageUris.isNullOrEmpty()) || (scanPlacement != null && pendingUri != null) ||
-            officeUri != null || straightenUri != null || insertBase != null || activeCropSourcePath != null ||
-            ordering != null || batchFiles != null || imagesToOrder != null || imagesToConvert != null || compareFiles != null
+            officeUri != null || up(PAGE_STRAIGHTEN, straightenUri != null) || up(PAGE_INSERT, insertBase != null) ||
+            up(PAGE_CROP_IMAGE, activeCropSourcePath != null) || up(PAGE_MERGE, ordering != null) || up(PAGE_BATCH, batchFiles != null) ||
+            imagesToOrder != null || up(PAGE_IMAGES, imagesToConvert != null) || compareFiles != null
 
     /** An options page drawn for [pendingUri] is up. */
     private val onFilePages: Boolean
         get() = pendingUri != null && (
-            showOcrDialog || showCompressDialog || showCompressImageDialog || showResizeImageDialog || showEnhanceImagePage ||
-                showImageToTextPage || showPdfToImagesDialog || showExtractImagesPage || showRepairPage || showSplitDialog ||
-                showWatermarkDialog || showPageNumbersDialog || showGreyscaleDialog || showInvertDialog || showFlattenDialog ||
-                showCropPdfDialog || showRedactDialog || showNupDialog || showPdfADialog || showRedactBoxesEditor ||
-                showHeaderFooterDialog || showSanitisePage || showPdfToTextDialog || showTranslatePage
+            showOcrDialog || showCompressDialog || up(PAGE_COMPRESS_IMAGE, showCompressImageDialog) || up(PAGE_RESIZE_IMAGE, showResizeImageDialog) || up(PAGE_ENHANCE, showEnhanceImagePage) ||
+                showImageToTextPage || showPdfToImagesDialog || showExtractImagesPage || showRepairPage || up(PAGE_SPLIT, showSplitDialog) ||
+                up(PAGE_WATERMARK, showWatermarkDialog) || up(PAGE_PAGE_NUMBERS, showPageNumbersDialog) || showGreyscaleDialog || showInvertDialog || showFlattenDialog ||
+                up(PAGE_CROP_PDF, showCropPdfDialog) || up(PAGE_REDACT, showRedactDialog) || showNupDialog || showPdfADialog || up(PAGE_REDACT_BOXES, showRedactBoxesEditor) ||
+                up(PAGE_HEADER_FOOTER, showHeaderFooterDialog) || showSanitisePage || showPdfToTextDialog || showTranslatePage
             )
 
     /** A file was chosen on [id]'s first page: the page closes (so the screen's messages and progress show) and is remembered for Cancel. */
@@ -210,10 +266,12 @@ internal class PdfToolsUiState {
     }
 
     /** The organiser is drawn in the tab itself, so the landing's title and bottom bar make way while it is open. */
-    val organiserOpen: Boolean get() = showOrganizerSheet && pendingUri != null && selectedTool != null
+    val organiserOpen: Boolean
+        get() = up(PAGE_ORGANISE, showOrganizerSheet) && savingEditor != PAGE_INSERT && pendingUri != null && selectedTool != null
 
     /** [tool] is chosen for [uri]; its page is opened by [showOptionsFor] or by the screen. */
     fun select(tool: String, uri: Uri) {
+        if (uri != savingUri) giveUpHeldPage()
         selectedTool = tool
         pendingUri = uri
     }
@@ -318,7 +376,7 @@ internal class PdfToolsUiState {
     fun bringBackLastRun(failedTool: String?): Boolean {
         val arranged = lastMergeOrder
         val compared = lastCompare
-        if (failedTool == "merge" && arranged != null) ordering = arranged
+        if (failedTool == "merge" && arranged != null) { if (ordering == null) ordering = arranged }
         else if (failedTool == "compare" && compared != null) compareFiles = compared
         else return false
         return true
@@ -416,6 +474,7 @@ internal class PdfToolsUiState {
                     "activeCropUri" to s.activeCropUri,
                     "cropReturn" to s.cropReturn,
                     "savingEditor" to s.savingEditor,
+                    "savingUri" to s.savingUri,
                     "saveSourcePath" to s.saveSourcePath,
                     "optionsFor" to s.optionsFor,
                 )
@@ -477,6 +536,7 @@ internal class PdfToolsUiState {
                     activeCropUri = m["activeCropUri"] as Uri?
                     cropReturn = m["cropReturn"] as String?
                     savingEditor = m["savingEditor"] as String?
+                    savingUri = m["savingUri"] as Uri?
                     saveSourcePath = m["saveSourcePath"] as String?
                     optionsFor = m["optionsFor"] as Uri?
                 }

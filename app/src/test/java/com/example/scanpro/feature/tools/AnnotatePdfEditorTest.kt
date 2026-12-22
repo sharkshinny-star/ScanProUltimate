@@ -170,7 +170,7 @@ class AnnotatePdfEditorTest {
 
         // Close with unsaved annotations asks first.
         rule.onNodeWithContentDescription("Close").performClick()
-        rule.onNodeWithText("Discard your annotations?").assertExists()
+        rule.onNodeWithText("Save your changes?").assertExists()
         rule.onNodeWithText("Keep editing").performClick()
         assertEquals(2, vm.state.value.annotations.size)
     }

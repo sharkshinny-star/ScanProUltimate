@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools
 
+import com.example.scanpro.feature.tools.kept.KeptWorkStore
 import com.example.scanpro.intelligence.TranslationSession
 import com.example.scanpro.intelligence.TranslationFeature
 import com.example.scanpro.intelligence.TranslationEngine
@@ -973,6 +974,8 @@ class PdfToolsViewModel @Inject constructor(
      * ScanPro may write to it ([canWriteOriginal]) and it forbids nothing (its own permissions password cannot be put back). Never an open file that carries an owner password. Queries the provider: call it off the main thread.
      */
     internal fun originalToOverwrite(source: Uri, locked: Boolean): Uri? {
+        // Kept work whose PDF is gone goes on from a private copy, which nobody would find again: only Save a copy then.
+        if (source.scheme == "file" && source.path.orEmpty().startsWith(File(context.filesDir, KeptWorkStore.KEPT_DIR).path + File.separator)) return null
         // An unlocked source with only an owner password (restrictions, no open password) would lose its restrictions:
         // the edit is saved without encryption and nothing can lock it again, so only Save a copy is offered for it.
         val original = if (!locked) source.takeUnless { isEncryptedOrUnreadable(context, it) }
@@ -2028,7 +2031,11 @@ class PdfToolsViewModel @Inject constructor(
     /** Saves a copy of the open file with [edit] applied; the original is never changed. */
     fun saveFileInfo(session: FileInfoSession, edit: MetadataEdit) {
         _fileInfo.value = null
-        launchTool(R.string.meta_progress_saving, R.string.meta_err_save, limitsOf = session.uri) {
+        // Failed or cancelled: the page comes back with what was typed (the screen keeps it).
+        launchTool(
+            R.string.meta_progress_saving, R.string.meta_err_save,
+            onNotKept = { if (_fileInfo.value == null) _fileInfo.value = session }, limitsOf = session.uri
+        ) {
             val meta = session.meta
             // The copy keeps the file's own extension, so it opens in the same apps.
             // The name comes from another app's provider, so only letters and digits are kept: no "/" can reach the path.
