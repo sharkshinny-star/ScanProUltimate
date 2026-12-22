@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools.edit.doc
 
+import com.example.scanpro.core.designsystem.scenes.LoadingArea
 import kotlinx.coroutines.launch
 import com.example.scanpro.core.ui.PreviewedBackHandler
 import androidx.compose.runtime.rememberCoroutineScope
@@ -58,8 +59,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
-import com.example.scanpro.core.designsystem.scenes.LoadingKind
-import com.example.scanpro.core.designsystem.scenes.ScanProLoading
 import com.example.scanpro.core.ui.UndoStack
 import com.example.scanpro.feature.tools.edit.EditHost
 import com.example.scanpro.feature.tools.edit.EditHostBar
@@ -117,7 +116,10 @@ internal fun DocEditScreen(
     val shown by remember { derivedStateOf { listState.pageShown() } }
     LaunchedEffect(shown) { host.onPage(shown) }
     LaunchedEffect(pageJump) { pageJump?.let { listState.scrollToItem(it.first.coerceAtLeast(0)) } }
-    PreviewedBackHandler(enabled = vm.focus != null) { vm.blur() }
+    // One step back, for the system Back and the bar's arrow: out of the text being typed, then out of the editor (asking
+    // about changes). Always taken here: this is drawn in the Tools tab, whose own Back would leave Tools for Home.
+    val stepBack = { if (vm.focus != null) vm.blur() else host.onClose() }
+    PreviewedBackHandler { stepBack() }
     val snackbar = remember { SnackbarHostState() }
     var hintShown by rememberSaveable { mutableStateOf(false) }
     val hint = stringResource(R.string.doc_edit_hint)
@@ -150,7 +152,7 @@ internal fun DocEditScreen(
 
     val pageCount = model?.pages?.size ?: 0
     val lead = EditLead(
-        onBack = { if (vm.focus != null) vm.blur() else host.onClose() },
+        onBack = { stepBack() },
         page = shown.coerceIn(0, (pageCount - 1).coerceAtLeast(0)), pageCount = pageCount,
         onPage = { next -> vm.blur(); scope.launch { listState.scrollToItem(next) } }
     )
@@ -166,7 +168,7 @@ internal fun DocEditScreen(
             Box(Modifier.weight(1f).fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerHigh)) {
                 when {
                     vm.failed -> Text(stringResource(R.string.doc_edit_failed), Modifier.padding(24.dp), style = MaterialTheme.typography.bodyMedium)
-                    model == null || original == null -> ScanProLoading(loading = true, kind = LoadingKind.Page)
+                    model == null || original == null -> LoadingArea()
                     else -> BoxWithConstraints(
                         Modifier.fillMaxSize().pointerInput(Unit) {
                             // Two fingers zoom; one finger is left to scrolling and taps.

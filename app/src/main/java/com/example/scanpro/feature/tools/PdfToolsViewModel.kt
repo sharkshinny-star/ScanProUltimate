@@ -213,6 +213,20 @@ class PdfToolsViewModel @Inject constructor(
         .distinctUntilChanged()
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
+    private val _currentJob = MutableStateFlow<Job?>(null)
+    /**
+     * The job at work, from its very start: [toolRunning] follows the progress card, which a quick check of a file never
+     * shows. The Tools screen keeps its list away while a file is being opened, card or no card.
+     */
+    val currentJob: StateFlow<Job?> = _currentJob.asStateFlow()
+
+    /** Publishes [started] as [currentJob] until it ends. */
+    private fun watched(started: Job): Job {
+        _currentJob.value = started
+        started.invokeOnCompletion { _currentJob.compareAndSet(started, null) }
+        return started
+    }
+
     private val _minimised = MutableStateFlow(false)
     /**
      * True once the person chose "Keep using the app" on the running job's progress card (U30): the card gives way to
@@ -415,7 +429,7 @@ class PdfToolsViewModel @Inject constructor(
         timeLeft.reset()
         val shownAt = SystemClock.uptimeMillis()
         endedWithQuestion = false
-        job = viewModelScope.launch {
+        job = watched(viewModelScope.launch {
             var kept = false
             // Set once an [afterProtection] step (Edit PDF's Save to the original) has finished and its result is kept.
             var committed: PdfToolResult? = null
@@ -486,7 +500,7 @@ class PdfToolsViewModel @Inject constructor(
                 _progress.value = null
                 endBackgroundRun()
             }
-        }
+        })
     }
 
     /** Keeps the progress card on screen for [ToolFinish.holdMillis], telling it to play its finish meanwhile. */
@@ -1106,7 +1120,7 @@ class PdfToolsViewModel @Inject constructor(
         sourcePasswordRetry = null
         _failure.value = null
         val label = context.getString(R.string.msg_tools_checking_protection)
-        job = viewModelScope.launch {
+        job = watched(viewModelScope.launch {
             // Most files are answered in milliseconds: the progress card only appears for a slow one.
             val reveal = launch { delay(400); _progress.value = ToolProgress(title = label) }
             try {
@@ -1124,7 +1138,7 @@ class PdfToolsViewModel @Inject constructor(
                 reveal.cancel()
                 _progress.value = null
             }
-        }
+        })
     }
 
     private suspend fun askToolPassword(tool: String, uri: Uri, wrongPassword: Boolean) =
@@ -1137,7 +1151,7 @@ class PdfToolsViewModel @Inject constructor(
             return
         }
         _progress.value = ToolProgress(title = context.getString(R.string.msg_tools_unlocking))
-        job = viewModelScope.launch {
+        job = watched(viewModelScope.launch {
             var copy: File? = null
             try {
                 val dest = withContext(Dispatchers.IO) {
@@ -1169,7 +1183,7 @@ class PdfToolsViewModel @Inject constructor(
             } finally {
                 _progress.value = null
             }
-        }
+        })
     }
 
     fun pdfToText(uri: Uri, format: TextExportFormat, script: OcrScript, password: String? = null, oneSheet: Boolean = false, tablesOnly: Boolean = false) {

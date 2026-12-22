@@ -19,10 +19,6 @@
     <string name="orgp_select_page">പേജ് %1$d തിരഞ്ഞെടുക്കുക</string>
     <string name="orgp_empty">പേജുകൾ ബാക്കിയില്ല. സേവ് ചെയ്യാൻ ഒരു പേജ് തിരികെ ചേർക്കുക.</string>
     <string name="orgp_page_image">പേജ് %1$d, സേവ് ചെയ്യുന്ന രൂപത്തിൽ</string>
-    <plurals name="orgp_save_pdf">
-        <item quantity="one">PDF സേവ് ചെയ്യുക (%1$d പേജ്)</item>
-        <item quantity="other">PDF സേവ് ചെയ്യുക (%1$d പേജുകൾ)</item>
-    </plurals>
     <string name="orgp_new">പുതിയത്</string>
     <string name="orgp_restore_short">തിരികെ ചേർക്കുക</string>
     <string name="orgp_place_title">പുതിയ പേജുകൾ സ്ഥാപിക്കുക</string>

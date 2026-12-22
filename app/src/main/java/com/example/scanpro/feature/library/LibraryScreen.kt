@@ -2,6 +2,8 @@ package com.example.scanpro.feature.library
 
 import com.example.scanpro.core.security.moveAfterUnlock
 import com.example.scanpro.core.ui.endInlineRenameOnTapOutside
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import com.example.scanpro.core.ui.rowMotion
 import com.example.scanpro.data.FirstRunHints
 
@@ -45,6 +47,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.rounded.SelectAll
 import androidx.compose.material.icons.rounded.Deselect
 import androidx.compose.material.icons.rounded.FolderDelete
+import com.example.scanpro.navigation.OnTabTappedAgain
+import com.example.scanpro.navigation.TopOnTabTap
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.material.icons.Icons
@@ -637,6 +641,20 @@ internal fun LibraryScreen(
         retentionDays = trashRetentionDays
     )
 
+    // Made with tools: back clears its search first (On this phone does the same in its own pane).
+    BackHandler(enabled = mode == ScanProDestinations.FILES && segment == FilesSegment.TOOLS && toolsQuery.isNotEmpty()) { toolsQuery = "" }
+    // Files tapped again at its top: the whole list from the start, as on a new visit. The sort and the layout stay.
+    OnTabTappedAgain {
+        val away = mode == ScanProDestinations.FILES &&
+            (segment != FilesSegment.SCANS || folder.isNotBlank() || favoritesOnly || tag.isNotBlank() || selected.isNotEmpty() || toolsQuery.isNotEmpty())
+        if (away) {
+            segmentName = FilesSegment.SCANS.name
+            toolsQuery = ""
+            selected.clear()
+            onFolderChange(""); onFavoritesOnlyChange(false); onTagChange("")
+        }
+        away
+    }
     // Standard selection mode: system back leaves selection before leaving the screen.
     BackHandler(enabled = selected.isNotEmpty()) { selected.clear() }
     // Inside a folder, back goes up to all the documents before it leaves Files (the selection above ends first).
@@ -1047,6 +1065,8 @@ internal fun LibraryScreen(
                     LaunchedEffect(dropFolder) { if (dropFolder != null) dropHaptics.drag() }
                     val listState = rememberLazyListState()
                     val gridState = rememberLazyGridState()
+                    TopOnTabTap(listState)
+                    TopOnTabTap(gridState)
                     val dragOn = folderTilesShown && folderTiles.isNotEmpty() && !busy
                     if (inFolder) {
                         InFolderLine(folder, locked = FolderLock.key(folder) in lockedFolders, modifier = Modifier.padding(start = 20.dp, end = 16.dp, top = 4.dp, bottom = 2.dp))

@@ -371,7 +371,17 @@ internal fun EditPdfTextEditor(
     LaunchedEffect(searching) { host?.onBusy(searching) }
     var confirmDiscard by rememberSaveable { mutableStateOf(false) }
     // Back and the close button ask first when there are changes that would be lost.
-    val close: () -> Unit = { if (host != null) host.onClose() else if (edits.isEmpty()) onDismiss() else confirmDiscard = true }
+    // One step at a time: out of the sheet, out of placing new text, out of the selection, then out of the editor.
+    val close: () -> Unit = {
+        when {
+            sheet != null -> { sheet = null; pending = null }
+            adding -> if (host != null) host.onStopAdding() else adding = false
+            selected != null -> selected = null
+            host != null -> host.onClose()
+            edits.isEmpty() -> onDismiss()
+            else -> confirmDiscard = true
+        }
+    }
 
     DisposableEffect(uri) {
         onDispose {
@@ -684,7 +694,7 @@ internal fun EditPdfTextEditor(
     )
 
     Dialog(
-        onDismissRequest = { if (sheet != null) { sheet = null; pending = null } else close() },
+        onDismissRequest = close,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
     ) {
         EditPdfWorkspace(state, calls, host = host)

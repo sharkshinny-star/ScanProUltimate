@@ -188,7 +188,15 @@ internal fun FillScanEditor(
     val selected = state.selected
     var askInitials by rememberSaveable { mutableStateOf(false) }
     val initials by viewModel.initials.collectAsState()
-    val close: () -> Unit = { if (state.entries.isNotEmpty()) askDiscard = true else onDismiss() }
+    // Back and Close leave the entry being typed, then let go of a selected stamp, then the editor (asking about entries).
+    val close: () -> Unit = {
+        when {
+            draftArea != null || editing >= 0 -> { draftArea = null; editing = -1 }
+            state.entries.getOrNull(selected)?.isStamp == true -> viewModel.select(-1)
+            state.entries.isNotEmpty() -> askDiscard = true
+            else -> onDismiss()
+        }
+    }
     val fields = state.fields[page]
     val pageSize = state.pageSizes.getOrNull(page)
 

@@ -552,10 +552,8 @@ fun PdfViewerScreen(
         listState.scrollToItem(hit.page, (top * scale - viewportSize.height * 0.3f).toInt().coerceAtLeast(0))
     }
 
-    PreviewedBackHandler(enabled = isSearchActive) {
-        isSearchActive = false
-        searchQuery = ""
-    }
+    val closeSearch = { isSearchActive = false; searchQuery = "" }
+    PreviewedBackHandler(enabled = isSearchActive) { closeSearch() }
 
     LaunchedEffect(searchQuery, openedFile) {
         if (searchQuery.isBlank() || isImageMode) {
@@ -773,7 +771,8 @@ fun PdfViewerScreen(
                         }
                     },
                     navigationIcon = {
-                        IconButton(onClick = onBack) {
+                        // While searching the arrow ends the search, as Back does; the next one leaves the PDF.
+                        IconButton(onClick = { if (isSearchActive) closeSearch() else onBack() }) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
                         }
                     },

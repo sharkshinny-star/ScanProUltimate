@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools
 
+import com.example.scanpro.core.ui.DiscardEditsDialog
 import com.example.scanpro.core.designsystem.FileNameText
 import com.example.scanpro.feature.tools.edit.kind
 import com.example.scanpro.feature.tools.image.ImageToolNotice
@@ -119,9 +120,11 @@ internal fun BatchDialog(
     val savedText = stringResource(R.string.tools_batch_saved, chainName.trim())
     val fullText = stringResource(R.string.tools_batch_chains_full, BatchChainStore.MAX_CHAINS)
 
+    // Steps put together here and not saved as a chain are asked about before they are lost.
+    var askDiscard by rememberSaveable { mutableStateOf(false) }
     ToolPage(
         title = stringResource(R.string.tools_card_batch),
-        onClose = onDismiss,
+        onClose = { if (steps.isNotEmpty() && saved.none { it.steps == steps }) askDiscard = true else onDismiss() },
         actionLabel = pluralStringResource(R.plurals.tools_batch_action_files, fileNames.size, fileNames.size),
         actionIcon = Icons.Default.DynamicFeed,
         onAction = { onConfirm(steps, password.takeIf { protects }) },
@@ -130,6 +133,7 @@ internal fun BatchDialog(
         demoToolId = "batch",
         about = stringResource(R.string.tools_batch_body)
     ) {
+        if (askDiscard) DiscardEditsDialog(onKeepEditing = { askDiscard = false }, onDiscard = { askDiscard = false; onDismiss() })
         ToolSection(stringResource(R.string.tools_batch_files_title)) {
             ToolHint(pluralStringResource(R.plurals.tools_batch_files_count, fileNames.size, fileNames.size))
             val more = fileNames.size - FILES_SHOWN

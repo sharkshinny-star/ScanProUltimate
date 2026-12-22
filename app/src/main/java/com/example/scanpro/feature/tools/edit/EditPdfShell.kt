@@ -112,6 +112,8 @@ internal class EditHost(
     val onClose: () -> Unit,
     /** The text editor started or stopped waiting for the tap that places new text (Add text mode). */
     val onAdding: (Boolean) -> Unit = {},
+    /** Back while the text editor waits for that tap: to Edit text, as its chip in the mode bar does. */
+    val onStopAdding: () -> Unit = {},
     /** The editor is busy on its own (Replace all is searching): the mode bar waits, so nothing is switched away mid-change. */
     val onBusy: (Boolean) -> Unit = {},
     /** The page the editor now shows (0-based), so Image or stamp opens on that page and not on the first (W1-D). */
@@ -245,6 +247,7 @@ internal fun EditPdfShell(
     val host = EditHost(
         bar = bar,
         onClose = close,
+        onStopAdding = { onMode(EditMode.EDIT_TEXT) },
         onBusy = { editorBusy = it },
         onPage = { shownPage = it },
         onAdding = { adding ->

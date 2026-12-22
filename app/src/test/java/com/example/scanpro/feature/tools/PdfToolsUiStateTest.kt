@@ -398,4 +398,19 @@ class PdfToolsUiStateTest {
         assertEquals(openPages(s), openPages(r))
         assertEquals(28, openPages(r).size)
     }
+
+    /** One value for every tool says that something fills the tab: a page whose flag is not in it would show the tools list behind it. */
+    @Test fun everyPageFlagCountsAsAPageThatIsUp() {
+        fun ready() = PdfToolsUiState().apply { select("organize", file); pendingImageUris = listOf(file) }
+        assertFalse(PdfToolsUiState().pageUp)
+        assertFalse("a chosen file alone is not a page", ready().pageUp)
+        val flags = PdfToolsUiState::class.java.methods.filter { it.name.startsWith("setShow") && it.parameterTypes.contentEquals(arrayOf(Boolean::class.java)) }
+        assertTrue("found ${flags.size} flags", flags.size >= 27)
+        flags.forEach { flag -> assertTrue(flag.name, ready().also { flag.invoke(it, true) }.pageUp) }
+        assertTrue(ready().apply { toolPageId = "split" }.pageUp)
+        assertTrue(ready().apply { straightenUri = file }.pageUp)
+        assertTrue(ready().apply { officeUri = file }.pageUp)
+        // A flag whose file is gone draws nothing, so it must not blank the tab either.
+        assertFalse(PdfToolsUiState().apply { showOrganizerSheet = true; showCompressDialog = true }.pageUp)
+    }
 }

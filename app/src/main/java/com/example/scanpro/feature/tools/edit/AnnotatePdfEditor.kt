@@ -345,7 +345,15 @@ internal fun AnnotatePdfEditor(
     // Counts the drags over empty space on a page of text: the hint says why nothing was marked, for a moment.
     var missed by remember(page, state.tool) { mutableIntStateOf(0) }
     LaunchedEffect(missed) { if (missed > 0) { delay(MISSED_HINT_MS); missed = 0 } }
-    val close: () -> Unit = { if (host != null) host.onClose() else if (state.annotations.isNotEmpty()) askDiscard = true else onDismiss() }
+    // Back and Close let go of a selected annotation first.
+    val close: () -> Unit = {
+        when {
+            state.selectedAnnotation != null -> viewModel.deselect()
+            host != null -> host.onClose()
+            state.annotations.isNotEmpty() -> askDiscard = true
+            else -> onDismiss()
+        }
+    }
 
     Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Surface(

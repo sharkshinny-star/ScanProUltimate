@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools.image
 
+import com.example.scanpro.core.ui.DiscardEditsDialog
 import com.example.scanpro.feature.tools.PdfFacts
 import com.example.scanpro.feature.tools.PickedFileRow
 import com.example.scanpro.feature.tools.SegmentedChoice
@@ -56,6 +57,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -269,13 +271,20 @@ internal fun AddImagePageContent(
     }
     val ready = mark != null && problem == null && pageCount != null
 
+    // A picture, own words or a placement that was not added to the PDF yet is asked about before it is lost.
+    var added by remember { mutableStateOf(false) }
+    LaunchedEffect(centreX, centreY, width, rotation, custom, pictureUri) { added = false }
+    var askDiscard by rememberSaveable { mutableStateOf(false) }
+    val leave = host?.onClose ?: onDismiss
+    val close = { if (!added && (history.canUndo || pictureUri != null || custom.isNotBlank())) askDiscard = true else leave() }
     ToolPage(
         title = stringResource(R.string.tools_card_stamp_watermark),
-        onClose = host?.onClose ?: onDismiss,
+        onClose = close,
         actionLabel = stringResource(R.string.add_image_action),
         actionIcon = Icons.Default.AddPhotoAlternate,
         onAction = {
             val m = mark ?: return@ToolPage
+            added = true
             onConfirm(PdfAddImageTools.Options(m, placement(), chosenPages.getOrNull(), opacity))
         },
         actionEnabled = ready,
@@ -290,12 +299,13 @@ internal fun AddImagePageContent(
                     h,
                     EditorUndo(
                         history.canUndo, history.canRedo, history.undo, history.redo,
-                        lead = EditLead(onBack = h.onClose, page = pageIndex ?: 0, pageCount = pageCount ?: 0, onPage = h.onPage)
+                        lead = EditLead(onBack = close, page = pageIndex ?: 0, pageCount = pageCount ?: 0, onPage = h.onPage)
                     )
                 )
             }
         }
     ) {
+        if (askDiscard) DiscardEditsDialog(onKeepEditing = { askDiscard = false }, onDiscard = { askDiscard = false; leave() })
         // Inside Edit PDF the page is a working copy: its name would mean nothing to the person.
         if (host == null) PickedFileRow(uri)
         if (onSwitchMode != null) StampModeSwitch(StampMode.ON_PAGE, onSwitchMode)

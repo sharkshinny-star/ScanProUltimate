@@ -70,5 +70,43 @@ class ToolHandOverNavTest {
         assertEquals(ScanProDestinations.TOOLS, route())
     }
 
+    private fun origin() = ToolsOrigin.fromBundle(nav.getBackStackEntry(ScanProDestinations.TOOLS).savedStateHandle[ScanProDestinations.TOOLS_ORIGIN_KEY])
+
+    /** Closing a tool goes back to where its file was handed over: the tab... */
+    @Test fun closingAToolReturnsToTheTabItsFileCameFrom() {
+        setUp()
+        onUi { nav.navigateToTopLevel(ScanProDestinations.FILES) }
+        onUi { nav.showToolsKeepingOrigin() }
+        assertEquals(ScanProDestinations.TOOLS, route())
+        assertEquals(ToolsOrigin(ScanProDestinations.FILES), origin())
+        onUi { nav.returnToOrigin(origin()!!) }
+        assertEquals(ScanProDestinations.FILES, route())
+    }
+
+    /** ...or the viewer that stood on it, opened once, with the tab under it for the next Back. */
+    @Test fun closingAToolReturnsToTheViewerItsFileCameFrom() {
+        rule.setContent {
+            nav = rememberNavController()
+            NavHost(nav, startDestination = ScanProDestinations.HOME) {
+                composable(ScanProDestinations.HOME) { Text("home") }
+                composable(ScanProDestinations.FILES) { Text("files") }
+                composable(ScanProDestinations.TOOLS) { Text("tools") }
+                composable(ScanProDestinations.PDF_VIEWER) { Text("viewer") }
+            }
+        }
+        rule.waitForIdle()
+        val uri = android.net.Uri.parse("file:///data/Lease & terms.pdf")
+        onUi { nav.navigateToTopLevel(ScanProDestinations.FILES) }
+        onUi { nav.navigate(ScanProDestinations.pdfViewer(uri, "Lease & terms")) }
+        onUi { nav.showToolsKeepingOrigin() }
+        assertEquals(ScanProDestinations.TOOLS, route())
+        onUi { nav.returnToOrigin(origin()!!) }
+        assertEquals(ScanProDestinations.PDF_VIEWER, route())
+        assertEquals(uri.toString(), nav.currentBackStackEntry?.arguments?.getString(ScanProDestinations.PDF_URI_ARG))
+        assertEquals(1, nav.currentBackStack.value.count { it.destination.route == ScanProDestinations.PDF_VIEWER })
+        onUi { nav.popBackStack() }
+        assertEquals(ScanProDestinations.FILES, route())
+    }
+
     private companion object { const val VIEWER = "test_viewer" }
 }

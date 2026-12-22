@@ -14,8 +14,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
@@ -36,6 +38,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -48,6 +51,7 @@ import com.example.scanpro.core.ui.FileItemModel
 import com.example.scanpro.core.ui.FileItemRow
 import com.example.scanpro.data.RecentPdf
 import com.example.scanpro.data.ToolResultFile
+import com.example.scanpro.data.prefs.PhoneFilesPrefs
 import com.example.scanpro.feature.library.FilesControlRow
 import com.example.scanpro.core.ui.EmptyAction
 import com.example.scanpro.core.ui.EmptyArt
@@ -60,6 +64,7 @@ import com.example.scanpro.feature.tools.RecentPdfsHeader
 import com.example.scanpro.feature.tools.ToolResultActions
 import com.example.scanpro.feature.tools.DeleteResultDialog
 import com.example.scanpro.feature.tools.nextToolsFor
+import com.example.scanpro.navigation.TopOnTabTap
 
 /** How Made with tools is ordered: newest first by default, like every other Files list. */
 internal enum class MadeSort(val label: Int, val defaultAscending: Boolean) {
@@ -113,11 +118,13 @@ internal fun MadeWithToolsPane(
     LaunchedEffect(openedRequest) {
         if (openedRequest > handledRequest) { showOpened = true; handledRequest = openedRequest }
     }
-    var sortName by rememberSaveable { mutableStateOf(MadeSort.DATE.name) }
-    var ascendingChoice by rememberSaveable { mutableStateOf<Boolean?>(null) }
-    var grid by rememberSaveable { mutableStateOf(false) }
-    val sort = MadeSort.valueOf(sortName)
-    val ascending = ascendingChoice ?: sort.defaultAscending
+    // The sort and the layout are the user's own: kept for the next visit, when the rest of Files starts afresh.
+    val context = LocalContext.current
+    val prefs = remember(context) { PhoneFilesPrefs(context) }
+    var chosenSort by remember(prefs) { mutableStateOf(prefs.madeSort) }
+    var grid by remember(prefs) { mutableStateOf(prefs.madeGrid) }
+    val sort = MadeSort.entries.firstOrNull { it.name == chosenSort?.first } ?: MadeSort.DATE
+    val ascending = chosenSort?.second ?: sort.defaultAscending
     // The chips only matter while there is something opened to switch to.
     val kindOpened = showOpened && opened.isNotEmpty()
     val shownResults = remember(results, query, sort, ascending) { results.matchingAndSorted(query, sort, ascending, { it.name }, { it.sizeBytes }, { it.modifiedAt }) }
@@ -140,7 +147,8 @@ internal fun MadeWithToolsPane(
                             DropdownMenuItem(
                                 text = { Text(stringResource(option.label), fontWeight = if (option == sort) androidx.compose.ui.text.font.FontWeight.SemiBold else null) },
                                 onClick = {
-                                    if (option == sort) ascendingChoice = !ascending else { sortName = option.name; ascendingChoice = null }
+                                    chosenSort = option.name to if (option == sort) !ascending else option.defaultAscending
+                                    prefs.madeSort = chosenSort
                                     close()
                                 }
                             )
@@ -148,7 +156,7 @@ internal fun MadeWithToolsPane(
                     }
                 },
                 grid = grid,
-                onGridChange = { grid = it },
+                onGridChange = { grid = it; prefs.madeGrid = it },
                 modifier = Modifier.padding(start = 20.dp, end = 8.dp)
             )
         }
@@ -168,6 +176,7 @@ internal fun MadeWithToolsPane(
                 modifier = Modifier.weight(1f)
             )
             grid -> LazyVerticalGrid(
+                state = rememberLazyGridState().also { TopOnTabTap(it) },
                 columns = GridCells.Adaptive(140.dp),
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 32.dp),
@@ -181,6 +190,7 @@ internal fun MadeWithToolsPane(
                 }
             }
             else -> LazyColumn(
+                state = rememberLazyListState().also { TopOnTabTap(it) },
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 32.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)

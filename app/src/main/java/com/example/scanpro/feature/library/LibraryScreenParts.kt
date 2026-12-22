@@ -1,6 +1,10 @@
 package com.example.scanpro.feature.library
 
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.rounded.Tag
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.TextButton
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -115,7 +119,6 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
@@ -137,6 +140,7 @@ import com.example.scanpro.feature.tools.HomeFileActions
 import com.example.scanpro.feature.tools.fileRecentItems
 import com.example.scanpro.feature.tools.mimeFor
 import com.example.scanpro.feature.tools.recentTime
+import com.example.scanpro.navigation.TopOnTabTap
 import com.example.scanpro.navigation.isWideWindow
 
 // ---------------------------------------------------------------------------------------------
@@ -362,13 +366,14 @@ internal fun HomeDashboard(
     val recent = overview.recent
     val documentCount = overview.documentCount
     val wide = isWideWindow()
-    // R42: a plain `remember`, not the saved state LazyColumn creates by default. Coming back to Home from another
-    // tab restored a scroll offset of about 14 dp that hid the search pill's top; Home now always opens at the top.
-    val listState = remember { LazyListState() }
+    // Saved, so closing a document or a tool opened from here comes back to the same row. A tap on Home from another tab
+    // is a new visit with new state (FreshEachVisit), so Home opens at its top then (R42).
+    val listState = rememberLazyListState()
+    TopOnTabTap(listState)
 
     // Keep the search launcher unclipped at the top unless the user has actively scrolled.
     // An item entering at the bottom (e.g. tips card) must never pull the list down.
-    // Not saved, like the list state: Home opens at the top on each visit, so the safety net below is armed again too.
+    // Not saved: whenever Home is shown again the safety net below is armed again, for an offset of a few dp only.
     var userScrolled by remember { mutableStateOf(false) }
     LaunchedEffect(listState.isScrollInProgress) {
         if (listState.isScrollInProgress) userScrolled = true

@@ -183,7 +183,7 @@ internal fun BookmarksEditorPage(
         about = stringResource(R.string.hint_tool_bookmarks)
     ) {
         when {
-            state.loading -> ScanProLoading(loading = true, kind = LoadingKind.Inline, label = stringResource(R.string.bookmarks_loading), size = 20.dp)
+            state.loading -> ScanProLoading(loading = true, kind = LoadingKind.Inline, modifier = Modifier.align(Alignment.CenterHorizontally), label = stringResource(R.string.bookmarks_loading), size = 20.dp)
             state.failed -> Text(stringResource(R.string.bookmarks_failed), color = MaterialTheme.colorScheme.error)
             else -> {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

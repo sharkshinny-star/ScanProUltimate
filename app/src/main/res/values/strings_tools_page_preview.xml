@@ -19,10 +19,6 @@
     <string name="orgp_select_page">Select page %1$d</string>
     <string name="orgp_empty">No pages left. Restore a page to save.</string>
     <string name="orgp_page_image">Page %1$d as it will be saved</string>
-    <plurals name="orgp_save_pdf">
-        <item quantity="one">Save PDF (%1$d page)</item>
-        <item quantity="other">Save PDF (%1$d pages)</item>
-    </plurals>
     <string name="orgp_new">New</string>
     <string name="orgp_restore_short">Restore</string>
     <string name="orgp_place_title">Place the new pages</string>

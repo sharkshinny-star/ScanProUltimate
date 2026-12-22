@@ -72,6 +72,9 @@ import com.example.scanpro.core.designsystem.LocalSharedTransitionScope
 import com.example.scanpro.core.designsystem.MotionTokens
 import com.example.scanpro.data.FilesAccessPrompts
 import com.example.scanpro.feature.tools.ToolOpenRequest
+import com.example.scanpro.feature.tools.ToolUseRequest
+import com.example.scanpro.feature.phonepdfs.PhoneFilesToTools
+import android.os.Bundle
 import com.example.scanpro.model.ReviewMode
 import com.example.scanpro.scanner.cameraOffersGoogleScanner
 import com.example.scanpro.scanner.startScan
@@ -120,7 +123,8 @@ fun ScanProNavHost(
 ) {
     val context = LocalContext.current
     val pdfDocumentTitle = stringResource(R.string.nav_pdf_document)
-    val onTab: (String) -> Unit = { route -> navController.navigateToTopLevel(route) }
+    val tabTaps = LocalTabTaps.current
+    val onTab: (String) -> Unit = { route -> navController.openTab(route, tabTaps) }
     val noPlayNotice = com.example.scanpro.scanner.sharedNoPlayNotice
     // Without Google Play services the ML Kit engine cannot run: Scan opens the native camera instead (T54-02).
     // Every plain Scan (bottom bar, a folder's Scan, the saved sheet's Scan another) decides here, so all follow the engine.
@@ -136,9 +140,14 @@ fun ScanProNavHost(
     }
     // The viewer's Sign, Fill form, Edit PDF text, Compress and Protect: switch to Tools, then hand it the PDF there.
     val onOpenPdfInTool: (Uri, String) -> Unit = { uri, toolId ->
-        navController.showToolsForHandOver()
+        navController.showToolsKeepingOrigin()
         val tools = runCatching { navController.getBackStackEntry(ScanProDestinations.TOOLS) }.getOrNull()
         handOpenToolToTools(tools?.destination?.route, tools?.savedStateHandle, toolId, uri)
+    }
+    // Home and Files open Tools as a tab, or with a file for one tool ("Use with a tool"): then closing the tool comes back.
+    val onOpenToolsFromLibrary: () -> Unit = {
+        if (ToolUseRequest.pending.value != null || PhoneFilesToTools.pending.value != null) navController.showToolsKeepingOrigin()
+        else onTab(ScanProDestinations.TOOLS)
     }
 
     // With animations turned off in system settings, screens change at once.
@@ -166,8 +175,10 @@ fun ScanProNavHost(
     ) {
         // Search shares the library screen but is pushed on top of a tab rather than being one.
         listOf(ScanProDestinations.HOME, ScanProDestinations.FILES, ScanProDestinations.SEARCH).forEach { route ->
-            composable(route) {
+            composable(route) { entry ->
+                val visit by entry.savedStateHandle.getStateFlow(TAB_VISIT_KEY, 0).collectAsStateWithLifecycle()
                 CompositionLocalProvider(LocalNavAnimatedScope provides this) {
+                FreshEachVisit(visit) {
                 // UI audit row 16: a window 840 dp or wider shows the open document beside Files; phones never do.
                 val twoPane = route == ScanProDestinations.FILES && isListDetailWindow()
                 val pane = rememberDocumentPane(
@@ -191,7 +202,7 @@ fun ScanProNavHost(
                         scanWith(folder) { navController.navigate(ScanProDestinations.cameraInFolder(folder)) }
                     },
                     onQuickScan = { mode -> navController.navigate(ScanProDestinations.camera(mode)) },
-                    onOpenTools = { onTab(ScanProDestinations.TOOLS) },
+                    onOpenTools = onOpenToolsFromLibrary,
                     onOpenPdfViewer = onOpenPdfViewer,
                     onImportImages = onImportImages,
                     onImportPdf = onImportPdf,
@@ -226,6 +237,7 @@ fun ScanProNavHost(
                     library()
                 }
                 }
+                }
             }
         }
         composable(ScanProDestinations.SETTINGS) {
@@ -245,9 +257,19 @@ fun ScanProNavHost(
             // A PDF the viewer asked to open in one tool (Sign, Fill form...), handed over the same way.
             val openRequest by entry.savedStateHandle.getStateFlow<android.os.Bundle?>(ScanProDestinations.TOOLS_OPEN_REQUEST_KEY, null)
                 .collectAsStateWithLifecycle()
+            // Where that file came from, so closing the tool goes back there.
+            val origin by entry.savedStateHandle.getStateFlow<android.os.Bundle?>(ScanProDestinations.TOOLS_ORIGIN_KEY, null)
+                .collectAsStateWithLifecycle()
+            val visit by entry.savedStateHandle.getStateFlow(TAB_VISIT_KEY, 0).collectAsStateWithLifecycle()
+            val forgetOrigin = { entry.savedStateHandle[ScanProDestinations.TOOLS_ORIGIN_KEY] = null }
             PdfToolsScreen(
+                visit = visit,
                 onOpenPdfViewer = onOpenPdfViewer,
-                bottomBar = { ScanProBottomBar(selectedRoute = ScanProDestinations.TOOLS, onTab = onTab, onScan = onScan) },
+                bottomBar = {
+                    ScanProBottomBar(selectedRoute = ScanProDestinations.TOOLS, onTab = onTab, onScan = onScan)
+                },
+                returnTo = ToolsOrigin.fromBundle(origin)?.let { from -> { forgetOrigin(); navController.returnToOrigin(from) } },
+                onReturnDropped = forgetOrigin,
                 onScanForTool = dropUnlessResumed { navController.navigate(ScanProDestinations.cameraForTools()) },
                 scannedPages = ToolScanPages.fromBundle(scanned),
                 onScannedPagesTaken = { entry.savedStateHandle.remove<android.os.Bundle>(ScanProDestinations.TOOLS_SCAN_RESULT_KEY) },
@@ -564,7 +586,7 @@ internal fun NavHostController.openSavedScan(id: String) {
     }
 }
 
-/** Switches bottom-bar tabs the standard way: one copy of each tab, with its state saved and restored. */
+/** Switches bottom-bar tabs the standard way: one copy of each tab, with its state saved and restored. A tap on a tab is [openTab]. */
 fun NavHostController.navigateToTopLevel(route: String) {
     if (currentDestination?.route == route) return
     navigate(route) {
@@ -582,6 +604,53 @@ fun NavHostController.navigateToTopLevel(route: String) {
 internal fun NavHostController.showToolsForHandOver() {
     navigateToTopLevel(ScanProDestinations.TOOLS)
     if (currentDestination?.route != ScanProDestinations.TOOLS) popBackStack(ScanProDestinations.TOOLS, inclusive = false)
+}
+
+/**
+ * Where the user was when a file was handed to a tool: the tab, and what stood on it that the tab's saved stack may not
+ * bring back (the viewer, by its route's arguments, or Search).
+ */
+internal data class ToolsOrigin(val tab: String, val route: String? = null) {
+    fun toBundle(): Bundle = Bundle().apply { putString("tab", tab); putString("route", route) }
+
+    companion object {
+        fun fromBundle(bundle: Bundle?): ToolsOrigin? = bundle?.getString("tab")?.let { ToolsOrigin(it, bundle.getString("route")) }
+    }
+}
+
+/** The place now on screen, to come back to from a tool; null when it is no tab's. */
+internal fun NavHostController.currentOrigin(): ToolsOrigin? {
+    val entry = currentBackStackEntry ?: return null
+    val here = entry.destination.route
+    if (here in ScanProDestinations.topLevel) return ToolsOrigin(here!!)
+    val tab = currentBackStack.value.lastOrNull { it.isTopLevel() }?.destination?.route ?: return null
+    val args = entry.arguments
+    val again = when (here) {
+        ScanProDestinations.PDF_VIEWER -> args?.getString(ScanProDestinations.PDF_URI_ARG)?.takeIf { it.isNotBlank() }?.let { uri ->
+            ScanProDestinations.pdfViewer(
+                uri.toUri(), args.getString(ScanProDestinations.PDF_TITLE_ARG).orEmpty(), args.getBoolean(ScanProDestinations.PDF_EXTERNAL_ARG)
+            )
+        }
+        ScanProDestinations.SEARCH -> here
+        else -> null
+    }
+    return ToolsOrigin(tab, again)
+}
+
+/** [showToolsForHandOver], with the place it was called from kept in the Tools screen's saved state for [returnToOrigin]. */
+internal fun NavHostController.showToolsKeepingOrigin() {
+    val origin = currentOrigin()
+    showToolsForHandOver()
+    runCatching { getBackStackEntry(ScanProDestinations.TOOLS) }.getOrNull()
+        ?.savedStateHandle?.set(ScanProDestinations.TOOLS_ORIGIN_KEY, origin?.toBundle())
+}
+
+/** Back from a tool to where its file was handed over: the tab with its stack as it was, with the viewer or Search on it. */
+internal fun NavHostController.returnToOrigin(origin: ToolsOrigin) {
+    if (currentDestination?.route != ScanProDestinations.TOOLS) return
+    navigateToTopLevel(origin.tab)
+    // The tab's saved stack usually has it; when it does not, it is opened again.
+    if (origin.route != null && currentDestination?.route == origin.tab) navigate(origin.route) { launchSingleTop = true }
 }
 
 /**

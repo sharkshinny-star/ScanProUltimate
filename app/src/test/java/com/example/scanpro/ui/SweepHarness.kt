@@ -149,8 +149,8 @@ private fun Library(mode: String, samples: SweepSamples) {
     )
 }
 
-private fun noActions(doc: ScanDocument) = DocumentActions(
-    onBack = {}, onRename = {}, onTags = {}, onFolder = {}, onToggleFavorite = {}, onPdfQuality = {}, onPdfPageSize = {},
+internal fun noActions(doc: ScanDocument, onBack: () -> Unit = {}) = DocumentActions(
+    onBack = onBack, onRename = {}, onTags = {}, onFolder = {}, onToggleFavorite = {}, onPdfQuality = {}, onPdfPageSize = {},
     onSearchablePdf = {}, onPageNumbers = {}, onScanMode = {}, onApplyFilter = { _, _ -> }, onRotate = {}, onCrop = { _, _ -> },
     onAdjustments = { _, _, _ -> }, onResetPage = {}, onMove = { _, _ -> }, onDuplicatePage = {}, onExtractPage = {},
     onSplitBook = { _, _ -> }, onDeletePage = {}, onSign = { _, _, _, _ -> }, onTextAnnotation = { _, _ -> }, onHighlight = {},

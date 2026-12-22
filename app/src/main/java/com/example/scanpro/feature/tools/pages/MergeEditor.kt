@@ -269,7 +269,9 @@ internal fun MergeEditor(
     }
     // Closing after the list was rearranged, added to or trimmed asks first, as Organise and Sign do.
     var confirmDiscard by rememberSaveable { mutableStateOf(false) }
-    val close = { if (order.toList() != initialUris || excluded.values.any { it.isNotEmpty() } || turns.values.any { t -> t.values.any { it % 360 != 0 } }) confirmDiscard = true else onDismiss() }
+    val leave = { if (order.toList() != initialUris || excluded.values.any { it.isNotEmpty() } || turns.values.any { t -> t.values.any { it % 360 != 0 } }) confirmDiscard = true else onDismiss() }
+    // Back and Close fold a file's open pages first.
+    val close: () -> Unit = { if (order.any { it.toString() == expanded }) expanded = null else leave() }
     if (confirmDiscard) {
         DiscardEditsDialog(onKeepEditing = { confirmDiscard = false }, onDiscard = { confirmDiscard = false; onDismiss() })
     }

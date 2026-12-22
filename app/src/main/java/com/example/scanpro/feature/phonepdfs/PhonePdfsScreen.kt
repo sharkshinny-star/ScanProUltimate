@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.phonepdfs
 
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.text.rememberTextMeasurer
 import com.example.scanpro.core.ui.SelectionMark
@@ -148,6 +149,8 @@ import com.example.scanpro.core.designsystem.scenes.FileLoadingAnimation
 import com.example.scanpro.core.designsystem.GradientButton
 import com.example.scanpro.core.designsystem.IconTile
 import com.example.scanpro.core.designsystem.TileTone
+import com.example.scanpro.navigation.OnTabTappedAgain
+import com.example.scanpro.navigation.TopOnTabTap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -293,10 +296,13 @@ fun PhoneFilesPane(
     val openProcessed = actions.onOpenProcessed
     // A file from Google Drive, Dropbox, OneDrive or any other storage app, through the phone's own picker.
     val openCloud = rememberCloudPicker(actions)
-    // Back steps out of the open folder before it leaves the screen.
+    // Back clears a search before it leaves the screen, and steps out of the open folder before that (registered last
+    // comes first: selection, folder, search).
+    BackHandler(enabled = state.hasAccess == true && state.query.isNotEmpty()) { viewModel.setQuery("") }
     BackHandler(enabled = state.hasAccess == true && state.folderPath != null, onBack = viewModel::folderUp)
     // Back first ends a selection, as in the library (registered after the one above, so it comes first).
     BackHandler(enabled = state.hasAccess == true && state.selection.isNotEmpty(), onBack = viewModel::clearSelection)
+    OnTabTappedAgain { state.hasAccess == true && viewModel.startAfresh() }
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         when (state.hasAccess) {
             null -> Unit
@@ -592,6 +598,7 @@ internal fun PhoneFilesList(
                 }
                 else -> LazyVerticalGrid(
                     columns = if (state.grid) GridCells.Adaptive(108.dp) else GridCells.Fixed(1),
+                    state = rememberLazyGridState().also { TopOnTabTap(it) },
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 32.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
