@@ -39,13 +39,15 @@ import kotlin.math.sin
  *   `clip` its share at pure black or white, `mottle` the unevenness of a flat dark block, `block` its L* (drawn: about 25).
  * - shadow: hard and soft shadow edges. `dirty` is the share of the paper left visibly grey (L* under 94), `edge` the same
  *   within a band along the shadow's edge, `ink` the text's contrast inside the shadow.
+ * - fills: table headers at 80, 88 and 94 % of the paper's light, a pale blue one, a tinted column and box, a pale grey
+ *   drawing, in even light and half in a shadow. `kept` as above, `mottle` how uneven the fill came out (sigma of L*).
  * - all scenes: `grain` (sigma of the fine high-pass on paper), `halo` (paper beside strokes darker or lighter than the
  *   rest), `prev` (mean grey difference between the preview made at 1,280 px and the saved page shrunk to it).
  *
  * `pages=<folder>`: the same looks on real pages already cut out flat (one image each; the group is the name up to `_`).
  * There is no truth, so everything is measured against the photo itself, on masks read from it: `shade` the share of the
- * paper left grey (L* under 92), `text` the contrast of the ink, `faint` how far strokes only 7-22 % darker than their
- * paper stand out against the photo, `grain` of the paper, `pclip` the share of broad mid-tone areas (photos, blocks) sent
+ * paper left grey (L* under 92), `text` the contrast of the ink, `faint` how far strokes only 15-30 % darker than
+ * their paper stand out (read on their centre lines) against the photo, `grain` of the paper, `pclip` the share of broad mid-tone areas (photos, blocks) sent
  * to pure black or white, `corr` how well the tones inside them still follow the photo's (1: the same picture), `chroma`
  * the colour coloured pixels keep. Medians per group.
  *
@@ -224,6 +226,32 @@ object QualityBench {
         Scene("picture_%s%.0f".format(if (grey) "grey" else "", share * 100), page, shoot(page, 2.0, 15), c.marks)
     }
 
+    /**
+     * Forms: ruled tables whose header cells are 80, 88 and 94 % of the paper, one table with a tinted column, a tinted
+     * panel with print on it, a pale tinted header in colour, and flat pale grey drawings. [shade]: a soft shadow over a part.
+     */
+    private fun fills(name: String, noise: Double, shade: Boolean): () -> Scene = {
+        val c = Canvas(WHITE); val dark = Color(44, 42, 44); val font = Font("Liberation Sans", Font.BOLD, 40)
+        fun table(name: String, fill: Color, x: Int, y: Int, w: Int) {
+            c.mark(name, fill) { it.fillRect(x, y, w, 96) }
+            c.g.color = dark; c.g.stroke = BasicStroke(3f); for (k in 0..5) c.g.drawLine(x, y + k * 96, x + w, y + k * 96); for (k in 0..3) c.g.drawLine(x + k * w / 3, y, x + k * w / 3, y + 480)
+            c.g.font = font; for (k in 0..2) c.g.drawString(listOf("Item", "Room", "Cost")[k], x + k * w / 3 + 30, y + 62)
+            c.g.font = Font("Liberation Serif", Font.PLAIN, 40); for (r in 1..4) for (k in 0..2) c.g.drawString(listOf("boiler", "attic", "12.50")[k], x + k * w / 3 + 30, y + r * 96 + 62)
+        }
+        table("fill80", pencil(0.80), 220, 220, 2040); table("fill88", pencil(0.88), 220, 780, 2040); table("fill94", pencil(0.94), 220, 1340, 2040)
+        table("fillblue", Color(206, 222, 240), 220, 1900, 980)
+        c.mark("column", pencil(0.88)) { it.fillRect(1700, 1900, 300, 480) }; c.g.color = dark; c.g.stroke = BasicStroke(3f); c.g.drawRect(1300, 1900, 960, 480); c.g.drawLine(1700, 1900, 1700, 2380); c.g.drawLine(2000, 1900, 2000, 2380)
+        c.mark("panel", pencil(0.88)) { it.fillRect(220, 2480, 1100, 760) }
+        c.mark("drawing", pencil(0.82)) { it.fillOval(1480, 2560, 330, 300); it.fillRect(1620, 2820, 50, 300); it.fillOval(1880, 2640, 300, 260); it.fillRect(2005, 2860, 50, 260) }
+        text(c, dark, 2560, 3200, 270, 1270)
+        val print = c.marks.first { it.name == "print" }.mask; val near = Mat(); Imgproc.dilate(print, near, Imgproc.getStructuringElement(Imgproc.MORPH_RECT, Size(9.0, 9.0)))
+        val marks = c.marks; val page = c.mat(); val ink = Mat(); Imgproc.cvtColor(page, ink, Imgproc.COLOR_RGB2GRAY); Imgproc.threshold(ink, ink, 170.0, 255.0, Imgproc.THRESH_BINARY_INV); Imgproc.dilate(ink, ink, Imgproc.getStructuringElement(Imgproc.MORPH_RECT, Size(11.0, 11.0)))
+        for (m in marks) if (m.name != "print") { Core.subtract(m.mask, near, m.mask); Core.subtract(m.mask, ink, m.mask); Imgproc.erode(m.mask, m.mask, Imgproc.getStructuringElement(Imgproc.MORPH_RECT, Size(9.0, 9.0))) }
+        // The rest of what is drawn is a mark too, so the paper measured is bare.
+        val rest = Mat(); Core.subtract(ink, print, rest); marks += Mark("ruled", rest); near.release(); ink.release()
+        Scene(name, page, shoot(page, noise, 17) { x, y -> gradient(x, y) * if (!shade) 1.0 else 1 - 0.42 / (1 + exp((hypot(x - 1.0, (y - 0.55) * 1.3) - 0.62) * 45)) }, marks)
+    }
+
     /** A shadow: [level] of the light left inside it, its edge [soft] of the page wide; [distance] below 0 is inside. */
     private fun shadow(name: String, level: Double, soft: Double, distance: (Double, Double) -> Double): () -> Scene = {
         val c = Canvas(WHITE); text(c, Color(44, 42, 44), 260, 1700)
@@ -243,6 +271,7 @@ object QualityBench {
         "paper_green" to paper("green", Color(150, 214, 160)), "paper_kraft" to paper("kraft", Color(196, 160, 118)), "paper_strong" to paper("strong", Color(244, 196, 40)),
         "paper_lowcontrast" to paper("lowcontrast", Color(206, 200, 190), Color(132, 126, 120)),
         "picture_25" to picture(0.25), "picture_40" to picture(0.40), "picture_50" to picture(0.50), "picture_55" to picture(0.55), "picture_65" to picture(0.65), "picture_grey40" to picture(0.40, grey = true),
+        "fills_day" to fills("fills_day", 1.6, false), "fills_shade" to fills("fills_shade", 2.6, true),
         // A phone held over the lower half, its edge sharp; a hand's soft one; a book's gutter; a sheet's thin, hard shadow.
         "shadow_phone" to shadow("phone", 0.55, 0.012) { x, y -> max(abs(x - 0.45) - 0.28, 0.42 - y) },
         "shadow_hand" to shadow("hand", 0.62, 0.05) { x, y -> hypot(x - 1.0, (y - 0.9) * 1.3) - 0.62 },
@@ -280,9 +309,31 @@ object QualityBench {
         val out = ByteArray(n); val rim = long / 60
         for (y in rim until h - rim) for (x in rim until w - rim) {
             val i = y * w + x; val v = a[i].toInt() and 255; val nv = max(1, b[i].toInt() and 255); val bv = max(1, c[i].toInt() and 255); val r = v.toDouble() / nv
-            out[i] = when { nv < 0.80 * bv -> 4; r > 0.965 -> 1; r < 0.62 -> 2; r in 0.78..0.93 -> 3; else -> 0 }
+            out[i] = when { nv < 0.80 * bv -> 4; r > 0.965 -> 1; r < 0.62 -> 2; else -> 0 }
         }
+        faintLines(a, closed(max(7, long / 110)), b, c, w, h, out)
         listOf(g, soft, near, broad).forEach(Mat::release); return out
+    }
+
+    /**
+     * Marks in [out] (3) the centre lines of faint strokes in [soft]: darker than both sides two pixels away, 15-30 % darker
+     * than the paper right [beside] them, and long enough for a letter. Only the centre line counts: until 2026-12-22 every
+     * pixel 7-22 % darker than its paper did, and four in five of those were the soft sides of black letters and the
+     * bare paper between blurred lines of print, so the figure fell when that paper became white, with no stroke weaker.
+     */
+    private fun faintLines(soft: ByteArray, beside: Mat, near: ByteArray, broad: ByteArray, w: Int, h: Int, out: ByteArray) {
+        val paper = ByteArray(w * h).also { beside.get(0, 0, it) }; beside.release(); val rim = max(w, h) / 50; val line = ByteArray(w * h)
+        fun at(b: ByteArray, i: Int) = (b[i].toInt() and 255).toDouble()
+        for (y in rim until h - rim) for (x in rim until w - rim) {
+            val i = y * w + x; val v = at(soft, i)
+            if (at(near, i) < 0.93 * at(broad, i) || v / max(1.0, at(paper, i)) !in 0.70..0.85) continue
+            if (intArrayOf(2, 2 * w, 2 * w + 2, 2 * w - 2).any { v <= 0.985 * at(soft, i - it) && v <= 0.985 * at(soft, i + it) }) line[i] = -1
+        }
+        val m = Mat(h, w, CvType.CV_8U); m.put(0, 0, line); val labels = Mat(); val stats = Mat(); val centres = Mat()
+        val count = Imgproc.connectedComponentsWithStats(m, labels, stats, centres, 8, CvType.CV_32S); val of = IntArray(w * h).also { labels.get(0, 0, it) }
+        val row = IntArray(5); val long = BooleanArray(count) { k -> stats.get(k, 0, row); k > 0 && max(row[2], row[3]) >= max(6, max(w, h) / 150) }
+        for (i in of.indices) if (long[of[i]]) out[i] = 3
+        listOf(m, labels, stats, centres).forEach(Mat::release)
     }
 
     private fun blind(photo: Mat, out: Mat, kind: ByteArray, filter: PageFilter): Blind {
@@ -302,7 +353,7 @@ object QualityBench {
         val pm = mask(1); val eroded = Mat(); Imgproc.erode(pm, eroded, Imgproc.getStructuringElement(Imgproc.MORPH_RECT, Size(5.0, 5.0))); val grain = sigma(l, eroded); listOf(l, soft, pm, eroded).forEach(Mat::release)
         val enough = n / 100; val m = mids.toDouble()
         val spread = Math.sqrt(max(1e-6, (sxx - sx * sx / max(1.0, m)) * (syy - sy * sy / max(1.0, m))))
-        return Blind(100.0 * grey / max(1, paper), if (counts[2] < 50) 0.0 else gap(2).first, if (counts[3] < n / 500) null else gap(3).let { it.first / max(1.0, it.second) }, grain,
+        return Blind(100.0 * grey / max(1, paper), if (counts[2] < 50) 0.0 else gap(2).first, if (counts[3] < 60) null else gap(3).let { it.first / max(1.0, it.second) }, grain,
             if (mids < enough) null else 100.0 * clipped / mids, if (mids < enough) null else (sxy - sx * sy / m) / spread, if (cn < n / 300 || filter == PageFilter.GRAY || filter == PageFilter.BW) null else cb / ca)
     }
 
@@ -403,13 +454,15 @@ object QualityBench {
                     if (m.name == "photo") {
                         val g = Mat(); Imgproc.cvtColor(out, g, Imgproc.COLOR_RGB2GRAY); val tl = Mat(); Core.extractChannel(truth, tl, 0); Core.absdiff(tl, l, tl)
                         line.append(" photo err %4.1f clip %4.1f%%;".format(Core.mean(tl, m.mask).`val`[0], share(g, m.mask, 0.0) + 100 - share(g, m.mask, 254.0))); g.release(); tl.release()
-                    } else if (m.name in setOf("block", "navy", "midgrey")) {
+                    } else if (m.name == "ruled") continue
+                    else if (m.name in setOf("block", "navy", "midgrey")) {
                         val inner = Mat(); Imgproc.erode(m.mask, inner, Imgproc.getStructuringElement(Imgproc.MORPH_RECT, Size(31.0, 31.0))); val hole = Mat(); Imgproc.threshold(l, hole, a[0] + 25, 255.0, Imgproc.THRESH_BINARY_INV); hole.convertTo(hole, CvType.CV_8U); Core.bitwise_and(inner, hole, inner)
                         val soft = Mat(); Imgproc.GaussianBlur(l, soft, Size(0.0, 0.0), 4.0); line.append(" %s L %4.1f (%4.1f) mottle %4.1f;".format(m.name, mean(l3, inner)[0], t[0], sigma(soft, inner))); listOf(inner, hole, soft).forEach(Mat::release)
                     } else if (filter == PageFilter.BW) line.append(" %s %3.0f%%;".format(m.name, share(l, m.mask, 50.0)))
                     else {
                         line.append(" %s kept %.2f".format(m.name, dE(a, white) / max(1.0, dE(t, truthPaper))))
                         val ct = hypot(t[1], t[2]); if (ct > 12 && filter != PageFilter.GRAY && !name.startsWith("paper")) line.append(" chroma %.2f hue %+.0f".format(hypot(a[1], a[2]) / ct, ((hue(a) - hue(t) + 540) % 360) - 180))
+                        if (name.startsWith("fills") && m.name != "print") { val soft = Mat(); Imgproc.GaussianBlur(l, soft, Size(0.0, 0.0), 4.0); line.append(" mottle %.1f".format(sigma(soft, m.mask))); soft.release() }
                         line.append(';')
                     }
                 }

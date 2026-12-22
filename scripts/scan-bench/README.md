@@ -77,8 +77,8 @@ the storage check (B&W at 2,200 and 3,400 px as JPEG 96 and PNG; Colour JPEG 4:2
 
 `gradle run --args="quality"` draws A4 pages at 2,480 x 3,508 px, photographs them (light, noise, blur) and filters them as the
 app saves them, **with Enhance off** (`PageAdjustments` in `stubs/` has it on, so `enhance` measures another path): faint
-pencil, coloured pens and stamps, coloured paper, photos over 25 to 65 % of the page, hard shadows, and preview against saved
-copy. `quality pages=<folder>` measures cut-out photos of real pages without a truth image (columns explained in
+pencil, coloured pens and stamps, coloured paper, photos over 25 to 65 % of the page, hard shadows, pale table
+headers and drawings (`only=fills`), and preview against saved copy. `quality pages=<folder>` measures cut-out photos of real pages without a truth image (columns explained in
 `QualityBench.kt`; `list` prints each page), `quality agree pages=<folder>` compares previews with saved copies, `quality speed`
 times the filters, and `dump=<folder>` writes the pictures. Name the folder yourself, and never commit it.
 
