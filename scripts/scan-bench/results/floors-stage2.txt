@@ -3,10 +3,10 @@ stage 2c bench (R150, F445): default look, stage 2c steps off / on; zoneC and gh
 == glare_band   probe: page true  | glare cells 38 lift 0.47 paper 213 | ghost share 0.000 depth 0.000 step 4.0 paper 0.98 lifted false
 filter     2c  |  zoneC |  ghost | contrast | faint% |    dE
 input          |   52.3 | -14.03 |     65.0 |     69 |  14.4
-AUTO       off |   74.7 |  -0.14 |     93.3 |     77 |   8.7
-AUTO       on  |   94.8 |  -0.14 |     98.4 |     77 |   8.7
-COLOR      off |   74.6 |  -0.14 |     93.3 |     77 |   8.7
-COLOR      on  |   94.6 |  -0.14 |     98.3 |     77 |   8.7
+AUTO       off |   74.2 |  -0.01 |     93.3 |     71 |  12.8
+AUTO       on  |   94.7 |  -0.01 |     98.5 |     71 |  12.8
+COLOR      off |   74.5 |  -0.16 |     93.2 |     98 |  24.7
+COLOR      on  |   94.6 |  -0.16 |     98.3 |     98 |  24.7
 GRAY       off |   74.5 |  -0.14 |     93.2 |     44 |  67.5
 GRAY       on  |   94.6 |  -0.14 |     98.3 |     44 |  67.5
 BW         off |  100.0 |   0.00 |    100.0 |     48 |  79.4
@@ -17,10 +17,10 @@ WHITEBOARD on  |   98.0 |   0.00 |     99.5 |     62 |  33.0
 == glare_wash   probe: page true  | glare cells  0 lift 0.00 paper 247 | ghost share 0.000 depth 0.000 step 4.0 paper 0.97 lifted false
 filter     2c  |  zoneC |  ghost | contrast | faint% |    dE
 input          |   45.7 |  -1.07 |     77.5 |    100 |   0.0
-AUTO       off |   52.4 |   0.00 |     90.5 |    106 |   1.8
-AUTO       on  |   52.4 |   0.00 |     90.5 |    106 |   1.8
-COLOR      off |   52.3 |   0.00 |     90.3 |    106 |   1.8
-COLOR      on  |   52.3 |   0.00 |     90.3 |    106 |   1.8
+AUTO       off |   51.5 |   0.00 |     90.2 |     98 |   5.5
+AUTO       on  |   51.5 |   0.00 |     90.2 |     98 |   5.5
+COLOR      off |   52.2 |   0.00 |     90.2 |    141 |  23.9
+COLOR      on  |   52.2 |   0.00 |     90.2 |    141 |  23.9
 GRAY       off |   52.2 |   0.00 |     90.1 |     54 |  66.0
 GRAY       on  |   52.2 |   0.00 |     90.1 |     54 |  66.0
 BW         off |   99.3 |   0.00 |     99.9 |     46 |  76.5
@@ -31,10 +31,10 @@ WHITEBOARD on  |   51.2 |   0.00 |     95.2 |    131 |  31.1
 == show_through   probe: page true  | glare cells  0 lift 0.00 paper 247 | ghost share 0.120 depth 0.061 step 4.0 paper 0.97 lifted false
 filter     2c  |  zoneC |  ghost | contrast | faint% |    dE
 input          |   77.2 |   5.24 |     80.5 |     99 |   5.1
-AUTO       off |   91.3 |   4.71 |     94.2 |    104 |   4.3
-AUTO       on  |   91.3 |   4.71 |     94.2 |    104 |   4.3
-COLOR      off |   91.1 |   4.71 |     94.0 |    104 |   4.3
-COLOR      on  |   91.1 |   4.71 |     94.0 |    104 |   4.3
+AUTO       off |   92.8 |   3.32 |     94.2 |     97 |   9.0
+AUTO       on  |   92.8 |   3.32 |     94.2 |     97 |   9.0
+COLOR      off |   91.0 |   4.71 |     93.9 |    140 |  19.2
+COLOR      on  |   91.0 |   4.71 |     93.9 |    140 |  19.2
 GRAY       off |   91.0 |   4.72 |     93.9 |     52 |  66.2
 GRAY       on  |   91.0 |   4.72 |     93.9 |     52 |  66.2
 BW         off |  100.0 |   0.00 |    100.0 |     46 |  76.5
@@ -45,10 +45,10 @@ WHITEBOARD on  |   99.7 |   0.00 |     99.1 |    125 |  26.4
 == show_through_light   probe: page true  | glare cells  0 lift 0.00 paper 247 | ghost share 0.063 depth 0.037 step 4.0 paper 0.97 lifted false
 filter     2c  |  zoneC |  ghost | contrast | faint% |    dE
 input          |   79.2 |   2.80 |     80.8 |     99 |   2.7
-AUTO       off |   93.7 |   2.06 |     94.5 |    105 |   2.3
-AUTO       on  |   93.7 |   2.06 |     94.5 |    105 |   2.3
-COLOR      off |   93.4 |   2.06 |     94.3 |    105 |   2.3
-COLOR      on  |   93.4 |   2.06 |     94.3 |    105 |   2.3
+AUTO       off |   95.1 |   0.52 |     94.4 |     98 |   7.2
+AUTO       on  |   95.1 |   0.52 |     94.4 |     98 |   7.2
+COLOR      off |   93.4 |   2.06 |     94.2 |    141 |  21.7
+COLOR      on  |   93.4 |   2.06 |     94.2 |    141 |  21.7
 GRAY       off |   93.3 |   2.07 |     94.1 |     53 |  66.1
 GRAY       on  |   93.3 |   2.07 |     94.1 |     53 |  66.1
 BW         off |  100.0 |   0.00 |    100.0 |     46 |  76.5
@@ -59,10 +59,10 @@ WHITEBOARD on  |   99.6 |   0.00 |     99.1 |    127 |  28.9
 == show_through_pencil   probe: page true  | glare cells  0 lift 0.00 paper 0 | ghost share 0.158 depth 0.237 step 4.0 paper 0.99 lifted false
 filter     2c  |  zoneC |  ghost | contrast | faint% |    dE
 input          |    0.0 |  97.02 |     20.5 |     83 |  60.6
-AUTO       off |    0.0 | 100.00 |     99.3 |    190 |  83.7
-AUTO       on  |    0.0 | 100.00 |     99.3 |    190 |  83.7
-COLOR      off |    0.0 | 100.00 |     99.2 |    190 |  83.7
-COLOR      on  |    0.0 | 100.00 |     99.2 |    190 |  83.7
+AUTO       off |    0.0 | 100.00 |     99.3 |    182 |  84.3
+AUTO       on  |    0.0 | 100.00 |     99.3 |    182 |  84.3
+COLOR      off |    0.0 | 100.00 |     99.2 |    197 |  83.5
+COLOR      on  |    0.0 | 100.00 |     99.2 |    197 |  83.5
 GRAY       off |    0.0 | 100.00 |     99.2 |     82 |  84.4
 GRAY       on  |    0.0 | 100.00 |     99.2 |     82 |  84.4
 BW         off |    0.0 | 100.00 |    100.0 |     35 |  84.7
@@ -93,6 +93,6 @@ pencil_light+blue page true  | glare cells  0 lift 0.00 paper 0 | ghost share 0.
 weak_printer+pink page true  | glare cells  0 lift 0.00 paper 226 | ghost share 0.000 depth 0.000 step 4.0 paper 1.00 lifted false
 weak_soft+yellow page true  | glare cells  0 lift 0.00 paper 0 | ghost share 0.000 depth 0.000 step 4.0 paper 0.99 lifted false
 
-== fires on real photos: 126 photos (DocScanner dev and owner's own), 123 taken for pages
-glare fired on 0/126, show-through lifted on 10/126; ghost share median 0.000 p90 0.118 max 0.239
-fired: D04-S4 ghost 0.039 depth 0.069 paper 1.00 print 0.49, D08-S4 ghost 0.044 depth 0.069 paper 1.00 print 0.52, D09-S4 ghost 0.040 depth 0.086 paper 1.00 print 0.59, D11-S4 ghost 0.112 depth 0.082 paper 0.98 print 0.56, D12-S1 ghost 0.112 depth 0.102 paper 0.99 print 0.57, D12-S2 ghost 0.130 depth 0.086 paper 0.98 print 0.57, D12-S3 ghost 0.130 depth 0.090 paper 0.98 print 0.53, D19-S3 ghost 0.065 depth 0.106 paper 0.98 print 0.72, D21-S1 ghost 0.137 depth 0.073 paper 0.99 print 0.61, owner-07 ghost 0.095 depth 0.073 paper 0.95 print 0.73
+== fires on real photos: 14 photos (DocScanner dev and owner's own), 11 taken for pages
+glare fired on 0/14, show-through lifted on 1/14; ghost share median 0.057 p90 0.146 max 0.148
+fired: owner-07 ghost 0.095 depth 0.073 paper 0.95 print 0.73
