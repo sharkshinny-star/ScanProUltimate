@@ -136,6 +136,22 @@ internal fun <T> ChoiceCards(
 /** The space between two choice cards, in a row and in a column. */
 private val CARD_GAP = 8.dp
 
+/**
+ * Cards in rows of [perRow]: as tall as the tallest of their row and all of one width, also in a last row that is not
+ * full. (A FlowRow gives each card its own height and stretches the last row's cards.)
+ */
+@Composable
+internal fun <T> CardRows(options: List<T>, perRow: Int, card: @Composable (option: T, modifier: Modifier) -> Unit) {
+    Column(Modifier.fillMaxWidth().selectableGroup(), verticalArrangement = Arrangement.spacedBy(CARD_GAP)) {
+        options.chunked(perRow).forEach { row ->
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(CARD_GAP)) {
+                row.forEach { card(it, Modifier.weight(1f).fillMaxHeight()) }
+                repeat(perRow - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
 /** Whether [text] shows whole in [width] pixels: at most [maxLines] lines, and no word broken in the middle. */
 internal fun TextMeasurer.fitsWithin(text: String, style: TextStyle, width: Int, maxLines: Int): Boolean {
     if (width <= 0) return false

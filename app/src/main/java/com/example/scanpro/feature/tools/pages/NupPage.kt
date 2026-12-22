@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools.pages
 
+import com.example.scanpro.feature.tools.CardRows
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.compose.foundation.Canvas
@@ -9,8 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import com.example.scanpro.feature.tools.SegmentedChoice
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -281,34 +280,28 @@ internal fun NupDialog(uri: Uri, onDismiss: () -> Unit, onConfirm: (grid: PdfNup
 private const val NUP_THUMB_WIDTH = 240
 
 /** 2, 4, 6, 9 and Custom as cards that each draw their grid. Five in a row at normal text size, three when it is large. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun NupCards(selected: Int, onSelect: (Int) -> Unit) {
     val perRow = if (LocalDensity.current.fontScale > 1.15f) 3 else 5
-    FlowRow(
-        Modifier.fillMaxWidth().selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), maxItemsInEachRow = perRow
-    ) {
-        (PdfNupTools.PER_SHEET_CHOICES + NUP_CUSTOM).forEach { option ->
-            val isSelected = option == selected
-            val description = if (option == NUP_CUSTOM) stringResource(R.string.pages_nup_custom) else pluralStringResource(R.plurals.pages_nup_option, option, option)
-            ChoiceSurface(isSelected, true, { onSelect(option) }, Modifier.weight(1f).fillMaxHeight(), description) {
-                Column(
-                    Modifier.padding(horizontal = 4.dp, vertical = 8.dp).fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    if (option == NUP_CUSTOM) {
-                        Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.requiredHeight(28.dp))
-                    } else {
-                        NupGridIcon(option, MaterialTheme.colorScheme.onSurface)
-                    }
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        if (option == NUP_CUSTOM) stringResource(R.string.pages_nup_custom) else "$option",
-                        style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center, maxLines = 2,
-                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium
-                    )
+    CardRows(PdfNupTools.PER_SHEET_CHOICES + NUP_CUSTOM, perRow) { option, cell ->
+        val isSelected = option == selected
+        val description = if (option == NUP_CUSTOM) stringResource(R.string.pages_nup_custom) else pluralStringResource(R.plurals.pages_nup_option, option, option)
+        ChoiceSurface(isSelected, true, { onSelect(option) }, cell, description) {
+            Column(
+                Modifier.padding(horizontal = 4.dp, vertical = 8.dp).fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                if (option == NUP_CUSTOM) {
+                    Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.requiredHeight(28.dp))
+                } else {
+                    NupGridIcon(option, MaterialTheme.colorScheme.onSurface)
                 }
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    if (option == NUP_CUSTOM) stringResource(R.string.pages_nup_custom) else "$option",
+                    style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center, maxLines = 2,
+                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium
+                )
             }
         }
     }

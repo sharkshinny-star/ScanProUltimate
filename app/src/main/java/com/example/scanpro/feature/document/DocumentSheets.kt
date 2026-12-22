@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.document
 
+import com.example.scanpro.feature.tools.CardRows
 import android.text.format.Formatter
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
@@ -21,8 +22,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -316,7 +315,6 @@ private fun modeRatio(mode: ScanMode) = when (mode) {
  * S13: PDF settings as cards. Quality shows its size per page, page size shows the paper's shape and dimensions, and each
  * document mode shows a thumbnail of its page shape (the SharePdfSheet card pattern).
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun PdfSettingsContent(
     quality: PdfQuality,
@@ -359,30 +357,24 @@ internal fun PdfSettingsContent(
         )
         SubHeader(stringResource(R.string.doc_document_mode))
         val modes = ScanMode.entries.filter { it != ScanMode.TEXT }
-        FlowRow(
-            Modifier.fillMaxWidth().widthIn(max = 560.dp).selectableGroup(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
-            maxItemsInEachRow = if (LocalDensity.current.fontScale > 1.15f) 2 else 3
-        ) {
-            modes.forEach { m ->
-                val on = mode == m
-                ChoiceSurface(on, !busy, { onMode(m) }, Modifier.weight(1f).fillMaxHeight()) {
-                    Column(Modifier.padding(8.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Box(Modifier.height(44.dp), contentAlignment = Alignment.Center) {
-                            Box(
-                                Modifier
-                                    .height(if (modeRatio(m) > 1f) 32.dp else 44.dp)
-                                    .aspectRatio(modeRatio(m))
-                                    .clip(RoundedCornerShape(3.dp))
-                                    .background(MaterialTheme.colorScheme.surface)
-                                    .border(BorderStroke(1.dp, if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline), RoundedCornerShape(3.dp))
-                            ) {
-                                if (m == ScanMode.BOOK) Box(Modifier.align(Alignment.Center).fillMaxHeight().width(1.dp).background(MaterialTheme.colorScheme.outline))
-                            }
+        CardRows(modes, if (LocalDensity.current.fontScale > 1.15f) 2 else 3) { m, cell ->
+            val on = mode == m
+            ChoiceSurface(on, !busy, { onMode(m) }, cell) {
+                Column(Modifier.padding(8.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(Modifier.height(44.dp), contentAlignment = Alignment.Center) {
+                        Box(
+                            Modifier
+                                .height(if (modeRatio(m) > 1f) 32.dp else 44.dp)
+                                .aspectRatio(modeRatio(m))
+                                .clip(RoundedCornerShape(3.dp))
+                                .background(MaterialTheme.colorScheme.surface)
+                                .border(BorderStroke(1.dp, if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline), RoundedCornerShape(3.dp))
+                        ) {
+                            if (m == ScanMode.BOOK) Box(Modifier.align(Alignment.Center).fillMaxHeight().width(1.dp).background(MaterialTheme.colorScheme.outline))
                         }
-                        Spacer(Modifier.height(6.dp))
-                        Text(stringResource(m.labelRes), style = MaterialTheme.typography.labelLarge, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
+                    Spacer(Modifier.height(6.dp))
+                    Text(stringResource(m.labelRes), style = MaterialTheme.typography.labelLarge, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
