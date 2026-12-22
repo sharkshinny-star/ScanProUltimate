@@ -113,10 +113,30 @@ internal data class DocParagraph(
     /** First baseline as extracted, and how far below the last baseline of the paragraph before it (NaN: new, or first). */
     val baseline: Float = Float.NaN,
     val gapBefore: Float = Float.NaN,
-    val lastBaseline: Float = Float.NaN
+    val lastBaseline: Float = Float.NaN,
+    /** Its lines as they are on the page (empty for a new paragraph): true for [text] only while the words are unchanged. */
+    val places: List<LinePlace> = emptyList(),
+    /** What [listMarker] is drawn in when that is not the words' own style (a bullet from a symbol font, or a larger one). */
+    val markerStyle: RunStyle? = null,
+    /** Where the words after each tab start on the page (a date at the right end of a job's line). */
+    val tabs: List<Float> = emptyList()
 ) {
     val text: String get() = runs.joinToString("") { it.text }
+
+    /** True when the user left it as [extracted], the paragraph of the page on the same baseline: it can stay as drawn there. */
+    fun unchangedFrom(extracted: DocParagraph): Boolean =
+        samePlace(extracted) && runs == extracted.runs && align == extracted.align && list == extracted.list && listMarker == extracted.listMarker
+
+    /** True when it is [extracted], the user's changes aside: the paragraph that starts on the same baseline of the page. */
+    fun samePlace(extracted: DocParagraph): Boolean =
+        baseline.isFinite() && extracted.baseline.isFinite() && kotlin.math.abs(baseline - extracted.baseline) < 0.01f
+
+    /** A paragraph like this one that is not on the page yet (split off by Enter, or moved): no place of its own. */
+    fun unplaced(): DocParagraph = copy(baseline = Float.NaN, lastBaseline = Float.NaN, gapBefore = Float.NaN, places = emptyList())
 }
+
+/** One line of a paragraph as drawn on the page: its words from offset [start] of the paragraph's text, from [left] to [right] on [baseline]. */
+internal data class LinePlace(val start: Int, val left: Float, val right: Float, val baseline: Float)
 
 internal data class DocRun(val text: String, val style: RunStyle, val link: String? = null)
 
@@ -216,6 +236,8 @@ internal sealed interface FixedItem {
         val horizontal: Boolean get() = rect.width >= rect.height
     }
     data class Fill(override val rect: DocRect, val colour: Int) : FixedItem
+    /** A small round or square mark, as large as a bullet: one drawn as a shape rather than as a letter. */
+    data class Dot(override val rect: DocRect) : FixedItem
     data class Link(override val rect: DocRect, val uri: String?) : FixedItem
     data class Annot(override val rect: DocRect, val subtype: String) : FixedItem
     data class Widget(override val rect: DocRect, val name: String?) : FixedItem

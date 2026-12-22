@@ -310,7 +310,10 @@ internal object PdfTextEditor {
     data class LineRun(
         val text: String, val left: Float, val top: Float, val right: Float, val bottom: Float, val span: Span,
         val spaceBefore: Boolean = false
-    )
+    ) {
+        /** The baseline its letters stand on. */
+        val baseline: Float get() = bottom - 0.25f * span.fontSize.coerceAtLeast(1f)
+    }
 
     /**
      * Words on one baseline that read as one phrase (document mode, R1): spans of any style next to one another, joined
@@ -340,7 +343,7 @@ internal object PdfTextEditor {
 
     /** [pieces] (from any source: a page's spans, OCR words) made [TextLine]s, as [lines] does. */
     fun joinLines(pageIndex: Int, pieces: List<LineRun>, joinGapEm: Float = JOIN_GAP_EM): List<TextLine> {
-        fun baselineOf(r: LineRun) = r.bottom - 0.25f * r.span.fontSize.coerceAtLeast(1f)
+        fun baselineOf(r: LineRun) = r.baseline
         val sorted = pieces.sortedWith(compareBy({ baselineOf(it) }, { it.left }))
         // Bands of pieces whose baselines agree within a fifth of the size.
         val bands = ArrayList<MutableList<LineRun>>()
@@ -389,9 +392,22 @@ internal object PdfTextEditor {
             val text = span.text.substring(start, end).trim()
             if (text.isNotEmpty() && !pieceLeft.isNaN()) out += LineRun(text, pieceLeft + dx, span.top, previousEnd + dx, span.bottom, span)
         }
+        // A list marker at the start ("• words", "1. words") is a run of its own, so where the words after it start is known.
+        val markerLength = com.example.scanpro.imaging.doc.DocExtractor.listMarker(span.text)?.second?.length ?: 0
+        var afterMarker = -1
+        if (markerLength in 1 until chars.size) {
+            val end = (markerLength - 1 downTo 0).firstOrNull { !span.text[it].isWhitespace() && chars[it] != null }?.let { chars[it] }
+            val words = chars[markerLength]
+            if (end != null && words != null && words.xDirAdj - (end.xDirAdj + end.widthDirAdj) > 0.15f * size) afterMarker = markerLength
+        }
         for (i in chars.indices) {
             val p = chars[i] ?: continue
-            if (!previousEnd.isNaN() && p.xDirAdj - previousEnd > gapEm * size) {
+            if (i < afterMarker && span.text[i].isWhitespace()) continue
+            if (i == afterMarker) {
+                emit(i)
+                start = i
+                pieceLeft = Float.NaN
+            } else if (!previousEnd.isNaN() && p.xDirAdj - previousEnd > gapEm * size) {
                 emit(i)
                 start = i
                 pieceLeft = Float.NaN

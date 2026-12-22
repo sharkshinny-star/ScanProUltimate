@@ -1,12 +1,9 @@
 package com.example.scanpro.feature.tools.edit.doc
 
 import android.graphics.Bitmap
-import android.graphics.Paint
-import android.graphics.Typeface
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -27,6 +24,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,20 +34,24 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
@@ -67,11 +69,10 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.relocation.BringIntoViewRequester
@@ -83,7 +84,6 @@ import com.example.scanpro.R
 import com.example.scanpro.imaging.PdfTextEditor
 import com.example.scanpro.imaging.doc.BlockKind
 import com.example.scanpro.imaging.doc.DocAlign
-import com.example.scanpro.imaging.doc.DocLayout
 import com.example.scanpro.imaging.doc.DocModel
 import com.example.scanpro.imaging.doc.DocPage
 import com.example.scanpro.imaging.doc.DocScanPatch
@@ -91,7 +91,9 @@ import com.example.scanpro.imaging.doc.DocRect
 import com.example.scanpro.imaging.doc.PageKind
 import com.example.scanpro.imaging.doc.RunStyle
 import com.example.scanpro.imaging.doc.TextBlock
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.collectLatest
 
 internal const val DOC_PAGE_TAG = "doc_page_"
@@ -106,6 +108,13 @@ private val CURSOR_ROOM = 12.dp
 
 /** How far from a block a tap still counts as on it, in dp. */
 private const val TAP_SLACK_DP = 8f
+
+/** How long typing pauses before the page is cut again as the save does it: with no block in hand, and with one. */
+private const val RECUT_AFTER_MS = 150L
+private const val RECUT_TYPING_MS = 600L
+
+/** The room between the text in hand and its outline. */
+private val OUTLINE_GAP = 3.dp
 
 private fun RunStyle.fontFamily() = when (family) {
     PdfTextEditor.Family.SERIF, PdfTextEditor.Family.GELASIO -> FontFamily.Serif
@@ -193,17 +202,6 @@ internal fun docAlignRanges(display: CharSequence, aligns: List<DocAlign>): List
     return out
 }
 
-/**
- * The offset in [layout] (a block as shown, [docDisplay]) for a touch at [at]. A paragraph in its own alignment is a line
- * of its own that ends in [DOC_BREAK], and a touch at its far end comes back as the place after the break, which is the
- * start of the next paragraph: it is put before the break, where the line the touch is on ends.
- */
-internal fun docOffsetAt(layout: androidx.compose.ui.text.TextLayoutResult, at: Offset): Int {
-    val o = layout.getOffsetForPosition(at)
-    val text = layout.layoutInput.text
-    return if (o in 1..text.length && text[o - 1] == DOC_BREAK && layout.getLineForOffset(o - 1) == layout.getLineForVerticalPosition(at.y)) o - 1 else o
-}
-
 /** The new lines of [display] that [ranges] show as [DOC_BREAK]: the one ending each range, but not the text's very last letter. */
 internal fun docBreaks(display: CharSequence, ranges: List<Triple<Int, Int, DocAlign>>): List<Int> =
     ranges.map { it.second - 1 }.filter { it >= 0 && it < display.length - 1 && display[it] == '\n' }
@@ -253,9 +251,9 @@ internal fun docMarkers(block: TextBlock): List<Pair<Int, String>> {
 /** OCR words can be edited on a scan (R6, [DocScanPatch]); elsewhere they stay as they are. */
 internal fun editableKind(page: DocPage, block: TextBlock): Boolean = block.kind != BlockKind.OCR || DocScanPatch.editable(page)
 
-internal fun blockAt(page: DocPage, x: Float, y: Float, slack: Float): TextBlock? =
-    page.editBlocks.filter { editableKind(page, it) && it.region.contains(x, y, slack) }
-        .minByOrNull { b -> val dx = x - b.region.centreX; val dy = y - b.region.centreY; dx * dx + dy * dy }
+internal fun blockAt(page: DocPage, x: Float, y: Float, slack: Float, region: (TextBlock) -> DocRect = { it.region }): TextBlock? =
+    page.editBlocks.filter { editableKind(page, it) && region(it).contains(x, y, slack) }
+        .minByOrNull { b -> val at = region(b); val dx = x - at.centreX; val dy = y - at.centreY; dx * dx + dy * dy }
 
 /** The column a touch at [x] on blank space is in: the page's column band, or the extent of its text; null off the text. */
 internal fun columnAt(page: DocPage, x: Float): Pair<Float, Float>? {
@@ -268,9 +266,10 @@ internal fun columnAt(page: DocPage, x: Float): Pair<Float, Float>? {
 }
 
 /**
- * One page of the editor (plan §3): the page's own picture at full width, a patch of paper under the one block being typed in
- * with the text field over it, and a Canvas drawing the changed blocks until the page's re-cut picture arrives. No
- * outlines or pills over the text: only the block in hand has a faint outline.
+ * One page of the editor (plan §3): the page's own picture at full width, a Canvas over it drawing what changed until the
+ * page's re-cut picture arrives, and the text field over the one block being typed in. The field's letters are clear, so
+ * putting the cursor in a block changes nothing on the page. No outlines or pills over the text: only the block in hand
+ * has a faint outline.
  */
 @Composable
 internal fun DocPageView(
@@ -301,7 +300,6 @@ internal fun DocPageView(
     modifier: Modifier = Modifier
 ) {
     val density = LocalDensity.current
-    val measurer = rememberTextMeasurer()
     BoxWithConstraints(
         // Not clipped while a block of the page is in hand: a line typed past the page's foot must still be seen.
         modifier.aspectRatio(page.width / page.height).background(Color.White)
@@ -313,26 +311,29 @@ internal fun DocPageView(
         val current = model.pages.firstOrNull { it.index == page.index } ?: page
         val dirty = current.editBlocks.filter { it.dirty }
         val focused = focus?.takeIf { it.page == page.index }
+        val before = original.pages.firstOrNull { it.index == page.index }
         var original0 by remember(page.index) { mutableStateOf<Bitmap?>(null) }
-        var edited by remember(page.index) { mutableStateOf<Pair<List<TextBlock>, Bitmap>?>(null) }
+        var recut by remember(page.index) { mutableStateOf<DocPicture?>(null) }
         LaunchedEffect(page.index, renderWidth) { source.original(page.index, renderWidth)?.let { original0 = it } }
-        // The re-cut picture: after the block is let go of, once typing has paused (about 150 ms), by the save's own code.
+        // The re-cut picture, by the save's own code, once typing has paused: soon after the block is let go of, a little
+        // later while it is in hand. Until then what changed is drawn over the picture there is ([DocPageLayout.draw]).
         LaunchedEffect(dirty, focused == null, renderWidth) {
-            if (focused != null || dirty.isEmpty()) return@LaunchedEffect
-            delay(150)
-            source.edited(page.index, model, original, renderWidth)?.let { edited = dirty to it }
+            if (dirty.isEmpty()) { recut = null; return@LaunchedEffect }
+            if (recut?.changed == dirty.associateBy { it.id }) return@LaunchedEffect
+            delay(if (focused == null) RECUT_AFTER_MS else RECUT_TYPING_MS)
+            source.editedPage(page.index, model, original, renderWidth)?.let { recut = DocPicture(it.picture, dirty.associateBy { b -> b.id }, it.moved) }
         }
-        // The changed blocks laid out with the save's fonts and shaper (R5), off the main thread, for drawing them below.
-        var screenFonts by remember(page.index) { mutableStateOf<DocScreenFonts?>(null) }
-        var laidOut by remember(page.index) { mutableStateOf<Pair<List<TextBlock>, Map<Int, DocLayout.Laid>>?>(null) }
-        LaunchedEffect(dirty) {
-            if (dirty.isEmpty()) return@LaunchedEffect
+        // The PDF's letter widths and typefaces (R5), read off the main thread, so the text is laid out as it is typed.
+        var letters by remember(page.index) { mutableStateOf(DocScreenText.plain()) }
+        val styles = if (focused == null && dirty.isEmpty()) emptySet() else current.editBlocks.flatMap { b -> b.paragraphs.flatMap { p -> p.runs.map { DocScreenText.Face(it.style) } } }.toSet()
+        LaunchedEffect(page.index, styles) {
+            if (styles.isEmpty()) return@LaunchedEffect
             val fonts = source.fonts() ?: return@LaunchedEffect
-            val laid = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { runCatching { fonts.layout(current, original.pages.firstOrNull { it.index == page.index }) }.getOrNull() }
-            if (laid != null) { screenFonts = fonts; laidOut = dirty to laid }
+            withContext(Dispatchers.Default) { runCatching { fonts.ready(current) }.getOrNull() }?.let { letters = it }
         }
-        val cut = edited?.takeIf { it.first == dirty && dirty.isNotEmpty() }?.second
-        val picture: ImageBitmap? = (cut ?: original0)?.asImageBitmap()
+        val shown = remember(original0, recut, dirty.isEmpty()) { recut?.takeIf { dirty.isNotEmpty() } ?: DocPicture(original0) }
+        val live = remember(current, before, shown, letters) { DocPageLayout(current, before, shown, letters) }
+        val picture: ImageBitmap? = remember(shown) { shown.bitmap?.asImageBitmap() }
         if (picture != null) Image(picture, contentDescription = null, contentScale = ContentScale.FillBounds, modifier = Modifier.fillMaxSize())
 
         val onTap by rememberUpdatedState(onTapBlock)
@@ -343,47 +344,43 @@ internal fun DocPageView(
         val onReset by rememberUpdatedState(onResetZoom)
         var menuFor by remember(page.index) { mutableStateOf<Triple<Int, Offset, Int>?>(null) }
         val slack = TAP_SLACK_DP * density.density / scale
-        // The block measured as the field shows it (markers, run styles, paragraph alignments), so a touch finds its letter.
-        fun layoutOf(block: TextBlock): Pair<androidx.compose.ui.text.TextLayoutResult, (Int) -> Int> {
-            val (shown, markers) = docDisplay(block, scale, density)
-            val width = (block.region.width * scale).toInt().coerceAtLeast(1)
-            val layout = measurer.measure(shown, docTextStyle(block, scale, density), constraints = Constraints(minWidth = width, maxWidth = width))
-            return layout to { display -> docModelOffset(markers, display, block.text.length) }
-        }
+        val seen by rememberUpdatedState(live)
+        // Where a touch at [x],[y] points is in [block]'s text: the letters are where the page has them ([docFieldLines]).
+        fun offsetIn(block: TextBlock, x: Float, y: Float): Int = runCatching {
+            docOffsetAt(seen.laid(block.id)?.let(::docFieldLines).orEmpty(), x, y, seen.screen.measure)
+        }.getOrDefault(0).coerceIn(0, block.text.length)
         Box(
-            Modifier.fillMaxSize().pointerInput(page.index, current, zoom > 1f) {
+            Modifier.fillMaxSize().pointerInput(page.index, scale, zoom > 1f) {
                 detectTapGestures(
                     onDoubleTap = if (zoom > 1f) ({ onReset() }) else null,
                     onTap = { at ->
                         val x = at.x / scale; val y = at.y / scale
-                        val hit = blockAt(current, x, y, slack)
+                        val hit = blockAt(seen.page, x, y, slack, seen::region)
                         if (hit != null) {
-                            val local = Offset(at.x - hit.region.left * scale, at.y - hit.region.top * scale)
-                            val (layout, toModel) = layoutOf(hit)
-                            onTap(hit.id, toModel(docOffsetAt(layout, local)))
+                            onTap(hit.id, offsetIn(hit, x, y))
                         } else {
-                            val column = if (current.kind == PageKind.SCANNED) null else columnAt(current, x)
+                            val column = if (seen.page.kind == PageKind.SCANNED) null else columnAt(seen.page, x)
                             if (column != null) onBlank(x, y, column.first, column.second) else onBlurNow()
-                            if (DocScanPatch.scanWithoutText(current)) onNoText()
+                            if (DocScanPatch.scanWithoutText(seen.page)) onNoText()
                         }
                     },
                     onLongPress = { at ->
-                        val hit = blockAt(current, at.x / scale, at.y / scale, slack) ?: return@detectTapGestures
-                        val (layout, toModel) = layoutOf(hit)
-                        val shown = docOffsetAt(layout, Offset(at.x - hit.region.left * scale, at.y - hit.region.top * scale))
-                        val word = layout.getWordBoundary(shown.coerceIn(0, layout.layoutInput.text.length))
-                        onLong(hit.id, TextRange(toModel(word.start), toModel(word.end)))
-                        menuFor = Triple(hit.id, at, toModel(shown))
+                        val hit = blockAt(seen.page, at.x / scale, at.y / scale, slack, seen::region) ?: return@detectTapGestures
+                        val offset = offsetIn(hit, at.x / scale, at.y / scale)
+                        onLong(hit.id, docWordAt(hit.text, offset))
+                        menuFor = Triple(hit.id, at, offset)
                     }
                 )
             }
         )
-        // Changed blocks drawn by the layout until the page's re-cut picture is in (and as a fallback when it cannot be made).
-        if (cut == null && dirty.isNotEmpty()) {
-            val shown = dirty.filter { it.id != focused?.blockId }
-            val laid = laidOut?.takeIf { it.first == dirty }?.second
-            val fonts = screenFonts
-            Canvas(Modifier.fillMaxSize()) { drawChanged(page, shown, original, scale, laid, fonts) }
+        // What changed since the picture was made, the block in hand included: the field over it only adds the cursor.
+        if (live.changed.isNotEmpty()) Canvas(Modifier.fillMaxSize()) {
+            drawIntoCanvas { canvas ->
+                val c = canvas.nativeCanvas
+                c.save(); c.scale(scale, scale)
+                live.draw(c)
+                c.restore()
+            }
         }
         // One TalkBack node per block, with Edit and Delete.
         val edit = stringResource(R.string.doc_edit_action_edit)
@@ -391,10 +388,11 @@ internal fun DocPageView(
         for (block in current.editBlocks) {
             if (!editableKind(current, block)) continue
             val description = stringResource(R.string.doc_edit_block_desc, block.text)
+            val at = live.region(block)
             Box(
                 Modifier
-                    .offset { IntOffset((block.region.left * scale).toInt(), (block.region.top * scale).toInt()) }
-                    .size(with(density) { (block.region.width * scale).toDp() }, with(density) { (block.region.height * scale).toDp() })
+                    .offset { IntOffset((at.left * scale).toInt(), (at.top * scale).toInt()) }
+                    .size(with(density) { (at.width * scale).toDp() }, with(density) { (at.height * scale).toDp() })
                     .testTag(DOC_BLOCK_TAG + page.index + "_" + block.id)
                     .semantics(mergeDescendants = true) {
                         contentDescription = description
@@ -408,12 +406,14 @@ internal fun DocPageView(
         val box = focused?.let { f -> current.editBlocks.firstOrNull { it.id == f.blockId }?.let { f to it } }
         if (box != null) {
             val (f, block) = box
-            val top = (block.region.top * scale).toInt()
+            val shape = remember(live, block.id, scale, density) { runCatching { live.laid(block.id)?.let { DocFieldShape.of(block, it, live.region(block), scale, density, letters) } }.getOrNull() }
+            val top = shape?.top ?: (block.region.top * scale).toInt()
             val foot = (widthPx * page.height / page.width).toInt()
-            DocField(
-                f, block, scale, onType = onType, onBackspaceAtStart = onBackspaceAtStart, viewportHeight = viewportHeight,
+            // The page's letters are as large as the page is shown: the phone's text size setting has no say in them.
+            CompositionLocalProvider(LocalDensity provides Density(density.density, 1f)) { DocField(
+                f, block, shape, scale, onType = onType, onBackspaceAtStart = onBackspaceAtStart, viewportHeight = viewportHeight,
                 modifier = Modifier.onSizeChanged { onOverhang((top + it.height - foot).coerceAtLeast(0)) }
-            )
+            ) }
         }
         menuFor?.let { (id, at, offset) ->
             Box(Modifier.offset { IntOffset(at.x.toInt(), at.y.toInt()) }) {
@@ -443,20 +443,24 @@ internal fun DocPageView(
     }
 }
 
-/** The one text field of the page: laid out at the block's width over an opaque patch of paper, with a faint outline. */
+/**
+ * The one text field of the page, over the block in hand with a faint outline round it: its letters are laid out where the
+ * page has them and are clear ([shape]). Without a shape (the block could not be laid out) it shows its own text on paper.
+ */
 @Composable
 private fun DocField(
-    f: RichBlockState, block: TextBlock, scale: Float, onType: (Int, String) -> Unit, onBackspaceAtStart: (Int) -> Boolean,
+    f: RichBlockState, block: TextBlock, shape: DocFieldShape?, scale: Float, onType: (Int, String) -> Unit, onBackspaceAtStart: (Int) -> Boolean,
     viewportHeight: () -> Int, modifier: Modifier
 ) {
     val density = LocalDensity.current
-    val style = docTextStyle(block, scale, density)
+    val own = docTextStyle(block, scale, density)
+    val style = if (shape == null) own else own.copy(color = Color.Transparent, lineHeight = shape.lineHeight(shape.firstLine), textAlign = TextAlign.Start)
     val requester = remember(f) { FocusRequester() }
     val ranges = docRunRanges(block)
     val markers = docMarkers(block)
     val aligns = block.paragraphs.map { it.align }
-    val transformation = remember(ranges, markers, aligns, scale) {
-        OutputTransformation {
+    val transformation = remember(shape, ranges, markers, aligns, scale) {
+        shape?.transformation() ?: OutputTransformation {
             // List markers are not in the text: they are shown before each item, and the styles are moved past them.
             for ((at, marker) in markers.asReversed()) if (at <= length) replace(at, at, marker)
             for ((from, to, s) in ranges) {
@@ -485,11 +489,11 @@ private fun DocField(
         snapshotFlow { f.field.text.toString() }.collect { text -> pushed = text; onType(block.id, text) }
     }
     LaunchedEffect(f) { runCatching { requester.requestFocus() } }
-    val w = with(density) { (block.region.width * scale).toDp() }
-    val h = with(density) { (block.region.height * scale).toDp() }
-    val measurer = rememberTextMeasurer()
-    val shownBlock by rememberUpdatedState(block)
-    val shownScale by rememberUpdatedState(scale)
+    val left = shape?.left ?: (block.region.left * scale).toInt()
+    val top = shape?.top ?: (block.region.top * scale).toInt()
+    val w = with(density) { (shape?.width ?: (block.region.width * scale).toInt()).toDp() }
+    val h = with(density) { (shape?.height ?: (block.region.height * scale).toInt()).toDp() }
+    val shapeNow by rememberUpdatedState(shape)
     // The cursor's line is brought into view, with a little room round it, after each change of the text or the cursor and
     // whenever the height the page is seen through changes: the keyboard opens or grows, or the bars slide.
     val bringer = remember(f) { BringIntoViewRequester() }
@@ -502,11 +506,12 @@ private fun DocField(
             // The frame that lays the new text out.
             withFrameNanos { }
             val layout = laid[0]?.invoke() ?: return@collectLatest
-            val at = (selection.end + markerShift(marks, selection.end, true)).coerceIn(0, layout.layoutInput.text.length)
+            val at = (shapeNow?.shown(selection.end) ?: (selection.end + markerShift(marks, selection.end, true))).coerceIn(0, layout.layoutInput.text.length)
             val line = layout.getCursorRect(at)
             bringer.bringIntoView(Rect(line.left, line.top - room, line.right, line.bottom + room))
         }
     }
+    val outline = MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
     BasicTextField(
         state = f.field,
         textStyle = style,
@@ -515,32 +520,30 @@ private fun DocField(
         outputTransformation = transformation,
         onTextLayout = { laid[0] = it },
         modifier = modifier
-            .offset { IntOffset((block.region.left * scale).toInt(), (block.region.top * scale).toInt()) }
+            .offset { IntOffset(left, top) }
             .width(w).heightIn(min = h)
             .bringIntoViewRequester(bringer)
-            .background(Color.White)
-            .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f))
+            .then(if (shape == null) Modifier.background(Color.White) else Modifier)
+            .drawBehind {
+                // Round the text, not on it.
+                val gap = OUTLINE_GAP.toPx()
+                drawRect(outline, Offset(-gap, -gap), Size(size.width + 2 * gap, size.height + 2 * gap), style = Stroke(1.dp.toPx()))
+            }
             .focusRequester(requester)
             .pointerInput(f) {
-                // A touch at the far end of a paragraph shown in its own alignment: the field puts the cursor after the
-                // paragraph's break, at the start of the next one. Once it has, the cursor goes back before the break
-                // ([docOffsetAt]). Nothing is consumed: the field handles the touch as always.
+                // A touch past the end of a line: the field puts the cursor at the start of the next one, as each line is
+                // laid out on its own. Once it has, the cursor goes back to the end of the line touched. Nothing is
+                // consumed: the field handles the touch as always.
                 awaitEachGesture {
-                    awaitFirstDown(requireUnconsumed = false, pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                     var last: Offset
                     do {
-                        val event = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Final)
+                        val event = awaitPointerEvent(PointerEventPass.Final)
                         last = event.changes.first().position
                     } while (event.changes.any { it.pressed })
-                    val b = shownBlock
                     val sel = f.field.selection
-                    if (!sel.collapsed || sel.start < 1 || b.paragraphs.map { it.align }.distinct().size < 2) return@awaitEachGesture
-                    val (shown, marks) = docDisplay(b, shownScale, density)
-                    val at = sel.start + markerShift(marks, sel.start, false)
-                    if (at !in 1..shown.length || shown[at - 1] != DOC_BREAK) return@awaitEachGesture
-                    val width = (b.region.width * shownScale).toInt().coerceAtLeast(1)
-                    val layout = measurer.measure(shown, docTextStyle(b, shownScale, density), constraints = Constraints(minWidth = width, maxWidth = width))
-                    if (layout.getLineForOffset(at - 1) == layout.getLineForVerticalPosition(last.y)) f.field.edit { selection = TextRange(sel.start - 1) }
+                    if (!sel.collapsed) return@awaitEachGesture
+                    shapeNow?.endOfTouchedLine(sel.start, last.y)?.let { end -> f.field.edit { selection = TextRange(end.coerceIn(0, length)) } }
                 }
             }
             .onPreviewKeyEvent { e ->
@@ -550,72 +553,4 @@ private fun DocField(
             }
             .testTag(DOC_FIELD_TAG)
     )
-}
-
-private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-
-private fun typefaceOf(s: RunStyle): Typeface {
-    val base = when (s.family) {
-        PdfTextEditor.Family.SERIF, PdfTextEditor.Family.GELASIO -> Typeface.SERIF
-        PdfTextEditor.Family.MONO -> Typeface.MONOSPACE
-        else -> Typeface.SANS_SERIF
-    }
-    val style = when {
-        s.bold && s.italic -> Typeface.BOLD_ITALIC
-        s.bold -> Typeface.BOLD
-        s.italic -> Typeface.ITALIC
-        else -> Typeface.NORMAL
-    }
-    return Typeface.create(base, style)
-}
-
-/**
- * Draws [blocks] as [DocLayout] lays them out over a patch of paper where they were: what the save will put on the
- * page. [laid] holds the blocks laid out with the save's own fonts and shaper (R5), so the lines break where the save
- * breaks them; until it is in, a Paint measures. Each piece is drawn by the links of the shared font chain ([fonts]):
- * the PDF's own embedded font, a standard family, or the script typeface the save's shaper uses.
- */
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawChanged(
-    page: DocPage, blocks: List<TextBlock>, original: DocModel, scale: Float, laidFor: Map<Int, DocLayout.Laid>?, fonts: DocScreenFonts?
-) {
-    val measure = DocLayout.TextShaper { text, s -> paint.typeface = typefaceOf(s); paint.textSize = s.size; paint.measureText(text) }
-    fun drawPiece(c: android.graphics.Canvas, piece: DocLayout.Piece, baseline: Float) {
-        paint.textSize = piece.style.size; paint.color = 0xFF000000.toInt() or piece.style.colour
-        val runs = fonts?.runsOf(page.index, piece.text, piece.style)
-        if (runs == null || fonts == null) {
-            paint.typeface = typefaceOf(piece.style)
-            c.drawText(piece.text, piece.x, baseline, paint)
-            return
-        }
-        // Each link's part at its own width, all scaled to the width the layout gave the piece.
-        val faces = runs.map { (range, link) -> fonts.typeface(link, piece.style) }
-        val widths = runs.mapIndexed { k, (range, _) -> paint.typeface = faces[k]; paint.measureText(piece.text, range.first, range.last + 1) }
-        val total = widths.sum()
-        val factor = if (total > 0f && piece.width > 0f) piece.width / total else 1f
-        var x = piece.x
-        runs.forEachIndexed { k, (range, _) ->
-            paint.typeface = faces[k]
-            c.save(); c.translate(x, baseline); c.scale(factor, 1f)
-            c.drawText(piece.text, range.first, range.last + 1, 0f, 0f, paint)
-            c.restore()
-            x += widths[k] * factor
-        }
-    }
-    drawIntoCanvas { canvas ->
-        val c = canvas.nativeCanvas
-        for (block in blocks) {
-            val was = original.pages.firstOrNull { it.index == page.index }?.editBlocks?.firstOrNull { it.id == block.id }?.region ?: block.region
-            val laid = laidFor?.get(block.id)?.takeIf { it.block == block } ?: runCatching { DocLayout.block(block, measure) }.getOrNull()
-            val area = laid?.let { DocRect(minOf(was.left, block.region.left), minOf(was.top, laid.top), maxOf(was.right, block.region.right), maxOf(was.bottom, laid.bottom)) } ?: was
-            c.save(); c.scale(scale, scale)
-            paint.color = android.graphics.Color.WHITE
-            paint.style = Paint.Style.FILL
-            c.drawRect(area.left, area.top, area.right, area.bottom, paint)
-            laid?.paragraphs?.forEach { p ->
-                p.marker?.let { drawPiece(c, it, p.firstBaseline) }
-                for (line in p.lines) for (piece in line.pieces) drawPiece(c, piece, line.baseline)
-            }
-            c.restore()
-        }
-    }
 }

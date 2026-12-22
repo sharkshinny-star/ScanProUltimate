@@ -111,7 +111,7 @@ internal object RichText {
                 }
                 if (runs.isEmpty()) runs += DocRun("", styles.getOrNull(start - 1) ?: source.runs.lastOrNull()?.style ?: RunStyle.PLAIN)
                 out += if (first) source.copy(runs = runs)
-                else source.copy(runs = runs, baseline = Float.NaN, lastBaseline = Float.NaN, gapBefore = Float.NaN)
+                else source.unplaced().copy(runs = runs)
             }
             if (end >= n) break
             start = end + 1
