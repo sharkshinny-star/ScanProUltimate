@@ -41,7 +41,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-218 open items: 1 P0, 59 P1, 104 P2, 54 P3.
+219 open items: 1 P0, 59 P1, 105 P2, 54 P3.
 
 ### P0
 
@@ -179,6 +179,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
   - Next: Build the open items in a later round; check on the OnePlus.
 - **R370** (Device check: tips and Add more (F778); F778). Built and tested without a phone.
   - Next: TalkBack order and animations off; tapping a lit button; rotating during a tour; file pickers and coming back from the camera; pages from a protected PDF; dragging near the Add more cell; a failed Images to PDF save with camera pages. Known: Protect and Redact text show no tour in Tamil at 200 % text on 360x640; `ToolFlowIllustration` is unused.
+- **R372** (Device check and known limits: scan filters (F783); F783). Built and measured on a desktop only.
+  - Next: Phone: a shadowed page, a page under coloured light, a book fold, faint pencil, coloured pens and stamps, a table with pale grey headers, a magazine page; time and memory of a full-size save (desktop CPU time about the same, up to 13 % more on picture pages; memory not measured again). Known: pale pictures washed out by glare fade more than before; a very light coloured box can turn white; the palest grey header can lose a piece at a shadow edge; an upright, sharp shadow can pass as a tint; Black and white specks 23 to 27 (lowering them costs pencil); print showing through is slightly stronger in Auto. DocScanner checks were skipped (photos not downloaded).
 - **R335** (UX build plan waves 3-5 and round 3 waves 6-10 (not yet built); `research_notes/app_debate_2026-12-17/ux3_build_plan.md`, …). Waves 1-3 built (F659, F663, F664, F666-F669, F671, F672, F674) and round 3 wave 6 (F673). Built in round 4: document page, folders, name suggestions, one search (F677-F681).
   - Next: Build wave by wave; push after each Opus review and full suite (owner, 2026-12-17).
 - **R332** (Remaining confirmed debate items; `research_notes/app_debate_2026-12-17/r2_final_report.md`). Built on 2026-12-17 (F656-F658, F661, F662): items 11-34 and 36. Still open (gallery staging done in F682): review m7 (re-flatten of a form filled earlier with Indian-script values may be refused); speed items… (more in the row)

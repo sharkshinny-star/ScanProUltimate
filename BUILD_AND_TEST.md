@@ -1,5 +1,7 @@
 # Build and test
 
+Last updated: 2026-12-22 (scan filters F783 and small loaders F784: full suite on `332818d0`, run in five parts after one run was cut off by low memory: 5,827 tests, 0 failed, 201 skipped, no test file without a result; `lintDebug` 0 errors, 232 warnings; filter floors unchanged and page-finder floors kept (6 gates; DocScanner and SmartDoc skipped, photos not downloaded). Not run at this commit: a release build, a phone.)
+
 Last updated: 2026-12-22 (loading animation F782 on `16ec6253`: design system, core UI, viewer, Edit PDF, redact, page, image and convert tool tests in three parts, 825, 0 failed, 2 skipped; the full suite, lint, a release build and a phone were not run for it)
 
 Last updated: 2026-12-22 (dd2f8777, library updates: Full suite on `8787777a`: 5,808 tests, 1 failed (F781, fixed since), 201 skipped; `lintDebug` 0 errors there. On `dd2f8777` only the viewer, lock and launch tests were re-run: 201, 1 failed (Compose test-tool threading error, passed when repeated). The library commit's test bundle built, R8 check and 16 KB alignment passed. Not run: a phone.)

@@ -148,6 +148,8 @@ Auto enhancement uses:
 
 Additional modes include enhanced greyscale, local adaptive B&W thresholding, and whiteboard cleanup.
 
+**Page regions and pale fills (F783).** Before a named filter evens the light, `imaging/PageRegions` marks printed photos and dark blocks (hard sides, unlike a shadow) so the light is not read off them, and `imaging/PaleFills` finds pale printed areas (table headers, tinted boxes) by their closed outline so they keep their grey. Both work on a small copy. Measured by `scan-bench quality`.
+
 **Filter quality (T74, F371).** Three changes in `MatFilters` and `AutoEnhance`, each measured in `scripts/scan-bench` (`t74`):
 
 - **Black and white** thresholds the shadow-flattened page with Sauvola's rule (k 0.07, statistics read on a copy of at most 1,000 px, the 8-bit threshold map enlarged, so the full-size cost is one comparison). A pixel is also required to be 3 % darker than the paper just around it (a closing of the statistics copy), so a wide band left by the light estimate is not ink. Solid blocks keep the old "below 128" rule. `adaptiveBlackWhite` (mean minus 14) stays as the reference rule of the equivalence tests.
