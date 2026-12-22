@@ -31,10 +31,6 @@
     <string name="viewer_mk_flatten_body">గుర్తులు పేజీలో కలిసిపోతాయి. తర్వాత వాటిని సవరించలేరు.</string>
     <string name="viewer_mk_note_protected">ఈ PDF రక్షించబడింది. కాపీ పాస్‌వర్డ్ లేకుండా సేవ్ అవుతుంది.</string>
     <string name="viewer_mk_note_signed">ఈ PDFకి డిజిటల్ సంతకం ఉంది. కాపీలో సంతకం చెల్లదు; అసలు ఫైల్ సంతకంతోనే ఉంటుంది.</string>
-    <string name="viewer_mk_discard_title">మీ మార్కప్‌ను వదిలేయాలా?</string>
-    <string name="viewer_mk_discard_body">మీరు గీసిన గుర్తులు సేవ్ కాలేదు.</string>
-    <string name="viewer_mk_discard">వదిలేయి</string>
-    <string name="viewer_mk_keep_editing">మార్కప్ కొనసాగించు</string>
     <string name="viewer_mk_saving">మీ మార్కప్ సేవ్ అవుతోంది…</string>
     <string name="viewer_mk_saved_copy">\"%1$s\" గా సేవ్ అయింది</string>
     <string name="viewer_mk_saved_copy_body">ఇది ఫైల్స్ > \'టూల్స్‌తో చేసినవి\'లో ఉంది. దీన్ని షేర్ చేయండి లేదా పరికరంలో సేవ్ చేయండి.</string>

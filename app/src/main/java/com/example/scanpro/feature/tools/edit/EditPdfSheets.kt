@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools.edit
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -168,6 +169,8 @@ private fun TextSheet(edit: PdfTextEditor.Edit, onClose: () -> Unit, onSetText: 
     var text by rememberSaveable(edit.page, edit.index, edit.id, edit.joined.size) { mutableStateOf(edit.text) }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    // Back keeps the words typed so far, as Apply does; the close button leaves them out.
+    BackHandler { if (text != edit.text && (!edit.isNew || text.isNotBlank())) onSetText(text) else onClose() }
     SheetFrame(
         stringResource(if (edit.isNew && edit.text.isEmpty()) R.string.tools_edit_new_title else R.string.tools_edit_dialog_title), null, onClose,
         action = stringResource(R.string.common_apply), onAction = { onSetText(text) },

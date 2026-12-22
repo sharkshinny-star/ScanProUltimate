@@ -329,3 +329,39 @@ class AddMoreTest(private val fontScale: Float, private val language: String) {
         fun screens(): List<Array<Any>> = listOf(1f, 2f).flatMap { scale -> listOf("en", "ta").map { arrayOf<Any>(scale, it) } }
     }
 }
+
+/** The organiser on a phone on its side, where the hint above the pages scrolls with them: "Add pages" is still after the last page. */
+@RunWith(ParameterizedRobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], application = Application::class, shadows = [FakePdfRenderer::class, FakePdfRendererPage::class])
+class AddPagesOnItsSideTest(fontScale: Float, language: String) {
+    @get:Rule(order = 0) val screen = ScreenSetup("$language-w804dp-h360dp-land-xhdpi", fontScale)
+    @get:Rule(order = 1) val rule = createComposeRule()
+
+    @Test fun comesAfterTheLastPageAndAsksForThePagesAsArranged() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        PDFBoxResourceLoader.init(context)
+        FakePdfRenderer.reset(4)
+        val file = File(context.cacheDir, "side.pdf")
+        PDDocument().use { doc -> repeat(4) { doc.addPage(PDPage()) }; doc.save(file) }
+        var asked = 0
+        rule.setContent { ScanProTheme { PdfPageOrganizerSheet(Uri.fromFile(file), "organize", onClose = {}, onApply = { _, _, _ -> }, onInsertPages = { asked += it.size }) } }
+        val card = com.example.scanpro.feature.tools.pages.ORGANIZER_CARD_TAG
+        rule.waitUntil(15_000) { rule.onAllNodes(hasScrollToNodeAction()).fetchSemanticsNodes().isNotEmpty() }
+        rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag(ADD_MORE_TAG))
+        rule.waitForIdle()
+        val cell = rule.onNodeWithTag(ADD_MORE_TAG).fetchSemanticsNode()
+        val last = rule.onAllNodesWithTag(card).fetchSemanticsNodes().last()
+        assertTrue("after page 4, on its row", cell.positionInRoot.x > last.positionInRoot.x)
+        assertTrue("no wider than a page", cell.size.width <= last.size.width + 2)
+        rule.onNodeWithTag(ADD_MORE_TAG).performClick()
+        rule.waitForIdle()
+        assertEquals(4, asked)
+    }
+
+    companion object {
+        @JvmStatic
+        @ParameterizedRobolectricTestRunner.Parameters(name = "text {0} {1}")
+        fun setups() = listOf(arrayOf<Any>(1f, "en"), arrayOf<Any>(2f, "en"), arrayOf<Any>(1f, "ta"), arrayOf<Any>(2f, "ta"))
+    }
+}

@@ -1,5 +1,12 @@
 package com.example.scanpro.feature.tools.image
 
+import com.example.scanpro.core.ui.rememberLeaveGuard
+import com.example.scanpro.core.ui.LeaveQuestion
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.BoxWithConstraints
+import com.example.scanpro.core.designsystem.bottomBarPadding
+import com.example.scanpro.core.designsystem.centredWidth
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import com.example.scanpro.feature.tools.edit.AnnotatePageImages
@@ -165,8 +172,6 @@ internal fun StraightenPagesEditor(
     var detail by rememberSaveable(uri) { mutableIntStateOf(-1) }
     val scope = rememberCoroutineScope()
     // Back or Close after changing the page choices asks first (E07); with the defaults untouched it just closes.
-    var askDiscard by rememberSaveable(uri) { mutableStateOf(false) }
-    val close: () -> Unit = { if (choices.isNotEmpty() || overrides.isNotEmpty() || !auto) askDiscard = true else onDismiss() }
 
     LaunchedEffect(uri, pageImages) {
         val renderer = pageImages ?: return@LaunchedEffect
@@ -207,6 +212,20 @@ internal fun StraightenPagesEditor(
         return chosenMap[skew.page] ?: (auto && PdfStraightenTools.straightenByDefault(skew))
     }
     val chosen = rows.filter { isOn(it.skew) }
+    val save = { onConfirm(chosen.associate { it.skew.page to angleOf(it.skew)!! }) }
+    val measuring = pageCount < 0 || rows.size < pageCount
+    val guard = rememberLeaveGuard(
+        {
+            // A page switched off and on again, or put back to its measured angle, is no change.
+            !auto || rows.any { row ->
+                val skew = row.skew
+                val before = !skew.hasText && skew.angle != null && abs(skew.angle) >= 0.01f && PdfStraightenTools.straightenByDefault(skew)
+                isOn(skew) != before || (before && angleOf(skew) != skew.angle)
+            } || (measuring && (choices.isNotEmpty() || overrides.isNotEmpty()))
+        },
+        onDismiss, onSave = save.takeIf { chosen.isNotEmpty() }, changedPages = { chosen.size }
+    )
+    val close = guard::close
 
     Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -221,11 +240,11 @@ internal fun StraightenPagesEditor(
                 },
                 bottomBar = {
                     Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp) {
-                        Column(Modifier.navigationBarsPadding()) {
+                        Column(Modifier.bottomBarPadding()) {
                             Button(
-                                onClick = { onConfirm(chosen.associate { it.skew.page to angleOf(it.skew)!! }) },
+                                onClick = save,
                                 enabled = chosen.isNotEmpty(),
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).heightIn(min = 52.dp).testTag("straighten_save")
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).centredWidth().heightIn(min = 52.dp).testTag("straighten_save")
                             ) {
                                 Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(20.dp))
                                 Spacer(Modifier.width(8.dp))
@@ -235,7 +254,7 @@ internal fun StraightenPagesEditor(
                     }
                 }
             ) { padding ->
-                Column(Modifier.fillMaxSize().padding(padding)) {
+                val head = @Composable {
                     Row(
                         Modifier
                             .fillMaxWidth()
@@ -270,7 +289,6 @@ internal fun StraightenPagesEditor(
                             }
                         }
                     }
-                    val measuring = pageCount < 0 || rows.size < pageCount
                     if (measuring && !failed) {
                         Text(
                             if (pageCount > 0) stringResource(R.string.straighten_measuring, rows.size + 1, pageCount) else "",
@@ -284,16 +302,26 @@ internal fun StraightenPagesEditor(
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).requiredHeight(4.dp)
                         )
                     }
-                    HorizontalDivider(Modifier.padding(top = 6.dp))
-                    if (failed) {
-                        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                            Text(stringResource(R.string.annotate_err_preview), style = MaterialTheme.typography.bodyMedium)
+                }
+                BoxWithConstraints(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
+                    // A phone on its side: the switch and the note scroll with the pages, or the pages get a strip.
+                    val tight = maxHeight < 320.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
+                    Column(Modifier.fillMaxSize()) {
+                        if (!tight || failed) {
+                            head()
+                            HorizontalDivider(Modifier.padding(top = 6.dp))
                         }
-                    } else {
-                        LazyColumn(Modifier.weight(1f).fillMaxWidth().testTag("straighten_list")) {
-                            items(rows, key = { it.skew.page }) { row ->
-                                StraightenPageRow(row, isOn(row.skew), angleOf(row.skew), pageImages, onOpen = { detail = row.skew.page }) { on ->
-                                    choices = encodeChoices(chosenMap + (row.skew.page to on))
+                        if (failed) {
+                            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                                Text(stringResource(R.string.annotate_err_preview), style = MaterialTheme.typography.bodyMedium)
+                            }
+                        } else {
+                            LazyColumn(Modifier.weight(1f).fillMaxWidth().testTag("straighten_list")) {
+                                if (tight) item(key = "head") { Column(Modifier.fillMaxWidth()) { head() } }
+                                items(rows, key = { it.skew.page }) { row ->
+                                    StraightenPageRow(row, isOn(row.skew), angleOf(row.skew), pageImages, onOpen = { detail = row.skew.page }) { on ->
+                                        choices = encodeChoices(chosenMap + (row.skew.page to on))
+                                    }
                                 }
                             }
                         }
@@ -326,15 +354,7 @@ internal fun StraightenPagesEditor(
                     onClose = { detail = -1 }
                 )
             }
-            if (askDiscard) {
-                AlertDialog(
-                    onDismissRequest = { askDiscard = false },
-                    title = { Text(stringResource(R.string.straighten_discard_title)) },
-                    text = { Text(stringResource(R.string.straighten_discard_body)) },
-                    confirmButton = { TextButton(onClick = { askDiscard = false; onDismiss() }) { Text(stringResource(R.string.annotate_discard)) } },
-                    dismissButton = { TextButton(onClick = { askDiscard = false }) { Text(stringResource(R.string.annotate_keep_editing)) } }
-                )
-            }
+            LeaveQuestion(guard)
         }
     }
 }

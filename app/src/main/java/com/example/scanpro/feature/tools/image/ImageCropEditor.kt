@@ -1,5 +1,8 @@
 package com.example.scanpro.feature.tools.image
 
+import com.example.scanpro.core.ui.rememberLeaveGuard
+import com.example.scanpro.core.ui.LeaveQuestion
+import androidx.compose.foundation.layout.displayCutoutPadding
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Canvas
@@ -38,7 +41,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import com.example.scanpro.core.ui.DiscardEditsDialog
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -167,14 +169,13 @@ internal fun ImageCropEditor(sourcePath: String, onDismiss: () -> Unit, onConfir
 
     // Back or Close after turning, flipping or moving the frame asks before the changes are thrown away.
     val edited = rotation != 0 || flip || ratioIndex != 0 || left != 0f || top != 0f || right != 1f || bottom != 1f
-    var confirmClose by rememberSaveable { mutableStateOf(false) }
-    val requestClose = { if (edited) confirmClose = true else onDismiss() }
-    if (confirmClose) {
-        DiscardEditsDialog(onKeepEditing = { confirmClose = false }, onDiscard = { confirmClose = false; onDismiss() })
-    }
+    val apply = { onConfirm(ImageCropSpec(left, top, right, bottom, rotation, flip)) }
+    val guard = rememberLeaveGuard({ edited }, onDismiss, onSave = apply.takeIf { shown != null })
+    val requestClose = guard::close
 
     Dialog(onDismissRequest = requestClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        Column(Modifier.fillMaxSize().background(EditorBackground).statusBarsPadding().navigationBarsPadding()) {
+        LeaveQuestion(guard)
+        Column(Modifier.fillMaxSize().background(EditorBackground).statusBarsPadding().navigationBarsPadding().displayCutoutPadding()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = requestClose) {
                     Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_close), tint = EditorText)
@@ -189,7 +190,7 @@ internal fun ImageCropEditor(sourcePath: String, onDismiss: () -> Unit, onConfir
                 )
                 HistoryButtons(history, tint = EditorText, tagPrefix = "crop")
                 Button(
-                    onClick = { onConfirm(ImageCropSpec(left, top, right, bottom, rotation, flip)) },
+                    onClick = apply,
                     enabled = shown != null,
                     modifier = Modifier.padding(end = 8.dp)
                 ) { Text(stringResource(R.string.img_crop_done), fontWeight = FontWeight.SemiBold) }

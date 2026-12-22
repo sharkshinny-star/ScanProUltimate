@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools.pages
 
+import androidx.compose.foundation.layout.consumeWindowInsets
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
@@ -235,7 +236,7 @@ internal fun AddScanPlacementScreen(
                     )
                 }
             ) { inner ->
-                Column(Modifier.fillMaxSize().padding(inner)) {
+                Column(Modifier.fillMaxSize().padding(inner).consumeWindowInsets(inner)) {
                     when {
                         failed -> Text(stringResource(R.string.tools_organizer_open_failed), color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(24.dp))
                         pages.isEmpty() -> FileLoadingState(stringResource(R.string.tools_organizer_opening), Modifier.fillMaxSize())

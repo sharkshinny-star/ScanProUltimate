@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.phonepdfs
 
+import com.example.scanpro.core.designsystem.centredWidth
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,7 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -130,7 +130,7 @@ internal fun MadeWithToolsPane(
     val shownResults = remember(results, query, sort, ascending) { results.matchingAndSorted(query, sort, ascending, { it.name }, { it.sizeBytes }, { it.modifiedAt }) }
     val shownOpened = remember(opened, query, sort, ascending) { opened.matchingAndSorted(query, sort, ascending, { it.name }, { 0L }, { it.openedAt }) }
     val count = if (kindOpened) shownOpened.size else shownResults.size
-    Column(modifier.fillMaxSize().widthIn(max = 900.dp).testTag(MADE_PANE_TAG)) {
+    Column(modifier.fillMaxSize().centredWidth(900.dp).testTag(MADE_PANE_TAG)) {
         if (opened.isNotEmpty()) {
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(selected = !kindOpened, onClick = { showOpened = false }, label = { Text(stringResource(R.string.tools_results_title)) }, modifier = Modifier.testTag("processed-chip-results"))

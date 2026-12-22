@@ -1,5 +1,17 @@
 package com.example.scanpro.feature.tools.pages
 
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import com.example.scanpro.feature.tools.kept.organisePayload
+import com.example.scanpro.feature.tools.kept.WorkDraft
+import com.example.scanpro.feature.tools.kept.KeepWork
+import com.example.scanpro.core.ui.LocalUnsavedWork
+import com.example.scanpro.core.ui.rememberLeaveGuard
+import com.example.scanpro.core.ui.LeaveQuestion
+import com.example.scanpro.core.ui.unsavedBody
+import com.example.scanpro.core.ui.UnsavedChangesSheet
+import androidx.compose.foundation.layout.BoxWithConstraints
+import com.example.scanpro.core.designsystem.centredWidth
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.platform.LocalDensity
 import com.example.scanpro.feature.tools.PageAction
@@ -31,7 +43,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
@@ -116,7 +127,6 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -138,7 +148,6 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import com.example.scanpro.core.designsystem.DragHintLayout
-import com.example.scanpro.core.ui.DiscardEditsDialog
 import com.example.scanpro.core.util.formatBytes
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -172,7 +181,9 @@ internal fun PdfPageOrganizerSheet(
     /** Organise only: puts pages from another PDF into the pages as arranged now. */
     onInsertPages: ((kept: List<PageSpec>) -> Unit)? = null,
     /** Opens another page tool (Remove blank pages, Crop pages) on the same PDF; null hides those menu items. */
-    onOpenTool: ((tool: String) -> Unit)? = null
+    onOpenTool: ((tool: String) -> Unit)? = null,
+    /** Kept work gone on with: the pages as they were arranged; null starts from the PDF as it is. */
+    startWith: List<ThumbnailPageModel>? = null
 ) {
     val context = LocalContext.current
     // Extract starts with nothing chosen; Organise and Delete pages start with every page kept (tap one to delete it).
@@ -184,7 +195,7 @@ internal fun PdfPageOrganizerSheet(
             save = { list -> list.flatMap { listOf(it.index, it.rotation, if (it.selected) 1 else 0) } },
             restore = { flat -> mutableStateListOf<ThumbnailPageModel>().apply { flat.chunked(3).forEach { (i, r, sel) -> add(ThumbnailPageModel(i, r, sel == 1)) } } }
         )
-    ) { mutableStateListOf<ThumbnailPageModel>() }
+    ) { mutableStateListOf<ThumbnailPageModel>().apply { startWith?.let(::addAll) } }
     // W2-D: pages selected by tapping in Organise (by original index); the bar at the foot acts on them. Survives rotation.
     val picked = rememberSaveable(
         uri,
@@ -241,7 +252,10 @@ internal fun PdfPageOrganizerSheet(
                 }
                 opened = preview
                 session = preview
-                if (pages.isEmpty()) pages.addAll((0 until preview.pageCount).map { ThumbnailPageModel(it, selected = defaultSelected) })
+                // A kept arrangement on a PDF that changed since: pages it no longer has go, new ones come last.
+                pages.removeAll { it.index >= preview.pageCount }
+                val known = pages.mapTo(HashSet()) { it.index }
+                pages.addAll((0 until preview.pageCount).filter { it !in known }.map { ThumbnailPageModel(it, selected = defaultSelected) })
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: SecurityException) {
@@ -436,36 +450,38 @@ internal fun PdfPageOrganizerSheet(
     }
 
     // Closing with deletes, moves or rotations that were not applied asks first.
-    var confirmClose by rememberSaveable { mutableStateOf(false) }
-    // The undo history is lost when the phone turns but the pages are kept, so edits are also judged by the pages
-    // themselves; otherwise closing after a turn of the screen would throw the changes away without asking.
-    val hasEdits = undoStack.isNotEmpty() ||
-        pages.withIndex().any { (i, p) -> p.index != i || p.rotation % 360 != 0 || p.selected != defaultSelected }
+    // Judged by the pages themselves, not the undo history: that is lost when the phone turns, and pages put back as they
+    // were are no change.
+    val changedPages = pages.withIndex().count { (i, p) -> p.index != i || p.rotation % 360 != 0 || p.selected != defaultSelected }
+    val hasEdits = changedPages > 0
+    val saveable: (() -> Unit)? = if (unchanged || !canSave) null else ({ view = "preview" })
+    KeepWork(pages.toList(), mode, ready = pages.isNotEmpty()) {
+        val now = pages.toList()
+        if (hasEdits) WorkDraft({ changedPages }) { organisePayload(mode, now) } else null
+    }
     val haptics = rememberAppHaptics()
     val togglePick = { i: Int -> val on = i !in picked; if (on) picked.add(i) else picked.remove(i); haptics.toggle(on) }
+    val guard = rememberLeaveGuard({ hasEdits }, onClose, onSave = saveable, changedPages = { changedPages })
+    val unsavedWork = LocalUnsavedWork.current
     // One step back, for the system Back and the bar's arrow alike: from the review to the pages, then out of the
     // selection or a range being marked, then out of the tool (asking about edits). Always taken here: this is drawn in
     // the Tools tab, whose own Back would leave Tools for Home.
-    val requestClose = {
+    val requestClose: () -> Unit = {
         when {
-            view == "preview" -> view = "grid"
+            view == "preview" -> { view = "grid"; unsavedWork?.saveCancelled() }
             picked.isNotEmpty() -> picked.clear()
             rangeAnchor != null -> rangeAnchor = null
-            hasEdits -> confirmClose = true
-            else -> onClose()
+            else -> guard.close()
         }
     }
     PreviewedBackHandler { requestClose() }
-    if (confirmClose) {
-        DiscardEditsDialog(
-            onKeepEditing = { confirmClose = false },
-            onDiscard = { confirmClose = false; onClose() }
-        )
-    }
+    LeaveQuestion(guard)
     // Leaving for another page tool with unapplied edits asks first, as closing does.
     var pendingTool by rememberSaveable { mutableStateOf<String?>(null) }
     pendingTool?.let { tool ->
-        DiscardEditsDialog(
+        UnsavedChangesSheet(
+            body = unsavedBody(changedPages),
+            onSave = saveable?.let { save -> { pendingTool = null; save() } },
             onKeepEditing = { pendingTool = null },
             onDiscard = { pendingTool = null; onOpenTool?.invoke(tool) }
         )
@@ -484,7 +500,9 @@ internal fun PdfPageOrganizerSheet(
     }
     var pendingMode by rememberSaveable { mutableStateOf<String?>(null) }
     pendingMode?.let { target ->
-        DiscardEditsDialog(
+        UnsavedChangesSheet(
+            body = unsavedBody(changedPages),
+            onSave = saveable?.let { save -> { pendingMode = null; save() } },
             onKeepEditing = { pendingMode = null },
             onDiscard = { pendingMode = null; switchMode(target) }
         )
@@ -584,16 +602,17 @@ internal fun PdfPageOrganizerSheet(
             }
         }
     ) { innerPadding ->
-        Box(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
+                .padding(innerPadding).consumeWindowInsets(innerPadding),
             contentAlignment = Alignment.TopCenter
         ) {
+            val low = maxHeight < 360.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
             when {
                 loadError != null -> Text(loadError!!, modifier = Modifier.padding(24.dp), color = MaterialTheme.colorScheme.error)
                 isLoading -> FileLoadingState(stringResource(R.string.tools_organizer_opening), Modifier.fillMaxSize())
-                else -> Column(Modifier.fillMaxSize().widthIn(max = 1200.dp)) {
+                else -> Column(Modifier.fillMaxSize().centredWidth(1200.dp)) {
                     // Delete pages is a tool of its own: no switch to Arrange, Rotate or Extract. The preview has the room.
                     if (onModeChange != null && mode != "delete" && view == "grid") {
                         SegmentedChoice(
@@ -612,7 +631,7 @@ internal fun PdfPageOrganizerSheet(
                         )
                     }
                     OrganizerViewSwitch(view, { view = it }, Modifier.padding(horizontal = 16.dp).coachTarget("pages-view"))
-                    ToolTour(if (mode == "delete") "delete_pages" else mode, ready = view == "grid" && !hasEdits, reveal = mapOf("pages-add" to { grid.scrollToItem(pages.size) }, "pages-first" to { grid.scrollToItem(0) }), items = pages.size)
+                    ToolTour(if (mode == "delete") "delete_pages" else mode, ready = view == "grid" && !hasEdits, reveal = organizerReveal(grid, pages.size, low), items = pages.size)
                     if (view == "preview") {
                         OrganizerPreviewPane(
                             mode = mode,
@@ -631,6 +650,7 @@ internal fun PdfPageOrganizerSheet(
                             onSaveHeight = { previewSaveHeight = it }
                         )
                     } else {
+                    val head = @Composable {
                     OrganizerHint(mode, extractsEverything, pages.size)
                     OrganizerOutcome(
                         mode = mode,
@@ -681,6 +701,9 @@ internal fun PdfPageOrganizerSheet(
                             }
                         )
                     }
+                    }
+                    // Too low for the pages under all this (a phone on its side, half a split screen, large text): it scrolls with them.
+                    if (!low) head()
                     ReorderablePageGrid(
                         items = pages,
                         key = { it.index },
@@ -690,6 +713,7 @@ internal fun PdfPageOrganizerSheet(
                         columns = GridCells.Adaptive(minSize = 100.dp),
                         modifier = Modifier.weight(1f).fillMaxWidth(),
                         onMove = { from, to -> pages.add(to, pages.removeAt(from)) },
+                        header = if (low) ({ Column(Modifier.fillMaxWidth()) { head() } }) else null,
                         // One undo step for the whole drag, recorded when the page is picked up.
                         onDragStarted = { undoStack.add(pages.toList()); if (undoStack.size > 50) undoStack.removeAt(0) },
                         // A page picked up and put back where it was is no edit: no Undo step, no "discard changes?" on close.
@@ -868,4 +892,14 @@ internal fun OrganizerHint(mode: String, extractsEverything: Boolean, pageCount:
         // Rotate pages said nothing about how to use it (design review 2026-12-16).
         mode == "rotate" -> OrganizerBanner(stringResource(R.string.tools_organizer_rotate_hint), warning = false)
     }
+}
+
+/** Where the tour finds the first page, the empty one after the last and the page chips: on a [low] window the grid starts with the chips. */
+private fun organizerReveal(grid: LazyGridState, pageCount: Int, low: Boolean): Map<String, suspend () -> Unit> {
+    val before = if (low) 1 else 0
+    return mapOf(
+        "pages-add" to { grid.scrollToItem(pageCount + before) },
+        "pages-first" to { grid.scrollToItem(before) },
+        "pages-chips" to { if (low) grid.scrollToItem(0) }
+    )
 }

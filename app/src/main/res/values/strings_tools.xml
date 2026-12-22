@@ -85,8 +85,6 @@
         <item quantity="one">%1$d field in this form</item>
         <item quantity="other">%1$d fields in this form</item>
     </plurals>
-    <string name="tools_form_discard_title">Discard your entries?</string>
-    <string name="tools_form_discard_body">The form hasn\'t been saved. What you entered will be lost.</string>
     <string name="tools_form_keep_editing">Keep editing</string>
     <string name="tools_form_read_only_label">%1$s (read-only)</string>
     <string name="tools_form_char_count">%1$d / %2$d</string>
@@ -542,9 +540,6 @@
     <string name="tools_edit_larger">Larger</string>
     <string name="tools_edit_delete">Delete text</string>
     <string name="tools_edit_undo">Undo last change</string>
-    <string name="tools_edit_discard_title">Discard your changes?</string>
-    <string name="tools_edit_discard_body">The changes to this PDF haven\'t been saved.</string>
-    <string name="tools_edit_discard">Discard</string>
     <string name="tools_edit_progress">Saving the edited PDF…</string>
     <string name="tools_edit_err_failed">Couldn\'t save the edited PDF. The phone may be short of free space. Free some up and try again.</string>
     <plurals name="tools_edit_done">

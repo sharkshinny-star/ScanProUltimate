@@ -6,7 +6,6 @@
     <string name="edit_session_mode_image">चित्र या मुहर</string>
     <string name="edit_session_applying">आपके बदलाव लागू हो रहे हैं…</string>
     <string name="edit_session_err_apply">ये बदलाव लागू नहीं हो सके। वे अभी भी यहीं हैं: फिर से कोशिश करें, या जो है उसे सेव करें।</string>
-    <string name="edit_session_close_title">अपने बदलाव सेव करें?</string>
     <!-- P2-4 (B2): Home's second scan button; R95 (1): the viewer's action for a PDF opened from another app. -->
     <string name="edit_session_err_restore">ऐप बंद हो जाने के बाद इस PDF के बिना सेव किए बदलाव नहीं रखे जा सके। PDF को दोबारा खोलकर फिर से शुरू करें (सुरक्षित PDF दोबारा पासवर्ड माँगेगा)।</string>
     <!-- PLAN-edit-3: Save to the original. -->
@@ -17,8 +16,6 @@
     <string name="msg_edit_saved_original">मूल फ़ाइल में सेव हो गया। बदलाव से पहले का संस्करण फ़ाइलें › टूल से बनी फ़ाइलें में %1$s नाम से है।</string>
     <string name="msg_edit_original_unchanged">मूल फ़ाइल बदली नहीं जा सकी, इसलिए वह जैसी थी वैसी ही है। आपके बदलाव फ़ाइलें › टूल से बनी फ़ाइलें में कॉपी के रूप में सेव हैं।</string>
     <string name="msg_edit_original_damaged">मूल फ़ाइल सेव नहीं हो सकी और वह खराब हो सकती है। बदलाव से पहले का संस्करण फ़ाइलें › टूल से बनी फ़ाइलें में %1$s नाम से है।</string>
-    <string name="tools_handover_discard_title">खुले टूल का काम हटाएँ?</string>
-    <string name="tools_handover_discard_body">यहाँ एक टूल में दूसरी PDF खुली है जिसका काम सेव नहीं हुआ है। यह PDF खोलने पर वह काम हट जाएगा।</string>
     <string name="viewer_share_images_unprotected">तस्वीरों पर पासवर्ड नहीं लगाया जा सकता: वे बिना पासवर्ड के खुलती हैं।</string>
     <string name="viewer_share_unrestricted_title">बिना पाबंदियों के शेयर करें?</string>
     <string name="viewer_share_unrestricted_body">यह PDF प्रिंट, कॉपी या बदलाव की अनुमति नहीं देता। कॉपी पर वही पाबंदियाँ नहीं लग सकीं, इसलिए वह उनके बिना खुलेगी।</string>

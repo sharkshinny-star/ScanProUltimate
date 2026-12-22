@@ -1,5 +1,7 @@
 package com.example.scanpro.feature.tools.pages
 
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
 import android.app.Application
 import android.net.Uri
 import androidx.annotation.StringRes
@@ -27,7 +29,7 @@ import java.io.File
 /** MERGE-TOOLS-2: the organiser's menu opens Remove blank pages and Crop pages on the same PDF. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [29], application = Application::class, qualifiers = "w411dp-h891dp-xxhdpi")
+@Config(sdk = [29], application = Application::class, qualifiers = "w411dp-h891dp-xxhdpi", shadows = [FivePagePdfRenderer::class])
 class OrganizerOtherToolsTest {
     @get:Rule val rule = createComposeRule()
 
@@ -65,16 +67,15 @@ class OrganizerOtherToolsTest {
     private fun text(@StringRes id: Int): String = ApplicationProvider.getApplicationContext<Application>().getString(id)
 
     /**
-     * R230 (d): the whole organiser, not only its top bar. PdfRenderer does not run here, so the PDF is a file that is
-     * not there: the sheet shows its open error and enables its menu, and "Rotate all pages" still records an Undo
-     * step, which is an unapplied edit.
+     * R230 (d): the whole organiser, not only its top bar, on a PDF of five pages that cannot be drawn here. "Rotate all
+     * pages" turns them, which is an unapplied edit.
      */
     private fun showOrganizer(closed: () -> Unit = {}, opened: (String) -> Unit = {}) {
-        val missing = File(ApplicationProvider.getApplicationContext<Application>().cacheDir, "no-such-dir/missing.pdf")
+        val five = File(ApplicationProvider.getApplicationContext<Application>().cacheDir, "five.pdf").apply { writeText("%PDF-1.4") }
         rule.setContent {
             MaterialTheme {
                 PdfPageOrganizerSheet(
-                    uri = Uri.fromFile(missing),
+                    uri = Uri.fromFile(five),
                     mode = "organize",
                     onClose = closed,
                     onApply = { _, _, _ -> },
@@ -82,13 +83,14 @@ class OrganizerOtherToolsTest {
                 )
             }
         }
-        // The open fails on a background thread; the menu is enabled once it has.
-        rule.waitUntil(5_000) {
-            rule.onAllNodes(hasContentDescription(text(R.string.common_more)) and isEnabled()).fetchSemanticsNodes().isNotEmpty()
-        }
+        // The pages are read on a background thread; Save is enabled once they are in.
+        rule.waitUntil(10_000) { rule.onAllNodes(hasTestTag(ORGANIZER_CARD_TAG)).fetchSemanticsNodes().isNotEmpty() }
     }
 
-    private fun openMenu() = rule.onNode(hasContentDescription(text(R.string.common_more)) and hasClickAction()).performClick()
+    /** The bar's More, not the one on each page's card. */
+    private fun openMenu() = rule.onNode(
+        hasContentDescription(text(R.string.common_more)) and hasClickAction() and hasAnyAncestor(hasTestTag(ORGANIZER_CARD_TAG)).not()
+    ).performClick()
 
     private fun makeAnEdit() {
         openMenu()

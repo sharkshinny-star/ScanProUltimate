@@ -2,7 +2,17 @@ package com.example.scanpro.feature.tools.image
 
 import com.example.scanpro.feature.tools.pages.OrganizerBanner
 import androidx.compose.ui.res.pluralStringResource
+import com.example.scanpro.feature.tools.kept.pictureFolder
+import com.example.scanpro.feature.tools.kept.LocalWorkKeeping
+import com.example.scanpro.feature.tools.kept.imagesPayload
+import com.example.scanpro.feature.tools.kept.WorkDraft
+import com.example.scanpro.feature.tools.kept.KeepWork
+import com.example.scanpro.core.ui.rememberLeaveGuard
+import com.example.scanpro.core.ui.LeaveQuestion
 import com.example.scanpro.core.designsystem.scenes.LoadingArea
+import com.example.scanpro.core.designsystem.bottomBarPadding
+import com.example.scanpro.core.designsystem.centredWidth
+import androidx.compose.foundation.layout.consumeWindowInsets
 import com.example.scanpro.feature.tools.PageAction
 import com.example.scanpro.feature.tools.PageActionsSheet
 import com.example.scanpro.feature.tools.ReorderablePageGrid
@@ -27,13 +37,11 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -113,7 +121,6 @@ import kotlinx.coroutines.flow.first
 import com.example.scanpro.model.CropQuad
 import com.example.scanpro.model.PageFilter
 import com.example.scanpro.core.ui.CropEditorDialog
-import com.example.scanpro.core.ui.DiscardEditsDialog
 import com.example.scanpro.imaging.ImageProcessor
 import java.io.File
 import java.util.UUID
@@ -178,6 +185,8 @@ internal fun ImagesToPdfEditor(
     initialUris: List<Uri>,
     displayName: (Uri) -> String,
     onDismiss: () -> Unit,
+    /** Kept work gone on with: the pictures as they were arranged. */
+    startWith: List<OrderedImage>? = null,
     onConfirm: (List<Uri>) -> Unit,
     /** Opens the camera for more pages; they come back as [scanned]. Null where there is no camera. */
     onScan: (() -> Unit)? = null,
@@ -188,14 +197,16 @@ internal fun ImagesToPdfEditor(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val stagingDirPath = rememberSaveable { File(context.cacheDir, "img2pdf_order_${UUID.randomUUID()}").apply {
+    val keeping = LocalWorkKeeping.current
+    // With the kept work, so the arranged pictures are still there after the app was closed.
+    val stagingDirPath = rememberSaveable { (keeping?.pictureFolder() ?: File(context.cacheDir, "img2pdf_order_${UUID.randomUUID()}")).apply {
         mkdirs()
         // R288: a killed app can restore this screen, so the cleaner keeps the pictures a day, not an hour.
         runCatching { File(this, CacheCleaner.RESTORABLE_MARKER).createNewFile() }
     }.absolutePath }
     val stagingDir = remember(stagingDirPath) { File(stagingDirPath).apply { mkdirs() } }
 
-    val order = rememberSaveable(saver = OrderedImageListSaver) { mutableStateListOf<OrderedImage>() }
+    val order = rememberSaveable(saver = OrderedImageListSaver) { mutableStateListOf<OrderedImage>().apply { startWith?.let(::addAll) } }
     var isLoading by remember { mutableStateOf(false) }
     // Jobs still running on the photos: "Rotate all" starts one per photo, and the first to finish used to switch the
     // veil off and enable Continue while the others were still writing their files (F211).
@@ -204,12 +215,13 @@ internal fun ImagesToPdfEditor(
     var croppingItem by remember { mutableStateOf<OrderedImage?>(null) }
     var cropFailed by rememberSaveable { mutableStateOf(false) }
     var actionItem by remember { mutableStateOf<OrderedImage?>(null) }
-    var confirmDiscard by rememberSaveable { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
     // Anything moved, cropped, rotated, added or removed: closing then asks first.
-    var changed by rememberSaveable { mutableStateOf(false) }
+    var changed by rememberSaveable { mutableStateOf(startWith != null) }
     // Tracks whether initialUris were already staged so removing every image and rotating does not re-import them.
-    var initialLoaded by rememberSaveable { mutableStateOf(false) }
+    var initialLoaded by rememberSaveable { mutableStateOf(startWith != null) }
+    // The pictures as they were first loaded: moved back to that order with nothing else done is no change.
+    var startIds by rememberSaveable { mutableStateOf<List<String>>(emptyList()) }
 
     suspend fun stage(uri: Uri, tag: Int): OrderedImage? = withContext(Dispatchers.IO) {
         var file: File? = null
@@ -297,6 +309,7 @@ internal fun ImagesToPdfEditor(
                 val loaded = initialUris.mapIndexedNotNull { i, uri -> stage(uri, i) }
                 order.clear()
                 order.addAll(loaded)
+                startIds = ArrayList(loaded.map { it.id })
                 initialLoaded = true
             } finally {
                 isLoading = false
@@ -306,10 +319,22 @@ internal fun ImagesToPdfEditor(
 
     val finishAndClean = {
         val dir = stagingDir
-        Thread { dir.deleteRecursively() }.start()
+        // Kept work is the screen's to remove: Undo can still bring the pictures back.
+        if (keeping == null) Thread { dir.deleteRecursively() }.start()
         onDismiss()
     }
-    val requestClose = { if (changed) confirmDiscard = true else finishAndClean() }
+    // Pictures that come back from the options page are this editor's own copies, with the work already in them.
+    val carried = remember(initialUris) { initialUris.any { it.scheme == "file" && it.path.orEmpty().contains("/img2pdf_order_") } }
+    val confirm = { onConfirm(order.map { Uri.fromFile(it.file) }) }
+    val guard = rememberLeaveGuard(
+        { carried || (changed && (order.map { it.id } != startIds || order.any { it.isEdited })) }, finishAndClean,
+        onSave = confirm.takeIf { !isLoading && !isProcessing && order.isNotEmpty() }
+    )
+    val requestClose = guard::close
+    KeepWork(order.toList(), changed, ready = !isLoading && initialLoaded) {
+        val now = order.toList()
+        if (now.isNotEmpty() && guard.hasChanges()) WorkDraft({ 0 }) { imagesPayload(now) } else null
+    }
 
     // One job at a time, each from the picture as it is when the job starts: two quick Rotate taps both turned the
     // original, so one turn was lost while the count said 180 (F290).
@@ -511,14 +536,11 @@ internal fun ImagesToPdfEditor(
             confirmButton = { TextButton(onClick = { cropFailed = false }) { Text(stringResource(R.string.common_close)) } }
         )
     }
-    if (confirmDiscard) {
-        DiscardEditsDialog(onKeepEditing = { confirmDiscard = false }, onDiscard = { confirmDiscard = false; finishAndClean() })
-    }
-
     Dialog(
         onDismissRequest = requestClose,
         properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false, decorFitsSystemWindows = false)
     ) {
+        LeaveQuestion(guard)
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Scaffold(
                 containerColor = MaterialTheme.colorScheme.background,
@@ -565,15 +587,15 @@ internal fun ImagesToPdfEditor(
                 bottomBar = {
                     Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp) {
                         Button(
-                            onClick = { onConfirm(order.map { Uri.fromFile(it.file) }) },
+                            onClick = confirm,
                             enabled = !isLoading && !isProcessing && order.isNotEmpty(),
                             shape = RoundedCornerShape(16.dp),
-                            modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp).heightIn(min = 52.dp)
+                            modifier = Modifier.fillMaxWidth().bottomBarPadding().padding(horizontal = 16.dp, vertical = 10.dp).centredWidth().heightIn(min = 52.dp)
                         ) { Text(stringResource(R.string.tools_img2pdf_next), fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center) }
                     }
                 }
             ) { padding ->
-                Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
+                Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding), contentAlignment = Alignment.TopCenter) {
                     when {
                         isLoading -> LoadingArea(size = 96.dp)
                         order.isEmpty() -> Column(
@@ -591,7 +613,7 @@ internal fun ImagesToPdfEditor(
                                 Text(stringResource(R.string.tools_add_more))
                             }
                         }
-                        else -> Column(Modifier.fillMaxSize().widthIn(max = 1200.dp)) {
+                        else -> Column(Modifier.fillMaxSize().centredWidth(1200.dp)) {
                             ToolTour(
                                 "img2pdf", ready = !isProcessing && !changed,
                                 reveal = mapOf("img2pdf-add" to { grid.scrollToItem(order.size) }, "img2pdf-page" to { grid.scrollToItem(0) }),

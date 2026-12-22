@@ -66,8 +66,6 @@
         <item quantity="one">ఈ ఫారమ్‌లో %1$d ఫీల్డ్</item>
         <item quantity="other">ఈ ఫారమ్‌లో %1$d ఫీల్డ్‌లు</item>
     </plurals>
-    <string name="tools_form_discard_title">మీ ఎంట్రీలను తీసేయాలా?</string>
-    <string name="tools_form_discard_body">ఫారమ్ సేవ్ కాలేదు. మీరు నమోదు చేసినది పోతుంది.</string>
     <string name="tools_form_keep_editing">ఎడిట్ చేస్తూ ఉండండి</string>
     <string name="tools_form_read_only_label">%1$s (చదవడానికి మాత్రమే)</string>
     <string name="tools_form_char_count">%1$d / %2$d</string>
@@ -507,9 +505,6 @@
     <string name="tools_edit_larger">పెద్దది</string>
     <string name="tools_edit_delete">టెక్స్ట్ తొలగించండి</string>
     <string name="tools_edit_undo">చివరి మార్పు రద్దు చేయండి</string>
-    <string name="tools_edit_discard_title">మార్పులను వదిలేయాలా?</string>
-    <string name="tools_edit_discard_body">ఈ PDF మార్పులు సేవ్ కాలేదు.</string>
-    <string name="tools_edit_discard">వదిలేయండి</string>
     <string name="tools_edit_progress">మార్చిన PDF సేవ్ అవుతోంది…</string>
     <string name="tools_edit_err_failed">మార్చిన PDFని సేవ్ చేయలేకపోయాము. ఫోన్‌లో ఖాళీ స్థలం తక్కువగా ఉండవచ్చు. కొంత స్థలం ఖాళీ చేసి మళ్లీ ప్రయత్నించండి.</string>
     <plurals name="tools_edit_done">

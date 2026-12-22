@@ -2,8 +2,12 @@
 
 package com.example.scanpro.feature.document
 
+import androidx.compose.runtime.CompositionLocalProvider
+import com.example.scanpro.core.ui.EditedFile
+import com.example.scanpro.core.ui.LocalEditedFile
 import com.example.scanpro.core.security.moveAfterUnlock
 import com.example.scanpro.core.security.LocalDeviceUnlock
+import com.example.scanpro.core.designsystem.sideBarsPadding
 import com.example.scanpro.feature.feedback.ScanFix
 import com.example.scanpro.core.ui.PreviewedBackHandler
 import androidx.compose.ui.layout.onSizeChanged
@@ -334,6 +338,7 @@ fun DocumentRoute(
     }
 
     detailState.SaveableStateProvider(current.id) {
+    CompositionLocalProvider(LocalEditedFile provides EditedFile(current.title)) {
     DocumentDetailScreen(
         document = current,
         otherDocuments = otherDocuments,
@@ -422,6 +427,7 @@ fun DocumentRoute(
         folders = viewModel.saveFolders.collectAsStateWithLifecycle().value,
         duplicatePages = duplicatePages
     )
+    }
     }
 }
 
@@ -728,7 +734,7 @@ internal fun DocumentDetailScreen(
             .only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
         topBar = {
             TopBarWithProgress(busy, onStop = onStop, canStop = canStop) {
-                Column {
+                Column(Modifier.sideBarsPadding()) {
                     DocumentTopBar(
                         title = document.title,
                         status = if (busy) busyLabel else null,
@@ -1586,6 +1592,7 @@ Measured("organise") {
         label = stringResource(R.string.doc_ocr_text),
         confirmLabel = stringResource(R.string.doc_save_text),
         maxLines = 12,
+        asksBeforeClosing = true,
         onDismiss = { dialogs.ocrEditOpen = false }
     ) { text -> onUpdateOcrText(currentPage.id, text); dialogs.ocrEditOpen = false }
 

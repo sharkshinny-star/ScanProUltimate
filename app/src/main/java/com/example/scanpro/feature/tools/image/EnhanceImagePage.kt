@@ -1,5 +1,14 @@
 package com.example.scanpro.feature.tools.image
 
+import com.example.scanpro.core.ui.rememberChangedFromStart
+import com.example.scanpro.core.designsystem.isLargeText
+import com.example.scanpro.feature.tools.fitsWithin
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.IntrinsicSize
 import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
@@ -226,10 +235,12 @@ internal fun EnhanceImagePage(
         )
     }
 
+    val changed = rememberChangedFromStart(look, shadows, rotation, flip, brightness, contrast)
     ToolPage(
         title = stringResource(R.string.tools_card_enhance_img),
         demoToolId = "enhance_img",
         onClose = onDismiss,
+        unsaved = changed,
         actionLabel = stringResource(R.string.tools_enhance_img_action),
         onAction = {
             saveToolChoice(context, PREF_ENHANCE_IMG_LOOK, look)
@@ -250,15 +261,21 @@ internal fun EnhanceImagePage(
         if (!pinned) previewBlock()
         ToolSection(stringResource(R.string.tools_enhance_img_section_look)) {
             Row(
-                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).height(IntrinsicSize.Min),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
+                // As wide as the longest word under a picture needs, so no name is broken in the middle.
+                val measurer = rememberTextMeasurer()
+                val names = ImageLook.entries.associateWith { stringResource(it.labelRes) }
+                val words = names.values.flatMap { it.split(' ') }
+                val tile = with(LocalDensity.current) { words.maxOf { measurer.measure(it, MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false).size.width }.toDp() + 10.dp }.coerceAtLeast(96.dp)
                 ImageLook.entries.forEach { option ->
                     val selected = look == option
-                    val label = stringResource(option.labelRes)
+                    val label = names.getValue(option)
                     Column(
                         Modifier
-                            .width(96.dp)
+                            .width(tile)
+                            .fillMaxHeight()
                             .clip(RoundedCornerShape(12.dp))
                             .selectable(selected = selected, role = Role.RadioButton, onClick = { look = option })
                             .padding(4.dp)
@@ -425,19 +442,12 @@ private fun EnhancePreview(
             }
         }
         if (shown != null) {
-            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    note.orEmpty(),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    modifier = Modifier.weight(1f).padding(end = 8.dp).testTag("enhance-note").semantics { liveRegion = LiveRegionMode.Polite },
-                )
+            val compare = @Composable {
                 Row(
                     Modifier
                         .coachTarget("enhance-compare")
                         .heightIn(min = 48.dp)
-                        .widthIn(max = 220.dp)
+                        .widthIn(max = if (isLargeText()) 320.dp else 220.dp)
                         .clip(RoundedCornerShape(24.dp))
                         .pointerInput(Unit) { detectTapGestures(onPress = { onCompare(true); tryAwaitRelease(); onCompare(false) }) }
                         .padding(horizontal = 12.dp)
@@ -452,6 +462,28 @@ private fun EnhancePreview(
                         color = MaterialTheme.colorScheme.primary,
                         maxLines = 2,
                     )
+                }
+            }
+            val hint = stringResource(R.string.tools_enhance_img_zoom_hint)
+            val measurer = rememberTextMeasurer()
+            val small = MaterialTheme.typography.bodySmall
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                // Side by side when the longest note fits in half the row; under each other when it does not. Its room is
+                // kept when there is no note, so the page does not jump while the picture is pinched.
+                val beside = measurer.fitsWithin(hint, small, constraints.maxWidth / 2 - with(LocalDensity.current) { 8.dp.roundToPx() }, maxLines = 2)
+                val line = @Composable { place: Modifier ->
+                    Text(
+                        note.orEmpty(), style = small, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        minLines = if (beside) 1 else 2, maxLines = if (beside) 2 else 4,
+                        modifier = place.testTag("enhance-note").semantics { liveRegion = LiveRegionMode.Polite },
+                    )
+                }
+                if (beside) Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                    line(Modifier.weight(1f).padding(end = 8.dp))
+                    compare()
+                } else Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
+                    line(Modifier.fillMaxWidth())
+                    compare()
                 }
             }
         }

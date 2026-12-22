@@ -391,11 +391,15 @@ class MainActivity : FragmentActivity() {
     /**
      * Keeps the launch screen up until the saved theme, lock and welcome settings have loaded (normally a few
      * milliseconds, never longer than [LAUNCH_SCREEN_MAX_HOLD_MS]), so nothing flashes in the wrong theme.
-     * When the launch animation plays, it starts from the same picture, so the launch screen just steps aside;
-     * otherwise it fades and grows away instead of cutting to the app.
+     * When the launch animation plays, it starts from the same picture, so the launch screen just steps aside, as it
+     * does over a PDF opened from another app ([launchScreenCutsToPdf]); otherwise it fades instead of cutting to the app.
      */
     private fun showLaunchScreenUntilReady(splash: SplashScreen) {
         val startedAt = SystemClock.uptimeMillis()
+        // Whether the launch picture is the dark one. Read now: once the app's own choice has been passed to the system
+        // (applyAppNightMode) the configuration follows the app, whatever the picture already on screen looks like.
+        val launchScreenDark =
+            (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
         var logged = false
         splash.setKeepOnScreenCondition {
             val ready = viewModel.launchStateReady
@@ -422,9 +426,13 @@ class MainActivity : FragmentActivity() {
                     // Two frames, so Compose has drawn the launch animation (or the app) underneath before the picture goes.
                     repeat(2) { awaitFrame() }
                 }
-                if (introWanted && viewModel.appLockEnabled.value == false) {
+                val lock = viewModel.appLockEnabled.value
+                val cutsToPdf = launchScreenCutsToPdf(viewModel.standalonePdf.value != null, lock, viewModel.themeMode.value, launchScreenDark)
+                if ((introWanted && lock == false) || cutsToPdf) {
                     // When the launch animation plays, it starts from the exact same picture.
                     // Step aside immediately so LaunchIntro smoothly takes over without being obscured by the system overlay.
+                    // The same for a PDF from another app: the viewer is already drawn underneath, and a fade only
+                    // kept it behind the launch picture for another 220 ms.
                     provider.remove()
                 } else {
                     provider.view.animate()
@@ -943,6 +951,23 @@ class MainActivity : FragmentActivity() {
 
 /** Everything that decides the app's colours; a change to any of it crossfades the screen. */
 private data class AppTheme(val dark: Boolean, val palette: AccentPalette, val dynamicColor: Boolean)
+
+/**
+ * Whether the launch screen steps aside at once instead of fading (performance audit 2026-12-22, finding 5): only when
+ * this start is just to show another app's PDF ([openingPdf]), app lock is known to be off ([appLock] is null until the
+ * setting has loaded), and the app is drawn in the same light or dark mode as the launch picture
+ * ([launchScreenDark]). With app lock on, or from a dark launch picture to a light app (or the reverse), the fade
+ * stays: a cut there is the flash the fade is for.
+ */
+internal fun launchScreenCutsToPdf(openingPdf: Boolean, appLock: Boolean?, themeMode: ThemeMode?, launchScreenDark: Boolean): Boolean {
+    if (!openingPdf || appLock != false) return false
+    return when (themeMode) {
+        ThemeMode.SYSTEM -> true
+        ThemeMode.DARK -> launchScreenDark
+        ThemeMode.LIGHT -> !launchScreenDark
+        null -> false
+    }
+}
 
 /**
  * Resolves the effective MIME type for an external share/view intent, checking the provider's own

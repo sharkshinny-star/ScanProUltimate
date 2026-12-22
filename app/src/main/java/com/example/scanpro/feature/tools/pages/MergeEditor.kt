@@ -1,5 +1,22 @@
 package com.example.scanpro.feature.tools.pages
 
+import com.example.scanpro.core.ui.rememberLeaveGuard
+import com.example.scanpro.core.ui.LeaveQuestion
+import com.example.scanpro.core.designsystem.isLargeText
+import com.example.scanpro.core.designsystem.bottomBarPadding
+import com.example.scanpro.core.designsystem.centredWidth
+import androidx.compose.foundation.layout.consumeWindowInsets
+import com.example.scanpro.model.PdfPageSize
+import com.example.scanpro.imaging.PdfPageFit
+import com.example.scanpro.feature.tools.saveToolChoice
+import com.example.scanpro.feature.tools.readToolChoice
+import com.example.scanpro.feature.tools.paperSizeOptions
+import com.example.scanpro.feature.tools.ToolSection
+import com.example.scanpro.feature.tools.ToolHint
+import com.example.scanpro.feature.tools.PageSizeOption
+import com.example.scanpro.feature.tools.PageSizeCards
+import com.example.scanpro.feature.tools.PREF_MERGE_PAGE_SIZE
+import com.example.scanpro.feature.tools.MoreOptions
 import com.example.scanpro.core.designsystem.FileNameText
 import com.example.scanpro.feature.tools.LocalToolPageHeader
 import com.example.scanpro.feature.tools.ToolPageDescription
@@ -33,7 +50,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.platform.testTag
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -100,7 +116,6 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import com.example.scanpro.core.designsystem.DragHintLayout
-import com.example.scanpro.core.ui.DiscardEditsDialog
 import com.example.scanpro.feature.tools.firstPageThumbWidth
 import com.example.scanpro.imaging.MergeOptions
 import androidx.compose.foundation.clickable
@@ -187,7 +202,7 @@ internal val mergeTurnsSaver = listSaver<SnapshotStateMap<Uri, Map<Int, Int>>, S
  * Page [page] (0-based) of [uri] as a bitmap [width] px wide, turned clockwise by [turn] degrees (the rotation chosen in
  * the editor). Null when the file cannot be rendered (locked or damaged). Called off the main thread.
  */
-internal fun renderMergePage(context: Context, uri: Uri, page: Int, width: Int, turn: Int): Bitmap? {
+internal fun renderMergePage(context: Context, uri: Uri, page: Int, width: Int, turn: Int, pageSize: PdfPageSize = PdfPageSize.AUTO): Bitmap? {
     return runCatching {
         context.contentResolver.openFileDescriptor(uri, "r")?.use { pfd ->
             PdfRenderer(pfd).use { renderer ->
@@ -198,12 +213,27 @@ internal fun renderMergePage(context: Context, uri: Uri, page: Int, width: Int, 
                     val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
                     bitmap.eraseColor(AndroidColor.WHITE)
                     p.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                    if (turn % 360 == 0) bitmap
+                    val seen = if (turn % 360 == 0) bitmap
                     else Bitmap.createBitmap(bitmap, 0, 0, w, h, Matrix().apply { postRotate(((turn % 360) + 360) % 360f) }, true)
+                    onPaper(seen, pageSize)
                 }
             }
         }
     }.getOrNull()
+}
+
+/** [page] placed on [pageSize]'s paper exactly as the merge places it ([PdfPageFit]); the picture itself when sizes are kept. */
+internal fun onPaper(page: Bitmap, pageSize: PdfPageSize): Bitmap {
+    val place = PdfPageFit.placement(pageSize, page.width.toFloat(), page.height.toFloat()) ?: return page
+    val k = page.width / place.paperWidth
+    val sheet = Bitmap.createBitmap(page.width, (place.paperHeight * k).toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+    sheet.eraseColor(AndroidColor.WHITE)
+    val w = page.width * place.scale * k
+    val h = page.height * place.scale * k
+    val left = (sheet.width - w) / 2f
+    val top = (sheet.height - h) / 2f
+    android.graphics.Canvas(sheet).drawBitmap(page, null, android.graphics.RectF(left, top, left + w, top + h), android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG))
+    return sheet
 }
 
 /**
@@ -227,6 +257,7 @@ internal fun MergeEditor(
     // The choice of the last merge comes back (Merge remembers it between runs, not only while the app is open).
     var interleave by rememberSaveable { mutableStateOf(readToolBool(context, PREF_MERGE_INTERLEAVE, initialOptions.interleave)) }
     var reverseSecond by rememberSaveable { mutableStateOf(readToolBool(context, PREF_MERGE_REVERSE, initialOptions.reverseSecond)) }
+    var pageSize by rememberSaveable { mutableStateOf(readToolChoice(context, PREF_MERGE_PAGE_SIZE, initialOptions.pageSize)) }
     val order = rememberSaveable(
         saver = listSaver<SnapshotStateList<Uri>, String>(
             save = { list -> list.map(Uri::toString) },
@@ -259,7 +290,8 @@ internal fun MergeEditor(
             interleave = alternate,
             reverseSecond = alternate && reverseSecond,
             excluded = files.mapIndexedNotNull { i, u -> excluded[u]?.takeIf { it.isNotEmpty() }?.let { i to it } }.toMap(),
-            rotations = files.mapIndexedNotNull { i, u -> turns[u]?.filterValues { it % 360 != 0 }?.takeIf { it.isNotEmpty() }?.let { i to it } }.toMap()
+            rotations = files.mapIndexedNotNull { i, u -> turns[u]?.filterValues { it % 360 != 0 }?.takeIf { it.isNotEmpty() }?.let { i to it } }.toMap(),
+            pageSize = pageSize
         )
     }
     val counts = orderNow.map { infos[it]?.pages }
@@ -269,16 +301,16 @@ internal fun MergeEditor(
         val options = buildOptions()
         saveToolBool(context, PREF_MERGE_INTERLEAVE, interleave)
         saveToolBool(context, PREF_MERGE_REVERSE, reverseSecond)
+        saveToolChoice(context, PREF_MERGE_PAGE_SIZE, pageSize)
         onConfirm(order.toList(), options)
     }
     // Closing after the list was rearranged, added to or trimmed asks first, as Organise and Sign do.
-    var confirmDiscard by rememberSaveable { mutableStateOf(false) }
-    val leave = { if (order.toList() != initialUris || excluded.values.any { it.isNotEmpty() } || turns.values.any { t -> t.values.any { it % 360 != 0 } }) confirmDiscard = true else onDismiss() }
+    val guard = rememberLeaveGuard(
+        { order.toList() != initialUris.distinct() || excluded.values.any { it.isNotEmpty() } || turns.values.any { t -> t.values.any { it % 360 != 0 } } },
+        onDismiss, onSave = confirm.takeIf { order.size >= 2 && mergedOrder?.isEmpty() != true }
+    )
     // Back and Close fold a file's open pages first.
-    val close: () -> Unit = { if (order.any { it.toString() == expanded }) expanded = null else leave() }
-    if (confirmDiscard) {
-        DiscardEditsDialog(onKeepEditing = { confirmDiscard = false }, onDiscard = { confirmDiscard = false; onDismiss() })
-    }
+    val close: () -> Unit = { if (order.any { it.toString() == expanded }) expanded = null else guard.close() }
     val addFiles = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         val fresh = uris.filter { it !in order }
         if (fresh.isNotEmpty()) { order.addAll(fresh); onPicked(fresh) }
@@ -297,7 +329,7 @@ internal fun MergeEditor(
             render = { index, width ->
                 val (file, page) = sequence[index]
                 val uri = files[file]
-                withContext(BackgroundWork.thumbnails) { renderMergePage(context, uri, page, width, options.rotations[file]?.get(page) ?: 0) }
+                withContext(BackgroundWork.thumbnails) { renderMergePage(context, uri, page, width, options.rotations[file]?.get(page) ?: 0, options.pageSize) }
             },
             confirmLabel = stringResource(R.string.tools_merge_action, files.size),
             onConfirm = { previewing = false; confirm() },
@@ -309,6 +341,7 @@ internal fun MergeEditor(
         onDismissRequest = close,
         properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false, decorFitsSystemWindows = false)
     ) {
+        LeaveQuestion(guard)
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Scaffold(
                 containerColor = MaterialTheme.colorScheme.background,
@@ -334,7 +367,7 @@ internal fun MergeEditor(
                 },
                 bottomBar = {
                     Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp, modifier = Modifier.testTag("merge_bottom_bar")) {
-                        Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp)) {
+                        Column(Modifier.fillMaxWidth().bottomBarPadding().padding(horizontal = 16.dp, vertical = 10.dp).centredWidth()) {
                             MergeSummary(orderNow, infos, mergedOrder?.size)
                             Button(
                                 onClick = confirm,
@@ -345,14 +378,15 @@ internal fun MergeEditor(
                                 Text(
                                     if (order.size >= 2) stringResource(R.string.tools_merge_action, order.size) else stringResource(R.string.tools_merge_need_two),
                                     fontWeight = FontWeight.SemiBold,
-                                    maxLines = 1
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 2
                                 )
                             }
                         }
                     }
                 }
             ) { padding ->
-                Column(Modifier.fillMaxSize().padding(padding)) {
+                Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
                     if (order.isEmpty()) {
                         Column(
                             Modifier.fillMaxSize().padding(32.dp),
@@ -398,6 +432,7 @@ internal fun MergeEditor(
                                             onReverseSecond = { reverseSecond = it }
                                         )
                                     }
+                                    MergePageSize(pageSize) { pageSize = it }
                                     if (mergedOrder?.isEmpty() == true) {
                                         Text(stringResource(R.string.tools_merge_all_left_out), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(vertical = 4.dp))
                                     }
@@ -484,6 +519,15 @@ private fun MergeFileCard(
     ) {
         Column {
         val chooseLabel = stringResource(R.string.tools_merge_choose_pages)
+        // Large text: the name needs the width the three controls take, so they stand under it.
+        val under = isLargeText()
+        val controls = @Composable {
+            Icon(if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(Icons.Default.DragHandle, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            IconButton(onClick = onRemove) {
+                Icon(Icons.Default.Close, contentDescription = stringResource(R.string.tools_merge_remove, info?.name ?: ""))
+            }
+        }
         Row(
             Modifier.clickable(role = Role.Button, onClickLabel = chooseLabel, onClick = onToggle).padding(10.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -517,12 +561,9 @@ private fun MergeFileCard(
                     )
                 }
             }
-            Icon(if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            Icon(Icons.Default.DragHandle, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            IconButton(onClick = onRemove) {
-                Icon(Icons.Default.Close, contentDescription = stringResource(R.string.tools_merge_remove, info?.name ?: ""))
-            }
+            if (!under) controls()
         }
+        if (under) Row(Modifier.fillMaxWidth().padding(end = 10.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) { controls() }
         if (expanded) Box(Modifier.padding(start = 10.dp, end = 10.dp, bottom = 10.dp)) { pagePanel() }
         }
     }
@@ -568,6 +609,21 @@ private fun MergeOrderOptions(
                         .semantics { liveRegion = LiveRegionMode.Polite }
                 )
             }
+        }
+    }
+}
+
+/** The size of the merged pages, folded: most merges keep the sizes the files have. The row says what is chosen. */
+@Composable
+private fun MergePageSize(selected: PdfPageSize, onSelect: (PdfPageSize) -> Unit) {
+    val name = stringResource(if (selected == PdfPageSize.AUTO) R.string.merge_size_keep else selected.labelRes)
+    MoreOptions(Modifier.padding(bottom = 6.dp).testTag("merge_page_size"), summary = stringResource(R.string.tools_img2pdf_page_size) + ": " + name) {
+        ToolSection(stringResource(R.string.tools_img2pdf_page_size)) {
+            PageSizeCards(
+                listOf(PageSizeOption(PdfPageSize.AUTO, stringResource(R.string.merge_size_keep), note = stringResource(R.string.merge_size_keep_note))) + paperSizeOptions(),
+                selected, onSelect
+            )
+            ToolHint(if (selected == PdfPageSize.AUTO) stringResource(R.string.merge_size_keep_hint) else stringResource(R.string.merge_size_fit_hint, name))
         }
     }
 }

@@ -120,7 +120,7 @@ internal fun <T : Any> ReorderablePageGrid(
     LazyVerticalGrid(
         columns = columns,
         state = gridState,
-        modifier = modifier,
+        modifier = modifier.moreBelowFade(gridState, MaterialTheme.colorScheme.background),
         contentPadding = contentPadding,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)

@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools.sign
 
+import androidx.compose.foundation.layout.displayCutoutPadding
 import android.graphics.Typeface
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -110,7 +111,7 @@ internal fun SignTextDialog(
     val fallback = needsSystemFont(text)
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
-            Column(Modifier.systemBarsPadding().padding(horizontal = 12.dp)) {
+            Column(Modifier.systemBarsPadding().displayCutoutPadding().padding(horizontal = 12.dp)) {
                 Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = onDismiss, modifier = Modifier.requiredSize(48.dp)) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))

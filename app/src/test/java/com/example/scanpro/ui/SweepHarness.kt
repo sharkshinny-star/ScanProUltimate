@@ -1,5 +1,6 @@
 package com.example.scanpro.ui
 
+import androidx.activity.enableEdgeToEdge
 import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.Color
@@ -173,6 +174,7 @@ internal object Sweep {
     fun samples() = SweepSamples(File(app.cacheDir, "sweep-pages").apply { mkdirs() })
 
     fun show(rule: SweepRule, screen: SweepScreen, samples: SweepSamples = samples()) {
+        edgeToEdge(rule)
         rule.setContent { SweepContent(screen, samples) }
         settle(rule)
     }
@@ -195,13 +197,16 @@ internal object Sweep {
     }.getOrDefault(emptyList())
 
     /** Delivers [setup]'s bars to every window as the system would, then lets the screen lay out again. */
-    fun applyBars(rule: SweepRule, setup: BarSetup) {
+    fun applyBars(rule: SweepRule, setup: BarSetup) = applyInsets(rule, setup.statusDp, setup.navDp, cutoutTop = setup.cutoutTopDp)
+
+    /** As [applyBars] with every edge named, in dp: a phone on its side has its buttons on the right and its cut-out on the left. */
+    fun applyInsets(rule: SweepRule, status: Int, navBottom: Int, navRight: Int = 0, cutoutTop: Int = 0, cutoutLeft: Int = 0) {
         val d = app.resources.displayMetrics.density
         fun px(dp: Int) = (dp * d).toInt()
         val builder = WindowInsetsCompat.Builder()
-            .setInsets(WindowInsetsCompat.Type.statusBars(), Insets.of(0, px(setup.statusDp), 0, 0))
-            .setInsets(WindowInsetsCompat.Type.navigationBars(), Insets.of(0, 0, 0, px(setup.navDp)))
-        if (setup.cutoutTopDp > 0) builder.setInsets(WindowInsetsCompat.Type.displayCutout(), Insets.of(0, px(setup.cutoutTopDp), 0, 0))
+            .setInsets(WindowInsetsCompat.Type.statusBars(), Insets.of(0, px(status), 0, 0))
+            .setInsets(WindowInsetsCompat.Type.navigationBars(), Insets.of(0, 0, px(navRight), px(navBottom)))
+        if (cutoutTop > 0 || cutoutLeft > 0) builder.setInsets(WindowInsetsCompat.Type.displayCutout(), Insets.of(px(cutoutLeft), px(cutoutTop), 0, 0))
         val insets = builder.build()
         rule.runOnUiThread { rootViews().forEach { ViewCompat.dispatchApplyWindowInsets(it, insets) } }
         settle(rule)
@@ -291,6 +296,15 @@ internal object Sweep {
             }
         }
     }
+
+    /** The topmost window (the sheet or the page in a window of its own, when one is open) as a picture. */
+    fun picture(): Bitmap {
+        val view = rootViews().last()
+        return Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888).also { view.draw(android.graphics.Canvas(it)) }
+    }
+
+    /** Lets the activity draw behind the system bars, as MainActivity does; without it the bars never reach its screens. */
+    fun edgeToEdge(rule: SweepRule) = rule.runOnUiThread { rule.activity.enableEdgeToEdge() }
 
     fun newRule(): SweepRule = createAndroidComposeRule<ComponentActivity>()
 }

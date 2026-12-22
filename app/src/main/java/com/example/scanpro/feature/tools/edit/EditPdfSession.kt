@@ -4,6 +4,7 @@ import com.example.scanpro.imaging.PdfAnnotateTools.PageAnnotation
 import com.example.scanpro.imaging.PdfLimits
 import com.example.scanpro.imaging.PdfTextEditor
 import com.example.scanpro.imaging.SignPlacement
+import com.example.scanpro.imaging.doc.changedBlocks
 import java.io.File
 import org.json.JSONArray
 import org.json.JSONObject
@@ -98,7 +99,7 @@ internal data class EditSessionState(
      * snapshot it gives back to the editor; null when there is nothing to step back into.
      */
     fun stepBack(): Pair<EditSessionState, EditSegment>? {
-        val last = segments.lastOrNull() ?: return null
+        val last = segments.lastOrNull()?.takeUnless { it.snapshot == ON_COPY } ?: return null
         val mode = when (last.kind) {
             EditorKind.TEXT -> if (mode == EditMode.ADD_TEXT) EditMode.ADD_TEXT else EditMode.EDIT_TEXT
             EditorKind.DOC -> EditMode.EDIT_TEXT
@@ -108,6 +109,20 @@ internal data class EditSessionState(
         }
         return copy(segments = segments.dropLast(1), mode = mode, lines = last.kind == EditorKind.TEXT && mode == EditMode.EDIT_TEXT) to last
     }
+
+    /** Whether [stepBack] can take something back. */
+    val canStepBack: Boolean get() = segments.lastOrNull()?.let { it.snapshot != ON_COPY } == true
+
+    /** The same work on [uri]: the person chose the PDF again after it was moved. */
+    fun onSource(uri: String): EditSessionState =
+        copy(source = uri, segments = segments.map { if (it.base == source) it.copy(base = uri) else it })
+
+    /**
+     * The PDF is gone: the session goes on from [copy], a copy of its newest working copy. What was applied so far counts as
+     * one change that cannot be taken back, since the pages before it are not there any more.
+     */
+    fun onCopy(copy: String): EditSessionState =
+        copy(source = copy, segments = listOf(EditSegment(EditorKind.IMAGE, copy, segments.last().result, ON_COPY, notes)))
 
     fun encode(): String = JSONObject()
         .put("source", source)
@@ -126,6 +141,9 @@ internal data class EditSessionState(
         .toString()
 
     companion object {
+        /** The snapshot of the one segment [onCopy] leaves. */
+        private const val ON_COPY = "on_copy"
+
         fun decode(json: String): EditSessionState? = runCatching {
             val o = JSONObject(json)
             val arr = o.getJSONArray("segments")
@@ -251,4 +269,34 @@ internal data class SignSnapshot(val placements: List<SignPlacement>, val histor
             )
         }
     }
+}
+
+/**
+ * How many pages the session and the open editor's [pending] changes touch, for "You changed 2 pages of Report.pdf";
+ * 0 when that is not known (a picture or stamp may be on every page).
+ */
+internal fun changedPagesOf(state: EditSessionState, pending: PendingEdits?): Int {
+    val pages = HashSet<Int>()
+    for (segment in state.segments) pages += segment.changedPages() ?: return 0
+    when (pending) {
+        is PendingEdits.Text -> pending.snapshot.edits.mapTo(pages) { it.page }
+        is PendingEdits.MarkUp -> pending.snapshot.annotations.mapTo(pages) { it.page }
+        is PendingEdits.Sign -> pending.snapshot.placements.mapTo(pages) { it.pageIndex }
+        is PendingEdits.Doc -> pending.snapshot.current.changedBlocks(pending.snapshot.original).mapTo(pages) { it.first }
+        null -> Unit
+    }
+    return pages.size
+}
+
+private fun EditSegment.changedPages(): Set<Int>? = when (kind) {
+    EditorKind.TEXT -> TextSnapshot.decode(snapshot)?.edits?.mapTo(HashSet()) { it.page }
+    EditorKind.MARK_UP -> MarkUpSnapshot.decode(snapshot)?.annotations?.mapTo(HashSet()) { it.page }
+    EditorKind.SIGN -> SignSnapshot.decode(snapshot)?.placements?.mapTo(HashSet()) { it.pageIndex }
+    // The document editor's steps hold only the changed blocks, each with its page.
+    EditorKind.DOC -> runCatching {
+        val o = JSONObject(snapshot)
+        val blocks = o.getJSONArray("steps").getJSONArray(o.getInt("index"))
+        (0 until blocks.length()).mapTo(HashSet()) { blocks.getJSONObject(it).getInt("page") }
+    }.getOrNull()
+    EditorKind.IMAGE -> null
 }

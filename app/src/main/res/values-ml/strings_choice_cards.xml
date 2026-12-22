@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="choice_page_dimensions">%1$d × %2$d മി.മീ</string>
+    <string name="choice_page_dimensions">%1$d × %2$d&#160;മി.മീ</string>
+    <string name="choice_page_fits_image">ഓരോ ചിത്രത്തിനും അനുസരിച്ച്</string>
+    <string name="choice_page_fits_page">ഓരോ പേജിനും അനുസരിച്ച്</string>
+    <string name="choice_page_any_shape">ഏത് ആകൃതിയും</string>
     <string name="pages_nup_custom">ഇഷ്ടാനുസൃതം</string>
     <string name="pages_nup_custom_label">ഒരു ഷീറ്റിൽ പേജുകൾ (1–%d)</string>
     <string name="pages_nup_custom_error">1 മുതൽ %d വരെയുള്ള ഒരു സംഖ്യ ടൈപ്പ് ചെയ്യുക.</string>

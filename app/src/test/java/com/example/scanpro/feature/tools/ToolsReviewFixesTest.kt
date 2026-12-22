@@ -104,12 +104,12 @@ class ToolsReviewFixesTest : RepositoryTestBase() {
     /** M3: a hand-over asks first when it would end work open on another file. */
     @Test fun handOverAsksOnlyWhenWorkIsOpen() {
         val b = Uri.parse("content://x/b.pdf")
-        assertFalse(handOverEndsOpenWork(b, null, organiserOpen = false, formChanged = false, fillScanChanged = false))
-        assertTrue(handOverEndsOpenWork(b, "content://x/a.pdf", organiserOpen = false, formChanged = false, fillScanChanged = false))
-        assertFalse("the same PDF keeps its session", handOverEndsOpenWork(b, b.toString(), false, false, false))
-        assertTrue(handOverEndsOpenWork(b, null, organiserOpen = true, formChanged = false, fillScanChanged = false))
-        assertTrue(handOverEndsOpenWork(b, null, organiserOpen = false, formChanged = true, fillScanChanged = false))
-        assertTrue(handOverEndsOpenWork(b, null, organiserOpen = false, formChanged = false, fillScanChanged = true))
+        val a = "content://x/a.pdf"
+        assertFalse(handOverEndsOpenWork(b, null, workChanged = false))
+        assertFalse("nothing was changed in the open session", handOverEndsOpenWork(b, a, workChanged = false))
+        assertTrue(handOverEndsOpenWork(b, a, workChanged = true))
+        assertTrue("an editor other than Edit PDF", handOverEndsOpenWork(b, null, workChanged = true))
+        assertFalse("the same PDF keeps its session", handOverEndsOpenWork(b, b.toString(), workChanged = true))
     }
 
     /** m2: chosen pages belong to the first file, so "Same settings on another PDF" is not offered for them. */

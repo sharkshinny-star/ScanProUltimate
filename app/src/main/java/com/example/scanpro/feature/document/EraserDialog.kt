@@ -1,6 +1,8 @@
 package com.example.scanpro.feature.document
 
-import com.example.scanpro.core.ui.DiscardEditsDialog
+import com.example.scanpro.core.ui.rememberLeaveGuard
+import com.example.scanpro.core.ui.LeaveQuestion
+import androidx.compose.foundation.layout.displayCutoutPadding
 import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -92,16 +94,18 @@ fun EraserDialog(
     val strokes = rememberSaveable(saver = StrokesSaver) { mutableStateListOf<Pair<Brush, List<NormalizedPoint>>>() }
     var current by remember { mutableStateOf<List<NormalizedPoint>>(emptyList()) }
     var brush by rememberSaveable { mutableStateOf(Brush.MEDIUM) }
-    var confirmDiscard by rememberSaveable { mutableStateOf(false) }
     // Back, the arrow and any other way out ask first once something was painted.
-    val close = { if (strokes.isNotEmpty()) confirmDiscard = true else onDismiss() }
+    val apply = { onApply(strokes.groupBy({ it.first.size }, { it.second })) }
+    val guard = rememberLeaveGuard({ strokes.isNotEmpty() }, onDismiss, onSave = apply)
+    val close = guard::close
     val ink = Color(0xFFFF5252).copy(alpha = 0.55f)
     val pagePreview = stringResource(R.string.a11y_page_preview)
 
     // Edge to edge like the rest of the app: the editor draws behind the bars and pads its own content.
     Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        LeaveQuestion(guard)
         Surface(Modifier.fillMaxSize()) {
-            Column(Modifier.fillMaxSize().systemBarsPadding().padding(12.dp)) {
+            Column(Modifier.fillMaxSize().systemBarsPadding().displayCutoutPadding().padding(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = close) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_close)) }
                     Text(stringResource(R.string.doc_eraser), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f).padding(start = 4.dp))
@@ -191,14 +195,11 @@ fun EraserDialog(
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.End) {
                     Button(
                         enabled = strokes.isNotEmpty(),
-                        onClick = { onApply(strokes.groupBy({ it.first.size }, { it.second })) }
+                        onClick = apply
                     ) { Text(stringResource(R.string.doc_erase)) }
                 }
             }
         }
-    }
-    if (confirmDiscard) {
-        DiscardEditsDialog(onKeepEditing = { confirmDiscard = false }, onDiscard = { confirmDiscard = false; onDismiss() })
     }
 }
 

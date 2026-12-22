@@ -1,5 +1,10 @@
 package com.example.scanpro.feature.tools.edit
 
+import com.example.scanpro.core.ui.rememberLeaveGuard
+import com.example.scanpro.core.ui.LeaveQuestion
+import com.example.scanpro.core.designsystem.centredWidth
+import com.example.scanpro.core.designsystem.bottomBarPadding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.compose.foundation.Canvas
@@ -29,7 +34,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.requiredSize
@@ -133,7 +137,6 @@ import com.example.scanpro.core.ui.coachTarget
 import com.example.scanpro.feature.tools.ToolTour
 import com.example.scanpro.R
 import com.example.scanpro.core.ui.PageThumbStrip
-import com.example.scanpro.core.ui.UnsavedChangesSheet
 import com.example.scanpro.imaging.InkSmoothing
 import com.example.scanpro.imaging.PdfAnnotateTools
 import com.example.scanpro.imaging.TextMarks
@@ -334,25 +337,28 @@ internal fun AnnotatePdfEditor(
     DisposableEffect(patched) { onDispose { patched?.recycle() } }
     val bitmap = rendered?.takeIf { it.first == page }?.second
 
-    var askDiscard by rememberSaveable { mutableStateOf(false) }
     var showExisting by rememberSaveable { mutableStateOf(false) }
     // A new note's place, or a new text box's area, while its text is typed; or whether the selected one's text is.
     var noteAt by rememberSaveable { mutableStateOf<List<Float>?>(null) }
     var boxAt by rememberSaveable { mutableStateOf<List<Float>?>(null) }
     var editingSelected by rememberSaveable { mutableStateOf(false) }
     var noteText by rememberSaveable { mutableStateOf("") }
-    // Counts the drags over empty space on a page of text: the hint says why nothing was marked, for a moment.
-    var missed by remember(page, state.tool) { mutableIntStateOf(0) }
-    LaunchedEffect(missed) { if (missed > 0) { delay(MISSED_HINT_MS); missed = 0 } }
+    // Inside the Edit PDF screen that screen asks; opened on its own, this one does.
+    val guard = rememberLeaveGuard(
+        { host == null && state.annotations.isNotEmpty() }, onDismiss, onSave = { onConfirm(uri, state.annotations) },
+        changedPages = { state.annotations.mapTo(HashSet()) { it.page }.size }
+    )
     // Back and Close let go of a selected annotation first.
     val close: () -> Unit = {
         when {
             state.selectedAnnotation != null -> viewModel.deselect()
             host != null -> host.onClose()
-            state.annotations.isNotEmpty() -> askDiscard = true
-            else -> onDismiss()
+            else -> guard.close()
         }
     }
+    // Counts the drags over empty space on a page of text: the hint says why nothing was marked, for a moment.
+    var missed by remember(page, state.tool) { mutableIntStateOf(0) }
+    LaunchedEffect(missed) { if (missed > 0) { delay(MISSED_HINT_MS); missed = 0 } }
 
     Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Surface(
@@ -392,7 +398,7 @@ internal fun AnnotatePdfEditor(
                 },
                 bottomBar = {
                     Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp) {
-                        Column(Modifier.navigationBarsPadding()) {
+                        Column(Modifier.bottomBarPadding()) {
                             if (state.pageCount > 1) {
                                 PageThumbStrip(
                                     pageCount = state.pageCount,
@@ -409,7 +415,7 @@ internal fun AnnotatePdfEditor(
                             if (host == null) Button(
                                 onClick = { onConfirm(uri, state.annotations) },
                                 enabled = state.annotations.isNotEmpty(),
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).heightIn(min = 52.dp)
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).centredWidth().heightIn(min = 52.dp)
                             ) {
                                 Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(20.dp))
                                 Spacer(Modifier.width(8.dp))
@@ -419,7 +425,7 @@ internal fun AnnotatePdfEditor(
                     }
                 }
             ) { padding ->
-                Column(Modifier.fillMaxSize().padding(padding)) {
+                Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
                     ToolTour("annotate", ready = bitmap != null && state.annotations.isEmpty())
                     ToolRow(state.tool, viewModel::setTool)
                     OptionsRow(
@@ -500,8 +506,20 @@ internal fun AnnotatePdfEditor(
             val editedKind = if (editingSelected) state.selectedAnnotation?.kind else null
             val isBox = boxAt != null || editedKind == Kind.TEXTBOX
             val closeText = { noteAt = null; boxAt = null; editingSelected = false }
+            val finishText = {
+                val at = noteAt
+                val area = boxAt
+                if (editingSelected) viewModel.setSelectedText(noteText.trim())
+                else if (area != null) viewModel.add(PageAnnotation(page, Kind.TEXTBOX, state.colour, 0f, area, noteText.trim(), fontSize = state.fontSize))
+                else if (at != null) viewModel.add(PageAnnotation(page, Kind.NOTE, state.colour, state.width, at, noteText.trim()))
+                closeText()
+            }
             AlertDialog(
-                onDismissRequest = closeText,
+                // Back or a tap outside keeps what was typed, as Done does; only Cancel leaves it out.
+                onDismissRequest = {
+                    val before = if (editingSelected) state.selectedAnnotation?.text.orEmpty() else ""
+                    if (noteText.isNotBlank() && noteText.trim() != before) finishText() else closeText()
+                },
                 title = {
                     Text(
                         stringResource(
@@ -527,14 +545,7 @@ internal fun AnnotatePdfEditor(
                 confirmButton = {
                     TextButton(
                         enabled = noteText.isNotBlank(),
-                        onClick = {
-                            val at = noteAt
-                            val area = boxAt
-                            if (editingSelected) viewModel.setSelectedText(noteText.trim())
-                            else if (area != null) viewModel.add(PageAnnotation(page, Kind.TEXTBOX, state.colour, 0f, area, noteText.trim(), fontSize = state.fontSize))
-                            else if (at != null) viewModel.add(PageAnnotation(page, Kind.NOTE, state.colour, state.width, at, noteText.trim()))
-                            closeText()
-                        }
+                        onClick = finishText
                     ) { Text(stringResource(R.string.common_done)) }
                 },
                 dismissButton = { TextButton(onClick = closeText) { Text(stringResource(R.string.common_cancel)) } }
@@ -545,14 +556,7 @@ internal fun AnnotatePdfEditor(
         onPick = { viewModel.selectExisting(it); showExisting = false },
         onDismiss = { showExisting = false }
     )
-    if (askDiscard) {
-            UnsavedChangesSheet(
-                title = stringResource(R.string.annotate_discard_title),
-                body = stringResource(R.string.annotate_discard_body),
-                onDiscard = { askDiscard = false; onDismiss() },
-                onKeepEditing = { askDiscard = false }
-            )
-        }
+        LeaveQuestion(guard)
     }
 }
 

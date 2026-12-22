@@ -1,5 +1,6 @@
 package com.example.scanpro.ui
 
+import com.example.scanpro.core.designsystem.centredWidth
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -78,7 +79,7 @@ fun LanguagePickerScreen(initial: String, onChosen: (String) -> Unit) {
                 modifier = Modifier.weight(1f, fill = false).widthIn(max = 480.dp).verticalScroll(rememberScrollState())
             )
             Spacer(Modifier.height(16.dp))
-            Button(onClick = { onChosen(selected) }, modifier = Modifier.fillMaxWidth().widthIn(max = 480.dp).heightIn(min = 52.dp)) {
+            Button(onClick = { onChosen(selected) }, modifier = Modifier.centredWidth(480.dp).heightIn(min = 52.dp)) {
                 Text(stringResource(R.string.common_continue), fontWeight = FontWeight.Bold)
             }
         }

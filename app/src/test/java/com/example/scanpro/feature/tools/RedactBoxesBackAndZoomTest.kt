@@ -55,13 +55,13 @@ class RedactBoxesBackAndZoomTest {
         rule.onNodeWithText("Redact 1 area").assertExists()
 
         rule.onNodeWithContentDescription("Close").performClick()
-        rule.onNodeWithText("Discard your boxes?").assertExists()
+        rule.onNodeWithText("Save your changes?").assertExists()
         assertEquals(1, dismissed)
         rule.onNodeWithText("Keep editing").performClick()
         rule.onNodeWithText("Redact 1 area").assertExists()
 
         rule.onNodeWithContentDescription("Close").performClick()
-        rule.onNodeWithText("Discard").performClick()
+        rule.onNodeWithText("Leave without saving").performClick()
         assertEquals(2, dismissed)
     }
 

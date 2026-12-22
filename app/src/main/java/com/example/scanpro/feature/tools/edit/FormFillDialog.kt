@@ -1,5 +1,14 @@
 package com.example.scanpro.feature.tools.edit
 
+import com.example.scanpro.feature.tools.kept.formPayload
+import com.example.scanpro.feature.tools.kept.WorkDraft
+import com.example.scanpro.feature.tools.kept.KeepWork
+import com.example.scanpro.core.ui.LocalUnsavedWork
+import com.example.scanpro.core.ui.rememberLeaveGuard
+import com.example.scanpro.core.ui.LeaveQuestion
+import com.example.scanpro.core.designsystem.bottomBarPadding
+import com.example.scanpro.core.designsystem.centredWidth
+import androidx.compose.foundation.layout.consumeWindowInsets
 import com.example.scanpro.feature.tools.FormSession
 import com.example.scanpro.feature.tools.OcrScriptChoices
 import com.example.scanpro.feature.tools.PdfOutcome
@@ -23,7 +32,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -68,7 +76,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.scanpro.R
-import com.example.scanpro.core.ui.UnsavedChangesSheet
 import com.example.scanpro.model.OcrScript
 import com.example.scanpro.model.OcrWord
 import com.example.scanpro.feature.tools.toolActionLabel
@@ -108,14 +115,18 @@ internal fun FormFillDialog(
     var askSave by rememberSaveable { mutableStateOf(value = false) }
     val original by produceState<Uri?>(null, session.uri) { value = withContext(Dispatchers.IO) { runCatching { canReplaceFor(session.uri) }.getOrNull() } }
     val offeredName by produceState("filled", session.uri) { value = withContext(Dispatchers.IO) { runCatching { suggestedName(session.uri) }.getOrDefault("filled") } }
-    var confirmDiscard by rememberSaveable { mutableStateOf(value = false) }
     val changed = session.changes.size
-    val close = { if (changed > 0) confirmDiscard = true else onClose() }
+    val missing = FormFieldRules.missingRequired(session.fields, session.values)
+    val guard = rememberLeaveGuard({ changed > 0 }, onClose, onSave = { askSave = true }.takeIf { missing.isEmpty() })
+    val close = guard::close
+    val unsavedWork = LocalUnsavedWork.current
+    KeepWork(session.values) { session.changes.takeIf { it.isNotEmpty() }?.let { answers -> WorkDraft({ 0 }) { formPayload(answers) } } }
 
     Dialog(
         onDismissRequest = close,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
     ) {
+        LeaveQuestion(guard)
         Scaffold(
             containerColor = MaterialTheme.colorScheme.background,
             topBar = {
@@ -127,8 +138,7 @@ internal fun FormFillDialog(
             },
             bottomBar = {
                 Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
-                    Column(Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(horizontal = 16.dp, vertical = 8.dp)) {
-                        val missing = FormFieldRules.missingRequired(session.fields, session.values)
+                    Column(Modifier.fillMaxWidth().bottomBarPadding().imePadding().padding(horizontal = 16.dp, vertical = 8.dp).centredWidth()) {
                         if (missing.isNotEmpty()) {
                             Text(
                                 pluralStringResource(
@@ -150,7 +160,7 @@ internal fun FormFillDialog(
             }
         ) { padding ->
             LazyColumn(
-                Modifier.fillMaxSize().padding(padding),
+                Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).centredWidth(),
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
@@ -180,16 +190,7 @@ internal fun FormFillDialog(
                 askSave = false
                 onSave(request.formMode == FormSaveMode.LOCK_ANSWERS, request, original.takeIf { request.target == SaveTarget.REPLACE_ORIGINAL })
             },
-            onDismiss = { askSave = false }
-        )
-    }
-
-    if (confirmDiscard) {
-        UnsavedChangesSheet(
-            title = stringResource(R.string.tools_form_discard_title),
-            body = stringResource(R.string.tools_form_discard_body),
-            onDiscard = { confirmDiscard = false; onClose() },
-            onKeepEditing = { confirmDiscard = false }
+            onDismiss = { askSave = false; unsavedWork?.saveCancelled() }
         )
     }
 }

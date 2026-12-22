@@ -62,9 +62,9 @@ class DecisionSheetLayoutTest {
     // Compose rules cannot be re-hosted in one test, so each combination is its own test.
     private fun editExit(scale: Float, tag: String) {
         host(scale, tag) {
-            UnsavedChangesSheet(title = "Save your changes?", body = "The changes to this PDF haven't been saved.", onSave = {}, onDiscard = {}, onKeepEditing = {})
+            UnsavedChangesSheet(body = androidx.compose.ui.res.pluralStringResource(com.example.scanpro.R.plurals.unsaved_body_pages, 2, 2, "A rather long report name 2026.pdf"), onSave = {}, onDiscard = {}, onKeepEditing = {})
         }
-        checkTags("decision_save", "decision_discard")
+        checkTags("decision_save", "decision_keep", "decision_discard")
     }
 
     private fun quit(scale: Float, tag: String) {

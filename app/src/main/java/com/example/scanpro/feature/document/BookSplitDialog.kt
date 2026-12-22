@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.document
 
+import androidx.compose.foundation.layout.displayCutoutPadding
 import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -133,7 +134,7 @@ internal fun BookSplitEditor(
 
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Surface(Modifier.fillMaxSize()) {
-            Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 12.dp)) {
+            Column(Modifier.fillMaxSize().systemBarsPadding().displayCutoutPadding().padding(horizontal = 12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp).testTag("split-close")) {
                         Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_close))

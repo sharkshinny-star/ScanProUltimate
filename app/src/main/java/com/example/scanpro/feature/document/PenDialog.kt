@@ -1,6 +1,8 @@
 package com.example.scanpro.feature.document
 
-import com.example.scanpro.core.ui.DiscardEditsDialog
+import com.example.scanpro.core.ui.rememberLeaveGuard
+import com.example.scanpro.core.ui.LeaveQuestion
+import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.material3.minimumInteractiveComponentSize
 import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
@@ -113,20 +115,21 @@ fun PenDialog(
     var current by remember { mutableStateOf<List<NormalizedPoint>>(emptyList()) }
     var colour by rememberSaveable { mutableStateOf(PenColour.BLUE) }
     var width by rememberSaveable { mutableStateOf(PenWidth.MEDIUM) }
-    var confirmDiscard by rememberSaveable { mutableStateOf(false) }
-    val close = { if (strokes.isNotEmpty()) confirmDiscard = true else onDismiss() }
-    val pagePreview = stringResource(R.string.a11y_page_preview)
-
-    if (confirmDiscard) {
-        DiscardEditsDialog(onKeepEditing = { confirmDiscard = false }, onDiscard = { confirmDiscard = false; onDismiss() })
+    val apply = {
+        val image = bitmap
+        if (image != null) onApply(inkAnnotations(strokes.toList(), image.width.toFloat() / image.height.toFloat()))
     }
+    val guard = rememberLeaveGuard({ strokes.isNotEmpty() }, onDismiss, onSave = apply.takeIf { bitmap != null })
+    val close = guard::close
+    val pagePreview = stringResource(R.string.a11y_page_preview)
 
     Dialog(
         onDismissRequest = close,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
     ) {
+        LeaveQuestion(guard)
         Surface(Modifier.fillMaxSize()) {
-            Column(Modifier.fillMaxSize().systemBarsPadding().padding(12.dp)) {
+            Column(Modifier.fillMaxSize().systemBarsPadding().displayCutoutPadding().padding(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = close) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_close)) }
                     Text(stringResource(R.string.doc_pen), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f).padding(start = 4.dp))
@@ -249,10 +252,7 @@ fun PenDialog(
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.End) {
                     Button(
                         enabled = strokes.isNotEmpty() && bitmap != null,
-                        onClick = {
-                            val image = bitmap ?: return@Button
-                            onApply(inkAnnotations(strokes.toList(), image.width.toFloat() / image.height.toFloat()))
-                        }
+                        onClick = apply
                     ) { Text(stringResource(R.string.doc_add)) }
                 }
             }

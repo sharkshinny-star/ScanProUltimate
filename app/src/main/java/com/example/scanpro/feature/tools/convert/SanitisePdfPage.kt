@@ -1,5 +1,8 @@
 package com.example.scanpro.feature.tools.convert
 
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.platform.LocalDensity
+import com.example.scanpro.core.designsystem.isLargeText
 import com.example.scanpro.feature.tools.PickedFileRow
 import com.example.scanpro.feature.tools.ToolHint
 import com.example.scanpro.feature.tools.ToolPage
@@ -160,6 +163,20 @@ private fun exampleText(example: PdfSanitiseTools.Example): String {
 @Composable
 private fun CategoryRow(title: String, hint: String, count: Int, examples: List<String>, checked: Boolean, onChange: (Boolean) -> Unit) {
     val found = count > 0
+    // In large text a count beside the words left them a column one letter wide, and a long one breaks them: it then
+    // stands under them.
+    val countText = if (found) pluralStringResource(R.plurals.sanitise_found_count, count, count) else stringResource(R.string.sanitise_none_found)
+    val countWidth = rememberTextMeasurer().measure(countText, MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false).size.width
+    val under = isLargeText() || with(LocalDensity.current) { countWidth.toDp() } > 88.dp
+    val countLabel = @Composable {
+        Text(
+            countText,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = if (found) FontWeight.SemiBold else FontWeight.Normal,
+            color = if (found) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = if (under) 2 else 1
+        )
+    }
     Surface(
         shape = RoundedCornerShape(14.dp),
         color = if (checked) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
@@ -195,16 +212,12 @@ private fun CategoryRow(title: String, hint: String, count: Int, examples: List<
                         overflow = TextOverflow.Ellipsis
                     )
                 }
+                if (under) countLabel()
             }
-            Spacer(Modifier.width(8.dp))
-            Text(
-                if (found) pluralStringResource(R.plurals.sanitise_found_count, count, count) else stringResource(R.string.sanitise_none_found),
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = if (found) FontWeight.SemiBold else FontWeight.Normal,
-                color = if (found) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                modifier = Modifier.wrapContentSize()
-            )
+            if (!under) {
+                Spacer(Modifier.width(8.dp))
+                countLabel()
+            }
         }
     }
 }

@@ -31,10 +31,6 @@
     <string name="viewer_mk_flatten_body">निशान पेज में जम जाते हैं। उन्हें बाद में बदला नहीं जा सकता।</string>
     <string name="viewer_mk_note_protected">यह PDF सुरक्षित है। कॉपी बिना पासवर्ड के सेव होगी।</string>
     <string name="viewer_mk_note_signed">इस PDF पर डिजिटल हस्ताक्षर है। कॉपी में हस्ताक्षर मान्य नहीं रहेगा; मूल फ़ाइल हस्ताक्षरित ही रहेगी।</string>
-    <string name="viewer_mk_discard_title">अपना मार्कअप छोड़ दें?</string>
-    <string name="viewer_mk_discard_body">आपके बनाए निशान सेव नहीं हुए हैं।</string>
-    <string name="viewer_mk_discard">छोड़ें</string>
-    <string name="viewer_mk_keep_editing">मार्क अप जारी रखें</string>
     <string name="viewer_mk_saving">आपका मार्कअप सेव हो रहा है…</string>
     <string name="viewer_mk_saved_copy">\"%1$s\" के रूप में सेव हुआ</string>
     <string name="viewer_mk_saved_copy_body">यह फ़ाइल्स > \'टूल से बने\' में रखी है। इसे शेयर करें या डिवाइस में सेव करें।</string>

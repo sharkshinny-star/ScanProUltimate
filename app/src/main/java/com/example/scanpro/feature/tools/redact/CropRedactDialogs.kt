@@ -198,6 +198,7 @@ internal fun CropPdfDialog(
     ToolPage(
         title = stringResource(R.string.tools_card_crop_pdf),
         onClose = onDismiss,
+        unsaved = !auto && (!plan.isEmpty || plan.pages.isNotEmpty()),
         actionLabel = stringResource(if (auto) R.string.tools_crop_pdf_action else R.string.orgp_review),
         onAction = {
             if (auto) onConfirm(PdfCropTools.CropOptions(PdfCropTools.Mode.AUTO, paddingMm = padding)) else reviewing = true
@@ -387,6 +388,7 @@ internal fun RedactDialog(
     ToolPage(
         title = stringResource(R.string.tools_card_redact),
         onClose = onDismiss,
+        unsaved = text.isNotBlank(),
         actionLabel = stringResource(R.string.tools_redact_action),
         onAction = { onConfirm(terms, matchCase, wholeWords, keptSet) },
         actionEnabled = reason == null && found != null && found.occurrences > 0,

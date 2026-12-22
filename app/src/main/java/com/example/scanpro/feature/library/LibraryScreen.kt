@@ -4,6 +4,8 @@ import com.example.scanpro.core.security.moveAfterUnlock
 import com.example.scanpro.core.ui.endInlineRenameOnTapOutside
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import com.example.scanpro.core.designsystem.centredWidth
+import androidx.compose.foundation.layout.consumeWindowInsets
 import com.example.scanpro.core.ui.rowMotion
 import com.example.scanpro.data.FirstRunHints
 
@@ -34,7 +36,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -106,8 +107,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.runtime.CompositionLocalProvider
 import com.example.scanpro.core.ui.rememberAppHaptics
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -880,7 +879,7 @@ internal fun LibraryScreen(
         Box(
             Modifier
                 .fillMaxSize()
-                .padding(padding),
+                .padding(padding).consumeWindowInsets(padding),
             contentAlignment = Alignment.TopCenter
         ) {
             if (isHome) {
@@ -911,7 +910,7 @@ internal fun LibraryScreen(
                     backupCard = homeBackupCard
                 )
             } else {
-                Column(Modifier.fillMaxSize().widthIn(max = 1100.dp)) {
+                Column(Modifier.fillMaxSize().centredWidth(1100.dp)) {
                     // Files: ScanPro's own documents, or every file on the phone (F168).
                     // Kept while selecting, only disabled (2026-11-18): hiding it moved the list 48dp up under the finger
                     // that had just long-pressed a document.

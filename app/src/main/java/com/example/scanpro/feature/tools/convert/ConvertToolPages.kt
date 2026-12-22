@@ -1,5 +1,16 @@
 package com.example.scanpro.feature.tools.convert
 
+import com.example.scanpro.feature.tools.image.OutcomePair
+import com.example.scanpro.feature.tools.fitsWithin
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.BoxWithConstraints
+import com.example.scanpro.feature.tools.saveToolBool
+import com.example.scanpro.feature.tools.readToolBool
+import com.example.scanpro.feature.tools.paperSizeOptions
+import com.example.scanpro.feature.tools.PageSizeCards
+import com.example.scanpro.feature.tools.PREF_OFFICE_LANDSCAPE
+import com.example.scanpro.feature.tools.PREF_OFFICE_PAGE_SIZE
 import com.example.scanpro.feature.tools.MoreOptions
 import com.example.scanpro.feature.tools.toolActionLabel
 import com.example.scanpro.feature.tools.PdfFacts
@@ -52,7 +63,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -241,34 +251,39 @@ internal fun ConvertOutcomeRow(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }
     ) {
-        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            OutcomeColumn(stringResource(R.string.img_tool_now), nowTitle, nowDetail, Modifier.weight(1f))
-            Icon(
-                Icons.AutoMirrored.Filled.ArrowForward,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 8.dp).size(20.dp)
-            )
-            Column(Modifier.weight(1f)) {
-                OutcomeColumn(stringResource(R.string.img_tool_after), afterTitle ?: "…", afterDetail)
-                if (afterBytes != null && beforeBytes > 0) {
-                    val change = ((afterBytes - beforeBytes) * 100f / beforeBytes).roundToInt()
-                    if (change != 0) {
-                        Spacer(Modifier.height(6.dp))
-                        ChangeBadge(change)
-                    }
+        OutcomePair(now = {
+            OutcomeColumn(stringResource(R.string.img_tool_now), nowTitle, nowDetail)
+        }, after = {
+            OutcomeColumn(stringResource(R.string.img_tool_after), afterTitle ?: "…", afterDetail)
+            if (afterBytes != null && beforeBytes > 0) {
+                val change = ((afterBytes - beforeBytes) * 100f / beforeBytes).roundToInt()
+                if (change != 0) {
+                    Spacer(Modifier.height(6.dp))
+                    ChangeBadge(change)
                 }
             }
-        }
+        })
     }
 }
 
-/** One fact as a label and a value on a line; the value wraps rather than clipping at large font sizes. */
+/** One fact as a label and a value on a line, or under each other when the label's words are too long for its column. */
 @Composable
 internal fun FactRow(label: String, value: String) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(0.42f))
-        Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, modifier = Modifier.weight(0.58f))
+    val measurer = rememberTextMeasurer()
+    val style = MaterialTheme.typography.bodyMedium
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+        val column = with(LocalDensity.current) { ((maxWidth - 12.dp) * 0.42f).roundToPx() }
+        if (measurer.fitsWithin(label, style, column, maxLines = 4)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(label, style = style, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(0.42f))
+                Text(value, style = style, fontWeight = FontWeight.Medium, modifier = Modifier.weight(0.58f))
+            }
+        } else {
+            Column(Modifier.fillMaxWidth()) {
+                Text(label, style = style, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(value, style = style, fontWeight = FontWeight.Medium)
+            }
+        }
     }
 }
 
@@ -288,7 +303,7 @@ private fun readOfficeSurvey(context: Context, uri: Uri): OfficeSurvey = try {
     val resolver = context.contentResolver
     val name = runCatching {
         resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
-    }.getOrNull()
+    }.getOrNull() ?: uri.lastPathSegment.takeIf { uri.scheme == "file" }
     val kind = OfficeToHtml.kindOf(resolver.getType(uri), name)
     resolver.openInputStream(uri)?.use { OfficeSurvey.of(kind, it) } ?: OfficeSurvey(kind, problem = OfficeSurvey.Problem.UNREADABLE)
 } catch (cancelled: CancellationException) {
@@ -299,8 +314,12 @@ private fun readOfficeSurvey(context: Context, uri: Uri): OfficeSurvey = try {
 
 /** Office to PDF's page: what the file is, what the PDF will hold and what it leaves out, before converting. */
 @Composable
-internal fun OfficeToPdfPage(uri: Uri, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+internal fun OfficeToPdfPage(uri: Uri, onDismiss: () -> Unit, onConfirm: (PdfPageSize, landscape: Boolean) -> Unit) {
     val context = LocalContext.current
+    // A4 upright until the user picks another paper; the last choice comes back.
+    var paper by rememberSaveable { mutableStateOf(readToolChoice(context, PREF_OFFICE_PAGE_SIZE, PdfPageSize.A4).takeIf { it != PdfPageSize.AUTO } ?: PdfPageSize.A4) }
+    var landscape by rememberSaveable { mutableStateOf(readToolBool(context, PREF_OFFICE_LANDSCAPE, false)) }
+    val paperName = stringResource(paper.labelRes)
     val survey by produceState<OfficeSurvey?>(null, uri) { value = withContext(Dispatchers.IO) { readOfficeSurvey(context, uri) } }
     val bytes by produceState(0L, uri) { value = withContext(Dispatchers.IO) { sizeOf(context, uri) } }
     val found = survey
@@ -318,7 +337,11 @@ internal fun OfficeToPdfPage(uri: Uri, onDismiss: () -> Unit, onConfirm: () -> U
         title = stringResource(R.string.tools_card_office),
         onClose = onDismiss,
         actionLabel = stringResource(R.string.cvt_office_action),
-        onAction = onConfirm,
+        onAction = {
+            saveToolChoice(context, PREF_OFFICE_PAGE_SIZE, paper)
+            saveToolBool(context, PREF_OFFICE_LANDSCAPE, landscape)
+            onConfirm(paper, landscape)
+        },
         actionEnabled = found != null && problem == null,
         actionSupport = when {
             found == null -> stringResource(R.string.cvt_office_reading)
@@ -337,6 +360,14 @@ internal fun OfficeToPdfPage(uri: Uri, onDismiss: () -> Unit, onConfirm: () -> U
             afterDetail = pages
         )
         if (found != null && problem == null) {
+            ToolSection(stringResource(R.string.tools_img2pdf_page_size)) {
+                PageSizeCards(paperSizeOptions(landscape), paper, { paper = it })
+                SegmentedChoice(
+                    options = listOf(false to stringResource(R.string.cvt_portrait), true to stringResource(R.string.cvt_landscape)),
+                    selected = landscape,
+                    onSelect = { landscape = it }
+                )
+            }
             FactsCard {
                 found.slides?.let { FactRow(stringResource(R.string.cvt_office_fact_slides), it.toString()) }
                 found.sheets?.let { FactRow(stringResource(R.string.cvt_office_fact_sheets), it.toString()) }
@@ -344,9 +375,9 @@ internal fun OfficeToPdfPage(uri: Uri, onDismiss: () -> Unit, onConfirm: () -> U
                 if (found.kind != OfficeToHtml.Kind.TEXT && found.kind != OfficeToHtml.Kind.CSV) {
                     FactRow(stringResource(R.string.cvt_office_fact_pictures), found.pictures.toString())
                 }
-                FactRow(stringResource(R.string.cvt_office_fact_paper), stringResource(R.string.cvt_office_paper_value))
+                FactRow(stringResource(R.string.cvt_office_fact_paper), stringResource(R.string.cvt_office_paper_value, paperName + " · " + stringResource(if (landscape) R.string.cvt_landscape else R.string.cvt_portrait)))
             }
-            found.kind?.let { ToolHint(stringResource(officeKeptHint(it))) }
+            found.kind?.let { ToolHint(stringResource(officeKeptHint(it), paperName)) }
             if (found.hiddenSheets > 0) ImageToolNotice(pluralStringResource(R.plurals.cvt_office_hidden_sheets, found.hiddenSheets, found.hiddenSheets))
             if ((found.slides ?: 0) > OFFICE_MAX_SLIDES) ImageToolNotice(stringResource(R.string.office_note_slides_truncated, OFFICE_MAX_SLIDES.toString()))
         }

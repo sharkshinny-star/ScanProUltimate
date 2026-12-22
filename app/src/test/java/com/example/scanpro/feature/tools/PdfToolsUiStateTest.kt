@@ -6,6 +6,8 @@ import android.os.Parcelable
 import androidx.compose.runtime.saveable.SaverScope
 import com.example.scanpro.imaging.MergeOptions
 import com.example.scanpro.imaging.TextExportFormat
+import com.example.scanpro.model.CropQuad
+import com.example.scanpro.model.PageFilter
 import java.io.Serializable
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -410,5 +412,38 @@ class PdfToolsUiStateTest {
         assertTrue(ready().apply { officeUri = file }.pageUp)
         // A flag whose file is gone draws nothing, so it must not blank the tab either.
         assertFalse(PdfToolsUiState().apply { showOrganizerSheet = true; showCompressDialog = true }.pageUp)
+    }
+
+    /** While a page's Save runs the tab is free (the job can be in the background); a cancelled or failed Save brings the same page back. */
+    @Test fun aPageHiddenForItsSaveIsNotUpAndComesBackWhenNothingWasSaved() {
+        val pages = listOf<Pair<String, PdfToolsUiState.() -> Unit>>(
+            PAGE_WATERMARK to { showWatermarkDialog = true }, PAGE_HEADER_FOOTER to { showHeaderFooterDialog = true },
+            PAGE_CROP_PDF to { showCropPdfDialog = true }, PAGE_REDACT_BOXES to { showRedactBoxesEditor = true },
+            PAGE_ORGANISE to { showOrganizerSheet = true }, PAGE_STRAIGHTEN to { straightenUri = file },
+            PAGE_MERGE to { ordering = listOf(file) }, PAGE_IMAGES to { imagesToConvert = listOf(file) }
+        )
+        pages.forEach { (page, open) ->
+            val ui = PdfToolsUiState().apply { select("organize", file); open() }
+            assertTrue(page, ui.pageUp)
+            ui.holdWhileSaving(page)
+            assertFalse(page, ui.pageUp)
+            // What the screen does for SaveOutcome.REOPEN: only the hold ends.
+            ui.savingEditor = null
+            assertTrue("$page is back", ui.pageUp)
+            ui.holdWhileSaving(page)
+            ui.giveUpHeldPage()
+            assertFalse("$page is closed", ui.pageUp)
+        }
+    }
+
+    @Test fun scannedPagesInImagesToPdfAreRememberedUntilTheirPdfIsMade() {
+        val scan = ToolScanPages(listOf(file), listOf(CropQuad.DEFAULT), listOf(PageFilter.AUTO), listOf(null))
+        val ui = PdfToolsUiState().apply { imagesToOrder = listOf(file); imagesScansUsed = listOf(scan); imagesArranged(listOf(file)) }
+        ui.holdWhileSaving(PAGE_IMAGES)
+        // The save failed: the page is back and the next try still knows whose scan to remove from "Unsaved scans".
+        ui.savingEditor = null
+        assertEquals(listOf(scan), ui.imagesScansUsed)
+        ui.closeHeld(PAGE_IMAGES)
+        assertTrue("the next PDF does not take them for its own", ui.imagesScansUsed.isEmpty())
     }
 }

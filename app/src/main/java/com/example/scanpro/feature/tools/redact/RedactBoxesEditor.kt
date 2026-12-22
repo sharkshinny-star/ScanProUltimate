@@ -1,5 +1,11 @@
 package com.example.scanpro.feature.tools.redact
 
+import com.example.scanpro.core.ui.LocalUnsavedWork
+import com.example.scanpro.core.ui.rememberLeaveGuard
+import com.example.scanpro.core.ui.LeaveQuestion
+import com.example.scanpro.core.designsystem.bottomBarPadding
+import com.example.scanpro.core.designsystem.centredWidth
+import androidx.compose.foundation.layout.consumeWindowInsets
 import com.example.scanpro.feature.tools.edit.AnnotatePageImages
 import com.example.scanpro.feature.tools.edit.ToolDemoHelpButton
 import android.graphics.Bitmap
@@ -23,7 +29,6 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -171,7 +176,6 @@ internal fun RedactBoxesEditor(
     var selectedIndex by remember { mutableStateOf<Int?>(null) }
     var peek by rememberSaveable { mutableStateOf(false) }
     // Back or Close with boxes drawn asks first (B03, E06): they were lost without a word.
-    var askDiscard by rememberSaveable { mutableStateOf(false) }
     var prepared by remember { mutableStateOf<PreparedRedaction?>(null) }
     var preparing by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     var prepareError by remember { mutableStateOf<String?>(null) }
@@ -181,14 +185,6 @@ internal fun RedactBoxesEditor(
         val open = prepared ?: return
         prepared = null
         Thread { open.session.close(); open.result.outputFile.delete() }.start()
-    }
-    val close: () -> Unit = {
-        when {
-            prepared != null -> dropPrepared()
-            preparing != null -> Unit
-            boxes.isNotEmpty() -> askDiscard = true
-            else -> onDismiss()
-        }
     }
     fun change(next: List<PdfRedactTools.DrawnBox>) {
         history.record(boxes.toList())
@@ -276,6 +272,21 @@ internal fun RedactBoxesEditor(
         }
     }
 
+    // Save opens the check of the redacted copy, as the button does.
+    fun save() = if (images != null) onConfirm(boxes.toList(), null) else makePreview()
+    val guard = rememberLeaveGuard(
+        { boxes.isNotEmpty() }, onDismiss, onSave = { save() }.takeIf { pageCount > 0 && !openFailed },
+        changedPages = { boxes.mapTo(HashSet()) { it.page }.size }
+    )
+    val unsavedWork = LocalUnsavedWork.current
+    val close: () -> Unit = {
+        when {
+            prepared != null -> { dropPrepared(); unsavedWork?.saveCancelled() }
+            preparing != null -> Unit
+            else -> guard.close()
+        }
+    }
+
     Dialog(
         onDismissRequest = close,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
@@ -286,7 +297,7 @@ internal fun RedactBoxesEditor(
                 RedactPreviewStep(
                     pageCount = ready.session.pageCount,
                     images = { page, width -> withContext(Dispatchers.IO) { ready.session.render(page, width) } },
-                    onBack = { dropPrepared() },
+                    onBack = { dropPrepared(); unsavedWork?.saveCancelled() },
                     onConfirm = {
                         handedOver = true
                         prepared = null
@@ -307,7 +318,7 @@ internal fun RedactBoxesEditor(
                 },
                 bottomBar = {
                     Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp) {
-                        Column(Modifier.navigationBarsPadding()) {
+                        Column(Modifier.bottomBarPadding()) {
                             // Edit row: undo, redo, peek; with a box picked, copy it to every page and remove it.
                             Row(
                                 Modifier.fillMaxWidth().padding(horizontal = 8.dp).testTag("redact_box_actions"),
@@ -377,9 +388,9 @@ internal fun RedactBoxesEditor(
                                 )
                             }
                             Button(
-                                onClick = { if (images != null) onConfirm(boxes.toList(), null) else makePreview() },
+                                onClick = ::save,
                                 enabled = boxes.isNotEmpty() && preparing == null,
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).heightIn(min = 52.dp)
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).centredWidth().heightIn(min = 52.dp)
                             ) {
                                 Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(20.dp))
                                 Spacer(Modifier.padding(horizontal = 4.dp))
@@ -393,7 +404,7 @@ internal fun RedactBoxesEditor(
                     }
                 }
             ) { padding ->
-                Column(Modifier.fillMaxSize().padding(padding)) {
+                Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
                     ToolTour("redact_box", ready = bitmap != null && boxes.isEmpty() && preparing == null)
                     Text(
                         stringResource(R.string.tools_redact_box_hint),
@@ -430,15 +441,7 @@ internal fun RedactBoxesEditor(
                     }
                 }
             }
-            if (askDiscard) {
-                AlertDialog(
-                    onDismissRequest = { askDiscard = false },
-                    title = { Text(stringResource(R.string.tools_redact_box_discard_title)) },
-                    text = { Text(stringResource(R.string.tools_redact_box_discard_body)) },
-                    confirmButton = { TextButton(onClick = { askDiscard = false; onDismiss() }) { Text(stringResource(R.string.annotate_discard)) } },
-                    dismissButton = { TextButton(onClick = { askDiscard = false }) { Text(stringResource(R.string.annotate_keep_editing)) } }
-                )
-            }
+            LeaveQuestion(guard)
         }
     }
 }
@@ -470,7 +473,7 @@ internal fun RedactPreviewStep(
         bottomBar = {
             Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp) {
                 Row(
-                    Modifier.navigationBarsPadding().fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+                    Modifier.bottomBarPadding().fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).centredWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -487,7 +490,7 @@ internal fun RedactPreviewStep(
         }
     ) { padding ->
         LazyColumn(
-            Modifier.fillMaxSize().padding(padding).testTag("redact_preview_list"),
+            Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).testTag("redact_preview_list"),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {

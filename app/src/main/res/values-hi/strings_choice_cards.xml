@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="choice_page_dimensions">%1$d × %2$d मिमी</string>
+    <string name="choice_page_dimensions">%1$d × %2$d&#160;मिमी</string>
+    <string name="choice_page_fits_image">हर इमेज के अनुसार</string>
+    <string name="choice_page_fits_page">हर पेज के अनुसार</string>
+    <string name="choice_page_any_shape">कोई भी आकार</string>
     <string name="pages_nup_custom">अपनी पसंद</string>
     <string name="pages_nup_custom_label">प्रति शीट पेज (1–%d)</string>
     <string name="pages_nup_custom_error">1 से %d के बीच की संख्या लिखें।</string>

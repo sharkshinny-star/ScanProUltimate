@@ -194,8 +194,6 @@
     <string name="tools_redact_preview_confirm">ದೃಢೀಕರಿಸಿ</string>
     <string name="tools_redact_preview_making">ಮರೆಮಾಡಿದ ಪ್ರತಿ ತಯಾರಾಗುತ್ತಿದೆ: ಪುಟ %1$d / %2$d</string>
     <string name="tools_redact_box_remove">ಈ ಬಾಕ್ಸ್ ತೆಗೆಯಿರಿ</string>
-    <string name="tools_redact_box_discard_title">ನೀವು ಬರೆದ ಪೆಟ್ಟಿಗೆಗಳನ್ನು ತ್ಯಜಿಸುವುದೇ?</string>
-    <string name="tools_redact_box_discard_body">ನೀವು ಬರೆದ ಪೆಟ್ಟಿಗೆಗಳನ್ನು ಇನ್ನೂ ಅನ್ವಯಿಸಿಲ್ಲ.</string>
     <string name="tools_redact_box_previous">ಹಿಂದಿನ ಪುಟ</string>
     <string name="tools_redact_box_next">ಮುಂದಿನ ಪುಟ</string>
     <string name="tools_redact_box_apply_empty">ಮೊದಲು ಒಂದು ಬಾಕ್ಸ್ ಎಳೆಯಿರಿ</string>
@@ -394,9 +392,6 @@
     <string name="annotate_note_title">ನೋಟ್</string>
     <string name="annotate_note_placeholder">ನಿಮ್ಮ ನೋಟ್ ಬರೆಯಿರಿ</string>
     <string name="annotate_note_edit">ನೋಟ್ ಸಂಪಾದಿಸಿ</string>
-    <string name="annotate_discard_title">ನಿಮ್ಮ ಟಿಪ್ಪಣಿಗಳನ್ನು ತ್ಯಜಿಸುವುದೇ?</string>
-    <string name="annotate_discard_body">ನೀವು ಸೇರಿಸಿದ ಟಿಪ್ಪಣಿಗಳನ್ನು ಇನ್ನೂ ಉಳಿಸಿಲ್ಲ.</string>
-    <string name="annotate_discard">ತ್ಯಜಿಸಿ</string>
     <string name="annotate_keep_editing">ಸಂಪಾದನೆ ಮುಂದುವರಿಸಿ</string>
     <string name="annotate_save">ಪರಿಶೀಲಿಸಿ ಉಳಿಸಿ (%1$d)</string>
     <plurals name="annotate_done">
@@ -409,8 +404,6 @@
     <string name="tools_tile_straighten">ನೇರಗೊಳಿಸಿ</string>
     <string name="tools_desc_straighten">ಓರೆಯಾದ ಸ್ಕ್ಯಾನ್ ಪುಟಗಳನ್ನು ಸರಿಪಡಿಸಿ</string>
     <string name="hint_tool_straighten">ಪ್ರತಿ ಸ್ಕ್ಯಾನ್ ಪುಟ ಎಷ್ಟು ಓರೆಯಾಗಿದೆ ಎಂದು ಅಳೆದು ಅದನ್ನು ನೇರಗೊಳಿಸುತ್ತದೆ. ನಿಜವಾದ ಪಠ್ಯವಿರುವ ಪುಟಗಳು ಈಗಾಗಲೇ ನೇರವಾಗಿವೆ ಮತ್ತು ಹಾಗೆಯೇ ಉಳಿಯುತ್ತವೆ. ಸ್ಕ್ಯಾನ್ ಅನ್ನು ಮತ್ತೆ ಸಂಕುಚಿಸಲಾಗುವುದಿಲ್ಲ.</string>
-    <string name="straighten_discard_title">ಪುಟಗಳ ನಿಮ್ಮ ಆಯ್ಕೆಗಳನ್ನು ತ್ಯಜಿಸುವುದೇ?</string>
-    <string name="straighten_discard_body">ನೀವು ಆರಿಸಿದ ಪುಟಗಳನ್ನು ಇನ್ನೂ ನೇರಗೊಳಿಸಿಲ್ಲ.</string>
     <string name="straighten_progress">ಪುಟಗಳನ್ನು ನೇರಗೊಳಿಸಲಾಗುತ್ತಿದೆ…</string>
     <string name="straighten_err_failed">ಈ PDF ಅನ್ನು ನೇರಗೊಳಿಸಲಾಗಲಿಲ್ಲ</string>
     <string name="straighten_err_none">ನೇರಗೊಳಿಸಲು ಕನಿಷ್ಠ ಒಂದು ಪುಟ ಆಯ್ಕೆಮಾಡಿ</string>
@@ -607,8 +600,6 @@
     <string name="fill_scan_mode_text">ಪಠ್ಯ</string>
     <string name="fill_scan_mode_tick">ಟಿಕ್</string>
     <string name="fill_scan_delete">ಅಳಿಸಿ</string>
-    <string name="fill_scan_discard_title">ಟೈಪ್ ಮಾಡಿದ್ದನ್ನು ತ್ಯಜಿಸಬೇಕೆ?</string>
-    <string name="fill_scan_discard_body">ನೀವು ಸೇರಿಸಿದ ಪಠ್ಯ ಮತ್ತು ಟಿಕ್‌ಗಳನ್ನು ಇನ್ನೂ ಉಳಿಸಿಲ್ಲ.</string>
     <string name="fill_scan_save">ಪರಿಶೀಲಿಸಿ ಉಳಿಸಿ (%1$d)</string>
     <plurals name="fill_scan_found">
         <item quantity="one">ಬರೆಯಲು %d ಸ್ಥಳ ಸಿಕ್ಕಿದೆ. ಟೈಪ್ ಮಾಡಲು ಅದನ್ನು ಟ್ಯಾಪ್ ಮಾಡಿ, ಅಥವಾ ಎಲ್ಲಿಯಾದರೂ ಟ್ಯಾಪ್ ಮಾಡಿ ಪಠ್ಯ ಸೇರಿಸಿ.</item>

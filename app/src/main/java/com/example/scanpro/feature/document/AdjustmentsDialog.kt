@@ -1,5 +1,8 @@
 package com.example.scanpro.feature.document
 
+import com.example.scanpro.core.ui.rememberLeaveGuard
+import com.example.scanpro.core.ui.LeaveQuestion
+import androidx.compose.foundation.layout.displayCutoutPadding
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -178,11 +181,13 @@ internal fun AdjustmentsEditor(
         value = withContext(BackgroundWork.previews) { render(prepared, adjustments) }
     }
 
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    val guard = rememberLeaveGuard({ adjustments != page.adjustments.normalized() }, onDismiss, onSave = { onConfirm(adjustments, allPages) })
+    Dialog(onDismissRequest = guard::close, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        LeaveQuestion(guard)
         Surface(Modifier.fillMaxSize()) {
-            Column(Modifier.fillMaxSize().systemBarsPadding()) {
+            Column(Modifier.fillMaxSize().systemBarsPadding().displayCutoutPadding()) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp).testTag("adjust-close")) {
+                    IconButton(onClick = guard::close, modifier = Modifier.size(48.dp).testTag("adjust-close")) {
                         Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_close))
                     }
                     Text(

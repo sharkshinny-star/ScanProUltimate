@@ -98,6 +98,12 @@ class FillScanViewModel @Inject constructor(
         load(uri)
     }
 
+    /** Goes on with kept work: [entries] as they were written on [uri]. */
+    fun openWith(uri: Uri, entries: List<FillEntry>) {
+        _state.value = FillScanUiState(uri = uri, page = entries.lastOrNull()?.page ?: 0, entries = entries)
+        load(uri)
+    }
+
     /** Reads the page sizes. */
     private fun load(uri: Uri) {
         openJob?.cancel()

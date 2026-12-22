@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools
 
+import com.example.scanpro.feature.tools.kept.KeptWorkStore
 import com.example.scanpro.intelligence.TranslationSession
 import com.example.scanpro.intelligence.TranslationFeature
 import com.example.scanpro.intelligence.TranslationEngine
@@ -94,6 +95,7 @@ import com.example.scanpro.core.operations.UiMessage
 import com.example.scanpro.core.notifications.AppNotifications
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
+import android.print.PrintAttributes
 import android.os.SystemClock
 import android.provider.OpenableColumns
 import android.provider.Settings
@@ -973,6 +975,8 @@ class PdfToolsViewModel @Inject constructor(
      * ScanPro may write to it ([canWriteOriginal]) and it forbids nothing (its own permissions password cannot be put back). Never an open file that carries an owner password. Queries the provider: call it off the main thread.
      */
     internal fun originalToOverwrite(source: Uri, locked: Boolean): Uri? {
+        // Kept work whose PDF is gone goes on from a private copy, which nobody would find again: only Save a copy then.
+        if (source.scheme == "file" && source.path.orEmpty().startsWith(File(context.filesDir, KeptWorkStore.KEPT_DIR).path + File.separator)) return null
         // An unlocked source with only an owner password (restrictions, no open password) would lose its restrictions:
         // the edit is saved without encryption and nothing can lock it again, so only Save a copy is offered for it.
         val original = if (!locked) source.takeUnless { isEncryptedOrUnreadable(context, it) }
@@ -1352,9 +1356,9 @@ class PdfToolsViewModel @Inject constructor(
     }
 
     /** Pages scanned for Add scan to PDF that have no PDF to go to: kept under "Unsaved scans", and the user is told. */
-    fun keepScanUnsaved(scan: ToolScanPages) {
+    fun keepScanUnsaved(scan: ToolScanPages, tell: Boolean = true) {
         viewModelScope.launch(Dispatchers.IO) { ImportScanWorker.keepUnsaved(scan.toImportRequest(), null) }
-        _message.value = context.getString(R.string.msg_tools_scan_kept)
+        if (tell) _message.value = context.getString(R.string.msg_tools_scan_kept)
     }
 
     private fun deleteScanSession(scan: ToolScanPages) {
@@ -1397,16 +1401,16 @@ class PdfToolsViewModel @Inject constructor(
             }
         }
 
-    private val _printFallback = MutableStateFlow<Pair<String, String>?>(null)
+    private val _printFallback = MutableStateFlow<Triple<String, String, PrintAttributes>?>(null)
     /** HTML and a name to hand to the system print dialogue, when the PDF could not be written directly. */
-    val printFallback: StateFlow<Pair<String, String>?> = _printFallback.asStateFlow()
+    val printFallback: StateFlow<Triple<String, String, PrintAttributes>?> = _printFallback.asStateFlow()
     fun clearPrintFallback() { _printFallback.value = null }
 
     /**
      * Office to PDF: a Word, Excel, text, CSV or saved web page file becomes a PDF, entirely on the phone
      * ([OfficeToHtml], then the print engine via [HtmlToPdf]).
      */
-    fun officeToPdf(uri: Uri) = launchTool(R.string.msg_tools_converting_office, R.string.msg_tools_office_failed) {
+    fun officeToPdf(uri: Uri, paper: PrintAttributes = HtmlToPdf.A4) = launchTool(R.string.msg_tools_converting_office, R.string.msg_tools_office_failed) {
         releaseWorkingCopy() // Never reads the unlocked copy of another tool: its password must not lock this result (review of F298).
         val resolver = context.contentResolver
         val fileName = runCatching {
@@ -1433,10 +1437,10 @@ class PdfToolsViewModel @Inject constructor(
         } ?: userError(R.string.tools_err_office_unreadable)
         val output = PdfToolsEngine.outputLocation(context, "$name.pdf")
         try {
-            HtmlToPdf.write(context, html, output)
+            HtmlToPdf.write(context, html, output, paper)
         } catch (_: HtmlToPdf.DirectPrintUnavailable) {
             // This Android won't let the app drive the print engine itself: the user saves from the print dialogue.
-            _printFallback.value = html to name
+            _printFallback.value = Triple(html, name, paper)
             return@launchTool null
         }
         val pages = withContext(Dispatchers.IO) {
@@ -2033,7 +2037,11 @@ class PdfToolsViewModel @Inject constructor(
     /** Saves a copy of the open file with [edit] applied; the original is never changed. */
     fun saveFileInfo(session: FileInfoSession, edit: MetadataEdit) {
         _fileInfo.value = null
-        launchTool(R.string.meta_progress_saving, R.string.meta_err_save, limitsOf = session.uri) {
+        // Failed or cancelled: the page comes back with what was typed (the screen keeps it).
+        launchTool(
+            R.string.meta_progress_saving, R.string.meta_err_save,
+            onNotKept = { if (_fileInfo.value == null) _fileInfo.value = session }, limitsOf = session.uri
+        ) {
             val meta = session.meta
             // The copy keeps the file's own extension, so it opens in the same apps.
             // The name comes from another app's provider, so only letters and digits are kept: no "/" can reach the path.

@@ -66,8 +66,6 @@
         <item quantity="one">इस फ़ॉर्म में %1$d फ़ील्ड</item>
         <item quantity="other">इस फ़ॉर्म में %1$d फ़ील्ड</item>
     </plurals>
-    <string name="tools_form_discard_title">आपकी एंट्री हटाएं?</string>
-    <string name="tools_form_discard_body">फ़ॉर्म सेव नहीं हुआ है। आपने जो भरा है वह मिट जाएगा।</string>
     <string name="tools_form_keep_editing">एडिट जारी रखें</string>
     <string name="tools_form_read_only_label">%1$s (सिर्फ़ पढ़ने के लिए)</string>
     <string name="tools_form_char_count">%1$d / %2$d</string>
@@ -507,9 +505,6 @@
     <string name="tools_edit_larger">बड़ा</string>
     <string name="tools_edit_delete">टेक्स्ट हटाएँ</string>
     <string name="tools_edit_undo">पिछला बदलाव वापस लें</string>
-    <string name="tools_edit_discard_title">बदलाव छोड़ दें?</string>
-    <string name="tools_edit_discard_body">इस PDF के बदलाव सेव नहीं हुए हैं।</string>
-    <string name="tools_edit_discard">छोड़ दें</string>
     <string name="tools_edit_progress">बदली हुई PDF सेव हो रही है…</string>
     <string name="tools_edit_err_failed">बदली हुई PDF सेव नहीं हो सकी। फ़ोन में खाली जगह कम हो सकती है। कुछ जगह खाली करके दोबारा कोशिश करें।</string>
     <plurals name="tools_edit_done">

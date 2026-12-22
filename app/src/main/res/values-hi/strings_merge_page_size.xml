@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="merge_size_keep">जैसा है</string>
+    <string name="merge_size_keep_note">हर पेज वैसा ही</string>
+    <string name="merge_size_keep_hint">फ़ाइलें अलग होने पर भी पेज अपना मौजूदा साइज़ रखते हैं।</string>
+    <string name="merge_size_fit_hint">हर पेज को %1$s कागज़ पर फ़िट करके बीच में रखा जाता है। कुछ नहीं कटता, और चौड़े पेज आड़े रखे जाते हैं।</string>
+    <plurals name="merge_size_pages_left">
+        <item quantity="one">%1$d पेज अपने साइज़ में रहा क्योंकि उसे सुरक्षित रूप से बदला नहीं जा सका</item>
+        <item quantity="other">%1$d पेज अपने साइज़ में रहे क्योंकि उन्हें सुरक्षित रूप से बदला नहीं जा सका</item>
+    </plurals>
+</resources>

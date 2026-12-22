@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="merge_size_keep">ఉన్నట్టే</string>
+    <string name="merge_size_keep_note">ప్రతి పేజీ అలాగే</string>
+    <string name="merge_size_keep_hint">ఫైళ్లు వేరైనా పేజీలు ఇప్పుడున్న సైజ్‌లోనే ఉంటాయి.</string>
+    <string name="merge_size_fit_hint">ప్రతి పేజీ %1$s కాగితానికి సరిపోయేలా మార్చి మధ్యలో ఉంచబడుతుంది. ఏదీ కత్తిరించబడదు, వెడల్పు పేజీలు అడ్డంగా ఉంటాయి.</string>
+    <plurals name="merge_size_pages_left">
+        <item quantity="one">%1$d పేజీని సురక్షితంగా మార్చలేకపోవడంతో దాని సైజ్ అలాగే ఉంది</item>
+        <item quantity="other">%1$d పేజీలను సురక్షితంగా మార్చలేకపోవడంతో వాటి సైజ్ అలాగే ఉంది</item>
+    </plurals>
+</resources>

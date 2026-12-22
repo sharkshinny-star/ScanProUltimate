@@ -1,6 +1,8 @@
 package com.example.scanpro.feature.qr
 
 import com.example.scanpro.core.ui.PreviewedBackHandler
+import com.example.scanpro.core.designsystem.centredWidth
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.TextButton
 import android.text.format.DateUtils
@@ -179,7 +181,7 @@ internal fun QrHistoryScreen(
         }
     ) { padding ->
         LazyColumn(
-            modifier = Modifier.padding(padding).fillMaxSize(),
+            modifier = Modifier.padding(padding).consumeWindowInsets(padding).fillMaxSize().centredWidth(),
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
         ) {
             item {

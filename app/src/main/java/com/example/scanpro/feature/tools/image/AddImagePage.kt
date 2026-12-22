@@ -1,6 +1,8 @@
 package com.example.scanpro.feature.tools.image
 
-import com.example.scanpro.core.ui.DiscardEditsDialog
+import com.example.scanpro.core.ui.rememberChangedFromStart
+import androidx.compose.foundation.layout.Column
+import com.example.scanpro.core.designsystem.isLargeText
 import com.example.scanpro.feature.tools.PdfFacts
 import com.example.scanpro.feature.tools.PickedFileRow
 import com.example.scanpro.feature.tools.SegmentedChoice
@@ -57,7 +59,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -270,23 +272,30 @@ internal fun AddImagePageContent(
         else -> null
     }
     val ready = mark != null && problem == null && pageCount != null
+    val add = {
+        if (mark != null) onConfirm(PdfAddImageTools.Options(mark, placement(), chosenPages.getOrNull(), opacity))
+    }
+    // Set up but not on the page yet; once added the page works on the new copy ([uri]) and starts afresh.
+    val changed = rememberChangedFromStart(
+        picture, preset, custom, withDate, colour, outline, tilt, pictureUri, opacity, pagesMode, range, centreX, centreY, width, rotation, key = uri
+    )
+    if (host != null) {
+        val addNow by rememberUpdatedState(add)
+        DisposableEffect(changed && ready) {
+            host.onUnapplied(if (changed && ready) ({ addNow() }) else null)
+            onDispose { host.onUnapplied(null) }
+        }
+    }
 
-    // A picture, own words or a placement that was not added to the PDF yet is asked about before it is lost.
-    var added by remember { mutableStateOf(false) }
-    LaunchedEffect(centreX, centreY, width, rotation, custom, pictureUri) { added = false }
-    var askDiscard by rememberSaveable { mutableStateOf(false) }
-    val leave = host?.onClose ?: onDismiss
-    val close = { if (!added && (history.canUndo || pictureUri != null || custom.isNotBlank())) askDiscard = true else leave() }
+    // What was set up and not added yet is asked about once: by the Edit PDF screen (onUnapplied), or by this page on its own.
+    val close = host?.onClose ?: onDismiss
     ToolPage(
         title = stringResource(R.string.tools_card_stamp_watermark),
         onClose = close,
         actionLabel = stringResource(R.string.add_image_action),
         actionIcon = Icons.Default.AddPhotoAlternate,
-        onAction = {
-            val m = mark ?: return@ToolPage
-            added = true
-            onConfirm(PdfAddImageTools.Options(m, placement(), chosenPages.getOrNull(), opacity))
-        },
+        unsaved = host == null && changed,
+        onAction = add,
         actionEnabled = ready,
         actionSupport = problem,
         demoToolId = "add_image",
@@ -305,7 +314,6 @@ internal fun AddImagePageContent(
             }
         }
     ) {
-        if (askDiscard) DiscardEditsDialog(onKeepEditing = { askDiscard = false }, onDiscard = { askDiscard = false; leave() })
         // Inside Edit PDF the page is a working copy: its name would mean nothing to the person.
         if (host == null) PickedFileRow(uri)
         if (onSwitchMode != null) StampModeSwitch(StampMode.ON_PAGE, onSwitchMode)
@@ -416,14 +424,16 @@ internal fun AddImagePageContent(
             }
         }
 
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                stringResource(R.string.add_image_opacity, (opacity * 100).roundToInt()),
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.width(132.dp)
-            )
-            val opacityName = stringResource(R.string.add_image_opacity, (opacity * 100).roundToInt())
-            Slider(value = opacity, onValueChange = { opacity = it }, valueRange = 0.1f..1f, modifier = Modifier.weight(1f).semantics { contentDescription = opacityName })
+        val opacityName = stringResource(R.string.add_image_opacity, (opacity * 100).roundToInt())
+        val opacitySlider = @Composable { place: Modifier ->
+            Slider(value = opacity, onValueChange = { opacity = it }, valueRange = 0.1f..1f, modifier = place.semantics { contentDescription = opacityName })
+        }
+        if (isLargeText()) Column {
+            Text(opacityName, style = MaterialTheme.typography.bodyMedium)
+            opacitySlider(Modifier.fillMaxWidth())
+        } else Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(opacityName, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.width(132.dp))
+            opacitySlider(Modifier.weight(1f))
         }
 
         ToolSection(stringResource(R.string.add_image_section_pages)) {
