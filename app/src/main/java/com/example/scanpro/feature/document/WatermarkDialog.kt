@@ -48,6 +48,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.Eyebrow
+import com.example.scanpro.core.ui.LeaveQuestion
+import com.example.scanpro.core.ui.rememberChangedFromStart
+import com.example.scanpro.core.ui.rememberLeaveGuard
 import com.example.scanpro.model.PageAnnotation
 import com.example.scanpro.model.WatermarkPosition
 import com.example.scanpro.model.WatermarkSize
@@ -74,9 +77,13 @@ fun WatermarkDialog(onDismiss: () -> Unit, onConfirm: (WatermarkStyle) -> Unit) 
     var color by rememberSaveable { mutableIntStateOf(PageAnnotation.DEFAULT_TEXT_COLOR) }
     var opacity by rememberSaveable { mutableFloatStateOf(0.35f) }
     val canApply = text.isNotBlank()
+    val apply = { onConfirm(WatermarkStyle(text.trim(), size, position, color, opacity)) }
+    // Anything set differently from how the dialog opened is asked about before it is lost, as in every other editor.
+    val changed = rememberChangedFromStart(text, size, position, color, opacity)
+    val guard = rememberLeaveGuard({ changed }, onDismiss, onSave = apply.takeIf { canApply })
 
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = guard::close,
         title = { Text(stringResource(R.string.doc_watermark_all_pages)) },
         text = {
             Column(
@@ -144,13 +151,11 @@ fun WatermarkDialog(onDismiss: () -> Unit, onConfirm: (WatermarkStyle) -> Unit) 
             }
         },
         confirmButton = {
-            TextButton(
-                enabled = canApply,
-                onClick = { onConfirm(WatermarkStyle(text.trim(), size, position, color, opacity)) }
-            ) { Text(stringResource(R.string.common_apply)) }
+            TextButton(enabled = canApply, onClick = apply) { Text(stringResource(R.string.common_apply)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } }
+        dismissButton = { TextButton(onClick = guard::close) { Text(stringResource(R.string.common_cancel)) } }
     )
+    LeaveQuestion(guard)
 }
 
 @Composable
