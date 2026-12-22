@@ -337,11 +337,13 @@ internal fun showsLiveGuidance(guidance: Guidance): Boolean = guidance != Guidan
  * The hint to show for [guidance], given the one shown now ([shownRes]); null keeps it. The blur hint is never shown
  * ([showsLiveGuidance]), and a blurry frame keeps the hint as it was, except "Point the camera at a document" (or "Too
  * dark"): a page is outlined, so that hint is wrong, and it stayed on screen for as long as the page read as blurred
- * (phone test, 2026-12-17). It becomes "Page found · hold still" instead.
+ * (phone test, 2026-12-17). It becomes "Page found · hold still" instead; the detector gives the blur verdict only to an
+ * outline with something on it that speaks for a page ([PageVerdict]), so a door never gets that hint.
  */
 internal fun liveHintRes(guidance: Guidance, shownRes: Int): Int? = when {
     showsLiveGuidance(guidance) -> guidance.labelRes
-    shownRes == Guidance.POINT_AT_DOCUMENT.labelRes || shownRes == Guidance.MORE_LIGHT.labelRes -> R.string.scan_guidance_page_found
+    shownRes == Guidance.POINT_AT_DOCUMENT.labelRes || shownRes == Guidance.MORE_LIGHT.labelRes ||
+        shownRes == Guidance.UNSURE_PAGE.labelRes -> R.string.scan_guidance_page_found
     else -> null
 }
 
