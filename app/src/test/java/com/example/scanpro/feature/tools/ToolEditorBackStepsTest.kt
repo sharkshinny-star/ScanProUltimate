@@ -149,8 +149,9 @@ class ToolEditorBackStepsTest {
     @Test fun addTextStopsWaitingForItsTapBeforeItLeaves() {
         var stopped = 0
         val host = EditHost(bar = {}, onClose = { left++ }, onStopAdding = { stopped++ })
+        val changes = EditPdfTextViewModel(SavedStateHandle())
         show {
-            EditPdfTextEditor(pdf(), "Letter", onDismiss = {}, onSave = { _, _ -> }, changes = EditPdfTextViewModel(SavedStateHandle()), host = host, startAdding = true)
+            EditPdfTextEditor(pdf(), "Letter", onDismiss = {}, onSave = { _, _ -> }, changes = changes, host = host, startAdding = true)
         }
         back()
         assertEquals("Back goes to Edit text, as its chip does", 1, stopped)

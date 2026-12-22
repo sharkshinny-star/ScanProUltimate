@@ -247,7 +247,7 @@ internal fun openOrSay(context: Context, intent: Intent) {
 }
 
 @Composable
-private fun currentLocale(): Locale = ConfigurationCompat.getLocales(LocalConfiguration.current)[0] ?: Locale.getDefault()
+private fun currentLocale(): Locale = ConfigurationCompat.getLocales(LocalConfiguration.current)[0] ?: Locale.ENGLISH
 
 @Composable
 private fun CountryDialog(onDismiss: () -> Unit, onPick: (DialCountry) -> Unit) {

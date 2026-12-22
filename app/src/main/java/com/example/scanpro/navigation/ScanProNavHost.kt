@@ -623,7 +623,9 @@ internal fun NavHostController.currentOrigin(): ToolsOrigin? {
     val entry = currentBackStackEntry ?: return null
     val here = entry.destination.route
     if (here in ScanProDestinations.topLevel) return ToolsOrigin(here!!)
-    val tab = currentBackStack.value.lastOrNull { it.isTopLevel() }?.destination?.route ?: return null
+    // A tab opens on Home alone (see navigateToTopLevel), so another tab on the stack is the one the user is in.
+    val tab = (ScanProDestinations.topLevel - ScanProDestinations.HOME + ScanProDestinations.HOME)
+        .firstOrNull { route -> runCatching { getBackStackEntry(route) }.isSuccess } ?: return null
     val args = entry.arguments
     val again = when (here) {
         ScanProDestinations.PDF_VIEWER -> args?.getString(ScanProDestinations.PDF_URI_ARG)?.takeIf { it.isNotBlank() }?.let { uri ->

@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools.edit.doc
 
+import android.os.Build
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -204,7 +205,7 @@ internal class DocPageLayout(
     /** The colour of the paper beside the words of [paragraphs]: the most common of a few points left and right of their lines. */
     private fun paper(paragraphs: List<DocLayout.Para>, area: DocRect): Int {
         val b = picture.bitmap ?: return Color.WHITE
-        if (b.config == Bitmap.Config.HARDWARE) return Color.WHITE
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && b.config == Bitmap.Config.HARDWARE) return Color.WHITE
         val s = b.width / page.width
         val seen = HashMap<Int, Int>()
         for (p in paragraphs) for (l in p.lines) for (x in floatArrayOf(minOf(l.right + 3f, area.right - 1f), l.right + 6f)) {

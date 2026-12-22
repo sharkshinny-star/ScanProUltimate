@@ -277,10 +277,11 @@ class KeptWorkStoreTest {
         val session = EditPdfSessionViewModel(context, SavedStateHandle()).apply { start(uri, EditMode.MARK_UP) }
         val annotate = AnnotatePdfViewModel(context, SavedStateHandle())
         val keeping = WorkKeeping(store, session.keptId!!, KeptKind.EDIT, "annotate", uri.toString(), "Report.pdf")
+        val text = EditPdfTextViewModel(SavedStateHandle())
         var shown by mutableStateOf(true)
         rule.setContent {
             MaterialTheme { CompositionLocalProvider(LocalWorkKeeping provides keeping) {
-                if (shown) EditPdfShell(session, EditPdfTextViewModel(SavedStateHandle()), annotate, "Report", onSave = { _, _, _ -> }, onClosed = {})
+                if (shown) EditPdfShell(session, text, annotate, "Report", onSave = { _, _, _ -> }, onClosed = {})
             } }
         }
         rule.waitUntil(60_000) { annotate.state.value.pageSizes.isNotEmpty() }
