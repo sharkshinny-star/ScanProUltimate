@@ -290,6 +290,8 @@ fun PhoneFilesPane(
     val openCloud = rememberCloudPicker(actions)
     // Back steps out of the open folder before it leaves the screen.
     BackHandler(enabled = state.hasAccess == true && state.folderPath != null, onBack = viewModel::folderUp)
+    // Back first ends a selection, as in the library (registered after the one above, so it comes first).
+    BackHandler(enabled = state.hasAccess == true && state.selection.isNotEmpty(), onBack = viewModel::clearSelection)
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         when (state.hasAccess) {
             null -> Unit

@@ -2,6 +2,7 @@
 <resources>
     <string name="sel_bar_move">ಸರಿಸಿ</string>
     <string name="lib_msg_move_undone">ಸರಿಸಿದ್ದನ್ನು ರದ್ದುಮಾಡಲಾಗಿದೆ</string>
+    <string name="lib_msg_move_undo_locked">ಫೋಲ್ಡರ್ ಲಾಕ್ ಆಗಿದೆ, ಹಾಗಾಗಿ ಸರಿಸಿದ್ದನ್ನು ಹಿಂದಕ್ಕೆ ತರಲು ಆಗಲಿಲ್ಲ.</string>
     <string name="common_just_now">ಈಗಷ್ಟೇ</string>
     <string name="search_no_match_query">“%1$s” ಗಾಗಿ ಫಲಿತಾಂಶಗಳಿಲ್ಲ</string>
     <string name="sheet_details_shown">ತೋರಿಸಲಾಗಿದೆ</string>

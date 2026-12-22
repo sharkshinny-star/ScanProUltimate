@@ -687,6 +687,8 @@ fun PdfViewerScreen(
         w to w / (pageAspects[page] ?: 0.707f)
     }
     val showControlsLabel = stringResource(R.string.viewer_show_controls)
+    val zoomInLabel = stringResource(R.string.viewer_zoom_in)
+    val resetZoomLabel = stringResource(R.string.viewer_reset_zoom)
     val density = LocalDensity.current
     val normalTopBar: @Composable () -> Unit = {
             Column(modifier = Modifier.fillMaxWidth().wrapContentHeight()) {
@@ -931,7 +933,15 @@ fun PdfViewerScreen(
                 .padding(padding)
                 .background(MaterialTheme.colorScheme.background)
                 .onSizeChanged { viewportSize = it }
-                .semantics { customActions = listOf(CustomAccessibilityAction(showControlsLabel) { chrome.show(); true }) }
+                // Zoom is a pinch or a double tap, which TalkBack and a keyboard cannot make: it is an action here as well.
+                .semantics {
+                    customActions = listOfNotNull(
+                        CustomAccessibilityAction(showControlsLabel) { chrome.show(); true },
+                        if (!pdfReady && imageBitmap == null) null
+                        else if (zoomedOut) CustomAccessibilityAction(zoomInLabel) { scale = 2.2f; offsetX = 0f; offsetY = 0f; true }
+                        else CustomAccessibilityAction(resetZoomLabel) { scale = 1f; offsetX = 0f; offsetY = 0f; true }
+                    )
+                }
         ) {
             when {
                 isLoading -> {

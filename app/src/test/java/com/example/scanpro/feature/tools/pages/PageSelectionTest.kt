@@ -102,6 +102,16 @@ class PageSelectionTest {
         assertEquals(listOf(false, true, false, true), withChosenPages(pages, "delete", setOf(0, 2)).map { it.selected })
     }
 
+    /** Extract from Organise keeps the arranged order: Odd and typed ranges mean the numbers on the cards, not the original pages. */
+    @Test fun afterAReorderTheChoicesFollowTheNumbersOnTheCards() {
+        val arranged = listOf(4, 0, 1, 2, 3).map { ThumbnailPageModel(it, selected = false) }
+        val odd = withChosenPages(arranged, "extract", PageSelection.odd(arranged.size))
+        assertEquals("cards 1, 3 and 5", listOf(4, 1, 3), odd.filter { it.selected }.map { it.index })
+        assertEquals(setOf(0, 2, 4), chosenPages(odd, "extract"))
+        val range = withChosenPages(arranged, "extract", PageSelection.parse("2-4", arranged.size).getOrThrow())
+        assertEquals("cards 2 to 4", listOf(0, 1, 2), range.filter { it.selected }.map { it.index })
+    }
+
     // ---- T16: strictness ---------------------------------------------------------------------------------------------
 
     /** A 100 x 100 sheet of paper (level 200) with [ink] dark pixels. */

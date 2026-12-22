@@ -5,6 +5,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -291,13 +292,19 @@ internal fun OrganizerPageCard(
                         Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.common_more), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     else -> {
-                        if (mode == "rotate" && onRotateLeft != null) {
-                            IconButton(onClick = onRotateLeft, modifier = Modifier.size(48.dp)) {
-                                Icon(Icons.AutoMirrored.Filled.RotateLeft, contentDescription = stringResource(R.string.prp_rotate_page_left, position), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        val rotateLeft = onRotateLeft.takeIf { mode == "rotate" }
+                        // Three cards across a 360 dp phone leave about 65 dp beside the number: room for one 48 dp button.
+                        // Rotate then keeps "turn left"; the page still opens large from the review step (and as TalkBack's action).
+                        BoxWithConstraints {
+                            val roomForBoth = maxWidth >= 96.dp
+                            Row {
+                                if (rotateLeft != null) IconButton(onClick = rotateLeft, modifier = Modifier.requiredSize(48.dp).testTag(ORGANIZER_CARD_LEFT_TAG)) {
+                                    Icon(Icons.AutoMirrored.Filled.RotateLeft, contentDescription = stringResource(R.string.prp_rotate_page_left, position), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                if (rotateLeft == null || roomForBoth) IconButton(onClick = onPreview, modifier = Modifier.requiredSize(48.dp).testTag(ORGANIZER_CARD_PREVIEW_TAG)) {
+                                    Icon(Icons.Default.Fullscreen, contentDescription = previewLabel, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
                             }
-                        }
-                        IconButton(onClick = onPreview, modifier = Modifier.size(48.dp)) {
-                            Icon(Icons.Default.Fullscreen, contentDescription = previewLabel, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
@@ -312,6 +319,8 @@ internal fun OrganizerPageCard(
 private val SELECTION_PILL_OVERHANG = 8.dp
 internal const val ORGANIZER_CARD_TAG = "organizer_page_card"
 internal const val ORGANIZER_PAGE_IMAGE_TAG = "organizer_page_image"
+internal const val ORGANIZER_CARD_LEFT_TAG = "organizer_card_rotate_left"
+internal const val ORGANIZER_CARD_PREVIEW_TAG = "organizer_card_preview"
 internal const val SELECTION_PILL_TAG = "selection_pill"
 
 /**

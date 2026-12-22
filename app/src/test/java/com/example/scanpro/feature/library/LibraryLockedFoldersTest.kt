@@ -102,4 +102,40 @@ class LibraryLockedFoldersTest : RepositoryTestBase() {
         assertEquals(1, viewModel.oneSearch.value.scansStillReading)
         job.cancel()
     }
+
+    private fun undo() = context.getString(com.example.scanpro.R.string.common_undo)
+    private fun folderOf(id: String) = runBlocking { repository.loadDocument(id)!!.folderName }
+
+    /** A name typed for a closed locked folder joins it: Undo could not reach the document there, so it is not offered. */
+    @Test fun aMoveIntoAClosedLockedFolderOffersNoUndo() {
+        val doc = newDocument(1, title = "Receipt")
+        val other = newDocument(1, title = "Secret")
+        runBlocking { repository.setFolder(other.id, "VaultThree") }
+        lockAndClose("VaultThree")
+        viewModel.moveToFolder(setOf(doc.id), "vaultthree")
+        waitUntil("moved message") { operations.message.value != null && folderOf(doc.id) == "VaultThree" }
+        assertNull(operations.message.value!!.actionLabel)
+        assertNull(operations.message.value!!.onAction)
+    }
+
+    /** Undo after the target folder was locked and closed moves nothing, and does not say "Move undone". */
+    @Test fun anUndoThatCannotReachTheDocumentSaysSo() {
+        val doc = newDocument(1, title = "Receipt")
+        waitUntil("loaded") { !folderLock.isHidden("VaultFour") }
+        viewModel.moveToFolder(setOf(doc.id), "VaultFour")
+        waitUntil("the message with Undo") { operations.message.value?.actionLabel == undo() }
+        val message = operations.message.value!!
+        lockAndClose("VaultFour")
+        message.onAction!!.invoke()
+        val locked = context.getString(com.example.scanpro.R.string.lib_msg_move_undo_locked)
+        waitUntil("an answer") { operations.message.value !== message }
+        assertEquals(locked, operations.message.value?.text)
+        assertEquals("VaultFour", folderOf(doc.id))
+        // Opened again, the same Undo works and says so.
+        folderLock.unlockForSession("VaultFour")
+        waitUntil("open") { !folderLock.isHidden("VaultFour") }
+        message.onAction!!.invoke()
+        waitUntil("undone") { operations.message.value?.text == context.getString(com.example.scanpro.R.string.lib_msg_move_undone) }
+        assertEquals("", folderOf(doc.id))
+    }
 }

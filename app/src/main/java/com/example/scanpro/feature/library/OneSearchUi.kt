@@ -67,6 +67,7 @@ import com.example.scanpro.feature.tools.FileThumbnail
 import com.example.scanpro.feature.tools.ToolResultActions
 import com.example.scanpro.navigation.ScanProDestinations
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -207,6 +208,11 @@ private fun MenuOption(text: String, selected: Boolean, onClick: () -> Unit) {
     )
 }
 
+/** The sections opened with Show all (their names), kept across a rotation; held by the screen so Select all knows them. */
+@Composable
+internal fun rememberExpandedSections(): SnapshotStateList<String> =
+    rememberSaveable(saver = listSaver(save = { it.toList() }, restore = { mutableStateListOf(*it.toTypedArray()) })) { mutableStateListOf() }
+
 /**
  * The results as sections: Scans, Made with tools, On this phone. Each shows its first [OneSearch.SECTION_CAP] hits and a
  * Show all button when there are more. Scans keep their card (thumbnail, snippet of the matched text, ⋮ menu); files
@@ -222,13 +228,13 @@ internal fun OneSearchResultsList(
     selected: List<String> = emptyList(),
     onToggleSelection: (String) -> Unit = {},
     modifier: Modifier = Modifier,
-    /** The scan whose name is being edited in place, and where the new name (null: cancelled) goes. */
+    /** The scan whose name is being edited in place, and where the new name (null: cancelled) goes. A tap on another row cancels it. */
     renamingId: String? = null,
-    onRenameDone: (String?) -> Unit = {}
+    onRenameDone: (String?) -> Unit = {},
+    expanded: SnapshotStateList<String> = rememberExpandedSections()
 ) {
     val selecting = selected.isNotEmpty()
     val results = ui.state.results
-    val expanded = rememberSaveable(saver = listSaver(save = { it.toList() }, restore = { mutableStateListOf(*it.toTypedArray()) })) { mutableStateListOf<String>() }
     LazyColumn(
         modifier.fillMaxSize().testTag(SEARCH_RESULTS_TAG),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 32.dp),
@@ -251,22 +257,27 @@ internal fun OneSearchResultsList(
                 Box(rowMotion()) { row(hit) }
             }
         }
+        val renamingOther: (DocumentSummary) -> Boolean = { !selecting && renamingId != null && renamingId != it.id }
         section(SearchSection.SCANS, results.scans, R.string.r4s_section_scans, { it.id }) { doc ->
             SwipeableDocumentListCard(
                 document = doc, selected = doc.id in selected, selectionOrder = selected.indexOf(doc.id) + 1,
-                onClick = { if (selecting) onToggleSelection(doc.id) else onOpenDocument(doc.id) },
-                onLongClick = { onToggleSelection(doc.id) },
-                menu = if (selecting) null else cardMenu(doc),
-                reserveMenuSpace = selecting,
+                onClick = {
+                    if (renamingOther(doc)) onRenameDone(null)
+                    else if (selecting) onToggleSelection(doc.id)
+                    else if (renamingId == null) onOpenDocument(doc.id)
+                },
+                onLongClick = { if (renamingOther(doc)) onRenameDone(null) else onToggleSelection(doc.id) },
+                menu = if (selecting || renamingOther(doc)) null else cardMenu(doc),
+                reserveMenuSpace = selecting || renamingOther(doc),
                 renaming = !selecting && renamingId == doc.id,
                 onRenameDone = onRenameDone
             )
         }
         section(SearchSection.TOOLS, results.tools, R.string.r4s_section_tools, { it.key }) { hit ->
-            SearchFileRow(hit, where = stringResource(R.string.phone_files_processed), onClick = { hit.tool?.let(ui.onOpenTool) })
+            SearchFileRow(hit, where = stringResource(R.string.phone_files_processed), onClick = { if (renamingId != null) onRenameDone(null) else hit.tool?.let(ui.onOpenTool) })
         }
         section(SearchSection.PHONE, results.phone, if (results.phoneCapped) R.string.r4x_section_phone_capped else R.string.r4s_section_phone, { it.key }) { hit ->
-            SearchFileRow(hit, where = hit.phone?.folder?.takeIf { it.isNotBlank() } ?: stringResource(R.string.phone_files_tab_phone), onClick = { hit.phone?.let(ui.onOpenPhone) })
+            SearchFileRow(hit, where = hit.phone?.folder?.takeIf { it.isNotBlank() } ?: stringResource(R.string.phone_files_tab_phone), onClick = { if (renamingId != null) onRenameDone(null) else hit.phone?.let(ui.onOpenPhone) })
         }
         if (results.phoneSearch == PhoneSearch.LOOKING) item(key = "phone_looking") {
             Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag(SEARCH_PHONE_LOOKING_TAG), verticalAlignment = Alignment.CenterVertically) {

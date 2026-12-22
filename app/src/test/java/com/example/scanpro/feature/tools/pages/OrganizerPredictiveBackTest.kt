@@ -7,6 +7,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
 import androidx.activity.ComponentActivity
@@ -33,6 +34,34 @@ class OrganizerPredictiveBackTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
     private fun text(@StringRes id: Int): String = ApplicationProvider.getApplicationContext<Application>().getString(id)
+
+    /** Back on the review step goes back to the pages; only the next one asks about the edits. */
+    @Test
+    @Config(shadows = [FivePagePdfRenderer::class])
+    fun backOnTheReviewStepReturnsToThePages() {
+        var closes = 0
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val file = File(app.cacheDir, "five.pdf").apply { writeText("%PDF-1.4") }
+        rule.setContent {
+            MaterialTheme { PdfPageOrganizerSheet(uri = Uri.fromFile(file), mode = "organize", onClose = { closes++ }, onApply = { _, _, _ -> }, onOpenTool = null) }
+        }
+        rule.waitUntil(10_000) { rule.onAllNodes(hasTestTag(ORGANIZER_SAVE_BUTTON_TAG) and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
+        rule.onNode(hasContentDescription(text(R.string.common_more)) and hasClickAction() and hasNoCard()).performClick()
+        rule.onNode(hasText(text(R.string.tools_organizer_rotate_all)) and hasClickAction()).performClick()
+        rule.waitForIdle()
+        rule.onNode(hasTestTag(ORGANIZER_SAVE_BUTTON_TAG)).performClick()
+        rule.waitForIdle()
+        assertTrue("the review has no pages bar", rule.onAllNodes(hasTestTag(ORGANIZER_SAVE_BAR_TAG)).fetchSemanticsNodes().isEmpty())
+        back()
+        assertEquals("Back from the review asks nothing", false, asking())
+        assertTrue("the pages are back", rule.onAllNodes(hasTestTag(ORGANIZER_SAVE_BAR_TAG)).fetchSemanticsNodes().isNotEmpty())
+        back()
+        assertTrue(asking())
+        assertEquals(0, closes)
+    }
+
+    /** The bar's More, not the one on each page's card. */
+    private fun hasNoCard() = androidx.compose.ui.test.hasAnyAncestor(hasTestTag(ORGANIZER_CARD_TAG)).not()
 
     private fun show(closed: () -> Unit) {
         val missing = File(ApplicationProvider.getApplicationContext<Application>().cacheDir, "no-such-dir/missing.pdf")
@@ -70,4 +99,11 @@ class OrganizerPredictiveBackTest {
         back()
         assertEquals(false, asking())
     }
+}
+
+/** PdfRenderer has no native part here: a PDF of five pages, none of which can be drawn. */
+@org.robolectric.annotation.Implements(android.graphics.pdf.PdfRenderer::class)
+class FivePagePdfRenderer {
+    @org.robolectric.annotation.Implementation
+    fun getPageCount(): Int = 5
 }

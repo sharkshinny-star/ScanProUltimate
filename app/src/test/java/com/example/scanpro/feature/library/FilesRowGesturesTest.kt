@@ -243,6 +243,25 @@ class FilesRowGesturesTest {
         rule.onNodeWithText("Receipt number 2").assertExists()
     }
 
+    /** A tap on another file ends the edit (nothing is renamed) and opens nothing; the next tap opens. No other row swipes meanwhile. */
+    @Test fun aTapOnAnotherFileEndsTheRenameInsteadOfOpeningIt() {
+        rule.showFiles(h)
+        startRename("Receipt number 2")
+        rule.onNodeWithTag(INLINE_RENAME_FIELD_TAG).performTextReplacement("Half typed")
+        rule.dragRow("o3", -300f)
+        assertTrue("no other file goes to the bin while a name is edited", h.deleted.isEmpty())
+        assertTrue(rule.exists(INLINE_RENAME_TAG))
+        rule.onNodeWithText("Receipt number 3").performClick()
+        rule.waitForIdle()
+        assertTrue("the tap opened ${h.openedDocs}", h.openedDocs.isEmpty())
+        assertTrue(!rule.exists(INLINE_RENAME_TAG))
+        assertTrue(h.renamed.isEmpty())
+        rule.onNodeWithText("Receipt number 2").assertExists()
+        rule.onNodeWithText("Receipt number 3").performClick()
+        rule.waitForIdle()
+        assertEquals(listOf("o3"), h.openedDocs)
+    }
+
     @Test fun renameInPlaceWorksOnAGridTileToo() {
         rule.showFiles(h, grid = true)
         startRename("Receipt number 2")
