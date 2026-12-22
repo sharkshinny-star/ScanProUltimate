@@ -179,6 +179,7 @@ internal fun FileInfoScreen(
     ToolPage(
         title = stringResource(R.string.tools_card_pdf_info),
         onClose = onDismiss,
+        unsaved = changeCount > 0,
         actionLabel = if (changeCount == 0) stringResource(R.string.meta_action_save) else pluralStringResource(R.plurals.meta_action_save_changes, changeCount, changeCount),
         onAction = { if (stage.isEmpty) onSave(stagedEdit(pending, stage)) else confirming = true },
         actionEnabled = pending.isNotEmpty() || !stage.isEmpty,

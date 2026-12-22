@@ -22,7 +22,6 @@ import com.example.scanpro.feature.tools.readToolFloat
 import com.example.scanpro.feature.tools.saveToolBool
 import com.example.scanpro.feature.tools.saveToolFloat
 import com.example.scanpro.data.prefs.ToolUiPrefs
-import com.example.scanpro.core.ui.DiscardEditsDialog
 import androidx.compose.ui.platform.LocalContext
 import android.graphics.Bitmap
 import android.graphics.Paint
@@ -146,11 +145,6 @@ internal fun HeaderFooterDialog(uri: Uri, onDismiss: () -> Unit, onConfirm: (Pdf
     var room by rememberSaveable { mutableStateOf(startRoom) }
     // Back or Close after changing the text or style asks before throwing it away, as the other editors do.
     val changed = header != startHeader || footer != startFooter || align != startAlign || skipFirst != startSkip || sizePt != startSize || room != startRoom
-    var confirmClose by rememberSaveable { mutableStateOf(false) }
-    val requestClose = { if (changed) confirmClose = true else onDismiss() }
-    if (confirmClose) {
-        DiscardEditsDialog(onKeepEditing = { confirmClose = false }, onDiscard = { confirmClose = false; onDismiss() })
-    }
     val config = PdfHeaderFooterTools.HeaderFooterConfig(
         headerText = header,
         footerText = footer,
@@ -192,7 +186,8 @@ internal fun HeaderFooterDialog(uri: Uri, onDismiss: () -> Unit, onConfirm: (Pdf
 
     ToolPage(
         title = stringResource(R.string.tools_card_header_footer),
-        onClose = requestClose,
+        onClose = onDismiss,
+        unsaved = changed,
         actionLabel = stringResource(R.string.tools_hf_action),
         onAction = {
             prefs.putString(PREF_HF_HEADER, config.headerText)

@@ -1,6 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="decision_discard_changes">ಬದಲಾವಣೆಗಳನ್ನು ತ್ಯಜಿಸಿ</string>
+    <string name="decision_discard_changes">ಉಳಿಸದೆ ಹೊರಹೋಗಿ</string>
     <string name="scan_quit_undo_hint">ಕೆಲವು ಸೆಕೆಂಡುಗಳ ಕಾಲ ನೀವು ಇದನ್ನು ರದ್ದುಗೊಳಿಸಬಹುದು.</string>
     <string name="scan_review_keep_page">ಪುಟವನ್ನು ಉಳಿಸಿ</string>
+    <!-- The "Save your changes?" question: the file's name; for pages, how many were changed and the file's name. -->
+    <string name="unsaved_body">ನಿಮ್ಮ ಬದಲಾವಣೆಗಳು ಇನ್ನೂ ಉಳಿಸಿಲ್ಲ.</string>
+    <string name="unsaved_body_file">%1$s ನಲ್ಲಿನ ನಿಮ್ಮ ಬದಲಾವಣೆಗಳು ಇನ್ನೂ ಉಳಿಸಿಲ್ಲ.</string>
+    <plurals name="unsaved_body_pages">
+        <item quantity="one">ನೀವು %2$s ನ %1$d ಪುಟವನ್ನು ಬದಲಾಯಿಸಿದ್ದೀರಿ.</item>
+        <item quantity="other">ನೀವು %2$s ನ %1$d ಪುಟಗಳನ್ನು ಬದಲಾಯಿಸಿದ್ದೀರಿ.</item>
+    </plurals>
+    <string name="unsaved_not_kept">ಈ ಫೈಲ್ ಪಾಸ್‌ವರ್ಡ್‌ನಿಂದ ರಕ್ಷಿತವಾಗಿದೆ, ಆದ್ದರಿಂದ ಇದನ್ನು ನಂತರಕ್ಕಾಗಿ ಇರಿಸಲಾಗದು.</string>
 </resources>

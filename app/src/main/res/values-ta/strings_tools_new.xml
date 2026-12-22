@@ -193,8 +193,6 @@
     <string name="tools_redact_preview_confirm">உறுதிசெய்</string>
     <string name="tools_redact_preview_making">மறைத்த நகல் தயாராகிறது: பக்கம் %1$d / %2$d</string>
     <string name="tools_redact_box_remove">இந்தப் பெட்டியை நீக்கு</string>
-    <string name="tools_redact_box_discard_title">நீங்கள் வரைந்த பெட்டிகளை நிராகரிக்கவா?</string>
-    <string name="tools_redact_box_discard_body">நீங்கள் வரைந்த பெட்டிகள் இன்னும் பயன்படுத்தப்படவில்லை.</string>
     <string name="tools_redact_box_previous">முந்தைய பக்கம்</string>
     <string name="tools_redact_box_next">அடுத்த பக்கம்</string>
     <string name="tools_redact_box_apply_empty">முதலில் ஒரு பெட்டி வரையுங்கள்</string>
@@ -392,9 +390,6 @@
     <string name="annotate_note_title">குறிப்பு</string>
     <string name="annotate_note_placeholder">உங்கள் குறிப்பைத் தட்டச்சு செய்யவும்</string>
     <string name="annotate_note_edit">குறிப்பைத் திருத்து</string>
-    <string name="annotate_discard_title">உங்கள் குறிப்புகளை நிராகரிக்கவா?</string>
-    <string name="annotate_discard_body">நீங்கள் சேர்த்த குறிப்புகள் இன்னும் சேமிக்கப்படவில்லை.</string>
-    <string name="annotate_discard">நிராகரி</string>
     <string name="annotate_keep_editing">திருத்துவதைத் தொடர்</string>
     <string name="annotate_save">மதிப்பாய்வு செய்து சேமி (%1$d)</string>
     <plurals name="annotate_done">
@@ -407,8 +402,6 @@
     <string name="tools_tile_straighten">நேராக்கு</string>
     <string name="tools_desc_straighten">சாய்ந்த ஸ்கேன் பக்கங்களைச் சரிசெய்</string>
     <string name="hint_tool_straighten">ஒவ்வொரு ஸ்கேன் பக்கமும் எவ்வளவு சாய்ந்துள்ளது என்று அளந்து அதை நேராக்குகிறது. உண்மையான உரை உள்ள பக்கங்கள் ஏற்கனவே நேராக உள்ளன, அவை அப்படியே இருக்கும். ஸ்கேன் மீண்டும் சுருக்கப்படுவதில்லை.</string>
-    <string name="straighten_discard_title">பக்கத் தேர்வுகளை நிராகரிக்கவா?</string>
-    <string name="straighten_discard_body">நீங்கள் தேர்ந்தெடுத்த பக்கங்கள் இன்னும் நேராக்கப்படவில்லை.</string>
     <string name="straighten_progress">பக்கங்கள் நேராக்கப்படுகின்றன…</string>
     <string name="straighten_err_failed">இந்த PDF-ஐ நேராக்க முடியவில்லை</string>
     <string name="straighten_err_none">நேராக்க குறைந்தது ஒரு பக்கத்தைத் தேர்ந்தெடுக்கவும்</string>
@@ -605,8 +598,6 @@
     <string name="fill_scan_mode_text">உரை</string>
     <string name="fill_scan_mode_tick">டிக்</string>
     <string name="fill_scan_delete">நீக்கு</string>
-    <string name="fill_scan_discard_title">தட்டச்சு செய்ததை நிராகரிக்கவா?</string>
-    <string name="fill_scan_discard_body">நீங்கள் சேர்த்த உரையும் டிக்குகளும் இன்னும் சேமிக்கப்படவில்லை.</string>
     <string name="fill_scan_save">மதிப்பாய்வு செய்து சேமி (%1$d)</string>
     <plurals name="fill_scan_found">
         <item quantity="one">எழுத %d இடம் கிடைத்தது. தட்டச்சு செய்ய அதைத் தட்டவும், அல்லது எங்கு வேண்டுமானாலும் தட்டி உரையைச் சேர்க்கவும்.</item>

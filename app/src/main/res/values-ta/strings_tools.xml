@@ -66,8 +66,6 @@
         <item quantity="one">இந்தப் படிவத்தில் %1$d புலம்</item>
         <item quantity="other">இந்தப் படிவத்தில் %1$d புலங்கள்</item>
     </plurals>
-    <string name="tools_form_discard_title">நீங்கள் உள்ளிட்டவற்றை நிராகரிக்கவா?</string>
-    <string name="tools_form_discard_body">படிவம் சேமிக்கப்படவில்லை. நீங்கள் உள்ளிட்டவை இழக்கப்படும்.</string>
     <string name="tools_form_keep_editing">தொடர்ந்து திருத்து</string>
     <string name="tools_form_read_only_label">%1$s (படிக்க மட்டும்)</string>
     <string name="tools_form_char_count">%1$d / %2$d</string>
@@ -509,9 +507,6 @@
     <string name="tools_edit_larger">பெரியது</string>
     <string name="tools_edit_delete">உரையை நீக்கு</string>
     <string name="tools_edit_undo">கடைசி மாற்றத்தைச் செயல்தவிர்</string>
-    <string name="tools_edit_discard_title">மாற்றங்களைக் கைவிடவா?</string>
-    <string name="tools_edit_discard_body">இந்த PDF-இன் மாற்றங்கள் சேமிக்கப்படவில்லை.</string>
-    <string name="tools_edit_discard">கைவிடு</string>
     <string name="tools_edit_progress">திருத்திய PDF சேமிக்கப்படுகிறது…</string>
     <string name="tools_edit_err_failed">திருத்திய PDF-ஐச் சேமிக்க முடியவில்லை. ஃபோனில் காலி இடம் குறைவாக இருக்கலாம். சிறிது இடத்தை விடுவித்து மீண்டும் முயலுங்கள்.</string>
     <plurals name="tools_edit_done">

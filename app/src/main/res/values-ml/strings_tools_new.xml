@@ -193,8 +193,6 @@
     <string name="tools_redact_preview_confirm">സ്ഥിരീകരിക്കുക</string>
     <string name="tools_redact_preview_making">മറച്ച പകർപ്പ് തയ്യാറാക്കുന്നു: പേജ് %1$d / %2$d</string>
     <string name="tools_redact_box_remove">ഈ ബോക്സ് നീക്കുക</string>
-    <string name="tools_redact_box_discard_title">നിങ്ങൾ വരച്ച ബോക്സുകൾ ഉപേക്ഷിക്കണോ?</string>
-    <string name="tools_redact_box_discard_body">നിങ്ങൾ വരച്ച ബോക്സുകൾ ഇതുവരെ പ്രയോഗിച്ചിട്ടില്ല.</string>
     <string name="tools_redact_box_previous">മുമ്പത്തെ പേജ്</string>
     <string name="tools_redact_box_next">അടുത്ത പേജ്</string>
     <string name="tools_redact_box_apply_empty">ആദ്യം ഒരു ബോക്സ് വരയ്ക്കുക</string>
@@ -392,9 +390,6 @@
     <string name="annotate_note_title">കുറിപ്പ്</string>
     <string name="annotate_note_placeholder">നിങ്ങളുടെ കുറിപ്പ് ടൈപ്പ് ചെയ്യുക</string>
     <string name="annotate_note_edit">കുറിപ്പ് തിരുത്തുക</string>
-    <string name="annotate_discard_title">നിങ്ങളുടെ അനോട്ടേഷനുകൾ ഉപേക്ഷിക്കണോ?</string>
-    <string name="annotate_discard_body">നിങ്ങൾ ചേർത്ത അനോട്ടേഷനുകൾ ഇതുവരെ സേവ് ചെയ്തിട്ടില്ല.</string>
-    <string name="annotate_discard">ഉപേക്ഷിക്കുക</string>
     <string name="annotate_keep_editing">തിരുത്തൽ തുടരുക</string>
     <string name="annotate_save">പരിശോധിച്ച് സേവ് ചെയ്യുക (%1$d)</string>
     <plurals name="annotate_done">
@@ -407,8 +402,6 @@
     <string name="tools_tile_straighten">നേരെയാക്കുക</string>
     <string name="tools_desc_straighten">ചരിഞ്ഞ സ്കാൻ പേജുകൾ ശരിയാക്കുക</string>
     <string name="hint_tool_straighten">ഓരോ സ്കാൻ ചെയ്ത പേജും എത്ര ചരിഞ്ഞിരിക്കുന്നു എന്ന് അളന്ന് അത് നേരെയാക്കുന്നു. യഥാർത്ഥ ടെക്സ്റ്റ് ഉള്ള പേജുകൾ ഇതിനകം നേരെയാണ്, അവ അതുപോലെ തുടരും. സ്കാൻ വീണ്ടും കംപ്രസ് ചെയ്യുന്നില്ല.</string>
-    <string name="straighten_discard_title">പേജുകളുടെ നിങ്ങളുടെ തിരഞ്ഞെടുപ്പുകൾ ഉപേക്ഷിക്കണോ?</string>
-    <string name="straighten_discard_body">നിങ്ങൾ തിരഞ്ഞെടുത്ത പേജുകൾ ഇതുവരെ നേരെയാക്കിയിട്ടില്ല.</string>
     <string name="straighten_progress">പേജുകൾ നേരെയാക്കുന്നു…</string>
     <string name="straighten_err_failed">ഈ PDF നേരെയാക്കാൻ കഴിഞ്ഞില്ല</string>
     <string name="straighten_err_none">നേരെയാക്കാൻ കുറഞ്ഞത് ഒരു പേജ് തിരഞ്ഞെടുക്കുക</string>
@@ -605,8 +598,6 @@
     <string name="fill_scan_mode_text">ടെക്സ്റ്റ്</string>
     <string name="fill_scan_mode_tick">ടിക്ക്</string>
     <string name="fill_scan_delete">ഇല്ലാതാക്കുക</string>
-    <string name="fill_scan_discard_title">ടൈപ്പ് ചെയ്തത് ഉപേക്ഷിക്കണോ?</string>
-    <string name="fill_scan_discard_body">നിങ്ങൾ ചേർത്ത ടെക്സ്റ്റും ടിക്കുകളും ഇതുവരെ സേവ് ചെയ്തിട്ടില്ല.</string>
     <string name="fill_scan_save">പരിശോധിച്ച് സേവ് ചെയ്യുക (%1$d)</string>
     <plurals name="fill_scan_found">
         <item quantity="one">എഴുതാൻ %d ഇടം കണ്ടെത്തി. ടൈപ്പ് ചെയ്യാൻ അതിൽ ടാപ്പ് ചെയ്യുക, അല്ലെങ്കിൽ എവിടെയും ടാപ്പ് ചെയ്ത് ടെക്സ്റ്റ് ചേർക്കുക.</item>

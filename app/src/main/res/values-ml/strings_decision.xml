@@ -1,6 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="decision_discard_changes">മാറ്റങ്ങൾ ഉപേക്ഷിക്കുക</string>
+    <string name="decision_discard_changes">സേവ് ചെയ്യാതെ പുറത്തുകടക്കുക</string>
     <string name="scan_quit_undo_hint">ഏതാനും സെക്കൻഡ് ഇത് പഴയപടിയാക്കാം.</string>
     <string name="scan_review_keep_page">പേജ് നിലനിർത്തുക</string>
+    <!-- The "Save your changes?" question: the file's name; for pages, how many were changed and the file's name. -->
+    <string name="unsaved_body">നിങ്ങളുടെ മാറ്റങ്ങൾ ഇതുവരെ സേവ് ചെയ്തിട്ടില്ല.</string>
+    <string name="unsaved_body_file">%1$s എന്നതിലെ മാറ്റങ്ങൾ ഇതുവരെ സേവ് ചെയ്തിട്ടില്ല.</string>
+    <plurals name="unsaved_body_pages">
+        <item quantity="one">നിങ്ങൾ %2$s എന്നതിലെ %1$d പേജ് മാറ്റി.</item>
+        <item quantity="other">നിങ്ങൾ %2$s എന്നതിലെ %1$d പേജുകൾ മാറ്റി.</item>
+    </plurals>
+    <string name="unsaved_not_kept">ഈ ഫയൽ പാസ്‌വേഡ് ഉപയോഗിച്ച് സംരക്ഷിച്ചതാണ്, അതിനാൽ പിന്നീടേക്ക് സൂക്ഷിക്കാനാവില്ല.</string>
 </resources>

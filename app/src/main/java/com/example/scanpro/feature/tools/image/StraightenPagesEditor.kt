@@ -1,5 +1,7 @@
 package com.example.scanpro.feature.tools.image
 
+import com.example.scanpro.core.ui.rememberLeaveGuard
+import com.example.scanpro.core.ui.LeaveQuestion
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import com.example.scanpro.feature.tools.edit.AnnotatePageImages
@@ -165,8 +167,6 @@ internal fun StraightenPagesEditor(
     var detail by rememberSaveable(uri) { mutableIntStateOf(-1) }
     val scope = rememberCoroutineScope()
     // Back or Close after changing the page choices asks first (E07); with the defaults untouched it just closes.
-    var askDiscard by rememberSaveable(uri) { mutableStateOf(false) }
-    val close: () -> Unit = { if (choices.isNotEmpty() || overrides.isNotEmpty() || !auto) askDiscard = true else onDismiss() }
 
     LaunchedEffect(uri, pageImages) {
         val renderer = pageImages ?: return@LaunchedEffect
@@ -207,6 +207,20 @@ internal fun StraightenPagesEditor(
         return chosenMap[skew.page] ?: (auto && PdfStraightenTools.straightenByDefault(skew))
     }
     val chosen = rows.filter { isOn(it.skew) }
+    val save = { onConfirm(chosen.associate { it.skew.page to angleOf(it.skew)!! }) }
+    val measuring = pageCount < 0 || rows.size < pageCount
+    val guard = rememberLeaveGuard(
+        {
+            // A page switched off and on again, or put back to its measured angle, is no change.
+            !auto || rows.any { row ->
+                val skew = row.skew
+                val before = !skew.hasText && skew.angle != null && abs(skew.angle) >= 0.01f && PdfStraightenTools.straightenByDefault(skew)
+                isOn(skew) != before || (before && angleOf(skew) != skew.angle)
+            } || (measuring && (choices.isNotEmpty() || overrides.isNotEmpty()))
+        },
+        onDismiss, onSave = save.takeIf { chosen.isNotEmpty() }, changedPages = { chosen.size }
+    )
+    val close = guard::close
 
     Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -223,7 +237,7 @@ internal fun StraightenPagesEditor(
                     Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp) {
                         Column(Modifier.navigationBarsPadding()) {
                             Button(
-                                onClick = { onConfirm(chosen.associate { it.skew.page to angleOf(it.skew)!! }) },
+                                onClick = save,
                                 enabled = chosen.isNotEmpty(),
                                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).heightIn(min = 52.dp).testTag("straighten_save")
                             ) {
@@ -270,7 +284,6 @@ internal fun StraightenPagesEditor(
                             }
                         }
                     }
-                    val measuring = pageCount < 0 || rows.size < pageCount
                     if (measuring && !failed) {
                         Text(
                             if (pageCount > 0) stringResource(R.string.straighten_measuring, rows.size + 1, pageCount) else "",
@@ -326,15 +339,7 @@ internal fun StraightenPagesEditor(
                     onClose = { detail = -1 }
                 )
             }
-            if (askDiscard) {
-                AlertDialog(
-                    onDismissRequest = { askDiscard = false },
-                    title = { Text(stringResource(R.string.straighten_discard_title)) },
-                    text = { Text(stringResource(R.string.straighten_discard_body)) },
-                    confirmButton = { TextButton(onClick = { askDiscard = false; onDismiss() }) { Text(stringResource(R.string.annotate_discard)) } },
-                    dismissButton = { TextButton(onClick = { askDiscard = false }) { Text(stringResource(R.string.annotate_keep_editing)) } }
-                )
-            }
+            LeaveQuestion(guard)
         }
     }
 }

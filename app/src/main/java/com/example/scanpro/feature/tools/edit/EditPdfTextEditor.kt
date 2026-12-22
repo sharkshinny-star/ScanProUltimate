@@ -1,5 +1,7 @@
 package com.example.scanpro.feature.tools.edit
 
+import com.example.scanpro.core.ui.rememberLeaveGuard
+import com.example.scanpro.core.ui.LeaveQuestion
 import android.content.Context
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.foundation.layout.PaddingValues
@@ -375,9 +377,11 @@ internal fun EditPdfTextEditor(
     var sheet by rememberSaveable { mutableStateOf<EditorSheet?>(null) }
     var searching by remember { mutableStateOf(false) }
     LaunchedEffect(searching) { host?.onBusy(searching) }
-    var confirmDiscard by rememberSaveable { mutableStateOf(false) }
     // Back and the close button ask first when there are changes that would be lost.
-    val close: () -> Unit = { if (host != null) host.onClose() else if (edits.isEmpty()) onDismiss() else confirmDiscard = true }
+    val guard = rememberLeaveGuard(
+        { host == null && edits.isNotEmpty() }, onDismiss, onSave = { sheet = EditorSheet.SAVE }, changedPages = { edits.mapTo(HashSet()) { it.page }.size }
+    )
+    val close: () -> Unit = { if (host != null) host.onClose() else guard.close() }
 
     DisposableEffect(uri) {
         onDispose {
@@ -694,15 +698,7 @@ internal fun EditPdfTextEditor(
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
     ) {
         EditPdfWorkspace(state, calls, host = host)
-        if (confirmDiscard) {
-            AlertDialog(
-                onDismissRequest = { confirmDiscard = false },
-                title = { Text(stringResource(R.string.tools_edit_discard_title)) },
-                text = { Text(stringResource(R.string.tools_edit_discard_body)) },
-                confirmButton = { TextButton(onClick = { confirmDiscard = false; onDismiss() }) { Text(stringResource(R.string.tools_edit_discard)) } },
-                dismissButton = { TextButton(onClick = { confirmDiscard = false }) { Text(stringResource(R.string.common_cancel)) } }
-            )
-        }
+        LeaveQuestion(guard)
     }
 }
 

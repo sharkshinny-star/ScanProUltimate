@@ -1,5 +1,7 @@
 package com.example.scanpro.feature.tools.image
 
+import com.example.scanpro.core.ui.rememberLeaveGuard
+import com.example.scanpro.core.ui.LeaveQuestion
 import com.example.scanpro.feature.tools.PageAction
 import com.example.scanpro.feature.tools.PageActionsSheet
 import com.example.scanpro.feature.tools.ReorderablePageGrid
@@ -100,7 +102,6 @@ import com.example.scanpro.core.ui.FilterStrip
 import com.example.scanpro.model.CropQuad
 import com.example.scanpro.model.PageFilter
 import com.example.scanpro.core.ui.CropEditorDialog
-import com.example.scanpro.core.ui.DiscardEditsDialog
 import com.example.scanpro.imaging.ImageProcessor
 import java.io.File
 import java.util.UUID
@@ -185,7 +186,6 @@ internal fun ImagesToPdfEditor(
     var croppingItem by remember { mutableStateOf<OrderedImage?>(null) }
     var cropFailed by rememberSaveable { mutableStateOf(false) }
     var actionItem by remember { mutableStateOf<OrderedImage?>(null) }
-    var confirmDiscard by rememberSaveable { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
     // Anything moved, cropped, rotated, added or removed: closing then asks first.
     var changed by rememberSaveable { mutableStateOf(false) }
@@ -237,6 +237,7 @@ internal fun ImagesToPdfEditor(
                 val loaded = initialUris.mapIndexedNotNull { i, uri -> stage(uri, i) }
                 order.clear()
                 order.addAll(loaded)
+                startIds = ArrayList(loaded.map { it.id })
                 initialLoaded = true
             } finally {
                 isLoading = false
@@ -249,7 +250,16 @@ internal fun ImagesToPdfEditor(
         Thread { dir.deleteRecursively() }.start()
         onDismiss()
     }
-    val requestClose = { if (changed) confirmDiscard = true else finishAndClean() }
+    // The pictures as they were first loaded: moved back to that order with nothing else done is no change. Pictures that
+    // come back from the options page are this editor's own copies, with the work already in them.
+    var startIds by rememberSaveable { mutableStateOf<List<String>>(emptyList()) }
+    val carried = remember(initialUris) { initialUris.any { it.scheme == "file" && it.path.orEmpty().contains("/img2pdf_order_") } }
+    val confirm = { onConfirm(order.map { Uri.fromFile(it.file) }) }
+    val guard = rememberLeaveGuard(
+        { carried || (changed && (order.map { it.id } != startIds || order.any { it.isEdited })) }, finishAndClean,
+        onSave = confirm.takeIf { !isLoading && !isProcessing && order.isNotEmpty() }
+    )
+    val requestClose = guard::close
 
     // One job at a time, each from the picture as it is when the job starts: two quick Rotate taps both turned the
     // original, so one turn was lost while the count said 180 (F290).
@@ -451,14 +461,11 @@ internal fun ImagesToPdfEditor(
             confirmButton = { TextButton(onClick = { cropFailed = false }) { Text(stringResource(R.string.common_close)) } }
         )
     }
-    if (confirmDiscard) {
-        DiscardEditsDialog(onKeepEditing = { confirmDiscard = false }, onDiscard = { confirmDiscard = false; finishAndClean() })
-    }
-
     Dialog(
         onDismissRequest = requestClose,
         properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false, decorFitsSystemWindows = false)
     ) {
+        LeaveQuestion(guard)
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Scaffold(
                 containerColor = MaterialTheme.colorScheme.background,
@@ -505,7 +512,7 @@ internal fun ImagesToPdfEditor(
                 bottomBar = {
                     Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp) {
                         Button(
-                            onClick = { onConfirm(order.map { Uri.fromFile(it.file) }) },
+                            onClick = confirm,
                             enabled = !isLoading && !isProcessing && order.isNotEmpty(),
                             shape = RoundedCornerShape(16.dp),
                             modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp).heightIn(min = 52.dp)

@@ -1,5 +1,10 @@
 package com.example.scanpro.feature.tools.pages
 
+import com.example.scanpro.core.ui.LocalUnsavedWork
+import com.example.scanpro.core.ui.rememberLeaveGuard
+import com.example.scanpro.core.ui.LeaveQuestion
+import com.example.scanpro.core.ui.unsavedBody
+import com.example.scanpro.core.ui.UnsavedChangesSheet
 import com.example.scanpro.feature.tools.PageAction
 import com.example.scanpro.feature.tools.PageActionsSheet
 import com.example.scanpro.feature.tools.ReorderablePageGrid
@@ -133,7 +138,6 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import com.example.scanpro.core.designsystem.DragHintLayout
-import com.example.scanpro.core.ui.DiscardEditsDialog
 import com.example.scanpro.core.util.formatBytes
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -397,29 +401,28 @@ internal fun PdfPageOrganizerSheet(
     }
 
     // Closing with deletes, moves or rotations that were not applied asks first.
-    var confirmClose by rememberSaveable { mutableStateOf(false) }
-    // The undo history is lost when the phone turns but the pages are kept, so edits are also judged by the pages
-    // themselves; otherwise closing after a turn of the screen would throw the changes away without asking.
-    val hasEdits = undoStack.isNotEmpty() ||
-        pages.withIndex().any { (i, p) -> p.index != i || p.rotation % 360 != 0 || p.selected != defaultSelected }
+    // Judged by the pages themselves, not the undo history: that is lost when the phone turns, and pages put back as they
+    // were are no change.
+    val changedPages = pages.withIndex().count { (i, p) -> p.index != i || p.rotation % 360 != 0 || p.selected != defaultSelected }
+    val hasEdits = changedPages > 0
+    val saveable: (() -> Unit)? = if (unchanged || !canSave) null else ({ view = "preview" })
     val haptics = rememberAppHaptics()
     val togglePick = { i: Int -> val on = i !in picked; if (on) picked.add(i) else picked.remove(i); haptics.toggle(on) }
-    val requestClose = { if (hasEdits) confirmClose = true else onClose() }
-    PreviewedBackHandler(enabled = hasEdits) { confirmClose = true }
+    val guard = rememberLeaveGuard({ hasEdits }, onClose, onSave = saveable, changedPages = { changedPages })
+    val requestClose = guard::close
+    val unsavedWork = LocalUnsavedWork.current
+    PreviewedBackHandler(enabled = hasEdits) { guard.close() }
     // Back first lets go of the selection (registered after the one above, so it comes first).
     PreviewedBackHandler(enabled = picked.isNotEmpty()) { picked.clear() }
     // From the review step Back goes to the pages, one step back, before either of those (registered last).
-    PreviewedBackHandler(enabled = view == "preview") { view = "grid" }
-    if (confirmClose) {
-        DiscardEditsDialog(
-            onKeepEditing = { confirmClose = false },
-            onDiscard = { confirmClose = false; onClose() }
-        )
-    }
+    PreviewedBackHandler(enabled = view == "preview") { view = "grid"; unsavedWork?.saveCancelled() }
+    LeaveQuestion(guard)
     // Leaving for another page tool with unapplied edits asks first, as closing does.
     var pendingTool by rememberSaveable { mutableStateOf<String?>(null) }
     pendingTool?.let { tool ->
-        DiscardEditsDialog(
+        UnsavedChangesSheet(
+            body = unsavedBody(changedPages),
+            onSave = saveable?.let { save -> { pendingTool = null; save() } },
             onKeepEditing = { pendingTool = null },
             onDiscard = { pendingTool = null; onOpenTool?.invoke(tool) }
         )
@@ -437,7 +440,9 @@ internal fun PdfPageOrganizerSheet(
     }
     var pendingMode by rememberSaveable { mutableStateOf<String?>(null) }
     pendingMode?.let { target ->
-        DiscardEditsDialog(
+        UnsavedChangesSheet(
+            body = unsavedBody(changedPages),
+            onSave = saveable?.let { save -> { pendingMode = null; save() } },
             onKeepEditing = { pendingMode = null },
             onDiscard = { pendingMode = null; switchMode(target) }
         )

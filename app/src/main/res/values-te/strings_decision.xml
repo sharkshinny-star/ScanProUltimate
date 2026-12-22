@@ -1,6 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="decision_discard_changes">మార్పులను విస్మరించండి</string>
+    <string name="decision_discard_changes">సేవ్ చేయకుండా వెళ్లండి</string>
     <string name="scan_quit_undo_hint">కొన్ని సెకన్ల పాటు మీరు దీన్ని రద్దు చేయవచ్చు.</string>
     <string name="scan_review_keep_page">పేజీని ఉంచండి</string>
+    <!-- The "Save your changes?" question: the file's name; for pages, how many were changed and the file's name. -->
+    <string name="unsaved_body">మీ మార్పులు ఇంకా సేవ్ కాలేదు.</string>
+    <string name="unsaved_body_file">%1$sలో మీ మార్పులు ఇంకా సేవ్ కాలేదు.</string>
+    <plurals name="unsaved_body_pages">
+        <item quantity="one">మీరు %2$sలో %1$d పేజీని మార్చారు.</item>
+        <item quantity="other">మీరు %2$sలో %1$d పేజీలను మార్చారు.</item>
+    </plurals>
+    <string name="unsaved_not_kept">ఈ ఫైల్‌కు పాస్‌వర్డ్ రక్షణ ఉంది, కాబట్టి దీన్ని తర్వాతి కోసం ఉంచలేము.</string>
 </resources>

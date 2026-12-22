@@ -122,6 +122,7 @@ internal fun BatchDialog(
     ToolPage(
         title = stringResource(R.string.tools_card_batch),
         onClose = onDismiss,
+        unsaved = steps.isNotEmpty(),
         actionLabel = pluralStringResource(R.plurals.tools_batch_action_files, fileNames.size, fileNames.size),
         actionIcon = Icons.Default.DynamicFeed,
         onAction = { onConfirm(steps, password.takeIf { protects }) },

@@ -1,5 +1,7 @@
 package com.example.scanpro.core.designsystem
 
+import com.example.scanpro.core.ui.rememberLeaveGuard
+import com.example.scanpro.core.ui.LeaveQuestion
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.ui.platform.testTag
@@ -193,6 +195,8 @@ fun TextInputDialog(
     message: String? = null,
     /** When set (".pdf"), the field is a [FileNameField]: 2-3 lines, fixed extension suffix, "Saved as" line (H11). */
     fileExtension: String? = null,
+    /** For a long text: closing with changed words asks "Save your changes?" first. */
+    asksBeforeClosing: Boolean = false,
     onDismiss: () -> Unit,
     onConfirm: (String) -> Unit
 ) {
@@ -203,8 +207,11 @@ fun TextInputDialog(
     var value by rememberSaveable(initial, stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue(initial, initialSelection)) }
     val focusRequester = remember { FocusRequester() }
     val canConfirm = allowBlank || value.text.isNotBlank()
+    val guard = rememberLeaveGuard(
+        { asksBeforeClosing && value.text != initial }, onDismiss, onSave = { onConfirm(value.text) }.takeIf { canConfirm }
+    )
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = guard::close,
         title = { Text(title) },
         text = {
             // Inside the dialog's own window, where the field exists by the time the effect runs.
@@ -243,6 +250,7 @@ fun TextInputDialog(
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) }
         }
     )
+    LeaveQuestion(guard)
 }
 
 /**

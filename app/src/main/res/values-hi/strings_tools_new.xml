@@ -193,8 +193,6 @@
     <string name="tools_redact_preview_confirm">पुष्टि करें</string>
     <string name="tools_redact_preview_making">छिपाई गई कॉपी बन रही है: पेज %1$d / %2$d</string>
     <string name="tools_redact_box_remove">यह बॉक्स हटाएँ</string>
-    <string name="tools_redact_box_discard_title">अपने बॉक्स हटा दें?</string>
-    <string name="tools_redact_box_discard_body">आपके बनाए बॉक्स अभी लागू नहीं हुए हैं।</string>
     <string name="tools_redact_box_previous">पिछला पेज</string>
     <string name="tools_redact_box_next">अगला पेज</string>
     <string name="tools_redact_box_apply_empty">पहले एक बॉक्स बनाएँ</string>
@@ -392,9 +390,6 @@
     <string name="annotate_note_title">नोट</string>
     <string name="annotate_note_placeholder">अपना नोट लिखें</string>
     <string name="annotate_note_edit">नोट बदलें</string>
-    <string name="annotate_discard_title">अपनी टिप्पणियाँ हटा दें?</string>
-    <string name="annotate_discard_body">आपकी जोड़ी गई टिप्पणियाँ अभी सेव नहीं हुई हैं।</string>
-    <string name="annotate_discard">हटाएँ</string>
     <string name="annotate_keep_editing">संपादन जारी रखें</string>
     <string name="annotate_save">समीक्षा करें और सेव करें (%1$d)</string>
     <plurals name="annotate_done">
@@ -407,8 +402,6 @@
     <string name="tools_tile_straighten">सीधा करें</string>
     <string name="tools_desc_straighten">टेढ़े स्कैन किए पेज ठीक करें</string>
     <string name="hint_tool_straighten">हर स्कैन किया पेज कितना टेढ़ा है, यह मापकर उसे सीधा करता है। असली टेक्स्ट वाले पेज पहले से सीधे होते हैं और वैसे ही रहते हैं। स्कैन को दोबारा कंप्रेस नहीं किया जाता।</string>
-    <string name="straighten_discard_title">पेजों के अपने चुनाव हटा दें?</string>
-    <string name="straighten_discard_body">आपके चुने पेज अभी सीधे नहीं किए गए हैं।</string>
     <string name="straighten_progress">पेज सीधे किए जा रहे हैं…</string>
     <string name="straighten_err_failed">यह PDF सीधा नहीं किया जा सका</string>
     <string name="straighten_err_none">सीधा करने के लिए कम से कम एक पेज चुनें</string>
@@ -605,8 +598,6 @@
     <string name="fill_scan_mode_text">टेक्स्ट</string>
     <string name="fill_scan_mode_tick">टिक</string>
     <string name="fill_scan_delete">हटाएँ</string>
-    <string name="fill_scan_discard_title">टाइप किया हुआ हटाएँ?</string>
-    <string name="fill_scan_discard_body">आपके जोड़े गए टेक्स्ट और टिक अभी सेव नहीं हुए हैं।</string>
     <string name="fill_scan_save">समीक्षा करें और सेव करें (%1$d)</string>
     <plurals name="fill_scan_found">
         <item quantity="one">लिखने की %d जगह मिली। टाइप करने के लिए उस पर टैप करें, या कहीं भी टैप करके टेक्स्ट जोड़ें।</item>

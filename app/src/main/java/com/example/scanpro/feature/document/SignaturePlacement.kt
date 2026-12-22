@@ -1,12 +1,13 @@
 package com.example.scanpro.feature.document
 
+import com.example.scanpro.core.ui.rememberLeaveGuard
+import com.example.scanpro.core.ui.LeaveQuestion
 import com.example.scanpro.model.SignaturePlacement
 import com.example.scanpro.model.AnnotationType
 import com.example.scanpro.model.PageAnnotation
 import com.example.scanpro.imaging.MarkupGeometry
 import com.example.scanpro.imaging.StampGesture
 import androidx.compose.ui.graphics.drawscope.rotate
-import com.example.scanpro.core.ui.DiscardEditsDialog
 import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -95,15 +96,18 @@ fun SignaturePlacementDialog(
     var rawTurn by remember { mutableFloatStateOf(0f) }
     // Back and Close ask before throwing away a signature that was moved or resized, like the Pen and the other
     // editors (R61); an untouched placement closes at once.
-    var confirmDiscard by rememberSaveable { mutableStateOf(false) }
-    val close = {
-        if (placementChanged(centerX, centerY, width, turnDegrees)) confirmDiscard = true else onDismiss()
+    val save = {
+        val s = signature
+        val p = page
+        if (s != null && p != null) onSave(signaturePlacementFor(centerX, centerY, width, turnDegrees, s.width, s.height, p.width, p.height))
     }
-    if (confirmDiscard) {
-        DiscardEditsDialog(onKeepEditing = { confirmDiscard = false }, onDiscard = { confirmDiscard = false; onDismiss() })
-    }
+    val guard = rememberLeaveGuard(
+        { placementChanged(centerX, centerY, width, turnDegrees) }, onDismiss, onSave = save.takeIf { page != null && signature != null }
+    )
+    val close = guard::close
 
     Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        LeaveQuestion(guard)
         Column(
             Modifier
                 .fillMaxSize()
@@ -218,11 +222,7 @@ fun SignaturePlacementDialog(
             Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.End) {
                 Button(
                     enabled = page != null && signature != null,
-                    onClick = {
-                        val s = signature ?: return@Button
-                        val p = page ?: return@Button
-                        onSave(signaturePlacementFor(centerX, centerY, width, turnDegrees, s.width, s.height, p.width, p.height))
-                    }
+                    onClick = save
                 ) { Text(stringResource(R.string.common_save)) }
             }
         }

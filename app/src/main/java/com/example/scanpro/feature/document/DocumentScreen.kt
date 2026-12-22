@@ -2,6 +2,9 @@
 
 package com.example.scanpro.feature.document
 
+import androidx.compose.runtime.CompositionLocalProvider
+import com.example.scanpro.core.ui.EditedFile
+import com.example.scanpro.core.ui.LocalEditedFile
 import androidx.compose.ui.layout.onSizeChanged
 import com.example.scanpro.model.SignaturePlacement
 import com.example.scanpro.data.prefs.TranslationDownloadPrefs
@@ -329,6 +332,7 @@ fun DocumentRoute(
     }
 
     detailState.SaveableStateProvider(current.id) {
+    CompositionLocalProvider(LocalEditedFile provides EditedFile(current.title)) {
     DocumentDetailScreen(
         document = current,
         otherDocuments = otherDocuments,
@@ -416,6 +420,7 @@ fun DocumentRoute(
         folders = viewModel.saveFolders.collectAsStateWithLifecycle().value,
         duplicatePages = duplicatePages
     )
+    }
     }
 }
 
@@ -1558,6 +1563,7 @@ Measured("organise") {
         label = stringResource(R.string.doc_ocr_text),
         confirmLabel = stringResource(R.string.doc_save_text),
         maxLines = 12,
+        asksBeforeClosing = true,
         onDismiss = { dialogs.ocrEditOpen = false }
     ) { text -> onUpdateOcrText(currentPage.id, text); dialogs.ocrEditOpen = false }
 

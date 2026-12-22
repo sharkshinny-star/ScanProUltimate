@@ -87,7 +87,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
-import com.example.scanpro.core.ui.UnsavedChangesSheet
 import com.example.scanpro.imaging.PdfBookmarkTools.Bookmark
 import com.example.scanpro.core.designsystem.scenes.TaskRing
 import com.example.scanpro.core.designsystem.scenes.ScanProLoading
@@ -161,19 +160,10 @@ internal fun BookmarksEditorPage(
     val session by rememberPdfPreviewSession(state.uri)
     val ready = !state.loading && !state.failed
     // Close and Back ask first once something was changed, as Annotate and Fill scanned form do.
-    var askDiscard by rememberSaveable { mutableStateOf(false) }
-    val close: () -> Unit = { if (state.edited) askDiscard = true else onDismiss() }
-    if (askDiscard) {
-        UnsavedChangesSheet(
-            title = stringResource(R.string.bookmarks_discard_title),
-            body = stringResource(R.string.bookmarks_discard_body),
-            onDiscard = { askDiscard = false; onDismiss() },
-            onKeepEditing = { askDiscard = false }
-        )
-    }
     ToolPage(
         title = stringResource(R.string.tools_card_bookmarks),
-        onClose = close,
+        onClose = onDismiss,
+        unsaved = state.edited,
         actionLabel = stringResource(R.string.bookmarks_save),
         actionIcon = Icons.Default.Bookmarks,
         onAction = onSave,

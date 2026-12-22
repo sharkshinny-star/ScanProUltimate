@@ -6,7 +6,6 @@
     <string name="edit_session_mode_image">చిత్రం లేదా ముద్ర</string>
     <string name="edit_session_applying">మీ మార్పులు వర్తింపజేస్తున్నాం…</string>
     <string name="edit_session_err_apply">ఈ మార్పులను వర్తింపజేయలేకపోయాం. అవి ఇంకా ఇక్కడే ఉన్నాయి: మళ్లీ ప్రయత్నించండి, లేదా ఉన్నదాన్ని సేవ్ చేయండి.</string>
-    <string name="edit_session_close_title">మీ మార్పులను సేవ్ చేయాలా?</string>
     <!-- P2-4 (B2): Home's second scan button; R95 (1): the viewer's action for a PDF opened from another app. -->
     <string name="edit_session_err_restore">యాప్ మూసివేసిన తర్వాత ఈ PDFలో సేవ్ చేయని మార్పులను ఉంచలేకపోయాం. PDFని మళ్లీ తెరిచి మొదటి నుండి ప్రారంభించండి (రక్షిత PDF మళ్లీ పాస్‌వర్డ్ అడుగుతుంది).</string>
     <!-- PLAN-edit-3: Save to the original. -->
@@ -17,8 +16,6 @@
     <string name="msg_edit_saved_original">అసలు ఫైల్‌లో సేవ్ అయింది. మార్పులకు ముందు ఉన్న వెర్షన్ ఫైల్స్ › టూల్స్‌తో చేసినవి విభాగంలో %1$s పేరుతో ఉంది.</string>
     <string name="msg_edit_original_unchanged">అసలు ఫైల్‌ను మార్చలేకపోయాం, కాబట్టి అది అలాగే ఉంది. మీ మార్పులు ఫైల్స్ › టూల్స్‌తో చేసినవి విభాగంలో కాపీగా సేవ్ అయ్యాయి.</string>
     <string name="msg_edit_original_damaged">అసలు ఫైల్‌ను సేవ్ చేయలేకపోయాం, అది పాడై ఉండవచ్చు. మార్పులకు ముందు ఉన్న వెర్షన్ ఫైల్స్ › టూల్స్‌తో చేసినవి విభాగంలో %1$s పేరుతో ఉంది.</string>
-    <string name="tools_handover_discard_title">తెరిచిన టూల్‌లోని పనిని తీసివేయాలా?</string>
-    <string name="tools_handover_discard_body">ఇక్కడ ఒక టూల్‌లో మరో PDF తెరిచి ఉంది, దాని పని సేవ్ కాలేదు. ఈ PDFను తెరిస్తే ఆ పని పోతుంది.</string>
     <string name="viewer_share_images_unprotected">చిత్రాలకు పాస్‌వర్డ్ రక్షణ పెట్టలేము: అవి పాస్‌వర్డ్ లేకుండానే తెరుచుకుంటాయి.</string>
     <string name="viewer_share_unrestricted_title">పరిమితులు లేకుండా షేర్ చేయాలా?</string>
     <string name="viewer_share_unrestricted_body">ఈ PDF ప్రింట్, కాపీ లేదా మార్పులను అనుమతించదు. కాపీకి అవే పరిమితులు పెట్టడం కుదరలేదు, కాబట్టి అది వాటి లేకుండా తెరుచుకుంటుంది.</string>

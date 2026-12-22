@@ -1,5 +1,7 @@
 package com.example.scanpro.feature.document
 
+import com.example.scanpro.core.ui.rememberLeaveGuard
+import com.example.scanpro.core.ui.LeaveQuestion
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.RectF
@@ -72,7 +74,6 @@ import com.example.scanpro.core.designsystem.AccentButton
 import com.example.scanpro.core.designsystem.DarkChrome
 import com.example.scanpro.core.designsystem.DarkTextButton
 import com.example.scanpro.core.designsystem.scenes.FileLoadingAnimation
-import com.example.scanpro.core.ui.DiscardEditsDialog
 import com.example.scanpro.core.ui.detectEditorGestures
 import com.example.scanpro.imaging.BlankAreaFinder
 import com.example.scanpro.imaging.ImageProcessor
@@ -138,12 +139,12 @@ internal fun TextPlacementDialog(
     // Until the box is moved by hand it follows the text: it widens as words are typed and finds blank space again.
     var placedByHand by rememberSaveable { mutableStateOf(false) }
     var sizedByHand by rememberSaveable { mutableStateOf(false) }
-    var confirmDiscard by rememberSaveable { mutableStateOf(false) }
-    val close = { if (text.isNotBlank()) confirmDiscard = true else onDismiss() }
-
     val page by produceState<PlacementPage?>(null) {
         value = withContext(Dispatchers.IO) { loadPlacementPage(loadPage, words, annotations) }
     }
+    val add = { onAdd(text.trim(), TextPlacement(x, y, w, h, colour)) }
+    val guard = rememberLeaveGuard({ text.isNotBlank() }, onDismiss, onSave = add.takeIf { page != null })
+    val close = guard::close
 
     fun clampBox() {
         h = h.coerceIn(MIN_HEIGHT, MAX_HEIGHT)
@@ -176,6 +177,7 @@ internal fun TextPlacementDialog(
     }
 
     Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        LeaveQuestion(guard)
         Surface(Modifier.fillMaxSize(), color = DarkChrome.backdrop) {
             Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding().padding(horizontal = 12.dp, vertical = 8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -324,14 +326,11 @@ internal fun TextPlacementDialog(
                         stringResource(R.string.doc_add),
                         enabled = page != null && text.isNotBlank(),
                         modifier = Modifier.testTag(TEXT_PLACE_ADD_TAG),
-                        onClick = { onAdd(text.trim(), TextPlacement(x, y, w, h, colour)) }
+                        onClick = add
                     )
                 }
             }
         }
-    }
-    if (confirmDiscard) {
-        DiscardEditsDialog(onKeepEditing = { confirmDiscard = false }, onDiscard = { confirmDiscard = false; onDismiss() })
     }
 }
 

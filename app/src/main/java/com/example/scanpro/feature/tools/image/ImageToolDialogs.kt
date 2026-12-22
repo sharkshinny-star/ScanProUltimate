@@ -159,6 +159,7 @@ internal fun CompressImageDialog(
         title = stringResource(R.string.tools_card_compress_img),
         demoToolId = "compress_img",
         onClose = onDismiss,
+        unsaved = isCroppedCopy(uri),
         actionLabel = stringResource(R.string.tools_compress_img_action),
         onAction = {
             saveToolInt(context, PREF_COMPRESS_IMG_MODE, mode)
@@ -316,6 +317,7 @@ internal fun ConvertImageDialog(
         else stringResource(R.string.tools_card_convert_img) + " (${uris.size})",
         demoToolId = "convert_img",
         onClose = onDismiss,
+        unsaved = uris.any(::isCroppedCopy),
         actionLabel = if (exportPdf) stringResource(R.string.img_convert_make_pdf) else stringResource(R.string.img_convert_action, formatLabel(format)),
         onAction = {
             if (exportPdf) onConvertToPdf() else {
@@ -555,6 +557,7 @@ internal fun ResizeImageDialog(
         title = stringResource(R.string.tools_card_resize_img),
         demoToolId = "resize_img",
         onClose = onDismiss,
+        unsaved = isCroppedCopy(uri),
         actionLabel = stringResource(R.string.tools_resize_img_action),
         onAction = {
             saveToolInt(context, PREF_RESIZE_IMG_MODE, mode)
@@ -685,3 +688,6 @@ internal fun ResizeImageDialog(
         }
     }
 }
+
+/** True for the copy a crop made for this page: closing the page throws the crop away, so it asks first. */
+private fun isCroppedCopy(uri: Uri): Boolean = uri.scheme == "file" && uri.lastPathSegment.orEmpty().startsWith("precrop_")

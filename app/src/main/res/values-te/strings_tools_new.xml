@@ -193,8 +193,6 @@
     <string name="tools_redact_preview_confirm">నిర్ధారించండి</string>
     <string name="tools_redact_preview_making">దాచిన కాపీ తయారవుతోంది: పేజీ %1$d / %2$d</string>
     <string name="tools_redact_box_remove">ఈ బాక్స్ తీసేయండి</string>
-    <string name="tools_redact_box_discard_title">మీరు గీసిన పెట్టెలను వదిలేయాలా?</string>
-    <string name="tools_redact_box_discard_body">మీరు గీసిన పెట్టెలు ఇంకా వర్తించలేదు.</string>
     <string name="tools_redact_box_previous">మునుపటి పేజీ</string>
     <string name="tools_redact_box_next">తదుపరి పేజీ</string>
     <string name="tools_redact_box_apply_empty">ముందుగా ఒక బాక్స్ గీయండి</string>
@@ -392,9 +390,6 @@
     <string name="annotate_note_title">నోట్</string>
     <string name="annotate_note_placeholder">మీ నోట్ టైప్ చేయండి</string>
     <string name="annotate_note_edit">నోట్ సవరించండి</string>
-    <string name="annotate_discard_title">మీ వ్యాఖ్యలను విస్మరించాలా?</string>
-    <string name="annotate_discard_body">మీరు జోడించిన వ్యాఖ్యలు ఇంకా సేవ్ కాలేదు.</string>
-    <string name="annotate_discard">విస్మరించు</string>
     <string name="annotate_keep_editing">సవరణ కొనసాగించు</string>
     <string name="annotate_save">సమీక్షించి సేవ్ చేయండి (%1$d)</string>
     <plurals name="annotate_done">
@@ -407,8 +402,6 @@
     <string name="tools_tile_straighten">నిటారు</string>
     <string name="tools_desc_straighten">వంగిన స్కాన్ పేజీలను సరిచేయండి</string>
     <string name="hint_tool_straighten">ప్రతి స్కాన్ చేసిన పేజీ ఎంత వంగి ఉందో కొలిచి దాన్ని నిటారుగా చేస్తుంది. నిజమైన టెక్స్ట్ ఉన్న పేజీలు ఇప్పటికే నిటారుగా ఉంటాయి, అవి అలాగే ఉంటాయి. స్కాన్‌ను మళ్లీ కంప్రెస్ చేయదు.</string>
-    <string name="straighten_discard_title">పేజీల మీ ఎంపికలను వదిలేయాలా?</string>
-    <string name="straighten_discard_body">మీరు ఎంచుకున్న పేజీలు ఇంకా సరిచేయబడలేదు.</string>
     <string name="straighten_progress">పేజీలు నిటారుగా చేస్తోంది…</string>
     <string name="straighten_err_failed">ఈ PDFని నిటారుగా చేయలేకపోయింది</string>
     <string name="straighten_err_none">నిటారుగా చేయడానికి కనీసం ఒక పేజీని ఎంచుకోండి</string>
@@ -605,8 +598,6 @@
     <string name="fill_scan_mode_text">టెక్స్ట్</string>
     <string name="fill_scan_mode_tick">టిక్</string>
     <string name="fill_scan_delete">తొలగించు</string>
-    <string name="fill_scan_discard_title">టైప్ చేసినది విస్మరించాలా?</string>
-    <string name="fill_scan_discard_body">మీరు జోడించిన టెక్స్ట్, టిక్‌లు ఇంకా సేవ్ కాలేదు.</string>
     <string name="fill_scan_save">సమీక్షించి సేవ్ చేయండి (%1$d)</string>
     <plurals name="fill_scan_found">
         <item quantity="one">రాయడానికి %d స్థలం దొరికింది. టైప్ చేయడానికి దాన్ని నొక్కండి, లేదా ఎక్కడైనా నొక్కి టెక్స్ట్ జోడించండి.</item>

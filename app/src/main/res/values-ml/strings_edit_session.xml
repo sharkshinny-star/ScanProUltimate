@@ -6,7 +6,6 @@
     <string name="edit_session_mode_image">ചിത്രമോ മുദ്രയോ</string>
     <string name="edit_session_applying">നിങ്ങളുടെ മാറ്റങ്ങൾ പ്രയോഗിക്കുന്നു…</string>
     <string name="edit_session_err_apply">ഈ മാറ്റങ്ങൾ പ്രയോഗിക്കാനായില്ല. അവ ഇപ്പോഴും ഇവിടെയുണ്ട്: വീണ്ടും ശ്രമിക്കുക, അല്ലെങ്കിൽ ഉള്ളത് സേവ് ചെയ്യുക.</string>
-    <string name="edit_session_close_title">നിങ്ങളുടെ മാറ്റങ്ങൾ സേവ് ചെയ്യണോ?</string>
     <!-- P2-4 (B2): Home's second scan button; R95 (1): the viewer's action for a PDF opened from another app. -->
     <string name="edit_session_err_restore">ആപ്പ് അടച്ചതിനു ശേഷം ഈ PDF-ലെ സേവ് ചെയ്യാത്ത മാറ്റങ്ങൾ നിലനിർത്താൻ കഴിഞ്ഞില്ല. PDF വീണ്ടും തുറന്ന് ആദ്യം മുതൽ തുടങ്ങുക (സംരക്ഷിത PDF വീണ്ടും പാസ്‌വേഡ് ചോദിക്കും).</string>
     <!-- PLAN-edit-3: Save to the original. -->
@@ -17,8 +16,6 @@
     <string name="msg_edit_saved_original">യഥാർത്ഥ ഫയലിൽ സേവ് ചെയ്തു. മാറ്റങ്ങൾക്ക് മുമ്പുള്ള പതിപ്പ് ഫയലുകൾ › ടൂളുകൾ കൊണ്ട് ഉണ്ടാക്കിയവ വിഭാഗത്തിൽ %1$s എന്ന പേരിലുണ്ട്.</string>
     <string name="msg_edit_original_unchanged">യഥാർത്ഥ ഫയൽ മാറ്റാനായില്ല, അതിനാൽ അത് പഴയതുപോലെയുണ്ട്. നിങ്ങളുടെ മാറ്റങ്ങൾ ഫയലുകൾ › ടൂളുകൾ കൊണ്ട് ഉണ്ടാക്കിയവ വിഭാഗത്തിൽ ഒരു പകർപ്പായി സേവ് ചെയ്തിട്ടുണ്ട്.</string>
     <string name="msg_edit_original_damaged">യഥാർത്ഥ ഫയൽ സേവ് ചെയ്യാനായില്ല, അത് കേടായിരിക്കാം. മാറ്റങ്ങൾക്ക് മുമ്പുള്ള പതിപ്പ് ഫയലുകൾ › ടൂളുകൾ കൊണ്ട് ഉണ്ടാക്കിയവ വിഭാഗത്തിൽ %1$s എന്ന പേരിലുണ്ട്.</string>
-    <string name="tools_handover_discard_title">തുറന്നിരിക്കുന്ന ടൂളിലെ ജോലി ഉപേക്ഷിക്കണോ?</string>
-    <string name="tools_handover_discard_body">ഇവിടെ ഒരു ടൂളിൽ മറ്റൊരു PDF തുറന്നിട്ടുണ്ട്, അതിലെ ജോലി സേവ് ചെയ്തിട്ടില്ല. ഈ PDF തുറന്നാൽ ആ ജോലി നഷ്ടമാകും.</string>
     <string name="viewer_share_images_unprotected">ചിത്രങ്ങൾക്ക് പാസ്‌വേഡ് സംരക്ഷണം നൽകാനാവില്ല: അവ പാസ്‌വേഡ് ഇല്ലാതെ തുറക്കും.</string>
     <string name="viewer_share_unrestricted_title">നിയന്ത്രണങ്ങളില്ലാതെ പങ്കിടണോ?</string>
     <string name="viewer_share_unrestricted_body">ഈ PDF പ്രിന്റ് ചെയ്യാനോ പകർത്താനോ തിരുത്താനോ അനുവദിക്കുന്നില്ല. പകർപ്പിന് അതേ നിയന്ത്രണങ്ങൾ നൽകാനായില്ല, അതിനാൽ അത് അവയില്ലാതെ തുറക്കും.</string>

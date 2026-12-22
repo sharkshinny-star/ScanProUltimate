@@ -1,5 +1,7 @@
 package com.example.scanpro.feature.tools.edit
 
+import com.example.scanpro.core.ui.rememberLeaveGuard
+import com.example.scanpro.core.ui.LeaveQuestion
 import com.example.scanpro.feature.tools.pages.actions
 import android.graphics.Bitmap
 import android.graphics.Paint
@@ -113,7 +115,6 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.scanpro.R
 import com.example.scanpro.core.ui.PageThumbStrip
-import com.example.scanpro.core.ui.UnsavedChangesSheet
 import com.example.scanpro.imaging.PdfFillScanTools
 import com.example.scanpro.imaging.PdfFillScanTools.FieldKind
 import com.example.scanpro.imaging.PdfFillScanTools.FillEntry
@@ -178,7 +179,6 @@ internal fun FillScanEditor(
     val bitmap = rendered?.takeIf { it.first == page }?.second
     LaunchedEffect(bitmap, page) { bitmap?.let { viewModel.detect(page, it) } }
 
-    var askDiscard by rememberSaveable { mutableStateOf(false) }
     // The area of a new entry while its text is typed, or the index of the entry being changed.
     var draftArea by rememberSaveable { mutableStateOf<List<Float>?>(null) }
     var editing by rememberSaveable { mutableIntStateOf(-1) }
@@ -191,7 +191,20 @@ internal fun FillScanEditor(
     val selected = state.selected
     var askInitials by rememberSaveable { mutableStateOf(false) }
     val initials by viewModel.initials.collectAsState()
-    val close: () -> Unit = { if (state.entries.isNotEmpty()) askDiscard = true else onDismiss() }
+    // Puts what is being typed on the page: Done under the page, and Save (which never leaves half-typed words behind).
+    val finish: () -> Unit = {
+        val area = draftArea
+        if (editing >= 0) viewModel.setText(editing, text.trim())
+        else if (area != null && text.isNotBlank()) viewModel.add(FillEntry(page, area[0], area[1], area[2], area[3], text.trim()))
+        draftArea = null; editing = -1
+    }
+    val save = { finish(); onConfirm(uri, viewModel.state.value.entries) }
+    val typing = (draftArea != null && text.isNotBlank()) || (editing >= 0 && text.trim() != state.entries.getOrNull(editing)?.text)
+    val guard = rememberLeaveGuard(
+        { state.entries.isNotEmpty() || typing }, onDismiss, onSave = save,
+        changedPages = { (state.entries.map { it.page } + listOfNotNull(page.takeIf { typing })).toSet().size }
+    )
+    val close = guard::close
     val fields = state.fields[page]
     val pageSize = state.pageSizes.getOrNull(page)
 
@@ -294,12 +307,6 @@ internal fun FillScanEditor(
                             }
                             if (draftArea != null || editing >= 0) {
                                 // Typing happens here, under the page, so the place being filled stays in view.
-                                val finish = {
-                                    val area = draftArea
-                                    if (editing >= 0) viewModel.setText(editing, text.trim())
-                                    else if (area != null && text.isNotBlank()) viewModel.add(FillEntry(page, area[0], area[1], area[2], area[3], text.trim()))
-                                    draftArea = null; editing = -1
-                                }
                                 Row(
                                     Modifier.fillMaxWidth().requiredHeight(72.dp).padding(start = 12.dp, end = 4.dp),
                                     verticalAlignment = Alignment.CenterVertically
@@ -395,7 +402,7 @@ internal fun FillScanEditor(
                                 }
                             }
                             Button(
-                                onClick = { onConfirm(uri, state.entries) },
+                                onClick = save,
                                 enabled = state.entries.isNotEmpty() && draftArea == null && editing < 0,
                                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).heightIn(min = 52.dp).testTag("fill_scan_save")
                             ) {
@@ -455,14 +462,7 @@ internal fun FillScanEditor(
                 dismissButton = { TextButton(onClick = { askInitials = false }) { Text(stringResource(R.string.common_cancel)) } }
             )
         }
-        if (askDiscard) {
-            UnsavedChangesSheet(
-                title = stringResource(R.string.fill_scan_discard_title),
-                body = stringResource(R.string.fill_scan_discard_body),
-                onDiscard = { askDiscard = false; onDismiss() },
-                onKeepEditing = { askDiscard = false }
-            )
-        }
+        LeaveQuestion(guard)
     }
 }
 

@@ -1,6 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="decision_discard_changes">மாற்றங்களை நீக்கு</string>
+    <string name="decision_discard_changes">சேமிக்காமல் வெளியேறு</string>
     <string name="scan_quit_undo_hint">சில விநாடிகளுக்கு இதைச் செயல்தவிர்க்கலாம்.</string>
     <string name="scan_review_keep_page">பக்கத்தை வைத்திரு</string>
+    <!-- The "Save your changes?" question: the file's name; for pages, how many were changed and the file's name. -->
+    <string name="unsaved_body">உங்கள் மாற்றங்கள் இன்னும் சேமிக்கப்படவில்லை.</string>
+    <string name="unsaved_body_file">%1$s கோப்பில் உங்கள் மாற்றங்கள் இன்னும் சேமிக்கப்படவில்லை.</string>
+    <plurals name="unsaved_body_pages">
+        <item quantity="one">%2$s கோப்பில் %1$d பக்கத்தை மாற்றியுள்ளீர்கள்.</item>
+        <item quantity="other">%2$s கோப்பில் %1$d பக்கங்களை மாற்றியுள்ளீர்கள்.</item>
+    </plurals>
+    <string name="unsaved_not_kept">இந்தக் கோப்பு கடவுச்சொல்லால் பாதுகாக்கப்பட்டது, எனவே இதைப் பிறகு தொடர வைத்திருக்க முடியாது.</string>
 </resources>

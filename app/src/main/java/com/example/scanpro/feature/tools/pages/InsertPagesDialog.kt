@@ -122,6 +122,7 @@ internal fun InsertPagesDialog(
     ToolPage(
         title = stringResource(R.string.tools_insert_title),
         onClose = onDismiss,
+        unsaved = picked != null,
         actionLabel = stringResource(R.string.tools_insert_action),
         actionIcon = Icons.Default.PostAdd,
         onAction = { if (source != null && problem == null) onConfirm(PageInsertion(source, if (allPages) null else rangeText.trim(), afterPosition)) },

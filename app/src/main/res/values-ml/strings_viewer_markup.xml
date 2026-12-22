@@ -31,10 +31,6 @@
     <string name="viewer_mk_flatten_body">അടയാളങ്ങൾ പേജിൽ ചേർന്നുപോകും. പിന്നീട് എഡിറ്റ് ചെയ്യാൻ കഴിയില്ല.</string>
     <string name="viewer_mk_note_protected">ഈ PDF സംരക്ഷിതമാണ്. പകർപ്പ് പാസ്‌വേഡ് ഇല്ലാതെ സേവ് ചെയ്യും.</string>
     <string name="viewer_mk_note_signed">ഈ PDF ന് ഡിജിറ്റൽ ഒപ്പുണ്ട്. പകർപ്പിൽ ഒപ്പ് സാധുവാകില്ല; യഥാർത്ഥ ഫയൽ ഒപ്പോടെ തന്നെ നിൽക്കും.</string>
-    <string name="viewer_mk_discard_title">നിങ്ങളുടെ മാർക്ക് അപ്പ് ഉപേക്ഷിക്കണോ?</string>
-    <string name="viewer_mk_discard_body">നിങ്ങൾ വരച്ച അടയാളങ്ങൾ സേവ് ചെയ്തിട്ടില്ല.</string>
-    <string name="viewer_mk_discard">ഉപേക്ഷിക്കുക</string>
-    <string name="viewer_mk_keep_editing">മാർക്ക് അപ്പ് തുടരുക</string>
     <string name="viewer_mk_saving">നിങ്ങളുടെ മാർക്ക് അപ്പ് സേവ് ചെയ്യുന്നു…</string>
     <string name="viewer_mk_saved_copy">\"%1$s\" ആയി സേവ് ചെയ്തു</string>
     <string name="viewer_mk_saved_copy_body">ഇത് ഫയലുകൾ > \'ടൂളുകൾ ഉപയോഗിച്ച് ഉണ്ടാക്കിയവ\'യിൽ ഉണ്ട്. ഇത് ഷെയർ ചെയ്യുകയോ ഉപകരണത്തിലേക്ക് സേവ് ചെയ്യുകയോ ചെയ്യാം.</string>

@@ -31,10 +31,6 @@
     <string name="viewer_mk_flatten_body">ಗುರುತುಗಳು ಪುಟದಲ್ಲೇ ಸೇರಿಹೋಗುತ್ತವೆ. ನಂತರ ಅವುಗಳನ್ನು ಸಂಪಾದಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ.</string>
     <string name="viewer_mk_note_protected">ಈ PDF ರಕ್ಷಿತವಾಗಿದೆ. ಪ್ರತಿಯು ಪಾಸ್‌ವರ್ಡ್ ಇಲ್ಲದೆ ಉಳಿಯುತ್ತದೆ.</string>
     <string name="viewer_mk_note_signed">ಈ PDF ಡಿಜಿಟಲ್ ಸಹಿ ಹೊಂದಿದೆ. ಪ್ರತಿಯಲ್ಲಿ ಸಹಿ ಮಾನ್ಯವಾಗಿರುವುದಿಲ್ಲ; ಮೂಲ ಫೈಲ್ ಸಹಿಯೊಂದಿಗೇ ಇರುತ್ತದೆ.</string>
-    <string name="viewer_mk_discard_title">ನಿಮ್ಮ ಮಾರ್ಕ್ ಅಪ್ ಅನ್ನು ತ್ಯಜಿಸಬೇಕೇ?</string>
-    <string name="viewer_mk_discard_body">ನೀವು ಬರೆದ ಗುರುತುಗಳನ್ನು ಉಳಿಸಲಾಗಿಲ್ಲ.</string>
-    <string name="viewer_mk_discard">ತ್ಯಜಿಸಿ</string>
-    <string name="viewer_mk_keep_editing">ಮಾರ್ಕ್ ಅಪ್ ಮುಂದುವರಿಸಿ</string>
     <string name="viewer_mk_saving">ನಿಮ್ಮ ಮಾರ್ಕ್ ಅಪ್ ಉಳಿಸಲಾಗುತ್ತಿದೆ…</string>
     <string name="viewer_mk_saved_copy">\"%1$s\" ಆಗಿ ಉಳಿಸಲಾಗಿದೆ</string>
     <string name="viewer_mk_saved_copy_body">ಇದು ಫೈಲ್ಸ್ > \'ಟೂಲ್‌ಗಳಿಂದ ಮಾಡಿದವು\' ನಲ್ಲಿದೆ. ಇದನ್ನು ಹಂಚಿಕೊಳ್ಳಿ ಅಥವಾ ಸಾಧನಕ್ಕೆ ಉಳಿಸಿ.</string>

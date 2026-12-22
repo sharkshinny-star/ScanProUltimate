@@ -1,5 +1,7 @@
 package com.example.scanpro.feature.tools.pages
 
+import com.example.scanpro.core.ui.rememberLeaveGuard
+import com.example.scanpro.core.ui.LeaveQuestion
 import com.example.scanpro.core.designsystem.FileNameText
 import com.example.scanpro.feature.tools.LocalToolPageHeader
 import com.example.scanpro.feature.tools.ToolPageDescription
@@ -97,7 +99,6 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import com.example.scanpro.core.designsystem.DragHintLayout
-import com.example.scanpro.core.ui.DiscardEditsDialog
 import com.example.scanpro.feature.tools.firstPageThumbWidth
 import com.example.scanpro.imaging.MergeOptions
 import androidx.compose.foundation.clickable
@@ -268,11 +269,11 @@ internal fun MergeEditor(
         onConfirm(order.toList(), options)
     }
     // Closing after the list was rearranged, added to or trimmed asks first, as Organise and Sign do.
-    var confirmDiscard by rememberSaveable { mutableStateOf(false) }
-    val close = { if (order.toList() != initialUris || excluded.values.any { it.isNotEmpty() } || turns.values.any { t -> t.values.any { it % 360 != 0 } }) confirmDiscard = true else onDismiss() }
-    if (confirmDiscard) {
-        DiscardEditsDialog(onKeepEditing = { confirmDiscard = false }, onDiscard = { confirmDiscard = false; onDismiss() })
-    }
+    val guard = rememberLeaveGuard(
+        { order.toList() != initialUris.distinct() || excluded.values.any { it.isNotEmpty() } || turns.values.any { t -> t.values.any { it % 360 != 0 } } },
+        onDismiss, onSave = confirm.takeIf { order.size >= 2 && mergedOrder?.isEmpty() != true }
+    )
+    val close = guard::close
     val addFiles = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         val fresh = uris.filter { it !in order }
         if (fresh.isNotEmpty()) { order.addAll(fresh); onPicked(fresh) }
@@ -303,6 +304,7 @@ internal fun MergeEditor(
         onDismissRequest = close,
         properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false, decorFitsSystemWindows = false)
     ) {
+        LeaveQuestion(guard)
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Scaffold(
                 containerColor = MaterialTheme.colorScheme.background,

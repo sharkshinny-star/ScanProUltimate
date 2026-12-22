@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools.image
 
+import com.example.scanpro.core.ui.rememberChangedFromStart
 import com.example.scanpro.feature.tools.PdfFacts
 import com.example.scanpro.feature.tools.PickedFileRow
 import com.example.scanpro.feature.tools.SegmentedChoice
@@ -56,6 +57,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -266,16 +268,28 @@ internal fun AddImagePageContent(
         else -> null
     }
     val ready = mark != null && problem == null && pageCount != null
+    val add = {
+        if (mark != null) onConfirm(PdfAddImageTools.Options(mark, placement(), chosenPages.getOrNull(), opacity))
+    }
+    // Set up but not on the page yet; once added the page works on the new copy ([uri]) and starts afresh.
+    val changed = rememberChangedFromStart(
+        picture, preset, custom, withDate, colour, outline, tilt, pictureUri, opacity, pagesMode, range, centreX, centreY, width, rotation, key = uri
+    )
+    if (host != null) {
+        val addNow by rememberUpdatedState(add)
+        DisposableEffect(changed && ready) {
+            host.onUnapplied(if (changed && ready) ({ addNow() }) else null)
+            onDispose { host.onUnapplied(null) }
+        }
+    }
 
     ToolPage(
         title = stringResource(if (host != null) R.string.tools_card_edit_pdf else R.string.tools_card_stamp_watermark),
         onClose = host?.onClose ?: onDismiss,
         actionLabel = stringResource(R.string.add_image_action),
         actionIcon = Icons.Default.AddPhotoAlternate,
-        onAction = {
-            val m = mark ?: return@ToolPage
-            onConfirm(PdfAddImageTools.Options(m, placement(), chosenPages.getOrNull(), opacity))
-        },
+        unsaved = host == null && changed,
+        onAction = add,
         actionEnabled = ready,
         actionSupport = problem,
         demoToolId = "add_image",

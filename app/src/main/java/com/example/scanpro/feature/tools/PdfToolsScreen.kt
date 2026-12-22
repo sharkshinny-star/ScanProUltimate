@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools
 
+import com.example.scanpro.core.ui.unsavedBody
 import com.example.scanpro.feature.tools.convert.ComparePdfsPage
 import com.example.scanpro.feature.tools.convert.CompressPdfDialog
 import com.example.scanpro.feature.tools.convert.ExtractImagesPage
@@ -79,6 +80,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import android.widget.Toast
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -103,6 +106,11 @@ import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.ScanProTheme
 import com.example.scanpro.core.ui.openFile
 import com.example.scanpro.core.ui.UnsavedChangesSheet
+import com.example.scanpro.core.util.queryDisplayName
+import com.example.scanpro.core.ui.UnsavedWorkRegistry
+import com.example.scanpro.core.ui.LocalUnsavedWork
+import com.example.scanpro.core.ui.EditedFile
+import com.example.scanpro.core.ui.LocalEditedFile
 import com.example.scanpro.core.util.MimeTypes
 import com.example.scanpro.data.FirstRunHints
 import com.example.scanpro.model.PdfPageSize
@@ -192,6 +200,8 @@ fun PdfToolsScreen(
         }
     }
     val snackbarHostState = remember { SnackbarHostState() }
+    // The editors on screen that hold unsaved work, so a file from another screen asks before it takes over.
+    val unsavedWork = remember { UnsavedWorkRegistry() }
     // Which tool and page are open, for which file (C3): plain state, saved as the separate rememberSaveables were.
     val ui = rememberPdfToolsUiState()
     val pdfDocumentTitle = stringResource(R.string.tools_pdf_document)
@@ -206,6 +216,7 @@ fun PdfToolsScreen(
     val passwordNeeded by viewModel.passwordNeeded.collectAsStateWithLifecycle()
     val wrongPassword by viewModel.wrongPassword.collectAsStateWithLifecycle()
     val mergePassword by viewModel.mergePassword.collectAsStateWithLifecycle()
+    val sourcePassword by viewModel.sourcePassword.collectAsStateWithLifecycle()
     // The recent files a tool's pick step offers (tool results and opened PDFs, merged); the lists themselves live on
     // Home and in Files > Processed, not on this tab. Which tool's sheet is open is saved with the screen.
     val pickFiles by viewModel.pickFiles.collectAsStateWithLifecycle()
@@ -240,28 +251,51 @@ fun PdfToolsScreen(
     // E11: "Same settings on another PDF" was chosen for this tool: the next file picked for it runs straight away
     // with the remembered choices instead of opening the options page.
     val repeatTool by viewModel.repeatTool.collectAsStateWithLifecycle()
-    LaunchedEffect(toolRunning, lastResult, ui.savingEditor, failure) {
+    // Each options page keeps what was typed and chosen after it closes, so Try again after a failure reopens it as it
+    // was instead of with the defaults (R94); forgotten once a tool finishes, so the next run starts fresh.
+    val optionsMemory = rememberSaveableStateHolder()
+    LaunchedEffect(toolRunning, lastResult, ui.savingEditor, failure, mergePassword, sourcePassword) {
         val editor = ui.savingEditor ?: return@LaunchedEffect
         // Read the view model's own values: the derived toolRunning can lag one frame behind a job that just started.
         // A failure's reason is shown first: the editor (a window of its own) would otherwise open on top of it. It
         // comes back when the failure is answered (Try again, another file, or closed).
-        val outcome = saveOutcome(viewModel.progress.value != null, viewModel.result.value != null, viewModel.failure.value != null)
+        // A save that stopped to ask a password still runs, and Repair's own result is not the editor's.
+        val asking = viewModel.mergePassword.value != null || viewModel.sourcePassword.value != null
+        val repaired = ui.selectedTool == "repair" && viewModel.result.value != null
+        val outcome = saveOutcome(
+            viewModel.progress.value != null || asking || repaired, viewModel.result.value != null, viewModel.failure.value != null
+        )
         val settled = settleEditorSave(outcome) {
             when (editor) {
                 EDITOR_FILL_SCAN -> fillScanViewModel.close()
                 EDITOR_BOOKMARKS -> bookmarksViewModel.close()
                 EDITOR_EDIT_SESSION -> { editPdfChanges.clear(); annotateViewModel.close(); editSession.close() }
+                else -> {
+                    if (editor == PAGE_CROP_IMAGE) ui.activeCropSourcePath?.let { staged -> recentScope.launch(Dispatchers.IO) { File(staged).delete() } }
+                    ui.closeHeld(editor)
+                }
             }
         }
         if (settled) ui.savingEditor = null
     }
 
-    // Each options page keeps what was typed and chosen after it closes, so Try again after a failure reopens it as it
-    // was instead of with the defaults (R94); forgotten once a tool finishes, so the next run starts fresh.
-    val optionsMemory = rememberSaveableStateHolder()
+    /** Runs [start], the Save of [page], with the page hidden and its work kept until a result arrives. */
+    val stillWorking = stringResource(R.string.msg_tools_still_working)
+    fun saveFrom(page: String, start: () -> Unit) {
+        // One job at a time: with another one running the page simply stays (its window covers the screen's snackbar).
+        if (viewModel.progress.value != null) { Toast.makeText(context, stillWorking, Toast.LENGTH_LONG).show(); return }
+        ui.holdWhileSaving(page)
+        start()
+    }
+    /** [page] was left without saving: what was done on it is not brought back by the next file or a return to it. */
+    fun leavePage(page: String) {
+        ui.closeHeld(page)
+        optionsMemory.removeState(page)
+    }
+
     LaunchedEffect(ui.pendingUri) {
         // Another file: the kept settings belonged to the last one (page ranges, crops).
-        if (ui.optionsNowFor(ui.pendingUri)) OPTION_PAGES.forEach(optionsMemory::removeState)
+        if (ui.optionsNowFor(ui.pendingUri)) (OPTION_PAGES + PDF_WORK_PAGES).forEach(optionsMemory::removeState)
     }
     // A protected PDF is worked on from an unlocked copy in the cache, which a new view model clears after the app was
     // closed by the system; the restored page then failed with "couldn't open". Forgotten instead, so the page closes
@@ -336,7 +370,6 @@ fun PdfToolsScreen(
         else snackbarHostState.showSnackbar(if (outcome.noSpace) noSpaceMessage else cropFailedMessage)
         viewModel.consumePrecrop()
     }
-    val sourcePassword by viewModel.sourcePassword.collectAsStateWithLifecycle()
 
     LaunchedEffect(message) {
         val text = message ?: return@LaunchedEffect
@@ -475,39 +508,78 @@ fun PdfToolsScreen(
     // gone after the app was closed) is reported by the tool's own read, the same as one picked here.
     // M3: a request while an editor holds work on another file asks first (Keep editing / Discard), as Back does. The
     // request waits here as strings, so a screen turn keeps the question.
-    var handOverAsked by rememberSaveable { mutableStateOf<List<String>?>(null) }
-    fun takeHandOver(request: ToolOpenRequest) {
-        ui.returnToolPage = null
-        startTool(request.toolId, request.uri)
+    val editedUri = editSessionState?.source?.let(Uri::parse) ?: fillScanState.uri ?: formSession?.uri ?: bookmarksState.uri
+        ?: ui.straightenUri ?: fileInfo?.uri ?: ui.activeCropUri ?: ui.pendingUri
+    val editedFile by produceState<EditedFile?>(null, editedUri) {
+        value = null
+        val open = editedUri ?: return@produceState
+        value = withContext(Dispatchers.IO) { EditedFile(editedFileName(context, open), canBeKept = !viewModel.isUnlockedCopy(open)) }
     }
+    var handOverAsked by rememberSaveable { mutableStateOf<List<String>?>(null) }
+    var handOverResultSeen by rememberSaveable { mutableStateOf(false) }
+    // Save was chosen in the question: the request is taken once the result has been seen, and dropped when the save is not made.
+    var handOverAfterSave by rememberSaveable { mutableStateOf<List<String>?>(null) }
+    unsavedWork.onSaveCancelled = { handOverAfterSave = null }
+    /** Ends whatever is open, with its working copies: nothing stays under the tool that takes over. */
+    fun closeOpenWork() {
+        ui.savingEditor = null
+        editPdfChanges.clear(); annotateViewModel.close(); editSession.close()
+        viewModel.closeForm()
+        viewModel.closeFileInfo()
+        fillScanViewModel.close()
+        bookmarksViewModel.close()
+        // The pages just scanned stay under "Unsaved scans".
+        ui.scanPlacement?.let(viewModel::keepScanUnsaved)
+        ui.closeWorkPages()
+        WORK_PAGES.forEach(optionsMemory::removeState)
+    }
+    fun takeHandOver(request: List<String>) {
+        ui.returnToolPage = null
+        handOverAfterSave = null
+        val uris = request.drop(1).map(Uri::parse)
+        // The open Edit PDF screen on the same file simply goes on (its session keeps the work).
+        if (viewModel.progress.value == null && editSession.state.value?.source != uris.firstOrNull()?.toString()) closeOpenWork()
+        when (request.first()) {
+            HAND_MERGE -> { ui.selectedTool = "merge"; viewModel.rememberPdfs(uris); ui.arrangeMerge(uris) }
+            HAND_IMAGES -> { ui.selectedTool = "img2pdf"; ui.imagesToOrder = uris }
+            HAND_OFFICE -> { ui.selectedTool = "office"; ui.officeUri = uris.firstOrNull() }
+            else -> startTool(request.first(), uris.first())
+        }
+    }
+    /** A file from another screen ([request]: the tool, then its files): opened at once, or after the question while work is open here. */
+    fun openOrAskFor(request: List<String>) {
+        val ends = handOverEndsOpenWork(Uri.parse(request[1]), editSession.state.value?.source, unsavedWork.changed.isNotEmpty())
+        if (ends) handOverAsked = request else takeHandOver(request)
+    }
+    fun openOrAsk(request: ToolOpenRequest) = openOrAskFor(listOf(request.toolId, request.uri.toString()))
+    LaunchedEffect(lastResult) {
+        // The saved work's result was closed: on to what the person was opening.
+        if (lastResult != null) handOverResultSeen = true
+        else if (handOverResultSeen) {
+            handOverResultSeen = false
+            handOverAfterSave?.let(::takeHandOver)
+        }
+    }
+    LaunchedEffect(failure) { if (failure != null) handOverAfterSave = null }
     LaunchedEffect(openRequest) {
         val request = openRequest ?: return@LaunchedEffect
         onOpenRequestTaken()
-        val asks = handOverEndsOpenWork(
-            requestUri = request.uri,
-            editSessionSource = editSession.state.value?.source,
-            organiserOpen = ui.organiserOpen,
-            formChanged = viewModel.form.value?.changes?.isNotEmpty() == true,
-            fillScanChanged = fillScanViewModel.state.value.entries.isNotEmpty()
-        )
-        if (asks) handOverAsked = listOf(request.toolId, request.uri.toString()) else takeHandOver(request)
+        openOrAsk(request)
     }
-    handOverAsked?.let { (toolId, uri) ->
-        UnsavedChangesSheet(
-            title = stringResource(R.string.tools_handover_discard_title),
-            body = stringResource(R.string.tools_handover_discard_body),
-            onDiscard = {
-                handOverAsked = null
-                // Every open editor ends with its working copies, and its page closes rather than stay under the new tool.
-                editPdfChanges.clear(); annotateViewModel.close(); editSession.close()
-                ui.showOrganizerSheet = false
-                viewModel.closeForm()
-                fillScanViewModel.close()
-                takeHandOver(ToolOpenRequest(toolId, Uri.parse(uri)))
-            },
-            // The open work stays as it was; the PDF from the viewer is not opened.
-            onKeepEditing = { handOverAsked = null }
-        )
+    handOverAsked?.let { request ->
+        val open = unsavedWork.changed
+        val one = open.singleOrNull()
+        val save = one?.onSave
+        CompositionLocalProvider(LocalEditedFile provides editedFile) {
+            UnsavedChangesSheet(
+                body = unsavedBody(one?.changedPages?.invoke() ?: 0),
+                // Work open in two places cannot be saved in one tap: each has its own Save.
+                onSave = if (save != null) ({ handOverAsked = null; handOverAfterSave = request; save() }) else null,
+                onDiscard = { handOverAsked = null; closeOpenWork(); takeHandOver(request) },
+                // The open work stays as it was; the file from the other screen is not opened.
+                onKeepEditing = { handOverAsked = null }
+            )
+        }
     }
     val toolReady by viewModel.toolReady.collectAsStateWithLifecycle()
     LaunchedEffect(toolReady) {
@@ -591,44 +663,52 @@ fun PdfToolsScreen(
     LaunchedEffect(handoff) {
         val request = handoff ?: return@LaunchedEffect
         com.example.scanpro.feature.phonepdfs.PhoneFilesToTools.pending.value = null
-        ui.selectedTool = request.tool
-        when (request.tool) {
-            com.example.scanpro.feature.phonepdfs.PhoneFilesToTools.MERGE -> {
-                viewModel.rememberPdfs(request.uris)
-                ui.arrangeMerge(request.uris)
-            }
-            com.example.scanpro.feature.phonepdfs.PhoneFilesToTools.IMAGES_TO_PDF -> ui.imagesToOrder = request.uris
-            com.example.scanpro.feature.phonepdfs.PhoneFilesToTools.OFFICE_TO_PDF -> request.uris.firstOrNull()?.let { ui.officeUri = it }
+        val kind = when (request.tool) {
+            com.example.scanpro.feature.phonepdfs.PhoneFilesToTools.MERGE -> HAND_MERGE
+            com.example.scanpro.feature.phonepdfs.PhoneFilesToTools.IMAGES_TO_PDF -> HAND_IMAGES
+            com.example.scanpro.feature.phonepdfs.PhoneFilesToTools.OFFICE_TO_PDF -> HAND_OFFICE
+            else -> return@LaunchedEffect
         }
+        if (request.uris.isNotEmpty()) openOrAskFor(listOf(kind) + request.uris.map(Uri::toString))
     }
-    ui.ordering?.let { picked ->
+    CompositionLocalProvider(LocalUnsavedWork provides unsavedWork) {
+    ui.ordering?.takeIf { ui.savingEditor != PAGE_MERGE }?.let { picked ->
+      optionsMemory.SaveableStateProvider(PAGE_MERGE) { key(picked) {
         MergeEditor(
             initialUris = picked,
             displayName = viewModel::displayName,
-            onDismiss = { ui.ordering = null; ui.backToStartPage() },
+            onDismiss = { leavePage(PAGE_MERGE); ui.backToStartPage() },
             onConfirm = { inOrder, options ->
-                ui.mergeConfirmed(inOrder, options)
-                // A tool that does not read an unlocked copy must not inherit its password (as in startTool).
-                viewModel.forgetUnlockedSource()
-                viewModel.merge(inOrder, options)
+                saveFrom(PAGE_MERGE) {
+                    ui.mergeConfirmed(inOrder, options)
+                    // The arranger stays behind the job, as arranged, until the merge is done.
+                    ui.ordering = picked
+                    // A tool that does not read an unlocked copy must not inherit its password (as in startTool).
+                    viewModel.forgetUnlockedSource()
+                    viewModel.merge(inOrder, options)
+                }
             },
             onPicked = viewModel::rememberPdfs,
             initialOptions = ui.lastMergeOptions
         )
+      } }
     }
-    ui.batchFiles?.let { picked ->
+    ui.batchFiles?.takeIf { ui.savingEditor != PAGE_BATCH }?.let { picked ->
+      optionsMemory.SaveableStateProvider(PAGE_BATCH) {
         PickedFileNames(picked, viewModel::displayName) { names ->
             BatchDialog(
                 fileNames = names,
                 trimmed = ui.batchTrimmed,
-                onDismiss = { ui.batchFiles = null; ui.backToStartPage() },
+                onDismiss = { leavePage(PAGE_BATCH); ui.backToStartPage() },
                 onConfirm = { steps, password ->
-                    ui.batchFiles = null
-                    viewModel.forgetUnlockedSource()
-                    viewModel.batch(picked, steps, password)
+                    saveFrom(PAGE_BATCH) {
+                        viewModel.forgetUnlockedSource()
+                        viewModel.batch(picked, steps, password)
+                    }
                 }
             )
         }
+      }
     }
     ui.imagesToOrder?.let { picked ->
         ImagesToPdfEditor(
@@ -638,7 +718,7 @@ fun PdfToolsScreen(
             onConfirm = { inOrder -> ui.imagesArranged(inOrder) }
         )
     }
-    ui.imagesToConvert?.let { images ->
+    ui.imagesToConvert?.takeIf { ui.savingEditor != PAGE_IMAGES }?.let { images ->
         ImagesToPdfDialog(
             images = images,
             onDismiss = {
@@ -647,9 +727,10 @@ fun PdfToolsScreen(
                 ui.backToImageOrder(images)
             },
             onConfirm = { size, quality, margin ->
-                ui.imagesToConvert = null
-                viewModel.forgetUnlockedSource()
-                viewModel.imagesToPdf(images, size, quality, margin)
+                saveFrom(PAGE_IMAGES) {
+                    viewModel.forgetUnlockedSource()
+                    viewModel.imagesToPdf(images, size, quality, margin)
+                }
             }
         )
     }
@@ -663,6 +744,7 @@ fun PdfToolsScreen(
                 viewModel.officeToPdf(picked)
             }
         )
+    }
     }
 
     /** The system's picker for [tool], exactly as before the pick sheet (also what its Browse files button opens). */
@@ -687,6 +769,7 @@ fun PdfToolsScreen(
         if (pickKindFor(tool.id) != null && pickFiles.isNotEmpty()) pickSheetTool = tool.id else browseFor(tool)
     }
     val launchTool: (PdfToolCard) -> Unit = { tool ->
+        ui.giveUpHeldPage()
         ui.repeatPending = null
         ui.returnToolPage = null
         // W4-B: these tools open on a page of their own (description, file step, sticky button) instead of the chooser,
@@ -794,8 +877,7 @@ fun PdfToolsScreen(
     LaunchedEffect(useRequest) {
         val request = useRequest ?: return@LaunchedEffect
         ToolUseRequest.pending.value = null
-        ui.returnToolPage = null
-        startTool(request.toolId, request.uri)
+        openOrAsk(ToolOpenRequest(request.toolId, request.uri))
     }
 
     // While this screen is up a finished job shows its result here; elsewhere it says so in a message (U30).
@@ -826,6 +908,7 @@ fun PdfToolsScreen(
           val outputPreview = plannedOutput?.takeIf { outputTool != null && outputUri != null }?.let { name ->
               ToolOutputNamePreview(name) { typed -> viewModel.chooseOutputName(outputUri!!, outputTool!!, typed); outputRenames++ }
           }
+          CompositionLocalProvider(LocalUnsavedWork provides unsavedWork, LocalEditedFile provides editedFile) {
           ProvideToolPageHeader(ui.selectedTool, outputPreview) {
             editSessionState?.let { session ->
                 if (ui.savingEditor != EDITOR_EDIT_SESSION) {
@@ -901,18 +984,20 @@ fun PdfToolsScreen(
                                 source, entries, request.fileName, original.takeIf { request.target == SaveTarget.REPLACE_ORIGINAL }
                             )
                         },
-                        onBack = { fillReview = null },
+                        onBack = { fillReview = null; unsavedWork.saveCancelled() },
                         onOpenPage = { page -> fillReview = null; fillScanViewModel.setPage(page) }
                     )
                 }
             }
 
-            ui.straightenUri?.let { source ->
-                StraightenPagesEditor(
-                    uri = source,
-                    onDismiss = { ui.straightenUri = null; ui.backToStartPage() },
-                    onConfirm = { angles -> ui.straightenUri = null; viewModel.straightenPages(source, angles) }
-                )
+            ui.straightenUri?.takeIf { ui.savingEditor != PAGE_STRAIGHTEN }?.let { source ->
+                optionsMemory.SaveableStateProvider(PAGE_STRAIGHTEN) {
+                    StraightenPagesEditor(
+                        uri = source,
+                        onDismiss = { leavePage(PAGE_STRAIGHTEN); ui.backToStartPage() },
+                        onConfirm = { angles -> saveFrom(PAGE_STRAIGHTEN) { viewModel.straightenPages(source, angles) } }
+                    )
+                }
             }
             if (bookmarksState.uri != null && ui.savingEditor != EDITOR_BOOKMARKS) {
                 BookmarksEditorPage(
@@ -934,32 +1019,32 @@ fun PdfToolsScreen(
                 minimised = viewModel.minimised, onKeepUsing = viewModel::keepUsingTheApp
             )
 
-            ui.activeCropSourcePath?.let { stagedPath ->
+            ui.activeCropSourcePath?.takeIf { ui.savingEditor != PAGE_CROP_IMAGE }?.let { stagedPath ->
+              optionsMemory.SaveableStateProvider(PAGE_CROP_IMAGE) {
                 // A straight crop with aspect ratios, turn and mirror (F193), in the picture's own format.
                 ImageCropEditor(
                     sourcePath = stagedPath,
                     onDismiss = {
                         cropScope.launch(Dispatchers.IO) { File(stagedPath).delete() }
-                        ui.cropClosed()
+                        leavePage(PAGE_CROP_IMAGE)
                     },
                     onConfirm = { spec ->
                         val originalUri = ui.activeCropUri
                         val target = ui.cropReturn
-                        ui.cropClosed()
-                        if (originalUri != null) {
-                            if (target != null) {
+                        if (originalUri != null && target == null) saveFrom(PAGE_CROP_IMAGE) { viewModel.cropImageRect(originalUri, spec) }
+                        else {
+                            leavePage(PAGE_CROP_IMAGE)
+                            if (originalUri != null && target != null) {
                                 // In the view model, which survives a screen turn; the result comes back through
                                 // [precrop] below. A crop that fails says so instead of ending the app.
                                 viewModel.precropImage(stagedPath, spec, target)
                             } else {
                                 cropScope.launch(Dispatchers.IO) { File(stagedPath).delete() }
-                                viewModel.cropImageRect(originalUri, spec)
                             }
-                        } else {
-                            cropScope.launch(Dispatchers.IO) { File(stagedPath).delete() }
                         }
                     }
                 )
+              }
             }
 
             failure?.let { reason ->
@@ -988,7 +1073,7 @@ fun PdfToolsScreen(
                         viewModel.clearFailure()
                         // The Edit PDF screen is still open on the unlocked copy (a failed save shows the editor again): keep it and
                         // its password, or the next Save would write an open copy of a protected PDF.
-                        if (forgetsUnlockedCopyOnFailureDismiss(formSession != null, editSessionState != null)) {
+                        if (forgetsUnlockedCopyOnFailureDismiss(formSession != null, editSessionState != null, pageHeld = ui.savingEditor != null)) {
                             viewModel.forgetUnlockedSource()
                         }
                     }
@@ -1001,7 +1086,7 @@ fun PdfToolsScreen(
                     ui.selectedTool?.let { ToolUsageStore(context).record(it) }
                     if (ui.selectedTool == STAMP_WATERMARK_ID) StampModeMemory.rememberRun(ToolUiPrefs(context), ui.stampMode)
                     ui.forgetLastRun()
-                    OPTION_PAGES.forEach(optionsMemory::removeState)
+                    (OPTION_PAGES + WORK_PAGES).forEach(optionsMemory::removeState)
                 }
             }
             lastResult?.let { result ->
@@ -1009,6 +1094,7 @@ fun PdfToolsScreen(
                     result = result,
                     onDismiss = viewModel::clearResult,
                     onView = {
+                        handOverAfterSave = null
                         val file = result.outputFile
                         viewModel.clearResult()
                         if (file.extension.equals("pdf", ignoreCase = true)) onOpenPdfViewer(Uri.fromFile(file), file.name)
@@ -1023,6 +1109,7 @@ fun PdfToolsScreen(
                     onContinue = { next ->
                         val file = result.outputFile
                         ui.redactAfterOcr = false
+                        handOverAfterSave = null
                         viewModel.clearResult()
                         startTool(next.id, Uri.fromFile(file))
                     },
@@ -1033,7 +1120,7 @@ fun PdfToolsScreen(
                     offerSaveToPhotos = ui.selectedTool == "pdf2img" || ui.selectedTool == "extract_images",
                     onRepeat = ALL_TOOLS.firstOrNull { it.id == ui.selectedTool }
                         ?.takeIf { card -> repeatTool != null && sameRepeatTool(repeatTool, card.id) }
-                        ?.let { card -> { viewModel.clearResult(); ui.repeatPending = card.id; openTool(card) } }
+                        ?.let { card -> { handOverAfterSave = null; viewModel.clearResult(); ui.repeatPending = card.id; openTool(card) } }
                 )
             }
 
@@ -1053,22 +1140,21 @@ fun PdfToolsScreen(
             }
 
             var stampReview by remember { mutableStateOf<StampReview?>(null) }
-            if (ui.showWatermarkDialog && uri != null) {
+            if (ui.up(PAGE_WATERMARK, ui.showWatermarkDialog) && uri != null) {
                 optionsMemory.SaveableStateProvider("showWatermarkDialog") {
                     WatermarkEditor(
                         uri = uri,
-                        onDismiss = { ui.showWatermarkDialog = false; viewModel.forgetUnlockedSource(); ui.backToStartPage() },
+                        onDismiss = { leavePage(PAGE_WATERMARK); viewModel.forgetUnlockedSource(); ui.backToStartPage() },
                         // "Every page" shows the real result in the shared preview before anything is saved (Back returns here).
                         onConfirm = { config -> stampReview = StampReview.Text(config) },
                         onRemove = {
-                            ui.showWatermarkDialog = false
-                            viewModel.removeWatermark(uri)
+                            saveFrom(PAGE_WATERMARK) { viewModel.removeWatermark(uri) }
                         },
                         onConfirmPicture = { options -> stampReview = StampReview.Picture(options) },
                         onSwitchMode = { next ->
                             if (next == StampMode.ON_PAGE) {
                                 ui.stampMode = StampMode.ON_PAGE
-                                ui.showWatermarkDialog = false
+                                leavePage(PAGE_WATERMARK)
                                 editSession.start(uri, EditMode.IMAGE, locked = viewModel.isUnlockedCopy(uri))
                             }
                         }
@@ -1089,37 +1175,36 @@ fun PdfToolsScreen(
                         canReplace = false,
                         onSave = { request ->
                             stampReview = null
-                            ui.showWatermarkDialog = false
-                            viewModel.chooseOutputName(uri, STAMP_WATERMARK_ID, request.fileName.removeSuffix(".pdf"))
-                            when (review) {
-                                is StampReview.Text -> viewModel.watermarkPdf(uri, review.config)
-                                is StampReview.Picture -> viewModel.addPictureToPages(uri, review.options)
+                            saveFrom(PAGE_WATERMARK) {
+                                viewModel.chooseOutputName(uri, STAMP_WATERMARK_ID, request.fileName.removeSuffix(".pdf"))
+                                when (review) {
+                                    is StampReview.Text -> viewModel.watermarkPdf(uri, review.config)
+                                    is StampReview.Picture -> viewModel.addPictureToPages(uri, review.options)
+                                }
                             }
                         },
-                        onBack = { stampReview = null },
+                        onBack = { stampReview = null; unsavedWork.saveCancelled() },
                         onOpenPage = { stampReview = null }
                     )
                 }
             }
 
-            if (ui.showPageNumbersDialog && uri != null) {
+            if (ui.up(PAGE_PAGE_NUMBERS, ui.showPageNumbersDialog) && uri != null) {
                 optionsMemory.SaveableStateProvider("showPageNumbersDialog") {
                     PageNumbersPdfDialog(
                         uri = uri,
-                        onDismiss = { ui.showPageNumbersDialog = false; viewModel.forgetUnlockedSource(); ui.backToStartPage() },
+                        onDismiss = { leavePage(PAGE_PAGE_NUMBERS); viewModel.forgetUnlockedSource(); ui.backToStartPage() },
                         onConfirm = { config ->
-                            ui.showPageNumbersDialog = false
-                            viewModel.addPageNumbers(uri, config)
+                            saveFrom(PAGE_PAGE_NUMBERS) { viewModel.addPageNumbers(uri, config) }
                         },
                         onRemove = {
-                            ui.showPageNumbersDialog = false
-                            viewModel.removePageNumbers(uri)
+                            saveFrom(PAGE_PAGE_NUMBERS) { viewModel.removePageNumbers(uri) }
                         }
                     )
                 }
             }
 
-            if (ui.showCompressImageDialog && uri != null) {
+            if (ui.up(PAGE_COMPRESS_IMAGE, ui.showCompressImageDialog) && uri != null) {
                 optionsMemory.SaveableStateProvider("showCompressImageDialog") {
                     CompressImageDialog(
                         context = context,
@@ -1130,8 +1215,7 @@ fun PdfToolsScreen(
                             launchCropForUri(uri, CROP_RETURN_COMPRESS)
                         },
                         onConfirm = { config ->
-                            ui.showCompressImageDialog = false
-                            viewModel.compressImage(uri, config)
+                            saveFrom(PAGE_COMPRESS_IMAGE) { viewModel.compressImage(uri, config) }
                         }
                     )
                 }
@@ -1168,7 +1252,7 @@ fun PdfToolsScreen(
                 }
             }
 
-            if (ui.showResizeImageDialog && uri != null) {
+            if (ui.up(PAGE_RESIZE_IMAGE, ui.showResizeImageDialog) && uri != null) {
                 optionsMemory.SaveableStateProvider("showResizeImageDialog") {
                     ResizeImageDialog(
                         context = context,
@@ -1182,22 +1266,20 @@ fun PdfToolsScreen(
                             launchCropForUri(uri, CROP_RETURN_RESIZE)
                         },
                         onConfirm = { config ->
-                            ui.showResizeImageDialog = false
-                            viewModel.resizeImage(uri, config)
+                            saveFrom(PAGE_RESIZE_IMAGE) { viewModel.resizeImage(uri, config) }
                         }
                     )
                 }
             }
 
-            if (ui.showEnhanceImagePage && uri != null) {
+            if (ui.up(PAGE_ENHANCE, ui.showEnhanceImagePage) && uri != null) {
                 optionsMemory.SaveableStateProvider("showEnhanceImagePage") {
                     EnhanceImagePage(
                         context = context,
                         uri = uri,
-                        onDismiss = { ui.showEnhanceImagePage = false },
+                        onDismiss = { leavePage(PAGE_ENHANCE) },
                         onConfirm = { config ->
-                            ui.showEnhanceImagePage = false
-                            viewModel.enhanceImage(uri, config)
+                            saveFrom(PAGE_ENHANCE) { viewModel.enhanceImage(uri, config) }
                         }
                     )
                 }
@@ -1308,7 +1390,7 @@ fun PdfToolsScreen(
                         isProtect = false,
                         mergeFileName = request.fileName,
                         initialError = if (request.wrongPassword) stringResource(R.string.tools_wrong_password_try_again) else null,
-                        onDismiss = { viewModel.cancelMergePassword(); ui.ordering = request.uris },
+                        onDismiss = { viewModel.cancelMergePassword(); if (ui.ordering == null) ui.ordering = request.uris },
                         onConfirm = viewModel::submitMergePassword
                     )
                 }
@@ -1405,12 +1487,14 @@ fun PdfToolsScreen(
                 }
             }
 
-            if (ui.showRedactBoxesEditor && uri != null) {
-                RedactBoxesEditor(
-                    uri = uri,
-                    onDismiss = { ui.showRedactBoxesEditor = false; viewModel.forgetUnlockedSource(); ui.backToStartPage() },
-                    onConfirm = { boxes, prepared -> ui.showRedactBoxesEditor = false; viewModel.redactBoxes(uri, boxes, prepared) }
-                )
+            if (ui.up(PAGE_REDACT_BOXES, ui.showRedactBoxesEditor) && uri != null) {
+                optionsMemory.SaveableStateProvider(PAGE_REDACT_BOXES) {
+                    RedactBoxesEditor(
+                        uri = uri,
+                        onDismiss = { leavePage(PAGE_REDACT_BOXES); viewModel.forgetUnlockedSource(); ui.backToStartPage() },
+                        onConfirm = { boxes, prepared -> saveFrom(PAGE_REDACT_BOXES) { viewModel.redactBoxes(uri, boxes, prepared) } }
+                    )
+                }
             }
 
             if (ui.showNupDialog && uri != null) {
@@ -1470,33 +1554,33 @@ fun PdfToolsScreen(
                 }
             }
 
-            if (ui.showHeaderFooterDialog && uri != null) {
+            if (ui.up(PAGE_HEADER_FOOTER, ui.showHeaderFooterDialog) && uri != null) {
                 optionsMemory.SaveableStateProvider("showHeaderFooterDialog") {
                     HeaderFooterDialog(
                         uri = uri,
-                        onDismiss = { ui.showHeaderFooterDialog = false; ui.backToStartPage() },
-                        onConfirm = { config -> ui.showHeaderFooterDialog = false; viewModel.headerFooter(uri, config) }
+                        onDismiss = { leavePage(PAGE_HEADER_FOOTER); ui.backToStartPage() },
+                        onConfirm = { config -> saveFrom(PAGE_HEADER_FOOTER) { viewModel.headerFooter(uri, config) } }
                     )
                 }
             }
 
-            if (ui.showCropPdfDialog && uri != null) {
+            if (ui.up(PAGE_CROP_PDF, ui.showCropPdfDialog) && uri != null) {
                 optionsMemory.SaveableStateProvider("showCropPdfDialog") {
                     CropPdfDialog(
                         uri = uri,
-                        onDismiss = { ui.showCropPdfDialog = false; ui.backToStartPage() },
-                        onConfirm = { options -> ui.showCropPdfDialog = false; viewModel.cropPdf(uri, options) },
-                        onConfirmPlan = { plan -> ui.showCropPdfDialog = false; viewModel.cropPdfPlan(uri, plan) }
+                        onDismiss = { leavePage(PAGE_CROP_PDF); ui.backToStartPage() },
+                        onConfirm = { options -> saveFrom(PAGE_CROP_PDF) { viewModel.cropPdf(uri, options) } },
+                        onConfirmPlan = { plan -> saveFrom(PAGE_CROP_PDF) { viewModel.cropPdfPlan(uri, plan) } }
                     )
                 }
             }
 
-            if (ui.showRedactDialog && uri != null) {
+            if (ui.up(PAGE_REDACT, ui.showRedactDialog) && uri != null) {
                 optionsMemory.SaveableStateProvider("showRedactDialog") {
                     RedactDialog(
                         uri = uri,
-                        onDismiss = { ui.showRedactDialog = false; ui.backToStartPage() },
-                        onConfirm = { terms, matchCase, wholeWords, kept -> ui.showRedactDialog = false; viewModel.redact(uri, terms, matchCase, wholeWords, kept) },
+                        onDismiss = { leavePage(PAGE_REDACT); ui.backToStartPage() },
+                        onConfirm = { terms, matchCase, wholeWords, kept -> saveFrom(PAGE_REDACT) { viewModel.redact(uri, terms, matchCase, wholeWords, kept) } },
                         // E21: Make searchable on this scan; its result then offers Redact text first, on the searchable copy.
                         onRunOcr = { ui.showRedactDialog = false; ui.redactAfterOcr = true; openTool("ocr", uri) }
                     )
@@ -1527,25 +1611,26 @@ fun PdfToolsScreen(
             fileInfo?.let { session ->
                 // Keyed by the file, so pending edits never carry over to the next file.
                 key(session.uri) {
-                    FileInfoScreen(
-                        session = session,
-                        onDismiss = { viewModel.closeFileInfo(); ui.backToStartPage() },
-                        onSave = { edit -> viewModel.saveFileInfo(session, edit) },
-                        onExport = { json -> viewModel.exportFileInfo(session, json) },
-                        onCheckSignatures = viewModel::checkSignaturesWithPassword
-                    )
+                    optionsMemory.SaveableStateProvider(PAGE_FILE_INFO) {
+                        FileInfoScreen(
+                            session = session,
+                            onDismiss = { viewModel.closeFileInfo(); optionsMemory.removeState(PAGE_FILE_INFO); ui.backToStartPage() },
+                            onSave = { edit -> viewModel.saveFileInfo(session, edit) },
+                            onExport = { json -> viewModel.exportFileInfo(session, json) },
+                            onCheckSignatures = viewModel::checkSignaturesWithPassword
+                        )
+                    }
                 }
             }
 
-            if (ui.showSplitDialog && uri != null) {
+            if (ui.up(PAGE_SPLIT, ui.showSplitDialog) && uri != null) {
                 optionsMemory.SaveableStateProvider("showSplitDialog") {
                     SplitDialog(
                         uri = uri,
-                        onDismiss = { ui.showSplitDialog = false; viewModel.forgetUnlockedSource(); ui.backToStartPage() },
+                        onDismiss = { leavePage(PAGE_SPLIT); viewModel.forgetUnlockedSource(); ui.backToStartPage() },
                         onPreview = { recentScope.launch { onOpenPdfViewer(uri, withContext(Dispatchers.IO) { viewModel.displayName(uri) }) } },
                         onConfirm = { mode, rangesText, everyN, maxBytes, output ->
-                            ui.showSplitDialog = false
-                            viewModel.split(uri, mode, rangesText, everyN, maxBytes, output)
+                            saveFrom(PAGE_SPLIT) { viewModel.split(uri, mode, rangesText, everyN, maxBytes, output) }
                         }
                     )
                 }
@@ -1563,35 +1648,39 @@ fun PdfToolsScreen(
                 )
             }
             val tool = ui.selectedTool
-            if (ui.showOrganizerSheet && uri != null && tool != null) {
-                PdfPageOrganizerSheet(
-                    uri = uri,
-                    mode = ui.organizerMode,
-                    onModeChange = { ui.organizerMode = it },
-                    onClose = { ui.showOrganizerSheet = false; viewModel.forgetUnlockedSource(); ui.backToStartPage() },
-                    onApply = { pageSpecs, extractedIndices, rotationsMap ->
-                        ui.showOrganizerSheet = false
-                        viewModel.organize(ui.organizerMode, uri, pageSpecs, extractedIndices, rotationsMap)
-                    },
-                    onInsertPages = { kept -> ui.insertBase = kept.flatMap { listOf(it.originalIndex, it.rotationDegrees) } },
-                    // Same PDF (an unlocked copy stays in use), so the unlocked source is not forgotten here.
-                    onOpenTool = { other -> ui.showOrganizerSheet = false; openTool(other, uri) }
-                )
+            if (ui.organiserOpen && uri != null && tool != null) {
+                optionsMemory.SaveableStateProvider(PAGE_ORGANISE) {
+                    PdfPageOrganizerSheet(
+                        uri = uri,
+                        mode = ui.organizerMode,
+                        onModeChange = { ui.organizerMode = it },
+                        onClose = { leavePage(PAGE_ORGANISE); viewModel.forgetUnlockedSource(); ui.backToStartPage() },
+                        onApply = { pageSpecs, extractedIndices, rotationsMap ->
+                            saveFrom(PAGE_ORGANISE) { viewModel.organize(ui.organizerMode, uri, pageSpecs, extractedIndices, rotationsMap) }
+                        },
+                        onInsertPages = { kept -> ui.insertBase = kept.flatMap { listOf(it.originalIndex, it.rotationDegrees) } },
+                        // Same PDF (an unlocked copy stays in use), so the unlocked source is not forgotten here.
+                        onOpenTool = { other -> leavePage(PAGE_ORGANISE); openTool(other, uri) }
+                    )
+                }
             }
 
-            ui.insertBase?.let { flat ->
+            ui.insertBase?.takeIf { ui.savingEditor != PAGE_INSERT }?.let { flat ->
+              optionsMemory.SaveableStateProvider(PAGE_INSERT) {
                 InsertPagesDialog(
                     baseUri = uri,
                     keptPages = flat.size / 2,
                     nameOf = viewModel::displayName,
-                    onDismiss = { ui.insertBase = null },
+                    onDismiss = { ui.insertBase = null; optionsMemory.removeState(PAGE_INSERT) },
                     onConfirm = { insertion ->
-                        ui.insertBase = null
-                        ui.showOrganizerSheet = false
-                        if (uri != null) viewModel.insertPages(uri, flat.chunked(2).map { (index, turn) -> PageSpec(index, turn) }, insertion)
+                        if (uri != null) saveFrom(PAGE_INSERT) {
+                            viewModel.insertPages(uri, flat.chunked(2).map { (index, turn) -> PageSpec(index, turn) }, insertion)
+                        }
                     }
                 )
+              }
             }
+          }
           }
         }
     )
@@ -1692,18 +1781,11 @@ private val IMAGE_INPUT_TOOLS = setOf("crop_img", "compress_img", "resize_img", 
 private val MULTI_FILE_TOOLS = setOf("merge", "compare", "img2pdf", "office", "convert_img", "batch")
 
 /**
- * M3: whether opening a tool on [requestUri] (handed over from the viewer) would end work open here: an Edit PDF (or
- * Sign, Mark up, Stamp) session on another file, the Organise pages sheet (its arrangement is not saved until Apply), a
- * form with changed answers, or Fill scanned PDF with typed entries. The edit session counts even without changes: its
- * pending edits live in the editors, so the question is asked rather than risk losing them.
+ * M3: whether opening a tool on [requestUri] (handed over from another screen) would end work open here
+ * ([workChanged]: an editor on screen holds changes). The Edit PDF session on the same file simply goes on.
  */
-internal fun handOverEndsOpenWork(
-    requestUri: Uri,
-    editSessionSource: String?,
-    organiserOpen: Boolean,
-    formChanged: Boolean,
-    fillScanChanged: Boolean
-): Boolean = (editSessionSource != null && editSessionSource != requestUri.toString()) || organiserOpen || formChanged || fillScanChanged
+internal fun handOverEndsOpenWork(requestUri: Uri, editSessionSource: String?, workChanged: Boolean): Boolean =
+    workChanged && editSessionSource != requestUri.toString()
 
 /**
  * Tools that open one PDF's pages and so need it unlocked: a protected file is asked about once and an unlocked working
@@ -1784,6 +1866,14 @@ private const val CROP_RETURN_CONVERT = "convert:"
 private const val STALE_STAGING_MS = 6L * 60 * 60 * 1000
 
 /** The option pages whose settings are kept for Try again (keys of the screen's SaveableStateHolder). */
+/** The files another screen hands over for a tool that starts from several (see openOrAskFor). */
+private const val HAND_MERGE = "hand_merge"
+private const val HAND_IMAGES = "hand_images"
+private const val HAND_OFFICE = "hand_office"
+
+/** The [WORK_PAGES] that belong to the one picked file, and so start afresh with another. */
+private val PDF_WORK_PAGES = listOf(PAGE_ORGANISE, PAGE_INSERT, PAGE_REDACT_BOXES)
+
 private val OPTION_PAGES = listOf(
     "showCompressDialog",
     "showWatermarkDialog",
@@ -1825,11 +1915,16 @@ internal fun failureOffers(failedTool: String?, hasFile: Boolean, hasCard: Boole
 
 /**
  * Whether closing the failure dialog forgets the unlocked copy of a protected PDF: not while a form, Sign PDF or the
- * Edit PDF screen is still open on it (a failed save shows the editor again), or the next Save would write an open copy.
+ * Edit PDF screen is still open on it (a failed save shows the editor again), nor a page kept behind its save
+ * ([pageHeld]), or the next Save would write an open copy.
  */
-internal fun forgetsUnlockedCopyOnFailureDismiss(formOpen: Boolean, editorOpen: Boolean): Boolean =
-    !formOpen && !editorOpen
+internal fun forgetsUnlockedCopyOnFailureDismiss(formOpen: Boolean, editorOpen: Boolean, pageHeld: Boolean = false): Boolean =
+    !formOpen && !editorOpen && !pageHeld
 
 /** True when a run of [repeated] can be offered again from [tool]'s result (PDF to Word/text and to Excel are one run). */
 private fun sameRepeatTool(repeated: String?, tool: String): Boolean =
     repeated == tool || (repeated == "pdf2text" && tool == "pdf2excel")
+
+/** The name in the "Save your changes?" question, with its ending when the provider gives one. Asks the provider: off the main thread. */
+private fun editedFileName(context: Context, uri: Uri): String? =
+    if (uri.scheme == "file") uri.lastPathSegment else queryDisplayName(context, uri)

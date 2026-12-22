@@ -3,6 +3,7 @@ package com.example.scanpro.feature.tools.edit
 import com.example.scanpro.imaging.PdfAnnotateTools.PageAnnotation
 import com.example.scanpro.imaging.PdfTextEditor
 import com.example.scanpro.imaging.SignPlacement
+import com.example.scanpro.imaging.doc.changedBlocks
 import java.io.File
 import org.json.JSONArray
 import org.json.JSONObject
@@ -241,4 +242,34 @@ internal data class SignSnapshot(val placements: List<SignPlacement>, val histor
             )
         }
     }
+}
+
+/**
+ * How many pages the session and the open editor's [pending] changes touch, for "You changed 2 pages of Report.pdf";
+ * 0 when that is not known (a picture or stamp may be on every page).
+ */
+internal fun changedPagesOf(state: EditSessionState, pending: PendingEdits?): Int {
+    val pages = HashSet<Int>()
+    for (segment in state.segments) pages += segment.changedPages() ?: return 0
+    when (pending) {
+        is PendingEdits.Text -> pending.snapshot.edits.mapTo(pages) { it.page }
+        is PendingEdits.MarkUp -> pending.snapshot.annotations.mapTo(pages) { it.page }
+        is PendingEdits.Sign -> pending.snapshot.placements.mapTo(pages) { it.pageIndex }
+        is PendingEdits.Doc -> pending.snapshot.current.changedBlocks(pending.snapshot.original).mapTo(pages) { it.first }
+        null -> Unit
+    }
+    return pages.size
+}
+
+private fun EditSegment.changedPages(): Set<Int>? = when (kind) {
+    EditorKind.TEXT -> TextSnapshot.decode(snapshot)?.edits?.mapTo(HashSet()) { it.page }
+    EditorKind.MARK_UP -> MarkUpSnapshot.decode(snapshot)?.annotations?.mapTo(HashSet()) { it.page }
+    EditorKind.SIGN -> SignSnapshot.decode(snapshot)?.placements?.mapTo(HashSet()) { it.pageIndex }
+    // The document editor's steps hold only the changed blocks, each with its page.
+    EditorKind.DOC -> runCatching {
+        val o = JSONObject(snapshot)
+        val blocks = o.getJSONArray("steps").getJSONArray(o.getInt("index"))
+        (0 until blocks.length()).mapTo(HashSet()) { blocks.getJSONObject(it).getInt("page") }
+    }.getOrNull()
+    EditorKind.IMAGE -> null
 }
