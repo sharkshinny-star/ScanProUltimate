@@ -576,6 +576,30 @@ object ImageProcessor {
         return finalBitmap to innerCrop
     }
 
+    /** Under this the bicubic reading skips pixels of the picture, and the ordinary scaling is used. */
+    private const val LEAST_CRISP_SCALE = 0.6f
+
+    /**
+     * [picture] made a little smaller with OpenCV's bicubic scaling, or null when that is not to be had. The platform's
+     * scaling is bilinear, which blurs 4 pt print by about a sixth of its finest detail when 4600 px become 3400.
+     */
+    private fun crisplySmaller(picture: Bitmap, width: Int, height: Int): Bitmap? {
+        if (DeviceMemory.isLow || !OpenCvRuntime.ensureLoaded()) return null
+        val from = Mat(); val to = Mat()
+        return try {
+            Utils.bitmapToMat(picture, from)
+            Imgproc.resize(from, to, CvSize(width.toDouble(), height.toDouble()), 0.0, 0.0, Imgproc.INTER_CUBIC)
+            from.release()
+            to.toBitmap()
+        } catch (_: OutOfMemoryError) {
+            null
+        } catch (_: CvException) {
+            null
+        } finally {
+            from.release(); to.release()
+        }
+    }
+
     fun decodeOrientedScaled(path: String, maxDimension: Int, pixelBudget: Long = 0L): Bitmap? {
         return try {
             var bitmap = decodeScaled(path, maxDimension, pixelBudget) ?: return null
@@ -602,7 +626,8 @@ object ImageProcessor {
         return max(maxDimension, minOf(byArea, halfShortSide, MAX_LONG_SIDE))
     }
 
-    fun decodeScaled(path: String, maxDimension: Int, pixelBudget: Long = 0L): Bitmap? {
+    /** The picture at [path], at most [maxDimension] long; [crisp] keeps fine print sharper when it is made a little smaller ([crisplySmaller]). */
+    fun decodeScaled(path: String, maxDimension: Int, pixelBudget: Long = 0L, crisp: Boolean = false): Bitmap? {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(path, bounds)
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
@@ -641,11 +666,9 @@ object ImageProcessor {
         if (largest <= allowed) return decoded
         val scale = allowed.toFloat() / largest.toFloat()
         return try {
-            val scaled = decoded.scale(
-                (decoded.width * scale).toInt().coerceAtLeast(1),
-                (decoded.height * scale).toInt().coerceAtLeast(1),
-                true
-            )
+            val width = (decoded.width * scale).toInt().coerceAtLeast(1)
+            val height = (decoded.height * scale).toInt().coerceAtLeast(1)
+            val scaled = (if (crisp && scale >= LEAST_CRISP_SCALE) crisplySmaller(decoded, width, height) else null) ?: decoded.scale(width, height, true)
             if (scaled !== decoded && !decoded.isRecycled) decoded.recycle()
             scaled
         } catch (_: OutOfMemoryError) {
