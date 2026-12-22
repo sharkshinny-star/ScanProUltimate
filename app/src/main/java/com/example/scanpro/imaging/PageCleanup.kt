@@ -46,7 +46,7 @@ object PageCleanup {
 
     /** Evens out the light, in place on [rgb]; returns it. */
     internal fun evenLight(rgb: Mat, picture: Boolean = AutoEnhance.looksLikePicture(rgb)): Mat =
-        if (picture) liftPhotoShadows(rgb) else MatFilters.removeShadows(rgb, inPlace = true, extendPaper = true)
+        if (picture) liftPhotoShadows(rgb) else MatFilters.flattenPage(rgb)?.let { it.release(); rgb } ?: MatFilters.removeShadows(rgb, inPlace = true, extendPaper = true)
 
     /**
      * A photo's dark parts lifted towards the rest: the light is the brightness with its detail smoothed away but its

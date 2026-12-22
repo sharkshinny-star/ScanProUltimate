@@ -1,0 +1,164 @@
+package com.example.scanpro.imaging
+
+import com.example.scanpro.model.PageAdjustments
+import com.example.scanpro.model.PageFilter
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.opencv.core.Core
+import org.opencv.core.CvType
+import org.opencv.core.Mat
+import org.opencv.core.MatOfPoint
+import org.opencv.core.Point
+import org.opencv.core.Rect
+import org.opencv.core.Scalar
+import org.opencv.core.Size
+import org.opencv.imgproc.Imgproc
+import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.min
+
+/**
+ * What the named filters must do with pages as they are photographed (Enhance off, as the app saves them): faint pencil,
+ * coloured pens, coloured paper, photos on the page, hard shadows. The measured version is `scan-bench quality`.
+ */
+class RealPageFiltersTest {
+    private val w = 900
+    private val h = 1200
+    private val plain = PageAdjustments(enhance = false)
+    private val mats = ArrayList<Mat>()
+
+    @Before fun requireOpenCv() = NativeOpenCv.require()
+    @After fun release() = mats.forEach(Mat::release)
+
+    private fun keep(mat: Mat) = mat.also { mats += it }
+
+    /** A page of [paper] with lines of print on it. */
+    private fun page(paper: Scalar = Scalar(205.0, 204.0, 202.0), ink: Scalar = Scalar(45.0, 45.0, 48.0), from: Int = 100): Mat {
+        val page = keep(Mat(h, w, CvType.CV_8UC3, paper))
+        for (y in from until h - 80 step 60) for (x in 80 until w - 90 step 14) {
+            if ((x / 14) % 7 != 0) Imgproc.rectangle(page, Point(x.toDouble(), y.toDouble()), Point(x + 6.0, y + 12.0), ink, 2)
+        }
+        return page
+    }
+
+    private fun look(page: Mat, filter: PageFilter = PageFilter.AUTO, preview: Boolean = false) = keep(MatFilters.look(page.clone(), filter, plain, preview = preview))
+
+    private fun mean(image: Mat, x: Int, y: Int, width: Int, height: Int): DoubleArray {
+        val part = image.submat(Rect(x, y, width, height))
+        return try { Core.mean(part).`val`.copyOf(3) } finally { part.release() }
+    }
+
+    private fun spread(colour: DoubleArray) = colour.max() - colour.min()
+
+    /** Multiplies the part of [page] inside [shape] by [level], with an edge [soft] px wide. */
+    private fun shade(page: Mat, shape: List<Point>, level: Double, soft: Double = 1.5) {
+        val map = Mat(h, w, CvType.CV_32F, Scalar(1.0)); val polygon = MatOfPoint(*shape.toTypedArray()); val map3 = Mat(); val f = Mat()
+        Imgproc.fillPoly(map, listOf(polygon), Scalar(level))
+        Imgproc.GaussianBlur(map, map, Size(0.0, 0.0), soft)
+        Imgproc.cvtColor(map, map3, Imgproc.COLOR_GRAY2RGB)
+        page.convertTo(f, CvType.CV_32F); Core.multiply(f, map3, f); f.convertTo(page, CvType.CV_8U)
+        listOf(map, polygon, map3, f).forEach(Mat::release)
+    }
+
+    /** A grey photo: a ramp with texture. */
+    private fun greyPhoto(page: Mat, at: Rect) {
+        val bytes = ByteArray(at.width * at.height * 3)
+        for (y in 0 until at.height) for (x in 0 until at.width) {
+            val v = (50 + 90 * x / at.width + ((x * 7 + y * 13) % 11) * 2).toByte()
+            for (c in 0..2) bytes[(y * at.width + x) * 3 + c] = v
+        }
+        val part = page.submat(at); part.put(0, 0, bytes); part.release()
+    }
+
+    @Test
+    fun `white paper under a violet light comes out white, a yellow sheet stays yellow and even`() {
+        val violet = look(page(Scalar(178.0, 172.0, 203.0)))
+        assertTrue("no violet left", spread(mean(violet, 300, 130, 200, 20)) < 8)
+
+        val yellow = page(Scalar(225.0, 180.0, 50.0), Scalar(50.0, 40.0, 20.0))
+        shade(yellow, listOf(Point(0.0, 0.0), Point(400.0, 0.0), Point(400.0, h.toDouble()), Point(0.0, h.toDouble())), 0.7, soft = 90.0)
+        val out = look(yellow)
+        val left = mean(out, 100, 130, 100, 20); val right = mean(out, 700, 130, 100, 20)
+        assertTrue("still yellow (${right.toList()})", right[0] - right[2] > 100)
+        for (c in 0..2) assertEquals("even in channel $c", right[c], left[c], 12.0)
+    }
+
+    @Test
+    fun `a dim page half in the shade gets the page look`() {
+        val page = page(Scalar(120.0, 118.0, 112.0), Scalar(30.0, 30.0, 30.0))
+        shade(page, listOf(Point(0.0, 0.0), Point(620.0, 0.0), Point(500.0, h.toDouble()), Point(0.0, h.toDouble())), 0.5, soft = 20.0)
+        val out = look(page)
+        assertTrue("shaded paper is white", mean(out, 200, 130, 150, 20).average() > 245)
+        assertTrue("lit paper is white", mean(out, 750, 130, 60, 20).average() > 245)
+    }
+
+    @Test
+    fun `a hard shadow leaves no edge, and the print in it is as dark`() {
+        val page = page()
+        shade(page, listOf(Point(0.0, 500.0), Point(520.0, 420.0), Point(560.0, h.toDouble()), Point(0.0, h.toDouble())), 0.55)
+        val out = look(page)
+        for (x in 500 until 580 step 8) assertTrue("paper across the edge at $x", mean(out, x, 852, 8, 14).average() > 240)
+        assertEquals("print", mean(out, 640, 940, 200, 14).average(), mean(out, 100, 940, 200, 14).average(), 30.0)
+    }
+
+    @Test
+    fun `a grey photo and dark blocks on a page keep their tones`() {
+        val page = page(from = 700)
+        val at = Rect(120, 250, 640, 380)
+        greyPhoto(page, at)
+        Imgproc.rectangle(page, Point(80.0, 60.0), Point(820.0, 140.0), Scalar(40.0, 42.0, 48.0), -1)
+        Imgproc.rectangle(page, Point(80.0, 160.0), Point(400.0, 220.0), Scalar(112.0, 112.0, 112.0), -1)
+        val out = look(page)
+        // Dividing the light out only: tones rise by paper white over paper as photographed.
+        val gain = 255 / 204.0
+        for (x in listOf(160, 400, 660)) assertEquals("photo at $x", mean(page, x, 400, 40, 40).average() * gain, mean(out, x, 400, 40, 40).average(), 18.0)
+        assertEquals("mid-grey block", 112 * gain, mean(out, 150, 175, 200, 30).average(), 12.0)
+        assertTrue("dark block is neither crushed nor washed out", mean(out, 150, 80, 500, 40).average() in 25.0..75.0)
+        assertTrue("paper", mean(out, 820, 400, 50, 100).average() > 250)
+        val bw = look(page, PageFilter.BW)
+        assertTrue("the mid-grey block is solid in black and white", mean(bw, 150, 175, 200, 30).average() < 5)
+    }
+
+    @Test
+    fun `photos and drawings are printed, a shadow from outside is light`() {
+        val page = page(from = 700)
+        greyPhoto(page, Rect(120, 120, 500, 300))
+        Imgproc.circle(page, Point(700.0, 560.0), 90, Scalar(60.0, 60.0, 60.0), -1)
+        shade(page, listOf(Point(0.0, 640.0), Point(420.0, 700.0), Point(430.0, h.toDouble()), Point(0.0, h.toDouble())), 0.6)
+        val read = PageRegions.read(page); assertNotNull(read); read!!
+        val scale = read.printed.cols() / w.toDouble()
+        fun printed(x: Int, y: Int) = read.printed.get((y * scale).toInt(), (x * scale).toInt())[0]
+        assertEquals("photo", 255.0, printed(370, 270), 1.0)
+        assertEquals("drawing", 255.0, printed(700, 560), 1.0)
+        assertEquals("shadow", 0.0, printed(200, 1000), 1.0)
+        assertTrue("the light falls in the shadow", read.light.get((1000 * scale).toInt(), (200 * scale).toInt())[0] < 0.7 * read.light.get((1000 * scale).toInt(), (800 * scale).toInt())[0])
+        read.release()
+    }
+
+    @Test
+    fun `a preview and the saved page decide alike whatever share of the page is a picture`() {
+        for (share in listOf(0.35, 0.5, 0.55, 0.6, 0.7)) {
+            val page = page(from = 1040)
+            val height = (h * share).toInt()
+            for (y in 0 until height) Imgproc.line(page, Point(60.0, 60.0 + y), Point(w - 60.0, 60.0 + y), Scalar(40 + 120.0 * y / height, 90 + 60.0 * y / height, 60.0), 1)
+            val small = keep(Mat()); Imgproc.resize(page, small, Size(w * 0.6, h * 0.6), 0.0, 0.0, Imgproc.INTER_AREA)
+            val saved = mean(look(page), 100, 100, w - 200, h - 200); val preview = mean(look(small, preview = true), 60, 60, (w * 0.6).toInt() - 120, (h * 0.6).toInt() - 120)
+            for (c in 0..2) assertTrue("picture share $share (${saved.toList()}, ${preview.toList()})", abs(saved[c] - preview[c]) < 6)
+        }
+    }
+
+    @Test
+    fun `a photograph is not taken for a page`() {
+        val photo = keep(Mat(h, w, CvType.CV_8UC3))
+        val bytes = ByteArray(w * h * 3)
+        for (y in 0 until h) for (x in 0 until w) { val i = (y * w + x) * 3; val n = (x * 31 + y * 17) % 60
+            bytes[i] = min(255, 60 + n + x / 12).toByte(); bytes[i + 1] = max(0, 110 + n - y / 20).toByte(); bytes[i + 2] = (30 + n).toByte() }
+        photo.put(0, 0, bytes)
+        assertEquals(0.0, PageRegions.weight(photo, paper = 0.1, strong = false), 0.0)
+        assertEquals(1.0, PageRegions.weight(page(), paper = 0.1, strong = false), 0.0)
+    }
+}
