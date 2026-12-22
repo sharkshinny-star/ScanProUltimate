@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="id_copies_message">क्या आप एक ही पेज पर आईडी कार्ड स्कैन की दो प्रतियाँ चाहते हैं?</string>
+    <string name="id_copies_yes">हाँ</string>
+    <string name="id_copies_no">नहीं</string>
+    <string name="id_preview_side_by_side">साथ-साथ</string>
+    <string name="id_preview_front_above_back">आगे ऊपर, पीछे नीचे</string>
+    <string name="id_preview_two_copies">पेज पर दो प्रतियाँ</string>
+    <string name="id_preview_two_copies_hint">निचले आधे हिस्से में आगे और पीछे का हिस्सा दोबारा।</string>
+    <string name="scan_review_card_layout">कार्ड का लेआउट</string>
+    <string name="id_layout_failed">कार्ड का लेआउट नहीं बदला जा सका; पेज पहले जैसा ही है</string>
+</resources>

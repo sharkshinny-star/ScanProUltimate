@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import com.example.scanpro.data.prefs.ScannerPrefs
+import com.example.scanpro.imaging.IdShare
 import com.example.scanpro.model.CropQuad
 import com.example.scanpro.model.NormalizedPoint
 import com.example.scanpro.model.PageAdjustments
@@ -84,6 +85,30 @@ class CameraSessionReviewTest {
         // The mode's introduction is not shown over the review of a scan taken in that mode already.
         after.offerIntro()
         assertEquals(null, after.introMode)
+    }
+
+    @Test
+    fun `a two-sided ID card picked up again knows how it lies on its page`() {
+        val dir = temp.newFolder("session")
+        val pages = listOf(Uri.fromFile(File(dir, "id_1.jpg").apply { writeText("page") }))
+        val sheet = IdShare.Sheet(IdShare.Layout.SIDE_BY_SIDE, IdShare.Size.FILL, copies = 2, edges = false)
+        val before = CameraScannerState(prefs, initialMode = ScanMode.ID_CARD.name).apply { idSheet = sheet }
+        fun kept() = sessionReviewStateOf(
+            pages, emptyMap(), emptyMap(), emptyMap(), before, sessionFilter = null, fallbackFilter = null, fallbackAdjustments = null
+        )
+        // The sides are out again (one is being shot again): there is no page to describe.
+        assertEquals(null, kept().idSheet)
+        before.idComposite = pages[0].toString()
+        assertTrue(writeSessionReviewState(dir, kept()))
+        val after = CameraScannerState(prefs, initialMode = ScanMode.ID_CARD.name)
+        applyResumedReview(after, readSessionReviewState(dir)!!, pages)
+        assertEquals(pages[0].toString(), after.idComposite)
+        assertEquals(sheet, after.idSheet)
+        // A layout this version cannot read is left out, and the rest still comes back.
+        val other = CameraScannerState(prefs, initialMode = ScanMode.ID_CARD.name)
+        applyResumedReview(other, kept().copy(idSheet = "ROUND|FILL|2"), pages)
+        assertEquals(null, other.idSheet)
+        assertEquals(pages[0].toString(), other.idComposite)
     }
 
     @Test

@@ -5,6 +5,7 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.SaverScope
 import androidx.test.core.app.ApplicationProvider
 import com.example.scanpro.data.prefs.ScannerPrefs
+import com.example.scanpro.imaging.IdShare
 import com.example.scanpro.model.ScanMode
 import org.junit.Before
 import org.junit.Assert.assertEquals
@@ -116,6 +117,39 @@ class CameraScannerStateTest {
         @Suppress("UNCHECKED_CAST")
         val keys = (saved as List<Any?>).filterIndexed { i, _ -> i % 2 == 0 }.toSet()
         assertEquals(CameraScannerState.SAVED_KEYS, keys)
+    }
+
+    @Test
+    fun `the copies question, its answer and the page's layout survive a restart`() {
+        val state = newState()
+        state.askIdCopies(IdFinish.SAVE)
+        // A second Done while it shows keeps the first.
+        state.askIdCopies(IdFinish.REVIEW)
+        val asking = roundTrip(state)
+        assertEquals(IdFinish.SAVE, asking.idFinish)
+        assertEquals(0, asking.idCopies)
+        state.answerIdCopies(2)
+        state.answerIdCopies(1) // a double tap: the first answer stands
+        val sheet = IdShare.Sheet(IdShare.Layout.SIDE_BY_SIDE, IdShare.Size.REAL, moved = mapOf(1 to (12.5f to 40f)), copies = 2, edges = false)
+        state.idSheet = sheet
+        val answered = roundTrip(state)
+        assertEquals(2, answered.idCopies)
+        assertEquals(sheet, answered.idSheet)
+        assertFalse("an answer is not taken back", answered.closeIdCopies())
+        assertEquals(IdFinish.SAVE, answered.endIdFinish())
+        assertEquals(null, answered.idFinish)
+        assertEquals(0, answered.idCopies)
+    }
+
+    @Test
+    fun `closing the copies question leaves nothing to make`() {
+        val state = newState()
+        state.answerIdCopies(2)
+        assertEquals("no question, no answer", 0, state.idCopies)
+        state.askIdCopies(IdFinish.REVIEW)
+        assertTrue(state.closeIdCopies())
+        assertEquals(null, state.idFinish)
+        assertEquals(0, state.idCopies)
     }
 
     @Test

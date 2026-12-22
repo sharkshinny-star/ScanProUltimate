@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Two-sided ID cards: the copies question, the layouts of the ID page and the review's Card layout. -->
+<resources>
+    <string name="id_copies_message">Do you want two copies of the ID card scans on a single page?</string>
+    <string name="id_copies_yes">Yes</string>
+    <string name="id_copies_no">No</string>
+    <string name="id_preview_side_by_side">Side by side</string>
+    <string name="id_preview_front_above_back">Front above back</string>
+    <string name="id_preview_two_copies">Two copies on the page</string>
+    <string name="id_preview_two_copies_hint">The front and back again in the lower half.</string>
+    <string name="scan_review_card_layout">Card layout</string>
+    <string name="id_layout_failed">Couldn’t change the card layout; the page is as it was</string>
+</resources>

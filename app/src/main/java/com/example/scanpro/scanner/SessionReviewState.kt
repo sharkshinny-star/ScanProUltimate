@@ -33,7 +33,7 @@ internal data class SessionPageReview(
  * the look picked last in the session (the camera's own default for new pages); [fallbackFilter] and [fallbackAdjustments]
  * are what a page with no choice of its own was given when this was written (Settings' default look and enhance switch),
  * for Save now, which runs without the camera. [idComposite] and [bookHalves] are file names of pages that are cut out
- * already (a composed ID card, the halves of a book spread).
+ * already (a composed ID card, the halves of a book spread). [idSheet] is how the card lies on that page, as text.
  */
 internal data class SessionReviewState(
     val pages: Map<String, SessionPageReview> = emptyMap(),
@@ -45,6 +45,7 @@ internal data class SessionReviewState(
     val fallbackAdjustments: PageAdjustments? = null,
     val idKind: String? = null,
     val idComposite: String? = null,
+    val idSheet: String? = null,
     val bookLayout: Int? = null,
     val bookHalves: List<String> = emptyList(),
 ) {
@@ -58,6 +59,7 @@ internal data class SessionReviewState(
         fallbackAdjustments?.let { put("fallbackAdjustments", JSONObject(JsonCodec.encodeAdjustments(it))) }
         idKind?.let { put("idKind", it) }
         idComposite?.let { put("idComposite", it) }
+        idSheet?.let { put("idSheet", it) }
         bookLayout?.let { put("bookLayout", it) }
         if (bookHalves.isNotEmpty()) put("bookHalves", JSONArray(bookHalves))
         put("pages", JSONObject().apply {
@@ -97,6 +99,7 @@ internal data class SessionReviewState(
                 fallbackAdjustments = json.optJSONObject("fallbackAdjustments")?.let { JsonCodec.decodeAdjustments(it.toString()) },
                 idKind = json.optString("idKind").takeIf { json.has("idKind") && it.isNotBlank() },
                 idComposite = json.optString("idComposite").takeIf { json.has("idComposite") && isPlainPhotoName(it) },
+                idSheet = json.optString("idSheet").takeIf { json.has("idSheet") && it.isNotBlank() },
                 bookLayout = if (json.has("bookLayout")) json.optInt("bookLayout", -1).takeIf { it in 0..2 } else null,
                 bookHalves = json.optJSONArray("bookHalves")?.let { array ->
                     (0 until array.length()).mapNotNull { i -> array.optString(i).takeIf(::isPlainPhotoName) }
