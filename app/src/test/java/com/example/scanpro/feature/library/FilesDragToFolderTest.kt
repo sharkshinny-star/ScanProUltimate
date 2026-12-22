@@ -14,6 +14,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.IntOffset
+import com.example.scanpro.core.security.moveAfterUnlock
 import com.example.scanpro.core.security.LocalDeviceUnlock
 import com.example.scanpro.data.DocumentSummary
 import org.junit.Assert.assertEquals

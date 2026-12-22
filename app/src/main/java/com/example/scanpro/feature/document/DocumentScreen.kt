@@ -2,6 +2,8 @@
 
 package com.example.scanpro.feature.document
 
+import com.example.scanpro.core.security.moveAfterUnlock
+import com.example.scanpro.core.security.LocalDeviceUnlock
 import com.example.scanpro.feature.feedback.ScanFix
 import androidx.compose.ui.layout.onSizeChanged
 import com.example.scanpro.model.SignaturePlacement
@@ -304,6 +306,7 @@ fun DocumentRoute(
     val preview by viewModel.preview.collectAsStateWithLifecycle()
 
     val hiddenFolders by viewModel.hiddenFolders.collectAsStateWithLifecycle()
+    val deviceUnlock = LocalDeviceUnlock.current
     // Holds the detail screen's saved state while the gate below replaces it: a folder re-locking while the user was
     // away used to throw away an open dialog and its unsaved work (pen strokes, crop outline, text being edited).
     val detailState = rememberSaveableStateHolder()
@@ -340,7 +343,8 @@ fun DocumentRoute(
             onBack = onBack,
             onRename = viewModel::rename,
             onTags = viewModel::setTags,
-            onFolder = viewModel::setFolder,
+            // A closed locked folder takes nothing until the phone's own unlock, as in Files.
+            onFolder = { folder -> moveAfterUnlock(folder, hiddenFolders, deviceUnlock, viewModel::unlockFolder) { viewModel.setFolder(folder) } },
             onToggleFavorite = viewModel::toggleFavorite,
             onPdfQuality = viewModel::setPdfQuality,
             onEstimatePdfSizes = viewModel::estimatePdfSizes,

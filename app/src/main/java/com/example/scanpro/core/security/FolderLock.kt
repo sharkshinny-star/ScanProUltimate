@@ -117,3 +117,12 @@ class FolderLock @Inject constructor(
  * system prompt; the default does nothing, for previews.
  */
 val LocalDeviceUnlock = staticCompositionLocalOf<(onSuccess: () -> Unit) -> Unit> { { } }
+
+/**
+ * Runs [move] into [folder]: at once, or, when it is a locked folder that is closed ([hidden], see FolderLock.hides),
+ * only after the phone's own [unlock], which also opens the folder for this session so that Undo can take the document
+ * out again. A refused unlock moves nothing.
+ */
+internal fun moveAfterUnlock(folder: String, hidden: Set<String>, unlock: (onSuccess: () -> Unit) -> Unit, onUnlockFolder: (String) -> Unit, move: () -> Unit) {
+    if (FolderLock.hides(hidden, folder)) unlock { onUnlockFolder(folder); move() } else move()
+}

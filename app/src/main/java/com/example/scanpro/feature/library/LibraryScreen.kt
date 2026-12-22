@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.library
 
+import com.example.scanpro.core.security.moveAfterUnlock
 import com.example.scanpro.core.ui.rowMotion
 import com.example.scanpro.data.FirstRunHints
 

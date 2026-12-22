@@ -47,7 +47,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
-import com.example.scanpro.core.security.FolderLock
 import kotlin.math.roundToInt
 
 internal const val FILE_DRAG_BADGE_TAG = "file_drag_badge"
@@ -118,15 +117,6 @@ internal class FileDragState {
     }
 
     fun unregister(name: String, priority: Int) { targets.remove(DropKey(name, priority)) }
-}
-
-/**
- * Runs [move] into [folder]: at once, or, when it is a locked folder that is closed ([hidden], see FolderLock.hides),
- * only after the phone's own [unlock], which also opens the folder for this session so that Undo can take the document
- * out again. A refused unlock moves nothing.
- */
-internal fun moveAfterUnlock(folder: String, hidden: Set<String>, unlock: (onSuccess: () -> Unit) -> Unit, onUnlockFolder: (String) -> Unit, move: () -> Unit) {
-    if (FolderLock.hides(hidden, folder)) unlock { onUnlockFolder(folder); move() } else move()
 }
 
 /** The Files screen's drag, or null where files cannot be dropped on a folder (Home, Search, inside a folder). */
