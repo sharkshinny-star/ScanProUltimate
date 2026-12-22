@@ -186,7 +186,7 @@ fun PageOutlineArea(
 ) {
     val visible = rememberDelayedVisibility(true)
     val fade = if (rememberMotionEnabled()) LOADING_FADE_MS else 0
-    Box(modifier.fillMaxSize(), contentAlignment = alignment) {
+    Box(modifier.fillMaxSize().testTag(PAGE_OUTLINE_AREA_TAG), contentAlignment = alignment) {
         AnimatedVisibility(visible, enter = fadeIn(tween(fade)), exit = fadeOut(tween(fade))) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 PageOutline(Modifier.weight(1f, fill = false).widthIn(max = 720.dp).aspectRatio(1f / 1.414f).testTag(PAGE_OUTLINE_TAG))
@@ -198,6 +198,7 @@ fun PageOutlineArea(
 }
 
 const val PAGE_OUTLINE_TAG = "page_outline"
+const val PAGE_OUTLINE_AREA_TAG = "page_outline_area"
 
 const val LOADING_AREA_TAG = "loading_area"
 
