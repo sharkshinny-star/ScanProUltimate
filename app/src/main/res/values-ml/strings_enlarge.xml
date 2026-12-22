@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Enhance photo: making the picture bigger (2026-12-22). -->
+<resources>
+    <string name="tools_enhance_img_section_size">സൈസ്</string>
+    <string name="tools_enhance_img_same_size">അതേ സൈസ്</string>
+    <string name="tools_enhance_img_bigger">%1$d× വലുത് (%2$d × %3$d)</string>
+    <string name="tools_enhance_img_size_note">വലുതാക്കുമ്പോൾ പ്രിന്റിനായി അരികുകളും അക്ഷരങ്ങളും വ്യക്തമായിരിക്കും. ഫോട്ടോയിൽ ഇല്ലാത്ത വിശദാംശം ചേർക്കാനാവില്ല.</string>
+    <string name="tools_enhance_img_enlarging">ഫോട്ടോ വലുതാക്കുന്നു…</string>
+</resources>

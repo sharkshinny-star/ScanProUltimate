@@ -67,10 +67,12 @@ data class ImageEnhanceConfig(
     /** The scanner's brightness (-1 to 1, 0 = unchanged) and contrast (0.6 to 1.6, 1 = unchanged) sliders. */
     val brightness: Float = 0f,
     val contrast: Float = 1f,
+    /** 2 or 4 makes the saved picture that many times bigger ([Enlarger]); 1 keeps its size. The preview is not enlarged. */
+    val enlarge: Int = 1,
 ) {
     /** True when the pixels go through the scanner's filters (a look, shadow removal, brightness or contrast). */
     val changesLook: Boolean get() = look != ImageLook.ORIGINAL || removeShadows || brightness != 0f || contrast != 1f
 
     /** False when saving would only copy the picture. */
-    val changesAnything: Boolean get() = changesLook || ((rotation % 360) + 360) % 360 != 0 || flipHorizontal
+    val changesAnything: Boolean get() = changesLook || ((rotation % 360) + 360) % 360 != 0 || flipHorizontal || enlarge > 1
 }

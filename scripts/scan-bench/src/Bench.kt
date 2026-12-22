@@ -427,6 +427,9 @@ fun main(args: Array<String>) {
     if ("train" in args) { MlTrainer.run(args); return }
     if ("train-scorer" in args) { CandidateScorerTrainer.run(args); return }
     if ("marks" in args) { marksBench(); return }
+    if ("cleanup" in args) { CleanupBench.run(args); return }
+    if ("photo" in args) { PhotoBench.run(args); return }
+    if ("enlarge" in args) { EnlargeBench.run(args); return }
     if ("whiteboard" in args) { whiteboardFires(); return }
     if ("stage2" in args) {
         fun arg(key: String) = args.firstOrNull { it.startsWith("$key=") }?.substringAfter('=')

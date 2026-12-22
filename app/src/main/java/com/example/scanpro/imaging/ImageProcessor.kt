@@ -203,6 +203,12 @@ object ImageProcessor {
         return bitmap
     }
 
+    /** Whether Remove fingers would change the cut-out page [warpedBase]: false also when it cannot be read. */
+    fun hasFingers(warpedBase: Bitmap): Boolean = runCatching {
+        val rgb = warpedBase.toRgb()
+        try { PageCleanup.hasFingers(rgb) } finally { rgb.release() }
+    }.getOrDefault(false)
+
     /** Applies [filter] and [adjustments] to [source] (honouring EXIF orientation) and saves a JPEG to [destination]. */
     fun applyFilterToFile(
         source: File,
@@ -324,8 +330,9 @@ object ImageProcessor {
         val plain = adjustments.copy(enhance = false)
         try {
             return PageFilter.entries.associateWith { filter ->
-                val start = if (filter == PageFilter.ORIGINAL || enhanced == null || (picture && filter == PageFilter.AUTO)) base else enhanced
-                val styled = MatFilters.style(start.clone(), filter, plain, picture = picture && filter == PageFilter.AUTO, prepared = if (start !== enhanced) MatFilters.Prep.PLAIN else if (flattens) MatFilters.Prep.FLATTENED else MatFilters.Prep.ENHANCED, preview = preview)
+                val photoLook = picture && (filter == PageFilter.AUTO || filter == PageFilter.COLOR || filter == PageFilter.GRAY)
+                val start = if (filter == PageFilter.ORIGINAL || enhanced == null || photoLook) base else enhanced
+                val styled = MatFilters.style(start.clone(), filter, plain, picture = photoLook, prepared = if (start !== enhanced) MatFilters.Prep.PLAIN else if (flattens) MatFilters.Prep.FLATTENED else MatFilters.Prep.ENHANCED, preview = preview)
                 try {
                     convert(styled)
                 } finally {
@@ -348,7 +355,13 @@ object ImageProcessor {
         filter: PageFilter,
         adjustments: PageAdjustments = PageAdjustments.DEFAULT,
         maxDimension: Int = CROP_VIEW_MAX_SIDE
-    ): Bitmap {
+    ): Bitmap = filterWhole(source, filter, adjustments, maxDimension) { null }
+
+    /** Enhance photo's step: as [filterUncropped], but only a sheet that fills the picture is treated as paper. */
+    fun filterPhoto(source: Bitmap, filter: PageFilter, adjustments: PageAdjustments, maxDimension: Int): Bitmap =
+        filterWhole(source, filter, adjustments, maxDimension) { !AutoEnhance.sheetFillsFrame(it) }
+
+    private fun filterWhole(source: Bitmap, filter: PageFilter, adjustments: PageAdjustments, maxDimension: Int, isPicture: (Mat) -> Boolean?): Bitmap {
         val (width, height) = fitWithin(source.width, source.height, maxDimension)
         val page = if (width != source.width || height != source.height) {
             source.scale(width, height)
@@ -358,8 +371,9 @@ object ImageProcessor {
         var base = page.toRgb()
         page.recycle()
         try {
-            base = MatFilters.cleanUp(base, adjustments)
-            val styled = MatFilters.style(base.clone(), filter, adjustments)
+            val picture = isPicture(base)
+            base = MatFilters.cleanUp(base, adjustments, picture)
+            val styled = MatFilters.style(base.clone(), filter, adjustments, picture)
             try {
                 return styled.toBitmap()
             } finally {

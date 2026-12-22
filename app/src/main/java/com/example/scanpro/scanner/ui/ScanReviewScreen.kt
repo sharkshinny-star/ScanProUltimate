@@ -480,6 +480,10 @@ fun ScanReviewScreen(
         }?.let { warpedPreviewBase = it; warpedBaseQuad = quad }
     }
 
+    // Set by a tap on Remove fingers until the page has been looked at: with no finger on it the chip says so and goes back
+    // off, instead of staying on over a page it did nothing to (with All pages chosen it stays on for the others).
+    var checkFingers by remember(key, rotationTick) { mutableStateOf(false) }
+
     var resultPreview by remember(key, rotationTick) { mutableStateOf<Bitmap?>(null) }
     // The adjustments [resultPreview] was rendered with: a slider drag shows its brightness and contrast on the picture at
     // once ([reviewLiveTone]) while the render for the new value, which takes a moment, is made.
@@ -706,6 +710,16 @@ fun ScanReviewScreen(
     // "This page | All pages" in the Filters editor: with All pages chosen, a look picked on one page goes to every page.
     // Remembered for the scan (saved with the screen); a new scan starts on This page.
     var applyAll by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(checkFingers, warpedPreviewBase) {
+        val cut = warpedPreviewBase
+        if (!checkFingers || cut == null) return@LaunchedEffect
+        val found = withContext(BackgroundWork.previews) { ImageProcessor.hasFingers(cut) }
+        checkFingers = false
+        if (found) return@LaunchedEffect
+        if (!applyAll) updateAdjustments(removeFingers = false)
+        reviewSnackbar.currentSnackbarData?.dismiss()
+        scope.launch { reviewSnackbar.showSnackbar(resources.getString(R.string.doc_no_fingers_found), duration = SnackbarDuration.Short) }
+    }
     fun applyLookToAll() {
         val chosen = adjustments[key]
         val look = filters[key] ?: defaultFilter
@@ -1437,16 +1451,21 @@ fun ScanReviewScreen(
                     FilterChip(
                         selected = pageAdjustments.removeFingers,
                         enabled = !blocked,
-                        onClick = { updateAdjustments(removeFingers = !pageAdjustments.removeFingers) },
+                        onClick = {
+                            checkFingers = !pageAdjustments.removeFingers
+                            updateAdjustments(removeFingers = !pageAdjustments.removeFingers)
+                        },
                         label = { Text(stringResource(R.string.doc_remove_fingers)) }
                     )
+                    // Always there, off until something was changed: as a row of its own that came and went it made the
+                    // picture above jump smaller at the first tap.
+                    TextButton(
+                        enabled = !blocked && adjustments[key] != null,
+                        onClick = { adjustments.remove(key) },
+                        modifier = Modifier.heightIn(min = 48.dp).testTag("review_adjust_reset")
+                    ) { Text(stringResource(R.string.common_reset), maxLines = 1) }
                 }
                 AdjustmentRow(stringResource(R.string.doc_saturation), sliders.third, !blocked) { updateAdjustments(sat = it) }
-            }
-            if (adjustments[key] != null) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.End) {
-                    TextButton(enabled = !blocked, onClick = { adjustments.remove(key) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.common_reset)) }
-                }
             }
         } else if (step == STEP_MAIN && panel == PANEL_REORDER) {
             // One row: each page's picture with its ‹ › under it (it used to be number-only boxes under the thumbnail strip).
