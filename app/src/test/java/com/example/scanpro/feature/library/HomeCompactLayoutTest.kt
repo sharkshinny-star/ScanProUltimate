@@ -175,7 +175,7 @@ abstract class HomeCompactLayoutBase {
         val titles = rule.onAllNodes(hasTestTag("file-item-title"), useUnmergedTree = true).fetchSemanticsNodes().filter { it.size.height > 0 }
         assertTrue("a title is composed", titles.isNotEmpty())
         titles.forEach { node ->
-            val layout = mutableListOf<TextLayoutResult>().also { node.config.getOrNull(SemanticsActions.GetTextLayoutResult)!!.action!!(it) }.first()
+            val layout = mutableListOf<TextLayoutResult>().also { checkNotNull(node.config.getOrNull(SemanticsActions.GetTextLayoutResult)) { "the title is cut" }.action!!(it) }.first()
             assertFalse("title ends in an ellipsis", layout.isLineEllipsized(layout.lineCount - 1))
         }
     }
