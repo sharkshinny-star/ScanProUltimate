@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="settings_ux3_backup_none_short">ഇതുവരെ ബാക്കപ്പ് ഇല്ല</string>
-    <string name="settings_ux3_backup_nothing_yet">ബാക്കപ്പ് ചെയ്യാൻ ഇതുവരെ ഒന്നുമില്ല</string>
+    <string name="settings_ux3_backup_nothing_yet">ബാക്കപ്പ് ചെയ്യാൻ ഇതുവരെ സ്കാനുകൾ ഇല്ല</string>
     <string name="settings_ux3_notifications_on">%2$d-ൽ %1$d അറിയിപ്പുകൾ ഓൺ</string>
     <string name="settings_ux3_quality_summary">%1$s ഗുണനിലവാരം</string>
     <string name="settings_ux3_app_lock_off">ആപ്പ് ലോക്ക് ഓഫ്</string>

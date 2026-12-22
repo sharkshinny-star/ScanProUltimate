@@ -115,4 +115,13 @@ class MirroredOrientationTest {
         assertTrue(isReddish(result.getPixel(10, 5)))
         assertTrue(isBluish(result.getPixel(10, 35)))
     }
+
+    @Test fun filteringAMirroredPhotoKeepsItTheRightWayRound() {
+        val flipped = stored(halves(40, 20, firstHalfRed = false, splitAcross = true), ExifInterface.ORIENTATION_FLIP_HORIZONTAL)
+        val out = File(flipped.parentFile, "filtered.jpg")
+        ImageProcessor.applyFilterToFile(flipped, out, com.example.scanpro.model.PageFilter.ORIGINAL)
+        val result = BitmapFactory.decodeFile(out.absolutePath)
+        assertTrue(isReddish(result.getPixel(5, 10)))
+        assertTrue(isBluish(result.getPixel(35, 10)))
+    }
 }

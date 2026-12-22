@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The pop-up for a file over a size limit (2026-12-22). -->
+<resources>
+    <string name="big_file_title">ಈ ಫೈಲ್ ತುಂಬಾ ದೊಡ್ಡದು</string>
+    <string name="big_file_this">ಈ ಫೈಲ್</string>
+    <string name="big_file_body">%1$s ಸೈಜ್ %2$s. ಆ್ಯಪ್ ಇಲ್ಲಿ ಗರಿಷ್ಠ %3$s ಫೈಲ್ ತೆರೆಯಬಲ್ಲದು.</string>
+    <string name="big_file_body_unknown">%1$s ಸೈಜ್ %2$s ಗಿಂತ ಹೆಚ್ಚು. ಆ್ಯಪ್ ಇಲ್ಲಿ ಇದಕ್ಕಿಂತ ದೊಡ್ಡ ಫೈಲ್ ತೆರೆಯಲಾರದು.</string>
+    <string name="big_file_tip">ಮೊದಲು ಇದನ್ನು ಚಿಕ್ಕದು ಮಾಡಿ ಅಥವಾ ಭಾಗಗಳಾಗಿ ವಿಭಜಿಸಿ, ಅಥವಾ ಬೇರೆ ಫೈಲ್ ಆರಿಸಿ.</string>
+    <string name="big_file_tip_compress">PDF ಕಂಪ್ರೆಸ್‌ನಿಂದ ಇದನ್ನು ಚಿಕ್ಕದು ಮಾಡಬಹುದು, ಅಥವಾ ಬೇರೆ ಫೈಲ್ ಆರಿಸಿ.</string>
+    <string name="big_file_compress">PDF ಕಂಪ್ರೆಸ್ ಮಾಡಿ</string>
+    <string name="big_file_not_now">ಈಗ ಬೇಡ</string>
+    <string name="err_file_empty">ಈ ಫೈಲ್ ಖಾಲಿಯಾಗಿದೆ. ಬೇರೆ ಫೈಲ್ ಆರಿಸಿ.</string>
+</resources>

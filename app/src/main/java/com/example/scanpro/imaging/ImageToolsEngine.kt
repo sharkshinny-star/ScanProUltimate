@@ -194,7 +194,7 @@ object ImageToolsEngine {
 
     /**
      * Enhance photo: [source] with [config]'s look and shadow removal, through the same filters as a scanned page
-     * ([ImageProcessor.filterUncropped]), then turned and mirrored. A filtered picture is kept to the scanner's own
+     * ([ImageProcessor.filterPhoto]), then turned and mirrored. A filtered picture is kept to the scanner's own
      * size for that look ([ImageProcessor.renderLimit]); a picture only turned or mirrored keeps every pixel.
      * Returns a new bitmap, or [source] itself when nothing changes; the caller recycles both. [source] is never
      * changed, so a screen can pass its preview. [look] is the filter step, replaceable in tests.
@@ -202,7 +202,7 @@ object ImageToolsEngine {
     fun applyEnhance(
         source: Bitmap,
         config: ImageEnhanceConfig,
-        look: (Bitmap, PageFilter, PageAdjustments, Int) -> Bitmap = ImageProcessor::filterUncropped,
+        look: (Bitmap, PageFilter, PageAdjustments, Int) -> Bitmap = ImageProcessor::filterPhoto,
         /** The long side a filtered picture keeps; null works it out from [source] itself. */
         lookMaxSide: Int? = null,
     ): Bitmap {
@@ -247,8 +247,20 @@ object ImageToolsEngine {
             }
             val bitmap = ImageProcessor.decodeOrientedScaled(tempFile.absolutePath, lookSide ?: MAX_IMAGE_SIDE)
                 ?: userError(R.string.tools_err_image_undecodable, 1)
-            val result = applyEnhance(bitmap, config, lookMaxSide = lookSide)
-            if (result !== bitmap) bitmap.recycle()
+            val looked = applyEnhance(bitmap, config, lookMaxSide = lookSide)
+            if (looked !== bitmap) bitmap.recycle()
+            val result = if (config.enlarge <= 1) looked else {
+                val fits = Enlarger.fits(looked.width, looked.height, config.enlarge)
+                if (!fits) looked.recycle()
+                userRequire(fits, R.string.tools_err_resize_too_large)
+                val label = AppStrings.get(R.string.tools_enhance_img_enlarging)
+                // Lets go between strips, so Cancel answers at once.
+                try {
+                    Enlarger.enlarge(looked, config.enlarge) { done, total -> ensureActive(); onProgress(done, total, label) }
+                } finally {
+                    looked.recycle()
+                }
+            }
             val width = result.width
             val height = result.height
             val prepared = prepareForFormat(result, outFormat)

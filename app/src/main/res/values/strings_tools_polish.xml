@@ -5,7 +5,6 @@
     <string name="tools_desc_translate">Translate the text into another language</string>
     <string name="tools_desc_qr">Make a code from a link or text</string>
     <string name="tools_translate_body">Translates the text of this PDF on your phone into the language you choose. The first time for a language, its language pack is downloaded.</string>
-    <string name="tools_translate_no_text">This PDF has no text to translate. Make it searchable first, then try again.</string>
     <string name="settings_notifications_all_off">All notifications are switched off</string>
     <string name="settings_ocr_scripts_note">Reads Latin, Devanagari, Chinese, Japanese and Korean script. Tamil, Telugu, Kannada and Malayalam are not yet recognised.</string>
     <string name="hint_tool_translate">Translate the text of a PDF into another language, on your phone.</string>

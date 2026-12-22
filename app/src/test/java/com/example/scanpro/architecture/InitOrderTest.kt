@@ -66,6 +66,33 @@ class InitOrderTest {
         assertTrue(findProblems(fixed).isEmpty())
     }
 
+    /**
+     * Start-up order (performance audit 14): OpenCV's native libraries are loaded from the handler that runs when the
+     * main thread is first idle, like the PDF fonts, not from the first line of `Application.onCreate`. Nothing may
+     * start the load earlier, and the load must not run at the lowest priority: it holds the lock that every OpenCV
+     * caller waits on in `ensureLoaded`, so a starved loader would stall the camera. A caller that needs OpenCV before
+     * the handler has run does the load itself, which is why `ensureLoaded` has to stay a load-on-first-call.
+     */
+    @Test
+    fun opencv_is_loaded_once_the_main_thread_is_idle_and_never_at_the_lowest_priority() {
+        val application = stripComments(File(sourceRoot, "com/example/scanpro/ScanProApplication.kt").readText())
+        val idle = braceBlock(application, application.indexOf('{', application.indexOf("addIdleHandler")))
+        assertTrue("the OpenCV load starts from the idle handler", idle.contains(OPENCV_PRELOAD))
+        assertTrue("the PDF fonts still load from the idle handler", idle.contains("PdfStandardFonts.load()"))
+        assertTrue("the handler runs once", idle.trimEnd('}', ' ', '\n').endsWith("false"))
+        val early = sourceRoot.walkTopDown()
+            .filter { it.isFile && it.extension == "kt" && it.name != "OpenCvRuntime.kt" }
+            .filter { stripComments(it.readText()).replace(idle, "").contains(OPENCV_PRELOAD) }
+            .map { it.relativeTo(sourceRoot).path }
+            .toList()
+        assertTrue("OpenCV is preloaded outside the idle handler in $early", early.isEmpty())
+
+        val runtime = stripComments(File(sourceRoot, "com/example/scanpro/imaging/OpenCvRuntime.kt").readText())
+        assertTrue("ensureLoaded loads on the first call, whoever makes it", Regex("""loaded: Boolean by lazy""").containsMatchIn(runtime))
+        assertTrue("ensureLoaded returns that load", Regex("""fun ensureLoaded\(\): Boolean = loaded""").containsMatchIn(runtime))
+        assertTrue("the loader thread keeps the default priority", !runtime.contains("priority"))
+    }
+
     private fun findProblems(source: String): List<String> {
         val text = stripComments(source)
         val functions = functionBodies(text)
@@ -148,6 +175,7 @@ class InitOrderTest {
         source.replace(Regex("""/\*[\s\S]*?\*/"""), " ").replace(Regex("""(?m)(^|[^:"])//[^\n]*"""), "$1")
 
     private companion object {
+        const val OPENCV_PRELOAD = "OpenCvRuntime.preloadInBackground()"
         val INIT = Regex("""(?m)^[ \t]*init\s*\{""")
         val FUN = Regex("""\bfun\s+(?:<[^>]*>\s*)?(?:[\w.]+\.)?(\w+)\s*\(""")
         val CALL = Regex("""\b(\w+)\s*\(|::(\w+)""")

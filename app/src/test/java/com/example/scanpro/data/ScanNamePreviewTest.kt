@@ -48,6 +48,12 @@ class ScanNamePreviewTest : RepositoryTestBase() {
         assertFalse(shown.contains("RAMAN") || shown.contains("Z1234567") || shown.contains("1990"))
     }
 
+    @Test fun aCardScannedAsAnIdCardGetsNothingItSaysInItsName() = runBlocking {
+        ocr.text = "RAVI KUMAR\n12 Mar 2026"
+        val shown = repository.suggestScanTitle(photo("card.jpg"), CropQuad.DEFAULT, ScanMode.ID_CARD, autoTitle = true)
+        assertTrue("mode and date: $shown", shown.startsWith(context.getString(ScanMode.ID_CARD.labelRes) + " 20"))
+    }
+
     @Test fun thePageIsCutOutWithItsOutlineAndTheScratchPictureIsRemoved() = runBlocking {
         val outline = CropQuad(NormalizedPoint(0.1f, 0.1f), NormalizedPoint(0.9f, 0.12f), NormalizedPoint(0.88f, 0.9f), NormalizedPoint(0.12f, 0.92f))
         val page = photo("c.jpg")

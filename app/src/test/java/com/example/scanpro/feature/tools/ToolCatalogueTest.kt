@@ -23,7 +23,7 @@ class ToolCatalogueTest {
 
     @Test
     fun theImageToolsAreTilesOfTheImagesTabAndConvertHasNoImageToolsTile() {
-        assertEquals(listOf("crop_img", IMAGE_SIZE_TILE.id, "resize_img", "enhance_img", "img2text"), imageTileIds)
+        assertEquals(listOf("crop_img", "compress_img", "convert_img", "resize_img", "enhance_img", "img2text"), imageTileIds)
         assertFalse("image_tools" in tileIds)
         assertTrue(pdfTileIds.none { it in imageTileIds })
     }
@@ -70,7 +70,6 @@ class ToolCatalogueTest {
         assertEquals(listOf("page_numbers", "header_footer"), chooserTools(HEADERS_TILE.id).map { it.id })
         assertEquals(listOf("greyscale", "invert_pdf"), chooserTools(COLOURS_TILE.id).map { it.id })
         assertEquals(listOf("pdf_info", "sanitise"), chooserTools(INFO_TILE.id).map { it.id })
-        assertEquals(listOf("compress_img", "convert_img"), chooserTools(IMAGE_SIZE_TILE.id).map { it.id })
         assertEquals(CHOOSER_TILES.map { it.id }.toSet(), TOOL_CHOOSERS.keys)
         // Each chooser has exactly one tile, and none of its tools keeps a tile of its own.
         CHOOSER_TILES.forEach { tile -> assertEquals(tile.id, 1, tileIds.count { it == tile.id }) }

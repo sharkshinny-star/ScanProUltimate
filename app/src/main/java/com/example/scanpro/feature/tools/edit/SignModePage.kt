@@ -19,14 +19,10 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -34,7 +30,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -110,8 +105,8 @@ private fun localCopy(context: Context, uri: Uri): File? = runCatching {
 
 /**
  * Sign inside Edit PDF (W2-C), and the Sign PDF tool since E7: choose a signature (drawn, from the saved ones, typed or
- * from a picture), your initials or today's date, tap the page where it goes (or a suggested place), then move, pinch,
- * twist or pull its corners until Save. A selected stamp can be put on other pages, duplicated, turned or deleted; a
+ * from a picture), your initials or today's date; it appears on the page at once, selected ([EditSignDraft.placeByItself]),
+ * to move (or send to a suggested place), pinch, twist or pull by its corners until Save. A selected stamp can be put on other pages, duplicated, turned or deleted; a
  * date stamp's format and colour can still be changed. A stamp dropped over words is moved to the nearest blank place.
  * The stamps are written by the Sign PDF engine when the mode is left or the file is saved, and Undo and Redo on the
  * mode bar step through every change. The page shown is the one the other modes showed ([pageIndex]).
@@ -154,10 +149,15 @@ internal fun SignModePage(
     val bitmap = rendered?.takeIf { it.first == page }?.second
     val pageAspect = bitmap?.let { it.height.toFloat() / it.width } ?: 1.414f
     // E23: the page's words, lines and ink, worked out once per page picture off the main thread.
-    val facts by produceState<SignStamps.PageFacts?>(null, source, page, bitmap) {
+    val factsOf by produceState<Pair<Bitmap?, SignStamps.PageFacts>?>(null, source, page, bitmap) {
         value = null
         val words = source?.let { runCatching { it.words(page) }.getOrNull() }.orEmpty()
-        value = withContext(Dispatchers.Default) { SignStamps.pageFacts(words, bitmap?.takeIf { !it.isRecycled }) }
+        value = withContext(Dispatchers.Default) { bitmap to SignStamps.pageFacts(words, bitmap?.takeIf { !it.isRecycled }) }
+    }
+    // Only the facts of the page on the screen: for one frame after a page change the old page's are still there.
+    val facts = factsOf?.takeIf { it.first === bitmap }?.second
+    LaunchedEffect(state.armed, bitmap, facts) {
+        if (state.armed != null && bitmap != null && facts != null) draft.placeByItself(page, pageAspect, facts)
     }
     val aspects = remember(source) { HashMap<Int, Float>() }
     LaunchedEffect(bitmap, page) { if (bitmap != null) aspects[page] = pageAspect }
@@ -188,17 +188,18 @@ internal fun SignModePage(
             Scaffold(
                 containerColor = MaterialTheme.colorScheme.background,
                 topBar = {
-                    TopAppBar(
-                        title = {
-                            Text(stringResource(R.string.tools_card_edit_pdf), style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        },
-                        navigationIcon = { IconButton(onClick = onClose) { Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_close)) } }
+                    EditHostBar(
+                        host,
+                        EditorUndo(
+                            state.undo.isNotEmpty(), state.redo.isNotEmpty(), draft::undo, draft::redo,
+                            lead = EditLead(onBack = onClose, page = page, pageCount = pageCount, onPage = host.onPage)
+                        )
                     )
                 },
                 bottomBar = {
                     Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp) {
                         Column(Modifier.fillMaxWidth().navigationBarsPadding().testTag(SIGN_BOTTOM_TAG)) {
-                            if (state.notice != 0) {
+                            if (state.notice != 0 && chosen != null) {
                                 // E23: faint, never a dialog: the stamp was moved off the words, or it covers them.
                                 Row(
                                     Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 4.dp).testTag(SIGN_NOTICE_TAG),
@@ -212,7 +213,7 @@ internal fun SignModePage(
                                         overflow = TextOverflow.Ellipsis,
                                         modifier = Modifier.weight(1f)
                                     )
-                                    if (state.notice == R.string.r6_sign_covers_text && chosen != null) {
+                                    if (state.notice == R.string.r6_sign_covers_text) {
                                         TextButton(onClick = { draft.moveClear(selected, pageAspect, facts) }, modifier = Modifier.heightIn(min = 48.dp)) {
                                             Text(stringResource(R.string.r6_sign_move_clear), maxLines = 1)
                                         }
@@ -244,8 +245,8 @@ internal fun SignModePage(
                                     }
                                 }
                             }
-                            if (state.armed != null && spots.isNotEmpty() && bitmap != null) {
-                                // E23: "Suggest places" from the page's signature lines and labels.
+                            if (spots.isNotEmpty() && bitmap != null && date == null && (state.armed != null || chosen?.pageIndex == page)) {
+                                // E23: "Suggest places" from the page's signature lines and labels, for the stamp being placed.
                                 SignChipRow(SIGN_SUGGEST_TAG, stringResource(R.string.r6_sign_suggest)) {
                                     spots.forEach { spot ->
                                         val label = spot.label?.let { stringResource(R.string.r6_sign_suggest_near, it.take(24)) }
@@ -327,7 +328,6 @@ internal fun SignModePage(
                 }
             ) { padding ->
                 Column(Modifier.fillMaxSize().padding(padding)) {
-                    host.bar(EditorUndo(state.undo.isNotEmpty(), state.redo.isNotEmpty(), draft::undo, draft::redo))
                     if (state.placements.isNotEmpty()) {
                         val onPages = state.placements.map { it.pageIndex }.distinct().size
                         Text(

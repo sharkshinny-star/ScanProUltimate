@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Create QR code: WhatsApp chat, "Use my current location" and the SVG drawing (2026-12-22). -->
+<resources>
+    <string name="qrwa_type">WhatsApp चैट</string>
+    <string name="qrwa_number">WhatsApp नंबर</string>
+    <string name="qrwa_country_chosen">देश: %1$s, +%2$s</string>
+    <string name="qrwa_choose_country">देश चुनें</string>
+    <string name="qrwa_search_country">देश या कोड खोजें</string>
+    <string name="qrwa_formatted">नंबर: %1$s</string>
+    <string name="qrwa_check_length">%1$s: अंकों की संख्या जांच लें</string>
+    <string name="qrwa_error_number">पूरा फ़ोन नंबर डालें</string>
+    <string name="qrwa_counter">%2$d में से %1$d</string>
+    <string name="qrwa_bold">बोल्ड</string>
+    <string name="qrwa_italic">इटैलिक</string>
+    <string name="qrwa_strike">कटा हुआ</string>
+    <string name="qrwa_mono">समान चौड़ाई वाले अक्षर</string>
+    <string name="qrwa_template_info">नमस्ते! मुझे और जानकारी चाहिए।</string>
+    <string name="qrwa_template_order">मुझे ऑर्डर देना है।</string>
+    <string name="qrwa_template_hours">आप किस समय खुले रहते हैं?</string>
+    <string name="qrwa_template_prices">कृपया मुझे कीमतों की सूची भेजें।</string>
+    <string name="qrwa_link_title">चैट लिंक</string>
+    <string name="qrwa_copy_link">लिंक कॉपी करें</string>
+    <string name="qrwa_share_link">लिंक शेयर करें</string>
+    <string name="qrwa_test">चैट आज़माएं</string>
+    <string name="qrgen_share_svg">छपाई के लिए SVG शेयर करें</string>
+    <string name="scan_code_open_chat">चैट खोलें</string>
+    <string name="qrloc_use_mine">मेरी मौजूदा जगह इस्तेमाल करें</string>
+    <string name="qrloc_stop">रोकें</string>
+    <string name="qrloc_private">नीचे के बॉक्स भरने के लिए सिर्फ़ एक बार। न सेव होती है, न भेजी जाती है।</string>
+    <string name="qrloc_finding">आपकी जगह खोजी जा रही है…</string>
+    <string name="qrloc_found">जोड़ दी गई। लगभग %1$d मीटर तक सही।</string>
+    <string name="qrloc_found_rough">जोड़ दी गई, पर सिर्फ़ लगभग %1$d किमी तक सही। मैप पर जांच लें।</string>
+    <string name="qrloc_off">इस फ़ोन पर लोकेशन बंद है।</string>
+    <string name="qrloc_turn_on">लोकेशन चालू करें</string>
+    <string name="qrloc_denied">लोकेशन की अनुमति नहीं है। आप जगह टाइप या पेस्ट कर सकते हैं।</string>
+    <string name="qrloc_open_settings">ऐप सेटिंग खोलें</string>
+    <string name="qrloc_not_found">आपकी जगह नहीं मिली। खिड़की के पास फिर कोशिश करें या टाइप करें।</string>
+    <string name="qrloc_short_link">छोटे मैप लिंक में जगह नहीं होती। इसे मैप ऐप में खोलें और निर्देशांक कॉपी करें।</string>
+    <string name="qrloc_pick_map">मैप ऐप में जगह खोजें</string>
+    <string name="qrloc_check_map">मैप पर जांचें</string>
+</resources>

@@ -4,6 +4,7 @@ package com.example.scanpro.feature.qr
 enum class QrKind(val format: CodeFormat) {
     TEXT(CodeFormat.QR),
     LINK(CodeFormat.QR),
+    WHATSAPP(CodeFormat.QR),
     WIFI(CodeFormat.QR),
     PHONE(CodeFormat.QR),
     SMS(CodeFormat.QR),
@@ -18,7 +19,7 @@ enum class QrKind(val format: CodeFormat) {
 
 /** A problem with one typed field, shown under it. Empty fields never have one: they are simply not filled in yet. */
 enum class FieldProblem {
-    LINK, EMAIL, PHONE, LATITUDE, LONGITUDE, DATE, TIME, END_BEFORE_START, AMOUNT,
+    LINK, EMAIL, PHONE, LATITUDE, LONGITUDE, SHORT_MAP_LINK, DATE, TIME, END_BEFORE_START, AMOUNT,
     EAN_DIGITS, EAN_LENGTH, EAN_CHECK, CODE_128_CHARACTERS, CODE_128_TOO_LONG
 }
 
@@ -34,6 +35,9 @@ object QrForm {
     const val SECURITY = "security"
     const val HIDDEN = "hidden"
     const val PHONE = "phone"
+    const val WA_COUNTRY = "waCountry"
+    const val WA_NUMBER = "waNumber"
+    const val WA_MESSAGE = "waMessage"
     const val SMS_NUMBER = "smsNumber"
     const val SMS_MESSAGE = "smsMessage"
     const val EMAIL = "email"
@@ -68,6 +72,7 @@ object QrForm {
         return when (kind) {
             QrKind.TEXT -> QrPayloads.text(v(TEXT))
             QrKind.LINK -> QrPayloads.link(v(LINK))
+            QrKind.WHATSAPP -> DialCountries.of(v(WA_COUNTRY))?.let { WhatsAppLink.link(v(WA_NUMBER), it, v(WA_MESSAGE)) }
             QrKind.WIFI -> QrPayloads.wifi(v(SSID), v(WIFI_PASSWORD), security(values), v(HIDDEN) == "true")
             QrKind.PHONE -> QrPayloads.phone(v(PHONE))
             QrKind.SMS -> QrPayloads.sms(v(SMS_NUMBER), v(SMS_MESSAGE))
@@ -91,8 +96,12 @@ object QrForm {
             LINK -> FieldProblem.LINK.takeIf { QrPayloads.link(value) == null }
             EMAIL, CONTACT_EMAIL -> FieldProblem.EMAIL.takeIf { !QrPayloads.looksLikeEmail(value) }
             PHONE, SMS_NUMBER, CONTACT_PHONE -> FieldProblem.PHONE.takeIf { value.none { it.isDigit() } }
-            LATITUDE -> FieldProblem.LATITUDE.takeIf { !QrPayloads.isValidLatitude(value) }
-            LONGITUDE -> FieldProblem.LONGITUDE.takeIf { !QrPayloads.isValidLongitude(value) }
+            // Only once it can't become right by typing on: a number is always short at first.
+            WA_NUMBER -> FieldProblem.PHONE.takeIf {
+                value.none { it.isDigit() } || (value.count { it.isDigit() } > 7 && DialCountries.of(values[WA_COUNTRY])?.let { WhatsAppLink.number(value, it) } == null)
+            }
+            LATITUDE -> if (PlaceText.isShortLink(value)) FieldProblem.SHORT_MAP_LINK else FieldProblem.LATITUDE.takeIf { !QrPayloads.isValidLatitude(value) }
+            LONGITUDE -> if (PlaceText.isShortLink(value)) FieldProblem.SHORT_MAP_LINK else FieldProblem.LONGITUDE.takeIf { !QrPayloads.isValidLongitude(value) }
             START_DATE -> FieldProblem.DATE.takeIf { QrPayloads.icalDate(value) == null }
             END_DATE -> when {
                 QrPayloads.icalDate(value) == null -> FieldProblem.DATE
@@ -118,6 +127,17 @@ object QrForm {
                 null -> null
             }
             else -> null
+        }
+    }
+
+    /**
+     * [values] with [text] typed in [key]. A pair of coordinates or a maps link pasted into either half of a location
+     * fills both.
+     */
+    fun typed(values: Map<String, String>, key: String, text: String): Map<String, String> {
+        val pair = if (key == LATITUDE || key == LONGITUDE) PlaceText.coordinates(text) else null
+        return HashMap(values).apply {
+            if (pair != null) { put(LATITUDE, pair.first); put(LONGITUDE, pair.second) } else put(key, text)
         }
     }
 

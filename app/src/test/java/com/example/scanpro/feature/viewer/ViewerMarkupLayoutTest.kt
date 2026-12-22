@@ -1,5 +1,8 @@
 package com.example.scanpro.feature.viewer
 
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performTextReplacement
+import com.example.scanpro.core.designsystem.OwnColours
 import android.app.Application
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -79,6 +82,24 @@ class ViewerMarkupLayoutTest {
     }
 
     @Test fun fitsAtNormalFont() = check(1f)
+
+    @Test
+    fun anyColourIsOfferedAndTheOwnColoursStayInsideTheScreen() {
+        val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        (1..7).forEach { OwnColours.add(context, OwnColours.PEN, it * 0x102030) }
+        assertEquals("the newest few are kept", OwnColours.MAX, OwnColours.read(context, OwnColours.PEN).size)
+        assertEquals("the highlighter has its own", 0, OwnColours.read(context, OwnColours.HIGHLIGHTER).size)
+        val markup = ViewerMarkup()
+        show(2f, markup, MarkupTool.PEN)
+        val any = rule.onNodeWithTag(MARKUP_ANY_COLOUR_TAG).getUnclippedBoundsInRoot()
+        assertTrue("$any", any.width >= 48.dp && any.height >= 48.dp && any.left >= 0.dp && any.right <= 360.dp)
+        // The palette itself is not opened here: a dialog that holds a text field never goes idle in Robolectric
+        // (BUILD_AND_TEST.md). What it does when a colour is used: that colour goes first, once.
+        OwnColours.add(context, OwnColours.PEN, 0x12AB34)
+        OwnColours.add(context, OwnColours.PEN, 0x12AB34)
+        assertEquals(1, OwnColours.read(context, OwnColours.PEN).count { it == 0xFF12AB34.toInt() })
+        assertEquals(0xFF12AB34.toInt(), OwnColours.read(context, OwnColours.PEN).first())
+    }
 
     @Test fun fitsAtDoubleFont() = check(2f)
 

@@ -11,6 +11,8 @@ import com.example.scanpro.R
 import com.example.scanpro.feature.viewer.PdfViewerScreen
 import com.example.scanpro.navigation.sharePdf
 import com.example.scanpro.data.FilesAccessPrompts
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * The whole app while ScanPro was started just to show another app's PDF (F481): the viewer on its own, as other PDF
@@ -27,7 +29,9 @@ internal fun ExternalPdfOnly(
     val context = LocalContext.current
     val title = request.title.ifEmpty { stringResource(R.string.nav_pdf_document) }
     // One of the moments after which the "default PDF viewer" sheet may be offered on Home, as from the viewer route.
-    LaunchedEffect(Unit) { FilesAccessPrompts.markPdfOpened(context) }
+    // Off the main thread: on this start nothing else has read that settings file yet, so the first read loads it from
+    // disk (audit 13). Nothing here waits for it; Home reads it only after "Add to library" has opened the full app.
+    LaunchedEffect(Unit) { withContext(Dispatchers.IO) { FilesAccessPrompts.markPdfOpened(context) } }
     // The viewer's own Back handlers (search) are composed later and so come first.
     BackHandler { onClose() }
     // A new PDF sent meanwhile starts a fresh viewer: page, zoom and search belong to the old file.

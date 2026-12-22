@@ -4,7 +4,8 @@
     <string name="edit_session_mode_sign">ഒപ്പിടുക</string>
     <string name="ep2_sign_type">ടൈപ്പ് ചെയ്യുക</string>
     <string name="ep2_sign_picture">ചിത്രം</string>
-    <string name="ep2_sign_hint_idle">ഒപ്പ്, ഇനിഷ്യലുകൾ അല്ലെങ്കിൽ തീയതി തിരഞ്ഞെടുക്കുക, എന്നിട്ട് അത് വരേണ്ട സ്ഥലത്ത് പേജിൽ ടാപ്പ് ചെയ്യുക.</string>
+    <string name="ep2_sign_hint_idle">ഒപ്പ്, ഇനിഷ്യലുകൾ അല്ലെങ്കിൽ തീയതി തിരഞ്ഞെടുക്കുക. അത് പേജിൽ കാണാം, പിന്നെ നീക്കാം.</string>
+    <string name="sign_placed_hint">വേണ്ട സ്ഥലത്തേക്ക് വലിക്കുക. വലുപ്പം മാറ്റാൻ മൂല വലിക്കുക.</string>
     <string name="ep2_sign_hint_place">പേജിൽ അത് വരേണ്ട സ്ഥലത്ത് ടാപ്പ് ചെയ്യുക.</string>
     <string name="ep2_sign_hint_select">നീക്കാനോ വലുപ്പം മാറ്റാനോ ഒരു ഒപ്പിൽ ടാപ്പ് ചെയ്യുക.</string>
 </resources>

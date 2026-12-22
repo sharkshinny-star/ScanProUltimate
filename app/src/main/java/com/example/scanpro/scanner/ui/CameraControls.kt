@@ -1,6 +1,26 @@
 package com.example.scanpro.scanner.ui
 
 import androidx.compose.ui.semantics.selected
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.gestures.BringIntoViewSpec
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material.icons.filled.AutoMode
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.TouchApp
+import androidx.compose.material3.IconButton
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.widthIn
@@ -289,10 +309,9 @@ internal fun FlashCycleButton(savedMode: FlashMode, hasFlash: Boolean, onClick: 
     val flashActive = mode != FlashMode.OFF
     CameraGlassTarget(
         onClick = onClick, description = flashLabel, state = flashState, clickLabel = flashChange, shape = CircleShape,
-        color = if (flashActive) TorchOn else CameraGlass,
-        contentColor = if (flashActive) Color(0xFF222222) else Color.White,
+        on = flashActive, onColor = TorchOn,
     ) {
-        // The same 40 dp circle as before; the clickable node around it is 48 dp.
+        // A 48 dp circle, the size of the buttons beside it.
         Icon(
             when (mode) {
                 FlashMode.AUTO -> Icons.Default.FlashAuto
@@ -302,7 +321,7 @@ internal fun FlashCycleButton(savedMode: FlashMode, hasFlash: Boolean, onClick: 
                 else -> Icons.Default.FlashOff
             },
             contentDescription = null,
-            modifier = Modifier.padding(8.dp).size(24.dp)
+            modifier = Modifier.padding(12.dp).size(24.dp)
         )
     }
 }
@@ -317,9 +336,9 @@ private fun CameraGlassTarget(
     onClick: () -> Unit,
     description: String,
     shape: androidx.compose.ui.graphics.Shape,
-    color: Color,
-    contentColor: Color,
     modifier: Modifier = Modifier,
+    on: Boolean = false,
+    onColor: Color = Color.White,
     enabled: Boolean = true,
     state: String? = null,
     clickLabel: String? = null,
@@ -345,8 +364,9 @@ private fun CameraGlassTarget(
     ) {
         Surface(
             shape = shape,
-            color = color,
-            contentColor = contentColor,
+            color = if (on) onColor else CameraButtonOff,
+            contentColor = if (on) Color(0xFF222222) else Color.White,
+            border = cameraButtonBorder(on),
             modifier = Modifier.clip(shape).indication(interaction, ripple()),
             content = content,
         )
@@ -364,7 +384,7 @@ internal fun BookOrderSwapButton(
 ) {
     CameraGlassTarget(
         onClick = onClick, description = orderText, shape = RoundedCornerShape(50),
-        color = CameraGlass, contentColor = Color.White, modifier = modifier, enabled = enabled,
+        modifier = modifier, enabled = enabled,
     ) {
         Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(letters, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
@@ -385,9 +405,7 @@ internal fun CameraGridToggle(
 ) {
     CameraGlassTarget(
         onClick = onClick, description = gridLabel, shape = CircleShape,
-        color = if (showGrid) Color.White else CameraGlass,
-        contentColor = if (showGrid) Color(0xFF222222) else Color.White,
-        modifier = modifier, state = if (showGrid) onLabel else offLabel,
+        on = showGrid, modifier = modifier, state = if (showGrid) onLabel else offLabel,
     ) {
         Icon(if (showGrid) Icons.Default.GridOn else Icons.Default.GridOff, contentDescription = null, modifier = Modifier.padding(6.dp).size(20.dp))
     }
@@ -439,30 +457,128 @@ internal fun CameraDonePill(count: Int, onClick: () -> Unit, enabled: Boolean, c
     }
 }
 
+/** The edge of a camera button: drawn while it is off, where the fill alone is close to the bar's own colour. */
+internal fun cameraButtonBorder(on: Boolean): BorderStroke? = if (on) null else BorderStroke(1.dp, CameraButtonEdge)
+
 /**
- * Auto or Manual capture, in the camera's top bar: always in the same place, before and after the first page. Names the
- * current state; lit while Auto. 48 dp tall, as wide as its word and never wider than 104 dp or the room it is given.
+ * A round 48 dp button of the camera's top bar (Close, HD, More and the others): the same visible fill and edge on every
+ * one that is off, [onColor] while [on].
+ */
+@Composable
+internal fun CameraBarButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    on: Boolean = false,
+    onColor: Color = TorchOn,
+    onContentColor: Color = Color(0xFF222222),
+    content: @Composable () -> Unit,
+) {
+    Surface(
+        shape = CircleShape,
+        color = if (on) onColor else CameraButtonOff,
+        contentColor = if (on) onContentColor else Color.White,
+        border = cameraButtonBorder(on),
+    ) {
+        IconButton(onClick = onClick, modifier = modifier.requiredSize(48.dp), content = content)
+    }
+}
+
+/**
+ * The camera's top bar: Close, then the Auto / Manual switch in the room that is left, then the other buttons. 48 dp
+ * tall whatever the font size; it only lays them out.
+ */
+@Composable
+internal fun CameraTopBar(
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier,
+    detectSwitch: (@Composable () -> Unit)? = null,
+    actions: @Composable RowScope.() -> Unit,
+) {
+    Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        CameraBarButton(onClick = onClose) { Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_close)) }
+        Box(Modifier.weight(1f).padding(horizontal = 6.dp), contentAlignment = Alignment.CenterStart) { detectSwitch?.invoke() }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically, content = actions)
+    }
+}
+
+/**
+ * Auto or Manual capture, in the camera's top bar: always in the same place, before and after the first page. One switch
+ * with two faces: an icon over the word, the same size in both (as wide as its slot, at most [DETECT_MODE_MAX_WIDTH]), lit
+ * while Auto and with the other buttons' fill and edge while Manual. 48 dp tall.
  */
 @Composable
 internal fun DetectModeChip(auto: Boolean, onLabel: String, offLabel: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val description = stringResource(R.string.scan_detection_mode)
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(50),
-        color = if (auto) TorchOn else CameraGlass,
+        shape = RoundedCornerShape(16.dp),
+        color = if (auto) TorchOn else CameraButtonOff,
         contentColor = if (auto) Color(0xFF222222) else Color.White,
+        border = cameraButtonBorder(auto),
         modifier = modifier
             .requiredHeight(48.dp)
-            .widthIn(min = 64.dp, max = 104.dp)
+            .widthIn(max = DETECT_MODE_MAX_WIDTH)
+            .fillMaxWidth()
             .testTag(CAMERA_DETECT_MODE_TAG)
             .semantics { contentDescription = description; stateDescription = if (auto) onLabel else offLabel; role = Role.Switch }
     ) {
-        Box(Modifier.padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
+        Column(
+            Modifier.padding(horizontal = 6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Icon(if (auto) Icons.Default.AutoMode else Icons.Default.TouchApp, contentDescription = null, modifier = Modifier.size(18.dp))
             FitText(
                 stringResource(if (auto) R.string.scan_detect_auto else R.string.scan_detect_manual),
-                style = MaterialTheme.typography.labelLarge.cappedFontScale(),
+                style = MaterialTheme.typography.labelMedium.cappedFontScale(),
+                fontWeight = FontWeight.Bold,
                 minScale = 0.5f
             )
         }
     }
+}
+
+private val DETECT_MODE_MAX_WIDTH = 96.dp
+
+/**
+ * The camera's modes in one strip that scrolls sideways. The chosen one is brought to the middle, or as near to it as the
+ * ends of the strip allow, so it is always whole; where more modes lie beyond an edge the labels fade out there instead of
+ * being cut through a letter ("Extract tex").
+ */
+@Composable
+internal fun CameraModeStrip(modifier: Modifier = Modifier, scroll: ScrollState = rememberScrollState(), tabs: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalBringIntoViewSpec provides CentreInView) {
+        Row(
+            modifier = modifier
+                .fillMaxWidth()
+                // Its own layer, so the fade below rubs out the labels and not the panel behind them.
+                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                .drawWithContent {
+                    drawContent()
+                    val edge = MODE_FADE.toPx()
+                    val left = (scroll.value / edge).coerceIn(0f, 1f)
+                    val right = ((scroll.maxValue - scroll.value) / edge).coerceIn(0f, 1f)
+                    if (left > 0f) drawRect(
+                        Brush.horizontalGradient(listOf(Color.Black.copy(alpha = 1f - left), Color.Black), startX = 0f, endX = edge),
+                        size = Size(edge, size.height), blendMode = BlendMode.DstIn
+                    )
+                    if (right > 0f) drawRect(
+                        Brush.horizontalGradient(listOf(Color.Black, Color.Black.copy(alpha = 1f - right)), startX = size.width - edge, endX = size.width),
+                        topLeft = Offset(size.width - edge, 0f), size = Size(edge, size.height), blendMode = BlendMode.DstIn
+                    )
+                }
+                .horizontalScroll(scroll)
+                .selectableGroup()
+                .padding(horizontal = 12.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) { tabs() }
+    }
+}
+
+/** How much of the strip's edge the labels fade over. */
+internal val MODE_FADE = 36.dp
+
+/** Brings the chosen mode's middle to the middle of the strip; the scroll itself stops at the strip's ends. */
+private object CentreInView : BringIntoViewSpec {
+    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float = offset - (containerSize - size) / 2f
 }

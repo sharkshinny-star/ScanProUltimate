@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools.redact
 
+import com.example.scanpro.core.ui.rememberPdfPageRender
 import com.example.scanpro.feature.tools.PageSizeCards
 import com.example.scanpro.feature.tools.PageSizeOption
 import com.example.scanpro.feature.tools.SegmentedChoice
@@ -14,6 +15,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.ui.unit.Dp
 import com.example.scanpro.feature.tools.pages.OrganizerPreviewPane
 import com.example.scanpro.feature.tools.pages.PageEdits
+import com.example.scanpro.feature.tools.pages.PageNotShown
 import com.example.scanpro.feature.tools.pages.PreviewCapabilities
 import com.example.scanpro.feature.tools.pages.ThumbnailPageModel
 import android.net.Uri
@@ -53,6 +55,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -136,15 +140,24 @@ internal fun ManualCropSection(
 ) {
     val context = LocalContext.current
     // One copy of the file for the editor and the strip, closed with them.
-    val session by rememberPdfPreviewSession(uri)
+    // Try again opens the file afresh: [attempt] is the key of the session and of what is drawn from it.
+    var attempt by remember(uri) { mutableIntStateOf(0) }
+    var openFailed by remember(uri, attempt) { mutableStateOf(false) }
+    val session by key(attempt) { rememberPdfPreviewSession(uri) { openFailed = true } }
     val index = pageIndex.coerceIn(0, (pageCount - 1).coerceAtLeast(0))
     // Each picture and size is kept with the page it belongs to and used only while that page is shown: the previous
     // page's image under the new page's crop frame let a quick drag work from the wrong page's shape and size.
-    val rendered by produceState<Pair<Int, Bitmap>?>(null, session, index) {
-        val open = session ?: return@produceState
-        value = withContext(Dispatchers.IO) { open.render(index, EDITOR_PAGE_WIDTH) }?.let { index to it }
+    val rendered by produceState<Pair<Int, Bitmap?>?>(null, session, index) {
+        val open = session
+        if (open == null) {
+            value = null
+            return@produceState
+        }
+        value = index to withContext(Dispatchers.IO) { open.render(index, EDITOR_PAGE_WIDTH) }
     }
     val page = rendered?.takeIf { it.first == index }?.second
+    // The file did not open, or this page could not be drawn: say so instead of a loader that never ends.
+    val pageFailed = openFailed || rendered?.let { it.first == index && it.second == null } == true
     val measured by produceState<Triple<Int, Int, Int>?>(null, session, index) {
         val open = session ?: return@produceState
         value = withContext(Dispatchers.IO) { open.pageSizePoints(index) }?.let { Triple(index, it.first, it.second) }
@@ -192,6 +205,8 @@ internal fun ManualCropSection(
             ratio = ratio,
             previewing = previewing,
             onChange = ::edit,
+            failed = pageFailed,
+            onRetry = { attempt++ },
             modifier = Modifier.fillMaxWidth().height(cropBoxHeight(maxWidth, widthPt.toFloat() / heightPt.coerceAtLeast(1))).testTag(CROP_PAGE_AREA_TAG)
         )
     }
@@ -324,7 +339,7 @@ private fun cropRect(page: Rect, crop: CropFraction) = Rect(
  * still be scrolled past. In Preview only what is kept is shown, as large as it fits.
  */
 @Composable
-private fun PageCropBox(
+internal fun PageCropBox(
     bitmap: Bitmap?,
     crop: CropFraction,
     minWidth: Float,
@@ -333,6 +348,9 @@ private fun PageCropBox(
     previewing: Boolean,
     onChange: (CropFraction) -> Unit,
     modifier: Modifier,
+    /** The page cannot be shown; [onRetry] opens the file again. */
+    failed: Boolean = false,
+    onRetry: () -> Unit = {},
 ) {
     val density = LocalDensity.current
     val inset = with(density) { CROP_PAGE_INSET.toPx() }
@@ -391,7 +409,9 @@ private fun PageCropBox(
         contentAlignment = Alignment.Center
     ) {
         val rect = pageRect
-        if (image == null || rect == null) {
+        if (failed) {
+            PageNotShown(onRetry, MaterialTheme.colorScheme.onSurfaceVariant, primary)
+        } else if (image == null || rect == null) {
             FileLoadingAnimation(size = 72.dp)
         } else {
             Canvas(Modifier.fillMaxSize()) {
@@ -563,16 +583,16 @@ internal fun CropReviewDialog(
     onSave: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    val session by rememberPdfPreviewSession(uri)
+    val drawPage = rememberPdfPageRender(uri)
     val pages = remember(pageCount) { (0 until pageCount).map { ThumbnailPageModel(it) } }
     val keptWhole = stringResource(R.string.orgp_crop_kept_whole)
     val render: suspend (Int, Int) -> Bitmap? = { index, width ->
-        session?.render(index, width)?.let { full ->
+        drawPage(index, width)?.let { full ->
             val crop = plan.forPage(index)
             if (crop.isWhole) full else cropPixels(full.width, full.height, crop).let { Bitmap.createBitmap(full, it[0], it[1], it[2], it[3]) }
         }
     }
-    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         androidx.compose.material3.Surface(Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
                 Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {

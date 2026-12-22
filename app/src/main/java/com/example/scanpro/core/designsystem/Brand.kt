@@ -611,6 +611,8 @@ object DarkChrome {
     val disabledText = Color.White.copy(alpha = 0.35f)
     /** The amber used for "on" states of tools such as curve mode. */
     val highlight = Color(0xFFFFB95C)
+    /** The fill of a delete button on the dark screens; white text on it reads at 5.6:1. */
+    val danger = Color(0xFFC62828)
 }
 
 /** One icon-over-label action in a dark editor toolbar. [highlighted] marks a tool that is switched on. */

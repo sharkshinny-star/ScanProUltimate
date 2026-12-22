@@ -11,4 +11,5 @@
     </plurals>
     <string name="doc_apply_all_pages_hint">सफ़ाई (परछाईं, उँगलियाँ, पेन की स्याही) हर पेज पर जाती है। चमक, कंट्रास्ट और रंग इसी पेज पर रहते हैं।</string>
     <string name="tools_enhance_img_zoom_hint">पूर्वावलोकन को ज़ूम करने के लिए चुटकी भरें।</string>
+    <string name="tools_enhance_img_working">लागू हो रहा है…</string>
 </resources>

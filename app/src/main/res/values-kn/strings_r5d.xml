@@ -11,4 +11,5 @@
     </plurals>
     <string name="doc_apply_all_pages_hint">ಸ್ವಚ್ಛಗೊಳಿಸುವಿಕೆ (ನೆರಳು, ಬೆರಳುಗಳು, ಪೆನ್ ಶಾಯಿ) ಪ್ರತಿ ಪುಟಕ್ಕೂ ಹೋಗುತ್ತದೆ. ಪ್ರಕಾಶ, ಕಾಂಟ್ರಾಸ್ಟ್, ಬಣ್ಣ ಈ ಪುಟದಲ್ಲೇ ಉಳಿಯುತ್ತವೆ.</string>
     <string name="tools_enhance_img_zoom_hint">ಪೂರ್ವವೀಕ್ಷಣೆಯನ್ನು ಜೂಮ್ ಮಾಡಲು ಪಿಂಚ್ ಮಾಡಿ.</string>
+    <string name="tools_enhance_img_working">ಅನ್ವಯಿಸಲಾಗುತ್ತಿದೆ…</string>
 </resources>
