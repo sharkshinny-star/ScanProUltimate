@@ -35,4 +35,26 @@
     <string name="orgp_crop_hint">ప్రతి పేజీ క్రాప్ అయ్యాక ఎలా ఉంటుందో. ఒక పేజీని తాకి వెనక్కి వెళ్లి సరిచేయండి, తర్వాత క్రాప్ చేయండి.</string>
     <string name="orgp_result_hint">ప్రతి పేజీ సేవ్ అయ్యే విధంగా చూడండి. పూర్తి స్క్రీన్‌లో చూడడానికి పేజీని తాకండి.</string>
     <string name="orgp_back_to_edit">సవరణకు వెనక్కి</string>
+    <string name="orgp_undo_says">రద్దు: %1$s</string>
+    <string name="orgp_redo_says">మళ్లీ: %1$s</string>
+    <string name="orgp_change_back">పేజీ %1$d తిరిగి వచ్చింది</string>
+    <string name="orgp_change_back_many">%1$d పేజీలు తిరిగి వచ్చాయి</string>
+    <string name="orgp_change_removed_many">%1$d పేజీలు తీసివేయబడ్డాయి</string>
+    <string name="orgp_change_ticked">పేజీ %1$d ఎంచుకోబడింది</string>
+    <string name="orgp_change_ticked_many">%1$d పేజీలు ఎంచుకోబడ్డాయి</string>
+    <string name="orgp_change_unticked">పేజీ %1$d ఎంపిక తీసివేయబడింది</string>
+    <string name="orgp_change_unticked_many">%1$d పేజీల ఎంపిక తీసివేయబడింది</string>
+    <string name="orgp_change_turned">పేజీ %1$d తిప్పబడింది</string>
+    <string name="orgp_change_turned_many">%1$d పేజీలు తిప్పబడ్డాయి</string>
+    <string name="orgp_change_moved">పేజీ %1$d, %2$dకి తరలించబడింది</string>
+    <string name="orgp_change_swapped">పేజీలు %1$d, %2$d స్థానాలు మారాయి</string>
+    <string name="orgp_change_order">పేజీల క్రమం మారింది</string>
+    <string name="orgp_change_several">పలు మార్పులు</string>
+    <string name="orgp_hint_delete">ఈ పేజీలు ఉంటాయి. వద్దనుకున్న పేజీని తొలగించి, సేవ్ చేయండి.</string>
+    <string name="orgp_hint_extract">ఈ పేజీలు కొత్త PDFలోకి వెళ్తాయి. వద్దనుకున్నవి తీసివేసి, సేవ్ చేయండి.</string>
+    <string name="orgp_hint_rotate">ప్రతి పేజీని చూడండి. తలకిందులుగా ఉన్నదాన్ని తిప్పి, సేవ్ చేయండి.</string>
+    <string name="orgp_unchanged_delete">ఇంకా ఏదీ తొలగించలేదు. కొత్త PDF సేవ్ చేయడానికి ఒక పేజీని తొలగించండి.</string>
+    <string name="orgp_page_not_shown">ఈ పేజీని చూపలేకపోయాము</string>
+    <string name="orgx_choose_to_delete">తొలగించడానికి పేజీలు ఎంచుకోండి</string>
+    <string name="orgx_choose_to_extract">సంగ్రహించడానికి పేజీలు ఎంచుకోండి</string>
 </resources>

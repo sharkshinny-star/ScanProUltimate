@@ -1,10 +1,15 @@
 package com.example.scanpro.core.ui
 
+import android.graphics.Bitmap
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalContext
 import android.net.Uri
 import com.example.scanpro.core.concurrent.BackgroundWork
@@ -12,6 +17,7 @@ import com.example.scanpro.imaging.PdfPreviewSession
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import java.io.Closeable
@@ -56,3 +62,19 @@ internal fun <K : Any, T : Closeable> rememberOpenedCloseable(key: K?, onFailed:
         awaitDispose { BackgroundWork.closeInBackground(opened) }
     }
 }
+
+/**
+ * Draws a page of [uri] for a preview: waits until the file is open, then gives the page, or null when the file or the
+ * page cannot be shown. A page list asks for its first pages at once, usually before the file has opened; asking the
+ * session directly then gave nothing, and those pages stayed grey for good (Crop PDF pages, seen on a phone).
+ */
+@Composable
+fun rememberPdfPageRender(uri: Uri?): suspend (index: Int, width: Int) -> Bitmap? {
+    var failed by remember(uri) { mutableStateOf(false) }
+    val session = rememberPdfPreviewSession(uri) { failed = true }
+    return remember(uri, session) { { index, width -> awaitOpened(opened = { session.value }, failed = { failed })?.render(index, width) } }
+}
+
+/** The value of [opened] as soon as there is one, or null once [failed] says there will be none. Both read snapshot state. */
+internal suspend fun <T : Any> awaitOpened(opened: () -> T?, failed: () -> Boolean): T? =
+    snapshotFlow { opened() to failed() }.first { (value, gone) -> value != null || gone }.first

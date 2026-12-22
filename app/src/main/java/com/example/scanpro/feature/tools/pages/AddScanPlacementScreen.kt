@@ -20,6 +20,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Redo
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.VerticalAlignBottom
 import androidx.compose.material.icons.filled.VerticalAlignTop
@@ -43,6 +44,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -51,6 +53,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -108,6 +111,8 @@ internal fun AddScanPlacementScreen(
     var failed by remember { mutableStateOf(false) }
     val pages = remember { mutableStateListOf<ThumbnailPageModel>() }
     val undoStack = remember { mutableStateListOf<List<ThumbnailPageModel>>() }
+    // What Undo took back, newest last; any new change empties it.
+    val redoStack = remember { mutableStateListOf<List<ThumbnailPageModel>>() }
     val snackbar = remember { SnackbarHostState() }
     var newFrom by remember { mutableStateOf(0) }
     var pickAfter by remember { mutableStateOf(false) }
@@ -146,11 +151,19 @@ internal fun AddScanPlacementScreen(
     fun change(next: List<ThumbnailPageModel>) {
         undoStack.add(pages.toList())
         if (undoStack.size > 50) undoStack.removeAt(0)
+        redoStack.clear()
+        snackbar.currentSnackbarData?.dismiss()
         pages.clear(); pages.addAll(next)
     }
     fun undo() {
         val previous = undoStack.removeLastOrNull() ?: return
+        redoStack.add(pages.toList())
         pages.clear(); pages.addAll(previous)
+    }
+    fun redo() {
+        val next = redoStack.removeLastOrNull() ?: return
+        undoStack.add(pages.toList())
+        pages.clear(); pages.addAll(next)
     }
     fun say(message: String, action: String? = null, onAction: () -> Unit = {}) {
         scope.launch {
@@ -159,12 +172,31 @@ internal fun AddScanPlacementScreen(
         }
     }
     val undoLabel = stringResource(R.string.common_undo)
+    val redoLabel = stringResource(R.string.common_redo)
+    var saveHeight by remember { mutableIntStateOf(0) }
+    // The arrows at the top: each says what it did and offers the opposite, as removing a page does.
+    fun undoAndSay() {
+        val before = pages.toList()
+        undo()
+        val done = pageChange("organize", before, pages.toList()) ?: return
+        val left = undoStack.size to redoStack.size
+        say(resources.getString(R.string.orgp_undo_says, done.text(resources)), redoLabel) { if (undoStack.size to redoStack.size == left) redo() }
+    }
+    fun redoAndSay() {
+        val before = pages.toList()
+        redo()
+        val done = pageChange("organize", before, pages.toList()) ?: return
+        val left = undoStack.size to redoStack.size
+        say(resources.getString(R.string.orgp_redo_says, done.text(resources)), undoLabel) { if (undoStack.size to redoStack.size == left) undo() }
+    }
     val render: suspend (Int, Int) -> Bitmap? = { index, width ->
         if (index < newFrom) session?.render(index, width)
         else drawn?.getOrNull(index - newFrom)?.path?.let { path ->
             cache.get(index)?.takeIf { it.width >= width * 0.9f } ?: decodeScaled(path, width)?.also { cache.put(index, it) }
         }
     }
+    // The undo step the last removal made, for the full-screen viewer's own Undo.
+    var removeStep by remember { mutableIntStateOf(-1) }
     val edits = PageEdits(
         capabilities = previewCapabilitiesFor("organize"),
         onMove = { index, delta -> change(movePageBy("organize", pages.toList(), index, delta)) },
@@ -173,8 +205,10 @@ internal fun AddScanPlacementScreen(
             val number = resultOf("organize", pages).indexOfFirst { it.index == index } + 1
             change(keepPage(pages.toList(), index, false))
             val steps = undoStack.size
+            removeStep = steps
             say(resources.getString(R.string.orgp_removed_snackbar, number), undoLabel) { if (undoStack.size == steps) undo() }
-        }
+        },
+        onUndoRemove = { if (undoStack.size == removeStep) undo() }
     )
     val total = resultOf("organize", pages).size
     val added = newPageCount(pages, newFrom)
@@ -183,7 +217,7 @@ internal fun AddScanPlacementScreen(
         Surface(Modifier.fillMaxSize()) {
             Scaffold(
                 modifier = Modifier.statusBarsPadding().navigationBarsPadding(),
-                snackbarHost = { SnackbarHost(snackbar) },
+                snackbarHost = { SnackbarHost(snackbar, Modifier.padding(bottom = with(LocalDensity.current) { saveHeight.toDp() })) },
                 topBar = {
                     TopAppBar(
                         title = { Text(stringResource(R.string.orgp_place_title), maxLines = 1) },
@@ -191,8 +225,11 @@ internal fun AddScanPlacementScreen(
                             IconButton(onClick = onCancel) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_close)) }
                         },
                         actions = {
-                            IconButton(onClick = ::undo, enabled = undoStack.isNotEmpty()) {
+                            IconButton(onClick = ::undoAndSay, enabled = undoStack.isNotEmpty()) {
                                 Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = stringResource(R.string.common_undo))
+                            }
+                            IconButton(onClick = ::redoAndSay, enabled = redoStack.isNotEmpty()) {
+                                Icon(Icons.AutoMirrored.Filled.Redo, contentDescription = stringResource(R.string.common_redo))
                             }
                         }
                     )
@@ -228,7 +265,8 @@ internal fun AddScanPlacementScreen(
                                 reasonIsError = true,
                                 onSave = { onSave(pageSpecsOf("organize", pages)) },
                                 modifier = Modifier.weight(1f),
-                                isNew = { it >= newFrom }
+                                isNew = { it >= newFrom },
+                                onSaveHeight = { saveHeight = it }
                             )
                         }
                     }
