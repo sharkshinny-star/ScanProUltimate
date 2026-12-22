@@ -36,6 +36,7 @@ class SessionReviewStateTest {
         fallbackAdjustments = PageAdjustments(brightness = 0.1f),
         idKind = "PASSPORT",
         idComposite = "id_1.jpg",
+        idSheet = "SIDE_BY_SIDE|FILL|2",
         bookLayout = 2,
         bookHalves = listOf("raw_2.jpg", "raw_3.jpg"),
     )

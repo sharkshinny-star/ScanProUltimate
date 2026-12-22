@@ -4,6 +4,7 @@ import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import android.content.Context
+import com.example.scanpro.data.JsonCodec
 import com.example.scanpro.model.CropQuad
 import com.example.scanpro.model.NormalizedPoint
 
@@ -196,7 +197,10 @@ internal fun writeSessionPageOrder(session: File, names: List<String>): Boolean 
 internal fun stashIdSides(session: File, vararg sides: File): Boolean {
     val folder = File(session, SESSION_ID_SIDES)
     if (!folder.isDirectory && !folder.mkdirs()) return false
-    val moved = sides.map { it.renameTo(File(folder, it.name)) }.all { it }
+    // The crops belong to the sides that were here before.
+    File(folder, SESSION_ID_SIDES_CROPS).delete()
+    // A side an earlier, cut-short move put there already counts as moved.
+    val moved = sides.map { side -> File(folder, side.name).let { kept -> side.renameTo(kept) || (!side.exists() && kept.isFile) } }.all { it }
     // Which side is which (front first), so one side can be shot again later (W2-A). Not a photo, so a session that is
     // picked up again never lists it as a page.
     if (moved) runCatching { File(folder, SESSION_ID_SIDES_ORDER).writeText(sides.joinToString("\n", postfix = "\n") { it.name }) }
@@ -204,6 +208,29 @@ internal fun stashIdSides(session: File, vararg sides: File): Boolean {
 }
 
 internal const val SESSION_ID_SIDES_ORDER = "order.txt"
+
+/** Beside the order file: each side's crop on its own line (blank when unknown), for laying the card out again later. */
+internal const val SESSION_ID_SIDES_CROPS = "crops.txt"
+
+/** Keeps the [crops] of the stashed sides, front first, so "Card layout" cuts them as they were cut the first time. */
+internal fun writeIdSideCrops(session: File, crops: List<CropQuad?>) {
+    val folder = File(session, SESSION_ID_SIDES)
+    if (idSideFiles(folder) == null) return
+    runCatching { File(folder, SESSION_ID_SIDES_CROPS).writeText(crops.joinToString("\n", postfix = "\n") { it?.let(JsonCodec::encodeCrop).orEmpty() }) }
+}
+
+/** The stashed sides' crops, front first; null for one that is not known (found again on the photo then). */
+internal fun idSideCrops(session: File): List<CropQuad?> {
+    val lines = runCatching { File(File(session, SESSION_ID_SIDES), SESSION_ID_SIDES_CROPS).takeIf { it.isFile }?.readLines() }.getOrNull().orEmpty()
+    return (0..1).map { i -> lines.getOrNull(i)?.trim()?.takeIf { it.startsWith("{") }?.let(JsonCodec::decodeCrop) }
+}
+
+/** The two side photos of a composed ID card, front first, or null when they are not both there. */
+internal fun idSidePhotos(session: File): List<File>? = idSideFiles(File(session, SESSION_ID_SIDES))
+
+/** Where the side photo [photo] is now: its own place, or the stash when a composing that was cut short had moved it there. */
+internal fun idSidePhotoNow(session: File, photo: File): File =
+    if (photo.exists()) photo else File(File(session, SESSION_ID_SIDES), photo.name).takeIf { it.isFile } ?: photo
 
 /** Whether [session] holds both side photos of a composed ID card, with their order, so either can be shot again. */
 internal fun idSidesOnFile(session: File): Boolean = idSideFiles(File(session, SESSION_ID_SIDES)) != null
@@ -235,6 +262,7 @@ internal fun restoreIdSides(session: File): List<File>? {
         }
     }
     File(folder, SESSION_ID_SIDES_ORDER).delete()
+    File(folder, SESSION_ID_SIDES_CROPS).delete()
     folder.delete() // only if empty
     return back
 }

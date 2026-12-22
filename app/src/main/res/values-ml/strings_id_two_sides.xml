@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="id_copies_message">ഒരേ പേജിൽ ഐഡി കാർഡ് സ്കാനുകളുടെ രണ്ട് പകർപ്പുകൾ വേണോ?</string>
+    <string name="id_copies_yes">വേണം</string>
+    <string name="id_copies_no">വേണ്ട</string>
+    <string name="id_preview_side_by_side">വശങ്ങളിലായി</string>
+    <string name="id_preview_front_above_back">മുൻവശം മുകളിൽ, പിൻവശം താഴെ</string>
+    <string name="id_preview_two_copies">പേജിൽ രണ്ട് പകർപ്പുകൾ</string>
+    <string name="id_preview_two_copies_hint">താഴത്തെ പകുതിയിൽ മുൻവശവും പിൻവശവും വീണ്ടും.</string>
+    <string name="scan_review_card_layout">കാർഡ് ലേഔട്ട്</string>
+    <string name="id_layout_failed">കാർഡ് ലേഔട്ട് മാറ്റാനായില്ല; പേജ് മുമ്പത്തെ പോലെ തന്നെയുണ്ട്</string>
+</resources>

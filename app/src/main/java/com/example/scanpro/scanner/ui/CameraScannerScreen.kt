@@ -45,12 +45,16 @@ import com.example.scanpro.scanner.ScanSessionClaims
 import com.example.scanpro.scanner.isSessionId
 import com.example.scanpro.scanner.EdgeDirection
 import com.example.scanpro.scanner.edgeDirection
+import com.example.scanpro.scanner.idSideCrops
+import com.example.scanpro.scanner.idSidePhotoNow
+import com.example.scanpro.scanner.idSidePhotos
 import com.example.scanpro.scanner.idSidesOnFile
 import com.example.scanpro.scanner.restoreIdSidesDroppingComposite
 import com.example.scanpro.scanner.sessionPhotos
 import com.example.scanpro.scanner.ScanImagePage
 import com.example.scanpro.scanner.exportScanJpegs
 import com.example.scanpro.scanner.stashIdSides
+import com.example.scanpro.scanner.writeIdSideCrops
 import com.example.scanpro.scanner.writeSessionPageOrder
 import com.example.scanpro.scanner.SESSION_REVIEW_WRITE_DELAY_MS
 import com.example.scanpro.scanner.SessionReviewWriter
@@ -1299,35 +1303,162 @@ fun CameraScannerScreen(
     // S18: the ID page preview waiting for Save (null when none is open); closing it keeps the two sides as they are.
     var idPreview by remember { mutableStateOf<IdPreviewRequest?>(null) }
 
-    /** S18: draws the page(s) exactly as previewed, then carries on to the review or saving as before. */
+    /** Both sides are shot and not on their page yet: finishing asks "two copies?" first ([idCardAsksForCopies]). */
+    fun idAsksForCopies() =
+        idCardAsksForCopies(scanState.scanMode == ScanMode.ID_CARD, scanState.idKind, scanState.idComposite != null, pages.size, retakeOfPage != null)
+
+    // The two sides whose page could not be made: the review's Save then keeps them as two pages instead of asking again.
+    var idPageFailedFor by remember { mutableStateOf<List<Uri>?>(null) }
+
+    /** The side photos cut out and straightened, or null when one cannot be read. An unknown crop is looked for again. */
+    suspend fun straightenedSides(photos: List<File>, crops: List<CropQuad?>): List<Bitmap>? = withContext(Dispatchers.Default) {
+        try {
+            photos.mapIndexed { i, photo ->
+                ImageProcessor.cropSourceToBitmap(photo, crops.getOrNull(i) ?: inspector.of(photo)?.first ?: CropQuad.DEFAULT, ID_SIDE_MAX)
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
+    /**
+     * S18: draws [sheet] and puts its page(s) in place of [replaced] (the side photos, or an earlier layout of the same
+     * card). False, with the pages as they were, when it cannot be drawn or they changed meanwhile.
+     */
+    suspend fun putOnIdPages(sides: List<Bitmap>, sheet: IdShare.Sheet, replaced: List<Uri>): Boolean {
+        val files = List(IdShare.pageCount(sheet, sides.size)) { File(sessionDir, "id_${UUID.randomUUID()}.jpg") }
+        var placed = false
+        try {
+            val drawn = withContext(Dispatchers.Default) {
+                fun draw(dpi: Float) = runCatching {
+                    val made = IdShare.renderPages(sides, sheet, dpi)
+                    try { IdShare.writeJpegs(made, files) } finally { made.forEach { it.recycle() } }
+                }.isSuccess
+                val dpi = IdShare.scanDpi(sheet, sides.size)
+                // A phone short of memory gets the page every other ID layout uses.
+                draw(dpi) || (dpi > IdShare.SAVE_DPI && draw(IdShare.SAVE_DPI))
+            }
+            if (!drawn || pages.toList() != replaced) return false
+            val uris = files.map { Uri.fromFile(it) }
+            val twoSides = scanState.idKind == IdCardKind.BOTH_SIDES
+            // A look or sliders set on every page being replaced stay on the new one.
+            val look = replaced.map { filters[it.toString()] }.distinct().singleOrNull().takeIf { twoSides }
+            val sliders = replaced.map { adjustments[it.toString()] }.distinct().singleOrNull().takeIf { twoSides }
+            pages.clear()
+            pages.addAll(uris)
+            uris.forEach { uri ->
+                val key = uri.toString()
+                quads[key] = CropQuad.DEFAULT
+                // Drawn by the app, not a photo to judge for blur or glare.
+                if (twoSides) quality[key] = emptySet()
+                look?.let { filters[key] = it }
+                sliders?.let { adjustments[key] = it }
+            }
+            scanState.idComposite = uris[0].toString()
+            // Separate pages: the second page is cut out too, so it is never cropped again.
+            scanState.bookHalves = scanState.bookHalves - replaced.map { it.toString() }.toSet() + uris.drop(1).map { it.toString() }
+            if (twoSides) scanState.idSheet = sheet
+            placed = true
+        } finally {
+            // Also when the screen went meanwhile: a page nobody listed must not turn up when the scan is picked up again.
+            if (!placed) files.forEach(::deleteInBackground)
+        }
+        return true
+    }
+
+    /** The side photos go into a sub-folder (kept, not deleted) so a scan picked up again lists only the ID page(s). */
+    suspend fun stashSides(captured: List<Uri>) {
+        val crops = captured.map { quads[it.toString()] }
+        withContext(NonCancellable + Dispatchers.IO) {
+            stashIdSides(sessionDir, *captured.map { File(it.path.orEmpty()) }.toTypedArray())
+            if (captured.size == 2) writeIdSideCrops(sessionDir, crops)
+        }
+    }
+
+    /** S18: the previewed layout was accepted: the page(s) exactly as shown, then the review or saving as before. */
     fun composeIdPages(request: IdPreviewRequest, sheet: IdShare.Sheet) {
         scanState.processing = true
         status = resources.getString(R.string.scan_status_id_composing)
-        val files = List(IdShare.pageCount(sheet, request.sides.size)) { File(sessionDir, "id_${UUID.randomUUID()}.jpg") }
         scope.launch {
-            val ok = withContext(Dispatchers.Default) {
-                runCatching {
-                    val drawn = IdShare.renderPages(request.sides, sheet, IdShare.SAVE_DPI)
-                    try { IdShare.writeJpegs(drawn, files) } finally { drawn.forEach { it.recycle() } }
-                }.isSuccess
+            val ok = try {
+                putOnIdPages(request.sides, sheet, request.uris).also { if (it && !request.relayout) stashSides(request.uris) }
+            } finally {
+                scanState.processing = false
             }
-            scanState.processing = false
-            if (ok && pages.size == request.uris.size) {
-                val uris = files.map { Uri.fromFile(it) }
-                pages.clear()
-                pages.addAll(uris)
-                uris.forEach { quads[it.toString()] = CropQuad.DEFAULT }
-                scanState.idComposite = uris[0].toString()
-                // Separate pages: the second page is cut out too, so it is never cropped again.
-                if (uris.size > 1) scanState.bookHalves = scanState.bookHalves + uris.drop(1).map { it.toString() }
-                // The side photos go into a sub-folder (kept, not deleted) so a scan picked up again lists only these pages.
-                withContext(Dispatchers.IO) { stashIdSides(sessionDir, *request.uris.map { File(it.path.orEmpty()) }.toTypedArray()) }
-                if (request.save) saveReviewed() else reviewOrSave()
-            } else {
-                withContext(Dispatchers.IO) { files.forEach { it.delete() } }
+            when {
+                // "Card layout": the earlier page is replaced on the review, which stays open.
+                request.relayout && ok -> {
+                    request.uris.forEach { old ->
+                        quads.remove(old.toString()); filters.remove(old.toString()); adjustments.remove(old.toString())
+                        deleteInBackground(File(old.path.orEmpty()))
+                    }
+                    scanState.openReviewAt(0)
+                }
+                request.relayout -> Toast.makeText(context, R.string.id_layout_failed, Toast.LENGTH_LONG).show()
+                ok -> if (request.save) saveReviewed() else reviewOrSave()
+                else -> {
+                    status = resources.getString(R.string.scan_status_id_compose_failed)
+                    scanState.openReviewAt(pages.lastIndex)
+                }
+            }
+        }
+    }
+
+    // The copies question was answered: the front and the back go side by side on one page, once or twice, and on to the
+    // review. It follows the saved answer, so a screen turn or a restart in the middle makes the page again.
+    LaunchedEffect(scanState.idCopies) {
+        val copies = scanState.idCopies
+        if (copies == 0) return@LaunchedEffect
+        if (idAsksForCopies()) {
+            scanState.processing = true
+            status = resources.getString(R.string.scan_status_id_composing)
+            val captured = pages.toList()
+            val ok = try {
+                // A side shot a moment ago may still be finding its crop (up to a second with edge detection on);
+                // without it that side would go onto the page as the whole photo, desk and all.
+                captured.forEach { idCropJobs.remove(it.toString())?.join() }
+                val photos = withContext(Dispatchers.IO) { captured.map { idSidePhotoNow(sessionDir, File(it.path.orEmpty())) } }
+                val sides = straightenedSides(photos, captured.map { quads[it.toString()] })
+                val sheet = IdShare.Sheet(IdShare.Layout.SIDE_BY_SIDE, IdShare.Size.FILL, copies = copies, edges = false)
+                sides != null && putOnIdPages(sides, sheet, captured).also { made ->
+                    if (made) stashSides(captured)
+                    withContext(NonCancellable + Dispatchers.Default) { sides.forEach { it.recycle() } }
+                }
+            } finally {
+                scanState.processing = false
+            }
+            if (!ok) {
+                // The two sides stay as two pages rather than losing the capture, and are shown for a look.
+                scanState.endIdFinish()
+                idPageFailedFor = captured
                 status = resources.getString(R.string.scan_status_id_compose_failed)
                 scanState.openReviewAt(pages.lastIndex)
+                return@LaunchedEffect
             }
+        }
+        val next = scanState.endIdFinish()
+        if (scanState.idComposite != null) { if (next == IdFinish.SAVE) saveReviewed() else reviewOrSave() }
+    }
+
+    /** "Card layout" on the review: the preview again, with the kept side photos, starting from what the page shows. */
+    fun openCardLayout() {
+        scope.launch {
+            var sides: List<Bitmap>? = null
+            val shown = pages.toList()
+            scanState.holdProcessing {
+                val (photos, kept) = withContext(Dispatchers.IO) { idSidePhotos(sessionDir) to idSideCrops(sessionDir) }
+                sides = photos?.let { files ->
+                    straightenedSides(files, files.mapIndexed { i, f -> kept[i] ?: quads[Uri.fromFile(File(sessionDir, f.name)).toString()] })
+                }
+            }
+            val ready = sides
+            if (ready == null) Toast.makeText(context, R.string.id_layout_failed, Toast.LENGTH_LONG).show()
+            else if (pages.toList() == shown) idPreview = IdPreviewRequest(
+                shown, ready, save = false, passport = false, relayout = true,
+                sheet = scanState.idSheet ?: IdShare.Sheet(IdShare.Layout.SIDE_BY_SIDE, IdShare.Size.FILL, edges = false)
+            )
         }
     }
 
@@ -1335,7 +1466,12 @@ fun CameraScannerScreen(
         (earlierDeletes.drain() + listOfNotNull(pendingDelete)).forEach { deleteInBackground(File(it.uri.path.orEmpty())) }
         pendingDelete = null
         if (scanState.completed || pages.isEmpty() || scanState.processing) return
-        // Both sides of an ID card go onto one page before the review, so what is reviewed is what gets saved.
+        // Both sides of an ID card: once or twice on the page is asked first; the answer makes the page (above).
+        if (idAsksForCopies()) {
+            scanState.askIdCopies(if (save) IdFinish.SAVE else IdFinish.REVIEW)
+            return
+        }
+        // One side or a passport goes onto its page before the review, so what is reviewed is what gets saved.
         if (idCardNeedsComposing(scanState.scanMode == ScanMode.ID_CARD, scanState.idKind, scanState.idComposite != null, pages.size, retakeOfPage != null)) {
             scanState.processing = true
             status = resources.getString(R.string.scan_status_id_composing)
@@ -1344,7 +1480,7 @@ fun CameraScannerScreen(
                 // A side shot a moment ago may still be finding its crop (up to a second with edge detection on);
                 // without it that side would go onto the page as the whole photo, desk and all.
                 captured.forEach { idCropJobs.remove(it.toString())?.join() }
-                // S18: the two straightened sides, for the A4 preview; the page is drawn from these once it is accepted.
+                // S18: the straightened side(s), for the A4 preview; the page is drawn from these once it is accepted.
                 val sides = withContext(Dispatchers.Default) {
                     runCatching {
                         captured.map { uri ->
@@ -1354,7 +1490,7 @@ fun CameraScannerScreen(
                 }
                 scanState.processing = false
                 if (sides == null) {
-                    // The two sides stay as two pages rather than losing the capture, and are shown for a look.
+                    // The pages stay as they are rather than losing the capture, and are shown for a look.
                     status = resources.getString(R.string.scan_status_id_compose_failed)
                     scanState.openReviewAt(pages.lastIndex)
                 } else {
@@ -2113,12 +2249,20 @@ fun CameraScannerScreen(
         }
     }
 
+    // Asked every time a two-sided ID card is finished, over the camera or the review.
+    if (scanState.idFinish != null && scanState.idCopies == 0 && idAsksForCopies()) {
+        IdCopiesDialog(
+            onChoose = scanState::answerIdCopies,
+            onDismiss = { if (scanState.closeIdCopies()) status = resources.getString(R.string.scan_status_id_ready) }
+        )
+    }
+
     // S18: the ID page preview; Save draws exactly what it shows.
     idPreview?.let { request ->
         IdPreviewDialog(
             sides = request.sides,
             state = request.state,
-            confirmLabel = stringResource(R.string.id_preview_save),
+            confirmLabel = stringResource(if (request.relayout) R.string.common_apply else R.string.id_preview_save),
             onConfirm = { chosen -> idPreview = null; composeIdPages(request, chosen.sheet) },
             onClose = { idPreview = null },
         )
@@ -2169,7 +2313,7 @@ fun CameraScannerScreen(
         // Macrobenchmark only: marks the review as shown (a trace section, no behaviour).
         LaunchedEffect(Unit) { ShutterTrace.end(ShutterTrace.TO_REVIEW) }
         // W2-A: the two side photos of a composed ID card are kept in the session folder, so either can be shot again alone.
-        val idSidesKept by produceState(false, scanState.idComposite) {
+        val idSidesKept by produceState(false, scanState.idComposite, scanState.processing) {
             value = scanState.idComposite != null && withContext(Dispatchers.IO) { idSidesOnFile(sessionDir) }
         }
         val composedKey = scanState.idComposite
@@ -2183,10 +2327,13 @@ fun CameraScannerScreen(
                     val composedFile = File(Uri.parse(composedKey).path.orEmpty())
                     // I1: the composed page goes in this same IO step, before the pages change on screen and not on a
                     // background thread afterwards.
+                    val sideCrops = withContext(Dispatchers.IO) { idSideCrops(sessionDir) }
                     val sides = withContext(Dispatchers.IO) { restoreIdSidesDroppingComposite(sessionDir, composedFile) }
                         ?: return@holdProcessing
+                    // A scan picked up again knows the sides' crops only from the file kept beside them.
+                    sides.forEachIndexed { i, side -> Uri.fromFile(side).toString().let { if (quads[it] == null) sideCrops[i]?.let { crop -> quads[it] = crop } } }
                     val composed = pages.firstOrNull { it.toString() == composedKey }
-                    // S18: with separate pages the back's own page goes too; the next Done shows the preview again.
+                    // S18: with separate pages the back's own page goes too; the next Done asks about copies again.
                     val extraIdPages = separateIdPages(pages, composed, scanState.bookHalves)
                     // The two sides are the pages again (front, back) and the next shot replaces the chosen one in place;
                     // Done puts the pair on one page as before.
@@ -2205,6 +2352,13 @@ fun CameraScannerScreen(
             }
             Unit
         } else null
+        // The pages the ID card is on (one, or two with separate pages): "Card layout" lays the kept sides out again.
+        val shownPage = pages.getOrNull(scanState.reviewIndex)
+        val onCardLayout: (() -> Unit)? = if (onRetakeIdSide != null ||
+            (idSidesKept && composedKey != null && scanState.idKind == IdCardKind.BOTH_SIDES && shownPage in separateIdPages(pages, null, scanState.bookHalves))
+        ) ::openCardLayout else null
+        // Keyed on the ID page: once the sides are one page, or that page is laid out again, the review starts afresh on it.
+        androidx.compose.runtime.key(composedKey) {
         ScanReviewScreen(
             pages = pages,
             quads = quads,
@@ -2229,9 +2383,12 @@ fun CameraScannerScreen(
             // the person never used.
             onBack = { if (reviewBackToCamera) scanState.leaveReviewForCamera() else requestClose() },
             backToCamera = reviewBackToCamera,
-            onDone = ::saveReviewed,
+            // Both sides not on their page yet (the review opened from the strip, or after one side was shot again): the
+            // same question and page as the camera's Done.
+            onDone = { if (idAsksForCopies() && idPageFailedFor != pages.toList()) finishScan() else saveReviewed() },
             saveAnyway = openedForFlagged && pages.any { quality[it.toString()].orEmpty().isNotEmpty() },
             onRetakeIdSide = onRetakeIdSide,
+            onCardLayout = onCardLayout,
             onRetake = {
                 if (reviewViaGoogle) {
                     onGoogleScanForReview?.invoke(GoogleReviewRequest.Retake(scanState.reviewIndex.coerceIn(0, pages.lastIndex)))
@@ -2288,6 +2445,7 @@ fun CameraScannerScreen(
                     .forEach { stripThumbnails.remove(it) }
             }
         )
+        }
         quitDialog()
         return
     }
@@ -3177,12 +3335,18 @@ internal data class PreviewInsets(val top: Float, val bottom: Float) {
     }
 }
 
-/** S18: two straightened ID sides waiting in the preview; [save] is whether Done meant "save now". */
-private class IdPreviewRequest(val uris: List<Uri>, val sides: List<android.graphics.Bitmap>, val save: Boolean, passport: Boolean) {
-    val state = IdPreviewState(sides = sides.size, passport = passport)
+/**
+ * S18: straightened ID sides waiting in the preview for a place instead of [uris]; [save] is whether Done meant "save
+ * now", [relayout] that the card is on its page already and is laid out again, starting from [sheet].
+ */
+private class IdPreviewRequest(
+    val uris: List<Uri>, val sides: List<Bitmap>, val save: Boolean, passport: Boolean,
+    sheet: IdShare.Sheet? = null, val relayout: Boolean = false,
+) {
+    val state = IdPreviewState(sides = sides.size, passport = passport, initialSheet = sheet)
 }
 
-/** A side is read at this long edge at most: a filled A4 page (180 mm) at 250 dpi is 1772 px. */
+/** A side is read at this long edge at most: a filled A4 page (180 mm) at 250 dpi is 1772 px; side by side needs less. */
 private const val ID_SIDE_MAX = 2400
 
 /** S18: the back's own page of an ID card saved as separate pages (cut out like a book half, named "id_"). */

@@ -16,6 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import com.example.scanpro.data.prefs.ScannerPrefs
 import com.example.scanpro.imaging.BookSpread
+import com.example.scanpro.imaging.IdShare
 import com.example.scanpro.model.ScanMode
 import com.example.scanpro.model.cameraMode
 import com.example.scanpro.model.MAX_SCAN_SESSION_PAGES
@@ -165,7 +166,7 @@ internal class CameraScannerState(
     var barcodeMode by mutableStateOf(initialMode == ScanProDestinations.CAMERA_QR)
 
     /**
-     * Both sides by default: the owner's ID cards are two-sided and both belong on one page (front above back). The
+     * Both sides by default: the owner's ID cards are two-sided and both belong on one page (front left, back right). The
      * last choice (one side, both sides or passport) is remembered, and picking the ID card mode no longer resets it.
      * Saved.
      */
@@ -173,8 +174,49 @@ internal class CameraScannerState(
         IdCardKind.entries.firstOrNull { it.name == prefs.getString("id_kind", null) } ?: IdCardKind.BOTH_SIDES
     )
 
-    /** The one page both sides were put on (IdCardComposer), once Done was tapped after the second side. Saved. */
+    /** The one page both sides were put on ([IdShare]), once Done was tapped after the second side. Saved. */
     var idComposite by mutableStateOf<String?>(null)
+
+    /** How the sides lie on [idComposite], so "Card layout" opens on what the page shows. Saved. */
+    var idSheet by mutableStateOf<IdShare.Sheet?>(null)
+
+    /**
+     * Set while a two-sided ID card is being finished: "two copies?" shows until [idCopies] is chosen, then the page is
+     * made. Both saved, so a turn or a restart asks again, or makes the page again, instead of losing the answer.
+     */
+    var idFinish by mutableStateOf<IdFinish?>(null)
+        private set
+
+    /** The answer: 1 or 2 copies, 0 while none was given. */
+    var idCopies by mutableIntStateOf(0)
+        private set
+
+    /** Shows the copies question; a second Done while it shows (or its page is being made) changes nothing. */
+    fun askIdCopies(then: IdFinish) {
+        if (idFinish != null) return
+        idFinish = then
+        idCopies = 0
+    }
+
+    /** Takes the first answer only, so a double tap cannot make two pages. */
+    fun answerIdCopies(copies: Int) {
+        if (idFinish != null && idCopies == 0) idCopies = copies.coerceIn(1, 2)
+    }
+
+    /** Back or a tap outside: both sides stay as they are and nothing is made. False once an answer was given. */
+    fun closeIdCopies(): Boolean {
+        if (idFinish == null || idCopies != 0) return false
+        idFinish = null
+        return true
+    }
+
+    /** The page is made (or cannot be): what comes next, and the question is over. */
+    fun endIdFinish(): IdFinish {
+        val next = idFinish ?: IdFinish.REVIEW
+        idFinish = null
+        idCopies = 0
+        return next
+    }
 
     /**
      * Book mode (R29): 0 one page per shot, 1 two pages left first, 2 two pages right first; and the halves made so far,
@@ -383,6 +425,9 @@ internal class CameraScannerState(
         private const val BARCODE_MODE = "barcodeMode"
         private const val ID_KIND = "idKind"
         private const val ID_COMPOSITE = "idComposite"
+        private const val ID_SHEET = "idSheet"
+        private const val ID_FINISH = "idFinish"
+        private const val ID_COPIES = "idCopies"
         private const val BOOK_LAYOUT = "bookLayout"
         private const val BOOK_HALVES = "bookHalves"
         private const val INTRO_SHOWN_FOR = "introShownFor"
@@ -392,7 +437,7 @@ internal class CameraScannerState(
         internal val SAVED_KEYS: Set<String> = setOf(
             REVIEWING, REVIEW_INDEX, RETAKE_INDEX, RETURN_TO_REVIEW, CONFIRM_QUIT, DOCUMENT_NAME, SAVE_AS_IMAGES, DOCUMENT_FOLDER,
             FLASH_MODE, DETECT_MODE, OVERFLOW_OPEN, SHOW_ADJUSTMENTS,
-            SCAN_MODE, BARCODE_MODE, ID_KIND, ID_COMPOSITE, BOOK_LAYOUT, BOOK_HALVES, INTRO_SHOWN_FOR, INTRO_MODE,
+            SCAN_MODE, BARCODE_MODE, ID_KIND, ID_COMPOSITE, ID_SHEET, ID_FINISH, ID_COPIES, BOOK_LAYOUT, BOOK_HALVES, INTRO_SHOWN_FOR, INTRO_MODE,
         )
 
         /**
@@ -418,6 +463,9 @@ internal class CameraScannerState(
                     BARCODE_MODE to state.barcodeMode,
                     ID_KIND to state.idKind.name,
                     ID_COMPOSITE to state.idComposite,
+                    ID_SHEET to state.idSheet?.let(::encodeIdSheet),
+                    ID_FINISH to state.idFinish?.name,
+                    ID_COPIES to state.idCopies,
                     BOOK_LAYOUT to state.bookLayout,
                     BOOK_HALVES to ArrayList(state.bookHalves),
                     INTRO_SHOWN_FOR to ArrayList(state.introShownFor),
@@ -442,6 +490,9 @@ internal class CameraScannerState(
                     barcodeMode = saved[BARCODE_MODE] as Boolean
                     idKind = IdCardKind.valueOf(saved[ID_KIND] as String)
                     idComposite = saved[ID_COMPOSITE] as String?
+                    idSheet = (saved[ID_SHEET] as? String)?.let(::decodeIdSheet)
+                    idFinish = IdFinish.entries.firstOrNull { it.name == saved[ID_FINISH] }
+                    idCopies = saved[ID_COPIES] as? Int ?: 0
                     bookLayout = saved[BOOK_LAYOUT] as Int
                     bookHalves = (saved[BOOK_HALVES] as List<*>).map { it as String }
                     introShownFor = (saved[INTRO_SHOWN_FOR] as List<*>).map { it as String }
@@ -451,6 +502,20 @@ internal class CameraScannerState(
         )
     }
 }
+
+/** [sheet] as text for the saved state: layout, size, copies, then "side:left:top" for each side moved by hand. */
+internal fun encodeIdSheet(sheet: IdShare.Sheet): String =
+    (listOf(sheet.layout.name, sheet.size.name, sheet.copies.toString()) + sheet.moved.map { (side, at) -> "$side:${at.first}:${at.second}" }).joinToString("|")
+
+/** The two-sided scan's sheet written by [encodeIdSheet], or null when it cannot be read. */
+internal fun decodeIdSheet(raw: String): IdShare.Sheet? = runCatching {
+    val parts = raw.split('|')
+    IdShare.Sheet(
+        layout = IdShare.Layout.valueOf(parts[0]), size = IdShare.Size.valueOf(parts[1]), copies = parts[2].toInt(),
+        moved = parts.drop(3).associate { entry -> entry.split(':').let { it[0].toInt() to (it[1].toFloat() to it[2].toFloat()) } },
+        edges = false,
+    )
+}.getOrNull()
 
 /**
  * U2 (F395), U1 (UX3): the detect mode a new camera screen opens in. Anyone who has used the camera keeps their saved

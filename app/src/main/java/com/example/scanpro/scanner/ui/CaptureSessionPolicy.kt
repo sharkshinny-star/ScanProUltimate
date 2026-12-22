@@ -67,8 +67,9 @@ internal fun releaseClaimOnDispose(completed: Boolean, changingConfigurations: B
     completed && !changingConfigurations && handedToImport
 
 /**
- * An ID card or passport is shot and not yet on its A4 page: Done opens the preview first (both sides: two pages; one
- * side: one page; passport: one to four pages), then saves or reviews what it showed.
+ * An ID card or passport is shot and not yet on its A4 page (both sides: two pages; one side: one page; passport: one to
+ * four pages). Done lays it out first: both sides of a card after the copies question ([idCardAsksForCopies]), the
+ * others through the preview; then it saves or reviews the page.
  */
 internal fun idCardNeedsComposing(isIdCard: Boolean, kind: IdCardKind, composed: Boolean, pageCount: Int, retaking: Boolean): Boolean =
     isIdCard && !composed && !retaking && when (kind) {
@@ -76,6 +77,22 @@ internal fun idCardNeedsComposing(isIdCard: Boolean, kind: IdCardKind, composed:
         IdCardKind.ONE_SIDE -> pageCount == 1
         IdCardKind.PASSPORT -> pageCount in 1..IdCardKind.PASSPORT_MAX_PAGES
     }
+
+/**
+ * Finishing a two-sided ID card asks first whether the pair goes on the page once or twice ([IdCopiesDialog]), then puts
+ * the front and the back side by side on one page. Never for one side, a passport or any other mode.
+ */
+internal fun idCardAsksForCopies(isIdCard: Boolean, kind: IdCardKind, composed: Boolean, pageCount: Int, retaking: Boolean): Boolean =
+    kind == IdCardKind.BOTH_SIDES && idCardNeedsComposing(isIdCard, kind, composed, pageCount, retaking)
+
+/** What a finished two-sided ID card does once it is on its page. */
+internal enum class IdFinish {
+    /** Done: the review, or saving when "Check pages before saving" says so. */
+    REVIEW,
+
+    /** The quit dialog's Save: saved at once. */
+    SAVE
+}
 
 /** How long "Both sides captured" shows before the ID card goes on to the review by itself. */
 internal const val ID_AUTO_FINISH_DELAY_MS = 800L

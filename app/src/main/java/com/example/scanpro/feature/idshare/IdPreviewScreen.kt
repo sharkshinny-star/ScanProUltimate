@@ -78,10 +78,17 @@ import java.util.Date
 
 /** The ID preview's choices (S18) and, when sharing, its privacy options (D4). */
 @Stable
-class IdPreviewState(initialPurpose: String = "", sides: Int = 2, passport: Boolean = false) {
-    /** A passport's real size is the data page (125 mm), not ID-1; pages start one per page. */
+class IdPreviewState(initialPurpose: String = "", sides: Int = 2, passport: Boolean = false, initialSheet: IdShare.Sheet? = null) {
+    /** Side by side is for the front and back of a card; a passport's pages and a single side keep their own layouts. */
+    val offersSideBySide = sides == 2 && !passport
+
+    /**
+     * What is on the page: [initialSheet], else a card's two sides side by side, filling the width. A passport's real size
+     * is the data page (125 mm), not ID-1; pages start one per page.
+     */
     var sheet by mutableStateOf(
-        IdShare.Sheet(
+        initialSheet ?: if (offersSideBySide) IdShare.Sheet(layout = IdShare.Layout.SIDE_BY_SIDE, size = IdShare.Size.FILL)
+        else IdShare.Sheet(
             layout = if (sides > 2 || passport) IdShare.Layout.SEPARATE else IdShare.Layout.ONE_PAGE,
             realLongMm = if (passport) IdShare.ID3_LONG_MM else IdShare.ID1_LONG_MM,
         )
@@ -170,13 +177,26 @@ fun idWatermarkText(purpose: String, timeMillis: Long = System.currentTimeMillis
     else stringResource(R.string.id_share_watermark_text, purpose.trim(), day)
 }
 
-/** The purpose typed last time, kept on this phone only. */
+/** The purpose typed and the layout picked last time, kept on this phone only. */
 object IdSharePrefs {
     private const val FILE = "id_share"
     private const val PURPOSE = "purpose"
+    private const val LAYOUT = "two_sides_layout"
+    private const val SIZE = "two_sides_size"
     fun purpose(context: Context): String = context.getSharedPreferences(FILE, Context.MODE_PRIVATE).getString(PURPOSE, "").orEmpty()
     fun savePurpose(context: Context, purpose: String) {
         context.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit { putString(PURPOSE, purpose.trim().take(60)) }
+    }
+
+    /** The layout and size the last shared two-sided copy had; null (side by side) until one was shared. */
+    fun sheet(context: Context): IdShare.Sheet? {
+        val prefs = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+        val layout = IdShare.Layout.entries.firstOrNull { it.name == prefs.getString(LAYOUT, null) } ?: return null
+        val size = IdShare.Size.entries.firstOrNull { it.name == prefs.getString(SIZE, null) } ?: return null
+        return IdShare.Sheet(layout = layout, size = size)
+    }
+    fun saveSheet(context: Context, sheet: IdShare.Sheet) {
+        context.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit { putString(LAYOUT, sheet.layout.name); putString(SIZE, sheet.size.name) }
     }
 }
 
@@ -243,13 +263,22 @@ fun IdPreviewContent(
                 if (sides.size > 1) {
                     Text(stringResource(R.string.id_preview_layout), style = MaterialTheme.typography.titleSmall)
                     ChoiceCards(
-                        listOf(
-                            ChoiceOption(IdShare.Layout.ONE_PAGE, stringResource(R.string.id_preview_one_page)),
+                        listOfNotNull(
+                            if (state.offersSideBySide) ChoiceOption(IdShare.Layout.SIDE_BY_SIDE, stringResource(R.string.id_preview_side_by_side)) else null,
+                            ChoiceOption(
+                                IdShare.Layout.ONE_PAGE,
+                                stringResource(if (state.offersSideBySide) R.string.id_preview_front_above_back else R.string.id_preview_one_page),
+                            ),
                             ChoiceOption(IdShare.Layout.SEPARATE, stringResource(R.string.id_preview_separate)),
                         ),
                         state.sheet.layout, { state.sheet = state.sheet.copy(layout = it, moved = emptyMap()) },
                         Modifier.testTag("idPreviewLayout"),
                     )
+                }
+                if (IdShare.layoutFor(state.sheet, sides.size) == IdShare.Layout.SIDE_BY_SIDE) {
+                    SwitchRow(stringResource(R.string.id_preview_two_copies), stringResource(R.string.id_preview_two_copies_hint), state.sheet.copies >= 2, "idPreviewCopies") {
+                        state.sheet = state.sheet.copy(copies = if (it) 2 else 1, moved = emptyMap())
+                    }
                 }
                 Text(stringResource(R.string.id_preview_size), style = MaterialTheme.typography.titleSmall)
                 ChoiceCards(
@@ -359,6 +388,9 @@ private fun IdPage(index: Int, pages: Int, sides: List<ImageBitmap>, aspects: Li
     val pageLabel = stringResource(R.string.id_preview_page, index + 1, pages)
     val sideLabels = listOf(stringResource(R.string.id_preview_side_front), stringResource(R.string.id_preview_side_back))
     val currentState by rememberUpdatedState(state)
+    val edges = IdShare.drawsEdges(state.sheet, sides.size)
+    // The second row's pieces have their own names: the first row's stay what they were.
+    fun copyTag(copy: Int) = if (copy == 0) "" else "_copy$copy"
     Box(
         Modifier.requiredSize(width, height).background(Color.White).border(1.dp, MaterialTheme.colorScheme.outlineVariant)
             .semantics { contentDescription = pageLabel }.testTag("idPreviewPage$index")
@@ -386,10 +418,10 @@ private fun IdPage(index: Int, pages: Int, sides: List<ImageBitmap>, aspects: Li
     ) {
         placed.forEach { p ->
             val r = p.rect
-            Box(Modifier.offset(dpPerMm * r.left, dpPerMm * r.top).requiredSize(dpPerMm * r.width, dpPerMm * r.height).testTag("idPreviewSide${p.side}")) {
+            Box(Modifier.offset(dpPerMm * r.left, dpPerMm * r.top).requiredSize(dpPerMm * r.width, dpPerMm * r.height).testTag("idPreviewSide${p.side}${copyTag(p.copy)}")) {
                 Image(
                     sides[p.side], contentDescription = sideLabels.getOrNull(p.side), contentScale = ContentScale.FillBounds,
-                    modifier = Modifier.fillMaxSize().border(0.5.dp, Color(0xFFD8DCE6)),
+                    modifier = Modifier.fillMaxSize().then(if (edges) Modifier.border(0.5.dp, Color(0xFFD8DCE6)) else Modifier),
                 )
             }
         }
@@ -404,7 +436,7 @@ private fun IdPage(index: Int, pages: Int, sides: List<ImageBitmap>, aspects: Li
                 Box(
                     Modifier.offset(dpPerMm * (r.left + box.left * r.width), dpPerMm * (r.top + box.top * r.height))
                         .size(dpPerMm * ((box.right - box.left) * r.width), dpPerMm * ((box.bottom - box.top) * r.height))
-                        .background(Color.Black).testTag("idMask${p.side}_$i")
+                        .background(Color.Black).testTag("idMask${p.side}_$i${copyTag(p.copy)}")
                 )
             }
         }

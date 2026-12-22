@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="id_copies_message">ಒಂದೇ ಪುಟದಲ್ಲಿ ID ಕಾರ್ಡ್ ಸ್ಕ್ಯಾನ್‌ಗಳ ಎರಡು ಪ್ರತಿಗಳು ಬೇಕೇ?</string>
+    <string name="id_copies_yes">ಹೌದು</string>
+    <string name="id_copies_no">ಬೇಡ</string>
+    <string name="id_preview_side_by_side">ಅಕ್ಕಪಕ್ಕ</string>
+    <string name="id_preview_front_above_back">ಮುಂಭಾಗ ಮೇಲೆ, ಹಿಂಭಾಗ ಕೆಳಗೆ</string>
+    <string name="id_preview_two_copies">ಪುಟದಲ್ಲಿ ಎರಡು ಪ್ರತಿಗಳು</string>
+    <string name="id_preview_two_copies_hint">ಕೆಳಗಿನ ಅರ್ಧದಲ್ಲಿ ಮುಂಭಾಗ ಮತ್ತು ಹಿಂಭಾಗ ಮತ್ತೊಮ್ಮೆ.</string>
+    <string name="scan_review_card_layout">ಕಾರ್ಡ್ ವಿನ್ಯಾಸ</string>
+    <string name="id_layout_failed">ಕಾರ್ಡ್ ವಿನ್ಯಾಸವನ್ನು ಬದಲಾಯಿಸಲಾಗಲಿಲ್ಲ; ಪುಟ ಮೊದಲಿನಂತೆಯೇ ಇದೆ</string>
+</resources>

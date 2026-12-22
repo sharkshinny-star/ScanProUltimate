@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="id_copies_message">ஒரே பக்கத்தில் அடையாள அட்டை ஸ்கேன்களின் இரண்டு நகல்கள் வேண்டுமா?</string>
+    <string name="id_copies_yes">ஆம்</string>
+    <string name="id_copies_no">வேண்டாம்</string>
+    <string name="id_preview_side_by_side">அருகருகே</string>
+    <string name="id_preview_front_above_back">முன்புறம் மேலே, பின்புறம் கீழே</string>
+    <string name="id_preview_two_copies">பக்கத்தில் இரண்டு நகல்கள்</string>
+    <string name="id_preview_two_copies_hint">கீழ்ப் பாதியில் முன்புறமும் பின்புறமும் மீண்டும் வரும்.</string>
+    <string name="scan_review_card_layout">அட்டை அமைப்பு</string>
+    <string name="id_layout_failed">அட்டை அமைப்பை மாற்ற முடியவில்லை; பக்கம் முன்பு போலவே உள்ளது</string>
+</resources>
