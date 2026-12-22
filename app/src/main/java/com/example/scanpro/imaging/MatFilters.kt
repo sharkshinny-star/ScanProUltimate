@@ -281,7 +281,7 @@ internal object MatFilters {
             val photo = if (page < 1.0) photoLevels(rgb) else null
             try {
                 flattenPage(rgb, page)?.let { read ->
-                    try { return cleanFlatPage(rgb, read.printed, inkQuantile, inkCap, white, saturation, sharpen, tint, page, photo, photoSaturation) } finally { read.release() }
+                    try { return cleanFlatPage(rgb, read, inkQuantile, inkCap, white, saturation, sharpen, tint, page, photo, photoSaturation) } finally { read.release() }
                 }
                 // Hardly a page, and no paper on it to tell the light by: the photo look alone.
                 if (photo != null) return applyPhotoLevels(rgb, photo, photoSaturation)
@@ -313,15 +313,15 @@ internal object MatFilters {
 
     /**
      * The rest of [cleanPage] on a page whose light [flattenPage] took out: faint strokes deepened, levels with a soft
-     * shoulder, colour, sharpening, the paper's own tint. What is [printed] (a photo, a dark block) keeps its tones: it only
-     * had the light taken off. [page] under 1 blends every step towards the photo look, whose levels are [photo].
+     * shoulder, colour, sharpening, the paper's own tint. What is printed in [read] (a photo, a dark block, a pale
+     * fill under its text) keeps its tones: it only had the light taken off. [page] under 1 blends every step towards the photo look, whose levels are [photo].
      */
     private fun cleanFlatPage(
-        rgb: Mat, printed: Mat, inkQuantile: Double, inkCap: Double, white: Double, saturation: Float, sharpen: Double,
+        rgb: Mat, read: PageRegions.Page, inkQuantile: Double, inkCap: Double, white: Double, saturation: Float, sharpen: Double,
         tint: DoubleArray?, page: Double, photo: Mat?, photoSaturation: Float
     ): Mat {
-        val ink = min(percentileOfInk(rgb, inkQuantile, printed), inkCap)
-        deepenFaintStrokes(rgb, page)
+        val ink = min(percentileOfInk(rgb, inkQuantile, read.printed), inkCap)
+        deepenFaintStrokes(rgb, page, fills = read.fills)
         val lut = shoulderLut(ink, white)
         try {
             if (photo != null) {
@@ -331,7 +331,7 @@ internal object MatFilters {
             val density = if (saturation > 1f) VIVID_MARK_DENSITY else MARK_DENSITY
             // On a strongly coloured sheet taken to white, black ink reads as the opposite colour: there every pixel takes the levels.
             val colouredSheet = tint != null && tint.min() < STRONG_TINT
-            onNeutralPixels(rgb, lut, Levels(printed, if (colouredSheet) 0.0 else page, 1.0 + (density - 1.0) * page))
+            onNeutralPixels(rgb, lut, Levels(read.printed, read.fills, if (colouredSheet) 0.0 else page, 1.0 + (density - 1.0) * page))
         } finally {
             lut.release()
         }
@@ -370,9 +370,9 @@ internal object MatFilters {
      * darker still, by up to [FAINT_MOST] levels, before the levels would wash it into the white. How much darker a point is
      * than its surroundings is read on a copy about half the page's size, after averaging, so single grains do not count, and only what stands
      * clear of the page's own grain does. Print shining through from the back is softer than a pen's stroke and stays below
-     * the line; a dark stroke needs no help and gets none.
+     * the line; a dark stroke needs no help and gets none. The rim of one of [fills] is no stroke and is left alone.
      */
-    private fun deepenFaintStrokes(rgb: Mat, strength: Double = 1.0, least: Double = FAINT_FROM, grains: Double = FAINT_GRAIN) {
+    private fun deepenFaintStrokes(rgb: Mat, strength: Double = 1.0, least: Double = FAINT_FROM, grains: Double = FAINT_GRAIN, fills: Mat? = null) {
         val half = Mat(); val gray = Mat(); val round = Mat(); val full = Mat(); val strip3 = Mat(); val lut = Mat(1, 256, CvType.CV_8U)
         try {
             // At one size whatever the page's, so a preview and the page it stands for deepen the same strokes.
@@ -390,6 +390,7 @@ internal object MatFilters {
                 (rise * fade * strength + 0.5).toInt().toByte()
             })
             Core.LUT(round, lut, round)
+            if (fills != null && Core.countNonZero(fills) > 0) skipRims(round, fills)
             Imgproc.resize(round, full, rgb.size(), 0.0, 0.0, Imgproc.INTER_LINEAR)
             forEachStrip(rgb.rows()) { from0, to ->
                 val target = rgb.rowRange(from0, to); val part = full.rowRange(from0, to)
@@ -399,6 +400,18 @@ internal object MatFilters {
             }
         } finally {
             listOf(half, gray, round, full, strip3, lut).forEach(Mat::release)
+        }
+    }
+
+    /** [change] set to nothing along the outlines of [fills]: the step from paper to a fill is no stroke. */
+    private fun skipRims(change: Mat, fills: Mat) {
+        val rim = Mat(); val kernel = Imgproc.getStructuringElement(Imgproc.MORPH_RECT, Size(5.0, 5.0))
+        try {
+            Imgproc.morphologyEx(fills, rim, Imgproc.MORPH_GRADIENT, kernel)
+            Imgproc.resize(rim, rim, change.size(), 0.0, 0.0, Imgproc.INTER_NEAREST)
+            change.setTo(Scalar(0.0), rim)
+        } finally {
+            rim.release(); kernel.release()
         }
     }
 
@@ -724,15 +737,16 @@ internal object MatFilters {
     /**
      * [levels] for a page whose light [flattenPage] took out. Thin coloured strokes (a pen, a stamp's rim) are then found as
      * coloured across their whole width, and near-white pixels take the table whatever is beside them, so the paper round
-     * a red stroke is as white as elsewhere. What is printed keeps its tones; on a picture that is partly a page the table
+     * a red stroke is as white as elsewhere. What is printed keeps its tones, a pale fill
+     * too, but not the dark text on it; on a picture that is partly a page the table
      * applies to that much more of the coloured pixels, as the photo look does.
      */
-    private class Levels(val printed: Mat, val page: Double, val density: Double)
+    private class Levels(val printed: Mat, val fills: Mat, val page: Double, val density: Double)
 
     private fun onNeutralPixels(rgb: Mat, lut: Mat, levels: Levels?) {
         val weight = neutralWeight(rgb, thinStrokes = levels != null)
         val mapped = Mat(); val up = Mat(); val down = Mat(); val w3 = Mat(); val paper = Mat(); val channel = Mat(); val printed = Mat()
-        val paperLut = Mat(); val markLut = Mat()
+        val fills = Mat(); val paperLut = Mat(); val markLut = Mat(); val fillLut = Mat()
         try {
             if (levels != null) {
                 table(paperLut) { (it - PAPER_WHITE_FROM) * 255.0 / PAPER_WHITE_RANGE }
@@ -740,6 +754,10 @@ internal object MatFilters {
                 if (levels.page < 1.0) weight.convertTo(weight, -1, levels.page, 255.0 * (1.0 - levels.page))
                 Imgproc.resize(levels.printed, printed, rgb.size(), 0.0, 0.0, Imgproc.INTER_LINEAR)
                 if (levels.page < 1.0) printed.convertTo(printed, -1, levels.page, 0.0)
+                if (Core.countNonZero(levels.fills) > 0) {
+                    table(fillLut) { (FILL_TEXT - it) * 255.0 / FILL_FADE * levels.page }
+                    Imgproc.resize(levels.fills, fills, rgb.size(), 0.0, 0.0, Imgproc.INTER_LINEAR)
+                }
             }
             forEachStrip(rgb.rows()) { from, to ->
                 val part = rgb.rowRange(from, to)
@@ -752,6 +770,20 @@ internal object MatFilters {
                         for (k in 1..2) { Core.extractChannel(part, channel, k); Core.min(paper, channel, paper) }
                         Core.LUT(paper, paperLut, paper)
                         Core.max(w, paper, w)
+                    }
+                    if (!fills.empty()) {
+                        val f = fills.rowRange(from, to)
+                        if (Core.minMaxLoc(f).maxVal > 0.0) {
+                            Core.extractChannel(part, paper, 0)
+                            for (k in 1..2) { Core.extractChannel(part, channel, k); Core.min(paper, channel, paper) }
+                            // How much darker than its fill a pixel is: hardly, and it is the fill; clearly, and it is text on it.
+                            Core.subtract(f, paper, channel)
+                            Core.LUT(channel, fillLut, channel)
+                            Imgproc.threshold(f, paper, FILL_LEAST, 255.0, Imgproc.THRESH_BINARY)
+                            Core.bitwise_and(channel, paper, paper)
+                            Core.max(p, paper, p)
+                        }
+                        f.release()
                     }
                     Core.subtract(w, p, w)
                     p.release()
@@ -779,7 +811,7 @@ internal object MatFilters {
                 part.release(); w.release()
             }
         } finally {
-            listOf(weight, mapped, up, down, w3, paper, channel, printed, paperLut, markLut).forEach(Mat::release)
+            listOf(weight, mapped, up, down, w3, paper, channel, printed, fills, paperLut, markLut, fillLut).forEach(Mat::release)
         }
     }
 
@@ -797,6 +829,10 @@ internal object MatFilters {
     /** Darkest channel from which a pixel of a flattened page is taken for paper beside a coloured mark, and up to where. */
     private const val PAPER_WHITE_FROM = 226
     private const val PAPER_WHITE_RANGE = 18
+    /** Levels under its pale fill at which a pixel is text on it, and over which it fades to that; the least level of a fill. */
+    private const val FILL_TEXT = 40
+    private const val FILL_FADE = 22
+    private const val FILL_LEAST = 80.0
     /** Channel spread, on the averaged copy, from which a coloured stroke is widened over its soft sides. */
     private const val STROKE_SPREAD = 30.0
 

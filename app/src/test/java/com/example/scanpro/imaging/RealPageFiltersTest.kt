@@ -169,6 +169,48 @@ class RealPageFiltersTest {
         read.release()
     }
 
+    /** A pale box [share] as light as the paper, ruled round, with a line of dark text on it. */
+    private fun header(page: Mat, at: Rect, share: Double) {
+        Imgproc.rectangle(page, at, Scalar(205 * share, 204 * share, 202 * share), -1)
+        Imgproc.rectangle(page, at, Scalar(60.0, 60.0, 60.0), 1)
+        for (x in at.x + 20 until at.x + 240 step 14) if ((x / 14) % 7 != 0) Imgproc.rectangle(page, Point(x.toDouble(), at.y + 18.0), Point(x + 6.0, at.y + 30.0), Scalar(45.0, 45.0, 48.0), 2)
+    }
+
+    @Test
+    fun `pale table headers keep their grey, evenly, under black text and across a shadow`() {
+        val boxes = mapOf(0.80 to Rect(80, 80, 740, 48), 0.88 to Rect(80, 200, 740, 48), 0.94 to Rect(80, 320, 740, 48))
+        for (shadow in listOf(false, true)) {
+            val page = page(from = 500)
+            boxes.forEach { (share, at) -> header(page, at, share) }
+            if (shadow) shade(page, listOf(Point(520.0, 0.0), Point(w.toDouble(), 0.0), Point(w.toDouble(), 760.0), Point(780.0, 700.0)), 0.65, soft = 12.0)
+            for (filter in listOf(PageFilter.AUTO, PageFilter.COLOR, PageFilter.GRAY)) {
+                val out = look(page, filter)
+                for ((share, at) in boxes) {
+                    val left = mean(out, at.x + 330, at.y + 12, 60, 24).average(); val right = mean(out, at.x + 640, at.y + 12, 60, 24).average()
+                    assertEquals("$filter $share shadow=$shadow", 255 * share, left, 8.0)
+                    assertEquals("$filter $share is even, shadow=$shadow", left, right, 6.0)
+                    assertTrue("$filter $share text", mean(out, at.x + 20, at.y + 18, 220, 12).average() < 0.72 * left)
+                }
+                assertTrue("$filter paper", mean(out, 330, 150, 200, 30).average() > 250)
+            }
+        }
+    }
+
+    @Test
+    fun `a pale drawing stays, and no box is seen in blurred print, shade or a photo`() {
+        val drawn = page(from = 500)
+        Imgproc.circle(drawn, Point(300.0, 260.0), 90, Scalar(168.0, 167.0, 166.0), -1)
+        assertEquals("drawing", 168 * 255 / 205.0, mean(look(drawn), 270, 230, 60, 60).average(), 8.0)
+
+        val page = page(from = 560)
+        greyPhoto(page, Rect(120, 100, 640, 380))
+        shade(page, listOf(Point(0.0, 700.0), Point(420.0, 760.0), Point(430.0, h.toDouble()), Point(0.0, h.toDouble())), 0.7, soft = 3.0)
+        Imgproc.GaussianBlur(page, page, Size(0.0, 0.0), 2.5)
+        val read = PageRegions.read(page); assertNotNull(read); read!!
+        assertEquals("pale fills", 0, Core.countNonZero(read.fills))
+        read.release()
+    }
+
     @Test
     fun `a preview and the saved page decide alike whatever share of the page is a picture`() {
         for (share in listOf(0.35, 0.5, 0.55, 0.6, 0.7)) {

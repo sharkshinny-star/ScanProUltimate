@@ -23,10 +23,11 @@ import kotlin.math.min
 internal object PageRegions {
     /**
      * [light]: the paper's light, one level per channel (8-bit). [printed]: 255 where a photo, a block or a broad coloured
-     * area is printed, 0 on paper and text; the size of [light].
+     * area is printed, 0 on paper and text; the size of [light]. [fills]: on a pale printed area ([PaleFills]), which
+     * may have text on it, the level it has once the light is out; 0 elsewhere.
      */
-    class Page(val light: Mat, val printed: Mat) {
-        fun release() { light.release(); printed.release() }
+    class Page(val light: Mat, val printed: Mat, val fills: Mat) {
+        fun release() { light.release(); printed.release(); fills.release() }
     }
 
     /** Stroke-free level, against the page's own even light, under which an area is darker than paper, and clearly so. */
@@ -55,18 +56,30 @@ internal object PageRegions {
     private const val PRINTED_LEVEL = 216.0
     private const val PRINTED_SPREAD = 34.0
     private const val CLOSE_SIZE = 21.0
+    /** How far round a pale fill the light is not read: its soft rim. */
+    private const val FILL_ROOM = 5.0
 
     /** Reads [rgb], a page of paper; null when there is too little paper on it to tell the light by. */
     fun read(rgb: Mat): Page? {
         val small = AutoEnhance.downscaled(rgb)
         val balanced = AutoEnhance.balanced(small)
         val boxes = printedBoxes(small)
+        val fills = PaleFills.find(small, boxes)
+        val notPaper = Mat()
+        val kernel = Imgproc.getStructuringElement(Imgproc.MORPH_RECT, Size(FILL_ROOM, FILL_ROOM))
         try {
-            val light = AutoEnhance.paperLight(small, balanced, boxes) ?: return null
+            Imgproc.dilate(fills, notPaper, kernel)
+            Core.bitwise_or(notPaper, boxes, notPaper)
+            val light = AutoEnhance.paperLight(small, balanced, notPaper) ?: return null
             settleOnShade(light)
-            return Page(light, printedAreas(small, light, boxes))
+            val levels = PaleFills.settle(small, fills, light)
+            val printed = printedAreas(small, light, boxes)
+            // Text on a pale fill is text: only what lies in a photo or a dark block keeps all its tones.
+            Core.bitwise_not(boxes, notPaper); Core.bitwise_and(notPaper, levels, notPaper)
+            printed.setTo(Scalar(0.0), notPaper)
+            return Page(light, printed, levels)
         } finally {
-            small.release(); balanced.release(); boxes.release()
+            listOf(small, balanced, boxes, fills, notPaper, kernel).forEach(Mat::release)
         }
     }
 
