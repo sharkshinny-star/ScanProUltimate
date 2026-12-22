@@ -81,4 +81,19 @@ class PrintedBlockPageTest {
         assertNull(PrintedBlockPage.find(table, pane))
         listOf(wall, page, cluttered, pane).forEach { it.release() }
     }
+
+    @Test
+    fun `the live camera keeps its answer for a few frames and moves it with the block`() {
+        val sheet = listOf(Point(110.0, 120.0), Point(570.0, 120.0), Point(570.0, 780.0), Point(110.0, 780.0))
+        val gray = scene(60.0, 235.0); val nothing = Mat(900, 675, CvType.CV_8UC1, Scalar(60.0))
+        val memory = PrintedBlockPage.Memory()
+        assertCorners(sheet, PrintedBlockPage.find(table, gray, memory), 5.0)
+        // The next five frames are not searched (there is nothing in them to find): the page moves as the block does.
+        repeat(5) { assertCorners(sheet.map { Point(it.x + 9, it.y - 6) }, PrintedBlockPage.find(table.map { Point(it.x + 9, it.y - 6) }, nothing, memory), 5.0) }
+        assertNull("then it is looked for again", PrintedBlockPage.find(table, nothing, memory))
+        assertNull("and none is remembered too", PrintedBlockPage.find(table, gray, memory))
+        // Another block is looked at straight away.
+        assertNotNull(PrintedBlockPage.Memory().let { PrintedBlockPage.find(table.map { p -> Point(p.x + 80, p.y) }, nothing, it); PrintedBlockPage.find(table, gray, it) })
+        gray.release(); nothing.release()
+    }
 }

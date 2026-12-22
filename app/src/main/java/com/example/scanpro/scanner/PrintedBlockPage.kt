@@ -25,6 +25,47 @@ import org.opencv.imgproc.Imgproc
 internal object PrintedBlockPage {
     class Page(val points: List<Point>, val support: Double)
 
+    /**
+     * The live camera's answers, so the search does not run on every frame: while the same block wins, the page found round it
+     * (or that there is none) stands for [REUSED] more frames, moved along with the block. The outline drawn is the one a photo
+     * would be cut to, without its cost each time. One per camera, used from its analysis thread only.
+     */
+    class Memory {
+        private var block: List<Point>? = null
+        private var page: Page? = null
+        private var left = 0
+
+        fun find(block: List<Point>, gray: Mat): Page? {
+            val known = this.block
+            if (known != null && left > 0 && near(known, block, NEAR * max(gray.cols(), gray.rows()))) {
+                left--
+                return page?.let { Page(moved(it.points, known, block, gray.cols(), gray.rows()), it.support) }
+            }
+            return find(block, gray, null).also { this.block = block; page = it; left = REUSED }
+        }
+    }
+
+    /** How many frames an answer stands for after the one it was found on, and how far (of the long side) the block may move. */
+    private const val REUSED = 5
+    private const val NEAR = 0.04
+
+    private fun near(a: List<Point>, b: List<Point>, limit: Double) = a.indices.all { hypot(a[it].x - b[it].x, a[it].y - b[it].y) <= limit }
+
+    /** [page] moved, turned and scaled as the block went from [from] to [to]: the best fit to its four corners. */
+    private fun moved(page: List<Point>, from: List<Point>, to: List<Point>, cols: Int, rows: Int): List<Point> {
+        val fx = from.sumOf { it.x } / 4; val fy = from.sumOf { it.y } / 4; val tx = to.sumOf { it.x } / 4; val ty = to.sumOf { it.y } / 4
+        var dot = 0.0; var cross = 0.0; var size = 0.0
+        for (i in 0 until 4) {
+            val ax = from[i].x - fx; val ay = from[i].y - fy; val bx = to[i].x - tx; val by = to[i].y - ty
+            dot += ax * bx + ay * by; cross += ax * by - ay * bx; size += ax * ax + ay * ay
+        }
+        val c = dot / size.coerceAtLeast(1e-6); val s = cross / size.coerceAtLeast(1e-6)
+        return page.map {
+            val x = it.x - fx; val y = it.y - fy
+            Point((tx + c * x - s * y).coerceIn(0.0, cols - 1.0), (ty + s * x + c * y).coerceIn(0.0, rows - 1.0))
+        }
+    }
+
     /** How close to the block's own paper the strip beside a side must be, as shares of the paper's level. */
     private const val PAPER_LOW = 0.88
     private const val PAPER_HIGH = 1.12
@@ -46,8 +87,9 @@ internal object PrintedBlockPage {
     private const val MIN_SUPPORT = 0.7
     private const val SAMPLES = 32
 
-    /** The page round [block] (clockwise corners in [gray], the lightly blurred analysis picture), or null. */
-    fun find(block: List<Point>, gray: Mat): Page? {
+    /** The page round [block] (clockwise corners in [gray], the lightly blurred analysis picture), or null; from [memory] when it still knows. */
+    fun find(block: List<Point>, gray: Mat, memory: Memory? = null): Page? {
+        if (memory != null) return memory.find(block, gray)
         val cols = gray.cols(); val rows = gray.rows()
         val pixels = ByteArray(cols * rows).also { gray.get(0, 0, it) }
         val paper = paperBeside(block, pixels, cols, rows) ?: return null

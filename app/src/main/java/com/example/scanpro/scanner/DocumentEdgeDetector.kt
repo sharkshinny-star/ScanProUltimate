@@ -415,6 +415,11 @@ object DocumentEdgeDetector {
         return detectInternal(grayInput, chroma, colourPlanes, segmentation, collectOnly = false, mode = mode).first!!
     }
 
+    /** [detect] for the live camera: the page round a printed block is looked for once in a few frames, and kept in [blocks] between. */
+    internal fun detectLive(
+        grayInput: Mat, chroma: Mat?, colourPlanes: Mat?, segmentation: MlSegmentation?, mode: com.example.scanpro.model.ScanMode, blocks: PrintedBlockPage.Memory
+    ): DocumentDetection = detectInternal(grayInput, chroma, colourPlanes, segmentation, collectOnly = false, mode = mode, blocks = blocks).first!!
+
     internal data class TrainingCandidate(
         val points: List<Point>,
         val analysisWidth: Int,
@@ -438,7 +443,8 @@ object DocumentEdgeDetector {
         colourPlanes: Mat?,
         segmentation: MlSegmentation?,
         collectOnly: Boolean,
-        mode: com.example.scanpro.model.ScanMode = com.example.scanpro.model.ScanMode.DOCUMENT
+        mode: com.example.scanpro.model.ScanMode = com.example.scanpro.model.ScanMode.DOCUMENT,
+        blocks: PrintedBlockPage.Memory? = null
     ): Pair<DocumentDetection?, List<TrainingCandidate>> {
         val tuning = tuningFor(mode)
         require(grayInput.channels() == 1) { "DocumentEdgeDetector expects a grayscale Mat" }
@@ -1031,7 +1037,7 @@ object DocumentEdgeDetector {
             // The winner is a block printed on the page (a table, a framed form): the page round it is looked for with the print
             // wiped away ([PrintedBlockPage]). Not in ID-card mode, whose cards have printed blocks and no paper round them.
             if (ranksBySupport) best?.let { chosen ->
-                PrintedBlockPage.find(chosen.points, processed)?.let { page ->
+                PrintedBlockPage.find(chosen.points, processed, blocks)?.let { page ->
                     scoreOf(page.points.toTypedArray(), page.support)?.let { spec ->
                         best = chosen.copy(points = spec.ordered, score = max(spec.score, min(chosen.score, WHOLE_FRAME_RESCUE_SCORE)), heuristicScore = spec.score,
                             precise = false, areaRatio = spec.areaRatio, rectangularity = spec.rectangularity, angleScore = spec.angleScore,
