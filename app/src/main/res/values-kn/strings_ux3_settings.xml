@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="settings_ux3_backup_none_short">ಇನ್ನೂ ಬ್ಯಾಕಪ್ ಇಲ್ಲ</string>
-    <string name="settings_ux3_backup_nothing_yet">ಬ್ಯಾಕಪ್ ಮಾಡಲು ಇನ್ನೂ ಏನೂ ಇಲ್ಲ</string>
+    <string name="settings_ux3_backup_nothing_yet">ಬ್ಯಾಕಪ್ ಮಾಡಲು ಇನ್ನೂ ಸ್ಕ್ಯಾನ್‌ಗಳಿಲ್ಲ</string>
     <string name="settings_ux3_notifications_on">%2$d ರಲ್ಲಿ %1$d ಎಚ್ಚರಿಕೆಗಳು ಆನ್</string>
     <string name="settings_ux3_quality_summary">%1$s ಗುಣಮಟ್ಟ</string>
     <string name="settings_ux3_app_lock_off">ಆ್ಯಪ್ ಲಾಕ್ ಆಫ್</string>

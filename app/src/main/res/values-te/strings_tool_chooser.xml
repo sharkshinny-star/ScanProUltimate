@@ -7,7 +7,6 @@
     <string name="chooser_q_headers">ప్రతి పేజీకి ఏమి జోడించాలి?</string>
     <string name="chooser_q_colours">రంగులు ఎలా మారాలి?</string>
     <string name="chooser_q_info">ఫైల్ వివరాలతో ఏమి చేయాలనుకుంటున్నారు?</string>
-    <string name="chooser_q_image">ఇమేజ్‌తో ఏమి చేయాలనుకుంటున్నారు?</string>
     <string name="chooser_last_used">చివరిగా వాడినది</string>
     <string name="chooser_ex_redact">ఒక పదం, నంబర్ లేదా ఇమెయిల్ టైప్ చేసి ప్రతి మ్యాచ్‌ను దాచండి</string>
     <string name="chooser_ex_redact_box">సంతకం లేదా ఫోటోపై లాగి కప్పివేయండి</string>
@@ -21,6 +20,4 @@
     <string name="chooser_ex_invert_pdf">లేత పేజీలు ముదురుగా మారతాయి, రాత్రి కళ్లకు హాయి</string>
     <string name="chooser_ex_pdf_info">శీర్షిక, రచయిత, తేదీలను చూడండి లేదా మార్చండి</string>
     <string name="chooser_ex_sanitise">షేర్ చేసే ముందు రచయిత, తేదీలు, దాచిన స్క్రిప్ట్‌లు, అటాచ్‌మెంట్‌లను తొలగించండి</string>
-    <string name="chooser_ex_compress_img">ఇమెయిల్ లేదా అప్‌లోడ్ కోసం ఫోటోను చిన్నదిగా చేయండి</string>
-    <string name="chooser_ex_convert_img">JPG, PNG లేదా WebP ను మరో ఫార్మాట్‌లోకి మార్చండి</string>
 </resources>

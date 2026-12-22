@@ -113,7 +113,7 @@ fun InkColourRow(
     }
 }
 
-private val RainbowBrush = Brush.sweepGradient(
+internal val RainbowBrush = Brush.sweepGradient(
     listOf(Color.Red, Color.Yellow, Color.Green, Color.Cyan, Color.Blue, Color.Magenta, Color.Red)
 )
 

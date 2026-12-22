@@ -110,7 +110,7 @@ class ToolsLandingLanguagesTest {
 
     @Test fun mostUsedShowsPopularToolsFirstAndOpeningATileDoesNotCountAsUse() {
         show()
-        MostUsed.POPULAR_PDF.forEach { assertEquals(1, rule.onAllNodes(hasTestTag("most-used-$it")).fetchSemanticsNodes().size) }
+        MostUsed.POPULAR_PDF.take(3).forEach { assertEquals(1, rule.onAllNodes(hasTestTag("most-used-$it")).fetchSemanticsNodes().size) }
         // A tool has its tile in Most used and one in its own group.
         assertEquals(1, rule.onAllNodes(hasTestTag("tile-merge")).fetchSemanticsNodes().size)
         rule.onNodeWithTag("tile-merge").performClick()

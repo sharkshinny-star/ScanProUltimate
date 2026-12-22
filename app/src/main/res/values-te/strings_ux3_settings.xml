@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="settings_ux3_backup_none_short">ఇంకా బ్యాకప్ లేదు</string>
-    <string name="settings_ux3_backup_nothing_yet">బ్యాకప్ చేయడానికి ఇంకా ఏమీ లేదు</string>
+    <string name="settings_ux3_backup_nothing_yet">బ్యాకప్ చేయడానికి ఇంకా స్కాన్‌లు లేవు</string>
     <string name="settings_ux3_notifications_on">%2$d లో %1$d హెచ్చరికలు ఆన్</string>
     <string name="settings_ux3_quality_summary">%1$s నాణ్యత</string>
     <string name="settings_ux3_app_lock_off">యాప్ లాక్ ఆఫ్</string>

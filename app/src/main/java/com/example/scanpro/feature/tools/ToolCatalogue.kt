@@ -173,10 +173,7 @@ internal val HEADERS_TILE = PdfToolCard(
 )
 internal val COLOURS_TILE = PdfToolCard("colours_choice", R.string.tools_card_change_colours, Icons.Default.Contrast, TileTone.Slate)
 internal val INFO_TILE = PdfToolCard("info_choice", R.string.tools_card_info_privacy, Icons.Default.Info, TileTone.Slate, label = R.string.tools_ux3_label_info)
-internal val IMAGE_SIZE_TILE = PdfToolCard(
-    "image_choice", R.string.tools_card_compress_convert_img, Icons.Default.PhotoSizeSelectSmall, TileTone.Amber, label = R.string.tools_tile_compress_convert_img
-)
-internal val CHOOSER_TILES = listOf(REDACT_TILE, FILL_TILE, PDF_TO_IMAGES_TILE, HEADERS_TILE, COLOURS_TILE, INFO_TILE, IMAGE_SIZE_TILE)
+internal val CHOOSER_TILES = listOf(REDACT_TILE, FILL_TILE, PDF_TO_IMAGES_TILE, HEADERS_TILE, COLOURS_TILE, INFO_TILE)
 
 /** Chooser tile id to the ids of the existing tools it offers, in the order they are listed. */
 internal val TOOL_CHOOSERS: Map<String, List<String>> = mapOf(
@@ -185,8 +182,7 @@ internal val TOOL_CHOOSERS: Map<String, List<String>> = mapOf(
     PDF_TO_IMAGES_TILE.id to listOf("pdf2img", "extract_images"),
     HEADERS_TILE.id to listOf("page_numbers", "header_footer"),
     COLOURS_TILE.id to listOf("greyscale", "invert_pdf"),
-    INFO_TILE.id to listOf("pdf_info", "sanitise"),
-    IMAGE_SIZE_TILE.id to listOf("compress_img", "convert_img")
+    INFO_TILE.id to listOf("pdf_info", "sanitise")
 )
 
 /** The existing tools a chooser tile offers; empty for any other tile. */

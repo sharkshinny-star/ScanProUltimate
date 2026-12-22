@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="settings_ux3_backup_none_short">अभी तक कोई बैकअप नहीं</string>
-    <string name="settings_ux3_backup_nothing_yet">अभी बैकअप के लिए कुछ नहीं</string>
+    <string name="settings_ux3_backup_nothing_yet">अभी बैकअप के लिए कोई स्कैन नहीं</string>
     <string name="settings_ux3_notifications_on">%2$d में से %1$d अलर्ट चालू</string>
     <string name="settings_ux3_quality_summary">%1$s गुणवत्ता</string>
     <string name="settings_ux3_app_lock_off">ऐप लॉक बंद</string>
