@@ -17,6 +17,7 @@ import com.example.scanpro.data.MAX_IMPORT_BYTES
 import androidx.compose.ui.platform.testTag
 import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
 import com.example.scanpro.core.concurrent.BackgroundWork
 import androidx.compose.ui.layout.onSizeChanged
 import android.content.Context
@@ -102,6 +103,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -133,9 +135,11 @@ import com.example.scanpro.imaging.PdfRedactTools
 import java.io.File
 import java.io.FileOutputStream
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.isActive
@@ -143,6 +147,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import com.tom_roush.pdfbox.pdmodel.encryption.InvalidPasswordException
 import android.util.LruCache
 import androidx.compose.foundation.BorderStroke
@@ -225,7 +230,15 @@ fun PdfViewerScreen(
      * Like [onAddToLibrary], with the password this viewer was unlocked with (null when the PDF had none), so a
      * protected PDF is not asked for twice. Takes precedence when both are set.
      */
-    onAddToLibraryWithPassword: ((password: String?) -> Unit)? = null
+    onAddToLibraryWithPassword: ((password: String?) -> Unit)? = null,
+    /**
+     * Called when the first page on screen (the remembered page, if there is one) has its first picture, the quick
+     * softer one included, or could not be drawn, and again when the file is reloaded: the moment a start made just to
+     * show a PDF counts as fully drawn. May be called off the main thread.
+     */
+    onFirstPageShown: () -> Unit = {},
+    /** How long the strip's pictures and the page sizes wait for that page; longer only in tests. */
+    firstPageMaxWaitMs: Long = FIRST_PAGE_MAX_WAIT_MS
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
@@ -320,8 +333,10 @@ fun PdfViewerScreen(
         derivedStateOf {
             when {
                 pageCount == 0 -> 1
-                // Scrolled to the end, the last page cannot reach the top, so it would never count as current.
-                !listState.canScrollForward && listState.firstVisibleItemIndex > 0 -> pageCount
+                // Scrolled to the end, the last page cannot reach the top, so it would never count as current. A list
+                // that has not been laid out yet cannot scroll either: without the last check a remembered page 8 of 12
+                // showed as "Page 12 of 12" at first, and the strip set off for page 12.
+                !listState.canScrollForward && listState.firstVisibleItemIndex > 0 && listState.layoutInfo.totalItemsCount > 0 -> pageCount
                 else -> (listState.firstVisibleItemIndex + 1).coerceIn(1, pageCount)
             }
         }
@@ -360,10 +375,18 @@ fun PdfViewerScreen(
     // before it is drawn: with mixed page sizes the list no longer jumps as pages render, and "go to page" and search
     // jumps land where they should. A page not read yet (or one that cannot be read) keeps the A4 default.
     val pageAspects = remember { mutableStateMapOf<Int, Float>() }
+    // Opens when the page at the top of the screen has been drawn sharp. Until then the page-size pass below and the
+    // strip's small pictures wait: all of them share renderLock, which serves in order of asking, and both could ask
+    // before the page on screen (it has to be laid out first), leaving it blank while thumbnails were drawn
+    // (performance audit 2026-12-22, finding 1). One per renderer: a password unlock or a reload starts again.
+    val firstPage = remember(pdfRenderer) { FirstPageGate() }
+    val latestFirstPageShown by rememberUpdatedState(onFirstPageShown)
     LaunchedEffect(pdfRenderer) {
         pageAspects.clear()
         pageWidthsPt.clear()
         val renderer = pdfRenderer ?: return@LaunchedEffect
+        // Timed off the main thread, like the strip's wait.
+        withContext(Dispatchers.IO) { firstPage.await(firstPageMaxWaitMs) }
         val batch = HashMap<Int, Float>()
         for (index in 0 until renderer.pageCount) {
             ensureActive()
@@ -391,6 +414,9 @@ fun PdfViewerScreen(
     // Set when the viewer closes; a renderer that finishes opening after that is closed at once instead of leaking.
     val viewerClosed = remember { AtomicBoolean(false) }
     var unlocking by remember { mutableStateOf(false) }
+    // Where this PDF was left last time: read by the load below, before the renderer is published.
+    var rememberedPage by remember(pdfUri) { mutableIntStateOf(0) }
+    var lastPageRestored by remember(pdfUri) { mutableStateOf(false) }
 
     /** Shows the PDF read through [descriptor]; [file] is the local copy it came from, null when read in place. */
     suspend fun openRendererFrom(descriptor: ParcelFileDescriptor, file: File?) {
@@ -401,6 +427,8 @@ fun PdfViewerScreen(
                 renderer.close()
                 throw IllegalStateException("The PDF has no pages")
             }
+            // Read here, off the main thread, so the list can start at that page (see rememberedPage's effect).
+            rememberedPage = ViewerPrefs.lastPage(context, pdfUri)
             // Stale when the viewer has closed, or when this load's effect was disposed (a reload after a save over the
             // original starts a new one): only the current load may show its renderer.
             val loadActive = currentCoroutineContext().isActive
@@ -420,8 +448,9 @@ fun PdfViewerScreen(
                 return
             }
             pfd = descriptor
-            pdfRenderer = renderer
+            // Before the renderer: whoever sees the renderer also sees its page count.
             pageCount = renderer.pageCount
+            pdfRenderer = renderer
             openedFile = file
         } catch (error: Throwable) {
             runCatching { descriptor.close() }
@@ -664,13 +693,14 @@ fun PdfViewerScreen(
         }
         shownPage = currentPage
     }
-    var lastPageRestored by remember(pdfUri) { mutableStateOf(false) }
-    LaunchedEffect(pageCount, pdfUri) {
-        if (pageCount > 1 && !lastPageRestored && !isImageMode) {
+    // Asked for while the composition is applied, before the list is laid out for this PDF, so the remembered page is the
+    // first one drawn. scrollToItem waits for a first layout: page 1 was drawn in full and then thrown away (finding 4).
+    DisposableEffect(pdfRenderer, pdfUri) {
+        if (pdfRenderer != null && pageCount > 1 && !lastPageRestored && !isImageMode) {
             lastPageRestored = true
-            val saved = ViewerPrefs.lastPage(context, pdfUri)
-            if (saved in 2..pageCount && listState.firstVisibleItemIndex == 0) listState.scrollToItem(saved - 1)
+            if (rememberedPage in 2..pageCount && listState.firstVisibleItemIndex == 0) listState.requestScrollToItem(rememberedPage - 1)
         }
+        onDispose { }
     }
     LaunchedEffect(pdfUri) {
         snapshotFlow { currentPage }.collectLatest { page ->
@@ -1139,6 +1169,16 @@ fun PdfViewerScreen(
                                     pageIndex = index,
                                     pageCount = pageCount,
                                     knownAspect = pageAspects[index],
+                                    awaitTurn = { firstPage.awaitTurn { index == listState.firstVisibleItemIndex } },
+                                    // The page a PDF opens on gets a quick, softer picture first; scrolling draws each page once.
+                                    wantsQuickPass = { !firstPage.isOpen && index == listState.firstVisibleItemIndex },
+                                    onDrawn = { sharp -> firstPage.drawn(index == listState.firstVisibleItemIndex, sharp) { latestFirstPageShown() } },
+                                    // Known from the draw itself: markup may start on this page before the page-size pass gets to it.
+                                    onSize = { widthPt, aspect ->
+                                        firstPage.drawingStarted()
+                                        if (index !in pageWidthsPt) pageWidthsPt[index] = widthPt
+                                        if (index !in pageAspects && aspect.isFinite() && aspect > 0f) pageAspects[index] = aspect
+                                    },
                                     overlay = Modifier
                                         .searchHighlights(index, { if (isSearchActive) searchHits else emptyList() }, { currentMatchIdx }) { pageWidthsPt[index] ?: 595f }
                                         .markupLayer(index, markup, liveInk) { pageWidthsPt[index] ?: 595f }
@@ -1216,7 +1256,9 @@ fun PdfViewerScreen(
                                 pageCount = pageCount,
                                 currentPage = currentPage - 1,
                                 cacheKey = renderer,
-                                thumbnail = { index -> renderPage(renderer, renderLock, index, 96) {} },
+                                // The strip is laid out at once (the button above it must not jump); its pictures
+                                // are asked for after the first page, see firstPage.
+                                thumbnail = { index -> firstPage.await(firstPageMaxWaitMs); renderPage(renderer, renderLock, index, 96) },
                                 marked = markup.strokes.mapTo(HashSet()) { it.page },
                                 onJump = { index -> scope.launch { listState.animateScrollToItem(index) } }
                             )
@@ -1333,7 +1375,7 @@ fun PdfViewerScreen(
                 pageCount = pageCount,
                 thumbnail = { index ->
                     val renderer = pdfRenderer
-                    if (renderer == null) null else withContext(Dispatchers.IO) { renderPage(renderer, renderLock, index, 120) {} }
+                    if (renderer == null) null else withContext(Dispatchers.IO) { renderPage(renderer, renderLock, index, 120) }
                 },
                 onShareOriginal = onShare,
                 onDismiss = { shareSheetOpen = false },
@@ -1412,6 +1454,17 @@ private fun PdfPageItem(
     pageIndex: Int,
     pageCount: Int,
     knownAspect: Float? = null,
+    /** Suspends until this page may ask for the renderer; asked off the main thread, before each full-size draw. */
+    awaitTurn: suspend () -> Unit = {},
+    /** Whether this page, still blank, should show a quick picture at lower resolution while the sharp one is drawn. */
+    wantsQuickPass: () -> Boolean = { false },
+    /**
+     * This page has a picture: sharp, or (false) the quick one. A page that cannot be drawn counts as sharp, so nothing
+     * waits for it; a render that was cancelled is not reported.
+     */
+    onDrawn: (sharp: Boolean) -> Unit = {},
+    /** The page's width in points and its width / height, known once it is being drawn. */
+    onSize: (widthPt: Float, aspect: Float) -> Unit = { _, _ -> },
     overlay: Modifier = Modifier
 ) {
     var bitmap by remember { mutableStateOf<Bitmap?>(null) }
@@ -1433,21 +1486,32 @@ private fun PdfPageItem(
             bitmap = cached
             aspectRatio = cached.width.toFloat() / cached.height.toFloat()
             isPageLoading = false
+            onDrawn(true)
             return@LaunchedEffect
         }
         withContext(BackgroundWork.thumbnails) {
+            var quick: Bitmap? = null
             try {
                 isPageLoading = bitmap == null
+                awaitTurn()
+                val quickWidth = if (bitmap == null && wantsQuickPass()) widthPx / 2 else 0
                 // One page at a time: PdfRenderer throws if a second page is opened before the first is closed,
                 // which is what left most pages blank when several were on screen.
-                val bmp = renderPage(renderer, renderLock, pageIndex, targetW) { aspectRatio = it }
+                val bmp = renderPage(
+                    renderer, renderLock, pageIndex, targetW, quickWidth = quickWidth,
+                    // Never cached: a page scrolled back to must not come back soft.
+                    onQuick = { quick = it; bitmap = it; onDrawn(false) }
+                ) { widthPt, aspect -> aspectRatio = aspect; onSize(widthPt, aspect) }
                 pageCache.put(pageIndex, bmp)
                 bitmap = bmp
+                onDrawn(true)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (e: Throwable) {
-                // Out of memory too: one page that cannot be drawn shows blank instead of closing the app.
-                bitmap = null
+                // Out of memory too: one page that cannot be drawn shows blank (or its quick picture, when that much
+                // worked) instead of closing the app.
+                bitmap = quick
+                onDrawn(true)
             } finally {
                 isPageLoading = false
             }
@@ -1471,7 +1535,7 @@ private fun PdfPageItem(
         // Rendered within the zoom budget: renderPage used to cap it at the normal page budget, so a page already
         // drawn at that cap was rendered again at the same size, gaining nothing.
         sharp = withContext(BackgroundWork.thumbnails) {
-            runCatching { renderPage(renderer, renderLock, pageIndex, targetW, ZOOM_PIXEL_BUDGET) {} }.getOrNull()
+            runCatching { renderPage(renderer, renderLock, pageIndex, targetW, ZOOM_PIXEL_BUDGET) }.getOrNull()
         }
     }
 
@@ -1554,6 +1618,64 @@ internal fun previousMatchIndex(matches: List<Int>, currentPage: Int): Int =
     matches.indexOfLast { it < currentPage }.takeIf { it >= 0 } ?: matches.lastIndex
 
 
+/**
+ * How long the strip's pictures and the page-size pass wait for the first page before going ahead anyway, so a first
+ * page that is never laid out (or is very slow to ask) cannot leave them undone.
+ */
+internal const val FIRST_PAGE_MAX_WAIT_MS = 1_500L
+
+/**
+ * Holds back the work that shares the renderer with the page a PDF opens on. Pages report from the render threads, so
+ * everything here is safe to call from any thread.
+ */
+internal class FirstPageGate {
+    private val opened = CompletableDeferred<Unit>()
+    private val turn = CompletableDeferred<Unit>()
+    private val shown = AtomicBoolean(false)
+    private val lowerPageDrawn = AtomicBoolean(false)
+
+    val isOpen: Boolean get() = opened.isCompleted
+
+    /**
+     * A page has a picture, [sharp] or quick. The page at the top of the screen counts ([atTop]); so does a second page
+     * drawn lower down, for a reader who scrolled the first one away before it was ready. [onShown] is called once, for
+     * the first picture that counts; the gate opens with the first sharp one.
+     */
+    fun drawn(atTop: Boolean, sharp: Boolean, onShown: () -> Unit) {
+        if (!atTop && lowerPageDrawn.compareAndSet(false, true)) return
+        if (shown.compareAndSet(false, true)) onShown()
+        if (sharp) open()
+    }
+
+    /**
+     * For the other pages laid out with the first one: the one below it, and on a remembered page the one above, which
+     * lies hidden under the top bar and asked first. They may ask once the page at the top has the renderer
+     * ([drawingStarted]), so they come right after it and before the strip's pictures, or when one of them has been
+     * scrolled to the top itself.
+     */
+    suspend fun awaitTurn(atTop: () -> Boolean) {
+        if (turn.isCompleted || atTop()) return
+        coroutineScope {
+            val scrolledTo = launch { snapshotFlow(atTop).first { it }; turn.complete(Unit) }
+            turn.await()
+            scrolledTo.cancel()
+        }
+    }
+
+    /** A page holds the renderer now. */
+    fun drawingStarted() { turn.complete(Unit) }
+
+    private fun open() {
+        turn.complete(Unit)
+        opened.complete(Unit)
+    }
+
+    /** Waits for the gate, but never longer than [maxWaitMs]: after that it is open for everyone. */
+    suspend fun await(maxWaitMs: Long) {
+        if (withTimeoutOrNull(maxWaitMs) { opened.await() } == null) open()
+    }
+}
+
 /** Largest page bitmap at normal size, in pixels (about 24 MB as ARGB). */
 private const val PAGE_PIXEL_BUDGET = 6_000_000f
 
@@ -1563,22 +1685,43 @@ private const val ZOOM_PIXEL_BUDGET = 10_000_000f
 /** The widest a page of [aspect] (width / height) is rendered within [budget] pixels. */
 private fun cappedPageWidth(aspect: Float, budget: Float = PAGE_PIXEL_BUDGET): Int = sqrt(budget * aspect).toInt()
 
-/** Renders one page [targetW] px wide on white, within [pixelBudget]; reports the page's aspect ratio. */
-private suspend fun renderPage(renderer: PdfRenderer, renderLock: Mutex, pageIndex: Int, targetW: Int, pixelBudget: Float = PAGE_PIXEL_BUDGET, onAspect: (Float) -> Unit): Bitmap =
+/**
+ * Renders one page [targetW] px wide on white, within [pixelBudget]; reports the page's width in points and its aspect
+ * ratio. With a [quickWidth], a picture that wide goes to [onQuick] first, unless the page itself is not even twice as
+ * wide: both are drawn while the page is open, so nothing waiting for the lock comes between them.
+ */
+private suspend fun renderPage(
+    renderer: PdfRenderer,
+    renderLock: Mutex,
+    pageIndex: Int,
+    targetW: Int,
+    pixelBudget: Float = PAGE_PIXEL_BUDGET,
+    quickWidth: Int = 0,
+    onQuick: (Bitmap) -> Unit = {},
+    onSize: (widthPt: Float, aspect: Float) -> Unit = { _, _ -> }
+): Bitmap =
     renderLock.withLock {
         renderer.openPage(pageIndex).use { page ->
             val aspect = page.width.toFloat() / page.height.toFloat()
-            onAspect(aspect)
+            onSize(page.width.toFloat(), aspect)
             // Capped by pixels as well as width: a receipt or long strip (1:10) asked for 2400 x 24000, about 230 MB,
             // and the viewer crashed out of memory (F293).
             val width = minOf(targetW, cappedPageWidth(aspect, pixelBudget)).coerceAtLeast(1)
-            val targetH = (width / aspect).toInt().coerceAtLeast(1)
-            val bmp = createBitmap(width, targetH, Bitmap.Config.ARGB_8888)
-            bmp.eraseColor(android.graphics.Color.WHITE)
-            page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-            bmp
+            if (quickWidth in 1..width / 2) {
+                onQuick(page.drawOnWhite(quickWidth, aspect))
+                // Scrolled away or turned meanwhile: the sharp picture is not wanted any more.
+                currentCoroutineContext().ensureActive()
+            }
+            page.drawOnWhite(width, aspect)
         }
     }
+
+private fun PdfRenderer.Page.drawOnWhite(width: Int, aspect: Float): Bitmap {
+    val bmp = createBitmap(width, (width / aspect).toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+    bmp.eraseColor(android.graphics.Color.WHITE)
+    render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+    return bmp
+}
 
 /** The page a typed number leads to, or null when it is not a page of this file. */
 internal fun jumpTarget(text: String, pageCount: Int): Int? = text.trim().toIntOrNull()?.takeIf { it in 1..pageCount }
