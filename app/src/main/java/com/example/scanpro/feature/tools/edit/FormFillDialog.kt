@@ -6,6 +6,9 @@ import com.example.scanpro.feature.tools.kept.KeepWork
 import com.example.scanpro.core.ui.LocalUnsavedWork
 import com.example.scanpro.core.ui.rememberLeaveGuard
 import com.example.scanpro.core.ui.LeaveQuestion
+import com.example.scanpro.core.designsystem.bottomBarPadding
+import com.example.scanpro.core.designsystem.centredWidth
+import androidx.compose.foundation.layout.consumeWindowInsets
 import com.example.scanpro.feature.tools.FormSession
 import com.example.scanpro.feature.tools.OcrScriptChoices
 import com.example.scanpro.feature.tools.PdfOutcome
@@ -29,7 +32,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -136,7 +138,7 @@ internal fun FormFillDialog(
             },
             bottomBar = {
                 Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
-                    Column(Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    Column(Modifier.fillMaxWidth().bottomBarPadding().imePadding().padding(horizontal = 16.dp, vertical = 8.dp).centredWidth()) {
                         if (missing.isNotEmpty()) {
                             Text(
                                 pluralStringResource(
@@ -158,7 +160,7 @@ internal fun FormFillDialog(
             }
         ) { padding ->
             LazyColumn(
-                Modifier.fillMaxSize().padding(padding),
+                Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).centredWidth(),
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {

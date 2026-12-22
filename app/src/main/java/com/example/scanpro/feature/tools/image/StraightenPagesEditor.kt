@@ -2,6 +2,11 @@ package com.example.scanpro.feature.tools.image
 
 import com.example.scanpro.core.ui.rememberLeaveGuard
 import com.example.scanpro.core.ui.LeaveQuestion
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.BoxWithConstraints
+import com.example.scanpro.core.designsystem.bottomBarPadding
+import com.example.scanpro.core.designsystem.centredWidth
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import com.example.scanpro.feature.tools.edit.AnnotatePageImages
@@ -235,11 +240,11 @@ internal fun StraightenPagesEditor(
                 },
                 bottomBar = {
                     Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp) {
-                        Column(Modifier.navigationBarsPadding()) {
+                        Column(Modifier.bottomBarPadding()) {
                             Button(
                                 onClick = save,
                                 enabled = chosen.isNotEmpty(),
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).heightIn(min = 52.dp).testTag("straighten_save")
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).centredWidth().heightIn(min = 52.dp).testTag("straighten_save")
                             ) {
                                 Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(20.dp))
                                 Spacer(Modifier.width(8.dp))
@@ -249,7 +254,7 @@ internal fun StraightenPagesEditor(
                     }
                 }
             ) { padding ->
-                Column(Modifier.fillMaxSize().padding(padding)) {
+                val head = @Composable {
                     Row(
                         Modifier
                             .fillMaxWidth()
@@ -297,16 +302,26 @@ internal fun StraightenPagesEditor(
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).requiredHeight(4.dp)
                         )
                     }
-                    HorizontalDivider(Modifier.padding(top = 6.dp))
-                    if (failed) {
-                        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                            Text(stringResource(R.string.annotate_err_preview), style = MaterialTheme.typography.bodyMedium)
+                }
+                BoxWithConstraints(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
+                    // A phone on its side: the switch and the note scroll with the pages, or the pages get a strip.
+                    val tight = maxHeight < 320.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
+                    Column(Modifier.fillMaxSize()) {
+                        if (!tight || failed) {
+                            head()
+                            HorizontalDivider(Modifier.padding(top = 6.dp))
                         }
-                    } else {
-                        LazyColumn(Modifier.weight(1f).fillMaxWidth().testTag("straighten_list")) {
-                            items(rows, key = { it.skew.page }) { row ->
-                                StraightenPageRow(row, isOn(row.skew), angleOf(row.skew), pageImages, onOpen = { detail = row.skew.page }) { on ->
-                                    choices = encodeChoices(chosenMap + (row.skew.page to on))
+                        if (failed) {
+                            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                                Text(stringResource(R.string.annotate_err_preview), style = MaterialTheme.typography.bodyMedium)
+                            }
+                        } else {
+                            LazyColumn(Modifier.weight(1f).fillMaxWidth().testTag("straighten_list")) {
+                                if (tight) item(key = "head") { Column(Modifier.fillMaxWidth()) { head() } }
+                                items(rows, key = { it.skew.page }) { row ->
+                                    StraightenPageRow(row, isOn(row.skew), angleOf(row.skew), pageImages, onOpen = { detail = row.skew.page }) { on ->
+                                        choices = encodeChoices(chosenMap + (row.skew.page to on))
+                                    }
                                 }
                             }
                         }

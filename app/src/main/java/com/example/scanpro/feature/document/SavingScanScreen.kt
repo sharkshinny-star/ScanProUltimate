@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.document
 
+import androidx.compose.foundation.layout.consumeWindowInsets
 import android.content.Context
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
@@ -236,7 +237,7 @@ internal fun SavingScanScreen(
             )
         }
     ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding), contentAlignment = Alignment.Center) {
             Column(
                 modifier = Modifier
                     .widthIn(max = 420.dp)

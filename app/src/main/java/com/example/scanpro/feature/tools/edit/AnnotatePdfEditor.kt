@@ -2,6 +2,9 @@ package com.example.scanpro.feature.tools.edit
 
 import com.example.scanpro.core.ui.rememberLeaveGuard
 import com.example.scanpro.core.ui.LeaveQuestion
+import com.example.scanpro.core.designsystem.centredWidth
+import com.example.scanpro.core.designsystem.bottomBarPadding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.compose.foundation.Canvas
@@ -32,7 +35,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.requiredSize
@@ -397,7 +399,7 @@ internal fun AnnotatePdfEditor(
                 },
                 bottomBar = {
                     Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp) {
-                        Column(Modifier.navigationBarsPadding()) {
+                        Column(Modifier.bottomBarPadding()) {
                             if (state.pageCount > 1) {
                                 PageThumbStrip(
                                     pageCount = state.pageCount,
@@ -414,7 +416,7 @@ internal fun AnnotatePdfEditor(
                             if (host == null) Button(
                                 onClick = { onConfirm(uri, state.annotations) },
                                 enabled = state.annotations.isNotEmpty(),
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).heightIn(min = 52.dp)
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).centredWidth().heightIn(min = 52.dp)
                             ) {
                                 Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(20.dp))
                                 Spacer(Modifier.width(8.dp))
@@ -424,7 +426,7 @@ internal fun AnnotatePdfEditor(
                     }
                 }
             ) { padding ->
-                Column(Modifier.fillMaxSize().padding(padding)) {
+                Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
                     if (tipDue) GestureTip(onDismiss = { FirstRunHints.markSeen(context, ANNOTATE_TIP_KEY); tipDue = false })
                     ToolRow(state.tool, viewModel::setTool)
                     OptionsRow(

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="merge_size_keep">ಇರುವಂತೆ</string>
+    <string name="merge_size_keep_note">ಪ್ರತಿ ಪುಟ ಹಾಗೆಯೇ</string>
+    <string name="merge_size_keep_hint">ಫೈಲ್‌ಗಳು ಬೇರೆಯಾಗಿದ್ದರೂ ಪುಟಗಳು ಈಗಿನ ಗಾತ್ರದಲ್ಲೇ ಇರುತ್ತವೆ.</string>
+    <string name="merge_size_fit_hint">ಪ್ರತಿ ಪುಟವನ್ನು %1$s ಕಾಗದಕ್ಕೆ ಹೊಂದಿಸಿ ಮಧ್ಯದಲ್ಲಿ ಇಡಲಾಗುತ್ತದೆ. ಏನೂ ಕತ್ತರಿಸುವುದಿಲ್ಲ, ಅಗಲವಾದ ಪುಟಗಳು ಅಡ್ಡವಾಗಿರುತ್ತವೆ.</string>
+    <plurals name="merge_size_pages_left">
+        <item quantity="one">%1$d ಪುಟವನ್ನು ಸುರಕ್ಷಿತವಾಗಿ ಬದಲಿಸಲಾಗದ ಕಾರಣ ಅದರ ಗಾತ್ರ ಹಾಗೆಯೇ ಇದೆ</item>
+        <item quantity="other">%1$d ಪುಟಗಳನ್ನು ಸುರಕ್ಷಿತವಾಗಿ ಬದಲಿಸಲಾಗದ ಕಾರಣ ಅವುಗಳ ಗಾತ್ರ ಹಾಗೆಯೇ ಇದೆ</item>
+    </plurals>
+</resources>

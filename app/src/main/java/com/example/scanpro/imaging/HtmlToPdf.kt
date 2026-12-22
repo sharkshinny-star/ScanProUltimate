@@ -17,6 +17,7 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import com.example.scanpro.core.util.findActivity
+import com.example.scanpro.model.PdfPageSize
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
@@ -26,7 +27,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 
 /**
- * Lays out an HTML document (from [OfficeToHtml]) into A4 pages with the system's print engine, the same one behind
+ * Lays out an HTML document (from [OfficeToHtml]) into pages of the chosen [paper] (A4 unless told otherwise) with the system's print engine, the same one behind
  * "Save as PDF", so headings and table rows are not cut in half. The page is shown in an offscreen WebView with
  * scripts, file and content access off, and every network request refused: nothing leaves the phone.
  */
@@ -34,20 +35,30 @@ object HtmlToPdf {
     /** Thrown when the print engine can't be driven directly; the caller then offers the system print dialogue. */
     class DirectPrintUnavailable(cause: Throwable) : Exception(cause)
 
-    val A4: PrintAttributes = PrintAttributes.Builder()
-        .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
-        .setResolution(PrintAttributes.Resolution("pdf", "pdf", 600, 600))
-        .setMinMargins(PrintAttributes.Margins.NO_MARGINS)
-        .build()
+    val A4: PrintAttributes = paper(PdfPageSize.A4, landscape = false)
 
-    /** Writes [html] to [output] as a PDF. Must be able to reach the main thread (the WebView lives there). */
-    suspend fun write(context: Context, html: String, output: File) {
+    /** The print settings for pages of [size], upright or on their side. A document has no size of its own, so AUTO is A4. */
+    fun paper(size: PdfPageSize, landscape: Boolean): PrintAttributes {
+        val upright = when (size) {
+            PdfPageSize.AUTO, PdfPageSize.A4 -> PrintAttributes.MediaSize.ISO_A4
+            PdfPageSize.LETTER -> PrintAttributes.MediaSize.NA_LETTER
+            PdfPageSize.LEGAL -> PrintAttributes.MediaSize.NA_LEGAL
+        }
+        return PrintAttributes.Builder()
+            .setMediaSize(if (landscape) upright.asLandscape() else upright.asPortrait())
+            .setResolution(PrintAttributes.Resolution("pdf", "pdf", 600, 600))
+            .setMinMargins(PrintAttributes.Margins.NO_MARGINS)
+            .build()
+    }
+
+    /** Writes [html] to [output] as a PDF on [paper]. Must be able to reach the main thread (the WebView lives there). */
+    suspend fun write(context: Context, html: String, output: File, paper: PrintAttributes = A4) {
         val webView = withContext(Dispatchers.Main) { load(context.applicationContext, html) }
         try {
             withContext(Dispatchers.Main) {
                 val adapter = webView.createPrintDocumentAdapter(output.nameWithoutExtension)
                 try {
-                    ScanProPdfPrinter.write(adapter, A4, output)
+                    ScanProPdfPrinter.write(adapter, paper, output)
                 } catch (error: LinkageError) {
                     throw DirectPrintUnavailable(error)
                 } catch (error: SecurityException) {
@@ -63,7 +74,7 @@ object HtmlToPdf {
      * Fallback: opens the system print dialogue for [html] (the user picks "Save as PDF"). [context] is resolved
      * to an Activity, as the dialogue needs one.
      */
-    suspend fun printWithDialog(context: Context, html: String, jobName: String) {
+    suspend fun printWithDialog(context: Context, html: String, jobName: String, paper: PrintAttributes = A4) {
         val activity = context.findActivity() ?: (context as? Activity) ?: return
         val webView = withContext(Dispatchers.Main) { load(activity, html) }
         withContext(Dispatchers.Main) {
@@ -114,7 +125,7 @@ object HtmlToPdf {
                     }
                 }
             }
-            val started = runCatching { manager.print(jobName, adapter, A4) }.isSuccess
+            val started = runCatching { manager.print(jobName, adapter, paper) }.isSuccess
             if (!started) destroyOnce()
         }
     }

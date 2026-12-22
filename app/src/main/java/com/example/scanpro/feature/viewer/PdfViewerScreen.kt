@@ -4,6 +4,7 @@ import com.example.scanpro.core.ui.EditedFile
 import com.example.scanpro.core.ui.LocalEditedFile
 import com.example.scanpro.core.ui.unsavedBody
 import com.example.scanpro.core.ui.UnsavedChangesSheet
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import com.example.scanpro.core.ui.PreviewedBackHandler
@@ -110,7 +111,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -995,7 +995,7 @@ fun PdfViewerScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
+                .padding(padding).consumeWindowInsets(padding)
                 .background(MaterialTheme.colorScheme.background)
                 .onSizeChanged { viewportSize = it }
                 // Zoom is a pinch or a double tap, which TalkBack cannot make: it is an action here as well.

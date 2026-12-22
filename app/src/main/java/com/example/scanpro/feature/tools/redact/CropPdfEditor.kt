@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools.redact
 
+import androidx.compose.foundation.layout.displayCutoutPadding
 import com.example.scanpro.core.ui.rememberPdfPageRender
 import com.example.scanpro.core.ui.PreviewedBackHandler
 import com.example.scanpro.feature.tools.PageSizeCards
@@ -243,7 +244,7 @@ internal fun ManualCropSection(
     ToolSection(stringResource(R.string.edit_crop_shape)) {
         PageSizeCards(
             options = listOf(
-                PageSizeOption(CropShape.FREE, stringResource(R.string.img_crop_free)),
+                PageSizeOption(CropShape.FREE, stringResource(R.string.img_crop_free), note = stringResource(R.string.choice_page_any_shape)),
                 PageSizeOption(CropShape.A4, stringResource(R.string.data_page_size_a4), 210, 297),
                 PageSizeOption(CropShape.LETTER, stringResource(R.string.data_page_size_letter), 216, 279),
                 PageSizeOption(CropShape.LEGAL, stringResource(R.string.data_page_size_legal), 216, 356)
@@ -597,7 +598,7 @@ internal fun CropReviewDialog(
     }
     androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         androidx.compose.material3.Surface(Modifier.fillMaxSize()) {
-            Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+            Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().displayCutoutPadding()) {
                 Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = onDismiss) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.common_close)) }
                     Text(stringResource(R.string.tools_card_crop_pdf), style = MaterialTheme.typography.titleLarge, maxLines = 1)

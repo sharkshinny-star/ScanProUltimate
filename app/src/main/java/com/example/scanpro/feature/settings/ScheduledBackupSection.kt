@@ -115,7 +115,6 @@ internal fun ScheduledBackupGroup(
                     ScheduledBackupStatus.PARTIAL -> stringResource(R.string.settings_backup_auto_status_partial)
                     ScheduledBackupStatus.PAUSED -> stringResource(R.string.settings_backup_auto_status_paused)
                 },
-                summaryMaxLines = 4,
                 onClick = onTurnOff
             )
         }

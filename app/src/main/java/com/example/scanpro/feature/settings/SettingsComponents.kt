@@ -136,7 +136,7 @@ internal fun SettingsRow(
     tone: TileTone? = null,
     enabled: Boolean = true,
     // Four, not two (audit 2026-12-11, U6): the part cut off by "…" was the consequence the line explains.
-    summaryMaxLines: Int = 4,
+    summaryMaxLines: Int = Int.MAX_VALUE,
     role: Role = Role.Button,
     trailing: (@Composable () -> Unit)? = null,
     onClick: (() -> Unit)? = null

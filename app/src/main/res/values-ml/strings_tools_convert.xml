@@ -72,8 +72,8 @@
     <string name="cvt_office_fact_lines">വരികൾ</string>
     <string name="cvt_office_fact_pictures">ചിത്രങ്ങൾ</string>
     <string name="cvt_office_fact_paper">കടലാസ്</string>
-    <string name="cvt_office_paper_value">A4, 16 mm മാർജിൻ</string>
-    <string name="cvt_office_kept_docx">ടെക്സ്റ്റ്, തലക്കെട്ടുകൾ, പട്ടികകൾ, ലിസ്റ്റുകൾ, ചിത്രങ്ങൾ എന്നിവ നിലനിൽക്കും. പേജുകൾ A4 പ്രകാരമായതിനാൽ Word-ൽ നിന്ന് വേറെ സ്ഥലങ്ങളിൽ മുറിഞ്ഞേക്കാം; ടെക്സ്റ്റ് ബോക്സുകൾ, രൂപങ്ങൾ, ചാർട്ടുകൾ വരില്ല.</string>
+    <string name="cvt_office_paper_value">%1$s, 16 mm മാർജിൻ</string>
+    <string name="cvt_office_kept_docx">ടെക്സ്റ്റ്, തലക്കെട്ടുകൾ, പട്ടികകൾ, ലിസ്റ്റുകൾ, ചിത്രങ്ങൾ എന്നിവ നിലനിൽക്കും. പേജുകൾ %1$s പ്രകാരമായതിനാൽ Word-ൽ നിന്ന് വേറെ സ്ഥലങ്ങളിൽ മുറിഞ്ഞേക്കാം; ടെക്സ്റ്റ് ബോക്സുകൾ, രൂപങ്ങൾ, ചാർട്ടുകൾ വരില്ല.</string>
     <string name="cvt_office_kept_xlsx">കാണാവുന്ന ഓരോ ഷീറ്റും മൂല്യങ്ങളോടെ ഒരു പട്ടികയാകും. ചാർട്ടുകൾ, സെല്ലുകളിലെ ചിത്രങ്ങൾ, നിറങ്ങൾ എന്നിവ വരില്ല.</string>
     <string name="cvt_office_kept_pptx">ഓരോ സ്ലൈഡും അതിന്റെ ടെക്സ്റ്റും ചിത്രങ്ങളുമായി ഒരു പേജാകും, സ്ലൈഡ് ക്രമത്തിൽ. ഡിസൈൻ, പശ്ചാത്തലം, ചാർട്ടുകൾ, ആനിമേഷനുകൾ എന്നിവ വരില്ല.</string>
     <string name="cvt_office_kept_text">ടെക്സ്റ്റ് ഉള്ളതുപോലെ, വരിവരിയായി നിലനിൽക്കും; CSV ഫയലുകൾ പട്ടികയാകും.</string>

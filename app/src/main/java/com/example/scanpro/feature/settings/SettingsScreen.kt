@@ -1,5 +1,7 @@
 package com.example.scanpro.feature.settings
 
+import com.example.scanpro.core.designsystem.centredWidth
+import androidx.compose.foundation.layout.consumeWindowInsets
 import android.os.Build
 import androidx.compose.runtime.rememberCoroutineScope
 import com.example.scanpro.data.UnfinishedImports
@@ -24,7 +26,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -370,7 +371,7 @@ fun SettingsScreen(
                         (slideOutHorizontally(spec) { w -> if (forward) -w / 6 else w / 6 } + fadeOut(tween(100)))
                 }
             },
-            modifier = Modifier.fillMaxSize().padding(padding),
+            modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding),
             label = "settingsPage"
         ) { target ->
             val scrollState = if (target == null) mainScrollState else rememberScrollState()
@@ -386,7 +387,7 @@ fun SettingsScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
-                            .widthIn(max = 720.dp)
+                            .centredWidth()
                             .onGloballyPositioned { locator.viewportTop = it.positionInRoot().y }
                             .verticalScroll(scrollState)
                             .padding(horizontal = 16.dp)

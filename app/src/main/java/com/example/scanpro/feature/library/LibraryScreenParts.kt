@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.library
 
+import com.example.scanpro.core.designsystem.centredWidth
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
@@ -399,7 +400,7 @@ internal fun HomeDashboard(
 
     LazyColumn(
         state = listState,
-        modifier = Modifier.fillMaxSize().widthIn(max = if (wide) 1100.dp else 720.dp),
+        modifier = Modifier.fillMaxSize().centredWidth(if (wide) 1100.dp else 720.dp),
         // The raised scan button stands ScanButtonRaise above the bar: the last row ends clear of it, titles included.
         contentPadding = PaddingValues(top = 8.dp, bottom = if (wide) 32.dp else 48.dp + ScanButtonRaise),
         verticalArrangement = Arrangement.spacedBy(if (wide) 16.dp else 12.dp)

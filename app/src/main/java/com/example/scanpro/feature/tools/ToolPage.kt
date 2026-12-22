@@ -2,6 +2,12 @@ package com.example.scanpro.feature.tools
 
 import com.example.scanpro.core.ui.rememberLeaveGuard
 import com.example.scanpro.core.ui.LeaveQuestion
+import androidx.compose.foundation.layout.Box
+import com.example.scanpro.core.designsystem.isLargeText
+import com.example.scanpro.core.designsystem.bottomBarPadding
+import com.example.scanpro.core.designsystem.centredWidth
+import androidx.compose.foundation.gestures.ScrollableState
+import androidx.compose.foundation.layout.consumeWindowInsets
 import com.example.scanpro.feature.tools.edit.target
 import com.example.scanpro.feature.tools.pages.actions
 import androidx.compose.animation.AnimatedVisibility
@@ -16,6 +22,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.Arrangement
@@ -28,7 +39,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -61,6 +71,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsPropertyKey
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -139,7 +150,7 @@ internal fun ToolPage(
                 topBar = {
                     Column {
                         if (barInstead != null) barInstead() else TopAppBar(
-                            title = { Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 2, modifier = Modifier.semantics { heading() }) },
+                            title = { Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 4, modifier = Modifier.semantics { heading() }) },
                             navigationIcon = {
                                 IconButton(onClick = guard::close) {
                                     Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_close))
@@ -156,7 +167,7 @@ internal fun ToolPage(
                 },
                 bottomBar = {
                     Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp) {
-                        Column(Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(horizontal = 16.dp, vertical = 10.dp)) {
+                        Column(Modifier.fillMaxWidth().bottomBarPadding().imePadding().padding(horizontal = 16.dp, vertical = 10.dp).centredWidth()) {
                             LocalToolOutputName.current?.let { ToolOutputNameLine(it) }
                             if (!actionSupport.isNullOrBlank()) {
                                 Text(
@@ -180,18 +191,22 @@ internal fun ToolPage(
                                     Icon(actionIcon, contentDescription = null, modifier = Modifier.size(20.dp))
                                     Spacer(Modifier.width(8.dp))
                                 }
-                                Text(actionLabel, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                                Text(actionLabel, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 2)
                             }
                         }
                     }
                 }
             ) { padding ->
+                val scroll = scrollState ?: rememberScrollState()
                 Column(
                     Modifier
                         .fillMaxSize()
-                        .padding(padding)
-                        .verticalScroll(scrollState ?: rememberScrollState())
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                        .padding(padding).consumeWindowInsets(padding)
+                        .moreBelowFade(scroll, MaterialTheme.colorScheme.background)
+                        .verticalScroll(scroll)
+                        // The end padding lets the last line clear the button bar and its shadow.
+                        .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp)
+                        .centredWidth(),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     // Declutter (2026-11-19): the file, the main choice and the estimate lead; the demonstration sits
@@ -203,6 +218,30 @@ internal fun ToolPage(
         }
     }
 }
+
+/** True on a scrolling page while [moreBelowFade] shows that it goes on below the bar; read by the layout tests. */
+internal val MoreBelowKey = SemanticsPropertyKey<Boolean>("MoreBelow")
+
+/**
+ * Fades the foot of a scrolling page into [background] while there is more below, so a line cut by the button bar
+ * reads as "scroll on" and not as a fault. Goes before `verticalScroll` in the chain. Drawn only: it takes no space
+ * and no touches, and is gone at the end of the page.
+ */
+internal fun Modifier.moreBelowFade(scroll: ScrollableState, background: Color): Modifier = this
+    .semantics { this[MoreBelowKey] = scroll.canScrollForward }
+    .drawWithContent {
+        drawContent()
+        if (scroll.canScrollForward) {
+            val height = MORE_BELOW_FADE.toPx().coerceAtMost(size.height)
+            val top = size.height - height
+            drawRect(
+                Brush.verticalGradient(listOf(background.copy(alpha = 0f), background), startY = top, endY = size.height),
+                topLeft = Offset(0f, top), size = Size(size.width, height)
+            )
+        }
+    }
+
+private val MORE_BELOW_FADE = 40.dp
 
 /** A titled group of controls on a [ToolPage]. */
 @Composable
@@ -244,6 +283,8 @@ internal fun ChoiceCard(
             .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
     ) {
         Row(Modifier.padding(horizontal = 12.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            // Large text needs the card's whole width: what stands at its end then stands under the words.
+            val under = isLargeText()
             RadioButton(selected = selected, onClick = null, enabled = enabled)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
@@ -251,8 +292,9 @@ internal fun ChoiceCard(
                 if (!subtitle.isNullOrBlank()) {
                     Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
+                if (trailing != null && under) Box(Modifier.padding(top = 6.dp)) { trailing() }
             }
-            if (trailing != null) {
+            if (trailing != null && !under) {
                 Spacer(Modifier.width(8.dp))
                 trailing()
             }
@@ -302,14 +344,19 @@ internal fun MoreOptions(
         ) {
             Icon(Icons.Default.Tune, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(12.dp))
-            Text(
-                stringResource(R.string.tools_more_options),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.weight(1f)
-            )
-            if (!summary.isNullOrBlank() && !open) {
+            val under = isLargeText()
+            Column(Modifier.weight(1f)) {
+                Text(
+                    stringResource(R.string.tools_more_options),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                if (under && !summary.isNullOrBlank() && !open) {
+                    Text(summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            if (!under && !summary.isNullOrBlank() && !open) {
                 Text(
                     summary,
                     style = MaterialTheme.typography.bodySmall,

@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools.pages
 
+import com.example.scanpro.core.designsystem.centredWidth
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -233,7 +234,7 @@ internal fun OrganizerSaveBar(
 ) {
     Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp, modifier = modifier.fillMaxWidth().testTag(ORGANIZER_SAVE_BAR_TAG)) {
         // No navigation-bar padding: the Tools tab, which this is drawn in, already keeps clear of the bar.
-        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).centredWidth()) {
             if (removedCount > 0) {
                 Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(

@@ -1,5 +1,7 @@
 package com.example.scanpro.feature.qr
 
+import com.example.scanpro.core.designsystem.centredWidth
+import androidx.compose.foundation.layout.consumeWindowInsets
 import android.content.ClipData
 import android.content.ClipDescription
 import android.content.ClipboardManager
@@ -253,10 +255,11 @@ internal fun QrGeneratorScreen(
     ) { padding ->
         Column(
             modifier = Modifier
-                .padding(padding)
+                .padding(padding).consumeWindowInsets(padding)
                 .fillMaxSize()
                 .imePadding()
                 .verticalScroll(rememberScrollState())
+                .centredWidth()
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {

@@ -8,6 +8,9 @@ import com.example.scanpro.core.ui.rememberLeaveGuard
 import com.example.scanpro.core.ui.LeaveQuestion
 import com.example.scanpro.core.ui.unsavedBody
 import com.example.scanpro.core.ui.UnsavedChangesSheet
+import androidx.compose.foundation.layout.BoxWithConstraints
+import com.example.scanpro.core.designsystem.centredWidth
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.platform.LocalDensity
 import com.example.scanpro.feature.tools.PageAction
@@ -39,7 +42,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
@@ -124,7 +126,6 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -596,16 +597,17 @@ internal fun PdfPageOrganizerSheet(
             }
         }
     ) { innerPadding ->
-        Box(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
+                .padding(innerPadding).consumeWindowInsets(innerPadding),
             contentAlignment = Alignment.TopCenter
         ) {
+            val low = maxHeight < 360.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
             when {
                 loadError != null -> Text(loadError!!, modifier = Modifier.padding(24.dp), color = MaterialTheme.colorScheme.error)
                 isLoading -> FileLoadingState(stringResource(R.string.tools_organizer_opening), Modifier.fillMaxSize())
-                else -> Column(Modifier.fillMaxSize().widthIn(max = 1200.dp)) {
+                else -> Column(Modifier.fillMaxSize().centredWidth(1200.dp)) {
                     // Delete pages is a tool of its own: no switch to Arrange, Rotate or Extract. The preview has the room.
                     if (onModeChange != null && mode != "delete" && view == "grid") {
                         SegmentedChoice(
@@ -642,6 +644,7 @@ internal fun PdfPageOrganizerSheet(
                             onSaveHeight = { previewSaveHeight = it }
                         )
                     } else {
+                    val head = @Composable {
                     OrganizerHint(mode, extractsEverything)
                     OrganizerOutcome(
                         mode = mode,
@@ -690,6 +693,9 @@ internal fun PdfPageOrganizerSheet(
                             }
                         )
                     }
+                    }
+                    // Too low for the pages under all this (a phone on its side, half a split screen, large text): it scrolls with them.
+                    if (!low) head()
                     ReorderablePageGrid(
                         items = pages,
                         key = { it.index },
@@ -698,6 +704,7 @@ internal fun PdfPageOrganizerSheet(
                         columns = GridCells.Adaptive(minSize = 100.dp),
                         modifier = Modifier.weight(1f).fillMaxWidth(),
                         onMove = { from, to -> pages.add(to, pages.removeAt(from)) },
+                        header = if (low) ({ Column(Modifier.fillMaxWidth()) { head() } }) else null,
                         // One undo step for the whole drag, recorded when the page is picked up.
                         onDragStarted = { undoStack.add(pages.toList()); if (undoStack.size > 50) undoStack.removeAt(0) },
                         // A page picked up and put back where it was is no edit: no Undo step, no "discard changes?" on close.

@@ -1,5 +1,7 @@
 package com.example.scanpro.feature.trash
 
+import com.example.scanpro.core.designsystem.centredWidth
+import androidx.compose.foundation.layout.consumeWindowInsets
 import com.example.scanpro.core.ui.rowMotion
 
 import androidx.compose.ui.semantics.contentDescription
@@ -216,13 +218,14 @@ internal fun TrashScreen(
                 title = stringResource(R.string.trash_empty_state_title),
                 hint = pluralStringResource(R.plurals.trash_empty_state_body, retentionDays, retentionDays),
                 primary = EmptyAction(stringResource(R.string.r5e_bin_back), onBack, tag = TRASH_EMPTY_BACK_TAG),
-                modifier = Modifier.padding(padding)
+                modifier = Modifier.padding(padding).consumeWindowInsets(padding)
             )
         } else {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(padding)
+                    .padding(padding).consumeWindowInsets(padding)
+                    .centredWidth()
             ) {
                 Surface(
                     shape = MaterialTheme.shapes.medium,

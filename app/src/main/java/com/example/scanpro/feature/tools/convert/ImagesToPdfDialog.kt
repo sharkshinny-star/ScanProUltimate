@@ -198,7 +198,7 @@ internal fun ImagesToPdfDialog(
                         PdfPageSize.A4 -> PageSizeOption(it, stringResource(it.labelRes), 210, 297)
                         PdfPageSize.LETTER -> PageSizeOption(it, stringResource(it.labelRes), 216, 279)
                         PdfPageSize.LEGAL -> PageSizeOption(it, stringResource(it.labelRes), 216, 356)
-                        PdfPageSize.AUTO -> PageSizeOption(it, stringResource(it.labelRes))
+                        PdfPageSize.AUTO -> PageSizeOption(it, stringResource(it.labelRes), note = stringResource(R.string.choice_page_fits_image))
                     }
                 },
                 selected = size,

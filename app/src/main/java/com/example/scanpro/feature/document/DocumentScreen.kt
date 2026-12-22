@@ -7,6 +7,7 @@ import com.example.scanpro.core.ui.EditedFile
 import com.example.scanpro.core.ui.LocalEditedFile
 import com.example.scanpro.core.security.moveAfterUnlock
 import com.example.scanpro.core.security.LocalDeviceUnlock
+import com.example.scanpro.core.designsystem.sideBarsPadding
 import com.example.scanpro.feature.feedback.ScanFix
 import com.example.scanpro.core.ui.PreviewedBackHandler
 import androidx.compose.ui.layout.onSizeChanged
@@ -733,7 +734,7 @@ internal fun DocumentDetailScreen(
             .only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
         topBar = {
             TopBarWithProgress(busy, onStop = onStop, canStop = canStop) {
-                Column {
+                Column(Modifier.sideBarsPadding()) {
                     DocumentTopBar(
                         title = document.title,
                         status = if (busy) busyLabel else null,

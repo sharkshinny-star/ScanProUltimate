@@ -1,5 +1,10 @@
 package com.example.scanpro.feature.tools.edit
 
+import androidx.compose.foundation.layout.FlowRow
+import com.example.scanpro.core.designsystem.centredWidth
+import com.example.scanpro.core.designsystem.bottomBarPadding
+import com.example.scanpro.feature.tools.moreBelowFade
+import androidx.compose.foundation.layout.consumeWindowInsets
 import com.example.scanpro.feature.tools.LocalToolPageHeader
 import com.example.scanpro.feature.tools.ToolPageDescription
 import com.example.scanpro.feature.tools.SegmentedChoice
@@ -36,7 +41,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -326,7 +330,7 @@ internal fun WatermarkEditor(
                 },
                 bottomBar = {
                     Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp) {
-                      Column(Modifier.fillMaxWidth().navigationBarsPadding()) {
+                      Column(Modifier.fillMaxWidth().bottomBarPadding()) {
                         val showRangeError = !removing && !rangeOk && range.isNotBlank()
                         val support = if (removing) null else if (showRangeError) stringResource(R.string.tools_watermark_pages_invalid) else summary
                         if (support != null) {
@@ -361,7 +365,7 @@ internal fun WatermarkEditor(
                             onClick = onRemove,
                             enabled = finding != null,
                             shape = RoundedCornerShape(16.dp),
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).heightIn(min = 52.dp)
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).centredWidth().heightIn(min = 52.dp)
                         ) {
                             Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(20.dp))
                             Spacer(Modifier.width(8.dp))
@@ -370,7 +374,7 @@ internal fun WatermarkEditor(
                             onClick = save,
                             enabled = valid,
                             shape = RoundedCornerShape(16.dp),
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).heightIn(min = 52.dp)
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).centredWidth().heightIn(min = 52.dp)
                         ) {
                             Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(20.dp))
                             Spacer(Modifier.width(8.dp))
@@ -380,184 +384,191 @@ internal fun WatermarkEditor(
                     }
                 }
             ) { padding ->
-                Column(Modifier.fillMaxSize().padding(padding)) {
-                    if (onSwitchMode != null) StampModeSwitch(StampMode.EVERY_PAGE, onSwitchMode, Modifier.padding(horizontal = 16.dp))
-                    // Add a watermark, or take out the one the PDF has (F295).
-                    SegmentedChoice(
-                        options = listOf(false to stringResource(R.string.wm_mode_add), true to stringResource(R.string.wm_mode_remove)),
-                        selected = removing,
-                        onSelect = { removing = it },
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
-                    )
-                    // The page, as large as the space above the controls allows.
-                    Box(Modifier.weight(1f).fillMaxWidth().heightIn(min = 180.dp).padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
-                        val loaded = page
-                        if (loaded == null) {
-                            FileLoadingAnimation()
-                        } else {
-                            WatermarkPreviewPage(
-                                page = loaded,
-                                // Remove mode shows the page as it is, without a new stamp on it.
-                                text = if (removing || picture) "" else text,
-                                picture = if (removing || !picture) null else previewPicture,
-                                sizePt = sizePt,
-                                angle = angle,
-                                opacity = opacity,
-                                colour = SWATCHES[colourIndex].second,
-                                tiled = tiled,
-                                centerX = { cx },
-                                centerY = { cy },
-                                textWidthPt = helveticaWidth,
-                                onPlace = { x, y -> cx = x.coerceIn(0f, 1f); cy = y.coerceIn(0f, 1f) },
-                                onTransform = { dx, dy, zoom, twist ->
-                                    // The same finger gestures as the stamp: drag, pinch for the size, twist for the angle.
-                                    val step = StampGesture.step(
-                                        StampGesture.Pose(cx, cy, sizePt, -angle), rawTurn, dx, dy, zoom, twist, SIZE_RANGE.start, SIZE_RANGE.endInclusive
-                                    )
-                                    cx = step.pose.centreX; cy = step.pose.centreY; sizePt = step.pose.width
-                                    angle = -step.pose.rotation; rawTurn = step.raw
-                                }
-                            )
+                BoxWithConstraints(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
+                    // A phone on its side, or large text on a small one, has no room for the page above its options:
+                    // the two then scroll as one page instead of leaving the options a strip a finger high.
+                    val tight = maxHeight < 400.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
+                    val whole = rememberScrollState()
+                    Column(Modifier.fillMaxSize().then(if (tight) Modifier.moreBelowFade(whole, MaterialTheme.colorScheme.background).verticalScroll(whole) else Modifier)) {
+                        if (onSwitchMode != null) StampModeSwitch(StampMode.EVERY_PAGE, onSwitchMode, Modifier.padding(horizontal = 16.dp))
+                        // Add a watermark, or take out the one the PDF has (F295).
+                        SegmentedChoice(
+                            options = listOf(false to stringResource(R.string.wm_mode_add), true to stringResource(R.string.wm_mode_remove)),
+                            selected = removing,
+                            onSelect = { removing = it },
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                        )
+                        // The page, as large as the space above the controls allows.
+                        Box((if (tight) Modifier.height(200.dp) else Modifier.weight(1f).heightIn(min = 180.dp)).fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
+                            val loaded = page
+                            if (loaded == null) {
+                                FileLoadingAnimation()
+                            } else {
+                                WatermarkPreviewPage(
+                                    page = loaded,
+                                    // Remove mode shows the page as it is, without a new stamp on it.
+                                    text = if (removing || picture) "" else text,
+                                    picture = if (removing || !picture) null else previewPicture,
+                                    sizePt = sizePt,
+                                    angle = angle,
+                                    opacity = opacity,
+                                    colour = SWATCHES[colourIndex].second,
+                                    tiled = tiled,
+                                    centerX = { cx },
+                                    centerY = { cy },
+                                    textWidthPt = helveticaWidth,
+                                    onPlace = { x, y -> cx = x.coerceIn(0f, 1f); cy = y.coerceIn(0f, 1f) },
+                                    onTransform = { dx, dy, zoom, twist ->
+                                        // The same finger gestures as the stamp: drag, pinch for the size, twist for the angle.
+                                        val step = StampGesture.step(
+                                            StampGesture.Pose(cx, cy, sizePt, -angle), rawTurn, dx, dy, zoom, twist, SIZE_RANGE.start, SIZE_RANGE.endInclusive
+                                        )
+                                        cx = step.pose.centreX; cy = step.pose.centreY; sizePt = step.pose.width
+                                        angle = -step.pose.rotation; rawTurn = step.raw
+                                    }
+                                )
+                            }
                         }
-                    }
-                    if (removing) {
+                        if (removing) {
+                            Surface(
+                                shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+                                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    val found = finding
+                                    Text(
+                                        when {
+                                            !searched -> stringResource(R.string.wm_remove_searching)
+                                            found == null -> stringResource(R.string.wm_remove_none)
+                                            found.sample.isNullOrBlank() -> pluralStringResource(R.plurals.wm_remove_found_unnamed, found.pages, found.pages)
+                                            else -> pluralStringResource(R.plurals.wm_remove_found, found.pages, found.pages, found.sample)
+                                        },
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        fontWeight = if (found != null) FontWeight.SemiBold else FontWeight.Normal
+                                    )
+                                    Text(stringResource(R.string.wm_remove_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+                            return@Column
+                        }
+                        Text(
+                            stringResource(R.string.tools_watermark_drag_hint),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 6.dp)
+                        )
+                        val maxPanel = with(LocalDensity.current) { (LocalWindowInfo.current.containerSize.height * 0.36f).toDp() }
                         Surface(
                             shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
                             color = MaterialTheme.colorScheme.surfaceContainerLow,
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth().then(if (tight) Modifier else Modifier.heightIn(max = maxPanel))
                         ) {
-                            Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                val found = finding
-                                Text(
-                                    when {
-                                        !searched -> stringResource(R.string.wm_remove_searching)
-                                        found == null -> stringResource(R.string.wm_remove_none)
-                                        found.sample.isNullOrBlank() -> pluralStringResource(R.plurals.wm_remove_found_unnamed, found.pages, found.pages)
-                                        else -> pluralStringResource(R.plurals.wm_remove_found, found.pages, found.pages, found.sample)
-                                    },
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    fontWeight = if (found != null) FontWeight.SemiBold else FontWeight.Normal
+                            val scroll = rememberScrollState()
+                            Column(
+                                (if (tight) Modifier else Modifier.moreBelowFade(scroll, MaterialTheme.colorScheme.surfaceContainerLow).verticalScroll(scroll)).padding(horizontal = 16.dp, vertical = 14.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                SegmentedChoice(
+                                    options = listOf(false to stringResource(R.string.stamp_kind_text), true to stringResource(R.string.add_image_kind_picture)),
+                                    selected = picture,
+                                    onSelect = { picture = it; if (it) tiled = false }
                                 )
-                                Text(stringResource(R.string.wm_remove_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                        }
-                        return@Column
-                    }
-                    Text(
-                        stringResource(R.string.tools_watermark_drag_hint),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 6.dp)
-                    )
-                    val maxPanel = with(LocalDensity.current) { (LocalWindowInfo.current.containerSize.height * 0.36f).toDp() }
-                    Surface(
-                        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        modifier = Modifier.fillMaxWidth().heightIn(max = maxPanel)
-                    ) {
-                        Column(
-                            Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 14.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            SegmentedChoice(
-                                options = listOf(false to stringResource(R.string.stamp_kind_text), true to stringResource(R.string.add_image_kind_picture)),
-                                selected = picture,
-                                onSelect = { picture = it; if (it) tiled = false }
-                            )
-                            if (picture) OutlinedButton(onClick = { picker.launch("image/*") }, modifier = Modifier.fillMaxWidth().testTag("wm_choose_picture")) {
-                                Text(stringResource(if (pictureUri == null) R.string.add_image_choose_picture else R.string.add_image_change_picture))
-                            }
-                            if (!picture) OutlinedTextField(
-                                value = text,
-                                onValueChange = { text = it },
-                                label = { Text(stringResource(R.string.tools_watermark_text_label)) },
-                                placeholder = { Text(stringResource(R.string.tools_watermark_text_hint)) },
-                                singleLine = true,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                            if (!picture) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                listOf(
-                                    R.string.tools_watermark_quick_confidential,
-                                    R.string.tools_watermark_quick_draft,
-                                    R.string.tools_watermark_quick_copy,
-                                    R.string.tools_watermark_quick_approved
-                                ).forEach { quick ->
-                                    val word = stringResource(quick)
-                                    FilterChip(selected = text == word, onClick = { text = word }, label = { Text(word) })
+                                if (picture) OutlinedButton(onClick = { picker.launch("image/*") }, modifier = Modifier.fillMaxWidth().testTag("wm_choose_picture")) {
+                                    Text(stringResource(if (pictureUri == null) R.string.add_image_choose_picture else R.string.add_image_change_picture))
                                 }
-                            }
+                                if (!picture) OutlinedTextField(
+                                    value = text,
+                                    onValueChange = { text = it },
+                                    label = { Text(stringResource(R.string.tools_watermark_text_label)) },
+                                    placeholder = { Text(stringResource(R.string.tools_watermark_text_hint)) },
+                                    singleLine = true,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                                if (!picture) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    listOf(
+                                        R.string.tools_watermark_quick_confidential,
+                                        R.string.tools_watermark_quick_draft,
+                                        R.string.tools_watermark_quick_copy,
+                                        R.string.tools_watermark_quick_approved
+                                    ).forEach { quick ->
+                                        val word = stringResource(quick)
+                                        FilterChip(selected = text == word, onClick = { text = word }, label = { Text(word) })
+                                    }
+                                }
 
-                            // Layout presets: set the angle, the place and tiling in one tap; the finger gestures then fine-tune.
-                            Row(Modifier.horizontalScroll(rememberScrollState()).testTag("wm_presets"), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                WatermarkPreset.entries.filter { !(picture && it.tiled) }.forEach { p ->
-                                    val on = tiled == p.tiled && angle == p.angle && cx == p.x && cy == p.y
-                                    FilterChip(
-                                        selected = on,
-                                        onClick = { angle = p.angle; rawTurn = -p.angle; cx = p.x; cy = p.y; tiled = p.tiled },
-                                        label = { Text(stringResource(p.label), maxLines = 1) }
-                                    )
-                                }
-                            }
-                            if (!picture) LabelledRow(stringResource(R.string.tools_watermark_color_label)) {
-                                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    SWATCHES.forEachIndexed { index, (label, rgb) ->
-                                        val name = stringResource(label)
-                                        Box(
-                                            Modifier
-                                                .size(36.dp)
-                                                .clip(CircleShape)
-                                                .background(Color(0xFF000000 or rgb.toLong()))
-                                                .then(if (index == colourIndex) Modifier.border(3.dp, MaterialTheme.colorScheme.primary, CircleShape) else Modifier)
-                                                .clickable(role = Role.RadioButton) { colourIndex = index }
-                                                .semantics { contentDescription = name }
+                                // Layout presets: set the angle, the place and tiling in one tap; the finger gestures then fine-tune.
+                                Row(Modifier.horizontalScroll(rememberScrollState()).testTag("wm_presets"), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    WatermarkPreset.entries.filter { !(picture && it.tiled) }.forEach { p ->
+                                        val on = tiled == p.tiled && angle == p.angle && cx == p.x && cy == p.y
+                                        FilterChip(
+                                            selected = on,
+                                            onClick = { angle = p.angle; rawTurn = -p.angle; cx = p.x; cy = p.y; tiled = p.tiled },
+                                            label = { Text(stringResource(p.label), maxLines = 1) }
                                         )
                                     }
                                 }
-                            }
-
-                            Text("${stringResource(R.string.tools_watermark_size_label)}: ${sizePt.toInt()} pt", style = MaterialTheme.typography.bodyMedium)
-                            val sizeName = stringResource(R.string.tools_watermark_size_label)
-                            Slider(value = sizePt, onValueChange = { sizePt = it }, valueRange = SIZE_RANGE, modifier = Modifier.fillMaxWidth().semantics { contentDescription = sizeName })
-                            Text(stringResource(R.string.tools_watermark_opacity_label, opacity.toInt()), style = MaterialTheme.typography.bodyMedium)
-                            val opacityName = stringResource(R.string.tools_watermark_opacity_label, opacity.toInt())
-                            Slider(value = opacity, onValueChange = { opacity = it }, valueRange = 10f..90f, modifier = Modifier.fillMaxWidth().semantics { contentDescription = opacityName })
-
-                            LabelledRow(stringResource(R.string.tools_watermark_angle)) {
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    ANGLES.forEach { a ->
-                                        FilterChip(selected = angle == a, onClick = { angle = a; rawTurn = -a }, label = { Text("${a.toInt()}°") })
+                                if (!picture) LabelledRow(stringResource(R.string.tools_watermark_color_label)) {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                        SWATCHES.forEachIndexed { index, (label, rgb) ->
+                                            val name = stringResource(label)
+                                            Box(
+                                                Modifier
+                                                    .size(36.dp)
+                                                    .clip(CircleShape)
+                                                    .background(Color(0xFF000000 or rgb.toLong()))
+                                                    .then(if (index == colourIndex) Modifier.border(3.dp, MaterialTheme.colorScheme.primary, CircleShape) else Modifier)
+                                                    .clickable(role = Role.RadioButton) { colourIndex = index }
+                                                    .semantics { contentDescription = name }
+                                            )
+                                        }
                                     }
                                 }
-                            }
 
-                            LabelledRow(stringResource(R.string.tools_watermark_position)) {
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                                    PositionGrid(cx, cy, enabled = !tiled) { x, y -> cx = x; cy = y }
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Switch(checked = tiled, onCheckedChange = { tiled = it })
-                                        Spacer(Modifier.width(10.dp))
-                                        Text(stringResource(R.string.tools_watermark_tile), style = MaterialTheme.typography.bodyMedium)
+                                Text("${stringResource(R.string.tools_watermark_size_label)}: ${sizePt.toInt()} pt", style = MaterialTheme.typography.bodyMedium)
+                                val sizeName = stringResource(R.string.tools_watermark_size_label)
+                                Slider(value = sizePt, onValueChange = { sizePt = it }, valueRange = SIZE_RANGE, modifier = Modifier.fillMaxWidth().semantics { contentDescription = sizeName })
+                                Text(stringResource(R.string.tools_watermark_opacity_label, opacity.toInt()), style = MaterialTheme.typography.bodyMedium)
+                                val opacityName = stringResource(R.string.tools_watermark_opacity_label, opacity.toInt())
+                                Slider(value = opacity, onValueChange = { opacity = it }, valueRange = 10f..90f, modifier = Modifier.fillMaxWidth().semantics { contentDescription = opacityName })
+
+                                LabelledRow(stringResource(R.string.tools_watermark_angle)) {
+                                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        ANGLES.forEach { a ->
+                                            FilterChip(selected = angle == a, onClick = { angle = a; rawTurn = -a }, label = { Text("${a.toInt()}°") })
+                                        }
                                     }
                                 }
-                            }
 
-                            LabelledRow(stringResource(R.string.tools_watermark_pages)) {
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    FilterChip(selected = allPages, onClick = { allPages = true }, label = { Text(stringResource(R.string.tools_watermark_pages_all)) })
-                                    FilterChip(selected = !allPages, onClick = { allPages = false }, label = { Text(stringResource(R.string.tools_watermark_pages_custom)) })
+                                LabelledRow(stringResource(R.string.tools_watermark_position)) {
+                                    FlowRow(itemVerticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        PositionGrid(cx, cy, enabled = !tiled) { x, y -> cx = x; cy = y }
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Switch(checked = tiled, onCheckedChange = { tiled = it })
+                                            Spacer(Modifier.width(10.dp))
+                                            Text(stringResource(R.string.tools_watermark_tile), style = MaterialTheme.typography.bodyMedium)
+                                        }
+                                    }
                                 }
-                            }
-                            if (!allPages) {
-                                val showRangeError = range.isNotBlank() && !rangeOk
-                                OutlinedTextField(
-                                    value = range,
-                                    onValueChange = { range = it },
-                                    placeholder = { Text(stringResource(R.string.tools_watermark_pages_hint)) },
-                                    singleLine = true,
-                                    isError = showRangeError,
-                                    supportingText = if (showRangeError) ({ Text(stringResource(R.string.tools_watermark_pages_invalid)) }) else null,
-                                    modifier = Modifier.fillMaxWidth()
-                                )
+
+                                LabelledRow(stringResource(R.string.tools_watermark_pages)) {
+                                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        FilterChip(selected = allPages, onClick = { allPages = true }, label = { Text(stringResource(R.string.tools_watermark_pages_all)) })
+                                        FilterChip(selected = !allPages, onClick = { allPages = false }, label = { Text(stringResource(R.string.tools_watermark_pages_custom)) })
+                                    }
+                                }
+                                if (!allPages) {
+                                    val showRangeError = range.isNotBlank() && !rangeOk
+                                    OutlinedTextField(
+                                        value = range,
+                                        onValueChange = { range = it },
+                                        placeholder = { Text(stringResource(R.string.tools_watermark_pages_hint)) },
+                                        singleLine = true,
+                                        isError = showRangeError,
+                                        supportingText = if (showRangeError) ({ Text(stringResource(R.string.tools_watermark_pages_invalid)) }) else null,
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                }
                             }
                         }
                     }

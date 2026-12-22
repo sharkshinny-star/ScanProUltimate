@@ -72,8 +72,8 @@
     <string name="cvt_office_fact_lines">ಸಾಲುಗಳು</string>
     <string name="cvt_office_fact_pictures">ಚಿತ್ರಗಳು</string>
     <string name="cvt_office_fact_paper">ಕಾಗದ</string>
-    <string name="cvt_office_paper_value">A4, 16 mm ಅಂಚು</string>
-    <string name="cvt_office_kept_docx">ಪಠ್ಯ, ಶೀರ್ಷಿಕೆಗಳು, ಪಟ್ಟಿಗಳು, ಕೋಷ್ಟಕಗಳು ಮತ್ತು ಚಿತ್ರಗಳು ಉಳಿಯುತ್ತವೆ. ಪುಟಗಳು A4 ಪ್ರಕಾರ ಇರುತ್ತವೆ, ಆದ್ದರಿಂದ Word ಗಿಂತ ಬೇರೆ ಕಡೆ ಮುರಿಯಬಹುದು; ಪಠ್ಯ ಪೆಟ್ಟಿಗೆಗಳು, ಆಕಾರಗಳು ಮತ್ತು ಚಾರ್ಟ್‌ಗಳು ಬರುವುದಿಲ್ಲ.</string>
+    <string name="cvt_office_paper_value">%1$s, 16 mm ಅಂಚು</string>
+    <string name="cvt_office_kept_docx">ಪಠ್ಯ, ಶೀರ್ಷಿಕೆಗಳು, ಪಟ್ಟಿಗಳು, ಕೋಷ್ಟಕಗಳು ಮತ್ತು ಚಿತ್ರಗಳು ಉಳಿಯುತ್ತವೆ. ಪುಟಗಳು %1$s ಪ್ರಕಾರ ಇರುತ್ತವೆ, ಆದ್ದರಿಂದ Word ಗಿಂತ ಬೇರೆ ಕಡೆ ಮುರಿಯಬಹುದು; ಪಠ್ಯ ಪೆಟ್ಟಿಗೆಗಳು, ಆಕಾರಗಳು ಮತ್ತು ಚಾರ್ಟ್‌ಗಳು ಬರುವುದಿಲ್ಲ.</string>
     <string name="cvt_office_kept_xlsx">ಕಾಣುವ ಪ್ರತಿ ಶೀಟ್ ತನ್ನ ಮೌಲ್ಯಗಳೊಂದಿಗೆ ಕೋಷ್ಟಕವಾಗುತ್ತದೆ. ಚಾರ್ಟ್‌ಗಳು, ಸೆಲ್‌ಗಳಲ್ಲಿನ ಚಿತ್ರಗಳು ಮತ್ತು ಬಣ್ಣಗಳು ಬರುವುದಿಲ್ಲ.</string>
     <string name="cvt_office_kept_pptx">ಪ್ರತಿ ಸ್ಲೈಡ್ ತನ್ನ ಪಠ್ಯ ಮತ್ತು ಚಿತ್ರಗಳೊಂದಿಗೆ ಒಂದು ಪುಟವಾಗುತ್ತದೆ, ಸ್ಲೈಡ್ ಕ್ರಮದಲ್ಲಿ. ವಿನ್ಯಾಸ, ಹಿನ್ನೆಲೆ, ಚಾರ್ಟ್‌ಗಳು ಮತ್ತು ಅನಿಮೇಶನ್‌ಗಳು ಬರುವುದಿಲ್ಲ.</string>
     <string name="cvt_office_kept_text">ಪಠ್ಯ ಇದ್ದಂತೆಯೇ, ಸಾಲು ಸಾಲಾಗಿ ಉಳಿಯುತ್ತದೆ; CSV ಫೈಲ್‌ಗಳು ಕೋಷ್ಟಕವಾಗುತ್ತವೆ.</string>

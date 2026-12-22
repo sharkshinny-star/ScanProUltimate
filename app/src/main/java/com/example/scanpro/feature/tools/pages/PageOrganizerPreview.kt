@@ -1,5 +1,9 @@
 package com.example.scanpro.feature.tools.pages
 
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.platform.LocalDensity
+import com.example.scanpro.feature.tools.moreBelowFade
+import androidx.compose.foundation.layout.displayCutoutPadding
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -239,9 +243,10 @@ internal fun OrganizerPreviewPane(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
         )
+        val listState = rememberLazyListState()
         LazyColumn(
-            state = rememberLazyListState(),
-            modifier = Modifier.weight(1f).fillMaxWidth().testTag(PREVIEW_LIST_TAG),
+            state = listState,
+            modifier = Modifier.weight(1f).fillMaxWidth().moreBelowFade(listState, MaterialTheme.colorScheme.background).testTag(PREVIEW_LIST_TAG),
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
@@ -541,7 +546,7 @@ internal fun OrganizerPageViewer(
     LaunchedEffect(removedPage) { if (removedPage != null) { delay(UNDO_SHOWN_MS); removedPage = null } }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         DarkDialogBars()
-        Column(Modifier.fillMaxSize().background(DarkChrome.backdrop).statusBarsPadding().navigationBarsPadding()) {
+        Column(Modifier.fillMaxSize().background(DarkChrome.backdrop).statusBarsPadding().navigationBarsPadding().displayCutoutPadding()) {
             Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     stringResource(R.string.orgp_page_of, pagerState.currentPage + 1, result.size),
@@ -738,13 +743,17 @@ internal fun ResultPreviewScreen(
     var viewerId by remember { mutableStateOf<Int?>(null) }
     Dialog(onDismissRequest = onBack, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Surface(Modifier.fillMaxSize()) {
-            Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+            Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().displayCutoutPadding()) {
                 Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = onBack, modifier = Modifier.requiredSize(48.dp)) {
                         Icon(androidx.compose.material.icons.Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.orgp_back_to_edit))
                     }
-                    Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, modifier = Modifier.weight(1f))
-                    TextButton(onClick = onBack, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.orgp_back_to_edit), maxLines = 1) }
+                    Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 3, modifier = Modifier.weight(1f))
+                    // Where its words are long (large text, some languages) the arrow, which does the same, stands alone: the
+                    // title needs the room.
+                    val back = stringResource(R.string.orgp_back_to_edit)
+                    val backWidth = rememberTextMeasurer().measure(back, MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false).size.width
+                    if (with(LocalDensity.current) { backWidth.toDp() } <= 112.dp) TextButton(onClick = onBack, modifier = Modifier.heightIn(min = 48.dp)) { Text(back, maxLines = 1) }
                 }
                 if (originalRender != null) {
                     Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {

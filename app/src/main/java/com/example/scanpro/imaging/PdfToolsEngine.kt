@@ -202,6 +202,8 @@ object PdfToolsEngine {
                 runCatching { PdfStructureCarry.appendForm(mergedDoc, doc) }
             }
             userRequire(totalPagesMerged > 0, R.string.tools_err_merge_no_pages)
+            // Last, so the bookmarks and form fields just carried over move with their pages.
+            val keptTheirSize = PdfPageFit.apply(mergedDoc, options.pageSize)
             // The first file names the merged document (#26).
             sources.firstOrNull()?.let { PdfStructureCarry.copyInformation(mergedDoc, it) }
             // Links and form fields on the kept pages must not carry the left-out pages into the file. After the forms
@@ -215,7 +217,8 @@ object PdfToolsEngine {
                 pageCount = totalPagesMerged,
                 originalSizeBytes = originalSizeSum,
                 outputSizeBytes = outputFile.length(),
-                message = AppStrings.plural(R.plurals.tools_result_merged, totalPagesMerged, inputUris.size, totalPagesMerged)
+                message = AppStrings.plural(R.plurals.tools_result_merged, totalPagesMerged, inputUris.size, totalPagesMerged) +
+                    if (keptTheirSize > 0) ". " + AppStrings.plural(R.plurals.merge_size_pages_left, keptTheirSize, keptTheirSize) else ""
             )
         } finally {
             runCatching { mergedDoc.close() }
