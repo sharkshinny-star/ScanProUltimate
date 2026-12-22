@@ -371,9 +371,10 @@ class KeptWorkStoreTest {
         val id = session.keptId!!
         val keeping = WorkKeeping(store, id, KeptKind.EDIT, "edit_pdf", uri.toString(), "Report.pdf")
         val text = EditPdfTextViewModel(SavedStateHandle())
+        val annotate = AnnotatePdfViewModel(context, SavedStateHandle())
         rule.setContent {
             MaterialTheme { CompositionLocalProvider(LocalWorkKeeping provides keeping) {
-                EditPdfShell(session, text, AnnotatePdfViewModel(context, SavedStateHandle()), "Report", onSave = { _, _, _ -> }, onClosed = {})
+                EditPdfShell(session, text, annotate, "Report", onSave = { _, _, _ -> }, onClosed = {})
             } }
         }
         val line = SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions) and hasContentDescription("Invoice 100", substring = true)
