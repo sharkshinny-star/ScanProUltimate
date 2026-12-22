@@ -408,6 +408,8 @@ internal fun PdfPageOrganizerSheet(
     PreviewedBackHandler(enabled = hasEdits) { confirmClose = true }
     // Back first lets go of the selection (registered after the one above, so it comes first).
     PreviewedBackHandler(enabled = picked.isNotEmpty()) { picked.clear() }
+    // From the review step Back goes to the pages, one step back, before either of those (registered last).
+    PreviewedBackHandler(enabled = view == "preview") { view = "grid" }
     if (confirmClose) {
         DiscardEditsDialog(
             onKeepEditing = { confirmClose = false },
@@ -597,7 +599,8 @@ internal fun PdfPageOrganizerSheet(
                             pageCount = pages.size,
                             selected = chosenPages(pages, mode),
                             onSelectedChange = { chosen -> change { replacePages(withChosenPages(pages, mode, chosen)) } },
-                            hint = rangeAnchor?.let { stringResource(R.string.prp_anchor_hint, it + 1) }
+                            hint = rangeAnchor?.let { anchor -> pages.indexOfFirst { it.index == anchor } }?.takeIf { it >= 0 }
+                                ?.let { stringResource(R.string.prp_anchor_hint, it + 1) }
                         )
                     } else if (mode == "rotate") {
                         // T14: Landscape pages and Odd pages (and the rest) pick the pages the bar then turns.
@@ -666,10 +669,11 @@ internal fun PdfPageOrganizerSheet(
                                     "rotate" -> if (picked.isNotEmpty()) { togglePick(item.index) }
                                         else change { pages[index] = item.copy(rotation = turned(item.rotation, 90)) }
                                     else -> {
-                                        val start = rangeAnchor
+                                        // Positions, as numbered on the cards: Extract may start from an arranged order.
+                                        val start = rangeAnchor?.let { anchor -> pages.indexOfFirst { it.index == anchor } }?.takeIf { it >= 0 }
                                         if (start == null) change { pages[index] = item.copy(selected = !item.selected) }
                                         else {
-                                            if (start != item.index) change { replacePages(withChosenPages(pages, mode, PageSelection.toHere(chosenPages(pages, mode), start, item.index, pages.size))) }
+                                            if (start != index) change { replacePages(withChosenPages(pages, mode, PageSelection.toHere(chosenPages(pages, mode), start, index, pages.size))) }
                                             rangeAnchor = null
                                         }
                                     }
@@ -677,7 +681,7 @@ internal fun PdfPageOrganizerSheet(
                             },
                             onLongClick = if (mode == "extract" || mode == "delete") ({
                                 rangeAnchor = item.index
-                                change { replacePages(withChosenPages(pages, mode, chosenPages(pages, mode) + item.index)) }
+                                change { replacePages(withChosenPages(pages, mode, chosenPages(pages, mode) + index)) }
                             }) else null,
                             onPreview = { viewerId = item.index },
                             onMore = { actionPage = item },
@@ -716,8 +720,8 @@ internal fun PdfPageOrganizerSheet(
                                     switchTo("extract")
                                 }
                             },
-                            onMoveToStart = { change { val next = movePicked(pages, pickedSet, toStart = true); pages.clear(); pages.addAll(next) } },
-                            onMoveToEnd = { change { val next = movePicked(pages, pickedSet, toStart = false); pages.clear(); pages.addAll(next) } },
+                            onMoveToStart = { change { val next = movePicked(pages, picked.toList(), toStart = true); pages.clear(); pages.addAll(next) } },
+                            onMoveToEnd = { change { val next = movePicked(pages, picked.toList(), toStart = false); pages.clear(); pages.addAll(next) } },
                             onSelectAll = { picked.clear(); picked.addAll(pages.map { it.index }) },
                             onClear = { picked.clear() }
                         )

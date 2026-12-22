@@ -180,7 +180,7 @@ class PhonePdfsViewModel @Inject constructor(
     /** One folder up; at the top, leaves the Folders view. */
     fun folderUp() = _state.update { state ->
         val path = state.folderPath ?: return@update state
-        state.copy(folderPath = if (path.isEmpty()) null else path.substringBeforeLast('/', ""))
+        state.copy(folderPath = if (path.isEmpty()) null else path.substringBeforeLast('/', "")).keepingShownSelection()
     }
 
     fun setGrid(grid: Boolean) {

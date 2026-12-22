@@ -65,6 +65,8 @@ internal class FolderHarness {
     val shared = mutableListOf<Set<String>>()
     val renamed = mutableListOf<Pair<String, String>>()
     var scans = 0
+    val openedDocs = mutableListOf<String>()
+    var loadForExport: suspend (String) -> com.example.scanpro.model.ScanDocument? = { null }
 
     val others = (1..3).map { i ->
         DocumentSummary(
@@ -97,7 +99,7 @@ internal class FolderHarness {
                     mode = ScanProDestinations.FILES, overview = overview, items = items, folder = folder, favoritesOnly = false,
                     sort = LibrarySort.UPDATED, onFolderChange = { opened += it }, onFavoritesOnlyChange = {}, trashCount = 0, query = "",
                     busy = false, busyLabel = null, snackbarHostState = remember { SnackbarHostState() }, onQueryChange = {},
-                    onOpenDocument = {}, onStartScan = { scans++ }, onImportImages = {}, onImportPdf = {}, onTrash = {}, onSearch = {},
+                    onOpenDocument = { openedDocs += it }, loadForExport = loadForExport, onStartScan = { scans++ }, onImportImages = {}, onImportPdf = {}, onTrash = {}, onSearch = {},
                     onBack = {}, onBulkDelete = { deleted += it; true }, onShareSelected = { shared += it }, onRenameFolder = { _, _ -> }, onTab = {},
                     lockedFolders = locked, hiddenFolders = hidden, listedFolders = listed,
                     onCreateFolder = { created += it },
