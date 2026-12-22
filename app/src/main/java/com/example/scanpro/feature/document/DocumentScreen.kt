@@ -2,6 +2,7 @@
 
 package com.example.scanpro.feature.document
 
+import com.example.scanpro.core.designsystem.sideBarsPadding
 import com.example.scanpro.feature.feedback.ScanFix
 import androidx.compose.ui.layout.onSizeChanged
 import com.example.scanpro.model.SignaturePlacement
@@ -719,7 +720,7 @@ internal fun DocumentDetailScreen(
             .only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
         topBar = {
             TopBarWithProgress(busy, onStop = onStop, canStop = canStop) {
-                Column {
+                Column(Modifier.sideBarsPadding()) {
                     DocumentTopBar(
                         title = document.title,
                         status = if (busy) busyLabel else null,

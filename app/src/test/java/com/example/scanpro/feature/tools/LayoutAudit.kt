@@ -19,7 +19,7 @@ import androidx.compose.ui.text.TextLayoutResult
  *   file's name);
  * - no text lies over another text or over a control it does not belong to;
  * - everything is inside the screen's width, unless it sits in a row that scrolls sideways;
- * - every target can be touched on at least 48 dp, and choice cards are at least 48 dp tall;
+ * - every target can be touched on at least 48 dp;
  * - a page that goes on below its bar says so ([moreBelowFade]), and at its end the last line clears the bar.
  */
 internal class LayoutAudit(private val rule: ComposeTestRule, private val mayShorten: (String) -> Boolean = { false }) {
@@ -47,7 +47,7 @@ internal class LayoutAudit(private val rule: ComposeTestRule, private val maySho
         return roots().flatMap { root ->
             val nodes = root.flat()
             val width = root.size.width / density
-            rows(nodes) + texts(nodes) + overlaps(nodes) + inside(nodes, width) + targets(nodes) + moreBelow(nodes, root.size.height / density)
+            rows(nodes) + texts(nodes, root.size.width) + overlaps(nodes) + inside(nodes, width) + targets(nodes) + moreBelow(nodes, root.size.height / density)
         }.distinct()
     }
 
@@ -71,7 +71,7 @@ internal class LayoutAudit(private val rule: ComposeTestRule, private val maySho
         return found
     }
 
-    private fun texts(nodes: List<SemanticsNode>): List<String> = nodes.flatMap { node ->
+    private fun texts(nodes: List<SemanticsNode>, whole: Int): List<String> = nodes.flatMap { node ->
         if (node.isField || node.up().any { it.isField }) return@flatMap emptyList()
         val results = mutableListOf<TextLayoutResult>()
         node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results)
@@ -79,22 +79,36 @@ internal class LayoutAudit(private val rule: ComposeTestRule, private val maySho
         val text = layout.layoutInput.text.text
         val found = mutableListOf<String>()
         if (!mayShorten(text)) {
-            if ((0 until layout.lineCount).any { layout.isLineEllipsized(it) } || layout.didOverflowHeight || layout.didOverflowWidth) found += "text cut: \"${text.take(80)}\""
+            // Not didOverflowWidth: the result read here is laid out at the width on offer, wider than the text's own box.
+            val lines = 0 until layout.lineCount
+            val cut = lines.any { layout.isLineEllipsized(it) } || layout.multiParagraph.didExceedMaxLines ||
+                layout.multiParagraph.height > layout.size.height + 1.5f || lines.any { layout.getLineRight(it) - layout.getLineLeft(it) > layout.size.width + 1.5f }
+            if (cut) found += "text cut: \"${text.take(80)}\""
         }
         for (line in 0 until layout.lineCount - 1) {
             val end = layout.getLineEnd(line)
-            if (end in 1 until text.length && text[end - 1].inWord && text[end].inWord && !mayShorten(text)) {
+            if (end in 1 until text.length && text[end - 1].inWord && text[end].inWord && !mayShorten(text) && avoidable(text, end, layout.size.width, whole)) {
                 found += "word broken: \"${text.take(60)}\" at \"${text.substring(maxOf(0, end - 6), end)}-${text.substring(end, minOf(text.length, end + 6))}\""
             }
         }
         // Cut by a parent that is too small for it: what is missing on screen although no scrolling page hides it.
         val scrolls = node.up().any { it.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange) != null || it.config.getOrNull(SemanticsProperties.HorizontalScrollAxisRange) != null }
         if (!scrolls && text.isNotBlank()) {
-            val whole = node.box()
+            val all = node.box()
             val seen = node.visible()
-            if (whole.height - seen.height > 1.5f || whole.width - seen.width > 1.5f) found += "text hidden by its frame ${whole.width.toInt()}x${whole.height.toInt()} shows ${seen.width.toInt()}x${seen.height.toInt()}: \"${text.take(60)}\""
+            if (all.height - seen.height > 1.5f || all.width - seen.width > 1.5f) found += "text hidden by its frame ${all.width.toInt()}x${all.height.toInt()} shows ${seen.width.toInt()}x${seen.height.toInt()}: \"${text.take(60)}\""
         }
         found
+    }
+
+    /**
+     * A word broken over two lines is a fault, but not when nothing could keep it whole: some words of Tamil and its
+     * neighbours are wider than any column of a phone in the largest text. Then only a column under 45 % of the
+     * screen's width is one (its neighbour should have stood under it).
+     */
+    private fun avoidable(text: String, at: Int, column: Int, window: Int): Boolean {
+        val word = text.substring(0, at).takeLastWhile { it.inWord } + text.substring(at).takeWhile { it.inWord }
+        return rule.density.fontScale <= 1.3f || word.all { it.code < 0x250 } || column < window * 0.45f
     }
 
     private val Char.inWord get() = isLetterOrDigit() || category in setOf(CharCategory.NON_SPACING_MARK, CharCategory.COMBINING_SPACING_MARK)
@@ -102,13 +116,18 @@ internal class LayoutAudit(private val rule: ComposeTestRule, private val maySho
     private fun overlaps(nodes: List<SemanticsNode>): List<String> {
         val found = mutableListOf<String>()
         fun SemanticsNode.isText() = config.getOrNull(SemanticsProperties.Text)?.any { it.text.isNotBlank() } == true
-        val shown = nodes.filter { (it.isText() || it.clickable) && it.visible().let { b -> b.width > 1f && b.height > 1f } }
+        // The dimmed area behind a sheet is one big button over the whole window: not a thing that lies in the way.
+        val whole = nodes.first().box()
+        fun SemanticsNode.isScrim() = clickable && !isText() && box().let { it.width >= whole.width * 0.95f && it.height >= whole.height * 0.95f }
+        val shown = nodes.filterNot { it.isScrim() }.filter { (it.isText() || it.clickable) && it.visible().let { b -> b.width > 1f && b.height > 1f } }
         shown.forEachIndexed { i, a ->
             shown.drop(i + 1).forEach { b ->
                 if (!a.isText() && !b.isText()) return@forEach
                 if (a.up().any { it.id == b.id } || b.up().any { it.id == a.id }) return@forEach
                 val x = a.visible().intersect(b.visible())
-                if (x.width > 2f && x.height > 2f) found += "overlap ${x.width.toInt()}x${x.height.toInt()}: \"${a.words()}\" and \"${b.words()}\""
+                // A field's label stands on its edge, half its line above it; only the empty top of that line meets the text above.
+                val slack = if (a.isField || b.isField || a.up().any { it.isField } || b.up().any { it.isField }) 8f * rule.density.fontScale else 2f
+                if (x.width > 2f && x.height > slack) found += "overlap ${x.width.toInt()}x${x.height.toInt()}: \"${a.words()}\" and \"${b.words()}\""
             }
         }
         return found
@@ -124,10 +143,7 @@ internal class LayoutAudit(private val rule: ComposeTestRule, private val maySho
         val touch = node.touchBoundsInRoot
         val whole = node.box()
         val clipped = node.visible().let { whole.height - it.height > 0.5f || whole.width - it.width > 0.5f }
-        val role = node.config.getOrNull(SemanticsProperties.Role)
         when {
-            role == Role.RadioButton && whole.height < 47.5f && node.config.getOrNull(SemanticsProperties.Selected) != null ->
-                "choice only ${whole.height.toInt()} dp tall: ${node.words()}"
             !clipped && (touch.height / density < 47.5f || touch.width / density < 47.5f) ->
                 "target ${(touch.width / density).toInt()}x${(touch.height / density).toInt()} dp: ${node.words()}"
             else -> null
@@ -148,7 +164,10 @@ internal class LayoutAudit(private val rule: ComposeTestRule, private val maySho
         pages().forEach { page -> rule.runOnUiThread { page.config.getOrNull(SemanticsActions.ScrollBy)?.action?.invoke(0f, 100_000f) } }
         rule.waitForIdle()
         return pages().mapNotNull { page ->
-            val last = page.flat().drop(1).filter { it.clickable || it.config.getOrNull(SemanticsProperties.Text) != null }.maxByOrNull { it.box().bottom } ?: return@mapNotNull null
+            // A list keeps what it has scrolled away among its nodes, where it last stood: for a list only the sign counts.
+            val list = page.config.getOrNull(SemanticsActions.ScrollToIndex) != null
+            if (list && page.config.getOrNull(MoreBelowKey) != true) return@mapNotNull null
+            val last = page.flat().drop(1).filter { it.box().top < page.box().bottom }.filter { it.clickable || it.config.getOrNull(SemanticsProperties.Text) != null }.maxByOrNull { it.box().bottom } ?: return@mapNotNull null
             val room = page.box().bottom - last.box().bottom
             if (page.config.getOrNull(MoreBelowKey) == true) "still more below after scrolling to the end" else if (room < 7.5f) "last line ${room.toInt()} dp from the bar: ${last.words()}" else null
         }

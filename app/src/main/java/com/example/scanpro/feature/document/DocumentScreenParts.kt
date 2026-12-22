@@ -2,6 +2,8 @@
 
 package com.example.scanpro.feature.document
 
+import com.example.scanpro.core.designsystem.bottomBarPadding
+import com.example.scanpro.core.designsystem.sideBarsPadding
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.material.icons.filled.Apps
@@ -281,7 +283,7 @@ internal fun DocumentActionBar(
         Row(
             Modifier
                 .fillMaxWidth()
-                .navigationBarsPadding()
+                .bottomBarPadding()
                 .padding(horizontal = 8.dp, vertical = 6.dp)
                 .testTag(DOC_ACTION_BAR_TAG),
             horizontalArrangement = Arrangement.SpaceEvenly,
@@ -546,7 +548,7 @@ internal fun DocumentLoadingScreen(title: String?, coverPath: String?, coverVers
         topBar = {
             // The same 4dp progress strip as the loaded screen, so its pages don't move down 4dp when they arrive.
             TopBarWithProgress(busy = false) {
-                Column {
+                Column(Modifier.sideBarsPadding()) {
                     DocumentTopBar(title = title.orEmpty(), status = null, onBack = onBack)
                     DocumentTabs(selected = DocumentTab.PAGES.ordinal, onSelect = {})
                 }

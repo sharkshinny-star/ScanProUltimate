@@ -1,5 +1,7 @@
 package com.example.scanpro.feature.tools.pages
 
+import com.example.scanpro.core.designsystem.isLargeText
+import com.example.scanpro.core.designsystem.bottomBarPadding
 import com.example.scanpro.core.designsystem.centredWidth
 import androidx.compose.foundation.layout.consumeWindowInsets
 import com.example.scanpro.model.PdfPageSize
@@ -46,7 +48,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.platform.testTag
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -359,7 +360,7 @@ internal fun MergeEditor(
                 },
                 bottomBar = {
                     Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp, modifier = Modifier.testTag("merge_bottom_bar")) {
-                        Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp).centredWidth()) {
+                        Column(Modifier.fillMaxWidth().bottomBarPadding().padding(horizontal = 16.dp, vertical = 10.dp).centredWidth()) {
                             MergeSummary(orderNow, infos, mergedOrder?.size)
                             Button(
                                 onClick = confirm,
@@ -370,7 +371,8 @@ internal fun MergeEditor(
                                 Text(
                                     if (order.size >= 2) stringResource(R.string.tools_merge_action, order.size) else stringResource(R.string.tools_merge_need_two),
                                     fontWeight = FontWeight.SemiBold,
-                                    maxLines = 1
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 2
                                 )
                             }
                         }
@@ -500,6 +502,15 @@ private fun MergeFileCard(
     ) {
         Column {
         val chooseLabel = stringResource(R.string.tools_merge_choose_pages)
+        // Large text: the name needs the width the three controls take, so they stand under it.
+        val under = isLargeText()
+        val controls = @Composable {
+            Icon(if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(Icons.Default.DragHandle, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            IconButton(onClick = onRemove) {
+                Icon(Icons.Default.Close, contentDescription = stringResource(R.string.tools_merge_remove, info?.name ?: ""))
+            }
+        }
         Row(
             Modifier.clickable(role = Role.Button, onClickLabel = chooseLabel, onClick = onToggle).padding(10.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -533,12 +544,9 @@ private fun MergeFileCard(
                     )
                 }
             }
-            Icon(if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            Icon(Icons.Default.DragHandle, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            IconButton(onClick = onRemove) {
-                Icon(Icons.Default.Close, contentDescription = stringResource(R.string.tools_merge_remove, info?.name ?: ""))
-            }
+            if (!under) controls()
         }
+        if (under) Row(Modifier.fillMaxWidth().padding(end = 10.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) { controls() }
         if (expanded) Box(Modifier.padding(start = 10.dp, end = 10.dp, bottom = 10.dp)) { pagePanel() }
         }
     }

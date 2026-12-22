@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools.image
 
+import com.example.scanpro.core.designsystem.bottomBarPadding
 import com.example.scanpro.core.designsystem.centredWidth
 import androidx.compose.foundation.layout.consumeWindowInsets
 import com.example.scanpro.feature.tools.PageAction
@@ -26,7 +27,6 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.offset
@@ -509,7 +509,7 @@ internal fun ImagesToPdfEditor(
                             onClick = { onConfirm(order.map { Uri.fromFile(it.file) }) },
                             enabled = !isLoading && !isProcessing && order.isNotEmpty(),
                             shape = RoundedCornerShape(16.dp),
-                            modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp).centredWidth().heightIn(min = 52.dp)
+                            modifier = Modifier.fillMaxWidth().bottomBarPadding().padding(horizontal = 16.dp, vertical = 10.dp).centredWidth().heightIn(min = 52.dp)
                         ) { Text(stringResource(R.string.common_continue), fontWeight = FontWeight.SemiBold) }
                     }
                 }

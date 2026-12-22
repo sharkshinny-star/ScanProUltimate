@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools.edit
 
+import com.example.scanpro.core.designsystem.bottomBarPadding
 import androidx.compose.foundation.layout.consumeWindowInsets
 import android.content.Context
 import android.graphics.Bitmap
@@ -16,7 +17,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
@@ -199,7 +199,7 @@ internal fun SignModePage(
                 },
                 bottomBar = {
                     Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp) {
-                        Column(Modifier.fillMaxWidth().navigationBarsPadding().testTag(SIGN_BOTTOM_TAG)) {
+                        Column(Modifier.fillMaxWidth().bottomBarPadding().testTag(SIGN_BOTTOM_TAG)) {
                             if (state.notice != 0 && chosen != null) {
                                 // E23: faint, never a dialog: the stamp was moved off the words, or it covers them.
                                 Row(

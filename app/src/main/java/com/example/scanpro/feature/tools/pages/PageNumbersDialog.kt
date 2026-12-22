@@ -1,5 +1,7 @@
 package com.example.scanpro.feature.tools.pages
 
+import androidx.compose.foundation.layout.heightIn
+import com.example.scanpro.core.designsystem.isLargeText
 import com.example.scanpro.feature.tools.ChoiceCard
 import com.example.scanpro.feature.tools.ChoiceGroup
 import com.example.scanpro.feature.tools.MoreOptions
@@ -514,13 +516,12 @@ private fun NumberCloseUp(text: String, style: TextStyle) {
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier.fillMaxWidth()
     ) {
-        Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                stringResource(R.string.pages_numbers_closeup),
-                style = MaterialTheme.typography.labelMedium,
-                color = Color(0xFF6B6B6B),
-                modifier = Modifier.weight(1f)
-            )
+        // The number goes under the words where it leaves them less than a line (large text).
+        FlowRow(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(stringResource(R.string.pages_numbers_closeup), style = MaterialTheme.typography.labelMedium, color = Color(0xFF6B6B6B), modifier = Modifier.padding(end = 12.dp))
             Text(text, style = style.copy(fontSize = 22.sp), maxLines = 1)
         }
     }
@@ -549,6 +550,8 @@ private fun NumberStyleControls(
             FilterChip(
                 selected = font == family,
                 onClick = { onFont(family) },
+                // The fonts' own line heights differ; in large text the chips of a row then did too.
+                modifier = Modifier.heightIn(min = if (isLargeText()) 40.dp else 32.dp),
                 label = { Text(numberFontName(family), fontFamily = fontOf(family.editorFamily)) }
             )
         }

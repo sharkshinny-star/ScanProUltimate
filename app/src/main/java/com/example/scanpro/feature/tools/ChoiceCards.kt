@@ -1,5 +1,7 @@
 package com.example.scanpro.feature.tools
 
+import androidx.compose.runtime.remember
+import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.background
@@ -137,16 +139,29 @@ internal fun <T> ChoiceCards(
 private val CARD_GAP = 8.dp
 
 /**
- * Cards in rows of [perRow]: as tall as the tallest of their row and all of one width, also in a last row that is not
- * full. (A FlowRow gives each card its own height and stretches the last row's cards.)
+ * Cards in rows of up to [perRow], fewer when a card would be too narrow for a word of its [label] (and never one alone in the last row): as tall as the
+ * tallest of their row and all of one width, also in a last row that is not full. (A FlowRow gives each card its own
+ * height and stretches the last row's cards.) [cardPadding] is the space a card keeps at each side of its label.
  */
 @Composable
-internal fun <T> CardRows(options: List<T>, perRow: Int, card: @Composable (option: T, modifier: Modifier) -> Unit) {
-    Column(Modifier.fillMaxWidth().selectableGroup(), verticalArrangement = Arrangement.spacedBy(CARD_GAP)) {
-        options.chunked(perRow).forEach { row ->
-            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(CARD_GAP)) {
-                row.forEach { card(it, Modifier.weight(1f).fillMaxHeight()) }
-                repeat(perRow - row.size) { Spacer(Modifier.weight(1f)) }
+internal fun <T> CardRows(options: List<T>, perRow: Int, label: @Composable (T) -> String, cardPadding: Dp, card: @Composable (option: T, modifier: Modifier) -> Unit) {
+    val measurer = rememberTextMeasurer()
+    val style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
+    val labels = options.map { label(it) }
+    BoxWithConstraints(Modifier.fillMaxWidth().selectableGroup()) {
+        val density = LocalDensity.current
+        val columns = remember(labels, perRow, maxWidth, density, style) {
+            (perRow downTo 2).filter { n -> n == 2 || n == perRow || options.size % n != 1 }.firstOrNull { n ->
+                val cell = with(density) { ((maxWidth - CARD_GAP * (n - 1)) / n - cardPadding * 2).roundToPx() }
+                labels.all { measurer.fitsWithin(it, style, cell, maxLines = 2) }
+            } ?: 1
+        }
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(CARD_GAP)) {
+            options.chunked(columns).forEach { row ->
+                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(CARD_GAP)) {
+                    row.forEach { card(it, Modifier.weight(1f).fillMaxHeight()) }
+                    repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+                }
             }
         }
     }
@@ -165,13 +180,13 @@ internal fun <T> ChoiceOptionCard(option: ChoiceOption<T>, selected: Boolean, on
         Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp).fillMaxWidth(), verticalArrangement = Arrangement.Center) {
             val alpha = if (option.enabled) 1f else 0.38f
             Text(
-                option.label, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                option.label, style = MaterialTheme.typography.bodyLarge, maxLines = 3, overflow = TextOverflow.Ellipsis,
                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = alpha)
             )
             val line = if (!option.enabled && option.disabledReason != null) option.disabledReason else option.example
             if (!line.isNullOrBlank()) {
-                Text(line, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                Text(line, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 5, overflow = TextOverflow.Ellipsis)
             }
         }
     }

@@ -1,5 +1,6 @@
 package com.example.scanpro.scanner.ui
 
+import androidx.compose.foundation.layout.displayCutoutPadding
 import com.example.scanpro.core.designsystem.MotionTokens
 
 import com.example.scanpro.scanner.PageFingerprintCache
@@ -52,7 +53,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.height
@@ -821,7 +821,7 @@ fun ScanReviewScreen(
     }
 
     Box(Modifier.fillMaxSize()) {
-    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).systemBarsPadding()) {
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).systemBarsPadding().displayCutoutPadding()) {
         // Top bar: Back · page note chip · Undo · overflow. Retake and Delete sit in the bottom row beside Rotate and Save (U6,
         // F396), within reach of a thumb; Save is the large button there.
         var menu by remember { mutableStateOf(false) }

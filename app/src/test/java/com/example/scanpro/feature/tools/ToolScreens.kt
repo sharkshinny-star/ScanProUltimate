@@ -101,7 +101,7 @@ internal class ToolScreenFixture(val rule: ComposeTestRule) {
         return Uri.fromFile(file)
     }
 
-    fun has(label: Int) = rule.onAllNodes(hasText(app.getString(label), substring = true)).fetchSemanticsNodes().isNotEmpty()
+    fun has(label: Int) = rule.onAllNodes(hasText(app.getString(label), substring = true, ignoreCase = true)).fetchSemanticsNodes().isNotEmpty()
 
     fun tap(label: Int) {
         val node = rule.onAllNodes(hasText(app.getString(label)) and hasClickAction()).onLast()
@@ -133,7 +133,7 @@ internal val TOOL_SCREENS: Map<String, ToolScreen> = linkedMapOf(
     "pageNumbers" to ToolScreen(R.string.pages_numbers_edge_top) { PageNumbersPdfDialog(pdf, onDismiss = {}, onConfirm = {}) },
     "nup" to ToolScreen(R.string.pages_nup_custom, listOf { tap(R.string.pages_nup_custom) }) { NupDialog(pdf, onDismiss = {}, onConfirm = {}) },
     "split" to ToolScreen(R.string.pages_split_how, SplitMode.entries.map { mode -> { tap(mode.labelRes) } }) { SplitDialog(pdf, onDismiss = {}, onConfirm = { _, _, _, _, _ -> }) },
-    "crop" to ToolScreen(R.string.edit_crop_shape, listOf({ tap(R.string.data_page_size_a4) }, { tap(R.string.edit_crop_scope_page) })) {
+    "crop" to ToolScreen(R.string.edit_crop_mode_manual, listOf({ tap(R.string.edit_crop_mode_manual); rule.waitUntil(10_000) { has(R.string.edit_crop_shape) } }, { tap(R.string.data_page_size_a4) }, { tap(R.string.edit_crop_scope_page) })) {
         CropPdfDialog(pdf, onDismiss = {}, onConfirm = {}, onConfirmPlan = {})
     },
     "headerFooter" to ToolScreen { HeaderFooterDialog(pdf, onDismiss = {}, onConfirm = {}) },

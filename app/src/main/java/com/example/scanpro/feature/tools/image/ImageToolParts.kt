@@ -1,5 +1,8 @@
 package com.example.scanpro.feature.tools.image
 
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.foundation.layout.Row
+import com.example.scanpro.core.designsystem.isLargeText
 import com.example.scanpro.feature.tools.SegmentedChoice
 import com.example.scanpro.feature.tools.edit.target
 import android.content.Context
@@ -12,7 +15,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,7 +25,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BrokenImage
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Crop
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -331,7 +332,8 @@ internal fun ImagePreviewCard(
                 FileLoadingAnimation(size = 88.dp)
             }
             if (loading && image != null) {
-                Box(Modifier.align(Alignment.TopStart).padding(10.dp)) {
+                // At the foot: Crop has the top corner, and the two met in large text.
+                Box(Modifier.align(Alignment.BottomStart).padding(10.dp)) {
                     Surface(shape = RoundedCornerShape(10.dp), color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f)) {
                         Text(
                             stringResource(R.string.img_tool_estimating),
@@ -395,40 +397,52 @@ internal fun BeforeAfterRow(context: Context, image: LoadedImage, after: ImageEs
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }
     ) {
-        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+        OutcomePair(now = {
             OutcomeColumn(
                 label = stringResource(R.string.img_tool_now),
                 size = formatBytes(context, image.meta.sizeBytes),
-                detail = stringResource(R.string.img_tool_dims, image.width, image.height) + " · " + formatLabel(image.format),
-                modifier = Modifier.weight(1f)
+                detail = stringResource(R.string.img_tool_dims, image.width, image.height) + " · " + formatLabel(image.format)
             )
-            Icon(
-                Icons.AutoMirrored.Filled.ArrowForward,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 8.dp).size(20.dp)
-            )
-            Column(Modifier.weight(1f)) {
-                if (after == null) {
-                    OutcomeColumn(stringResource(R.string.img_tool_after), "…", stringResource(R.string.img_tool_estimating))
-                } else {
-                    val size = formatBytes(context, after.bytes)
-                    OutcomeColumn(
-                        label = stringResource(R.string.img_tool_after),
-                        size = if (after.approximate) stringResource(R.string.img_tool_about, size) else size,
-                        detail = stringResource(R.string.img_tool_dims, after.width, after.height) + " · " + formatLabel(afterFormat)
-                    )
-                    val original = image.meta.sizeBytes
-                    if (original > 0) {
-                        val change = ((after.bytes - original) * 100f / original).roundToInt()
-                        if (change != 0) {
-                            Spacer(Modifier.height(6.dp))
-                            ChangeBadge(change)
-                        }
+        }, after = {
+            if (after == null) {
+                OutcomeColumn(stringResource(R.string.img_tool_after), "…", stringResource(R.string.img_tool_estimating))
+            } else {
+                val size = formatBytes(context, after.bytes)
+                OutcomeColumn(
+                    label = stringResource(R.string.img_tool_after),
+                    size = if (after.approximate) stringResource(R.string.img_tool_about, size) else size,
+                    detail = stringResource(R.string.img_tool_dims, after.width, after.height) + " · " + formatLabel(afterFormat)
+                )
+                val original = image.meta.sizeBytes
+                if (original > 0) {
+                    val change = ((after.bytes - original) * 100f / original).roundToInt()
+                    if (change != 0) {
+                        Spacer(Modifier.height(6.dp))
+                        ChangeBadge(change)
                     }
                 }
             }
+        })
+    }
+}
+
+/** What there is [now] beside what comes [after], from one line; under each other in large text, where half a card is no room. */
+@Composable
+internal fun OutcomePair(now: @Composable () -> Unit, after: @Composable () -> Unit) {
+    if (isLargeText()) {
+        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column { now() }
+            Column { after() }
         }
+    } else Row(Modifier.padding(14.dp), verticalAlignment = Alignment.Top) {
+        Column(Modifier.weight(1f)) { now() }
+        Icon(
+            Icons.AutoMirrored.Filled.ArrowForward,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.align(Alignment.CenterVertically).padding(horizontal = 8.dp).size(20.dp)
+        )
+        Column(Modifier.weight(1f)) { after() }
     }
 }
 
@@ -436,8 +450,8 @@ internal fun BeforeAfterRow(context: Context, image: LoadedImage, after: ImageEs
 internal fun OutcomeColumn(label: String, size: String, detail: String, modifier: Modifier = Modifier) {
     Column(modifier) {
         Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(size, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
+        Text(size, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 5, overflow = TextOverflow.Ellipsis)
+        Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 5)
     }
 }
 

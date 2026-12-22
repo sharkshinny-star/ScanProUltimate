@@ -281,7 +281,7 @@ private const val NUP_THUMB_WIDTH = 240
 @Composable
 private fun NupCards(selected: Int, onSelect: (Int) -> Unit) {
     val perRow = if (LocalDensity.current.fontScale > 1.15f) 3 else 5
-    CardRows(PdfNupTools.PER_SHEET_CHOICES + NUP_CUSTOM, perRow) { option, cell ->
+    CardRows(PdfNupTools.PER_SHEET_CHOICES + NUP_CUSTOM, perRow, { if (it == NUP_CUSTOM) stringResource(R.string.pages_nup_custom) else "$it" }, cardPadding = 4.dp) { option, cell ->
         val isSelected = option == selected
         val description = if (option == NUP_CUSTOM) stringResource(R.string.pages_nup_custom) else pluralStringResource(R.plurals.pages_nup_option, option, option)
         ChoiceSurface(isSelected, true, { onSelect(option) }, cell, description) {

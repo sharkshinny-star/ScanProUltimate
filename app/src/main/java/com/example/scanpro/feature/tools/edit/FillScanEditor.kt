@@ -1,5 +1,7 @@
 package com.example.scanpro.feature.tools.edit
 
+import com.example.scanpro.core.designsystem.centredWidth
+import com.example.scanpro.core.designsystem.bottomBarPadding
 import androidx.compose.foundation.layout.consumeWindowInsets
 import android.graphics.Bitmap
 import android.graphics.Paint
@@ -22,7 +24,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.size
@@ -272,7 +273,7 @@ internal fun FillScanEditor(
                 },
                 bottomBar = {
                     Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp) {
-                        Column(Modifier.navigationBarsPadding()) {
+                        Column(Modifier.bottomBarPadding()) {
                             if (state.pageCount > 1) {
                                 // No page turning while text is being typed: it would be written on the page
                                 // turned to, not the one it was started on.
@@ -394,7 +395,7 @@ internal fun FillScanEditor(
                             Button(
                                 onClick = { onConfirm(uri, state.entries) },
                                 enabled = state.entries.isNotEmpty() && draftArea == null && editing < 0,
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).heightIn(min = 52.dp).testTag("fill_scan_save")
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).centredWidth().heightIn(min = 52.dp).testTag("fill_scan_save")
                             ) {
                                 Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(20.dp))
                                 Spacer(Modifier.width(8.dp))

@@ -47,7 +47,7 @@ class MergePageSizeTest {
     private val context = ApplicationProvider.getApplicationContext<Application>()
     private val dir = File(context.cacheDir, "merge_size_${System.nanoTime()}").apply { mkdirs() }
 
-    @Before fun setUp() = PDFBoxResourceLoader.init(context)
+    @Before fun setUp() { PDFBoxResourceLoader.init(context); com.example.scanpro.core.text.AppStrings.init(context) }
     @After fun tearDown() { dir.deleteRecursively() }
 
     /** A page with a word near two opposite corners of its visible box. */
@@ -90,16 +90,15 @@ class MergePageSizeTest {
 
     /** Where each word starts, in the page's own (unrotated) points, and its size there. */
     private fun words(doc: PDDocument, page: Int): Map<String, Triple<Float, Float, Float>> {
-        val found = LinkedHashMap<String, Triple<Float, Float, Float>>()
+        val text = StringBuilder()
+        val places = ArrayList<TextPosition>()
         object : PDFTextStripper() {
-            override fun writeString(text: String, positions: MutableList<TextPosition>) {
-                text.trim().split(' ').forEach { word ->
-                    val at = positions[text.indexOf(word)].textMatrix
-                    found[word] = Triple(at.translateX, at.translateY, at.scalingFactorX)
-                }
+            // Collected across calls: on a turned page the stripper hands a word over in pieces.
+            override fun writeString(string: String, positions: MutableList<TextPosition>) {
+                positions.forEach { at -> text.append(at.unicode); repeat(at.unicode.length) { places += at } }
             }
         }.apply { startPage = page + 1; endPage = page + 1; sortByPosition = false }.getText(doc)
-        return found
+        return Regex("(Near|Far)\\d").findAll(text).associate { word -> places[word.range.first].textMatrix.let { word.value to Triple(it.translateX, it.translateY, it.scalingFactorX) } }
     }
 
     private fun check(size: PdfPageSize, short: Float, long: Float) {

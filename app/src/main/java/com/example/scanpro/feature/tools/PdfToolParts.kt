@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools
 
+import com.example.scanpro.feature.tools.image.OutcomePair
 import com.example.scanpro.core.ui.awaitOpened
 import com.example.scanpro.feature.tools.image.ChangeBadge
 import com.example.scanpro.feature.tools.image.OutcomeColumn
@@ -22,7 +23,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.PlayCircle
@@ -150,46 +150,38 @@ internal fun PdfOutcomeRow(before: PdfFacts, after: PdfOutcome?) {
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }
     ) {
-        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+        OutcomePair(now = {
             OutcomeColumn(
                 label = stringResource(R.string.img_tool_now),
                 size = before.pageCount?.let { pluralStringResource(R.plurals.pdf_outcome_pages, it, it) } ?: "—",
                 // Nothing rather than "0 B" when the size could not be read.
-                detail = if (before.sizeBytes > 0) formatBytes(context, before.sizeBytes) else "",
-                modifier = Modifier.weight(1f)
+                detail = if (before.sizeBytes > 0) formatBytes(context, before.sizeBytes) else ""
             )
-            Icon(
-                Icons.AutoMirrored.Filled.ArrowForward,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 8.dp).size(20.dp)
-            )
-            Column(Modifier.weight(1f)) {
-                if (after == null) {
-                    OutcomeColumn(stringResource(R.string.img_tool_after), "…", stringResource(R.string.img_tool_estimating))
-                } else {
-                    val pages = after.pages?.let { after.pagesLabel ?: pluralStringResource(R.plurals.pdf_outcome_pages, it, it) } ?: "—"
-                    val headline = if (after.files > 1) pluralStringResource(R.plurals.pdf_outcome_files, after.files, after.files) else pages
-                    val sizeText = after.bytes?.let {
-                        val formatted = formatBytes(context, it)
-                        if (after.approximate) stringResource(R.string.img_tool_about, formatted) else formatted
-                    } ?: stringResource(R.string.pdf_outcome_size_unknown)
-                    OutcomeColumn(
-                        label = stringResource(R.string.img_tool_after),
-                        size = headline,
-                        detail = if (after.files > 1) "$pages · $sizeText" else sizeText
-                    )
-                    val bytes = after.bytes
-                    if (bytes != null && before.sizeBytes > 0) {
-                        val change = ((bytes - before.sizeBytes) * 100f / before.sizeBytes).roundToInt()
-                        if (change != 0) {
-                            Spacer(Modifier.height(6.dp))
-                            ChangeBadge(change)
-                        }
+        }, after = {
+            if (after == null) {
+                OutcomeColumn(stringResource(R.string.img_tool_after), "…", stringResource(R.string.img_tool_estimating))
+            } else {
+                val pages = after.pages?.let { after.pagesLabel ?: pluralStringResource(R.plurals.pdf_outcome_pages, it, it) } ?: "—"
+                val headline = if (after.files > 1) pluralStringResource(R.plurals.pdf_outcome_files, after.files, after.files) else pages
+                val sizeText = after.bytes?.let {
+                    val formatted = formatBytes(context, it)
+                    if (after.approximate) stringResource(R.string.img_tool_about, formatted) else formatted
+                } ?: stringResource(R.string.pdf_outcome_size_unknown)
+                OutcomeColumn(
+                    label = stringResource(R.string.img_tool_after),
+                    size = headline,
+                    detail = if (after.files > 1) "$pages · $sizeText" else sizeText
+                )
+                val bytes = after.bytes
+                if (bytes != null && before.sizeBytes > 0) {
+                    val change = ((bytes - before.sizeBytes) * 100f / before.sizeBytes).roundToInt()
+                    if (change != 0) {
+                        Spacer(Modifier.height(6.dp))
+                        ChangeBadge(change)
                     }
                 }
             }
-        }
+        })
     }
 }
 

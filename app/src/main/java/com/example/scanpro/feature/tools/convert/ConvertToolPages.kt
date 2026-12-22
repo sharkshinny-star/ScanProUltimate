@@ -1,5 +1,10 @@
 package com.example.scanpro.feature.tools.convert
 
+import com.example.scanpro.feature.tools.image.OutcomePair
+import com.example.scanpro.feature.tools.fitsWithin
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.BoxWithConstraints
 import com.example.scanpro.feature.tools.saveToolBool
 import com.example.scanpro.feature.tools.readToolBool
 import com.example.scanpro.feature.tools.paperSizeOptions
@@ -58,7 +63,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -247,34 +251,39 @@ internal fun ConvertOutcomeRow(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }
     ) {
-        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            OutcomeColumn(stringResource(R.string.img_tool_now), nowTitle, nowDetail, Modifier.weight(1f))
-            Icon(
-                Icons.AutoMirrored.Filled.ArrowForward,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 8.dp).size(20.dp)
-            )
-            Column(Modifier.weight(1f)) {
-                OutcomeColumn(stringResource(R.string.img_tool_after), afterTitle ?: "…", afterDetail)
-                if (afterBytes != null && beforeBytes > 0) {
-                    val change = ((afterBytes - beforeBytes) * 100f / beforeBytes).roundToInt()
-                    if (change != 0) {
-                        Spacer(Modifier.height(6.dp))
-                        ChangeBadge(change)
-                    }
+        OutcomePair(now = {
+            OutcomeColumn(stringResource(R.string.img_tool_now), nowTitle, nowDetail)
+        }, after = {
+            OutcomeColumn(stringResource(R.string.img_tool_after), afterTitle ?: "…", afterDetail)
+            if (afterBytes != null && beforeBytes > 0) {
+                val change = ((afterBytes - beforeBytes) * 100f / beforeBytes).roundToInt()
+                if (change != 0) {
+                    Spacer(Modifier.height(6.dp))
+                    ChangeBadge(change)
                 }
             }
-        }
+        })
     }
 }
 
-/** One fact as a label and a value on a line; the value wraps rather than clipping at large font sizes. */
+/** One fact as a label and a value on a line, or under each other when the label's words are too long for its column. */
 @Composable
 internal fun FactRow(label: String, value: String) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(0.42f))
-        Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, modifier = Modifier.weight(0.58f))
+    val measurer = rememberTextMeasurer()
+    val style = MaterialTheme.typography.bodyMedium
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+        val column = with(LocalDensity.current) { ((maxWidth - 12.dp) * 0.42f).roundToPx() }
+        if (measurer.fitsWithin(label, style, column, maxLines = 4)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(label, style = style, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(0.42f))
+                Text(value, style = style, fontWeight = FontWeight.Medium, modifier = Modifier.weight(0.58f))
+            }
+        } else {
+            Column(Modifier.fillMaxWidth()) {
+                Text(label, style = style, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(value, style = style, fontWeight = FontWeight.Medium)
+            }
+        }
     }
 }
 
@@ -294,7 +303,7 @@ private fun readOfficeSurvey(context: Context, uri: Uri): OfficeSurvey = try {
     val resolver = context.contentResolver
     val name = runCatching {
         resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
-    }.getOrNull()
+    }.getOrNull() ?: uri.lastPathSegment.takeIf { uri.scheme == "file" }
     val kind = OfficeToHtml.kindOf(resolver.getType(uri), name)
     resolver.openInputStream(uri)?.use { OfficeSurvey.of(kind, it) } ?: OfficeSurvey(kind, problem = OfficeSurvey.Problem.UNREADABLE)
 } catch (cancelled: CancellationException) {

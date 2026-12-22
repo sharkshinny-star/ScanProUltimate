@@ -231,7 +231,7 @@ fun IdPreviewContent(
                 }
                 Text(
                     stringResource(R.string.id_preview_title), style = MaterialTheme.typography.titleLarge,
-                    maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).testTag("idPreviewTitle"),
+                    maxLines = 4, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).testTag("idPreviewTitle"),
                 )
             }
             val scroll = rememberScrollState()

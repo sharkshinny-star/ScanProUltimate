@@ -1,5 +1,6 @@
 package com.example.scanpro.ui
 
+import androidx.activity.enableEdgeToEdge
 import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.Color
@@ -10,9 +11,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
-import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.onLast
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -176,6 +174,7 @@ internal object Sweep {
     fun samples() = SweepSamples(File(app.cacheDir, "sweep-pages").apply { mkdirs() })
 
     fun show(rule: SweepRule, screen: SweepScreen, samples: SweepSamples = samples()) {
+        edgeToEdge(rule)
         rule.setContent { SweepContent(screen, samples) }
         settle(rule)
     }
@@ -298,8 +297,14 @@ internal object Sweep {
         }
     }
 
-    /** The topmost window as a picture. */
-    fun picture(rule: SweepRule): Bitmap = rule.onAllNodes(androidx.compose.ui.test.isRoot()).onLast().captureToImage().asAndroidBitmap()
+    /** The topmost window (the sheet or the page in a window of its own, when one is open) as a picture. */
+    fun picture(): Bitmap {
+        val view = rootViews().last()
+        return Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888).also { view.draw(android.graphics.Canvas(it)) }
+    }
+
+    /** Lets the activity draw behind the system bars, as MainActivity does; without it the bars never reach its screens. */
+    fun edgeToEdge(rule: SweepRule) = rule.runOnUiThread { rule.activity.enableEdgeToEdge() }
 
     fun newRule(): SweepRule = createAndroidComposeRule<ComponentActivity>()
 }

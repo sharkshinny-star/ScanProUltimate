@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools.edit
 
+import androidx.compose.foundation.layout.FlowRow
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -62,10 +63,11 @@ internal fun PageRangeRow(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = modifier.fillMaxWidth().testTag(PAGE_RANGE_ROW_TAG)
     ) {
-        Row(
-            Modifier.padding(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        // The button goes under the words where the two do not fit side by side (long words, large text).
+        FlowRow(
+            Modifier.fillMaxWidth().padding(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+            itemVerticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
                 when {
@@ -75,7 +77,7 @@ internal fun PageRangeRow(
                 style = MaterialTheme.typography.bodyMedium,
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.padding(end = 10.dp)
             )
             TextButton(onClick = { open = true }, enabled = enabled, modifier = Modifier.testTag(PAGE_RANGE_CHOOSE_TAG)) {
                 Text(stringResource(R.string.prr_choose), maxLines = 2, overflow = TextOverflow.Ellipsis)

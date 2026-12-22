@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools.redact
 
+import com.example.scanpro.core.designsystem.bottomBarPadding
 import com.example.scanpro.core.designsystem.centredWidth
 import androidx.compose.foundation.layout.consumeWindowInsets
 import com.example.scanpro.feature.tools.edit.AnnotatePageImages
@@ -25,7 +26,6 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -307,7 +307,7 @@ internal fun RedactBoxesEditor(
                 },
                 bottomBar = {
                     Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp) {
-                        Column(Modifier.navigationBarsPadding()) {
+                        Column(Modifier.bottomBarPadding()) {
                             // Edit row: undo, redo, peek; with a box picked, copy it to every page and remove it.
                             Row(
                                 Modifier.fillMaxWidth().padding(horizontal = 8.dp).testTag("redact_box_actions"),
@@ -379,7 +379,7 @@ internal fun RedactBoxesEditor(
                             Button(
                                 onClick = { if (images != null) onConfirm(boxes.toList(), null) else makePreview() },
                                 enabled = boxes.isNotEmpty() && preparing == null,
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).heightIn(min = 52.dp)
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).centredWidth().heightIn(min = 52.dp)
                             ) {
                                 Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(20.dp))
                                 Spacer(Modifier.padding(horizontal = 4.dp))
@@ -469,7 +469,7 @@ internal fun RedactPreviewStep(
         bottomBar = {
             Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp) {
                 Row(
-                    Modifier.navigationBarsPadding().fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).centredWidth(),
+                    Modifier.bottomBarPadding().fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).centredWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {

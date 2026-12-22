@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools.pages
 
+import com.example.scanpro.core.designsystem.isLargeText
 import com.example.scanpro.feature.tools.BlankPagesFound
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
@@ -287,7 +288,9 @@ private fun BlankStrictness(step: Int, busy: Boolean, onStep: (Int) -> Unit) {
                 modifier = Modifier.semantics { stateDescription = names[step] }
             )
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        // Three names under one slider have no room in large text: then the chosen one alone, in full.
+        if (isLargeText()) Text(names[step], style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+        else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             names.forEachIndexed { i, name ->
                 Text(
                     name,

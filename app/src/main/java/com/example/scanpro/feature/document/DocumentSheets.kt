@@ -356,7 +356,7 @@ internal fun PdfSettingsContent(
         )
         SubHeader(stringResource(R.string.doc_document_mode))
         val modes = ScanMode.entries.filter { it != ScanMode.TEXT }
-        CardRows(modes, if (LocalDensity.current.fontScale > 1.15f) 2 else 3) { m, cell ->
+        CardRows(modes, if (LocalDensity.current.fontScale > 1.15f) 2 else 3, { stringResource(it.labelRes) }, cardPadding = 8.dp) { m, cell ->
             val on = mode == m
             ChoiceSurface(on, !busy, { onMode(m) }, cell) {
                 Column(Modifier.padding(8.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {

@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools
 
+import com.example.scanpro.core.designsystem.isLargeText
 import com.example.scanpro.core.designsystem.FileNameText
 import com.example.scanpro.feature.tools.edit.kind
 import com.example.scanpro.feature.tools.image.ImageToolNotice
@@ -152,7 +153,7 @@ internal fun BatchDialog(
                 ReadyMadeChain.entries.forEach { chain ->
                     AssistChip(
                         onClick = { update(chain.steps); saveNote = null },
-                        label = { Text(readyMadeName(chain), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        label = { Text(readyMadeName(chain), maxLines = 3, overflow = TextOverflow.Ellipsis) },
                         modifier = Modifier.widthIn(max = 280.dp)
                     )
                 }
@@ -360,16 +361,24 @@ private fun StepRow(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier.fillMaxWidth().testTag(TAG_STEP_ROW)
     ) {
-        Row(Modifier.padding(start = 12.dp, end = 4.dp).heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("$number", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.width(22.dp))
-            Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
-                Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
+        val buttons = @Composable {
             StepButton(Icons.Default.KeyboardArrowUp, stringResource(R.string.tools_batch_move_up), canMoveUp, onMoveUp)
             StepButton(Icons.Default.KeyboardArrowDown, stringResource(R.string.tools_batch_move_down), canMoveDown, onMoveDown)
             if (editable) StepButton(Icons.Default.Edit, stringResource(R.string.tools_batch_edit_step), true, onEdit)
             StepButton(Icons.Default.Close, stringResource(R.string.tools_batch_remove_step), true, onRemove)
+        }
+        // Four buttons beside the name leave it a few letters in large text: they then stand under it.
+        val under = isLargeText()
+        Column {
+            Row(Modifier.padding(start = 12.dp, end = 4.dp).heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("$number", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.width(22.dp))
+                Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
+                    Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 4, overflow = TextOverflow.Ellipsis)
+                }
+                if (!under) buttons()
+            }
+            if (under) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { buttons() }
         }
     }
 }

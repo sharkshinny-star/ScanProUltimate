@@ -1,5 +1,7 @@
 package com.example.scanpro.feature.tools.image
 
+import androidx.compose.foundation.layout.Column
+import com.example.scanpro.core.designsystem.isLargeText
 import com.example.scanpro.feature.tools.PdfFacts
 import com.example.scanpro.feature.tools.PickedFileRow
 import com.example.scanpro.feature.tools.SegmentedChoice
@@ -406,14 +408,16 @@ internal fun AddImagePageContent(
             }
         }
 
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                stringResource(R.string.add_image_opacity, (opacity * 100).roundToInt()),
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.width(132.dp)
-            )
-            val opacityName = stringResource(R.string.add_image_opacity, (opacity * 100).roundToInt())
-            Slider(value = opacity, onValueChange = { opacity = it }, valueRange = 0.1f..1f, modifier = Modifier.weight(1f).semantics { contentDescription = opacityName })
+        val opacityName = stringResource(R.string.add_image_opacity, (opacity * 100).roundToInt())
+        val opacitySlider = @Composable { place: Modifier ->
+            Slider(value = opacity, onValueChange = { opacity = it }, valueRange = 0.1f..1f, modifier = place.semantics { contentDescription = opacityName })
+        }
+        if (isLargeText()) Column {
+            Text(opacityName, style = MaterialTheme.typography.bodyMedium)
+            opacitySlider(Modifier.fillMaxWidth())
+        } else Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(opacityName, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.width(132.dp))
+            opacitySlider(Modifier.weight(1f))
         }
 
         ToolSection(stringResource(R.string.add_image_section_pages)) {

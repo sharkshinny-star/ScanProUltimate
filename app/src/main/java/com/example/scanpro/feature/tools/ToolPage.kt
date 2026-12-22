@@ -1,5 +1,8 @@
 package com.example.scanpro.feature.tools
 
+import androidx.compose.foundation.layout.Box
+import com.example.scanpro.core.designsystem.isLargeText
+import com.example.scanpro.core.designsystem.bottomBarPadding
 import com.example.scanpro.core.designsystem.centredWidth
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -34,7 +37,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -142,7 +144,7 @@ internal fun ToolPage(
                 topBar = {
                     Column {
                         if (barInstead != null) barInstead() else TopAppBar(
-                            title = { Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 2, modifier = Modifier.semantics { heading() }) },
+                            title = { Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 4, modifier = Modifier.semantics { heading() }) },
                             navigationIcon = {
                                 IconButton(onClick = onClose) {
                                     Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_close))
@@ -159,7 +161,7 @@ internal fun ToolPage(
                 },
                 bottomBar = {
                     Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp) {
-                        Column(Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(horizontal = 16.dp, vertical = 10.dp).centredWidth()) {
+                        Column(Modifier.fillMaxWidth().bottomBarPadding().imePadding().padding(horizontal = 16.dp, vertical = 10.dp).centredWidth()) {
                             LocalToolOutputName.current?.let { ToolOutputNameLine(it) }
                             if (!actionSupport.isNullOrBlank()) {
                                 Text(
@@ -183,7 +185,7 @@ internal fun ToolPage(
                                     Icon(actionIcon, contentDescription = null, modifier = Modifier.size(20.dp))
                                     Spacer(Modifier.width(8.dp))
                                 }
-                                Text(actionLabel, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                                Text(actionLabel, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 2)
                             }
                         }
                     }
@@ -275,6 +277,8 @@ internal fun ChoiceCard(
             .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
     ) {
         Row(Modifier.padding(horizontal = 12.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            // Large text needs the card's whole width: what stands at its end then stands under the words.
+            val under = isLargeText()
             RadioButton(selected = selected, onClick = null, enabled = enabled)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
@@ -282,8 +286,9 @@ internal fun ChoiceCard(
                 if (!subtitle.isNullOrBlank()) {
                     Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
+                if (trailing != null && under) Box(Modifier.padding(top = 6.dp)) { trailing() }
             }
-            if (trailing != null) {
+            if (trailing != null && !under) {
                 Spacer(Modifier.width(8.dp))
                 trailing()
             }
@@ -333,14 +338,19 @@ internal fun MoreOptions(
         ) {
             Icon(Icons.Default.Tune, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(12.dp))
-            Text(
-                stringResource(R.string.tools_more_options),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.weight(1f)
-            )
-            if (!summary.isNullOrBlank() && !open) {
+            val under = isLargeText()
+            Column(Modifier.weight(1f)) {
+                Text(
+                    stringResource(R.string.tools_more_options),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                if (under && !summary.isNullOrBlank() && !open) {
+                    Text(summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            if (!under && !summary.isNullOrBlank() && !open) {
                 Text(
                     summary,
                     style = MaterialTheme.typography.bodySmall,

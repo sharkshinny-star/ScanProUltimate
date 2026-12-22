@@ -7,15 +7,8 @@ import android.graphics.Bitmap
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onLast
-import androidx.compose.ui.unit.Density
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.ScanProTheme
 import com.example.scanpro.model.ThemeMode
@@ -44,16 +37,19 @@ internal class ToolPagesLayoutSweepTest(private val screen: String, private val 
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0} {1} font={2} {3}")
         fun params(): List<Array<Any>> {
             val only = System.getenv("SCANPRO_SWEEP_ONLY")?.split(",")
-            return TOOL_SCREENS.keys.filter { only == null || it in only }.flatMap { screen ->
-                listOf(1f, 2f).flatMap { font -> listOf("en", "ta").map { arrayOf<Any>(screen, "w360dp-h640dp", font, it) } } + listOf(arrayOf<Any>(screen, "w412dp-h915dp", 1f, "en"))
-            }
+            // Every combination with SCANPRO_SWEEP_FULL=1; the suite keeps the plain one and the hardest one.
+            val setups = if (System.getenv("SCANPRO_SWEEP_FULL") == "1") listOf(Triple("w360dp-h640dp", 1f, "en"), Triple("w360dp-h640dp", 1f, "ta"), Triple("w360dp-h640dp", 2f, "en"), Triple("w360dp-h640dp", 2f, "ta"), Triple("w412dp-h915dp", 1f, "en"))
+            else listOf(Triple("w360dp-h640dp", 1f, "en"), Triple("w360dp-h640dp", 2f, "ta"))
+            return TOOL_SCREENS.keys.filter { only == null || it in only }.flatMap { screen -> setups.map { (size, font, language) -> arrayOf<Any>(screen, size, font, language) } }
         }
     }
 
     /** Before the activity starts, so its window has the size under test. */
     @get:Rule(order = 0) val window = object : ExternalResource() {
         override fun before() {
-            RuntimeEnvironment.setQualifiers("$language-$size-xhdpi")
+            RuntimeEnvironment.setQualifiers((if (language == "en") "en-rUS" else "ta-rIN") + "-$size-xhdpi")
+            // The phone's own text size: a size set in the composition alone does not reach a page in a window of its own.
+            RuntimeEnvironment.setFontScale(fontScale)
             // A page that never settles fails after 15 s, not 60.
             Class.forName("androidx.test.espresso.IdlingPolicies").getMethod("setMasterPolicyTimeout", Long::class.java, TimeUnit::class.java).invoke(null, 15L, TimeUnit.SECONDS)
         }
@@ -65,9 +61,7 @@ internal class ToolPagesLayoutSweepTest(private val screen: String, private val 
         PDFBoxResourceLoader.init(fixture.app)
         val shown = TOOL_SCREENS.getValue(screen)
         rule.setContent {
-            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
-                ScanProTheme(themeMode = ThemeMode.LIGHT) { Surface { Box(Modifier.fillMaxSize()) { shown.content(fixture) } } }
-            }
+            ScanProTheme(themeMode = ThemeMode.LIGHT) { Surface { Box(Modifier.fillMaxSize()) { shown.content(fixture) } } }
         }
         shown.ready?.let { id -> rule.waitUntil(20_000) { fixture.has(id) } }
         // The page's files are read in the background: a moment for the rest of it to arrive.
@@ -82,6 +76,9 @@ internal class ToolPagesLayoutSweepTest(private val screen: String, private val 
         }
         shown.steps.forEachIndexed { i, step -> fixture.step(); check("step ${i + 1}") }
         audit.endDefects().forEach { found += "[end] $it" }
+        // A list has only now composed what was below: files, pages, the last options. (Not what lies over what: a list keeps
+        // what it scrolled away among its nodes, where it last stood.)
+        audit.defects().filterNot { "without a sign" in it || it.startsWith("overlap") }.forEach { found += "[end] $it" }
         shoot("end")
         val seen = mutableSetOf<String>()
         val defects = found.filter { seen.add(it.substringAfter("] ")) }
@@ -95,7 +92,7 @@ internal class ToolPagesLayoutSweepTest(private val screen: String, private val 
     private fun shoot(state: String) {
         val dir = System.getenv("SCANPRO_SWEEP_SHOTS") ?: return
         runCatching {
-            val image = rule.onAllNodes(isRoot()).onLast().captureToImage().asAndroidBitmap()
+            val image = com.example.scanpro.ui.Sweep.picture()
             File(dir).mkdirs()
             File(dir, "$screen-${size.take(5)}-$fontScale-$language-${state.replace(' ', '_')}.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }

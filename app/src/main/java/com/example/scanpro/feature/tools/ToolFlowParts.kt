@@ -129,12 +129,13 @@ internal fun PickedFileRow(uri: Uri, modifier: Modifier = Modifier, onPreview: (
                         file.pages?.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.doc_page_count, it, it) }
                     ).joinToString(" · ")
                 }.orEmpty()
-                // Always one line tall, so the dialog does not jump when the details arrive.
+                // At least one line tall, so the dialog does not jump when the details arrive.
                 Text(
                     details,
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1
+                    minLines = 1,
+                    maxLines = 3
                 )
             }
             if (onPreview != null) {

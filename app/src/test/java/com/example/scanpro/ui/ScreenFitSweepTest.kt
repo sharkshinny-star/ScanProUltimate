@@ -2,29 +2,21 @@ package com.example.scanpro.ui
 
 import android.app.Application
 import android.graphics.Bitmap
-import android.net.Uri
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.positionInRoot
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.isRoot
-import androidx.compose.ui.unit.Density
-import androidx.core.net.toUri
 import androidx.test.core.app.ApplicationProvider
 import com.example.scanpro.core.designsystem.ScanProTheme
 import com.example.scanpro.work.KeptScan
@@ -66,7 +58,7 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], application = Application::class, qualifiers = "w360dp-h640dp-xhdpi", shadows = [ThreePagePdfRenderer::class])
-internal class ScreenFitSweepTest(private val screen: String, private val width: Int, private val height: Int) {
+internal class ScreenFitSweepTest(private val screen: String, private val width: Int, private val height: Int, private val fontScale: Float) {
     private class Bars(val name: String, val status: Int, val bottom: Int, val right: Int = 0, val cutTop: Int = 0, val cutLeft: Int = 0)
 
     companion object {
@@ -81,16 +73,22 @@ internal class ScreenFitSweepTest(private val screen: String, private val width:
         private val NO_BUTTON = setOf("HOME", "FILES", "TOOLS", "SETTINGS", "DOCUMENT", "REVIEW", "viewer", "SAVING", "trash", "kept", "qrGenerator", "SCAN_SAVED_SHEET", "CHOOSE_A_FILE_SHEET")
 
         @JvmStatic
-        @ParameterizedRobolectricTestRunner.Parameters(name = "{0} {1}x{2}")
+        @ParameterizedRobolectricTestRunner.Parameters(name = "{0} {1}x{2} font={3}")
         fun params(): List<Array<Any>> {
             val only = System.getenv("SCANPRO_SWEEP_ONLY")?.split(",")
-            return (FRAMES.flatMap { s -> ALL_SIZES.map { arrayOf<Any>(s, it.first, it.second) } } + OTHERS.flatMap { s -> FEW_SIZES.map { arrayOf<Any>(s, it.first, it.second) } })
-                .filter { only == null || it[0] in only }
+            fun of(screens: List<String>, sizes: List<Pair<Int, Int>>, font: Float) = screens.flatMap { s -> sizes.map { arrayOf<Any>(s, it.first, it.second, font) } }
+            // Every combination with SCANPRO_SWEEP_FULL=1; the suite keeps the sizes where something can go wrong.
+            val all = if (System.getenv("SCANPRO_SWEEP_FULL") == "1") of(FRAMES, ALL_SIZES, 1f) + of(FRAMES, FEW_SIZES, 2f) + of(OTHERS, FEW_SIZES, 1f) + of(OTHERS, listOf(320 to 569), 2f)
+            else of(FRAMES, listOf(360 to 640, 804 to 360, 1280 to 800), 1f) + of(FRAMES + OTHERS, listOf(320 to 569), 2f)
+            return all.filter { only == null || it[0] in only }
         }
     }
 
     @get:Rule(order = 0) val window = object : ExternalResource() {
-        override fun before() = RuntimeEnvironment.setQualifiers("w${width}dp-h${height}dp-" + (if (width > height) "land" else "port") + "-xhdpi")
+        override fun before() {
+            RuntimeEnvironment.setQualifiers("en-rUS-w${width}dp-h${height}dp-" + (if (width > height) "land" else "port") + "-xhdpi")
+            RuntimeEnvironment.setFontScale(fontScale)
+        }
     }
     @get:Rule(order = 1) val rule = Sweep.newRule()
 
@@ -108,22 +106,17 @@ internal class ScreenFitSweepTest(private val screen: String, private val width:
         PDFBoxResourceLoader.init(app)
         val fixture = ToolScreenFixture(rule)
         val samples = Sweep.samples()
-        var fontScale by mutableFloatStateOf(1f)
-        rule.setContent {
-            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) { Shown(fixture, samples) }
-        }
+        Sweep.edgeToEdge(rule)
+        rule.setContent { Shown(fixture, samples) }
         rule.waitForIdle(); Thread.sleep(200); Sweep.settle(rule)
         val found = linkedSetOf<String>()
-        (if (width < 600 || sideways) listOf(1f, 2f) else listOf(1f)).forEach { font ->
-            rule.runOnUiThread { fontScale = font }
-            bars().forEach { bars ->
-                Sweep.applyInsets(rule, bars.status, bars.bottom, bars.right, bars.cutTop, bars.cutLeft)
-                check(bars).forEach { found += "$it [${bars.name}, text ${font}x]" }
-                shoot("${bars.name}-$font")
-            }
+        bars().forEach { bars ->
+            Sweep.applyInsets(rule, bars.status, bars.bottom, bars.right, bars.cutTop, bars.cutLeft)
+            check(bars).forEach { found += "$it [${bars.name}]" }
+            shoot(bars.name)
         }
-        System.getenv("SCANPRO_FIT_OUT")?.let { out -> if (found.isNotEmpty()) File(out).appendText(found.joinToString("") { "$screen\t${width}x$height\t${it.replace('\n', ' ')}\n" }) }
-        assertTrue("$screen at $width x $height:\n" + found.joinToString("\n"), found.isEmpty())
+        System.getenv("SCANPRO_FIT_OUT")?.let { out -> if (found.isNotEmpty()) File(out).appendText(found.joinToString("") { "$screen\t${width}x$height\t$fontScale\t${it.replace('\n', ' ')}\n" }) }
+        assertTrue("$screen at $width x $height, text ${fontScale}x:\n" + found.joinToString("\n"), found.isEmpty())
     }
 
     @Composable
@@ -155,11 +148,12 @@ internal class ScreenFitSweepTest(private val screen: String, private val width:
     private fun SemanticsNode.flat(): List<SemanticsNode> = listOf(this) + children.flatMap { it.flat() }
     private fun SemanticsNode.words() = flat().flatMap { n -> n.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } + n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }.firstOrNull().orEmpty().take(40)
     private val SemanticsNode.scrolls get() = config.getOrNull(SemanticsProperties.VerticalScrollAxisRange) != null
+    private val SemanticsNode.scrollsSideways get() = config.getOrNull(SemanticsProperties.HorizontalScrollAxisRange) != null
 
     private fun check(bars: Bars): List<String> {
         val found = mutableListOf<String>()
         // The topmost window: the sheet or the editor's own window when one is open.
-        val root = rule.onAllNodes(isRoot()).fetchSemanticsNodes().last()
+        val root = rule.onAllNodes(isRoot()).fetchSemanticsNodes().maxBy { it.flat().size }
         if (root.size.width / density < width - 1f || root.size.height / density < height - 1f) return listOf("the window is ${root.size.width / density} x ${root.size.height / density} dp, not the whole screen")
         val nodes = root.flat()
         val floor = height - bars.bottom
@@ -170,12 +164,14 @@ internal class ScreenFitSweepTest(private val screen: String, private val width:
             val b = n.box()
             if (b.bottom > floor + 0.5f && b.top < height) found += "under the navigation bar by ${(b.bottom - floor).toInt()} dp: ${n.words()}"
             if (b.top < maxOf(bars.status, bars.cutTop) - 0.5f && b.bottom > 0f) found += "under the status bar by ${(maxOf(bars.status, bars.cutTop) - b.top).toInt()} dp: ${n.words()}"
-            if (b.right > width - bars.right + 0.5f) found += "under the buttons at the side: ${n.words()}"
+            // A chip further along a row that scrolls sideways is not under the bar, it is still to come.
+            val along = generateSequence(n.parent) { it.parent }.any { it.scrollsSideways }
+            if (b.right > width - bars.right + 0.5f && !along) found += "under the buttons at the side: ${n.words()}"
             if (b.left < bars.cutLeft - 0.5f && b.width < width * 0.9f) found += "under the camera cut-out at the side: ${n.words()}"
         }
         val isSheet = screen in setOf("SCAN_SAVED_SHEET", "CHOOSE_A_FILE_SHEET")
         if (!isSheet) {
-            val top = fixed.minOfOrNull { it.box().top }
+            val top = nodes.filter { n -> n in fixed || n.config.getOrNull(SemanticsProperties.Text) != null && generateSequence(n.parent) { it.parent }.none { it.scrolls } }.filter { it.size.height > 0 }.minOfOrNull { it.box().top }
             if (top != null && top - bars.status > 20f && top < height / 3f) found += "the top bar starts ${(top - bars.status).toInt()} dp under the status bar"
         }
         val button = fixed.filter { it.box().let { b -> b.width >= minOf(width, 720) * 0.4f && b.top > height / 2f } }.maxByOrNull { it.box().bottom }
@@ -195,7 +191,9 @@ internal class ScreenFitSweepTest(private val screen: String, private val width:
         val bar = page?.let { p -> nodes.filter { n -> (n.config.getOrNull(SemanticsProperties.Text) != null || n.config.getOrNull(SemanticsActions.OnClick) != null) && n.size.height > 0 && n.box().top >= p.box().bottom - 0.5f && generateSequence(n.parent) { it.parent }.none { it.scrolls } }.minOfOrNull { it.box().top } }
         if (page != null) {
             val under = (bar ?: floor.toFloat()) - page.box().bottom
-            if (under > 24.5f) found += "an empty band of ${under.toInt()} dp under the page"
+            // A page shorter than its room ends where it ends: only one that goes on must reach the bar.
+            val goesOn = page.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange)?.let { it.maxValue() > 0f } == true
+            if (goesOn && under > 24.5f) found += "an empty band of ${under.toInt()} dp under the page"
             if (page.box().height < 72f) found += "only ${page.box().height.toInt()} dp left for the page"
         }
         return found
@@ -205,9 +203,9 @@ internal class ScreenFitSweepTest(private val screen: String, private val width:
     private fun shoot(state: String) {
         val dir = System.getenv("SCANPRO_FIT_SHOTS") ?: return
         runCatching {
-            val image = Sweep.picture(rule)
+            val image = Sweep.picture()
             File(dir).mkdirs()
-            File(dir, "$screen-${width}x$height-${state.replace(Regex("[ ,]+"), "_")}.jpg").outputStream().use { image.compress(Bitmap.CompressFormat.JPEG, 70, it) }
+            File(dir, "$screen-${width}x$height-$fontScale-${state.replace(Regex("[ ,]+"), "_")}.jpg").outputStream().use { image.compress(Bitmap.CompressFormat.JPEG, 70, it) }
         }
     }
 }
