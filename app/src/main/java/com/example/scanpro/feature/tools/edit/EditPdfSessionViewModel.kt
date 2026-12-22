@@ -14,6 +14,7 @@ import com.example.scanpro.imaging.SignPdfEngine
 import com.example.scanpro.imaging.PdfAnnotateTools
 import com.example.scanpro.imaging.PdfTextEditTool
 import com.example.scanpro.feature.tools.edit.doc.DocSnapshot
+import com.example.scanpro.feature.tools.kept.KeptWorkStore
 import com.example.scanpro.imaging.doc.DocEditTool
 import com.example.scanpro.imaging.doc.DocSaver
 import com.example.scanpro.imaging.SignPlacement
@@ -27,6 +28,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import org.json.JSONObject
 import java.util.UUID
 import javax.inject.Inject
 import com.example.scanpro.imaging.PdfToolResult
@@ -60,8 +62,9 @@ internal sealed interface PendingEdits {
 
 /**
  * Holds an Edit PDF session (P2-1) outside the screen: which mode is open and the working copies made so far, in a
- * private cache folder (`pdfedit_session_<id>`, swept by `CacheCleaner` an hour after its last change, since it can
- * hold an unlocked copy). The folder's name is in the saved state and the session itself in a small file there, so the
+ * private folder (`pdfedit_session_<id>`). It lies in the folder of its kept work ([KeptWorkStore]), so the work can be
+ * gone on with after the app was closed; for a protected PDF it lies in the cache instead, is deleted with this view model
+ * and swept by `CacheCleaner` an hour after its last change, since it holds an unlocked copy. The folder's name is in the saved state and the session itself in a small file there, so the
  * system ending the app in the background loses nothing. The PDF the session started from is only ever read.
  */
 @HiltViewModel
@@ -92,6 +95,11 @@ class EditPdfSessionViewModel @Inject constructor(
 
     private var dir: File? = saved.get<String>(KEY_DIR)?.let(::File)
 
+    /** The id of the kept work this session writes to; null for a protected PDF, whose session never outlives the app. */
+    internal val keptId: String? get() = dir?.let(::keptFolderOf)?.name
+
+    private fun keptFolderOf(folder: File): File? = folder.parentFile?.takeIf { it.parentFile?.name == KeptWorkStore.KEPT_DIR }
+
     /** Sign mode's stamps before Save (W2-C); their pictures live in the session's own folder. */
     internal val sign = EditSignDraft(context, saved, viewModelScope, library) { dir?.let { File(it, "stamps") } }
 
@@ -121,7 +129,8 @@ class EditPdfSessionViewModel @Inject constructor(
                     dir = null
                     saved.remove<String>(KEY_DIR)
                     _notice.value = R.string.edit_session_err_restore
-                    withContext(Dispatchers.IO) { folder.deleteRecursively() }
+                    // Kept work is never deleted on its own: it stays on the Tools tab, for the person to go on with or remove.
+                    if (keptFolderOf(folder) == null) withContext(Dispatchers.IO) { folder.deleteRecursively() }
                 }
             }
         }
@@ -155,8 +164,10 @@ class EditPdfSessionViewModel @Inject constructor(
     internal fun start(source: Uri, mode: EditMode, locked: Boolean = false) {
         val current = _state.value
         if (current != null && current.source == source.toString()) return
-        val folder = File(context.cacheDir, "pdfedit_session_${UUID.randomUUID()}")
-        dropFolder()
+        val home = if (locked) context.cacheDir else File(context.filesDir, "${KeptWorkStore.KEPT_DIR}/${UUID.randomUUID()}")
+        val folder = File(home, "pdfedit_session_${UUID.randomUUID()}")
+        // Work still open here is not this file's to throw away: it stays as kept work.
+        dropFolder(keep = keptId != null)
         sign.clear()
         dir = folder
         saved[KEY_DIR] = folder.path
@@ -164,13 +175,59 @@ class EditPdfSessionViewModel @Inject constructor(
         update(EditSessionState(source.toString(), mode, locked = locked))
     }
 
-    /** Ends the session: its working copies are deleted. */
-    fun close() {
+    /** The name of the session's folder inside its kept work, for [keptPayload]. */
+    internal val folderName: String get() = dir?.name.orEmpty()
+
+    /**
+     * What is kept of the session in [folder] (see [KeptWorkStore]): the state with its working copies' names, and the open
+     * editor's [pending] changes. Read again by [readKept].
+     */
+    internal fun keptPayload(folder: String, st: EditSessionState, pending: PendingEdits?): JSONObject {
+        val made = pending?.kindAndSnapshot()
+        return JSONObject().put("dir", folder).put("session", st.encode()).apply {
+            if (made != null) put("kind", made.first.name).put("snapshot", made.second)
+        }
+    }
+
+    /**
+     * The session kept as [payload] in [home], on [source] when the PDF was chosen again; with [useCopy] on its newest
+     * working copy, which gets the PDF's own [name], for an original that is gone. Null when a working copy is missing.
+     */
+    internal suspend fun readKept(home: File, payload: JSONObject, source: Uri?, useCopy: Boolean, name: String?): Pair<File, EditSessionState>? = withContext(Dispatchers.IO) {
+        runCatching {
+            val folder = File(home, payload.getString("dir"))
+            val st = EditSessionState.decode(payload.getString("session"))?.takeIf { !it.locked } ?: return@runCatching null
+            if (st.segments.any { !File(Uri.parse(it.result).path.orEmpty()).isFile }) return@runCatching null
+            folder to when {
+                useCopy -> {
+                    val last = st.segments.last()
+                    val title = name.orEmpty().removeSuffix(".pdf").replace(Regex("[\\\\/:*?\"<>|\\p{Cntrl}]"), "_").trim('.', ' ').take(80).ifBlank { "PDF" }
+                    val copy = File(File(folder, "original_${UUID.randomUUID().toString().take(8)}").apply { mkdirs() }, "$title.pdf")
+                    File(Uri.parse(last.result).path!!).copyTo(copy)
+                    st.onCopy(Uri.fromFile(copy).toString())
+                }
+                source != null -> st.onSource(source.toString())
+                else -> st
+            }
+        }.getOrNull()
+    }
+
+    /** Opens a session [readKept] returned; its editor has its changes back already. */
+    internal fun resume(folder: File, st: EditSessionState) {
+        dropFolder(keep = keptId != null)
+        dir = folder
+        saved[KEY_DIR] = folder.path
+        _failure.value = 0
+        update(st)
+    }
+
+    /** Ends the session: its working copies are deleted, unless [keep] leaves them to the kept work they belong to. */
+    fun close(keep: Boolean = false) {
         sign.clear()
         _state.value = null
         _busy.value = false
         _failure.value = 0
-        dropFolder()
+        dropFolder(keep && keptId != null)
     }
 
     fun clearFailure() { _failure.value = 0 }
@@ -281,7 +338,8 @@ class EditPdfSessionViewModel @Inject constructor(
     private fun update(next: EditSessionState) {
         _state.value = next
         val folder = dir ?: return
-        val json = next.encode()
+        // A protected PDF's words are not written down: that session cannot come back after the app was ended anyway.
+        val json = (if (next.locked) next.copy(segments = emptyList()) else next).encode()
         // One writer at a time, in the order of the changes: two writers on the default pool could finish out of order and
         // leave an older state in session.json.
         viewModelScope.launch(stateWriter) {
@@ -294,13 +352,13 @@ class EditPdfSessionViewModel @Inject constructor(
         }
     }
 
-    private fun dropFolder() {
+    private fun dropFolder(keep: Boolean = false) {
         val folder = dir ?: return
         dir = null
         saved.remove<String>(KEY_DIR)
         // On the state writer, after any write still queued (R230): run on its own, the delete could finish first and the
         // pending write's mkdirs would bring the folder back.
-        viewModelScope.launch(stateWriter) { folder.deleteRecursively() }
+        if (!keep) viewModelScope.launch(stateWriter) { (keptFolderOf(folder) ?: folder).deleteRecursively() }
     }
 
     /** The working copy behind [uri] when it is one of this session's files; never the PDF the session started from. */

@@ -143,7 +143,7 @@ class ToolPolishTest {
         rule.onNode(hasSetTextAction() and hasText(context.getString(R.string.tools_hf_header_label))).performTextReplacement("Invoice")
         rule.waitForIdle()
         rule.onNodeWithContentDescription("Close").performClick()
-        rule.waitUntil(10_000) { runCatching { rule.onNodeWithText("Discard your edits?").assertExists() }.isSuccess }
+        rule.waitUntil(10_000) { runCatching { rule.onNodeWithText("Save your changes?").assertExists() }.isSuccess }
         assertEquals(1, closed)
         rule.onNodeWithText("Keep editing").performClick()
         rule.waitForIdle()

@@ -85,6 +85,9 @@ import com.example.scanpro.feature.tools.StampMode
 import com.example.scanpro.feature.tools.pages.ReviewAndSave
 import com.example.scanpro.feature.tools.edit.doc.DocEditScreen
 import com.example.scanpro.feature.tools.edit.doc.DocEditViewModel
+import com.example.scanpro.feature.tools.kept.KeepWork
+import com.example.scanpro.feature.tools.kept.LocalWorkKeeping
+import com.example.scanpro.feature.tools.kept.WorkDraft
 
 /** The open editor's own Undo and Redo, handed to the mode bar, which also steps back into earlier modes. */
 internal class EditorUndo(
@@ -233,11 +236,18 @@ internal fun EditPdfShell(
     // The switch to "Every page" closes this screen first: unsaved changes are asked about, as for Close.
     var switchAfterClose by rememberSaveable { mutableStateOf(false) }
     val unsavedWork = LocalUnsavedWork.current
+    val keeping = LocalWorkKeeping.current
+    val folderName = session.folderName
+    KeepWork(state, pending, ready = state.editor != EditorKind.DOC || doc.stack != null) {
+        if (state.applied || pending != null) WorkDraft({ changedPagesOf(state, pending) }) { session.keptPayload(folderName, state, pending) } else null
+    }
     val startSave = { applyFirst { askSave = true } }
     val guard = rememberLeaveGuard(
         { hasChanges },
         onLeave = {
-            clearEditor(state.editor); session.close()
+            clearEditor(state.editor)
+            // Kept work is the screen's to remove: Undo can still bring it back.
+            session.close(keep = keeping != null)
             // Leaving for "Every page" is not leaving the tool: the picked file (and its unlocked copy) stay.
             if (switchAfterClose) { switchAfterClose = false; onSwitchToEveryPage?.invoke() } else onClosed()
         },
@@ -256,7 +266,7 @@ internal fun EditPdfShell(
             onMode = onMode,
             // With changes still in the open editor but no Undo step for them (its history did not survive the app being
             // ended, or is longer than what is kept), going back a mode would throw those changes away: not offered.
-            canUndo = undo.canUndo || (state.applied && pending == null),
+            canUndo = undo.canUndo || (state.canStepBack && pending == null),
             canRedo = undo.canRedo,
             lead = undo.lead,
             typing = undo.typing,
@@ -289,7 +299,8 @@ internal fun EditPdfShell(
             // Retire after device check R355–R358 (the old line editor stays reachable until then).
             onMoveLine = { session.switchMode(EditMode.EDIT_TEXT, pending, lines = true) { clearEditor(EditorKind.DOC) } },
             pageJump = pageJump,
-            stateFile = java.io.File(context.cacheDir, "pdfedit_doc/state.json")
+            // The words of a protected PDF are never written down.
+            stateFile = if (state.locked) null else java.io.File(context.cacheDir, "pdfedit_doc/state.json")
         )
         EditorKind.TEXT -> EditPdfTextEditor(
             uri = base,
@@ -629,6 +640,28 @@ internal fun stepBackIntoEditor(session: EditPdfSessionViewModel, text: EditPdfT
             session.sign.undo()
         }
     }
+}
+
+/**
+ * Goes on with an Edit PDF session kept as [payload] in the folder [home] (see [KeptWorkStore]): the open editor gets its
+ * changes and Undo steps back, then the screen opens. False when it cannot be put back whole; nothing is changed then.
+ */
+internal suspend fun resumeEditWork(
+    session: EditPdfSessionViewModel, text: EditPdfTextViewModel, annotate: AnnotatePdfViewModel, doc: DocEditViewModel,
+    home: java.io.File, payload: org.json.JSONObject, source: Uri?, useCopy: Boolean, name: String?
+): Boolean {
+    val (folder, st) = session.readKept(home, payload, source, useCopy, name) ?: return false
+    text.clear(); annotate.close(); doc.clear(); session.sign.clear()
+    val snapshot = payload.optString("snapshot")
+    when (runCatching { EditorKind.valueOf(payload.getString("kind")) }.getOrNull()) {
+        EditorKind.TEXT -> text.restore(st.base, TextSnapshot.decode(snapshot) ?: return false)
+        EditorKind.MARK_UP -> annotate.openWith(Uri.parse(st.base), MarkUpSnapshot.decode(snapshot) ?: return false)
+        EditorKind.SIGN -> session.sign.restore(SignSnapshot.decode(snapshot) ?: return false)
+        EditorKind.DOC -> doc.resume(st.base, snapshot)
+        EditorKind.IMAGE, null -> Unit
+    }
+    session.resume(folder, st)
+    return true
 }
 
 /** The name the Save dialog starts with: the one typed in the editor's own Save panel, or [suggested] when none was. */

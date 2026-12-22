@@ -173,6 +173,6 @@ class FillScanEditorTest {
 
         // Close with unsaved entries asks first.
         rule.onNodeWithContentDescription("Close").performClick()
-        rule.onAllNodesWithText("Discard what you typed?").onFirst().assertExists()
+        rule.onAllNodesWithText("Save your changes?").onFirst().assertExists()
     }
 }

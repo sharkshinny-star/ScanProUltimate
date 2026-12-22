@@ -93,7 +93,7 @@ internal data class EditSessionState(
      * snapshot it gives back to the editor; null when there is nothing to step back into.
      */
     fun stepBack(): Pair<EditSessionState, EditSegment>? {
-        val last = segments.lastOrNull() ?: return null
+        val last = segments.lastOrNull()?.takeUnless { it.snapshot == ON_COPY } ?: return null
         val mode = when (last.kind) {
             EditorKind.TEXT -> if (mode == EditMode.ADD_TEXT) EditMode.ADD_TEXT else EditMode.EDIT_TEXT
             EditorKind.DOC -> EditMode.EDIT_TEXT
@@ -103,6 +103,20 @@ internal data class EditSessionState(
         }
         return copy(segments = segments.dropLast(1), mode = mode, lines = last.kind == EditorKind.TEXT && mode == EditMode.EDIT_TEXT) to last
     }
+
+    /** Whether [stepBack] can take something back. */
+    val canStepBack: Boolean get() = segments.lastOrNull()?.let { it.snapshot != ON_COPY } == true
+
+    /** The same work on [uri]: the person chose the PDF again after it was moved. */
+    fun onSource(uri: String): EditSessionState =
+        copy(source = uri, segments = segments.map { if (it.base == source) it.copy(base = uri) else it })
+
+    /**
+     * The PDF is gone: the session goes on from [copy], a copy of its newest working copy. What was applied so far counts as
+     * one change that cannot be taken back, since the pages before it are not there any more.
+     */
+    fun onCopy(copy: String): EditSessionState =
+        copy(source = copy, segments = listOf(EditSegment(EditorKind.IMAGE, copy, segments.last().result, ON_COPY, notes)))
 
     fun encode(): String = JSONObject()
         .put("source", source)
@@ -120,6 +134,9 @@ internal data class EditSessionState(
         .toString()
 
     companion object {
+        /** The snapshot of the one segment [onCopy] leaves. */
+        private const val ON_COPY = "on_copy"
+
         fun decode(json: String): EditSessionState? = runCatching {
             val o = JSONObject(json)
             val arr = o.getJSONArray("segments")

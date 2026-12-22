@@ -1,5 +1,8 @@
 package com.example.scanpro.feature.tools.edit
 
+import com.example.scanpro.feature.tools.kept.fillPayload
+import com.example.scanpro.feature.tools.kept.WorkDraft
+import com.example.scanpro.feature.tools.kept.KeepWork
 import com.example.scanpro.core.ui.rememberLeaveGuard
 import com.example.scanpro.core.ui.LeaveQuestion
 import android.graphics.Bitmap
@@ -202,6 +205,18 @@ internal fun FillScanEditor(
         changedPages = { (state.entries.map { it.page } + listOfNotNull(page.takeIf { typing })).toSet().size }
     )
     val close = guard::close
+    // What is being typed is kept too, as Save would put it on the page.
+    KeepWork(state.entries, text, draftArea, editing) {
+        val area = draftArea
+        val words = text.trim()
+        val written = when {
+            !typing -> state.entries
+            editing >= 0 -> state.entries.mapIndexed { i, e -> if (i == editing) e.copy(text = words) else e }
+            area != null -> state.entries + FillEntry(page, area[0], area[1], area[2], area[3], words)
+            else -> state.entries
+        }
+        if (written.isEmpty()) null else WorkDraft({ written.map { it.page }.toSet().size }) { fillPayload(written) }
+    }
     val fields = state.fields[page]
     val pageSize = state.pageSizes.getOrNull(page)
 

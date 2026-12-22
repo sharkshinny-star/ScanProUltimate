@@ -132,9 +132,9 @@ class StraightenPagesEditorTest {
         rule.waitForIdle()
         rule.onAllNodes(isToggleable().and(hasAnyAncestor(hasTestTag("straighten_row_2"))))[0].performClick()
         rule.onNodeWithContentDescription("Close").performClick()
-        rule.onNodeWithText("Discard your page choices?").assertExists()
+        rule.onNodeWithText("Save your changes?").assertExists()
         assertEquals(0, dismissed)
-        rule.onNodeWithText("Discard").performClick()
+        rule.onNodeWithText("Leave without saving").performClick()
         assertEquals(1, dismissed)
     }
 }

@@ -457,7 +457,7 @@ class EditPdfShellTest {
         assertEquals(0, rule.onAllNodesWithText("Save your changes?").fetchSemantics().size)
         assertNotNull(session.state.value)
         rule.onNodeWithContentDescription("Back").performClick()
-        rule.onNodeWithText("Discard changes").performClick()
+        rule.onNodeWithText("Leave without saving").performClick()
         rule.waitForIdle()
         assertNull(session.state.value)
         assertEquals(1, closed)

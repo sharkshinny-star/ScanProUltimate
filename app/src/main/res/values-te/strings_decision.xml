@@ -11,4 +11,33 @@
         <item quantity="other">మీరు %2$sలో %1$d పేజీలను మార్చారు.</item>
     </plurals>
     <string name="unsaved_not_kept">ఈ ఫైల్‌కు పాస్‌వర్డ్ రక్షణ ఉంది, కాబట్టి దీన్ని తర్వాతి కోసం ఉంచలేము.</string>
+    <!-- Unfinished work kept on the phone: the "Continue editing" card on the Tools tab and its questions. -->
+    <string name="kept_continue_editing">%1$sను ఎడిట్ చేయడం కొనసాగించండి</string>
+    <string name="kept_continue_pictures">మీ చిత్రాల PDFను కొనసాగించండి</string>
+    <string name="kept_remove">తీసివేయండి</string>
+    <string name="kept_keep">ఉంచండి</string>
+    <string name="kept_show_all">అన్నీ చూపండి (%1$d)</string>
+    <string name="kept_show_less">తక్కువ చూపండి</string>
+    <string name="kept_remove_title">ఈ పూర్తికాని పనిని తీసివేయాలా?</string>
+    <string name="kept_remove_body">%1$sలో మీ మార్పులు తొలగించబడతాయి. ఫైల్ అలాగే ఉంటుంది.</string>
+    <string name="kept_remove_body_pictures">ఇక్కడ అమర్చిన చిత్రాలు ScanPro నుండి తొలగించబడతాయి. మీ సొంత ఫోటోలు అలాగే ఉంటాయి.</string>
+    <string name="kept_left">సేవ్ చేయకుండా మూసివేశారు</string>
+    <string name="kept_gone_title">ఫైల్ కనబడలేదు</string>
+    <string name="kept_gone_body">%1$sను తరలించారు, తొలగించారు లేదా అది ఇక తెరుచుకోదు. మీ మార్పులు ఇంకా ఉన్నాయి. కొనసాగించడానికి ఫైల్‌ను మళ్లీ ఎంచుకోండి.</string>
+    <string name="kept_changed_title">ఫైల్ మారింది</string>
+    <string name="kept_changed_body">మీరు ప్రారంభించిన తర్వాత %1$s మారింది, కాబట్టి మీ మార్పులు దానికి సరిపోకపోవచ్చు.</string>
+    <string name="kept_choose_again">ఫైల్‌ను మళ్లీ ఎంచుకోండి</string>
+    <string name="kept_use_copy">ఉంచిన కాపీ నుండి కొనసాగించండి</string>
+    <string name="kept_continue_anyway">అయినా కొనసాగించండి</string>
+    <string name="kept_too_many_title">చాలా పూర్తికాని ఫైల్‌లు ఉన్నాయి</string>
+    <string name="kept_too_many_body">ScanPro %1$d పూర్తికాని ఫైల్‌లను ఉంచుతుంది. అన్నిటికంటే పాతది %2$s. దాన్ని తీసివేయాలా?</string>
+    <string name="kept_too_many_body_pictures">ScanPro %1$d పూర్తికాని ఫైల్‌లను ఉంచుతుంది. అన్నిటికంటే పాతది చిత్రాల PDF. దాన్ని తీసివేయాలా?</string>
+    <string name="kept_remove_oldest">పాతదాన్ని తీసివేయండి</string>
+    <string name="kept_keep_all">ప్రస్తుతానికి అన్నీ ఉంచండి</string>
+    <string name="kept_err_restore">మీ మార్పుల్లో కొన్నిటిని తిరిగి తీసుకురాలేకపోయాము. అవి టూల్స్ ట్యాబ్‌లో ఇంకా ఉన్నాయి.</string>
+    <string name="kept_err_file">ఈ ఫైల్‌ను ఇక్కడ ఉపయోగించలేము. పాస్‌వర్డ్ లేని అదే PDFను ఎంచుకోండి.</string>
+    <plurals name="kept_pages">
+        <item quantity="one">%1$d పేజీ మారింది</item>
+        <item quantity="other">%1$d పేజీలు మారాయి</item>
+    </plurals>
 </resources>

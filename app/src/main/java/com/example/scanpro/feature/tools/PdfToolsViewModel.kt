@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools
 
+import com.example.scanpro.feature.tools.kept.KeptWorkStore
 import com.example.scanpro.intelligence.TranslationSession
 import com.example.scanpro.intelligence.TranslationFeature
 import com.example.scanpro.intelligence.TranslationEngine
@@ -940,6 +941,8 @@ class PdfToolsViewModel @Inject constructor(
      * ScanPro may write to it ([canWriteOriginal]). Never an open file that carries an owner password. Queries the provider: call it off the main thread.
      */
     internal fun originalToOverwrite(source: Uri, locked: Boolean): Uri? {
+        // Kept work whose PDF is gone goes on from a private copy, which nobody would find again: only Save a copy then.
+        if (source.scheme == "file" && source.path.orEmpty().startsWith(File(context.filesDir, KeptWorkStore.KEPT_DIR).path + File.separator)) return null
         // An unlocked source with only an owner password (restrictions, no open password) would lose its restrictions:
         // the edit is saved without encryption and nothing can lock it again, so only Save a copy is offered for it.
         val original = if (!locked) source.takeUnless { isEncryptedOrUnreadable(context, it) }

@@ -64,13 +64,12 @@ class OrganizerPredictiveBackTest {
     private fun hasNoCard() = androidx.compose.ui.test.hasAnyAncestor(hasTestTag(ORGANIZER_CARD_TAG)).not()
 
     private fun show(closed: () -> Unit) {
-        val missing = File(ApplicationProvider.getApplicationContext<Application>().cacheDir, "no-such-dir/missing.pdf")
+        // Real pages: the question is asked for pages that changed, not for steps in the Undo history.
+        val five = File(ApplicationProvider.getApplicationContext<Application>().cacheDir, "five.pdf").apply { writeText("%PDF-1.4") }
         rule.setContent {
-            MaterialTheme { PdfPageOrganizerSheet(uri = Uri.fromFile(missing), mode = "organize", onClose = closed, onApply = { _, _, _ -> }, onOpenTool = null) }
+            MaterialTheme { PdfPageOrganizerSheet(uri = Uri.fromFile(five), mode = "organize", onClose = closed, onApply = { _, _, _ -> }, onOpenTool = null) }
         }
-        rule.waitUntil(5_000) {
-            rule.onAllNodes(hasContentDescription(text(R.string.common_more)) and isEnabled()).fetchSemanticsNodes().isNotEmpty()
-        }
+        rule.waitUntil(10_000) { rule.onAllNodes(hasTestTag(ORGANIZER_SAVE_BUTTON_TAG) and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
     }
 
     private fun back() { rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }; rule.waitForIdle() }
@@ -78,10 +77,11 @@ class OrganizerPredictiveBackTest {
     private fun asking() = rule.onAllNodes(hasText(text(R.string.doc_discard_edits_title))).fetchSemanticsNodes().isNotEmpty()
 
     @Test
+    @Config(shadows = [FivePagePdfRenderer::class])
     fun backWithUnsavedEditsAsksAndDoesNotClose() {
         var closes = 0
         show { closes++ }
-        rule.onNode(hasContentDescription(text(R.string.common_more)) and hasClickAction()).performClick()
+        rule.onNode(hasContentDescription(text(R.string.common_more)) and hasClickAction() and hasNoCard()).performClick()
         rule.onNode(hasText(text(R.string.tools_organizer_rotate_all)) and hasClickAction()).performClick()
         rule.waitForIdle()
         back()
@@ -93,6 +93,7 @@ class OrganizerPredictiveBackTest {
     }
 
     @Test
+    @Config(shadows = [FivePagePdfRenderer::class])
     fun backWithNoEditsClosesWithoutAsking() {
         var closes = 0
         show { closes++ }

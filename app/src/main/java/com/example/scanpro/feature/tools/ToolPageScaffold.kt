@@ -1,5 +1,7 @@
 package com.example.scanpro.feature.tools
 
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarHost
 import android.net.Uri
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -172,6 +174,8 @@ internal fun ToolStartPage(
     onClose: () -> Unit,
     /** Said inside the page, which is a window over the screen's snackbar: a recent file that is gone, for one. */
     notice: String? = null,
+    /** The screen's snackbars, shown at the top of this page: "Left without saving", with Undo. */
+    snackbar: SnackbarHostState? = null,
     windowed: Boolean = true
 ) {
     val several = kind == PickKind.SEVERAL
@@ -193,6 +197,7 @@ internal fun ToolStartPage(
             demoToolId = tool.id,
             windowed = windowed
         ) {
+            if (snackbar != null) SnackbarHost(snackbar)
             if (!notice.isNullOrBlank()) {
                 Text(
                     notice,

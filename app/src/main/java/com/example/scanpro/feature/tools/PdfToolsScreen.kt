@@ -1,5 +1,31 @@
 package com.example.scanpro.feature.tools
 
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.SnackbarDuration
+import org.json.JSONObject
+import com.example.scanpro.imaging.PdfPreviewSession
+import com.example.scanpro.feature.tools.edit.resumeEditWork
+import com.example.scanpro.feature.tools.edit.doc.DocEditViewModel
+import com.example.scanpro.feature.tools.kept.KeptQuestion
+import com.example.scanpro.feature.tools.kept.rememberWorkKeeping
+import com.example.scanpro.feature.tools.kept.rememberKeptIds
+import com.example.scanpro.feature.tools.kept.organisedPages
+import com.example.scanpro.feature.tools.kept.on
+import com.example.scanpro.feature.tools.kept.formAnswers
+import com.example.scanpro.feature.tools.kept.filledEntries
+import com.example.scanpro.feature.tools.kept.arrangedImages
+import com.example.scanpro.feature.tools.kept.WorkKeeping
+import com.example.scanpro.feature.tools.kept.TooManyKeptSheet
+import com.example.scanpro.feature.tools.kept.RemoveKeptSheet
+import com.example.scanpro.feature.tools.kept.OriginalState
+import com.example.scanpro.feature.tools.kept.OriginalMissingSheet
+import com.example.scanpro.feature.tools.kept.LocalWorkKeeping
+import com.example.scanpro.feature.tools.kept.KeptWorkViewModel
+import com.example.scanpro.feature.tools.kept.KeptWorkStore
+import com.example.scanpro.feature.tools.kept.KeptWorkCard
+import com.example.scanpro.feature.tools.kept.KeptWork
+import com.example.scanpro.feature.tools.kept.KeptKind
 import com.example.scanpro.core.ui.unsavedBody
 import com.example.scanpro.feature.tools.convert.ComparePdfsPage
 import com.example.scanpro.feature.tools.convert.CompressPdfDialog
@@ -181,7 +207,8 @@ fun PdfToolsScreen(
     onOpenQrGenerator: () -> Unit = {},
     /** Back while a job runs in the background: leaves Tools without popping it, so the job's view model survives (R3-M1). */
     onBackWithBackgroundJob: () -> Unit = {},
-    viewModel: PdfToolsViewModel = hiltViewModel()
+    viewModel: PdfToolsViewModel = hiltViewModel(),
+    keptWork: KeptWorkViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
     // Snackbar text read from a launcher callback: LocalResources follows configuration changes (lint LocalContextGetResourceValueCall).
@@ -254,6 +281,21 @@ fun PdfToolsScreen(
     // Each options page keeps what was typed and chosen after it closes, so Try again after a failure reopens it as it
     // was instead of with the defaults (R94); forgotten once a tool finishes, so the next run starts fresh.
     val optionsMemory = rememberSaveableStateHolder()
+    // Unfinished work kept on the phone while it is edited, for the "Continue editing" card after the app was closed.
+    val keptStore = keptWork.store
+    val keptItems by keptStore.items.collectAsStateWithLifecycle()
+    val keptIds = rememberKeptIds()
+    val docEdit: DocEditViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
+    // What the editor opened by Continue starts with; only for its first composition.
+    var resumed by remember { mutableStateOf<Pair<String, JSONObject>?>(null) }
+    // The form whose Save runs: its answers are kept until the result is there.
+    var savingForm by rememberSaveable { mutableStateOf<String?>(null) }
+    /** [kind]'s editor finished with a saved result: nothing is left to keep. */
+    fun savedKept(kind: KeptKind, uri: String?) {
+        val id = if (kind == KeptKind.EDIT) editSession.keptId else keptIds.idOf(kind, uri.orEmpty())
+        keptIds.forget(kind)
+        id?.let(keptStore::remove)
+    }
     LaunchedEffect(toolRunning, lastResult, ui.savingEditor, failure, mergePassword, sourcePassword) {
         val editor = ui.savingEditor ?: return@LaunchedEffect
         // Read the view model's own values: the derived toolRunning can lag one frame behind a job that just started.
@@ -267,11 +309,14 @@ fun PdfToolsScreen(
         )
         val settled = settleEditorSave(outcome) {
             when (editor) {
-                EDITOR_FILL_SCAN -> fillScanViewModel.close()
+                EDITOR_FILL_SCAN -> { savedKept(KeptKind.FILL_SCAN, fillScanViewModel.state.value.uri?.toString()); fillScanViewModel.close() }
                 EDITOR_BOOKMARKS -> bookmarksViewModel.close()
-                EDITOR_EDIT_SESSION -> { editPdfChanges.clear(); annotateViewModel.close(); editSession.close() }
+                EDITOR_EDIT_SESSION -> { savedKept(KeptKind.EDIT, null); editPdfChanges.clear(); annotateViewModel.close(); editSession.close() }
                 else -> {
                     if (editor == PAGE_CROP_IMAGE) ui.activeCropSourcePath?.let { staged -> recentScope.launch(Dispatchers.IO) { File(staged).delete() } }
+                    // Insert pages is done from Organise, whose arrangement went into the result too.
+                    if (editor == PAGE_ORGANISE || editor == PAGE_INSERT) savedKept(KeptKind.ORGANISE, ui.pendingUri?.toString())
+                    if (editor == PAGE_IMAGES) savedKept(KeptKind.IMAGES, "")
                     ui.closeHeld(editor)
                 }
             }
@@ -453,7 +498,7 @@ fun PdfToolsScreen(
             "unlock" -> viewModel.inspectForUnlock(uri)
             // The name is a query to the file's provider, slow for a cloud file: asked off the main thread.
             "viewer" -> recentScope.launch { onOpenPdfViewer(uri, withContext(Dispatchers.IO) { viewModel.displayName(uri) }) }
-            "fill" -> viewModel.openForm(uri)
+            "fill" -> { keptIds.forget(KeptKind.FORM); viewModel.openForm(uri) }
             "crop_img" -> launchCropForUri(uri)
             // E7: Sign PDF is the Edit PDF screen opened in its Sign mode (placement, Put on, dates, Match PDF).
             "sign" -> editSession.start(uri, EditMode.SIGN, locked = viewModel.isUnlockedCopy(uri))
@@ -515,13 +560,117 @@ fun PdfToolsScreen(
         val open = editedUri ?: return@produceState
         value = withContext(Dispatchers.IO) { EditedFile(editedFileName(context, open), canBeKept = !viewModel.isUnlockedCopy(open)) }
     }
+    // ---- unfinished work kept on the phone -------------------------------------------------------------------------
+    // An editor that closed gives its place up: the next one opened, on the same file too, is new work.
+    LaunchedEffect(ui.showOrganizerSheet) { if (!ui.showOrganizerSheet) keptIds.forget(KeptKind.ORGANISE) }
+    val imagesOpen = ui.imagesToOrder != null || ui.imagesToConvert != null
+    LaunchedEffect(imagesOpen) { if (!imagesOpen) keptIds.forget(KeptKind.IMAGES) }
+    LaunchedEffect(fillScanState.uri) { if (fillScanState.uri == null) keptIds.forget(KeptKind.FILL_SCAN) }
+    LaunchedEffect(formSession == null, lastResult, toolRunning) {
+        val id = savingForm ?: return@LaunchedEffect
+        if (formSession != null) savingForm = null
+        else if (!toolRunning && lastResult != null) { savingForm = null; keptIds.forget(KeptKind.FORM); keptStore.remove(id) }
+    }
+    /** Continue on the card, or Undo after leaving: the editor opens again with the work in it, on [uri] when the PDF was chosen again. */
+    fun continueKept(work: KeptWork, uri: Uri? = null, useCopy: Boolean = false) {
+        recentScope.launch {
+            val source = work.on(uri)
+            val payload = keptStore.open(work.id, source.toString())
+            val opened = payload != null && runCatching {
+                viewModel.forgetUnlockedSource()
+                ui.giveUpHeldPage()
+                ui.returnToolPage = null
+                ui.toolPageId = null
+                ui.repeatPending = null
+                when (work.kind) {
+                    KeptKind.EDIT -> {
+                        ui.select(work.tool, source)
+                        resumeEditWork(editSession, editPdfChanges, annotateViewModel, docEdit, keptStore.folder(work.id), payload, uri, useCopy, work.name)
+                    }
+                    KeptKind.ORGANISE -> {
+                        optionsMemory.removeState(PAGE_ORGANISE)
+                        resumed = work.id to payload
+                        keptIds.set(KeptKind.ORGANISE, source.toString(), work.id)
+                        ui.optionsNowFor(source)
+                        ui.select(work.tool, source)
+                        ui.showOptionsFor(work.tool, source)
+                        ui.organizerMode = payload.getString("mode")
+                        true
+                    }
+                    KeptKind.FORM -> {
+                        keptIds.set(KeptKind.FORM, source.toString(), work.id)
+                        ui.select(work.tool, source)
+                        viewModel.openForm(source, formAnswers(payload))
+                        true
+                    }
+                    KeptKind.FILL_SCAN -> {
+                        keptIds.set(KeptKind.FILL_SCAN, source.toString(), work.id)
+                        ui.select(work.tool, source)
+                        fillScanViewModel.openWith(source, filledEntries(payload))
+                        true
+                    }
+                    KeptKind.IMAGES -> {
+                        val images = withContext(Dispatchers.IO) { arrangedImages(payload) }
+                        if (images.isEmpty()) false
+                        else {
+                            keptIds.set(KeptKind.IMAGES, "", work.id)
+                            resumed = work.id to payload
+                            ui.selectedTool = "img2pdf"
+                            ui.imagesToOrder = images.map { Uri.fromFile(it.file) }
+                            true
+                        }
+                    }
+                }
+            }.getOrDefault(false)
+            if (!opened) { keptStore.detach(work.id); viewModel.showMessage(resources.getString(R.string.kept_err_restore)) }
+        }
+    }
+    val leftMessage = stringResource(R.string.kept_left)
+    val undoLabel = stringResource(R.string.common_undo)
+    /**
+     * An editor was left: with changes ("Leave without saving") they can be brought back while the message is up, and are
+     * deleted after it. An editor that had not read its file yet leaves the work as it was kept.
+     */
+    fun leaveKept(keeping: WorkKeeping?, offerUndo: Boolean = true) {
+        if (keeping == null) return
+        val id = keeping.id
+        if (!keeping.ready) { keptIds.forget(keeping.kind); keptStore.detach(id); return }
+        val hadWork = keeping.flush()
+        keptIds.forget(keeping.kind)
+        if (!hadWork || !offerUndo) { keptStore.remove(id); return }
+        keptStore.leave(id)
+        recentScope.launch {
+            var undone = false
+            try {
+                undone = snackbarHostState.showSnackbar(leftMessage, undoLabel, duration = SnackbarDuration.Long) == SnackbarResult.ActionPerformed
+                if (undone) keptStore.back(id)?.let { continueKept(it) }
+            } finally {
+                if (!undone) keptStore.remove(id)
+            }
+        }
+    }
+    val editedName = editedFile?.name
+    val editKeeping = remember(editSessionState?.source, editSession.keptId, editedName, ui.selectedTool) {
+        editSessionState?.let { st -> editSession.keptId?.let { id -> WorkKeeping(keptStore, id, KeptKind.EDIT, ui.selectedTool ?: "edit_pdf", st.source, editedName) } }
+    }
+    val fillKeeping = fillScanState.uri?.let { rememberWorkKeeping(keptStore, keptIds, KeptKind.FILL_SCAN, "fill_scan", it.toString(), editedName) }
+    val formKeeping = formSession?.uri?.let { rememberWorkKeeping(keptStore, keptIds, KeptKind.FORM, "fill", it.toString(), editedName) }
+    val organiseKeeping = ui.pendingUri?.takeIf { ui.showOrganizerSheet }?.let {
+        rememberWorkKeeping(keptStore, keptIds, KeptKind.ORGANISE, ui.selectedTool ?: "organize", it.toString(), editedName)
+    }
+    val imagesKeeping = if (imagesOpen) rememberWorkKeeping(keptStore, keptIds, KeptKind.IMAGES, "img2pdf", "", null) else null
     var handOverAsked by rememberSaveable { mutableStateOf<List<String>?>(null) }
     var handOverResultSeen by rememberSaveable { mutableStateOf(false) }
     // Save was chosen in the question: the request is taken once the result has been seen, and dropped when the save is not made.
     var handOverAfterSave by rememberSaveable { mutableStateOf<List<String>?>(null) }
     unsavedWork.onSaveCancelled = { handOverAfterSave = null }
-    /** Ends whatever is open, with its working copies: nothing stays under the tool that takes over. */
+    /** Ends whatever is open, with its working copies: nothing stays under the tool that takes over. The person was asked. */
     fun closeOpenWork() {
+        savedKept(KeptKind.EDIT, null)
+        savedKept(KeptKind.FILL_SCAN, fillScanViewModel.state.value.uri?.toString())
+        savedKept(KeptKind.FORM, viewModel.form.value?.uri?.toString())
+        savedKept(KeptKind.ORGANISE, ui.pendingUri?.toString())
+        savedKept(KeptKind.IMAGES, "")
         ui.savingEditor = null
         editPdfChanges.clear(); annotateViewModel.close(); editSession.close()
         viewModel.closeForm()
@@ -711,12 +860,16 @@ fun PdfToolsScreen(
       }
     }
     ui.imagesToOrder?.let { picked ->
-        ImagesToPdfEditor(
-            initialUris = picked,
-            displayName = viewModel::displayName,
-            onDismiss = { ui.imagesToOrder = null },
-            onConfirm = { inOrder -> ui.imagesArranged(inOrder) }
-        )
+        CompositionLocalProvider(LocalWorkKeeping provides imagesKeeping) {
+            ImagesToPdfEditor(
+                initialUris = picked,
+                displayName = viewModel::displayName,
+                onDismiss = { leaveKept(imagesKeeping); ui.imagesToOrder = null },
+                startWith = resumed?.takeIf { it.first == imagesKeeping?.id }?.let { arrangedImages(it.second) },
+                onConfirm = { inOrder -> ui.imagesArranged(inOrder) }
+            )
+            LaunchedEffect(Unit) { resumed = null }
+        }
     }
     ui.imagesToConvert?.takeIf { ui.savingEditor != PAGE_IMAGES }?.let { images ->
         ImagesToPdfDialog(
@@ -868,6 +1021,7 @@ fun PdfToolsScreen(
                 onRemoveRecent = { pdf -> viewModel.forgetPdf(pdf.uri) },
                 onClearRecent = viewModel::clearRecentPdfs,
                 notice = ui.toolPageNotice,
+                snackbar = snackbarHostState,
                 onClose = { ui.toolPageId = null; ui.toolPageNotice = null; ui.returnToolPage = null; ui.selectedTool = null }
             )
         }
@@ -886,6 +1040,57 @@ fun PdfToolsScreen(
         onDispose { viewModel.toolsScreenShown(false) }
     }
 
+    // The work of an editor that is open now, or is being saved, needs no card.
+    val openIds = listOfNotNull(
+        editKeeping?.id, fillKeeping?.id, formKeeping?.id, organiseKeeping?.id, imagesKeeping?.id, savingForm
+    )
+    val keptShown = keptItems.filter { it.id !in openIds }
+    // The question about one kept work: its id, and which.
+    var keptAsked by rememberSaveable { mutableStateOf<Pair<String, KeptQuestion>?>(null) }
+    var choosingFor by rememberSaveable { mutableStateOf<String?>(null) }
+    val keptFileMessage = stringResource(R.string.kept_err_file)
+    val keptPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        val work = keptItems.firstOrNull { it.id == choosingFor }
+        choosingFor = null
+        if (uri != null && work != null) recentScope.launch {
+            // A protected PDF would need an unlocked copy, and work on one is never kept.
+            val opens = withContext(Dispatchers.IO) { runCatching { PdfPreviewSession.open(context, uri).close() }.isSuccess }
+            if (opens) { viewModel.rememberPdfs(listOf(uri)); continueKept(work, uri) } else viewModel.showMessage(keptFileMessage)
+        }
+    }
+    fun askContinue(work: KeptWork) {
+        recentScope.launch {
+            when (keptStore.original(work)) {
+                OriginalState.SAME -> continueKept(work)
+                OriginalState.CHANGED -> keptAsked = work.id to KeptQuestion.CHANGED
+                OriginalState.GONE -> keptAsked = work.id to KeptQuestion.GONE
+            }
+        }
+    }
+    keptAsked?.let { (id, question) ->
+        val work = keptShown.firstOrNull { it.id == id }
+        when {
+            work == null -> LaunchedEffect(keptShown) { keptAsked = null }
+            question == KeptQuestion.REMOVE -> RemoveKeptSheet(work, onRemove = { keptAsked = null; keptStore.remove(id) }, onDismiss = { keptAsked = null })
+            else -> OriginalMissingSheet(
+                work, if (question == KeptQuestion.CHANGED) OriginalState.CHANGED else OriginalState.GONE,
+                onContinueAnyway = { keptAsked = null; continueKept(work) },
+                // Edit PDF writes finished stretches of work into copies of the PDF: with one there is something to go on from.
+                onUseCopy = if (work.hasCopy) ({ keptAsked = null; continueKept(work, useCopy = true) }) else null,
+                onChooseAgain = { keptAsked = null; choosingFor = id; keptPicker.launchOrExplain(context, arrayOf(MimeTypes.PDF)) },
+                onRemove = { keptAsked = id to KeptQuestion.REMOVE },
+                onDismiss = { keptAsked = null }
+            )
+        }
+    }
+    // More unfinished files than are kept: said before the oldest goes, and it goes only when the person says so.
+    var keptAllAt by rememberSaveable { mutableIntStateOf(0) }
+    val nothingOpen = openIds.isEmpty() && ui.toolPageId == null && !toolRunning && lastResult == null
+    if (keptShown.size > maxOf(KeptWorkStore.MAX_KEPT, keptAllAt) && nothingOpen && keptAsked == null) {
+        val oldest = keptShown.last()
+        TooManyKeptSheet(oldest, onRemoveOldest = { keptStore.remove(oldest.id) }, onDismiss = { keptAllAt = keptShown.size })
+    }
+
     val minimisedJob by viewModel.minimised.collectAsStateWithLifecycle()
     PdfToolsScreen(
         onLaunchTool = launchTool,
@@ -895,6 +1100,8 @@ fun PdfToolsScreen(
         // The organiser is drawn in this tab rather than in a window of its own, so while it is open the landing's
         // title and the bottom bar make way for it (they showed above and below the editor).
         editorOpen = ui.organiserOpen,
+        keptCount = keptShown.size,
+        keptCard = { KeptWorkCard(keptShown, onContinue = ::askContinue, onRemove = { keptAsked = it.id to KeptQuestion.REMOVE }) },
         overlayContent = {
           // The pages of Compress, Split, Protect and Page numbers say what the tool does under its name (W4-B).
           // T22: "Will be saved as Invoice compressed.pdf" on the page of a tool with one PDF result, once it has its file.
@@ -931,7 +1138,7 @@ fun PdfToolsScreen(
                             signatureState(context, Uri.parse(session.source))
                         }
                     }
-                    EditPdfShell(
+                    CompositionLocalProvider(LocalWorkKeeping provides editKeeping) { EditPdfShell(
                         session = editSession,
                         text = editPdfChanges,
                         annotate = annotateViewModel,
@@ -940,8 +1147,8 @@ fun PdfToolsScreen(
                             ui.savingEditor = EDITOR_EDIT_SESSION
                             viewModel.saveEditSession(Uri.parse(state.base), pending, name, state.locked, state.notes, editSession::write, source = Uri.parse(session.source))
                         },
-                        onClosed = { viewModel.forgetUnlockedSource(); ui.backToStartPage() },
-                        onSwitchToEveryPage = { ui.stampMode = StampMode.EVERY_PAGE; ui.showWatermarkDialog = true },
+                        onClosed = { leaveKept(editKeeping); viewModel.forgetUnlockedSource(); ui.backToStartPage() },
+                        onSwitchToEveryPage = { leaveKept(editKeeping, offerUndo = false); ui.stampMode = StampMode.EVERY_PAGE; ui.showWatermarkDialog = true },
                         onSaveToOriginal = original?.let { target ->
                             { state, pending ->
                                 ui.savingEditor = EDITOR_EDIT_SESSION
@@ -952,18 +1159,21 @@ fun PdfToolsScreen(
                         },
                         originalSigned = signedCheck == SignatureState.SIGNED || signedCheck == SignatureState.UNKNOWN,
                         signedUnsure = signedCheck == SignatureState.UNKNOWN,
-                        signedChecking = signedCheck == null
-                    )
+                        signedChecking = signedCheck == null,
+                        doc = docEdit
+                    ) }
                 }
             }
 
             if (fillScanState.uri != null && ui.savingEditor != EDITOR_FILL_SCAN) {
                 var fillReview by remember { mutableStateOf<Pair<Uri, List<PdfFillScanTools.FillEntry>>?>(null) }
-                FillScanEditor(
-                    viewModel = fillScanViewModel,
-                    onDismiss = { fillScanViewModel.close(); ui.backToStartPage() },
-                    onConfirm = { source, entries -> fillReview = source to entries }
-                )
+                CompositionLocalProvider(LocalWorkKeeping provides fillKeeping) {
+                    FillScanEditor(
+                        viewModel = fillScanViewModel,
+                        onDismiss = { leaveKept(fillKeeping); fillScanViewModel.close(); ui.backToStartPage() },
+                        onConfirm = { source, entries -> fillReview = source to entries }
+                    )
+                }
                 fillReview?.let { (source, entries) ->
                     val original by produceState<Uri?>(null, source) {
                         value = withContext(Dispatchers.IO) { viewModel.formOriginalToOverwrite(source) }
@@ -1462,14 +1672,17 @@ fun PdfToolsScreen(
             }
 
             formSession?.let { session ->
-                FormFillDialog(
+                CompositionLocalProvider(LocalWorkKeeping provides formKeeping) { FormFillDialog(
                     session = session,
                     onValueChange = viewModel::updateFormValue,
-                    onSave = { flatten, request, original -> viewModel.saveForm(flatten, request.fileName, original) },
+                    onSave = { flatten, request, original ->
+                        viewModel.saveForm(flatten, request.fileName, original)
+                        if (viewModel.form.value == null) savingForm = formKeeping?.id
+                    },
                     canReplaceFor = { source -> viewModel.formOriginalToOverwrite(source) },
                     suggestedName = { source -> OutputName.of(PdfToolsEngine.sourceBaseName(context, source), "filled").removeSuffix(".pdf") },
-                    onClose = { viewModel.closeForm(); ui.backToStartPage() }
-                )
+                    onClose = { leaveKept(formKeeping); viewModel.closeForm(); ui.backToStartPage() }
+                ) }
             }
 
             blankPagesFound?.let { found ->
@@ -1656,19 +1869,22 @@ fun PdfToolsScreen(
             }
             val tool = ui.selectedTool
             if (ui.organiserOpen && uri != null && tool != null) {
-                optionsMemory.SaveableStateProvider(PAGE_ORGANISE) {
+                optionsMemory.SaveableStateProvider(PAGE_ORGANISE) { CompositionLocalProvider(LocalWorkKeeping provides organiseKeeping) {
                     PdfPageOrganizerSheet(
                         uri = uri,
                         mode = ui.organizerMode,
                         onModeChange = { ui.organizerMode = it },
-                        onClose = { leavePage(PAGE_ORGANISE); viewModel.forgetUnlockedSource(); ui.backToStartPage() },
+                        onClose = { leaveKept(organiseKeeping); leavePage(PAGE_ORGANISE); viewModel.forgetUnlockedSource(); ui.backToStartPage() },
                         onApply = { pageSpecs, extractedIndices, rotationsMap ->
                             saveFrom(PAGE_ORGANISE) { viewModel.organize(ui.organizerMode, uri, pageSpecs, extractedIndices, rotationsMap) }
                         },
                         onInsertPages = { kept -> ui.insertBase = kept.flatMap { listOf(it.originalIndex, it.rotationDegrees) } },
                         // Same PDF (an unlocked copy stays in use), so the unlocked source is not forgotten here.
-                        onOpenTool = { other -> leavePage(PAGE_ORGANISE); openTool(other, uri) }
+                        onOpenTool = { other -> leaveKept(organiseKeeping, offerUndo = false); leavePage(PAGE_ORGANISE); openTool(other, uri) },
+                        startWith = resumed?.takeIf { it.first == organiseKeeping?.id }?.let { organisedPages(it.second) }
                     )
+                    LaunchedEffect(Unit) { resumed = null }
+                }
                 }
             }
 
@@ -1705,6 +1921,9 @@ fun PdfToolsScreen(
     editorOpen: Boolean = false,
     /** The task banner of a job kept running in the background, above the list (bounded: it wraps its content). */
     statusBanner: @Composable () -> Unit = {},
+    /** Unfinished work kept on the phone: [keptCard] is the first thing on the page while [keptCount] is not 0. */
+    keptCount: Int = 0,
+    keptCard: @Composable () -> Unit = {},
     overlayContent: @Composable () -> Unit = {}
 ) {
     var query by rememberSaveable { mutableStateOf("") }
@@ -1714,6 +1933,8 @@ fun PdfToolsScreen(
     // R61: like Library and Settings, the bar takes the surfaceContainer tint once the list scrolls under it. The offset
     // is reset on a tab switch or a jump, where the list's own position changes without a scroll the bar saw.
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+    // The kept work is read a moment after the page is drawn: the list would hold the tabs where they are, with the card above them.
+    LaunchedEffect(keptCount) { if (keptCount > 0 && listState.firstVisibleItemIndex <= 1 && listState.firstVisibleItemScrollOffset == 0) listState.scrollToItem(0) }
     LaunchedEffect(toolsMemory.tab) { scrollBehavior.state.contentOffset = 0f }
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -1757,6 +1978,7 @@ fun PdfToolsScreen(
             ) {
                 // PDF and Images tabs (2026-12-06). Search looks at every tool on both tabs, so the tabs stay as they are
                 // while a query is typed.
+                if (keptCount > 0) item(key = "kept") { Box(Modifier.padding(bottom = 8.dp)) { keptCard() } }
                 item(key = "tabs") { ToolsTabs(toolsMemory.tab, onSelect = { toolsMemory.selectTab(it); category = ALL_CATEGORIES }) }
                 item(key = "search") { ToolSearchField(query, onQueryChange = { query = it }, modifier = Modifier.padding(top = 4.dp)) }
                 // Narrowing by category only makes sense while not searching (a search looks at every tool) and on the

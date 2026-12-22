@@ -1,5 +1,8 @@
 package com.example.scanpro.feature.tools.edit
 
+import com.example.scanpro.feature.tools.kept.formPayload
+import com.example.scanpro.feature.tools.kept.WorkDraft
+import com.example.scanpro.feature.tools.kept.KeepWork
 import com.example.scanpro.core.ui.LocalUnsavedWork
 import com.example.scanpro.core.ui.rememberLeaveGuard
 import com.example.scanpro.core.ui.LeaveQuestion
@@ -115,6 +118,7 @@ internal fun FormFillDialog(
     val guard = rememberLeaveGuard({ changed > 0 }, onClose, onSave = { askSave = true }.takeIf { missing.isEmpty() })
     val close = guard::close
     val unsavedWork = LocalUnsavedWork.current
+    KeepWork(session.values) { session.changes.takeIf { it.isNotEmpty() }?.let { answers -> WorkDraft({ 0 }) { formPayload(answers) } } }
 
     Dialog(
         onDismissRequest = close,

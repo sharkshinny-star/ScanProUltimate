@@ -134,9 +134,15 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
      * [snapshotJson]'s steps are put back over it and the next Undo takes back the last change made there.
      */
     fun stepInto(uri: String, snapshotJson: String) {
+        resume(uri, snapshotJson)
+        undoAfterLoad = true
+    }
+
+    /** Goes on with kept work: the PDF [uri] is read again and [snapshotJson]'s steps are put back over it as they were. */
+    fun resume(uri: String, snapshotJson: String) {
         source = uri
         restore = org.json.JSONObject().put("source", uri).put("snapshot", snapshotJson).toString()
-        undoAfterLoad = true
+        undoAfterLoad = false
         original = null; stack = null; focus = null; failed = false
     }
 

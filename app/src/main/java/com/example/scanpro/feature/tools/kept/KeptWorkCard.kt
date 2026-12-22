@@ -1,0 +1,126 @@
+package com.example.scanpro.feature.tools.kept
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.example.scanpro.R
+import com.example.scanpro.core.ui.DecisionAction
+import com.example.scanpro.core.ui.DecisionSheet
+import com.example.scanpro.core.ui.DecisionStyle
+
+internal const val KEPT_CARD_TAG = "kept_card"
+internal const val KEPT_CONTINUE_TAG = "kept_continue"
+internal const val KEPT_REMOVE_TAG = "kept_remove"
+internal const val KEPT_ALL_TAG = "kept_show_all"
+
+/** The one small card on the Tools tab for work left unfinished when the app was closed: the newest, the others on request. */
+@Composable
+internal fun KeptWorkCard(items: List<KeptWork>, onContinue: (KeptWork) -> Unit, onRemove: (KeptWork) -> Unit, modifier: Modifier = Modifier) {
+    if (items.isEmpty()) return
+    var all by rememberSaveable { mutableStateOf(false) }
+    Surface(
+        shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer, modifier = modifier.fillMaxWidth().testTag(KEPT_CARD_TAG)
+    ) {
+        Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 4.dp)) {
+            (if (all) items else items.take(1)).forEachIndexed { i, work ->
+                if (i > 0) HorizontalDivider(Modifier.padding(end = 8.dp, bottom = 12.dp))
+                KeptRow(work, onContinue, onRemove)
+            }
+            if (items.size > 1) TextButton(onClick = { all = !all }, modifier = Modifier.heightIn(min = 48.dp).testTag(KEPT_ALL_TAG)) {
+                Text(if (all) stringResource(R.string.kept_show_less) else stringResource(R.string.kept_show_all, items.size))
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun KeptRow(work: KeptWork, onContinue: (KeptWork) -> Unit, onRemove: (KeptWork) -> Unit) {
+    Column(Modifier.fillMaxWidth()) {
+        Text(
+            if (work.name == null) stringResource(R.string.kept_continue_pictures) else stringResource(R.string.kept_continue_editing, work.name),
+            style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 3, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(end = 8.dp)
+        )
+        if (work.pages > 0) Text(pluralStringResource(R.plurals.kept_pages, work.pages, work.pages), style = MaterialTheme.typography.bodySmall)
+        // The buttons wrap to a second line where a language or a large text needs it.
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
+            Button(onClick = { onContinue(work) }, modifier = Modifier.heightIn(min = 48.dp).testTag(KEPT_CONTINUE_TAG)) {
+                Text(stringResource(R.string.common_continue))
+            }
+            TextButton(onClick = { onRemove(work) }, modifier = Modifier.heightIn(min = 48.dp).testTag(KEPT_REMOVE_TAG)) {
+                Text(stringResource(R.string.kept_remove))
+            }
+        }
+    }
+}
+
+/** Asked once before kept work is deleted. */
+@Composable
+internal fun RemoveKeptSheet(work: KeptWork, onRemove: () -> Unit, onDismiss: () -> Unit) = DecisionSheet(
+    title = stringResource(R.string.kept_remove_title),
+    body = if (work.name == null) stringResource(R.string.kept_remove_body_pictures) else stringResource(R.string.kept_remove_body, work.name),
+    actions = listOf(
+        DecisionAction(stringResource(R.string.kept_keep), DecisionStyle.PRIMARY, "kept_keep", onDismiss),
+        DecisionAction(stringResource(R.string.kept_remove), DecisionStyle.DESTRUCTIVE_TEXT, "kept_remove_confirm", onRemove)
+    ),
+    onDismiss = onDismiss
+)
+
+/** More unfinished files than are kept: nothing goes until the person says so. */
+@Composable
+internal fun TooManyKeptSheet(oldest: KeptWork, onRemoveOldest: () -> Unit, onDismiss: () -> Unit) = DecisionSheet(
+    title = stringResource(R.string.kept_too_many_title),
+    body = if (oldest.name == null) stringResource(R.string.kept_too_many_body_pictures, KeptWorkStore.MAX_KEPT)
+    else stringResource(R.string.kept_too_many_body, KeptWorkStore.MAX_KEPT, oldest.name),
+    actions = listOf(
+        DecisionAction(stringResource(R.string.kept_keep_all), DecisionStyle.PRIMARY, "kept_keep_all", onDismiss),
+        DecisionAction(stringResource(R.string.kept_remove_oldest), DecisionStyle.DESTRUCTIVE_TEXT, "kept_remove_oldest", onRemoveOldest)
+    ),
+    onDismiss = onDismiss
+)
+
+/** The PDF the kept work belongs to was moved, deleted or changed: what can still be done. [onUseCopy] is null when there is no copy to go on from. */
+@Composable
+internal fun OriginalMissingSheet(
+    work: KeptWork, state: OriginalState, onContinueAnyway: () -> Unit, onUseCopy: (() -> Unit)?, onChooseAgain: () -> Unit,
+    onRemove: () -> Unit, onDismiss: () -> Unit
+) {
+    val name = work.name.orEmpty()
+    val changed = state == OriginalState.CHANGED
+    DecisionSheet(
+        title = stringResource(if (changed) R.string.kept_changed_title else R.string.kept_gone_title),
+        body = stringResource(if (changed) R.string.kept_changed_body else R.string.kept_gone_body, name),
+        actions = listOfNotNull(
+            if (changed) DecisionAction(stringResource(R.string.kept_continue_anyway), DecisionStyle.PRIMARY, "kept_anyway", onContinueAnyway)
+            else onUseCopy?.let { DecisionAction(stringResource(R.string.kept_use_copy), DecisionStyle.PRIMARY, "kept_use_copy", it) },
+            DecisionAction(stringResource(R.string.kept_choose_again), DecisionStyle.OUTLINED, "kept_choose_again", onChooseAgain),
+            DecisionAction(stringResource(R.string.kept_remove), DecisionStyle.DESTRUCTIVE_TEXT, "kept_remove_gone", onRemove)
+        ),
+        onDismiss = onDismiss
+    )
+}
