@@ -11,13 +11,13 @@ This file is an engineering record, not legal advice. The first table is the han
 | Kotlin / kotlinx.coroutines                                      | Language/runtime/concurrency                                                | Apache-2.0                                                            |
 | Dagger / Hilt                                                    | Dependency injection                                                        | Apache-2.0                                                            |
 | OpenCV 4.14.0                                                    | Document detection, perspective and enhancement                             | Apache-2.0 for current OpenCV releases; retain required notices       |
-| Google LiteRT 2.3.0 (`com.google.ai.edge.litert:*`) | On-device neural document & boundary segmentation (`scanpro_doc_seg_v1`)    | Apache-2.0; retain notices from AAR (`THIRD_PARTY_NOTICE.txt`)        |
+| Google LiteRT 2.5.0 (`com.google.ai.edge.litert:*`) | On-device neural document & boundary segmentation (`scanpro_doc_seg_v1`)    | Apache-2.0; retain notices from AAR (`THIRD_PARTY_NOTICE.txt`)        |
 | Google ML Kit                                                    | OCR, translation and language identification                                | Google SDK terms apply; review current terms before release           |
 | Google Play Feature Delivery 2.1.0 (`play:feature-delivery`)     | On-demand delivery of the `:translate` dynamic feature module               | Play Core Software Development Kit Terms of Service                   |
 | PDFBox Android 2.0.27.0                                          | PDF merge/split/security operations                                         | Apache-2.0                                                            |
 | metadata-extractor 2.22.0 (Drew Noakes)                          | File info and metadata: reading picture, RAW and video tags                 | Apache-2.0 |
 | Adobe XMP Core 6.1.11 (via metadata-extractor)                   | Reading XMP packets                                                          | BSD-3-Clause |
-| ZXing core 3.5.4                                                 | QR code generator (encoding only; reading uses ML Kit)                      | Apache-2.0                                                            |
+| ZXing core 3.6.0                                                 | QR code generator (encoding only; reading uses ML Kit)                      | Apache-2.0                                                            |
 | Manrope (variable font, `app/src/main/res/font/manrope.ttf`)     | App typeface                                                                | SIL Open Font License 1.1; copyright 2018 The Manrope Project Authors |
 | Google Play In-App Review (`com.google.android.play:review-ktx`) | Asks Play for the in-app review card once                                   | Play Core Software Development Kit Terms of Service                   |
 
@@ -39,7 +39,7 @@ Before publishing:
 
 ## Resolved release dependencies and bundled components
 
-258 entries: the resolved `releaseRuntimeClasspath` of the base app and the `:translate` dynamic feature, plus
+256 entries: the resolved `releaseRuntimeClasspath` of the base app and the `:translate` dynamic feature, plus
 bundled native libraries, fonts and the NDK runtime (`tools/licences/extras.json`). The same data is shown, with the full
 licence texts, in the app under Settings > About > Open-source licences (works offline). Regenerate with
 `python3 -I tools/licence-catalog.py resolve` then `build`; full texts are in `tools/licences/texts/`.
@@ -47,9 +47,9 @@ licence texts, in the app under Settings > About > Open-source licences (works o
 | Component | Version | Licence | Module |
 |---|---|---|---|
 | Android NDK C++ runtime (libc++_shared.so) | NDK r27 or newer (per scripts/opencv/README.md) | Apache-2.0 with LLVM exceptions | app, translate |
-| androidx.activity:activity | 1.13.0 | Apache-2.0 | app, translate |
-| androidx.activity:activity-compose | 1.13.0 | Apache-2.0 | app, translate |
-| androidx.activity:activity-ktx | 1.13.0 | Apache-2.0 | app, translate |
+| androidx.activity:activity | 1.13.1 | Apache-2.0 | app, translate |
+| androidx.activity:activity-compose | 1.13.1 | Apache-2.0 | app, translate |
+| androidx.activity:activity-ktx | 1.13.1 | Apache-2.0 | app, translate |
 | androidx.annotation:annotation | 1.11.0 | Apache-2.0 | app, translate |
 | androidx.annotation:annotation-experimental | 1.5.0 | Apache-2.0 | app, translate |
 | androidx.annotation:annotation-jvm | 1.11.0 | Apache-2.0 | app, translate |
@@ -58,7 +58,7 @@ licence texts, in the app under Settings > About > Open-source licences (works o
 | androidx.arch.core:core-common | 2.2.0 | Apache-2.0 | app, translate |
 | androidx.arch.core:core-runtime | 2.2.0 | Apache-2.0 | app, translate |
 | androidx.autofill:autofill | 1.0.0 | Apache-2.0 | app, translate |
-| androidx.biometric:biometric | 1.1.0 | Apache-2.0 | app, translate |
+| androidx.biometric:biometric | 1.4.0 | Apache-2.0 | app, translate |
 | androidx.camera.featurecombinationquery:featurecombinationquery | 1.7.0 | Apache-2.0 | app, translate |
 | androidx.camera.viewfinder:viewfinder-core | 1.5.1 | Apache-2.0 | app, translate |
 | androidx.camera:camera-camera2 | 1.7.0 | Apache-2.0 | app, translate |
@@ -71,49 +71,49 @@ licence texts, in the app under Settings > About > Open-source licences (works o
 | androidx.collection:collection | 1.6.0 | Apache-2.0 | app, translate |
 | androidx.collection:collection-jvm | 1.6.0 | Apache-2.0 | app, translate |
 | androidx.collection:collection-ktx | 1.6.0 | Apache-2.0 | app, translate |
-| androidx.compose.animation:animation | 1.13.0 | Apache-2.0 | app, translate |
-| androidx.compose.animation:animation-android | 1.13.0 | Apache-2.0 | app, translate |
-| androidx.compose.animation:animation-core | 1.13.0 | Apache-2.0 | app, translate |
-| androidx.compose.animation:animation-core-android | 1.13.0 | Apache-2.0 | app, translate |
-| androidx.compose.foundation:foundation | 1.13.0 | Apache-2.0 | app, translate |
-| androidx.compose.foundation:foundation-android | 1.13.0 | Apache-2.0 | app, translate |
-| androidx.compose.foundation:foundation-layout | 1.13.0 | Apache-2.0 | app, translate |
-| androidx.compose.foundation:foundation-layout-android | 1.13.0 | Apache-2.0 | app, translate |
+| androidx.compose.animation:animation | 1.13.1 | Apache-2.0 | app, translate |
+| androidx.compose.animation:animation-android | 1.13.1 | Apache-2.0 | app, translate |
+| androidx.compose.animation:animation-core | 1.13.1 | Apache-2.0 | app, translate |
+| androidx.compose.animation:animation-core-android | 1.13.1 | Apache-2.0 | app, translate |
+| androidx.compose.foundation:foundation | 1.13.1 | Apache-2.0 | app, translate |
+| androidx.compose.foundation:foundation-android | 1.13.1 | Apache-2.0 | app, translate |
+| androidx.compose.foundation:foundation-layout | 1.13.1 | Apache-2.0 | app, translate |
+| androidx.compose.foundation:foundation-layout-android | 1.13.1 | Apache-2.0 | app, translate |
 | androidx.compose.material3:material3-android | 1.5.0 | Apache-2.0 | app, translate |
 | androidx.compose.material3:material3-ripple | 1.5.0 | Apache-2.0 | app, translate |
 | androidx.compose.material3:material3-ripple-android | 1.5.0 | Apache-2.0 | app, translate |
 | androidx.compose.material:material-icons-core | 1.7.8 | Apache-2.0 | app, translate |
 | androidx.compose.material:material-icons-core-android | 1.7.8 | Apache-2.0 | app, translate |
 | androidx.compose.material:material-icons-extended-android | 1.7.8 | Apache-2.0 | app, translate |
-| androidx.compose.material:material-ripple | 1.13.0 | Apache-2.0 | app, translate |
-| androidx.compose.material:material-ripple-android | 1.13.0 | Apache-2.0 | app, translate |
-| androidx.compose.runtime:runtime | 1.13.0 | Apache-2.0 | app, translate |
-| androidx.compose.runtime:runtime-android | 1.13.0 | Apache-2.0 | app, translate |
-| androidx.compose.runtime:runtime-annotation | 1.13.0 | Apache-2.0 | app, translate |
-| androidx.compose.runtime:runtime-annotation-android | 1.13.0 | Apache-2.0 | app, translate |
-| androidx.compose.runtime:runtime-retain | 1.13.0 | Apache-2.0 | app, translate |
-| androidx.compose.runtime:runtime-retain-android | 1.13.0 | Apache-2.0 | app, translate |
-| androidx.compose.runtime:runtime-saveable | 1.13.0 | Apache-2.0 | app, translate |
-| androidx.compose.runtime:runtime-saveable-android | 1.13.0 | Apache-2.0 | app, translate |
-| androidx.compose.ui:ui | 1.13.0 | Apache-2.0 | app, translate |
-| androidx.compose.ui:ui-android | 1.13.0 | Apache-2.0 | app, translate |
-| androidx.compose.ui:ui-geometry | 1.13.0 | Apache-2.0 | app, translate |
-| androidx.compose.ui:ui-geometry-android | 1.13.0 | Apache-2.0 | app, translate |
-| androidx.compose.ui:ui-graphics | 1.13.0 | Apache-2.0 | app, translate |
-| androidx.compose.ui:ui-graphics-android | 1.13.0 | Apache-2.0 | app, translate |
-| androidx.compose.ui:ui-text | 1.13.0 | Apache-2.0 | app, translate |
-| androidx.compose.ui:ui-text-android | 1.13.0 | Apache-2.0 | app, translate |
-| androidx.compose.ui:ui-tooling-preview-android | 1.13.0 | Apache-2.0 | app, translate |
-| androidx.compose.ui:ui-unit | 1.13.0 | Apache-2.0 | app, translate |
-| androidx.compose.ui:ui-unit-android | 1.13.0 | Apache-2.0 | app, translate |
-| androidx.compose.ui:ui-util | 1.13.0 | Apache-2.0 | app, translate |
-| androidx.compose.ui:ui-util-android | 1.13.0 | Apache-2.0 | app, translate |
-| androidx.compose:compose-bom | 2026.11.01 | Apache-2.0 | app, translate |
+| androidx.compose.material:material-ripple | 1.13.1 | Apache-2.0 | app, translate |
+| androidx.compose.material:material-ripple-android | 1.13.1 | Apache-2.0 | app, translate |
+| androidx.compose.runtime:runtime | 1.13.1 | Apache-2.0 | app, translate |
+| androidx.compose.runtime:runtime-android | 1.13.1 | Apache-2.0 | app, translate |
+| androidx.compose.runtime:runtime-annotation | 1.13.1 | Apache-2.0 | app, translate |
+| androidx.compose.runtime:runtime-annotation-android | 1.13.1 | Apache-2.0 | app, translate |
+| androidx.compose.runtime:runtime-retain | 1.13.1 | Apache-2.0 | app, translate |
+| androidx.compose.runtime:runtime-retain-android | 1.13.1 | Apache-2.0 | app, translate |
+| androidx.compose.runtime:runtime-saveable | 1.13.1 | Apache-2.0 | app, translate |
+| androidx.compose.runtime:runtime-saveable-android | 1.13.1 | Apache-2.0 | app, translate |
+| androidx.compose.ui:ui | 1.13.1 | Apache-2.0 | app, translate |
+| androidx.compose.ui:ui-android | 1.13.1 | Apache-2.0 | app, translate |
+| androidx.compose.ui:ui-geometry | 1.13.1 | Apache-2.0 | app, translate |
+| androidx.compose.ui:ui-geometry-android | 1.13.1 | Apache-2.0 | app, translate |
+| androidx.compose.ui:ui-graphics | 1.13.1 | Apache-2.0 | app, translate |
+| androidx.compose.ui:ui-graphics-android | 1.13.1 | Apache-2.0 | app, translate |
+| androidx.compose.ui:ui-text | 1.13.1 | Apache-2.0 | app, translate |
+| androidx.compose.ui:ui-text-android | 1.13.1 | Apache-2.0 | app, translate |
+| androidx.compose.ui:ui-tooling-preview-android | 1.13.1 | Apache-2.0 | app, translate |
+| androidx.compose.ui:ui-unit | 1.13.1 | Apache-2.0 | app, translate |
+| androidx.compose.ui:ui-unit-android | 1.13.1 | Apache-2.0 | app, translate |
+| androidx.compose.ui:ui-util | 1.13.1 | Apache-2.0 | app, translate |
+| androidx.compose.ui:ui-util-android | 1.13.1 | Apache-2.0 | app, translate |
+| androidx.compose:compose-bom | 2026.12.00 | Apache-2.0 | app, translate |
 | androidx.concurrent:concurrent-futures | 1.1.0 | Apache-2.0 | app, translate |
 | androidx.concurrent:concurrent-futures-ktx | 1.1.0 | Apache-2.0 | app, translate |
-| androidx.core:core | 1.19.1 | Apache-2.0 | app, translate |
+| androidx.core:core | 1.20.0 | Apache-2.0 | app, translate |
 | androidx.core:core-backported-fixes | 1.0.0 | Apache-2.0 | app, translate |
-| androidx.core:core-ktx | 1.19.1 | Apache-2.0 | app, translate |
+| androidx.core:core-ktx | 1.20.0 | Apache-2.0 | app, translate |
 | androidx.core:core-splashscreen | 1.2.0 | Apache-2.0 | app, translate |
 | androidx.core:core-viewtree | 1.0.0 | Apache-2.0 | app, translate |
 | androidx.cursoradapter:cursoradapter | 1.0.0 | Apache-2.0 | app, translate |
@@ -135,8 +135,8 @@ licence texts, in the app under Settings > About > Open-source licences (works o
 | androidx.emoji2:emoji2 | 1.7.0 | Apache-2.0 | app, translate |
 | androidx.emoji2:emoji2-views-helper | 1.7.0 | Apache-2.0 | app, translate |
 | androidx.exifinterface:exifinterface | 1.4.2 | Apache-2.0 | app, translate |
-| androidx.fragment:fragment | 1.9.1 | Apache-2.0 | app, translate |
-| androidx.fragment:fragment-ktx | 1.9.1 | Apache-2.0 | app, translate |
+| androidx.fragment:fragment | 1.9.2 | Apache-2.0 | app, translate |
+| androidx.fragment:fragment-ktx | 1.9.2 | Apache-2.0 | app, translate |
 | androidx.graphics:graphics-path | 1.1.0 | Apache-2.0 | app, translate |
 | androidx.graphics:graphics-shapes | 1.0.1 | Apache-2.0 | app, translate |
 | androidx.graphics:graphics-shapes-android | 1.0.1 | Apache-2.0 | app, translate |
@@ -222,8 +222,8 @@ licence texts, in the app under Settings > About > Open-source licences (works o
 | androidx.work:work-runtime-ktx | 2.12.0 | Apache-2.0 | app, translate |
 | com.adobe.xmp:xmpcore | 6.1.11 | BSD-3-Clause | app, translate |
 | com.drewnoakes:metadata-extractor | 2.22.0 | Apache-2.0 | app, translate |
-| com.google.ai.edge.litert:litert | 2.3.0 | Apache-2.0 | app, translate |
-| com.google.ai.edge.litert:litert-api | 2.3.0 | Apache-2.0 | app, translate |
+| com.google.ai.edge.litert:litert | 2.5.0 | Apache-2.0 | app, translate |
+| com.google.ai.edge.litert:litert-api | 2.5.0 | Apache-2.0 | app, translate |
 | com.google.android.datatransport:transport-api | 2.2.1 | Apache-2.0 | app, translate |
 | com.google.android.datatransport:transport-backend-cct | 2.3.3 | Apache-2.0 | app, translate |
 | com.google.android.datatransport:transport-runtime | 2.2.6 | Apache-2.0 | app, translate |
@@ -239,18 +239,16 @@ licence texts, in the app under Settings > About > Open-source licences (works o
 | com.google.android.gms:play-services-mlkit-text-recognition-korean | 16.0.2 | Google ML Kit Terms of Service (vendor terms) | app, translate |
 | com.google.android.gms:play-services-tasks | 18.2.0 | Android Software Development Kit License (vendor terms) | app, translate |
 | com.google.android.odml:image | 1.0.0-beta1 | Android Software Development Kit License (vendor terms) | app, translate |
-| com.google.android.play:ai-delivery | 0.1.1-alpha01 | Play Core SDK Terms of Service (vendor terms) | app, translate |
-| com.google.android.play:asset-delivery | 2.3.0 | Play Core SDK Terms of Service (vendor terms) | app, translate |
 | com.google.android.play:core-common | 2.0.4 | Play Core SDK Terms of Service (vendor terms) | app, translate |
 | com.google.android.play:feature-delivery | 2.1.0 | Play Core SDK Terms of Service (vendor terms) | app, translate |
 | com.google.android.play:review | 2.0.2 | Play Core SDK Terms of Service (vendor terms) | app, translate |
 | com.google.android.play:review-ktx | 2.0.2 | Play Core SDK Terms of Service (vendor terms) | app, translate |
 | com.google.auto.value:auto-value-annotations | 1.6.3 | Apache-2.0 | app, translate |
 | com.google.code.findbugs:jsr305 | 3.0.2 | Apache-2.0 | app, translate |
-| com.google.dagger:dagger | 2.60.1 | Apache-2.0 | app, translate |
-| com.google.dagger:dagger-lint-aar | 2.60.1 | Apache-2.0 | app, translate |
-| com.google.dagger:hilt-android | 2.60.1 | Apache-2.0 | app, translate |
-| com.google.dagger:hilt-core | 2.60.1 | Apache-2.0 | app, translate |
+| com.google.dagger:dagger | 2.61 | Apache-2.0 | app, translate |
+| com.google.dagger:dagger-lint-aar | 2.61 | Apache-2.0 | app, translate |
+| com.google.dagger:hilt-android | 2.61 | Apache-2.0 | app, translate |
+| com.google.dagger:hilt-core | 2.61 | Apache-2.0 | app, translate |
 | com.google.errorprone:error_prone_annotations | 2.41.0 | Apache-2.0 | app, translate |
 | com.google.firebase:firebase-annotations | 16.0.0 | Apache-2.0 | app, translate |
 | com.google.firebase:firebase-components | 16.1.0 | Apache-2.0 | app, translate |
@@ -261,13 +259,13 @@ licence texts, in the app under Settings > About > Open-source licences (works o
 | com.google.guava:listenablefuture | 9999.0-empty-to-avoid-conflict-with-guava | Apache-2.0 | app, translate |
 | com.google.j2objc:j2objc-annotations | 3.1 | Apache-2.0 | app, translate |
 | com.google.mlkit:barcode-scanning-common | 17.0.0 | Google ML Kit Terms of Service (vendor terms) | app, translate |
-| com.google.mlkit:common | 18.11.0 | Google ML Kit Terms of Service (vendor terms) | app, translate |
+| com.google.mlkit:common | 18.11.1 | Google ML Kit Terms of Service (vendor terms) | app, translate |
 | com.google.mlkit:language-id | 17.0.6 | Google ML Kit Terms of Service (vendor terms) | translate |
 | com.google.mlkit:language-id-common | 16.1.0 | Google ML Kit Terms of Service (vendor terms) | translate |
 | com.google.mlkit:translate | 17.0.3 | Google ML Kit Terms of Service (vendor terms) | translate |
 | com.google.mlkit:vision-common | 17.3.0 | Google ML Kit Terms of Service (vendor terms) | app, translate |
 | com.google.mlkit:vision-interfaces | 16.3.0 | Google ML Kit Terms of Service (vendor terms) | app, translate |
-| com.google.zxing:core | 3.5.4 | Apache-2.0 | app, translate |
+| com.google.zxing:core | 3.6.0 | Apache-2.0 | app, translate |
 | com.squareup.okhttp3:okhttp | 3.0.0 | Apache-2.0 | translate |
 | com.squareup.okio:okio | 3.17.0 | Apache-2.0 | app, translate |
 | com.squareup.okio:okio-jvm | 3.17.0 | Apache-2.0 | app, translate |

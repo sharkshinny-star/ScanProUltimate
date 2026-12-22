@@ -7,16 +7,20 @@ import android.graphics.Rect
 import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import android.os.ParcelFileDescriptor
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.ScanProTheme
@@ -68,6 +72,7 @@ class ViewerFirstPageOrderTest {
     @get:Rule val folder = TemporaryFolder()
 
     private var viewerOpen by mutableStateOf(true)
+    private var viewerWidth by mutableStateOf(600.dp)
 
     private val ctx get() = ApplicationProvider.getApplicationContext<Application>()
 
@@ -152,6 +157,13 @@ class ViewerFirstPageOrderTest {
         val page = hasContentDescription(ctx.getString(R.string.viewer_page_of, 1, RecordingPdfRenderer.PAGES)) and
             hasAnyAncestor(hasTestTag(VIEWER_PAGES_TAG))
         assertTrue("the quick picture stays on the page", shows(page))
+
+        // Turned: the page is drawn again at another width, which fails too, and must not leave it blank.
+        val before = RecordingPdfRenderer.failures.get()
+        rule.runOnIdle { viewerWidth = 300.dp }
+        rule.waitUntil(timeoutMillis = 30_000) { RecordingPdfRenderer.failures.get() > before }
+        rule.waitForIdle()
+        assertTrue("and after the phone is turned", shows(page))
     }
 
     /**
@@ -268,10 +280,10 @@ class ViewerFirstPageOrderTest {
     private fun show(file: File, maxWaitMs: Long, onShown: () -> Unit) {
         rule.setContent {
             ScanProTheme(themeMode = ThemeMode.LIGHT) {
-                if (viewerOpen) PdfViewerScreen(
+                if (viewerOpen) Box(Modifier.widthIn(max = viewerWidth)) { PdfViewerScreen(
                     title = "long.pdf", pdfUri = Uri.fromFile(file), onBack = {}, onShare = {},
                     onFirstPageShown = onShown, firstPageMaxWaitMs = maxWaitMs
-                )
+                ) }
             }
         }
     }
@@ -313,6 +325,9 @@ class RecordingPdfRenderer {
     companion object {
         const val PAGES = 12
         val uses = CopyOnWriteArrayList<PageUse>()
+
+        /** Every width drawn, noted as it is drawn: [uses] is only written once the page is closed, after the quick picture. */
+        val drawn = CopyOnWriteArrayList<Int>()
         @Volatile var pages = PAGES
 
         /** A page that runs out of memory when it is drawn at full size, or -1. */
@@ -321,11 +336,16 @@ class RecordingPdfRenderer {
         /** How many more times opening a file is refused, as the system does for a protected one. */
         val refusals = AtomicInteger()
 
+        /** How often [failingPage] ran out of memory. */
+        val failures = AtomicInteger()
+
         fun reset() {
             uses.clear()
+            drawn.clear()
             pages = PAGES
             failingPage = -1
             refusals.set(0)
+            failures.set(0)
         }
     }
 }
@@ -347,8 +367,12 @@ class RecordingPdfPage {
 
     @Implementation
     protected fun render(destination: Bitmap, destClip: Rect?, transform: Matrix?, renderMode: Int) {
-        if (pageIndex == RecordingPdfRenderer.failingPage && destination.width >= 720) throw OutOfMemoryError("test")
+        if (pageIndex == RecordingPdfRenderer.failingPage && destination.width >= 720) {
+            RecordingPdfRenderer.failures.incrementAndGet()
+            throw OutOfMemoryError("test")
+        }
         drawnWidths += destination.width
+        RecordingPdfRenderer.drawn += destination.width
     }
 
     /** Noted when the page is closed, which the viewer does inside its render lock: the order here is the lock's order. */

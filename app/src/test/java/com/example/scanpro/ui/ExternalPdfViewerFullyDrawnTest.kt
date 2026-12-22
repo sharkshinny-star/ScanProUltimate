@@ -63,7 +63,8 @@ class ExternalPdfViewerFullyDrawnTest {
             rule.activity.window.decorView.viewTreeObserver.dispatchOnDraw()
             return reporter.isFullyDrawnReported
         }
-        fun pageDrawn() = RecordingPdfRenderer.uses.any { it.width >= 720 }
+        // The quick, softer picture (half the page's width) counts: it is the first page the reader sees.
+        fun pageDrawn() = RecordingPdfRenderer.drawn.any { it >= 360 }
         rule.waitUntil(timeoutMillis = 20_000) {
             val reported = frameDrawn()
             assertTrue("not reported while no page has been drawn", !reported || pageDrawn())
