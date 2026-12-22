@@ -33,7 +33,7 @@
   {
    "id": "androidx.activity:activity",
    "name": "androidx.activity:activity",
-   "version": "1.13.0",
+   "version": "1.13.1",
    "licence": "Apache-2.0",
    "notice": "",
    "texts": [
@@ -47,7 +47,7 @@
   {
    "id": "androidx.activity:activity-compose",
    "name": "androidx.activity:activity-compose",
-   "version": "1.13.0",
+   "version": "1.13.1",
    "licence": "Apache-2.0",
    "notice": "",
    "texts": [
@@ -61,7 +61,7 @@
   {
    "id": "androidx.activity:activity-ktx",
    "name": "androidx.activity:activity-ktx",
-   "version": "1.13.0",
+   "version": "1.13.1",
    "licence": "Apache-2.0",
    "notice": "",
    "texts": [
@@ -187,7 +187,7 @@
   {
    "id": "androidx.biometric:biometric",
    "name": "androidx.biometric:biometric",
-   "version": "1.1.0",
+   "version": "1.4.0",
    "licence": "Apache-2.0",
    "notice": "",
    "texts": [
@@ -370,7 +370,7 @@
   {
    "id": "androidx.compose.animation:animation",
    "name": "androidx.compose.animation:animation",
-   "version": "1.13.0",
+   "version": "1.13.1",
    "licence": "Apache-2.0",
    "notice": "",
    "texts": [
@@ -384,7 +384,7 @@
   {
    "id": "androidx.compose.animation:animation-android",
    "name": "androidx.compose.animation:animation-android",
-   "version": "1.13.0",
+   "version": "1.13.1",
    "licence": "Apache-2.0",
    "notice": "",
    "texts": [
@@ -398,7 +398,7 @@
   {
    "id": "androidx.compose.animation:animation-core",
    "name": "androidx.compose.animation:animation-core",
-   "version": "1.13.0",
+   "version": "1.13.1",
    "licence": "Apache-2.0",
    "notice": "",
    "texts": [
@@ -412,7 +412,7 @@
   {
    "id": "androidx.compose.animation:animation-core-android",
    "name": "androidx.compose.animation:animation-core-android",
-   "version": "1.13.0",
+   "version": "1.13.1",
    "licence": "Apache-2.0",
    "notice": "",
    "texts": [
@@ -426,7 +426,7 @@
   {
    "id": "androidx.compose.foundation:foundation",
    "name": "androidx.compose.foundation:foundation",
-   "version": "1.13.0",
+   "version": "1.13.1",
    "licence": "Apache-2.0",
    "notice": "",
    "texts": [
@@ -440,7 +440,7 @@
   {
    "id": "androidx.compose.foundation:foundation-android",
    "name": "androidx.compose.foundation:foundation-android",
-   "version": "1.13.0",
+   "version": "1.13.1",
    "licence": "Apache-2.0",
    "notice": "",
    "texts": [
@@ -454,7 +454,7 @@
   {
    "id": "androidx.compose.foundation:foundation-layout",
    "name": "androidx.compose.foundation:foundation-layout",
-   "version": "1.13.0",
+   "version": "1.13.1",
    "licence": "Apache-2.0",
    "notice": "",
    "texts": [
@@ -468,7 +468,7 @@
   {
    "id": "androidx.compose.foundation:foundation-layout-android",
    "name": "androidx.compose.foundation:foundation-layout-android",
-   "version": "1.13.0",
+   "version": "1.13.1",
    "licence": "Apache-2.0",
    "notice": "",
    "texts": [
@@ -566,7 +566,7 @@
   {
    "id": "androidx.compose.material:material-ripple",
    "name": "androidx.compose.material:material-ripple",
-   "version": "1.13.0",
+   "version": "1.13.1",
    "licence": "Apache-2.0",
    "notice": "",
    "texts": [
@@ -580,7 +580,7 @@
   {
    "id": "androidx.compose.material:material-ripple-android",
    "name": "androidx.compose.material:material-ripple-android",
-   "version": "1.13.0",
+   "version": "1.13.1",
    "licence": "Apache-2.0",
    "notice": "",
    "texts": [
@@ -594,7 +594,7 @@
   {
    "id": "androidx.compose.runtime:runtime",
    "name": "androidx.compose.runtime:runtime",
-   "version": "1.13.0",
+   "version": "1.13.1",
    "licence": "Apache-2.0",
    "notice": "",
    "texts": [
@@ -608,7 +608,7 @@
   {
    "id": "androidx.compose.runtime:runtime-android",
    "name": "androidx.compose.runtime:runtime-android",
-   "version": "1.13.0",
+   "version": "1.13.1",
    "licence": "Apache-2.0",
    "notice": "",
    "texts": [
@@ -622,7 +622,7 @@
   {
    "id": "androidx.compose.runtime:runtime-annotation",
    "name": "androidx.compose.runtime:runtime-annotation",
-   "version": "1.13.0",
+   "version": "1.13.1",
    "licence": "Apache-2.0",
    "notice": "",
    "texts": [
@@ -636,7 +636,7 @@
   {
    "id": "androidx.compose.runtime:runtime-annotation-android",
    "name": "androidx.compose.runtime:runtime-annotation-android",
-   "version": "1.13.0",
+   "version": "1.13.1",
    "licence": "Apache-2.0",
    "notice": "",
    "texts": [
@@ -650,7 +650,7 @@
   {
    "id": "androidx.compose.runtime:runtime-retain",
    "name": "androidx.compose.runtime:runtime-retain",
-   "version": "1.13.0",
+   "version": "1.13.1",
    "licence": "Apache-2.0",
    "notice": "",
    "texts": [
@@ -664,7 +664,7 @@
   {
    "id": "androidx.compose.runtime:runtime-retain-android",
    "name": "androidx.compose.runtime:runtime-retain-android",
-   "version": "1.13.0",
+   "version": "1.13.1",
    "licence": "Apache-2.0",
    "notice": "",
    "texts": [
@@ -678,7 +678,7 @@
   {
    "id": "androidx.compose.runtime:runtime-saveable",
    "name": "androidx.compose.runtime:runtime-saveable",
-   "version": "1.13.0",
+   "version": "1.13.1",
    "licence": "Apache-2.0",
    "notice": "",
    "texts": [
@@ -692,7 +692,7 @@
   {
    "id": "androidx.compose.runtime:runtime-saveable-android",
    "name": "androidx.compose.runtime:runtime-saveable-android",
-   "version": "1.13.0",
+   "version": "1.13.1",
    "licence": "Apache-2.0",
    "notice": "",
    "texts": [
@@ -706,7 +706,7 @@
   {
    "id": "androidx.compose.ui:ui",
    "name": "androidx.compose.ui:ui",
-   "version": "1.13.0",
+   "version": "1.13.1",
    "licence": "Apache-2.0",
    "notice": "",
    "texts": [
@@ -720,7 +720,7 @@
   {
    "id": "androidx.compose.ui:ui-android",
    "name": "androidx.compose.ui:ui-android",
-   "version": "1.13.0",
+   "version": "1.13.1",
    "licence": "Apache-2.0",
    "notice": "",
    "texts": [
@@ -734,7 +734,7 @@
   {
    "id": "androidx.compose.ui:ui-geometry",
    "name": "androidx.compose.ui:ui-geometry",
-   "version": "1.13.0",
+   "version": "1.13.1",
    "licence": "Apache-2.0",
    "notice": "",
    "texts": [
@@ -748,7 +748,7 @@
   {
    "id": "androidx.compose.ui:ui-geometry-android",
    "name": "androidx.compose.ui:ui-geometry-android",
-   "version": "1.13.0",
+   "version": "1.13.1",
    "licence": "Apache-2.0",
    "notice": "",
    "texts": [
@@ -762,7 +762,7 @@
   {
    "id": "androidx.compose.ui:ui-graphics",
    "name": "androidx.compose.ui:ui-graphics",
-   "version": "1.13.0",
+   "version": "1.13.1",
    "licence": "Apache-2.0",
    "notice": "",
    "texts": [
@@ -776,7 +776,7 @@
   {
    "id": "androidx.compose.ui:ui-graphics-android",
    "name": "androidx.compose.ui:ui-graphics-android",
-   "version": "1.13.0",
+   "version": "1.13.1",
    "licence": "Apache-2.0",
    "notice": "",
    "texts": [
@@ -790,7 +790,7 @@
   {
    "id": "androidx.compose.ui:ui-text",
    "name": "androidx.compose.ui:ui-text",
-   "version": "1.13.0",
+   "version": "1.13.1",
    "licence": "Apache-2.0",
    "notice": "",
    "texts": [
@@ -804,7 +804,7 @@
   {
    "id": "androidx.compose.ui:ui-text-android",
    "name": "androidx.compose.ui:ui-text-android",
-   "version": "1.13.0",
+   "version": "1.13.1",
    "licence": "Apache-2.0",
    "notice": "",
    "texts": [
@@ -818,7 +818,7 @@
   {
    "id": "androidx.compose.ui:ui-tooling-preview-android",
    "name": "androidx.compose.ui:ui-tooling-preview-android",
-   "version": "1.13.0",
+   "version": "1.13.1",
    "licence": "Apache-2.0",
    "notice": "",
    "texts": [
@@ -832,7 +832,7 @@
   {
    "id": "androidx.compose.ui:ui-unit",
    "name": "androidx.compose.ui:ui-unit",
-   "version": "1.13.0",
+   "version": "1.13.1",
    "licence": "Apache-2.0",
    "notice": "",
    "texts": [
@@ -846,7 +846,7 @@
   {
    "id": "androidx.compose.ui:ui-unit-android",
    "name": "androidx.compose.ui:ui-unit-android",
-   "version": "1.13.0",
+   "version": "1.13.1",
    "licence": "Apache-2.0",
    "notice": "",
    "texts": [
@@ -860,7 +860,7 @@
   {
    "id": "androidx.compose.ui:ui-util",
    "name": "androidx.compose.ui:ui-util",
-   "version": "1.13.0",
+   "version": "1.13.1",
    "licence": "Apache-2.0",
    "notice": "",
    "texts": [
@@ -874,7 +874,7 @@
   {
    "id": "androidx.compose.ui:ui-util-android",
    "name": "androidx.compose.ui:ui-util-android",
-   "version": "1.13.0",
+   "version": "1.13.1",
    "licence": "Apache-2.0",
    "notice": "",
    "texts": [
@@ -888,7 +888,7 @@
   {
    "id": "androidx.compose:compose-bom",
    "name": "androidx.compose:compose-bom",
-   "version": "2026.11.01",
+   "version": "2026.12.00",
    "licence": "Apache-2.0",
    "notice": "",
    "texts": [
@@ -930,7 +930,7 @@
   {
    "id": "androidx.core:core",
    "name": "androidx.core:core",
-   "version": "1.19.1",
+   "version": "1.20.0",
    "licence": "Apache-2.0",
    "notice": "",
    "texts": [
@@ -958,7 +958,7 @@
   {
    "id": "androidx.core:core-ktx",
    "name": "androidx.core:core-ktx",
-   "version": "1.19.1",
+   "version": "1.20.0",
    "licence": "Apache-2.0",
    "notice": "",
    "texts": [
@@ -1266,7 +1266,7 @@
   {
    "id": "androidx.fragment:fragment",
    "name": "androidx.fragment:fragment",
-   "version": "1.9.1",
+   "version": "1.9.2",
    "licence": "Apache-2.0",
    "notice": "",
    "texts": [
@@ -1280,7 +1280,7 @@
   {
    "id": "androidx.fragment:fragment-ktx",
    "name": "androidx.fragment:fragment-ktx",
-   "version": "1.9.1",
+   "version": "1.9.2",
    "licence": "Apache-2.0",
    "notice": "",
    "texts": [
@@ -2484,7 +2484,7 @@
   {
    "id": "com.google.ai.edge.litert:litert",
    "name": "com.google.ai.edge.litert:litert",
-   "version": "2.3.0",
+   "version": "2.5.0",
    "licence": "Apache-2.0",
    "notice": "",
    "texts": [
@@ -2498,7 +2498,7 @@
   {
    "id": "com.google.ai.edge.litert:litert-api",
    "name": "com.google.ai.edge.litert:litert-api",
-   "version": "2.3.0",
+   "version": "2.5.0",
    "licence": "Apache-2.0",
    "notice": "",
    "texts": [
@@ -2720,34 +2720,6 @@
    ]
   },
   {
-   "id": "com.google.android.play:ai-delivery",
-   "name": "com.google.android.play:ai-delivery",
-   "version": "0.1.1-alpha01",
-   "licence": "Play Core SDK Terms of Service (vendor terms)",
-   "notice": "",
-   "texts": [
-    "play-core-sdk-terms"
-   ],
-   "modules": [
-    "app",
-    "translate"
-   ]
-  },
-  {
-   "id": "com.google.android.play:asset-delivery",
-   "name": "com.google.android.play:asset-delivery",
-   "version": "2.3.0",
-   "licence": "Play Core SDK Terms of Service (vendor terms)",
-   "notice": "",
-   "texts": [
-    "play-core-sdk-terms"
-   ],
-   "modules": [
-    "app",
-    "translate"
-   ]
-  },
-  {
    "id": "com.google.android.play:core-common",
    "name": "com.google.android.play:core-common",
    "version": "2.0.4",
@@ -2834,7 +2806,7 @@
   {
    "id": "com.google.dagger:dagger",
    "name": "com.google.dagger:dagger",
-   "version": "2.60.1",
+   "version": "2.61",
    "licence": "Apache-2.0",
    "notice": "",
    "texts": [
@@ -2848,7 +2820,7 @@
   {
    "id": "com.google.dagger:dagger-lint-aar",
    "name": "com.google.dagger:dagger-lint-aar",
-   "version": "2.60.1",
+   "version": "2.61",
    "licence": "Apache-2.0",
    "notice": "",
    "texts": [
@@ -2862,7 +2834,7 @@
   {
    "id": "com.google.dagger:hilt-android",
    "name": "com.google.dagger:hilt-android",
-   "version": "2.60.1",
+   "version": "2.61",
    "licence": "Apache-2.0",
    "notice": "",
    "texts": [
@@ -2876,7 +2848,7 @@
   {
    "id": "com.google.dagger:hilt-core",
    "name": "com.google.dagger:hilt-core",
-   "version": "2.60.1",
+   "version": "2.61",
    "licence": "Apache-2.0",
    "notice": "",
    "texts": [
@@ -3030,7 +3002,7 @@
   {
    "id": "com.google.mlkit:common",
    "name": "com.google.mlkit:common",
-   "version": "18.11.0",
+   "version": "18.11.1",
    "licence": "Google ML Kit Terms of Service (vendor terms)",
    "notice": "Google ML Kit. Recognition runs on the device; the terms say ML Kit may contact Google for model updates and send usage metrics (see the terms below).",
    "texts": [
@@ -3111,7 +3083,7 @@
   {
    "id": "com.google.zxing:core",
    "name": "com.google.zxing:core",
-   "version": "3.5.4",
+   "version": "3.6.0",
    "licence": "Apache-2.0",
    "notice": "",
    "texts": [
