@@ -16,6 +16,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -102,6 +103,14 @@ class AnnotatePdfEditorTest {
         rule.waitForIdle()
     }
 
+    /** Opens the choices behind the options line's [button] and picks the one called [name]. */
+    private fun choose(button: String, name: String) {
+        rule.onNodeWithTag(button).performClick()
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription(name).performClick()
+        rule.waitForIdle()
+    }
+
     @Test fun toolbarAndPageAreOnScreenWithBoundedSizesAndDrawingAddsAnnotations() {
         val vm = viewModel()
         vm.open(Uri.fromFile(pdf()))
@@ -173,7 +182,7 @@ class AnnotatePdfEditorTest {
         vm.setTool(AnnotateTool.SELECT)
         openEditor(vm)
         assertEquals(0, vm.tap(0.2f, 0.5f))
-        rule.onNodeWithContentDescription("Red").performClick()
+        choose("annotate_colour_button", "Red")
         assertEquals(ANNOTATE_COLOURS[4], vm.state.value.annotations.single().colour)
         rule.onNodeWithContentDescription("Delete").performClick()
         assertTrue(vm.state.value.annotations.isEmpty())
@@ -259,7 +268,7 @@ class AnnotatePdfEditorTest {
         // Selecting it changes nothing yet: nothing to save, nothing to undo.
         assertTrue(vm.state.value.annotations.isEmpty())
         assertTrue(vm.state.value.undo.isEmpty())
-        rule.onNodeWithContentDescription("Red").performClick()
+        choose("annotate_colour_button", "Red")
         val changed = vm.state.value.annotations.single()
         assertEquals(ANNOTATE_COLOURS[4], changed.colour)
         assertEquals(0, changed.source)
@@ -379,9 +388,9 @@ class AnnotatePdfEditorTest {
         rule.onNodeWithContentDescription("Text box").performScrollTo().performClick()
         // Yellow cannot be read on white: the tool starts with black.
         assertEquals(ANNOTATE_COLOURS.last(), vm.state.value.colour)
-        rule.onNodeWithContentDescription("Large text").performScrollTo().performClick()
+        choose("annotate_size_button", "Large text")
         assertEquals(20f, vm.state.value.fontSize, 0.01f)
-        rule.onNodeWithContentDescription("Red").performClick()
+        choose("annotate_colour_button", "Red")
         assertEquals(ANNOTATE_COLOURS[4], vm.state.value.colour)
         val dragged = dragToAnnotation(AnnotateTool.TEXTBOX, 0, ANNOTATE_COLOURS[4], 2.5f, listOf(0.2f, 0.3f, 0.7f, 0.38f), emptyList(), 595f to 842f, 20f)!!
         assertEquals(Kind.TEXTBOX, dragged.kind)
@@ -401,7 +410,7 @@ class AnnotatePdfEditorTest {
         // Select it: its options show Edit text and the text sizes, then change the size and the text.
         assertEquals(0, vm.tap(0.3f, 0.33f))
         rule.onNodeWithTag("annotate_edit_text").assertExists()
-        rule.onNodeWithContentDescription("Small text").performScrollTo().performClick()
+        choose("annotate_size_button", "Small text")
         assertEquals(10f, vm.state.value.annotations.single().fontSize, 0.01f)
         vm.setSelectedText("Short")
         assertEquals("Short", vm.state.value.annotations.single().text)
@@ -418,8 +427,17 @@ class AnnotatePdfEditorTest {
         vm.open(Uri.fromFile(pdf()))
         vm.setTool(AnnotateTool.PEN)
         openEditor(vm)
+        // A finger has done everything so far: the switch is not offered, and cannot be on.
+        assertEquals(0, rule.onAllNodesWithTag("annotate_stylus").fetchSemanticsNodes().size)
+        vm.setStylusOnly(true)
+        assertEquals(false, vm.state.value.stylusOnly)
+        // A stylus touches the screen: now it is, in words.
+        vm.stylusTouched()
+        rule.waitForIdle()
+        rule.onNodeWithText("Draw with stylus only").assertExists()
         rule.onNodeWithTag("annotate_stylus").performClick()
         assertTrue(vm.state.value.stylusOnly)
+        rule.onNodeWithText(context.getString(com.example.scanpro.R.string.ep2_annot_hint_stylus)).assertExists()
         rule.onNodeWithTag("annotate_page").performTouchInput {
             down(at(0.2f, 0.5f)); for (i in 1..10) moveTo(at(0.2f + 0.05f * i, 0.5f)); up()
         }
@@ -451,6 +469,7 @@ class AnnotatePdfEditorTest {
         val file = pdfWith(box)
         val first = viewModel(handle)
         first.open(Uri.fromFile(file))
+        first.stylusTouched()
         first.setStylusOnly(true)
         first.setFontSize(20f)
         first.add(PageAnnotation(0, Kind.TEXTBOX, ANNOTATE_COLOURS[5], 0f, listOf(0.1f, 0.1f, 0.5f, 0.2f), "Boxed; text", fontSize = 20f))
@@ -461,7 +480,7 @@ class AnnotatePdfEditorTest {
         assertTrue(restored.state.value.annotations.last().removed)
         assertEquals(0, restored.state.value.annotations.last().source)
         assertEquals(20f, restored.state.value.annotations.first().fontSize, 0.01f)
-        assertTrue(restored.state.value.stylusOnly)
+        assertTrue(restored.state.value.stylusOnly && restored.state.value.stylusSeen)
         assertEquals(20f, restored.state.value.fontSize, 0.01f)
         // Older saves, without the new fields, still read.
         val old = AnnotatePdfViewModel.decode("RECTANGLE;1;-1;2.0;0.1,0.1,0.2,0.2", "")!!

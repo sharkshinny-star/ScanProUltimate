@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="edit_mode_short_edit_text">ടെക്സ്റ്റ് മാറ്റുക</string>
+    <string name="edit_mode_short_add_text">ടെക്സ്റ്റ് ചേർക്കുക</string>
+    <string name="edit_mode_short_mark_up">അടയാളം</string>
+    <string name="edit_mode_short_image">ചിത്രം</string>
+    <string name="edit_mode_short_sign">ഒപ്പ്</string>
+    <string name="doc_fmt_align">വിന്യാസം</string>
+    <string name="doc_fmt_list">പട്ടികകൾ</string>
+    <string name="doc_fmt_paragraph">വിന്യാസവും പട്ടികകളും</string>
+    <string name="doc_fmt_other_buttons">മറ്റ് ബട്ടണുകളിലേക്ക് മടങ്ങുക</string>
+    <string name="annotate_colour_now">നിറം, ഇപ്പോൾ %1$s</string>
+    <string name="annotate_width_now">വരയുടെ കനം, ഇപ്പോൾ %1$s</string>
+    <string name="annotate_size_now">അക്ഷര വലുപ്പം, ഇപ്പോൾ %1$s</string>
+    <string name="annotate_hint_selected">നീക്കാൻ വലിക്കുക, വലുപ്പം മാറ്റാൻ ഹാൻഡിൽ വലിക്കുക</string>
+</resources>

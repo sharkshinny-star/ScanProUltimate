@@ -19,14 +19,10 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -34,7 +30,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -193,11 +188,12 @@ internal fun SignModePage(
             Scaffold(
                 containerColor = MaterialTheme.colorScheme.background,
                 topBar = {
-                    TopAppBar(
-                        title = {
-                            Text(stringResource(R.string.tools_card_edit_pdf), style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        },
-                        navigationIcon = { IconButton(onClick = onClose) { Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_close)) } }
+                    EditHostBar(
+                        host,
+                        EditorUndo(
+                            state.undo.isNotEmpty(), state.redo.isNotEmpty(), draft::undo, draft::redo,
+                            lead = EditLead(onBack = onClose, page = page, pageCount = pageCount, onPage = host.onPage)
+                        )
                     )
                 },
                 bottomBar = {
@@ -332,7 +328,6 @@ internal fun SignModePage(
                 }
             ) { padding ->
                 Column(Modifier.fillMaxSize().padding(padding)) {
-                    host.bar(EditorUndo(state.undo.isNotEmpty(), state.redo.isNotEmpty(), draft::undo, draft::redo))
                     if (state.placements.isNotEmpty()) {
                         val onPages = state.placements.map { it.pageIndex }.distinct().size
                         Text(

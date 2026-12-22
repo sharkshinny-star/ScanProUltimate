@@ -1,15 +1,23 @@
 package com.example.scanpro.feature.tools.edit.doc
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.requiredHeight
-import androidx.compose.foundation.layout.requiredWidthIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -25,10 +33,8 @@ import androidx.compose.material.icons.filled.FormatListBulleted
 import androidx.compose.material.icons.filled.FormatListNumbered
 import androidx.compose.material.icons.filled.FormatUnderlined
 import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -48,10 +54,12 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
+import com.example.scanpro.core.designsystem.cappedFontScale
 import com.example.scanpro.imaging.PdfTextEditor.ListStyle
 import com.example.scanpro.imaging.doc.DocAlign
 
 internal const val DOC_FORMAT_BAR_TAG = "doc_format_bar"
+internal const val DOC_DONE_TAG = "doc_format_done"
 
 /** The colours the bar offers, besides the block's own: black, dark grey, red, blue and green (0xRRGGBB). */
 internal val DOC_PALETTE = listOf(
@@ -59,71 +67,180 @@ internal val DOC_PALETTE = listOf(
     0x1565C0 to R.string.doc_fmt_colour_blue, 0x2E7D32 to R.string.doc_fmt_colour_green
 )
 
+/** Which button's choices the bar shows in place of its everyday buttons. */
+private enum class Choices { SIZE, COLOUR, ALIGN, LIST, PARAGRAPH }
+
+private val TARGET = 48.dp
+private val SIZE_VALUE = 40.dp
+
 /**
- * The formatting bar (R4, plan §3): shown only while a block is being typed in, above the keyboard. One row 48 dp high that
- * scrolls sideways, so it is never taller at large text sizes: Bold, Italic, Underline, size - / value / +, colour, the four
- * alignments, bullets and numbers. Each button is 48 dp square, has a description and says whether it is on.
+ * The formatting bar (R4, plan §3): shown only while a block is being typed in, right above the keyboard (the screen keeps
+ * it there; the bar adds no padding of its own). One row 48 dp high, never taller at large text sizes, whose buttons are
+ * all on screen at 360 dp without scrolling: Bold, Italic, Underline, size, colour, alignment, list and Done. Every target
+ * is 48 dp square, so where they do not all fit some are grouped rather than made smaller: size is one button that opens
+ * minus, value and plus, and on a narrow phone alignment and lists share one. A group's choices take the bar's place
+ * (not a menu in a window of its own, which would close the keyboard).
  */
 @Composable
-internal fun DocFormatBar(state: FormatState, ownColour: Int?, onOp: (FormatOp) -> Unit, modifier: Modifier = Modifier) {
-    Surface(modifier.fillMaxWidth().imePadding(), color = MaterialTheme.colorScheme.surfaceContainerHigh, tonalElevation = 3.dp) {
-        Row(
-            Modifier.fillMaxWidth().requiredHeight(48.dp).horizontalScroll(rememberScrollState()).testTag(DOC_FORMAT_BAR_TAG),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(0.dp)
-        ) {
-            Toggle(Icons.Default.FormatBold, R.string.doc_fmt_bold, state.bold) { onOp(FormatOp.Bold) }
-            Toggle(Icons.Default.FormatItalic, R.string.doc_fmt_italic, state.italic) { onOp(FormatOp.Italic) }
-            Toggle(Icons.Default.FormatUnderlined, R.string.doc_fmt_underline, state.underline) { onOp(FormatOp.Underline) }
-            Press(Icons.Default.Remove, R.string.doc_fmt_size_down, state.size > RichFormat.MIN_SIZE) { onOp(FormatOp.SizeBy(-1f)) }
-            val size = state.size.let { if (it % 1f == 0f) it.toInt().toString() else "%.1f".format(it) }
-            val sizeText = stringResource(R.string.doc_fmt_size_value, size)
-            Box(Modifier.requiredHeight(48.dp).requiredWidthIn(min = 36.dp).semantics { contentDescription = sizeText }, contentAlignment = Alignment.Center) {
-                Text(size, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+internal fun DocFormatBar(
+    state: FormatState, ownColour: Int?, onOp: (FormatOp) -> Unit,
+    /** Typing is over: the keyboard goes, the text stays. */
+    onDone: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var choices by remember { mutableStateOf<Choices?>(null) }
+    Surface(modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceContainerHigh, tonalElevation = 3.dp) {
+        BoxWithConstraints(Modifier.fillMaxWidth().requiredHeight(TARGET).testTag(DOC_FORMAT_BAR_TAG)) {
+            // Room for minus, value and plus on the bar itself; and for alignment and lists as two buttons.
+            val sizeInline = maxWidth >= TARGET * 9 + SIZE_VALUE
+            val listApart = maxWidth >= TARGET * 8
+            val pick: (FormatOp) -> Unit = { choices = null; onOp(it) }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                // Scrolls only on a screen narrower than any phone's (a split window): Done stays in place.
+                Row(
+                    Modifier.weight(1f).horizontalScroll(rememberScrollState()).widthIn(min = this@BoxWithConstraints.maxWidth - TARGET),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = if (choices == null) Arrangement.SpaceBetween else Arrangement.Start
+                ) {
+                    if (choices != null) Press(Icons.AutoMirrored.Filled.KeyboardArrowLeft, R.string.doc_fmt_other_buttons, true) { choices = null }
+                    when (choices) {
+                        null -> {
+                            Toggle(Icons.Default.FormatBold, R.string.doc_fmt_bold, state.bold) { onOp(FormatOp.Bold) }
+                            Toggle(Icons.Default.FormatItalic, R.string.doc_fmt_italic, state.italic) { onOp(FormatOp.Italic) }
+                            Toggle(Icons.Default.FormatUnderlined, R.string.doc_fmt_underline, state.underline) { onOp(FormatOp.Underline) }
+                            if (sizeInline) SizeSteps(state.size, onOp) else SizeButton(state.size) { choices = Choices.SIZE }
+                            ColourButton(state.colour) { choices = Choices.COLOUR }
+                            val align = alignIcon(state.align)
+                            if (listApart) {
+                                Press(align, R.string.doc_fmt_align, true) { choices = Choices.ALIGN }
+                                Press(
+                                    if (state.list == ListStyle.NUMBER) Icons.Default.FormatListNumbered else Icons.Default.FormatListBulleted,
+                                    R.string.doc_fmt_list, true, on = state.list == ListStyle.BULLET || state.list == ListStyle.NUMBER
+                                ) { choices = Choices.LIST }
+                            } else Press(align, R.string.doc_fmt_paragraph, true) { choices = Choices.PARAGRAPH }
+                        }
+                        Choices.SIZE -> SizeSteps(state.size, onOp)
+                        Choices.COLOUR -> ColourChoices(state.colour, ownColour) { pick(FormatOp.Colour(it)) }
+                        Choices.ALIGN -> AlignChoices(state.align) { pick(FormatOp.Align(it)) }
+                        Choices.LIST -> ListChoices(state.list) { pick(FormatOp.ListOf(it)) }
+                        Choices.PARAGRAPH -> {
+                            AlignChoices(state.align) { pick(FormatOp.Align(it)) }
+                            ListChoices(state.list) { pick(FormatOp.ListOf(it)) }
+                        }
+                    }
+                }
+                // While choices are open they need the width of a narrow phone; Back or a choice brings Done back.
+                if (choices == null || listApart) DoneButton(onDone)
             }
-            Press(Icons.Default.Add, R.string.doc_fmt_size_up, state.size < RichFormat.MAX_SIZE) { onOp(FormatOp.SizeBy(1f)) }
-            ColourButton(state.colour, ownColour) { onOp(FormatOp.Colour(it)) }
-            Toggle(Icons.Default.FormatAlignLeft, R.string.doc_fmt_align_left, state.align == DocAlign.LEFT) { onOp(FormatOp.Align(DocAlign.LEFT)) }
-            Toggle(Icons.Default.FormatAlignCenter, R.string.doc_fmt_align_centre, state.align == DocAlign.CENTRE) { onOp(FormatOp.Align(DocAlign.CENTRE)) }
-            Toggle(Icons.Default.FormatAlignRight, R.string.doc_fmt_align_right, state.align == DocAlign.RIGHT) { onOp(FormatOp.Align(DocAlign.RIGHT)) }
-            Toggle(Icons.Default.FormatAlignJustify, R.string.doc_fmt_align_justify, state.align == DocAlign.JUSTIFY) { onOp(FormatOp.Align(DocAlign.JUSTIFY)) }
-            Toggle(Icons.Default.FormatListBulleted, R.string.doc_fmt_bullets, state.list == ListStyle.BULLET) { onOp(FormatOp.ListOf(ListStyle.BULLET)) }
-            Toggle(Icons.Default.FormatListNumbered, R.string.doc_fmt_numbers, state.list == ListStyle.NUMBER) { onOp(FormatOp.ListOf(ListStyle.NUMBER)) }
         }
     }
 }
 
+private fun alignIcon(align: DocAlign?): ImageVector = when (align) {
+    DocAlign.CENTRE -> Icons.Default.FormatAlignCenter
+    DocAlign.RIGHT -> Icons.Default.FormatAlignRight
+    DocAlign.JUSTIFY -> Icons.Default.FormatAlignJustify
+    else -> Icons.Default.FormatAlignLeft
+}
+
+@Composable
+private fun AlignChoices(now: DocAlign?, onPick: (DocAlign) -> Unit) {
+    for ((align, text) in listOf(
+        DocAlign.LEFT to R.string.doc_fmt_align_left, DocAlign.CENTRE to R.string.doc_fmt_align_centre,
+        DocAlign.RIGHT to R.string.doc_fmt_align_right, DocAlign.JUSTIFY to R.string.doc_fmt_align_justify
+    )) Toggle(alignIcon(align), text, now == align) { onPick(align) }
+}
+
+@Composable
+private fun ListChoices(now: ListStyle?, onPick: (ListStyle) -> Unit) {
+    Toggle(Icons.Default.FormatListBulleted, R.string.doc_fmt_bullets, now == ListStyle.BULLET) { onPick(ListStyle.BULLET) }
+    Toggle(Icons.Default.FormatListNumbered, R.string.doc_fmt_numbers, now == ListStyle.NUMBER) { onPick(ListStyle.NUMBER) }
+}
+
+private fun sizeWords(size: Float) = if (size % 1f == 0f) size.toInt().toString() else "%.1f".format(size)
+
+@Composable
+private fun SizeSteps(size: Float, onOp: (FormatOp) -> Unit) {
+    Press(Icons.Default.Remove, R.string.doc_fmt_size_down, size > RichFormat.MIN_SIZE) { onOp(FormatOp.SizeBy(-1f)) }
+    val spoken = stringResource(R.string.doc_fmt_size_value, sizeWords(size))
+    Box(Modifier.requiredHeight(TARGET).widthIn(min = SIZE_VALUE).semantics { contentDescription = spoken }, contentAlignment = Alignment.Center) {
+        Text(sizeWords(size), style = MaterialTheme.typography.labelLarge.cappedFontScale(), maxLines = 1)
+    }
+    Press(Icons.Default.Add, R.string.doc_fmt_size_up, size < RichFormat.MAX_SIZE) { onOp(FormatOp.SizeBy(1f)) }
+}
+
+/** The size as it is, in a frame that says it can be tapped; opens [SizeSteps]. */
+@Composable
+private fun SizeButton(size: Float, onClick: () -> Unit) {
+    val spoken = stringResource(R.string.doc_fmt_size_value, sizeWords(size))
+    Box(
+        Modifier.size(TARGET).clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = spoken },
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            Modifier.size(width = 42.dp, height = 32.dp).border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(8.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(sizeWords(size), style = MaterialTheme.typography.labelLarge.cappedFontScale(), fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
+        }
+    }
+}
+
+/** A button that is on or off: on, it is filled as well as tinted. */
 @Composable
 private fun Toggle(icon: ImageVector, description: Int, on: Boolean, onClick: () -> Unit) {
     val text = stringResource(description)
-    IconToggleButton(on, { onClick() }, Modifier.size(48.dp).semantics { selected = on }) {
-        Icon(icon, contentDescription = text, tint = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+    Box(
+        Modifier.size(TARGET).clip(RoundedCornerShape(12.dp)).toggleable(on, role = Role.Checkbox) { onClick() }
+            .semantics { contentDescription = text; selected = on },
+        contentAlignment = Alignment.Center
+    ) { BarIcon(icon, on) }
+}
+
+@Composable
+private fun BarIcon(icon: ImageVector, on: Boolean) {
+    Box(
+        Modifier.size(40.dp).background(if (on) MaterialTheme.colorScheme.primaryContainer else Color.Transparent, RoundedCornerShape(10.dp)),
+        contentAlignment = Alignment.Center
+    ) { Icon(icon, contentDescription = null, tint = if (on) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant) }
+}
+
+@Composable
+private fun Press(icon: ImageVector, description: Int, enabled: Boolean, on: Boolean = false, onClick: () -> Unit) {
+    val text = stringResource(description)
+    IconButton(onClick, Modifier.size(TARGET).semantics { contentDescription = text }, enabled = enabled) {
+        if (enabled) BarIcon(icon, on) else Icon(icon, contentDescription = null)
     }
 }
 
+/** Ends typing: filled in the primary colour, always in the same place at the bar's end. */
 @Composable
-private fun Press(icon: ImageVector, description: Int, enabled: Boolean, onClick: () -> Unit) {
-    IconButton(onClick, Modifier.size(48.dp), enabled = enabled) { Icon(icon, contentDescription = stringResource(description)) }
+private fun DoneButton(onClick: () -> Unit) {
+    val text = stringResource(R.string.common_done)
+    IconButton(onClick, Modifier.size(TARGET).testTag(DOC_DONE_TAG).semantics { contentDescription = text }) {
+        Box(Modifier.size(36.dp).background(MaterialTheme.colorScheme.primary, CircleShape), contentAlignment = Alignment.Center) {
+            Icon(Icons.Default.Check, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary)
+        }
+    }
 }
 
-/** The colour button: a dot in the current colour; its menu is the palette plus the block's own colour. */
+/** The colour button: a dot in the current colour. */
 @Composable
-private fun ColourButton(current: Int, ownColour: Int?, onPick: (Int) -> Unit) {
-    var open by remember { mutableStateOf(false) }
+private fun ColourButton(current: Int, onClick: () -> Unit) {
     val label = stringResource(R.string.doc_fmt_colour)
-    Box {
-        IconButton({ open = true }, Modifier.size(48.dp).semantics { contentDescription = label }) {
-            Box(Modifier.size(24.dp).background(Color(0xFF000000.toInt() or current), CircleShape).border(1.dp, MaterialTheme.colorScheme.outline, CircleShape))
-        }
-        DropdownMenu(open, { open = false }) {
-            val entries = DOC_PALETTE.map { it.first to stringResource(it.second) } +
-                listOfNotNull(ownColour?.takeIf { c -> DOC_PALETTE.none { it.first == c } }?.let { it to stringResource(R.string.doc_fmt_colour_original) })
-            Row {
-                for ((rgb, name) in entries) {
-                    IconButton({ open = false; onPick(rgb) }, Modifier.size(48.dp).semantics { contentDescription = name; selected = rgb == current }) {
-                        Box(Modifier.size(28.dp).background(Color(0xFF000000.toInt() or rgb), CircleShape).border(if (rgb == current) 3.dp else 1.dp, MaterialTheme.colorScheme.outline, CircleShape))
-                    }
-                }
-            }
+    IconButton(onClick, Modifier.size(TARGET).semantics { contentDescription = label }) {
+        Box(Modifier.size(24.dp).background(Color(0xFF000000.toInt() or current), CircleShape).border(1.dp, MaterialTheme.colorScheme.outline, CircleShape))
+    }
+}
+
+/** The palette plus the block's own colour. */
+@Composable
+private fun ColourChoices(current: Int, ownColour: Int?, onPick: (Int) -> Unit) {
+    val entries = DOC_PALETTE.map { it.first to stringResource(it.second) } +
+        listOfNotNull(ownColour?.takeIf { c -> DOC_PALETTE.none { it.first == c } }?.let { it to stringResource(R.string.doc_fmt_colour_original) })
+    for ((rgb, name) in entries) {
+        IconButton({ onPick(rgb) }, Modifier.size(TARGET).semantics { contentDescription = name; selected = rgb == current }) {
+            Box(Modifier.size(28.dp).background(Color(0xFF000000.toInt() or rgb), CircleShape).border(if (rgb == current) 3.dp else 1.dp, if (rgb == current) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, CircleShape))
         }
     }
 }

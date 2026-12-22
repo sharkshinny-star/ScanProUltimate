@@ -13,7 +13,6 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -32,8 +31,9 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * R4, the formatting bar on the real screen at 360 by 640 dp (pattern: FilesTopBarLayoutTest): absent until a block is
- * focused, then one bounded row (48 dp high, never taller at text size 2) that scrolls sideways, every button at
- * least 48 dp square and, scrolled to, fully on screen, each with a description and a selected state that follows the model.
+ * focused, then one bounded row (48 dp high, never taller at text size 2) with every button on screen without scrolling,
+ * each at least 48 dp square with a description. Size, colour, and alignment and lists open their choices in the bar's
+ * place, which hold to the same sizes; the selected states follow the model.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -53,16 +53,27 @@ open class DocFormatBarLayoutTest {
             }
         }
         rule.waitForIdle()
-        val scale = 360f * 3f / 595f
+        val scale = rule.onNodeWithTag(DOC_PAGE_TAG + 0).fetchSemanticsNode().size.width / 595f
         rule.onNodeWithTag(DOC_PAGE_TAG + 0).performTouchInput { click(Offset(73f * scale, 107f * scale)) }
         rule.waitForIdle()
     }
 
-    private val buttons = listOf(
-        R.string.doc_fmt_bold, R.string.doc_fmt_italic, R.string.doc_fmt_underline, R.string.doc_fmt_size_down, R.string.doc_fmt_size_up,
-        R.string.doc_fmt_colour, R.string.doc_fmt_align_left, R.string.doc_fmt_align_centre, R.string.doc_fmt_align_right,
-        R.string.doc_fmt_align_justify, R.string.doc_fmt_bullets, R.string.doc_fmt_numbers
-    )
+    private fun tap(id: Int) { rule.onNodeWithContentDescription(context.getString(id)).performClick(); rule.waitForIdle() }
+
+    /** Each of [names] whole inside the bar and at least 48 dp square, none on top of another, with no scrolling. */
+    private fun allInTheBar(what: String, names: List<String>) {
+        val density = 3f
+        val bar = rule.onNodeWithTag(DOC_FORMAT_BAR_TAG).fetchSemanticsNode().boundsInRoot
+        val boxes = names.map { name ->
+            val b = rule.onNodeWithContentDescription(name).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+            assertTrue("$what: $name ${b.width} x ${b.height}", b.width >= 48f * density - 1f && b.height >= 48f * density - 1f)
+            assertTrue("$what: $name $b inside the bar $bar", b.left >= bar.left - 1f && b.right <= bar.right + 1f && b.top >= bar.top - 1f && b.bottom <= bar.bottom + 1f)
+            b
+        }.sortedBy { it.left }
+        boxes.zipWithNext { a, b -> assertTrue("$what: $a over $b", a.right <= b.left + 1f) }
+    }
+
+    private fun text(id: Int) = context.getString(id)
 
     protected fun barHolds(fontScale: Float) {
         show(fontScale)
@@ -71,14 +82,55 @@ open class DocFormatBarLayoutTest {
         val density = 3f
         assertEquals("bar height ${bar.height}", 48f * density, bar.height, 1f)
         assertTrue("bar $bar in $screen", bar.left >= screen.left && bar.right <= screen.right && bar.bottom <= screen.bottom)
-        for (id in buttons) {
-            val node = rule.onNodeWithContentDescription(context.getString(id))
-            node.performScrollTo()
-            node.assertIsDisplayed()
-            val b = node.fetchSemanticsNode().boundsInRoot
-            assertTrue("${context.getString(id)} ${b.width} x ${b.height}", b.width >= 48f * density - 1f && b.height >= 48f * density - 1f)
-            assertTrue("${context.getString(id)} $b inside the bar $bar", b.left >= bar.left - 1f && b.right <= bar.right + 1f && b.top >= bar.top - 1f && b.bottom <= bar.bottom + 1f)
-        }
+        val size = context.getString(R.string.doc_fmt_size_value, "12")
+        allInTheBar("everyday", listOf(R.string.doc_fmt_bold, R.string.doc_fmt_italic, R.string.doc_fmt_underline).map(::text) + size +
+            listOf(R.string.doc_fmt_colour, R.string.doc_fmt_paragraph, R.string.common_done).map(::text))
+        rule.onNodeWithContentDescription(size).performClick()
+        rule.waitForIdle()
+        allInTheBar("size", listOf(R.string.doc_fmt_other_buttons, R.string.doc_fmt_size_down, R.string.doc_fmt_size_up).map(::text))
+        tap(R.string.doc_fmt_other_buttons)
+        tap(R.string.doc_fmt_colour)
+        allInTheBar("colour", listOf(text(R.string.doc_fmt_other_buttons)) + DOC_PALETTE.map { text(it.second) })
+        tap(R.string.doc_fmt_other_buttons)
+        tap(R.string.doc_fmt_paragraph)
+        allInTheBar("alignment and lists", listOf(
+            R.string.doc_fmt_other_buttons, R.string.doc_fmt_align_left, R.string.doc_fmt_align_centre, R.string.doc_fmt_align_right,
+            R.string.doc_fmt_align_justify, R.string.doc_fmt_bullets, R.string.doc_fmt_numbers
+        ).map(::text))
+        val after = rule.onNodeWithTag(DOC_FORMAT_BAR_TAG).fetchSemanticsNode().boundsInRoot
+        assertEquals("the bar keeps its height with choices open", bar.height, after.height, 0.5f)
+    }
+
+    /** Wider phones have alignment and lists apart; a tablet or a phone on its side has the size steps on the bar too. */
+    @Test @Config(qualifiers = "w412dp-h915dp-xxhdpi") fun alignmentAndListsAreApartWhereTheyFit() {
+        show(1f)
+        allInTheBar("412 dp", listOf(R.string.doc_fmt_bold, R.string.doc_fmt_italic, R.string.doc_fmt_underline, R.string.doc_fmt_colour,
+            R.string.doc_fmt_align, R.string.doc_fmt_list, R.string.common_done).map(::text) + context.getString(R.string.doc_fmt_size_value, "12"))
+    }
+
+    @Test @Config(qualifiers = "w804dp-h360dp-land-xxhdpi") fun everyStepIsOnTheBarInLandscape() {
+        show(1f)
+        allInTheBar("804 dp", listOf(R.string.doc_fmt_bold, R.string.doc_fmt_italic, R.string.doc_fmt_underline, R.string.doc_fmt_size_down,
+            R.string.doc_fmt_size_up, R.string.doc_fmt_colour, R.string.doc_fmt_align, R.string.doc_fmt_list, R.string.common_done).map(::text))
+    }
+
+    @Test fun theSizeStepsChangeTheSizeAndStayOpen() {
+        show(1f)
+        rule.runOnIdle { vm.focusBlock(0, 1, selection = androidx.compose.ui.text.TextRange(0, 5)) }
+        rule.onNodeWithContentDescription(context.getString(R.string.doc_fmt_size_value, "12")).performClick()
+        tap(R.string.doc_fmt_size_up)
+        tap(R.string.doc_fmt_size_up)
+        tap(R.string.doc_fmt_size_down)
+        assertEquals(13f, vm.model!!.textBlock(0, 1)!!.paragraphs.first().runs.first().style.size)
+        rule.onNodeWithContentDescription(context.getString(R.string.doc_fmt_size_value, "13")).assertIsDisplayed()
+    }
+
+    @Test fun doneEndsTypingAndKeepsTheText() {
+        show(1f)
+        rule.runOnIdle { vm.typed(0, 1, "Kept") }
+        tap(R.string.common_done)
+        assertEquals(null, vm.focus)
+        assertEquals("Kept", vm.model!!.textBlock(0, 1)!!.text)
     }
 
     @Test fun barHoldsAtTextSize1() = barHolds(1f)
@@ -102,15 +154,17 @@ open class DocFormatBarLayoutTest {
         rule.waitForIdle()
         assertTrue(vm.model!!.textBlock(0, 1)!!.paragraphs.first().runs.first().style.bold)
         assertEquals(true, selected())
-        rule.onNodeWithContentDescription(context.getString(R.string.doc_fmt_align_centre)).performScrollTo().performClick()
-        rule.waitForIdle()
+        tap(R.string.doc_fmt_paragraph)
+        tap(R.string.doc_fmt_align_centre)
+        // The choice closes the choices; opened again, they show it.
+        tap(R.string.doc_fmt_paragraph)
         assertEquals(true, rule.onNodeWithContentDescription(context.getString(R.string.doc_fmt_align_centre)).fetchSemanticsNode().config.getOrNull(SemanticsProperties.Selected))
         assertEquals(false, rule.onNodeWithContentDescription(context.getString(R.string.doc_fmt_align_left)).fetchSemanticsNode().config.getOrNull(SemanticsProperties.Selected))
     }
 
     @Test fun theColourButtonOffersThePaletteAndTheBlocksOwnColour() {
         show(1f)
-        rule.onNodeWithContentDescription(context.getString(R.string.doc_fmt_colour)).performScrollTo().performClick()
+        rule.onNodeWithContentDescription(context.getString(R.string.doc_fmt_colour)).performClick()
         rule.onNodeWithContentDescription(context.getString(R.string.doc_fmt_colour_red)).assertIsDisplayed()
         rule.onNodeWithContentDescription(context.getString(R.string.doc_fmt_colour_green)).assertIsDisplayed()
         rule.onNodeWithContentDescription(context.getString(R.string.doc_fmt_colour_red)).performClick()

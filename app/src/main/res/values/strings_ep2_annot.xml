@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Edit PDF round 2, W2-B: Annotate tools (eraser, ellipse, line, text box), moving what is already there, stylus only -->
-    <string name="ep2_annot_stylus_only">Stylus only</string>
+    <string name="ep2_annot_stylus_only">Draw with stylus only</string>
     <string name="ep2_annot_hint_select">Tap an annotation, then drag it to move it, drag a handle to resize it, or change its colour. Swipe to turn the page</string>
     <string name="ep2_annot_hint_erase">Tap or drag across a pen stroke to erase it</string>
     <string name="ep2_annot_hint_textbox">Drag to draw a text box, or tap where it should go</string>
@@ -22,6 +22,6 @@
     </plurals>
     <string name="annotate_existing_explain">Marks already in this PDF can be moved, changed or deleted. Tap one to select it on the page.</string>
     <string name="annotate_existing_page">Page %d</string>
-    <string name="annotate_tip_gestures">Tips: choose Select, then drag a mark to move it. Pinch to zoom and swipe to turn pages. The pen button at the top makes only a stylus draw.</string>
+    <string name="annotate_tip_gestures">Tips: choose Select, then drag a mark to move it. Pinch to zoom and swipe to turn pages.</string>
     <string name="annotate_tip_got_it">Got it</string>
 </resources>

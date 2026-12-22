@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="edit_mode_short_edit_text">టెక్స్ట్ మార్చు</string>
+    <string name="edit_mode_short_add_text">టెక్స్ట్ జోడించు</string>
+    <string name="edit_mode_short_mark_up">గుర్తు</string>
+    <string name="edit_mode_short_image">చిత్రం</string>
+    <string name="edit_mode_short_sign">సంతకం</string>
+    <string name="doc_fmt_align">అమరిక</string>
+    <string name="doc_fmt_list">జాబితాలు</string>
+    <string name="doc_fmt_paragraph">అమరిక, జాబితాలు</string>
+    <string name="doc_fmt_other_buttons">మిగతా బటన్లకు తిరిగి</string>
+    <string name="annotate_colour_now">రంగు, ఇప్పుడు %1$s</string>
+    <string name="annotate_width_now">గీత మందం, ఇప్పుడు %1$s</string>
+    <string name="annotate_size_now">అక్షరాల పరిమాణం, ఇప్పుడు %1$s</string>
+    <string name="annotate_hint_selected">కదిలించడానికి లాగండి, పరిమాణం మార్చడానికి హ్యాండిల్ లాగండి</string>
+</resources>
