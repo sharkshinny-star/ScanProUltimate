@@ -99,6 +99,19 @@ class PdfTextEditStepsTest {
         assertEquals(listOf(note.copy(text = "Ref ")), edits)
     }
 
+    /** R236 (b): a paragraph changed as one block holds its lines' words; its second line was counted and changed again. */
+    @Test fun replaceAllCountsALineJoinedIntoAParagraphOnce() {
+        val first = span(0, 1, "Invoice 100 for")
+        val second = span(0, 2, "a total of 100")
+        val block = PdfTextEditor.unchanged(first).copy(text = "Invoice 100 for a total of 100", joined = listOf(1, 2))
+        val (edits, count) = PdfTextEditor.replaceAll(listOf(block), listOf(first, second), "100", "200", matchCase = true)
+        assertEquals(1, count)
+        assertEquals(listOf(block.copy(text = "Invoice 200 for a total of 200")), edits)
+        // The same line number on another page is another line.
+        val elsewhere = span(1, 2, "Paid 100")
+        assertEquals(2, PdfTextEditor.replaceAll(listOf(block), listOf(first, second, elsewhere), "100", "200", matchCase = true).second)
+    }
+
     @Test fun replaceAllMindsCapitalsOnlyWhenAsked() {
         val line = span(0, 0, "Dear mr Rao")
         assertEquals(0, PdfTextEditor.replaceAll(emptyList(), listOf(line), "MR", "Ms", matchCase = true).second)

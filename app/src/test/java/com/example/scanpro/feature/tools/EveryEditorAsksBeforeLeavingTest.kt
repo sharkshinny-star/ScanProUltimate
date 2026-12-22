@@ -35,6 +35,7 @@ import com.example.scanpro.R
 import com.example.scanpro.core.ui.CropEditorDialog
 import com.example.scanpro.core.ui.EditedFile
 import com.example.scanpro.core.ui.LocalEditedFile
+import com.example.scanpro.feature.document.BookSplitEditor
 import com.example.scanpro.feature.document.EraserDialog
 import com.example.scanpro.feature.document.MarkupEditorDialog
 import com.example.scanpro.feature.document.PenDialog
@@ -103,7 +104,8 @@ class EveryEditorAsksBeforeLeavingTest(private val editor: String) {
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")
         fun editors() = listOf(
             "pen", "eraser", "markup", "text", "signature", "crop", "imageCrop", "straighten", "redactBoxes", "headerFooter",
-            "watermark", "form", "fillScan", "annotate", "editPdf", "organise", "merge", "bookmarks", "imagesToPdf"
+            "watermark", "form", "fillScan", "annotate", "editPdf", "organise", "merge", "bookmarks", "imagesToPdf",
+            "bookSplit"
         ).map { arrayOf<Any>(it) }
     }
 
@@ -260,6 +262,10 @@ class EveryEditorAsksBeforeLeavingTest(private val editor: String) {
                 rule.onNode(hasText(text(R.string.tools_img2pdf_rotate_all)) and hasClickAction()).performClick()
                 rule.waitUntil(30_000) { rule.onAllNodes(hasText(text(R.string.tools_img2pdf_next)) and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
             }) { ImagesToPdfEditor(photos, displayName = { it.lastPathSegment.orEmpty() }, onDismiss = leave, onConfirm = { saved++ }) }
+        }
+        "bookSplit" -> Bitmap.createBitmap(600, 420, Bitmap.Config.ARGB_8888).let { spread ->
+            fun move(to: Float) = rule.onNode(hasContentDescription(text(R.string.doc_split_position))).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.SetProgress) { it(to) }
+            Case(change = { move(0.7f) }, undo = { move(0.42f) }) { BookSplitEditor(spread, false, 0.42f, onDismiss = leave, onConfirm = { saved++ }) }
         }
         else -> error(editor)
     }

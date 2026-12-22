@@ -70,7 +70,7 @@ class OrganizerOtherToolsTest {
      * R230 (d): the whole organiser, not only its top bar, on a PDF of five pages that cannot be drawn here. "Rotate all
      * pages" turns them, which is an unapplied edit.
      */
-    private fun showOrganizer(closed: () -> Unit = {}, opened: (String) -> Unit = {}) {
+    private fun showOrganizer(closed: () -> Unit = {}, saveThen: (String) -> Unit = {}, modes: ((String) -> Unit)? = null, opened: (String) -> Unit = {}) {
         val five = File(ApplicationProvider.getApplicationContext<Application>().cacheDir, "five.pdf").apply { writeText("%PDF-1.4") }
         rule.setContent {
             MaterialTheme {
@@ -79,7 +79,9 @@ class OrganizerOtherToolsTest {
                     mode = "organize",
                     onClose = closed,
                     onApply = { _, _, _ -> },
-                    onOpenTool = opened
+                    onOpenTool = opened,
+                    onModeChange = modes,
+                    onSaveThen = saveThen
                 )
             }
         }
@@ -121,6 +123,36 @@ class OrganizerOtherToolsTest {
         rule.onNode(hasText(text(R.string.decision_discard_changes)) and hasClickAction()).performClick()
         rule.waitForIdle()
         assertEquals(1, closes)
+    }
+
+    private fun saveInTheQuestion() {
+        assertTrue(discardDialogShown())
+        rule.onNode(hasTestTag("decision_save")).performClick()
+        rule.waitForIdle()
+        assertEquals(false, discardDialogShown())
+    }
+
+    @Test
+    fun saveBeforeAnotherToolRemembersThatTool() {
+        val next = mutableListOf<String>()
+        showOrganizer(saveThen = { next += it })
+        makeAnEdit()
+        openMenu()
+        rule.onNode(hasText("Remove blank pages") and hasClickAction()).performClick()
+        rule.waitForIdle()
+        saveInTheQuestion()
+        assertEquals(listOf("blank_pages"), next)
+    }
+
+    @Test
+    fun saveBeforeAnotherModeRemembersThatMode() {
+        val next = mutableListOf<String>()
+        showOrganizer(saveThen = { next += it }, modes = {})
+        makeAnEdit()
+        rule.onAllNodes(hasText(text(R.string.doc_extract)) and hasClickAction())[0].performClick()
+        rule.waitForIdle()
+        saveInTheQuestion()
+        assertEquals(listOf("extract"), next)
     }
 
     @Test

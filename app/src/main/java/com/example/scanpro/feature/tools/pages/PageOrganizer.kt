@@ -182,6 +182,8 @@ internal fun PdfPageOrganizerSheet(
     onInsertPages: ((kept: List<PageSpec>) -> Unit)? = null,
     /** Opens another page tool (Remove blank pages, Crop pages) on the same PDF; null hides those menu items. */
     onOpenTool: ((tool: String) -> Unit)? = null,
+    /** Save was chosen before going to another mode or tool: that one is to open on the PDF the save makes. */
+    onSaveThen: ((tool: String) -> Unit)? = null,
     /** Kept work gone on with: the pages as they were arranged; null starts from the PDF as it is. */
     startWith: List<ThumbnailPageModel>? = null
 ) {
@@ -481,7 +483,7 @@ internal fun PdfPageOrganizerSheet(
     pendingTool?.let { tool ->
         UnsavedChangesSheet(
             body = unsavedBody(changedPages),
-            onSave = saveable?.let { save -> { pendingTool = null; save() } },
+            onSave = saveable?.let { save -> { pendingTool = null; onSaveThen?.invoke(tool); save() } },
             onKeepEditing = { pendingTool = null },
             onDiscard = { pendingTool = null; onOpenTool?.invoke(tool) }
         )
@@ -502,7 +504,7 @@ internal fun PdfPageOrganizerSheet(
     pendingMode?.let { target ->
         UnsavedChangesSheet(
             body = unsavedBody(changedPages),
-            onSave = saveable?.let { save -> { pendingMode = null; save() } },
+            onSave = saveable?.let { save -> { pendingMode = null; onSaveThen?.invoke(target); save() } },
             onKeepEditing = { pendingMode = null },
             onDiscard = { pendingMode = null; switchMode(target) }
         )

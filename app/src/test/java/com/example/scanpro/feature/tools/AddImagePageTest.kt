@@ -7,6 +7,8 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.net.Uri
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
@@ -135,6 +137,36 @@ class AddImagePageTest {
     // ---- W1-D: inside Edit PDF the mark goes on the page being shown, not page 1
 
     private val landscape: Bitmap = Bitmap.createBitmap(848, 600, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.WHITE) }
+
+    /** R368 (d): a stamp set up and not added yet is handed on to be kept, and the page starts with it the next time. */
+    @Test
+    fun aStampBeingSetUpIsKeptAndStartedWith() {
+        var kept: String? = null
+        var given by androidx.compose.runtime.mutableStateOf<String?>(null)
+        var round by androidx.compose.runtime.mutableIntStateOf(0)
+        var waiting = false
+        rule.setContent {
+            MaterialTheme {
+                androidx.compose.runtime.key(round) {
+                    val host = com.example.scanpro.feature.tools.edit.EditHost(
+                        bar = {}, onClose = {}, onUnapplied = { waiting = it != null }, markSetup = given, onMarkSetup = { kept = it }
+                    )
+                    AddImagePageContent(uri, facts, onDismiss = {}, onConfirm = {}, host = host, pageIndex = 0)
+                }
+            }
+        }
+        rule.waitForIdle()
+        assertEquals("nothing set up", null, kept)
+        rule.onNodeWithText("APPROVED").performScrollTo().performClick()
+        rule.waitUntil(10_000) { kept != null }
+        val setup = com.example.scanpro.feature.tools.image.MarkSetup.decode(kept!!)!!
+        assertEquals(1, setup.preset)
+        given = kept; round = 1
+        rule.waitForIdle()
+        assertTrue("still to be added", waiting)
+        rule.waitUntil(10_000) { kept != null }
+        assertEquals(setup, com.example.scanpro.feature.tools.image.MarkSetup.decode(kept!!))
+    }
 
     @Test
     fun insideEditPdfTheDefaultIsThePageShownAndItsNameSaysSo() {
