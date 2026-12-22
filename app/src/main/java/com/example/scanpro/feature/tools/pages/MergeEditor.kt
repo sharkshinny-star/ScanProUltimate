@@ -79,6 +79,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.semantics.heading
+import com.example.scanpro.core.ui.coachTarget
+import com.example.scanpro.feature.tools.ToolTour
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import com.example.scanpro.R
 import kotlinx.coroutines.withContext
 import android.content.Context
@@ -109,6 +112,7 @@ import androidx.compose.material3.OutlinedButton as MergeOutlinedButton
 import androidx.compose.runtime.mutableStateMapOf as mergeStateMapOf
 import androidx.compose.foundation.layout.fillMaxHeight
 import android.graphics.Matrix
+import com.example.scanpro.core.ui.AddMoreRow
 import com.example.scanpro.core.ui.PageThumbStrip
 
 /**
@@ -368,6 +372,12 @@ internal fun MergeEditor(
                             }
                         }
                     } else {
+                        val grid = rememberLazyGridState()
+                        ToolTour(
+                            "merge", ready = order.toList() == initialUris.distinct() && orderNow.all { it in infos },
+                            // The first card comes after the options at the top of the list, the empty one after the last file.
+                            reveal = mapOf("merge-add" to { grid.scrollToItem(order.size + 1) }, "merge-file" to { grid.scrollToItem(1) }, "merge-preview" to { grid.scrollToItem(0) })
+                        )
                         ReorderablePageGrid(
                             items = order.toList(),
                             key = { it.toString() },
@@ -393,13 +403,16 @@ internal fun MergeEditor(
                                         onClick = { previewing = true },
                                         enabled = !mergedOrder.isNullOrEmpty(),
                                         shape = RoundedCornerShape(16.dp),
-                                        modifier = Modifier.testTag("merge_preview").fillMaxWidth().heightIn(min = 48.dp)
+                                        modifier = Modifier.coachTarget("merge-preview").testTag("merge_preview").fillMaxWidth().heightIn(min = 48.dp)
                                     ) { Text(stringResource(R.string.tools_merge_preview), maxLines = 2, textAlign = TextAlign.Center) }
                                     ReorderHintBanner(stringResource(R.string.tools_merge_hint), DragHintLayout.List, modifier = Modifier.padding(vertical = 4.dp))
                                 }
-                            }
+                            },
+                            gridState = grid,
+                            footer = { AddMoreRow(stringResource(R.string.tools_add_more), stringResource(R.string.tools_add_more_pdfs), { addFiles.launchOrExplain(context, arrayOf("application/pdf")) }, Modifier.coachTarget("merge-add")) }
                         ) { uri, index, dragging ->
                             MergeFileCard(
+                                modifier = if (index == 0) Modifier.coachTarget("merge-file") else Modifier,
                                 info = infos[uri],
                                 position = index + 1,
                                 lifted = dragging,
@@ -449,7 +462,8 @@ private fun MergeFileCard(
     pagePanel: @Composable () -> Unit,
     onMoveUp: (() -> Unit)?,
     onMoveDown: (() -> Unit)?,
-    context: Context
+    context: Context,
+    modifier: Modifier = Modifier
 ) {
     // Dragging is the only visible way to reorder; TalkBack and switch users get Move up / Move down actions.
     val moveUpLabel = stringResource(R.string.tools_order_move_up)
@@ -459,7 +473,7 @@ private fun MergeFileCard(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         tonalElevation = if (lifted) 6.dp else 0.dp,
         shadowElevation = if (lifted) 8.dp else 0.dp,
-        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).semantics {
+        modifier = modifier.fillMaxWidth().padding(vertical = 4.dp).semantics {
             customActions = buildList {
                 onMoveUp?.let { add(CustomAccessibilityAction(moveUpLabel) { it(); true }) }
                 onMoveDown?.let { add(CustomAccessibilityAction(moveDownLabel) { it(); true }) }

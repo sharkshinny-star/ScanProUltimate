@@ -17,6 +17,7 @@ import android.content.Context
 import android.net.Uri
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
@@ -46,6 +47,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.example.scanpro.core.ui.coachTarget
+import com.example.scanpro.feature.tools.ToolTour
 import com.example.scanpro.R
 import com.example.scanpro.core.ui.displayedKiloByte
 import com.example.scanpro.core.util.formatBytes
@@ -189,6 +192,7 @@ internal fun CompressPdfDialog(
             !isCustomTarget && !est.hasText -> ToolHint(stringResource(R.string.pages_compress_picture_note))
         }
 
+        ToolTour("compress", ready = est != null && !isCustomTarget)
         ToolSection(stringResource(R.string.pages_compress_level)) {
             ChoiceGroup {
                 CompressionPreset.entries.forEach { item ->
@@ -210,15 +214,17 @@ internal fun CompressPdfDialog(
                         }
                     )
                 }
-                ChoiceCard(
-                    selected = isCustomTarget,
-                    title = stringResource(R.string.tools_compress_preset_custom),
-                    subtitle = stringResource(R.string.tools_compress_preset_custom_desc),
-                    onClick = {
-                        isCustomTarget = !isCustomTarget
-                        if (!isCustomTarget) targetInput = ""
-                    }
-                )
+                Box(Modifier.coachTarget("compress-size")) {
+                    ChoiceCard(
+                        selected = isCustomTarget,
+                        title = stringResource(R.string.tools_compress_preset_custom),
+                        subtitle = stringResource(R.string.tools_compress_preset_custom_desc),
+                        onClick = {
+                            isCustomTarget = !isCustomTarget
+                            if (!isCustomTarget) targetInput = ""
+                        }
+                    )
+                }
             }
             if (isCustomTarget) {
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {

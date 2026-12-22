@@ -100,6 +100,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.scanpro.core.ui.coachTarget
+import com.example.scanpro.feature.tools.ToolTour
 import com.example.scanpro.R
 import com.example.scanpro.imaging.PageNumberFormat
 import com.example.scanpro.imaging.PageNumberGeometry
@@ -389,7 +391,8 @@ internal fun PageNumbersPdfDialog(
         }
 
         // Leaving the cover plain is a rarer wish: folded away, still applied while folded.
-        MoreOptions(summary = if (skipCover) stringResource(R.string.tools_page_numbers_skip_cover) else null) {
+        ToolTour("page_numbers", ready = pages != null)
+        MoreOptions(Modifier.coachTarget("numbers-more"), summary = if (skipCover) stringResource(R.string.tools_page_numbers_skip_cover) else null) {
             Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
                 Row(
                     Modifier

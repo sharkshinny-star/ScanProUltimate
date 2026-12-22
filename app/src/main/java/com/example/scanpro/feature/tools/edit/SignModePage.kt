@@ -58,6 +58,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.scanpro.core.ui.coachTarget
+import com.example.scanpro.feature.tools.ToolTour
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.InkColourRow
 import com.example.scanpro.core.designsystem.scenes.FileLoadingAnimation
@@ -315,11 +317,11 @@ internal fun SignModePage(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    SignToolButton(R.string.sign_add_signature, "edit_sign_signature") { padOpen = true }
+                                    SignToolButton(R.string.sign_add_signature, "edit_sign_signature", Modifier.coachTarget("sign-signature")) { padOpen = true }
                                     SignToolButton(R.string.ep2_sign_type, "edit_sign_type") { typeOpen = true }
                                     SignToolButton(R.string.r5_stamp_initials, "edit_sign_initials") { if (!draft.addInitials()) askInitials = true }
                                     SignToolButton(R.string.r5_stamp_date, "edit_sign_date") { draft.addDate() }
-                                    SignToolButton(R.string.ep2_sign_picture, "edit_sign_picture") { picker.launchOrExplain(context, "image/*") }
+                                    SignToolButton(R.string.ep2_sign_picture, "edit_sign_picture", Modifier.coachTarget("sign-picture")) { picker.launchOrExplain(context, "image/*") }
                                 }
                             }
                         }
@@ -328,6 +330,7 @@ internal fun SignModePage(
             ) { padding ->
                 Column(Modifier.fillMaxSize().padding(padding)) {
                     host.bar(EditorUndo(state.undo.isNotEmpty(), state.redo.isNotEmpty(), draft::undo, draft::redo))
+                    ToolTour("sign", ready = bitmap != null && state.placements.isEmpty() && state.armed == null)
                     if (state.placements.isNotEmpty()) {
                         val onPages = state.placements.map { it.pageIndex }.distinct().size
                         Text(
@@ -448,8 +451,8 @@ internal fun SignModePage(
 
 /** One of the things Sign mode puts on the page: a tonal button of at least 48 dp, one line. */
 @Composable
-private fun SignToolButton(label: Int, tag: String, onClick: () -> Unit) {
-    FilledTonalButton(onClick = onClick, modifier = Modifier.heightIn(min = 48.dp).testTag(tag)) {
+private fun SignToolButton(label: Int, tag: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    FilledTonalButton(onClick = onClick, modifier = modifier.heightIn(min = 48.dp).testTag(tag)) {
         Text(stringResource(label), maxLines = 1)
     }
 }

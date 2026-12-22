@@ -70,6 +70,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.scanpro.core.ui.coachTarget
 import com.example.scanpro.R
 import com.example.scanpro.core.ui.UnsavedChangesSheet
 import com.example.scanpro.core.designsystem.scenes.TaskRing
@@ -473,6 +474,7 @@ internal fun EditModeBar(
             Row(
                 Modifier
                     .weight(1f)
+                    .coachTarget("edit-modes")
                     .horizontalScroll(chipScroll)
                     .padding(start = 8.dp)
                     .selectableGroup()

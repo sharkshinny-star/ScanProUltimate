@@ -468,7 +468,10 @@ fun PdfToolsScreen(
         val base = ui.pendingUri?.takeIf { ui.selectedTool == ADD_SCAN_ID }
             ?.takeIf { it.scheme != "file" || it.path?.let { path -> File(path).exists() } == true }
         // The user places the new pages (and checks the result) before anything is written.
-        if (base != null) ui.scanPlacement = scan else viewModel.keepScanUnsaved(scan)
+        if (base != null) ui.scanPlacement = scan
+        // Images to PDF opened the camera for more pages: they join the pages waiting there.
+        else if (ui.imagesToOrder != null) ui.imagesScan = scan
+        else viewModel.keepScanUnsaved(scan)
     }
     // The viewer's Sign, Fill form and other menu items: the request is taken first, so a screen turn or a return to
     // this tab does not open the tool a second time. A file that can no longer be read (its grant from another app
@@ -634,8 +637,19 @@ fun PdfToolsScreen(
         ImagesToPdfEditor(
             initialUris = picked,
             displayName = viewModel::displayName,
-            onDismiss = { ui.imagesToOrder = null },
-            onConfirm = { inOrder -> ui.imagesArranged(inOrder) }
+            onDismiss = {
+                ui.imagesToOrder = null
+                // Closed without a PDF: what the camera scanned here stays under "Unsaved scans", and the user is told.
+                if (ui.imagesScansUsed.isNotEmpty()) { ui.imagesScansUsed.forEach(viewModel::keepScanUnsaved); ui.imagesScansUsed = emptyList() }
+            },
+            onConfirm = { inOrder -> ui.imagesArranged(inOrder) },
+            onScan = onScanForTool,
+            scanned = ui.imagesScan,
+            drawScan = viewModel::prepareScanPlacement,
+            onScannedAdded = { added ->
+                ui.imagesScan?.let { if (added) ui.imagesScansUsed += it else viewModel.keepScanUnsaved(it) }
+                ui.imagesScan = null
+            }
         )
     }
     ui.imagesToConvert?.let { images ->
@@ -649,7 +663,8 @@ fun PdfToolsScreen(
             onConfirm = { size, quality, margin ->
                 ui.imagesToConvert = null
                 viewModel.forgetUnlockedSource()
-                viewModel.imagesToPdf(images, size, quality, margin)
+                viewModel.imagesToPdf(images, size, quality, margin, scans = ui.imagesScansUsed)
+                ui.imagesScansUsed = emptyList()
             }
         )
     }
@@ -690,10 +705,9 @@ fun PdfToolsScreen(
         ui.repeatPending = null
         ui.returnToolPage = null
         // W4-B: these tools open on a page of their own (description, file step, sticky button) instead of the chooser,
-        // the introduction dialog and the picker.
+        // and the picker.
         if (usesToolPage(tool.id)) { ui.selectedTool = tool.id; ui.toolPageId = tool.id }
         else if (tool.id in TOOL_CHOOSERS) ui.chooserTileId = tool.id
-        else if (toolIntro(tool.id) != null && FirstRunHints.isDue(context, FirstRunHints.toolKey(tool.id))) ui.introToolId = tool.id
         else openTool(tool)
     }
     ui.chooserTileId?.let { id -> CHOOSER_TILES.firstOrNull { it.id == id } }?.let { tile ->
@@ -703,28 +717,6 @@ fun PdfToolsScreen(
             onDismiss = { ui.chooserTileId = null }
         )
     }
-    ui.introToolId?.let { id ->
-        val tool = ALL_TOOLS.firstOrNull { it.id == id }
-        val intro = toolIntro(id)
-        if (tool == null || intro == null) {
-            ui.introToolId = null
-        } else {
-            ToolIntroDialog(
-                tool = tool,
-                intro = intro,
-                onContinue = {
-                    FirstRunHints.markSeen(context, FirstRunHints.toolKey(id))
-                    ui.introToolId = null
-                    openTool(tool)
-                },
-                onCancel = {
-                    FirstRunHints.markSeen(context, FirstRunHints.toolKey(id))
-                    ui.introToolId = null
-                }
-            )
-        }
-    }
-
     /** The files picked from the pick sheet or a tool page's file step: checked, then the tool's own next step. */
     fun useChosenFiles(id: String, kind: PickKind, chosen: List<PickFile>) {
         recentScope.launch {

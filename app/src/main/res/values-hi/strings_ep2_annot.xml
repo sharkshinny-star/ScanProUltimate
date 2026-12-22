@@ -22,6 +22,4 @@
     </plurals>
     <string name="annotate_existing_explain">इस PDF में पहले से मौजूद निशान हिलाए, बदले या हटाए जा सकते हैं। पेज पर चुनने के लिए किसी एक को टैप करें।</string>
     <string name="annotate_existing_page">पेज %d</string>
-    <string name="annotate_tip_gestures">सुझाव: चुनें दबाएँ, फिर किसी निशान को खींचकर हिलाएँ। ज़ूम के लिए पिंच करें और पेज पलटने के लिए स्वाइप करें। ऊपर का पेन बटन सिर्फ़ स्टाइलस से लिखने देता है।</string>
-    <string name="annotate_tip_got_it">समझ गया</string>
 </resources>

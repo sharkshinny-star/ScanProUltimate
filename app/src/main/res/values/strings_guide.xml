@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- First-visit tours: a title that says what you get, and one short sentence that names the button. -->
+<resources>
+    <string name="coach_pane">Tip</string>
+    <string name="guide_share_title">Send it</string>
+    <string name="guide_share_body">Share sends it by WhatsApp, email, Drive and more.</string>
+    <string name="guide_save_title">Keep a copy</string>
+    <string name="guide_save_body">Save to device puts it in a folder on your phone.</string>
+    <string name="guide_save_all_title">Keep them all</string>
+    <string name="guide_save_all_body">Save all puts every file in a folder on your phone.</string>
+</resources>

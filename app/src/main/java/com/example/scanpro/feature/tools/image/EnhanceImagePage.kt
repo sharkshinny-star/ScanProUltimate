@@ -73,6 +73,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import com.example.scanpro.core.ui.coachTarget
+import com.example.scanpro.feature.tools.ToolTour
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.scenes.FileLoadingAnimation
 import com.example.scanpro.feature.tools.PREF_ENHANCE_IMG_LOOK
@@ -186,6 +188,7 @@ internal fun EnhanceImagePage(
             else -> null
         },
     ) {
+        ToolTour("enhance_img", ready = preview != null && !config.changesAnything)
         // A fixed height, about 40 % of the screen: the picture inside fits it, whatever its shape (CLAUDE.md layout rule).
         val previewHeight = (LocalConfiguration.current.screenHeightDp * PREVIEW_HEIGHT_SHARE).dp
         Box(
@@ -243,6 +246,7 @@ internal fun EnhanceImagePage(
                         .align(Alignment.BottomEnd)
                         .padding(10.dp)
                         .requiredHeight(48.dp)
+                        .coachTarget("enhance-compare")
                         .testTag("enhance-compare"),
                 ) {
                     Box(

@@ -272,7 +272,9 @@ internal fun PageStrip(
     onOptions: (ScanPage) -> Unit,
     /** Moves the page by [delta] places in one edit (undoable like the old arrows); null: no reordering. */
     onMove: ((page: ScanPage, delta: Int) -> Unit)?,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** The empty page after the last one (Add page); none when null. It is no page: it cannot be moved or counted. */
+    addPage: (@Composable () -> Unit)? = null
 ) {
     val state = rememberLazyListState()
     // Keep the current page in view when it changes from somewhere else (moved, deleted, a new page added).
@@ -350,6 +352,7 @@ internal fun PageStrip(
                 )
             }
         }
+        if (addPage != null) item(key = "strip_add_page", contentType = "strip_add") { addPage() }
     }
     }
 }

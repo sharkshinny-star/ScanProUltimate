@@ -43,6 +43,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.scanpro.core.ui.coachTarget
+import com.example.scanpro.feature.tools.ToolTour
 import com.example.scanpro.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -75,10 +77,11 @@ internal fun ComparePdfsPage(
         demoToolId = "compare",
         about = stringResource(R.string.hint_tool_compare)
     ) {
+        ToolTour("compare", ready)
         ToolSection(stringResource(R.string.tools_compare_files_title)) {
             CompareFileRow(stringResource(R.string.tools_compare_original), original, displayName) { onPick(0) }
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                FilledTonalButton(onClick = onSwap, enabled = original != null || changed != null) {
+                FilledTonalButton(onClick = onSwap, enabled = original != null || changed != null, modifier = Modifier.coachTarget("compare-swap")) {
                     Icon(Icons.Default.SwapVert, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(R.string.tools_compare_swap))

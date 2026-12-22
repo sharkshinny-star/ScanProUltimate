@@ -57,6 +57,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.scanpro.core.ui.coachTarget
 import com.example.scanpro.R
 import com.example.scanpro.imaging.BatchChain
 import com.example.scanpro.imaging.BatchChainStore
@@ -147,8 +148,9 @@ internal fun BatchDialog(
                 dismissButton = { TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.common_cancel)) } }
             )
         }
+        ToolTour("batch", ready = steps.isEmpty())
         ToolSection(stringResource(R.string.tools_batch_chains_title)) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            FlowRow(Modifier.coachTarget("batch-chains"), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 ReadyMadeChain.entries.forEach { chain ->
                     AssistChip(
                         onClick = { update(chain.steps); saveNote = null },
@@ -195,7 +197,7 @@ internal fun BatchDialog(
                 )
             }
             Box {
-                OutlinedButton(onClick = { adding = true }) {
+                OutlinedButton(onClick = { adding = true }, modifier = Modifier.coachTarget("batch-add")) {
                     Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(R.string.tools_batch_add_step))

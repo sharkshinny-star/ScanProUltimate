@@ -59,7 +59,31 @@ data class ScanProColors(
     /** The colour of a sheet of paper in illustrations and thumbnails. */
     val paper: Color,
     /** Ink lines drawn on illustrated paper. */
-    val ink: Color
+    val ink: Color,
+    /** The card of a first-visit tour (lavender) and of one that shows something new in the app (peach). */
+    val guide: GuideColors = GuideLight,
+    val guideNew: GuideColors = GuideNewLight
+)
+
+/** A tour card: its background from [top] to [bottom], the tile behind its icon, its text, and the ring round the lit button. */
+@Immutable
+data class GuideColors(val top: Color, val bottom: Color, val tile: Color, val title: Color, val body: Color, val ring: Color)
+
+internal val GuideLight = GuideColors(
+    top = Color(0xFFFFFFFF), bottom = Color(0xFFE6E9FF), tile = Color(0xFFC9D0FF),
+    title = Color(0xFF1B1C2B), body = Color(0xFF3B3D52), ring = Color(0xFF8C98FF)
+)
+internal val GuideDark = GuideColors(
+    top = Color(0xFF383D70), bottom = Color(0xFF2A2E58), tile = Color(0xFF4B529A),
+    title = Color(0xFFF5F6FF), body = Color(0xFFD9DCF3), ring = Color(0xFFAAB3FF)
+)
+internal val GuideNewLight = GuideColors(
+    top = Color(0xFFFFFFFF), bottom = Color(0xFFFFEBDD), tile = Color(0xFFFFD2B3),
+    title = Color(0xFF1B1C2B), body = Color(0xFF3B3D52), ring = Color(0xFFFF9D5C)
+)
+internal val GuideNewDark = GuideColors(
+    top = Color(0xFF573A26), bottom = Color(0xFF412A1B), tile = Color(0xFF7C4E2C),
+    title = Color(0xFFFFF5EE), body = Color(0xFFF0DACB), ring = Color(0xFFFFB27D)
 )
 
 private val LightBrand = ScanProColors(
@@ -282,7 +306,8 @@ fun ScanProTheme(
         dynamic -> dynamicLightColorScheme(context)
         else -> paletteScheme(palette, dark)
     }
-    val brand = if (dynamic) dynamicBrand(colors, dark) else paletteBrand(palette, dark)
+    val brand = (if (dynamic) dynamicBrand(colors, dark) else paletteBrand(palette, dark))
+        .let { if (dark) it.copy(guide = GuideDark, guideNew = GuideNewDark) else it }
     // MaterialTheme sets no content colour, and screens drawn straight on the background (Welcome, Lock, Scan review)
     // have no Surface to set one: their text and icons without an explicit colour defaulted to black, unreadable in
     // dark mode. Surfaces, cards and buttons still set their own.

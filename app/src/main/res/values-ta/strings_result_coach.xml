@@ -1,15 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="coach_save_body">சாதனத்தில் சேமி என்பது நீங்கள் தேர்ந்தெடுக்கும் கோப்புறையில் (எடுத்துக்காட்டாக பதிவிறக்கங்கள்) ஒரு நகலை வைக்கும்; அங்கே மற்ற ஆப்ஸும் உங்கள் ஃபைல் மேனேஜரும் அதைக் காணலாம்.</string>
-    <string name="coach_save_more">நீங்கள் அவ்வாறு செய்யாவிட்டால், நீங்கள் நீக்கும் வரை ஃபைல் ScanAnyTime-க்குள் (கருவிகள் › உங்கள் முடிவுகள்) பாதுகாப்பாக இருக்கும். மற்ற ஆப்ஸால் அங்கே அதைப் பார்க்க முடியாது.</string>
-    <string name="coach_share_body">பகிர் என்பது ஃபைலை நேரடியாக ஒரு ஆப்ஸுக்கு அனுப்பும், எடுத்துக்காட்டாக அரட்டை, மின்னஞ்சல் அல்லது கிளவுட் டிரைவ்.</string>
-    <string name="coach_preview_body">சேமிக்கும் அல்லது பகிரும் முன் ஒவ்வொரு பக்கத்தையும் சரிபாருங்கள்.</string>
     <string name="coach_next">அடுத்து</string>
     <string name="coach_skip">தவிர்</string>
     <string name="coach_got_it">புரிந்தது</string>
     <string name="coach_step_of">%1$d / %2$d</string>
-    <string name="coach_generic_chat">அரட்டை</string>
-    <string name="coach_generic_mail">மின்னஞ்சல்</string>
-    <string name="coach_generic_cloud">கிளவுட் டிரைவ்</string>
     <string name="result_save_hint">ScanAnyTime-இல் சேமிக்கப்பட்டது · பிற ஆப்ஸுக்கு சாதனத்தில் சேமி</string>
 </resources>

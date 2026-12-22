@@ -53,6 +53,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.example.scanpro.core.crash.CrashReportPrompt
 import com.example.scanpro.core.designsystem.ScanProTheme
+import com.example.scanpro.core.ui.CoachHost
 import com.example.scanpro.core.designsystem.ThemeTransition
 import com.example.scanpro.core.notifications.AppNotifications
 import com.example.scanpro.feature.document.DocumentEditor
@@ -308,6 +309,8 @@ class MainActivity : FragmentActivity() {
                     // The crash prompt is a dialog window, which would sit on top of the launch animation.
                     if (!playIntro) CrashReportPrompt()
                     Box(Modifier.fillMaxSize().graphicsLayer { scaleX = settle.value; scaleY = settle.value }) {
+                    // The first-visit tours run inside this (one at a time, whichever screen they are on).
+                    CoachHost {
                     ScanProApp(
                         viewModel = viewModel,
                         launchSettled = !playIntro,
@@ -338,6 +341,7 @@ class MainActivity : FragmentActivity() {
                             }
                         }
                     )
+                    }
                     }
                     if (playIntro) {
                         LaunchIntro(

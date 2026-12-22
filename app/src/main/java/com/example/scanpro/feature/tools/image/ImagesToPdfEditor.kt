@@ -95,8 +95,19 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.semantics.heading
+import com.example.scanpro.core.ui.coachTarget
+import com.example.scanpro.feature.tools.ToolTour
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import com.example.scanpro.R
+import com.example.scanpro.core.ui.AddMoreCell
 import com.example.scanpro.core.ui.FilterStrip
+import com.example.scanpro.feature.tools.ToolScanPages
+import androidx.compose.material.icons.filled.PhotoCamera
+import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.material.icons.filled.PictureAsPdf
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.first
 import com.example.scanpro.model.CropQuad
 import com.example.scanpro.model.PageFilter
 import com.example.scanpro.core.ui.CropEditorDialog
@@ -165,7 +176,13 @@ internal fun ImagesToPdfEditor(
     initialUris: List<Uri>,
     displayName: (Uri) -> String,
     onDismiss: () -> Unit,
-    onConfirm: (List<Uri>) -> Unit
+    onConfirm: (List<Uri>) -> Unit,
+    /** Opens the camera for more pages; they come back as [scanned]. Null where there is no camera. */
+    onScan: (() -> Unit)? = null,
+    /** Pages the camera handed back, until [onScannedAdded] says they are among the pages here. */
+    scanned: ToolScanPages? = null,
+    drawScan: suspend (ToolScanPages) -> Pair<File, List<Uri>> = { throw IllegalStateException("no camera") },
+    onScannedAdded: (added: Boolean) -> Unit = {}
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -229,6 +246,47 @@ internal fun ImagesToPdfEditor(
             }
         }
     }
+
+    // Pages the camera scanned, with the outline and filter chosen there, go after the last page. The photos stay under
+    // "Unsaved scans" until the PDF is written, so closing the app here loses nothing.
+    LaunchedEffect(scanned) {
+        val scan = scanned ?: return@LaunchedEffect
+        pendingJobs++
+        try {
+            snapshotFlow { isLoading || !initialLoaded }.first { !it }
+            val (dir, drawn) = drawScan(scan)
+            val added = try {
+                drawn.mapIndexedNotNull { i, uri -> stage(uri, order.size + i) }
+            } finally {
+                withContext(NonCancellable + Dispatchers.IO) { dir.deleteRecursively() }
+            }
+            order.addAll(added)
+            if (added.isNotEmpty()) changed = true
+            onScannedAdded(added.isNotEmpty())
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Throwable) {
+            onScannedAdded(false)
+        } finally {
+            pendingJobs--
+        }
+    }
+
+    // One sheet for every way to add pages: from the empty page after the last one, the plus at the top and the empty state.
+    var adding by remember { mutableStateOf(false) }
+    val grid = rememberLazyGridState()
+    var addingPdf by rememberSaveable { mutableStateOf<Uri?>(null) }
+    val pickPdf = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) addingPdf = uri }
+    if (adding) PageActionsSheet(
+        title = stringResource(R.string.tools_add_more),
+        subtitle = null,
+        onDismiss = { adding = false },
+        actions = listOfNotNull(
+            PageAction(Icons.Default.PhotoLibrary, stringResource(R.string.tools_add_more_photos)) { addImages.launchOrExplain(context, "image/*") },
+            onScan?.let { scan -> PageAction(Icons.Default.PhotoCamera, stringResource(R.string.tools_add_more_camera)) { adding = false; scan() } },
+            PageAction(Icons.Default.PictureAsPdf, stringResource(R.string.tools_add_more_pdf)) { pickPdf.launchOrExplain(context, arrayOf("application/pdf")) }
+        )
+    )
 
     LaunchedEffect(initialUris) {
         if (!initialLoaded && order.isEmpty()) {
@@ -478,8 +536,8 @@ internal fun ImagesToPdfEditor(
                             IconButton(onClick = requestClose) { Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_close)) }
                         },
                         actions = {
-                            IconButton(onClick = { addImages.launchOrExplain(context, "image/*") }, enabled = !isLoading && !isProcessing) {
-                                Icon(Icons.Default.Add, contentDescription = stringResource(R.string.tools_img2pdf_add_images))
+                            IconButton(onClick = { adding = true }, enabled = !isLoading && !isProcessing) {
+                                Icon(Icons.Default.Add, contentDescription = stringResource(R.string.tools_add_more))
                             }
                             Box {
                                 IconButton(onClick = { menuOpen = true }, enabled = order.isNotEmpty() && !isProcessing) {
@@ -508,7 +566,7 @@ internal fun ImagesToPdfEditor(
                             onClick = { onConfirm(order.map { Uri.fromFile(it.file) }) },
                             enabled = !isLoading && !isProcessing && order.isNotEmpty(),
                             shape = RoundedCornerShape(16.dp),
-                            modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp).heightIn(min = 52.dp)
+                            modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp).coachTarget("img2pdf-continue").heightIn(min = 52.dp)
                         ) { Text(stringResource(R.string.common_continue), fontWeight = FontWeight.SemiBold) }
                     }
                 }
@@ -525,13 +583,17 @@ internal fun ImagesToPdfEditor(
                             Spacer(Modifier.height(12.dp))
                             Text(stringResource(R.string.tools_err_no_images), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
                             Spacer(Modifier.height(16.dp))
-                            OutlinedButton(onClick = { addImages.launchOrExplain(context, "image/*") }) {
+                            OutlinedButton(onClick = { adding = true }) {
                                 Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(8.dp))
-                                Text(stringResource(R.string.tools_img2pdf_add_images))
+                                Text(stringResource(R.string.tools_add_more))
                             }
                         }
                         else -> Column(Modifier.fillMaxSize().widthIn(max = 1200.dp)) {
+                            ToolTour(
+                                "img2pdf", ready = !isProcessing && !changed,
+                                reveal = mapOf("img2pdf-add" to { grid.scrollToItem(order.size) }, "img2pdf-page" to { grid.scrollToItem(0) })
+                            )
                             ReorderHintBanner(stringResource(R.string.tools_img2pdf_drag_hint), DragHintLayout.Grid)
                             ReorderablePageGrid(
                                 items = order,
@@ -539,9 +601,18 @@ internal fun ImagesToPdfEditor(
                                 modifier = Modifier.weight(1f).fillMaxWidth(),
                                 columns = GridCells.Adaptive(minSize = 150.dp),
                                 onMove = { from, to -> order.add(to, order.removeAt(from)) },
-                                onDragFinished = { changed = true }
+                                onDragFinished = { changed = true },
+                                gridState = grid,
+                                footer = {
+                                    AddMoreCell(
+                                        stringResource(R.string.tools_add_more),
+                                        stringResource(if (onScan != null) R.string.tools_add_more_detail else R.string.tools_add_more_detail_no_camera),
+                                        onClick = { adding = true }, modifier = Modifier.coachTarget("img2pdf-add"), enabled = !isProcessing
+                                    )
+                                }
                             ) { item, index, dragging ->
                                 ImageCard(
+                                    modifier = if (index == 0) Modifier.coachTarget("img2pdf-page") else Modifier,
                                     item = item,
                                     position = index + 1,
                                     isDragging = dragging,
@@ -563,6 +634,15 @@ internal fun ImagesToPdfEditor(
                     }
                 }
             }
+        }
+    }
+
+    addingPdf?.let { uri ->
+        val name = remember(uri) { displayName(uri) }
+        PdfPagesForImages(uri, name, stagingDir, onDismiss = { addingPdf = null }) { drawn ->
+            addingPdf = null
+            order.addAll(drawn.map { (page, file) -> OrderedImage(file = file, name = "$name, ${page + 1}") })
+            changed = true
         }
     }
 
@@ -648,13 +728,13 @@ private fun PageImage(item: OrderedImage, modifier: Modifier, maxDimension: Int 
 }
 
 @Composable
-private fun ImageCard(item: OrderedImage, position: Int, isDragging: Boolean, onClick: () -> Unit) {
+private fun ImageCard(item: OrderedImage, position: Int, isDragging: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val name = stringResource(R.string.tools_page_number, position)
     Surface(
         shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         shadowElevation = if (isDragging) 8.dp else 0.dp,
-        modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = "$name, ${item.name}" }
+        modifier = modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = "$name, ${item.name}" }
     ) {
         Box(Modifier.fillMaxWidth().aspectRatio(0.74f).padding(10.dp), contentAlignment = Alignment.Center) {
             PageImage(item, Modifier.fillMaxSize())

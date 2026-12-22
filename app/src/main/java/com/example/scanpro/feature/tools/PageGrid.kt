@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyGridItemInfo
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -81,10 +82,12 @@ internal fun <T : Any> ReorderablePageGrid(
     onDragFinished: () -> Unit = {},
     /** Scrolls with the pages, full width above them (Merge puts its options here). */
     header: (@Composable () -> Unit)? = null,
+    /** One more cell after the last page ("Add more"): never picked up, and no page can be dropped on it. */
+    footer: (@Composable () -> Unit)? = null,
+    gridState: LazyGridState = rememberLazyGridState(),
     itemContent: @Composable (item: T, index: Int, isDragging: Boolean) -> Unit
 ) {
     val headerCount = if (header != null) 1 else 0
-    val gridState = rememberLazyGridState()
     val haptic = rememberAppHaptics()
     val latestItems by rememberUpdatedState(items)
     val latestKey by rememberUpdatedState(key)
@@ -180,7 +183,7 @@ internal fun <T : Any> ReorderablePageGrid(
                                     if (over != null) {
                                         val from = latestItems.indexOfFirst { latestKey(it) == itemKey }
                                         val target = over.index - headerCount
-                                        if (from >= 0 && target >= 0 && from != target) {
+                                        if (from >= 0 && target in latestItems.indices && from != target) {
                                             latestOnMove(from, target)
                                             haptic.drag()
                                         }
@@ -204,6 +207,7 @@ internal fun <T : Any> ReorderablePageGrid(
             }
             }
         }
+        if (footer != null) item(key = "grid_footer", contentType = "footer") { footer() }
     }
 }
 

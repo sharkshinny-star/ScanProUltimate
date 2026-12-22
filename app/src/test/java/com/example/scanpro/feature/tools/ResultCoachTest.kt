@@ -1,22 +1,23 @@
 package com.example.scanpro.feature.tools
 
 import android.app.Application
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.unit.Density
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ApplicationProvider
 import com.example.scanpro.R
+import com.example.scanpro.core.designsystem.ScanProTheme
+import com.example.scanpro.core.ui.CoachChecks
+import com.example.scanpro.core.ui.CoachHost
+import com.example.scanpro.core.ui.ScreenSetup
 import com.example.scanpro.data.FirstRunHints
 import com.example.scanpro.imaging.PdfToolResult
 import java.io.File
@@ -27,138 +28,106 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
+import org.robolectric.ParameterizedRobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** The first-time tour on the result card: Save to device, Share (with a preview of real apps) and Preview PDF. */
-@RunWith(RobolectricTestRunner::class)
+/**
+ * The first-time tour of the real result card, with More folded as it opens: Share, then Save to device. The owner's
+ * picture showed a card at the top of the screen that pointed at nothing; here each card must sit against its button on a
+ * small and a common phone, at normal and double text size, in English and Tamil.
+ */
+@RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34], application = Application::class, qualifiers = "w360dp-h740dp-xxhdpi")
-class ResultCoachTest {
-    @get:Rule val rule = createComposeRule()
-    private val context = ApplicationProvider.getApplicationContext<Application>()
+@Config(sdk = [34], application = Application::class)
+class ResultCoachTest(private val size: String, private val fontScale: Float, private val language: String) {
+    @get:Rule(order = 0) val screen = ScreenSetup("$language-$size-xhdpi", fontScale)
+    @get:Rule(order = 1) val rule = createComposeRule()
+    private val context get() = ApplicationProvider.getApplicationContext<Application>()
+    private val coach = CoachChecks(rule)
     private var generation by mutableIntStateOf(0)
     private var saved = 0
 
-    @Before fun arm() { FirstRunHints.arm(context) }
+    @Before fun fresh() = FirstRunHints.reset(context)
 
-    private fun result(): PdfToolResult {
-        val pdf = File(context.cacheDir, "coach_result.pdf").apply { writeBytes(byteArrayOf(1, 2, 3)) }
-        return PdfToolResult(outputFile = pdf, pageCount = 2, originalSizeBytes = 0, outputSizeBytes = pdf.length(), message = "")
+    private fun result(files: Int): PdfToolResult {
+        val pdfs = (1..files).map { n -> File(context.cacheDir, "coach_result_$n.pdf").apply { writeBytes(byteArrayOf(1, 2, 3)) } }
+        return PdfToolResult(
+            outputFile = pdfs.first(), outputFiles = pdfs, pageCount = 2, originalSizeBytes = 0,
+            outputSizeBytes = pdfs.sumOf { it.length() }, message = ""
+        )
     }
 
-    private fun render(env: ResultCoachEnv = ResultCoachEnv(talkBack = false), fontScale: Float = 1f) {
+    private fun render(files: Int = 1) {
         rule.setContent {
-            val d = LocalDensity.current
-            CompositionLocalProvider(LocalDensity provides Density(d.density, fontScale)) {
-                MaterialTheme {
-                    key(generation) { ResultDialog(result(), onDismiss = {}, onView = {}, onSaveAs = { saved++ }, coachEnv = env) }
-                }
+            CoachHost {
+                ScanProTheme { key(generation) { ResultDialog(result(files), onDismiss = {}, onView = {}, onSaveAs = { saved++ }) } }
             }
         }
+        rule.waitUntil(5_000) { coach.cardShown }
         rule.waitForIdle()
     }
 
-    private fun text(id: Int) = context.getString(id)
-    private fun shown(id: Int) = rule.onAllNodesWithText(text(id)).fetchSemanticsNodes().isNotEmpty()
-    private fun overlayShown() = rule.onAllNodesWithTag("coach-overlay").fetchSemanticsNodes().isNotEmpty()
-    private fun next() { rule.onNodeWithTag("coach-next").performClick(); rule.waitForIdle() }
+    private fun name(step: String) = "result_${step}_${size}_${fontScale}_$language"
+    private fun unseen() = FirstRunHints.isUnseen(context, FirstRunHints.tourKey(RESULT_TOUR_KEY))
 
-    @Test fun firstShowWalksThroughTheStepsAndGotItSavesSeen() {
+    @Test fun shareThenSaveToDeviceEachPointAtTheirButton() {
         render()
-        assertTrue(overlayShown())
-        assertTrue(shown(R.string.coach_save_body))
-        assertFalse(shown(R.string.coach_share_body))
-        next()
-        assertTrue(shown(R.string.coach_share_body))
-        // No share targets resolve under Robolectric: generic stand-ins, not made-up brands.
-        assertEquals(1, rule.onAllNodesWithTag("coach-share-generic").fetchSemanticsNodes().size)
-        assertTrue(shown(R.string.coach_generic_chat) && shown(R.string.coach_generic_mail) && shown(R.string.coach_generic_cloud))
-        next()
-        assertTrue(shown(R.string.coach_preview_body))
-        assertTrue(shown(R.string.coach_got_it))
-        assertTrue(FirstRunHints.isDue(context, RESULT_TOUR_KEY))
-        next()
-        assertFalse(overlayShown())
-        assertFalse(FirstRunHints.isDue(context, RESULT_TOUR_KEY))
-        // A second show displays nothing.
+        coach.assertPointsAt("result-share")
+        assertEquals(listOf(context.getString(R.string.guide_share_title), context.getString(R.string.guide_share_body)), coach.words())
+        assertTrue(context.getString(R.string.common_share) in coach.wordsOf("result-share"))
+        coach.picture(name("share"))
+        coach.next()
+        rule.waitUntil(5_000) { coach.words().first() == context.getString(R.string.guide_save_title) }
+        rule.waitForIdle()
+        coach.assertPointsAt("result-save")
+        assertTrue(context.getString(R.string.tools_results_save) in coach.wordsOf("result-save"))
+        coach.picture(name("save"))
+        assertTrue(unseen())
+        coach.next()
+        assertFalse(coach.overlayShown)
+        assertFalse(unseen())
         generation++
         rule.waitForIdle()
-        assertFalse(overlayShown())
+        assertFalse("a second result shows no tour", coach.overlayShown)
     }
 
-    @Test fun skipSavesSeen() {
+    @Test fun severalFilesAreSaveAllThenShare() {
+        render(files = 3)
+        coach.assertPointsAt("result-save-all")
+        coach.picture(name("saveall"))
+        coach.next()
+        coach.assertPointsAt("result-share")
+        coach.next()
+        assertFalse(coach.overlayShown)
+    }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test fun tappingTheLitSaveButtonSavesOnceAndEndsTheTour() {
+        render()
+        coach.next()
+        rule.onNodeWithTag("coach-hole").performTouchInput { click() }
+        rule.waitForIdle()
+        assertEquals(1, saved)
+        assertFalse(coach.overlayShown)
+        assertFalse(unseen())
+        assertTrue(ResultSaveHint.used(context))
+        assertEquals(0, rule.onAllNodesWithTag("result-save-hint").fetchSemanticsNodes().size)
+    }
+
+    @Test fun skipEndsIt() {
         render()
         rule.onNodeWithTag("coach-skip").performClick()
         rule.waitForIdle()
-        assertFalse(overlayShown())
-        assertFalse(FirstRunHints.isDue(context, RESULT_TOUR_KEY))
+        assertFalse(coach.overlayShown)
+        assertFalse(unseen())
     }
 
-    @Test fun realShareAppsAreShownWhenTheyResolve() {
-        val app = ShareTarget("Some app", android.graphics.Bitmap.createBitmap(8, 8, android.graphics.Bitmap.Config.ARGB_8888))
-        render(ResultCoachEnv(talkBack = false, shareTargets = { listOf(app) }))
-        next()
-        assertEquals(1, rule.onAllNodesWithTag("coach-share-apps").fetchSemanticsNodes().size)
-        assertTrue(rule.onAllNodesWithText("Some app").fetchSemanticsNodes().isNotEmpty())
-        assertEquals(0, rule.onAllNodesWithTag("coach-share-generic").fetchSemanticsNodes().size)
-    }
-
-    @Test fun tappingTheHighlightedButtonDoesItsActionAndEndsTheTour() {
-        render()
-        assertTrue(rule.onAllNodesWithTag("result-save-hint").fetchSemanticsNodes().isNotEmpty())
-        rule.onNodeWithTag("result-save").performClick()
-        rule.waitForIdle()
-        assertEquals(1, saved)
-        assertFalse(overlayShown())
-        assertFalse(FirstRunHints.isDue(context, RESULT_TOUR_KEY))
-        // The light hint goes once Save to device has been used.
-        assertEquals(0, rule.onAllNodesWithTag("result-save-hint").fetchSemanticsNodes().size)
-        assertTrue(ResultSaveHint.used(context))
-    }
-
-    @Test fun talkBackHearsTheTipInsteadOfAnOverlay() {
-        val spoken = mutableListOf<String>()
-        render(ResultCoachEnv(talkBack = true, announce = { spoken += it }))
-        assertFalse(overlayShown())
-        assertEquals(1, spoken.size)
-        assertTrue(spoken.single().contains(text(R.string.coach_save_body)) && spoken.single().contains(text(R.string.coach_share_body)))
-        assertFalse(FirstRunHints.isDue(context, RESULT_TOUR_KEY))
-    }
-
-    @Test fun neverShownBeforeTheWelcomeHasArmedTheTips() {
-        context.getSharedPreferences("first_run_hints", 0).edit().clear().commit()
-        render()
-        assertFalse(overlayShown())
-    }
-
-    private fun assertBubbleClearOfTarget(targetTag: String) {
-        val overlay = rule.onNodeWithTag("coach-overlay").fetchSemanticsNode().boundsInRoot
-        val bubble = rule.onNodeWithTag("coach-bubble").fetchSemanticsNode().boundsInRoot
-        val target = rule.onNodeWithTag(targetTag).fetchSemanticsNode().boundsInRoot
-        assertTrue("bubble $bubble leaves overlay $overlay", bubble.left >= overlay.left - 1 && bubble.right <= overlay.right + 1 && bubble.top >= overlay.top - 1 && bubble.bottom <= overlay.bottom + 1)
-        assertFalse("bubble $bubble covers $targetTag $target", bubble.overlaps(target))
-    }
-
-    private fun walk() {
-        for (tag in listOf("result-save", "result-share", "result-open")) {
-            rule.waitUntil(3_000) { rule.onAllNodesWithTag("coach-bubble").fetchSemanticsNodes().isNotEmpty() }
-            assertBubbleClearOfTarget(tag)
-            if (tag != "result-open") next()
+    companion object {
+        @JvmStatic
+        @ParameterizedRobolectricTestRunner.Parameters(name = "{0} text {1} {2}")
+        fun screens(): List<Array<Any>> = listOf("w360dp-h640dp", "w412dp-h915dp").flatMap { size ->
+            listOf(1f, 2f).flatMap { scale -> listOf("en", "ta").map { arrayOf<Any>(size, scale, it) } }
         }
     }
-
-    @Test fun bubbleStaysOnScreenAndClearOfTheButtonAt360dpAndDoubleText() {
-        render(fontScale = 2f)
-        walk()
-    }
-
-    @Test @Config(qualifiers = "ta-w360dp-h740dp-xxhdpi")
-    fun bubbleStaysOnScreenAndClearOfTheButtonInTamil() {
-        render(fontScale = 2f)
-        walk()
-    }
 }
-
-private fun Rect.overlaps(o: Rect) = left < o.right && o.left < right && top < o.bottom && o.top < bottom

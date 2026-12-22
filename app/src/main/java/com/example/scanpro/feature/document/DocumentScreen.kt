@@ -924,7 +924,12 @@ Measured("strip") {
                                     enabled = !busy,
                                     onSelect = { ui.selectedPageId = it.id },
                                     onOptions = { ui.openPageOptions(it.id) },
-                                    onMove = { moved, delta -> onMove(moved.id, delta) }
+                                    onMove = { moved, delta -> onMove(moved.id, delta) },
+                                    addPage = {
+                                        AddPageCell(!busy, onAddPagesWithCamera) {
+                                            appendLauncher.launchOrExplain(context, PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                                        }
+                                    }
                                 )
                             }
                         }

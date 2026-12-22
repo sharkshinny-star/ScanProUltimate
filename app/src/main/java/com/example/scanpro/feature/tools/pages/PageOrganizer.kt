@@ -119,7 +119,10 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.example.scanpro.core.ui.coachTarget
+import com.example.scanpro.feature.tools.ToolTour
 import com.example.scanpro.R
+import com.example.scanpro.core.ui.AddMoreCell
 import com.example.scanpro.core.designsystem.DarkChrome
 import androidx.compose.runtime.produceState
 import com.example.scanpro.imaging.PageSpec
@@ -258,6 +261,7 @@ internal fun PdfPageOrganizerSheet(
     // The page opened full screen (by original index), and which view is showing: the grid to arrange, or the preview of the result.
     var viewerId by rememberSaveable { mutableStateOf<Int?>(null) }
     var view by rememberSaveable { mutableStateOf("grid") }
+    val grid = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
     val snackbar = remember { SnackbarHostState() }
     val movedMap by remember(mode) { derivedStateOf { movedFrom(resultOf(mode, pages)) } }
     val render: suspend (Int, Int) -> Bitmap? = { page, width -> session?.render(page, width) }
@@ -560,7 +564,8 @@ internal fun PdfPageOrganizerSheet(
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                         )
                     }
-                    OrganizerViewSwitch(view, { view = it }, Modifier.padding(horizontal = 16.dp))
+                    OrganizerViewSwitch(view, { view = it }, Modifier.padding(horizontal = 16.dp).coachTarget("pages-view"))
+                    ToolTour(if (mode == "delete") "delete_pages" else mode, ready = view == "grid" && !hasEdits, reveal = mapOf("pages-add" to { grid.scrollToItem(pages.size) }, "pages-first" to { grid.scrollToItem(0) }))
                     if (view == "preview") {
                         OrganizerPreviewPane(
                             mode = mode,
@@ -596,6 +601,7 @@ internal fun PdfPageOrganizerSheet(
                     if (mode == "extract" || mode == "delete") {
                         // A5: quick selectors (All, Odd, Even, Custom range, Invert); "to here" is in each page's menu.
                         PageSelectorChips(
+                            modifier = Modifier.coachTarget("pages-chips"),
                             pageCount = pages.size,
                             selected = chosenPages(pages, mode),
                             onSelectedChange = { chosen -> change { replacePages(withChosenPages(pages, mode, chosen)) } },
@@ -611,6 +617,7 @@ internal fun PdfPageOrganizerSheet(
                             }
                         }
                         PageSelectorChips(
+                            modifier = Modifier.coachTarget("pages-chips"),
                             pageCount = pages.size,
                             selected = picked.toSet(),
                             onSelectedChange = { chosen -> picked.clear(); picked.addAll(chosen.sorted()) },
@@ -629,6 +636,7 @@ internal fun PdfPageOrganizerSheet(
                         items = pages,
                         key = { it.index },
                         dragEnabled = mode == "organize",
+                        gridState = grid,
                         // Three pages across on a 360 dp phone (W2-D); more on wider screens.
                         columns = GridCells.Adaptive(minSize = 100.dp),
                         modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -636,7 +644,12 @@ internal fun PdfPageOrganizerSheet(
                         // One undo step for the whole drag, recorded when the page is picked up.
                         onDragStarted = { undoStack.add(pages.toList()); if (undoStack.size > 50) undoStack.removeAt(0) },
                         // A page picked up and put back where it was is no edit: no Undo step, no "discard changes?" on close.
-                        onDragFinished = { dropUnchangedUndoStep(undoStack, pages.toList()) }
+                        onDragFinished = { dropUnchangedUndoStep(undoStack, pages.toList()) },
+                        // After the last page, an empty one that opens Insert pages (not while pages are being selected).
+                        footer = if (mode != "organize" || onInsertPages == null || picked.isNotEmpty()) null else ({
+                            AddMoreCell(stringResource(R.string.tools_add_pages), null, { onInsertPages(pages.filter { it.selected }.map { PageSpec(it.index, it.rotation) }) },
+                                Modifier.padding(top = SELECTION_PILL_OVERHANG).coachTarget("pages-add"), enabled = keptCount > 0, aspect = 0.78f, extraHeight = 48.dp)
+                        })
                     ) { item, index, dragging ->
                         // Rendered only while the card is on screen.
                         val thumbnail by produceState<Bitmap?>(initialValue = null, session, item.index) {
@@ -644,6 +657,7 @@ internal fun PdfPageOrganizerSheet(
                             value = withContext(BackgroundWork.thumbnails) { preview.render(item.index, 360) }
                         }
                         OrganizerPageCard(
+                            modifier = if (index == 0) Modifier.coachTarget("pages-first") else Modifier,
                             item = item,
                             position = index + 1,
                             thumbnail = thumbnail,

@@ -111,6 +111,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.scanpro.core.ui.coachTarget
+import com.example.scanpro.feature.tools.ToolTour
 import com.example.scanpro.R
 import com.example.scanpro.core.ui.PageThumbStrip
 import com.example.scanpro.core.ui.UnsavedChangesSheet
@@ -329,7 +331,7 @@ internal fun FillScanEditor(
                                 // What a tap on an empty spot adds: text, a tick for a box that was not found, or a stamp.
                                 // One row that scrolls sideways, so it stays one bounded line at a large font.
                                 Row(
-                                    Modifier.fillMaxWidth().requiredHeight(80.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp).testTag("fill_scan_mode"),
+                                    Modifier.fillMaxWidth().requiredHeight(80.dp).coachTarget("fill-kinds").horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp).testTag("fill_scan_mode"),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
@@ -408,6 +410,7 @@ internal fun FillScanEditor(
                 }
             ) { padding ->
                 Column(Modifier.fillMaxSize().padding(padding)) {
+                    ToolTour("fill_scan", ready = bitmap != null && fields != null && state.entries.isEmpty() && draftArea == null)
                     Text(
                         when {
                             fields == null -> stringResource(R.string.fill_scan_finding)

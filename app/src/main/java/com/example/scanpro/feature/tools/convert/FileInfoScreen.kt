@@ -76,6 +76,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.scanpro.core.ui.coachTarget
+import com.example.scanpro.feature.tools.ToolTour
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.TextInputDialog
 import com.example.scanpro.core.util.formatBytes
@@ -193,6 +195,7 @@ internal fun FileInfoScreen(
 
         val removeLocation = abilities.canRemoveLocation && meta.hasLocation
         val removePersonal = abilities.canRemovePersonal && meta.hasPersonal
+        ToolTour("pdf_info", ready = removePersonal && pending.isEmpty() && stage.isEmpty)
         if (removeLocation || removePersonal || abilities.canRemoveAll) {
             ToolSection(stringResource(R.string.meta_section_privacy)) {
                 // T4: each chip only marks what would go (tap again to keep it); the save button asks first.
@@ -211,7 +214,7 @@ internal fun FileInfoScreen(
                         onClick = { stagePersonal = !stagePersonal },
                         label = { Text(stringResource(R.string.meta_remove_personal)) },
                         leadingIcon = { Icon(Icons.Default.PersonOff, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                        modifier = Modifier.testTag(FILE_INFO_STAGE_PERSONAL_TAG)
+                        modifier = Modifier.coachTarget("info-personal").testTag(FILE_INFO_STAGE_PERSONAL_TAG)
                     )
                     // Remove all is the destructive one: red outline and text, red fill when chosen.
                     if (abilities.canRemoveAll) FilterChip(

@@ -52,6 +52,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.dp
+import com.example.scanpro.feature.tools.ToolTour
+import com.example.scanpro.feature.tools.rememberTourDue
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.scenes.LoadingKind
 import com.example.scanpro.core.designsystem.scenes.ScanProLoading
@@ -112,8 +114,10 @@ internal fun DocEditScreen(
     val snackbar = remember { SnackbarHostState() }
     var hintShown by rememberSaveable { mutableStateOf(false) }
     val hint = stringResource(R.string.doc_edit_hint)
+    // On a first visit the tour says it instead.
+    val tour = rememberTourDue("edit_pdf")
     LaunchedEffect(model != null) {
-        if (model != null && !hintShown) { hintShown = true; snackbar.showSnackbar(hint) }
+        if (model != null && !hintShown && !tour) { hintShown = true; snackbar.showSnackbar(hint) }
     }
     var zoom by rememberSaveable { mutableFloatStateOf(1f) }
     val scope = rememberCoroutineScope()
@@ -131,6 +135,7 @@ internal fun DocEditScreen(
             )
         }
     }
+    ToolTour("edit_pdf", ready = model != null && vm.focus == null && !vm.failed)
     Surface(Modifier.fillMaxSize().testTag(DOC_SCREEN_TAG), color = MaterialTheme.colorScheme.surface) {
         Column(Modifier.fillMaxSize()) {
             Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {

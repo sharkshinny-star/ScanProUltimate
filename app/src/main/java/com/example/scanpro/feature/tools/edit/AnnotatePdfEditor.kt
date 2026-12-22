@@ -20,7 +20,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.ui.text.style.TextAlign
-import com.example.scanpro.data.FirstRunHints
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -126,6 +125,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.scanpro.core.ui.coachTarget
+import com.example.scanpro.feature.tools.ToolTour
 import com.example.scanpro.R
 import com.example.scanpro.core.ui.PageThumbStrip
 import com.example.scanpro.core.ui.UnsavedChangesSheet
@@ -311,8 +312,6 @@ internal fun AnnotatePdfEditor(
 
     var askDiscard by rememberSaveable { mutableStateOf(false) }
     var showExisting by rememberSaveable { mutableStateOf(false) }
-    // E12: the gesture tip shows once (armed by the welcome, shown again by Settings > Show introductions again).
-    var tipDue by remember { mutableStateOf(FirstRunHints.isDue(context, ANNOTATE_TIP_KEY)) }
     // A new note's place, or a new text box's area, while its text is typed; or whether the selected one's text is.
     var noteAt by rememberSaveable { mutableStateOf<List<Float>?>(null) }
     var boxAt by rememberSaveable { mutableStateOf<List<Float>?>(null) }
@@ -338,7 +337,7 @@ internal fun AnnotatePdfEditor(
                             ToolDemoHelpButton("annotate")
                             IconButton(
                                 onClick = { viewModel.setStylusOnly(!state.stylusOnly) },
-                                modifier = Modifier.requiredSize(48.dp).testTag("annotate_stylus").semantics { selected = state.stylusOnly }
+                                modifier = Modifier.requiredSize(48.dp).coachTarget("annotate-stylus").testTag("annotate_stylus").semantics { selected = state.stylusOnly }
                             ) {
                                 Icon(
                                     Icons.Default.Draw,
@@ -388,7 +387,7 @@ internal fun AnnotatePdfEditor(
             ) { padding ->
                 Column(Modifier.fillMaxSize().padding(padding)) {
                     host?.bar?.invoke(EditorUndo(state.undo.isNotEmpty(), state.redo.isNotEmpty(), viewModel::undo, viewModel::redo))
-                    if (tipDue) GestureTip(onDismiss = { FirstRunHints.markSeen(context, ANNOTATE_TIP_KEY); tipDue = false })
+                    ToolTour("annotate", ready = bitmap != null && state.annotations.isEmpty())
                     ToolRow(state.tool, viewModel::setTool)
                     OptionsRow(
                         state = state,
@@ -597,7 +596,7 @@ private fun ToolRow(chosen: AnnotateTool, onChoose: (AnnotateTool) -> Unit) {
             val selected = tool == chosen
             val label = stringResource(toolLabel(tool))
             Column(
-                Modifier
+                (if (tool == AnnotateTool.SELECT) Modifier.coachTarget("annotate-select") else Modifier)
                     .widthIn(min = 68.dp, max = 112.dp)
                     .heightIn(min = 60.dp)
                     .clip(RoundedCornerShape(12.dp))
@@ -612,23 +611,6 @@ private fun ToolRow(chosen: AnnotateTool, onChoose: (AnnotateTool) -> Unit) {
                 Icon(toolIcon(tool), contentDescription = null, modifier = Modifier.size(22.dp))
                 Text(label, style = MaterialTheme.typography.labelSmall, fontSize = 11.sp, maxLines = 2, textAlign = TextAlign.Center, softWrap = true)
             }
-        }
-    }
-}
-
-internal const val ANNOTATE_TIP_KEY = "annotate_gestures"
-
-/** A one-time card with the gestures: select and drag, pinch, swipe, the stylus button. */
-@Composable
-private fun GestureTip(onDismiss: () -> Unit) {
-    Surface(
-        color = MaterialTheme.colorScheme.tertiaryContainer,
-        shape = RoundedCornerShape(12.dp),
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp).testTag("annotate_gesture_tip")
-    ) {
-        Row(Modifier.padding(start = 12.dp, top = 4.dp, bottom = 4.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.annotate_tip_gestures), style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.annotate_tip_got_it)) }
         }
     }
 }

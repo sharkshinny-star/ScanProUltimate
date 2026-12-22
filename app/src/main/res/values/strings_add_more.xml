@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The empty page after the last one, and the sheet it opens. -->
+    <string name="tools_add_more">Add more</string>
+    <string name="tools_add_more_detail">Photo, scan or PDF</string>
+    <string name="tools_add_more_detail_no_camera">Photo or PDF</string>
+    <string name="tools_add_more_pdfs">PDF files</string>
+    <string name="tools_add_pages">Add pages</string>
+    <string name="tools_add_more_photos">Choose photos</string>
+    <string name="tools_add_more_camera">Scan with the camera</string>
+    <string name="tools_add_more_pdf">Pages from a PDF</string>
+    <plurals name="tools_add_more_pages_action">
+        <item quantity="one">Add %1$d page</item>
+        <item quantity="other">Add %1$d pages</item>
+    </plurals>
+</resources>

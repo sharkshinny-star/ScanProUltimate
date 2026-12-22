@@ -106,6 +106,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.semantics.heading
+import com.example.scanpro.core.ui.coachTarget
+import com.example.scanpro.feature.tools.ToolTour
 import com.example.scanpro.R
 import com.example.scanpro.core.concurrent.BackgroundWork
 import com.example.scanpro.imaging.WatermarkConfig
@@ -386,8 +388,9 @@ internal fun WatermarkEditor(
                         options = listOf(false to stringResource(R.string.wm_mode_add), true to stringResource(R.string.wm_mode_remove)),
                         selected = removing,
                         onSelect = { removing = it },
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp).coachTarget("watermark-remove")
                     )
+                    ToolTour("stamp_watermark", ready = page != null && !removing)
                     // The page, as large as the space above the controls allows.
                     Box(Modifier.weight(1f).fillMaxWidth().heightIn(min = 180.dp).padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
                         val loaded = page
@@ -487,7 +490,7 @@ internal fun WatermarkEditor(
                             }
 
                             // Layout presets: set the angle, the place and tiling in one tap; the finger gestures then fine-tune.
-                            Row(Modifier.horizontalScroll(rememberScrollState()).testTag("wm_presets"), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(Modifier.coachTarget("watermark-presets").horizontalScroll(rememberScrollState()).testTag("wm_presets"), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 WatermarkPreset.entries.filter { !(picture && it.tiled) }.forEach { p ->
                                     val on = tiled == p.tiled && angle == p.angle && cx == p.x && cy == p.y
                                     FilterChip(
