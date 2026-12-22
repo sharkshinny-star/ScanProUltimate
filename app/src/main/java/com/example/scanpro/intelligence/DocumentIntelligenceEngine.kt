@@ -3,6 +3,7 @@ package com.example.scanpro.intelligence
 import com.example.scanpro.core.text.AppStrings
 import androidx.annotation.StringRes
 import com.example.scanpro.R
+import com.example.scanpro.model.ScanMode
 import java.util.Locale
 import kotlin.math.min
 
@@ -42,7 +43,9 @@ data class DocumentInsights(
 object DocumentIntelligenceEngine {
     // Letter currency codes need word boundaries ("3 years 2024" must not read as "rs 2024"), and the
     // gap between symbol and number is spaces only, so an amount never spans two lines.
-    private val amountRegex = Regex("(?i)(?:₹|\\$|€|£|\\b(?:Rs\\.?|INR|USD|EUR|GBP|AED|SAR)(?![a-z]))[ \\t]?\\d[\\d,]*(?:\\.\\d{1,2})?|\\b\\d[\\d,]*(?:\\.\\d{1,2})?[ \\t]?(?:INR|USD|EUR|GBP|AED|SAR)\\b")
+    // The number is read whole or not at all: "€1.234,56" is never "€1.23", nor "1.234 EUR" "234 EUR".
+    private const val AMOUNT = "(?:\\d{1,3}(?:\\.\\d{3})+(?:,\\d{2})?|\\d[\\d,]*(?:\\.\\d{1,2})?)(?!\\d|[.,]\\d)"
+    private val amountRegex = Regex("(?i)(?:₹|\\$|€|£|\\b(?:Rs\\.?|INR|USD|EUR|GBP|AED|SAR)(?![a-z]))[ \\t]?$AMOUNT|(?<!\\d[.,])\\b$AMOUNT[ \\t]?(?:INR|USD|EUR|GBP|AED|SAR)\\b")
     private const val MONTH = "(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\.?"
     // Numeric (12/03/2024, 12-03-24, 08.10.2026, ISO 2026-10-08) and written (Mar 12, 2024 / 12 Mar 2024).
     private val dateRegex = Regex(
@@ -172,31 +175,35 @@ object DocumentIntelligenceEngine {
 
     /**
      * The amount on the "Total" / "Amount due" / "Balance due" line (the last one, so a grand total wins), never a
-     * subtotal, a single item, or a total of something else (tax, savings, quantity: the same rule as [ReceiptParser]);
-     * an exact OCR substring, or null when there is no such line.
+     * subtotal, a single item, or a total of something else (tax, savings, quantity). Read by [ReceiptParser], so the
+     * saved sheet and the expense list never disagree about one receipt; null when there is no such line.
      */
     fun total(text: String): String? = text.lineSequence()
-        .mapNotNull { ReceiptParser.totalPart(it, totalWords) }
-        .mapNotNull { part -> amountRegex.findAll(part).lastOrNull()?.value?.trim() ?: decimals.findAll(part).lastOrNull()?.value }
+        .mapNotNull { ReceiptParser.amountText(it, totalWords) }
         .lastOrNull()
 
     private val totalWords = Regex("(?i)\\b(?:grand\\s+)?total\\b|\\bamount\\s+due\\b|\\bbalance\\s+due\\b")
-    private val decimals = Regex("\\d[\\d,]*\\.\\d{2}\\b")
 
     /**
      * W4-D: up to [max] names to offer for a document under the name field, best first, each a plain string built only from
      * what the text says (the kind, who it is from, its number or date, its total): "Receipt · Blue Bottle Coffee · 12 Dec",
      * "Invoice INV-2041", "Letter from Priya Raman". Identity documents get their type only, never a name or number, as in
-     * the automatic title. Empty when the text says too little. Kind words and month names stay English, as the automatic
-     * titles do. Dates in the current year leave out the year.
+     * the automatic title; so does anything scanned as an ID card ([mode]). Empty when the text says too little.
+     * Kind words and month names stay English, as the automatic titles do. Dates in the current year leave out the year.
      */
-    fun nameSuggestions(raw: String, today: CalendarDate = CalendarDate.today(), max: Int = 3): List<String> {
+    fun nameSuggestions(
+        raw: String, today: CalendarDate = CalendarDate.today(), max: Int = 3, mode: ScanMode = ScanMode.DOCUMENT
+    ): List<String> {
         val text = normalize(raw.take(SUGGESTION_TEXT_CHARS))
         if (text.isBlank()) return emptyList()
         val insights = analyze(text)
         val kind = insights.kind
-        val firstDate = TextDates.find(text).map { it.date }.firstOrNull { it.year >= 2000 && it <= today.plusDays(366) }
-        fun day(date: CalendarDate?) = date?.format(if (date.year == today.year) "d MMM" else "d MMM yyyy", Locale.ENGLISH)
+        // Whatever can be read off an ID card is its holder's, so the name says the type and nothing else.
+        if (mode == ScanMode.ID_CARD || IdentityText.isIdentity(text, kind)) return listOf(IdentityText.typeName(text, " · "))
+        // With a birth date on the page there is no telling which date it is: a file name never carries one.
+        val birthDate = IdentityText.namesABirthDate(text)
+        val firstDate = TextDates.find(text, TextDates.monthFirst(raw)).map { it.date }.firstOrNull { it.year >= 2000 && it <= today.plusDays(366) }
+        fun day(date: CalendarDate?) = date?.takeUnless { birthDate }?.format(if (date.year == today.year) "d MMM" else "d MMM yyyy", Locale.ENGLISH)
         val out = LinkedHashSet<String>()
         fun add(vararg parts: String?) {
             val title = parts.filterNotNull().filter { it.isNotBlank() }.joinToString(" · ").trim()
@@ -233,15 +240,7 @@ object DocumentIntelligenceEngine {
                 add("Contract", day(firstDate))
                 add("Contract", issuer(text, kind.label)?.let(::shortName))
             }
-            DocumentKind.IDENTITY -> {
-                val lower = text.lowercase(Locale.ROOT)
-                out += when {
-                    "passport" in lower -> "ID · Passport"
-                    "driving licence" in lower || "driver license" in lower || "driving license" in lower -> "ID · Driving licence"
-                    "aadhaar" in lower -> "ID · Aadhaar"
-                    else -> "ID document"
-                }
-            }
+            DocumentKind.IDENTITY -> Unit // Returned above.
             DocumentKind.BUSINESS_CARD -> add("Business card", issuer(text, kind.label)?.let(::shortName))
             DocumentKind.NOTES -> {
                 add("Notes", day(firstDate))

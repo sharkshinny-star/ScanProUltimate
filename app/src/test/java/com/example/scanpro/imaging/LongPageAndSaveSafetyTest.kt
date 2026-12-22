@@ -110,4 +110,22 @@ class LongPageAndSaveSafetyTest {
         assertEquals(4, "page".freedOnFailure({ freed += it }) { it.length })
         assertEquals("nothing is freed when the step works", 1, freed.size)
     }
+
+    /** A curved 1000 x 4000 receipt lying at 45 degrees: its box is 3535 px square, and its 4000 rows were cut to that. */
+    @Test
+    fun `a curved page at an angle keeps its shape`() {
+        val side = 3535
+        val across = 1000 / Math.sqrt(2.0) / side
+        fun point(x: Double, y: Double) = NormalizedPoint(x.toFloat(), y.toFloat())
+        val crop = CropQuad(
+            topLeft = point(1 - across, 0.0), topRight = point(1.0, across), bottomRight = point(across, 1.0), bottomLeft = point(0.0, 1 - across),
+            topBow = NormalizedPoint(0.002f, 0.002f)
+        )
+        val size = ImageProcessor.curvedSize(crop, side, side)
+        assertEquals("$size", 0.25, aspect(size), 0.005)
+        assertEquals("no row is lost: the photo has the pixels", 4000.0, size.second.toDouble(), 40.0)
+        // A page as large as its photo still never holds more pixels than it.
+        val (w, h) = ImageProcessor.curvedSize(CropQuad(topBow = NormalizedPoint(0f, 0.2f), bottomBow = NormalizedPoint(0f, 0.3f)), 1000, 1000)
+        assertTrue("$w x $h", w.toLong() * h <= 1_000_000L)
+    }
 }

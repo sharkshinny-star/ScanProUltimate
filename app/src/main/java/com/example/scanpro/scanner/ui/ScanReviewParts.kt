@@ -337,7 +337,9 @@ internal fun ReviewFilmstrip(
                                     // The long-press drag (reorder) has this finger: an upward wobble there removes nothing.
                                     if (draggingKey != null) break
                                     if (!change.pressed) {
-                                        if (!started) break
+                                        // A touch the system took away (a system gesture, the palm) also ends without the
+                                        // finger down, already consumed: nobody let go, so nothing is removed.
+                                        if (!started || change.isConsumed) break
                                         val at = latestPages.indexOfFirst { it.toString() == key }
                                         // Never the last page left: removing it would close the review with no Undo to offer.
                                         if (-swipeUp > removeAt && at >= 0 && latestPages.size > 1) {

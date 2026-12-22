@@ -80,15 +80,17 @@ object PdfStampTools {
      * so running the tool again replaces them instead of printing a second line over the first (A07). Only lines with
      * ScanPro's own mark are touched: the header or footer the PDF had before, which Word and Acrobat label the same way,
      * is left alone. So is a line an older ScanPro stamped without the mark, as it cannot be told apart. Returns whether
-     * anything was taken out.
+     * such a line stays on the page, so the person can be told that the new one was added to it.
      */
     internal fun removeEdgeStamps(doc: PDDocument, page: PDPage, header: Boolean, footer: Boolean): Boolean {
         val analysis = runCatching { analyse(page) }.getOrNull() ?: return false
-        val drop = analysis.marked.filter { it.own && ((header && it.kind == Kind.HEADER) || (footer && it.kind == Kind.FOOTER)) }.map { it.range }
-        if (drop.isEmpty()) return false
-        rewrite(doc, page, analysis.tokens, drop)
-        return true
+        val (own, others) = analysis.marked.filter { (header && it.kind == Kind.HEADER) || (footer && it.kind == Kind.FOOTER) }.partition { it.own }
+        if (own.isNotEmpty()) rewrite(doc, page, analysis.tokens, own.map { it.range })
+        // Word labels an empty header too: only one that draws something is worth a word.
+        return others.any { line -> line.range.any { (analysis.tokens[it] as? Operator)?.name in DRAWS_TEXT_OR_PICTURE } }
     }
+
+    private val DRAWS_TEXT_OR_PICTURE = setOf("Tj", "TJ", "'", "\"", "Do")
 
     /**
      * Takes out of [page] only the watermarks labelled as such (ScanPro's own, or a labelled Acrobat or Word layer), so
@@ -238,7 +240,8 @@ object PdfStampTools {
                 val drop = ArrayList<IntRange>()
                 drop += analysis.marked.filter { it.kind == Kind.WATERMARK }.map { it.range }
                 drop += analysis.blocks.filter { it.key in plan.textKeys && it.marking == null && it.looksLikeWatermark }.map { it.range }
-                drop += analysis.images.filter { it.key in plan.imageKeys && it.marking == null }.map { it.range }
+                // The same picture drawn solid (the logo of a letterhead whose faded copy is the watermark) is not the watermark.
+                drop += analysis.images.filter { it.key in plan.imageKeys && it.marking == null && it.seeThrough }.map { it.range }
                 if (drop.isNotEmpty()) {
                     rewrite(doc, page, analysis.tokens, drop)
                     touched = true

@@ -12,6 +12,9 @@ import com.example.scanpro.data.RepositoryTestBase
 import com.example.scanpro.data.SettingsStore
 import com.example.scanpro.data.ToolResultsStore
 import com.example.scanpro.imaging.BatchStep
+import com.example.scanpro.imaging.PageInsertion
+import com.example.scanpro.imaging.PageSpec
+import com.example.scanpro.imaging.PdfLimits
 import com.example.scanpro.imaging.PdfProtection
 import com.example.scanpro.imaging.PdfSecurity
 import com.example.scanpro.imaging.PdfToolResult
@@ -21,6 +24,9 @@ import com.example.scanpro.imaging.SplitOutput
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.PDPage
+import com.tom_roush.pdfbox.pdmodel.font.PDType1Font
+import com.tom_roush.pdfbox.pdmodel.encryption.AccessPermission
+import com.tom_roush.pdfbox.pdmodel.PDPageContentStream
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -116,5 +122,93 @@ class ToolsKeepLimitsTest : RepositoryTestBase() {
         assertFalse(PdfSecurity.restrictInPlace(broken, -3904))
         assertEquals("not a pdf", broken.readText())
         assertTrue(File(broken.parentFile, broken.name + ".protecting").exists().not())
+    }
+
+    // ---- Several sources: the strictest of their limits ----------------------------------------------------------------
+
+    private fun plain(pages: Int = 1, words: String = "Clause one"): File {
+        vm
+        return File(context.filesDir, "plain_${System.nanoTime()}.pdf").also { file ->
+            PDDocument().use { doc ->
+                repeat(pages) {
+                    val page = PDPage().also(doc::addPage)
+                    PDPageContentStream(doc, page).use { it.beginText(); it.setFont(PDType1Font.HELVETICA, 12f); it.newLineAtOffset(72f, 700f); it.showText(words); it.endText() }
+                }
+                doc.save(file)
+            }
+        }
+    }
+
+    private fun limited(words: String = "Clause one", limit: AccessPermission.() -> Unit) = File(context.filesDir, "limited_${System.nanoTime()}.pdf").also {
+        PdfSecurity.restrict(plain(words = words), it, AccessPermission().apply(limit).permissionBytes)
+    }
+
+    private val note get() = context.getString(R.string.tools_limits_not_kept)
+
+    @Test fun aMergedFileKeepsTheLimitsOfARestrictedSource() {
+        val source = restricted()
+        vm.merge(listOf(plain(), source).map(Uri::fromFile))
+        val made = result()
+        assertLimited(source, made.outputFile)
+        assertFalse(made.message.contains(note))
+    }
+
+    @Test fun aMergedFileForbidsWhatAnyOfItsSourcesForbids() {
+        val noPrinting = limited { setCanPrint(false) }
+        val noCopying = limited { setCanExtractContent(false) }
+        vm.merge(listOf(noPrinting, noCopying).map(Uri::fromFile))
+        PDDocument.load(result().outputFile).use { doc ->
+            val rights = doc.currentAccessPermission
+            assertFalse(rights.isOwnerPermission)
+            assertFalse(rights.canPrint()); assertFalse(rights.canExtractContent())
+            assertTrue("a right both give stays", rights.canModify())
+        }
+    }
+
+    @Test fun pagesInsertedFromARestrictedFileBringItsLimits() {
+        val source = restricted()
+        vm.insertPages(Uri.fromFile(plain(2)), listOf(PageSpec(0), PageSpec(1)), PageInsertion(Uri.fromFile(source), null, 1))
+        val made = result()
+        assertEquals(5, made.pageCount)
+        assertLimited(source, made.outputFile)
+    }
+
+    @Test fun aComparisonKeepsTheLimitsOfEitherFile() {
+        val source = limited("Clause two") { setCanExtractContent(false) }
+        vm.compare(Uri.fromFile(source), Uri.fromFile(plain(words = "Clause three")), ignoreCase = false)
+        val made = result()
+        assertLimited(source, made.outputFile)
+        assertFalse(made.message.contains(note))
+    }
+
+    // ---- Limits that are not known --------------------------------------------------------------------------------------
+
+    @Test fun limitsAreKnownNoneOrUnknown() {
+        val source = restricted()
+        fun of(file: File) = PdfSecurity.limits(context, Uri.fromFile(file))
+        assertEquals(PdfLimits(PdfSecurity.restrictionFlags(source)), of(source))
+        assertEquals(PdfLimits.NONE, of(plain()))
+        assertEquals("gone", PdfLimits.UNKNOWN, of(File(context.filesDir, "gone.pdf")))
+        assertEquals("damaged, but never protected", PdfLimits.NONE, of(File(context.filesDir, "damaged.pdf").apply { writeText("%PDF-1.4 nothing more") }))
+        assertEquals("damaged and protected", PdfLimits.UNKNOWN, of(File(context.filesDir, "damaged2.pdf").apply { writeText("%PDF-1.4 trailer << /Encrypt 5 0 R >>") }))
+        assertEquals(PdfLimits(0b0100, unknown = true), PdfLimits(0b0110) + PdfLimits(0b1100) + PdfLimits.UNKNOWN + PdfLimits.NONE)
+    }
+
+    /** The original was deleted or moved while it was being edited: the limits read when it was opened still hold. */
+    @Test fun aCopySavedAfterTheOriginalIsGoneKeepsTheLimitsReadAtTheStart() {
+        val source = restricted()
+        val flags = PdfSecurity.restrictionFlags(source)
+        val limits = PdfSecurity.limits(context, Uri.fromFile(source))
+        val copy = plain(3)
+        assertTrue(source.delete())
+        vm.saveEditSession(Uri.fromFile(copy), null, "copy", locked = false, notes = "", write = { _, _, _ -> error("nothing to write") }, source = Uri.fromFile(source), limitsAtOpen = limits)
+        assertEquals(flags, PdfSecurity.restrictionFlags(result().outputFile))
+    }
+
+    @Test fun limitsThatCannotBeReadAreSaid() {
+        val copy = plain(3)
+        val gone = Uri.fromFile(File(context.filesDir, "gone.pdf"))
+        vm.saveEditSession(Uri.fromFile(copy), null, "copy", locked = false, notes = "", write = { _, _, _ -> error("nothing to write") }, source = gone)
+        assertTrue(result().message.contains(note))
     }
 }

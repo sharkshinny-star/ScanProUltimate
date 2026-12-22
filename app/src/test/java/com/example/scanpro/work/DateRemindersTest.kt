@@ -163,4 +163,10 @@ class DateRemindersTest {
         assertEquals(listOf(CalendarDate(2027, 2, 5)), found("Due Date: 02/05/2027\nAmount due \$120.00"))
         assertEquals(listOf(CalendarDate(2027, 5, 2)), found("Due Date: 02/05/2027\nAmount due Rs. 120.00"))
     }
+
+    @Test
+    fun `a due date on an Australian bill has its day first`() {
+        assertEquals(listOf(CalendarDate(2027, 5, 2)), found("ABN 12 345 678 901\nDue Date: 02/05/2027\nAmount due \$120.00"))
+        assertEquals(listOf(CalendarDate(2027, 5, 2)), found("Issued 25/04/2026\nDue Date: 02/05/2027\nAmount due \$120.00"))
+    }
 }

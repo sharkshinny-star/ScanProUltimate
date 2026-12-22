@@ -111,8 +111,11 @@ import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 
-/** Auto trim's content box on the first page, once looked for; [box] is null for a blank page. */
-private class FoundContent(val box: RectF?)
+/**
+ * Auto trim's content box on the first page, once looked for; [box] is null for a blank page. [marks] are its stamps,
+ * comments and form fields, which the page picture leaves out and the tool keeps.
+ */
+private class FoundContent(val box: RectF?, val marks: List<RectF>)
 
 internal fun encodeCropPlan(plan: CropPlan): List<Any> = buildList {
     add(plan.all.left)
@@ -159,23 +162,31 @@ internal fun CropPdfDialog(
     var pageIndex by rememberSaveable { mutableIntStateOf(0) }
     val facts by rememberPdfFacts(uri)
     val f = facts
+    val context = LocalContext.current
     val widthPt = f?.pageWidthPt?.toFloat() ?: 0f
     val heightPt = f?.pageHeightPt?.toFloat() ?: 0f
     val known = widthPt > 0f && heightPt > 0f
-    // Auto-trim on the first page, found the way the tool finds it (pixels darker than paper), without padding: the
+    // Auto-trim on the first page, found the way the tool finds it (pixels darker than paper, and the stamps, comments and
+    // form fields, which are not among those pixels), without padding: the
     // padding is added below, so moving its slider does not start the search again.
     val found by produceState<FoundContent?>(null, f) {
         val page = f?.firstPage ?: return@produceState
         if (!known) return@produceState
-        value = FoundContent(withContext(BackgroundWork.tools) { PdfCropTools.contentBounds(page, widthPt, heightPt, 0f) })
+        val box = withContext(BackgroundWork.tools) { PdfCropTools.contentBounds(page, widthPt, heightPt, 0f) }
+        val marks = if (box == null) emptyList() else try {
+            PdfCropTools.firstPageAnnotations(context, uri)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            emptyList()
+        }
+        value = FoundContent(box, marks)
     }
     // Null while looking; a null box once looked means a blank first page.
     val content = found?.box
 
-    val k = PdfCropTools.PT_PER_MM
     val keep: RectF? = if (!known || !auto) null else content?.let { c ->
-        val p = padding * k
-        RectF((c.left - p).coerceAtLeast(0f), (c.top - p).coerceAtLeast(0f), (c.right + p).coerceAtMost(widthPt), (c.bottom + p).coerceAtMost(heightPt))
+        PdfCropTools.autoFrame(c, padding * PdfCropTools.PT_PER_MM, found?.marks.orEmpty(), widthPt, heightPt)
     }
     val pages = f?.pageCount
     // By hand: Review shows every page as it will come out before anything is written (the Save is in that view).

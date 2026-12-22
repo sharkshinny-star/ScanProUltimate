@@ -1,6 +1,7 @@
 package com.example.scanpro.feature.tools.edit
 
 import com.example.scanpro.imaging.PdfAnnotateTools.PageAnnotation
+import com.example.scanpro.imaging.PdfLimits
 import com.example.scanpro.imaging.PdfTextEditor
 import com.example.scanpro.imaging.SignPlacement
 import java.io.File
@@ -68,7 +69,12 @@ internal data class EditSessionState(
      */
     val locked: Boolean = false,
     /** Edit text is on the old line editor ("Move or resize line…"), not the document editor. Retire after device check R355–R358. */
-    val lines: Boolean = false
+    val lines: Boolean = false,
+    /**
+     * [source]'s limits on printing, copying and editing, read when the session opened: the editors work on their own
+     * copies, so [source] can be gone by the time a copy is saved. Null until they are read.
+     */
+    val limits: PdfLimits? = null
 ) {
     /** The editor open now: [EditMode.editor], except that Edit text is the old line editor while [lines] is set. */
     val editor: EditorKind get() = if (mode == EditMode.EDIT_TEXT && lines) EditorKind.TEXT else mode.editor
@@ -108,6 +114,7 @@ internal data class EditSessionState(
         .put("mode", mode.name)
         .put("locked", locked)
         .put("lines", lines)
+        .also { o -> limits?.let { o.put("limits", JSONObject().putOpt("flags", it.flags).put("unknown", it.unknown)) } }
         .put("segments", JSONArray().also { arr ->
             segments.forEach { s ->
                 arr.put(
@@ -133,7 +140,10 @@ internal data class EditSessionState(
                     )
                 },
                 locked = o.optBoolean("locked", false),
-                lines = o.optBoolean("lines", false)
+                lines = o.optBoolean("lines", false),
+                limits = o.optJSONObject("limits")?.let {
+                    PdfLimits(flags = if (it.has("flags")) it.getInt("flags") else null, unknown = it.optBoolean("unknown"))
+                }
             )
         }.getOrNull()
     }

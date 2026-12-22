@@ -865,7 +865,8 @@ fun PdfToolsScreen(
                         fileName = sourceName,
                         onSave = { state, pending, name ->
                             ui.savingEditor = EDITOR_EDIT_SESSION
-                            viewModel.saveEditSession(Uri.parse(state.base), pending, name, state.locked, state.notes, editSession::write, source = Uri.parse(session.source))
+                            viewModel.saveEditSession(Uri.parse(state.base), pending, name, state.locked, state.notes, editSession::write,
+                                source = Uri.parse(session.source), limitsAtOpen = state.limits)
                         },
                         onClosed = { viewModel.forgetUnlockedSource(); ui.backToStartPage() },
                         onSwitchToEveryPage = { ui.stampMode = StampMode.EVERY_PAGE; ui.showWatermarkDialog = true },

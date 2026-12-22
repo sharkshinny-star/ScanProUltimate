@@ -1,6 +1,7 @@
 package com.example.scanpro.feature.library
 
 import com.example.scanpro.core.security.moveAfterUnlock
+import com.example.scanpro.core.ui.endInlineRenameOnTapOutside
 import com.example.scanpro.core.ui.rowMotion
 import com.example.scanpro.data.FirstRunHints
 
@@ -562,6 +563,14 @@ internal fun LibraryScreen(
     LaunchedEffect(homeIds) {
         if (isHome) selected.removeAll { it !in homeIds }
     }
+    // On Search the selection holds only scans that are listed: one that slips behind Show all (a new hit sorts above it,
+    // Show fewer), or was picked from the old results while new ones were on their way, leaves it, so Share, Move and
+    // Delete never act on it unseen. Not while there are no results yet (coming back to the app starts the search again).
+    val searchDone = isSearch && oneSearch?.state?.active == true
+    val listedIds = if (searchDone) selectable.map { it.id } else emptyList()
+    LaunchedEffect(searchDone, listedIds) {
+        if (searchDone) selected.removeAll { it !in listedIds }
+    }
     // A selected document deleted elsewhere (the recycle bin emptied, a delete from its own screen) must not stay selected:
     // the title would count it and the bulk actions would hit a document that is gone. Home is pruned above; here the
     // library is asked, because the loaded pages can leave a far-off document out without it being gone. Only ids that
@@ -599,7 +608,8 @@ internal fun LibraryScreen(
     }
 
     // While a name is edited in place, a tap on another row only ends the edit (cancelled, as leaving the field is), and
-    // no other row can be swiped or opens its menu; the row being renamed ignores taps beside its field.
+    // no other row can be swiped or opens its menu; the row being renamed ignores taps beside its field. Any other tap
+    // outside the field (empty space, a date header, a button of the bar) ends it too: [endInlineRenameOnTapOutside].
     val renamingId = renamingDocument?.first?.takeIf { selected.isEmpty() }
     fun openOrToggle(id: String) {
         when {
@@ -647,7 +657,8 @@ internal fun LibraryScreen(
     )
 
     Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)
+            .endInlineRenameOnTapOutside(editing = renamingId != null) { finishRename(null) },
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
           // Focus order (R277): the bar is read before the list and the bottom bar, as it is drawn.

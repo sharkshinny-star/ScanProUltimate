@@ -330,6 +330,25 @@ class OneSearchLayoutTest {
         assertTrue("chips ${bounds(SEARCH_FILTERS_TAG).height / dp} dp", bounds(SEARCH_FILTERS_TAG).height / dp < 120f)
         saveRender(rule, "search-sections-200pc")
     }
+
+    /** A scan pushed behind Show all by a new hit above it is not listed any more, so Share and Delete must not reach it. */
+    @Test
+    fun aSelectedScanThatANewHitHidesLeavesTheSelection() {
+        var state by androidx.compose.runtime.mutableStateOf(h.full())
+        show { Screen(state) }
+        rule.selectViaSheet(rule.onNodeWithText("Invoice scan 3"))
+        rule.onNodeWithText("Invoice scan 1").performClick()
+        rule.onNodeWithText("2 selected").assertExists()
+        // The same query, with a scan just read sorted first: scan 3 is now the fourth.
+        val fresh = h.scans.first().copy(id = "new", title = "Invoice just read")
+        rule.runOnIdle { state = state.copy(results = state.results.copy(scans = listOf(fresh) + h.scans)) }
+        rule.waitForIdle()
+        rule.onNodeWithText("1 selected").assertExists()
+        // No results yet (the search starts again when the app comes back) is not "nothing listed".
+        rule.runOnIdle { state = OneSearchState(query = "invoice") }
+        rule.waitForIdle()
+        rule.onNodeWithText("1 selected").assertExists()
+    }
 }
 
 /** The Search screen in Tamil: the section titles, chips and the no-results note keep inside the screen. */
