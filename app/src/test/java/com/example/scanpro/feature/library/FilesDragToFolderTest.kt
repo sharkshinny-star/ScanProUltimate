@@ -2,6 +2,7 @@ package com.example.scanpro.feature.library
 
 import android.app.Application
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.test.assertIsSelected
@@ -13,6 +14,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.IntOffset
+import com.example.scanpro.core.security.LocalDeviceUnlock
 import com.example.scanpro.data.DocumentSummary
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -152,6 +154,36 @@ class FilesDragToFolderTest {
         holdAndDragTo(documentListCardTag("o2"), bounds(folderTileTag("Work")).center)
         lift(documentListCardTag("o2"))
         assertTrue("not moved without the unlock: ${h.moved}", h.moved.isEmpty())
+    }
+
+    @Test fun `a closed locked folder takes the file once the phone is unlocked`() {
+        show {
+            CompositionLocalProvider(LocalDeviceUnlock provides { onSuccess -> onSuccess() }) {
+                Screen(overview(listOf("Work", "Home")), grid = false, locked = setOf("work"), hidden = setOf("work"))
+            }
+        }
+        holdAndDragTo(documentListCardTag("o2"), bounds(folderTileTag("Work")).center)
+        lift(documentListCardTag("o2"))
+        assertEquals(listOf(setOf("o2") to "Work"), h.moved)
+    }
+
+    /** The rule every move in Files goes through (the Move menu too, whose dialog cannot be driven here). */
+    @Test fun `a move asks for the unlock only for a closed locked folder`() {
+        val log = mutableListOf<String>()
+        fun move(folder: String, hidden: Set<String>, granted: Boolean) {
+            log.clear()
+            moveAfterUnlock(folder, hidden, { onSuccess -> log += "asked"; if (granted) onSuccess() }, { log += "opened $it" }) { log += "moved" }
+        }
+        move("Home", setOf("work"), granted = false)
+        assertEquals(listOf("moved"), log)
+        // Folder names ignore case, as a name typed in the dialog may.
+        move(" WORK ", setOf("work"), granted = false)
+        assertEquals(listOf("asked"), log)
+        move("Work", setOf("work"), granted = true)
+        assertEquals(listOf("asked", "opened Work", "moved"), log)
+        // Out of every folder: no lock to open.
+        move("", setOf("work"), granted = false)
+        assertEquals(listOf("moved"), log)
     }
 
     @Test fun `the folder line scrolls only while the finger is at one of its ends`() {

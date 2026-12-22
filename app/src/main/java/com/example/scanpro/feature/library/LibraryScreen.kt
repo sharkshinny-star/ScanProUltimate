@@ -505,6 +505,11 @@ internal fun LibraryScreen(
     var lockFolderOpen by rememberSaveable { mutableStateOf<String?>(null) }
     val deviceUnlock = LocalDeviceUnlock.current
     val fileDrag = remember { FileDragState() }
+    // Every move from Files (the Move menu, the selection's Move, "Move here" and a drag) goes this way: a closed locked
+    // folder takes nothing until the phone's own unlock; when that is refused, nothing moves and the selection stays.
+    val moveInto: (Set<String>, String, () -> Unit) -> Unit = { ids, target, onMoved ->
+        moveAfterUnlock(target, hiddenFolders, deviceUnlock, onUnlockFolder) { onMoveToFolder(ids, target); onMoved() }
+    }
     var sortMenuOpen by remember { mutableStateOf(false) }
     var moreMenuOpen by remember { mutableStateOf(false) }
     val selected = rememberSaveable(saver = listSaver(save = { it.toList() }, restore = { mutableStateListOf(*it.toTypedArray()) })) { mutableStateListOf<String>() }
@@ -1019,9 +1024,8 @@ internal fun LibraryScreen(
                     }
                     fileDrag.onDrop = { id, target ->
                         val ids = if (selecting) (selected.toSet() + id) else setOf(id)
-                        val move = { onMoveToFolder(ids, target); selected.clear() }
                         dropHaptics.confirm()
-                        if (folderTiles.any { it.name == target && it.closed }) deviceUnlock { onUnlockFolder(target); move() } else move()
+                        moveInto(ids, target) { selected.clear() }
                     }
                     fileDrag.onCancel = { @Suppress("DEPRECATION") dropView.announceForAccessibility(dropCancelled) }
                     val dropFolder = fileDrag.hovered
@@ -1215,7 +1219,7 @@ internal fun LibraryScreen(
             load = { documentsToMove(target) },
             lockedFolders = lockedFolders,
             onDismiss = { moveHereOpen = false },
-            onMove = { ids -> moveHereOpen = false; onMoveToFolder(ids, target) }
+            onMove = { ids -> moveHereOpen = false; moveInto(ids, target) {} }
         )
     }
     lockFolderOpen?.let { name ->
@@ -1285,7 +1289,7 @@ internal fun LibraryScreen(
             confirmLabel = stringResource(R.string.lib_move),
             folders = folders,
             onDismiss = { movingDocument = null },
-            onConfirm = { target -> movingDocument = null; onMoveToFolder(setOf(id), target) }
+            onConfirm = { target -> movingDocument = null; moveInto(setOf(id), target) {} }
         )
     }
     if (moveToFolderOpen) {
@@ -1296,7 +1300,7 @@ internal fun LibraryScreen(
             onDismiss = { moveToFolderOpen = false },
             onConfirm = { target ->
                 moveToFolderOpen = false
-                onMoveToFolder(selected.toSet(), target); selected.clear()
+                moveInto(selected.toSet(), target) { selected.clear() }
             }
         )
     }
