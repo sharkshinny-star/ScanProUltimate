@@ -663,6 +663,17 @@ Cloud sync, accounts, collaboration, subscription entitlements, and server AI ar
   colours (`MatFilters.autoPhoto`) and never goes through the paper steps. `imaging/PageCleanup.kt` holds Remove shadows and Remove
   fingers. `imaging/Enlarger.kt` makes a picture 2 or 4 times bigger in strips. No AI model, by decision: the free ones that fit were
   trained on research-only pictures and invent letters and faces.
+- Tabs and Back (2026-12-22): `navigation/TabVisits.kt` (`TopOnTabTap`, `OnTabTappedAgain`, `FreshEachVisit`) opens a tab afresh;
+  `tabFilled` in `PdfToolsScreen.kt` is the one value that hides the Tools list and bottom bar while a tool is open. Every editor has one
+  `stepBack` for its arrow and the system Back; the last step is `rememberLeaveGuard` / `LeaveQuestion` (`core/ui/UnsavedWork.kt`).
+- Unfinished work: `feature/tools/kept/` (`KeptWorkStore`: one folder per piece of work in `files/kept_edits`, one writer in order;
+  `KeepWork`: an editor hands its draft over 0.5 s after a change). Refuses the unlocked copy of a protected PDF.
+- Edit PDF bars: `EditPdfBars.kt` (`EditHostBar`, `EditLead`, `EditToolBar`) is the one top bar; `AnnotateMarkBar.kt` the bar of a selected
+  mark; `imaging/TextMarks.kt` joins highlights. Edit text draws over the page's own picture with `DocFieldShape`, `DocScreenText`, `DocPagePaint`.
+- Camera Auto: `scanner/PageEvidence.kt` asks whether what is inside an outline looks like a page, once per frame.
+- ID card page: `imaging/IdShare.kt` lays the sides out (side by side, once or twice); `scanner/ui/IdCopiesDialog.kt` asks.
+- Tool pages: `moreBelowFade` (`ToolPage.kt`) goes before every `verticalScroll` that ends above a button bar; `consumeWindowInsets`
+  after every Scaffold padding, so bars are counted once. `ToolPagesLayoutSweepTest` and `ScreenFitSweepTest` check both.
 - QR codes: `feature/qr/WhatsAppLink.kt` builds the wa.me link; `CurrentLocation.kt` asks for the location permission only when "Use my
   current location" is tapped, takes one fix from the phone's own providers and keeps nothing.
 - Tools landing (F430, 2026-12-06): `ToolsTab` (PDF, Images; remembered in `ToolsMemory` with `advancedOpen`), `MOST_USED_TOOL_IDS`, `ADVANCED_TOOL_IDS`, `CHOOSER_TILES` + `TOOL_CHOOSERS` (a tile that opens `ToolChooser` between two existing tools). `TOOL_SECTIONS[].tools` is still the whole catalogue (search, pins, recents); `tiles` is what a group shows. `IMAGE_TOOLS_TILE` and `ImageToolsChooser` are gone.
