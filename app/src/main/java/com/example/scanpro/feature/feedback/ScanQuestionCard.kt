@@ -50,7 +50,7 @@ import kotlinx.coroutines.launch
 internal const val SCAN_QUESTION_TAG = "scan_question"
 
 /** What can be done at once about a scan that turned out badly. */
-internal enum class ScanFix(@param:StringRes val label: Int) {
+enum class ScanFix(@param:StringRes val label: Int) {
     RETAKE(R.string.scan_q_fix_retake),
     CROP(R.string.scan_q_fix_crop),
     CLEAN_UP(R.string.scan_q_fix_clean_up),
