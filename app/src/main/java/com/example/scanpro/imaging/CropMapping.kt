@@ -5,8 +5,11 @@ import com.example.scanpro.model.NormalizedPoint
 import com.example.scanpro.model.AnnotationType
 import com.example.scanpro.model.PageAnnotation
 import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.sin
 
 /**
  * Where each point of a cropped page came from in the original photo, matching how [ImageProcessor] renders
@@ -49,6 +52,15 @@ class CropMapping(crop: CropQuad, private val aspect: Float) {
         val i = min(position.toInt(), SAMPLES - 2)
         val f = position - i
         return CurvedPage.Pt(this[i].x + (this[i + 1].x - this[i].x) * f, this[i].y + (this[i + 1].y - this[i].y) * f)
+    }
+
+    /** Width divided by height of the page this crop gives, from its opposite edges, as rendering sizes it. */
+    val pageAspect: Float = run {
+        fun length(edge: Array<CurvedPage.Pt>) = (1 until edge.size).sumOf { hypot(edge[it].x - edge[it - 1].x, edge[it].y - edge[it - 1].y).toDouble() }
+        fun chord(a: NormalizedPoint, b: NormalizedPoint) = hypot((b.x - a.x) * aspect, b.y - a.y).toDouble()
+        val across = (top?.let(::length) ?: chord(crop.topLeft, crop.topRight)) + (bottom?.let(::length) ?: chord(crop.bottomLeft, crop.bottomRight))
+        val down = (left?.let(::length) ?: chord(crop.topLeft, crop.bottomLeft)) + (right?.let(::length) ?: chord(crop.topRight, crop.bottomRight))
+        if (across > 0.0 && down > 0.0) (across / down).toFloat() else aspect
     }
 
     /** The photo point shown at (u, v) of the cropped page. */
@@ -110,7 +122,9 @@ object AnnotationRemap {
      * Moves each box from the page cropped with [oldCrop] to the page cropped with [newCrop]; both are turned by
      * [rotationDegrees] after cropping, as rendering does. A box becomes the smallest upright box around where
      * its corners land, so a redaction still covers everything it covered. Boxes whose content is now cropped
-     * away are dropped.
+     * away are dropped, and boxes over the edge are cut to the page, but not those that hide something
+     * ([PageAnnotation.hidesContent]): they keep their whole size outside the page, so a wider crop later does not
+     * show what they hid. Strokes are moved point by point, and stay as thick over their content as they were.
      */
     fun remap(
         annotations: List<PageAnnotation>,
@@ -144,17 +158,25 @@ object AnnotationRemap {
                 item.x to item.y + item.height, item.x + item.width to item.y + item.height
             )
             var approximate = false
-            val moved = corners.map { (x, y) ->
+            fun move(x: Float, y: Float): Pair<Float, Float>? {
                 val (u, v) = unturn(x, y, turns)
-                // Only a crop that cannot be mapped at all leaves the box as it was.
-                val source = from.toSource(u, v) ?: return@mapNotNull item
-                val target = place(to, source.first, source.second) ?: return@mapNotNull item
+                val source = from.toSource(u, v) ?: return null
+                val target = place(to, source.first, source.second) ?: return null
                 if (target.approximate) approximate = true
-                turn(target.u, target.v, turns)
+                return turn(target.u, target.v, turns).let { (a, b) -> a.coerceIn(-FAR, 1f + FAR) to b.coerceIn(-FAR, 1f + FAR) }
             }
+            if (item.strokes.isNotEmpty()) {
+                val odd = turns % 2 == 1
+                return@mapNotNull moveStrokes(
+                    item, if (odd) 1f / from.pageAspect else from.pageAspect, if (odd) 1f / to.pageAspect else to.pageAspect, ::move
+                )
+            }
+            // Only a crop that cannot be mapped at all leaves the box as it was.
+            val moved = corners.map { (x, y) -> move(x, y) ?: return@mapNotNull item }
             val pad = if (approximate && item.type == AnnotationType.REDACT) APPROXIMATE_MARGIN else 0f
             val left = moved.minOf { it.first } - pad; val right = moved.maxOf { it.first } + pad
             val top = moved.minOf { it.second } - pad; val bottom = moved.maxOf { it.second } + pad
+            if (item.hidesContent) return@mapNotNull item.copy(x = left, y = top, width = right - left, height = bottom - top)
             if (right <= 0f || bottom <= 0f || left >= 1f || top >= 1f) return@mapNotNull null
             val x = max(0f, left); val y = max(0f, top)
             val width = min(1f, right) - x
@@ -162,6 +184,42 @@ object AnnotationRemap {
             if (width < 0.005f || height < 0.005f) null else item.copy(x = x, y = y, width = width, height = height)
         }
     }
+
+    /**
+     * [item]'s strokes with every point moved. The brush is a share of the page width, so it is measured again where the
+     * strokes now lie, on pages [oldAspect] and [newAspect] wide for their height: an eraser takes the widest it needs
+     * anywhere, so nothing it covered shows, and a pen keeps its usual look. A pen drawing off the page is dropped.
+     */
+    private fun moveStrokes(item: PageAnnotation, oldAspect: Float, newAspect: Float, move: (Float, Float) -> Pair<Float, Float>?): PageAnnotation? {
+        val radius = item.brushSize / 2f
+        val widths = mutableListOf<Float>()
+        val strokes = item.strokes.filter { it.isNotEmpty() }.map { stroke ->
+            stroke.map { p ->
+                val x = item.x + p.x * item.width; val y = item.y + p.y * item.height
+                val at = move(x, y) ?: return item
+                widths += (0 until 8).maxOf { i ->
+                    val angle = Math.PI * i / 8
+                    val rim = move(x + radius * cos(angle).toFloat(), y + radius * oldAspect * sin(angle).toFloat()) ?: return item
+                    2f * hypot(rim.first - at.first, (rim.second - at.second) / newAspect)
+                }
+                at
+            }
+        }
+        if (strokes.isEmpty()) return item
+        val brush = if (item.hidesContent) widths.max() else widths.average().toFloat()
+        val points = strokes.flatten()
+        val left = points.minOf { it.first } - brush; val right = points.maxOf { it.first } + brush
+        val top = points.minOf { it.second } - brush; val bottom = points.maxOf { it.second } + brush
+        if (!item.hidesContent && (right <= 0f || bottom <= 0f || left >= 1f || top >= 1f)) return null
+        val width = max(right - left, 0.001f); val height = max(bottom - top, 0.001f)
+        return item.copy(
+            x = left, y = top, width = width, height = height, brushSize = brush,
+            strokes = strokes.map { stroke -> stroke.map { NormalizedPoint((it.first - left) / width, (it.second - top) / height) } }
+        )
+    }
+
+    /** Mark-up is kept at most this many pages away from the page, so a steep crop gives no endless numbers. */
+    private const val FAR = 8f
 
     /** How much a redaction placed only approximately grows on each side, as a fraction of the page. */
     private const val APPROXIMATE_MARGIN = 0.02f

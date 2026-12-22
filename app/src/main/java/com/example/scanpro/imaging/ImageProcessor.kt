@@ -1054,19 +1054,27 @@ object ImageProcessor {
         }
     }
 
-    private fun applyAnnotations(source: Bitmap, annotations: List<PageAnnotation>): Bitmap {
+    internal fun applyAnnotations(source: Bitmap, annotations: List<PageAnnotation>): Bitmap {
         val output = source.copy(Bitmap.Config.ARGB_8888, true)
         // Erasing comes first: it removes what was printed, never text or signatures added on top.
         annotations.filter { it.type == AnnotationType.ERASE }.forEach { eraseStrokes(output, it) }
         val canvas = Canvas(output)
         annotations.filter { it.type != AnnotationType.ERASE }.forEach { item ->
-            val left = item.x.coerceIn(0f, 1f) * output.width
-            val top = item.y.coerceIn(0f, 1f) * output.height
-            val width = item.width.coerceIn(0.01f, 1f) * output.width
-            val height = item.height.coerceIn(0.01f, 1f) * output.height
             // The box is the mark-up's footprint on the page. Content that was turned a quarter (the page was
             // rotated after it was added) is laid out in the box turned back, then rotated into place.
-            val box = RectF(left, top, (left + width).coerceAtMost(output.width.toFloat()), (top + height).coerceAtMost(output.height.toFloat()))
+            val box = if (item.hidesContent) {
+                // Its box can reach past the page (a crop cut through it): only the part on the page is seen.
+                RectF(item.x, item.y, item.x + max(item.width, 0.01f), item.y + max(item.height, 0.01f)).also {
+                    if (it.right <= 0f || it.bottom <= 0f || it.left >= 1f || it.top >= 1f) return@forEach
+                    it.set(it.left * output.width, it.top * output.height, it.right * output.width, it.bottom * output.height)
+                }
+            } else {
+                val left = item.x.coerceIn(0f, 1f) * output.width
+                val top = item.y.coerceIn(0f, 1f) * output.height
+                val width = item.width.coerceIn(0.01f, 1f) * output.width
+                val height = item.height.coerceIn(0.01f, 1f) * output.height
+                RectF(left, top, (left + width).coerceAtMost(output.width.toFloat()), (top + height).coerceAtMost(output.height.toFloat()))
+            }
             val turned = quarterTurned(item.rotationDegrees)
             val rect = if (turned) RectF(
                 box.centerX() - box.height() / 2f, box.centerY() - box.width() / 2f,

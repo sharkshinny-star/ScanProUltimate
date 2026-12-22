@@ -27,7 +27,7 @@ class AnnotationRemapTest {
 
     @Test
     fun boxWhoseContentIsCroppedAwayIsDropped() {
-        val moved = AnnotationRemap.remap(listOf(box(0.7f, 0.4f, 0.1f, 0.1f)), CropQuad.DEFAULT, rect(0f, 0f, 0.5f, 1f), 0, 0.75f)
+        val moved = AnnotationRemap.remap(listOf(box(0.7f, 0.4f, 0.1f, 0.1f).copy(type = AnnotationType.HIGHLIGHT)), CropQuad.DEFAULT, rect(0f, 0f, 0.5f, 1f), 0, 0.75f)
         assertTrue(moved.isEmpty())
     }
 
@@ -134,7 +134,7 @@ class AnnotationRemapTest {
 
     @Test
     fun anApproximatelyPlacedBoxOutsideTheNewPageIsDroppedNotKept() {
-        val moved = AnnotationRemap.remap(listOf(box(1.4f, 0.4f, 0.1f, 0.1f)), CropQuad.DEFAULT, rect(0f, 0f, 0.5f, 1f), 0, 0.75f, approximately)
+        val moved = AnnotationRemap.remap(listOf(box(1.4f, 0.4f, 0.1f, 0.1f).copy(type = AnnotationType.HIGHLIGHT)), CropQuad.DEFAULT, rect(0f, 0f, 0.5f, 1f), 0, 0.75f, approximately)
         assertTrue(moved.isEmpty())
     }
 
@@ -146,5 +146,66 @@ class AnnotationRemapTest {
         assertEquals(0.3f, placed.u, 1e-3f)
         assertEquals(0.6f, placed.v, 1e-3f)
         assertEquals(false, placed.approximate)
+    }
+
+    @Test
+    fun aRedactionCutByATighterCropStillCoversAllOfItWhenTheCropIsWidenedAgain() {
+        val tight = rect(0f, 0f, 0.5f, 1f)
+        val hidden = listOf(box(0.4f, 0.4f, 0.3f, 0.1f), box(0.7f, 0.4f, 0.1f, 0.1f))
+        val there = AnnotationRemap.remap(hidden, CropQuad.DEFAULT, tight, 0, 0.75f)
+        val back = AnnotationRemap.remap(there, tight, CropQuad.DEFAULT, 0, 0.75f)
+        assertEquals(2, back.size)
+        hidden.zip(back).forEach { (was, now) ->
+            assertEquals(was.x, now.x, 1e-3f); assertEquals(was.y, now.y, 1e-3f)
+            assertEquals(was.width, now.width, 1e-3f); assertEquals(was.height, now.height, 1e-3f)
+        }
+    }
+
+    /** Where the strokes run and how thick, in photo pixels of a photo 750 x 1000, for a page turned by [rotation]. */
+    private fun photoStroke(item: PageAnnotation, crop: CropQuad, rotation: Int): List<Pair<Pair<Float, Float>, Float>> {
+        val mapping = CropMapping(crop, 0.75f)
+        val pageAspect = if (rotation % 180 == 0) mapping.pageAspect else 1f / mapping.pageAspect
+        fun source(x: Float, y: Float): Pair<Float, Float> {
+            var p = x to y
+            repeat(rotation / 90) { p = p.second to (1f - p.first) }
+            return mapping.toSource(p.first, p.second)!!.let { it.first * 750f to it.second * 1000f }
+        }
+        return item.strokes.flatten().map { p ->
+            val x = item.x + p.x * item.width; val y = item.y + p.y * item.height
+            val at = source(x, y)
+            // The thinnest reach of the brush, over all directions.
+            at to (0 until 16).minOf { i ->
+                val angle = Math.PI * i / 16
+                val rim = source(x + item.brushSize / 2 * Math.cos(angle).toFloat(), y + item.brushSize / 2 * pageAspect * Math.sin(angle).toFloat())
+                kotlin.math.hypot(rim.first - at.first, rim.second - at.second)
+            }
+        }
+    }
+
+    @Test
+    fun eraserStrokesStayOverTheirContentAndAreNeverThinnerWhenTheCropChanges() {
+        val line = listOf(listOf(NormalizedPoint(0.1f, 0.3f), NormalizedPoint(0.45f, 0.32f), NormalizedPoint(0.8f, 0.3f)))
+        val erased = com.example.scanpro.data.eraserAnnotation(line, 0.05f)!!
+        val leaning = CropQuad(NormalizedPoint(0.05f, 0.1f), NormalizedPoint(0.62f, 0.05f), NormalizedPoint(0.6f, 0.7f), NormalizedPoint(0f, 0.8f))
+        for (rotation in listOf(0, 90, 180, 270)) for (crop in listOf(rect(0f, 0f, 0.5f, 0.5f), rect(0.2f, 0.25f, 0.6f, 0.9f), leaning)) {
+            val before = photoStroke(erased, CropQuad.DEFAULT, rotation)
+            val tight = AnnotationRemap.remap(listOf(erased), CropQuad.DEFAULT, crop, rotation, 0.75f).single()
+            val back = AnnotationRemap.remap(listOf(tight), crop, CropQuad.DEFAULT, rotation, 0.75f).single()
+            for ((item, on) in listOf(tight to crop, back to CropQuad.DEFAULT)) photoStroke(item, on, rotation).zip(before).forEach { (now, was) ->
+                assertEquals("turned $rotation, x", was.first.first, now.first.first, 1f)
+                assertEquals("turned $rotation, y", was.first.second, now.first.second, 1f)
+                assertTrue("turned $rotation: ${now.second} px where it was ${was.second}", now.second >= was.second * 0.99f)
+            }
+            assertTrue(tight.strokes.flatten().all { it.x in 0f..1f && it.y in 0f..1f })
+        }
+    }
+
+    @Test
+    fun aWideBrushSurvivesBeingSaved() {
+        val erased = com.example.scanpro.data.eraserAnnotation(listOf(listOf(NormalizedPoint(0.2f, 0.2f))), 0.2f)!!
+        val tight = AnnotationRemap.remap(listOf(erased), CropQuad.DEFAULT, rect(0f, 0f, 0.4f, 0.4f), 0, 0.75f).single()
+        assertEquals(0.5f, tight.brushSize, 1e-2f)
+        val json = com.example.scanpro.data.JsonCodec.encodeAnnotations(listOf(tight))
+        assertEquals(tight.brushSize, com.example.scanpro.data.JsonCodec.decodeAnnotations(json).single().brushSize, 1e-4f)
     }
 }

@@ -36,6 +36,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -108,7 +109,7 @@ fun MarkupEditorDialog(
     // Saved across rotation and theme changes, so the dialog never reopens with its edits (or their Undo) silently reset.
     var stack by rememberSaveable(saver = annotationStackSaver()) { mutableStateOf(UndoStack(initial)) }
     val items = stack.current
-    var selectedId by rememberSaveable { mutableStateOf(initial.lastOrNull()?.id) }
+    var selectedId by rememberSaveable { mutableStateOf(initial.lastOrNull { it.onPage }?.id) }
     // Back, the arrow and Cancel all ask first when something was changed.
     val guard = rememberLeaveGuard({ stack.current != initial }, onDismiss, onSave = { onApply(stack.current) })
     val close = guard::close
@@ -118,14 +119,8 @@ fun MarkupEditorDialog(
     val selectedIndex = items.indexOfFirst { it.id == selectedId }
     val pagePreview = stringResource(R.string.a11y_page_preview)
 
-    fun clamp(next: PageAnnotation): PageAnnotation {
-        val w = next.width.coerceIn(MIN_SIZE, 1f)
-        val h = next.height.coerceIn(MIN_SIZE, 1f)
-        return next.copy(width = w, height = h, x = next.x.coerceIn(0f, 1f - w), y = next.y.coerceIn(0f, 1f - h))
-    }
-
     fun changed(list: List<PageAnnotation>, index: Int, change: (PageAnnotation) -> PageAnnotation): List<PageAnnotation> =
-        if (index !in list.indices) list else list.toMutableList().also { it[index] = clamp(change(list[index])) }
+        if (index !in list.indices) list else list.toMutableList().also { it[index] = change(list[index]).keptWithin(list[index]) }
 
     /** One button press: one Undo step. */
     fun update(index: Int, change: (PageAnnotation) -> PageAnnotation) {
@@ -273,7 +268,7 @@ fun MarkupEditorDialog(
                             scale(zoom, zoom, pivot = Offset.Zero)
                         }) {
                             drawImage(image.asImageBitmap(), dstOffset = IntOffset.Zero, dstSize = IntSize(pageW.roundToInt(), pageH.roundToInt()))
-                            items.forEach { item ->
+                            items.filter { it.onPage }.forEach { item ->
                                 val (cw, ch) = MarkupGeometry.contentSize(item, pageW, pageH)
                                 val centre = Offset((item.x + item.width / 2f) * pageW, (item.y + item.height / 2f) * pageH)
                                 val fill = when (item.type) {
@@ -285,6 +280,9 @@ fun MarkupEditorDialog(
                                     else -> Color(0x3300A86B)
                                 }
                                 val selected = item.id == selectedId
+                                // A mark cut by a crop reaches past the page: only its part on the page is drawn.
+                                val edge = 2.dp.toPx()
+                                clipRect(-edge, -edge, pageW + edge, pageH + edge) {
                                 rotate(item.rotationDegrees, pivot = centre) {
                                     val topLeft = Offset(centre.x - cw / 2f, centre.y - ch / 2f)
                                     drawRect(fill, topLeft, Size(cw, ch))
@@ -293,6 +291,7 @@ fun MarkupEditorDialog(
                                         topLeft, Size(cw, ch),
                                         style = Stroke(width = (if (selected) 3.dp.toPx() else 1.dp.toPx()) / zoom)
                                     )
+                                }
                                 }
                                 if (selected) {
                                     corners(item, pageW, pageH).forEach { (_, at) -> drawCircle(Blue, 9.dp.toPx() / zoom, at) }
@@ -329,6 +328,18 @@ fun MarkupEditorDialog(
             }
         }
     }
+}
+
+/** False for a mark that hides something a crop has cut away: it is kept, but there is nothing of it to see or move. */
+internal val PageAnnotation.onPage: Boolean get() = x < 1f && y < 1f && x + width > 0f && y + height > 0f
+
+/** Kept on the page; one that already reached past an edge ([was]) may reach as far, so moving it does not cut or shift it. */
+internal fun PageAnnotation.keptWithin(was: PageAnnotation): PageAnnotation {
+    val left = minOf(0f, was.x); val right = maxOf(1f, was.x + was.width)
+    val top = minOf(0f, was.y); val bottom = maxOf(1f, was.y + was.height)
+    val w = width.coerceIn(MIN_SIZE, right - left)
+    val h = height.coerceIn(MIN_SIZE, bottom - top)
+    return copy(width = w, height = h, x = x.coerceIn(left, right - w), y = y.coerceIn(top, bottom - h))
 }
 
 private fun PageAnnotation.scaledAboutCentre(factor: Float): PageAnnotation {

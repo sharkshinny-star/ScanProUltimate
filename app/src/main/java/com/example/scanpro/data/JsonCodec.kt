@@ -150,11 +150,14 @@ object JsonCodec {
                     color = item.optInt("color", PageAnnotation.DEFAULT_TEXT_COLOR),
                     background = if (item.has("bg")) item.optInt("bg") else null,
                     strokes = decodeStrokes(item.optJSONArray("strokes")),
-                    brushSize = item.optDouble("brush", 0.0).toFloat().coerceIn(0f, 0.2f)
+                    brushSize = item.optDouble("brush", 0.0).toFloat().coerceIn(0f, MAX_BRUSH)
                 )
             }.getOrNull()
         }
     }
+
+    /** Wider than any brush offered: a brush is a share of the page width, so a tighter crop makes it a bigger share. */
+    private const val MAX_BRUSH = 4f
 
     private fun decodeStrokes(array: JSONArray?): List<List<NormalizedPoint>> {
         if (array == null) return emptyList()
