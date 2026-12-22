@@ -162,13 +162,14 @@ class AnnotatePdfLayoutTest {
         assertTrue("hint cut off $label: ${hint[0].lineCount} lines", hint[0].lineCount <= 4 && !hint[0].isLineEllipsized(hint[0].lineCount - 1))
         if (tool == AnnotateTool.SELECT) assertTrue("select hint wraps $label", hint[0].lineCount in 2..4)
         assertEquals("no stylus button for a finger $label", 0, rule.onAllNodesWithTag("annotate_stylus").fetchSemanticsNodes().size)
-        // The colours take the line's place: all six whole on the screen without scrolling, 48 dp each.
+        // The colours open in a menu: all six and the palette whole on the screen, 48 dp each.
         rule.onNodeWithTag("annotate_colour_button").performClick()
         rule.waitForIdle()
         val dots = rule.onAllNodes(SemanticsMatcher("is a choice") { it.config.getOrNull(SemanticsProperties.Role) == Role.RadioButton }).fetchSemanticsNodes()
         assertEquals("colours $label", ANNOTATE_COLOURS.size, dots.size)
         for (d in dots) assertTrue("colour ${d.boundsInRoot} $label", d.boundsInRoot.left >= 0f && dp(d.boundsInRoot.right) <= 360.5f && dp(d.boundsInRoot.width) > 47.4f && dp(d.boundsInRoot.height) > 47.4f)
-        rule.onNodeWithTag("annotate_choices_back").performClick()
+        rule.onNodeWithTag("annotate_any_colour").assertExists()
+        rule.onAllNodes(SemanticsMatcher("is a choice") { n -> n.config.getOrNull(SemanticsProperties.Role) == Role.RadioButton })[0].performClick()
         rule.waitForIdle()
         // Offered in words, on a line of its own and whole, once a stylus has touched the screen.
         vm.stylusTouched()
@@ -176,7 +177,9 @@ class AnnotatePdfLayoutTest {
         val stylus = rule.onNodeWithTag("annotate_stylus").fetchSemanticsNode().boundsInRoot
         assertTrue("stylus switch $stylus $label", stylus.left >= 0f && dp(stylus.right) <= 360.5f && dp(stylus.height) >= 47.4f && stylus.top >= options.bottom - 0.5f)
         if (select) {
-            // With something selected, Delete is the first thing in the options row, on screen without scrolling.
+            // With something selected, its own small bar is over the page, whole, with Delete in it.
+            val bar = rule.onNodeWithTag("annotate_mark_bar").fetchSemanticsNode().boundsInRoot
+            assertTrue("mark bar $bar inside the page $page $label", bar.left >= page.left - 0.5f && bar.right <= page.right + 0.5f && bar.top >= page.top - 0.5f && bar.bottom <= page.bottom + 0.5f)
             val delete = rule.onNodeWithTag("annotate_delete").fetchSemanticsNode().boundsInRoot
             assertTrue("Delete is on screen $label: $delete", delete.left >= 0f && dp(delete.right) <= 360.5f)
             assertEquals("Delete height $label", 48f, dp(delete.height), 0.6f)

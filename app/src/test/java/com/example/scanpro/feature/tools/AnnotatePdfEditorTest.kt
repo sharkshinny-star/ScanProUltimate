@@ -310,6 +310,41 @@ class AnnotatePdfEditorTest {
         assertEquals(2, vm.state.value.undo.size)
     }
 
+    /** The owner's report: a selected box could only be moved after choosing Select. */
+    @Test fun aSelectedMarkMovesAndResizesWithAnyToolAndTwoFingersScaleIt() {
+        val vm = openOn(pdfWith(box))
+        vm.setTool(AnnotateTool.PEN)
+        vm.tap(0.2f, 0.5f)
+        rule.waitForIdle()
+        rule.onNodeWithTag("annotate_page").performTouchInput {
+            down(at(0.4f, 0.5f))
+            for (i in 1..8) moveTo(at(0.4f + 0.1f * i / 8f, 0.5f + 0.1f * i / 8f))
+            up()
+        }
+        rule.waitForIdle()
+        assertNear(listOf(0.3f, 0.5f, 0.7f, 0.7f), vm.state.value.annotations.single().points)
+        assertEquals(Kind.RECTANGLE, vm.state.value.annotations.single().kind)
+        // Two fingers on it, spread to one and a half times the distance.
+        rule.onNodeWithTag("annotate_page").performTouchInput {
+            down(0, at(0.4f, 0.6f)); down(1, at(0.6f, 0.6f))
+            for (i in 1..10) { updatePointerTo(0, at(0.4f - 0.05f * i / 10f, 0.6f)); updatePointerTo(1, at(0.6f + 0.05f * i / 10f, 0.6f)); move() }
+            up(0); up(1)
+        }
+        rule.waitForIdle()
+        val b = PdfAnnotateTools.bounds(vm.state.value.annotations.single())
+        assertEquals(0.6f, b[2] - b[0], 0.03f)
+        assertEquals(0.5f, (b[0] + b[2]) / 2f, 0.02f)
+        // Its bar: a copy, selected; then a tap beside it only lets it go.
+        rule.onNodeWithTag("annotate_duplicate").performClick()
+        assertEquals(2, vm.state.value.annotations.size)
+        assertEquals(1, vm.state.value.selected)
+        assertEquals(-1, vm.state.value.annotations[1].source)
+        rule.onNodeWithTag("annotate_page").performTouchInput { down(at(0.5f, 0.05f)); up() }
+        rule.waitForIdle()
+        assertEquals(null, vm.state.value.selectedAnnotation)
+        rule.onNodeWithTag("annotate_mark_bar").assertDoesNotExist()
+    }
+
     @Test fun aFileAnnotationCanBeDeletedAndTheDeletionUndone() {
         val vm = openOn(pdfWith(box))
         vm.tap(0.2f, 0.5f)

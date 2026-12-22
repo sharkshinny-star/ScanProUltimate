@@ -13,4 +13,7 @@
     <string name="annotate_width_now">വരയുടെ കനം, ഇപ്പോൾ %1$s</string>
     <string name="annotate_size_now">അക്ഷര വലുപ്പം, ഇപ്പോൾ %1$s</string>
     <string name="annotate_hint_selected">നീക്കാൻ വലിക്കുക, വലുപ്പം മാറ്റാൻ ഹാൻഡിൽ വലിക്കുക</string>
+    <string name="annotate_hint_selected_words">കൂടുതലോ കുറവോ വാക്കുകൾ അടയാളപ്പെടുത്താൻ അറ്റം വലിക്കുക</string>
+    <string name="annotate_hint_selected_move">നീക്കാൻ വലിക്കുക</string>
+    <string name="annotate_hint_no_words">ഇവിടെ വാക്കുകളില്ല. ഈ സ്ഥലം അടയാളപ്പെടുത്താൻ ബോക്സ് ഉപയോഗിക്കുക.</string>
 </resources>

@@ -13,4 +13,7 @@
     <string name="annotate_width_now">ಗೆರೆಯ ದಪ್ಪ, ಈಗ %1$s</string>
     <string name="annotate_size_now">ಅಕ್ಷರದ ಗಾತ್ರ, ಈಗ %1$s</string>
     <string name="annotate_hint_selected">ಸರಿಸಲು ಎಳೆಯಿರಿ, ಗಾತ್ರ ಬದಲಿಸಲು ಹಿಡಿಕೆ ಎಳೆಯಿರಿ</string>
+    <string name="annotate_hint_selected_words">ಹೆಚ್ಚು ಅಥವಾ ಕಡಿಮೆ ಪದಗಳನ್ನು ಗುರುತಿಸಲು ತುದಿಯನ್ನು ಎಳೆಯಿರಿ</string>
+    <string name="annotate_hint_selected_move">ಸರಿಸಲು ಎಳೆಯಿರಿ</string>
+    <string name="annotate_hint_no_words">ಇಲ್ಲಿ ಪದಗಳಿಲ್ಲ. ಈ ಜಾಗ ಗುರುತಿಸಲು ಬಾಕ್ಸ್ ಬಳಸಿ.</string>
 </resources>
