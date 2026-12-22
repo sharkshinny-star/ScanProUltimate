@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="merge_size_keep">Keep</string>
+    <string name="merge_size_keep_note">Each page as it is</string>
+    <string name="merge_size_keep_hint">Pages keep the size they have now, even when the files differ.</string>
+    <string name="merge_size_fit_hint">Every page is scaled to fit and centred on %1$s paper. Nothing is cut off, and wide pages are turned on their side.</string>
+    <plurals name="merge_size_pages_left">
+        <item quantity="one">%1$d page kept its own size because it could not be changed safely</item>
+        <item quantity="other">%1$d pages kept their own size because they could not be changed safely</item>
+    </plurals>
+</resources>

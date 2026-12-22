@@ -72,8 +72,8 @@
     <string name="cvt_office_fact_lines">வரிகள்</string>
     <string name="cvt_office_fact_pictures">படங்கள்</string>
     <string name="cvt_office_fact_paper">காகிதம்</string>
-    <string name="cvt_office_paper_value">A4, 16 mm ஓரம்</string>
-    <string name="cvt_office_kept_docx">உரை, தலைப்புகள், பட்டியல்கள், அட்டவணைகள், படங்கள் இருக்கும். பக்கங்கள் A4 அளவில் அமைவதால் Word-இலிருந்து வேறு இடங்களில் பிரியலாம்; உரைப் பெட்டிகள், வடிவங்கள், வரைபடங்கள் வராது.</string>
+    <string name="cvt_office_paper_value">%1$s, 16 mm ஓரம்</string>
+    <string name="cvt_office_kept_docx">உரை, தலைப்புகள், பட்டியல்கள், அட்டவணைகள், படங்கள் இருக்கும். பக்கங்கள் %1$s அளவில் அமைவதால் Word-இலிருந்து வேறு இடங்களில் பிரியலாம்; உரைப் பெட்டிகள், வடிவங்கள், வரைபடங்கள் வராது.</string>
     <string name="cvt_office_kept_xlsx">தெரியும் ஒவ்வொரு தாளும் அதன் மதிப்புகளுடன் அட்டவணையாகும். வரைபடங்கள், கலங்களில் உள்ள படங்கள், நிறங்கள் வராது.</string>
     <string name="cvt_office_kept_pptx">ஒவ்வொரு ஸ்லைடும் அதன் உரை, படங்களுடன் ஒரு பக்கமாகும், ஸ்லைடு வரிசையில். வடிவமைப்பு, பின்னணி, வரைபடங்கள், அசைவூட்டங்கள் வராது.</string>
     <string name="cvt_office_kept_text">உரை உள்ளபடியே, வரிக்கு வரி இருக்கும்; CSV கோப்புகள் அட்டவணையாகும்.</string>

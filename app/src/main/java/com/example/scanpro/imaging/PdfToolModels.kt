@@ -1,5 +1,6 @@
 package com.example.scanpro.imaging
 
+import com.example.scanpro.model.PdfPageSize
 import com.example.scanpro.core.text.UserFacingException
 import android.net.Uri
 import java.io.File
@@ -43,7 +44,9 @@ data class MergeOptions(
     /** Pages left out, per file index (0-based pages): dropped before the order is worked out (T12). */
     val excluded: Map<Int, Set<Int>> = emptyMap(),
     /** Clockwise turns (90, 180, 270) added to a page, per file index and 0-based page (T12). */
-    val rotations: Map<Int, Map<Int, Int>> = emptyMap()
+    val rotations: Map<Int, Map<Int, Int>> = emptyMap(),
+    /** The paper every page is put on, scaled to fit and centred ([PdfPageFit]); AUTO keeps each page's own size. */
+    val pageSize: PdfPageSize = PdfPageSize.AUTO
 ) {
     companion object {
         /**

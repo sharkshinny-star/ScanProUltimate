@@ -87,6 +87,7 @@ import com.example.scanpro.core.operations.UiMessage
 import com.example.scanpro.core.notifications.AppNotifications
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
+import android.print.PrintAttributes
 import android.os.SystemClock
 import android.provider.OpenableColumns
 import android.provider.Settings
@@ -1279,16 +1280,16 @@ class PdfToolsViewModel @Inject constructor(
             }
         }
 
-    private val _printFallback = MutableStateFlow<Pair<String, String>?>(null)
+    private val _printFallback = MutableStateFlow<Triple<String, String, PrintAttributes>?>(null)
     /** HTML and a name to hand to the system print dialogue, when the PDF could not be written directly. */
-    val printFallback: StateFlow<Pair<String, String>?> = _printFallback.asStateFlow()
+    val printFallback: StateFlow<Triple<String, String, PrintAttributes>?> = _printFallback.asStateFlow()
     fun clearPrintFallback() { _printFallback.value = null }
 
     /**
      * Office to PDF: a Word, Excel, text, CSV or saved web page file becomes a PDF, entirely on the phone
      * ([OfficeToHtml], then the print engine via [HtmlToPdf]).
      */
-    fun officeToPdf(uri: Uri) = launchTool(R.string.msg_tools_converting_office, R.string.msg_tools_office_failed) {
+    fun officeToPdf(uri: Uri, paper: PrintAttributes = HtmlToPdf.A4) = launchTool(R.string.msg_tools_converting_office, R.string.msg_tools_office_failed) {
         releaseWorkingCopy() // Never reads the unlocked copy of another tool: its password must not lock this result (review of F298).
         val resolver = context.contentResolver
         val fileName = runCatching {
@@ -1315,10 +1316,10 @@ class PdfToolsViewModel @Inject constructor(
         } ?: userError(R.string.tools_err_office_unreadable)
         val output = PdfToolsEngine.outputLocation(context, "$name.pdf")
         try {
-            HtmlToPdf.write(context, html, output)
+            HtmlToPdf.write(context, html, output, paper)
         } catch (_: HtmlToPdf.DirectPrintUnavailable) {
             // This Android won't let the app drive the print engine itself: the user saves from the print dialogue.
-            _printFallback.value = html to name
+            _printFallback.value = Triple(html, name, paper)
             return@launchTool null
         }
         val pages = withContext(Dispatchers.IO) {

@@ -72,8 +72,8 @@
     <string name="cvt_office_fact_lines">పంక్తులు</string>
     <string name="cvt_office_fact_pictures">చిత్రాలు</string>
     <string name="cvt_office_fact_paper">కాగితం</string>
-    <string name="cvt_office_paper_value">A4, 16 mm అంచులు</string>
-    <string name="cvt_office_kept_docx">టెక్స్ట్, శీర్షికలు, జాబితాలు, పట్టికలు, చిత్రాలు ఉంటాయి. పేజీలు A4 ప్రకారం ఉంటాయి, కాబట్టి Word కంటే వేరే చోట్ల విరగవచ్చు; టెక్స్ట్ బాక్సులు, ఆకారాలు, చార్ట్‌లు రావు.</string>
+    <string name="cvt_office_paper_value">%1$s, 16 mm అంచులు</string>
+    <string name="cvt_office_kept_docx">టెక్స్ట్, శీర్షికలు, జాబితాలు, పట్టికలు, చిత్రాలు ఉంటాయి. పేజీలు %1$s ప్రకారం ఉంటాయి, కాబట్టి Word కంటే వేరే చోట్ల విరగవచ్చు; టెక్స్ట్ బాక్సులు, ఆకారాలు, చార్ట్‌లు రావు.</string>
     <string name="cvt_office_kept_xlsx">కనిపించే ప్రతి షీట్ దాని విలువలతో ఒక పట్టిక అవుతుంది. చార్ట్‌లు, సెల్‌లలోని చిత్రాలు, రంగులు రావు.</string>
     <string name="cvt_office_kept_pptx">ప్రతి స్లైడ్ దాని టెక్స్ట్, చిత్రాలతో ఒక పేజీ అవుతుంది, స్లైడ్ క్రమంలో. డిజైన్‌లు, నేపథ్యాలు, చార్ట్‌లు, యానిమేషన్‌లు రావు.</string>
     <string name="cvt_office_kept_text">టెక్స్ట్ ఉన్నట్లే, పంక్తి పంక్తిగా ఉంటుంది; CSV ఫైళ్లు పట్టిక అవుతాయి.</string>

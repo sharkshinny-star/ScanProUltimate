@@ -72,8 +72,8 @@
     <string name="cvt_office_fact_lines">पंक्तियाँ</string>
     <string name="cvt_office_fact_pictures">तस्वीरें</string>
     <string name="cvt_office_fact_paper">काग़ज़</string>
-    <string name="cvt_office_paper_value">A4, 16 mm हाशिया</string>
-    <string name="cvt_office_kept_docx">टेक्स्ट, शीर्षक, सूचियाँ, तालिकाएँ और तस्वीरें रहती हैं। पेज A4 के हिसाब से बनते हैं, इसलिए Word से अलग जगह टूट सकते हैं; टेक्स्ट बॉक्स, आकृतियाँ और चार्ट नहीं बनते।</string>
+    <string name="cvt_office_paper_value">%1$s, 16 mm हाशिया</string>
+    <string name="cvt_office_kept_docx">टेक्स्ट, शीर्षक, सूचियाँ, तालिकाएँ और तस्वीरें रहती हैं। पेज %1$s के हिसाब से बनते हैं, इसलिए Word से अलग जगह टूट सकते हैं; टेक्स्ट बॉक्स, आकृतियाँ और चार्ट नहीं बनते।</string>
     <string name="cvt_office_kept_xlsx">हर दिखने वाली शीट अपने मानों के साथ एक तालिका बनती है। चार्ट, सेल में तस्वीरें और रंग नहीं बनते।</string>
     <string name="cvt_office_kept_pptx">हर स्लाइड अपने टेक्स्ट और तस्वीरों के साथ एक पेज बनती है, स्लाइड के क्रम में। डिज़ाइन, पृष्ठभूमि, चार्ट और एनिमेशन नहीं बनते।</string>
     <string name="cvt_office_kept_text">टेक्स्ट जैसा है वैसा, पंक्ति दर पंक्ति रहता है; CSV फ़ाइलें तालिका बनती हैं।</string>

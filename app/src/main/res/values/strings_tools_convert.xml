@@ -84,8 +84,8 @@
     <string name="cvt_office_fact_lines">Lines</string>
     <string name="cvt_office_fact_pictures">Pictures</string>
     <string name="cvt_office_fact_paper">Paper</string>
-    <string name="cvt_office_paper_value">A4, 16 mm margins</string>
-    <string name="cvt_office_kept_docx">Text, headings, lists, tables and pictures are kept. Pages follow A4, so they may break in different places than in Word; text boxes, shapes and charts are not drawn.</string>
+    <string name="cvt_office_paper_value">%1$s, 16 mm margins</string>
+    <string name="cvt_office_kept_docx">Text, headings, lists, tables and pictures are kept. Pages follow %1$s, so they may break in different places than in Word; text boxes, shapes and charts are not drawn.</string>
     <string name="cvt_office_kept_xlsx">Each visible sheet becomes a table with its values. Charts, pictures in cells and colours are not drawn.</string>
     <string name="cvt_office_kept_pptx">Each slide becomes a page with its text and pictures, in slide order. Designs, backgrounds, charts and animations are not drawn.</string>
     <string name="cvt_office_kept_text">The text is kept as it is, line for line; CSV files become a table.</string>

@@ -53,6 +53,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
+import com.example.scanpro.model.PdfPageSize
 
 /**
  * A1 of the app-wide UX plan: one look for choices. Selection is shown by the fill and a heavier outline alone (no
@@ -202,6 +203,13 @@ internal fun <T> ChoiceSheet(
  */
 internal data class PageSizeOption<T>(val value: T, val label: String, val widthMm: Int? = null, val heightMm: Int? = null, val note: String? = null)
 
+/** The paper sizes A4, Letter and Legal for [PageSizeCards], upright or on their side. */
+@Composable
+internal fun paperSizeOptions(landscape: Boolean = false): List<PageSizeOption<PdfPageSize>> =
+    listOf(Triple(PdfPageSize.A4, 210, 297), Triple(PdfPageSize.LETTER, 216, 279), Triple(PdfPageSize.LEGAL, 216, 356)).map { (size, short, long) ->
+        PageSizeOption(size, stringResource(size.labelRes), if (landscape) long else short, if (landscape) short else long)
+    }
+
 /** How [PageSizeCards] lays its cards out: how many share a row, and whether the page picture stands beside the text. */
 private enum class PageSizeGrid(val perRow: Int, val pictureBeside: Boolean) { FOUR(4, false), TWO(2, true), ONE(1, true) }
 
@@ -251,7 +259,8 @@ private fun <T> PageSizeCard(option: PageSizeOption<T>, line: String?, selected:
             val ratio = if (option.widthMm != null && option.heightMm != null) option.widthMm.toFloat() / option.heightMm else 0.77f
             Box(
                 Modifier
-                    .height(PAGE_PICTURE_HEIGHT)
+                    // A page on its side is as wide as the frame, an upright one as tall.
+                    .height(minOf(PAGE_PICTURE_HEIGHT, PAGE_PICTURE_WIDTH / ratio))
                     .aspectRatio(ratio)
                     .clip(RoundedCornerShape(3.dp))
                     .background(MaterialTheme.colorScheme.surface)

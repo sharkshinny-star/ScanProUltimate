@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="merge_size_keep">അതേപടി</string>
+    <string name="merge_size_keep_note">ഓരോ പേജും അതേപടി</string>
+    <string name="merge_size_keep_hint">ഫയലുകൾ വ്യത്യസ്തമായാലും പേജുകൾ ഇപ്പോഴുള്ള വലുപ്പത്തിൽ തന്നെ ഇരിക്കും.</string>
+    <string name="merge_size_fit_hint">ഓരോ പേജും %1$s പേപ്പറിന് പാകമാക്കി നടുവിൽ വയ്ക്കും. ഒന്നും മുറിച്ചുകളയില്ല; വീതിയുള്ള പേജുകൾ കിടന്നിരിക്കും.</string>
+    <plurals name="merge_size_pages_left">
+        <item quantity="one">%1$d പേജ് സുരക്ഷിതമായി മാറ്റാനാകാത്തതിനാൽ അതിന്റെ വലുപ്പം അതേപടി നിലനിർത്തി</item>
+        <item quantity="other">%1$d പേജുകൾ സുരക്ഷിതമായി മാറ്റാനാകാത്തതിനാൽ അവയുടെ വലുപ്പം അതേപടി നിലനിർത്തി</item>
+    </plurals>
+</resources>

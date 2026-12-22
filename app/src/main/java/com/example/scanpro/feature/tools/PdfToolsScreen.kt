@@ -526,9 +526,9 @@ fun PdfToolsScreen(
     val printFallback by viewModel.printFallback.collectAsStateWithLifecycle()
     val activityContext = LocalContext.current
     LaunchedEffect(printFallback) {
-        val (html, name) = printFallback ?: return@LaunchedEffect
+        val (html, name, paper) = printFallback ?: return@LaunchedEffect
         viewModel.clearPrintFallback()
-        HtmlToPdf.printWithDialog(activityContext, html, name)
+        HtmlToPdf.printWithDialog(activityContext, html, name, paper)
     }
     val singlePdfPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         val tool = ui.selectedTool
@@ -657,10 +657,10 @@ fun PdfToolsScreen(
         OfficeToPdfPage(
             uri = picked,
             onDismiss = { ui.officeUri = null },
-            onConfirm = {
+            onConfirm = { size, landscape ->
                 ui.officeUri = null
                 viewModel.forgetUnlockedSource()
-                viewModel.officeToPdf(picked)
+                viewModel.officeToPdf(picked, HtmlToPdf.paper(size, landscape))
             }
         )
     }

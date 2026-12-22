@@ -150,7 +150,7 @@ internal val TOOL_SCREENS: Map<String, ToolScreen> = linkedMapOf(
     "pdfToText" to ToolScreen(R.string.tools_pdf2text_word, listOf { tap(R.string.tools_pdf2text_plain) }) { PdfToTextDialog(pdf, onDismiss = {}, onConfirm = { _, _, _, _ -> }) },
     "pdfToExcel" to ToolScreen(R.string.tools_pdf2text_word) { PdfToTextDialog(pdf, onDismiss = {}, onConfirm = { _, _, _, _ -> }, initialFormat = TextExportFormat.EXCEL) },
     "searchable" to ToolScreen { OcrScriptDialogContent(pdf, onDismiss = {}, onConfirm = { _, _ -> }, reader = { _, _ -> emptyList() }, pageBitmap = page) },
-    "officeToPdf" to ToolScreen { OfficeToPdfPage(office, onDismiss = {}, onConfirm = {}) },
+    "officeToPdf" to ToolScreen { OfficeToPdfPage(office, onDismiss = {}, onConfirm = { _, _ -> }) },
     "extractImages" to ToolScreen { ExtractImagesPage(pdf, onDismiss = {}, onConfirm = {}, onConfirmChosen = { _, _ -> }) },
     "repair" to ToolScreen { RepairPage(pdf, onDismiss = {}, onConfirm = {}) },
     "pdfa" to ToolScreen { PdfAExportPage("Lease agreement.pdf", onDismiss = {}, onConfirm = {}) },

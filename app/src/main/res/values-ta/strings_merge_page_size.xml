@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="merge_size_keep">அப்படியே</string>
+    <string name="merge_size_keep_note">ஒவ்வொரு பக்கமும் அப்படியே</string>
+    <string name="merge_size_keep_hint">கோப்புகள் வேறுபட்டாலும் பக்கங்கள் இப்போதுள்ள அளவிலேயே இருக்கும்.</string>
+    <string name="merge_size_fit_hint">ஒவ்வொரு பக்கமும் %1$s தாளுக்குப் பொருந்தும்படி மாற்றி நடுவில் வைக்கப்படும். எதுவும் வெட்டப்படாது; அகலமான பக்கங்கள் கிடைமட்டமாக இருக்கும்.</string>
+    <plurals name="merge_size_pages_left">
+        <item quantity="one">%1$d பக்கத்தைப் பாதுகாப்பாக மாற்ற முடியாததால் அதன் அளவு அப்படியே உள்ளது</item>
+        <item quantity="other">%1$d பக்கங்களைப் பாதுகாப்பாக மாற்ற முடியாததால் அவற்றின் அளவு அப்படியே உள்ளது</item>
+    </plurals>
+</resources>

@@ -1,5 +1,16 @@
 package com.example.scanpro.feature.tools.pages
 
+import com.example.scanpro.model.PdfPageSize
+import com.example.scanpro.imaging.PdfPageFit
+import com.example.scanpro.feature.tools.saveToolChoice
+import com.example.scanpro.feature.tools.readToolChoice
+import com.example.scanpro.feature.tools.paperSizeOptions
+import com.example.scanpro.feature.tools.ToolSection
+import com.example.scanpro.feature.tools.ToolHint
+import com.example.scanpro.feature.tools.PageSizeOption
+import com.example.scanpro.feature.tools.PageSizeCards
+import com.example.scanpro.feature.tools.PREF_MERGE_PAGE_SIZE
+import com.example.scanpro.feature.tools.MoreOptions
 import com.example.scanpro.core.designsystem.FileNameText
 import com.example.scanpro.feature.tools.LocalToolPageHeader
 import com.example.scanpro.feature.tools.ToolPageDescription
@@ -183,7 +194,7 @@ internal val mergeTurnsSaver = listSaver<SnapshotStateMap<Uri, Map<Int, Int>>, S
  * Page [page] (0-based) of [uri] as a bitmap [width] px wide, turned clockwise by [turn] degrees (the rotation chosen in
  * the editor). Null when the file cannot be rendered (locked or damaged). Called off the main thread.
  */
-internal fun renderMergePage(context: Context, uri: Uri, page: Int, width: Int, turn: Int): Bitmap? {
+internal fun renderMergePage(context: Context, uri: Uri, page: Int, width: Int, turn: Int, pageSize: PdfPageSize = PdfPageSize.AUTO): Bitmap? {
     return runCatching {
         context.contentResolver.openFileDescriptor(uri, "r")?.use { pfd ->
             PdfRenderer(pfd).use { renderer ->
@@ -194,12 +205,27 @@ internal fun renderMergePage(context: Context, uri: Uri, page: Int, width: Int, 
                     val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
                     bitmap.eraseColor(AndroidColor.WHITE)
                     p.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                    if (turn % 360 == 0) bitmap
+                    val seen = if (turn % 360 == 0) bitmap
                     else Bitmap.createBitmap(bitmap, 0, 0, w, h, Matrix().apply { postRotate(((turn % 360) + 360) % 360f) }, true)
+                    onPaper(seen, pageSize)
                 }
             }
         }
     }.getOrNull()
+}
+
+/** [page] placed on [pageSize]'s paper exactly as the merge places it ([PdfPageFit]); the picture itself when sizes are kept. */
+internal fun onPaper(page: Bitmap, pageSize: PdfPageSize): Bitmap {
+    val place = PdfPageFit.placement(pageSize, page.width.toFloat(), page.height.toFloat()) ?: return page
+    val k = page.width / place.paperWidth
+    val sheet = Bitmap.createBitmap(page.width, (place.paperHeight * k).toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+    sheet.eraseColor(AndroidColor.WHITE)
+    val w = page.width * place.scale * k
+    val h = page.height * place.scale * k
+    val left = (sheet.width - w) / 2f
+    val top = (sheet.height - h) / 2f
+    android.graphics.Canvas(sheet).drawBitmap(page, null, android.graphics.RectF(left, top, left + w, top + h), android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG))
+    return sheet
 }
 
 /**
@@ -223,6 +249,7 @@ internal fun MergeEditor(
     // The choice of the last merge comes back (Merge remembers it between runs, not only while the app is open).
     var interleave by rememberSaveable { mutableStateOf(readToolBool(context, PREF_MERGE_INTERLEAVE, initialOptions.interleave)) }
     var reverseSecond by rememberSaveable { mutableStateOf(readToolBool(context, PREF_MERGE_REVERSE, initialOptions.reverseSecond)) }
+    var pageSize by rememberSaveable { mutableStateOf(readToolChoice(context, PREF_MERGE_PAGE_SIZE, initialOptions.pageSize)) }
     val order = rememberSaveable(
         saver = listSaver<SnapshotStateList<Uri>, String>(
             save = { list -> list.map(Uri::toString) },
@@ -255,7 +282,8 @@ internal fun MergeEditor(
             interleave = alternate,
             reverseSecond = alternate && reverseSecond,
             excluded = files.mapIndexedNotNull { i, u -> excluded[u]?.takeIf { it.isNotEmpty() }?.let { i to it } }.toMap(),
-            rotations = files.mapIndexedNotNull { i, u -> turns[u]?.filterValues { it % 360 != 0 }?.takeIf { it.isNotEmpty() }?.let { i to it } }.toMap()
+            rotations = files.mapIndexedNotNull { i, u -> turns[u]?.filterValues { it % 360 != 0 }?.takeIf { it.isNotEmpty() }?.let { i to it } }.toMap(),
+            pageSize = pageSize
         )
     }
     val counts = orderNow.map { infos[it]?.pages }
@@ -265,6 +293,7 @@ internal fun MergeEditor(
         val options = buildOptions()
         saveToolBool(context, PREF_MERGE_INTERLEAVE, interleave)
         saveToolBool(context, PREF_MERGE_REVERSE, reverseSecond)
+        saveToolChoice(context, PREF_MERGE_PAGE_SIZE, pageSize)
         onConfirm(order.toList(), options)
     }
     // Closing after the list was rearranged, added to or trimmed asks first, as Organise and Sign do.
@@ -291,7 +320,7 @@ internal fun MergeEditor(
             render = { index, width ->
                 val (file, page) = sequence[index]
                 val uri = files[file]
-                withContext(BackgroundWork.thumbnails) { renderMergePage(context, uri, page, width, options.rotations[file]?.get(page) ?: 0) }
+                withContext(BackgroundWork.thumbnails) { renderMergePage(context, uri, page, width, options.rotations[file]?.get(page) ?: 0, options.pageSize) }
             },
             confirmLabel = stringResource(R.string.tools_merge_action, files.size),
             onConfirm = { previewing = false; confirm() },
@@ -386,6 +415,7 @@ internal fun MergeEditor(
                                             onReverseSecond = { reverseSecond = it }
                                         )
                                     }
+                                    MergePageSize(pageSize) { pageSize = it }
                                     if (mergedOrder?.isEmpty() == true) {
                                         Text(stringResource(R.string.tools_merge_all_left_out), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(vertical = 4.dp))
                                     }
@@ -552,6 +582,21 @@ private fun MergeOrderOptions(
                         .semantics { liveRegion = LiveRegionMode.Polite }
                 )
             }
+        }
+    }
+}
+
+/** The size of the merged pages, folded: most merges keep the sizes the files have. The row says what is chosen. */
+@Composable
+private fun MergePageSize(selected: PdfPageSize, onSelect: (PdfPageSize) -> Unit) {
+    val name = stringResource(if (selected == PdfPageSize.AUTO) R.string.merge_size_keep else selected.labelRes)
+    MoreOptions(Modifier.padding(bottom = 6.dp).testTag("merge_page_size"), summary = stringResource(R.string.tools_img2pdf_page_size) + ": " + name) {
+        ToolSection(stringResource(R.string.tools_img2pdf_page_size)) {
+            PageSizeCards(
+                listOf(PageSizeOption(PdfPageSize.AUTO, stringResource(R.string.merge_size_keep), note = stringResource(R.string.merge_size_keep_note))) + paperSizeOptions(),
+                selected, onSelect
+            )
+            ToolHint(if (selected == PdfPageSize.AUTO) stringResource(R.string.merge_size_keep_hint) else stringResource(R.string.merge_size_fit_hint, name))
         }
     }
 }
