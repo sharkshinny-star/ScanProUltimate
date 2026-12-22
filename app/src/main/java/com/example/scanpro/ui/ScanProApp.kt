@@ -2,6 +2,8 @@ package com.example.scanpro.ui
 
 import com.example.scanpro.core.designsystem.MotionTokens
 
+import com.example.scanpro.navigation.LocalTabTaps
+import com.example.scanpro.navigation.openTab
 import kotlinx.coroutines.delay
 import com.example.scanpro.core.ui.launchOrExplain
 import kotlinx.coroutines.CancellationException
@@ -292,7 +294,8 @@ fun ScanProApp(
                     val route = destinationRequest ?: return@LaunchedEffect
                     // A tab (the widget's Tools and Files) is switched to like a tap on the bottom bar, not stacked on top.
                     if (route == ScanProDestinations.TOOLS || route == ScanProDestinations.FILES || route == ScanProDestinations.HOME) {
-                        navController.navigateToTopLevel(route)
+                        // Already there, the request itself (a segment of Files) says what to show.
+                        if (navController.currentDestination?.route != route) navController.openTab(route)
                     } else if (route == ScanProDestinations.SETTINGS_BACKUP) {
                         // Settings, on its Backup page: the page is asked for first, so the screen finds the request when it appears.
                         SettingsDeepLink.open(SettingsPage.BACKUP)
@@ -421,10 +424,11 @@ fun ScanProApp(
                             .fillMaxSize()
                             .then(if (welcomeShowing) Modifier.clearAndSetSemantics { } else Modifier)
                     ) {
+                        val tabTaps = LocalTabTaps.current
                         if (showRail) {
                             ScanProNavigationRail(
                                 selectedRoute = currentRoute.orEmpty(),
-                                onTab = { route -> navController.navigateToTopLevel(route) },
+                                onTab = { route -> navController.openTab(route, tabTaps) },
                                 // The rail's scan button respects the chosen scanner engine.
                                 onScan = {
                                     startScan(

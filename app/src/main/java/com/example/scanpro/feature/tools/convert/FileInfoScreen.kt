@@ -1,5 +1,7 @@
 package com.example.scanpro.feature.tools.convert
 
+import com.example.scanpro.core.ui.PreviewedBackHandler
+import com.example.scanpro.core.ui.DiscardEditsDialog
 import com.example.scanpro.feature.tools.FileInfoSession
 import com.example.scanpro.feature.tools.ToolHint
 import com.example.scanpro.feature.tools.ToolPage
@@ -177,10 +179,13 @@ internal fun FileInfoScreen(
     // Every field the save would change once: typed edits, plus the rows the staged actions strike through.
     val changeCount = (pending.keys + removals).size
     val shown = meta.search(query)
+    // Typed or staged changes that were not saved are asked about, as in the other editors.
+    var askDiscard by rememberSaveable(session.uri.toString()) { mutableStateOf(false) }
+    val close = { if (changeCount > 0) askDiscard = true else onDismiss() }
 
     ToolPage(
         title = stringResource(R.string.tools_card_pdf_info),
-        onClose = onDismiss,
+        onClose = close,
         actionLabel = if (changeCount == 0) stringResource(R.string.meta_action_save) else pluralStringResource(R.plurals.meta_action_save_changes, changeCount, changeCount),
         onAction = { if (stage.isEmpty) onSave(stagedEdit(pending, stage)) else confirming = true },
         actionEnabled = pending.isNotEmpty() || !stage.isEmpty,
@@ -241,6 +246,9 @@ internal fun FileInfoScreen(
         }
 
         SignatureSection(session, onCheckSignatures)
+        // Back clears the search first.
+        PreviewedBackHandler(enabled = query.isNotEmpty()) { query = "" }
+        if (askDiscard) DiscardEditsDialog(onKeepEditing = { askDiscard = false }, onDiscard = { askDiscard = false; onDismiss() })
 
         OutlinedTextField(
             value = query,

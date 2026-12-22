@@ -125,7 +125,7 @@ internal fun ScanQuestionCard(onFix: (ScanFix) -> Unit, modifier: Modifier = Mod
                 fixesFor(issues).forEach { fix ->
                     FilledTonalButton(
                         onClick = { onFix(fix) },
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(end = 8.dp, top = 4.dp).testTag("scan_fix_${fix.name}")
+                        modifier = Modifier.fillMaxWidth().padding(end = 8.dp, top = 4.dp).heightIn(min = 48.dp).testTag("scan_fix_${fix.name}")
                     ) { Text(stringResource(fix.label), textAlign = TextAlign.Center) }
                 }
                 if (issues.isNotEmpty()) {

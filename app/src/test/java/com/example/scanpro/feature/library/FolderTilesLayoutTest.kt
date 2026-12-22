@@ -129,7 +129,7 @@ class FolderTilesLayoutTest {
 
     private fun show(content: @Composable FolderHarness.() -> Unit) {
         rule.setContent { h.content() }
-        rule.waitUntil(10_000) { rule.onAllNodes(hasTestTag(LIBRARY_FIRST_LOAD_TAG)).fetchSemanticsNodes().isEmpty() }
+        rule.awaitFirstPage()
         rule.waitForIdle()
     }
 
@@ -306,7 +306,7 @@ class FolderTilesTamilLayoutTest {
     @Test
     fun tilesAndTheEmptyFolderStayInsideTheScreenInTamil() {
         rule.setContent { h.Screen(h.overview(listOf("Home", "Work", "Taxes", "Receipts and other long names")), fontScale = 1.3f) }
-        rule.waitUntil(10_000) { rule.onAllNodes(hasTestTag(LIBRARY_FIRST_LOAD_TAG)).fetchSemanticsNodes().isEmpty() }
+        rule.awaitFirstPage()
         rule.waitForIdle()
         saveRender(rule, "folders-tiles-tamil")
         val dp = rule.density.density
@@ -342,7 +342,7 @@ class FolderTilesTamilLayoutTest {
     @Test
     fun theEmptyFolderStateInTamilShowsBothButtons() {
         rule.setContent { h.Screen(h.overview(listOf("Work")), folder = "Work", listed = listOf("Work"), documents = emptyList()) }
-        rule.waitUntil(10_000) { rule.onAllNodes(hasTestTag(LIBRARY_FIRST_LOAD_TAG)).fetchSemanticsNodes().isEmpty() }
+        rule.awaitFirstPage()
         rule.waitForIdle()
         val dp = rule.density.density
         listOf(app.getString(com.example.scanpro.R.string.r4f_empty_scan_into, "Work"), app.getString(com.example.scanpro.R.string.r4f_empty_move_here)).forEach { label ->

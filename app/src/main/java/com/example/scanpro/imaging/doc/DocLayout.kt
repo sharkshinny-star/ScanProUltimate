@@ -67,39 +67,32 @@ internal object DocLayout {
     fun paragraph(
         p: DocParagraph, left: Float, right: Float, firstBaseline: Float, measure: TextShaper, extraWordSpacing: Float = 0f, justifyLast: Boolean = false
     ): Para {
-        val text = p.text
-        val styles = ArrayList<RunStyle>(text.length)
-        val links = ArrayList<String?>(text.length)
-        val runStarts = HashSet<Int>()
-        for (run in p.runs) {
-            runStarts += styles.size
-            repeat(run.text.length) { styles += run.style; links += run.link }
-        }
-        val fallback = p.runs.firstOrNull()?.style ?: RunStyle.PLAIN
-        fun styleAt(i: Int) = styles.getOrNull(i) ?: fallback
-        // Characters a until b cut where the style or link changes.
-        fun segments(a: Int, b: Int): List<IntRange> {
-            val out = ArrayList<IntRange>()
-            var s = a
-            for (i in a + 1..b) {
-                if (i == b || styles[i] != styles[i - 1] || links[i] != links[i - 1] || i in runStarts && styles[i] != styles[i - 1]) {
-                    if (i > s) out += s until i
-                    s = i
-                }
-            }
-            return out
-        }
-        val widths = HashMap<Long, Float>()
-        fun width(a: Int, b: Int): Float = if (b <= a) 0f else widths.getOrPut(a.toLong() shl 32 or b.toLong()) {
-            segments(a, b).sumOf { r -> measure.width(text.substring(r.first, r.last + 1), styleAt(r.first)).toDouble() }.toFloat()
-        }
+        val letters = Letters(p, measure)
+        val text = letters.text
+        val fallback = letters.fallback
+        fun styleAt(i: Int) = letters.styleAt(i)
+        fun segments(a: Int, b: Int) = letters.segments(a, b)
+        fun width(a: Int, b: Int) = letters.width(a, b)
         val list = p.list != PdfTextEditor.ListStyle.NONE || p.listMarker.isNotBlank()
         val inner = left + p.indentLeft
-        val firstLeft = if (list) inner else inner + p.firstIndent
-        val lineRight = right - p.indentRight
+        val marker = if (!list) null else {
+            val markerText = markerText(p)
+            val style = p.markerStyle ?: fallback
+            if (markerText.isEmpty()) null else Piece(markerText, style, inner + p.firstIndent, measure.width(markerText, style), -1)
+        }
+        // The words start where they are on the page; in a new item, past the marker when it is wider than the indent.
+        val firstLeft = when {
+            !list -> inner + p.firstIndent
+            p.places.isNotEmpty() && right.isFinite() -> maxOf(inner, p.places.first().left)
+            else -> maxOf(inner, marker?.let { it.right + measure.width(" ", fallback) } ?: inner)
+        }
+        // A line as long as the paragraph has on the page fits, also when it reaches past the column's other lines.
+        val own = if (p.align == DocAlign.LEFT || p.align == DocAlign.JUSTIFY) p.places.maxOfOrNull { it.right } ?: Float.NEGATIVE_INFINITY else Float.NEGATIVE_INFINITY
+        val lineRight = maxOf(right - p.indentRight, own)
+        letters.fitTabs(firstLeft, p.tabs)
         val wrap = right.isFinite()
         val ranges = breakRanges(text, { n ->
-            if (!wrap) null else ((lineRight - if (n == 0) firstLeft else inner)).coerceAtLeast(MIN_WIDTH)
+            if (!wrap) null else (lineRight + 0.01f - if (n == 0) firstLeft else inner).coerceAtLeast(MIN_WIDTH)
         }) { a, b -> width(a, b) }
         val lines = ArrayList<Line>(ranges.size)
         var baseline = firstBaseline
@@ -126,34 +119,134 @@ internal object DocLayout {
                 val e = r.last + 1
                 val before = (a until s).count { text[it] == ' ' }
                 val inside = (s until e).count { text[it] == ' ' }
-                Piece(text.substring(s, e), styleAt(s), x0 + shift + width(a, s) + before * ws, width(s, e) + inside * ws, s, links.getOrNull(s))
+                Piece(text.substring(s, e), styleAt(s), x0 + shift + width(a, s) + before * ws, width(s, e) + inside * ws, s, letters.linkAt(s))
             }
             lines += Line(pieces, baseline, x0 + shift, x0 + shift + natural + ws * spaces, ws, size, a, b, last)
         }
-        val marker = if (!list) null else {
-            val markerText = p.listMarker.ifBlank { if (p.list == PdfTextEditor.ListStyle.BULLET) "•" else "" }
-            val style = fallback
-            if (markerText.isEmpty()) null else Piece(markerText, style, inner + p.firstIndent, measure.width(markerText, style), -1)
-        }
         return Para(p, lines, marker)
+    }
+
+    /** The marker drawn before [p]: a symbol font's own code for a bullet as the bullet it looks like. */
+    fun markerText(p: DocParagraph): String {
+        val m = p.listMarker.ifBlank { if (p.list == PdfTextEditor.ListStyle.BULLET) "•" else "" }
+        return when (m.singleOrNull()) { '\uF0A7' -> "▪"; '\uF0FC' -> "✓"; in '\uE000'..'\uF8FF' -> "•"; else -> m }
+    }
+
+    /** The letters of a paragraph with their styles, cut into runs of one style and measured. */
+    private class Letters(p: DocParagraph, private val measure: TextShaper) {
+        /** How wide each tab is, by its offset ([fitTabs]). */
+        private val tabs = HashMap<Int, Float>()
+
+        /** Gives each tab the room to the place its words had on the page ([stops], one per tab), for a line from [left]. */
+        fun fitTabs(left: Float, stops: List<Float>) {
+            val at = text.indices.filter { text[it] == '\t' }
+            at.forEachIndexed { k, i ->
+                val least = styleAt(i).size * 0.5f
+                tabs[i] = if (stops.size == at.size) maxOf(stops[k] - left - width(0, i), least) else least
+            }
+            widths.clear()
+        }
+
+        val text = p.text
+        private val styles = ArrayList<RunStyle>(text.length)
+        private val links = ArrayList<String?>(text.length)
+        val fallback = p.runs.firstOrNull()?.style ?: RunStyle.PLAIN
+        private val widths = HashMap<Long, Float>()
+
+        init { for (run in p.runs) repeat(run.text.length) { styles += run.style; links += run.link } }
+
+        fun styleAt(i: Int) = styles.getOrNull(i) ?: fallback
+        fun linkAt(i: Int): String? = links.getOrNull(i)
+
+        /** Characters [a] until [b] cut where the style or link changes. */
+        fun segments(a: Int, b: Int): List<IntRange> {
+            val out = ArrayList<IntRange>()
+            var s = a
+            for (i in a + 1..b) {
+                if (i == b || styles[i] != styles[i - 1] || links[i] != links[i - 1] || text[i] == '\t' || text[i - 1] == '\t') {
+                    if (i > s) out += s until i
+                    s = i
+                }
+            }
+            return out
+        }
+
+        fun width(a: Int, b: Int): Float = if (b <= a) 0f else widths.getOrPut(a.toLong() shl 32 or b.toLong()) {
+            segments(a, b).sumOf { r -> (if (text[r.first] == '\t') tabs[r.first] ?: 0f else measure.width(text.substring(r.first, r.last + 1), styleAt(r.first))).toDouble() }.toFloat()
+        }
+    }
+
+    /** A one-line paragraph set to the right or the middle, where its box on the page is (its lines are not known one by one). */
+    private fun within(laid: Para, p: DocParagraph): Para {
+        val line = laid.lines.singleOrNull()?.takeIf { p.region.width > 0f } ?: return laid
+        val move = when (p.align) {
+            DocAlign.RIGHT -> p.region.right - line.right
+            DocAlign.CENTRE -> p.region.centreX - (line.left + line.right) / 2f
+            else -> return laid
+        }
+        return laid.copy(lines = listOf(line.copy(left = line.left + move, right = line.right + move, pieces = line.pieces.map { it.copy(x = it.x + move) })))
+    }
+
+    /**
+     * The lines of [p] as they are on the page ([DocParagraph.places]), [dy] lower: each breaks and ends where it does
+     * there, with the letters shared out by how wide they measure. Null when the places are not known.
+     */
+    private fun asPlaced(p: DocParagraph, measure: TextShaper, dy: Float): List<Line>? {
+        val places = p.places
+        val letters = Letters(p, measure)
+        val text = letters.text
+        if (places.isEmpty() || places.last().start > text.length || places.zipWithNext().any { (a, b) -> b.start < a.start }) return null
+        letters.fitTabs(places.first().left, p.tabs)
+        return places.mapIndexed { n, at ->
+            val a = at.start
+            var b = places.getOrNull(n + 1)?.start ?: text.length
+            while (b > a && n < places.lastIndex && text[b - 1] == ' ') b--
+            val natural = letters.width(a, b)
+            val spaces = (a until b).count { text[it] == ' ' }
+            val room = at.right - at.left
+            val last = n == places.lastIndex
+            val ws = if (p.align == DocAlign.JUSTIFY && !last && spaces > 0) (room - natural) / spaces else 0f
+            val factor = if (ws != 0f || natural <= 0f) 1f else room / natural
+            fun x(i: Int) = at.left + letters.width(a, i) * factor + (a until i).count { text[it] == ' ' } * ws
+            val pieces = letters.segments(a, b).map { r -> Piece(text.substring(r.first, r.last + 1), letters.styleAt(r.first), x(r.first), x(r.last + 1) - x(r.first), r.first, letters.linkAt(r.first)) }
+            val size = (a until b).maxOfOrNull { letters.styleAt(it).size } ?: firstSize(p)
+            Line(pieces, at.baseline + dy, at.left, at.right, ws, size, a, b, last)
+        }
     }
 
     /**
      * [block] laid out where it is (moved down by [dy]): its first paragraph on the block's first baseline, each next
      * one as far below the one before as it was ([DocParagraph.gapBefore]; a new one a line and its space before), so a
      * paragraph that grows or shrinks moves the rest and a deleted one closes up. A running head or foot keeps its
-     * left end, centre or right end as it was.
+     * left end, centre or right end as it was. [original] is the block as extracted: with paragraphs deleted, the next
+     * one comes as far below the one before as the first deleted one was, so a heading keeps the room its rule needs.
      */
-    fun block(block: TextBlock, measure: TextShaper, dy: Float = 0f, keep: (DocParagraph) -> Boolean = { false }): Laid {
+    fun block(block: TextBlock, measure: TextShaper, dy: Float = 0f, original: TextBlock? = null, keep: (DocParagraph) -> Boolean = { false }): Laid {
         val band = block.band ?: block.region
         val running = block.kind == BlockKind.HEADER_FOOTER
         val paras = ArrayList<Para>()
         var previousLast = Float.NaN
+        val extracted = original?.paragraphs.orEmpty()
+        fun indexOf(p: DocParagraph) = extracted.indexOfFirst { p.samePlace(it) }
+        /** How far [p], the next after [before], is below it. */
+        fun gapOf(before: DocParagraph?, p: DocParagraph): Float {
+            val a = before?.let(::indexOf) ?: -1
+            val b = indexOf(p)
+            return if (a >= 0 && b > a + 1) extracted[a + 1].gapBefore.takeIf { it.isFinite() } ?: p.gapBefore else p.gapBefore
+        }
         block.paragraphs.forEachIndexed { k, p ->
             val first = when {
                 k == 0 -> (block.baseline.takeIf { it.isFinite() } ?: p.baseline.takeIf { it.isFinite() } ?: (block.region.top + firstSize(p) * 0.8f)) + dy
-                p.gapBefore.isFinite() -> previousLast + p.gapBefore
+                p.gapBefore.isFinite() -> previousLast + gapOf(paras.lastOrNull()?.paragraph, p)
                 else -> previousLast + p.spaceBefore + (paras.lastOrNull()?.paragraph?.spaceAfter ?: 0f) + step(p, firstSize(p))
+            }
+            // Left as it is on the page: its lines are known, there is nothing to lay out.
+            val kept = keep(p) && p.baseline.isFinite() && p.lastBaseline.isFinite()
+            val placed = if (kept) asPlaced(p, measure, first - p.baseline) else null
+            if (placed != null) {
+                paras += Para(p, placed, null, kept = true, shift = first - p.baseline)
+                previousLast = paras.last().lastBaseline
+                return@forEachIndexed
             }
             val laid = if (running) {
                 val one = paragraph(p.copy(indentLeft = 0f, indentRight = 0f, firstIndent = 0f), p.region.left, Float.POSITIVE_INFINITY, first, measure)
@@ -165,8 +258,7 @@ internal object DocLayout {
                 }
                 if (move == 0f) one else one.copy(lines = one.lines.map { l -> l.copy(left = l.left + move, right = l.right + move, pieces = l.pieces.map { it.copy(x = it.x + move) }) })
             } else paragraph(p, band.left, band.right, first, measure)
-            val kept = keep(p) && p.baseline.isFinite() && p.lastBaseline.isFinite()
-            val one = if (kept) laid.copy(kept = true, shift = first - p.baseline) else laid
+            val one = if (!kept) laid else (if (running) laid else within(laid, p)).copy(kept = true, shift = first - p.baseline)
             paras += one
             previousLast = one.lastBaseline
         }

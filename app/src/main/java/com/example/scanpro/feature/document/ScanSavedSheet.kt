@@ -215,8 +215,9 @@ fun ScanSavedSheet(
     // W4-D: names to offer once the text is there. Shown only while the name is untouched (or is one of these, so another can be
     // picked instead); a name the user typed is never replaced. Worked out off the main thread: it reads up to 20k characters
     // with several regexes, which a long multi-page scan would feel as a dropped frame.
-    val suggestions by produceState(emptyList<String>(), text, today) {
-        value = if (text.isBlank()) emptyList() else withContext(Dispatchers.Default) { DocumentIntelligenceEngine.nameSuggestions(text, today) }
+    val suggestions by produceState(emptyList<String>(), text, today, document.scanMode) {
+        value = if (text.isBlank()) emptyList()
+            else withContext(Dispatchers.Default) { DocumentIntelligenceEngine.nameSuggestions(text, today, mode = document.scanMode) }
     }
     var pickedSuggestion by rememberSaveable(document.id) { mutableStateOf<String?>(null) }
     // W8-D: a due, expiry or renewal date still ahead; null when there is none.

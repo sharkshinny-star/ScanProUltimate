@@ -2,6 +2,7 @@ package com.example.scanpro.feature.tools.image
 
 import com.example.scanpro.feature.tools.pages.OrganizerBanner
 import androidx.compose.ui.res.pluralStringResource
+import com.example.scanpro.core.designsystem.scenes.LoadingArea
 import com.example.scanpro.feature.tools.PageAction
 import com.example.scanpro.feature.tools.PageActionsSheet
 import com.example.scanpro.feature.tools.ReorderablePageGrid
@@ -53,7 +54,6 @@ import androidx.compose.material.icons.filled.VerticalAlignBottom
 import androidx.compose.material.icons.filled.VerticalAlignTop
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import com.example.scanpro.core.designsystem.scenes.FileLoadingAnimation
 import com.example.scanpro.core.designsystem.scenes.LoadingShimmer
 import com.example.scanpro.core.designsystem.scenes.ProcessingAnimation
 import androidx.compose.material3.DropdownMenu
@@ -575,7 +575,7 @@ internal fun ImagesToPdfEditor(
             ) { padding ->
                 Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
                     when {
-                        isLoading -> FileLoadingAnimation(Modifier.padding(top = 80.dp), size = 96.dp)
+                        isLoading -> LoadingArea(size = 96.dp)
                         order.isEmpty() -> Column(
                             Modifier.fillMaxSize().padding(32.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,

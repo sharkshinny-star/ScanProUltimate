@@ -749,36 +749,50 @@ object ImageProcessor {
     private fun cropPage(source: Bitmap, crop: CropQuad): Bitmap =
         if (crop.isCurved) curvedCrop(source, crop) else perspectiveCrop(source, crop)
 
+    /** The corners and bent edges of [crop] on a picture [width] x [height] pixels large. */
+    private class CurvedOutline(crop: CropQuad, val width: Int, val height: Int) {
+        private fun pt(p: NormalizedPoint) = CurvedPage.Pt(p.x.coerceIn(0f, 1f) * width, p.y.coerceIn(0f, 1f) * height)
+        private fun bowed(a: CurvedPage.Pt, b: CurvedPage.Pt, bow: NormalizedPoint?): CurvedPage.Pt {
+            val mid = CurvedPage.Pt((a.x + b.x) / 2f + (bow?.x ?: 0f) * width, (a.y + b.y) / 2f + (bow?.y ?: 0f) * height)
+            return CurvedPage.control(a, mid, b)
+        }
+
+        val tl = pt(crop.topLeft); val tr = pt(crop.topRight); val br = pt(crop.bottomRight); val bl = pt(crop.bottomLeft)
+        val top = bowed(tl, tr, crop.topBow)
+        val bottom = bowed(bl, br, crop.bottomBow)
+        val left = bowed(tl, bl, crop.leftBow)
+        val right = bowed(tr, br, crop.rightBow)
+
+        /**
+         * The page's own length first, then both sides made smaller together: capped one by one at the photo's sides, a long
+         * receipt lying at an angle came out squashed. Never more pixels than the photo: they would hold no detail.
+         */
+        fun flatSize(): Pair<Int, Int> {
+            val columns = max(CurvedPage.length(tl, top, tr), CurvedPage.length(bl, bottom, br))
+            val rows = CurvedPage.outputHeight(
+                CurvedPage.evenlySpaced(tl, top, tr, EDGE_SAMPLES), CurvedPage.evenlySpaced(bl, bottom, br, EDGE_SAMPLES),
+                CurvedPage.length(tl, left, bl), CurvedPage.length(tr, right, br)
+            )
+            return warpedSize(columns, rows.toFloat(), width.toLong() * height)
+        }
+    }
+
+    /** The size a page with the curved outline [crop] comes out at, cut from a picture [width] x [height] pixels large. */
+    internal fun curvedSize(crop: CropQuad, width: Int, height: Int): Pair<Int, Int> = CurvedOutline(crop, width, height).flatSize()
+
     /**
      * Flattens a curved page: each row of the output follows a straight blend between the bent top and bottom
      * edges, sampled with OpenCV in strips so the remap tables stay small however large the page is.
      */
     private fun curvedCrop(source: Bitmap, crop: CropQuad): Bitmap {
-        val w = source.width.toFloat()
-        val h = source.height.toFloat()
-        fun pt(p: NormalizedPoint) = CurvedPage.Pt(p.x.coerceIn(0f, 1f) * w, p.y.coerceIn(0f, 1f) * h)
-        val tl = pt(crop.topLeft); val tr = pt(crop.topRight); val br = pt(crop.bottomRight); val bl = pt(crop.bottomLeft)
-        val corners = floatArrayOf(tl.x, tl.y, tr.x, tr.y, br.x, br.y, bl.x, bl.y)
-        if (!isUsableQuad(corners, w * h)) return source
-        fun bowed(a: CurvedPage.Pt, b: CurvedPage.Pt, bow: NormalizedPoint?): CurvedPage.Pt {
-            val mid = CurvedPage.Pt((a.x + b.x) / 2f + (bow?.x ?: 0f) * w, (a.y + b.y) / 2f + (bow?.y ?: 0f) * h)
-            return CurvedPage.control(a, mid, b)
-        }
-        val topControl = bowed(tl, tr, crop.topBow)
-        val bottomControl = bowed(bl, br, crop.bottomBow)
-        val leftControl = bowed(tl, bl, crop.leftBow)
-        val rightControl = bowed(tr, br, crop.rightBow)
-        val topLength = CurvedPage.length(tl, topControl, tr)
-        val bottomLength = CurvedPage.length(bl, bottomControl, br)
-        // Never larger than the photo itself: the extra pixels would hold no detail and cost hundreds of megabytes.
-        val columns = max(topLength, bottomLength).toInt().coerceIn(64, source.width.coerceAtLeast(64))
-        val top = CurvedPage.evenlySpaced(tl, topControl, tr, columns)
-        val bottom = CurvedPage.evenlySpaced(bl, bottomControl, br, columns)
-        val rows = CurvedPage.outputHeight(
-            top, bottom, CurvedPage.length(tl, leftControl, bl), CurvedPage.length(tr, rightControl, br)
-        ).coerceIn(64, source.height.coerceAtLeast(64))
-        val left = CurvedPage.evenlySpaced(tl, leftControl, bl, rows)
-        val right = CurvedPage.evenlySpaced(tr, rightControl, br, rows)
+        val outline = CurvedOutline(crop, source.width, source.height)
+        val corners = with(outline) { floatArrayOf(tl.x, tl.y, tr.x, tr.y, br.x, br.y, bl.x, bl.y) }
+        if (!isUsableQuad(corners, source.width.toFloat() * source.height)) return source
+        val (columns, rows) = outline.flatSize()
+        val top = CurvedPage.evenlySpaced(outline.tl, outline.top, outline.tr, columns)
+        val bottom = CurvedPage.evenlySpaced(outline.bl, outline.bottom, outline.br, columns)
+        val left = CurvedPage.evenlySpaced(outline.tl, outline.left, outline.bl, rows)
+        val right = CurvedPage.evenlySpaced(outline.tr, outline.right, outline.br, rows)
 
         val sourceMat = Mat()
         var outputMat: Mat? = null
@@ -833,6 +847,9 @@ object ImageProcessor {
             if (small !== image) small.recycle()
         }
     }
+
+    /** Points along the top and bottom edges at which the height of a curved page is measured. */
+    private const val EDGE_SAMPLES = 64
 
     /** Long side of the copy whose text lines show a page's bend (T78): small print still forms separate lines. */
     private const val CURVE_SIDE = 1600f

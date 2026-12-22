@@ -36,8 +36,6 @@
     <string name="tour_compress_name_body">ಚಿಕ್ಕದು ಹೊಸ ಫೈಲ್. ಹೆಸರು ಬದಲಿಸಲು ಟ್ಯಾಪ್ ಮಾಡಿ.</string>
     <string name="tour_edit_words_title">ಯಾವ ಪದವನ್ನಾದರೂ ಬದಲಿಸಿ</string>
     <string name="tour_edit_words_body">ಪುಟದಲ್ಲಿನ ಪದಗಳನ್ನು ಟ್ಯಾಪ್ ಮಾಡಿ ಹೊಸದು ಬರೆಯಿರಿ.</string>
-    <string name="tour_edit_modes_title">ಪದಗಳಷ್ಟೇ ಅಲ್ಲ</string>
-    <string name="tour_edit_modes_body">ಚಿತ್ರಿಸಲು, ಚಿತ್ರ ಅಥವಾ ಸಹಿ ಸೇರಿಸಲು ಈ ಸಾಲನ್ನು ಸರಿಸಿ.</string>
     <string name="tour_annotate_select_title">ಬರೆದದ್ದನ್ನು ಸರಿಸಿ</string>
     <string name="tour_annotate_select_body">“ಆಯ್ಕೆಮಾಡಿ” ಟ್ಯಾಪ್ ಮಾಡಿ, ನಂತರ ಗುರುತನ್ನು ಹೊಸ ಜಾಗಕ್ಕೆ ಎಳೆಯಿರಿ.</string>
     <string name="tour_sign_draw_title">ಸಹಿ ಸೇರಿಸಿ</string>

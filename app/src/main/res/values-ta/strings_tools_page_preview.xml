@@ -19,10 +19,6 @@
     <string name="orgp_select_page">பக்கம் %1$d ஐத் தேர்ந்தெடு</string>
     <string name="orgp_empty">பக்கங்கள் இல்லை. சேமிக்க ஒரு பக்கத்தை மீட்டெடுங்கள்.</string>
     <string name="orgp_page_image">பக்கம் %1$d, சேமிக்கப்படும் விதத்தில்</string>
-    <plurals name="orgp_save_pdf">
-        <item quantity="one">PDF சேமி (%1$d பக்கம்)</item>
-        <item quantity="other">PDF சேமி (%1$d பக்கங்கள்)</item>
-    </plurals>
     <string name="orgp_new">புதிய</string>
     <string name="orgp_restore_short">மீட்டெடு</string>
     <string name="orgp_place_title">புதிய பக்கங்களை வையுங்கள்</string>

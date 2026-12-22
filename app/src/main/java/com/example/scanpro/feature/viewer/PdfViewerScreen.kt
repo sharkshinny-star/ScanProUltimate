@@ -91,6 +91,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import android.view.KeyEvent
+import androidx.core.view.ViewCompat
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -549,10 +552,8 @@ fun PdfViewerScreen(
         listState.scrollToItem(hit.page, (top * scale - viewportSize.height * 0.3f).toInt().coerceAtLeast(0))
     }
 
-    PreviewedBackHandler(enabled = isSearchActive) {
-        isSearchActive = false
-        searchQuery = ""
-    }
+    val closeSearch = { isSearchActive = false; searchQuery = "" }
+    PreviewedBackHandler(enabled = isSearchActive) { closeSearch() }
 
     LaunchedEffect(searchQuery, openedFile) {
         if (searchQuery.isBlank() || isImageMode) {
@@ -690,6 +691,28 @@ fun PdfViewerScreen(
     val zoomInLabel = stringResource(R.string.viewer_zoom_in)
     val resetZoomLabel = stringResource(R.string.viewer_reset_zoom)
     val density = LocalDensity.current
+    val canZoom = pdfReady || imageBitmap != null
+    /** Zooms on the middle of the view, for the menu, TalkBack and the keyboard; a pinch and a double tap have their own spot. */
+    fun zoomTo(target: Float) {
+        val next = target.coerceIn(1f, MAX_ZOOM)
+        val maxX = viewportSize.width * (next - 1f) / 2f
+        val maxY = viewportSize.height * (next - 1f) / 2f
+        offsetX = (offsetX * next / scale).coerceIn(-maxX, maxX)
+        offsetY = (offsetY * next / scale).coerceIn(-maxY, maxY)
+        scale = next
+    }
+    // Ctrl with +, - or 0 on a keyboard. Listened for on the view, after everything on screen has let the key pass, so it
+    // works wherever the focus is; a Compose key handler hears nothing until something inside it is focused.
+    val onZoomKey by rememberUpdatedState { event: KeyEvent ->
+        val target = if (canZoom) zoomForKey(event, scale) else null
+        if (target != null) zoomTo(target)
+        target != null
+    }
+    DisposableEffect(view) {
+        val listener = ViewCompat.OnUnhandledKeyEventListenerCompat { _, event -> onZoomKey(event) }
+        ViewCompat.addOnUnhandledKeyEventListener(view, listener)
+        onDispose { ViewCompat.removeOnUnhandledKeyEventListener(view, listener) }
+    }
     val normalTopBar: @Composable () -> Unit = {
             Column(modifier = Modifier.fillMaxWidth().wrapContentHeight()) {
                 TopAppBar(
@@ -748,7 +771,8 @@ fun PdfViewerScreen(
                         }
                     },
                     navigationIcon = {
-                        IconButton(onClick = onBack) {
+                        // While searching the arrow ends the search, as Back does; the next one leaves the PDF.
+                        IconButton(onClick = { if (isSearchActive) closeSearch() else onBack() }) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
                         }
                     },
@@ -835,7 +859,14 @@ fun PdfViewerScreen(
                                             leadingIcon = { Icon(Icons.Default.FormatListNumbered, contentDescription = null) }
                                         )
                                     }
-                                    // Mark up is the labelled button on the page and zooming is a pinch or a double tap: neither is repeated here.
+                                    // For whoever cannot pinch or double tap (one hand, a keyboard, a mouse).
+                                    DropdownMenuItem(
+                                        text = { Text(if (zoomedOut) zoomInLabel else resetZoomLabel) },
+                                        enabled = canZoom,
+                                        onClick = { showMenu = false; zoomTo(if (zoomedOut) STEP_IN_ZOOM else 1f) },
+                                        leadingIcon = { Icon(if (zoomedOut) Icons.Default.ZoomIn else Icons.Default.ZoomOut, contentDescription = null) }
+                                    )
+                                    // Mark up is the labelled button on the page: not repeated here.
                                     // On or off is a switch (P3: no tick); the menu stays open so the change is seen.
                                     DropdownMenuItem(
                                         text = { Text(stringResource(R.string.viewer_keep_screen_on)) },
@@ -933,13 +964,13 @@ fun PdfViewerScreen(
                 .padding(padding)
                 .background(MaterialTheme.colorScheme.background)
                 .onSizeChanged { viewportSize = it }
-                // Zoom is a pinch or a double tap, which TalkBack and a keyboard cannot make: it is an action here as well.
+                // Zoom is a pinch or a double tap, which TalkBack cannot make: it is an action here as well.
                 .semantics {
                     customActions = listOfNotNull(
                         CustomAccessibilityAction(showControlsLabel) { chrome.show(); true },
-                        if (!pdfReady && imageBitmap == null) null
-                        else if (zoomedOut) CustomAccessibilityAction(zoomInLabel) { scale = 2.2f; offsetX = 0f; offsetY = 0f; true }
-                        else CustomAccessibilityAction(resetZoomLabel) { scale = 1f; offsetX = 0f; offsetY = 0f; true }
+                        if (!canZoom) null
+                        else if (zoomedOut) CustomAccessibilityAction(zoomInLabel) { zoomTo(STEP_IN_ZOOM); true }
+                        else CustomAccessibilityAction(resetZoomLabel) { zoomTo(1f); true }
                     )
                 }
         ) {
@@ -1001,7 +1032,7 @@ fun PdfViewerScreen(
                             .fillMaxSize()
                             .pointerInput(Unit) {
                                 detectTransformGestures { _, pan, zoom, _ ->
-                                    scale = (scale * zoom).coerceIn(1f, 3.5f)
+                                    scale = (scale * zoom).coerceIn(1f, MAX_ZOOM)
                                     if (scale > 1f) {
                                         // Kept within the zoomed page (2026-11-18): it could be panned right off the screen.
                                         val maxX = size.width * (scale - 1f) / 2f
@@ -1055,7 +1086,7 @@ fun PdfViewerScreen(
                                         },
                                         pageSizePt = pageSizePt,
                                         onTransform = { pan, zoom ->
-                                            scale = (scale * zoom).coerceIn(1f, 3.5f)
+                                            scale = (scale * zoom).coerceIn(1f, MAX_ZOOM)
                                             if (scale > 1f) {
                                                 val maxX = viewportSize.width * (scale - 1f) / 2f
                                                 val maxY = viewportSize.height * (scale - 1f) / 2f
@@ -1077,7 +1108,7 @@ fun PdfViewerScreen(
                                     Modifier
                                         .pointerInput(Unit) {
                                             detectTransformGestures { _, pan, zoom, _ ->
-                                                scale = (scale * zoom).coerceIn(1f, 3.5f)
+                                                scale = (scale * zoom).coerceIn(1f, MAX_ZOOM)
                                                 if (scale > 1f) {
                                                     // Kept within the zoomed page (2026-11-18): it could be panned right off the screen.
                                                     val maxX = size.width * (scale - 1f) / 2f
@@ -1099,7 +1130,7 @@ fun PdfViewerScreen(
                                                     if (scale > 1.01f) {
                                                         scale = 1f; offsetX = 0f; offsetY = 0f
                                                     } else {
-                                                        val target = 2.2f
+                                                        val target = STEP_IN_ZOOM
                                                         val maxX = size.width * (target - 1f) / 2f
                                                         val maxY = size.height * (target - 1f) / 2f
                                                         scale = target
@@ -1556,6 +1587,21 @@ internal fun previousMatchIndex(matches: List<Int>, currentPage: Int): Int =
 
 /** Largest page bitmap at normal size, in pixels (about 24 MB as ARGB). */
 private const val PAGE_PIXEL_BUDGET = 6_000_000f
+
+/** The most a page is enlarged, and what a double tap or Zoom in goes to. */
+private const val MAX_ZOOM = 3.5f
+private const val STEP_IN_ZOOM = 2.2f
+
+/** The zoom a key press asks for, from [scale]: Ctrl with + (or the = on its key), - or 0; null for any other key. */
+internal fun zoomForKey(event: KeyEvent, scale: Float): Float? {
+    if (event.action != KeyEvent.ACTION_DOWN || !event.isCtrlPressed || event.isAltPressed) return null
+    return when (event.keyCode) {
+        KeyEvent.KEYCODE_PLUS, KeyEvent.KEYCODE_EQUALS, KeyEvent.KEYCODE_NUMPAD_ADD -> (scale * 1.25f).coerceAtMost(MAX_ZOOM)
+        KeyEvent.KEYCODE_MINUS, KeyEvent.KEYCODE_NUMPAD_SUBTRACT -> (scale / 1.25f).coerceAtLeast(1f)
+        KeyEvent.KEYCODE_0, KeyEvent.KEYCODE_NUMPAD_0 -> 1f
+        else -> null
+    }
+}
 
 /** Largest zoomed page bitmap, in pixels (about 40 MB as ARGB). */
 private const val ZOOM_PIXEL_BUDGET = 10_000_000f

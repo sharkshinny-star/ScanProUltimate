@@ -25,6 +25,10 @@ internal interface DocPageSource : Closeable {
     /** Page [page] with [model]'s changes cut and laid out again as the save does, or null (the screen then draws them itself). */
     suspend fun edited(page: Int, model: DocModel, original: DocModel, widthPx: Int): Bitmap?
 
+    /** [edited] with how far each block moved; what a source that only draws gives when it does not know. */
+    suspend fun editedPage(page: Int, model: DocModel, original: DocModel, widthPx: Int): DocEditTool.Preview? =
+        edited(page, model, original, widthPx)?.let { DocEditTool.Preview(it, emptyMap()) }
+
     /** The PDF's fonts for drawing changed text as the save lays it out (R5); null: the screen measures with its own. */
     suspend fun fonts(): DocScreenFonts? = null
 }
@@ -47,7 +51,9 @@ internal class PdfDocPageSource(private val context: Context, private val uri: U
         runCatching { PdfToolsEngine.copyUriToTemp(context, uri, "pdfedit_docsrc_${UUID.randomUUID()}.pdf") }.getOrNull()
     }?.also { if (closed) it.delete() else copy = it }?.takeIf { !closed }
 
-    override suspend fun edited(page: Int, model: DocModel, original: DocModel, widthPx: Int): Bitmap? {
+    override suspend fun edited(page: Int, model: DocModel, original: DocModel, widthPx: Int): Bitmap? = editedPage(page, model, original, widthPx)?.picture
+
+    override suspend fun editedPage(page: Int, model: DocModel, original: DocModel, widthPx: Int): DocEditTool.Preview? {
         val file = lock.withLock { if (closed) return null else copyLocked() } ?: return null
         return lock.withLock { DocEditTool.previewPage(context, file, page, model, original, widthPx) }
     }

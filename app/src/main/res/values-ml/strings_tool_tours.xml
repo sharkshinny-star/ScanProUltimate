@@ -36,8 +36,6 @@
     <string name="tour_compress_name_body">ചെറുത് പുതിയ ഫയലാണ്. പേര് മാറ്റാൻ ടാപ്പ് ചെയ്യുക.</string>
     <string name="tour_edit_words_title">ഏതു വാക്കും മാറ്റുക</string>
     <string name="tour_edit_words_body">പേജിലെ വാക്കുകളിൽ ടാപ്പ് ചെയ്ത് പുതിയത് എഴുതുക.</string>
-    <string name="tour_edit_modes_title">വാക്കുകൾ മാത്രമല്ല</string>
-    <string name="tour_edit_modes_body">വരയ്ക്കാനോ ചിത്രമോ ഒപ്പോ ചേർക്കാനോ ഈ നിര നീക്കുക.</string>
     <string name="tour_annotate_select_title">വരച്ചത് നീക്കുക</string>
     <string name="tour_annotate_select_body">“തിരഞ്ഞെടുക്കുക” ടാപ്പ് ചെയ്ത് അടയാളം പുതിയ സ്ഥലത്തേക്ക് വലിക്കുക.</string>
     <string name="tour_sign_draw_title">ഒപ്പ് ചേർക്കുക</string>

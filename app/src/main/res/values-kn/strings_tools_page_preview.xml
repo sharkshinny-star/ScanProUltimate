@@ -19,10 +19,6 @@
     <string name="orgp_select_page">ಪುಟ %1$d ಆಯ್ಕೆಮಾಡಿ</string>
     <string name="orgp_empty">ಪುಟಗಳು ಉಳಿದಿಲ್ಲ. ಉಳಿಸಲು ಒಂದು ಪುಟವನ್ನು ಮರಳಿ ಇಡಿ.</string>
     <string name="orgp_page_image">ಪುಟ %1$d, ಉಳಿಸುವ ರೂಪದಲ್ಲಿ</string>
-    <plurals name="orgp_save_pdf">
-        <item quantity="one">PDF ಉಳಿಸಿ (%1$d ಪುಟ)</item>
-        <item quantity="other">PDF ಉಳಿಸಿ (%1$d ಪುಟಗಳು)</item>
-    </plurals>
     <string name="orgp_new">ಹೊಸ</string>
     <string name="orgp_restore_short">ಮರಳಿ ಇಡಿ</string>
     <string name="orgp_place_title">ಹೊಸ ಪುಟಗಳನ್ನು ಇಡಿ</string>

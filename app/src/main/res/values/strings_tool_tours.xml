@@ -37,8 +37,6 @@
     <string name="tour_compress_name_body">The small one is a new file. Tap to rename it.</string>
     <string name="tour_edit_words_title">Change any words</string>
     <string name="tour_edit_words_body">Tap words on the page and type over them.</string>
-    <string name="tour_edit_modes_title">More than words</string>
-    <string name="tour_edit_modes_body">Slide this row to draw, add a picture or sign.</string>
     <string name="tour_annotate_select_title">Move what you drew</string>
     <string name="tour_annotate_select_body">Tap Select, then drag a mark to a new place.</string>
     <string name="tour_sign_draw_title">Add your signature</string>

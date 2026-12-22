@@ -54,6 +54,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.example.scanpro.core.designsystem.sharedDocumentTitle
+import com.example.scanpro.core.designsystem.sharedDocumentThumbnail
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
@@ -233,6 +234,7 @@ internal fun snippetFromMatch(snippet: String, maxLead: Int = 14): String {
 
 /** Test tag of a document's list row (the whole card: what a swipe, a tap and TalkBack's actions act on). */
 internal fun documentListCardTag(id: String) = "document-list-card-$id"
+internal fun documentGridCardTag(id: String) = "document-grid-card-$id"
 
 /** Full-width row: thumbnail, title and metadata. Used by Files in list mode and by the Home recents. */
 @Composable
@@ -281,6 +283,8 @@ internal fun DocumentListCard(
                 // Press and hold: the preview card with the actions (the plain sheet is behind its More and the ⋮ button).
                 onLongClick = if (menu != null) ({ previewOpen = true }) else onLongClick
             )
+            // Press and hold, then move: the file is carried to a folder (the preview that the hold opened closes).
+            .fileDragSource(document.id, enabled = !renaming, onLift = { previewOpen = false })
             .testTag(documentListCardTag(document.id))
             // One traversal group per card: its name, then its ⋮ menu, before the next card (R277).
             .semantics {
@@ -291,7 +295,7 @@ internal fun DocumentListCard(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(Modifier.padding(start = 2.dp, top = 2.dp, bottom = 2.dp)) {
-            PaperThumbnail(document, Modifier.size(width = 50.dp, height = 66.dp), THUMBNAIL_SMALL)
+            PaperThumbnail(document, Modifier.size(width = 50.dp, height = 66.dp).sharedDocumentThumbnail(document.id), THUMBNAIL_SMALL)
             SelectionBadge(selected, selectionOrder, Modifier.align(Alignment.TopStart))
         }
         Spacer(Modifier.width(14.dp))
@@ -450,6 +454,8 @@ internal fun DocumentGridCard(
                 onClick = onClick,
                 onLongClick = if (menu != null) ({ previewOpen = true }) else onLongClick
             )
+            .fileDragSource(document.id, enabled = !renaming, onLift = { previewOpen = false })
+            .testTag(documentGridCardTag(document.id))
             // One traversal group per card: its name, then its ⋮ menu, before the next card (R277).
             .semantics { this.selected = selected; isTraversalGroup = true }
             // Less at the bottom: the 48 dp row of the size and ⋮ button carries its own space (UI pass 2026-12-11).
@@ -470,7 +476,8 @@ internal fun DocumentGridCard(
                 document,
                 Modifier
                     .fillMaxSize(0.96f)
-                    .aspectRatio(0.72f, matchHeightConstraintsFirst = true),
+                    .aspectRatio(0.72f, matchHeightConstraintsFirst = true)
+                    .sharedDocumentThumbnail(document.id),
                 THUMBNAIL_GRID
             )
             if (document.isFavorite && !selected) FavoriteBadge(Modifier.align(Alignment.TopEnd).padding(6.dp))

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Edit PDF round 2, W2-B: Annotate tools (eraser, ellipse, line, text box), moving what is already there, stylus only -->
-    <string name="ep2_annot_stylus_only">స్టైలస్ మాత్రమే</string>
+    <string name="ep2_annot_stylus_only">స్టైలస్‌తో మాత్రమే గీయండి</string>
     <string name="ep2_annot_hint_select">ఒక వ్యాఖ్యను నొక్కండి, తర్వాత కదిలించడానికి లాగండి, పరిమాణం మార్చడానికి హ్యాండిల్ లాగండి, లేదా రంగు మార్చండి. పేజీ మార్చడానికి స్వైప్ చేయండి</string>
     <string name="ep2_annot_hint_erase">పెన్ గీతను తొలగించడానికి దానిపై నొక్కండి లేదా లాగండి</string>
     <string name="ep2_annot_hint_textbox">టెక్స్ట్ బాక్స్ గీయడానికి లాగండి, లేదా కావలసిన చోట నొక్కండి</string>

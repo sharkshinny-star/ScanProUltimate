@@ -36,8 +36,6 @@
     <string name="tour_compress_name_body">छोटी वाली नई फ़ाइल है। नाम बदलने के लिए टैप करें।</string>
     <string name="tour_edit_words_title">कोई भी शब्द बदलें</string>
     <string name="tour_edit_words_body">पेज पर शब्दों पर टैप करें और नया लिखें।</string>
-    <string name="tour_edit_modes_title">शब्दों से ज़्यादा</string>
-    <string name="tour_edit_modes_body">चित्र बनाने, फ़ोटो जोड़ने या हस्ताक्षर के लिए यह पंक्ति खिसकाएँ।</string>
     <string name="tour_annotate_select_title">बनाया हुआ खिसकाएँ</string>
     <string name="tour_annotate_select_body">“चुनें” पर टैप करें, फिर निशान को नई जगह खींचें।</string>
     <string name="tour_sign_draw_title">हस्ताक्षर जोड़ें</string>

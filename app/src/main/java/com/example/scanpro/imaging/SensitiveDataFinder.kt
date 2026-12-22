@@ -1,5 +1,7 @@
 package com.example.scanpro.imaging
 
+import com.example.scanpro.intelligence.Verhoeff
+
 /**
  * Redact suggestions (E10): finds personal details in a document's text so the user can review them and add them to
  * the words to black out. Everything runs on the phone, on text already read for Redact; nothing is sent anywhere.
@@ -112,27 +114,8 @@ object SensitiveDataFinder {
         return sum % 10 == 0
     }
 
-    private val VERHOEFF_D = arrayOf(
-        intArrayOf(0, 1, 2, 3, 4, 5, 6, 7, 8, 9), intArrayOf(1, 2, 3, 4, 0, 6, 7, 8, 9, 5),
-        intArrayOf(2, 3, 4, 0, 1, 7, 8, 9, 5, 6), intArrayOf(3, 4, 0, 1, 2, 8, 9, 5, 6, 7),
-        intArrayOf(4, 0, 1, 2, 3, 9, 5, 6, 7, 8), intArrayOf(5, 9, 8, 7, 6, 0, 4, 3, 2, 1),
-        intArrayOf(6, 5, 9, 8, 7, 1, 0, 4, 3, 2), intArrayOf(7, 6, 5, 9, 8, 2, 1, 0, 4, 3),
-        intArrayOf(8, 7, 6, 5, 9, 3, 2, 1, 0, 4), intArrayOf(9, 8, 7, 6, 5, 4, 3, 2, 1, 0)
-    )
-    private val VERHOEFF_P = arrayOf(
-        intArrayOf(0, 1, 2, 3, 4, 5, 6, 7, 8, 9), intArrayOf(1, 5, 7, 6, 2, 8, 3, 0, 9, 4),
-        intArrayOf(5, 8, 0, 3, 7, 9, 6, 1, 4, 2), intArrayOf(8, 9, 1, 6, 0, 4, 3, 5, 2, 7),
-        intArrayOf(9, 4, 5, 3, 1, 2, 6, 8, 7, 0), intArrayOf(4, 2, 8, 6, 5, 7, 3, 9, 0, 1),
-        intArrayOf(2, 7, 9, 3, 8, 0, 6, 4, 1, 5), intArrayOf(7, 0, 4, 6, 9, 1, 3, 2, 5, 8)
-    )
-
     /** The Verhoeff check that Aadhaar numbers carry in their last digit. */
-    internal fun verhoeffValid(digits: String): Boolean {
-        if (digits.isEmpty() || !digits.all(Char::isDigit)) return false
-        var c = 0
-        digits.reversed().forEachIndexed { i, ch -> c = VERHOEFF_D[c][VERHOEFF_P[i % 8][ch - '0']] }
-        return c == 0
-    }
+    internal fun verhoeffValid(digits: String): Boolean = Verhoeff.isValid(digits)
 
     /** ISO 13616: 15 to 34 letters and digits whose rearranged number leaves 1 when divided by 97. */
     internal fun ibanValid(value: String): Boolean {

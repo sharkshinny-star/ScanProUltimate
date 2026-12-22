@@ -12,7 +12,6 @@ import androidx.compose.material.icons.filled.Compare
 import androidx.compose.material.icons.filled.CropFree
 import androidx.compose.material.icons.filled.DoneAll
 import androidx.compose.material.icons.filled.Draw
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.PanTool
@@ -91,8 +90,7 @@ internal val TOOL_TOURS: Map<String, List<TourStep>> = linkedMapOf(
         TourStep("tool-output-name", R.string.tour_compress_name_title, R.string.tour_compress_name_body, Icons.Default.SaveAs)
     ),
     "edit_pdf" to listOf(
-        TourStep("edit-words", R.string.tour_edit_words_title, R.string.tour_edit_words_body, Icons.Default.EditNote),
-        TourStep("edit-modes", R.string.tour_edit_modes_title, R.string.tour_edit_modes_body, Icons.Default.Edit)
+        TourStep("edit-words", R.string.tour_edit_words_title, R.string.tour_edit_words_body, Icons.Default.EditNote)
     ),
     "annotate" to listOf(
         TourStep("annotate-select", R.string.tour_annotate_select_title, R.string.tour_annotate_select_body, Icons.Default.PanTool)

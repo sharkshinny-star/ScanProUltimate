@@ -313,8 +313,11 @@ object PdfHeaderFooterTools {
     /** Today's date in the phone's format, for `{date}`. */
     internal fun todayText(): String = java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(java.util.Date())
 
-    /** What [prepareRoom] works out: the plan for the document and, per stamped page, the text size and margin chosen for the page as it was. */
-    internal class RoomPrep(val plan: RoomPlan, val sizes: Map<Int, Pair<Float, Float>>)
+    /**
+     * What [prepareRoom] works out: the plan for the document and, per stamped page, the text size and margin chosen for the
+     * page as it was. [othersKept]: a page has a header or footer that is not known to be this tool's, which stays.
+     */
+    internal class RoomPrep(val plan: RoomPlan, val sizes: Map<Int, Pair<Float, Float>>, val othersKept: Boolean)
 
     /**
      * Takes out this tool's earlier lines from the pages to be stamped, then finds out whether the text already on them
@@ -323,10 +326,11 @@ object PdfHeaderFooterTools {
     internal fun prepareRoom(doc: PDDocument, config: HeaderFooterConfig): RoomPrep {
         val sizes = HashMap<Int, Pair<Float, Float>>()
         val inputs = ArrayList<PageRoomInput>()
+        var othersKept = false
         for (i in 0 until doc.numberOfPages) {
             if (config.skipFirstPage && i == 0) continue
             val page = doc.getPage(i)
-            PdfStampTools.removeEdgeStamps(doc, page, header = config.headerText.isNotBlank(), footer = config.footerText.isNotBlank())
+            if (PdfStampTools.removeEdgeStamps(doc, page, header = config.headerText.isNotBlank(), footer = config.footerText.isNotBlank())) othersKept = true
             val box = page.cropBox
             val (seenW, seenH) = WatermarkGeometry.seenSize(box.width, box.height, page.rotation)
             val (fontSize, margin) = sizeAndMargin(config, seenW, seenH)
@@ -341,7 +345,7 @@ object PdfHeaderFooterTools {
                 )
             )
         }
-        return RoomPrep(PdfMakeRoom.plan(config.roomMode, inputs), sizes)
+        return RoomPrep(PdfMakeRoom.plan(config.roomMode, inputs), sizes, othersKept)
     }
 
     /** The plan the PDF at [inputUri] would get (read only), for the screen's notice and preview. Null if it cannot be read. */
@@ -392,6 +396,7 @@ object PdfHeaderFooterTools {
             val total: Int
             val longPages: Int
             val roomPlan: RoomPlan
+            val othersKept: Boolean
             val dateText = todayText()
             val nameText = PdfToolsEngine.sourceBaseName(context, inputUri, "")
             PdfToolsEngine.openPdf(temp, password).use { doc ->
@@ -400,6 +405,7 @@ object PdfHeaderFooterTools {
                 // Text already where the lines go is moved out of the way first ("make room"), the same for every page.
                 val prep = prepareRoom(doc, config)
                 roomPlan = prep.plan
+                othersKept = prep.othersKept
                 if (roomPlan.any) for (i in 0 until total) if (!(config.skipFirstPage && i == 0)) PdfMakeRoom.apply(doc, doc.getPage(i), roomPlan)
                 val font = PDType1Font.HELVETICA
                 // Size and margin are chosen for A4; each page gets them grown or shrunk to its own size (A03).
@@ -473,6 +479,7 @@ object PdfHeaderFooterTools {
                 originalSizeBytes = temp.length(),
                 outputSizeBytes = outputFile.length(),
                 message = AppStrings.plural(R.plurals.tools_hf_done, stamped, stamped) +
+                    (if (othersKept) " " + AppStrings.get(R.string.tools_hf_others_kept) else "") +
                     (if (longPages > 0) " " + AppStrings.plural(R.plurals.tools_hf_too_long, longPages, longPages) else "") +
                     (if (roomPlan.shrinks) " " + AppStrings.get(R.string.tools_room_shrunk, ((1f - roomPlan.scale) * 100f).toInt().coerceAtLeast(1))
                     else if (roomPlan.extends) " " + AppStrings.get(R.string.tools_room_extended, Math.ceil(roomPlan.extendPt.toDouble()).toInt()) else "")

@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools.image
 
+import com.example.scanpro.core.ui.DiscardEditsDialog
 import com.example.scanpro.feature.tools.PdfFacts
 import com.example.scanpro.feature.tools.PickedFileRow
 import com.example.scanpro.feature.tools.SegmentedChoice
@@ -56,6 +57,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -102,6 +104,8 @@ import androidx.compose.ui.graphics.PathEffect
 import com.example.scanpro.feature.tools.edit.EditHost
 import com.example.scanpro.feature.tools.StampMode
 import com.example.scanpro.feature.tools.StampModeSwitch
+import com.example.scanpro.feature.tools.edit.EditLead
+import com.example.scanpro.feature.tools.edit.EditHostBar
 import com.example.scanpro.feature.tools.edit.EditorUndo
 
 /** The ready-made stamps, as string resources, offered as chips. */
@@ -267,13 +271,20 @@ internal fun AddImagePageContent(
     }
     val ready = mark != null && problem == null && pageCount != null
 
+    // A picture, own words or a placement that was not added to the PDF yet is asked about before it is lost.
+    var added by remember { mutableStateOf(false) }
+    LaunchedEffect(centreX, centreY, width, rotation, custom, pictureUri) { added = false }
+    var askDiscard by rememberSaveable { mutableStateOf(false) }
+    val leave = host?.onClose ?: onDismiss
+    val close = { if (!added && (history.canUndo || pictureUri != null || custom.isNotBlank())) askDiscard = true else leave() }
     ToolPage(
-        title = stringResource(if (host != null) R.string.tools_card_edit_pdf else R.string.tools_card_stamp_watermark),
-        onClose = host?.onClose ?: onDismiss,
+        title = stringResource(R.string.tools_card_stamp_watermark),
+        onClose = close,
         actionLabel = stringResource(R.string.add_image_action),
         actionIcon = Icons.Default.AddPhotoAlternate,
         onAction = {
             val m = mark ?: return@ToolPage
+            added = true
             onConfirm(PdfAddImageTools.Options(m, placement(), chosenPages.getOrNull(), opacity))
         },
         actionEnabled = ready,
@@ -281,8 +292,20 @@ internal fun AddImagePageContent(
         demoToolId = "add_image",
         about = stringResource(R.string.hint_tool_stamp_watermark),
         topBarActions = { if (host == null) HistoryButtons(history, tagPrefix = "add_image") },
-        header = host?.let { h -> { h.bar(EditorUndo(history.canUndo, history.canRedo, history.undo, history.redo)) } }
+        // Inside the Edit PDF screen: the same bars as every other mode, instead of a title of its own.
+        barInstead = host?.let { h ->
+            {
+                EditHostBar(
+                    h,
+                    EditorUndo(
+                        history.canUndo, history.canRedo, history.undo, history.redo,
+                        lead = EditLead(onBack = close, page = pageIndex ?: 0, pageCount = pageCount ?: 0, onPage = h.onPage)
+                    )
+                )
+            }
+        }
     ) {
+        if (askDiscard) DiscardEditsDialog(onKeepEditing = { askDiscard = false }, onDiscard = { askDiscard = false; leave() })
         // Inside Edit PDF the page is a working copy: its name would mean nothing to the person.
         if (host == null) PickedFileRow(uri)
         if (onSwitchMode != null) StampModeSwitch(StampMode.ON_PAGE, onSwitchMode)

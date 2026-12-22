@@ -1,6 +1,5 @@
 package com.example.scanpro.feature.tools.edit
 
-import com.example.scanpro.feature.tools.pages.actions
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.compose.foundation.Canvas
@@ -52,7 +51,6 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FormatStrikethrough
 import androidx.compose.material.icons.filled.FormatUnderlined
-import androidx.compose.material.icons.filled.Draw
 import androidx.compose.material.icons.filled.Gesture
 import androidx.compose.material.icons.filled.HorizontalRule
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
@@ -71,7 +69,13 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.FilterChip
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.text.rememberTextMeasurer
+import com.example.scanpro.core.designsystem.cappedFontScale
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -132,6 +136,9 @@ import com.example.scanpro.core.ui.PageThumbStrip
 import com.example.scanpro.core.ui.UnsavedChangesSheet
 import com.example.scanpro.imaging.InkSmoothing
 import com.example.scanpro.imaging.PdfAnnotateTools
+import com.example.scanpro.imaging.TextMarks
+import com.example.scanpro.core.designsystem.OwnColours
+import androidx.compose.ui.geometry.Rect
 import com.example.scanpro.imaging.PdfAnnotateTools.Kind
 import com.example.scanpro.imaging.PdfAnnotateTools.PageAnnotation
 import com.example.scanpro.imaging.PdfPreviewSession
@@ -141,6 +148,7 @@ import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import com.example.scanpro.core.designsystem.scenes.ScanProLoading
 import com.example.scanpro.core.designsystem.scenes.LoadingKind
@@ -208,7 +216,8 @@ internal fun annotateEffectiveTool(tool: AnnotateTool, type: PointerType, stylus
 /**
  * A finished drag with [tool] on [page] as an annotation; null for a slip of the finger. [path] holds x, y pairs,
  * normalised to the page as shown. Highlight, underline and strike-through snap to the [words] the drag runs over,
- * line by line; on a page without text (or away from it) they mark the dragged rectangle.
+ * line by line; on a page of text away from any word they mark nothing, and on a page without text (a scan) the dragged
+ * rectangle.
  */
 internal fun dragToAnnotation(
     tool: AnnotateTool,
@@ -227,11 +236,11 @@ internal fun dragToAnnotation(
     val kind = tool.kind() ?: return null
     return when (kind) {
         Kind.HIGHLIGHT, Kind.UNDERLINE, Kind.STRIKEOUT -> {
-            val snapped = PdfAnnotateTools.snapToWords(words, sx, sy, ex, ey)
+            val snapped = TextMarks.along(words, sx, sy, ex, ey)
             if (snapped != null) {
                 PageAnnotation(page, kind, colour, width, snapped.first, snapped.second)
             } else {
-                if (abs(ex - sx) < MIN_SHARE && abs(ey - sy) < MIN_SHARE) return null
+                if (TextMarks.isTextPage(words) || abs(ex - sx) < MIN_SHARE && abs(ey - sy) < MIN_SHARE) return null
                 // A flat drag marks a line of text's height around the finger.
                 val half = maxOf(abs(ey - sy) / 2f, LINE_SHARE / 2f)
                 val cy = (sy + ey) / 2f
@@ -265,9 +274,24 @@ private const val LINE_SHARE = 0.018f
 
 private const val MAX_ZOOM = 5f
 
+/** How long the hint says that a drag met no words. */
+private const val MISSED_HINT_MS = 4000L
+
 /** The size of a text box put down by a tap, as a share of the page. */
 private const val TEXTBOX_TAP_WIDTH = 0.4f
 private const val TEXTBOX_TAP_HEIGHT = 0.05f
+
+/** Offered in words, and only to someone whose stylus has touched the screen: a palm or finger then scrolls instead of drawing. */
+@Composable
+private fun StylusOnlyChip(on: Boolean, onChange: (Boolean) -> Unit) {
+    FilterChip(
+        selected = on,
+        onClick = { onChange(!on) },
+        label = { Text(stringResource(R.string.ep2_annot_stylus_only), maxLines = 2) },
+        leadingIcon = if (on) ({ Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }) else null,
+        modifier = Modifier.padding(horizontal = 12.dp).heightIn(min = 48.dp).testTag("annotate_stylus")
+    )
+}
 
 /**
  * Annotate PDF (F297): the pages one at a time with tools to highlight, underline and strike through text, draw with
@@ -317,43 +341,53 @@ internal fun AnnotatePdfEditor(
     var boxAt by rememberSaveable { mutableStateOf<List<Float>?>(null) }
     var editingSelected by rememberSaveable { mutableStateOf(false) }
     var noteText by rememberSaveable { mutableStateOf("") }
-    val close: () -> Unit = { if (host != null) host.onClose() else if (state.annotations.isNotEmpty()) askDiscard = true else onDismiss() }
+    // Counts the drags over empty space on a page of text: the hint says why nothing was marked, for a moment.
+    var missed by remember(page, state.tool) { mutableIntStateOf(0) }
+    LaunchedEffect(missed) { if (missed > 0) { delay(MISSED_HINT_MS); missed = 0 } }
+    // Back and Close let go of a selected annotation first.
+    val close: () -> Unit = {
+        when {
+            state.selectedAnnotation != null -> viewModel.deselect()
+            host != null -> host.onClose()
+            state.annotations.isNotEmpty() -> askDiscard = true
+            else -> onDismiss()
+        }
+    }
 
     Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Surface(
+            Modifier.fillMaxSize().pointerInput(Unit) {
+                // Told once the stylus is lifted: the chip that then appears must not move the page under a stroke.
+                awaitPointerEventScope {
+                    while (true) {
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        if (event.changes.any { it.previousPressed && !it.pressed && (it.type == PointerType.Stylus || it.type == PointerType.Eraser) }) viewModel.stylusTouched()
+                    }
+                }
+            },
+            color = MaterialTheme.colorScheme.background
+        ) {
             Scaffold(
                 containerColor = MaterialTheme.colorScheme.background,
                 topBar = {
-                    TopAppBar(
-                        modifier = Modifier.testTag("annotate_top_bar"),
-                        title = {
-                            Text(
-                                stringResource(if (host != null) R.string.tools_card_edit_pdf else R.string.tools_card_annotate),
-                                style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis
+                    // Inside the Edit PDF screen: the same bars as every other mode, with Back and the page.
+                    if (host != null) EditHostBar(
+                        host,
+                        EditorUndo(
+                            state.undo.isNotEmpty(), state.redo.isNotEmpty(), viewModel::undo, viewModel::redo,
+                            lead = EditLead(
+                                onBack = close, page = page, pageCount = state.pageCount, onPage = viewModel::setPage,
+                                beside = { ToolDemoHelpButton("annotate") }
                             )
-                        },
-                        navigationIcon = { IconButton(onClick = close) { Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_close)) } },
-                        actions = {
-                            ToolDemoHelpButton("annotate")
-                            IconButton(
-                                onClick = { viewModel.setStylusOnly(!state.stylusOnly) },
-                                modifier = Modifier.requiredSize(48.dp).testTag("annotate_stylus").semantics { selected = state.stylusOnly }
-                            ) {
-                                Icon(
-                                    Icons.Default.Draw,
-                                    contentDescription = stringResource(R.string.ep2_annot_stylus_only),
-                                    tint = if (state.stylusOnly) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                            if (host == null) {
-                                IconButton(onClick = viewModel::undo, enabled = state.undo.isNotEmpty()) {
-                                    Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = stringResource(R.string.common_undo))
-                                }
-                                IconButton(onClick = viewModel::redo, enabled = state.redo.isNotEmpty()) {
-                                    Icon(Icons.AutoMirrored.Filled.Redo, contentDescription = stringResource(R.string.common_redo))
-                                }
-                            }
-                        }
+                        )
+                    ) else EditToolBar(
+                        stringResource(R.string.tools_card_annotate),
+                        EditLead(
+                            onBack = close, page = page, pageCount = state.pageCount, onPage = viewModel::setPage, closes = true,
+                            beside = { ToolDemoHelpButton("annotate") }
+                        ),
+                        canUndo = state.undo.isNotEmpty(), canRedo = state.redo.isNotEmpty(), onUndo = viewModel::undo, onRedo = viewModel::redo,
+                        modifier = Modifier.testTag("annotate_top_bar")
                     )
                 },
                 bottomBar = {
@@ -386,7 +420,6 @@ internal fun AnnotatePdfEditor(
                 }
             ) { padding ->
                 Column(Modifier.fillMaxSize().padding(padding)) {
-                    host?.bar?.invoke(EditorUndo(state.undo.isNotEmpty(), state.redo.isNotEmpty(), viewModel::undo, viewModel::redo))
                     ToolTour("annotate", ready = bitmap != null && state.annotations.isEmpty())
                     ToolRow(state.tool, viewModel::setTool)
                     OptionsRow(
@@ -394,30 +427,14 @@ internal fun AnnotatePdfEditor(
                         onColour = viewModel::setColour,
                         onWidth = viewModel::setWidth,
                         onFontSize = viewModel::setFontSize,
-                        onDelete = viewModel::deleteSelected,
-                        onEditNote = {
-                            val chosen = state.selectedAnnotation
-                            if (chosen != null) { editingSelected = true; noteText = chosen.text }
-                        }
-                    )
-                    Text(
-                        stringResource(
+                        hint = stringResource(
                             when {
-                                state.tool == AnnotateTool.SELECT -> R.string.ep2_annot_hint_select
-                                state.tool == AnnotateTool.HIGHLIGHT || state.tool == AnnotateTool.UNDERLINE || state.tool == AnnotateTool.STRIKEOUT -> R.string.annotate_hint_markup
-                                state.tool == AnnotateTool.NOTE -> R.string.annotate_hint_note
-                                state.tool == AnnotateTool.ERASER -> R.string.ep2_annot_hint_erase
-                                state.tool == AnnotateTool.TEXTBOX -> R.string.ep2_annot_hint_textbox
-                                state.stylusOnly -> R.string.ep2_annot_hint_stylus
-                                else -> R.string.annotate_hint_draw
+                                missed > 0 -> R.string.annotate_hint_no_words
+                                else -> state.selectedAnnotation?.let { selectedHint(it, state.words[it.page].orEmpty()) } ?: annotateHint(state.tool, state.stylusOnly)
                             }
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 4,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).testTag("annotate_hint")
+                        )
                     )
+                    if (state.stylusSeen) StylusOnlyChip(state.stylusOnly, viewModel::setStylusOnly)
                     if (state.existing.isNotEmpty()) {
                         AssistChip(
                             onClick = { showExisting = true },
@@ -443,12 +460,21 @@ internal fun AnnotatePdfEditor(
                                 pageSize = size,
                                 page = page,
                                 state = state,
-                                onAdd = viewModel::add,
+                                onAdd = { missed = 0; viewModel.add(it) },
+                                onNoWords = { missed++ },
+                                actions = MarkActions(
+                                    onDelete = viewModel::deleteSelected,
+                                    onColour = viewModel::setColour,
+                                    onDuplicate = viewModel::duplicateSelected,
+                                    onEditText = { state.selectedAnnotation?.let { editingSelected = true; noteText = it.text } }
+                                ),
                                 onTap = { x, y, acting ->
                                     when (acting) {
                                         AnnotateTool.ERASER -> viewModel.eraseInk(listOf(x, y))
                                         else -> {
-                                            val hit = viewModel.tap(x, y)
+                                            // With a mark selected, a tap beside it only lets it go; the next one places something new.
+                                            val had = state.selectedAnnotation != null
+                                            val hit = if (viewModel.tap(x, y) == -1 && !had) -1 else 0
                                             if (hit == -1 && acting == AnnotateTool.NOTE) { noteAt = listOf(x, y); noteText = "" }
                                             // A tap with the text box tool on empty page puts a box of a sensible size there.
                                             if (hit == -1 && acting == AnnotateTool.TEXTBOX) {
@@ -609,7 +635,8 @@ private fun ToolRow(chosen: AnnotateTool, onChoose: (AnnotateTool) -> Unit) {
                 verticalArrangement = Arrangement.Center
             ) {
                 Icon(toolIcon(tool), contentDescription = null, modifier = Modifier.size(22.dp))
-                Text(label, style = MaterialTheme.typography.labelSmall, fontSize = 11.sp, maxLines = 2, textAlign = TextAlign.Center, softWrap = true)
+                // Half again as large at most: at 200 % "Underline" is wider than the widest tile and broke in two.
+                Text(label, style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp).cappedFontScale(1.5f), maxLines = 2, textAlign = TextAlign.Center, softWrap = true)
             }
         }
     }
@@ -664,18 +691,49 @@ private fun kindLabel(kind: Kind): Int = when (kind) {
     Kind.NOTE -> R.string.annotate_tool_note
 }
 
+/** What the chosen tool does with a drag or a tap, in one sentence. With "stylus only" on, that is what matters for every tool that draws. */
+internal fun annotateHint(tool: AnnotateTool, stylusOnly: Boolean): Int = when {
+    tool == AnnotateTool.SELECT -> R.string.ep2_annot_hint_select
+    tool == AnnotateTool.NOTE -> R.string.annotate_hint_note
+    stylusOnly -> R.string.ep2_annot_hint_stylus
+    tool == AnnotateTool.HIGHLIGHT || tool == AnnotateTool.UNDERLINE || tool == AnnotateTool.STRIKEOUT -> R.string.annotate_hint_markup
+    tool == AnnotateTool.ERASER -> R.string.ep2_annot_hint_erase
+    tool == AnnotateTool.TEXTBOX -> R.string.ep2_annot_hint_textbox
+    else -> R.string.annotate_hint_draw
+}
+
+/** The hint while [mark] is selected: one on words is stretched by its ends, a note only moves, the rest do both. */
+internal fun selectedHint(mark: PageAnnotation, words: List<PdfAnnotateTools.WordBox>): Int = when {
+    TextMarks.onWords(mark, words) -> R.string.annotate_hint_selected_words
+    TextMarks.canScale(mark, words) -> R.string.annotate_hint_selected
+    else -> R.string.annotate_hint_selected_move
+}
+
+/** What a colour is called: its name, or "Custom colour" and its number for one the user made. */
+@Composable
+internal fun annotateColourName(colour: Int): String =
+    ANNOTATE_COLOURS.indexOf(colour).takeIf { it >= 0 }?.let { stringResource(COLOUR_LABELS[it]) }
+        ?: (stringResource(R.string.doc_ink_custom) + " #%06X".format(colour and 0xFFFFFF))
+
+/** Which choices the options line shows in place of its buttons and the hint. */
+private enum class MarkChoices { WIDTH, SIZE }
+
+/** From this width the options line has all its choices open beside the hint. */
+private val WIDE_OPTIONS = 600.dp
+
 /**
- * With an annotation selected: Delete and, for a note or text box, Edit text; then the colour swatches; then line widths
- * (or text sizes for a text box) for what is selected or, with nothing selected, for the tool. One fixed-height row.
+ * One line for the options and the [hint], so the page keeps the rest (a selected mark's Delete, Colour, Duplicate and
+ * Edit text are in its own small bar, [MarkBar]): a button with the colour in use and one with the line width (or a text box's text size),
+ * for what is selected or, with nothing selected, for the tool; then the hint. The colours open as a small menu under their
+ * button; the other choices take the line's place until one is picked. 48 dp tall; a hint that is long in large text may make it taller, never cut.
  */
 @Composable
 internal fun OptionsRow(
     state: AnnotateUiState,
     onColour: (Int) -> Unit,
     onWidth: (Float) -> Unit,
-    onDelete: () -> Unit,
-    onEditNote: () -> Unit,
-    onFontSize: (Float) -> Unit = {}
+    onFontSize: (Float) -> Unit = {},
+    hint: String = ""
 ) {
     val chosen = state.selectedAnnotation
     val shownColour = chosen?.colour ?: state.colour
@@ -688,81 +746,121 @@ internal fun OptionsRow(
         AnnotateTool.TEXTBOX -> Kind.TEXTBOX
         else -> null
     }
-    Row(
-        Modifier.fillMaxWidth().requiredHeight(48.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp).testTag("annotate_options"),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        if (chosen != null) {
-            IconButton(onClick = onDelete, modifier = Modifier.requiredSize(48.dp).testTag("annotate_delete")) {
-                Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.common_delete))
-            }
-            if (chosen.kind == Kind.NOTE || chosen.kind == Kind.TEXTBOX) {
-                IconButton(onClick = onEditNote, modifier = Modifier.requiredSize(48.dp).testTag("annotate_edit_text")) {
-                    Icon(Icons.Default.Edit, contentDescription = stringResource(if (chosen.kind == Kind.TEXTBOX) R.string.ep2_annot_textbox_edit else R.string.annotate_note_edit))
-                }
-            }
-            Spacer(Modifier.width(6.dp))
+    val shownWidth = chosen?.width ?: state.width
+    val shownSize = chosen?.fontSize?.takeIf { it > 0f } ?: state.fontSize
+    val hasWidths = widthKind != null && hasWidth(widthKind)
+    val hasSizes = widthKind == Kind.TEXTBOX
+    // Select and the eraser use no colour of their own.
+    val hasColour = chosen != null || (state.tool != AnnotateTool.SELECT && state.tool != AnnotateTool.ERASER)
+    var choices by remember(state.tool, chosen == null) { mutableStateOf<MarkChoices?>(null) }
+    val colours: @Composable () -> Unit = {
+        ColourChoices(OwnColours.kindFor(chosen?.kind ?: state.tool.kind()), shownColour) { choices = null; onColour(it) }
+    }
+    val widths: @Composable () -> Unit = {
+        ANNOTATE_WIDTHS.forEachIndexed { i, w ->
+            Choice(abs(shownWidth - w) < 0.01f, stringResource(WIDTH_LABELS[i]), onClick = { choices = null; onWidth(w) }) { WidthBar(i) }
         }
-        ANNOTATE_COLOURS.forEachIndexed { i, colour ->
-            val label = stringResource(COLOUR_LABELS[i])
-            Box(
-                Modifier
-                    .requiredSize(48.dp)
-                    .clip(CircleShape)
-                    .clickable(role = Role.RadioButton) { onColour(colour) }
-                    .semantics { selected = colour == shownColour; contentDescription = label },
-                contentAlignment = Alignment.Center
-            ) {
-                Box(
-                    Modifier
-                        .requiredSize(if (colour == shownColour) 30.dp else 24.dp)
-                        .clip(CircleShape)
-                        .background(Color(colour))
-                        .border(if (colour == shownColour) 3.dp else 1.dp, if (colour == shownColour) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, CircleShape)
-                )
-            }
+    }
+    val sizes: @Composable () -> Unit = {
+        ANNOTATE_FONT_SIZES.forEachIndexed { i, size ->
+            Choice(abs(shownSize - size) < 0.01f, stringResource(FONT_LABELS[i]), onClick = { choices = null; onFontSize(size) }) { SizeLetter(i) }
         }
-        if (widthKind != null && hasWidth(widthKind)) {
-            Spacer(Modifier.width(6.dp))
-            val shownWidth = chosen?.width ?: state.width
-            ANNOTATE_WIDTHS.forEachIndexed { i, w ->
-                val label = stringResource(WIDTH_LABELS[i])
-                val on = abs(shownWidth - w) < 0.01f
-                Box(
-                    Modifier
-                        .requiredSize(48.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(if (on) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
-                        .clickable(role = Role.RadioButton) { onWidth(w) }
-                        .semantics { selected = on; contentDescription = label },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Box(Modifier.requiredSize(width = 22.dp, height = (2 + i * 3).dp).clip(RoundedCornerShape(3.dp)).background(MaterialTheme.colorScheme.onSurface))
+    }
+    BoxWithConstraints(Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("annotate_options")) {
+        val wide = maxWidth >= WIDE_OPTIONS
+        val open = choices
+        if (open != null && !wide) {
+            Row(Modifier.fillMaxWidth().requiredHeight(48.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = { choices = null }, modifier = Modifier.requiredSize(48.dp).testTag("annotate_choices_back")) {
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = stringResource(R.string.doc_fmt_other_buttons))
+                }
+                when (open) {
+                    MarkChoices.WIDTH -> widths()
+                    MarkChoices.SIZE -> sizes()
                 }
             }
-        } else if (widthKind == Kind.TEXTBOX) {
-            Spacer(Modifier.width(6.dp))
-            val shownSize = chosen?.fontSize?.takeIf { it > 0f } ?: state.fontSize
-            ANNOTATE_FONT_SIZES.forEachIndexed { i, size ->
-                val label = stringResource(FONT_LABELS[i])
-                val on = abs(shownSize - size) < 0.01f
-                Box(
-                    Modifier
-                        .requiredSize(48.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(if (on) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
-                        .clickable(role = Role.RadioButton) { onFontSize(size) }
-                        .semantics { selected = on; contentDescription = label },
-                    contentAlignment = Alignment.Center
-                ) {
-                    // A fixed size, not scaled with the system font: the letter shows which size it picks.
-                    Text("A", fontSize = with(LocalDensity.current) { (12 + i * 4).dp.toSp() }, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            return@BoxWithConstraints
+        }
+        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (wide) {
+                if (hasColour) colours()
+                if (hasWidths) widths() else if (hasSizes) sizes()
+            } else {
+                if (hasColour) {
+                    val name = annotateColourName(shownColour)
+                    var colourMenu by remember(state.tool, chosen == null) { mutableStateOf(false) }
+                    Box {
+                        ChoicesButton(stringResource(R.string.annotate_colour_now, name), "annotate_colour_button", { colourMenu = true }) { ColourDot(shownColour, chosen = false) }
+                        ColourMenu(colourMenu, OwnColours.kindFor(chosen?.kind ?: state.tool.kind()), shownColour, onDismiss = { colourMenu = false }, onColour = onColour)
+                    }
+                }
+                if (hasWidths) {
+                    val i = ANNOTATE_WIDTHS.indices.minBy { abs(ANNOTATE_WIDTHS[it] - shownWidth) }
+                    ChoicesButton(stringResource(R.string.annotate_width_now, stringResource(WIDTH_LABELS[i])), "annotate_width_button", { choices = MarkChoices.WIDTH }) { WidthBar(i) }
+                } else if (hasSizes) {
+                    val i = ANNOTATE_FONT_SIZES.indices.minBy { abs(ANNOTATE_FONT_SIZES[it] - shownSize) }
+                    ChoicesButton(stringResource(R.string.annotate_size_now, stringResource(FONT_LABELS[i])), "annotate_size_button", { choices = MarkChoices.SIZE }) { SizeLetter(i) }
                 }
             }
+            if (hint.isNotEmpty()) OptionsHint(hint, Modifier.weight(1f))
         }
     }
 }
+
+/** The hint beside the options: its text gives up some of a large font size before it takes more than three lines. */
+@Composable
+private fun OptionsHint(hint: String, modifier: Modifier) {
+    val base = MaterialTheme.typography.bodySmall
+    val styles = listOf(base, base.cappedFontScale(1.5f), base.cappedFontScale(1.25f), base.cappedFontScale(1f))
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints(modifier.padding(start = 8.dp, end = 12.dp)) {
+        val room = constraints.maxWidth
+        val style = remember(hint, styles, room) { styles.firstOrNull { measurer.fits(hint, it, room, lines = 3) } ?: styles.last() }
+        Text(hint, style = style, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("annotate_hint"))
+    }
+}
+
+/** One of several choices: a 48 dp radio button. */
+@Composable
+internal fun Choice(on: Boolean, label: String, shape: Shape = RoundedCornerShape(10.dp), fill: Boolean = true, onClick: () -> Unit, content: @Composable () -> Unit) {
+    Box(
+        Modifier.requiredSize(48.dp).clip(shape)
+            .background(if (on && fill) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
+            .clickable(role = Role.RadioButton, onClick = onClick)
+            .semantics { selected = on; contentDescription = label },
+        contentAlignment = Alignment.Center
+    ) { content() }
+}
+
+/** The choice in use with an arrow; a tap opens the others in the line's place. */
+@Composable
+private fun ChoicesButton(label: String, tag: String, onClick: () -> Unit, content: @Composable () -> Unit) {
+    Row(
+        Modifier.requiredSize(48.dp).clip(RoundedCornerShape(10.dp)).clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = label }.testTag(tag),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center
+    ) {
+        content()
+        Icon(Icons.Default.ArrowDropDown, contentDescription = null, modifier = Modifier.requiredSize(16.dp))
+    }
+}
+
+@Composable
+internal fun ColourDot(colour: Int, chosen: Boolean) {
+    Box(
+        Modifier.requiredSize(if (chosen) 30.dp else 24.dp).clip(CircleShape).background(Color(colour))
+            .border(if (chosen) 3.dp else 1.dp, if (chosen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, CircleShape)
+    )
+}
+
+@Composable
+private fun WidthBar(index: Int) =
+    Box(Modifier.requiredSize(width = 22.dp, height = (2 + index * 3).dp).clip(RoundedCornerShape(3.dp)).background(MaterialTheme.colorScheme.onSurface))
+
+/** A fixed size, not scaled with the system font: the letter shows which size it picks. */
+@Composable
+private fun SizeLetter(index: Int) =
+    Text("A", fontSize = with(LocalDensity.current) { (12 + index * 4).dp.toSp() }, fontWeight = FontWeight.SemiBold, maxLines = 1)
 
 /** Wrapped text of text boxes, kept between frames: laying text out is not free and the boxes do not change per frame. */
 private class TextLayouts {
@@ -784,6 +882,8 @@ private fun AnnotatePage(
     page: Int,
     state: AnnotateUiState,
     onAdd: (PageAnnotation) -> Unit,
+    onNoWords: () -> Unit,
+    actions: MarkActions,
     onTap: (Float, Float, AnnotateTool) -> Unit,
     onErase: (List<Float>) -> Unit,
     inkTouched: (List<Float>) -> List<PageAnnotation>,
@@ -820,7 +920,11 @@ private fun AnnotatePage(
         val swipeDistance = with(density) { 72.dp.toPx() }
         val grabReach = with(density) { 28.dp.toPx() }
         val bodyReach = with(density) { 10.dp.toPx() }
+        val endReach = with(density) { 20.dp.toPx() }
+        val pinchReach = with(density) { 24.dp.toPx() }
         val selection = state.selectedAnnotation?.takeIf { it.page == page }
+        // A finger is on the page: the selected mark's bar stays out of the way until it lifts.
+        var touching by remember(page) { mutableStateOf(false) }
 
         fun origin() = Offset((areaW - fitW * zoom) / 2f + pan.x, (areaH - fitH * zoom) / 2f + pan.y)
         fun norm(p: Offset): Offset { val o = origin(); return Offset((p.x - o.x) / (fitW * zoom), (p.y - o.y) / (fitH * zoom)) }
@@ -835,13 +939,40 @@ private fun AnnotatePage(
                 .fillMaxSize()
                 .testTag("annotate_page")
                 .pointerInput(page, tool, state.colour, state.width, state.fontSize, state.stylusOnly, selection, areaW, areaH, fitW, fitH) {
+                    touching = false
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
                         val acting = annotateEffectiveTool(tool, down.type, state.stylusOnly)
                         drawTool = acting
-                        val drawing = acting != AnnotateTool.SELECT && acting != AnnotateTool.NOTE && acting != AnnotateTool.ERASER
                         val erasing = acting == AnnotateTool.ERASER
                         val start = down.position
+                        // Whatever the tool, a handle or the body of the selected mark is grabbed, so a drag resizes or
+                        // moves it; a drag that begins elsewhere draws, pans or turns the page as before.
+                        var grabbed = -1
+                        var moving = false
+                        if (!erasing && selection != null) {
+                            val o = origin()
+                            val handles = TextMarks.handles(selection, latestWords)
+                            val onWords = TextMarks.onWords(selection, latestWords)
+                            // The ends of a mark on words take less room: the next line may begin right beside them.
+                            var best = if (onWords) endReach else grabReach
+                            for (k in 0 until handles.size / 2) {
+                                val d = (Offset(o.x + handles[k * 2] * fitW * zoom, o.y + handles[k * 2 + 1] * fitH * zoom) - start).getDistance()
+                                if (d <= best) { best = d; grabbed = k }
+                            }
+                            if (grabbed < 0 && !onWords) {
+                                val b = PdfAnnotateTools.bounds(selection)
+                                moving = start.x in o.x + b[0] * fitW * zoom - bodyReach..o.x + b[2] * fitW * zoom + bodyReach &&
+                                    start.y in o.y + b[1] * fitH * zoom - bodyReach..o.y + b[3] * fitH * zoom + bodyReach
+                            }
+                        }
+                        val holding = grabbed >= 0 || moving
+                        val drawing = !holding && !erasing && acting != AnnotateTool.SELECT && acting != AnnotateTool.NOTE
+                        // Two fingers: on the selected mark they resize it, elsewhere they zoom the page. Settled as they land.
+                        var scaling = false
+                        var scale = 1f
+                        var shift = Offset.Zero
+                        touching = true
                         var last = start
                         var pinched = false
                         var moved = false
@@ -850,24 +981,6 @@ private fun AnnotatePage(
                         fun sample(n: Offset) {
                             draft += n.x; draft += n.y
                             if (acting == AnnotateTool.PEN) live.add(n.x.coerceIn(0f, 1f), n.y.coerceIn(0f, 1f))
-                        }
-                        // With a selection and Select acting: a handle or the body of the selection is grabbed, so a drag
-                        // resizes or moves it instead of panning.
-                        var grabbed = -1
-                        var moving = false
-                        if (acting == AnnotateTool.SELECT && selection != null) {
-                            val o = origin()
-                            val handles = PdfAnnotateTools.handles(selection)
-                            var best = Float.MAX_VALUE
-                            for (k in 0 until handles.size / 2) {
-                                val d = (Offset(o.x + handles[k * 2] * fitW * zoom, o.y + handles[k * 2 + 1] * fitH * zoom) - start).getDistance()
-                                if (d <= grabReach && d < best) { best = d; grabbed = k }
-                            }
-                            if (grabbed < 0) {
-                                val b = PdfAnnotateTools.bounds(selection)
-                                moving = start.x in o.x + b[0] * fitW * zoom - bodyReach..o.x + b[2] * fitW * zoom + bodyReach &&
-                                    start.y in o.y + b[1] * fitH * zoom - bodyReach..o.y + b[3] * fitH * zoom + bodyReach
-                            }
                         }
                         val startNorm = norm(start)
                         // Samples before the finger passes the touch slop: kept for the start of the stroke, shown once it moves.
@@ -880,7 +993,21 @@ private fun AnnotatePage(
                             val pressed = annotateCountedPointers(state.stylusOnly, down.type, event.changes.filter { it.pressed }) { it.type }
                             if (pressed.isEmpty()) break
                             if (pressed.size >= 2) {
+                                if (!pinched && !erasing && selection != null && TextMarks.canScale(selection, latestWords)) {
+                                    val o = origin()
+                                    val b = PdfAnnotateTools.bounds(selection)
+                                    val mark = Rect(o.x + b[0] * fitW * zoom, o.y + b[1] * fitH * zoom, o.x + b[2] * fitW * zoom, o.y + b[3] * fitH * zoom)
+                                    scaling = mark.inflate(pinchReach).contains(pressed.fold(Offset.Zero) { sum, it -> sum + it.position } / pressed.size.toFloat())
+                                }
                                 pinched = true
+                                if (scaling && selection != null) {
+                                    scale *= event.calculateZoom()
+                                    shift += event.calculatePan()
+                                    draft.clear(); live.reset()
+                                    dragPreview = TextMarks.scale(selection, scale, shift.x / (fitW * zoom), shift.y / (fitH * zoom))
+                                    event.changes.forEach { it.consume() }
+                                    continue
+                                }
                                 draft.clear(); live.reset(); dragPreview = null; eraseTrail.clear(); fading = emptyList()
                                 // About the fingers (B10): the point of the page under the pinch stays under it.
                                 val centroid = event.calculateCentroid()
@@ -903,16 +1030,16 @@ private fun AnnotatePage(
                             }
                             if (moved) {
                                 when {
+                                    holding && selection != null -> {
+                                        val n = norm(change.position)
+                                        dragPreview = if (grabbed >= 0) TextMarks.drag(selection, grabbed, n.x, n.y, latestWords)
+                                        else PdfAnnotateTools.translate(selection, n.x - startNorm.x, n.y - startNorm.y)
+                                    }
                                     drawing -> samples.forEach { sample(norm(it)) }
                                     erasing -> {
                                         val from = eraseTrail.size
                                         samples.forEach { val n = norm(it); eraseTrail += n.x; eraseTrail += n.y }
                                         fading = annotateEraseStep(fading, eraseTrail, from, inkTouched)
-                                    }
-                                    selection != null && (grabbed >= 0 || moving) -> {
-                                        val n = norm(change.position)
-                                        dragPreview = if (grabbed >= 0) PdfAnnotateTools.dragHandle(selection, grabbed, n.x, n.y)
-                                        else PdfAnnotateTools.translate(selection, n.x - startNorm.x, n.y - startNorm.y)
                                     }
                                     zoom > 1f -> { pan += change.position - last; clampPan() }
                                 }
@@ -929,23 +1056,27 @@ private fun AnnotatePage(
                         val preview = dragPreview
                         draft.clear(); live.reset()
                         dragPreview = null; eraseTrail.clear(); fading = emptyList()
+                        touching = false
+                        if (scaling) { if (preview != null) onReplace(preview); return@awaitEachGesture }
                         if (pinched) return@awaitEachGesture
                         if (!moved) {
                             if (startNorm.x in 0f..1f && startNorm.y in 0f..1f) onTap(startNorm.x, startNorm.y, acting)
                             return@awaitEachGesture
                         }
                         when {
+                            holding -> preview?.let(onReplace)
                             erasing -> if (trail.size >= 2) onErase(trail)
                             acting == AnnotateTool.SELECT || acting == AnnotateTool.NOTE -> {
-                                if (preview != null) onReplace(preview)
-                                else if (grabbed < 0 && !moving) {
-                                    val dx = last.x - start.x
-                                    if (zoom <= 1f && abs(dx) > swipeDistance && abs(dx) > abs(last.y - start.y)) onSwipe(if (dx < 0) 1 else -1)
-                                }
+                                val dx = last.x - start.x
+                                if (zoom <= 1f && abs(dx) > swipeDistance && abs(dx) > abs(last.y - start.y)) onSwipe(if (dx < 0) 1 else -1)
                             }
                             acting == AnnotateTool.TEXTBOX ->
                                 dragToAnnotation(acting, page, state.colour, 0f, path, latestWords, pageSize, state.fontSize)?.let { onTextBox(it.points) }
-                            else -> dragToAnnotation(acting, page, state.colour, state.width, path, latestWords, pageSize)?.let(onAdd)
+                            else -> {
+                                val made = dragToAnnotation(acting, page, state.colour, state.width, path, latestWords, pageSize)
+                                if (made != null) onAdd(made)
+                                else if (acting.kind()?.let(TextMarks::isTextMark) == true && TextMarks.isTextPage(latestWords)) onNoWords()
+                            }
                         }
                     }
                 }
@@ -988,7 +1119,7 @@ private fun AnnotatePage(
                     style = Stroke(2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(8.dp.toPx(), 5.dp.toPx())))
                 )
                 // Handles: the ends of a line, the corners of anything else that can be stretched.
-                val handles = PdfAnnotateTools.handles(shown)
+                val handles = TextMarks.handles(shown, words)
                 for (k in 0 until handles.size / 2) {
                     val c = Offset(o.x + handles[k * 2] * w, o.y + handles[k * 2 + 1] * h)
                     drawCircle(Color.White, 7.dp.toPx(), c)
@@ -1023,6 +1154,16 @@ private fun AnnotatePage(
                     if (i == 0) trail.moveTo(x, y) else trail.lineTo(x, y)
                 }
                 drawPath(trail, Color(0x66888888), style = Stroke(10.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+            }
+        }
+        if (selection != null && !touching) {
+            val onWords = TextMarks.onWords(selection, words)
+            val o = origin()
+            val b = PdfAnnotateTools.bounds(selection)
+            val mark = Rect(o.x + b[0] * fitW * zoom, o.y + b[1] * fitH * zoom, o.x + b[2] * fitW * zoom, o.y + b[3] * fitH * zoom)
+            val button = with(density) { MARK_BAR_BUTTON.dp.toPx() }
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopStart) {
+                MarkBar(selection, onWords, actions, markBarPlace(mark, button * markBarButtons(selection, onWords), button, with(density) { 16.dp.toPx() }, areaW, areaH))
             }
         }
     }

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="edit_mode_short_edit_text">உரை திருத்து</string>
+    <string name="edit_mode_short_add_text">உரை சேர்</string>
+    <string name="edit_mode_short_mark_up">குறியிடு</string>
+    <string name="edit_mode_short_image">படம்</string>
+    <string name="edit_mode_short_sign">ஒப்பம்</string>
+    <string name="doc_fmt_align">சீரமைப்பு</string>
+    <string name="doc_fmt_list">பட்டியல்கள்</string>
+    <string name="doc_fmt_paragraph">சீரமைப்பும் பட்டியல்களும்</string>
+    <string name="doc_fmt_other_buttons">மற்ற பொத்தான்களுக்குத் திரும்பு</string>
+    <string name="annotate_colour_now">நிறம், இப்போது %1$s</string>
+    <string name="annotate_width_now">கோட்டின் தடிமன், இப்போது %1$s</string>
+    <string name="annotate_size_now">எழுத்து அளவு, இப்போது %1$s</string>
+    <string name="annotate_hint_selected">நகர்த்த இழுக்கவும், அளவை மாற்ற கைப்பிடியை இழுக்கவும்</string>
+    <string name="annotate_hint_selected_words">கூடுதல் அல்லது குறைவான சொற்களைக் குறிக்க முனையை இழுக்கவும்</string>
+    <string name="annotate_hint_selected_move">நகர்த்த இழுக்கவும்</string>
+    <string name="annotate_hint_no_words">இங்கே சொற்கள் இல்லை. இந்த இடத்தைக் குறிக்க பெட்டியைப் பயன்படுத்தவும்.</string>
+</resources>

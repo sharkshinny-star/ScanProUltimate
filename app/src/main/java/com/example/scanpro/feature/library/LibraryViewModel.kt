@@ -280,7 +280,14 @@ class LibraryViewModel @Inject constructor(
     fun offerPhoneFiles(access: Boolean, files: List<PhoneFile>?) { phoneFeed.value = PhoneFeed(access, files) }
 
     private data class SearchCriteria(val query: String, val folder: String, val favoritesOnly: Boolean, val tag: String, val type: SearchType, val date: SearchDate)
-    private data class SearchSource(val sort: LibrarySort, val ascending: Boolean, val tools: List<ToolResultFile>, val phone: PhoneFeed)
+    /**
+     * The app's own tools and settings rows, handed over by the screen in the language it shows (as the phone's files
+     * are): the one box finds them by the words typed. Nothing is stored; an empty catalogue finds none.
+     */
+    private val searchCatalogue = MutableStateFlow(SearchCatalogue())
+    internal fun offerSearchCatalogue(catalogue: SearchCatalogue) { searchCatalogue.value = catalogue }
+
+    private data class SearchSource(val sort: LibrarySort, val ascending: Boolean, val tools: List<ToolResultFile>, val phone: PhoneFeed, val catalogue: SearchCatalogue)
 
     /**
      * The Search screen's results. Worked out off the main thread (the library search, the name filter over the phone's
@@ -289,10 +296,10 @@ class LibraryViewModel @Inject constructor(
      */
     @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
     internal val oneSearch: StateFlow<OneSearchState> = combine(
-        combine(_query.debounce { if (it.isBlank()) Duration.ZERO else 180.milliseconds }, folder, favoritesOnly, tag, combine(searchType, searchDate) { t, d -> t to d }) { q, f, fav, t, (type, date) ->
+        combine(_query.debounce { if (it.isBlank()) Duration.ZERO else SEARCH_PAUSE_MS.milliseconds }, folder, favoritesOnly, tag, combine(searchType, searchDate) { t, d -> t to d }) { q, f, fav, t, (type, date) ->
             SearchCriteria(q, f, fav, t, type, date)
         },
-        combine(sort, sortAscending, toolResultsStore.items, phoneFeed) { s, a, tools, phone -> SearchSource(s, a, tools, phone) },
+        combine(sort, sortAscending, toolResultsStore.items, phoneFeed, searchCatalogue) { s, a, tools, phone, catalogue -> SearchSource(s, a, tools, phone, catalogue) },
         folderLock.hidden,
         readingCount()
     ) { criteria, source, hidden, reading -> SearchInput(criteria, source, hidden, reading) }
@@ -305,7 +312,8 @@ class LibraryViewModel @Inject constructor(
                     query = criteria.query, scans = scans, tools = source.tools, phoneFiles = source.phone.files, phoneAccess = source.phone.access,
                     type = criteria.type, date = criteria.date,
                     scansOnly = criteria.folder.isNotBlank() || criteria.favoritesOnly || criteria.tag.isNotBlank(),
-                    now = System.currentTimeMillis()
+                    now = System.currentTimeMillis(),
+                    catalogue = source.catalogue
                 )
             }
             OneSearchState(criteria.query, active = true, results = results, scansStillReading = reading)

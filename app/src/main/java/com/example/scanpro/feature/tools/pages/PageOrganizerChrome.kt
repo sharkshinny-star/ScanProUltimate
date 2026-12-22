@@ -261,8 +261,8 @@ internal fun OrganizerSaveBar(
 }
 
 /**
- * The grid's bottom button: the verb, the object and the real count ("Save 6 pages", "Extract 2 pages", "Delete 2 pages"),
- * or, with nothing chosen yet, what to do first ("Choose pages to delete", not "Delete 0 pages").
+ * The bottom button of the pages and of the review alike: the verb, the object and the real count ("Save 6 pages",
+ * "Extract 2 pages", "Delete 2 pages"), or, with nothing chosen yet, what to do first ("Choose pages to delete").
  */
 @Composable
 internal fun organizerActionLabel(mode: String, keptCount: Int, total: Int): String = when (mode) {

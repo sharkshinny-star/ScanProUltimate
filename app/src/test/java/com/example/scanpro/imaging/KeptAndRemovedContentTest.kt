@@ -194,6 +194,40 @@ class KeptAndRemovedContentTest {
         }
     }
 
+    /** FPDF, TCPDF and mPDF point every page at one shared list of all the document's pictures. */
+    @Test
+    fun aPictureOfALeftOutPageIsNotInTheMergedFile() = runBlocking {
+        val widths = listOf(31, 32, 33)
+        val first = pdf("shared.pdf", 3) { doc ->
+            val shared = PDResources()
+            widths.forEachIndexed { i, width ->
+                val picture = LosslessFactory.createFromImage(doc, Bitmap.createBitmap(width, 20, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.rgb(200, i, 0)) })
+                shared.put(COSName.getPDFName("Im$i"), picture)
+            }
+            shared.put(COSName.getPDFName("F1"), PDType1Font.HELVETICA)
+            doc.pages.forEachIndexed { i, page ->
+                page.resources = shared
+                val content = com.tom_roush.pdfbox.pdmodel.common.PDStream(doc)
+                content.createOutputStream().use { it.write("q 100 0 0 100 50 50 cm /Im$i Do Q BT /F1 12 Tf 72 700 Td (Page $i) Tj ET".toByteArray()) }
+                page.setContents(content)
+            }
+        }
+        fun widthsIn(file: File) = PDDocument.load(file).use { doc ->
+            doc.document.objects.mapNotNull { it.`object` as? COSStream }.filter { it.getCOSName(COSName.SUBTYPE) == COSName.IMAGE }.map { it.getInt(COSName.WIDTH) }.toSet()
+        }
+        assertEquals(widths.toSet(), widthsIn(first))
+        val out = File(dir, "merged-shared.pdf")
+
+        PdfToolsEngine.mergePdfs(context, listOf(first, pdf("other.pdf", 1)).map(Uri::fromFile), out, options = MergeOptions(excluded = mapOf(0 to setOf(1))))
+
+        assertEquals("the left-out page's picture (32 px wide) is gone", setOf(31, 33), widthsIn(out))
+        PDDocument.load(out).use { doc ->
+            assertEquals(31, (doc.getPage(0).resources.getXObject(COSName.getPDFName("Im0")) as PDImageXObject).width)
+            assertEquals(33, (doc.getPage(1).resources.getXObject(COSName.getPDFName("Im2")) as PDImageXObject).width)
+        }
+        assertTrue(textOf(out).contains("Page 0") && textOf(out).contains("Page 2"))
+    }
+
     // ---- Header and footer ---------------------------------------------------------------------------------------------
 
     @Test
@@ -210,7 +244,9 @@ class KeptAndRemovedContentTest {
             }
         }
         val first = File(dir, "hf1.pdf")
-        PdfHeaderFooterTools.headerFooter(context, Uri.fromFile(source), PdfHeaderFooterTools.HeaderFooterConfig(footerText = "Draft one"), first)
+        val note = AppStrings.get(R.string.tools_hf_others_kept)
+        val added = PdfHeaderFooterTools.headerFooter(context, Uri.fromFile(source), PdfHeaderFooterTools.HeaderFooterConfig(footerText = "Draft one"), first)
+        assertTrue("said, as the old one stays: ${added.message}", added.message.contains(note))
         assertTrue(textOf(first), textOf(first).contains("Company footer") && textOf(first).contains("Draft one"))
 
         val second = File(dir, "hf2.pdf")
@@ -218,6 +254,16 @@ class KeptAndRemovedContentTest {
         val text = textOf(second)
         assertTrue(text, text.contains("Company footer") && text.contains("Final"))
         assertFalse("ScanPro's own line is still replaced", text.contains("Draft one"))
+        val header = PdfHeaderFooterTools.headerFooter(context, Uri.fromFile(source), PdfHeaderFooterTools.HeaderFooterConfig(headerText = "Top"), File(dir, "hf3.pdf"))
+        assertFalse("a header does not meet the footer", header.message.contains(note))
+    }
+
+    @Test
+    fun runningTheToolAgainOnItsOwnLinesSaysNothingAboutAnotherHeader() = runBlocking {
+        val first = File(dir, "own1.pdf")
+        PdfHeaderFooterTools.headerFooter(context, Uri.fromFile(pdf("plain.pdf", 2)), PdfHeaderFooterTools.HeaderFooterConfig(headerText = "Draft"), first)
+        val again = PdfHeaderFooterTools.headerFooter(context, Uri.fromFile(first), PdfHeaderFooterTools.HeaderFooterConfig(headerText = "Final"), File(dir, "own2.pdf"))
+        assertFalse(again.message, again.message.contains(AppStrings.get(R.string.tools_hf_others_kept)))
     }
 
     // ---- Compress ------------------------------------------------------------------------------------------------------
@@ -286,6 +332,29 @@ class KeptAndRemovedContentTest {
         assertEquals("the plain line on each page", 3, Regex("Acme Ltd").findAll(textOf(out)).count())
     }
 
+    /** The letterhead's logo drawn solid, and the same picture faded behind the text. */
+    @Test
+    fun onlyTheFadedCopyOfALogoIsRemovedAsAWatermark() = runBlocking {
+        val source = pdf("letterhead.pdf", 3) { doc ->
+            val logo = LosslessFactory.createFromImage(doc, Bitmap.createBitmap(20, 20, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.RED) })
+            doc.pages.forEach { page ->
+                PDPageContentStream(doc, page).use { cs ->
+                    cs.drawImage(logo, 500f, 700f, 50f, 50f)
+                    cs.setGraphicsStateParameters(alpha(0.3f))
+                    cs.drawImage(logo, 100f, 200f, 400f, 400f)
+                }
+            }
+        }
+        PDDocument.load(source).use { doc ->
+            assertEquals(3, PdfStampTools.removeWatermarks(doc))
+            doc.pages.forEach { page ->
+                val content = page.contents.use { it.readBytes() }.toString(Charsets.ISO_8859_1)
+                assertEquals("the solid logo stays: $content", 1, Regex("\\bDo\\b").findAll(content).count())
+                assertTrue(content, Regex("50(\\.0*)? 0(\\.0*)? 0(\\.0*)? 50").containsMatchIn(content))
+            }
+        }
+    }
+
     // ---- Auto crop -----------------------------------------------------------------------------------------------------
 
     @Test
@@ -303,6 +372,31 @@ class KeptAndRemovedContentTest {
             val box = doc.getPage(0).cropBox
             assertEquals("down to the stamp", 20f, box.lowerLeftY, 0.5f)
             assertTrue("the rest is still cropped: $box", box.lowerLeftX > 100f && box.upperRightY < 700f)
+        }
+    }
+
+    /** The preview's frame is the saved crop's: down to the stamp, also on a page shown turned. */
+    @Test
+    fun theAutoPreviewKeepsTheStampAsTheSavedCropDoes() = runBlocking {
+        for (turn in listOf(0, 90)) {
+            val source = pdf("turned$turn.pdf", 1) { doc ->
+                doc.getPage(0).rotation = turn
+                doc.getPage(0).annotations = listOf<PDAnnotation>(PDAnnotationRubberStamp().apply { rectangle = PDRectangle(400f, 20f, 100f, 40f) })
+            }
+            val marks = PdfCropTools.firstPageAnnotations(context, Uri.fromFile(source))
+            val (width, height) = if (turn == 0) 612f to 792f else 792f to 612f
+            val content = android.graphics.RectF(width * 0.2f, height * 0.2f, width * 0.8f, height * 0.8f)
+            val frame = PdfCropTools.autoFrame(content, 9f, marks, width, height)
+            PDDocument.load(source).use { doc ->
+                val shape = PdfCropTools.PageShape(doc.getPage(0).cropBox, turn)
+                val saved = PdfCropTools.widenToAnnotations(
+                    doc, listOf(PdfCropTools.displayRectToUserSpace(shape, content.left - 9f, content.top - 9f, content.right + 9f, content.bottom + 9f))
+                ).single()!!
+                val shown = PdfCropTools.displayRectToUserSpace(shape, frame.left, frame.top, frame.right, frame.bottom)
+                assertEquals(20f, saved.lowerLeftY, 0.5f)
+                assertEquals(saved.lowerLeftX, shown.lowerLeftX, 0.5f); assertEquals(saved.lowerLeftY, shown.lowerLeftY, 0.5f)
+                assertEquals(saved.width, shown.width, 0.5f); assertEquals(saved.height, shown.height, 0.5f)
+            }
         }
     }
 
@@ -338,5 +432,11 @@ class KeptAndRemovedContentTest {
         // A redaction on a page without answers loses nothing, so nothing is said.
         val other = PdfRedactTools.redact(context, Uri.fromFile(source), listOf("67890"), matchCase = false, outputFile = File(dir, "r3.pdf"))
         assertFalse(other.message, other.message.contains(note))
+
+        // The place on the page with the answers is kept, but its page is a picture all the same.
+        val kept = PdfRedactTools.redact(
+            context, Uri.fromFile(source), listOf("12345", "67890"), matchCase = false, outputFile = File(dir, "r4.pdf"), kept = setOf(0)
+        )
+        assertTrue(kept.message, kept.message.endsWith(note))
     }
 }

@@ -72,12 +72,15 @@ internal object DocEditTool {
         }
     }
 
+    /** A page as the save makes it, and how far down each block of it moved (by block id). */
+    class Preview(val picture: android.graphics.Bitmap, val moved: Map<Int, Float>)
+
     /**
      * A page of [file] with the model's changes drawn, for the screen: the page alone is copied out of the PDF, the
      * changed blocks are cut and laid out again by the same save (continuation pages it makes are left out), and it is
      * rendered [widthPx] wide. Null when anything fails; the screen then draws the blocks itself.
      */
-    suspend fun previewPage(context: Context, file: File, page: Int, model: DocModel, original: DocModel, widthPx: Int): android.graphics.Bitmap? = withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching {
+    suspend fun previewPage(context: Context, file: File, page: Int, model: DocModel, original: DocModel, widthPx: Int): Preview? = withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching {
         val one = File(context.cacheDir, "pdfedit_doc/page_${page}_${UUID.randomUUID()}.pdf").also { it.parentFile?.mkdirs() }
         val out = File(one.parentFile, "out_${UUID.randomUUID()}.pdf")
         try {
@@ -86,8 +89,8 @@ internal object DocEditTool {
                 doc.save(one)
             }
             fun only(m: DocModel) = DocModel(m.pages.filter { it.index == page }.map { it.copy(index = 0) })
-            DocSaver.saveTo(one, only(model), out, options(context, true), only(original))
-            PdfPreviewSession.open(context, Uri.fromFile(out)).use { s -> s.render(0, widthPx) }
+            val report = DocSaver.saveTo(one, only(model), out, options(context, true), only(original))
+            PdfPreviewSession.open(context, Uri.fromFile(out)).use { s -> s.render(0, widthPx) }?.let { Preview(it, report.moved[0].orEmpty()) }
         } finally {
             one.delete(); out.delete()
         }

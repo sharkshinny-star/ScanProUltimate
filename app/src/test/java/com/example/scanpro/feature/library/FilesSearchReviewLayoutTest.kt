@@ -101,7 +101,7 @@ class FilesSearchReviewLayoutTest {
             }
         }
         // The first page comes through Paging: wait until the first-load spinner has gone.
-        rule.waitUntil(10_000) { rule.onAllNodes(hasTestTag(LIBRARY_FIRST_LOAD_TAG)).fetchSemanticsNodes().isEmpty() }
+        rule.awaitFirstPage()
         rule.waitForIdle()
     }
 

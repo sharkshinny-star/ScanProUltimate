@@ -53,5 +53,29 @@ fun Modifier.sharedDocumentTitle(documentId: String): Modifier {
     }
 }
 
+/**
+ * A document's thumbnail on its Files or Home card grows into the first page on the document screen, and shrinks back
+ * on return. Shared bounds, as the two pictures are the same page at different sizes: one fades into the other while
+ * the frame travels. As [sharedDocumentTitle]: nothing changes with no shared scope or with animations off.
+ */
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+fun Modifier.sharedDocumentThumbnail(documentId: String): Modifier {
+    val shared = LocalSharedTransitionScope.current ?: return this
+    val animated = LocalNavAnimatedScope.current ?: return this
+    if (!rememberMotionEnabled()) return this
+    return with(shared) {
+        this@sharedDocumentThumbnail.sharedBounds(
+            sharedContentState = rememberSharedContentState(sharedDocumentThumbnailKey(documentId)),
+            animatedVisibilityScope = animated,
+            boundsTransform = { _, _ -> tween(MotionTokens.LARGE_MS, easing = MotionTokens.Emphasized) },
+            resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds()
+        )
+    }
+}
+
+/** The key both ends of the shared thumbnail use. */
+fun sharedDocumentThumbnailKey(documentId: String) = "doc-thumb-$documentId"
+
 /** The key both ends of the shared title use. */
 fun sharedDocumentTitleKey(documentId: String) = "doc-title-$documentId"

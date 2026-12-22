@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Edit PDF round 2, W2-B: Annotate tools (eraser, ellipse, line, text box), moving what is already there, stylus only -->
-    <string name="ep2_annot_stylus_only">केवल स्टाइलस</string>
+    <string name="ep2_annot_stylus_only">सिर्फ़ स्टाइलस से बनाएँ</string>
     <string name="ep2_annot_hint_select">किसी टिप्पणी पर टैप करें, फिर उसे खींचकर हटाएँ, हैंडल खींचकर आकार बदलें, या उसका रंग बदलें। पेज बदलने के लिए स्वाइप करें</string>
     <string name="ep2_annot_hint_erase">पेन की रेखा मिटाने के लिए उस पर टैप करें या खींचें</string>
     <string name="ep2_annot_hint_textbox">टेक्स्ट बॉक्स बनाने के लिए खींचें, या जहाँ चाहिए वहाँ टैप करें</string>

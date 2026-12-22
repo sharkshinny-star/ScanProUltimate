@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.qr
 
+import com.example.scanpro.core.ui.PreviewedBackHandler
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.TextButton
 import android.text.format.DateUtils
@@ -129,6 +130,9 @@ internal fun QrHistoryScreen(
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable { mutableStateOf(initialFilter) }
+    // Back and the arrow clear a search first.
+    val stepBack = { if (query.isNotEmpty()) query = "" else onBack() }
+    PreviewedBackHandler(enabled = query.isNotEmpty()) { stepBack() }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val deletedLabel = stringResource(R.string.qrhist_deleted)
@@ -157,7 +161,7 @@ internal fun QrHistoryScreen(
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
                 title = { Text(stringResource(R.string.qr_history_title)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(onClick = stepBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
                     }
                 },

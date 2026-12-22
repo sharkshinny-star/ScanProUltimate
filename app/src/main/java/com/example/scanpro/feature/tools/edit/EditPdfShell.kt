@@ -1,7 +1,22 @@
 package com.example.scanpro.feature.tools.edit
 
 import android.net.Uri
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
+import com.example.scanpro.core.designsystem.cappedFontScale
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -12,10 +27,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -26,19 +39,12 @@ import androidx.compose.material.icons.filled.Draw
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilledTonalIconToggleButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import com.example.scanpro.core.ui.UndoRedoActions
 import com.example.scanpro.core.ui.UndoStack
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -49,7 +55,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -57,8 +62,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -66,11 +69,9 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.scanpro.core.ui.coachTarget
 import com.example.scanpro.R
 import com.example.scanpro.core.ui.UnsavedChangesSheet
 import com.example.scanpro.core.designsystem.scenes.TaskRing
@@ -85,15 +86,21 @@ import com.example.scanpro.feature.tools.edit.doc.DocEditViewModel
 /** The open editor's own Undo and Redo, handed to the mode bar, which also steps back into earlier modes. */
 internal class EditorUndo(
     val canUndo: Boolean, val canRedo: Boolean, val undo: () -> Unit, val redo: () -> Unit,
-    /** Drawn at the start of the bar (Back and the page counter of the text editor), so the editor needs no header row of its own. */
-    val leading: (@Composable () -> Unit)? = null
+    /** Back, the page and the button beside the title; the bar draws them, so every mode has them in the same place. */
+    val lead: EditLead? = null,
+    /** The editor's own word on whether something is being typed; null: it is while the keyboard is open. The mode row hides meanwhile. */
+    val typing: Boolean? = null,
+    /** Told by how many pixels the bars' height changes on each frame while they slide, so a page can be held still. */
+    val onSlide: ((Int) -> Unit)? = null
 ) {
     companion object {
         val None = EditorUndo(false, false, {}, {})
 
         /** The bar's Undo and Redo for an editor that keeps its state in an [UndoStack] (A7), so other editors can adopt it. */
-        fun <T> of(stack: UndoStack<T>, onChange: (UndoStack<T>) -> Unit, leading: (@Composable () -> Unit)? = null) =
-            EditorUndo(stack.canUndo, stack.canRedo, { onChange(stack.undo()) }, { onChange(stack.redo()) }, leading)
+        fun <T> of(
+            stack: UndoStack<T>, onChange: (UndoStack<T>) -> Unit, lead: EditLead? = null,
+            typing: Boolean? = null, onSlide: ((Int) -> Unit)? = null
+        ) = EditorUndo(stack.canUndo, stack.canRedo, { onChange(stack.undo()) }, { onChange(stack.redo()) }, lead, typing, onSlide)
     }
 }
 
@@ -105,13 +112,18 @@ internal class EditHost(
     val onClose: () -> Unit,
     /** The text editor started or stopped waiting for the tap that places new text (Add text mode). */
     val onAdding: (Boolean) -> Unit = {},
+    /** Back while the text editor waits for that tap: to Edit text, as its chip in the mode bar does. */
+    val onStopAdding: () -> Unit = {},
     /** The editor is busy on its own (Replace all is searching): the mode bar waits, so nothing is switched away mid-change. */
     val onBusy: (Boolean) -> Unit = {},
     /** The page the editor now shows (0-based), so Image or stamp opens on that page and not on the first (W1-D). */
     val onPage: (Int) -> Unit = {}
 )
 
+/** The top bar: Back, the title, Undo, Redo, the page and Save. */
 internal const val EDIT_MODE_BAR_TAG = "edit_mode_bar"
+/** The row under it with the five modes. */
+internal const val EDIT_MODES_TAG = "edit_modes_row"
 internal const val EDIT_SAVE_TAG = "edit_mode_save"
 internal const val EDIT_SAVE_ORIGINAL_TAG = "edit_save_original"
 internal const val EDIT_SAVE_COPY_TAG = "edit_save_copy"
@@ -222,7 +234,9 @@ internal fun EditPdfShell(
             // ended, or is longer than what is kept), going back a mode would throw those changes away: not offered.
             canUndo = undo.canUndo || (state.applied && pending == null),
             canRedo = undo.canRedo,
-            leading = undo.leading,
+            lead = undo.lead,
+            typing = undo.typing,
+            onSlide = undo.onSlide,
             onUndo = { if (undo.canUndo) undo.undo() else if (pending == null) stepBack() },
             onRedo = undo.redo,
             canSave = hasChanges && !signedChecking,
@@ -233,6 +247,7 @@ internal fun EditPdfShell(
     val host = EditHost(
         bar = bar,
         onClose = close,
+        onStopAdding = { onMode(EditMode.EDIT_TEXT) },
         onBusy = { editorBusy = it },
         onPage = { shownPage = it },
         onAdding = { adding ->
@@ -426,7 +441,7 @@ internal fun SignedCopyWarning(onConfirm: () -> Unit, onDismiss: () -> Unit, uns
     )
 }
 
-private fun EditMode.label(): Int = when (this) {
+internal fun EditMode.label(): Int = when (this) {
     EditMode.EDIT_TEXT -> R.string.edit_session_mode_edit_text
     EditMode.ADD_TEXT -> R.string.edit_session_mode_add_text
     EditMode.MARK_UP -> R.string.edit_session_mode_mark_up
@@ -442,9 +457,22 @@ private fun EditMode.icon(): ImageVector = when (this) {
     EditMode.SIGN -> Icons.Default.Draw
 }
 
+/** The word under the mode's icon; [label] is its full name, which TalkBack reads. */
+internal fun EditMode.shortLabel(): Int = when (this) {
+    EditMode.EDIT_TEXT -> R.string.edit_mode_short_edit_text
+    EditMode.ADD_TEXT -> R.string.edit_mode_short_add_text
+    EditMode.MARK_UP -> R.string.edit_mode_short_mark_up
+    EditMode.IMAGE -> R.string.edit_mode_short_image
+    EditMode.SIGN -> R.string.edit_mode_short_sign
+}
+
+/** A window lower than this (a phone on its side) also gives the top bar's room to the page while typing. */
+private val SHORT_WINDOW = 480.dp
+
 /**
- * The mode bar: the modes (scrolling sideways when they do not fit), then Undo, Redo and Save, which stay in
- * place. A fixed 56 dp tall row: it sits inside each editor's column (project rule after F294: bounded sizes in a bar).
+ * The bars of every mode, one under the other: the 56 dp [EditTopRow] (Back, the mode's name, Undo, Redo, the page and
+ * Save), then the five modes. While something is typed ([typing]) the modes slide away so the page has their room, and come back
+ * when typing ends. Bounded sizes only: they sit inside each editor's column (project rule after F294).
  */
 @Composable
 internal fun EditModeBar(
@@ -457,83 +485,98 @@ internal fun EditModeBar(
     canSave: Boolean,
     onSave: () -> Unit,
     enabled: Boolean = true,
-    /** Back and the like, before the modes. */
-    leading: (@Composable () -> Unit)? = null
+    lead: EditLead? = null,
+    /** Null: something is typed while the keyboard is open. */
+    typing: Boolean? = null,
+    onSlide: ((Int) -> Unit)? = null
 ) {
-    // The chosen mode is scrolled into view: with Sign last, it is off the end of a narrow phone's bar.
-    val chipScroll = rememberScrollState()
-    val chipStart = remember { mutableStateMapOf<EditMode, Int>() }
-    val chosenStart = chipStart[mode]
-    LaunchedEffect(mode, chosenStart) { chosenStart?.let { chipScroll.animateScrollTo((it - 24).coerceAtLeast(0)) } }
+    val keyboardOpen by rememberKeyboardOpen()
+    val hide = typing ?: keyboardOpen
+    val windowHeight = LocalWindowInfo.current.containerSize.height
+    val shortWindow = windowHeight > 0 && with(LocalDensity.current) { windowHeight.toDp() } < SHORT_WINDOW
     Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
-        Row(
-            Modifier.fillMaxWidth().requiredHeight(56.dp).testTag(EDIT_MODE_BAR_TAG),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            leading?.invoke()
-            Row(
-                Modifier
-                    .weight(1f)
-                    .coachTarget("edit-modes")
-                    .horizontalScroll(chipScroll)
-                    .padding(start = 8.dp)
-                    .selectableGroup()
-                    .semantics { heading() },
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                EditMode.entries.forEach { m ->
-                    if (m == EditMode.ADD_TEXT) {
-                        // An icon, not a chip: its word was cut off on a 360 dp phone. TalkBack still says "Add text".
-                        val addLabel = stringResource(m.label())
-                        FilledTonalIconToggleButton(
-                            checked = m == mode,
-                            onCheckedChange = { onMode(m) },
-                            enabled = enabled,
-                            colors = IconButtonDefaults.filledTonalIconToggleButtonColors(
-                                checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                            ),
-                            modifier = Modifier.size(48.dp).onGloballyPositioned { chipStart[m] = it.positionInParent().x.toInt() }
-                                .semantics { contentDescription = addLabel }.testTag("edit_mode_${m.name}")
-                        ) { Icon(m.icon(), contentDescription = null, modifier = Modifier.size(20.dp)) }
-                        return@forEach
+        Column(Modifier.fillMaxWidth()) {
+            SlideAway(hidden = hide && keyboardOpen && shortWindow, onSlide = onSlide) {
+                EditTopRow(
+                    titles = listOf(stringResource(mode.label()), stringResource(mode.shortLabel())),
+                    lead = lead, canUndo = canUndo, canRedo = canRedo, onUndo = onUndo, onRedo = onRedo, enabled = enabled
+                ) {
+                    // Filled once there is something to save, grey until then.
+                    Button(
+                        onClick = onSave,
+                        enabled = enabled && canSave,
+                        // At least 40 dp, taller for large text or a long word, which may take two lines (the row is 56 dp).
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
+                        modifier = Modifier.padding(start = 2.dp, end = 4.dp).widthIn(max = 100.dp).heightIn(min = 40.dp, max = 54.dp).testTag(EDIT_SAVE_TAG)
+                    ) {
+                        val style = MaterialTheme.typography.labelLarge.copy(lineHeight = 17.sp).cappedFontScale()
+                        Text(stringResource(R.string.common_save), style = style, maxLines = 2, textAlign = TextAlign.Center, fontWeight = FontWeight.SemiBold)
                     }
-                    FilterChip(
-                        selected = m == mode,
-                        onClick = { onMode(m) },
-                        enabled = enabled,
-                        label = { Text(stringResource(m.label()), maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = if (m == mode) FontWeight.SemiBold else null) },
-                        leadingIcon = { Icon(m.icon(), contentDescription = null, modifier = Modifier.size(18.dp)) },
-                        // E13: the chosen mode is filled in the primary container colour with a bar under its label,
-                        // so it reads as chosen at a glance (the tonal default was close to the bar's own colour).
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                            selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimaryContainer
-                        ),
-                        border = if (m == mode) BorderStroke(1.dp, MaterialTheme.colorScheme.primary) else FilterChipDefaults.filterChipBorder(enabled = enabled, selected = false),
-                        modifier = Modifier.heightIn(min = 40.dp).onGloballyPositioned { chipStart[m] = it.positionInParent().x.toInt() }
-                            .then(if (m == mode) Modifier.selectedModeIndicator(MaterialTheme.colorScheme.primary) else Modifier)
-                            .testTag("edit_mode_${m.name}")
-                    )
                 }
-                Spacer(Modifier.width(2.dp))
             }
-            // The shared pair (A7), always just before Save.
-            UndoRedoActions(canUndo = canUndo, canRedo = canRedo, onUndo = onUndo, onRedo = onRedo, enabled = enabled)
-            FilledTonalButton(
-                onClick = onSave,
-                enabled = enabled && canSave,
-                // At least 40 dp, taller for large text or Tamil (the row is 56 dp): a fixed height cut the word's lower half off.
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
-                modifier = Modifier.padding(end = 8.dp).heightIn(min = 40.dp).testTag(EDIT_SAVE_TAG)
-            ) { Text(stringResource(R.string.common_save), maxLines = 1, fontWeight = FontWeight.SemiBold) }
+            SlideAway(hidden = hide, onSlide = onSlide) { ModeRow(mode, onMode, enabled) }
         }
     }
 }
 
-/** A 3 dp bar under the chosen mode's chip (E13), drawn inside the chip's own bounds so the row's size does not change. */
+/**
+ * The five modes side by side in equal shares of the width, an icon over a short word each, never scrolling. Where the
+ * words do not fit (large text in a long language) they are held to a smaller scale, and if even that is too wide only
+ * the chosen mode keeps its word, in a wider share: no word is ever cut.
+ */
+@Composable
+private fun ModeRow(mode: EditMode, onMode: (EditMode) -> Unit, enabled: Boolean) {
+    val words = EditMode.entries.associateWith { stringResource(it.shortLabel()) }
+    val base = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold)
+    val styles = listOf(base, base.cappedFontScale(1.5f), base.cappedFontScale(1.25f))
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints(Modifier.fillMaxWidth().testTag(EDIT_MODES_TAG)) {
+        val density = LocalDensity.current
+        val width = maxWidth
+        val room = with(density) { (width / words.size - MODE_WORD_MARGIN * 2).roundToPx() }
+        val style = remember(words, styles, room, density) {
+            styles.firstOrNull { s -> words.values.all { measurer.fits(it, s, room, lines = 2) } }
+        }
+        val chosenWidth = if (style != null) null else with(density) {
+            measurer.measure(words.getValue(mode), styles.last(), maxLines = 1).size.width.toDp() + MODE_WORD_MARGIN * 2
+        }.coerceIn(48.dp, width - 48.dp * (words.size - 1))
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).heightIn(min = 56.dp).selectableGroup().semantics { heading() }) {
+            EditMode.entries.forEach { m ->
+                val name = stringResource(m.label())
+                val chosen = m == mode
+                val content = when {
+                    chosen -> MaterialTheme.colorScheme.onPrimaryContainer
+                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+                }.let { if (enabled) it else it.copy(alpha = 0.38f) }
+                Column(
+                    (if (chosen && chosenWidth != null) Modifier.width(chosenWidth) else Modifier.weight(1f))
+                        .fillMaxHeight().heightIn(min = 56.dp)
+                        .padding(horizontal = 2.dp, vertical = 2.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        // E13: a pale fill and a bar under the word, so the chosen mode is clear at a glance and not by colour alone.
+                        .then(if (chosen) Modifier.background(MaterialTheme.colorScheme.primaryContainer).selectedModeIndicator(MaterialTheme.colorScheme.primary) else Modifier)
+                        .selectable(selected = chosen, enabled = enabled, role = Role.Tab) { onMode(m) }
+                        .semantics { contentDescription = name } // read instead of the short word
+                        .testTag("edit_mode_${m.name}"),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Icon(m.icon(), contentDescription = null, modifier = Modifier.size(22.dp), tint = content)
+                    if (style != null || chosen) Text(
+                        words.getValue(m), style = style ?: styles.last(), color = content, textAlign = TextAlign.Center,
+                        maxLines = if (style != null) 2 else 1,
+                        modifier = Modifier.padding(bottom = 4.dp).testTag("edit_mode_word_${m.name}")
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** The space kept on each side of a mode's word. */
+private val MODE_WORD_MARGIN = 3.dp
+
+/** A 3 dp bar under the chosen mode (E13), drawn inside its own bounds so the row's size does not change. */
 private fun Modifier.selectedModeIndicator(colour: Color): Modifier = this
     .drawWithContent {
         drawContent()

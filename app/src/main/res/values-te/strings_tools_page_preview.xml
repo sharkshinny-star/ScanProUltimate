@@ -19,10 +19,6 @@
     <string name="orgp_select_page">పేజీ %1$d ఎంచుకోండి</string>
     <string name="orgp_empty">పేజీలు లేవు. సేవ్ చేయడానికి ఒక పేజీని తిరిగి ఉంచండి.</string>
     <string name="orgp_page_image">పేజీ %1$d, సేవ్ అయ్యే విధంగా</string>
-    <plurals name="orgp_save_pdf">
-        <item quantity="one">PDF సేవ్ చేయండి (%1$d పేజీ)</item>
-        <item quantity="other">PDF సేవ్ చేయండి (%1$d పేజీలు)</item>
-    </plurals>
     <string name="orgp_new">కొత్త</string>
     <string name="orgp_restore_short">తిరిగి ఉంచు</string>
     <string name="orgp_place_title">కొత్త పేజీలను ఉంచండి</string>

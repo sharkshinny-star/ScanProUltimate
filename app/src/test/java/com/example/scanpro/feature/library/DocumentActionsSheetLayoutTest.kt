@@ -49,6 +49,13 @@ class DocumentActionsSheetLayoutTest {
                 ScanProTheme(themeMode = ThemeMode.LIGHT) { DocumentActionsSheet(doc, menu, onDismiss = {}) }
             }
         }
+        // Taller than half the screen, so it opens at half height; a tap on the handle takes it to full height, where
+        // every row can be scrolled to (the rows below the fold are reached this way, or by dragging the sheet up).
+        val handleTop = compose.onNodeWithTag(com.example.scanpro.core.ui.SHEET_HANDLE_TAG, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.top / compose.density.density
+        assertTrue("opens at half height: handle at $handleTop dp", handleTop in 296f..344f)
+        compose.onNodeWithTag(docSheetRowTag("open")).assertIsDisplayed()
+        compose.onNodeWithTag(com.example.scanpro.core.ui.SHEET_HANDLE_TAG, useUnmergedTree = true).performClick()
+        compose.waitForIdle()
         // Name: at most two lines.
         val layout = mutableListOf<TextLayoutResult>()
         val nameText = compose.onAllNodes(hasTestTag("file-name") and hasAnyAncestor(hasTestTag(DOC_SHEET_NAME_TAG)), useUnmergedTree = true).onFirst()

@@ -1,6 +1,7 @@
 package com.example.scanpro.feature.settings
 
 import android.os.Build
+import androidx.compose.runtime.rememberCoroutineScope
 import com.example.scanpro.data.UnfinishedImports
 import com.example.scanpro.LockAfter
 
@@ -34,6 +35,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
+import com.example.scanpro.navigation.LocalTabTaps
+import com.example.scanpro.navigation.OnTabTappedAgain
 import com.example.scanpro.navigation.ScanButtonRaise
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -74,6 +77,7 @@ import com.example.scanpro.model.ScannerEngine
 import com.example.scanpro.model.ThemeMode
 import com.example.scanpro.navigation.ScanProBottomBar
 import com.example.scanpro.navigation.ScanProDestinations
+import kotlinx.coroutines.launch
 
 /*
  * Settings, split by job: this file holds the route, the screen's frame (top bar, page navigation, search) and nothing
@@ -295,15 +299,24 @@ fun SettingsScreen(
     // page returned to the top of Settings. A page opens at its top, with the bar in its unscrolled colour.
     val mainScrollState = rememberScrollState()
     LaunchedEffect(page) { if (page != null) scrollBehavior.state.contentOffset = 0f }
+    // Settings tapped again (bar or rail): its main list, then the top of it.
+    val tabScope = rememberCoroutineScope()
+    OnTabTappedAgain {
+        when {
+            page != null || query.isNotEmpty() -> { page = null; query = ""; true }
+            mainScrollState.canScrollBackward -> { tabScope.launch { mainScrollState.animateScrollTo(0) }; true }
+            else -> false
+        }
+    }
 
+    val tabTaps = LocalTabTaps.current
     val effectiveBottomBar: @Composable () -> Unit = if (onTab != null) {
         {
             ScanProBottomBar(
                 selectedRoute = ScanProDestinations.SETTINGS,
                 onTab = { route ->
                     if (route == ScanProDestinations.SETTINGS) {
-                        page = null
-                        query = ""
+                        tabTaps.tappedAgain()
                     } else {
                         page = null
                         query = ""

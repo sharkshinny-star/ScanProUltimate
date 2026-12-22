@@ -6,6 +6,7 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.net.Uri
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
@@ -145,11 +146,18 @@ class ToolToursTest(private val id: String, private val size: String, private va
             val f = pdf()
             ui { PdfPageOrganizerSheet(f, if (id == "delete_pages") "delete" else id, onClose = {}, onApply = { _, _, _ -> }, onInsertPages = {}) }
         }
-        "compress" -> { val f = pdf(); ui { CompressPdfDialog(context, f, onDismiss = {}, onConfirm = { _, _ -> }) } }
+        "compress" -> {
+            val f = pdf()
+            ui {
+                CompositionLocalProvider(LocalToolOutputName provides ToolOutputNamePreview("Invoice compressed.pdf") {}) {
+                    CompressPdfDialog(context, f, onDismiss = {}, onConfirm = { _, _ -> })
+                }
+            }
+        }
         "edit_pdf" -> {
             val vm = DocEditViewModel().also { it.begin("file:///a.pdf"); it.loaded(DocEditTestKit.model()) }
             val host = EditHost(
-                bar = { undo -> EditModeBar(EditMode.EDIT_TEXT, {}, undo.canUndo, undo.canRedo, undo.undo, undo.redo, canSave = false, onSave = {}, leading = undo.leading) },
+                bar = { undo -> EditModeBar(EditMode.EDIT_TEXT, {}, undo.canUndo, undo.canRedo, undo.undo, undo.redo, canSave = false, onSave = {}, lead = undo.lead) },
                 onClose = {}
             )
             ui { DocEditScreen(Uri.parse("file:///a.pdf"), vm, host, onMoveLine = {}, source = DocEditTestKit.FakePages()) }
@@ -227,8 +235,8 @@ class ToolToursTest(private val id: String, private val size: String, private va
     companion object {
         private const val PAGES = 6
 
-        /** The one button is itself half a small screen high at double text size: the tour then stays away rather than cut its words. */
-        private val NO_ROOM_WITH_LARGE_TEXT = setOf("protect")
+        /** The one button is itself about half a small screen high at double text size: the tour then stays away rather than cut its words. */
+        private val NO_ROOM_WITH_LARGE_TEXT = setOf("protect", "redact")
         private const val PAGES_ON_SCREEN = 3
 
         @JvmStatic

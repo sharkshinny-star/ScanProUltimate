@@ -85,6 +85,10 @@ class OrganizerViewerControlsTest {
         rule.onNodeWithText("Undo").performClick()
         rule.mainClock.advanceTimeBy(500)
         assertEquals(listOf(0, 1, 2), pages.map { it.index })
+        // The clock stands still in this test: let the change reach the screen, then give it frames.
+        rule.waitForIdle()
+        rule.mainClock.advanceTimeBy(500)
+        rule.waitForIdle()
         assertEquals(0, rule.onAllNodesWithTag(VIEWER_UNDO_TAG).fetchSemanticsNodes().size)
     }
 

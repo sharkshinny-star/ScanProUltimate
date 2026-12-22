@@ -32,7 +32,7 @@ import org.robolectric.annotation.GraphicsMode
  */
 internal fun ComposeContentTestRule.assertSelectionBarAndMarks(h: FolderHarness, fontScale: Float) {
     setContent { h.Screen(h.overview(listOf("Home")), fontScale = fontScale) }
-    waitUntil(10_000) { onAllNodes(hasTestTag(LIBRARY_FIRST_LOAD_TAG)).fetchSemanticsNodes().isEmpty() }
+    awaitFirstPage()
     waitForIdle()
     val dp = density.density
     // No bar and no mark before anything is selected.
@@ -98,7 +98,7 @@ class FilesSelectionBarLayoutTest {
     fun selectAllSelectsEveryDocumentShownAndMoveOpensTheFolderList() {
         val h = FolderHarness()
         rule.setContent { h.Screen(h.overview(listOf("Home"))) }
-        rule.waitUntil(10_000) { rule.onAllNodes(hasTestTag(LIBRARY_FIRST_LOAD_TAG)).fetchSemanticsNodes().isEmpty() }
+        rule.awaitFirstPage()
         rule.selectViaSheet(rule.onNodeWithText("Receipt number 1"))
         rule.onNodeWithTag(SELECT_ALL_TAG).performClick()
         rule.waitForIdle()
@@ -128,7 +128,7 @@ class FilesSelectionBarLayoutTest {
             )
         }
         rule.setContent { h.Screen(h.overview(listOf("Home"))) }
-        rule.waitUntil(10_000) { rule.onAllNodes(hasTestTag(LIBRARY_FIRST_LOAD_TAG)).fetchSemanticsNodes().isEmpty() }
+        rule.awaitFirstPage()
         rule.selectViaSheet(rule.onNodeWithText("Receipt number 1"))
         rule.onNodeWithTag(SELECTION_MORE_TAG).performClick()
         rule.waitForIdle()

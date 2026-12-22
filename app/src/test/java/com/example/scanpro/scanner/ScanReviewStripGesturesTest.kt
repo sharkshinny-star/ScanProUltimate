@@ -361,4 +361,25 @@ class ScanReviewStripGesturesTest {
     @Test @Config(qualifiers = "ta-w360dp-h640dp-xhdpi") fun stripLayoutInTamil() { FirstRunHints.reset(app); checkStripLayout() }
 
     @Test @Config(qualifiers = "ta-w360dp-h640dp-xhdpi", fontScale = 2.0f) fun stripLayoutInTamilAt200PercentText() { FirstRunHints.reset(app); checkStripLayout() }
+
+    /** The system takes the touch (a system gesture, the palm) with the thumbnail far enough up to go: nobody let go. */
+    @Test
+    fun `a swipe whose touch is cancelled removes nothing and the thumbnail goes back`() {
+        show(3)
+        val before = pages.toList()
+        val place = thumb(2).fetchSemanticsNode().positionInRoot
+        thumb(2).performTouchInput {
+            down(center)
+            repeat(8) { moveBy(Offset(0f, -20f)) }
+            cancel()
+        }
+        compose.waitForIdle()
+        assertEquals(before, pages.toList())
+        compose.onNode(hasText(app.getString(R.string.scan_status_page_removed, 2))).assertDoesNotExist()
+        assertEquals(place, thumb(2).fetchSemanticsNode().positionInRoot)
+        // The next swipe still works.
+        swipeUp(2)
+        compose.waitForIdle()
+        assertEquals(before - before[1], pages.toList())
+    }
 }

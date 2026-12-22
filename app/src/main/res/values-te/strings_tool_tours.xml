@@ -36,8 +36,6 @@
     <string name="tour_compress_name_body">చిన్నది కొత్త ఫైల్. పేరు మార్చడానికి తట్టండి.</string>
     <string name="tour_edit_words_title">ఏ పదాలైనా మార్చండి</string>
     <string name="tour_edit_words_body">పేజీలోని పదాలను తట్టి కొత్తవి టైప్ చేయండి.</string>
-    <string name="tour_edit_modes_title">పదాలే కాదు</string>
-    <string name="tour_edit_modes_body">గీయడానికి, చిత్రం లేదా సంతకం జోడించడానికి ఈ వరుసను జరపండి.</string>
     <string name="tour_annotate_select_title">గీసినదాన్ని జరపండి</string>
     <string name="tour_annotate_select_body">“ఎంచుకోండి” తట్టి, గుర్తును కొత్త చోటికి లాగండి.</string>
     <string name="tour_sign_draw_title">సంతకం జోడించండి</string>

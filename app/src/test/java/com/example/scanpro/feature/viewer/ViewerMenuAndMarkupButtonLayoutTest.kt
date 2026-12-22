@@ -1,5 +1,11 @@
 package com.example.scanpro.feature.viewer
 
+import org.junit.Assert.assertFalse
+import org.robolectric.util.ReflectionHelpers
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.platform.ViewRootForTest
+import android.view.View
+import android.view.KeyEvent
 import android.app.Application
 import android.net.Uri
 import androidx.compose.runtime.CompositionLocalProvider
@@ -41,7 +47,7 @@ import org.robolectric.annotation.GraphicsMode
 /**
  * UX audit 2026-12-19, item 8: in the real viewer on a 360 x 640 dp phone (normal and 200 % text, English and Tamil)
  * the way into markup is a button with its name on it, 56 dp tall and wholly on screen; the menu no longer repeats
- * Mark up or offers Zoom in; Keep screen on is a switch that says on or off; and the tools sit under one heading.
+ * Mark up; Keep screen on is a switch that says on or off; and the tools sit under one heading.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -82,9 +88,10 @@ class ViewerMenuAndMarkupButtonLayoutTest {
 
         rule.onNodeWithContentDescription(ctx.getString(R.string.common_more)).performClick()
         rule.waitForIdle()
-        // Mark up is only the button; zooming is a pinch or a double tap.
+        // Mark up is only the button. Zoom in is here for whoever cannot pinch or double tap: a row like the others.
         rule.onAllNodes(hasText(markUp) and hasClickAction()).assertCountEquals(0)
-        rule.onAllNodesWithText(ctx.getString(R.string.viewer_zoom_in)).assertCountEquals(0)
+        val zoom = rule.onNodeWithText(ctx.getString(R.string.viewer_zoom_in)).assertIsDisplayed().getUnclippedBoundsInRoot()
+        assertTrue("zoom row $zoom on screen", zoom.left >= 0.dp && zoom.right <= 360.5.dp && zoom.bottom - zoom.top >= 48.dp)
         // Keep screen on: a switch row of 48 dp at least, inside the screen, that turns on with a tap and stays open.
         val keep = rule.onNodeWithTag(KEEP_SCREEN_ON_TAG)
         val row = keep.assertIsDisplayed().getUnclippedBoundsInRoot()
@@ -112,7 +119,61 @@ class ViewerMenuAndMarkupButtonLayoutTest {
     private fun pageActions() = rule.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsActions.CustomActions))
         .fetchSemanticsNodes().flatMap { it.config[androidx.compose.ui.semantics.SemanticsActions.CustomActions] }
 
-    /** Zoom left the menu, and TalkBack and a keyboard can neither pinch nor double tap: it is an action on the pages. */
+    @Test fun theMenuZoomsInAndResetsTheZoom() {
+        show(1f)
+        val zoomIn = ctx.getString(R.string.viewer_zoom_in)
+        val reset = ctx.getString(R.string.viewer_reset_zoom)
+        rule.waitUntil(10_000) { pageActions().any { it.label == zoomIn } }
+        fun choose(label: String) {
+            rule.onNodeWithContentDescription(ctx.getString(R.string.common_more)).performClick()
+            rule.onNodeWithText(label).performClick()
+            rule.waitForIdle()
+        }
+        choose(zoomIn)
+        assertTrue(pageActions().any { it.label == reset })
+        choose(reset)
+        assertTrue(pageActions().any { it.label == zoomIn })
+    }
+
+    @Test fun ctrlWithPlusMinusAndZeroZooms() {
+        fun key(code: Int, meta: Int = KeyEvent.META_CTRL_ON, action: Int = KeyEvent.ACTION_DOWN) = KeyEvent(0L, 0L, action, code, 0, meta)
+        assertEquals(1.25f, zoomForKey(key(KeyEvent.KEYCODE_EQUALS), 1f))
+        assertEquals(1.25f, zoomForKey(key(KeyEvent.KEYCODE_PLUS), 1f))
+        assertEquals(3.5f, zoomForKey(key(KeyEvent.KEYCODE_NUMPAD_ADD), 3.4f))
+        assertEquals(1.6f, zoomForKey(key(KeyEvent.KEYCODE_MINUS), 2f)!!, 0.001f)
+        assertEquals(1f, zoomForKey(key(KeyEvent.KEYCODE_MINUS), 1.1f))
+        assertEquals(1f, zoomForKey(key(KeyEvent.KEYCODE_0), 3f))
+        assertEquals("without Ctrl it is a typed character", null, zoomForKey(key(KeyEvent.KEYCODE_MINUS, meta = 0), 2f))
+        assertEquals(null, zoomForKey(key(KeyEvent.KEYCODE_0, action = KeyEvent.ACTION_UP), 2f))
+        assertEquals(null, zoomForKey(key(KeyEvent.KEYCODE_A), 2f))
+    }
+
+    /** The real path of a key press that nothing on screen has taken, with nothing focused. */
+    @Test fun ctrlPlusReachesTheViewer() {
+        show(1f)
+        val view = (rule.onRoot().fetchSemanticsNode().root as ViewRootForTest).view
+        val zoomIn = ctx.getString(R.string.viewer_zoom_in)
+        val reset = ctx.getString(R.string.viewer_reset_zoom)
+        rule.waitUntil(10_000) { pageActions().any { it.label == zoomIn } }
+        fun press(code: Int) {
+            // What the window does with a key: the views first, then whoever listens for the keys they leave.
+            rule.runOnIdle {
+                val root = view.rootView
+                val event = KeyEvent(0L, 0L, KeyEvent.ACTION_DOWN, code, 0, KeyEvent.META_CTRL_ON)
+                assertFalse("nothing on screen takes it", root.dispatchKeyEvent(event))
+                ReflectionHelpers.callInstanceMethod<Any?>(
+                    View::class.java, root, "dispatchUnhandledKeyEvent", ReflectionHelpers.ClassParameter.from(KeyEvent::class.java, event)
+                )
+            }
+            rule.waitForIdle()
+        }
+        press(KeyEvent.KEYCODE_EQUALS)
+        assertTrue("zoomed in", pageActions().any { it.label == reset })
+        press(KeyEvent.KEYCODE_0)
+        assertTrue("back at fit", pageActions().any { it.label == zoomIn })
+    }
+
+    /** TalkBack can neither pinch nor double tap: zoom is an action on the pages as well. */
     @Test fun zoomIsAnAccessibilityActionThatTurnsIntoResetZoom() {
         show(1f)
         val zoomIn = ctx.getString(R.string.viewer_zoom_in)

@@ -7,6 +7,7 @@ import com.example.scanpro.imaging.doc.DocFontCache
 import com.example.scanpro.imaging.doc.DocFontChain
 import com.example.scanpro.imaging.doc.DocLayout
 import com.example.scanpro.imaging.doc.DocPage
+import com.example.scanpro.imaging.doc.DocRun
 import com.example.scanpro.imaging.doc.DocSaver
 import com.example.scanpro.imaging.doc.FontLink
 import com.example.scanpro.imaging.doc.RunStyle
@@ -55,6 +56,28 @@ internal class DocScreenFonts(private val doc: PDDocument, private val options: 
     /** The pieces of [text] in [style] on [page] and the link that draws each, as [layout] found them; null when not known. */
     fun runsOf(page: Int, text: String, style: RunStyle): List<Pair<IntRange, FontLink>>? = runs[page to (text to style)]?.takeIf { it.isNotEmpty() }
 
+    /**
+     * What the main thread needs to lay out and draw [page]'s text as it is typed, without the PDF: how wide each letter
+     * is in each style of the page (as the save measures it) and the typefaces. Read here, off the main thread.
+     */
+    @Synchronized
+    fun ready(page: DocPage): DocScreenText? {
+        if (closed) return null
+        val rich = DocSaver.richFonts(doc, options)
+        val measure = rich.measure(page.index)
+        val runs = page.editBlocks.flatMap { b -> b.paragraphs.flatMap { p -> p.runs + listOfNotNull(p.markerStyle?.let { DocRun(p.listMarker, it) }) } }
+        val letters = ((32..126).map { it.toChar() } + "•–—’‘“”".toList() + runs.flatMap { it.text.toList() }).distinct()
+            .filter { !it.isSurrogate() && !it.isISOControl() && !PdfTextEditor.needsShaping(it.toString()) }
+        val byStyle = runs.groupBy { DocScreenText.Face(it.style) }
+        for (own in byStyle.values) own.forEach { rich.prepare(page.index, it.style, it.text) }
+        val advances = byStyle.mapValues { (_, own) ->
+            val style = own.first().style.copy(size = 100f)
+            letters.associateWith { runCatching { measure.width(it.toString(), style) / 100f }.getOrDefault(0f) }.filterValues { it > 0f }
+        }
+        val embedded = byStyle.keys.map { it.fontRef }.distinct().associateWith { ref -> if (ref.isEmpty()) null else runCatching { cache.extract(doc, page.index, ref) }.getOrNull() }
+        return DocScreenText(advances, embedded, embedded.values.filterNotNull().associate { it.file to loaded(it.file) }, options.shaper)
+    }
+
     /** The fallback chain for page [page] (used under this object's lock: it reads the copy). */
     @Synchronized
     fun chain(page: Int): DocFontChain = chains.getOrPut(page) {
@@ -99,7 +122,7 @@ internal class DocScreenFonts(private val doc: PDDocument, private val options: 
             return Typeface.create(base, styleOf(bold, italic))
         }
 
-        private fun styleOf(s: RunStyle) = styleOf(s.bold, s.italic)
+        fun styleOf(s: RunStyle) = styleOf(s.bold, s.italic)
 
         private fun styleOf(bold: Boolean, italic: Boolean) = when {
             bold && italic -> Typeface.BOLD_ITALIC

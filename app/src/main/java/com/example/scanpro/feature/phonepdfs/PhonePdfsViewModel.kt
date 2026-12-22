@@ -95,7 +95,7 @@ class PhonePdfsViewModel @Inject constructor(
     results: ToolResultsStore
 ) : ViewModel() {
     private val prefs = PhoneFilesPrefs(context)
-    private val _state = MutableStateFlow(PhoneFilesState(all = lastFound, grid = prefs.grid))
+    private val _state = MutableStateFlow(PhoneFilesState(all = lastFound, grid = prefs.grid).sortedAsChosen(prefs.sort))
     val state: StateFlow<PhoneFilesState> = _state.asStateFlow()
 
     /** The files the PDF and image tools made, for the "Processed files" entry. */
@@ -163,8 +163,22 @@ class PhonePdfsViewModel @Inject constructor(
     fun setFilter(filter: PhoneFileFilter) = _state.update { it.copy(filter = filter).keepingShownSelection() }
 
     /** Choosing the current sort again flips its direction; a new sort starts in its natural direction. */
-    fun setSort(sort: PhoneFileSort) = _state.update {
-        if (it.sort == sort) it.copy(ascending = !it.ascending) else it.copy(sort = sort, ascending = PhoneFiles.defaultAscending(sort))
+    fun setSort(sort: PhoneFileSort) {
+        _state.update {
+            if (it.sort == sort) it.copy(ascending = !it.ascending) else it.copy(sort = sort, ascending = PhoneFiles.defaultAscending(sort))
+        }
+        prefs.sort = _state.value.let { it.sort.name to it.ascending }
+    }
+
+    /** The whole list again, as on a new visit: no folder, kind, search or ticks. False when it was so already. */
+    fun startAfresh(): Boolean {
+        val now = _state.value
+        if (now.folderPath == null && now.filter == PhoneFileFilter.ALL && now.query.isEmpty() && now.selected.isEmpty()) return false
+        openFolder(null)
+        setFilter(PhoneFileFilter.ALL)
+        setQuery("")
+        clearSelection()
+        return true
     }
 
     fun toggleSelection(file: PhoneFile) = _state.update {
@@ -225,4 +239,10 @@ class PhonePdfsViewModel @Inject constructor(
         /** How long a search is shared with another screen's view model when nothing changed meanwhile. */
         const val SHARE_FOR_MS = 15_000L
     }
+}
+
+/** The state with the [chosen] sort of an earlier visit; as it is when there is none (or it is not known any more). */
+private fun PhoneFilesState.sortedAsChosen(chosen: Pair<String, Boolean>?): PhoneFilesState {
+    val sort = PhoneFileSort.entries.firstOrNull { it.name == chosen?.first } ?: return this
+    return copy(sort = sort, ascending = chosen?.second ?: PhoneFiles.defaultAscending(sort))
 }

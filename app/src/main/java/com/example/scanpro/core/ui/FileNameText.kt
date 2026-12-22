@@ -8,8 +8,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.getTextLayoutResult
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 
@@ -35,17 +37,23 @@ internal fun cutInTheMiddle(name: String, fits: Int): String {
 internal fun FileNameText(name: String, style: TextStyle, maxLines: Int, modifier: Modifier = Modifier) {
     // Compose cuts the middle of one line only, so for more lines the shorter text is worked out from what was laid out.
     var shown by remember(name, style, maxLines) { mutableStateOf(name) }
+    var layout by remember(name, style, maxLines) { mutableStateOf<TextLayoutResult?>(null) }
     Text(
         shown,
         style = style,
         maxLines = maxLines,
         overflow = TextOverflow.Ellipsis,
         onTextLayout = { laid ->
+            layout = laid
             if (laid.hasVisualOverflow && shown.length > 4) {
                 val visible = laid.getLineEnd(laid.lineCount - 1, visibleEnd = true)
                 shown = cutInTheMiddle(name, minOf(visible, shown.length) - 2)
             }
         },
-        modifier = modifier.clearAndSetSemantics { text = AnnotatedString(name) }
+        modifier = modifier.clearAndSetSemantics {
+            text = AnnotatedString(name)
+            // Where each letter stands, for TalkBack: only while the name is shown whole, or the places would not match it.
+            if (shown == name) getTextLayoutResult { out -> layout?.let(out::add) ?: false }
+        }
     )
 }

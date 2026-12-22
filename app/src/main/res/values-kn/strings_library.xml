@@ -145,7 +145,7 @@
     <string name="lib_menu_add_to_favorites">ಮೆಚ್ಚಿನವುಗಳಿಗೆ ಸೇರಿಸಿ</string>
     <string name="lib_menu_remove_from_favorites">ಮೆಚ್ಚಿನವುಗಳಿಂದ ತೆಗೆಯಿರಿ</string>
     <string name="lib_menu_remove_folder">ಫೋಲ್ಡರ್ ತೆಗೆಯಿರಿ</string>
-    <string name="lib_search_field_placeholder">ಶೀರ್ಷಿಕೆ, ಟ್ಯಾಗ್, ಫೋಲ್ಡರ್ ಮತ್ತು ಪಠ್ಯ</string>
+    <string name="lib_search_field_placeholder">ಎಲ್ಲದರಲ್ಲೂ ಹುಡುಕಿ</string>
     <string name="lib_empty_no_favorites_yet">ಇನ್ನೂ ಮೆಚ್ಚಿನವು ಇಲ್ಲ</string>
     <string name="lib_empty_folder_is_empty">ಈ ಫೋಲ್ಡರ್ ಖಾಲಿಯಾಗಿದೆ</string>
     <string name="lib_empty_library_is_empty">ಇನ್ನೂ ಯಾವುದೇ ಡಾಕ್ಯುಮೆಂಟ್‌ಗಳಿಲ್ಲ</string>

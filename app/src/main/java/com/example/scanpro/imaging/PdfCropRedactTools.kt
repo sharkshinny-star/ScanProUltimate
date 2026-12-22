@@ -232,16 +232,55 @@ object PdfCropTools {
         val page = doc.getPage(i)
         val whole = page.cropBox
         var llx = box.lowerLeftX; var lly = box.lowerLeftY; var urx = box.upperRightX; var ury = box.upperRightY
-        for (annotation in PdfToolsEngine.shownAnnotations(page)) {
-            val r = runCatching { annotation.rectangle }.getOrNull() ?: continue
-            val x0 = max(r.lowerLeftX, whole.lowerLeftX); val y0 = max(r.lowerLeftY, whole.lowerLeftY)
-            val x1 = min(r.upperRightX, whole.upperRightX); val y1 = min(r.upperRightY, whole.upperRightY)
-            if (x1 <= x0 || y1 <= y0) continue
-            llx = min(llx, x0); lly = min(lly, y0); urx = max(urx, x1); ury = max(ury, y1)
+        for (r in annotationBoxes(page)) {
+            llx = min(llx, r.lowerLeftX); lly = min(lly, r.lowerLeftY); urx = max(urx, r.upperRightX); ury = max(ury, r.upperRightY)
         }
         val same = abs(llx - whole.lowerLeftX) < 1f && abs(lly - whole.lowerLeftY) < 1f &&
             abs(urx - whole.upperRightX) < 1f && abs(ury - whole.upperRightY) < 1f
         if (same) null else PDRectangle(llx, lly, urx - llx, ury - lly)
+    }
+
+    /** Where the stamps, comments and form fields of [page] are, each cut to the page's crop box. */
+    private fun annotationBoxes(page: PDPage): List<PDRectangle> {
+        val whole = page.cropBox
+        return PdfToolsEngine.shownAnnotations(page).mapNotNull { annotation ->
+            val r = runCatching { annotation.rectangle }.getOrNull() ?: return@mapNotNull null
+            val x0 = max(r.lowerLeftX, whole.lowerLeftX); val y0 = max(r.lowerLeftY, whole.lowerLeftY)
+            val x1 = min(r.upperRightX, whole.upperRightX); val y1 = min(r.upperRightY, whole.upperRightY)
+            if (x1 <= x0 || y1 <= y0) null else PDRectangle(x0, y0, x1 - x0, y1 - y0)
+        }
+    }
+
+    /** The same places on the first page of the PDF at [uri], as display points, for the Auto preview; empty when it cannot be read. */
+    internal suspend fun firstPageAnnotations(context: Context, uri: Uri): List<RectF> = withContext(BackgroundWork.tools) {
+        val temp = PdfToolsEngine.copyUriToTemp(context, uri, "crop_marks_${UUID.randomUUID()}.pdf")
+        try {
+            PdfToolsEngine.loadPdf(temp).use { doc ->
+                val page = doc.getPage(0)
+                val crop = page.cropBox
+                annotationBoxes(page).map {
+                    userRectToDisplay(
+                        it.lowerLeftX - crop.lowerLeftX, it.lowerLeftY - crop.lowerLeftY, it.upperRightX - crop.lowerLeftX, it.upperRightY - crop.lowerLeftY,
+                        page.rotation, crop.width, crop.height
+                    )
+                }
+            }
+        } finally {
+            temp.delete()
+        }
+    }
+
+    /**
+     * What Auto keeps of a page [width] x [height] points as shown, for the preview: the [content] with [paddingPt] around
+     * it, grown to the [annotations] as [widenToAnnotations] grows the saved crop.
+     */
+    internal fun autoFrame(content: RectF, paddingPt: Float, annotations: List<RectF>, width: Float, height: Float): RectF {
+        val frame = RectF(
+            (content.left - paddingPt).coerceAtLeast(0f), (content.top - paddingPt).coerceAtLeast(0f),
+            (content.right + paddingPt).coerceAtMost(width), (content.bottom + paddingPt).coerceAtMost(height)
+        )
+        annotations.forEach { frame.union(it) }
+        return frame
     }
 
     /** Sets each page's crop box from [boxes] (null leaves the page as it is) and returns how many changed. */
@@ -846,7 +885,9 @@ object PdfRedactTools {
          * E21: places (by [Match.occurrence]) the person chose to keep. Their page is still made a picture, so no
          * searched word stays in the file as text, but their boxes are not painted and the words stay readable.
          */
-        kept: Set<Int> = emptySet()
+        kept: Set<Int> = emptySet(),
+        /** Called with each page that is written as a picture, whatever the reason: its stamps and answers may be lost. */
+        onPicture: (Int) -> Unit = {}
     ): Int {
         val byPage = matches.groupBy { it.page }
         var bitmap: Bitmap? = null
@@ -870,6 +911,7 @@ object PdfRedactTools {
                             continue
                         }
                     }
+                    onPicture(i)
                     runCatching { sourcePage.annotations }.getOrNull()?.forEach { banned += it.cosObject }
                     val (widthPt, heightPt) = pageSize(i)
                     val scale = min(REDACT_DPI / 72f, REDACT_MAX_SIDE / max(widthPt, heightPt).coerceAtLeast(1f))
@@ -1143,12 +1185,12 @@ object PdfRedactTools {
     }
 
     /**
-     * The sentence for the result when the pages of [matches] had answers, stamps or comments and no copy with them drawn
-     * in could be made ([flatCopy] null): the redacted pages are pictures without them. Empty when nothing was lost.
+     * The sentence for the result when the pages turned into [pictures] had answers, stamps or comments and no copy with
+     * them drawn in could be made ([flatCopy] null): the pictures are without them. Empty when nothing was lost.
      */
-    private fun lostMarksNote(doc: PDDocument, flatCopy: File?, matches: List<Match>): String {
+    internal fun lostMarksNote(doc: PDDocument, flatCopy: File?, pictures: Set<Int>): String {
         if (flatCopy != null) return ""
-        val lost = matches.map { it.page }.distinct().any { it < doc.numberOfPages && PdfToolsEngine.shownAnnotations(doc.getPage(it)).isNotEmpty() }
+        val lost = pictures.any { it < doc.numberOfPages && PdfToolsEngine.shownAnnotations(doc.getPage(it)).isNotEmpty() }
         return if (lost) ". " + AppStrings.get(R.string.tools_redact_marks_lost) else ""
     }
 
@@ -1162,6 +1204,7 @@ object PdfRedactTools {
     ): PdfToolResult = withContext(BackgroundWork.tools) {
         val temp = PdfToolsEngine.copyUriToTemp(context, inputUri, "redactb_in_${UUID.randomUUID()}.pdf")
         var flatCopy: File? = null
+        val pictures = HashSet<Int>()
         try {
             PdfToolsEngine.loadPdf(temp).use { doc ->
                 val total = doc.numberOfPages
@@ -1183,6 +1226,7 @@ object PdfRedactTools {
                             matches to writeRedacted(
                                 source = doc,
                                 matches = matches,
+                                onPicture = { pictures += it },
                                 pageSize = { i -> page(i).let { it.width.toFloat() to it.height.toFloat() } },
                                 draw = { i, target -> page(i).render(target, null, null, PdfRenderer.Page.RENDER_MODE_FOR_PRINT) },
                                 outputFile = outputFile,
@@ -1202,7 +1246,7 @@ object PdfRedactTools {
                         R.string.tools_redact_box_done,
                         AppStrings.plural(R.plurals.tools_redact_areas, matches.size, matches.size),
                         AppStrings.plural(R.plurals.tools_redact_pages, pages, pages)
-                    ) + lostMarksNote(doc, flatCopy, matches)
+                    ) + lostMarksNote(doc, flatCopy, pictures)
                 )
             }
         } finally {
@@ -1225,6 +1269,7 @@ object PdfRedactTools {
     ): PdfToolResult = withContext(BackgroundWork.tools) {
         val temp = PdfToolsEngine.copyUriToTemp(context, inputUri, "redact_in_${UUID.randomUUID()}.pdf")
         var flatCopy: File? = null
+        val pictures = HashSet<Int>()
         try {
             PdfToolsEngine.loadPdf(temp).use { doc ->
                 val total = doc.numberOfPages
@@ -1251,6 +1296,7 @@ object PdfRedactTools {
                                 terms = terms,
                                 wholeWords = wholeWords,
                                 kept = keptHere,
+                                onPicture = { pictures += it },
                                 pageSize = { i -> page(i).let { it.width.toFloat() to it.height.toFloat() } },
                                 draw = { i, target -> page(i).render(target, null, null, PdfRenderer.Page.RENDER_MODE_FOR_PRINT) },
                                 outputFile = outputFile,
@@ -1270,7 +1316,7 @@ object PdfRedactTools {
                         R.string.tools_redact_done,
                         AppStrings.plural(R.plurals.tools_redact_matches, found.occurrences - keptHere.size, found.occurrences - keptHere.size),
                         AppStrings.plural(R.plurals.tools_redact_pages, pages, pages)
-                    ) + lostMarksNote(doc, flatCopy, found.matches.filter { it.occurrence !in keptHere })
+                    ) + lostMarksNote(doc, flatCopy, pictures)
                 )
             }
         } finally {

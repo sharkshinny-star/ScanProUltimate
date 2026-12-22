@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.library
 
+import com.example.scanpro.core.ui.AppBottomSheet
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Info
@@ -33,13 +34,10 @@ import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -70,11 +68,10 @@ internal fun docSheetRowTag(key: String) = "$DOC_SHEET_TAG-$key"
  * (Open; Organise; Export; Details; Delete). Every row is at least 56 dp tall and the sheet scrolls, so a large text
  * size or a long name never pushes Delete off the screen.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun DocumentActionsSheet(document: DocumentSummary, menu: DocumentCardMenu, onDismiss: () -> Unit) {
     val context = LocalContext.current
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    AppBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.verticalScroll(rememberScrollState()).testTag(DOC_SHEET_TAG)) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 PaperThumbnail(document, Modifier.requiredSize(width = 72.dp, height = 96.dp), THUMBNAIL_MEDIUM)

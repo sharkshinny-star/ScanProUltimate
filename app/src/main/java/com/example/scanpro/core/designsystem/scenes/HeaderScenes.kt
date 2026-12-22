@@ -144,7 +144,7 @@ internal val STILL_FALLBACK = HeaderScene.AUTO
 /** How long a scene that crosses on the road is, in heights of the strip; null for the scenes that do not drive across. */
 internal fun roadLength(scene: HeaderScene): Float? = when (scene) {
     HeaderScene.TRAIN -> 5.2f
-    HeaderScene.LORRY -> 1.9f
+    HeaderScene.LORRY -> 2f
     HeaderScene.ZOMBIE, HeaderScene.OLD_LADY -> 0.6f
     HeaderScene.DOG_AND_KID -> 1.7f
     HeaderScene.MUM_AND_KID -> 1.5f
@@ -168,7 +168,8 @@ internal fun roadTravel(scene: HeaderScene, p: Float): Float = when (scene) {
  * well past the middle, so on a phone the auto stood half cut off at the edge (the owner's report).
  */
 internal fun stillPoint(scene: HeaderScene, width: Float, height: Float): Float? {
-    if (scene == HeaderScene.KATHAKALI) return 0.5f
+    // The dancer and four players stand still across about two and a quarter strip heights.
+    if (scene == HeaderScene.KATHAKALI) return 0.5f.takeIf { height > 0f && width >= height * 2.35f }
     val length = (roadLength(scene) ?: return null) * height
     if (height <= 0f || length > width * 0.95f) return null
     val wanted = (width + length) / (2f * (width + 2f * length))

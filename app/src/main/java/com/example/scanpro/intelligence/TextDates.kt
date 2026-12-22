@@ -101,9 +101,24 @@ object TextDates {
         RegexOption.IGNORE_CASE
     )
 
+    /** Dollars that are not the United States' ("S$", "HK$ 40", "AUD"), or a business number only such a country prints. */
+    private val otherDollar = Regex(
+        "(?<!\\p{L})(?:AU?|SG?|NZ|HK|CA?|CAD|NT|TT|FJ)\\$|\\b(?:AUD|NZD|SGD|HKD|TWD|ABN|ACN|NZBN|UEN)\\b|\\bCAD\\s?\\d|\\d\\s?CAD\\b"
+    )
+
     /**
-     * Every date in [text], in order of appearance, none overlapping another. [monthFirst]: the document shows signs of the
-     * United States (its prices are in dollars), so a numeric date that could be read either way has its month first.
+     * Whether the numeric dates of a document with this whole [text] are written month first. Only when it prices things in
+     * US dollars (the phone's own language is no evidence) and nothing in it says otherwise: another country's dollars, or
+     * a date such as 25/04/2027 that can only be day first. Every reader of a document's dates asks here, so they agree.
+     */
+    fun monthFirst(text: String): Boolean {
+        if (ReceiptParser.currencyOf(text) != "USD" || otherDollar.containsMatchIn(text)) return false
+        return numeric.findAll(asciiDigits(text)).none { it.groupValues[1].toInt() in 13..31 && it.groupValues[2].toInt() in 1..12 }
+    }
+
+    /**
+     * Every date in [text], in order of appearance, none overlapping another. [monthFirst]: a numeric date that could be
+     * read either way has its month first (see the function of that name, which is given the whole document).
      */
     fun find(text: String, monthFirst: Boolean = false): List<Found> {
         val t = asciiDigits(text)

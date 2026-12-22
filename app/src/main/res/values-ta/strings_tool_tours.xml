@@ -24,9 +24,9 @@
     <string name="tour_organize_view_body">“முன்னோட்டம்” சேமிக்கும் முன் ஒவ்வொரு பக்கத்தையும் பெரிதாகக் காட்டும்.</string>
     <string name="tour_rotate_tap_title">ஒரு பக்கத்தைச் சுழற்றுங்கள்</string>
     <string name="tour_rotate_tap_body">சுழற்ற பக்கத்தைத் தட்டவும். மேலும் சுழற்ற மீண்டும் தட்டவும்.</string>
-    <string name="tour_rotate_chips_title">பலவற்றை ஒன்றாகச் சுழற்றுங்கள்</string>
-    <string name="tour_rotate_chips_body">இங்கே “அனைத்தும்” அல்லது “ஒற்றைப் பக்கங்கள்” தேர்ந்து, ஒன்றாகச் சுழற்றுங்கள்.</string>
-    <string name="tour_pick_chips_title">பல பக்கங்களை விரைவாகத் தேர்க</string>
+    <string name="tour_rotate_chips_title">ஒன்றாகச் சுழற்றுங்கள்</string>
+    <string name="tour_rotate_chips_body">“அனைத்தும்” அல்லது “ஒற்றைப் பக்கங்கள்” தேர்ந்து, சுழற்றுங்கள்.</string>
+    <string name="tour_pick_chips_title">விரைவான தேர்வு</string>
     <string name="tour_pick_chips_body">“அனைத்தும்” அல்லது “தனிப்பயன் வரம்பு” பக்கங்களைத் தேர்ந்தெடுக்கும்.</string>
     <string name="tour_pick_range_title">தொடர்ச்சியான பக்கங்கள்</string>
     <string name="tour_pick_range_body">முதல் பக்கத்தை அழுத்திப் பிடித்து, பிறகு கடைசியைத் தட்டவும்.</string>
@@ -36,8 +36,6 @@
     <string name="tour_compress_name_body">சிறியது புதிய கோப்பு. பெயரை மாற்ற தட்டவும்.</string>
     <string name="tour_edit_words_title">எந்தச் சொல்லையும் மாற்றுங்கள்</string>
     <string name="tour_edit_words_body">பக்கத்தில் உள்ள சொற்களைத் தட்டி புதிதாக எழுதுங்கள்.</string>
-    <string name="tour_edit_modes_title">சொற்கள் மட்டுமல்ல</string>
-    <string name="tour_edit_modes_body">வரைய, படம் சேர்க்க அல்லது கையொப்பமிட இந்த வரிசையை நகர்த்துங்கள்.</string>
     <string name="tour_annotate_select_title">வரைந்ததை நகர்த்துங்கள்</string>
     <string name="tour_annotate_select_body">“தேர்ந்தெடு” தட்டி, குறியைப் புதிய இடத்துக்கு இழுங்கள்.</string>
     <string name="tour_sign_draw_title">கையொப்பம் சேர்க்கவும்</string>

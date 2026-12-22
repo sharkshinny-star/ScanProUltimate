@@ -35,6 +35,8 @@ object ScanProDestinations {
     const val TOOLS_SCAN_RESULT_KEY = "tools_scan_pages"
     /** The saved-state key under which the Tools screen receives a PDF to open in one tool (a Bundle, see ToolOpenRequest). */
     const val TOOLS_OPEN_REQUEST_KEY = "tools_open_request"
+    /** The saved-state key under which the Tools screen keeps where a handed-over file came from (a Bundle, see ToolsOrigin). */
+    const val TOOLS_ORIGIN_KEY = "tools_origin"
     const val CAMERA_ROUTE = "camera?$CAMERA_MODE_ARG={$CAMERA_MODE_ARG}&$CAMERA_RETAKE_ARG={$CAMERA_RETAKE_ARG}&$CAMERA_FOLDER_ARG={$CAMERA_FOLDER_ARG}&$CAMERA_APPEND_ARG={$CAMERA_APPEND_ARG}&$CAMERA_INCOMING_ARG={$CAMERA_INCOMING_ARG}&$CAMERA_RETURN_ARG={$CAMERA_RETURN_ARG}&$CAMERA_RESUME_ARG={$CAMERA_RESUME_ARG}"
     const val CAMERA_QR = "QR"
     fun camera(mode: String) = "camera?$CAMERA_MODE_ARG=${Uri.encode(mode)}"

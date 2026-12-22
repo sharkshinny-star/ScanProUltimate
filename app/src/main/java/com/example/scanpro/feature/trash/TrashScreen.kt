@@ -33,7 +33,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.DeleteForever
-import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Restore
@@ -69,7 +68,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.heading
@@ -77,11 +75,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.scanpro.R
+import com.example.scanpro.core.ui.EmptyAction
+import com.example.scanpro.core.ui.EmptyArt
+import com.example.scanpro.core.ui.EmptyState
 import com.example.scanpro.core.designsystem.ConfirmDialog
-import com.example.scanpro.core.designsystem.IconTile
 import com.example.scanpro.core.designsystem.PageThumbnail
 import com.example.scanpro.core.designsystem.THUMBNAIL_SMALL
-import com.example.scanpro.core.designsystem.TileTone
 import com.example.scanpro.core.util.formatBytes
 import com.example.scanpro.core.ui.formatTrashCountdown
 import com.example.scanpro.data.FileRecycleBin
@@ -211,25 +210,14 @@ internal fun TrashScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { padding ->
         if (documents.isEmpty() && files.isEmpty()) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-                    .padding(32.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                IconTile(Icons.Default.DeleteOutline, TileTone.Slate, size = 84.dp, corner = 28.dp, iconSize = 40.dp)
-                Spacer(Modifier.height(20.dp))
-                Text(stringResource(R.string.trash_empty_state_title), style = MaterialTheme.typography.titleLarge)
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    pluralStringResource(R.plurals.trash_empty_state_body, retentionDays, retentionDays),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center
-                )
-            }
+            // The shared empty screen: the bin, one sentence (how long deleted scans are kept) and the way back.
+            EmptyState(
+                art = EmptyArt.BIN,
+                title = stringResource(R.string.trash_empty_state_title),
+                hint = pluralStringResource(R.plurals.trash_empty_state_body, retentionDays, retentionDays),
+                primary = EmptyAction(stringResource(R.string.r5e_bin_back), onBack, tag = TRASH_EMPTY_BACK_TAG),
+                modifier = Modifier.padding(padding)
+            )
         } else {
             Column(
                 modifier = Modifier
@@ -556,3 +544,6 @@ private fun TrashFileRow(
         }
     }
 }
+
+/** Test tag of the empty bin's button back to Files. */
+internal const val TRASH_EMPTY_BACK_TAG = "trash_empty_back"

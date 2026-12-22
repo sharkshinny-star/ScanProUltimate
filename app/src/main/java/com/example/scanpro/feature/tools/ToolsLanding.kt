@@ -1,5 +1,8 @@
 package com.example.scanpro.feature.tools
 
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
 import com.example.scanpro.feature.tools.edit.flat
 import android.content.Context
 import com.example.scanpro.data.prefs.ToolUiPrefs
@@ -128,9 +131,7 @@ internal class ToolsMemory(private val context: Context, private val scope: Coro
         usage = ToolUsageStore.Snapshot(emptyMap(), 0)
     }
 
-    /** The tab last shown (PDF until the user picks Images), and whether Advanced was left open; both are remembered. */
-    var tab by mutableStateOf(cached?.tab ?: ToolsTab.PDF)
-        private set
+    /** Whether Advanced was left open; remembered. (The tab is not: each visit to Tools starts on PDF, see [ToolsPlace].) */
     var advancedOpen by mutableStateOf(cached?.advancedOpen ?: false)
         private set
 
@@ -147,7 +148,6 @@ internal class ToolsMemory(private val context: Context, private val scope: Coro
                 .filter { it in KNOWN_IDS }.distinct()
             Saved(
                 pinned = read(KEY_PINNED),
-                tab = ToolsTab.entries.firstOrNull { it.key == prefs.getString(KEY_TAB, null) } ?: ToolsTab.PDF,
                 advancedOpen = prefs.getBoolean(KEY_ADVANCED_OPEN, false)
             )
         }
@@ -160,15 +160,8 @@ internal class ToolsMemory(private val context: Context, private val scope: Coro
         }
         usageAt = System.currentTimeMillis()
         usage = snapshot
-        tab = read.tab
         advancedOpen = read.advancedOpen
         cached = read
-    }
-
-    fun selectTab(value: ToolsTab) {
-        if (value == tab) return
-        tab = value
-        save()
     }
 
     fun toggleAdvanced() {
@@ -197,18 +190,17 @@ internal class ToolsMemory(private val context: Context, private val scope: Coro
     }
 
     private fun save() {
-        val now = Saved(pinned, tab, advancedOpen)
+        val now = Saved(pinned, advancedOpen)
         cached = now
         scope.launch(Dispatchers.IO) {
             ToolUiPrefs(context).edit {
                 putString(KEY_PINNED, now.pinned.joinToString(","))
-                putString(KEY_TAB, now.tab.key)
                 putBoolean(KEY_ADVANCED_OPEN, now.advancedOpen)
             }
         }
     }
 
-    private data class Saved(val pinned: List<String>, val tab: ToolsTab, val advancedOpen: Boolean)
+    private data class Saved(val pinned: List<String>, val advancedOpen: Boolean)
 
     companion object {
         /** Tests start from a first visit: the lists kept for this process are dropped. */
@@ -216,7 +208,6 @@ internal class ToolsMemory(private val context: Context, private val scope: Coro
         internal fun forgetForTests() { cached = null; ToolUsageStore.forgetForTests() }
 
         private const val KEY_PINNED = "pinned"
-        private const val KEY_TAB = "tab"
         private const val KEY_ADVANCED_OPEN = "advanced_open"
         const val MAX_PINS = 6
 
@@ -224,6 +215,36 @@ internal class ToolsMemory(private val context: Context, private val scope: Coro
         private @Volatile var cached: Saved? = null
         private val RENAMED_IDS: Map<String, String> = mapOf("image_tools" to "compress_img", "image_choice" to "compress_img", "add_image" to STAMP_WATERMARK_ID, "watermark" to STAMP_WATERMARK_ID)
         private val KNOWN_IDS: Set<String> by lazy { (ALL_TOOLS + CHOOSER_TILES).map { it.id }.toSet() }
+    }
+}
+
+/**
+ * Where the user is on the Tools list: its tab, category, search and scroll. Saved, so closing a tool, turning the screen or
+ * coming back from the background finds it as it was; a new [visit] (the Tools tab tapped from another tab) starts at the
+ * top of PDF with an empty search. The tool that may be open over the list is not part of it.
+ */
+internal class ToolsPlace(private val visit: Int, tab: ToolsTab = ToolsTab.PDF, category: String = ALL_CATEGORIES, query: String = "", index: Int = 0, offset: Int = 0) {
+    var tab by mutableStateOf(tab)
+    var category by mutableStateOf(category)
+    var query by mutableStateOf(query)
+    val list = LazyListState(index, offset)
+
+    /** Back to how a visit starts; false when it is so already. */
+    fun startAfresh(): Boolean {
+        if (tab == ToolsTab.PDF && category == ALL_CATEGORIES && query.isEmpty()) return false
+        tab = ToolsTab.PDF; category = ALL_CATEGORIES; query = ""
+        return true
+    }
+
+    companion object {
+        /** What was saved in an earlier visit is not brought back. */
+        fun saver(visit: Int): Saver<ToolsPlace, Any> = listSaver(
+            save = { listOf(it.visit, it.tab.name, it.category, it.query, it.list.firstVisibleItemIndex, it.list.firstVisibleItemScrollOffset) },
+            restore = { s ->
+                if (s[0] != visit) null
+                else ToolsPlace(visit, ToolsTab.valueOf(s[1] as String), s[2] as String, s[3] as String, s[4] as Int, s[5] as Int)
+            }
+        )
     }
 }
 

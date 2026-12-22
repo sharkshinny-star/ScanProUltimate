@@ -1,5 +1,8 @@
 package com.example.scanpro.core.designsystem.scenes
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.platform.testTag
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -144,6 +147,26 @@ fun ScanProLoading(
         }
     }
 }
+
+/**
+ * The loading state in the middle, both ways, of the area its content will fill. For a page, an editor or a list that is
+ * opening: [ScanProLoading] and [FileLoadingAnimation] are only as large as the drawing, so in a plain Column or a box
+ * without an alignment they sit in its corner.
+ */
+@Composable
+fun LoadingArea(
+    modifier: Modifier = Modifier,
+    label: String? = null,
+    kind: LoadingKind = LoadingKind.Page,
+    size: Dp? = null,
+    onDark: Boolean = false
+) {
+    Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        ScanProLoading(loading = true, kind = kind, modifier = Modifier.testTag(LOADING_AREA_TAG), label = label, size = size, onDark = onDark)
+    }
+}
+
+const val LOADING_AREA_TAG = "loading_area"
 
 @Composable
 private fun LoadingLabel(label: String, onDark: Boolean) {

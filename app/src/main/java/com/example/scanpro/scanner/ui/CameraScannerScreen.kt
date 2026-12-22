@@ -76,7 +76,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.semantics.stateDescription
@@ -131,6 +130,9 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
+import com.example.scanpro.core.designsystem.cappedFontScale
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.layout.width
@@ -141,7 +143,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.CenterFocusWeak
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.DynamicFeed
 import androidx.compose.material.icons.filled.QrCode
@@ -156,7 +157,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
@@ -337,11 +337,13 @@ internal fun showsLiveGuidance(guidance: Guidance): Boolean = guidance != Guidan
  * The hint to show for [guidance], given the one shown now ([shownRes]); null keeps it. The blur hint is never shown
  * ([showsLiveGuidance]), and a blurry frame keeps the hint as it was, except "Point the camera at a document" (or "Too
  * dark"): a page is outlined, so that hint is wrong, and it stayed on screen for as long as the page read as blurred
- * (phone test, 2026-12-17). It becomes "Page found · hold still" instead.
+ * (phone test, 2026-12-17). It becomes "Page found · hold still" instead; the detector gives the blur verdict only to an
+ * outline with something on it that speaks for a page ([PageVerdict]), so a door never gets that hint.
  */
 internal fun liveHintRes(guidance: Guidance, shownRes: Int): Int? = when {
     showsLiveGuidance(guidance) -> guidance.labelRes
-    shownRes == Guidance.POINT_AT_DOCUMENT.labelRes || shownRes == Guidance.MORE_LIGHT.labelRes -> R.string.scan_guidance_page_found
+    shownRes == Guidance.POINT_AT_DOCUMENT.labelRes || shownRes == Guidance.MORE_LIGHT.labelRes ||
+        shownRes == Guidance.UNSURE_PAGE.labelRes -> R.string.scan_guidance_page_found
     else -> null
 }
 
@@ -2290,6 +2292,8 @@ fun CameraScannerScreen(
         return
     }
 
+    // The camera is dark whatever the app theme: light clock and battery until it goes (or the review takes its place).
+    LightBarIcons()
     // The scanner's chrome uses the dark theme's surfaces whatever the app theme, so the preview reads as the content.
     val scanLine = ScanProTheme.colors.scanLine
         // The hint / Undo chip. Portrait: in the dark band above the viewfinder, where the live guidance pill sits (that
@@ -2362,6 +2366,11 @@ fun CameraScannerScreen(
                 // The hint chip is not in the portrait panel (it sits above the viewfinder), so the panel's height is steady.
                 portraitPreviewInsets(screenSize.width, screenSize.height, panelHeightPx, with(density) { PREVIEW_MAX_RISE.toPx() })
             }
+        // The hints lie on the picture, just inside its top edge, and below the buttons in every layout ([cameraHintTop]).
+        val statusBarTop = WindowInsets.statusBars.getTop(density)
+        val hintTop = if (landscape || screenSize.width == 0) CAMERA_HINT_MIN_TOP else with(density) {
+            cameraHintTop(cameraPictureTop(screenSize.width, screenSize.height, previewInsets).toDp(), statusBarTop.toDp())
+        }
         val previewTop by androidx.compose.animation.core.animateDpAsState(with(density) { previewInsets.top.toDp() }, tween(MotionTokens.SMALL_MS), label = "previewTop")
         val previewBottom by androidx.compose.animation.core.animateDpAsState(with(density) { previewInsets.bottom.toDp() }, tween(MotionTokens.SMALL_MS), label = "previewBottom")
         // One box for the camera image and everything drawn in its coordinates (page outline, QR outlines): both use this
@@ -2505,12 +2514,12 @@ fun CameraScannerScreen(
             )
         }
         if (status != null && !landscape) {
-            statusChip(Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 62.dp, start = 16.dp, end = 16.dp))
+            statusChip(Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = hintTop, start = 16.dp, end = 16.dp))
         }
         if (levelShowing) {
             // The lean is handed over as a lambda and read while drawing, so a sensor reading never
             // recomposes this screen, only redraws the bubble.
-            LevelBubble(tilt = { tilt }, accent = scanLine, modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = 64.dp, end = 16.dp + panelClearance))
+            LevelBubble(tilt = { tilt }, accent = scanLine, modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = hintTop, end = 16.dp + panelClearance))
         }
 
         foundCode?.let { code ->
@@ -2559,7 +2568,8 @@ fun CameraScannerScreen(
             levelShowing = levelShowing,
             panelClearance = panelClearance,
             retakeLabel = retakeOfPage?.takeIf { status == null }?.let { stringResource(R.string.scan_retaking_page, it + 1) },
-            modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding()
+            modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding(),
+            top = hintTop
         ) {
             // In low light the hint is the button: one tap turns the torch on (only on a camera with a flash unit).
             val dark = detection?.isDark == true && FlashSupport.darkHint(torchEnabled, scanState.hasFlash)
@@ -2607,142 +2617,107 @@ fun CameraScannerScreen(
         }
         quitDialog()
 
-        Row(
-            modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(top = 8.dp, start = 12.dp, end = 12.dp + panelClearance),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Surface(shape = CircleShape, color = CameraGlass) {
-                IconButton(onClick = requestClose) { Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_close), tint = Color.White) }
-            }
+        CameraTopBar(
+            onClose = requestClose,
+            modifier = Modifier.statusBarsPadding().padding(top = 8.dp, start = 12.dp, end = 12.dp + panelClearance),
             // Auto or Manual capture: here before and after the first page (it used to sit where the Done button appears,
             // so it vanished mid-scan). The page count is on the Done button and on the page strip; it is not repeated here.
-            Box(Modifier.weight(1f).padding(horizontal = 6.dp), contentAlignment = Alignment.CenterStart) {
-                if (!scanState.barcodeMode && scanState.detectMode != DetectMode.NO_DETECT) {
-                    DetectModeChip(
-                        auto = autoCapture, onLabel = onLabel, offLabel = offLabel,
-                        onClick = { scanState.changeDetectMode(if (autoCapture) DetectMode.MANUAL else DetectMode.AUTO) }
+            detectSwitch = if (!scanState.barcodeMode && scanState.detectMode != DetectMode.NO_DETECT) ({
+                DetectModeChip(
+                    auto = autoCapture, onLabel = onLabel, offLabel = offLabel,
+                    onClick = { scanState.changeDetectMode(if (autoCapture) DetectMode.MANUAL else DetectMode.AUTO) }
+                )
+            }) else null
+        ) {
+            // HD capture switch: lit mint while on. A scanner has no use for it on a barcode.
+            if (!scanState.barcodeMode && scanState.hdOffered) {
+                val hdLabel = stringResource(R.string.scan_hd_capture)
+                val hdOnMessage = stringResource(R.string.scan_hd_on)
+                val hdOffMessage = stringResource(R.string.scan_hd_off)
+                CameraBarButton(
+                    onClick = {
+                        if (!CameraSetup.hdToggleAllowed(scanState.capturing, scanState.processing)) return@CameraBarButton
+                        scanState.hdCapture = !scanState.hdCapture
+                        if (scanState.hdCapture && cameraSetup == CameraSetup.STANDARD_PHOTO) cameraSetup = CameraSetup.FULL
+                        prefs.edit { putBoolean("hd", scanState.hdCapture) }
+                        status = if (scanState.hdCapture) hdOnMessage else hdOffMessage
+                    },
+                    on = scanState.hdCapture, onColor = scanLine, onContentColor = Color(0xFF062B1F),
+                    modifier = Modifier.semantics {
+                        contentDescription = hdLabel
+                        stateDescription = if (scanState.hdCapture) onLabel else offLabel
+                    }
+                ) {
+                    Text(
+                        "HD",
+                        style = MaterialTheme.typography.labelLarge.cappedFontScale(),
+                        fontWeight = FontWeight.ExtraBold,
+                        modifier = Modifier.clearAndSetSemantics {}
                     )
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                // HD capture switch: lit mint while on. A scanner has no use for it on a barcode.
-                if (!scanState.barcodeMode && scanState.hdOffered) {
-                    val hdLabel = stringResource(R.string.scan_hd_capture)
-                    val hdOnMessage = stringResource(R.string.scan_hd_on)
-                    val hdOffMessage = stringResource(R.string.scan_hd_off)
-                    Surface(
-                        shape = CircleShape,
-                        color = if (scanState.hdCapture) scanLine else CameraGlass,
-                        contentColor = if (scanState.hdCapture) Color(0xFF062B1F) else Color.White
-                    ) {
-                        IconButton(
-                            onClick = {
-                                if (!CameraSetup.hdToggleAllowed(scanState.capturing, scanState.processing)) return@IconButton
-                                scanState.hdCapture = !scanState.hdCapture
-                                if (scanState.hdCapture && cameraSetup == CameraSetup.STANDARD_PHOTO) cameraSetup = CameraSetup.FULL
-                                prefs.edit { putBoolean("hd", scanState.hdCapture) }
-                                status = if (scanState.hdCapture) hdOnMessage else hdOffMessage
-                            },
-                            modifier = Modifier.semantics {
-                                contentDescription = hdLabel
-                                stateDescription = if (scanState.hdCapture) onLabel else offLabel
-                            }
-                        ) {
-                            Text(
-                                "HD",
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.ExtraBold,
-                                modifier = Modifier.clearAndSetSemantics {}
-                            )
-                        }
-                    }
+            // Google AI ML Kit Scanner quick-access switch
+            if (!scanState.barcodeMode && offerCompat) {
+                val aiScannerLabel = stringResource(R.string.scan_google_ai_button)
+                CameraBarButton(onClick = onFallbackScanner) { Icon(Icons.Rounded.AutoAwesome, contentDescription = aiScannerLabel) }
+            }
+            if (scanState.barcodeMode) {
+                onOpenQrGenerator?.let { open ->
+                    CameraBarButton(onClick = open) { Icon(Icons.Default.QrCode, contentDescription = stringResource(R.string.qr_create_code)) }
                 }
-                // Google AI ML Kit Scanner quick-access switch
-                if (!scanState.barcodeMode && offerCompat) {
-                    val aiScannerLabel = stringResource(R.string.scan_google_ai_button)
-                    Surface(
-                        shape = CircleShape,
-                        color = CameraGlass,
-                        contentColor = Color.White
-                    ) {
-                        IconButton(onClick = onFallbackScanner) {
-                            Icon(
-                                Icons.Rounded.AutoAwesome,
-                                contentDescription = aiScannerLabel,
-                                tint = Color.White
-                            )
-                        }
-                    }
+                onOpenQrHistory?.let { open ->
+                    CameraBarButton(onClick = open) { Icon(Icons.Default.History, contentDescription = stringResource(R.string.qr_history_title)) }
                 }
-                if (scanState.barcodeMode) {
-                    onOpenQrGenerator?.let { open ->
-                        Surface(shape = CircleShape, color = CameraGlass) {
-                            IconButton(onClick = open) {
-                                Icon(Icons.Default.QrCode, contentDescription = stringResource(R.string.qr_create_code), tint = Color.White)
-                            }
-                        }
-                    }
-                    onOpenQrHistory?.let { open ->
-                        Surface(shape = CircleShape, color = CameraGlass) {
-                            IconButton(onClick = open) {
-                                Icon(Icons.Default.History, contentDescription = stringResource(R.string.qr_history_title), tint = Color.White)
-                            }
-                        }
-                    }
+            }
+            FlashCycleButton(scanState.flashMode, scanState.hasFlash, onClick = { scanState.setFlash(FlashSupport.next(scanState.flashMode, scanState.hasFlash, qrOnly = scanState.barcodeMode)) }, qrOnly = scanState.barcodeMode)
+            Box {
+                CameraBarButton(onClick = { scanState.overflowOpen = true }) {
+                    Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.scan_more_options))
                 }
-                FlashCycleButton(scanState.flashMode, scanState.hasFlash, onClick = { scanState.setFlash(FlashSupport.next(scanState.flashMode, scanState.hasFlash, qrOnly = scanState.barcodeMode)) }, qrOnly = scanState.barcodeMode)
-                Box {
-                    Surface(shape = CircleShape, color = CameraGlass) {
-                        IconButton(onClick = { scanState.overflowOpen = true }) {
-                            Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.scan_more_options), tint = Color.White)
-                        }
-                    }
-                    DropdownMenu(expanded = scanState.overflowOpen, onDismissRequest = { scanState.overflowOpen = false }) {
+                DropdownMenu(expanded = scanState.overflowOpen, onDismissRequest = { scanState.overflowOpen = false }) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(if (scanState.showAdjustments) R.string.scan_hide_zoom_exposure else R.string.scan_zoom_exposure)) },
+                        onClick = { scanState.showAdjustments = !scanState.showAdjustments; scanState.overflowOpen = false }
+                    )
+                    @Composable
+                    fun SwitchItem(@StringRes label: Int, on: Boolean, onToggle: () -> Unit) {
                         DropdownMenuItem(
-                            text = { Text(stringResource(if (scanState.showAdjustments) R.string.scan_hide_zoom_exposure else R.string.scan_zoom_exposure)) },
-                            onClick = { scanState.showAdjustments = !scanState.showAdjustments; scanState.overflowOpen = false }
-                        )
-                        @Composable
-                        fun SwitchItem(@StringRes label: Int, on: Boolean, onToggle: () -> Unit) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(label)) },
-                                trailingIcon = { androidx.compose.material3.Switch(checked = on, onCheckedChange = null) },
-                                modifier = Modifier.semantics { stateDescription = if (on) onLabel else offLabel },
-                                onClick = onToggle
-                            )
-                        }
-                        if (!scanState.barcodeMode && scanState.scanMode != ScanMode.ID_CARD) {
-                            SwitchItem(R.string.scan_detect_edges, scanState.detectMode != DetectMode.NO_DETECT) {
-                                scanState.toggleDetectEdges()
-                            }
-                        }
-                        // Also here, not only on the pill that the page count replaces: so it can be changed mid-batch.
-                        if (!scanState.barcodeMode && scanState.detectMode != DetectMode.NO_DETECT) {
-                            SwitchItem(R.string.scan_detection_mode, autoCapture) {
-                                scanState.changeDetectMode(if (autoCapture) DetectMode.MANUAL else DetectMode.AUTO)
-                            }
-                        }
-                        if (!scanState.barcodeMode && scanState.hdOffered) {
-                            SwitchItem(R.string.scan_hd_capture, scanState.hdCapture) { if (!CameraSetup.hdToggleAllowed(scanState.capturing, scanState.processing)) return@SwitchItem; scanState.hdCapture = !scanState.hdCapture; if (scanState.hdCapture && cameraSetup == CameraSetup.STANDARD_PHOTO) cameraSetup = CameraSetup.FULL; prefs.edit { putBoolean("hd", scanState.hdCapture) } }
-                        }
-                        if (scanState.barcodeMode) {
-                            SwitchItem(R.string.qrscan_batch, qrBatch) { qrBatch = !qrBatch; outlinedFrame = null; prefs.edit { putBoolean("qr_batch", qrBatch) } }
-                            SwitchItem(R.string.qrscan_beep, qrBeep) {
-                                qrBeep = !qrBeep
-                                prefs.edit { putBoolean("qr_beep", qrBeep) }
-                                if (qrBeep) beeper.beep() // a sample, so the person hears what they turned on
-                            }
-                            SwitchItem(R.string.qrscan_vibrate, qrVibrate) { qrVibrate = !qrVibrate; prefs.edit { putBoolean("qr_vibrate", qrVibrate) } }
-                        }
-                        SwitchItem(R.string.scan_show_grid, scanState.showGrid) { scanState.toggleGrid() }
-                        SwitchItem(R.string.scan_show_level, scanState.showLevel) { scanState.toggleLevel() }
-                        if (offerCompat) DropdownMenuItem(
-                            text = { Text(stringResource(R.string.scan_compat_scanner)) },
-                            leadingIcon = { Icon(Icons.Rounded.AutoAwesome, contentDescription = null) },
-                            onClick = { scanState.overflowOpen = false; onFallbackScanner() }
+                            text = { Text(stringResource(label)) },
+                            trailingIcon = { androidx.compose.material3.Switch(checked = on, onCheckedChange = null) },
+                            modifier = Modifier.semantics { stateDescription = if (on) onLabel else offLabel },
+                            onClick = onToggle
                         )
                     }
+                    if (!scanState.barcodeMode && scanState.scanMode != ScanMode.ID_CARD) {
+                        SwitchItem(R.string.scan_detect_edges, scanState.detectMode != DetectMode.NO_DETECT) {
+                            scanState.toggleDetectEdges()
+                        }
+                    }
+                    // Also here, not only on the pill that the page count replaces: so it can be changed mid-batch.
+                    if (!scanState.barcodeMode && scanState.detectMode != DetectMode.NO_DETECT) {
+                        SwitchItem(R.string.scan_detection_mode, autoCapture) {
+                            scanState.changeDetectMode(if (autoCapture) DetectMode.MANUAL else DetectMode.AUTO)
+                        }
+                    }
+                    if (!scanState.barcodeMode && scanState.hdOffered) {
+                        SwitchItem(R.string.scan_hd_capture, scanState.hdCapture) { if (!CameraSetup.hdToggleAllowed(scanState.capturing, scanState.processing)) return@SwitchItem; scanState.hdCapture = !scanState.hdCapture; if (scanState.hdCapture && cameraSetup == CameraSetup.STANDARD_PHOTO) cameraSetup = CameraSetup.FULL; prefs.edit { putBoolean("hd", scanState.hdCapture) } }
+                    }
+                    if (scanState.barcodeMode) {
+                        SwitchItem(R.string.qrscan_batch, qrBatch) { qrBatch = !qrBatch; outlinedFrame = null; prefs.edit { putBoolean("qr_batch", qrBatch) } }
+                        SwitchItem(R.string.qrscan_beep, qrBeep) {
+                            qrBeep = !qrBeep
+                            prefs.edit { putBoolean("qr_beep", qrBeep) }
+                            if (qrBeep) beeper.beep() // a sample, so the person hears what they turned on
+                        }
+                        SwitchItem(R.string.qrscan_vibrate, qrVibrate) { qrVibrate = !qrVibrate; prefs.edit { putBoolean("qr_vibrate", qrVibrate) } }
+                    }
+                    SwitchItem(R.string.scan_show_grid, scanState.showGrid) { scanState.toggleGrid() }
+                    SwitchItem(R.string.scan_show_level, scanState.showLevel) { scanState.toggleLevel() }
+                    if (offerCompat) DropdownMenuItem(
+                        text = { Text(stringResource(R.string.scan_compat_scanner)) },
+                        leadingIcon = { Icon(Icons.Rounded.AutoAwesome, contentDescription = null) },
+                        onClick = { scanState.overflowOpen = false; onFallbackScanner() }
+                    )
                 }
             }
         }
@@ -2957,14 +2932,7 @@ fun CameraScannerScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) { modeTabs() }
             } else {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
-                        .selectableGroup()
-                        .padding(horizontal = 20.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(18.dp)
-                ) { modeTabs() }
+                CameraModeStrip { modeTabs() }
             }
 
             val takePhotoDescription = stringResource(R.string.scan_take_photo)
@@ -3158,6 +3126,7 @@ fun CameraScannerScreen(
  */
 @Composable
 internal fun IncomingImportProgress(label: String = stringResource(R.string.scan_importing_photos)) {
+    LightBarIcons()
     Box(
         Modifier.fillMaxSize().background(Color.Black).safeDrawingPadding(),
         contentAlignment = Alignment.Center

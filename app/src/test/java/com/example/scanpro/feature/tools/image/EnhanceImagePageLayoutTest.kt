@@ -62,12 +62,14 @@ class EnhanceImagePageLayoutTest {
             MaterialTheme { EnhanceImagePage(context, picture(), onDismiss = {}, onConfirm = { confirmed = it }) }
         }
         rule.waitUntil(20_000) { rule.onAllNodesWithTag("enhance-preview").fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(20_000) { rule.onAllNodesWithTag("enhance-size-1").fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithTag("enhance-preview").assertHeightIsEqualTo(288.dp)
+        // Before the page is scrolled: performScrollTo moves only the strip of looks, not the page round it.
+        rule.onNodeWithTag("enhance-look-COLOUR").performScrollTo().performClick()
         val targets = ImageLook.entries.map { "enhance-look-${it.name}" } + listOf("enhance-shadows", "enhance-size-1", "enhance-size-2", "enhance-rotate", "enhance-mirror", "enhance-reset")
         targets.forEach { tag ->
             rule.onNodeWithTag(tag).performScrollTo().assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp)
         }
-        rule.onNodeWithTag("enhance-look-COLOUR").performScrollTo().performClick()
         rule.onNodeWithTag("enhance-shadows").performScrollTo().performClick()
         rule.onNodeWithTag("enhance-size-2").performScrollTo().performClick()
         rule.onNodeWithTag("enhance-rotate").performScrollTo().performClick()

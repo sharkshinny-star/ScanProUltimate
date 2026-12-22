@@ -75,6 +75,8 @@ internal object FixedItemScanner {
         private val rects = ArrayList<FloatArray>()
         private var current = PointF(0f, 0f)
         private var start = PointF(0f, 0f)
+        /** The ends and control points of the path's curves: a filled one as small as a bullet is a [FixedItem.Dot]. */
+        private val curves = ArrayList<PointF>()
 
         fun run() = processPage(page)
 
@@ -115,7 +117,10 @@ internal object FixedItemScanner {
             segments += floatArrayOf(current.x, current.y, x, y)
             current = PointF(x, y)
         }
-        override fun curveTo(x1: Float, y1: Float, x2: Float, y2: Float, x3: Float, y3: Float) { current = PointF(x3, y3) }
+        override fun curveTo(x1: Float, y1: Float, x2: Float, y2: Float, x3: Float, y3: Float) {
+            curves += current; curves += PointF(x1, y1); curves += PointF(x2, y2); curves += PointF(x3, y3)
+            current = PointF(x3, y3)
+        }
         override fun getCurrentPoint(): PointF = current
         override fun closePath() {
             if (current.x != start.x || current.y != start.y) segments += floatArrayOf(current.x, current.y, start.x, start.y)
@@ -128,6 +133,10 @@ internal object FixedItemScanner {
             val width = strokeWidth()
             val colour = runCatching { graphicsState.strokingColor.toRGB() and 0xFFFFFF }.getOrDefault(0)
             if (colour != 0xFFFFFF) {
+                if (curves.isNotEmpty() && rects.isEmpty()) {
+                    val rect = shape.rect(curves.minOf { it.x }, curves.minOf { it.y }, curves.maxOf { it.x }, curves.maxOf { it.y })
+                    if (isDot(rect)) out += FixedItem.Dot(rect)
+                }
                 for (s in segments) addLine(s[0], s[1], s[2], s[3], width, colour)
                 for (r in rects) {
                     addLine(r[0], r[1], r[2], r[1], width, colour); addLine(r[0], r[3], r[2], r[3], width, colour)
@@ -139,8 +148,13 @@ internal object FixedItemScanner {
 
         override fun fillPath(windingRule: Path.FillType) {
             val colour = runCatching { graphicsState.nonStrokingColor.toRGB() and 0xFFFFFF }.getOrDefault(0)
+            if (curves.isNotEmpty() && rects.isEmpty() && colour != 0xFFFFFF) {
+                val rect = shape.rect(curves.minOf { it.x }, curves.minOf { it.y }, curves.maxOf { it.x }, curves.maxOf { it.y })
+                if (isDot(rect)) out += FixedItem.Dot(rect)
+            }
             for (r in rects) {
                 val rect = shape.rect(r[0], r[1], r[2], r[3])
+                if (colour != 0xFFFFFF && isDot(rect)) out += FixedItem.Dot(rect)
                 when {
                     minOf(rect.width, rect.height) <= RULE_THICKNESS && maxOf(rect.width, rect.height) > 4f ->
                         if (colour != 0xFFFFFF) out += FixedItem.Rule(rect, colour)
@@ -159,7 +173,10 @@ internal object FixedItemScanner {
             strokePath()
         }
 
-        private fun reset() { segments.clear(); rects.clear() }
+        private fun reset() { segments.clear(); rects.clear(); curves.clear() }
+
+        /** As wide as high, and between a pixel and the largest bullet. */
+        private fun isDot(r: DocRect) = r.width in 1f..9f && r.height in 1f..9f && maxOf(r.width, r.height) <= 1.5f * minOf(r.width, r.height)
 
         private fun strokeWidth(): Float {
             val m = graphicsState.currentTransformationMatrix

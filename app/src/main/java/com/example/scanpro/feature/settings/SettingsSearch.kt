@@ -132,6 +132,20 @@ private val SETTING_ENTRIES = listOf(
     SettingEntry(R.string.settings_share_with_friends, R.string.settings_share_subtitle, R.string.settings_section_about)
 )
 
+/** One searchable setting in the screen's language, with the page of Settings it is on (null: on the main page). */
+internal class SettingIndexEntry(val title: String, val subtitle: String?, val section: String, val page: SettingsPage?)
+
+/** Every setting this phone and build show, for the app-wide search: the same index Settings' own search uses. */
+internal fun settingSearchIndex(context: Context, resources: android.content.res.Resources): List<SettingIndexEntry> =
+    SETTING_ENTRIES.filter { it.visible(context) }.map { entry ->
+        SettingIndexEntry(
+            title = resources.getString(entry.title),
+            subtitle = entry.subtitle?.let { resources.getString(it) },
+            section = resources.getString(entry.section),
+            page = SettingsPage.entries.firstOrNull { it.title == entry.section }
+        )
+    }
+
 internal class SettingHit(val title: String, val section: String, val subtitle: String?)
 
 /**

@@ -36,8 +36,9 @@ object PageCleanup {
     /** A finger is full (no notches), and its tip is narrower than its body; a printed block's end is not. */
     private const val FINGER_MIN_SOLIDITY = 0.88
     private const val FINGER_TIP_AT = 0.12
+    private const val FINGER_TIP_DEPTH = 0.30
     private const val FINGER_MAX_TIP = 0.82
-    private const val FINGER_MIN_DEPTH = 0.30
+    private const val FINGER_MIN_DEPTH = 0.25
     private const val FINGER_MAX_DEPTH = 6.0
     private const val FINGER_MIN_PAPER_ROUND = 0.60
     /** Mean step between neighbouring pixels inside the patch: skin is smooth, print and weave are not. */
@@ -244,7 +245,9 @@ object PageCleanup {
         }
         val widest = widths.max()
         if (depth < FINGER_MIN_DEPTH * widest || depth > FINGER_MAX_DEPTH * widest || contact < 0.35 * widest) return false
-        val nearTip = widths[(depth - 1 - ceil(FINGER_TIP_AT * widest).toInt()).coerceIn(0, depth - 1)]
+        // A thumb lying along the edge is wider than it is deep: its tip is then looked at closer to its end.
+        val tipAt = ceil(min(FINGER_TIP_AT * widest, FINGER_TIP_DEPTH * depth)).toInt()
+        val nearTip = widths[(depth - 1 - tipAt).coerceIn(0, depth - 1)]
         if (nearTip > FINGER_MAX_TIP * widest) return false
         return area / hullArea(pixels, box) >= FINGER_MIN_SOLIDITY
     }

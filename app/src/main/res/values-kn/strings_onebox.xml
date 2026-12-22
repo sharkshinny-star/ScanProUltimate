@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- One box (2026-12-22): search also finds what is inside scans (with its page), the PDF tools and the settings rows;
+         shared empty screens and loading outlines. -->
+    <string name="r5_loading">ಲೋಡ್ ಆಗುತ್ತಿದೆ</string>
+    <string name="r5s_section_inside">ನಿಮ್ಮ ಸ್ಕ್ಯಾನ್‌ಗಳ ಒಳಗೆ (%1$d)</string>
+    <string name="r5s_section_app_tools">ಟೂಲ್‌ಗಳು (%1$d)</string>
+    <string name="r5s_section_settings">ಸೆಟ್ಟಿಂಗ್‌ಗಳು (%1$d)</string>
+    <string name="r5s_found_on_page">ಪುಟ %1$d ರಲ್ಲಿ ಸಿಕ್ಕಿದೆ</string>
+    <string name="r5s_setting_where">ಸೆಟ್ಟಿಂಗ್‌ಗಳು › %1$s</string>
+    <string name="r5s_suggested_tools">ಸೂಚಿಸಿದ ಟೂಲ್‌ಗಳು</string>
+    <string name="r5s_start_hint">ನಿಮ್ಮ ಫೈಲ್‌ಗಳು, ಸ್ಕ್ಯಾನ್‌ಗಳ ಒಳಗಿನ ಪದಗಳು, ಟೂಲ್‌ಗಳು ಮತ್ತು ಸೆಟ್ಟಿಂಗ್‌ಗಳಲ್ಲಿ ಹುಡುಕಿ.</string>
+    <string name="r5s_search_inside_scans">ಸ್ಕ್ಯಾನ್‌ಗಳ ಒಳಗೆ ಹುಡುಕಿ</string>
+    <string name="r5e_bin_back">ಫೈಲ್‌ಗಳಿಗೆ ಹಿಂತಿರುಗಿ</string>
+</resources>

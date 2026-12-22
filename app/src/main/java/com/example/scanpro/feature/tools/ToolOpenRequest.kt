@@ -35,3 +35,12 @@ data class ToolOpenRequest(val toolId: String, val uri: Uri) {
 object ToolUseRequest {
     val pending = kotlinx.coroutines.flow.MutableStateFlow<ToolOpenRequest?>(null)
 }
+
+/**
+ * One-shot: a tool the app-wide search was asked to open, set just before switching to the Tools tab and taken by the
+ * Tools screen, which starts the tool as a tap on its tile does (its page, its introduction or the file picker). Kept
+ * in memory only.
+ */
+object ToolLaunchRequest {
+    val pending = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+}

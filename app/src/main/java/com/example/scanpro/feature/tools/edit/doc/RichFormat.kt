@@ -213,8 +213,8 @@ internal object RichFormat {
         }
         val style = styleAt(listOf(p), cut)
         val head = p.copy(runs = merge(left.ifEmpty { listOf(DocRun("", style)) }))
-        val tail = p.copy(runs = merge(right.ifEmpty { listOf(DocRun("", style)) }), baseline = Float.NaN, lastBaseline = Float.NaN, gapBefore = Float.NaN)
-        val rest = paragraphs.drop(i + 1).map { it.copy(baseline = Float.NaN, lastBaseline = Float.NaN, gapBefore = Float.NaN) }
+        val tail = p.unplaced().copy(runs = merge(right.ifEmpty { listOf(DocRun("", style)) }))
+        val rest = paragraphs.drop(i + 1).map { it.unplaced() }
         return renumber(paragraphs.take(i) + head) to renumber(listOf(tail) + rest)
     }
 
@@ -230,7 +230,7 @@ internal object RichFormat {
         val runs = a.runs + (if (gap) listOf(DocRun(" ", a.runs.lastOrNull { it.text.isNotEmpty() }?.style ?: RunStyle.PLAIN)) else emptyList()) + b.runs
         val joined = a.copy(runs = merge(runs))
         val at = first.dropLast(1).sumOf { it.text.length + 1 } + a.text.length
-        val rest = second.drop(1).map { it.copy(baseline = Float.NaN, lastBaseline = Float.NaN, gapBefore = Float.NaN) }
+        val rest = second.drop(1).map { it.unplaced() }
         return renumber(first.dropLast(1) + joined + rest) to at
     }
 }
