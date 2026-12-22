@@ -179,6 +179,7 @@ class DocCvLayoutTest internal constructor(private val spec: DocCvFixtures.Spec)
         assertRestIsInPlace(out, edited, more * spec.pitch)
         for ((k, r) in rows.withIndex()) {
             near("line $k: left", was[0].left, r.left, 1f)
+            if (spec.justified && k < rows.lastIndex) near("line $k: right", was[0].right, r.right, 1f)
             if (k > 0) near("line $k: pitch", spec.pitch, r.baseline - rows[k - 1].baseline, spec.pitch * 0.03f)
         }
     }

@@ -271,7 +271,7 @@ internal object DocExtractor {
             flush()
         }
         runningBlock(bottoms, false)
-        val ordered = withPitch(blocks).mapIndexed { order, b -> when (b) { is TextBlock -> b.copy(order = order); is DocTable -> b.copy(order = order, cellBlocks = b.cellBlocks.map { it.copy(order = order) }) } }
+        val ordered = withPitch(justified(blocks)).mapIndexed { order, b -> when (b) { is TextBlock -> b.copy(order = order); is DocTable -> b.copy(order = order, cellBlocks = b.cellBlocks.map { it.copy(order = order) }) } }
 
         val images = raw.fixed.filterIsInstance<FixedItem.Image>()
         val text = raw.lines
@@ -285,6 +285,25 @@ internal object DocExtractor {
         }
         val columns = leaves.map { ColumnBand(it.band.left, it.band.right, it.band.top, it.band.bottom) }
         return DocPage(raw.index, raw.width, raw.height, raw.rotation, kind, ordered, raw.fixed, columns)
+    }
+
+    /**
+     * Two lines alone do not say whether they are justified; a column does: when nearly every line in it that is not a
+     * paragraph's last ends at its right edge (three at least), its paragraphs of two lines are justified as well.
+     */
+    private fun justified(blocks: List<DocBlock>): List<DocBlock> {
+        val columns = blocks.filterIsInstance<TextBlock>().filter { it.kind == BlockKind.BODY && it.band != null }.groupBy { it.band!! }
+        fun full(p: DocParagraph, band: DocRect) = p.places.dropLast(1).map { band.right - it.right in -1f..0.75f }
+        val even = columns.filter { (band, bs) ->
+            val lines = bs.flatMap { b -> b.paragraphs.filter { it.align == DocAlign.LEFT || it.align == DocAlign.JUSTIFY }.flatMap { full(it, band) } }
+            lines.size >= 3 && lines.count { it } >= lines.size * 0.9f
+        }.keys
+        if (even.isEmpty()) return blocks
+        return blocks.map { b ->
+            val band = (b as? TextBlock)?.band
+            if (b !is TextBlock || band == null || b.kind != BlockKind.BODY || band !in even) b
+            else b.copy(paragraphs = b.paragraphs.map { p -> if (p.align == DocAlign.LEFT && p.lineCount == 2 && full(p, band).all { it }) p.copy(align = DocAlign.JUSTIFY) else p })
+        }
     }
 
     /**
