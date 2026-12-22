@@ -146,7 +146,7 @@ class ReceiptFieldsTest {
         assertEquals("Blue Bottle Coffee", us.merchant)
         assertEquals(BigDecimal("8.37"), us.total)
         assertEquals("USD", us.currency)
-        assertEquals("a date with both parts up to 12 is read day first", CalendarDate(2026, 10, 3), us.date)
+        assertEquals("a dollar receipt writes the month first", CalendarDate(2026, 3, 10), us.date)
         val eu = ReceiptParser.parse("Café Central\nTotal 12,40 €", today)
         assertEquals(BigDecimal("12.40"), eu.total)
         assertEquals("EUR", eu.currency)
