@@ -867,7 +867,9 @@ Measured("duplicates") {
                                     enabled = !busy,
                                     height = pageHeight,
                                     onOpen = { ui.openPreview(currentPage.id) },
-                                    onOptions = { ui.openPageOptions(currentPage.id) }
+                                    onOptions = { ui.openPageOptions(currentPage.id) },
+                                    // The card's thumbnail is the first page: only that one travels from and to Files.
+                                    sharedDocumentId = document.id.takeIf { currentIndex == 0 }
                                 )
                             }
                         }

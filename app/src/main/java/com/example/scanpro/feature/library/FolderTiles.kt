@@ -1,12 +1,12 @@
 package com.example.scanpro.feature.library
 
+import com.example.scanpro.core.ui.AppBottomSheet
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.draw.clip
 import com.example.scanpro.core.designsystem.FileNameText
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,15 +32,19 @@ import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.semantics.selected
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -86,6 +90,9 @@ internal const val FOLDER_IN_LINE_TAG = "folder_in_line"
 internal const val MOVE_HERE_SHEET_TAG = "move_here_sheet"
 internal const val MOVE_HERE_LOCK_TAG = "move_here_lock"
 internal fun folderTileTag(name: String) = "folder_tile_$name"
+internal const val FOLDER_DROP_ROW_TAG = "folder_drop_row"
+/** A folder on the line shown over the list while a file is dragged. */
+internal fun folderDropChipTag(name: String) = "folder_drop_chip_$name"
 
 /** One folder as a tile: [count] documents; [locked] folders show a lock, and a [closed] one (not opened this session) hides its count. */
 internal data class FolderTile(val name: String, val count: Int, val locked: Boolean, val closed: Boolean)
@@ -133,18 +140,42 @@ internal fun FolderTilesSection(
     tiles: List<FolderTile>,
     onOpen: (FolderTile) -> Unit,
     onNewFolder: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** The line shown over the list while a file is dragged ([FileDragLayer]): the folders only, as drop targets. */
+    dropOnly: Boolean = false
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
-    val canExpand = tiles.size > 2
+    val canExpand = tiles.size > 2 && !dropOnly
     if (!expanded || !canExpand) {
+        val scroll = rememberScrollState()
+        val drag = LocalFileDrag.current
+        val rowBounds = remember { mutableStateOf(Rect.Zero) }
+        // While a file is held near one end of the line, the line scrolls under it (only then: no idle frame loop).
+        if (drag != null) {
+            val density = LocalDensity.current
+            val step by remember(drag, density) {
+                derivedStateOf {
+                    if (drag.active == null) 0f
+                    else chipRowAutoScrollStep(drag.position, rowBounds.value, with(density) { 56.dp.toPx() }, with(density) { 14.dp.toPx() })
+                }
+            }
+            val pulling = (step < 0f && scroll.canScrollBackward) || (step > 0f && scroll.canScrollForward)
+            LaunchedEffect(pulling) {
+                while (pulling) {
+                    withFrameNanos { }
+                    scroll.scrollBy(step)
+                }
+            }
+        }
         Row(
-            modifier.fillMaxWidth().testTag(FOLDER_TILES_TAG).horizontalScroll(rememberScrollState()),
+            modifier.fillMaxWidth().testTag(if (dropOnly) FOLDER_DROP_ROW_TAG else FOLDER_TILES_TAG)
+                .then(if (drag != null) Modifier.onGloballyPositioned { rowBounds.value = it.boundsInRoot() } else Modifier)
+                .horizontalScroll(scroll),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            tiles.forEach { tile -> FolderChip(tile, onClick = { onOpen(tile) }) }
-            NewFolderChip(onNewFolder)
+            tiles.forEach { tile -> FolderChip(tile, onClick = { onOpen(tile) }, dropPriority = if (dropOnly) 1 else 0) }
+            if (!dropOnly) NewFolderChip(onNewFolder)
             if (canExpand) TextButton(onClick = { expanded = true }, modifier = Modifier.heightIn(min = 48.dp).testTag(FOLDER_TILES_TOGGLE_TAG)) {
                 Text(stringResource(R.string.r4f_folders_all, tiles.size), maxLines = 1)
             }
@@ -188,14 +219,19 @@ private val ChipShape = RoundedCornerShape(14.dp)
 
 /** A folder on the one-line row: never under 48 dp tall, never wider than 220 dp (a long name takes a second line). */
 @Composable
-private fun FolderChip(tile: FolderTile, onClick: () -> Unit) {
+private fun FolderChip(tile: FolderTile, onClick: () -> Unit, dropPriority: Int = 0) {
+    val dropHere = LocalFileDrag.current?.hovered == tile.name
     val countText = if (tile.closed) stringResource(R.string.r4f_folder_locked) else pluralStringResource(R.plurals.lib_document_count, tile.count, tile.count)
     val description = stringResource(R.string.r4f_folder_tile_cd, tile.name, countText)
     Surface(
         onClick = onClick,
         shape = ChipShape,
         color = MaterialTheme.colorScheme.surfaceContainer,
-        modifier = Modifier.heightIn(min = 48.dp).widthIn(max = 220.dp).testTag(folderTileTag(tile.name)).semantics(mergeDescendants = true) { contentDescription = description }
+        // A file held over the folder: a thick outline says "drop here" (a shape, not a colour alone).
+        border = if (dropHere) BorderStroke(3.dp, MaterialTheme.colorScheme.primary) else null,
+        modifier = Modifier.heightIn(min = 48.dp).widthIn(max = 220.dp).folderDropTarget(tile.name, dropPriority)
+            .testTag(if (dropPriority > 0) folderDropChipTag(tile.name) else folderTileTag(tile.name))
+            .semantics(mergeDescendants = true) { contentDescription = description; if (dropHere) selected = true }
     ) {
         Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(
@@ -246,14 +282,17 @@ private val TileShape = RoundedCornerShape(16.dp)
 
 @Composable
 private fun FolderTileCard(tile: FolderTile, onClick: () -> Unit) {
+    val dropHere = LocalFileDrag.current?.hovered == tile.name
     val countText = if (tile.closed) stringResource(R.string.r4f_folder_locked) else pluralStringResource(R.plurals.lib_document_count, tile.count, tile.count)
     val description = stringResource(R.string.r4f_folder_tile_cd, tile.name, countText)
     Surface(
         onClick = onClick,
         shape = TileShape,
         color = MaterialTheme.colorScheme.surfaceContainer,
+        border = if (dropHere) BorderStroke(3.dp, MaterialTheme.colorScheme.primary) else null,
         // Never shorter than a 48 dp target, and the same height for the tiles of one row.
-        modifier = Modifier.fillMaxWidth().fillMaxHeight().heightIn(min = 64.dp).testTag(folderTileTag(tile.name)).semantics(mergeDescendants = true) { contentDescription = description }
+        modifier = Modifier.fillMaxWidth().fillMaxHeight().heightIn(min = 64.dp).folderDropTarget(tile.name).testTag(folderTileTag(tile.name))
+            .semantics(mergeDescendants = true) { contentDescription = description; if (dropHere) selected = true }
     ) {
         // The icon and the name on the first line, the count under both with the tile's whole width: in a long script
         // ("3 ஆவணங்கள்") the count did not fit beside the icon at 130 % text.
@@ -354,7 +393,6 @@ internal fun NewFolderDialog(onDismiss: () -> Unit, onCreate: (String) -> Unit) 
  * "Move documents here" on an empty folder: the newest documents from elsewhere, each with a tick, and one button that
  * moves the ticked ones into [folder]. Nothing is deleted; the documents keep everything but their folder.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun MoveHereSheet(
     folder: String,
@@ -367,7 +405,8 @@ internal fun MoveHereSheet(
     var documents by remember { mutableStateOf<List<DocumentSummary>?>(null) }
     LaunchedEffect(Unit) { documents = load() }
     val picked = remember { mutableStateListOf<String>() }
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    // Always whole: the Move button stays at the sheet's foot, on screen.
+    AppBottomSheet(onDismissRequest = onDismiss, fullHeightOnly = true) {
         Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp).testTag(MOVE_HERE_SHEET_TAG)) {
             Text(stringResource(R.string.r4f_move_here_title, folder), style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
             val list = documents

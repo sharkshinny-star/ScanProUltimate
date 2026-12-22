@@ -15,13 +15,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -44,7 +41,6 @@ data class DecisionAction(
  * 4 big action cards. There is no Cancel button: swiping the sheet down, tapping outside or pressing Back calls
  * [onDismiss], which always means "keep things as they are / not now".
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DecisionSheet(
     title: String,
@@ -53,7 +49,8 @@ fun DecisionSheet(
     body: String? = null,
     header: (@Composable ColumnScope.() -> Unit)? = null
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    // Always whole: every choice of a decision is on screen at once, none below a fold.
+    AppBottomSheet(onDismissRequest = onDismiss, fullHeightOnly = true) {
         DecisionSheetContent(title, actions, body, header)
     }
 }

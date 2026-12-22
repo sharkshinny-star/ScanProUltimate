@@ -97,6 +97,11 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.runtime.CompositionLocalProvider
+import com.example.scanpro.core.ui.rememberAppHaptics
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -499,6 +504,12 @@ internal fun LibraryScreen(
     var renameFolderSource by rememberSaveable { mutableStateOf<String?>(null) }
     var lockFolderOpen by rememberSaveable { mutableStateOf<String?>(null) }
     val deviceUnlock = LocalDeviceUnlock.current
+    val fileDrag = remember { FileDragState() }
+    // Every move from Files (the Move menu, the selection's Move, "Move here" and a drag) goes this way: a closed locked
+    // folder takes nothing until the phone's own unlock; when that is refused, nothing moves and the selection stays.
+    val moveInto: (Set<String>, String, () -> Unit) -> Unit = { ids, target, onMoved ->
+        moveAfterUnlock(target, hiddenFolders, deviceUnlock, onUnlockFolder) { onMoveToFolder(ids, target); onMoved() }
+    }
     var sortMenuOpen by remember { mutableStateOf(false) }
     var moreMenuOpen by remember { mutableStateOf(false) }
     val selected = rememberSaveable(saver = listSaver(save = { it.toList() }, restore = { mutableStateListOf(*it.toTypedArray()) })) { mutableStateListOf<String>() }
@@ -1003,6 +1014,25 @@ internal fun LibraryScreen(
                         // A closed locked folder opens only after the phone's own unlock.
                         if (tile.closed) deviceUnlock { onUnlockFolder(tile.name); onFolderChange(tile.name) } else onFolderChange(tile.name)
                     }
+                    // A file (or the selection) held and dragged onto a folder is moved there by the same call as Move,
+                    // with its message and Undo. A closed locked folder asks for the phone's unlock first, as opening it does.
+                    val dropView = LocalView.current
+                    val dropHaptics = rememberAppHaptics()
+                    val dropCancelled = stringResource(R.string.files_drag_cancelled)
+                    fileDrag.onStart = { id ->
+                        if (selecting) { if (id !in selected) selected.add(id); selected.size } else 1
+                    }
+                    fileDrag.onDrop = { id, target ->
+                        val ids = if (selecting) (selected.toSet() + id) else setOf(id)
+                        dropHaptics.confirm()
+                        moveInto(ids, target) { selected.clear() }
+                    }
+                    fileDrag.onCancel = { @Suppress("DEPRECATION") dropView.announceForAccessibility(dropCancelled) }
+                    val dropFolder = fileDrag.hovered
+                    LaunchedEffect(dropFolder) { if (dropFolder != null) dropHaptics.drag() }
+                    val listState = rememberLazyListState()
+                    val gridState = rememberLazyGridState()
+                    val dragOn = folderTilesShown && folderTiles.isNotEmpty() && !busy
                     if (inFolder) {
                         InFolderLine(folder, locked = FolderLock.key(folder) in lockedFolders, modifier = Modifier.padding(start = 20.dp, end = 16.dp, top = 4.dp, bottom = 2.dp))
                     }
@@ -1028,6 +1058,7 @@ internal fun LibraryScreen(
                         val docs = snapshot?.items.orEmpty()
                         datedEntries(docs.map { if (sort == LibrarySort.CREATED) it.createdAt else it.updatedAt }, headersOn, System.currentTimeMillis())
                     }
+                    CompositionLocalProvider(LocalFileDrag provides fileDrag.takeIf { dragOn }) {
                     when {
                         // First page on its way: no "empty" message that would flash, and the page loader after
                         // 250 ms so a slow first load is not a blank box (fixed 88 dp, centred in the free space).
@@ -1069,6 +1100,7 @@ internal fun LibraryScreen(
                             val columns = documentGridColumns(maxWidth - 32.dp, LocalDensity.current.fontScale)
                             LazyVerticalGrid(
                                 columns = GridCells.Fixed(columns),
+                                state = gridState,
                                 modifier = Modifier.fillMaxSize(),
                                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 32.dp),
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -1105,9 +1137,13 @@ internal fun LibraryScreen(
                                     }
                                 }
                             }
+                            if (dragOn) FileDragLayer(fileDrag, folderTiles, showDock = gridState.canScrollBackward)
                         }
-                        else -> LazyColumn(
-                            modifier = Modifier.weight(1f),
+                        // The box has the list's bounded slot; the drag's folder line and badge are drawn over the list.
+                        else -> Box(Modifier.weight(1f).fillMaxWidth()) {
+                        LazyColumn(
+                            state = listState,
+                            modifier = Modifier.fillMaxSize(),
                             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 32.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
@@ -1146,6 +1182,9 @@ internal fun LibraryScreen(
                                 }
                             }
                         }
+                        if (dragOn) FileDragLayer(fileDrag, folderTiles, showDock = listState.canScrollBackward)
+                        }
+                    }
                     }
                 }
             }
@@ -1180,7 +1219,7 @@ internal fun LibraryScreen(
             load = { documentsToMove(target) },
             lockedFolders = lockedFolders,
             onDismiss = { moveHereOpen = false },
-            onMove = { ids -> moveHereOpen = false; onMoveToFolder(ids, target) }
+            onMove = { ids -> moveHereOpen = false; moveInto(ids, target) {} }
         )
     }
     lockFolderOpen?.let { name ->
@@ -1250,7 +1289,7 @@ internal fun LibraryScreen(
             confirmLabel = stringResource(R.string.lib_move),
             folders = folders,
             onDismiss = { movingDocument = null },
-            onConfirm = { target -> movingDocument = null; onMoveToFolder(setOf(id), target) }
+            onConfirm = { target -> movingDocument = null; moveInto(setOf(id), target) {} }
         )
     }
     if (moveToFolderOpen) {
@@ -1261,7 +1300,7 @@ internal fun LibraryScreen(
             onDismiss = { moveToFolderOpen = false },
             onConfirm = { target ->
                 moveToFolderOpen = false
-                onMoveToFolder(selected.toSet(), target); selected.clear()
+                moveInto(selected.toSet(), target) { selected.clear() }
             }
         )
     }
