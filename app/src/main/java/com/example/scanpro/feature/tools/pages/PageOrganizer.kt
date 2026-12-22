@@ -460,7 +460,7 @@ internal fun PdfPageOrganizerSheet(
     // One step back, for the system Back and the bar's arrow alike: from the review to the pages, then out of the
     // selection or a range being marked, then out of the tool (asking about edits). Always taken here: this is drawn in
     // the Tools tab, whose own Back would leave Tools for Home.
-    val requestClose = {
+    val requestClose: () -> Unit = {
         when {
             view == "preview" -> { view = "grid"; unsavedWork?.saveCancelled() }
             picked.isNotEmpty() -> picked.clear()

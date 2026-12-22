@@ -60,7 +60,7 @@ internal fun KeptWorkCard(items: List<KeptWork>, onContinue: (KeptWork) -> Unit,
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun KeptRow(work: KeptWork, onContinue: (KeptWork) -> Unit, onRemove: (KeptWork) -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
+    Column(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
         Text(
             if (work.name == null) stringResource(R.string.kept_continue_pictures) else stringResource(R.string.kept_continue_editing, work.name),
             style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 3, overflow = TextOverflow.Ellipsis,

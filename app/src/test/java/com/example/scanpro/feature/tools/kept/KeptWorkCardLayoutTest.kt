@@ -9,9 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
-import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.onNodeWithTag
@@ -54,7 +52,12 @@ class KeptWorkCardLayoutTest(private val language: String, private val scale: Fl
 
     private fun shot(name: String, tag: String) {
         val dir = System.getenv("SCANPRO_SHOTS") ?: return
-        val picture = rule.onNode(isRoot() and hasAnyDescendant(hasTestTag(tag))).captureToImage().asAndroidBitmap()
+        // A sheet is a window of its own, which captureToImage does not reach: its view is drawn instead.
+        val sheet = org.robolectric.shadows.ShadowDialog.getLatestDialog()?.takeIf { it.isShowing }?.window?.decorView
+        val picture = if (sheet == null) rule.onNodeWithTag(tag).captureToImage().asAndroidBitmap()
+        else rule.runOnUiThread<android.graphics.Bitmap> {
+            android.graphics.Bitmap.createBitmap(sheet.width, sheet.height, android.graphics.Bitmap.Config.ARGB_8888).also { sheet.draw(android.graphics.Canvas(it)) }
+        }
         File(dir, "kept_${name}_${language}_$scale.png").outputStream().use { picture.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
     }
 

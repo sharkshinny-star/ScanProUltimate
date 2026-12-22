@@ -141,6 +141,8 @@ class EveryEditorAsksBeforeLeavingTest(private val editor: String) {
     private fun tap(description: Int) = rule.onAllNodes(hasContentDescription(text(description)) and hasClickAction()).onFirst().performClick()
     private fun drag(from: Offset, to: Offset, description: Int) =
         rule.onAllNodes(hasContentDescription(text(description))).onFirst().performTouchInput { swipe(from, to, 300) }
+    /** A mark just drawn is selected, and the first Back lets go of it: it is let go here, so Back is the editor's own. */
+    private fun draw(vm: AnnotatePdfViewModel) { vm.add(mark); vm.deselect() }
     private fun undoButton() { rule.onAllNodes(hasContentDescription(text(R.string.common_undo), substring = true) and hasClickAction()).onFirst().performClick() }
     private fun idle() = rule.waitForIdle()
 
@@ -221,7 +223,7 @@ class EveryEditorAsksBeforeLeavingTest(private val editor: String) {
         }
         "annotate" -> {
             val vm = AnnotatePdfViewModel(context, SavedStateHandle()).apply { open(pdf()) }
-            Case({ vm.state.value.pageSizes.isNotEmpty() }, { vm.add(mark) }, { vm.undo() }) {
+            Case({ vm.state.value.pageSizes.isNotEmpty() }, { draw(vm) }, { vm.undo() }) {
                 AnnotatePdfEditor(vm, onDismiss = leave, onConfirm = { _, _ -> saved++ }, images = white)
             }
         }
@@ -229,7 +231,7 @@ class EveryEditorAsksBeforeLeavingTest(private val editor: String) {
             val vm = AnnotatePdfViewModel(context, SavedStateHandle())
             val session = EditPdfSessionViewModel(context, SavedStateHandle()).apply { start(pdf(), EditMode.MARK_UP) }
             val words = EditPdfTextViewModel(SavedStateHandle())
-            Case({ vm.state.value.pageSizes.isNotEmpty() }, { vm.add(mark) }, { vm.undo() }, stepAfterSave = true) {
+            Case({ vm.state.value.pageSizes.isNotEmpty() }, { draw(vm) }, { vm.undo() }, stepAfterSave = true) {
                 EditPdfShell(session, words, vm, "Letter", onSave = { _, _, _ -> saved++ }, onClosed = leave)
             }
         }

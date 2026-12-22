@@ -341,7 +341,10 @@ class EditPdfShellTest {
         val modes = listOf(EditMode.IMAGE, EditMode.MARK_UP, EditMode.IMAGE, EditMode.MARK_UP, EditMode.IMAGE, EditMode.MARK_UP)
         modes.forEach { session.switchMode(it, null) }
         val file = File(File(handle.get<String>("pdfedit_session_dir")!!), "session.json")
+        // The PDF's limits are read in the background and are a change of their own: the last one, whenever they arrive.
+        waitFor("the limits") { session.state.value!!.limits != null }
         val last = session.state.value!!
+        assertEquals(EditMode.MARK_UP, last.mode)
         waitFor("the file to hold the last state") { file.exists() && runCatching { EditSessionState.decode(file.readText()) == last }.getOrDefault(false) }
     }
 
@@ -450,6 +453,10 @@ class EditPdfShellTest {
         // No change yet: Close just closes.
         annotate.add(box)
         rule.waitForIdle()
+        // One step at a time: the first Back lets go of the box just drawn, the next one leaves and asks.
+        rule.onNodeWithContentDescription("Back").performClick()
+        rule.waitForIdle()
+        assertEquals(0, rule.onAllNodesWithText("Save your changes?").fetchSemantics().size)
         rule.onNodeWithContentDescription("Back").performClick()
         rule.onNodeWithText("Save your changes?").assertExists()
         rule.onNodeWithContentDescription("Close sheet").performClick()

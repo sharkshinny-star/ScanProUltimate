@@ -42,6 +42,7 @@ import com.example.scanpro.feature.tools.edit.AnnotatePageImages
 import com.example.scanpro.feature.tools.edit.AnnotatePdfEditor
 import com.example.scanpro.feature.tools.edit.AnnotatePdfViewModel
 import com.example.scanpro.feature.tools.edit.EditHost
+import com.example.scanpro.feature.tools.edit.EditToolBar
 import com.example.scanpro.feature.tools.edit.EditPdfTextEditor
 import com.example.scanpro.feature.tools.edit.EditPdfTextViewModel
 import com.example.scanpro.feature.tools.edit.EditSignDraft
@@ -200,12 +201,14 @@ class ToolEditorBackStepsTest {
         while (draft.state.value.armed == null) { check(System.currentTimeMillis() < until); ShadowLooper.idleMainLooper(); Thread.sleep(15) }
         draft.place(0, 0.62f, 0.5f, 842f / 595f)
         val page = Bitmap.createBitmap(595, 842, Bitmap.Config.ARGB_8888)
-        show { SignModePage(pdf(), draft, 0, onClose = { left++ }, host = EditHost(bar = {}, onClose = {}), pages = SignPageSource(1, render = { _, _ -> page })) }
+        // The arrow is in the shared bar, which the Edit PDF screen draws.
+        val host = EditHost(bar = { undo -> EditToolBar("Sign", undo.lead!!, undo.canUndo, undo.canRedo, {}, {}) }, onClose = {})
+        show { SignModePage(pdf(), draft, 0, onClose = { left++ }, host = host, pages = SignPageSource(1, render = { _, _ -> page })) }
         assertTrue("selected", draft.state.value.selected >= 0)
         back()
         assertEquals(-1, draft.state.value.selected)
         assertEquals(0, left)
-        arrow()
+        arrow(R.string.common_back)
         assertEquals(1, left)
     }
 
