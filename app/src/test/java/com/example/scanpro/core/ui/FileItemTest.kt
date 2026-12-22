@@ -122,7 +122,9 @@ class FileItemTest {
     @Config(qualifiers = "w360dp-h800dp-xxhdpi")
     @Test fun aLongNameAtDoubleTextStaysInTwoLinesInsideTheWindow() {
         show(fontScale = 2f) { FileItemRow(model(longName), thumbnail = { Box(Modifier.fillMaxSize().background(Color.LightGray)) }, onClick = {}, onMore = {}) }
-        assertTrue("title lines ${lineCount("file-item-title")}", lineCount("file-item-title") <= 2)
+        // The name is cut in the middle, so its text layout is not offered (TalkBack would match it to the whole name): the height says it.
+        val title = compose.onNodeWithTag("file-item-title", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertTrue("two lines of 20 sp at twice the text size: $title", title.bottom - title.top <= 81.dp)
         assertTrue("meta lines ${lineCount("file-item-meta")}", lineCount("file-item-meta") <= 2)
         val row = compose.onNodeWithTag("file-item-row").getUnclippedBoundsInRoot()
         assertTrue("row inside the window: $row", row.left >= 0.dp && row.right <= 360.dp)

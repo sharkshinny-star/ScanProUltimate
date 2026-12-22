@@ -205,7 +205,7 @@ class ToolEditorBackStepsTest {
         back()
         assertEquals(-1, draft.state.value.selected)
         assertEquals(0, left)
-        arrow()
+        arrow(R.string.common_back)
         assertEquals(1, left)
     }
 

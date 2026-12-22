@@ -450,6 +450,10 @@ class EditPdfShellTest {
         // No change yet: Close just closes.
         annotate.add(box)
         rule.waitForIdle()
+        // One step at a time: the first Back lets go of the box just drawn, the next one leaves and asks.
+        rule.onNodeWithContentDescription("Back").performClick()
+        rule.waitForIdle()
+        assertEquals(0, rule.onAllNodesWithText("Save your changes?").fetchSemantics().size)
         rule.onNodeWithContentDescription("Back").performClick()
         rule.onNodeWithText("Save your changes?").assertExists()
         rule.onNodeWithContentDescription("Close sheet").performClick()

@@ -30,7 +30,7 @@ class FolderTilesReviewTest {
 
     private fun show(content: @androidx.compose.runtime.Composable FolderHarness.() -> Unit) {
         rule.setContent { h.content() }
-        rule.waitUntil(10_000) { rule.onAllNodes(hasTestTag(LIBRARY_LOADING_TAG)).fetchSemanticsNodes().isEmpty() }
+        rule.awaitFirstPage()
         rule.waitForIdle()
     }
 

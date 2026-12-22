@@ -55,6 +55,9 @@ class PageStripNavigationTest {
 
     private fun label(id: Int, n: Int) = context.getString(id, n, 4)
 
+    private fun inStrip(label: String) =
+        rule.onNode(androidx.compose.ui.test.hasContentDescription(label) and androidx.compose.ui.test.hasAnyAncestor(androidx.compose.ui.test.hasTestTag("annotate_strip")))
+
     private fun dp(px: Float) = px / rule.density.density
 
     private fun check(fontScale: Float) {
@@ -74,13 +77,14 @@ class PageStripNavigationTest {
         assertTrue("strip inside the width: $strip", strip.left >= -0.5f && dp(strip.right) <= 360.5f)
         assertEquals("strip is one 48 dp row plus its padding", 60f, dp(strip.height), 0.6f)
         assertTrue("page keeps room above the strip", dp(page.height) >= 250f && page.bottom <= strip.top + 0.5f)
-        rule.onNodeWithContentDescription(label(R.string.viewer_page_of, 1)).assertIsSelected()
+        // The counter in the top bar says "Page 1 of 4" too, so only the strip is asked.
+        inStrip(label(R.string.viewer_page_of, 1)).assertIsSelected()
         // The page with the annotation says so; the others do not.
-        rule.onNodeWithContentDescription(label(R.string.strip_page_marked, 2)).performClick()
+        inStrip(label(R.string.strip_page_marked, 2)).performClick()
         rule.waitForIdle()
         assertEquals(1, vm.state.value.page)
-        rule.onNodeWithContentDescription(label(R.string.strip_page_marked, 2)).assertIsSelected()
-        rule.onNodeWithContentDescription(label(R.string.viewer_page_of, 4)).performClick()
+        inStrip(label(R.string.strip_page_marked, 2)).assertIsSelected()
+        inStrip(label(R.string.viewer_page_of, 4)).performClick()
         rule.waitForIdle()
         assertEquals(3, vm.state.value.page)
     }

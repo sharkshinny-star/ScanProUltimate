@@ -89,7 +89,7 @@ abstract class FilesSegmentsEmptyLayoutBase(private val fontScale: Float) {
                 }
             }
         }
-        rule.waitUntil(10_000) { rule.onAllNodesWithTag(LIBRARY_LOADING_TAG).fetchSemanticsNodes().isEmpty() }
+        rule.awaitFirstPage()
         rule.waitForIdle()
     }
 

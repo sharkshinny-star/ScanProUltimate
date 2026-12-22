@@ -109,7 +109,7 @@ abstract class FilesOneHomeLayoutBase {
                 }
             }
         }
-        rule.waitUntil(10_000) { rule.onAllNodes(hasTestTag(LIBRARY_LOADING_TAG)).fetchSemanticsNodes().isEmpty() }
+        rule.awaitFirstPage()
         rule.waitForIdle()
     }
 

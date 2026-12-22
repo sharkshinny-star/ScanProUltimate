@@ -65,7 +65,7 @@ private fun ComposeContentTestRule.showFiles(
         SideEffect { onBack(owner?.onBackPressedDispatcher) }
         h.Screen(h.overview(emptyList()), fontScale = fontScale, grid = grid, swipeHint = swipeHint, documents = documents)
     }
-    waitUntil(10_000) { onAllNodes(hasTestTag(LIBRARY_LOADING_TAG)).fetchSemanticsNodes().isEmpty() }
+    awaitFirstPage()
     waitForIdle()
 }
 
