@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Create QR code: WhatsApp chat, "Use my current location" and the SVG drawing (2026-12-22). -->
+<resources>
+    <string name="qrwa_type">WhatsApp அரட்டை</string>
+    <string name="qrwa_number">WhatsApp எண்</string>
+    <string name="qrwa_country_chosen">நாடு: %1$s, +%2$s</string>
+    <string name="qrwa_choose_country">நாட்டைத் தேர்வுசெய்யவும்</string>
+    <string name="qrwa_search_country">நாடு அல்லது குறியீட்டைத் தேடவும்</string>
+    <string name="qrwa_formatted">எண்: %1$s</string>
+    <string name="qrwa_check_length">%1$s: இலக்கங்களின் எண்ணிக்கையைச் சரிபார்க்கவும்</string>
+    <string name="qrwa_error_number">முழு ஃபோன் எண்ணை உள்ளிடவும்</string>
+    <string name="qrwa_counter">%2$d இல் %1$d</string>
+    <string name="qrwa_bold">தடிமன்</string>
+    <string name="qrwa_italic">சாய்வு</string>
+    <string name="qrwa_strike">குறுக்குக்கோடு</string>
+    <string name="qrwa_mono">சம அகல எழுத்துகள்</string>
+    <string name="qrwa_template_info">வணக்கம்! எனக்கு மேலும் விவரங்கள் வேண்டும்.</string>
+    <string name="qrwa_template_order">நான் ஆர்டர் செய்ய விரும்புகிறேன்.</string>
+    <string name="qrwa_template_hours">நீங்கள் எந்த நேரத்தில் திறந்திருப்பீர்கள்?</string>
+    <string name="qrwa_template_prices">விலைப் பட்டியலை அனுப்பவும்.</string>
+    <string name="qrwa_link_title">அரட்டை இணைப்பு</string>
+    <string name="qrwa_copy_link">இணைப்பை நகலெடு</string>
+    <string name="qrwa_share_link">இணைப்பைப் பகிர்</string>
+    <string name="qrwa_test">அரட்டையை முயற்சிக்கவும்</string>
+    <string name="qrgen_share_svg">அச்சிட SVG ஆகப் பகிர்</string>
+    <string name="scan_code_open_chat">அரட்டையைத் திற</string>
+    <string name="qrloc_use_mine">எனது தற்போதைய இருப்பிடம்</string>
+    <string name="qrloc_stop">நிறுத்து</string>
+    <string name="qrloc_private">கீழுள்ள பெட்டிகளை நிரப்ப ஒருமுறை மட்டுமே. சேமிக்கப்படாது, அனுப்பப்படாது.</string>
+    <string name="qrloc_finding">உங்கள் இருப்பிடம் தேடப்படுகிறது…</string>
+    <string name="qrloc_found">சேர்க்கப்பட்டது. சுமார் %1$d மீ. வரை துல்லியம்.</string>
+    <string name="qrloc_found_rough">சேர்க்கப்பட்டது, ஆனால் சுமார் %1$d கி.மீ. வரை மட்டுமே துல்லியம். வரைபடத்தில் சரிபார்க்கவும்.</string>
+    <string name="qrloc_off">இந்த ஃபோனில் இருப்பிடம் முடக்கப்பட்டுள்ளது.</string>
+    <string name="qrloc_turn_on">இருப்பிடத்தை இயக்கு</string>
+    <string name="qrloc_denied">இருப்பிட அனுமதி இல்லை. இடத்தைத் தட்டச்சு செய்யலாம் அல்லது ஒட்டலாம்.</string>
+    <string name="qrloc_open_settings">ஆப்ஸ் அமைப்புகளைத் திற</string>
+    <string name="qrloc_not_found">உங்கள் இருப்பிடம் கிடைக்கவில்லை. ஜன்னல் அருகே மீண்டும் முயலவும் அல்லது தட்டச்சு செய்யவும்.</string>
+    <string name="qrloc_short_link">சுருக்கப்பட்ட வரைபட இணைப்பில் இடம் இருக்காது. அதை வரைபட ஆப்ஸில் திறந்து ஆயத்தொலைவுகளை நகலெடுக்கவும்.</string>
+    <string name="qrloc_pick_map">வரைபட ஆப்ஸில் இடத்தைத் தேடு</string>
+    <string name="qrloc_check_map">வரைபடத்தில் பார்</string>
+</resources>
