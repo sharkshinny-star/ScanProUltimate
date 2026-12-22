@@ -11,4 +11,5 @@
     </plurals>
     <string name="doc_apply_all_pages_hint">വൃത്തിയാക്കൽ (നിഴൽ, വിരലുകൾ, പേന മഷി) എല്ലാ പേജിലും ബാധകമാകും. തെളിച്ചം, കോൺട്രാസ്റ്റ്, നിറം ഈ പേജിൽ തന്നെ നിൽക്കും.</string>
     <string name="tools_enhance_img_zoom_hint">പ്രിവ്യൂ സൂം ചെയ്യാൻ രണ്ട് വിരൽ കൊണ്ട് പിഞ്ച് ചെയ്യുക.</string>
+    <string name="tools_enhance_img_working">പ്രയോഗിക്കുന്നു…</string>
 </resources>

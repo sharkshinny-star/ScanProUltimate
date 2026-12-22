@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Translate PDF as a file, and the time left on every long tool (2026-12-22). -->
+<resources>
+    <string name="tools_translate_progress">Translating PDF</string>
+    <string name="tools_translate_getting_ready">Getting the translation ready…</string>
+    <string name="tools_translate_downloading_pack">Downloading the language pack. This happens once.</string>
+    <string name="tools_translate_page">Translating page %1$d of %2$d</string>
+    <string name="tools_translate_done">Translated. Check names, numbers and important text.</string>
+    <string name="tools_translate_new_pages">The scanned pages were set again as new pages.</string>
+    <string name="tools_translate_word_instead">This phone cannot make the PDF by itself, so the translation is a Word file.</string>
+    <string name="tools_translate_same_language">This PDF is already in %1$s. Choose another language.</string>
+    <string name="tools_translate_make">Make</string>
+    <string name="tools_translate_as_pdf">PDF, same pages</string>
+    <string name="tools_translate_as_word">Word file</string>
+    <string name="tools_translate_as_text">Plain text</string>
+    <string name="tools_translate_machine">This is a machine translation done on your phone. It can make mistakes, so check important text.</string>
+    <string name="tools_time_left_short">Less than a minute left</string>
+    <plurals name="tools_translate_left_as_is">
+        <item quantity="one">%1$d part in another language was left as it is.</item>
+        <item quantity="other">%1$d parts in other languages were left as they are.</item>
+    </plurals>
+    <plurals name="tools_time_left">
+        <item quantity="one">About %1$d minute left</item>
+        <item quantity="other">About %1$d minutes left</item>
+    </plurals>
+</resources>

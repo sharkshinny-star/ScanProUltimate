@@ -129,4 +129,14 @@ class OneBoxSearchTest {
         assertEquals(4, OneSearch.SUGGESTED_TOOLS.size)
         assertTrue(OneSearch.SUGGESTED_TOOLS.all { it in ids })
     }
+
+    @Test fun theListedScansAreTheFirstThreeOfEachGroupUntilItIsOpened() {
+        val named = (1..5).map { scan("n$it", "Rent $it") }
+        val within = (1..4).map { scan("i$it", "Letter $it", snippet = "${SNIPPET_MATCH_START}rent$SNIPPET_MATCH_END", page = 1) }
+        // Mixed, as the library returns them (newest first), not already in groups.
+        val results = build("rent", scans = within.take(2) + named + within.drop(2))
+        assertEquals(listOf("n1", "n2", "n3", "i1", "i2", "i3"), results.listedScans(emptyList()).map { it.id })
+        assertEquals(listOf("n1", "n2", "n3", "i1", "i2", "i3", "i4"), results.listedScans(listOf(SearchSection.INSIDE.name)).map { it.id })
+        assertEquals(9, results.listedScans(SearchSection.entries.map { it.name }).size)
+    }
 }

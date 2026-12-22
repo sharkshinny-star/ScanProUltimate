@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Enhance photo: making the picture bigger (2026-12-22). -->
+<resources>
+    <string name="tools_enhance_img_section_size">సైజ్</string>
+    <string name="tools_enhance_img_same_size">అదే సైజ్</string>
+    <string name="tools_enhance_img_bigger">%1$d× పెద్దది (%2$d × %3$d)</string>
+    <string name="tools_enhance_img_size_note">పెద్దది చేస్తే ప్రింట్ కోసం అంచులు, అక్షరాలు స్పష్టంగా ఉంటాయి. ఫోటోలో లేని వివరాలను ఇది చేర్చలేదు.</string>
+    <string name="tools_enhance_img_enlarging">ఫోటోను పెద్దది చేస్తోంది…</string>
+</resources>

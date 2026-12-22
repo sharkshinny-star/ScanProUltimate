@@ -1,6 +1,5 @@
 package com.example.scanpro.feature.tools.edit
 
-import com.example.scanpro.feature.tools.pages.actions
 import android.graphics.Bitmap
 import android.graphics.Paint
 import android.graphics.Typeface
@@ -45,7 +44,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.NavigateBefore
 import androidx.compose.material.icons.automirrored.filled.NavigateNext
-import androidx.compose.material.icons.automirrored.filled.Redo
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
@@ -73,7 +71,6 @@ import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -258,19 +255,18 @@ internal fun FillScanEditor(
             Scaffold(
                 containerColor = MaterialTheme.colorScheme.background,
                 topBar = {
-                    TopAppBar(
-                        title = { Text(stringResource(R.string.tools_card_fill_scan), style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                        navigationIcon = { IconButton(onClick = close) { Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_close)) } },
-                        actions = {
-                            ToolDemoHelpButton("fill_scan")
-                            // Undo changes the list, so the number of the entry being edited no longer names it.
-                            IconButton(onClick = { editing = -1; viewModel.undo() }, enabled = state.undo.isNotEmpty()) {
-                                Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = stringResource(R.string.common_undo))
-                            }
-                            IconButton(onClick = { editing = -1; viewModel.redo() }, enabled = state.redo.isNotEmpty(), modifier = Modifier.testTag("fill_scan_redo")) {
-                                Icon(Icons.AutoMirrored.Filled.Redo, contentDescription = stringResource(R.string.common_redo))
-                            }
-                        }
+                    // The same top bar as Edit PDF's modes, with the page shown at its end. No page turning while text is
+                    // being typed, as for the strip below.
+                    EditToolBar(
+                        stringResource(R.string.tools_card_fill_scan),
+                        EditLead(
+                            onBack = close, page = page, pageCount = state.pageCount, closes = true,
+                            onPage = if (draftArea == null && editing < 0) ({ viewModel.select(-1); viewModel.setPage(it) }) else null,
+                            beside = { ToolDemoHelpButton("fill_scan") }
+                        ),
+                        canUndo = state.undo.isNotEmpty(), canRedo = state.redo.isNotEmpty(),
+                        // Undo changes the list, so the number of the entry being edited no longer names it.
+                        onUndo = { editing = -1; viewModel.undo() }, onRedo = { editing = -1; viewModel.redo() }
                     )
                 },
                 bottomBar = {

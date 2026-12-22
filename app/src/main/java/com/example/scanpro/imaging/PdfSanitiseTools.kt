@@ -482,24 +482,33 @@ object PdfSanitiseTools {
         return chosen.associateWith { ((before[it] ?: 0) - (after[it] ?: 0)).coerceAtLeast(0) }
     }
 
+    /**
+     * Takes the annotations [drop] picks off every page and out of the form. In a tagged PDF the structure tree can still
+     * point at them, so its references are cut too and each one is emptied: nothing of them is left in the saved copy.
+     */
     private fun removeAnnotations(doc: PDDocument, drop: (COSDictionary) -> Boolean) {
+        val gone = Collections.newSetFromMap(IdentityHashMap<COSDictionary, Boolean>())
         for (page in doc.pages) {
             val array = page.cosObject.getCOSArray(COSName.ANNOTS) ?: continue
             val kept = COSArray()
             var changed = false
             for (i in 0 until array.size()) {
                 val annotation = array.getObject(i) as? COSDictionary
-                if (annotation != null && drop(annotation)) changed = true else kept.add(array.get(i))
+                if (annotation != null && drop(annotation)) { changed = true; gone += annotation } else kept.add(array.get(i))
             }
             if (changed) {
                 if (kept.size() == 0) page.cosObject.removeItem(COSName.ANNOTS) else page.cosObject.setItem(COSName.ANNOTS, kept)
             }
         }
         // A removed widget must not linger in the form's field list.
-        val form = doc.documentCatalog.cosObject.getCOSDictionary(COSName.ACRO_FORM) ?: return
-        val onPages = Collections.newSetFromMap(IdentityHashMap<COSDictionary, Boolean>())
-        doc.pages.forEach { page -> annotations(page).forEach { onPages += it } }
-        prune(form.getCOSArray(COSName.FIELDS), onPages, drop)
+        doc.documentCatalog.cosObject.getCOSDictionary(COSName.ACRO_FORM)?.let { form ->
+            val onPages = Collections.newSetFromMap(IdentityHashMap<COSDictionary, Boolean>())
+            doc.pages.forEach { page -> annotations(page).forEach { onPages += it } }
+            prune(form.getCOSArray(COSName.FIELDS), onPages, drop)
+        }
+        if (gone.isEmpty()) return
+        doc.documentCatalog.cosObject.getDictionaryObject(COSName.STRUCT_TREE_ROOT)?.let { PdfAnnotateTools.restructure(it, gone) }
+        gone.forEach(PdfAnnotateTools::scrub)
     }
 
     private fun prune(fields: COSArray?, onPages: Set<COSDictionary>, drop: (COSDictionary) -> Boolean, depth: Int = 0) {

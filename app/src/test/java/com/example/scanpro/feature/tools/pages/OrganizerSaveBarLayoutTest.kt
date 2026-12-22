@@ -175,4 +175,17 @@ class OrganizerSaveBarLayoutTest {
     @Test fun theNumberIsUnderThePageAndTheChosenMarkIsAPillAboveIt() = checkCards(1f)
 
     @Test fun theSameAt200PercentText() = checkCards(2f)
+
+    /** "Delete 0 pages" said nothing useful (seen on a phone): with nothing chosen the button says what to do first. */
+    @Test fun withNothingChosenTheButtonSaysWhatToDo() {
+        val labels = mutableListOf<String>()
+        rule.setContent {
+            labels.clear()
+            labels += organizerActionLabel("delete", keptCount = 14, total = 14)
+            labels += organizerActionLabel("delete", keptCount = 12, total = 14)
+            labels += organizerActionLabel("extract", keptCount = 0, total = 14)
+        }
+        rule.waitForIdle()
+        assertEquals(listOf("Choose pages to delete", "Delete 2 pages", "Choose pages to extract"), labels)
+    }
 }

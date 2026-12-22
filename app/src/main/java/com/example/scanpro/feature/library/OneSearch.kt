@@ -88,6 +88,17 @@ internal data class OneSearchResults(
     val byName: List<DocumentSummary> = scans.filter { it.matchSnippet == null }
     /** Scans found only by words recognised on their pages; each carries the words around the match and its page. */
     val inside: List<DocumentSummary> = scans.filter { it.matchSnippet != null }
+    /** The scans of [section]; none for the groups that hold no scans. */
+    fun scansOf(section: SearchSection): List<DocumentSummary> = when (section) {
+        SearchSection.SCANS -> byName
+        SearchSection.INSIDE -> inside
+        else -> emptyList()
+    }
+
+    /** The scans on screen, given the names of the sections opened with Show all: what Select all picks. */
+    fun listedScans(expanded: Collection<String>): List<DocumentSummary> = listOf(SearchSection.SCANS, SearchSection.INSIDE)
+        .flatMap { section -> scansOf(section).let { if (section.name in expanded) it else it.take(OneSearch.SECTION_CAP) } }
+
     val isEmpty: Boolean get() = scans.isEmpty() && tools.isEmpty() && phone.isEmpty() && appTools.isEmpty() && settings.isEmpty()
     val total: Int get() = scans.size + tools.size + phone.size + appTools.size + settings.size
 }

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Live camera hint when something is outlined that may not be a page: Auto takes no photo of it, the shutter still does. -->
+    <string name="scan_guidance_unsure_page">यह पेज है या नहीं, पक्का नहीं · शटर दबाएँ</string>
+</resources>

@@ -1,8 +1,7 @@
 package com.example.scanpro.feature.tools.edit.doc
 
 import android.graphics.Bitmap
-import androidx.compose.foundation.layout.Row
-import com.example.scanpro.core.ui.UndoRedoActions
+import com.example.scanpro.feature.tools.edit.EditTopRow
 import com.example.scanpro.feature.tools.edit.EditHost
 import com.example.scanpro.imaging.PdfTextEditor
 import com.example.scanpro.imaging.doc.ColumnBand
@@ -52,7 +51,7 @@ internal object DocEditTestKit {
 
     var closes = 0
     val host = EditHost(
-        bar = { undo -> Row { undo.leading?.invoke(); UndoRedoActions(undo.canUndo, undo.canRedo, undo.undo, undo.redo) } },
+        bar = { undo -> EditTopRow(emptyList(), undo.lead, undo.canUndo, undo.canRedo, undo.undo, undo.redo) },
         onClose = { closes++ }
     )
 }

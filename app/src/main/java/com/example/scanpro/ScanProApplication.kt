@@ -74,18 +74,22 @@ class ScanProApplication : Application(), Configuration.Provider {
                 name = "pdfbox-fonts"
                 priority = Thread.MIN_PRIORITY
             }.start()
+            // Maven OpenCV packages the native libraries in the app. Loaded off the main thread, and started from here
+            // rather than from the first line of start-up (audit 14), so the load does not compete with the activity
+            // being built; a PDF opened from another app never uses it. At normal priority, not the lowest: the load
+            // holds the lock every OpenCV caller waits on (OpenCvRuntime.ensureLoaded), and a caller that gets there
+            // first (the camera from a scan shortcut) does the load itself.
+            OpenCvRuntime.preloadInBackground()
             false
         }
-        // Maven OpenCV packages the native libraries in the app. Load them off the main thread so they
-        // don't hold up the first frame.
-        OpenCvRuntime.preloadInBackground()
         CrashReporter.install(this)
         // Off the main thread: WorkManager's first use reads its database, and the cache sweep clears temporary
         // copies of documents that a crash may have left behind. Neither should delay the first frame.
         Thread {
             // The small settings files some screens read while they are first drawn (camera, Tools, document, phone
-            // files): opened here, so that first read does not wait for the disk on the main thread (audit P10).
-            listOf("scanner_prefs", "tools_ui", "translation_downloads", "phone_files").forEach { name ->
+            // files, the prompts decided on every screen change): opened here, so that first read does not wait for
+            // the disk on the main thread (audit P10).
+            PRE_OPENED_PREFS.forEach { name ->
                 runCatching { getSharedPreferences(name, MODE_PRIVATE) }
             }
             runCatching { scheduleMaintenance() }
@@ -125,6 +129,14 @@ class ScanProApplication : Application(), Configuration.Provider {
     }
 
     companion object {
+        /**
+         * Settings files read synchronously while a screen is drawn; see [onCreate]. The last two are the stores of
+         * `FilesAccessPrompts` and `FeedbackPrompts`, which `ScanProApp` reads in composition on every screen change.
+         */
+        internal val PRE_OPENED_PREFS = listOf(
+            "scanner_prefs", "tools_ui", "translation_downloads", "phone_files", "files_access_prompts", "feedback_prompts"
+        )
+
         /** True when installed with split APKs (Play delivers them) or from Play, where on-demand modules can arrive later. */
         internal fun needsSplitCompat(splitNames: Array<String>?, installer: String?): Boolean =
             !splitNames.isNullOrEmpty() || installer == "com.android.vending"

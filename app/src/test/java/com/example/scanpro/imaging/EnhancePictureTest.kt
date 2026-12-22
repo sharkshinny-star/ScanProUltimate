@@ -91,4 +91,39 @@ class EnhancePictureTest {
         assertTrue("grain in $input, off $grainOff, on $grainOn", grainOn <= grainOff * 1.6 + 0.5)
         listOf(photo, off, on).forEach(Mat::release)
     }
+
+    /** A made-up room: a nearly grey wall, a big brown floor, a black bag and a lit patch. */
+    private fun room(): Mat {
+        val m = Mat(600, 400, org.opencv.core.CvType.CV_8UC3, org.opencv.core.Scalar(150.0, 142.0, 136.0))
+        fun block(x: Int, y: Int, w: Int, h: Int, r: Double, g: Double, b: Double) =
+            org.opencv.imgproc.Imgproc.rectangle(m, org.opencv.core.Rect(x, y, w, h), org.opencv.core.Scalar(r, g, b), -1)
+        block(0, 330, 400, 270, 120.0, 40.0, 38.0)
+        block(250, 20, 90, 120, 14.0, 14.0, 15.0)
+        block(40, 40, 80, 120, 236.0, 234.0, 230.0)
+        return m
+    }
+
+    /** 2026-12-22, the owner's photo: Magic Colour turned the wall green and the blacks blue-grey. */
+    @Test
+    fun magicColourKeepsAPhotosBlackAndItsWall() {
+        for (filter in listOf(PageFilter.AUTO, PageFilter.COLOR)) {
+            val out = MatFilters.style(room(), filter, PageAdjustments(enhance = true), picture = true)
+            val black = out.get(80, 290); val wall = out.get(250, 200)
+            assertTrue("$filter black ${black.toList()}", black.max() <= 24 && black.max() - black.min() <= 6)
+            assertTrue("$filter wall ${wall.toList()} stays warm", wall[0] >= wall[2] && wall.max() - wall.min() <= 40)
+            out.release()
+        }
+    }
+
+    /** Enhance photo is given whole pictures: only a sheet that fills the frame is paper. */
+    @Test
+    fun onlyASheetThatFillsThePictureIsPaper() {
+        val sheet = Mat(600, 400, org.opencv.core.CvType.CV_8UC3, org.opencv.core.Scalar(226.0, 224.0, 218.0))
+        for (y in 60..540 step 24) org.opencv.imgproc.Imgproc.rectangle(sheet, org.opencv.core.Rect(50, y, 300, 5), org.opencv.core.Scalar(40.0, 40.0, 44.0), -1)
+        assertTrue(AutoEnhance.sheetFillsFrame(sheet))
+        val desk = Mat(1000, 800, org.opencv.core.CvType.CV_8UC3, org.opencv.core.Scalar(120.0, 80.0, 50.0))
+        sheet.copyTo(desk.submat(org.opencv.core.Rect(200, 200, 400, 600)))
+        assertTrue(!AutoEnhance.sheetFillsFrame(desk))
+        assertTrue(!AutoEnhance.sheetFillsFrame(room()))
+    }
 }

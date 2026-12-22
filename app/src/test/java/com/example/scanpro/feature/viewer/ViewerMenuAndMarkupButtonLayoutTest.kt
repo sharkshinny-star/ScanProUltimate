@@ -108,4 +108,22 @@ class ViewerMenuAndMarkupButtonLayoutTest {
     @Test @Config(qualifiers = "ta-w360dp-h640dp-xxhdpi") fun tamil() = check(1f)
 
     @Test @Config(qualifiers = "ta-w360dp-h640dp-xxhdpi") fun tamilAt200PercentText() = check(2f)
+
+    private fun pageActions() = rule.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsActions.CustomActions))
+        .fetchSemanticsNodes().flatMap { it.config[androidx.compose.ui.semantics.SemanticsActions.CustomActions] }
+
+    /** Zoom left the menu, and TalkBack and a keyboard can neither pinch nor double tap: it is an action on the pages. */
+    @Test fun zoomIsAnAccessibilityActionThatTurnsIntoResetZoom() {
+        show(1f)
+        val zoomIn = ctx.getString(R.string.viewer_zoom_in)
+        val reset = ctx.getString(R.string.viewer_reset_zoom)
+        val width = { rule.onNodeWithTag(VIEWER_PAGES_TAG).fetchSemanticsNode().boundsInWindow }
+        rule.waitUntil(10_000) { pageActions().any { it.label == zoomIn } }
+        rule.runOnIdle { pageActions().single { it.label == zoomIn }.action() }
+        rule.waitForIdle()
+        assertTrue("zoomed in ${width()}", pageActions().none { it.label == zoomIn })
+        rule.runOnIdle { pageActions().single { it.label == reset }.action() }
+        rule.waitForIdle()
+        assertTrue(pageActions().any { it.label == zoomIn } && pageActions().none { it.label == reset })
+    }
 }

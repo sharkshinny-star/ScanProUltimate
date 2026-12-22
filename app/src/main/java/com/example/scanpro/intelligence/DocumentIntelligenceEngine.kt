@@ -140,7 +140,10 @@ object DocumentIntelligenceEngine {
                 if (n >= 2 || (n == 1 && CURRENCY_AMOUNT.containsMatchIn(lower))) n else 0
             },
             DocumentKind.CONTRACT to score("agreement", "contract", "party", "whereas", "terms and conditions", "signature"),
-            DocumentKind.IDENTITY to score("passport", "date of birth", "nationality", "identity", "aadhaar", "driving licence", "driver license"),
+            DocumentKind.IDENTITY to score(
+                "passport", "date of birth", "nationality", "identity", "aadhaar", "driving licence", "driver license",
+                "dob", "d.o.b", "year of birth", "uidai", "permanent account number", "income tax department", "election commission"
+            ),
             DocumentKind.BUSINESS_CARD to if (looksLikeCard) score("www.", "mobile", "email", "director", "manager", "linkedin") else 0,
             DocumentKind.LETTER to score("dear ", "sincerely", "regards", "subject:"),
             DocumentKind.NOTES to score("notes", "todo", "to do", "agenda", "minutes")
@@ -169,13 +172,16 @@ object DocumentIntelligenceEngine {
 
     /**
      * The amount on the "Total" / "Amount due" / "Balance due" line (the last one, so a grand total wins), never a
-     * subtotal or a single item; an exact OCR substring, or null when there is no such line.
+     * subtotal, a single item, or a total of something else (tax, savings, quantity: the same rule as [ReceiptParser]);
+     * an exact OCR substring, or null when there is no such line.
      */
     fun total(text: String): String? = text.lineSequence()
-        .filter { Regex("(?i)\\b(?:grand\\s+)?total\\b|\\bamount\\s+due\\b|\\bbalance\\s+due\\b").containsMatchIn(it) }
-        .filterNot { Regex("(?i)\\bsub\\s*-?\\s*total\\b").containsMatchIn(it) }
-        .mapNotNull { line -> amountRegex.find(line)?.value?.trim() ?: Regex("\\d[\\d,]*\\.\\d{2}\\b").find(line)?.value }
+        .mapNotNull { ReceiptParser.totalPart(it, totalWords) }
+        .mapNotNull { part -> amountRegex.findAll(part).lastOrNull()?.value?.trim() ?: decimals.findAll(part).lastOrNull()?.value }
         .lastOrNull()
+
+    private val totalWords = Regex("(?i)\\b(?:grand\\s+)?total\\b|\\bamount\\s+due\\b|\\bbalance\\s+due\\b")
+    private val decimals = Regex("\\d[\\d,]*\\.\\d{2}\\b")
 
     /**
      * W4-D: up to [max] names to offer for a document under the name field, best first, each a plain string built only from

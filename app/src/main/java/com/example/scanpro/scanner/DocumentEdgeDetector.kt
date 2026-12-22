@@ -65,7 +65,12 @@ data class DocumentDetection(
      * keyboard (phone test, 2026-12-18), not a page. Not drawn live and not auto-captured; the crop of a photo is not
      * affected. Not measured when the ML page score is confident ([CONFIDENT_ML_PAGE]).
      */
-    val darkObjectInside: Boolean = false
+    val darkObjectInside: Boolean = false,
+    /**
+     * What the inside of the outline says about it ([PageEvidence]), for the live camera only: Auto takes a photo only on
+     * [PageVerdict.PAGE], and [PageVerdict.NOT_A_PAGE] (a panelled door) is not drawn. The crop of a photo is not affected.
+     */
+    val pageVerdict: PageVerdict = PageVerdict.NOT_MEASURED
 ) {
     val isBlurry: Boolean get() = blurScore < PageQuality.BLUR_LIMIT && !strokesCrisp
     val isDark: Boolean get() = brightness < PageQuality.DARK_LIMIT
@@ -76,9 +81,11 @@ data class DocumentDetection(
     val fillsFrame: Boolean get() = areaRatio > FILLS_FRAME_AREA
     /**
      * Steady enough to capture: a confident outline that takes up a real share of the frame (a phone or a
-     * card held far away does not), is not just the frame edge, and is sharp and lit.
+     * card held far away does not), is not just the frame edge, and is sharp and lit. Something on it must also speak for
+     * a page ([pageVerdict]).
      */
-    val isReady: Boolean get() = isConvincingPage && !isBlurry && !isDark
+    val isReady: Boolean get() = isConvincingPage && !isBlurry && !isDark && !pageDoubted
+    private val pageDoubted: Boolean get() = pageVerdict == PageVerdict.UNSURE || pageVerdict == PageVerdict.NOT_A_PAGE
     /** A dark rim round a brighter inside on most sides: a laptop or a keyboard, not a page (R58). */
     val isFramedObject: Boolean get() = framedSides >= FRAMED_OBJECT_SIDES
     /**
@@ -103,7 +110,7 @@ data class DocumentDetection(
      * Before this, every outline the detector returned was drawn, even while the hint said "Point the camera at a document".
      */
     fun showsLiveOutline(minArea: Float = MIN_PAGE_AREA): Boolean =
-        isUsableOutline(minArea) && !isDark && confidence >= LIVE_OUTLINE_CONFIDENCE && !darkObjectInside &&
+        isUsableOutline(minArea) && !isDark && confidence >= LIVE_OUTLINE_CONFIDENCE && !darkObjectInside && pageVerdict != PageVerdict.NOT_A_PAGE &&
             (if (mlPageScore >= 0f) mlPageScore >= 0.48f && (!isFramedObject || mlPageScore >= 0.72f) else !isFramedObject)
 
     fun isUsableOutline(minArea: Float = MIN_PAGE_AREA): Boolean =
@@ -150,6 +157,8 @@ enum class Guidance(@StringRes val labelRes: Int) {
     ALIGN_PAGE(R.string.scan_guidance_align_page),
     /** Auto-capture only: this is the page just taken (R32), so the shutter waits for the next one. */
     SAME_PAGE(R.string.scan_guidance_same_page),
+    /** Outlined, but nothing on it speaks for a page: Auto takes no photo, the shutter still does. */
+    UNSURE_PAGE(R.string.scan_guidance_unsure_page),
     READY(R.string.scan_guidance_ready)
 }
 
@@ -1127,6 +1136,12 @@ object DocumentEdgeDetector {
             val darkObjectInside = candidate != null && quad != null && mlPageScore < DocumentDetection.CONFIDENT_ML_PAGE &&
                 QuadGeometry.area(quad) >= DocumentDetection.DARK_BLOCKS_AREA &&
                 runCatching { PageLikeness.dullWithDarkBlocks(candidate.points.toList(), working) }.getOrDefault(false)
+            // Once per frame, on the final outline. Without a clear answer the outline may be drawn but Auto waits.
+            val pageVerdict = when {
+                candidate == null || mode == com.example.scanpro.model.ScanMode.ID_CARD || mlPageScore >= DocumentDetection.CONFIDENT_ML_PAGE -> PageVerdict.NOT_MEASURED
+                looksLikeObject -> PageVerdict.NOT_A_PAGE
+                else -> runCatching { PageEvidence.judge(candidate.points.toList(), working, chroma) }.getOrDefault(PageVerdict.UNSURE)
+            }
             val isMlClutter = mlPageScore >= 0f && (mlPageScore < 0.48f || (framed >= DocumentDetection.FRAMED_OBJECT_SIDES && mlPageScore < 0.72f))
             val isHeuristicClutter = mlPageScore < 0f && framed >= DocumentDetection.FRAMED_OBJECT_SIDES
             val guidance = when {
@@ -1134,7 +1149,11 @@ object DocumentEdgeDetector {
                 pageBrightness < PageQuality.DARK_LIMIT -> Guidance.MORE_LIGHT
                 quad == null -> Guidance.POINT_AT_DOCUMENT
                 // R58 + ML clutter gate: a laptop, tablet, or keyboard outlined as if it were a page.
-                isMlClutter || isHeuristicClutter || darkObjectInside -> Guidance.POINT_AT_DOCUMENT
+                isMlClutter || isHeuristicClutter || darkObjectInside || pageVerdict == PageVerdict.NOT_A_PAGE -> Guidance.POINT_AT_DOCUMENT
+                // Before the blur check, whose hint reads "Page found". From far away the print cannot be made out: closer helps.
+                pageVerdict == PageVerdict.UNSURE ->
+                    if (confidence < DocumentDetection.READY_CONFIDENCE || QuadGeometry.area(quad) < DocumentDetection.MIN_READY_AREA) Guidance.MOVE_CLOSER
+                    else Guidance.UNSURE_PAGE
                 blur < PageQuality.BLUR_LIMIT && !strokesCrisp -> Guidance.HOLD_STEADY
                 confidence < DocumentDetection.READY_CONFIDENCE -> Guidance.MOVE_CLOSER
                 PageQuality.isGlare(glare) -> Guidance.GLARE
@@ -1156,7 +1175,8 @@ object DocumentEdgeDetector {
                 looksLikeObject = looksLikeObject,
                 clearPageOutline = clearPage,
                 strokesCrisp = strokesCrisp,
-                darkObjectInside = darkObjectInside
+                darkObjectInside = darkObjectInside,
+                pageVerdict = pageVerdict
             ) to emptyList()
         } finally {
             if (working !== grayInput) working.release()

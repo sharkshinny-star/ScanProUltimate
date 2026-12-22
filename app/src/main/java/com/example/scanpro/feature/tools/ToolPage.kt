@@ -109,8 +109,8 @@ internal fun ToolPage(
     about: String? = null,
     /** The page's scroll, for a tool that must bring something to the top (F295). */
     scrollState: ScrollState? = null,
-    /** Drawn under the top bar and not scrolled: the Edit PDF screen's mode bar (P2-1). */
-    header: (@Composable () -> Unit)? = null,
+    /** Drawn instead of the title bar and not scrolled: the Edit PDF screen's own bars (P2-1). It keeps clear of the status bar itself. */
+    barInstead: (@Composable () -> Unit)? = null,
     /** False draws the page in place instead of in a window of its own: for a test that takes a picture of it. */
     windowed: Boolean = true,
     content: @Composable ColumnScope.() -> Unit
@@ -130,7 +130,7 @@ internal fun ToolPage(
                 containerColor = MaterialTheme.colorScheme.background,
                 topBar = {
                     Column {
-                        TopAppBar(
+                        if (barInstead != null) barInstead() else TopAppBar(
                             title = { Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 2, modifier = Modifier.semantics { heading() }) },
                             navigationIcon = {
                                 IconButton(onClick = onClose) {
@@ -143,7 +143,6 @@ internal fun ToolPage(
                         // W4-B: a tool that has a page of its own says in one line what it does, under its name, where
                         // the first-use introduction dialog used to.
                         LocalToolPageHeader.current?.let { ToolPageDescription(it.description) }
-                        header?.invoke()
                     }
                 },
                 bottomBar = {

@@ -55,4 +55,20 @@ class PageAreaTest {
             assertEquals("rotation $rotation", quad.bottomRight.y, back.second, 1e-4f)
         }
     }
+
+    @Test
+    fun `an edge that bows outwards is inside the box, however the photo is stored`() {
+        val bowed = quad.copy(topBow = NormalizedPoint(0f, -0.06f), rightBow = NormalizedPoint(0.1f, 0f))
+        for (rotation in listOf(0, 90, 180, 270)) {
+            val (w, h) = if (rotation % 180 == 0) 6120 to 8160 else 8160 to 6120
+            val box = PageArea.rawBox(bowed, rotation, w, h)
+            for ((u, v) in listOf(0.50f to 0.05f, 0.89f to 0.51f)) { // the deepest point of each bent edge
+                val (x, y) = PageArea.toRaw(u, v, rotation)
+                assertTrue("rotation $rotation: $u, $v outside $box", box.contains((x * w).toInt(), (y * h).toInt()))
+            }
+            // Only as far as the curve goes: its control point (twice as far out) would read more photo than needed.
+            val (x, y) = PageArea.toRaw(0.5f, 0.02f, rotation)
+            assertTrue("rotation $rotation: the box is larger than needed", !box.contains((x * w).toInt(), (y * h).toInt()))
+        }
+    }
 }

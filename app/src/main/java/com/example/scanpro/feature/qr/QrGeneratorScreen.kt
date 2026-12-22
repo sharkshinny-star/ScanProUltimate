@@ -4,6 +4,7 @@ import android.content.ClipData
 import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
 import android.graphics.Bitmap
 import android.os.Build
 import android.os.PersistableBundle
@@ -27,6 +28,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -47,7 +49,9 @@ import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.PictureAsPdf
+import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
@@ -95,6 +99,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.example.scanpro.R
 import com.example.scanpro.core.ui.shareFile
@@ -112,6 +117,7 @@ private val QrKind.label: Int
     get() = when (this) {
         QrKind.TEXT -> R.string.qr_type_text
         QrKind.LINK -> R.string.qr_type_link
+        QrKind.WHATSAPP -> R.string.qrwa_type
         QrKind.WIFI -> R.string.qr_type_wifi
         QrKind.PHONE -> R.string.qr_type_phone
         QrKind.SMS -> R.string.qrgen_type_sms
@@ -152,13 +158,19 @@ fun QrGeneratorRoute(onBack: () -> Unit, viewModel: QrGeneratorViewModel = hiltV
                     viewModel.recordCreated(code.content, code.kind.format)
                     return@launch
                 }
+                if (output == QrOutput.SVG) {
+                    val file = viewModel.writeSvg(code.content, code.kind.format, code.style) ?: return@launch toast(saveFailed)
+                    shareFile(context, file.path, "image/svg+xml", shareTitle)
+                    viewModel.recordCreated(code.content, code.kind.format)
+                    return@launch
+                }
                 // The saved picture is drawn again at the chosen size, off the main thread.
                 val bitmap = viewModel.render(code.content, code.kind.format, code.style)
                 val ok = when (output) {
                     QrOutput.SHARE -> viewModel.writePng(bitmap ?: return@launch toast(saveFailed))?.let { shareFile(context, it.path, "image/png", shareTitle) } != null
                     QrOutput.GALLERY -> bitmap != null && viewModel.saveToGallery(bitmap).also { if (it) toast(savedToGallery) }
                     QrOutput.DOCUMENT -> viewModel.writePng(bitmap ?: return@launch toast(saveFailed), forDocument = true)?.let { viewModel.saveAsDocument(it) } != null
-                    QrOutput.COPY -> true
+                    QrOutput.COPY, QrOutput.SVG -> true
                 }
                 if (ok) viewModel.recordCreated(code.content, code.kind.format) else toast(saveFailed)
             }
@@ -167,7 +179,7 @@ fun QrGeneratorRoute(onBack: () -> Unit, viewModel: QrGeneratorViewModel = hiltV
 }
 
 /** What the person asked to do with the finished code. */
-internal enum class QrOutput { SHARE, GALLERY, COPY, DOCUMENT }
+internal enum class QrOutput { SHARE, GALLERY, COPY, DOCUMENT, SVG }
 
 /** A finished code: its text, kind and look. */
 internal data class GeneratedCode(val content: String, val kind: QrKind, val style: CodeStyle)
@@ -189,7 +201,11 @@ internal fun QrGeneratorScreen(
     initialStyle: CodeStyle = CodeStyle()
 ) {
     var kind by rememberSaveable { mutableStateOf(initialKind) }
-    var values by rememberSaveable { mutableStateOf<Map<String, String>>(HashMap(initialValues)) }
+    val screenContext = LocalContext.current
+    // The WhatsApp number's country is chosen from the start, so the code follows the first digits typed.
+    var values by rememberSaveable {
+        mutableStateOf<Map<String, String>>(HashMap(initialValues).apply { if (QrForm.WA_COUNTRY !in this) put(QrForm.WA_COUNTRY, WhatsAppCountry.initial(screenContext).region) })
+    }
     var foreground by rememberSaveable { mutableIntStateOf(initialStyle.foreground) }
     var background by rememberSaveable { mutableIntStateOf(initialStyle.background) }
     var correction by rememberSaveable { mutableStateOf(initialStyle.correction) }
@@ -198,7 +214,7 @@ internal fun QrGeneratorScreen(
 
     fun value(key: String) = values[key].orEmpty()
     fun set(key: String, text: String) {
-        values = HashMap(values).apply { put(key, text) }
+        values = QrForm.typed(values, key, text)
     }
 
     val payload = remember(kind, values) { QrForm.payload(kind, values) }
@@ -244,7 +260,7 @@ internal fun QrGeneratorScreen(
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Twelve kinds don't fit across a phone: the chosen one is always scrolled into view.
+            // Thirteen kinds don't fit across a phone: the chosen one is always scrolled into view.
             val chips = rememberLazyListState()
             LaunchedEffect(kind) { chips.animateScrollToItem((kind.ordinal - 1).coerceAtLeast(0)) }
             LazyRow(state = chips, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
@@ -262,7 +278,8 @@ internal fun QrGeneratorScreen(
                     .align(Alignment.CenterHorizontally)
                     .widthIn(max = 320.dp)
                     .fillMaxWidth()
-                    .aspectRatio(if (format.isLinear) 2f else 1f)
+                    // Nothing to show yet: a low box, so the style and the buttons stay in view.
+                    .then(if (payload == null) Modifier.heightIn(min = 96.dp) else Modifier.aspectRatio(if (format.isLinear) 2f else 1f))
                     .background(Color(background), previewShape)
                     .border(1.dp, MaterialTheme.colorScheme.outlineVariant, previewShape),
                 contentAlignment = Alignment.Center
@@ -331,6 +348,7 @@ internal fun QrGeneratorScreen(
                 OutputButton(Icons.Default.Image, R.string.qrgen_save_gallery, ready) { code?.let { onOutput(QrOutput.GALLERY, it) } }
             }
             OutputButton(Icons.Default.PictureAsPdf, R.string.qr_save_document, ready) { code?.let { onOutput(QrOutput.DOCUMENT, it) } }
+            OutputButton(Icons.Default.Print, R.string.qrgen_share_svg, ready) { code?.let { onOutput(QrOutput.SVG, it) } }
             OutputButton(Icons.Default.ContentCopy, R.string.qrgen_copy_text, payload != null) { code?.let { onOutput(QrOutput.COPY, it) } }
             Spacer(Modifier.height(16.dp))
         }
@@ -341,6 +359,7 @@ internal fun QrGeneratorScreen(
 private fun fieldsOf(kind: QrKind): Set<String> = when (kind) {
     QrKind.TEXT -> setOf(QrForm.TEXT)
     QrKind.LINK -> setOf(QrForm.LINK)
+    QrKind.WHATSAPP -> setOf(QrForm.WA_NUMBER, QrForm.WA_MESSAGE)
     QrKind.WIFI -> setOf(QrForm.SSID, QrForm.WIFI_PASSWORD)
     QrKind.PHONE -> setOf(QrForm.PHONE)
     QrKind.SMS -> setOf(QrForm.SMS_NUMBER, QrForm.SMS_MESSAGE)
@@ -398,6 +417,7 @@ private fun KindFields(kind: QrKind, values: Map<String, String>, value: (String
     when (kind) {
         QrKind.TEXT -> F(QrForm.TEXT, R.string.qr_field_text, placeholder = stringResource(R.string.qrgen_hint_text), singleLine = false, capitalise = true)
         QrKind.LINK -> F(QrForm.LINK, R.string.qr_field_link, KeyboardType.Uri, Examples.LINK)
+        QrKind.WHATSAPP -> WhatsAppFields(values, set)
         QrKind.WIFI -> {
             F(QrForm.SSID, R.string.qr_field_network)
             val security = QrForm.security(values)
@@ -441,11 +461,22 @@ private fun KindFields(kind: QrKind, values: Map<String, String>, value: (String
             F(QrForm.CONTACT_EMAIL, R.string.qr_field_email, KeyboardType.Email, Examples.EMAIL)
         }
         QrKind.LOCATION -> {
+            CurrentLocationButton(onFound = { latitude, longitude ->
+                set(QrForm.LATITUDE, latitude)
+                set(QrForm.LONGITUDE, longitude)
+            })
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box(Modifier.weight(1f)) { F(QrForm.LATITUDE, R.string.qrgen_field_latitude, KeyboardType.Decimal, Examples.LATITUDE) }
                 Box(Modifier.weight(1f)) { F(QrForm.LONGITUDE, R.string.qrgen_field_longitude, KeyboardType.Decimal, Examples.LONGITUDE) }
             }
             F(QrForm.PLACE, R.string.qrgen_field_place, capitalise = true)
+            val mapContext = LocalContext.current
+            val here = PlaceText.coordinates("${value(QrForm.LATITUDE)}, ${value(QrForm.LONGITUDE)}")
+            TextButton(onClick = { openOrSay(mapContext, Intent(Intent.ACTION_VIEW, (here?.let { "geo:${it.first},${it.second}?q=${it.first},${it.second}" } ?: "geo:0,0").toUri())) }) {
+                Icon(Icons.Default.Map, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(if (here != null) R.string.qrloc_check_map else R.string.qrloc_pick_map))
+            }
             Note(stringResource(R.string.qrgen_location_help))
         }
         QrKind.EVENT -> {
@@ -522,6 +553,7 @@ private fun problemText(problem: FieldProblem, values: Map<String, String>): Str
     FieldProblem.PHONE -> stringResource(R.string.qrgen_error_phone)
     FieldProblem.LATITUDE -> stringResource(R.string.qrgen_error_latitude)
     FieldProblem.LONGITUDE -> stringResource(R.string.qrgen_error_longitude)
+    FieldProblem.SHORT_MAP_LINK -> stringResource(R.string.qrloc_short_link)
     FieldProblem.DATE -> stringResource(R.string.qrgen_error_date, Examples.DATE)
     FieldProblem.TIME -> stringResource(R.string.qrgen_error_time, Examples.TIME)
     FieldProblem.END_BEFORE_START -> stringResource(R.string.qrgen_error_end_before_start)
@@ -699,7 +731,7 @@ private fun OutputButton(icon: ImageVector, @StringRes label: Int, enabled: Bool
 }
 
 /** Copies [text]; a Wi-Fi code (it holds the password) is marked sensitive so the keyboard and clipboard preview hide it. */
-private fun copyText(context: Context, label: String, text: String, sensitive: Boolean) {
+internal fun copyText(context: Context, label: String, text: String, sensitive: Boolean) {
     val clip = ClipData.newPlainText(label, text)
     if (sensitive) {
         clip.description.extras = PersistableBundle().apply {

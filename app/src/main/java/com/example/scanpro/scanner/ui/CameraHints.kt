@@ -104,7 +104,7 @@ internal fun GuidancePillRow(icon: ImageVector, guidance: String) {
  * label always sits below the pill however tall the pill grows (quality dots, two-line hints, large fonts); it used to
  * sit at a fixed 108 dp and overlapped a taller pill. With the spirit level on, the column keeps clear of the 44 dp level
  * bubble at the top end. The pill fades in and out when a short status message takes its place, rather than swapping in
- * a single frame (R61). Wraps its content: it is laid over the camera Box, never stretched.
+ * a single frame (R61). It starts [top] below the status bar ([cameraHintTop]). Wraps its content: it is laid over the camera Box, never stretched.
  */
 @Composable
 internal fun CameraHintStack(
@@ -113,11 +113,12 @@ internal fun CameraHintStack(
     panelClearance: Dp,
     retakeLabel: String?,
     modifier: Modifier = Modifier,
+    top: Dp = CAMERA_HINT_MIN_TOP,
     pill: @Composable () -> Unit
 ) {
     Column(
         modifier = modifier
-            .padding(top = 62.dp, end = panelClearance)
+            .padding(top = top, end = panelClearance)
             .padding(horizontal = if (levelShowing) LEVEL_BUBBLE_CLEARANCE else 16.dp)
             .widthIn(max = 480.dp)
             .wrapContentSize(),
@@ -147,3 +148,21 @@ private val LEVEL_BUBBLE_CLEARANCE = 68.dp
  */
 internal fun edgeGuidanceRes(talkBackOn: Boolean, dark: Boolean, direction: Int): Int? =
     if (!talkBackOn || dark) null else EdgeDirection.entries.getOrNull(direction)?.labelRes
+
+/** The hints never start higher than this below the status bar: the 48 dp buttons end 56 dp down. */
+internal val CAMERA_HINT_MIN_TOP = 62.dp
+/** Space between the top edge of the camera picture and a hint on it. */
+internal val CAMERA_HINT_GAP = 8.dp
+
+/** Where the camera picture starts, in px from the top of a portrait screen: the 4:3 frame is centred in its box ([PreviewInsets]). */
+internal fun cameraPictureTop(width: Int, height: Int, insets: PreviewInsets): Float {
+    val box = height - insets.top - insets.bottom
+    return insets.top + ((box - width * 4f / 3f) / 2f).coerceAtLeast(0f)
+}
+
+/**
+ * Where the hint pill, the status message and the spirit level start, below the status bar: just inside the picture's top
+ * edge, so they no longer lie half on the bar and half on the picture, and never up among the buttons where the picture
+ * itself starts behind them (short phones, landscape).
+ */
+internal fun cameraHintTop(pictureTop: Dp, statusBar: Dp): Dp = maxOf(CAMERA_HINT_MIN_TOP, pictureTop - statusBar + CAMERA_HINT_GAP)

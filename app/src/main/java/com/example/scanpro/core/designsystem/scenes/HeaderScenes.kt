@@ -138,8 +138,46 @@ enum class HeaderScene(val millis: Int) {
 private const val REST_MILLIS = 5000
 /** While resting, the wait before the sky's next frame: with the wait for the display, about 30 frames a second. */
 private const val SKY_REST_FRAME_GAP_MILLIS = 24L
-/** Where in its pass the scene stands when nothing may move (Battery Saver or animations off): the middle, fully shown. */
-internal const val STILL_SCENE_POINT = 0.5f
+/** What stands in the header when nothing may move and the scene in play does not fit there whole ([stillPoint]). */
+internal val STILL_FALLBACK = HeaderScene.AUTO
+
+/** How long a scene that crosses on the road is, in heights of the strip; null for the scenes that do not drive across. */
+internal fun roadLength(scene: HeaderScene): Float? = when (scene) {
+    HeaderScene.TRAIN -> 5.2f
+    HeaderScene.LORRY -> 2f
+    HeaderScene.ZOMBIE, HeaderScene.OLD_LADY -> 0.6f
+    HeaderScene.DOG_AND_KID -> 1.7f
+    HeaderScene.MUM_AND_KID -> 1.5f
+    HeaderScene.RACE_CAR, HeaderScene.BIKE, HeaderScene.RACING_BIKE, HeaderScene.ELEPHANT, HeaderScene.AUTO -> 1.4f
+    else -> null
+}
+
+/** How much of its way across a road scene has covered at [p] of its time. */
+internal fun roadTravel(scene: HeaderScene, p: Float): Float = when (scene) {
+    // The racing car and the racing bike pull away, faster and faster; the auto putters along in little surges;
+    // everything else keeps a steady pace.
+    HeaderScene.RACE_CAR, HeaderScene.RACING_BIKE -> p * (0.45f + 0.55f * p)
+    HeaderScene.AUTO -> p + sin(p * 2f * PI.toFloat() * 4f) * 0.008f
+    else -> p
+}
+
+/**
+ * Where in its pass [scene] stands when nothing may move (Battery Saver, or animations off): the moment it is in the
+ * middle of a strip [width] by [height], whole. Null when it has no such moment: too long for the strip, or a scene that
+ * is only told by moving. It used to be half-way for every scene, which for the ones on the road is when their front is
+ * well past the middle, so on a phone the auto stood half cut off at the edge (the owner's report).
+ */
+internal fun stillPoint(scene: HeaderScene, width: Float, height: Float): Float? {
+    // The dancer and four players stand still across about two and a quarter strip heights.
+    if (scene == HeaderScene.KATHAKALI) return 0.5f.takeIf { height > 0f && width >= height * 2.35f }
+    val length = (roadLength(scene) ?: return null) * height
+    if (height <= 0f || length > width * 0.95f) return null
+    val wanted = (width + length) / (2f * (width + 2f * length))
+    var low = 0f
+    var high = 1f
+    repeat(20) { val mid = (low + high) / 2f; if (roadTravel(scene, mid) < wanted) low = mid else high = mid }
+    return (low + high) / 2f
+}
 
 private const val SCENE_PREFS = "header_scenes"
 private const val KEY_BAG = "bag"
@@ -204,8 +242,8 @@ fun HeaderSceneStrip(
     // A new number each pass, so a scene varies a little each time it comes round (how many birds, their heights).
     val seed = remember { mutableIntStateOf(Random.nextInt()) }
     if (still == null) {
-        // Battery Saver (or no animations): one scene stands still mid-pass, fully faded in; nothing moves.
-        LaunchedEffect(animated) { if (!animated) { progress.floatValue = STILL_SCENE_POINT; exit.floatValue = 0f } }
+        // Battery Saver (or no animations): one scene stands still in the middle ([stillPoint]); nothing moves.
+        LaunchedEffect(animated) { if (!animated) { progress.floatValue = 0.5f; exit.floatValue = 0f } }
     }
     if (animated) {
         val context = LocalContext.current.applicationContext
@@ -332,9 +370,12 @@ fun HeaderSceneStrip(
         if (size.width < size.height) return@Canvas
         // The sky is behind every scene: the larger scenes used to bring their own sun, so the sky blinked out and back.
         sky(hour, clock.longValue, palette, skyCache)
-        val p = progress.floatValue
+        val standing = still == null && !animated
+        val shown = scene.value
+        val restAt = if (standing) stillPoint(shown, size.width, size.height) else null
+        val current = if (standing && restAt == null) STILL_FALLBACK else shown
+        val p = if (standing) restAt ?: stillPoint(STILL_FALLBACK, size.width, size.height) ?: 0.5f else progress.floatValue
         if (p >= 0f) {
-            val current = scene.value
             val art = current.art
             val alpha = sceneAlpha(p, exit.floatValue)
             val tint = art != null && palette.night
@@ -419,7 +460,7 @@ private fun rememberPowerSaveMode(): Boolean {
 }
 
 /** One frame of [current], [p] of the way through its pass. Not for the [HeaderScene.art] scenes, drawn above. */
-private fun DrawScope.scene(current: HeaderScene, p: Float, mirrored: Boolean, seed: Int, palette: ScenePalette, banner: TextLayoutResult) {
+internal fun DrawScope.scene(current: HeaderScene, p: Float, mirrored: Boolean, seed: Int, palette: ScenePalette, banner: TextLayoutResult) {
         val u = size.height
         when (current) {
             HeaderScene.MONKEY -> monkey(p, palette, left = mirrored)
@@ -431,22 +472,8 @@ private fun DrawScope.scene(current: HeaderScene, p: Float, mirrored: Boolean, s
             else -> {
                 // A faint road (or rail), so the wheels have something to run on.
                 drawLine(palette.soft.copy(alpha = 0.18f), Offset(0f, GROUND * u), Offset(size.width, GROUND * u), strokeWidth = 0.015f * u)
-                val length = when (current) {
-                    HeaderScene.TRAIN -> 5.2f * u
-                    HeaderScene.LORRY -> 1.9f * u
-                    HeaderScene.ZOMBIE, HeaderScene.OLD_LADY -> 0.6f * u
-                    HeaderScene.DOG_AND_KID -> 1.7f * u
-                    HeaderScene.MUM_AND_KID -> 1.5f * u
-                    else -> 1.4f * u
-                }
-                // The racing car and the racing bike pull away, faster and faster; the auto putters along in little
-                // surges; everything else keeps a steady pace.
-                val travel = when (current) {
-                    HeaderScene.RACE_CAR, HeaderScene.RACING_BIKE -> p * (0.45f + 0.55f * p)
-                    HeaderScene.AUTO -> p + sin(p * 2f * PI.toFloat() * 4f) * 0.008f
-                    else -> p
-                }
-                val x = -length + (size.width + 2 * length) * travel
+                val length = (roadLength(current) ?: 1.4f) * u
+                val x = -length + (size.width + 2 * length) * roadTravel(current, p)
                 // Drawn facing right; half the time it comes from the other side.
                 scale(scaleX = if (mirrored) -1f else 1f, scaleY = 1f) {
                     when (current) {

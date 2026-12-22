@@ -1,5 +1,8 @@
 package com.example.scanpro.feature.document
 
+import com.example.scanpro.data.FeedbackPrompts
+import com.example.scanpro.feature.feedback.ScanFix
+import com.example.scanpro.feature.feedback.ScanQuestionCard
 import com.example.scanpro.core.designsystem.MotionTokens
 
 import com.example.scanpro.core.text.takeWhole
@@ -184,8 +187,14 @@ fun ScanSavedSheet(
      * With [savedAsImages]: the name of the device folder the pictures went to. The where-line then names that folder
      * ("Images · in Scans") and is no button: the library folder is chosen on the Folder row below.
      */
-    imagesFolder: String = ""
+    imagesFolder: String = "",
+    /** Opens what mends this scan (crop, clean-up, the camera, the filters) from "How did your scan turn out?"; null never asks. */
+    onFix: ((ScanFix) -> Unit)? = null
 ) {
+    // Asked once ever; decided when the sheet first shows this document, so it stays while the sheet is open.
+    val questionContext = LocalContext.current
+    val askHowItWent = rememberSaveable(document.id) { onFix != null && FeedbackPrompts.scanQuestionDue(questionContext) }
+    LaunchedEffect(askHowItWent) { if (askHowItWent) FeedbackPrompts.markScanQuestionShown(questionContext) }
     // What the user typed, or null while the name is untouched: an untouched field follows the document's title, so a name the
     // text gives a moment after saving shows here, and closing the sheet never writes the older name back over it.
     var typedName by rememberSaveable(document.id) { mutableStateOf<String?>(null) }
@@ -340,6 +349,10 @@ fun ScanSavedSheet(
             if (offered.isNotEmpty()) {
                 Spacer(Modifier.height(8.dp))
                 NameSuggestionChips(offered, onPick = { picked -> focus.clearFocus(); pickedSuggestion = picked; typedName = picked.takeWhole(120) })
+            }
+            if (askHowItWent && onFix != null) {
+                Spacer(Modifier.height(14.dp))
+                ScanQuestionCard(onFix = { fix -> focus.clearFocus(); commitName(); onDismiss(); onFix(fix) })
             }
             // The one thing most people do next: share the PDF. The name and folder were chosen on the review before saving.
             Spacer(Modifier.height(14.dp))

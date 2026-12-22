@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
@@ -74,6 +75,7 @@ class ScanReviewStripGesturesTest {
     private val quads = mutableStateMapOf<String, CropQuad>()
     private val filters = mutableStateMapOf<String, PageFilter>()
     private var index by mutableIntStateOf(0)
+    private var processing by mutableStateOf(false)
 
     private fun photo(name: String): Uri {
         val file = folder.newFile("$name.jpg")
@@ -91,7 +93,7 @@ class ScanReviewStripGesturesTest {
             ScanProTheme(themeMode = ThemeMode.LIGHT) {
                 ScanReviewScreen(
                     pages = pages, quads = quads, filters = filters,
-                    defaultFilter = PageFilter.ORIGINAL, onDefaultFilterChange = {}, index = index, processing = false,
+                    defaultFilter = PageFilter.ORIGINAL, onDefaultFilterChange = {}, index = index, processing = processing,
                     onIndexChange = { index = it }, onAdd = {}, onBack = {}, onDone = {}, onRetake = {},
                     name = "", suggestedName = "Receipt Blue Bottle Coffee 2026-12-20", onNameChange = {},
                     folder = "Work", folders = listOf("Work"), onFolderChange = {},
@@ -181,6 +183,33 @@ class ScanReviewStripGesturesTest {
         compose.onNode(hasText(app.getString(R.string.common_undo)) and hasClickAction()).performClick()
         compose.waitForIdle()
         assertEquals(listOf(a, b, c), pages.toList())
+    }
+
+    @Test
+    fun `a save takes the Undo of a removed page away, as the page would not be in the saved document`() {
+        show(3)
+        val (a, _, c) = pages.toList()
+        swipeUp(2)
+        compose.waitForIdle()
+        val undo = hasText(app.getString(R.string.common_undo)) and hasClickAction()
+        compose.onNode(undo).assertExists()
+        compose.runOnIdle { processing = true }
+        compose.waitForIdle()
+        compose.onNode(undo).assertDoesNotExist()
+        assertEquals(listOf(a, c), pages.toList())
+    }
+
+    @Test
+    fun `a thumbnail whose swipe is cut short by a save goes back to its place`() {
+        show(3)
+        val at = thumb(2).fetchSemanticsNode().positionInRoot.y
+        thumb(2).performTouchInput { down(center); repeat(5) { moveBy(Offset(0f, -20f)) } }
+        compose.waitForIdle()
+        assertTrue("the thumbnail follows the finger", thumb(2).fetchSemanticsNode().positionInRoot.y < at - 10f)
+        compose.runOnIdle { processing = true }
+        compose.waitForIdle()
+        assertEquals(at, thumb(2).fetchSemanticsNode().positionInRoot.y, 0.5f)
+        assertEquals(3, pages.size)
     }
 
     @Test

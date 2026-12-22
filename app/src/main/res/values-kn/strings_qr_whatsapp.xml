@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Create QR code: WhatsApp chat, "Use my current location" and the SVG drawing (2026-12-22). -->
+<resources>
+    <string name="qrwa_type">WhatsApp ಚಾಟ್</string>
+    <string name="qrwa_number">WhatsApp ಸಂಖ್ಯೆ</string>
+    <string name="qrwa_country_chosen">ದೇಶ: %1$s, +%2$s</string>
+    <string name="qrwa_choose_country">ದೇಶ ಆರಿಸಿ</string>
+    <string name="qrwa_search_country">ದೇಶ ಅಥವಾ ಕೋಡ್ ಹುಡುಕಿ</string>
+    <string name="qrwa_formatted">ಸಂಖ್ಯೆ: %1$s</string>
+    <string name="qrwa_check_length">%1$s: ಅಂಕಿಗಳ ಸಂಖ್ಯೆ ಪರಿಶೀಲಿಸಿ</string>
+    <string name="qrwa_error_number">ಪೂರ್ಣ ಫೋನ್ ಸಂಖ್ಯೆ ನಮೂದಿಸಿ</string>
+    <string name="qrwa_counter">%2$d ರಲ್ಲಿ %1$d</string>
+    <string name="qrwa_bold">ಬೋಲ್ಡ್</string>
+    <string name="qrwa_italic">ಇಟಾಲಿಕ್</string>
+    <string name="qrwa_strike">ಅಡ್ಡಗೆರೆ</string>
+    <string name="qrwa_mono">ಸಮಾನ ಅಗಲದ ಅಕ್ಷರಗಳು</string>
+    <string name="qrwa_template_info">ನಮಸ್ಕಾರ! ನನಗೆ ಹೆಚ್ಚಿನ ಮಾಹಿತಿ ಬೇಕು.</string>
+    <string name="qrwa_template_order">ನಾನು ಆರ್ಡರ್ ಮಾಡಬೇಕು.</string>
+    <string name="qrwa_template_hours">ನೀವು ಯಾವ ಸಮಯದಲ್ಲಿ ತೆರೆದಿರುತ್ತೀರಿ?</string>
+    <string name="qrwa_template_prices">ದಯವಿಟ್ಟು ಬೆಲೆಪಟ್ಟಿ ಕಳುಹಿಸಿ.</string>
+    <string name="qrwa_link_title">ಚಾಟ್ ಲಿಂಕ್</string>
+    <string name="qrwa_copy_link">ಲಿಂಕ್ ನಕಲಿಸಿ</string>
+    <string name="qrwa_share_link">ಲಿಂಕ್ ಹಂಚಿ</string>
+    <string name="qrwa_test">ಚಾಟ್ ಪ್ರಯತ್ನಿಸಿ</string>
+    <string name="qrgen_share_svg">ಮುದ್ರಣಕ್ಕಾಗಿ SVG ಹಂಚಿ</string>
+    <string name="scan_code_open_chat">ಚಾಟ್ ತೆರೆಯಿರಿ</string>
+    <string name="qrloc_use_mine">ನನ್ನ ಈಗಿನ ಸ್ಥಳ ಬಳಸಿ</string>
+    <string name="qrloc_stop">ನಿಲ್ಲಿಸಿ</string>
+    <string name="qrloc_private">ಕೆಳಗಿನ ಬಾಕ್ಸ್‌ಗಳನ್ನು ತುಂಬಲು ಒಮ್ಮೆ ಮಾತ್ರ. ಉಳಿಸುವುದಿಲ್ಲ, ಕಳುಹಿಸುವುದಿಲ್ಲ.</string>
+    <string name="qrloc_finding">ನಿಮ್ಮ ಸ್ಥಳ ಹುಡುಕಲಾಗುತ್ತಿದೆ…</string>
+    <string name="qrloc_found">ಸೇರಿಸಲಾಗಿದೆ. ಸುಮಾರು %1$d ಮೀ. ವರೆಗೆ ನಿಖರ.</string>
+    <string name="qrloc_found_rough">ಸೇರಿಸಲಾಗಿದೆ, ಆದರೆ ಸುಮಾರು %1$d ಕಿ.ಮೀ. ವರೆಗೆ ಮಾತ್ರ ನಿಖರ. ನಕ್ಷೆಯಲ್ಲಿ ಪರಿಶೀಲಿಸಿ.</string>
+    <string name="qrloc_off">ಈ ಫೋನ್‌ನಲ್ಲಿ ಸ್ಥಳ ಆಫ್ ಆಗಿದೆ.</string>
+    <string name="qrloc_turn_on">ಸ್ಥಳ ಆನ್ ಮಾಡಿ</string>
+    <string name="qrloc_denied">ಸ್ಥಳಕ್ಕೆ ಅನುಮತಿ ಇಲ್ಲ. ಸ್ಥಳವನ್ನು ಟೈಪ್ ಅಥವಾ ಪೇಸ್ಟ್ ಮಾಡಬಹುದು.</string>
+    <string name="qrloc_open_settings">ಆ್ಯಪ್ ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ತೆರೆಯಿರಿ</string>
+    <string name="qrloc_not_found">ನಿಮ್ಮ ಸ್ಥಳ ಸಿಗಲಿಲ್ಲ. ಕಿಟಕಿಯ ಬಳಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ ಅಥವಾ ಟೈಪ್ ಮಾಡಿ.</string>
+    <string name="qrloc_short_link">ಚಿಕ್ಕ ನಕ್ಷೆ ಲಿಂಕ್‌ನಲ್ಲಿ ಸ್ಥಳ ಇರುವುದಿಲ್ಲ. ಅದನ್ನು ನಕ್ಷೆ ಆ್ಯಪ್‌ನಲ್ಲಿ ತೆರೆದು ನಿರ್ದೇಶಾಂಕಗಳನ್ನು ನಕಲಿಸಿ.</string>
+    <string name="qrloc_pick_map">ನಕ್ಷೆ ಆ್ಯಪ್‌ನಲ್ಲಿ ಸ್ಥಳ ಹುಡುಕಿ</string>
+    <string name="qrloc_check_map">ನಕ್ಷೆಯಲ್ಲಿ ನೋಡಿ</string>
+</resources>

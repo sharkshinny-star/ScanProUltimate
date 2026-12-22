@@ -142,7 +142,7 @@ internal class ToolsMemory(private val context: Context, private val scope: Coro
             // Rotate, Extract and PDF to Excel lost their tiles but stay in the catalogue as search-only tools, so an
             // existing pin or recent use of them still resolves.
             // The Image tools tile (`image_tools`) went in F430; a pin or recent use of it moves to its closest
-            // successor, the Compress or convert images chooser, instead of being dropped (R212).
+            // successor, Compress image, instead of being dropped (R212); so does one of the "Compress and convert" tile.
             fun read(key: String) = prefs.getString(key, "").orEmpty().split(',').map { RENAMED_IDS[it] ?: it }
                 .filter { it in KNOWN_IDS }.distinct()
             Saved(
@@ -222,7 +222,7 @@ internal class ToolsMemory(private val context: Context, private val scope: Coro
 
         /** The last lists read or saved in this process, so the next visit has them on its first frame. */
         private @Volatile var cached: Saved? = null
-        private val RENAMED_IDS: Map<String, String> = mapOf("image_tools" to "image_choice", "add_image" to STAMP_WATERMARK_ID, "watermark" to STAMP_WATERMARK_ID)
+        private val RENAMED_IDS: Map<String, String> = mapOf("image_tools" to "compress_img", "image_choice" to "compress_img", "add_image" to STAMP_WATERMARK_ID, "watermark" to STAMP_WATERMARK_ID)
         private val KNOWN_IDS: Set<String> by lazy { (ALL_TOOLS + CHOOSER_TILES).map { it.id }.toSet() }
     }
 }
@@ -337,7 +337,6 @@ internal val TOOL_DESCRIPTIONS: Map<String, Int> = mapOf(
     "headers_choice" to R.string.tools_desc_header_footer,
     "colours_choice" to R.string.tools_desc_greyscale,
     "info_choice" to R.string.tools_desc_pdf_info,
-    "image_choice" to R.string.tools_desc_compress_img,
     "rotate" to R.string.tools_desc_rotate,
     "extract" to R.string.tools_desc_extract,
     "compress" to R.string.tools_desc_compress,
@@ -431,11 +430,11 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.toolsLanding(
     }
 
     if (tab == ToolsTab.IMAGES) {
-        // The Images tab: the four picture tools as one short group of tiles; nothing else to scroll past.
-        mostUsedSection(memory, tab, perRow, onLaunch)
+        // The Images tab: the picture tools as one short group of tiles, the pinned ones first. No Most used here: with
+        // six tools it listed every one of them a second time (the owner's report).
         val section = TOOL_SECTIONS.first { it.id == IMAGE_SECTION_ID }
         item(key = "section-${section.id}", contentType = "tools-header") { PanelHeading(stringResource(section.title), null) }
-        val rows = section.tiles.chunked(perRow)
+        val rows = section.tiles.sortedBy { tile -> memory.pinned.indexOf(tile.id).let { if (it < 0) Int.MAX_VALUE else it } }.chunked(perRow)
         rows.forEachIndexed { index, row ->
             item(key = "section-${section.id}-$index", contentType = "tools-row") {
                 ToolCardRow(row, perRow, memory, onLaunch, last = index == rows.lastIndex, group = "image")
@@ -531,8 +530,9 @@ internal fun BetaBadge(modifier: Modifier = Modifier) {
 }
 
 /**
- * "Most used" (up to [MostUsed.SLOTS] tiles) at the top of a tab: the tools the user pinned, in pin order, then the ones
- * they run most (recent runs count more), then popular tools. A tool here also stays in its own group below.
+ * "Most used" at the top of the PDF tab, one row of tiles (more only when more are pinned): the tools the user pinned, in
+ * pin order, then the ones they run most (recent runs count more), then popular tools. A tool here also stays in its own
+ * group below, so a second row mostly repeated what follows.
  */
 internal fun androidx.compose.foundation.lazy.LazyListScope.mostUsedSection(
     memory: ToolsMemory,
@@ -541,7 +541,8 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.mostUsedSection(
     onLaunch: (PdfToolCard) -> Unit
 ) {
     val everyTool = ALL_TOOLS + CHOOSER_TILES
-    val tools = memory.mostUsed(tab).mapNotNull { id -> everyTool.firstOrNull { it.id == id } }
+    val ids = memory.mostUsed(tab)
+    val tools = ids.take(maxOf(perRow, ids.count(memory::isPinned))).mapNotNull { id -> everyTool.firstOrNull { it.id == id } }
     if (tools.isEmpty()) return
     item(key = "most-used-heading", contentType = "tools-header") {
         var menuOpen by remember { mutableStateOf(false) }

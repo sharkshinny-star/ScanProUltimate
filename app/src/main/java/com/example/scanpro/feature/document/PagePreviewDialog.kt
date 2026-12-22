@@ -9,6 +9,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
+import com.example.scanpro.core.ui.DarkDialogBars
 import com.example.scanpro.core.ui.PageThumbStrip
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -130,6 +131,7 @@ internal fun PagePreviewDialog(
         var offset by remember(page.id) { mutableStateOf(Offset.Zero) }
         val pagePreview = stringResource(R.string.a11y_page_preview)
 
+        DarkDialogBars()
         Column(Modifier.fillMaxSize().background(DarkChrome.backdrop)) {
             Row(
                 Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp),

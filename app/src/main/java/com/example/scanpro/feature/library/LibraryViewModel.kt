@@ -390,7 +390,9 @@ class LibraryViewModel @Inject constructor(
             if (!FolderLock.hides(folderLock.hidden.value, doc.folderName)) before[id] = doc.folderName
         }
         before.keys.forEach { repository.setFolder(it, folder) }
-        val moved = before.filterValues { it != folder.trim() }
+        // A name typed for a closed locked folder joins that folder, where Undo could not reach the documents: not offered.
+        val landed = before.keys.firstOrNull()?.let { repository.loadDocument(it)?.folderName }.orEmpty()
+        val moved = if (FolderLock.hides(folderLock.hidden.value, landed)) emptyMap() else before.filterValues { it != folder.trim() }
         operations.showMessage(
             UiMessage(
                 if (folder.isBlank()) context.getString(R.string.lib_msg_moved_out_of_folder) else context.getString(R.string.lib_msg_moved_to_folder, folder.trim()),
@@ -401,11 +403,17 @@ class LibraryViewModel @Inject constructor(
     }
 
     /** Undo of [moveToFolder]: every document back to the folder it came from (a folder locked meanwhile is left alone). */
-    private fun moveBack(folders: Map<String, String>) = operations.enqueue(null, context.getString(R.string.lib_msg_move_undone)) {
+    private fun moveBack(folders: Map<String, String>) = operations.enqueue(null, null) {
+        var back = 0
+        var locked = 0
         folders.forEach { (id, was) ->
             val doc = repository.loadDocument(id) ?: return@forEach
-            if (!FolderLock.hides(folderLock.hidden.value, doc.folderName)) repository.setFolder(id, was)
+            if (FolderLock.hides(folderLock.hidden.value, doc.folderName)) locked++
+            else { repository.setFolder(id, was); back++ }
         }
+        // Said only when something did go back; none did when the folder was locked in the meantime.
+        if (back > 0) operations.showMessage(context.getString(R.string.lib_msg_move_undone))
+        else if (locked > 0) operations.showMessage(context.getString(R.string.lib_msg_move_undo_locked))
     }
 
     /** Renames one document from its card's ⋮ menu: the same rules as inside the document (a clash is allowed and said). */

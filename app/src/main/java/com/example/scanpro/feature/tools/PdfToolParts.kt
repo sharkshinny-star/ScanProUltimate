@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools
 
+import com.example.scanpro.core.ui.awaitOpened
 import com.example.scanpro.feature.tools.image.ChangeBadge
 import com.example.scanpro.feature.tools.image.OutcomeColumn
 import android.content.Context
@@ -226,7 +227,8 @@ internal fun PdfResultPreview(
     val context = LocalContext.current
     var viewing by rememberSaveable { mutableStateOf(false) }
     // Opened for a PDF that can be swiped or is being viewed large, and closed with the preview.
-    val session by rememberPdfPreviewSession(if (swipeable || viewing) uri else null)
+    var sessionFailed by remember(uri) { mutableStateOf(false) }
+    val session by rememberPdfPreviewSession(if (swipeable || viewing) uri else null) { sessionFailed = true }
     val shownHeight = height ?: (LocalConfiguration.current.screenHeightDp * 0.45f).dp
     // Tap opens the shared large preview with pinch zoom (T2); a caller's own [onOpen] wins.
     val openLarge: (() -> Unit)? = onOpen ?: if (facts?.firstPage != null) ({ viewing = true }) else null
@@ -311,11 +313,11 @@ internal fun PdfResultPreview(
             title = stringResource(R.string.orgp_view_preview),
             pageCount = total,
             render = { index, width ->
-                val source = withContext(Dispatchers.IO) { if (index == 0 && session == null) first else session?.render(index, width) ?: first.takeIf { index == 0 } }
+                val source = withContext(Dispatchers.IO) { if (index == 0 && session == null) first else awaitOpened({ session }, { sessionFailed })?.render(index, width) ?: first.takeIf { index == 0 } }
                 source?.let { draw(it, index) }
             },
             originalRender = if (hasResult) ({ index, width ->
-                withContext(Dispatchers.IO) { if (index == 0 && session == null) first else session?.render(index, width) ?: first.takeIf { index == 0 } }
+                withContext(Dispatchers.IO) { if (index == 0 && session == null) first else awaitOpened({ session }, { sessionFailed })?.render(index, width) ?: first.takeIf { index == 0 } }
             }) else null,
             confirmLabel = stringResource(R.string.common_close),
             onConfirm = { viewing = false },

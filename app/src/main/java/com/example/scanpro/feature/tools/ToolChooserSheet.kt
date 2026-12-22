@@ -61,7 +61,7 @@ import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
 import com.example.scanpro.data.prefs.ToolUiPrefs
 
-/** What a chooser says about one option: an example line, and a small "from, to" picture of what the tool does. */
+/** What a chooser says about one option: one line on what it does, and a small "from, to" picture of what the tool does. */
 internal class ChooserOption(@StringRes val example: Int, val from: ImageVector, val to: ImageVector)
 
 /** The question under each group's name. */
@@ -71,8 +71,7 @@ internal val CHOOSER_QUESTIONS: Map<String, Int> = mapOf(
     PDF_TO_IMAGES_TILE.id to R.string.chooser_q_pdf2img,
     HEADERS_TILE.id to R.string.chooser_q_headers,
     COLOURS_TILE.id to R.string.chooser_q_colours,
-    INFO_TILE.id to R.string.chooser_q_info,
-    IMAGE_SIZE_TILE.id to R.string.chooser_q_image
+    INFO_TILE.id to R.string.chooser_q_info
 )
 
 internal val CHOOSER_OPTIONS: Map<String, ChooserOption> = mapOf(
@@ -87,17 +86,15 @@ internal val CHOOSER_OPTIONS: Map<String, ChooserOption> = mapOf(
     "greyscale" to ChooserOption(R.string.chooser_ex_greyscale, Icons.Default.Description, Icons.Default.Contrast),
     "invert_pdf" to ChooserOption(R.string.chooser_ex_invert_pdf, Icons.Default.Description, Icons.Default.InvertColors),
     "pdf_info" to ChooserOption(R.string.chooser_ex_pdf_info, Icons.Default.Description, Icons.Default.Info),
-    "sanitise" to ChooserOption(R.string.chooser_ex_sanitise, Icons.Default.Description, Icons.Default.CleaningServices),
-    "compress_img" to ChooserOption(R.string.chooser_ex_compress_img, Icons.Default.Image, Icons.Default.PhotoSizeSelectSmall),
-    "convert_img" to ChooserOption(R.string.chooser_ex_convert_img, Icons.Default.Image, Icons.Default.SyncAlt)
+    "sanitise" to ChooserOption(R.string.chooser_ex_sanitise, Icons.Default.Description, Icons.Default.CleaningServices)
 )
 
 private fun lastKey(tileId: String) = "chooser_last_$tileId"
 
 /**
  * The sheet a grouped tile opens: the group's name, a short question, and one large card per tool. Every card has the
- * same picture (the thing you start with, an arrow, what you get, in the tool's colour), its name, what it does and an
- * example. No Cancel: swipe down, Back or a tap outside closes it. The option picked last time carries a "Last used" badge.
+ * same picture (the thing you start with, an arrow, what you get, in the tool's colour), its name and one line on
+ * what it does. No Cancel: swipe down, Back or a tap outside closes it. The option picked last time carries a "Last used" badge.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -138,7 +135,6 @@ internal fun ToolChooser(tile: PdfToolCard, onPick: (PdfToolCard) -> Unit, onDis
 @Composable
 private fun ChooserCard(tool: PdfToolCard, last: Boolean, onClick: () -> Unit) {
     val name = stringResource(tool.title)
-    val description = TOOL_DESCRIPTIONS[tool.id]?.let { stringResource(it) }
     val option = CHOOSER_OPTIONS[tool.id]
     val example = option?.let { stringResource(it.example) }
     val lastLabel = stringResource(R.string.chooser_last_used)
@@ -152,7 +148,7 @@ private fun ChooserCard(tool: PdfToolCard, last: Boolean, onClick: () -> Unit) {
             .clip(RoundedCornerShape(20.dp))
             .clickable(role = Role.Button, onClickLabel = name, onClick = onClick)
             .semantics(mergeDescendants = true) {
-                contentDescription = listOfNotNull(name, description, example, lastLabel.takeIf { last }).joinToString(". ")
+                contentDescription = listOfNotNull(name, example, lastLabel.takeIf { last }).joinToString(". ")
             }
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -184,11 +180,9 @@ private fun ChooserCard(tool: PdfToolCard, last: Boolean, onClick: () -> Unit) {
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Text(name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (description != null) {
-                Text(description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+            // One line, not two: what the tool does and its example said the same thing twice (the owner's report).
             if (example != null) {
-                Text(example, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.primary)
+                Text(example, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }

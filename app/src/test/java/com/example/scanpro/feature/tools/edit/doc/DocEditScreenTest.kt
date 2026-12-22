@@ -172,7 +172,7 @@ open class DocEditScreenTest {
         show(fontScale)
         rule.onNodeWithTag(DOC_PAGE_TAG + 0).assertWidthIsEqualTo(360.dp)
         val screen = rule.onNodeWithTag(DOC_SCREEN_TAG).fetchSemanticsNode().boundsInRoot
-        val counter = rule.onNodeWithTag(DOC_COUNTER_TAG).fetchSemanticsNode().boundsInRoot
+        val counter = rule.onNodeWithTag(com.example.scanpro.feature.tools.edit.EDIT_PAGE_COUNTER_TAG).fetchSemanticsNode().boundsInRoot
         assertTrue("counter $counter in $screen", counter.left >= screen.left && counter.right <= screen.right && counter.height > 0f)
         tapAt(73f, 107f)
         val page = rule.onNodeWithTag(DOC_PAGE_TAG + 0).fetchSemanticsNode().boundsInRoot

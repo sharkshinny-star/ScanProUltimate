@@ -865,7 +865,7 @@ fun PdfToolsScreen(
                         fileName = sourceName,
                         onSave = { state, pending, name ->
                             ui.savingEditor = EDITOR_EDIT_SESSION
-                            viewModel.saveEditSession(Uri.parse(state.base), pending, name, state.locked, state.notes, editSession::write)
+                            viewModel.saveEditSession(Uri.parse(state.base), pending, name, state.locked, state.notes, editSession::write, source = Uri.parse(session.source))
                         },
                         onClosed = { viewModel.forgetUnlockedSource(); ui.backToStartPage() },
                         onSwitchToEveryPage = { ui.stampMode = StampMode.EVERY_PAGE; ui.showWatermarkDialog = true },
@@ -1466,7 +1466,14 @@ fun PdfToolsScreen(
 
             if (ui.showTranslatePage && uri != null) {
                 optionsMemory.SaveableStateProvider("showTranslatePage") {
-                    TranslatePdfPage(uri = uri, onDismiss = { ui.showTranslatePage = false; viewModel.forgetUnlockedSource(); ui.backToStartPage() })
+                    TranslatePdfPage(
+                        uri = uri,
+                        onDismiss = { ui.showTranslatePage = false; viewModel.forgetUnlockedSource(); ui.backToStartPage() },
+                        onTranslate = { target, output, script ->
+                            ui.showTranslatePage = false
+                            viewModel.translatePdf(uri, target, output, script)
+                        }
+                    )
                 }
             }
 

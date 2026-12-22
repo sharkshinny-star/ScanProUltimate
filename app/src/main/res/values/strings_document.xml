@@ -138,6 +138,7 @@
     <string name="doc_remove_shadows_hint">Evens out shadows and uneven light on the paper</string>
     <string name="doc_remove_fingers">Remove fingers</string>
     <string name="doc_remove_fingers_hint">Paints over fingers holding the page edges</string>
+    <string name="doc_no_fingers_found">No fingers found on this page</string>
     <string name="doc_brightness">Brightness</string>
     <string name="doc_contrast">Contrast</string>
     <string name="doc_saturation">Saturation</string>

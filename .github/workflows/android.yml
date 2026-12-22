@@ -1,15 +1,18 @@
 # Android CI, one job so a push uses as few runner minutes as possible: Room schema check, unit tests and lint, the Play
 # bundle (translation as an on-demand module), the sideload APKs (one per CPU type plus universal, translation built in)
 # and an APK size report with a budget, so a dependency that silently adds megabytes fails the build.
-# The repository is public, so standard runners are free and unlimited: every push to main or the working branch, every
-# pull request to main and every manual run does the full build. Docs-only changes are still skipped.
+# Set for a PRIVATE repository on GitHub Free (2,000 minutes a month shared by all private repositories; rules in
+# docs/GITHUB_ACTIONS_BUDGET.md). It runs for a push to main, a pull request to main, or by hand (Actions > Android CI >
+# Run workflow, pick the branch). A push to the working branch does NOT start it: those pushes are tested before they are
+# made, and at up to 45 minutes each they would use the whole allowance. Docs-only changes are skipped.
+# The release bundle and APKs are built on main and on manual runs only.
 # Artifacts are uploaded only on a manual run; test reports only when a run fails; both are kept 1 day.
 
 name: Android CI
 
 on:
   push:
-    branches: [main, claude/awesome-clarke-ussjo3]
+    branches: [main]
     paths-ignore: ['**.md', 'docs/**', 'supabase/**']
   pull_request:
     branches: [main]
@@ -34,11 +37,12 @@ jobs:
   build:
     # Kill switch: set the repository variable CI_PAUSED to true (Settings > Secrets and variables > Actions >
     # Variables) to stop all runs for the rest of the month without editing files.
-    # Also (F215): a pull request from the working branch is skipped, because every push to that branch already
-    # starts the same build through the push trigger; before this, each push ran the whole job twice.
+    # Also: a pull request from the working branch is skipped, because every push to that branch would start a full run
+    # while the pull request is open. Start one by hand on the branch before merging instead.
     if: vars.CI_PAUSED != 'true' && !(github.event_name == 'pull_request' && github.head_ref == 'claude/awesome-clarke-ussjo3')
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # The suite is about 4,800 tests (it was 2,700 when a run took 19 to 25 minutes); a stuck run still stops here.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       # Seconds, before the Gradle build: strings complete in all six languages, no broad permissions, tool search.
@@ -53,12 +57,10 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      # main and the working branch save the Gradle cache; PRs just read it.
+      # Only main saves the Gradle cache (storage is limited too); every other run just reads it.
       - uses: gradle/actions/setup-gradle@v4
         with:
-          # Write the cache from the working branch too, so the Gradle distribution and dependencies are not
-          # downloaded on every run (the branch is the only one that builds; main never does).
-          cache-read-only: ${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/claude/awesome-clarke-ussjo3' }}
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
       - run: chmod +x ./gradlew
 
@@ -66,6 +68,7 @@ jobs:
         run: ./gradlew :app:testDebugUnitTest :app:lintDebug $CI_GRADLE
 
       - name: Play bundle
+        if: github.event_name != 'pull_request'
         run: ./gradlew :app:bundleRelease -Pscanpro.allowMissingPolicy=true $CI_GRADLE
 
       # The build re-exports the Room schema; a difference from the committed files means a table changed without
@@ -74,9 +77,11 @@ jobs:
         run: bash scripts/ci/check-room-schema.sh --after-build
 
       - name: Sideload APKs
+        if: github.event_name != 'pull_request'
         run: ./gradlew -Pscanpro.sideload=true :app:assembleRelease $CI_GRADLE
 
       - name: Size report
+        if: github.event_name != 'pull_request'
         run: scripts/ci/size-report.sh app/build/outputs/apk/release app/build/outputs/bundle/release >> "$GITHUB_STEP_SUMMARY"
 
       - name: Test results

@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.document
 
+import com.example.scanpro.core.ui.DarkDialogBars
 import com.example.scanpro.core.ui.DiscardEditsDialog
 import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
@@ -131,6 +132,7 @@ fun MarkupEditorDialog(
 
     // Edge to edge like the rest of the app: the editor draws behind the bars and pads its own content.
     Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        DarkDialogBars()
         Surface(Modifier.fillMaxSize(), color = DarkChrome.backdrop) {
             Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {

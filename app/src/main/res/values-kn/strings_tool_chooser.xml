@@ -7,7 +7,6 @@
     <string name="chooser_q_headers">ಪ್ರತಿ ಪುಟಕ್ಕೆ ಏನು ಸೇರಿಸಬೇಕು?</string>
     <string name="chooser_q_colours">ಬಣ್ಣಗಳು ಹೇಗೆ ಬದಲಾಗಬೇಕು?</string>
     <string name="chooser_q_info">ಫೈಲ್‌ನ ವಿವರಗಳೊಂದಿಗೆ ಏನು ಮಾಡಲು ಬಯಸುತ್ತೀರಿ?</string>
-    <string name="chooser_q_image">ಚಿತ್ರದೊಂದಿಗೆ ಏನು ಮಾಡಲು ಬಯಸುತ್ತೀರಿ?</string>
     <string name="chooser_last_used">ಕೊನೆಯದಾಗಿ ಬಳಸಿದ್ದು</string>
     <string name="chooser_ex_redact">ಪದ, ಸಂಖ್ಯೆ ಅಥವಾ ಇಮೇಲ್ ಟೈಪ್ ಮಾಡಿ, ಪ್ರತಿ ಹೊಂದಾಣಿಕೆಯನ್ನು ಮರೆಮಾಡಿ</string>
     <string name="chooser_ex_redact_box">ಸಹಿ ಅಥವಾ ಫೋಟೋ ಮೇಲೆ ಎಳೆದು ಮುಚ್ಚಿ</string>
@@ -21,6 +20,4 @@
     <string name="chooser_ex_invert_pdf">ತಿಳಿ ಪುಟಗಳು ಗಾಢವಾಗುತ್ತವೆ, ರಾತ್ರಿ ಕಣ್ಣಿಗೆ ಹಿತ</string>
     <string name="chooser_ex_pdf_info">ಶೀರ್ಷಿಕೆ, ಲೇಖಕ, ದಿನಾಂಕಗಳನ್ನು ನೋಡಿ ಅಥವಾ ಬದಲಿಸಿ</string>
     <string name="chooser_ex_sanitise">ಹಂಚುವ ಮೊದಲು ಲೇಖಕ, ದಿನಾಂಕ, ಅಡಗಿದ ಸ್ಕ್ರಿಪ್ಟ್, ಲಗತ್ತುಗಳನ್ನು ತೆಗೆಯಿರಿ</string>
-    <string name="chooser_ex_compress_img">ಇಮೇಲ್ ಅಥವಾ ಅಪ್‌ಲೋಡ್‌ಗಾಗಿ ಫೋಟೋ ಚಿಕ್ಕದಾಗಿಸಿ</string>
-    <string name="chooser_ex_convert_img">JPG, PNG ಅಥವಾ WebP ಅನ್ನು ಇನ್ನೊಂದು ಫಾರ್ಮ್ಯಾಟ್‌ಗೆ ಬದಲಿಸಿ</string>
 </resources>

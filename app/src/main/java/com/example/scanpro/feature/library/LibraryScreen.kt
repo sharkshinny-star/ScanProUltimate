@@ -489,6 +489,9 @@ internal fun LibraryScreen(
         val clean = name?.trim()?.takeWhole(120).orEmpty()
         if (clean.isNotEmpty() && clean != title) onRenameDocument(id, clean)
     }
+    // Receipts to a spreadsheet (W8-A). Created here, not in the selection bar or its menu: both leave the screen while the
+    // export still runs, and would cancel it.
+    val expenses = rememberExpenseExporter(loadForExport)
     var swipeHintShown by rememberSaveable { mutableStateOf(swipeHintDue) }
     var deleteFolderOpen by rememberSaveable { mutableStateOf(false) }
     var renameMergeTarget by rememberSaveable { mutableStateOf<String?>(null) }
@@ -538,6 +541,9 @@ internal fun LibraryScreen(
     // The documents on screen: Home's recents, or the pages of the list loaded so far. Select all and the
     // favourite action work on these.
     val visible: List<DocumentSummary> = if (isHome) overview.recent else if (isSearch) oneSearch?.state?.results?.scans.orEmpty() else items?.itemSnapshotList?.items.orEmpty()
+    // What Select all picks: on Search only the scans listed, not the ones still behind Show all.
+    val searchExpanded = rememberExpandedSections()
+    val selectable = if (isSearch && oneSearch != null) oneSearch.state.results.listedScans(searchExpanded) else visible
 
     // Home's selection is limited to the documents it shows.
     val homeIds = remember(overview) { overview.recent.mapTo(HashSet()) { it.id } }
@@ -562,10 +568,10 @@ internal fun LibraryScreen(
         if (!lastHidden.containsAll(hiddenFolders)) selected.clear()
         lastHidden = hiddenFolders
     }
-    // A new folder, favourites filter or search shows different documents, so a selection made before it would
+    // A new folder, favourites filter, search or search filter (type, date) shows different documents, so a selection made before it would
     // act on items no longer on screen. The last filters are saved with the selection, so a rotation keeps it.
     // (A new sort only reorders the same documents, and the saved sort loads asynchronously.)
-    val filterKey = "$folder|$favoritesOnly|$tag|$query"
+    val filterKey = "$folder|$favoritesOnly|$tag|$query|${oneSearch?.type}|${oneSearch?.date}"
     var selectionFilterKey by rememberSaveable { mutableStateOf(filterKey) }
     LaunchedEffect(filterKey) {
         if (selectionFilterKey != filterKey) {
@@ -579,6 +585,19 @@ internal fun LibraryScreen(
         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
         if (id in selected) selected.remove(id) else selected.add(id)
     }
+
+    // While a name is edited in place, a tap on another row only ends the edit (cancelled, as leaving the field is), and
+    // no other row can be swiped or opens its menu; the row being renamed ignores taps beside its field.
+    val renamingId = renamingDocument?.first?.takeIf { selected.isEmpty() }
+    fun openOrToggle(id: String) {
+        when {
+            renamingId == id -> Unit
+            renamingId != null -> finishRename(null)
+            selected.isNotEmpty() -> toggleSelection(id)
+            else -> onOpenDocument(id)
+        }
+    }
+    fun holdRow(id: String) = if (renamingId != null) finishRename(null) else toggleSelection(id)
 
     fun cardMenu(doc: DocumentSummary) = DocumentCardMenu(
         onRename = { renamingDocument = doc.id to doc.title },
@@ -683,14 +702,14 @@ internal fun LibraryScreen(
                         if (selecting) {
                             // Only the count, the way out and Select all stay up here; what can be done with the
                             // selection is in the bar at the bottom, where a thumb reaches it (UX audit 2026-12-19, item 3).
-                            val allSelected = visible.all { it.id in selected }
+                            val allSelected = selectable.all { it.id in selected }
                             IconButton(
-                                onClick = { if (allSelected) selected.clear() else visible.forEach { if (it.id !in selected) selected.add(it.id) } },
+                                onClick = { if (allSelected) selected.clear() else selectable.forEach { if (it.id !in selected) selected.add(it.id) } },
                                 modifier = Modifier.testTag(SELECT_ALL_TAG)
                             ) {
                                 Icon(
                                     if (allSelected) Icons.Rounded.Deselect else Icons.Rounded.SelectAll,
-                                    contentDescription = if (allSelected) stringResource(R.string.lib_cd_clear_selection) else stringResource(R.string.lib_select_all_count, visible.size)
+                                    contentDescription = if (allSelected) stringResource(R.string.lib_cd_clear_selection) else stringResource(R.string.lib_select_all_count, selectable.size)
                                 )
                             }
                         } else {
@@ -809,11 +828,7 @@ internal fun LibraryScreen(
                 // The selection stays if the app was busy and nothing moved. The message offers Undo.
                 onDelete = { if (onBulkDelete(selected.toSet())) selected.clear() },
                 onSetFavorite = { star -> onSetFavorite(selected.toSet(), star); selected.clear() },
-                exportMenuItem = { close ->
-                    // Receipts to a spreadsheet: date, shop, total, currency, GSTIN (W8-A).
-                    val expenses = rememberExpenseExporter(loadForExport)
-                    ExportExpensesMenuItem(expenses, selected.toSet(), enabled = !busy, onClick = close)
-                }
+                exportMenuItem = { close -> ExportExpensesMenuItem(expenses, selected.toSet(), enabled = !busy, onClick = close) }
             )
             else if (!isSearch) ScanProBottomBar(selectedRoute = mode, onTab = onTab, onScan = onStartScan)
         }
@@ -970,7 +985,7 @@ internal fun LibraryScreen(
                             )
                             else -> OneSearchResultsList(
                                 ui, folder = folder, cardMenu = ::cardMenu, onOpenDocument = onOpenDocument, selected = selected, onToggleSelection = ::toggleSelection,
-                                renamingId = renamingDocument?.first, onRenameDone = ::finishRename
+                                renamingId = renamingId, onRenameDone = ::finishRename, expanded = searchExpanded
                             )
                         }
                         return@Column
@@ -1078,11 +1093,11 @@ internal fun LibraryScreen(
                                                     document = doc,
                                                     selected = doc.id in selected,
                                                     selectionOrder = selected.indexOf(doc.id) + 1,
-                                                    onClick = { if (selecting) toggleSelection(doc.id) else onOpenDocument(doc.id) },
-                                                    onLongClick = { toggleSelection(doc.id) },
-                                                    menu = if (selecting) null else cardMenu(doc),
+                                                    onClick = { openOrToggle(doc.id) },
+                                                    onLongClick = { holdRow(doc.id) },
+                                                    menu = if (selecting || (renamingId != null && renamingId != doc.id)) null else cardMenu(doc),
                                                     singleColumn = columns == 1,
-                                                    renaming = !selecting && renamingDocument?.first == doc.id,
+                                                    renaming = renamingId == doc.id,
                                                     onRenameDone = ::finishRename
                                                 )
                                             }
@@ -1119,11 +1134,11 @@ internal fun LibraryScreen(
                                                 document = doc,
                                                 selected = doc.id in selected,
                                                 selectionOrder = selected.indexOf(doc.id) + 1,
-                                                onClick = { if (selecting) toggleSelection(doc.id) else onOpenDocument(doc.id) },
-                                                onLongClick = { toggleSelection(doc.id) },
-                                                menu = if (selecting) null else cardMenu(doc),
-                                                reserveMenuSpace = selecting,
-                                                renaming = !selecting && renamingDocument?.first == doc.id,
+                                                onClick = { openOrToggle(doc.id) },
+                                                onLongClick = { holdRow(doc.id) },
+                                                menu = if (selecting || (renamingId != null && renamingId != doc.id)) null else cardMenu(doc),
+                                                reserveMenuSpace = selecting || (renamingId != null && renamingId != doc.id),
+                                                renaming = renamingId == doc.id,
                                                 onRenameDone = ::finishRename
                                             )
                                         }

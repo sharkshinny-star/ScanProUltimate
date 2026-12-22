@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Translate PDF as a file, and the time left on every long tool (2026-12-22). -->
+<resources>
+    <string name="tools_translate_progress">PDF വിവർത്തനം ചെയ്യുന്നു</string>
+    <string name="tools_translate_getting_ready">വിവർത്തനം തയ്യാറാകുന്നു…</string>
+    <string name="tools_translate_downloading_pack">ഭാഷാ പാക്ക് ഡൗൺലോഡ് ചെയ്യുന്നു. ഇത് ഒരു തവണ മാത്രം.</string>
+    <string name="tools_translate_page">%2$d-ൽ %1$d-ാം പേജ് വിവർത്തനം ചെയ്യുന്നു</string>
+    <string name="tools_translate_done">വിവർത്തനം കഴിഞ്ഞു. പേരുകളും അക്കങ്ങളും പ്രധാന കാര്യങ്ങളും പരിശോധിക്കുക.</string>
+    <string name="tools_translate_new_pages">സ്കാൻ ചെയ്ത പേജുകൾ പുതിയ പേജുകളായി തയ്യാറാക്കി.</string>
+    <string name="tools_translate_word_instead">ഈ ഫോണിന് സ്വയം PDF ഉണ്ടാക്കാനാവില്ല, അതിനാൽ വിവർത്തനം Word ഫയലാണ്.</string>
+    <string name="tools_translate_same_language">ഈ PDF ഇപ്പോൾത്തന്നെ %1$s ഭാഷയിലാണ്. മറ്റൊരു ഭാഷ തിരഞ്ഞെടുക്കുക.</string>
+    <string name="tools_translate_make">എന്ത് ഉണ്ടാക്കണം</string>
+    <string name="tools_translate_as_pdf">PDF, അതേ പേജുകൾ</string>
+    <string name="tools_translate_as_word">Word ഫയൽ</string>
+    <string name="tools_translate_as_text">വെറും ടെക്സ്റ്റ്</string>
+    <string name="tools_translate_machine">ഇത് നിങ്ങളുടെ ഫോണിൽ ചെയ്ത യന്ത്ര വിവർത്തനമാണ്. തെറ്റുകൾ ഉണ്ടാകാം, പ്രധാന കാര്യങ്ങൾ പരിശോധിക്കുക.</string>
+    <string name="tools_time_left_short">ഒരു മിനിറ്റിൽ താഴെ ബാക്കി</string>
+    <plurals name="tools_translate_left_as_is">
+        <item quantity="one">മറ്റൊരു ഭാഷയിലുള്ള %1$d ഭാഗം അതേപടി വിട്ടു.</item>
+        <item quantity="other">മറ്റു ഭാഷകളിലുള്ള %1$d ഭാഗങ്ങൾ അതേപടി വിട്ടു.</item>
+    </plurals>
+    <plurals name="tools_time_left">
+        <item quantity="one">ഏകദേശം %1$d മിനിറ്റ് ബാക്കി</item>
+        <item quantity="other">ഏകദേശം %1$d മിനിറ്റ് ബാക്കി</item>
+    </plurals>
+</resources>

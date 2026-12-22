@@ -26,6 +26,8 @@ data class PdfToolResult(
      * is then the first of them, so code that only knows one file still has something to open. The result card lists these.
      */
     val parts: List<File> = emptyList(),
+    /** The result's words when they are worth copying by themselves (Translate PDF); empty for every other result. */
+    val copyableText: String = "",
 )
 
 /** How Split PDF hands over two or more parts: one ZIP file, or each part as its own PDF. */

@@ -211,4 +211,22 @@ class OneBoxSearchLayoutTest {
         rule.onNodeWithTag(SEARCH_LOADING_TAG).assertDoesNotExist()
         rule.onNodeWithTag(SEARCH_RESULTS_TAG).assertExists()
     }
+
+    /** Select all takes the scans listed in both groups, never one still behind Show all; Show fewer lets go of those it hides. */
+    @Test fun selectAllTakesTheScansListedInBothGroups() {
+        val inside = h.scans.drop(1).map { it.copy(matchSnippet = "the ${SNIPPET_MATCH_START}invoice$SNIPPET_MATCH_END is due", matchPage = 1) }
+        show { Screen(OneSearchState("invoice", true, OneSearchResults(scans = listOf(h.scans[0]) + inside))) }
+        rule.selectViaSheet(rule.onNodeWithText(h.scans[0].title))
+        rule.onNodeWithTag(SELECT_ALL_TAG).performClick()
+        rule.onNodeWithText("4 selected").assertExists()
+        val showAll = searchShowAllTag(SearchSection.INSIDE)
+        rule.onNodeWithTag(SEARCH_RESULTS_TAG).performScrollToNode(hasTestTag(showAll))
+        rule.onNodeWithTag(showAll).performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag(SELECT_ALL_TAG).performClick()
+        rule.onNodeWithText("5 selected").assertExists()
+        rule.onNodeWithTag(SEARCH_RESULTS_TAG).performScrollToNode(hasTestTag(showAll))
+        rule.onNodeWithTag(showAll).performClick()
+        rule.onNodeWithText("4 selected").assertExists()
+    }
 }

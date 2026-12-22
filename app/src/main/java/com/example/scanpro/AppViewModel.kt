@@ -34,7 +34,6 @@ import com.example.scanpro.scanner.DiscardUndoHold
 import com.example.scanpro.work.GoogleScanStaging
 import com.example.scanpro.work.ImportRequest
 import com.example.scanpro.scanner.scannerSessionRoot
-import com.example.scanpro.data.copyStreamCapped
 import com.example.scanpro.core.text.outOfSpaceMessageRes
 import kotlinx.coroutines.CancellationException
 import dagger.hilt.android.lifecycle.HiltViewModel

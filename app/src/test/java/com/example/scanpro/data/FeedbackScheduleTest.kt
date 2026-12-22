@@ -6,48 +6,43 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** U3 (F391): the rating ask waits for the third scan and the day after install, then comes at most every 30 days. */
+/** The rating ask comes after two scans or finished tools (the owner's rule), then at most every 30 days. */
 class FeedbackScheduleTest {
     private val t0 = 1_760_000_000_000L
     private val day = MIN_GAP_MS
-    private val installed = t0 - 2 * day
 
-    private fun scans(n: Int) = (1..n).fold(FeedbackSchedule()) { s, _ -> s.withCompletedScan() }
-
-    @Test
-    fun notBeforeTheThirdScan() {
-        assertFalse(FeedbackSchedule().due(t0, installed))
-        assertFalse(scans(1).due(t0, installed))
-        assertFalse(scans(2).due(t0, installed))
-        assertTrue(scans(3).due(t0, installed))
+    private fun uses(scans: Int, tools: Int = 0): FeedbackSchedule {
+        var s = FeedbackSchedule()
+        repeat(scans) { s = s.withCompletedScan() }
+        repeat(tools) { s = s.withToolRun() }
+        return s
     }
 
     @Test
-    fun notOnTheDayOfInstall() {
-        assertFalse(scans(3).due(t0, installedAt = t0 - day + 1))
-        assertTrue(scans(3).due(t0, installedAt = t0 - day))
-        // A clock set before the install counts as the first day.
-        assertFalse(scans(3).due(t0, installedAt = t0 + day))
-        // Unknown install time: only the scan count decides.
-        assertTrue(scans(3).due(t0, installedAt = 0L))
+    fun afterTwoScansOrToolsInAnyMix() {
+        assertFalse(uses(0).due(t0))
+        assertFalse(uses(1).due(t0))
+        assertFalse(uses(0, 1).due(t0))
+        assertTrue(uses(2).due(t0))
+        assertTrue(uses(0, 2).due(t0))
+        assertTrue(uses(1, 1).due(t0))
     }
 
     @Test
     fun onceThenOnlyEveryThirtyDays() {
-        val shown = scans(3).withShown(t0)
-        assertFalse(shown.withCompletedScan().due(t0 + 2 * day, installed))
-        assertFalse(shown.withCompletedScan().due(t0 + REPEAT_AFTER_MS - 1, installed))
-        assertTrue(shown.withCompletedScan().due(t0 + REPEAT_AFTER_MS, installed))
+        val shown = uses(2).withShown(t0)
+        assertFalse(shown.withCompletedScan().due(t0 + 2 * day))
+        assertFalse(shown.withToolRun().due(t0 + REPEAT_AFTER_MS - 1))
+        assertTrue(shown.withCompletedScan().due(t0 + REPEAT_AFTER_MS))
     }
 
     @Test
     fun neverTwiceInOneDay() {
-        val shown = scans(5).withShown(t0)
-        assertFalse(shown.due(t0 + day - 1, installed))
+        assertFalse(uses(5).withShown(t0).due(t0 + day - 1))
     }
 
     @Test
     fun aClockSetBackwardsDoesNotAskAgain() {
-        assertFalse(scans(4).withShown(t0).due(t0 - 10 * day, installed))
+        assertFalse(uses(4).withShown(t0).due(t0 - 10 * day))
     }
 }

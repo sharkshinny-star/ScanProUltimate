@@ -146,4 +146,49 @@ class ViewerReviewFixesTest {
         assertEquals(1, deleted.size)
         assertNotEquals(0L, target.length())
     }
+
+    /** The save step is composed for every PDF opened: it asks the file's app for the name only once Save is tapped. */
+    @Test
+    fun openingAPdfAsksItsProviderNothingUntilSave() {
+        NamedPdfProvider.queries = 0
+        org.robolectric.Robolectric.setupContentProvider(NamedPdfProvider::class.java, "test.named.pdf")
+        val markup = ViewerMarkup()
+        markup.active = true
+        markup.add(markup.newStroke(0, listOf(0.1f, 0.1f, 0.3f, 0.2f, 0.5f, 0.1f)))
+        var requested by mutableStateOf(false)
+        rule.setContent {
+            ScanProTheme(themeMode = ThemeMode.LIGHT) {
+                MarkupSaveFlow(
+                    markup = markup, pdfUri = Uri.parse("content://test.named.pdf/7"), openedFile = null, title = "shared.pdf",
+                    pageSizePt = { 612f to 792f }, sheetRequested = requested, onSheetDismiss = { requested = false },
+                    snackbar = remember { SnackbarHostState() }, onFinished = {}
+                )
+            }
+        }
+        rule.waitForIdle()
+        assertEquals("no query while the viewer draws", 0, NamedPdfProvider.queries)
+        rule.runOnIdle { requested = true }
+        rule.waitUntil(10_000) { rule.onAllNodes(hasTestTag(SAVE_SHEET_SAVE_TAG)).fetchSemanticsNodes().isNotEmpty() }
+        assertFalse("asked off the main thread", NamedPdfProvider.askedOnMain)
+        assertTrue(rule.onAllNodes(hasText("Lease from Asha", substring = true)).fetchSemanticsNodes().isNotEmpty())
+    }
+}
+
+/** Another app's provider that counts how often it is asked for a file's name, and whether that was on the main thread. */
+class NamedPdfProvider : android.content.ContentProvider() {
+    override fun onCreate() = true
+    override fun query(uri: Uri, projection: Array<out String>?, selection: String?, args: Array<out String>?, sort: String?): android.database.Cursor {
+        queries++
+        if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) askedOnMain = true
+        return android.database.MatrixCursor(arrayOf(android.provider.OpenableColumns.DISPLAY_NAME)).apply { addRow(arrayOf("Lease from Asha.pdf")) }
+    }
+    override fun getType(uri: Uri) = "application/pdf"
+    override fun insert(uri: Uri, values: android.content.ContentValues?): Uri? = null
+    override fun delete(uri: Uri, selection: String?, args: Array<out String>?) = 0
+    override fun update(uri: Uri, values: android.content.ContentValues?, selection: String?, args: Array<out String>?) = 0
+
+    companion object {
+        @Volatile var queries = 0
+        @Volatile var askedOnMain = false
+    }
 }

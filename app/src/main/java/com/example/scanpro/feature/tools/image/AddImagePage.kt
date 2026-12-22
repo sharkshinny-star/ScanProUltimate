@@ -102,6 +102,8 @@ import androidx.compose.ui.graphics.PathEffect
 import com.example.scanpro.feature.tools.edit.EditHost
 import com.example.scanpro.feature.tools.StampMode
 import com.example.scanpro.feature.tools.StampModeSwitch
+import com.example.scanpro.feature.tools.edit.EditLead
+import com.example.scanpro.feature.tools.edit.EditHostBar
 import com.example.scanpro.feature.tools.edit.EditorUndo
 
 /** The ready-made stamps, as string resources, offered as chips. */
@@ -268,7 +270,7 @@ internal fun AddImagePageContent(
     val ready = mark != null && problem == null && pageCount != null
 
     ToolPage(
-        title = stringResource(if (host != null) R.string.tools_card_edit_pdf else R.string.tools_card_stamp_watermark),
+        title = stringResource(R.string.tools_card_stamp_watermark),
         onClose = host?.onClose ?: onDismiss,
         actionLabel = stringResource(R.string.add_image_action),
         actionIcon = Icons.Default.AddPhotoAlternate,
@@ -281,7 +283,18 @@ internal fun AddImagePageContent(
         demoToolId = "add_image",
         about = stringResource(R.string.hint_tool_stamp_watermark),
         topBarActions = { if (host == null) HistoryButtons(history, tagPrefix = "add_image") },
-        header = host?.let { h -> { h.bar(EditorUndo(history.canUndo, history.canRedo, history.undo, history.redo)) } }
+        // Inside the Edit PDF screen: the same bars as every other mode, instead of a title of its own.
+        barInstead = host?.let { h ->
+            {
+                EditHostBar(
+                    h,
+                    EditorUndo(
+                        history.canUndo, history.canRedo, history.undo, history.redo,
+                        lead = EditLead(onBack = h.onClose, page = pageIndex ?: 0, pageCount = pageCount ?: 0, onPage = h.onPage)
+                    )
+                )
+            }
+        }
     ) {
         // Inside Edit PDF the page is a working copy: its name would mean nothing to the person.
         if (host == null) PickedFileRow(uri)

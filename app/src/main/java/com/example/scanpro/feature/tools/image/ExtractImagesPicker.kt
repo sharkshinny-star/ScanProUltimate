@@ -73,6 +73,7 @@ import com.example.scanpro.core.designsystem.DarkChrome
 import com.example.scanpro.core.designsystem.scenes.FileLoadingAnimation
 import com.example.scanpro.core.designsystem.GlassIconButton
 import com.example.scanpro.core.designsystem.PageThumbnail
+import com.example.scanpro.core.ui.DarkDialogBars
 import com.example.scanpro.imaging.ImageProcessor
 import com.example.scanpro.imaging.PdfCleanupTools
 import com.example.scanpro.imaging.PdfCleanupTools.ExtractedImage
@@ -261,6 +262,7 @@ private fun ExtractedImageViewer(
         var zoomed by remember { mutableStateOf(false) }
         val current = pager.currentPage
         val ticked = current in selected
+        DarkDialogBars()
         Column(Modifier.fillMaxSize().background(DarkChrome.backdrop)) {
             Row(
                 Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp),

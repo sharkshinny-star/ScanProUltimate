@@ -75,7 +75,7 @@ class FillScanCropUi3Test {
         assertTrue("save $save on screen", save.bottom <= 640f && save.top >= row.bottom - 0.5f)
         val page = boundsDp("fill_scan_page")
         assertTrue("page $page visible", page.height >= 150f && page.bottom <= row.top + 0.5f)
-        for (tag in listOf("fill_scan_redo")) {
+        for (tag in listOf(com.example.scanpro.core.ui.REDO_ACTION_TAG)) {
             val b = boundsDp(tag)
             assertTrue("$tag $b", b.right <= 360f && b.left >= 0f && b.height <= 64f)
         }

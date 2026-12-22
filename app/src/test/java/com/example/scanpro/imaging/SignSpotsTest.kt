@@ -41,4 +41,49 @@ class SignSpotsTest {
         assertNull("an unlabelled line low on the page", spots[2].label)
         assertEquals(0.9f, spots[2].baseY, 0.005f)
     }
+
+    // ---- the place a new stamp takes by itself ----
+
+    private fun first(
+        spots: List<SignSpots.Spot> = emptyList(), words: List<BlankAreaFinder.Area> = emptyList(), taken: List<BlankAreaFinder.Area> = emptyList(),
+        width: Float = 0.35f, height: Float = 0.07f, kind: SignSpots.Kind = SignSpots.Kind.SIGNATURE
+    ) = SignSpots.firstPlace(kind, width, height, spots, words, null, taken, 1.414f)
+
+    private fun clear(a: BlankAreaFinder.Area, b: BlankAreaFinder.Area) = a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top
+
+    @Test fun `a new signature goes low and to the right on a blank page`() {
+        val at = first()
+        assertEquals(SignSpots.USUAL_X, (at.left + at.right) / 2f, 0.001f)
+        assertEquals(SignSpots.USUAL_Y, (at.top + at.bottom) / 2f, 0.001f)
+    }
+
+    @Test fun `a new signature goes on the line that asks for it, no wider than the line`() {
+        val spot = SignSpots.Spot(SignSpots.Kind.SIGNATURE, 0.3f, 0.6f, 0.2f, "Signature:")
+        val date = SignSpots.Spot(SignSpots.Kind.DATE, 0.8f, 0.6f, 0.2f, "Date:")
+        val at = first(listOf(date, spot))
+        assertEquals(0.3f, (at.left + at.right) / 2f, 0.001f)
+        assertTrue(at.bottom in 0.59f..0.6f && at.width <= 0.2f)
+        assertEquals("a date goes to the date line", 0.8f, first(listOf(spot, date), kind = SignSpots.Kind.DATE).let { (it.left + it.right) / 2f }, 0.001f)
+    }
+
+    @Test fun `a line without a label is only suggested, never taken by itself`() {
+        val at = first(listOf(SignSpots.Spot(SignSpots.Kind.SIGNATURE, 0.3f, 0.6f, 0.4f, null)))
+        assertEquals(SignSpots.USUAL_X, (at.left + at.right) / 2f, 0.001f)
+    }
+
+    @Test fun `a new stamp covers neither words nor the stamp already there`() {
+        val words = listOf(BlankAreaFinder.Area(0.1f, 0.7f, 0.95f, 0.9f))
+        val one = first(words = words)
+        assertTrue("clear of the words: $one", clear(one, words[0]))
+        val two = first(words = words, taken = listOf(one))
+        assertTrue("clear of the first stamp: $two", SignSpots.coverage(two, listOf(one), null) <= SignSpots.COVER_LIMIT)
+        val spot = SignSpots.Spot(SignSpots.Kind.SIGNATURE, 0.3f, 0.6f, 0.3f, "Signature:")
+        val signed = first(listOf(spot))
+        assertTrue("a second signature does not go over the first", SignSpots.coverage(first(listOf(spot), taken = listOf(signed)), listOf(signed), null) <= SignSpots.COVER_LIMIT)
+    }
+
+    @Test fun `a stamp as wide as the page stays on it`() {
+        val at = first(width = 1f, height = 0.3f)
+        assertTrue("$at", at.left >= -0.001f && at.right <= 1.001f && at.bottom <= 1.001f)
+    }
 }

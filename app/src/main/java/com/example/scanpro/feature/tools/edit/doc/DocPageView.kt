@@ -74,6 +74,11 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.onSizeChanged
 import com.example.scanpro.R
 import com.example.scanpro.imaging.PdfTextEditor
 import com.example.scanpro.imaging.doc.BlockKind
@@ -87,6 +92,7 @@ import com.example.scanpro.imaging.doc.PageKind
 import com.example.scanpro.imaging.doc.RunStyle
 import com.example.scanpro.imaging.doc.TextBlock
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 
 internal const val DOC_PAGE_TAG = "doc_page_"
 internal const val DOC_BLOCK_TAG = "doc_block_"
@@ -94,6 +100,9 @@ internal const val DOC_FIELD_TAG = "doc_field"
 internal const val DOC_MOVE_LINE_TAG = "doc_move_line"
 internal const val DOC_SPLIT_TAG = "doc_split_here"
 internal const val DOC_JOIN_TAG = "doc_join_next"
+
+/** The room kept above and below the cursor's line when it is brought into view. */
+private val CURSOR_ROOM = 12.dp
 
 /** How far from a block a tap still counts as on it, in dp. */
 private const val TAP_SLACK_DP = 8f
@@ -285,12 +294,18 @@ internal fun DocPageView(
     onResetZoom: () -> Unit,
     /** A tap on a scan with no words (R6): the screen says it can't be edited until it is made searchable. */
     onScanWithoutText: () -> Unit = {},
+    /** The height the pages are seen through, in pixels: when it changes (the keyboard, the bars) the cursor's line is kept in view. */
+    viewportHeight: () -> Int = { 0 },
+    /** How many pixels the block in hand reaches below the page's foot. */
+    onOverhang: (Int) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer()
     BoxWithConstraints(
-        modifier.aspectRatio(page.width / page.height).background(Color.White).clipToBounds().testTag(DOC_PAGE_TAG + page.index)
+        // Not clipped while a block of the page is in hand: a line typed past the page's foot must still be seen.
+        modifier.aspectRatio(page.width / page.height).background(Color.White)
+            .then(if (focus?.page == page.index) Modifier else Modifier.clipToBounds()).testTag(DOC_PAGE_TAG + page.index)
     ) {
         val widthPx = constraints.maxWidth
         val scale = widthPx / page.width
@@ -393,7 +408,12 @@ internal fun DocPageView(
         val box = focused?.let { f -> current.editBlocks.firstOrNull { it.id == f.blockId }?.let { f to it } }
         if (box != null) {
             val (f, block) = box
-            DocField(f, block, scale, focus = true, onType = onType, onBackspaceAtStart = onBackspaceAtStart)
+            val top = (block.region.top * scale).toInt()
+            val foot = (widthPx * page.height / page.width).toInt()
+            DocField(
+                f, block, scale, onType = onType, onBackspaceAtStart = onBackspaceAtStart, viewportHeight = viewportHeight,
+                modifier = Modifier.onSizeChanged { onOverhang((top + it.height - foot).coerceAtLeast(0)) }
+            )
         }
         menuFor?.let { (id, at, offset) ->
             Box(Modifier.offset { IntOffset(at.x.toInt(), at.y.toInt()) }) {
@@ -425,7 +445,10 @@ internal fun DocPageView(
 
 /** The one text field of the page: laid out at the block's width over an opaque patch of paper, with a faint outline. */
 @Composable
-private fun DocField(f: RichBlockState, block: TextBlock, scale: Float, focus: Boolean, onType: (Int, String) -> Unit, onBackspaceAtStart: (Int) -> Boolean) {
+private fun DocField(
+    f: RichBlockState, block: TextBlock, scale: Float, onType: (Int, String) -> Unit, onBackspaceAtStart: (Int) -> Boolean,
+    viewportHeight: () -> Int, modifier: Modifier
+) {
     val density = LocalDensity.current
     val style = docTextStyle(block, scale, density)
     val requester = remember(f) { FocusRequester() }
@@ -467,15 +490,34 @@ private fun DocField(f: RichBlockState, block: TextBlock, scale: Float, focus: B
     val measurer = rememberTextMeasurer()
     val shownBlock by rememberUpdatedState(block)
     val shownScale by rememberUpdatedState(scale)
+    // The cursor's line is brought into view, with a little room round it, after each change of the text or the cursor and
+    // whenever the height the page is seen through changes: the keyboard opens or grows, or the bars slide.
+    val bringer = remember(f) { BringIntoViewRequester() }
+    val laid = remember(f) { arrayOfNulls<() -> androidx.compose.ui.text.TextLayoutResult?>(1) }
+    val marks by rememberUpdatedState(markers)
+    val seen by rememberUpdatedState(viewportHeight)
+    LaunchedEffect(f) {
+        val room = with(density) { CURSOR_ROOM.toPx() }
+        snapshotFlow { Triple(f.field.selection, f.field.text.length, seen()) }.collectLatest { (selection, _, _) ->
+            // The frame that lays the new text out.
+            withFrameNanos { }
+            val layout = laid[0]?.invoke() ?: return@collectLatest
+            val at = (selection.end + markerShift(marks, selection.end, true)).coerceIn(0, layout.layoutInput.text.length)
+            val line = layout.getCursorRect(at)
+            bringer.bringIntoView(Rect(line.left, line.top - room, line.right, line.bottom + room))
+        }
+    }
     BasicTextField(
         state = f.field,
         textStyle = style,
         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
         lineLimits = TextFieldLineLimits.MultiLine(),
         outputTransformation = transformation,
-        modifier = Modifier
+        onTextLayout = { laid[0] = it },
+        modifier = modifier
             .offset { IntOffset((block.region.left * scale).toInt(), (block.region.top * scale).toInt()) }
             .width(w).heightIn(min = h)
+            .bringIntoViewRequester(bringer)
             .background(Color.White)
             .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f))
             .focusRequester(requester)

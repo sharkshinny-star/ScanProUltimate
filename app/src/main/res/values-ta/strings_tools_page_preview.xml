@@ -35,4 +35,26 @@
     <string name="orgp_crop_hint">ஒவ்வொரு பக்கமும் வெட்டிய பின் எப்படி இருக்கும். ஒரு பக்கத்தைத் தொட்டு திரும்பிச் சரிசெய்யுங்கள், பிறகு வெட்டுங்கள்.</string>
     <string name="orgp_result_hint">ஒவ்வொரு பக்கமும் சேமிக்கப்படும் விதத்தில் பாருங்கள். முழுத்திரையில் காண பக்கத்தைத் தொடுங்கள்.</string>
     <string name="orgp_back_to_edit">திருத்தத்திற்குத் திரும்பு</string>
+    <string name="orgp_undo_says">செயல்தவிர்: %1$s</string>
+    <string name="orgp_redo_says">மீண்டும்: %1$s</string>
+    <string name="orgp_change_back">பக்கம் %1$d திரும்ப வந்தது</string>
+    <string name="orgp_change_back_many">%1$d பக்கங்கள் திரும்ப வந்தன</string>
+    <string name="orgp_change_removed_many">%1$d பக்கங்கள் நீக்கப்பட்டன</string>
+    <string name="orgp_change_ticked">பக்கம் %1$d தேர்ந்தெடுக்கப்பட்டது</string>
+    <string name="orgp_change_ticked_many">%1$d பக்கங்கள் தேர்ந்தெடுக்கப்பட்டன</string>
+    <string name="orgp_change_unticked">பக்கம் %1$d தேர்வு நீக்கப்பட்டது</string>
+    <string name="orgp_change_unticked_many">%1$d பக்கங்களின் தேர்வு நீக்கப்பட்டது</string>
+    <string name="orgp_change_turned">பக்கம் %1$d திருப்பப்பட்டது</string>
+    <string name="orgp_change_turned_many">%1$d பக்கங்கள் திருப்பப்பட்டன</string>
+    <string name="orgp_change_moved">பக்கம் %1$d, %2$dக்கு நகர்த்தப்பட்டது</string>
+    <string name="orgp_change_swapped">பக்கங்கள் %1$d, %2$d இடம் மாறின</string>
+    <string name="orgp_change_order">பக்க வரிசை மாறியது</string>
+    <string name="orgp_change_several">பல மாற்றங்கள்</string>
+    <string name="orgp_hint_delete">இந்தப் பக்கங்கள் இருக்கும். வேண்டாத பக்கத்தை நீக்கி, சேமிக்கவும்.</string>
+    <string name="orgp_hint_extract">இந்தப் பக்கங்கள் புதிய PDF-இல் சேரும். வேண்டாதவற்றை நீக்கி, சேமிக்கவும்.</string>
+    <string name="orgp_hint_rotate">ஒவ்வொரு பக்கத்தையும் பாருங்கள். தலைகீழாக இருப்பதைத் திருப்பி, சேமிக்கவும்.</string>
+    <string name="orgp_unchanged_delete">இன்னும் எதுவும் நீக்கப்படவில்லை. புதிய PDF சேமிக்க ஒரு பக்கத்தை நீக்கவும்.</string>
+    <string name="orgp_page_not_shown">இந்தப் பக்கத்தைக் காட்ட முடியவில்லை</string>
+    <string name="orgx_choose_to_delete">நீக்க பக்கங்களைத் தேர்ந்தெடுக்கவும்</string>
+    <string name="orgx_choose_to_extract">பிரித்தெடுக்க பக்கங்களைத் தேர்ந்தெடுக்கவும்</string>
 </resources>

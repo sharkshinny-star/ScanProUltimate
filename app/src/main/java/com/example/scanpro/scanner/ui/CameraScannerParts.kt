@@ -150,6 +150,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 internal val CameraBackdrop = Color(0xFF0B0D14)
 internal val CameraPanel = Color(0xFF14161F)
 internal val CameraGlass = Color(0xFF0F1118).copy(alpha = 0.72f)
+/**
+ * A camera button that is off, or has no on state: one slate fill and a thin light edge, so it reads as a button on the
+ * near-black bar and over a bright picture alike. [CameraGlass], used before, was near-black on near-black: beside the
+ * lit "Auto" the others looked missing (owner's screenshots). The edge is at least 3:1 against the bar and the panel.
+ */
+internal val CameraButtonOff = Color(0xFF2C313E)
+internal val CameraButtonEdge = Color(0xFF9AA1B2)
 /** The design's accents: amber for the torch, the underline and Auto; green for "document found". */
 internal val TorchOn = Color(0xFFFFD54A)
 internal val HintFound = Color(0xFF14804F)
