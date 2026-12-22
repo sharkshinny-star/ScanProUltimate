@@ -130,11 +130,12 @@ class ScanProApplication : Application(), Configuration.Provider {
 
     companion object {
         /**
-         * Settings files read synchronously while a screen is drawn; see [onCreate]. The last two are the stores of
-         * `FilesAccessPrompts` and `FeedbackPrompts`, which `ScanProApp` reads in composition on every screen change.
+         * Settings files read synchronously while a screen is drawn; see [onCreate]. `viewer_prefs` comes first: a PDF
+         * opened from another app reads it at once. The last two are the stores of `FilesAccessPrompts` and
+         * `FeedbackPrompts`, which `ScanProApp` reads in composition on every screen change.
          */
         internal val PRE_OPENED_PREFS = listOf(
-            "scanner_prefs", "tools_ui", "translation_downloads", "phone_files", "files_access_prompts", "feedback_prompts"
+            "viewer_prefs", "scanner_prefs", "tools_ui", "translation_downloads", "phone_files", "files_access_prompts", "feedback_prompts"
         )
 
         /** True when installed with split APKs (Play delivers them) or from Play, where on-demand modules can arrive later. */

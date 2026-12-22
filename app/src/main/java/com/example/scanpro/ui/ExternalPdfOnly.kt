@@ -1,9 +1,14 @@
 package com.example.scanpro.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.ReportDrawnWhen
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.example.scanpro.AppViewModel
@@ -36,12 +41,21 @@ internal fun ExternalPdfOnly(
     BackHandler { onClose() }
     // A new PDF sent meanwhile starts a fresh viewer: page, zoom and search belong to the old file.
     key(request.uri) {
+        // Tells Android when this start has shown what it was made for, the first page (performance audit 2026-12-22,
+        // finding 8): the system then logs "Fully drawn" with the time since the start, the figure to compare between
+        // builds (`adb shell am start -W` with a PDF, or logcat tag ActivityTaskManager). Only here, not in the
+        // viewer inside the app, where a time since the app was started would mean nothing. Android takes the first
+        // report of an activity only, and it is made after the frame with the page has been drawn (the quick, softer
+        // picture of it, when there is one: that is when reading can start).
+        var firstPageShown by remember { mutableStateOf(false) }
+        ReportDrawnWhen { firstPageShown }
         PdfViewerScreen(
             title = title,
             pdfUri = request.uri,
             onBack = onClose,
             onShare = { sharePdf(context, request.uri, title) },
-            onAddToLibraryWithPassword = onAddToLibrary
+            onAddToLibraryWithPassword = onAddToLibrary,
+            onFirstPageShown = { firstPageShown = true }
         )
     }
 }

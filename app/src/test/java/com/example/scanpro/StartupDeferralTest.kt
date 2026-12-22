@@ -9,6 +9,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import com.example.scanpro.data.FeedbackPrompts
 import com.example.scanpro.data.FilesAccessPrompts
+import com.example.scanpro.feature.viewer.ViewerPrefs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -31,9 +32,10 @@ class StartupDeferralTest {
     fun `the settings files opened at start are the ones the prompt stores really use`() {
         FilesAccessPrompts.markPdfOpened(app)
         FeedbackPrompts.recordCompletedScan(app)
+        ViewerPrefs.setKeepScreenOn(app, true)
         val written = ScanProApplication.PRE_OPENED_PREFS
             .filter { app.getSharedPreferences(it, Context.MODE_PRIVATE).all.isNotEmpty() }
-        assertEquals(listOf("files_access_prompts", "feedback_prompts"), written)
+        assertEquals(listOf("viewer_prefs", "files_access_prompts", "feedback_prompts"), written)
     }
 
     /**
