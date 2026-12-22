@@ -942,23 +942,27 @@ class PdfToolsViewModel @Inject constructor(
     /** The protected PDF [workingCopy] was unlocked from, so Edit PDF can save over it (locked again) (PLAN-edit-3). */
     private var workingCopyOrigin: Uri? = null
 
+    /** What that protected PDF forbids whoever opens it with the typed password: the copy itself has lost it, a result gets it back. */
+    private var workingLimits: PdfLimits = PdfLimits.NONE
+
     private fun releaseWorkingCopy() {
         workingCopy?.delete()
         workingCopy = null
         reprotectPassword = null
         workingCopyOrigin = null
+        workingLimits = PdfLimits.NONE
     }
 
     /**
      * The PDF an Edit PDF session on [source] may save over, or null when only Save a copy is offered: the opened file
      * itself, or for the unlocked copy of a protected PDF ([locked]) the protected file it came from, and only when
-     * ScanPro may write to it ([canWriteOriginal]). Never an open file that carries an owner password. Queries the provider: call it off the main thread.
+     * ScanPro may write to it ([canWriteOriginal]) and it forbids nothing (its own permissions password cannot be put back). Never an open file that carries an owner password. Queries the provider: call it off the main thread.
      */
     internal fun originalToOverwrite(source: Uri, locked: Boolean): Uri? {
         // An unlocked source with only an owner password (restrictions, no open password) would lose its restrictions:
         // the edit is saved without encryption and nothing can lock it again, so only Save a copy is offered for it.
         val original = if (!locked) source.takeUnless { isEncryptedOrUnreadable(context, it) }
-        else workingCopyOrigin?.takeIf { canLockAgain(true) && workingCopy?.let(Uri::fromFile) == source }
+        else workingCopyOrigin?.takeIf { canLockAgain(true) && workingCopy?.let(Uri::fromFile) == source && workingLimits == PdfLimits.NONE }
         return original?.takeIf { canWriteOriginal(context, it) }
     }
 
@@ -985,8 +989,8 @@ class PdfToolsViewModel @Inject constructor(
         val password = reprotectPassword?.takeIf { workingCopy != null } ?: return keepLimits(result, limits, lockedWith)
         // The parts of a separate-files result were each locked already (protectParts).
         if (result.parts.isNotEmpty()) return result
-        // The unlocked copy itself has no limits, but a second PDF put into it (Insert pages) can.
-        return keepLimits(protectResult(result, password), limits, password)
+        // The unlocked copy itself has no limits, but the file it came from, or a second PDF put into it (Insert pages), can.
+        return keepLimits(protectResult(result, password), limits + workingLimits, password)
     }
 
     /**
@@ -1024,6 +1028,7 @@ class PdfToolsViewModel @Inject constructor(
                 } finally {
                     staged.delete()
                 }
+                workingLimits.flags?.let { check(PdfSecurity.restrictInPlace(file, it, password)) { "The limits could not be kept" } }
             }
         } catch (cancelled: CancellationException) {
             files.forEach { it.delete() }
@@ -1142,6 +1147,8 @@ class PdfToolsViewModel @Inject constructor(
                 }
                 copy = dest
                 if (PdfToolsEngine.decryptCopy(context, uri, password, dest)) {
+                    val forbidden = withContext(Dispatchers.IO) { PdfSecurity.limits(context, uri, password) }
+                    workingLimits = forbidden
                     workingCopy = dest
                     reprotectPassword = password
                     workingCopyOrigin = uri
@@ -1212,7 +1219,7 @@ class PdfToolsViewModel @Inject constructor(
      * running in the background, and the result is a file like any other tool's.
      */
     fun translatePdf(uri: Uri, targetTag: String, output: TranslationOutput, script: OcrScript) {
-        launchTool(R.string.tools_translate_progress, R.string.doc_translation_failed) {
+        launchTool(R.string.tools_translate_progress, R.string.doc_translation_failed, limitsOf = uri) {
             val base = PdfToolsEngine.sourceBaseName(context, uri)
             var session: TranslationSession? = null
             try {
