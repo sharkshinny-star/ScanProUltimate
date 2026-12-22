@@ -46,17 +46,27 @@ internal object PaleFills {
     private const val MAX_AREA = 0.5
     private const val MAX_GROWN = 0.3
     private const val MAX_STEP = 0.5
+    private const val MAX_TILT = 4.0
 
-    /** An area's outline step (median), how much of the outline has it, how much of it is over at once, and its shape. */
+    /**
+     * An area's outline [step] (median), the [share] of the outline that has it, how much of it is over at once ([sharp]),
+     * how much of the area is [bare] of strokes, the share of its outline at the page's [rim], and its shape. The page has
+     * been cut out square, so a printed box is hardly [tilt]ed; the shadow of a finger or an arm mostly is, and is less sharp.
+     */
     private class Look(
         val step: Double, val share: Double, val sharp: Double, val bare: Double, val rim: Double, val blurred: Boolean,
-        val area: Double, val rectangle: Double, val solid: Double, val side: Double
+        val area: Double, val rectangle: Double, val solid: Double, val side: Double, val tilt: Double
     ) {
-        private val clear get() = step >= 0.10 && side >= 9 && (step >= 0.15 || share >= 0.90 && area >= 0.004) &&
-            (area >= 0.004 && solid >= 0.90 || area >= 0.02 && solid >= 0.70 || area >= 0.002 && rectangle >= 0.86)
+        private val crisp get() = step >= 0.15 && share >= 0.92 && sharp >= 0.96
+        private val box get() = tilt <= MAX_TILT && rectangle >= (if (crisp) 0.82 else 0.86) && share >= 0.82 && sharp >= 0.90
+        private val clear get() = step >= 0.10 && side >= 9 && area >= 0.002 && (step >= 0.15 || share >= 0.90 && area >= 0.004)
+        private val wide get() = step >= 0.08 && rectangle >= 0.97 && share >= 0.86 && area >= 0.03 && bare >= 0.50
         private val faint get() = step >= 0.045 && share >= 0.95 && rectangle >= 0.93 && side >= 11 && area >= 0.006 && bare >= 0.40
-        val isFill get() = share >= 0.82 && sharp in 0.8..1.3 && rim <= 0.04 && step <= MAX_STEP && bare >= 0.25 &&
-            if (blurred) step >= 0.15 && share >= 0.85 && rectangle >= 0.95 && area >= 0.006 else clear || faint
+        private val focusless get() = step >= 0.15 && share >= 0.85 && sharp >= 0.97 && rectangle >= 0.95 && area >= 0.006
+        private val drawing get() = step >= 0.10 && share >= 0.97 && sharp >= 0.975 && solid >= 0.90 && area >= 0.004 &&
+            (tilt <= MAX_TILT || rectangle < 0.84)
+        val isFill get() = sharp <= 1.3 && rim <= 0.04 && step <= MAX_STEP && bare >= 0.25 &&
+            if (blurred) box && focusless else box && (clear || wide || faint) || drawing
         val isPart get() = step in PART_STEP..MAX_STEP && share >= 0.5 && rim <= 0.10
     }
 
@@ -91,7 +101,7 @@ internal object PaleFills {
             if (Core.countNonZero(parts) == 0) return out
             for (size in JOINS) {
                 parts.copyTo(flat); close(flat, size)
-                eachArea(flat, w, h) { mask, at, _, _ -> judge(sheet, mask, at); squared(mask)?.let { if (judge(sheet, it, at)?.isFill == false) judge(sheet, it, at, BLUR); it.release() } }
+                eachArea(flat, w, h) { mask, at, _, _ -> judgeSquared(sheet, mask, at) }
             }
             if (Core.countNonZero(out) > 0) grow(sheet, parts)
             return out
@@ -137,7 +147,7 @@ internal object PaleFills {
                     eachArea(near, sheet.w, sheet.h) { mask, at, area, _ ->
                         val mine = own.submat(at)
                         try { Core.bitwise_and(mask, mine, lo) } finally { mine.release() }
-                        if (area >= 1.1 * size && area <= MAX_GROWN * sheet.w * sheet.h && 2 * Core.countNonZero(lo) >= size && lighter(sheet, mask, at, colour) <= LIGHTER_SHARE * Core.countNonZero(mask)) judge(sheet, mask, at)
+                        if (area >= 1.1 * size && area <= MAX_GROWN * sheet.w * sheet.h && 2 * Core.countNonZero(lo) >= size && lighter(sheet, mask, at, colour) <= LIGHTER_SHARE * Core.countNonZero(mask)) judgeSquared(sheet, mask, at)
                     }
                 }
             }
@@ -239,6 +249,13 @@ internal object PaleFills {
     private const val SOFT_RIM = 7.0
     private const val DEEPEST_SHADE = 0.55
 
+    /** [judge] on [mask] as it is, and squared up; the box squared up is given a second look with its rings further out. */
+    private fun judgeSquared(sheet: Sheet, mask: Mat, at: Rect) {
+        judge(sheet, mask, at)
+        val box = squared(mask) ?: return
+        try { if (judge(sheet, box, at)?.isFill == false) judge(sheet, box, at, BLUR) } finally { box.release() }
+    }
+
     /** Looks at the area [mask] (255 in a window [at] of the page), and marks it in [Sheet.out] if it is a fill. */
     private fun judge(sheet: Sheet, mask: Mat, at: Rect, blur: Double = 0.0): Look? {
         val contours = ArrayList<MatOfPoint>(); val unused = Mat()
@@ -285,7 +302,8 @@ internal object PaleFills {
             val look = Look(
                 step = step, share = steps.count { it >= least }.toDouble() / steps.size, sharp = step / max(0.01, median(wide)),
                 bare = Core.mean(bareHere, mask).`val`[0] / 255.0, rim = onRim.toDouble() / line.size, blurred = blur > 0, area = size / (sheet.w * sheet.h),
-                rectangle = size / ((box.size.width + 1) * (box.size.height + 1)), solid = size / pixels(corners), side = min(box.size.width, box.size.height) + 1
+                rectangle = size / ((box.size.width + 1) * (box.size.height + 1)), solid = size / pixels(corners), side = min(box.size.width, box.size.height) + 1,
+                tilt = (box.angle % 90 + 90).rem(90.0).let { min(it, 90 - it) }
             )
             if (look.isFill) mark(sheet, mask, away, paper, near, step, at, blur)
             return look

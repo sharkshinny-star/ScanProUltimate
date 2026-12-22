@@ -212,6 +212,17 @@ class RealPageFiltersTest {
     }
 
     @Test
+    fun `the shadow of a finger or a pen held over the page is no pale box`() {
+        for (soft in listOf(3.0, 5.0)) for (lean in listOf(60.0, 90.0, 120.0)) {
+            val page = page()
+            shade(page, listOf(Point(400.0, 300.0), Point(520.0, 300.0), Point(530.0 + lean, 900.0), Point(410.0 + lean, 900.0)), 0.85, soft)
+            val read = PageRegions.read(page); assertNotNull(read); read!!
+            assertEquals("pale fills under a finger's shadow, edge $soft, leaning $lean", 0, Core.countNonZero(read.fills))
+            read.release()
+        }
+    }
+
+    @Test
     fun `a preview and the saved page decide alike whatever share of the page is a picture`() {
         for (share in listOf(0.35, 0.5, 0.55, 0.6, 0.7)) {
             val page = page(from = 1040)
