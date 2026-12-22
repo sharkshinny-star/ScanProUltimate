@@ -313,6 +313,9 @@ class RecordingPdfRenderer {
     companion object {
         const val PAGES = 12
         val uses = CopyOnWriteArrayList<PageUse>()
+
+        /** Every width drawn, noted as it is drawn: [uses] is only written once the page is closed, after the quick picture. */
+        val drawn = CopyOnWriteArrayList<Int>()
         @Volatile var pages = PAGES
 
         /** A page that runs out of memory when it is drawn at full size, or -1. */
@@ -323,6 +326,7 @@ class RecordingPdfRenderer {
 
         fun reset() {
             uses.clear()
+            drawn.clear()
             pages = PAGES
             failingPage = -1
             refusals.set(0)
@@ -349,6 +353,7 @@ class RecordingPdfPage {
     protected fun render(destination: Bitmap, destClip: Rect?, transform: Matrix?, renderMode: Int) {
         if (pageIndex == RecordingPdfRenderer.failingPage && destination.width >= 720) throw OutOfMemoryError("test")
         drawnWidths += destination.width
+        RecordingPdfRenderer.drawn += destination.width
     }
 
     /** Noted when the page is closed, which the viewer does inside its render lock: the order here is the lock's order. */
