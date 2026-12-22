@@ -222,6 +222,8 @@ internal class EditorCalls(
     /** Opens the words of the whole paragraph the selected line is in, to change as one block. */
     val onEditParagraph: () -> Unit = {},
     val onSetText: (String) -> Unit = {},
+    /** The words in the text sheet so far, not applied yet; null when there are none to keep. */
+    val onTyped: (String?) -> Unit = {},
     val onReplaceAll: (query: String, replacement: String, matchCase: Boolean) -> Unit = { _, _, _ -> },
     val onOpenChange: (PdfTextEditor.Edit) -> Unit = {},
     val onRemoveChange: (PdfTextEditor.Edit) -> Unit = {},
@@ -450,24 +452,39 @@ internal fun EditPdfTextEditor(
         return standing(target)?.takeIf { it.joined.isNotEmpty() }
             ?: PdfTextEditor.paragraph(pageSpans.orEmpty(), target.index, edits)?.takeIf { it.joined.isNotEmpty() }
     }
-    val change: ((PdfTextEditor.Edit) -> PdfTextEditor.Edit) -> Unit = change@{ transform ->
-        val target = selected ?: return@change
+    // The changes with the selection's own put through a change, or null when that changes nothing. A value and not a local
+    // function, like [withWords]: the calls below are remembered, and one that reaches the page's lines through two local
+    // functions kept the lines of an earlier composition.
+    val changed: ((PdfTextEditor.Edit) -> PdfTextEditor.Edit) -> List<PdfTextEditor.Edit>? = changed@{ transform ->
+        val target = selected ?: return@changed null
         val block = blockOf(target)
-        val now = block ?: standing(target) ?: return@change
+        val now = block ?: standing(target) ?: return@changed null
         val next = transform(now)
-        if (block != null) {
-            // The whole paragraph is formatted, moved or removed as one block; its lines' own changes give way to it.
-            if (next == now) return@change
-            val others = next.joined.toSet()
-            commit(PdfTextEditor.withEdit(edits.filterNot { !it.isNew && it.page == next.page && it.index in others }, next, null))
-            return@change
-        }
         // Asking for what is already there (Apply on a sheet nothing was changed in) is no step: it used to move the
         // change to the end of the list, which counted as one, and Undo then did nothing the first time.
-        if (next == now) return@change
+        if (next == now) return@changed null
+        if (block != null) {
+            // The whole paragraph is formatted, moved or removed as one block; its lines' own changes give way to it.
+            val others = next.joined.toSet()
+            return@changed PdfTextEditor.withEdit(edits.filterNot { !it.isNew && it.page == next.page && it.index in others }, next, null)
+        }
         // A line put back exactly as the PDF has it is no change at all, nor is added text with no words left.
-        commit(PdfTextEditor.withEdit(edits, next, spanOf(target)?.let(::baseEdit)))
-        if (next.isNew && next.text.isBlank()) selected = null
+        PdfTextEditor.withEdit(edits, next, spanOf(target)?.let(::baseEdit))
+    }
+    val change: ((PdfTextEditor.Edit) -> PdfTextEditor.Edit) -> Unit = change@{ transform ->
+        val target = selected ?: return@change
+        commit(changed(transform) ?: return@change)
+        if (target.index == PdfTextEditor.NEW && changes.edits.none { it.target == target }) selected = null
+    }
+    // The changes with [text] as the words of the sheet's text, as Apply leaves them; null when that changes nothing.
+    val withWords: (String) -> List<PdfTextEditor.Edit>? = words@{ text ->
+        val fresh = pending ?: return@words changed { it.copy(text = text) }
+        if (fresh.isNew) return@words if (text.isNotBlank()) edits + fresh.copy(text = text) else null
+        if (text == fresh.text) return@words null
+        // A paragraph's words as one block: its lines' own changes give way to it.
+        val others = fresh.joined.toSet()
+        val kept = edits.filterNot { !it.isNew && it.page == fresh.page && it.index in others }
+        PdfTextEditor.withEdit(kept, fresh.copy(text = text), spanOf(fresh.target)?.let(::baseEdit))
     }
     // Added text that Undo, Redo or Replace all took away can no longer be the selection.
     val dropLostSelection: () -> Unit = {
@@ -639,20 +656,14 @@ internal fun EditPdfTextEditor(
         onEditParagraph = { editParagraph() },
         onSetText = { text ->
             val fresh = pending
-            if (fresh != null && !fresh.isNew) {
-                // A paragraph's words as one block: its lines' own changes give way to it.
-                if (text != fresh.text) {
-                    val others = fresh.joined.toSet()
-                    val kept = edits.filterNot { !it.isNew && it.page == fresh.page && it.index in others }
-                    commit(PdfTextEditor.withEdit(kept, fresh.copy(text = text), spanOf(fresh.target)?.let(::baseEdit)))
-                }
+            if (fresh == null) change { it.copy(text = text) }
+            else {
+                withWords(text)?.let { next -> commit(next); if (fresh.isNew) selected = fresh.target }
                 pending = null
-            } else if (fresh != null) {
-                if (text.isNotBlank()) { commit(edits + fresh.copy(text = text)); selected = fresh.target }
-                pending = null
-            } else change { it.copy(text = text) }
+            }
             sheet = null
         },
+        onTyped = { text -> host?.onTyped(text?.let(withWords)) },
         onReplaceAll = { query, replacement, matchCase ->
             sheet = null
             val open = current

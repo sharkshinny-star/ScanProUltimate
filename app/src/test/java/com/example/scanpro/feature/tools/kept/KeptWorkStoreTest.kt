@@ -11,6 +11,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
@@ -23,6 +28,7 @@ import com.example.scanpro.R
 import com.example.scanpro.feature.tools.edit.ANNOTATE_COLOURS
 import com.example.scanpro.feature.tools.edit.AnnotatePageImages
 import com.example.scanpro.feature.tools.edit.AnnotatePdfViewModel
+import com.example.scanpro.feature.tools.edit.ArmedStamp
 import com.example.scanpro.feature.tools.edit.EditMode
 import com.example.scanpro.feature.tools.edit.EditPdfSessionViewModel
 import com.example.scanpro.feature.tools.edit.EditPdfShell
@@ -32,6 +38,8 @@ import com.example.scanpro.feature.tools.edit.FillScanViewModel
 import com.example.scanpro.feature.tools.edit.PendingEdits
 import com.example.scanpro.feature.tools.edit.doc.DocEditViewModel
 import com.example.scanpro.feature.tools.edit.resumeEditWork
+import com.example.scanpro.feature.tools.image.MarkPose
+import com.example.scanpro.feature.tools.image.MarkSetup
 import com.example.scanpro.feature.tools.pages.FivePagePdfRenderer
 import com.example.scanpro.feature.tools.pages.ORGANIZER_CARD_TAG
 import com.example.scanpro.feature.tools.pages.PdfPageOrganizerSheet
@@ -227,6 +235,50 @@ class KeptWorkStoreTest {
         assertTrue(st.canStepBack)
     }
 
+    private fun stamp() = File(context.cacheDir, "stamp_${System.nanoTime()}.png").also { file ->
+        android.graphics.Bitmap.createBitmap(30, 10, android.graphics.Bitmap.Config.ARGB_8888).let { b -> file.outputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) } }
+    }
+
+    /** Kept with [armed] or [mark] and nothing else, and brought back by the next start. */
+    private fun keptAndBack(mode: EditMode, armed: ArmedStamp? = null, mark: String? = null): EditPdfSessionViewModel {
+        val store = store(); val source = pdf()
+        val session = EditPdfSessionViewModel(context, SavedStateHandle()).apply { start(Uri.fromFile(source), mode) }
+        val payload = session.keptPayload(session.folderName, session.state.value!!, null, armed, mark)
+        store.put(session.keptId!!, KeptKind.EDIT, "edit_pdf", Uri.fromFile(source).toString(), "Report.pdf", WorkDraft({ 0 }) { payload })
+        store.settled()
+        return resumed(store.items.value.single()).first
+    }
+
+    @Test fun aStampNotOnAPageYetComesBackWhileItsPictureIsThere() {
+        val armed = ArmedStamp(stamp(), 0.3f, "22 Dec 2026", 0xFF0000AA.toInt(), true)
+        assertEquals(armed, keptAndBack(EditMode.SIGN, armed).sign.state.value.armed)
+        home.deleteRecursively()
+        val gone = ArmedStamp(File(context.cacheDir, "gone.png"), 0.3f)
+        assertNull("a picture that is gone is left out", keptAndBack(EditMode.SIGN, gone).sign.state.value.armed)
+    }
+
+    @Test fun aMarkBeingSetUpComesBack() {
+        val picture = Uri.fromFile(stamp())
+        val setup = MarkSetup(true, -1, "Seen; by \"R\"", true, 0xFF1565C0.toInt(), false, false, picture, 0.6f, "choose", "1-2", MarkPose(0.3f, 0.4f, 0.5f, 90f))
+        assertEquals(setup, MarkSetup.decode(keptAndBack(EditMode.IMAGE, mark = setup.encode()).markSetup!!))
+        File(picture.path!!).delete()
+        assertNull(MarkSetup.decode(setup.encode())!!.pictureUri)
+        assertNull(MarkSetup.decode("not one"))
+    }
+
+    @Test fun aMarksPictureIsCopiedNextToKeptWorkAndNeverForAProtectedPdf() {
+        val session = EditPdfSessionViewModel(context, SavedStateHandle()).apply { start(Uri.fromFile(pdf()), EditMode.IMAGE) }
+        val folder = session.markFolder()!!
+        assertTrue(folder.path.startsWith(home.path))
+        val picked = stamp(); val bytes = picked.readBytes()
+        val copy = MarkSetup.copyInto(folder, Uri.fromFile(picked), context)
+        picked.delete()
+        assertEquals(folder, File(copy.path!!).parentFile)
+        assertTrue(bytes.contentEquals(File(copy.path!!).readBytes()))
+        val locked = EditPdfSessionViewModel(context, SavedStateHandle()).apply { start(Uri.fromFile(pdf()), EditMode.IMAGE, locked = true) }
+        assertNull(locked.markFolder())
+    }
+
     @Test fun withItsPdfGoneTheSessionGoesOnFromTheKeptCopy() {
         val source = pdf()
         val work = keptEdit(store(), source)
@@ -300,6 +352,53 @@ class KeptWorkStoreTest {
         annotate.undo(); annotate.undo()
         shown = true; rule.waitForIdle()
         rule.waitUntil(10_000) { store.items.value.isEmpty() }
+    }
+
+    @Config(shadows = [com.example.scanpro.imaging.FakePdfRenderer::class, com.example.scanpro.imaging.FakePdfRendererPage::class])
+    @Test fun wordsStillInTheLineEditorsSheetAreKeptAndTheCloseButtonDropsThem() {
+        val store = store()
+        com.example.scanpro.imaging.FakePdfRenderer.reset(1)
+        val source = File(context.cacheDir, "words_${System.nanoTime()}.pdf")
+        PDDocument().use { doc ->
+            val page = PDPage(PDRectangle.A4).also(doc::addPage)
+            com.tom_roush.pdfbox.pdmodel.PDPageContentStream(doc, page).use {
+                it.beginText(); it.setFont(com.tom_roush.pdfbox.pdmodel.font.PDType1Font.HELVETICA, 14f); it.newLineAtOffset(72f, 700f); it.showText("Invoice 100"); it.endText()
+            }
+            doc.save(source)
+        }
+        val uri = Uri.fromFile(source)
+        val session = EditPdfSessionViewModel(context, SavedStateHandle()).apply { start(uri, EditMode.ADD_TEXT) }
+        val id = session.keptId!!
+        val keeping = WorkKeeping(store, id, KeptKind.EDIT, "edit_pdf", uri.toString(), "Report.pdf")
+        val text = EditPdfTextViewModel(SavedStateHandle())
+        rule.setContent {
+            MaterialTheme { CompositionLocalProvider(LocalWorkKeeping provides keeping) {
+                EditPdfShell(session, text, AnnotatePdfViewModel(context, SavedStateHandle()), "Report", onSave = { _, _, _ -> }, onClosed = {})
+            } }
+        }
+        val line = SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions) and hasContentDescription("Invoice 100", substring = true)
+        rule.waitUntil(60_000) { rule.onAllNodes(line).fetchSemanticsNodes().isNotEmpty() }
+        rule.runOnUiThread { rule.onNode(line).fetchSemanticsNode().config[SemanticsActions.OnClick].action?.invoke() }
+        rule.waitForIdle()
+        rule.onNode(hasSetTextAction()).performTextReplacement("Invoice 250")
+        rule.waitUntil(10_000) { store.items.value.isNotEmpty() }
+        store.settled()
+        val kept = runBlocking { store.open(id, uri.toString()) }!!
+        assertTrue(kept.getString("snapshot").contains("Invoice 250"))
+        assertTrue("not applied by being kept", text.edits.isEmpty())
+        rule.onNode(hasContentDescription(context.getString(R.string.common_close)) and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
+        rule.waitForIdle()
+        assertTrue("the sheet is closed", rule.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isEmpty())
+        rule.waitUntil(10_000) { store.items.value.isEmpty() }
+        assertTrue(text.edits.isEmpty())
+        // Apply makes the same change of the words that was kept.
+        rule.runOnUiThread { rule.onNode(line).fetchSemanticsNode().config[SemanticsActions.OnClick].action?.invoke() }
+        rule.waitForIdle()
+        rule.onNode(hasSetTextAction()).performTextReplacement("Invoice 250")
+        rule.onNode(hasText(context.getString(R.string.common_apply)) and hasClickAction()).performClick()
+        rule.waitForIdle()
+        assertEquals("Invoice 250", text.edits.single().text)
+        assertEquals(1, text.history.size)
     }
 
     @Test fun wordsStillBeingTypedAreKept() {

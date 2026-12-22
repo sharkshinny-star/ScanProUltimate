@@ -74,6 +74,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.scanpro.R
+import com.example.scanpro.imaging.PdfTextEditor
 import com.example.scanpro.core.ui.LeaveQuestion
 import com.example.scanpro.core.ui.LocalUnsavedWork
 import com.example.scanpro.core.ui.rememberLeaveGuard
@@ -125,7 +126,15 @@ internal class EditHost(
     /** The page the editor now shows (0-based), so Image or stamp opens on that page and not on the first (W1-D). */
     val onPage: (Int) -> Unit = {},
     /** Image or stamp: a mark that is set up but not on the page yet, or null; Save and a change of mode put it there first. */
-    val onUnapplied: ((() -> Unit)?) -> Unit = {}
+    val onUnapplied: ((() -> Unit)?) -> Unit = {},
+    /** The text editor's changes with the words still in its sheet, as Apply would leave them; null while nothing is typed. */
+    val onTyped: (List<PdfTextEditor.Edit>?) -> Unit = {},
+    /** Image or stamp: the mark kept while it was set up and not added yet, to start with. */
+    val markSetup: String? = null,
+    /** The mark being set up, to be kept with the work; null when it is as the page opened, or was added. */
+    val onMarkSetup: (String?) -> Unit = {},
+    /** Where a chosen picture is copied to, so that it is still there after the app was closed. */
+    val markFolder: () -> java.io.File? = { null }
 )
 
 /** The top bar: Back, the title, Undo, Redo, the page and Save. */
@@ -185,9 +194,12 @@ internal fun EditPdfShell(
     val base = Uri.parse(state.base)
 
     // Read here (not only inside the handlers) so the bar's Save follows each change.
-    val textEdits = text.edits
+    // Words still in the text editor's sheet count as if they were applied: they are asked about, saved and kept.
+    var typed by remember { mutableStateOf<List<PdfTextEditor.Edit>?>(null) }
+    val textEdits = typed ?: text.edits
+    val textHistory = if (typed == null) text.history.toList() else text.history + listOf(text.edits)
     val pending: PendingEdits? = when (state.editor) {
-        EditorKind.TEXT -> PendingEdits.Text(TextSnapshot(textEdits, text.history.toList())).takeUnless { it.isEmpty }
+        EditorKind.TEXT -> PendingEdits.Text(TextSnapshot(textEdits, textHistory)).takeUnless { it.isEmpty }
         EditorKind.MARK_UP -> PendingEdits.MarkUp(MarkUpSnapshot(annotateState.annotations, annotateState.undo)).takeUnless { it.isEmpty }
         EditorKind.IMAGE -> null
         EditorKind.SIGN -> PendingEdits.Sign(SignSnapshot(signState.placements, signState.undo)).takeUnless { it.isEmpty }
@@ -217,6 +229,7 @@ internal fun EditPdfShell(
             annotate.close()
         }
         if (state.editor != EditorKind.TEXT && text.edits.isEmpty()) text.clear()
+        if (state.editor != EditorKind.IMAGE) session.markSetup = null
     }
 
     val clearEditor: (EditorKind) -> Unit = { kind ->
@@ -240,8 +253,14 @@ internal fun EditPdfShell(
     val unsavedWork = LocalUnsavedWork.current
     val keeping = LocalWorkKeeping.current
     val folderName = session.folderName
-    KeepWork(state, pending, ready = state.editor != EditorKind.DOC || doc.stack != null) {
-        if (state.applied || pending != null) WorkDraft({ changedPagesOf(state, pending) }) { session.keptPayload(folderName, state, pending) } else null
+    // A stamp made and not on a page yet, and a mark set up and not added yet, are kept with the rest.
+    var markSetup by remember { mutableStateOf<String?>(null) }
+    val waitingStamp = signState.armed?.takeIf { state.editor == EditorKind.SIGN }
+    val waitingMark = markSetup?.takeIf { state.editor == EditorKind.IMAGE }
+    KeepWork(state, pending, waitingStamp, waitingMark, ready = state.editor != EditorKind.DOC || doc.stack != null) {
+        if (state.applied || pending != null || waitingStamp != null || waitingMark != null) {
+            WorkDraft({ changedPagesOf(state, pending) }) { session.keptPayload(folderName, state, pending, waitingStamp, waitingMark) }
+        } else null
     }
     val startSave = { applyFirst { askSave = true } }
     val guard = rememberLeaveGuard(
@@ -287,6 +306,10 @@ internal fun EditPdfShell(
         onBusy = { editorBusy = it },
         onPage = { shownPage = it },
         onUnapplied = { unapplied = it },
+        onTyped = { typed = it },
+        markSetup = session.markSetup,
+        onMarkSetup = { markSetup = it },
+        markFolder = { if (keeping != null) session.markFolder() else null },
         onAdding = { adding ->
             if (!adding && state.mode == EditMode.ADD_TEXT) session.switchMode(EditMode.EDIT_TEXT, null, lines = true)
             if (adding && state.mode == EditMode.EDIT_TEXT) session.switchMode(EditMode.ADD_TEXT, null)
@@ -663,7 +686,9 @@ internal suspend fun resumeEditWork(
         EditorKind.DOC -> doc.resume(st.base, snapshot)
         EditorKind.IMAGE, null -> Unit
     }
+    payload.optString("armed").takeIf { it.isNotEmpty() }?.let(session.sign::arm)
     session.resume(folder, st)
+    session.markSetup = payload.optString("mark").ifEmpty { null }
     return true
 }
 

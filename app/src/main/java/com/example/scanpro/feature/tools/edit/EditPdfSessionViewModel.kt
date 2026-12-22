@@ -105,6 +105,12 @@ class EditPdfSessionViewModel @Inject constructor(
     /** Sign mode's stamps before Save (W2-C); their pictures live in the session's own folder. */
     internal val sign = EditSignDraft(context, saved, viewModelScope, library) { dir?.let { File(it, "stamps") } }
 
+    /** The mark a kept session was setting up in Image or stamp when the app closed, for that page to start with. */
+    internal var markSetup: String? = null
+
+    /** Where the picture of a mark being set up is copied to: the session's own folder. Null when the session is not kept (a protected PDF). */
+    internal fun markFolder(): File? = dir?.takeIf { keptId != null }?.let { File(it, "marks") }
+
     init {
         val folder = dir
         if (folder != null) {
@@ -187,12 +193,15 @@ class EditPdfSessionViewModel @Inject constructor(
 
     /**
      * What is kept of the session in [folder] (see [KeptWorkStore]): the state with its working copies' names, and the open
-     * editor's [pending] changes. Read again by [readKept].
+     * editor's [pending] changes, a stamp not on a page yet ([armed]) and a mark being set up ([mark]). Read again by
+     * [readKept].
      */
-    internal fun keptPayload(folder: String, st: EditSessionState, pending: PendingEdits?): JSONObject {
+    internal fun keptPayload(folder: String, st: EditSessionState, pending: PendingEdits?, armed: ArmedStamp? = null, mark: String? = null): JSONObject {
         val made = pending?.kindAndSnapshot()
         return JSONObject().put("dir", folder).put("session", st.encode()).apply {
             if (made != null) put("kind", made.first.name).put("snapshot", made.second)
+            if (armed != null) put("armed", armed.encode())
+            if (mark != null) put("mark", mark)
         }
     }
 
@@ -361,6 +370,7 @@ class EditPdfSessionViewModel @Inject constructor(
     }
 
     private fun dropFolder(keep: Boolean = false) {
+        markSetup = null
         val folder = dir ?: return
         dir = null
         saved.remove<String>(KEY_DIR)
