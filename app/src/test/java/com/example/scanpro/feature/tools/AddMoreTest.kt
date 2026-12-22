@@ -279,7 +279,16 @@ class AddMoreTest(private val fontScale: Float, private val language: String) {
         var uris by mutableStateOf(listOf(photo("one")))
         var asked = 0
         show { ConvertImageDialog(uris, onDismiss = {}, onCropImage = {}, onConfirm = { _, _ -> }, onConvertToPdf = {}, onAddImages = { asked++ }) }
-        rule.waitUntil(15_000) { count(hasTestTag(ADD_MORE_TAG)) == 1 }
+        // The picture and its new size come in one after the other and push the row down: wait until it stands still.
+        var last: Rect? = null
+        var same = 0
+        rule.waitUntil(15_000) {
+            Thread.sleep(50)
+            val now = if (count(hasTestTag(ADD_MORE_TAG)) == 1) bounds(hasTestTag(ADD_MORE_TAG)) else null
+            same = if (now != null && now == last) same + 1 else 0
+            last = now
+            same >= 10
+        }
         cell().performScrollTo(); assertBounded(maxHeight = 200f); cell().performClick()
         rule.waitForIdle()
         assertEquals("from one picture", 1, asked)
