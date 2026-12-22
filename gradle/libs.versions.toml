@@ -47,7 +47,7 @@ mlkitCommon = "18.11.1"
 translate = "17.0.3"
 uiautomator = "2.4.1"
 annotation = "1.11.0"
-litert = "2.3.0"
+litert = "2.5.0"
 
 [libraries]
 androidx-compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
