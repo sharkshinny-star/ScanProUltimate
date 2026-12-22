@@ -45,7 +45,9 @@ object DialCountries {
         return all.map { it to it.name(locale) }.filter { (country, name) ->
             q.isEmpty() || name.contains(q, ignoreCase = true) || country.name(Locale.ENGLISH).contains(q, ignoreCase = true) ||
                 country.region.equals(q, ignoreCase = true) || (digits.isNotEmpty() && digits.all { it.isDigit() } && country.dial.startsWith(digits))
-        }.sortedBy { it.second.lowercase(locale) }.map { it.first }
+        }
+            // Names that begin with what was typed come first: "india" is India, not the British Indian Ocean Territory.
+            .sortedWith(compareBy({ !it.second.startsWith(q, ignoreCase = true) }, { it.second.lowercase(locale) })).map { it.first }
     }
 }
 

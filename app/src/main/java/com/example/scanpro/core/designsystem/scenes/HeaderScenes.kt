@@ -168,7 +168,8 @@ internal fun roadTravel(scene: HeaderScene, p: Float): Float = when (scene) {
  * well past the middle, so on a phone the auto stood half cut off at the edge (the owner's report).
  */
 internal fun stillPoint(scene: HeaderScene, width: Float, height: Float): Float? {
-    if (scene == HeaderScene.KATHAKALI) return 0.5f
+    // The dancer and four players stand still across about two and a quarter strip heights.
+    if (scene == HeaderScene.KATHAKALI) return 0.5f.takeIf { height > 0f && width >= height * 2.35f }
     val length = (roadLength(scene) ?: return null) * height
     if (height <= 0f || length > width * 0.95f) return null
     val wanted = (width + length) / (2f * (width + 2f * length))

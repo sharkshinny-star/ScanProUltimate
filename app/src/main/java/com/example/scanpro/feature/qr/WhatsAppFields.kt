@@ -251,36 +251,40 @@ private fun currentLocale(): Locale = ConfigurationCompat.getLocales(LocalConfig
 
 @Composable
 private fun CountryDialog(onDismiss: () -> Unit, onPick: (DialCountry) -> Unit) {
-    var query by rememberSaveable { mutableStateOf("") }
-    val locale = currentLocale()
-    val shown = remember(query, locale) { DialCountries.search(query, locale) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.qrwa_choose_country)) },
-        text = {
-            Column {
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    label = { Text(stringResource(R.string.qrwa_search_country)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth().testTag("country_search")
-                )
-                LazyColumn(Modifier.fillMaxWidth().heightIn(max = 320.dp).padding(top = 8.dp)) {
-                    items(shown, key = { it.region }) { country ->
-                        Row(
-                            Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button) { onPick(country) }.testTag("country_${country.region}"),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(country.flag)
-                            Spacer(Modifier.width(12.dp))
-                            Text(country.name(locale), modifier = Modifier.weight(1f))
-                            Text("+${country.dial}", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
-                }
-            }
-        },
+        text = { CountryList(onPick) },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } }
     )
+}
+
+/** The dialog's body, apart from its window, so a layout test can type in the real field (see BUILD_AND_TEST.md). */
+@Composable
+internal fun CountryList(onPick: (DialCountry) -> Unit) {
+    var query by rememberSaveable { mutableStateOf("") }
+    val locale = currentLocale()
+    val shown = remember(query, locale) { DialCountries.search(query, locale) }
+    Column {
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            label = { Text(stringResource(R.string.qrwa_search_country)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().testTag("country_search")
+        )
+        LazyColumn(Modifier.fillMaxWidth().heightIn(max = 320.dp).padding(top = 8.dp)) {
+            items(shown, key = { it.region }) { country ->
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button) { onPick(country) }.testTag("country_${country.region}"),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(country.flag)
+                    Spacer(Modifier.width(12.dp))
+                    Text(country.name(locale), modifier = Modifier.weight(1f))
+                    Text("+${country.dial}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+    }
 }
