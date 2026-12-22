@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Enhance photo: making the picture bigger (2026-12-22). -->
+<resources>
+    <string name="tools_enhance_img_section_size">साइज़</string>
+    <string name="tools_enhance_img_same_size">वही साइज़</string>
+    <string name="tools_enhance_img_bigger">%1$d× बड़ा (%2$d × %3$d)</string>
+    <string name="tools_enhance_img_size_note">बड़ा करने पर किनारे और अक्षर प्रिंट के लिए साफ़ रहते हैं। जो फ़ोटो में नहीं है वह नहीं जुड़ सकता।</string>
+    <string name="tools_enhance_img_enlarging">फ़ोटो बड़ी की जा रही है…</string>
+</resources>

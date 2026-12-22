@@ -47,7 +47,7 @@ Gradle properties:
 | `-Pscanpro.composeMetrics=true` | Compose compiler metrics in `build/compose_metrics` |
 | `-Pscanpro.privacyPolicyUrl=…`, `-Pscanpro.termsUrl=…` | Settings links (hidden when empty) |
 
-CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit tests, lint, `bundleRelease`, sideload build, size report) on pushes to `main` and the working branch, pull requests to `main` and manual runs; docs-only changes are skipped. The repository is public (2026-11-11), so standard runners are free and unlimited; the earlier minute-saving gates were removed. 30-minute timeout; artifacts only on manual runs; the repository variable `CI_PAUSED=true` stops all runs. Not yet run with these settings.
+CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit tests, lint, `bundleRelease`, sideload build, size report) on pushes to `main` and manual runs; pull requests to `main` (not from the working branch) run the checks, tests and lint only. A push to the working branch starts nothing (set for a private repository, 2026-12-22; `docs/GITHUB_ACTIONS_BUDGET.md`). Docs-only changes are skipped. 45-minute timeout; artifacts only on manual runs or test reports on failure, kept 1 day; the repository variable `CI_PAUSED=true` stops all runs. Not run with these settings; every run since 2026-12-04 ended `startup_failure` (R145).
 
 ## Latest results (2026-12-12, confidence gate 0.42, dev only, no code change)
 

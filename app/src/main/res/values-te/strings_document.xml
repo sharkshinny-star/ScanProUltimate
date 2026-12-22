@@ -120,6 +120,7 @@
     <string name="doc_remove_shadows_hint">కాగితంపై నీడలు, అసమాన వెలుతురును సరిచేస్తుంది</string>
     <string name="doc_remove_fingers">వేళ్లు తీసేయండి</string>
     <string name="doc_remove_fingers_hint">పేజీ అంచులను పట్టుకున్న వేళ్లను కప్పేస్తుంది</string>
+    <string name="doc_no_fingers_found">ఈ పేజీలో వేళ్లు కనిపించలేదు</string>
     <string name="doc_brightness">బ్రైట్‌నెస్</string>
     <string name="doc_contrast">కాంట్రాస్ట్</string>
     <string name="doc_saturation">సాచ్యురేషన్</string>

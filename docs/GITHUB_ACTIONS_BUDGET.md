@@ -35,7 +35,7 @@ Do not add any other workflow (scheduled jobs, matrix builds, extra OS) without 
    EXCEPTION: deploy workflows (Supabase) use `cancel-in-progress: false`.
    Cancelling a deploy halfway can leave a database migration half-applied.
 4. `runs-on: ubuntu-latest` only. Never `macos-*` or `windows-*`.
-5. `timeout-minutes` on every job: 10 for web, 20 for Android, 10 for deploys.
+5. `timeout-minutes` on every job: 10 for web, 20 for Android (45 for this repo's `android.yml`: about 4,800 tests), 10 for deploys.
 6. No matrix builds (several Node or Java versions). Test one version.
 7. Skip work that isn't needed: no Android/web build when only Supabase files changed,
    and the reverse (use `paths:` filters).
@@ -56,6 +56,17 @@ Do not add any other workflow (scheduled jobs, matrix builds, extra OS) without 
 Tell the owner, before pushing:
 - which workflow files changed and why
 - roughly how many minutes one run takes and when it will run
+
+## This repository, once it is private (prepared 2026-12-22)
+
+- `android.yml` starts on a push to `main`, a pull request to `main` (not from the working branch) or by hand; never on a push
+  to `claude/awesome-clarke-ussjo3`. `release-check.yml` is by hand only. Nothing runs on a timer except Dependabot (monthly).
+- Budget: at most 45 minutes a run, so about 20 hand-started runs a month stay under the 1,000-minute target.
+- Stop everything at once: set the repository variable `CI_PAUSED` to `true`.
+- CodeQL default setup is off (checked 2026-12-22). Leave it off: it was the largest user of runner time here (84 runs, about
+  2,300 minutes in the last 100 automatic runs).
+- The privacy policy page is served by a SEPARATE repository, `scanpro-privacy`, not by this one. That one must stay public:
+  GitHub Free serves Pages from public repositories only, and the app and Google Play both open that page.
 
 ## 6. Rough budget check
 

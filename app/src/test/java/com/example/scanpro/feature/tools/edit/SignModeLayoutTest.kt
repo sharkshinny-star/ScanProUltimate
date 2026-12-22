@@ -204,9 +204,16 @@ class SignModeLayoutTest {
         oneLine(*tools.toTypedArray())
         pageKeepsRoom()
 
-        // A stamp waiting for its tap: the suggested places from the page's "Signature:" label and line (E23).
+        // A new signature is on the page at once, selected (it used to wait, unseen, for a tap), with the places the page's
+        // "Signature:" label suggests (E23) and what to do with it.
+        val before = draft.state.value.placements.size
         rule.runOnIdle { draft.addSaved(signature()) }
-        waitArmed()
+        rule.waitUntil(30_000) { ShadowLooper.idleMainLooper(); draft.state.value.placements.size == before + 1 }
+        rule.runOnIdle {
+            val s = draft.state.value
+            assertTrue("it is selected", s.selected == s.placements.lastIndex && s.armed == null)
+            assertTrue("it is on the page's signature place: ${s.placements.last()}", s.placements.last().centerY in 0.6f..0.8f && s.placements.last().centerX < 0.5f)
+        }
         rule.waitUntil(30_000) { rule.onAllNodesWithTagCount(SIGN_SUGGEST_TAG) > 0 }
         rule.waitForIdle()
         inWidth(SIGN_SUGGEST_TAG)

@@ -30,7 +30,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
-import com.example.scanpro.core.ui.rememberPdfPreviewSession
+import com.example.scanpro.core.ui.rememberPdfPageRender
 import com.example.scanpro.feature.tools.pages.PageRangePicker
 import com.example.scanpro.feature.tools.pages.PageSelection
 
@@ -84,7 +84,7 @@ internal fun PageRangeRow(
     }
     if (open && pageCount != null) {
         var draft by rememberSaveable(stateSaver = PageSetSaver) { mutableStateOf(selected ?: PageSelection.all(pageCount)) }
-        val session by rememberPdfPreviewSession(uri)
+        val drawPage = rememberPdfPageRender(uri)
         ModalBottomSheet(
             onDismissRequest = { open = false },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -96,7 +96,7 @@ internal fun PageRangeRow(
                     onSelectedChange = { draft = it },
                     modifier = Modifier.weight(1f),
                     currentPage = 0,
-                    thumbnail = { page -> session?.render(page, PICKER_THUMB_WIDTH) }
+                    thumbnail = { page -> drawPage(page, PICKER_THUMB_WIDTH) }
                 )
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.End) {
                     TextButton(onClick = { open = false }) { Text(stringResource(R.string.common_cancel)) }

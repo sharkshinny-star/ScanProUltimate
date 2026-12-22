@@ -117,4 +117,19 @@ class PageAreaDecodeTest {
         assertNull(ImageProcessor.decodePageArea(file.absolutePath, crop, 0, maxDimension = 4600))
         assertNull(ImageProcessor.decodePageArea(file.absolutePath, CropQuad.DEFAULT, 0, maxDimension = 4600, wholePhotoLimit = 1000))
     }
+
+    @Test
+    fun `a mark in the bulge of a bowed edge is in the page area`() {
+        val photo = uprightPhoto(900, 1200)
+        Canvas(photo).drawRect(430f, 65f, 470f, 95f, Paint().apply { color = Color.MAGENTA })
+        val bowed = crop.copy(topBow = NormalizedPoint(0f, -0.06f)) // the top edge reaches y = 0.04 in its middle
+        for (rotation in listOf(0, 90)) {
+            val file = storedJpeg(photo, rotation)
+            val (area, inner) = ImageProcessor.decodePageArea(file.absolutePath, bowed, rotation, maxDimension = 4600, wholePhotoLimit = 1000)!!
+            // The curve's middle in the area, then 0.0267 of the photo (32 px) down to the middle of the mark.
+            val middle = (inner.topLeft.y + inner.topBow!!.y) * area.height
+            assertTrue("rotation $rotation: the curve is outside the picture", middle >= 0f)
+            assertColourNear(Color.MAGENTA, area.getPixel(area.width / 2, (middle + 32).toInt()), "rotation $rotation bulge")
+        }
+    }
 }

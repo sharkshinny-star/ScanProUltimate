@@ -11,4 +11,5 @@
     </plurals>
     <string name="doc_apply_all_pages_hint">Clean-up (shadows, fingers, pen ink) goes to every page. Brightness, contrast and colour stay on this page.</string>
     <string name="tools_enhance_img_zoom_hint">Pinch to zoom the preview.</string>
+    <string name="tools_enhance_img_working">Applying…</string>
 </resources>

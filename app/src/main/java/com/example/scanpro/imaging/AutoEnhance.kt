@@ -171,6 +171,40 @@ internal object AutoEnhance {
     }
 
     /**
+     * Whether [rgb] is a sheet that fills the picture: a page, with paper along most of its edges. Enhance photo asks this
+     * instead of [looksLikePicture] (2026-12-22): it is given whole photos and screenshots, and a door, a pale wall or a
+     * desk with a sheet on it passed for a page and was washed to white. Nothing here was cut out by the scanner.
+     */
+    internal fun sheetFillsFrame(rgb: Mat): Boolean {
+        if (rgb.empty() || rgb.channels() != 3 || rgb.depth() != CvType.CV_8U) return false
+        val small = downscaled(rgb)
+        val probe = balanced(small)
+        try {
+            if (!isPage(small)) return false
+            val w = probe.cols(); val h = probe.rows()
+            val bytes = ByteArray(w * h * 3); probe.get(0, 0, bytes)
+            val rim = max(1, (min(w, h) * RIM_SHARE).toInt())
+            var paper = 0; var all = 0
+            for (y in 0 until h) for (x in 0 until w) {
+                if (x in rim until w - rim && y in rim until h - rim) continue
+                val at = (y * w + x) * 3
+                val r = bytes[at].toInt() and 0xFF; val g = bytes[at + 1].toInt() and 0xFF; val b = bytes[at + 2].toInt() and 0xFF
+                val hi = max(r, max(g, b)); val lo = min(r, min(g, b))
+                all++
+                if (hi >= RIM_MIN_VALUE && (hi - lo) * 255 < hi * RIM_MAX_SATURATION) paper++
+            }
+            return paper >= all * RIM_MIN_PAPER
+        } finally {
+            small.release(); probe.release()
+        }
+    }
+
+    private const val RIM_SHARE = 0.08
+    private const val RIM_MIN_VALUE = 150
+    private const val RIM_MAX_SATURATION = 45
+    private const val RIM_MIN_PAPER = 0.65
+
+    /**
      * Whether [small] is a page of paper. Judged on a copy whose channels are scaled so their bright end reaches the same
      * level: paper in a dim room or under a coloured lamp is grey or tinted until then, and was taken for a picture.
      */

@@ -4,7 +4,8 @@
     <string name="edit_session_mode_sign">సంతకం చేయండి</string>
     <string name="ep2_sign_type">టైప్ చేయండి</string>
     <string name="ep2_sign_picture">చిత్రం</string>
-    <string name="ep2_sign_hint_idle">సంతకం, ఇనీషియల్స్ లేదా తేదీని ఎంచుకుని, పేజీలో అది ఉండాల్సిన చోట నొక్కండి.</string>
+    <string name="ep2_sign_hint_idle">సంతకం, ఇనీషియల్స్ లేదా తేదీని ఎంచుకోండి. అది పేజీలో కనిపిస్తుంది, తర్వాత కదపవచ్చు.</string>
+    <string name="sign_placed_hint">కావలసిన చోటికి లాగండి. పరిమాణం మార్చడానికి మూలను లాగండి.</string>
     <string name="ep2_sign_hint_place">పేజీలో అది ఉండాల్సిన చోట నొక్కండి.</string>
     <string name="ep2_sign_hint_select">కదపడానికి లేదా పరిమాణం మార్చడానికి సంతకాన్ని నొక్కండి.</string>
 </resources>

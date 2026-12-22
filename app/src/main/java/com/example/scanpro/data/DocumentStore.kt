@@ -2,6 +2,7 @@ package com.example.scanpro.data
 
 import com.example.scanpro.model.hasCurrentPdf
 import com.example.scanpro.model.stalePdfMarker
+import com.example.scanpro.core.util.FileLimits
 import com.example.scanpro.core.util.StorageSpace
 import com.example.scanpro.model.AnnotationType
 import com.example.scanpro.model.CropQuad
@@ -529,7 +530,7 @@ internal class DocumentStore(
     }
 
     private fun copyUriBytes(source: Uri, destination: File) {
-        copyStreamCapped(context.contentResolver.openInputStream(source), destination, MAX_IMPORT_BYTES)
+        FileLimits.copy(context, source, destination, MAX_IMPORT_BYTES)
     }
 
 }

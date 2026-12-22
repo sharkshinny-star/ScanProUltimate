@@ -617,14 +617,15 @@ internal fun ResultDialog(
                                 Text(stringResource(R.string.tools_result_share_zip))
                             }
                         }
-                        if (mime == "text/plain") {
+                        if (mime == "text/plain" || result.copyableText.isNotEmpty()) {
                             // Resolved in composition so it follows configuration changes (lint LocalContextGetResourceValueCall).
                             val tooLongToCopy = stringResource(R.string.core_text_too_long_to_copy)
                             TextButton(
                                 onClick = {
                                     scope.launch {
                                         val all = withContext(Dispatchers.IO) {
-                                            runCatching { file.takeIf { it.length() <= MAX_COPIED_TEXT_BYTES }?.readText() }.getOrNull()
+                                            if (result.copyableText.isNotEmpty()) result.copyableText.takeIf { it.length <= MAX_COPIED_TEXT_BYTES / 4 }
+                                            else runCatching { file.takeIf { it.length() <= MAX_COPIED_TEXT_BYTES }?.readText() }.getOrNull()
                                         }
                                         // The clipboard and its toast belong on the main thread.
                                         withContext(Dispatchers.Main) {

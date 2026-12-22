@@ -47,13 +47,80 @@ class MarksOnThePageTest {
     fun aLargeFingerAtTheEdgeIsFilledWithPaperNotSmeared() {
         val source = page()
         Imgproc.ellipse(source, Point(0.0, 400.0), Size(100.0, 140.0), 0.0, 0.0, 360.0, Scalar(224.0, 172.0, 105.0), -1)
-        val out = MatFilters.removeFingers(source)
+        val out = PageCleanup.removeFingers(source)
         val inside = Rect(5, 340, 60, 120)           // well inside where the finger was
         val paper = meanOn(out, inside)
         val spread = Mat(); Core.absdiff(out.submat(inside), Scalar(244.0, 242.0, 236.0), spread)
         val worst = Core.mean(spread).`val`.max()
         spread.release(); out.release()
         assertTrue("the finger's place is paper (${paper.toList()})", paper[0] > 228 && paper[2] > 220 && worst < 14.0)
+    }
+
+    @Test
+    fun printedBlocksAtTheEdgeAreNotFingers() {
+        val source = page()
+        // Skin-coloured, but square: a printed bar from the left edge and a block in the corner.
+        Imgproc.rectangle(source, Rect(0, 300, 150, 60), Scalar(224.0, 150.0, 120.0), -1)
+        Imgproc.rectangle(source, Rect(440, 640, 160, 160), Scalar(190.0, 90.0, 80.0), -1)
+        val before = source.clone()
+        assertTrue("no finger is seen", !PageCleanup.hasFingers(source))
+        val out = PageCleanup.removeFingers(source)
+        val change = Core.norm(before, out, Core.NORM_INF)
+        listOf(before, out).forEach(Mat::release)
+        assertTrue("the page is left as it was ($change)", change == 0.0)
+    }
+
+    /** A room, not a page: a warm wall lit from one side, a deep red cloth below and a pink frame at the edge. */
+    private fun room(): Mat {
+        val m = Mat(h, w, CvType.CV_8UC3)
+        for (y in 0 until h) {
+            val row = ByteArray(w * 3)
+            for (x in 0 until w) {
+                val light = 0.45 + 0.55 * x / w
+                val c = when {
+                    y > 470 -> intArrayOf(120, 22, 34)
+                    x < 170 && y < 330 && (x > 130 || y > 290) -> intArrayOf(196, 80, 130)
+                    else -> intArrayOf(205, 172, 150)
+                }
+                val grain = ((x * 7 + y * 13) % 11) - 5
+                for (k in 0..2) row[x * 3 + k] = (c[k] * light + grain).toInt().coerceIn(0, 255).toByte()
+            }
+            m.put(y, 0, row)
+        }
+        return m
+    }
+
+    @Test
+    fun aPhotoKeepsItsColoursWhenShadowsAndFingersAreRemoved() {
+        // The owner's report: Remove shadows turned a red bed white with noise and a hard line; Remove fingers painted
+        // wall over a pink window frame.
+        val source = room()
+        assertTrue("a pink frame is not a finger", !PageCleanup.hasFingers(source))
+        val cloth = Rect(80, 560, 440, 160)
+        val before = meanOn(source, cloth)
+        val out = PageCleanup.evenLight(source.clone())
+        val after = meanOn(out, cloth)
+        // Still a deep red: brighter by no more than the most a shadow is lifted, and the same colour.
+        assertTrue("the cloth is not washed out (${before.toList()} to ${after.toList()})", after[0] < 210 && after[1] < 60 && after[2] < 75)
+        assertTrue("its colour is kept", kotlin.math.abs(after[0] / after[1] - before[0] / before[1]) < 1.0)
+        // No line that was not there: neighbouring bands of the wall differ no more than before by a few levels.
+        val steps = (200 until 560 step 20).map { x -> lightness(out, Rect(x, 100, 20, 150)) }.zipWithNext { a, b -> kotlin.math.abs(a - b) }
+        source.release(); out.release()
+        assertTrue("the wall stays smooth (${steps.max()})", steps.max() < 14.0)
+    }
+
+    @Test
+    fun aShadowAcrossAPageGoesAndThePaperIsWhite() {
+        val source = page()
+        val shade = Mat(h, w, CvType.CV_32FC3, Scalar(1.0, 1.0, 1.0))
+        Imgproc.ellipse(shade, Point(420.0, 520.0), Size(260.0, 220.0), 20.0, 0.0, 360.0, Scalar(0.5, 0.5, 0.52), -1)
+        Imgproc.GaussianBlur(shade, shade, Size(0.0, 0.0), 14.0)
+        val f = Mat(); source.convertTo(f, CvType.CV_32FC3); Core.multiply(f, shade, f); f.convertTo(source, CvType.CV_8UC3)
+        val out = PageCleanup.evenLight(source)
+        // The blank strips between two bands of print, in the shadow and out of it.
+        val inShade = lightness(out, Rect(380, 523, 80, 14)); val clear = lightness(out, Rect(60, 73, 80, 14))
+        listOf(shade, f, out).forEach(Mat::release)
+        assertTrue("shadow $inShade, clear $clear", inShade > 235 && kotlin.math.abs(inShade - clear) < 12)
     }
 
     // ---- stains ---------------------------------------------------------------------------------------------

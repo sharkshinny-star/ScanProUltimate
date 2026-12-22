@@ -1,5 +1,7 @@
 package com.example.scanpro.feature.tools.pages
 
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.platform.LocalDensity
 import com.example.scanpro.feature.tools.PageAction
 import com.example.scanpro.feature.tools.PageActionsSheet
 import com.example.scanpro.feature.tools.ReorderablePageGrid
@@ -199,15 +201,29 @@ internal fun PdfPageOrganizerSheet(
     val removeUndoLabel = stringResource(R.string.common_undo)
     // Every change is recorded first, so Undo steps back through deletes, moves and rotations.
     val undoStack = remember { mutableStateListOf<List<ThumbnailPageModel>>() }
+    // What Undo took back, newest last; any new change empties it.
+    val redoStack = remember { mutableStateListOf<List<ThumbnailPageModel>>() }
+    val redoLabel = stringResource(R.string.common_redo)
+    val snackbar = remember { SnackbarHostState() }
     fun change(block: () -> Unit) {
         undoStack.add(pages.toList())
         if (undoStack.size > 50) undoStack.removeAt(0)
+        redoStack.clear()
+        // A message about an earlier step no longer fits what is on the screen.
+        snackbar.currentSnackbarData?.dismiss()
         block()
     }
     fun undo() {
         val previous = undoStack.removeLastOrNull() ?: return
+        redoStack.add(pages.toList())
         pages.clear()
         pages.addAll(previous)
+    }
+    fun redo() {
+        val next = redoStack.removeLastOrNull() ?: return
+        undoStack.add(pages.toList())
+        pages.clear()
+        pages.addAll(next)
     }
     fun replacePages(next: List<ThumbnailPageModel>) { pages.clear(); pages.addAll(next) }
 
@@ -262,7 +278,7 @@ internal fun PdfPageOrganizerSheet(
     var viewerId by rememberSaveable { mutableStateOf<Int?>(null) }
     var view by rememberSaveable { mutableStateOf("grid") }
     val grid = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
-    val snackbar = remember { SnackbarHostState() }
+    var previewSaveHeight by remember { mutableIntStateOf(0) }
     val movedMap by remember(mode) { derivedStateOf { movedFrom(resultOf(mode, pages)) } }
     val render: suspend (Int, Int) -> Bitmap? = { page, width -> session?.render(page, width) }
     var actionPage by remember { mutableStateOf<ThumbnailPageModel?>(null) }
@@ -276,7 +292,7 @@ internal fun PdfPageOrganizerSheet(
         pages.isEmpty() -> null
         mode != "rotate" && keptCount == 0 -> stringResource(if (mode == "extract") R.string.pages_org_pick_pages else R.string.tools_err_keep_one_page)
         extractsEverything -> stringResource(R.string.tools_extract_all_selected)
-        unchanged -> stringResource(if (mode == "rotate") R.string.pages_org_turn_one else R.string.orgp_unchanged_hint)
+        unchanged -> stringResource(when (mode) { "rotate" -> R.string.pages_org_turn_one; "delete" -> R.string.orgp_unchanged_delete; else -> R.string.orgp_unchanged_hint })
         else -> null
     }
     val canSave = !isLoading && pages.isNotEmpty() && blockedReason == null
@@ -293,7 +309,24 @@ internal fun PdfPageOrganizerSheet(
             if (snackbar.showSnackbar(message, actionLabel = action, duration = SnackbarDuration.Short) == SnackbarResult.ActionPerformed) onAction()
         }
     }
+    // The arrows at the top: each says what it did and offers the opposite, as removing a page does.
+    fun undoAndSay() {
+        val before = pages.toList()
+        undo()
+        val done = pageChange(mode, before, pages.toList()) ?: return
+        val left = undoStack.size to redoStack.size
+        say(resources.getString(R.string.orgp_undo_says, done.text(resources)), redoLabel) { if (undoStack.size to redoStack.size == left) redo() }
+    }
+    fun redoAndSay() {
+        val before = pages.toList()
+        redo()
+        val done = pageChange(mode, before, pages.toList()) ?: return
+        val left = undoStack.size to redoStack.size
+        say(resources.getString(R.string.orgp_redo_says, done.text(resources)), removeUndoLabel) { if (undoStack.size to redoStack.size == left) undo() }
+    }
     // The preview's and the full-screen viewer's edits: the same list and undo stack as the grid.
+    // The undo step the last removal made, for the full-screen viewer's own Undo.
+    var removeStep by remember { mutableIntStateOf(-1) }
     val edits = PageEdits(
         capabilities = previewCapabilitiesFor(mode),
         onMove = { index, delta -> change { replacePages(movePageBy(mode, pages.toList(), index, delta)) } },
@@ -302,9 +335,11 @@ internal fun PdfPageOrganizerSheet(
             val number = resultOf(mode, pages).indexOfFirst { it.index == index } + 1
             change { replacePages(keepPage(pages.toList(), index, false)) }
             val steps = undoStack.size
+            removeStep = steps
             // Undo only while nothing else was done since, so it never takes back a later edit.
             say(resources.getString(R.string.orgp_removed_snackbar, number), removeUndoLabel) { if (undoStack.size == steps) undo() }
-        }
+        },
+        onUndoRemove = { if (undoStack.size == removeStep) undo() }
     )
 
     if (mode == "organize" || mode == "extract" || mode == "delete") {
@@ -434,6 +469,7 @@ internal fun PdfPageOrganizerSheet(
         pages.clear()
         pages.addAll(reset)
         undoStack.clear()
+        redoStack.clear()
         picked.clear()
         rangeAnchor = null
         view = "grid"
@@ -451,14 +487,17 @@ internal fun PdfPageOrganizerSheet(
     // the status and navigation bars: taking those insets again here left a dark band under the pages and a gap above.
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        snackbarHost = { SnackbarHost(snackbar) },
+        // The preview has its Save inside the content: messages go over it, never on top of it.
+        snackbarHost = { SnackbarHost(snackbar, Modifier.padding(bottom = if (view == "preview") with(LocalDensity.current) { previewSaveHeight.toDp() } else 0.dp)) },
         topBar = {
             var organizerMenu by remember { mutableStateOf(false) }
             OrganizerTopBar(
                 title = stringResource(organizerTitleRes(mode)),
                 onClose = requestClose,
                 canUndo = undoStack.isNotEmpty(),
-                onUndo = ::undo,
+                onUndo = ::undoAndSay,
+                canRedo = redoStack.isNotEmpty(),
+                onRedo = ::redoAndSay,
                 menuEnabled = !isLoading,
                 menuOpen = organizerMenu,
                 onMenuOpenChange = { organizerMenu = it },
@@ -528,7 +567,8 @@ internal fun PdfPageOrganizerSheet(
             if (view == "grid" && !isLoading && loadError == null) {
                 OrganizerSaveBar(
                     label = organizerActionLabel(mode, keptCount, pages.size),
-                    enabled = pages.isNotEmpty() && !hardBlocked,
+                    // Delete pages with nothing chosen: the button says to choose first, and waits.
+                    enabled = pages.isNotEmpty() && !hardBlocked && !(mode == "delete" && unchanged),
                     // P1: the button opens the review of the result, whose button in the same place saves it.
                     onSave = { if (unchanged) say(unchangedSnackbar) else view = "preview" },
                     removedCount = if (mode == "organize") pages.size - keptCount else 0,
@@ -579,7 +619,9 @@ internal fun PdfPageOrganizerSheet(
                             saveReason = blockedReason,
                             reasonIsError = mode != "rotate" && keptCount == 0,
                             onSave = ::applyNow,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
+                            hint = stringResource(previewHintRes(mode)),
+                            onSaveHeight = { previewSaveHeight = it }
                         )
                     } else {
                     OrganizerHint(mode, extractsEverything)
@@ -644,7 +686,7 @@ internal fun PdfPageOrganizerSheet(
                         // One undo step for the whole drag, recorded when the page is picked up.
                         onDragStarted = { undoStack.add(pages.toList()); if (undoStack.size > 50) undoStack.removeAt(0) },
                         // A page picked up and put back where it was is no edit: no Undo step, no "discard changes?" on close.
-                        onDragFinished = { dropUnchangedUndoStep(undoStack, pages.toList()) },
+                        onDragFinished = { if (!dropUnchangedUndoStep(undoStack, pages.toList())) redoStack.clear() },
                         // After the last page, an empty one that opens Insert pages (not while pages are being selected).
                         footer = if (mode != "organize" || onInsertPages == null || picked.isNotEmpty()) null else ({
                             AddMoreCell(stringResource(R.string.tools_add_pages), null, { onInsertPages(pages.filter { it.selected }.map { PageSpec(it.index, it.rotation) }) },
@@ -730,6 +772,7 @@ internal fun PdfPageOrganizerSheet(
                                     val next = pickedForExtract(pages, pickedSet)
                                     pages.clear(); pages.addAll(next)
                                     undoStack.clear()
+                                    redoStack.clear()
                                     picked.clear()
                                     switchTo("extract")
                                 }

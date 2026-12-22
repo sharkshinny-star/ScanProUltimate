@@ -120,6 +120,7 @@
     <string name="doc_remove_shadows_hint">ಕಾಗದದ ಮೇಲಿನ ನೆರಳು ಮತ್ತು ಅಸಮ ಬೆಳಕನ್ನು ಸರಿಮಾಡುತ್ತದೆ</string>
     <string name="doc_remove_fingers">ಬೆರಳು ತೆಗೆಯಿರಿ</string>
     <string name="doc_remove_fingers_hint">ಪುಟದ ಅಂಚು ಹಿಡಿದ ಬೆರಳುಗಳ ಮೇಲೆ ಬಣ್ಣ ತುಂಬುತ್ತದೆ</string>
+    <string name="doc_no_fingers_found">ಈ ಪುಟದಲ್ಲಿ ಬೆರಳುಗಳು ಕಂಡುಬಂದಿಲ್ಲ</string>
     <string name="doc_brightness">ಪ್ರಕಾಶ</string>
     <string name="doc_contrast">ಕಾಂಟ್ರಾಸ್ಟ್</string>
     <string name="doc_saturation">ಸ್ಯಾಚುರೇಶನ್</string>

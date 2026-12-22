@@ -49,4 +49,13 @@ class TextDatesTest {
         assertNull(CalendarDate.parseIso("2026-13-01"))
         assertEquals("31 Dec 2026", d.format("d MMM yyyy", java.util.Locale.ENGLISH))
     }
+
+    @Test
+    fun `month first only when asked for and only when it can be`() {
+        fun us(text: String) = TextDates.find(text, monthFirst = true).map { it.date }
+        assertEquals(listOf(CalendarDate(2026, 4, 3)), dates("03/04/2026"))
+        assertEquals(listOf(CalendarDate(2026, 3, 4)), us("03/04/2026"))
+        assertEquals(listOf(CalendarDate(2026, 4, 15)), us("15/04/2026"))
+        assertEquals(listOf(CalendarDate(2026, 4, 15)), us("04/15/2026"))
+    }
 }

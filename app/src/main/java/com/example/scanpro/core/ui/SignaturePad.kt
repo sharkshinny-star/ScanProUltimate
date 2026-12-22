@@ -150,7 +150,7 @@ internal fun SignaturePadContent(onBack: () -> Unit, onConfirm: (Bitmap, Boolean
     val density = LocalDensity.current
     val landscape = LocalConfiguration.current.screenWidthDp > LocalConfiguration.current.screenHeightDp
     val padDescription = stringResource(R.string.a11y_signature_pad)
-    val smoothed = remember(strokes, padSize) { smoothPadStrokes(strokes, padSize) }
+    val smoothed = remember(strokes, padSize, density) { smoothPadStrokes(strokes, padSize, density.density) }
     val widthsPx = pens.map { with(density) { PadPenWidthsDp[it].dp.toPx() } }
 
     val padBox: @Composable (Modifier) -> Unit = { modifier ->
@@ -173,7 +173,9 @@ internal fun SignaturePadContent(onBack: () -> Unit, onConfirm: (Bitmap, Boolean
                         onDrag = { change, _ ->
                             if (strokes.isNotEmpty()) {
                                 val updated = strokes.toMutableList()
-                                updated[updated.lastIndex] = updated.last() + change.position
+                                // Android hands over several touch samples in one event: without the ones in between, a
+                                // quick signature is a few points far apart and looks cornered.
+                                updated[updated.lastIndex] = updated.last() + change.historical.map { it.position } + change.position
                                 strokes = updated
                             }
                         }
@@ -290,20 +292,29 @@ internal fun SignaturePadContent(onBack: () -> Unit, onConfirm: (Bitmap, Boolean
 
 private const val BASELINE_SHARE = 0.7f
 
+/** How far the drawn signature may stray from its curve: well under a pixel, as it is looked at closely and enlarged. */
+private const val PAD_TOLERANCE_DP = 0.12f
+
+/** Samples up to this far apart are joined by a curve: a fast flourish at 60 samples a second. */
+private const val PAD_CURVE_GAP_DP = 96f
+
 /**
  * The strokes as they are saved and drawn: each one (three or more touch samples) run through [InkSmoothing] (a
  * Catmull-Rom curve through the samples with the jitter dropped), so a shaky finger line becomes a smooth one. Points
- * are turned into shares of the pad for it and back, so the tolerance is the same distance on both axes.
+ * are turned into shares of the pad for it and back, so the tolerance is the same distance on both axes. The pad is
+ * measured in dp ([density] pixels each), not in pixels: on a sharp screen the samples of a quick signature are more
+ * than [InkSmoothing.MAX_CURVE_GAP_PT] pixels apart, and every such gap used to be joined by a straight line.
  */
-internal fun smoothPadStrokes(strokes: List<List<Offset>>, size: IntSize): List<List<Offset>> {
+internal fun smoothPadStrokes(strokes: List<List<Offset>>, size: IntSize, density: Float = 1f): List<List<Offset>> {
     if (size.width <= 0 || size.height <= 0) return strokes
+    val perDp = density.coerceAtLeast(0.5f)
     val w = size.width.toFloat()
     val h = size.height.toFloat()
     return strokes.map { stroke ->
         if (stroke.size < 3) return@map stroke
         val shares = ArrayList<Float>(stroke.size * 2)
         stroke.forEach { shares += (it.x / w).coerceIn(0f, 1f); shares += (it.y / h).coerceIn(0f, 1f) }
-        val out = InkSmoothing.smooth(shares, w, h)
+        val out = InkSmoothing.smooth(shares, w / perDp, h / perDp, tolerancePt = PAD_TOLERANCE_DP, curveGapPt = PAD_CURVE_GAP_DP)
         List(out.size / 2) { Offset(out[it * 2] * w, out[it * 2 + 1] * h) }
     }
 }

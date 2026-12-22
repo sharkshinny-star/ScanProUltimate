@@ -56,6 +56,34 @@ object QrEncoder {
         return QrImage(w, h, pixels)
     }
 
+    /**
+     * The same code as an SVG drawing, which prints sharp at any size: one path of dark squares (bars for a linear code)
+     * on the background, in units of one module. Null when [encode] would give null.
+     */
+    fun svg(content: String, format: CodeFormat, style: CodeStyle = CodeStyle()): String? {
+        // The smallest picture has exactly one pixel to a module.
+        val image = encode(content, format, style.copy(size = 1)) ?: return null
+        val width = image.width
+        // A linear code's smallest picture is one row; it is drawn half as tall as wide, as the pictures are.
+        val rows = if (format.isLinear) 1 else image.height
+        val rowHeight = if (format.isLinear) (width / 2).coerceAtLeast(1) else 1
+        val dark = style.foreground or OPAQUE
+        val path = StringBuilder()
+        for (y in 0 until rows) {
+            var x = 0
+            while (x < width) {
+                if (image.pixels[y * width + x] != dark) { x++; continue }
+                val from = x
+                while (x < width && image.pixels[y * width + x] == dark) x++
+                path.append("M$from ${y * rowHeight}h${x - from}v${rowHeight}h-${x - from}z")
+            }
+        }
+        val height = rows * rowHeight
+        fun hex(argb: Int) = "#%06X".format(java.util.Locale.ROOT, argb and 0xFFFFFF)
+        return """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 $width $height" width="${style.size}" height="${style.size.toLong() * height / width}" shape-rendering="crispEdges">""" +
+            """<rect width="$width" height="$height" fill="${hex(style.background)}"/><path fill="${hex(style.foreground)}" d="$path"/></svg>"""
+    }
+
     private const val OPAQUE = -0x1000000
 }
 

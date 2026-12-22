@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The pop-up for a file over a size limit (2026-12-22). -->
+<resources>
+    <string name="big_file_title">यह फ़ाइल बहुत बड़ी है</string>
+    <string name="big_file_this">यह फ़ाइल</string>
+    <string name="big_file_body">%1$s का साइज़ %2$s है। ऐप यहां ज़्यादा से ज़्यादा %3$s की फ़ाइल खोल सकता है।</string>
+    <string name="big_file_body_unknown">%1$s का साइज़ %2$s से ज़्यादा है। ऐप यहां इससे बड़ी फ़ाइल नहीं खोल सकता।</string>
+    <string name="big_file_tip">पहले इसे छोटा करें या हिस्सों में बांटें, या दूसरी फ़ाइल चुनें।</string>
+    <string name="big_file_tip_compress">PDF कंप्रेस करें से यह छोटी हो सकती है, या दूसरी फ़ाइल चुनें।</string>
+    <string name="big_file_compress">PDF कंप्रेस करें</string>
+    <string name="big_file_not_now">अभी नहीं</string>
+    <string name="err_file_empty">यह फ़ाइल खाली है। दूसरी फ़ाइल चुनें।</string>
+</resources>

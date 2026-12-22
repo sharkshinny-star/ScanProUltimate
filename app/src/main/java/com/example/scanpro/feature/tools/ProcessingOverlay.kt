@@ -1,5 +1,7 @@
 package com.example.scanpro.feature.tools
 
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import com.example.scanpro.core.designsystem.MotionTokens
 import com.example.scanpro.core.designsystem.TaskBanner
 
@@ -95,7 +97,9 @@ internal fun ProcessingOverlay(
     onCancel: () -> Unit,
     finishMillis: Int = 0,
     /** "Keep using the app": the card gives way to the task banner and the job runs on. Null leaves the button out. */
-    onKeepUsing: (() -> Unit)? = null
+    onKeepUsing: (() -> Unit)? = null,
+    /** The rest of the job at its own pace ([TimeLeft]); null says nothing. */
+    secondsLeft: Int? = null
 ) {
     val finishing = finishMillis > 0
     val motion = rememberMotionEnabled()
@@ -153,7 +157,7 @@ internal fun ProcessingOverlay(
                             modifier = Modifier.weight(1f).animateContentSize(),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            ProgressText(title, subtitle, if (finishing) total else current, total, finishing)
+                            ProgressText(title, subtitle, if (finishing) total else current, total, finishing, secondsLeft)
                             Spacer(Modifier.height(14.dp))
                             ProgressButtons(finishing, onKeepUsing, onCancel = { confirmStop = true })
                         }
@@ -165,7 +169,7 @@ internal fun ProcessingOverlay(
                     ) {
                         ProgressDial(reported, finishMillis, layout.dial)
                         Spacer(Modifier.height(6.dp))
-                        ProgressText(title, subtitle, if (finishing) total else current, total, finishing)
+                        ProgressText(title, subtitle, if (finishing) total else current, total, finishing, secondsLeft)
                         Spacer(Modifier.height(20.dp))
                         ProgressButtons(finishing, onKeepUsing, onCancel = { confirmStop = true })
                     }
@@ -215,7 +219,7 @@ private fun ProgressDial(reported: Float?, finishMillis: Int, size: Dp) {
 }
 
 @Composable
-private fun ProgressText(title: String, subtitle: String?, current: Int, total: Int, finishing: Boolean) {
+private fun ProgressText(title: String, subtitle: String?, current: Int, total: Int, finishing: Boolean, secondsLeft: Int?) {
     Text(
         text = title,
         style = MaterialTheme.typography.titleMedium,
@@ -237,6 +241,17 @@ private fun ProgressText(title: String, subtitle: String?, current: Int, total: 
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+        )
+    }
+    if (!finishing && secondsLeft != null) {
+        Spacer(modifier = Modifier.height(4.dp))
+        val minutes = (secondsLeft + 30) / 60
+        Text(
+            text = if (minutes < 1) stringResource(R.string.tools_time_left_short) else pluralStringResource(R.plurals.tools_time_left, minutes, minutes),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.testTag("time_left")
         )
     }
 
@@ -322,7 +337,8 @@ internal fun ToolProgressHost(
             subtitle = it.subtitle,
             onCancel = onCancel,
             finishMillis = it.finishMillis,
-            onKeepUsing = onKeepUsing
+            onKeepUsing = onKeepUsing,
+            secondsLeft = it.secondsLeft
         )
     }
 }

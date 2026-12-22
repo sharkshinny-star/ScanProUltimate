@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Create QR code: WhatsApp chat, "Use my current location" and the SVG drawing (2026-12-22). -->
+<resources>
+    <string name="qrwa_type">WhatsApp చాట్</string>
+    <string name="qrwa_number">WhatsApp నంబర్</string>
+    <string name="qrwa_country_chosen">దేశం: %1$s, +%2$s</string>
+    <string name="qrwa_choose_country">దేశాన్ని ఎంచుకోండి</string>
+    <string name="qrwa_search_country">దేశం లేదా కోడ్ వెతకండి</string>
+    <string name="qrwa_formatted">నంబర్: %1$s</string>
+    <string name="qrwa_check_length">%1$s: అంకెల సంఖ్య సరిచూడండి</string>
+    <string name="qrwa_error_number">పూర్తి ఫోన్ నంబర్ ఇవ్వండి</string>
+    <string name="qrwa_counter">%2$dలో %1$d</string>
+    <string name="qrwa_bold">బోల్డ్</string>
+    <string name="qrwa_italic">ఇటాలిక్</string>
+    <string name="qrwa_strike">కొట్టివేత</string>
+    <string name="qrwa_mono">సమాన వెడల్పు అక్షరాలు</string>
+    <string name="qrwa_template_info">నమస్తే! నాకు మరిన్ని వివరాలు కావాలి.</string>
+    <string name="qrwa_template_order">నేను ఆర్డర్ ఇవ్వాలనుకుంటున్నాను.</string>
+    <string name="qrwa_template_hours">మీరు ఏ సమయాల్లో తెరిచి ఉంటారు?</string>
+    <string name="qrwa_template_prices">దయచేసి ధరల జాబితా పంపండి.</string>
+    <string name="qrwa_link_title">చాట్ లింక్</string>
+    <string name="qrwa_copy_link">లింక్ కాపీ చేయండి</string>
+    <string name="qrwa_share_link">లింక్ షేర్ చేయండి</string>
+    <string name="qrwa_test">చాట్‌ను ప్రయత్నించండి</string>
+    <string name="qrgen_share_svg">ముద్రణ కోసం SVG షేర్ చేయండి</string>
+    <string name="scan_code_open_chat">చాట్ తెరవండి</string>
+    <string name="qrloc_use_mine">నా ప్రస్తుత లొకేషన్ వాడండి</string>
+    <string name="qrloc_stop">ఆపండి</string>
+    <string name="qrloc_private">కింది బాక్సులు నింపడానికి ఒక్కసారే. సేవ్ చేయదు, పంపదు.</string>
+    <string name="qrloc_finding">మీ లొకేషన్ వెతుకుతోంది…</string>
+    <string name="qrloc_found">జోడించబడింది. సుమారు %1$d మీ. వరకు ఖచ్చితం.</string>
+    <string name="qrloc_found_rough">జోడించబడింది, కానీ సుమారు %1$d కి.మీ. వరకే ఖచ్చితం. మ్యాప్‌లో సరిచూడండి.</string>
+    <string name="qrloc_off">ఈ ఫోన్‌లో లొకేషన్ ఆఫ్‌లో ఉంది.</string>
+    <string name="qrloc_turn_on">లొకేషన్ ఆన్ చేయండి</string>
+    <string name="qrloc_denied">లొకేషన్ అనుమతి లేదు. స్థలాన్ని టైప్ లేదా పేస్ట్ చేయవచ్చు.</string>
+    <string name="qrloc_open_settings">యాప్ సెట్టింగ్‌లు తెరవండి</string>
+    <string name="qrloc_not_found">మీ లొకేషన్ దొరకలేదు. కిటికీ దగ్గర మళ్లీ ప్రయత్నించండి లేదా టైప్ చేయండి.</string>
+    <string name="qrloc_short_link">చిన్న మ్యాప్ లింక్‌లో స్థలం ఉండదు. దాన్ని మ్యాప్స్ యాప్‌లో తెరిచి కోఆర్డినేట్‌లను కాపీ చేయండి.</string>
+    <string name="qrloc_pick_map">మ్యాప్స్ యాప్‌లో స్థలం వెతకండి</string>
+    <string name="qrloc_check_map">మ్యాప్‌లో చూడండి</string>
+</resources>
