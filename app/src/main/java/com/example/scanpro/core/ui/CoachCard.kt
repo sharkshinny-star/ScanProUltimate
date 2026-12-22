@@ -98,6 +98,7 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 
 private val HOLE_PAD = 6.dp
+private val HOLE_EDGE = 4.dp
 private val HOLE_CORNER = 16.dp
 private val CARD_CORNER = 22.dp
 private val CARD_MARGIN = 10.dp
@@ -152,7 +153,13 @@ internal fun CoachOverlay(
             val density = LocalDensity.current
             val hole = if (lit == null || from == null) null else with(density) {
                 val pad = HOLE_PAD.toPx()
-                Rect(lit.rect.left - from[0] - pad, lit.rect.top - from[1] - pad, lit.rect.right - from[0] + pad, lit.rect.bottom - from[1] + pad)
+                // A row as wide as the screen: its hole stops short of the edges, so the ring shows on every side.
+                val edge = HOLE_EDGE.toPx()
+                val screen = view.resources.displayMetrics
+                Rect(
+                    max(edge, lit.rect.left - pad), max(edge, lit.rect.top - pad),
+                    minOf(screen.widthPixels - edge, lit.rect.right + pad), minOf(screen.heightPixels - edge, lit.rect.bottom + pad)
+                ).translate(-from[0].toFloat(), -from[1].toFloat())
             }
             Canvas(
                 Modifier.fillMaxSize().testTag("coach-dim")
@@ -176,7 +183,7 @@ internal fun CoachOverlay(
                         }
                         .pointerInteropFilter { event ->
                             // The hole is the button and a rim round it; the button's own window gets the whole gesture.
-                            val inTarget = MotionEvent.obtain(event).apply { with(density) { offsetLocation(-HOLE_PAD.toPx(), -HOLE_PAD.toPx()) } }
+                            val inTarget = MotionEvent.obtain(event).apply { offsetLocation(hole.left + from!![0] - lit.rect.left, hole.top + from[1] - lit.rect.top) }
                             if (event.actionMasked == MotionEvent.ACTION_DOWN) pressed = true
                             onPress(inTarget)
                             inTarget.recycle()

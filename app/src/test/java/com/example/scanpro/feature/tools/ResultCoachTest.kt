@@ -53,7 +53,7 @@ class ResultCoachTest(private val size: String, private val fontScale: Float, pr
     private fun result(files: Int): PdfToolResult {
         val pdfs = (1..files).map { n -> File(context.cacheDir, "coach_result_$n.pdf").apply { writeBytes(byteArrayOf(1, 2, 3)) } }
         return PdfToolResult(
-            outputFile = pdfs.first(), outputFiles = pdfs, pageCount = 2, originalSizeBytes = 0,
+            outputFile = pdfs.first(), parts = if (files > 1) pdfs else emptyList(), pageCount = 2, originalSizeBytes = 0,
             outputSizeBytes = pdfs.sumOf { it.length() }, message = ""
         )
     }

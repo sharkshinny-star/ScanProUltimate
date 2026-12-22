@@ -3,6 +3,7 @@ package com.example.scanpro.core.ui
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.view.View
+import android.view.WindowManager
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.ViewRootForTest
@@ -18,10 +19,13 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import java.io.File
 import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.min
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.rules.ExternalResource
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.util.ReflectionHelpers
 
 /** The screen, language and text size a test runs at, set before its activity starts (dialogs read the real configuration). */
 class ScreenSetup(private val qualifiers: String, private val fontScale: Float) : ExternalResource() {
@@ -52,8 +56,26 @@ class CoachChecks(private val rule: ComposeTestRule) {
         rule.onAllNodes(SemanticsMatcher.expectValue(CoachTargetKey, key), useUnmergedTree = true).fetchSemanticsNodes()
             .also { assertEquals("buttons marked $key", 1, it.size) }.single()
 
-    val cardShown: Boolean get() = tagged("coach-bubble").isNotEmpty()
-    val overlayShown: Boolean get() = tagged("coach-overlay").isNotEmpty()
+    val cardShown: Boolean get() { focusTopWindow(); return tagged("coach-bubble").isNotEmpty() }
+    val overlayShown: Boolean get() { focusTopWindow(); return tagged("coach-overlay").isNotEmpty() }
+
+    /** The app's windows, the one in front last. */
+    private fun windows(): List<View> {
+        val type = Class.forName("android.view.WindowManagerGlobal")
+        return ReflectionHelpers.callInstanceMethod<List<View>>(ReflectionHelpers.callStaticMethod<Any>(type, "getInstance"), "getWindowViews").toList()
+    }
+
+    private var front: View? = null
+
+    /** Robolectric leaves the focus with the activity when a dialog or sheet opens over it; a phone gives it to the window in front. */
+    fun focusTopWindow() {
+        val all = windows()
+        val top = all.lastOrNull { ((it.layoutParams as? WindowManager.LayoutParams)?.flags ?: 0) and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE == 0 } ?: return
+        if (top === front) return
+        front = top
+        all.forEach { it.dispatchWindowFocusChanged(it === top) }
+        rule.waitForIdle()
+    }
 
     fun next() { rule.onNodeWithTag("coach-next").performClick(); rule.waitForIdle() }
 
@@ -77,9 +99,15 @@ class CoachChecks(private val rule: ComposeTestRule) {
         assertTrue("$key: button $at is cut to $seen", seen.width * seen.height >= 0.9f * at.width * at.height)
         assertTrue("$key: button $at is off the $width x $height screen", at.left >= -1 && at.top >= -1 && at.right <= width + 1 && at.bottom <= height + 1)
         val hole = rect("coach-hole")
-        assertTrue("$key: hole $hole does not hold $at", hole.left <= at.left + 1 && hole.top <= at.top + 1 && hole.right >= at.right - 1 && hole.bottom >= at.bottom - 1)
-        val pad = 8 * metrics.density
-        assertTrue("$key: hole $hole is far bigger than $at", at.left - hole.left <= pad && at.top - hole.top <= pad && hole.right - at.right <= pad && hole.bottom - at.bottom <= pad)
+        // A row that reaches the edge of the screen is lit up to a thin rim there.
+        val edge = 4 * metrics.density
+        assertTrue("$key: hole $hole does not hold $at", hole.left <= max(at.left, edge) + 1 && hole.top <= max(at.top, edge) + 1 && hole.right >= min(at.right, width - edge) - 1 && hole.bottom >= min(at.bottom, height - edge) - 1)
+        assertTrue("$key: hole $hole leaves the screen", hole.left >= 0 && hole.top >= 0 && hole.right <= width && hole.bottom <= height)
+        // The lit part is the button as it can be tapped: a 40 dp high button answers over 48 dp.
+        val touch = 48 * metrics.density
+        val padX = 8 * metrics.density + max(0f, touch - at.width) / 2
+        val padY = 8 * metrics.density + max(0f, touch - at.height) / 2
+        assertTrue("$key: hole $hole is far bigger than $at", at.left - hole.left <= padX && at.top - hole.top <= padY && hole.right - at.right <= padX && hole.bottom - at.bottom <= padY)
         val dim = rect("coach-dim")
         assertEquals("$key: the dim covers the whole screen", Rect(0f, 0f, width, height), dim)
         val card = rect("coach-bubble")
@@ -110,7 +138,8 @@ class CoachChecks(private val rule: ComposeTestRule) {
         val canvas = Canvas(out)
         canvas.drawColor(android.graphics.Color.WHITE)
         val roots = rule.onAllNodes(isRoot())
-        roots.fetchSemanticsNodes().forEachIndexed { i, node ->
+        val order = windows()
+        roots.fetchSemanticsNodes().withIndex().sortedBy { order.indexOf(view(it.value).rootView) }.forEach { (i, node) ->
             val at = onScreen(node)
             canvas.drawBitmap(roots[i].captureToImage().asAndroidBitmap().copy(Bitmap.Config.ARGB_8888, false), at.left, at.top, null)
         }

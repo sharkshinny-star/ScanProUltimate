@@ -36,8 +36,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -77,9 +75,8 @@ fun AddMoreCell(title: String, detail: String?, onClick: () -> Unit, modifier: M
     // At a large text size the smaller words go, so the name and the plus always fit; TalkBack still hears both.
     val large = LocalDensity.current.fontScale >= 1.5f
     Box(
-        modifier.fillMaxWidth().emptyPage(14.dp).clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .clearAndSetSemantics { contentDescription = listOfNotNull(title, detail).joinToString(", "); role = Role.Button; onClick { onClick(); true } }
-            .testTag(ADD_MORE_TAG)
+        modifier.fillMaxWidth().emptyPage(14.dp).testTag(ADD_MORE_TAG).clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .clearAndSetSemantics { contentDescription = listOfNotNull(title, detail).joinToString(", ") }
     ) {
         Column { Spacer(Modifier.fillMaxWidth().aspectRatio(aspect)); Spacer(Modifier.height(extraHeight)) }
         Column(
@@ -122,9 +119,8 @@ fun AddMoreRow(title: String, detail: String?, onClick: () -> Unit, modifier: Mo
 @Composable
 fun AddMoreThumb(label: String, enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, width: Dp = 56.dp, height: Dp = 80.dp) {
     Box(
-        modifier.size(width = width, height = height).emptyPage(8.dp).clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .clearAndSetSemantics { contentDescription = label; role = Role.Button; onClick { onClick(); true } }
-            .testTag(ADD_MORE_TAG),
+        modifier.size(width = width, height = height).emptyPage(8.dp).testTag(ADD_MORE_TAG).clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .clearAndSetSemantics { contentDescription = label },
         contentAlignment = Alignment.Center
     ) { PlusDisc(minOf(width, height) * 0.57f) }
 }

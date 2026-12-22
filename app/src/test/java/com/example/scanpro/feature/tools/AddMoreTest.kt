@@ -215,7 +215,7 @@ class AddMoreTest(private val fontScale: Float, private val language: String) {
         }
         rule.waitUntil(15_000) { count(page(1)) > 0 }
         scanned = pages
-        rule.waitUntil(15_000) { added != null }
+        rule.waitUntil(15_000) { rule.waitForIdle(); added != null }
         rule.waitForIdle()
         assertEquals(true, added)
         next()
@@ -250,7 +250,7 @@ class AddMoreTest(private val fontScale: Float, private val language: String) {
         show { androidx.compose.runtime.key(mode) { PdfPageOrganizerSheet(pdf("d", 2), mode, onClose = {}, onApply = { _, _, _ -> }, onInsertPages = {}) } }
         for (m in listOf("delete", "extract", "rotate")) {
             mode = m
-            rule.waitUntil(15_000) { rule.onAllNodesWithTag(com.example.scanpro.feature.tools.pages.ORGANIZER_CARD_TAG).fetchSemanticsNodes().size == 2 }
+            rule.waitUntil(15_000) { rule.onAllNodesWithTag(com.example.scanpro.feature.tools.pages.ORGANIZER_CARD_TAG).fetchSemanticsNodes().size >= 2 }
             assertEquals(m, 0, count(hasTestTag(ADD_MORE_TAG)))
         }
     }

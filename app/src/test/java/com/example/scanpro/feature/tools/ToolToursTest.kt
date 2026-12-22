@@ -30,7 +30,7 @@ import com.example.scanpro.feature.tools.edit.FillScanViewModel
 import com.example.scanpro.feature.tools.edit.HeaderFooterDialog
 import com.example.scanpro.feature.tools.edit.SignModePage
 import com.example.scanpro.feature.tools.edit.SignPageSource
-import com.example.scanpro.feature.tools.edit.SignatureLibrary
+import com.example.scanpro.data.SignatureLibrary
 import com.example.scanpro.feature.tools.edit.WatermarkEditor
 import com.example.scanpro.feature.tools.edit.doc.DocEditScreen
 import com.example.scanpro.feature.tools.edit.doc.DocEditTestKit
@@ -196,7 +196,7 @@ class ToolToursTest(private val id: String, private val size: String, private va
         assertTrue("$id: at most three cards", steps.size <= 3)
         val content = screenOf(id)
         rule.setContent { CoachHost { ScanProTheme { content() } } }
-        rule.waitUntil(30_000) { coach.cardShown }
+        rule.waitUntil(10_000) { coach.cardShown }
         val shown = mutableListOf<Int>()
         while (coach.overlayShown) {
             rule.waitForIdle()

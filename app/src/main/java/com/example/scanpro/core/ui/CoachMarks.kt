@@ -246,7 +246,8 @@ fun CoachMarks(
     val free = state.owner == null || state.owner === token
     val go = !over && free && (started || mayStart)
     LaunchedEffect(go, index, lost) {
-        if (!go || lit?.index == index) return@LaunchedEffect
+        // Asked again here: two screens' tours can both be composed while the screen is still free.
+        if (!go || lit?.index == index || (state.owner != null && state.owner !== token)) return@LaunchedEffect
         state.owner = token
         try {
             for (i in index..latestSteps.lastIndex) {
@@ -259,7 +260,7 @@ fun CoachMarks(
                 return@LaunchedEffect
             }
         } finally {
-            if (!started) state.owner = null
+            if (!started && state.owner === token) state.owner = null
         }
         lit = null
         state.owner = null
