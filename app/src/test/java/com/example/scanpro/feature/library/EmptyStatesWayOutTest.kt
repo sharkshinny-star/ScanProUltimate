@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.library
 
+import androidx.compose.ui.test.onAllNodesWithTag
 import android.app.Application
 import android.graphics.Bitmap
 import androidx.compose.material3.SnackbarHostState
@@ -80,7 +81,7 @@ class EmptyStatesWayOutTest {
                 )
             }
         }
-        rule.waitForIdle()
+        rule.waitUntil(10_000) { rule.onAllNodesWithTag(LIBRARY_LOADING_TAG).fetchSemanticsNodes().isEmpty() }
         val button = rule.onNodeWithText(text(R.string.lib_empty_clear_filters))
         val b = button.getBoundsInRoot()
         assertTrue("Clear filters is a full-size target inside the screen: $b", b.bottom - b.top >= 47.5.dp && b.right <= 360.dp)

@@ -4,6 +4,7 @@ import com.example.scanpro.core.designsystem.MotionTokens
 
 import com.example.scanpro.scanner.PageFingerprintCache
 import com.example.scanpro.imaging.PageFingerprint
+import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.runtime.mutableStateListOf
 import com.example.scanpro.scanner.PageIssue
 import com.example.scanpro.scanner.reviewSliders
@@ -1461,15 +1462,19 @@ fun ScanReviewScreen(
                         },
                         label = { Text(stringResource(R.string.doc_remove_fingers)) }
                     )
+                }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) {
+                        AdjustmentRow(stringResource(R.string.doc_saturation), sliders.third, !blocked) { updateAdjustments(sat = it) }
+                    }
                     // Always there, off until something was changed: as a row of its own that came and went it made the
-                    // picture above jump smaller at the first tap.
-                    TextButton(
+                    // picture above jump smaller at the first tap. An icon, so it takes no line from the picture.
+                    IconButton(
                         enabled = !blocked && adjustments[key] != null,
                         onClick = { adjustments.remove(key) },
-                        modifier = Modifier.heightIn(min = 48.dp).testTag("review_adjust_reset")
-                    ) { Text(stringResource(R.string.common_reset), maxLines = 1) }
+                        modifier = Modifier.requiredSize(48.dp).testTag("review_adjust_reset")
+                    ) { Icon(Icons.Default.RestartAlt, contentDescription = stringResource(R.string.common_reset)) }
                 }
-                AdjustmentRow(stringResource(R.string.doc_saturation), sliders.third, !blocked) { updateAdjustments(sat = it) }
             }
         } else if (step == STEP_MAIN && panel == PANEL_REORDER) {
             // One row: each page's picture with its ‹ › under it (it used to be number-only boxes under the thumbnail strip).

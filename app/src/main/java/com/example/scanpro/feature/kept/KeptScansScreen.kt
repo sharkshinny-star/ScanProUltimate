@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.kept
 
+import com.example.scanpro.core.designsystem.scenes.LoadingArea
 import android.text.format.DateUtils
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,7 +27,6 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
-import com.example.scanpro.core.designsystem.scenes.FileLoadingAnimation
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -124,7 +124,7 @@ internal fun KeptScansScreen(
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
             when {
-                scans == null -> FileLoadingAnimation(Modifier.padding(top = 48.dp), size = 88.dp)
+                scans == null -> LoadingArea()
                 scans.isEmpty() -> EmptyState()
                 else -> LazyColumn(
                     modifier = Modifier.fillMaxSize().widthIn(max = 720.dp).padding(horizontal = 16.dp),

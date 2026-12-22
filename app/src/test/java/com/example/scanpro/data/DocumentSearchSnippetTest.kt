@@ -51,6 +51,26 @@ class DocumentSearchSnippetTest {
     }
 
     @Test
+    fun `a word found in the page text names the page it is on, and a title match names none`() {
+        io { db.saveDocument(
+            ScanDocument(
+                id = "c", title = "Tenancy", createdAt = 1L, updatedAt = 1L, pdfPath = "", sizeBytes = 0L,
+                pages = listOf(
+                    ScanPage(id = "c-p0", documentId = "c", position = 0, sourcePath = "", imagePath = "", ocrText = "Cover sheet"),
+                    ScanPage(id = "c-p1", documentId = "c", position = 1, sourcePath = "", imagePath = "", ocrText = "Schedule of rent"),
+                    ScanPage(id = "c-p2", documentId = "c", position = 2, sourcePath = "", imagePath = "", ocrText = "Deposit held by Kestrel Lettings")
+                )
+            )
+        ) }
+        val inside = search("kestrel").single()
+        assertEquals(3, inside.matchPage)
+        assertTrue(inside.matchSnippet!!.contains("${SNIPPET_MATCH_START}Kestrel$SNIPPET_MATCH_END"))
+        val byName = search("tenancy").single()
+        assertNull(byName.matchSnippet)
+        assertNull(byName.matchPage)
+    }
+
+    @Test
     fun `a title match needs no snippet`() {
         save("a", "Invoice 4471", "Bill to: Northwind Studio")
         assertNull(search("invoice").single().matchSnippet)

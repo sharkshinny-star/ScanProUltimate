@@ -1,6 +1,7 @@
 package com.example.scanpro.feature.tools.redact
 
 import com.example.scanpro.core.ui.rememberPdfPageRender
+import com.example.scanpro.core.ui.PreviewedBackHandler
 import com.example.scanpro.feature.tools.PageSizeCards
 import com.example.scanpro.feature.tools.PageSizeOption
 import com.example.scanpro.feature.tools.SegmentedChoice
@@ -164,6 +165,8 @@ internal fun ManualCropSection(
     }
     val pageSize = measured?.takeIf { it.first == index }?.let { it.second to it.third }
     var previewing by rememberSaveable { mutableStateOf(false) }
+    // Back from "how it will look" goes to the frame, before it leaves the tool.
+    PreviewedBackHandler(enabled = previewing) { previewing = false }
 
     // In All pages a drag changes the crop every page shares; in This page it gives this page a crop of its own.
     val shown = if (allPages) plan.all else plan.forPage(index)

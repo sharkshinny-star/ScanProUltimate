@@ -204,7 +204,16 @@ internal fun FillScanEditor(
         { state.entries.isNotEmpty() || typing }, onDismiss, onSave = save,
         changedPages = { (state.entries.map { it.page } + listOfNotNull(page.takeIf { typing })).toSet().size }
     )
-    val close = guard::close
+    // Back and Close leave the entry being typed first (its words stay on the page, as with Done), then let go of a
+    // selected stamp, then leave the editor.
+    val close: () -> Unit = {
+        when {
+            typing -> finish()
+            draftArea != null || editing >= 0 -> { draftArea = null; editing = -1 }
+            state.entries.getOrNull(selected)?.isStamp == true -> viewModel.select(-1)
+            else -> guard.close()
+        }
+    }
     // What is being typed is kept too, as Save would put it on the page.
     KeepWork(state.entries, text, draftArea, editing) {
         val area = draftArea

@@ -285,9 +285,11 @@ internal fun AddImagePageContent(
         }
     }
 
+    // What was set up and not added yet is asked about once: by the Edit PDF screen (onUnapplied), or by this page on its own.
+    val close = host?.onClose ?: onDismiss
     ToolPage(
         title = stringResource(R.string.tools_card_stamp_watermark),
-        onClose = host?.onClose ?: onDismiss,
+        onClose = close,
         actionLabel = stringResource(R.string.add_image_action),
         actionIcon = Icons.Default.AddPhotoAlternate,
         unsaved = host == null && changed,
@@ -304,7 +306,7 @@ internal fun AddImagePageContent(
                     h,
                     EditorUndo(
                         history.canUndo, history.canRedo, history.undo, history.redo,
-                        lead = EditLead(onBack = h.onClose, page = pageIndex ?: 0, pageCount = pageCount ?: 0, onPage = h.onPage)
+                        lead = EditLead(onBack = close, page = pageIndex ?: 0, pageCount = pageCount ?: 0, onPage = h.onPage)
                     )
                 )
             }

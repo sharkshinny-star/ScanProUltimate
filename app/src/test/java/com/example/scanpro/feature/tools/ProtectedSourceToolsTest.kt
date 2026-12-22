@@ -103,6 +103,32 @@ class ProtectedSourceToolsTest : RepositoryTestBase() {
         parts.forEach { assertEquals("${it.name} must need the password", PdfProtection.PASSWORD_REQUIRED, PdfSecurity.protection(it)) }
     }
 
+    /** A PDF that needs a password and also forbids printing or copying: a result made from it does both again. */
+    @Test fun aResultFromAProtectedPdfWithLimitsIsLockedAndLimitedAgain() {
+        val vm = viewModel()
+        val open = File(context.filesDir, "open_${System.nanoTime()}.pdf")
+        PDDocument().use { doc -> repeat(2) { doc.addPage(PDPage()) }; doc.save(open) }
+        val source = File(context.filesDir, "limited_${System.nanoTime()}.pdf")
+        PdfSecurity.protect(open, source, com.example.scanpro.imaging.ProtectRequest(openPassword = password, permissionsPassword = "owner-secret-1"))
+        // The password question itself cannot come up here (see unlock), so its answer is given directly.
+        PdfToolsViewModel::class.java.getDeclaredMethod("unlockForTool", String::class.java, Uri::class.java, String::class.java)
+            .apply { isAccessible = true }.invoke(vm, "rotate", Uri.fromFile(source), password)
+        waitFor("the unlocked copy") { vm.toolReady.value != null && vm.progress.value == null }
+        val copy = vm.toolReady.value!!.uri
+        assertEquals("its own permissions password could not be put back", null, vm.originalToOverwrite(copy, locked = true))
+
+        vm.organize("rotate", copy, emptyList(), emptyList(), mapOf(0 to 90))
+        waitFor("the result") { vm.progress.value == null && (vm.result.value != null || vm.failure.value != null) }
+        assertEquals(null, vm.failure.value)
+        val made = vm.result.value!!.outputFile
+        assertEquals(PdfProtection.PASSWORD_REQUIRED, PdfSecurity.protection(made))
+        PDDocument.load(made, password).use { doc ->
+            assertEquals(90, doc.getPage(0).rotation)
+            assertTrue("still limited", !doc.currentAccessPermission.isOwnerPermission)
+            PDDocument.load(source, password).use { assertEquals(it.currentAccessPermission.permissionBytes, doc.currentAccessPermission.permissionBytes) }
+        }
+    }
+
     @Test fun tryAgainKeepsTheUnlockedCopy() {
         val vm = viewModel()
         val copy = unlock(vm, pages = 2)

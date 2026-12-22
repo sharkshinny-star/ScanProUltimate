@@ -63,4 +63,24 @@ class NameSuggestionsTest {
         val n = names("THE VERY LONG NAMED BLUE BOTTLE COFFEE AND TEA ROASTERS\nTotal $8.37\n12/12/2026")
         assertEquals("Receipt · The Very Long Named Blue Bottle · 12 Dec", n.first())
     }
+
+    @Test
+    fun `a scan made as an ID card is offered its type only, whatever could be read`() {
+        fun card(text: String) = DocumentIntelligenceEngine.nameSuggestions(text, today, mode = com.example.scanpro.model.ScanMode.ID_CARD)
+        assertEquals(listOf("ID document"), card("RAVI KUMAR\n12 Mar 2026"))
+        assertEquals(listOf("ID · Driving licence"), card("Driving Licence\nRAVI KUMAR\n12 Mar 2026"))
+    }
+
+    @Test
+    fun `an Aadhaar number or a birth date never puts a name or the date in a suggestion`() {
+        // 2345 6789 0124 passes the Aadhaar check digit.
+        assertEquals(listOf("ID document"), names("RAVI KUMAR\n2345 6789 0124"))
+        assertTrue(names("School leaving form\nBorn 12 Mar 2026").none { "12 Mar" in it })
+    }
+
+    @Test
+    fun `a dollar invoice reads its date as the reminder does`() {
+        assertTrue(names("ACME TRADERS\nInvoice No: INV-2041\nDate 03/04/2026\nTotal \$25.00").any { it.endsWith("4 Mar") })
+        assertTrue(names("ACME TRADERS\nInvoice No: INV-2041\nDate 03/04/2026\nTotal S\$25.00").any { it.endsWith("3 Apr") })
+    }
 }

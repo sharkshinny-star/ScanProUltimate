@@ -1,5 +1,14 @@
 package com.example.scanpro.feature.library
 
+import org.robolectric.util.ReflectionHelpers
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.isFocused
+import androidx.compose.ui.platform.ViewRootForTest
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.click
+import androidx.compose.ui.input.key.Key
 import android.app.Application
 import androidx.activity.OnBackPressedDispatcher
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
@@ -56,7 +65,7 @@ private fun ComposeContentTestRule.showFiles(
         SideEffect { onBack(owner?.onBackPressedDispatcher) }
         h.Screen(h.overview(emptyList()), fontScale = fontScale, grid = grid, swipeHint = swipeHint, documents = documents)
     }
-    waitUntil(10_000) { onAllNodes(hasTestTag(LIBRARY_FIRST_LOAD_TAG)).fetchSemanticsNodes().isEmpty() }
+    waitUntil(10_000) { onAllNodes(hasTestTag(LIBRARY_LOADING_TAG)).fetchSemanticsNodes().isEmpty() }
     waitForIdle()
 }
 
@@ -79,6 +88,7 @@ private fun ComposeContentTestRule.dragRow(id: String, dp: Float) {
  * swipes and the buttons do is checked through the screen's own callbacks: the delete goes to the same call as the
  * sheet's "Move to recycle bin" (never a permanent delete; [LibrarySwipeUndoTest] checks its Undo).
  */
+@OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], application = Application::class, qualifiers = "w360dp-h640dp-xxhdpi")
@@ -260,6 +270,53 @@ class FilesRowGesturesTest {
         rule.onNodeWithText("Receipt number 3").performClick()
         rule.waitForIdle()
         assertEquals(listOf("o3"), h.openedDocs)
+    }
+
+    /** Empty space, a header and the bar's buttons end the edit as another file does; a tap on the field does not. */
+    @Test fun aTapOnEmptySpaceOrTheBarEndsTheRename() {
+        rule.showFiles(h)
+        startRename("Receipt number 2")
+        rule.onNodeWithTag(INLINE_RENAME_FIELD_TAG).performTextReplacement("Half typed")
+        rule.onNodeWithTag(INLINE_RENAME_FIELD_TAG).performClick()
+        rule.waitForIdle()
+        assertTrue("a tap on the field edits on", rule.exists(INLINE_RENAME_TAG))
+        val screen = rule.onAllNodes(isRoot())[0] // the text cursor's handle is a root of its own
+        val field = rule.onNodeWithTag(INLINE_RENAME_TAG, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val last = rule.onNodeWithText("Receipt number 3").fetchSemanticsNode().boundsInRoot
+        val root = screen.fetchSemanticsNode().boundsInRoot
+        val empty = androidx.compose.ui.geometry.Offset(root.center.x, (last.bottom + root.bottom) / 2f)
+        assertTrue("the space under the last row", empty !in field && empty.y > last.bottom + 60f)
+        screen.performTouchInput { click(empty) }
+        rule.waitForIdle()
+        assertTrue(!rule.exists(INLINE_RENAME_TAG))
+        assertTrue("nothing renamed, opened: ${h.renamed} ${h.openedDocs}", h.renamed.isEmpty() && h.openedDocs.isEmpty())
+        // The title bar.
+        startRename("Receipt number 2")
+        screen.performTouchInput { click(androidx.compose.ui.geometry.Offset(60f, 40f)) }
+        rule.waitForIdle()
+        assertTrue(!rule.exists(INLINE_RENAME_TAG))
+    }
+
+    /** On a keyboard, Tab goes on to the tick, which must save the typed name and not find it dropped. */
+    @Test fun tabThenEnterSavesTheTypedName() {
+        rule.showFiles(h)
+        startRename("Receipt number 2")
+        // A key press on a phone ends touch mode, in which a button cannot take the focus.
+        val view = (rule.onNodeWithTag(INLINE_RENAME_FIELD_TAG).fetchSemanticsNode().root as ViewRootForTest).view
+        rule.runOnIdle {
+            ReflectionHelpers.callInstanceMethod<Any?>(
+                view.viewTreeObserver, "dispatchOnTouchModeChanged", ReflectionHelpers.ClassParameter.from(Boolean::class.javaPrimitiveType, false)
+            )
+        }
+        rule.onNodeWithTag(INLINE_RENAME_FIELD_TAG).performTextReplacement("Rent receipt")
+        rule.onNodeWithTag(INLINE_RENAME_FIELD_TAG).performKeyInput { pressKey(Key.Tab) }
+        rule.waitForIdle()
+        assertTrue("the edit goes on; focused: ${rule.onAllNodes(isFocused()).fetchSemanticsNodes().map { it.config }}", rule.exists(INLINE_RENAME_TAG))
+        rule.onNodeWithTag(INLINE_RENAME_DONE_TAG).assertIsFocused()
+        rule.onNodeWithTag(INLINE_RENAME_DONE_TAG).performKeyInput { pressKey(Key.Enter) }
+        rule.waitForIdle()
+        assertEquals(listOf("o2" to "Rent receipt"), h.renamed)
+        assertTrue(!rule.exists(INLINE_RENAME_TAG))
     }
 
     @Test fun renameInPlaceWorksOnAGridTileToo() {

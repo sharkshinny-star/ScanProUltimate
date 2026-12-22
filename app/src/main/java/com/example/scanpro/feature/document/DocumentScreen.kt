@@ -5,7 +5,10 @@ package com.example.scanpro.feature.document
 import androidx.compose.runtime.CompositionLocalProvider
 import com.example.scanpro.core.ui.EditedFile
 import com.example.scanpro.core.ui.LocalEditedFile
+import com.example.scanpro.core.security.moveAfterUnlock
+import com.example.scanpro.core.security.LocalDeviceUnlock
 import com.example.scanpro.feature.feedback.ScanFix
+import com.example.scanpro.core.ui.PreviewedBackHandler
 import androidx.compose.ui.layout.onSizeChanged
 import com.example.scanpro.model.SignaturePlacement
 import com.example.scanpro.data.prefs.TranslationDownloadPrefs
@@ -307,6 +310,7 @@ fun DocumentRoute(
     val preview by viewModel.preview.collectAsStateWithLifecycle()
 
     val hiddenFolders by viewModel.hiddenFolders.collectAsStateWithLifecycle()
+    val deviceUnlock = LocalDeviceUnlock.current
     // Holds the detail screen's saved state while the gate below replaces it: a folder re-locking while the user was
     // away used to throw away an open dialog and its unsaved work (pen strokes, crop outline, text being edited).
     val detailState = rememberSaveableStateHolder()
@@ -344,7 +348,8 @@ fun DocumentRoute(
             onBack = onBack,
             onRename = viewModel::rename,
             onTags = viewModel::setTags,
-            onFolder = viewModel::setFolder,
+            // A closed locked folder takes nothing until the phone's own unlock, as in Files.
+            onFolder = { folder -> moveAfterUnlock(folder, hiddenFolders, deviceUnlock, viewModel::unlockFolder) { viewModel.setFolder(folder) } },
             onToggleFavorite = viewModel::toggleFavorite,
             onPdfQuality = viewModel::setPdfQuality,
             onEstimatePdfSizes = viewModel::estimatePdfSizes,
@@ -601,6 +606,10 @@ internal fun DocumentDetailScreen(
     var tab by rememberSaveable(document.id) {
         mutableIntStateOf(if (document.scanMode == ScanMode.TEXT) DocumentTab.TEXT.ordinal else DocumentTab.PAGES.ordinal)
     }
+    // Back from another tab goes to the one the document opened on, then out of the document; the bar's arrow too.
+    val firstTab = if (document.scanMode == ScanMode.TEXT) DocumentTab.TEXT.ordinal else DocumentTab.PAGES.ordinal
+    val stepBack = { if (tab != firstTab) tab = firstTab else onBack() }
+    PreviewedBackHandler(enabled = tab != firstTab) { stepBack() }
     // The translate controls unfold under the Text tab's chips only when asked for.
     var translateOpen by rememberSaveable(document.id) { mutableStateOf(false) }
     // Saved (a drawn one through a small file in the cache): turning the phone during placement lost it (F293).
@@ -728,7 +737,7 @@ internal fun DocumentDetailScreen(
                     DocumentTopBar(
                         title = document.title,
                         status = if (busy) busyLabel else null,
-                        onBack = onBack,
+                        onBack = stepBack,
                         documentId = document.id,
                         onTitleClick = if (busy) null else ({ dialogs.renameOpen = true })
                     ) {
@@ -872,7 +881,9 @@ Measured("duplicates") {
                                     enabled = !busy,
                                     height = pageHeight,
                                     onOpen = { ui.openPreview(currentPage.id) },
-                                    onOptions = { ui.openPageOptions(currentPage.id) }
+                                    onOptions = { ui.openPageOptions(currentPage.id) },
+                                    // The card's thumbnail is the first page: only that one travels from and to Files.
+                                    sharedDocumentId = document.id.takeIf { currentIndex == 0 }
                                 )
                             }
                         }

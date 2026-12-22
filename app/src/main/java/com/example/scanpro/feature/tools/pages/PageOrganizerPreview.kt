@@ -81,7 +81,6 @@ import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -679,15 +678,6 @@ private fun ZoomablePage(bitmap: Bitmap?, rotation: Int, description: String) {
         if (bitmap != null) TurnedPage(bitmap, rotation, description, Modifier.fillMaxSize().padding(8.dp), scale, offset)
         else FileLoadingAnimation(size = 96.dp, onDark = true)
     }
-}
-
-/** "Save PDF (n pages)", or the tool's own count for Extract and Delete pages. */
-@Composable
-internal fun savePdfLabel(mode: String, keptCount: Int, total: Int): String = when (mode) {
-    "extract" -> stringResource(R.string.tools_organizer_extract_count, keptCount)
-    "delete" -> pluralStringResource(R.plurals.orgp_save_pdf, keptCount, keptCount)
-    "rotate" -> pluralStringResource(R.plurals.orgp_save_pdf, total, total)
-    else -> pluralStringResource(R.plurals.orgp_save_pdf, keptCount, keptCount)
 }
 
 /** Pages (the grid, to arrange) or Preview (the result, to check): two chips whose selection is the fill alone, with a fixed icon each. */

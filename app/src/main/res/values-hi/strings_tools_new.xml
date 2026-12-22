@@ -174,6 +174,7 @@
         <item quantity="one">%1$d पेज पर टेक्स्ट जोड़ा</item>
         <item quantity="other">%1$d पेजों पर टेक्स्ट जोड़ा</item>
     </plurals>
+    <string name="tools_hf_others_kept">इस PDF में पहले से हेडर या फ़ुटर है; नया उसके साथ जोड़ा गया।</string>
     <plurals name="tools_hf_too_long">
         <item quantity="one">%1$d पेज पर टेक्स्ट बहुत लंबा है और किनारे से बाहर जाता है: इसे छोटा करें या छोटा आकार चुनें।</item>
         <item quantity="other">%1$d पेजों पर टेक्स्ट बहुत लंबा है और किनारे से बाहर जाता है: इसे छोटा करें या छोटा आकार चुनें।</item>
@@ -204,7 +205,7 @@
     <string name="tools_redact_box_err_none">इस PDF के पेजों पर कोई बॉक्स नहीं बनाया गया।</string>
     <string name="tools_redact_box_err_missing_pages">कुछ बॉक्स ऐसे पेजों पर हैं जो इस PDF में नहीं हैं (पेज %1$s; इसमें %2$d पेज हैं)। कुछ भी सेव नहीं किया गया, ताकि कोई हिस्सा बिना ढके न रहे।</string>
     <string name="tools_redact_box_done">%2$s %1$s काले किए</string>
-    <string name="tools_redact_marks_lost">काले किए गए पेजों पर फ़ॉर्म के जवाब, मोहरें और टिप्पणियाँ रखी नहीं जा सकीं।</string>
+    <string name="tools_redact_marks_lost">तस्वीर में बदले गए पेजों पर फ़ॉर्म के जवाब, मोहरें और टिप्पणियाँ रखी नहीं जा सकीं।</string>
     <plurals name="tools_redact_areas">
         <item quantity="one">%d क्षेत्र</item>
         <item quantity="other">%d क्षेत्र</item>

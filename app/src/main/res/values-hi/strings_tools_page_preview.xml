@@ -19,10 +19,6 @@
     <string name="orgp_select_page">पेज %1$d चुनें</string>
     <string name="orgp_empty">कोई पेज नहीं बचा। सहेजने के लिए कोई पेज वापस लाएँ।</string>
     <string name="orgp_page_image">पेज %1$d, जैसा सहेजा जाएगा</string>
-    <plurals name="orgp_save_pdf">
-        <item quantity="one">PDF सहेजें (%1$d पेज)</item>
-        <item quantity="other">PDF सहेजें (%1$d पेज)</item>
-    </plurals>
     <string name="orgp_new">नया</string>
     <string name="orgp_restore_short">वापस लाएँ</string>
     <string name="orgp_place_title">नए पेज कहाँ रखें</string>

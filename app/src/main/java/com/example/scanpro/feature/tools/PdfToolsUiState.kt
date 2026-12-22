@@ -51,6 +51,16 @@ internal class PdfToolsUiState {
     /** A message for the person on the first page (a recent file that is gone): the page is a window over the screen's own snackbar. */
     var toolPageNotice by mutableStateOf<String?>(null)
 
+    // What is under way with nothing of its own on screen yet; not saved, so a restored screen starts from its list.
+    /** A file was handed to a tool and the tool's page is not up yet: the tab stays a plain page meanwhile ([PdfToolsScreen]). */
+    var opening by mutableStateOf(false)
+    /** The files tapped on a first page or the pick sheet are being checked. */
+    var choosing by mutableStateOf(false)
+    /** A picture is being copied for the crop editor, or cropped for the page that asked for it. */
+    var croppingInBackground by mutableStateOf(false)
+    /** This tab is being left for another screen (the viewer, the camera, the place the file came from). */
+    var leaving by mutableStateOf(false)
+
     // The options page or dialog of the chosen tool.
     var showOcrDialog by mutableStateOf(false)
     var showCompressDialog by mutableStateOf(false)
@@ -204,17 +214,43 @@ internal class PdfToolsUiState {
         showPasswordDialog = false
     }
 
+    /**
+     * Whether a page, editor or dialog kept here is on screen: the tab behind it is then a plain page, not the tools list.
+     * One list for every tool, and each condition is the one the screen draws the page on, so a page that is not drawn
+     * (its file is gone, or it is hidden while its Save runs) never leaves the tab blank. The bottom sheets that open over the list are not here.
+     * `PdfToolsUiStateTest` sets every `show…` flag in turn, so a new page cannot be left out.
+     */
+    val pageUp: Boolean
+        get() = toolPageId != null || onFilePages || organiserOpen ||
+            (showPasswordDialog && pendingUri != null && selectedTool != null) ||
+            (showConvertImageDialog && !pendingImageUris.isNullOrEmpty()) || (scanPlacement != null && pendingUri != null) ||
+            officeUri != null || up(PAGE_STRAIGHTEN, straightenUri != null) || up(PAGE_INSERT, insertBase != null) ||
+            up(PAGE_CROP_IMAGE, activeCropSourcePath != null) || up(PAGE_MERGE, ordering != null) || up(PAGE_BATCH, batchFiles != null) ||
+            imagesToOrder != null || up(PAGE_IMAGES, imagesToConvert != null) || compareFiles != null
+
+    /** An options page drawn for [pendingUri] is up. */
+    private val onFilePages: Boolean
+        get() = pendingUri != null && (
+            showOcrDialog || showCompressDialog || up(PAGE_COMPRESS_IMAGE, showCompressImageDialog) || up(PAGE_RESIZE_IMAGE, showResizeImageDialog) || up(PAGE_ENHANCE, showEnhanceImagePage) ||
+                showImageToTextPage || showPdfToImagesDialog || showExtractImagesPage || showRepairPage || up(PAGE_SPLIT, showSplitDialog) ||
+                up(PAGE_WATERMARK, showWatermarkDialog) || up(PAGE_PAGE_NUMBERS, showPageNumbersDialog) || showGreyscaleDialog || showInvertDialog || showFlattenDialog ||
+                up(PAGE_CROP_PDF, showCropPdfDialog) || up(PAGE_REDACT, showRedactDialog) || showNupDialog || showPdfADialog || up(PAGE_REDACT_BOXES, showRedactBoxesEditor) ||
+                up(PAGE_HEADER_FOOTER, showHeaderFooterDialog) || showSanitisePage || showPdfToTextDialog || showTranslatePage
+            )
+
     /** A file was chosen on [id]'s first page: the page closes (so the screen's messages and progress show) and is remembered for Cancel. */
     fun startPageDone(id: String) {
         toolPageNotice = null
         returnToolPage = id
         toolPageId = null
+        opening = true
     }
 
     /** Cancel on an options page or prompt of a tool that started from its first page: back to that page, if it was used. */
     fun backToStartPage() {
         val id = returnToolPage ?: return
         returnToolPage = null
+        opening = false
         selectedTool = id
         toolPageId = id
     }

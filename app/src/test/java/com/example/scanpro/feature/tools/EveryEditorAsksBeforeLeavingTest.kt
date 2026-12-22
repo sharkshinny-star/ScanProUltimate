@@ -234,7 +234,7 @@ class EveryEditorAsksBeforeLeavingTest(private val editor: String) {
             }
         }
         "organise" -> File(context.cacheDir, "five.pdf").apply { writeText("%PDF-1.4") }.let { file ->
-            Case({ rule.onAllNodes(hasTestTag(ORGANIZER_SAVE_BUTTON_TAG) and isEnabled()).fetchSemanticsNodes().isNotEmpty() }, {
+            Case({ rule.onAllNodes(hasTestTag(ORGANIZER_CARD_TAG)).fetchSemanticsNodes().isNotEmpty() }, {
                 rule.onNode(hasContentDescription(text(R.string.common_more)) and hasClickAction() and hasAnyAncestor(hasTestTag(ORGANIZER_CARD_TAG)).not()).performClick()
                 rule.onNode(hasText(text(R.string.tools_organizer_rotate_all)) and hasClickAction()).performClick()
             }, ::undoButton, stepAfterSave = true) {

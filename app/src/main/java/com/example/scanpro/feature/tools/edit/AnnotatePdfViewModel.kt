@@ -423,6 +423,9 @@ class AnnotatePdfViewModel @Inject constructor(
         loadWords(target)
     }
 
+    /** Lets go of the selected annotation. */
+    fun deselect() = _state.update { it.copy(selected = -1, selectedExisting = -1) }
+
     fun setTool(tool: AnnotateTool) = _state.update {
         val style = AnnotateToolPrefs.read(context, tool)
         it.copy(tool = tool, colour = style.colour, width = style.width, fontSize = style.fontSize, selected = -1, selectedExisting = -1)

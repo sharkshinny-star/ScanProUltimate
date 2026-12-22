@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.phonepdfs
 
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.text.rememberTextMeasurer
 import com.example.scanpro.core.ui.SelectionMark
@@ -32,7 +33,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.IntrinsicSize
 import com.example.scanpro.feature.library.FilesControlRow
-import com.example.scanpro.feature.library.FilesEmptyState
+import com.example.scanpro.core.ui.EmptyAction
+import com.example.scanpro.core.ui.EmptyArt
+import com.example.scanpro.core.ui.EmptyState
+import com.example.scanpro.core.ui.GridOutline
+import com.example.scanpro.core.ui.ListOutline
+import com.example.scanpro.core.ui.LoadingOutline
 import com.example.scanpro.feature.library.SortButton
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Column
@@ -71,7 +77,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
@@ -119,6 +124,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -143,6 +149,8 @@ import com.example.scanpro.core.designsystem.scenes.FileLoadingAnimation
 import com.example.scanpro.core.designsystem.GradientButton
 import com.example.scanpro.core.designsystem.IconTile
 import com.example.scanpro.core.designsystem.TileTone
+import com.example.scanpro.navigation.OnTabTappedAgain
+import com.example.scanpro.navigation.TopOnTabTap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -288,10 +296,13 @@ fun PhoneFilesPane(
     val openProcessed = actions.onOpenProcessed
     // A file from Google Drive, Dropbox, OneDrive or any other storage app, through the phone's own picker.
     val openCloud = rememberCloudPicker(actions)
-    // Back steps out of the open folder before it leaves the screen.
+    // Back clears a search before it leaves the screen, and steps out of the open folder before that (registered last
+    // comes first: selection, folder, search).
+    BackHandler(enabled = state.hasAccess == true && state.query.isNotEmpty()) { viewModel.setQuery("") }
     BackHandler(enabled = state.hasAccess == true && state.folderPath != null, onBack = viewModel::folderUp)
     // Back first ends a selection, as in the library (registered after the one above, so it comes first).
     BackHandler(enabled = state.hasAccess == true && state.selection.isNotEmpty(), onBack = viewModel::clearSelection)
+    OnTabTappedAgain { state.hasAccess == true && viewModel.startAfresh() }
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         when (state.hasAccess) {
             null -> Unit
@@ -424,35 +435,38 @@ internal enum class SelectionAction { MERGE, IMAGES_TO_PDF, SHARE }
 /** Why the access is needed, that nothing leaves the phone and that it's optional: always shown before the system page. */
 @Composable
 internal fun AccessExplainer(onAllow: () -> Unit, onNotNow: (() -> Unit)?) {
-    Column(
-        Modifier
-            .fillMaxSize()
-            .widthIn(max = 560.dp)
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp, vertical = 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        FolderWithPdfIllustration(Modifier.size(width = 168.dp, height = 128.dp))
-        Spacer(Modifier.height(16.dp))
-        Text(stringResource(R.string.phone_pdfs_explainer_title), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
-        Spacer(Modifier.height(10.dp))
-        com.example.scanpro.ui.StaysOnPhoneBadge()
-        Spacer(Modifier.height(14.dp))
-        ExplainerPoint(Icons.Rounded.TravelExplore, TileTone.Indigo, stringResource(R.string.phone_pdfs_explainer_why))
-        ExplainerPoint(Icons.Rounded.Lock, TileTone.Teal, stringResource(R.string.phone_pdfs_explainer_private))
-        ExplainerPoint(Icons.Rounded.VerifiedUser, TileTone.Amber, stringResource(R.string.phone_pdfs_explainer_optional))
-        Spacer(Modifier.height(8.dp))
-        Text(
-            stringResource(if (PhonePdfSource.usesSettingsPage) R.string.phone_pdfs_explainer_steps else R.string.phone_pdfs_explainer_steps_dialog),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center
-        )
-        Spacer(Modifier.height(20.dp))
-        GradientButton(text = stringResource(R.string.phone_pdfs_allow), onClick = onAllow, modifier = Modifier.fillMaxWidth())
-        if (onNotNow != null) TextButton(onClick = onNotNow, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.phone_pdfs_not_now)) }
-    }
+    // The shared empty screen (picture, one sentence, one button), with the three reasons and the steps between them:
+    // Allow is the one button, Not now stays under it.
+    EmptyState(
+        art = EmptyArt.PHONE,
+        title = stringResource(R.string.phone_pdfs_explainer_title),
+        modifier = Modifier.widthIn(max = 560.dp),
+        primary = EmptyAction(stringResource(R.string.phone_pdfs_allow), onAllow, tag = PHONE_FILES_ALLOW_TAG),
+        extra = {
+            Spacer(Modifier.height(10.dp))
+            com.example.scanpro.ui.StaysOnPhoneBadge()
+            Spacer(Modifier.height(14.dp))
+            ExplainerPoint(Icons.Rounded.TravelExplore, TileTone.Indigo, stringResource(R.string.phone_pdfs_explainer_why))
+            ExplainerPoint(Icons.Rounded.Lock, TileTone.Teal, stringResource(R.string.phone_pdfs_explainer_private))
+            ExplainerPoint(Icons.Rounded.VerifiedUser, TileTone.Amber, stringResource(R.string.phone_pdfs_explainer_optional))
+            Spacer(Modifier.height(8.dp))
+            Text(
+                stringResource(if (PhonePdfSource.usesSettingsPage) R.string.phone_pdfs_explainer_steps else R.string.phone_pdfs_explainer_steps_dialog),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+        },
+        footer = {
+            if (onNotNow != null) TextButton(onClick = onNotNow, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.phone_pdfs_not_now)) }
+        }
+    )
 }
+
+internal const val PHONE_FILES_ALLOW_TAG = "phone_files_allow"
+
+/** Test tag of the outline shown while the phone's files are being listed. */
+internal const val PHONE_FILES_LOADING_TAG = "phone_files_loading"
 
 @Composable
 private fun ExplainerPoint(icon: ImageVector, tone: TileTone, text: String) {
@@ -575,13 +589,16 @@ internal fun PhoneFilesList(
         if (state.browsingFolders) FolderPathBar(path = state.folderPath.orEmpty(), onOpen = onOpenFolder)
         PullToRefreshBox(isRefreshing = state.loading && shown != null, onRefresh = onRefresh, modifier = Modifier.weight(1f).fillMaxWidth()) {
             when {
-                shown == null -> Column(Modifier.fillMaxWidth().padding(top = 48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    FileLoadingAnimation(size = 88.dp)
-                    Spacer(Modifier.height(12.dp))
-                    Text(stringResource(R.string.phone_pdfs_loading), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                // The files are being listed: the outline of the list (or grid) that is about to show, clipped to this
+                // slot, in place of a spinner. Nothing is drawn for a listing that takes under 150 ms.
+                shown == null -> Box(Modifier.fillMaxSize().clipToBounds().padding(start = 16.dp, end = 16.dp, top = 6.dp)) {
+                    LoadingOutline(loading = true, modifier = Modifier.wrapContentHeight(Alignment.Top, unbounded = true).testTag(PHONE_FILES_LOADING_TAG)) {
+                        if (state.grid) GridOutline(columns = 3, cells = 9, pictureHeight = 108.dp, spacing = 8.dp) else ListOutline(rows = 7)
+                    }
                 }
                 else -> LazyVerticalGrid(
                     columns = if (state.grid) GridCells.Adaptive(108.dp) else GridCells.Fixed(1),
+                    state = rememberLazyGridState().also { TopOnTabTap(it) },
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 32.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -607,13 +624,15 @@ internal fun PhoneFilesList(
                     if (shown.isEmpty() && state.folders.isEmpty()) item(span = wide) {
                         // A fixed height: a lazy item has no bounded height of its own, and the state scrolls inside it if a big font needs more.
                         val searching = state.query.isNotBlank()
-                        FilesEmptyState(
-                            icon = if (searching) Icons.Rounded.SearchOff else Icons.Rounded.PhoneAndroid,
+                        EmptyState(
+                            art = if (searching) EmptyArt.SEARCH else EmptyArt.PHONE,
                             title = stringResource(if (searching) R.string.files_empty_no_match_title else R.string.files_empty_phone_title),
                             hint = if (searching) stringResource(R.string.phone_pdfs_no_match, state.query.trim())
                             else stringResource(R.string.files_empty_phone_hint),
-                            actionLabel = stringResource(if (searching) R.string.phone_pdfs_clear_search else R.string.phone_pdfs_refresh),
-                            onAction = if (searching) { { onQueryChange("") } } else onRefresh,
+                            primary = EmptyAction(
+                                stringResource(if (searching) R.string.phone_pdfs_clear_search else R.string.phone_pdfs_refresh),
+                                if (searching) { { onQueryChange("") } } else onRefresh
+                            ),
                             modifier = Modifier.height(400.dp)
                         )
                     }

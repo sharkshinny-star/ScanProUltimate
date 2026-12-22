@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -72,15 +73,24 @@ class SaveSheetLayoutTest(private val fontScale: Float, private val language: St
         Triple(positionInRoot.x / d, (positionInRoot.x + size.width) / d, size.height / d)
     }
 
-    private fun assertFits(tag: String, minHeight: Float = 47.5f) {
-        val (left, right, height) = rule.onNodeWithTag(tag, useUnmergedTree = true).performScrollTo().fetchSemanticsNode().dp()
+    private fun assertFits(tag: String, minHeight: Float = 47.5f, scroll: Boolean = true) {
+        val node = rule.onNodeWithTag(tag, useUnmergedTree = true)
+        val (left, right, height) = (if (scroll) node.performScrollTo() else node).fetchSemanticsNode().dp()
         assertTrue("$tag height $height dp", height >= minHeight)
         assertTrue("$tag inside width: $left..$right", left >= -0.5f && right <= 360.5f)
+    }
+
+    private fun assertSavePinned() {
+        val bounds = rule.onNodeWithTag(SAVE_SHEET_SAVE_TAG).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val d = rule.density.density
+        assertTrue("Save is whole on screen: ${bounds.top / d}..${bounds.bottom / d}", bounds.height / d >= 51.5f && bounds.bottom / d <= 640.5f)
     }
 
     @Test fun everyPartFitsAndSaveIsReachableWithTheFieldFocused() {
         var saved: SaveRequest? = null
         show { saved = it }
+        // Save is pinned under the scrolling choices: whole and on screen before and after any scrolling.
+        assertSavePinned()
         rule.onNodeWithTag("file-name-field").performScrollTo().performClick()
         rule.waitForIdle()
         assertFits(SAVE_SHEET_NEW_TAG)
@@ -89,7 +99,8 @@ class SaveSheetLayoutTest(private val fontScale: Float, private val language: St
         assertTrue("the name field is bounded: ${field.third} dp", field.third < 400f)
         assertFits(SAVE_SHEET_FOLDER_TAG)
         assertFits(SAVE_SHEET_REPLACE_TAG)
-        assertFits(SAVE_SHEET_SAVE_TAG)
+        assertFits(SAVE_SHEET_SAVE_TAG, scroll = false)
+        assertSavePinned()
         rule.onNodeWithTag(SAVE_SHEET_SAVE_TAG).performClick()
         rule.runOnIdle {
             assertEquals(SaveTarget.NEW_FILE, saved?.target)
@@ -105,7 +116,7 @@ class SaveSheetLayoutTest(private val fontScale: Float, private val language: St
         rule.waitForIdle()
         assertEquals(0, rule.onAllNodes(androidx.compose.ui.test.hasTestTag("file-name-field")).fetchSemanticsNodes().size)
         assertFits(SAVE_SHEET_REPLACE_TAG)
-        rule.onNodeWithTag(SAVE_SHEET_SAVE_TAG).performScrollTo().performClick()
+        rule.onNodeWithTag(SAVE_SHEET_SAVE_TAG).performClick()
         rule.runOnIdle { assertEquals(SaveTarget.REPLACE_ORIGINAL, saved?.target) }
     }
 }

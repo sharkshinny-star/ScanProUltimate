@@ -196,13 +196,17 @@ internal fun PageThumbCell(
                 ),
             contentAlignment = Alignment.Center
         ) {
-            thumb?.let {
+            if (thumb != null) {
                 Image(
-                    bitmap = it.asImageBitmap(),
+                    bitmap = thumb.asImageBitmap(),
                     contentDescription = null,
                     contentScale = ContentScale.Fit,
                     modifier = Modifier.fillMaxSize().padding(1.dp)
                 )
+            } else if (rememberOutlineVisible(true)) {
+                // The page is still being drawn: a grey block the size of the picture (inside the fixed 34 x 46 dp
+                // cell), once that has taken 150 ms. It stands still: a strip can hold dozens.
+                OutlineBlock(Modifier.fillMaxSize().padding(4.dp), corner = 3.dp)
             }
         }
         if (marked) {

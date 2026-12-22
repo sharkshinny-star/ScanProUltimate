@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools.convert
 
+import com.example.scanpro.core.ui.PreviewedBackHandler
 import com.example.scanpro.feature.tools.FileInfoSession
 import com.example.scanpro.feature.tools.ToolHint
 import com.example.scanpro.feature.tools.ToolPage
@@ -239,6 +240,8 @@ internal fun FileInfoScreen(
         }
 
         SignatureSection(session, onCheckSignatures)
+        // Back clears the search first.
+        PreviewedBackHandler(enabled = query.isNotEmpty()) { query = "" }
 
         OutlinedTextField(
             value = query,

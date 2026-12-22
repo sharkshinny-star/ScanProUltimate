@@ -273,7 +273,8 @@ internal fun MergeEditor(
         { order.toList() != initialUris.distinct() || excluded.values.any { it.isNotEmpty() } || turns.values.any { t -> t.values.any { it % 360 != 0 } } },
         onDismiss, onSave = confirm.takeIf { order.size >= 2 && mergedOrder?.isEmpty() != true }
     )
-    val close = guard::close
+    // Back and Close fold a file's open pages first.
+    val close: () -> Unit = { if (order.any { it.toString() == expanded }) expanded = null else guard.close() }
     val addFiles = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         val fresh = uris.filter { it !in order }
         if (fresh.isNotEmpty()) { order.addAll(fresh); onPicked(fresh) }

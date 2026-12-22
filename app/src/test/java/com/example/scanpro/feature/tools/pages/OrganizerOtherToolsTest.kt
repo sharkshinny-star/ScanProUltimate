@@ -84,7 +84,7 @@ class OrganizerOtherToolsTest {
             }
         }
         // The pages are read on a background thread; Save is enabled once they are in.
-        rule.waitUntil(10_000) { rule.onAllNodes(hasTestTag(ORGANIZER_SAVE_BUTTON_TAG) and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(10_000) { rule.onAllNodes(hasTestTag(ORGANIZER_CARD_TAG)).fetchSemanticsNodes().isNotEmpty() }
     }
 
     /** The bar's More, not the one on each page's card. */

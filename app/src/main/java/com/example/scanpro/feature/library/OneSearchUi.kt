@@ -3,6 +3,22 @@ package com.example.scanpro.feature.library
 import com.example.scanpro.core.ui.rowMotion
 
 import android.net.Uri
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.semantics.Role
+import com.example.scanpro.core.designsystem.IconTile
+import com.example.scanpro.core.ui.ListOutline
+import com.example.scanpro.core.ui.LoadingOutline
+import com.example.scanpro.feature.settings.SettingsDeepLink
+import com.example.scanpro.feature.settings.SettingsPage
+import com.example.scanpro.feature.tools.ALL_TOOLS
+import com.example.scanpro.feature.tools.ToolLaunchRequest
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,7 +42,6 @@ import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Tag
 import androidx.compose.material.icons.outlined.StarOutline
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -85,8 +100,17 @@ internal const val SEARCH_FILE_ROW_TAG = "search_file_row"
 internal fun searchSectionTag(section: SearchSection) = "search_section_${section.name.lowercase()}"
 internal fun searchShowAllTag(section: SearchSection) = "search_show_all_${section.name.lowercase()}"
 
-/** The three sections of a search, in the order they are shown. */
-internal enum class SearchSection { SCANS, TOOLS, PHONE }
+/**
+ * The groups of a search, in the order they are shown: files by name (scans, then what the tools made and what is on the
+ * phone, at the end because they can be many), scans found by the words inside them, the PDF tools and the settings.
+ */
+internal enum class SearchSection { SCANS, INSIDE, APP_TOOLS, SETTINGS, TOOLS, PHONE }
+
+internal const val SEARCH_TOOL_ROW_TAG = "search_tool_row"
+internal const val SEARCH_SETTING_ROW_TAG = "search_setting_row"
+internal const val SEARCH_PAGE_TAG = "search_found_on_page"
+internal const val SEARCH_SUGGESTED_TAG = "search_suggested_tools"
+internal const val SEARCH_LOADING_TAG = "search_loading"
 
 /** What the Search screen needs besides the library's own state: the results and what happens on a tap. */
 internal class OneSearchUi(
@@ -99,7 +123,13 @@ internal class OneSearchUi(
     val phoneOffered: Boolean = false,
     val onSearchOnPhone: () -> Unit = {},
     val onOpenTool: (ToolResultFile) -> Unit = {},
-    val onOpenPhone: (PhoneFile) -> Unit = {}
+    val onOpenPhone: (PhoneFile) -> Unit = {},
+    /** Opens a PDF tool found by the search (or one of the [suggested] ones). */
+    val onOpenAppTool: (SearchToolEntry) -> Unit = {},
+    /** Opens the page of Settings a found row is on. */
+    val onOpenSetting: (SearchSettingEntry) -> Unit = {},
+    /** The four tools offered before anything is typed. */
+    val suggested: List<SearchToolEntry> = emptyList()
 )
 
 /** The Type, Folder and Date chips, then Tags and Favourites: Drive-like, one row, each chip a fixed-height pill. */
@@ -250,8 +280,6 @@ internal fun OneSearchResultsList(
             item(key = "h_${section.name}", contentType = "search_header") {
                 SectionHeader(section, stringResource(title, hits.size), canToggle = hits.size > OneSearch.SECTION_CAP, expanded = all) {
                     if (all) expanded.remove(section.name) else expanded.add(section.name)
-                    // Show fewer lets go of the selected scans it hides, so Share, Move and Delete never act on them unseen.
-                    if (all && section == SearchSection.SCANS) results.scans.drop(OneSearch.SECTION_CAP).filter { it.id in selected }.forEach { onToggleSelection(it.id) }
                 }
             }
             items(if (all) hits else hits.take(OneSearch.SECTION_CAP), key = { "${section.name}_${key(it)}" }, contentType = { section.name }) { hit ->
@@ -260,7 +288,7 @@ internal fun OneSearchResultsList(
             }
         }
         val renamingOther: (DocumentSummary) -> Boolean = { !selecting && renamingId != null && renamingId != it.id }
-        section(SearchSection.SCANS, results.scans, R.string.r4s_section_scans, { it.id }) { doc ->
+        val scanCard: @Composable (DocumentSummary) -> Unit = { doc ->
             SwipeableDocumentListCard(
                 document = doc, selected = doc.id in selected, selectionOrder = selected.indexOf(doc.id) + 1,
                 onClick = {
@@ -275,6 +303,23 @@ internal fun OneSearchResultsList(
                 onRenameDone = onRenameDone
             )
         }
+        // Files by name first: the scans whose name, folder or tags hold the words.
+        section(SearchSection.SCANS, results.byName, R.string.r4s_section_scans, { it.id }) { doc -> scanCard(doc) }
+        // Inside your scans: found by the words recognised on a page; the card quotes them and the line under it names the page.
+        section(SearchSection.INSIDE, results.inside, R.string.r5s_section_inside, { it.id }) { doc ->
+            Column {
+                scanCard(doc)
+                doc.matchPage?.let { page ->
+                    Text(
+                        stringResource(R.string.r5s_found_on_page, page),
+                        style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 12.dp, top = 4.dp).testTag(SEARCH_PAGE_TAG)
+                    )
+                }
+            }
+        }
+        section(SearchSection.APP_TOOLS, results.appTools, R.string.r5s_section_app_tools, { it.id }) { tool -> SearchToolRow(tool) { if (renamingId != null) onRenameDone(null) else ui.onOpenAppTool(it) } }
+        section(SearchSection.SETTINGS, results.settings, R.string.r5s_section_settings, { it.page + "|" + it.title }) { row -> SearchSettingRow(row) { if (renamingId != null) onRenameDone(null) else ui.onOpenSetting(it) } }
         section(SearchSection.TOOLS, results.tools, R.string.r4s_section_tools, { it.key }) { hit ->
             SearchFileRow(hit, where = stringResource(R.string.phone_files_processed), onClick = { if (renamingId != null) onRenameDone(null) else hit.tool?.let(ui.onOpenTool) })
         }
@@ -282,14 +327,15 @@ internal fun OneSearchResultsList(
             SearchFileRow(hit, where = hit.phone?.folder?.takeIf { it.isNotBlank() } ?: stringResource(R.string.phone_files_tab_phone), onClick = { if (renamingId != null) onRenameDone(null) else hit.phone?.let(ui.onOpenPhone) })
         }
         if (results.phoneSearch == PhoneSearch.LOOKING) item(key = "phone_looking") {
-            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag(SEARCH_PHONE_LOOKING_TAG), verticalAlignment = Alignment.CenterVertically) {
-                // Quiet and bounded, as on the saved sheet: a 14 dp spinner and one line.
-                CircularProgressIndicator(modifier = Modifier.requiredSize(14.dp), strokeWidth = 2.dp)
+            // One line saying what is still being looked through, and the outline of the two rows about to come
+            // (no spinner; the outline only shows once the listing has taken 150 ms).
+            Column(Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag(SEARCH_PHONE_LOOKING_TAG), verticalArrangement = Arrangement.Center) {
                 Text(
                     stringResource(R.string.r4s_phone_looking),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 8.dp)
+                    modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
                 )
+                LoadingOutline(loading = true) { ListOutline(rows = 2) }
             }
         }
     }
@@ -314,6 +360,73 @@ private fun SectionHeader(section: SearchSection, title: String, canToggle: Bool
         )
         if (canToggle) TextButton(onClick = onToggle, modifier = Modifier.testTag(searchShowAllTag(section))) {
             Text(stringResource(if (expanded) R.string.r4s_show_fewer else R.string.r4s_show_all), maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+/**
+ * A tool or a settings row found by the search: a picture, the whole name (it wraps, never cut) and where it
+ * lives. One button for TalkBack and the keyboard, at least 56 dp tall and as wide as the list.
+ */
+@Composable
+private fun SearchAppRow(title: String, where: String, tag: String, onClick: () -> Unit, picture: @Composable () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .testTag(tag),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(Modifier.requiredSize(40.dp), contentAlignment = Alignment.Center) { picture() }
+        Column(Modifier.weight(1f).padding(start = 12.dp)) {
+            Text(title, style = MaterialTheme.typography.titleSmall)
+            Text(where, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+internal fun SearchToolRow(tool: SearchToolEntry, onOpen: (SearchToolEntry) -> Unit) {
+    val card = remember(tool.id) { ALL_TOOLS.firstOrNull { it.id == tool.id } }
+    SearchAppRow(tool.title, tool.section, SEARCH_TOOL_ROW_TAG, onClick = { onOpen(tool) }) {
+        if (card != null) IconTile(card.icon, card.tone, size = 40.dp, corner = 12.dp, iconSize = 20.dp)
+    }
+}
+
+@Composable
+private fun SearchSettingRow(row: SearchSettingEntry, onOpen: (SearchSettingEntry) -> Unit) {
+    val page = remember(row.page) { SettingsPage.entries.firstOrNull { it.name == row.page } }
+    SearchAppRow(row.title, stringResource(R.string.r5s_setting_where, row.section), SEARCH_SETTING_ROW_TAG, onClick = { onOpen(row) }) {
+        if (page != null) IconTile(page.icon, page.tone, size = 40.dp, corner = 12.dp, iconSize = 20.dp)
+        else Icon(Icons.Rounded.Settings, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/**
+ * The Search screen before anything is typed: one line on what is searched (when there are no recent searches above to
+ * say it) and four suggested tools. It scrolls in the bounded slot the caller gives it.
+ */
+@Composable
+internal fun SearchStartPane(ui: OneSearchUi, showHint: Boolean, modifier: Modifier = Modifier) {
+    Column(
+        modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        if (showHint) Text(
+            stringResource(R.string.r5s_start_hint), style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
+        )
+        if (ui.suggested.isNotEmpty()) {
+            Text(
+                stringResource(R.string.r5s_suggested_tools),
+                style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 4.dp, top = 4.dp).semantics { heading() }.testTag(SEARCH_SUGGESTED_TAG)
+            )
+            ui.suggested.forEach { tool -> SearchToolRow(tool, ui.onOpenAppTool) }
         }
     }
 }
@@ -361,7 +474,13 @@ internal fun rememberOneSearch(
     LaunchedEffect(state.active) { if (state.active) phoneModel.checkAccess() }
     LaunchedEffect(phone.hasAccess, phone.all) { viewModel.offerPhoneFiles(phone.hasAccess == true, phone.all) }
     val openWithTitle = stringResource(R.string.phone_files_open_with)
-    return remember(state, type, date, phoneActions, toolActions) {
+    // The tools and settings rows in the language on screen, handed to the view model, which searches them off the
+    // main thread with the rest. Read from the two catalogues; nothing is stored.
+    val resources = LocalResources.current
+    val catalogue = remember(resources, context) { buildSearchCatalogue(context, resources) }
+    LaunchedEffect(catalogue) { viewModel.offerSearchCatalogue(catalogue) }
+    val suggested = remember(catalogue) { OneSearch.SUGGESTED_TOOLS.mapNotNull { id -> catalogue.tools.firstOrNull { it.id == id } } }
+    return remember(state, type, date, phoneActions, toolActions, suggested) {
         OneSearchUi(
             state = state, type = type, date = date,
             onTypeChange = viewModel::setSearchType, onDateChange = viewModel::setSearchDate,
@@ -375,7 +494,19 @@ internal fun rememberOneSearch(
                 if (state.query.isNotBlank()) viewModel.recordSearch(state.query)
                 if (file.kind == PhoneFileKind.PDF) phoneActions.onOpenPdf(file.uri, file.name)
                 else PhonePdfSource.shareableUri(context, file) { uri -> if (uri != null) openWith(context, uri, file.mimeType, openWithTitle) }
-            }
+            },
+            onOpenAppTool = { tool ->
+                // "Remember searches" off stores nothing: recordSearch asks the setting.
+                if (state.query.isNotBlank()) viewModel.recordSearch(state.query)
+                ToolLaunchRequest.pending.value = tool.id
+                onTab(ScanProDestinations.TOOLS)
+            },
+            onOpenSetting = { row ->
+                if (state.query.isNotBlank()) viewModel.recordSearch(state.query)
+                SettingsPage.entries.firstOrNull { it.name == row.page }?.let(SettingsDeepLink::open)
+                onTab(ScanProDestinations.SETTINGS)
+            },
+            suggested = suggested
         )
     }
 }

@@ -183,7 +183,9 @@ internal fun SignModePage(
             onDelete = draft::remove
         )
     }
-    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    // Back and Close let go of the selected stamp first, then leave.
+    val stepBack: () -> Unit = { if (chosen != null) draft.select(-1) else onClose() }
+    Dialog(onDismissRequest = stepBack, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Surface(Modifier.fillMaxSize().testTag(SIGN_MODE_TAG), color = MaterialTheme.colorScheme.background) {
             Scaffold(
                 containerColor = MaterialTheme.colorScheme.background,
@@ -192,7 +194,7 @@ internal fun SignModePage(
                         host,
                         EditorUndo(
                             state.undo.isNotEmpty(), state.redo.isNotEmpty(), draft::undo, draft::redo,
-                            lead = EditLead(onBack = onClose, page = page, pageCount = pageCount, onPage = host.onPage)
+                            lead = EditLead(onBack = stepBack, page = page, pageCount = pageCount, onPage = host.onPage)
                         )
                     )
                 },

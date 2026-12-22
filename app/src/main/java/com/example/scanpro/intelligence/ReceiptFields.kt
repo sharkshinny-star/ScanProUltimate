@@ -37,7 +37,7 @@ object ReceiptParser {
         val currency = total?.currency ?: currencyOf(text) ?: if (gstin != null) "INR" else null
         return ReceiptFields(
             merchant = merchant(lines),
-            date = purchaseDate(lines, today, monthFirst = currency == "USD"),
+            date = purchaseDate(lines, today, monthFirst = TextDates.monthFirst(text)),
             total = total?.amount,
             totalText = total?.printed,
             currency = currency,
@@ -94,7 +94,8 @@ object ReceiptParser {
 
     // ---- total and currency --------------------------------------------------------------------------------------------
 
-    private data class TotalHit(val amount: BigDecimal, val printed: String, val currency: String?)
+    /** [suffix]: the sign or code printed after the amount (" EUR"), which [printed] leaves out. */
+    private data class TotalHit(val amount: BigDecimal, val printed: String, val currency: String?, val suffix: String)
 
     // Grand-total words that name a payable amount; "balance due / amount due / total due" can sit in payment terms
     // ("Balance due within 30 days"), so they are a separate group that is trusted less (see findTotal).
@@ -105,8 +106,15 @@ object ReceiptParser {
     private val dueTotal = Regex("(?i)\\bbalance\\s*due\\b|\\bamount\\s*due\\b|\\bt[o0]tal\\s*(?:amount\\s*)?due\\b")
     private val plainTotal = Regex("(?i)\\bt[o0]tal\\b|\\bbill\\s*amount\\b|\\bnet\\s*amount\\b|\\bamount\\s*paid\\b|कुल")
     private val notTheTotal = Regex(
-        "(?i)\\bsub\\s*-?\\s*t[o0]tal\\b|\\bt[o0]tal\\s*(?:qty|quantity|items?|savings?|saved|discount|vat|tax|gst|cgst|sgst|igst|cess|points?)\\b|\\bround(?:ing)?\\s*off\\b"
+        "(?i)\\bsub\\s*-?\\s*t[o0]tal\\b|\\bt[o0]tal\\s*(?:qty|quantity|items?|savings?|saved|discount|vat|tax(?!\\s*invoice)|gst|cgst|sgst|igst|cess|points?)\\b|\\bround(?:ing)?\\s*off\\b|" +
+            // The same the other way round ("GST Total 90.00"), but "Incl. GST Total" and "3 Items Total" are what is paid.
+            "(?<!\\b(?:inc|incl|including|inclusive of|with|after|plus)\\.?\\s{0,3})(?<!\\d\\s{0,3})" +
+            "\\b(?:gst|cgst|sgst|igst|cess|vat|tax|savings?|discount|qty|quantity|items?)\\s*t[o0]tal\\b"
     )
+    /** Beside an amount after the total: what was handed over or saved, never what was to be paid. */
+    private val notPayable = Regex("(?i)\\b(?:cash|change|tendered|card|paid|saved|savings?|discount|points?|tip)\\b")
+    /** Beside an amount after the total: the tax in it, unless the amount is larger ("excl. VAT 500.00 incl. VAT 590.00"). */
+    private val taxPart = Regex("(?i)\\b(?:incl\\w*|inc|gst|cgst|sgst|igst|cess|vat|tax(?:es)?)\\b")
     // European "1.234,56" first, then the usual "1,234.56" / "1,23,456.00" / "1180".
     private val number = Regex("(?<![\\d])(?:\\d{1,3}(?:\\.\\d{3})+,\\d{2}|\\d[\\d,]*(?:\\.\\d{1,2})?)(?![\\d])")
     private val europeanGrouped = Regex("\\d{1,3}(?:\\.\\d{3})+,\\d{2}")
@@ -115,6 +123,10 @@ object ReceiptParser {
     private val dottedGroupBefore = Regex("(?<![\\d.,])\\d{1,3}(?:\\.\\d{3})*\\.$")
     private val periodAfter = Regex("(?i)^\\s*(?:days?|months?|weeks?|wks?|years?|yrs?)\\b")
     private val prefixSign = Regex("(?i)(?:₹|£|\\$|€|\\bRs\\.?|\\bINR|\\bGBP|\\bUSD|\\bEUR|\\bAED|\\bSAR)\\s?$")
+    private val suffixSign = Regex("(?i)^\\s?(?:₹|£|\\$|€|(?:INR|GBP|USD|EUR|AED|SAR)\\b)(?!\\s?\\d)")
+    private val percentAfter = Regex("^\\s?%")
+    private val moreDigitsAfter = Regex("^[.,]\\d")
+    private val moreDigitsBefore = Regex("\\d[.,]$")
     private val lookalikeToken = Regex("(?<![A-Za-z])[\\dOoIl][\\dOoIl,.]*[\\dOoIl](?![A-Za-z])")
 
     private fun findTotal(lines: List<String>): TotalHit? {
@@ -130,7 +142,7 @@ object ReceiptParser {
             // The last such line wins: a grand total is printed under the lines it adds up.
             val hit = lines.indices.reversed().firstNotNullOfOrNull { i ->
                 val line = totalPart(lines[i], tier) ?: return@firstNotNullOfOrNull null
-                amountIn(line, bareInteger)
+                amountIn(line, bareInteger, tier)
                     ?: lines.getOrNull(i + 1)?.takeIf { next -> next.length <= 24 && !tier.containsMatchIn(next) }?.let { amountIn(it, bareInteger) }
             }
             if (hit != null) return hit
@@ -149,8 +161,51 @@ object ReceiptParser {
         return rest.takeIf { tier.containsMatchIn(it) }
     }
 
-    /** The last amount on [line]: one with a currency sign or decimals, so "TOTAL 3 ITEMS 1,180.00" gives 1,180.00. */
-    private fun amountIn(raw: String, bareInteger: Boolean): TotalHit? {
+    /** The amount to pay on [line] as printed, with its sign or currency code, or null when [tier] is not on it or no amount is. */
+    internal fun amountText(line: String, tier: Regex): String? =
+        totalPart(line.replace(Regex("[ \\t]+"), " "), tier)?.let { amountIn(it, bareInteger = false, tier) }?.let { it.printed + it.suffix }
+
+    /** An amount on a line: [start] until [end], [grouped] when dots separate its thousands ("1.234"), whose tail is [value]. */
+    private class Token(val start: Int, val end: Int, val value: String, val grouped: Boolean)
+
+    private fun tokensIn(line: String): List<Token> = number.findAll(line).mapNotNull { m ->
+        val before = line.substring(0, m.range.first)
+        val after = line.substring(m.range.last + 1)
+        val group = dottedGroupBefore.find(before)
+        when {
+            // A count of days or months ("within 30 days") or a rate ("VAT 20%") is not an amount.
+            periodAfter.containsMatchIn(after) || percentAfter.containsMatchIn(after) -> null
+            // Only a part of a longer number: the "1" of "1.234" (its last group stands for it), the "005" of "1180.005".
+            moreDigitsAfter.containsMatchIn(after) || (group == null && moreDigitsBefore.containsMatchIn(before)) -> null
+            else -> Token(group?.range?.first ?: m.range.first, m.range.last + 1, m.value, grouped = group != null)
+        }
+    }.toList()
+
+    private fun magnitude(line: String, token: Token): BigDecimal =
+        if (token.grouped) BigDecimal(line.substring(token.start, token.end).replace(".", ""))
+        else decimalComma(token.value) ?: BigDecimal(token.value.replace(",", "").trimEnd('.'))
+
+    /**
+     * Which of the amounts after the total word is the total: the last one ("TOTAL 3 ITEMS 1,180.00"), but not the tax or
+     * the cash printed after it ("TOTAL £12.00 (VAT £2.00)", "Total 25.00 Cash 50.00").
+     */
+    private fun payable(line: String, amounts: List<Token>): Token? {
+        var chosen = amounts.firstOrNull() ?: return null
+        var partsSeen = false
+        amounts.zipWithNext { previous, next ->
+            val between = line.substring(previous.end, next.start)
+            val handedOver = notPayable.containsMatchIn(between)
+            partsSeen = partsSeen || handedOver || taxPart.containsMatchIn(between)
+            if (!handedOver && (!partsSeen || magnitude(line, next) > magnitude(line, chosen))) chosen = next
+        }
+        return chosen
+    }
+
+    /**
+     * The amount on [raw] after the word [tier] names (or anywhere on it): one with a currency sign or decimals, or with
+     * [bareInteger] any whole number; see [payable] for which one.
+     */
+    private fun amountIn(raw: String, bareInteger: Boolean, tier: Regex? = null): TotalHit? {
         val looked = lookalikeToken.replace(raw) { m ->
             val token = m.value
             if (token.count { it.isDigit() } < 2) token
@@ -159,28 +214,29 @@ object ReceiptParser {
         // A date ("by 15-01-2027", "Total due date 12.01.2027") is not an amount: blank it out before reading numbers.
         val line = blankDates(looked)
         val currency = currencyOf(line)
-        // A count of days or months ("within 30 days") is not an amount either.
-        val tokens = number.findAll(line).filterNot { periodAfter.containsMatchIn(line.substring(it.range.last + 1)) }.toList()
-        val chosen = tokens.lastOrNull { '.' in it.value || (currency != null && decimalComma(it.value) != null) }
-            ?: if (currency != null || bareInteger) tokens.lastOrNull() else null
-        chosen ?: return null
-        // "1.234 €": the number read is only the tail of a grouped one. In euros it is a whole one thousand two hundred and
-        // thirty-four; elsewhere it could as well be three decimals, so no total is given rather than a part of one.
-        val group = dottedGroupBefore.find(line.substring(0, chosen.range.first))
-        if (group != null && (currency != "EUR" || chosen.value.length != 3)) return null
-        val start = group?.range?.first ?: chosen.range.first
-        val value = line.substring(start, chosen.range.last + 1)
-        val magnitude = if (group != null) BigDecimal(value.replace(".", ""))
-        else decimalComma(value) ?: BigDecimal(value.replace(",", "").trimEnd('.'))
+        val tokens = tokensIn(line)
+        val amounts = tokens.filter {
+            '.' in it.value || (currency != null && decimalComma(it.value) != null) ||
+                prefixSign.containsMatchIn(line.substring(0, it.start)) || suffixSign.containsMatchIn(line.substring(it.end))
+        }.ifEmpty { if (currency != null || bareInteger) tokens else emptyList() }
+        val wordEnd = tier?.findAll(line)?.lastOrNull()?.range?.last ?: -1
+        val chosen = payable(line, amounts.filter { it.start > wordEnd }.ifEmpty { amounts }) ?: return null
+        // "1.234 €" in euros is a whole one thousand two hundred and thirty-four; elsewhere it could as well be three
+        // decimals, so no total is given rather than a part of one.
+        if (chosen.grouped && (currency != "EUR" || chosen.value.length != 3)) return null
+        val start = chosen.start
+        val value = line.substring(start, chosen.end)
+        val magnitude = magnitude(line, chosen)
         if (magnitude.signum() == 0) return null
         // A refund: "-500.00", "₹-500.00" or "(500.00)". It stays negative, so a sum nets it off the spend.
         val before = line.substring(0, start)
         val negative = minusBefore.containsMatchIn(before) ||
-            (before.trimEnd().endsWith("(") && line.substring(chosen.range.last + 1).trimStart().startsWith(")"))
+            (before.trimEnd().endsWith("(") && line.substring(chosen.end).trimStart().startsWith(")"))
         val amount = if (negative) magnitude.negate() else magnitude
         val sign = prefixSign.find(before)
-        val printed = (if (sign != null) line.substring(sign.range.first, chosen.range.last + 1) else value).trim()
-        return TotalHit(amount, (if (negative) "-$printed" else printed), currency)
+        val printed = (if (sign != null) line.substring(sign.range.first, chosen.end) else value).trim()
+        val suffix = if (sign == null) suffixSign.find(line.substring(chosen.end))?.value.orEmpty() else ""
+        return TotalHit(amount, (if (negative) "-$printed" else printed), currency, suffix)
     }
 
     private fun blankDates(line: String): String {

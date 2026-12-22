@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.document
 
+import com.example.scanpro.core.designsystem.sharedDocumentThumbnail
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
 import android.text.format.DateUtils
@@ -221,7 +222,9 @@ internal fun LargePageCard(
     height: Dp,
     onOpen: () -> Unit,
     onOptions: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** Set for the first page: the document's thumbnail in Files or Home grows into this picture ([sharedDocumentThumbnail]). */
+    sharedDocumentId: String? = null
 ) {
     val shape = RoundedCornerShape(12.dp)
     val description = stringResource(R.string.viewer_page_of, index + 1, count)
@@ -246,7 +249,7 @@ internal fun LargePageCard(
         ) {
             PageThumbnail(
                 page.imagePath,
-                Modifier.fillMaxSize(),
+                if (sharedDocumentId != null) Modifier.fillMaxSize().sharedDocumentThumbnail(sharedDocumentId) else Modifier.fillMaxSize(),
                 THUMBNAIL_LARGE,
                 version = page,
                 shape = RoundedCornerShape(4.dp),

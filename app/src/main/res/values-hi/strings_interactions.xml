@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Files: a file dragged and let go away from any folder (spoken by TalkBack). -->
+    <string name="files_drag_cancelled">स्थानांतरित नहीं किया गया</string>
+    <!-- Bottom sheets: the handle at the top (spoken by TalkBack). -->
+    <string name="sheet_drag_handle">खींचने का हैंडल</string>
+</resources>

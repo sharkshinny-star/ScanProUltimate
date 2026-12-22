@@ -34,7 +34,6 @@ import com.example.scanpro.feature.tools.edit.doc.DocEditViewModel
 import com.example.scanpro.feature.tools.edit.resumeEditWork
 import com.example.scanpro.feature.tools.pages.FivePagePdfRenderer
 import com.example.scanpro.feature.tools.pages.ORGANIZER_CARD_TAG
-import com.example.scanpro.feature.tools.pages.ORGANIZER_SAVE_BUTTON_TAG
 import com.example.scanpro.feature.tools.pages.PdfPageOrganizerSheet
 import com.example.scanpro.imaging.PdfAnnotateTools.Kind
 import com.example.scanpro.imaging.PdfAnnotateTools.PageAnnotation
@@ -342,7 +341,7 @@ class KeptWorkStoreTest {
                 }
             }
         }
-        fun ready() = rule.waitUntil(10_000) { rule.onAllNodes(hasTestTag(ORGANIZER_SAVE_BUTTON_TAG) and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
+        fun ready() = rule.waitUntil(10_000) { rule.onAllNodes(hasTestTag(ORGANIZER_CARD_TAG)).fetchSemanticsNodes().isNotEmpty() }
         ready()
         turnAll()
         val first = kept

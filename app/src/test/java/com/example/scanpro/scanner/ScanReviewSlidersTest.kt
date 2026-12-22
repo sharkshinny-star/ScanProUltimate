@@ -8,6 +8,8 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
@@ -76,7 +78,7 @@ class ScanReviewSlidersTest {
         adjustments[a.toString()] = brighter
         adjustments[b.toString()] = brighter
         show()
-        compose.onNodeWithText(app.getString(R.string.common_reset)).performClick()
+        compose.onNodeWithContentDescription(app.getString(R.string.common_reset)).performClick()
         compose.runOnIdle {
             assertNull(adjustments[a.toString()])
             assertEquals(brighter, adjustments[b.toString()])
@@ -86,7 +88,8 @@ class ScanReviewSlidersTest {
     @Test
     fun `nothing to offer when no slider has moved on any page`() {
         show()
-        compose.onNodeWithText(app.getString(R.string.common_reset)).assertDoesNotExist()
+        // Reset keeps its place (coming and going it made the picture jump) but does nothing yet.
+        compose.onNodeWithContentDescription(app.getString(R.string.common_reset)).assertIsNotEnabled()
         compose.onNodeWithText(app.getString(R.string.scan_review_apply_all)).assertDoesNotExist()
     }
 

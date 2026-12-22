@@ -753,8 +753,7 @@ object PdfToolsEngine {
      * onto the page itself first. Without this such pages come out blank or the wrong size.
      */
     internal fun PDDocument.addImportedPage(page: PDPage) {
-        val inherited = !page.cosObject.containsKey(COSName.RESOURCES)
-        page.resources = if (inherited) prunedInheritedResources(page) ?: page.resources else page.resources
+        page.resources = prunedResources(page) ?: page.resources
         page.mediaBox = page.mediaBox
         page.cropBox = page.cropBox
         page.rotation = page.rotation
@@ -762,16 +761,17 @@ object PdfToolsEngine {
     }
 
     /**
-     * The resources [page] inherits from its page tree, cut down to the pictures and forms the page draws (#29). Some
-     * producers keep one /Resources on the /Pages root; copying it whole onto each page of a split carried every picture
-     * of the document into every part. Null (nothing changes, the whole list is copied as before) when the page has no
-     * inherited resources, its drawing instructions cannot be read, or something it draws could rely on the full list:
-     * a form without resources of its own, or a Type 3 font without them.
+     * The resources of [page], cut down to the pictures and forms the page draws (#29). Some producers keep one /Resources
+     * on the /Pages root, others (FPDF, TCPDF, mPDF) point every page at one shared list: copied whole, either carried the
+     * pictures of pages that were left out into the file. A copy, so the shared list stays whole for the pages after this
+     * one. Null (nothing changes, the list is used as it is) when there is no picture, the drawing instructions cannot be
+     * read, or something the page draws could rely on the full list: a form without resources of its own, or a Type 3
+     * font without them.
      */
-    private fun prunedInheritedResources(page: PDPage): PDResources? = try {
+    private fun prunedResources(page: PDPage): PDResources? = try {
         val resources = page.resources
         val xobjects = resources?.cosObject?.getDictionaryObject(COSName.XOBJECT) as? COSDictionary
-        if (resources == null || xobjects == null || xobjects.size() <= 1) null
+        if (resources == null || xobjects == null || xobjects.size() == 0) null
         else if (relies(resources, xobjects, PdfRedactTools.usedXObjects(page))) null
         else PdfRedactTools.cleanResources(resources, page, Collections.newSetFromMap(IdentityHashMap()))
     } catch (_: Exception) {

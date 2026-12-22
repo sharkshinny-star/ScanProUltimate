@@ -113,16 +113,17 @@ class ToolsLandingLayoutTest {
     @Config(qualifiers = "w411dp-h891dp-xxhdpi", fontScale = 2f)
     @Test fun largeTextKeepsTabsAndMostUsedInsideTheWindow() { show(); checkPdfTab() }
 
-    @Test fun theTabAndAdvancedAreRememberedForTheNextVisit() {
+    /** The owner's change (2026-12-22): Advanced is remembered, the tab is not; each visit starts on PDF. */
+    @Test fun advancedIsRememberedForTheNextVisitAndTheTabIsNot() {
         show()
         rule.onNodeWithTag("tools-tab-images").performClick()
         rule.waitForIdle()
-        val prefs = ApplicationProvider.getApplicationContext<Application>().getSharedPreferences("tools_ui", 0)
-        rule.waitUntil(5_000) { prefs.getString("tab", null) == "images" }
         rule.onNodeWithTag("tools-tab-pdf").performClick()
         scrollTo("tools-advanced-toggle")
         rule.onNodeWithTag("tools-advanced-toggle").performClick()
-        rule.waitUntil(5_000) { prefs.getString("tab", null) == "pdf" && prefs.getBoolean("advanced_open", false) }
+        val prefs = ApplicationProvider.getApplicationContext<Application>().getSharedPreferences("tools_ui", 0)
+        rule.waitUntil(5_000) { prefs.getBoolean("advanced_open", false) }
+        assertEquals(null, prefs.getString("tab", null))
     }
 
     /** R212: a pin or recent use of the removed Image tools tile moves to Compress image. */

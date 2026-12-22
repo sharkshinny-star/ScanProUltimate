@@ -456,13 +456,19 @@ internal fun PdfPageOrganizerSheet(
     val haptics = rememberAppHaptics()
     val togglePick = { i: Int -> val on = i !in picked; if (on) picked.add(i) else picked.remove(i); haptics.toggle(on) }
     val guard = rememberLeaveGuard({ hasEdits }, onClose, onSave = saveable, changedPages = { changedPages })
-    val requestClose = guard::close
     val unsavedWork = LocalUnsavedWork.current
-    PreviewedBackHandler(enabled = hasEdits) { guard.close() }
-    // Back first lets go of the selection (registered after the one above, so it comes first).
-    PreviewedBackHandler(enabled = picked.isNotEmpty()) { picked.clear() }
-    // From the review step Back goes to the pages, one step back, before either of those (registered last).
-    PreviewedBackHandler(enabled = view == "preview") { view = "grid"; unsavedWork?.saveCancelled() }
+    // One step back, for the system Back and the bar's arrow alike: from the review to the pages, then out of the
+    // selection or a range being marked, then out of the tool (asking about edits). Always taken here: this is drawn in
+    // the Tools tab, whose own Back would leave Tools for Home.
+    val requestClose = {
+        when {
+            view == "preview" -> { view = "grid"; unsavedWork?.saveCancelled() }
+            picked.isNotEmpty() -> picked.clear()
+            rangeAnchor != null -> rangeAnchor = null
+            else -> guard.close()
+        }
+    }
+    PreviewedBackHandler { requestClose() }
     LeaveQuestion(guard)
     // Leaving for another page tool with unapplied edits asks first, as closing does.
     var pendingTool by rememberSaveable { mutableStateOf<String?>(null) }
@@ -580,10 +586,10 @@ internal fun PdfPageOrganizerSheet(
             if (view == "grid" && !isLoading && loadError == null) {
                 OrganizerSaveBar(
                     label = organizerActionLabel(mode, keptCount, pages.size),
-                    // Delete pages with nothing chosen: the button says to choose first, and waits.
-                    enabled = pages.isNotEmpty() && !hardBlocked && !(mode == "delete" && unchanged),
+                    // As in the review: with nothing changed there is nothing to save, and the line above the pages says so.
+                    enabled = canSave,
                     // P1: the button opens the review of the result, whose button in the same place saves it.
-                    onSave = { if (unchanged) say(unchangedSnackbar) else view = "preview" },
+                    onSave = { view = "preview" },
                     removedCount = if (mode == "organize") pages.size - keptCount else 0,
                     onRestoreRemoved = { change { pages.indices.forEach { i -> if (!pages[i].selected) pages[i] = pages[i].copy(selected = true) } } }
                 )
@@ -626,7 +632,7 @@ internal fun PdfPageOrganizerSheet(
                             edits = edits,
                             onRestore = { index -> change { replacePages(keepPage(pages.toList(), index, true)) } },
                             onOpen = { viewerId = it },
-                            saveLabel = savePdfLabel(mode, keptCount, pages.size),
+                            saveLabel = organizerActionLabel(mode, keptCount, pages.size),
                             saveEnabled = canSave,
                             saveReason = blockedReason,
                             reasonIsError = mode != "rotate" && keptCount == 0,

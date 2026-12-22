@@ -174,6 +174,7 @@
         <item quantity="one">%1$d ಪುಟಕ್ಕೆ ಪಠ್ಯ ಸೇರಿಸಲಾಗಿದೆ</item>
         <item quantity="other">%1$d ಪುಟಗಳಿಗೆ ಪಠ್ಯ ಸೇರಿಸಲಾಗಿದೆ</item>
     </plurals>
+    <string name="tools_hf_others_kept">ಈ PDF ನಲ್ಲಿ ಈಗಾಗಲೇ ಹೆಡರ್ ಅಥವಾ ಫುಟರ್ ಇದೆ; ಹೊಸದನ್ನು ಅದರ ಜೊತೆಗೆ ಸೇರಿಸಲಾಗಿದೆ.</string>
     <plurals name="tools_hf_too_long">
         <item quantity="one">%1$d ಪುಟದಲ್ಲಿ ಪಠ್ಯ ತುಂಬಾ ಉದ್ದವಾಗಿದ್ದು ಅಂಚಿನಿಂದ ಹೊರಹೋಗುತ್ತದೆ: ಅದನ್ನು ಚಿಕ್ಕದಾಗಿಸಿ ಅಥವಾ ಚಿಕ್ಕ ಗಾತ್ರ ಆಯ್ಕೆಮಾಡಿ.</item>
         <item quantity="other">%1$d ಪುಟಗಳಲ್ಲಿ ಪಠ್ಯ ತುಂಬಾ ಉದ್ದವಾಗಿದ್ದು ಅಂಚಿನಿಂದ ಹೊರಹೋಗುತ್ತದೆ: ಅದನ್ನು ಚಿಕ್ಕದಾಗಿಸಿ ಅಥವಾ ಚಿಕ್ಕ ಗಾತ್ರ ಆಯ್ಕೆಮಾಡಿ.</item>
@@ -204,7 +205,7 @@
     <string name="tools_redact_box_err_none">ಈ PDF ಪುಟಗಳಲ್ಲಿ ಯಾವುದೇ ಬಾಕ್ಸ್ ಎಳೆದಿಲ್ಲ.</string>
     <string name="tools_redact_box_err_missing_pages">ಕೆಲವು ಬಾಕ್ಸ್‌ಗಳು ಈ PDF ನಲ್ಲಿ ಇಲ್ಲದ ಪುಟಗಳಲ್ಲಿವೆ (ಪುಟ %1$s; ಇದರಲ್ಲಿ %2$d ಪುಟಗಳಿವೆ). ಯಾವುದೇ ಭಾಗ ಮುಚ್ಚದೆ ಉಳಿಯದಂತೆ ಏನನ್ನೂ ಉಳಿಸಲಾಗಿಲ್ಲ.</string>
     <string name="tools_redact_box_done">%2$s %1$s ಕಪ್ಪಾಗಿಸಲಾಗಿದೆ</string>
-    <string name="tools_redact_marks_lost">ಕಪ್ಪಾಗಿಸಿದ ಪುಟಗಳಲ್ಲಿನ ಫಾರ್ಮ್ ಉತ್ತರಗಳು, ಮುದ್ರೆಗಳು ಮತ್ತು ಕಾಮೆಂಟ್‌ಗಳನ್ನು ಉಳಿಸಿಕೊಳ್ಳಲಾಗಲಿಲ್ಲ.</string>
+    <string name="tools_redact_marks_lost">ಚಿತ್ರಗಳಾಗಿ ಬದಲಿಸಿದ ಪುಟಗಳಲ್ಲಿನ ಫಾರ್ಮ್ ಉತ್ತರಗಳು, ಮುದ್ರೆಗಳು ಮತ್ತು ಕಾಮೆಂಟ್‌ಗಳನ್ನು ಉಳಿಸಿಕೊಳ್ಳಲಾಗಲಿಲ್ಲ.</string>
     <plurals name="tools_redact_areas">
         <item quantity="one">%d ಪ್ರದೇಶವನ್ನು</item>
         <item quantity="other">%d ಪ್ರದೇಶಗಳನ್ನು</item>

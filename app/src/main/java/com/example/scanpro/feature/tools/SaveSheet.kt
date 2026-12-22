@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools
 
+import com.example.scanpro.core.ui.AppBottomSheet
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,12 +24,9 @@ import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -94,7 +92,6 @@ internal object SaveSheetMemory {
  * (remembered too). [notes] explain why Replace is missing (a signed or protected PDF); [extraContent] sits above Save.
  * Swiping down, tapping outside or Back calls [onDismiss] and saves nothing.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SaveSheet(
     family: String,
@@ -110,12 +107,13 @@ internal fun SaveSheet(
     notes: List<String> = emptyList(),
     extraContent: (@Composable ColumnScope.() -> Unit)? = null
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    // Always whole: Save stays at the sheet's foot, on screen.
+    AppBottomSheet(onDismissRequest = onDismiss, fullHeightOnly = true) {
         SaveSheetContent(family, suggestedName, canReplace, onSave, extension, retentionDays, folders, initialFolder, formOptions, notes, extraContent)
     }
 }
 
-/** The sheet's contents without the window, for layout tests. Scrolls when the screen is short. */
+/** The sheet's contents without the window, for layout tests. On a short screen the choices scroll above Save. */
 @Composable
 internal fun SaveSheetContent(
     family: String,
@@ -151,53 +149,55 @@ internal fun SaveSheetContent(
     }
 
     Column(
-        modifier.fillMaxWidth().navigationBarsPadding().imePadding().verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp).padding(bottom = 20.dp),
+        modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(horizontal = 20.dp).padding(bottom = 20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text(
-            stringResource(R.string.save_sheet_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
-            modifier = Modifier.semantics { heading() }
-        )
-        Column(Modifier.fillMaxWidth().widthIn(max = 560.dp).selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            SaveCard(
-                title = stringResource(R.string.save_sheet_new),
-                body = stringResource(R.string.save_sheet_new_body),
-                selected = target == SaveTarget.NEW_FILE,
-                tag = SAVE_SHEET_NEW_TAG
-            ) { target = SaveTarget.NEW_FILE }
-            if (target == SaveTarget.NEW_FILE) {
-                FileNameField(
-                    value = name,
-                    onValueChange = { name = it },
-                    label = stringResource(R.string.save_sheet_name_label),
-                    extension = extension,
-                    onDone = save
-                )
-                if (folders.isNotEmpty()) FolderChip(folders, folder) { folder = it }
-            }
-            if (canReplace) {
-                SaveCard(
-                    title = stringResource(R.string.save_sheet_replace),
-                    body = pluralStringResource(R.plurals.save_sheet_replace_body, retentionDays, retentionDays),
-                    selected = target == SaveTarget.REPLACE_ORIGINAL,
-                    tag = SAVE_SHEET_REPLACE_TAG
-                ) { target = SaveTarget.REPLACE_ORIGINAL }
-            }
-        }
-        notes.forEach { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        if (formOptions) {
-            Text(stringResource(R.string.save_sheet_form_title), style = MaterialTheme.typography.titleSmall)
-            ChoiceCards(
-                options = listOf(
-                    ChoiceOption(FormSaveMode.KEEP_FILLABLE, stringResource(R.string.save_sheet_keep_fillable), stringResource(R.string.save_sheet_keep_fillable_body)),
-                    ChoiceOption(FormSaveMode.LOCK_ANSWERS, stringResource(R.string.save_sheet_lock_answers), stringResource(R.string.save_sheet_lock_answers_body))
-                ),
-                selected = formMode,
-                onSelect = { formMode = it }
+        // The choices scroll; Save is under them, always on screen.
+        Column(Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(
+                stringResource(R.string.save_sheet_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+                modifier = Modifier.semantics { heading() }
             )
+            Column(Modifier.fillMaxWidth().widthIn(max = 560.dp).selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SaveCard(
+                    title = stringResource(R.string.save_sheet_new),
+                    body = stringResource(R.string.save_sheet_new_body),
+                    selected = target == SaveTarget.NEW_FILE,
+                    tag = SAVE_SHEET_NEW_TAG
+                ) { target = SaveTarget.NEW_FILE }
+                if (target == SaveTarget.NEW_FILE) {
+                    FileNameField(
+                        value = name,
+                        onValueChange = { name = it },
+                        label = stringResource(R.string.save_sheet_name_label),
+                        extension = extension,
+                        onDone = save
+                    )
+                    if (folders.isNotEmpty()) FolderChip(folders, folder) { folder = it }
+                }
+                if (canReplace) {
+                    SaveCard(
+                        title = stringResource(R.string.save_sheet_replace),
+                        body = pluralStringResource(R.plurals.save_sheet_replace_body, retentionDays, retentionDays),
+                        selected = target == SaveTarget.REPLACE_ORIGINAL,
+                        tag = SAVE_SHEET_REPLACE_TAG
+                    ) { target = SaveTarget.REPLACE_ORIGINAL }
+                }
+            }
+            notes.forEach { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            if (formOptions) {
+                Text(stringResource(R.string.save_sheet_form_title), style = MaterialTheme.typography.titleSmall)
+                ChoiceCards(
+                    options = listOf(
+                        ChoiceOption(FormSaveMode.KEEP_FILLABLE, stringResource(R.string.save_sheet_keep_fillable), stringResource(R.string.save_sheet_keep_fillable_body)),
+                        ChoiceOption(FormSaveMode.LOCK_ANSWERS, stringResource(R.string.save_sheet_lock_answers), stringResource(R.string.save_sheet_lock_answers_body))
+                    ),
+                    selected = formMode,
+                    onSelect = { formMode = it }
+                )
+            }
+            extraContent?.invoke(this)
         }
-        extraContent?.invoke(this)
         Button(
             onClick = save,
             enabled = canSave,

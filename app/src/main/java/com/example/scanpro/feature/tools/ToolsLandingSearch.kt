@@ -67,7 +67,7 @@ private val SEARCH_FILLER = setOf(
  * "words" of Edit PDF). When nothing holds every word, the tools that match the most words are offered instead of an
  * empty list.
  */
-internal fun rankToolSearch(words: List<String>, texts: List<ToolSearchText>): List<Int> {
+internal fun rankToolSearch(words: List<String>, texts: List<ToolSearchText>, strict: Boolean = false): List<Int> {
     val meaningful = words.filter { it !in SEARCH_FILLER }.ifEmpty { words }
     if (meaningful.isEmpty()) return emptyList()
     fun inName(word: String, t: ToolSearchText) = toolSearchMatches(word, t.name)
@@ -82,7 +82,8 @@ internal fun rankToolSearch(words: List<String>, texts: List<ToolSearchText>): L
             else -> null
         }
     }.sortedWith(compareBy({ it.first }, { it.second })).map { it.third }
-    if (full.isNotEmpty()) return full
+    // [strict] (the app-wide search): no "closest" tools when none holds every word; the words are probably a file's.
+    if (full.isNotEmpty() || strict) return full
     return texts.indices
         .map { i -> i to meaningful.count { anywhere(it, texts[i]) } }
         .filter { it.second > 0 }

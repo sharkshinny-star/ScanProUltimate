@@ -19,6 +19,23 @@ data class ProtectRequest(val openPassword: String? = null, val permissionsPassw
     override fun toString() = "ProtectRequest(open=${openPassword != null}, restrict=${permissionsPassword != null})"
 }
 
+/**
+ * What a PDF that opens forbids: nothing ([NONE]), the permission bits in [flags], or [unknown] when it could not be read.
+ * Unknown is never taken for "no limits": the person is told instead.
+ */
+data class PdfLimits(val flags: Int? = null, val unknown: Boolean = false) {
+    /** The strictest of both: a right stays only where both PDFs give it. */
+    operator fun plus(other: PdfLimits) = PdfLimits(
+        flags = if (flags != null && other.flags != null) flags and other.flags else flags ?: other.flags,
+        unknown = unknown || other.unknown
+    )
+
+    companion object {
+        val NONE = PdfLimits()
+        val UNKNOWN = PdfLimits(unknown = true)
+    }
+}
+
 object PdfSecurity {
     /**
      * PDF passwords can be attacked offline, and the PDF key derivation is far cheaper to guess against than
@@ -58,25 +75,50 @@ object PdfSecurity {
      */
     fun restrictionFlags(file: File): Int? = PDDocument.load(file, SCRATCH()).use(::restrictionsOf)
 
-    /** [restrictionFlags] of the PDF at [uri]; null also when it needs a password or cannot be read. */
-    fun restrictionFlags(context: android.content.Context, uri: android.net.Uri): Int? = try {
-        context.contentResolver.openInputStream(uri)?.use { stream ->
-            PDDocument.load(stream, SCRATCH()).use { document -> restrictionsOf(document) }
+    /**
+     * The limits of the PDF at [uri], opened with [password] when it needs one. [PdfLimits.UNKNOWN] when it cannot be read
+     * or the password does not fit. A protected PDF always says /Encrypt in its trailer or cross-reference stream, neither
+     * of which is ever compressed, so a file without the word has no limits: most files are not parsed at all, and a
+     * damaged one that PDFBox cannot parse (Repair) is not reported as limited.
+     */
+    fun limits(context: android.content.Context, uri: android.net.Uri, password: String? = null): PdfLimits = try {
+        fun open() = context.contentResolver.openInputStream(uri) ?: throw java.io.FileNotFoundException()
+        if (!open().use(::mentionsEncryption)) PdfLimits.NONE
+        else open().use { stream ->
+            PDDocument.load(stream, password.orEmpty(), SCRATCH()).use { document -> PdfLimits(flags = restrictionsOf(document)) }
         }
     } catch (interrupted: InterruptedException) {
         throw interrupted
     } catch (_: Exception) {
-        null
+        PdfLimits.UNKNOWN
+    }
+
+    private fun mentionsEncryption(stream: java.io.InputStream): Boolean {
+        val word = "/Encrypt".toByteArray(Charsets.US_ASCII)
+        val buffer = ByteArray(64 * 1024)
+        var matched = 0
+        while (true) {
+            val read = stream.read(buffer)
+            if (read < 0) return false
+            for (i in 0 until read) {
+                // "/" is only the first byte of the word, so a mismatch can restart nowhere else.
+                matched = if (buffer[i] == word[matched]) matched + 1 else if (buffer[i] == word[0]) 1 else 0
+                if (matched == word.size) return true
+            }
+        }
     }
 
     private fun restrictionsOf(document: PDDocument): Int? =
         if (!document.isEncrypted) null else document.currentAccessPermission.takeIf { !it.isOwnerPermission }?.permissionBytes
 
-    /** Puts the restrictions [permissionFlags] on [file] itself (see [restrict]); false, with [file] unchanged, when that fails. */
-    fun restrictInPlace(file: File, permissionFlags: Int): Boolean {
+    /**
+     * Puts the restrictions [permissionFlags] on [file] itself (see [restrict]); false, with [file] unchanged, when that
+     * fails. [openPassword] is the password [file] is already locked with: it still opens the file, now with the limits.
+     */
+    fun restrictInPlace(file: File, permissionFlags: Int, openPassword: String? = null): Boolean {
         val staged = File(file.parentFile, file.name + ".protecting")
         return try {
-            restrict(file, staged, permissionFlags)
+            restrict(file, staged, permissionFlags, openPassword.orEmpty())
             // A rename only: a copy that stopped half way would leave a damaged file behind.
             staged.renameTo(file)
         } catch (error: Exception) {
@@ -92,20 +134,24 @@ object PdfSecurity {
      * no password to open, and returns its page count. For a copy made from a restricted PDF whose permissions password
      * is not known: the owner password is fresh and random and kept nowhere, so the copy stays as restricted as its source
      * (readers honour the same "no printing, copying or editing") and nobody, the user included, can lift them.
+     * [openPassword] opens [source], and then [destination] too; empty when no password is needed.
      */
-    fun restrict(source: File, destination: File, permissionFlags: Int): Int {
+    fun restrict(source: File, destination: File, permissionFlags: Int, openPassword: String = ""): Int {
         val random = ByteArray(24).also { java.security.SecureRandom().nextBytes(it) }
         val owner = random.joinToString("") { "%02x".format(it) }
-        return encrypt(source, destination, owner, "") { AccessPermission(permissionFlags) }
+        return encrypt(source, destination, owner, openPassword, sourcePassword = openPassword) { AccessPermission(permissionFlags) }
     }
 
-    private fun encrypt(source: File, destination: File, ownerPassword: String, userPassword: String, permissions: () -> AccessPermission): Int {
+    private fun encrypt(
+        source: File, destination: File, ownerPassword: String, userPassword: String, sourcePassword: String = "",
+        permissions: () -> AccessPermission
+    ): Int {
         destination.parentFile?.mkdirs()
         // AES-256 first; a device whose crypto provider rejects it still gets AES-128 rather than a failure.
         var failure: Exception? = null
         for (keyLength in intArrayOf(256, 128)) {
             try {
-                PDDocument.load(source, SCRATCH()).use { document ->
+                PDDocument.load(source, sourcePassword, SCRATCH()).use { document ->
                     val policy = StandardProtectionPolicy(ownerPassword, userPassword, permissions()).apply {
                         encryptionKeyLength = keyLength
                         isPreferAES = true

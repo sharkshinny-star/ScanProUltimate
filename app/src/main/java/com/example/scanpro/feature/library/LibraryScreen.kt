@@ -1,5 +1,9 @@
 package com.example.scanpro.feature.library
 
+import com.example.scanpro.core.security.moveAfterUnlock
+import com.example.scanpro.core.ui.endInlineRenameOnTapOutside
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import com.example.scanpro.core.ui.rowMotion
 import com.example.scanpro.data.FirstRunHints
 
@@ -43,6 +47,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.rounded.SelectAll
 import androidx.compose.material.icons.rounded.Deselect
 import androidx.compose.material.icons.rounded.FolderDelete
+import com.example.scanpro.navigation.OnTabTappedAgain
+import com.example.scanpro.navigation.TopOnTabTap
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.material.icons.Icons
@@ -97,6 +103,11 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.runtime.CompositionLocalProvider
+import com.example.scanpro.core.ui.rememberAppHaptics
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -137,8 +148,13 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import com.example.scanpro.core.designsystem.greetingRes
 import com.example.scanpro.core.designsystem.scenes.HeaderSceneStrip
-import com.example.scanpro.core.designsystem.scenes.LoadingKind
-import com.example.scanpro.core.designsystem.scenes.ScanProLoading
+import com.example.scanpro.core.ui.GridOutline
+import com.example.scanpro.core.ui.ListOutline
+import com.example.scanpro.core.ui.LoadingOutline
+import com.example.scanpro.core.ui.OUTLINE_DELAY_MS
+import com.example.scanpro.core.ui.rememberOutlineVisible
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.foundation.layout.wrapContentHeight
 import com.example.scanpro.core.security.FolderLock
 import com.example.scanpro.core.security.LocalDeviceUnlock
 import com.example.scanpro.core.ui.shareFile
@@ -157,6 +173,9 @@ import com.example.scanpro.feature.phonepdfs.PhoneFilesSearchField
 
 /** Test tag of the page loader shown while the Files and Home list waits for its first page. */
 internal const val LIBRARY_FIRST_LOAD_TAG = "library_first_load"
+
+/** The list's place while its first page is on its way, drawn or not (the outline above shows only after a moment): what a test waits for. */
+internal const val LIBRARY_LOADING_TAG = "library_loading"
 
 @Composable
 fun LibraryRoute(
@@ -494,6 +513,12 @@ internal fun LibraryScreen(
     var renameFolderSource by rememberSaveable { mutableStateOf<String?>(null) }
     var lockFolderOpen by rememberSaveable { mutableStateOf<String?>(null) }
     val deviceUnlock = LocalDeviceUnlock.current
+    val fileDrag = remember { FileDragState() }
+    // Every move from Files (the Move menu, the selection's Move, "Move here" and a drag) goes this way: a closed locked
+    // folder takes nothing until the phone's own unlock; when that is refused, nothing moves and the selection stays.
+    val moveInto: (Set<String>, String, () -> Unit) -> Unit = { ids, target, onMoved ->
+        moveAfterUnlock(target, hiddenFolders, deviceUnlock, onUnlockFolder) { onMoveToFolder(ids, target); onMoved() }
+    }
     var sortMenuOpen by remember { mutableStateOf(false) }
     var moreMenuOpen by remember { mutableStateOf(false) }
     val selected = rememberSaveable(saver = listSaver(save = { it.toList() }, restore = { mutableStateListOf(*it.toTypedArray()) })) { mutableStateListOf<String>() }
@@ -538,12 +563,20 @@ internal fun LibraryScreen(
     val visible: List<DocumentSummary> = if (isHome) overview.recent else if (isSearch) oneSearch?.state?.results?.scans.orEmpty() else items?.itemSnapshotList?.items.orEmpty()
     // What Select all picks: on Search only the scans listed, not the ones still behind Show all.
     val searchExpanded = rememberExpandedSections()
-    val selectable = if (isSearch && SearchSection.SCANS.name !in searchExpanded) visible.take(OneSearch.SECTION_CAP) else visible
+    val selectable = if (isSearch && oneSearch != null) oneSearch.state.results.listedScans(searchExpanded) else visible
 
     // Home's selection is limited to the documents it shows.
     val homeIds = remember(overview) { overview.recent.mapTo(HashSet()) { it.id } }
     LaunchedEffect(homeIds) {
         if (isHome) selected.removeAll { it !in homeIds }
+    }
+    // On Search the selection holds only scans that are listed: one that slips behind Show all (a new hit sorts above it,
+    // Show fewer), or was picked from the old results while new ones were on their way, leaves it, so Share, Move and
+    // Delete never act on it unseen. Not while there are no results yet (coming back to the app starts the search again).
+    val searchDone = isSearch && oneSearch?.state?.active == true
+    val listedIds = if (searchDone) selectable.map { it.id } else emptyList()
+    LaunchedEffect(searchDone, listedIds) {
+        if (searchDone) selected.removeAll { it !in listedIds }
     }
     // A selected document deleted elsewhere (the recycle bin emptied, a delete from its own screen) must not stay selected:
     // the title would count it and the bulk actions would hit a document that is gone. Home is pruned above; here the
@@ -582,7 +615,8 @@ internal fun LibraryScreen(
     }
 
     // While a name is edited in place, a tap on another row only ends the edit (cancelled, as leaving the field is), and
-    // no other row can be swiped or opens its menu; the row being renamed ignores taps beside its field.
+    // no other row can be swiped or opens its menu; the row being renamed ignores taps beside its field. Any other tap
+    // outside the field (empty space, a date header, a button of the bar) ends it too: [endInlineRenameOnTapOutside].
     val renamingId = renamingDocument?.first?.takeIf { selected.isEmpty() }
     fun openOrToggle(id: String) {
         when {
@@ -607,6 +641,20 @@ internal fun LibraryScreen(
         retentionDays = trashRetentionDays
     )
 
+    // Made with tools: back clears its search first (On this phone does the same in its own pane).
+    BackHandler(enabled = mode == ScanProDestinations.FILES && segment == FilesSegment.TOOLS && toolsQuery.isNotEmpty()) { toolsQuery = "" }
+    // Files tapped again at its top: the whole list from the start, as on a new visit. The sort and the layout stay.
+    OnTabTappedAgain {
+        val away = mode == ScanProDestinations.FILES &&
+            (segment != FilesSegment.SCANS || folder.isNotBlank() || favoritesOnly || tag.isNotBlank() || selected.isNotEmpty() || toolsQuery.isNotEmpty())
+        if (away) {
+            segmentName = FilesSegment.SCANS.name
+            toolsQuery = ""
+            selected.clear()
+            onFolderChange(""); onFavoritesOnlyChange(false); onTagChange("")
+        }
+        away
+    }
     // Standard selection mode: system back leaves selection before leaving the screen.
     BackHandler(enabled = selected.isNotEmpty()) { selected.clear() }
     // Inside a folder, back goes up to all the documents before it leaves Files (the selection above ends first).
@@ -630,7 +678,8 @@ internal fun LibraryScreen(
     )
 
     Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)
+            .endInlineRenameOnTapOutside(editing = renamingId != null) { finishRename(null) },
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
           // Focus order (R277): the bar is read before the list and the bottom bar, as it is drawn.
@@ -948,12 +997,21 @@ internal fun LibraryScreen(
                             favoritesOnly = favoritesOnly, onFavoritesOnlyChange = onFavoritesOnlyChange
                         )
                         val found = ui.state.results
+                        // The words typed have not been searched yet (the pause after the last letter, then the search
+                        // itself, off the main thread) and there are no hits of the words before to keep showing. What was
+                        // there stays until the search itself has taken 150 ms, so a fast one never flashes an outline.
+                        val searchPending = query.isNotBlank() && ui.state.query != query && (!ui.state.active || found.isEmpty)
+                        val searchOutline = rememberOutlineVisible(searchPending, delayMs = SEARCH_PAUSE_MS + OUTLINE_DELAY_MS)
                         when {
-                            // Nothing typed and no filter: the recent searches above (or a line saying what is searched).
-                            !ui.state.active -> if (recentSearches.isEmpty()) Text(
-                                stringResource(R.string.lib_search_hint), style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp)
-                            )
+                            // The outline of the result rows, clipped to the list's slot.
+                            searchPending && searchOutline -> Box(Modifier.weight(1f).fillMaxWidth().clipToBounds().padding(horizontal = 16.dp, vertical = 4.dp)) {
+                                LoadingOutline(loading = true, delayed = false, modifier = Modifier.wrapContentHeight(Alignment.Top, unbounded = true).testTag(SEARCH_LOADING_TAG)) {
+                                    ListOutline(rows = 6, spacing = 10.dp)
+                                }
+                            }
+                            // Nothing typed and no filter: the recent searches above (or a line saying what is searched),
+                            // then four suggested tools.
+                            !ui.state.active -> SearchStartPane(ui, showHint = recentSearches.isEmpty(), modifier = Modifier.weight(1f))
                             // Found nothing (and the phone's files are not still being listed): the way on, not a dead end.
                             found.isEmpty && found.phoneSearch != PhoneSearch.LOOKING -> EmptyLibrary(
                                 query = ui.state.query, favoritesOnly = favoritesOnly, folder = "", tag = tag, busy = busy,
@@ -965,7 +1023,9 @@ internal fun LibraryScreen(
                                 browsing = ui.type != SearchType.ANY || ui.date != SearchDate.ANY || folder.isNotBlank(),
                                 scansStillReading = ui.state.scansStillReading,
                                 // Offered while that part was not searched (no access yet) and the phone can list its files.
-                                onSearchOnPhone = if (ui.phoneOffered && found.phoneSearch == PhoneSearch.NOT_SEARCHED) ui.onSearchOnPhone else null
+                                onSearchOnPhone = if (ui.phoneOffered && found.phoneSearch == PhoneSearch.NOT_SEARCHED) ui.onSearchOnPhone else null,
+                                // Offered while the Type filter keeps the scans (and the words inside them) out.
+                                onSearchInsideScans = if (ui.state.query.isNotBlank() && !OneSearch.scansMatchType(ui.type)) { { ui.onTypeChange(SearchType.ANY) } } else null
                             )
                             else -> OneSearchResultsList(
                                 ui, folder = folder, cardMenu = ::cardMenu, onOpenDocument = onOpenDocument, selected = selected, onToggleSelection = ::toggleSelection,
@@ -987,6 +1047,27 @@ internal fun LibraryScreen(
                         // A closed locked folder opens only after the phone's own unlock.
                         if (tile.closed) deviceUnlock { onUnlockFolder(tile.name); onFolderChange(tile.name) } else onFolderChange(tile.name)
                     }
+                    // A file (or the selection) held and dragged onto a folder is moved there by the same call as Move,
+                    // with its message and Undo. A closed locked folder asks for the phone's unlock first, as opening it does.
+                    val dropView = LocalView.current
+                    val dropHaptics = rememberAppHaptics()
+                    val dropCancelled = stringResource(R.string.files_drag_cancelled)
+                    fileDrag.onStart = { id ->
+                        if (selecting) { if (id !in selected) selected.add(id); selected.size } else 1
+                    }
+                    fileDrag.onDrop = { id, target ->
+                        val ids = if (selecting) (selected.toSet() + id) else setOf(id)
+                        dropHaptics.confirm()
+                        moveInto(ids, target) { selected.clear() }
+                    }
+                    fileDrag.onCancel = { @Suppress("DEPRECATION") dropView.announceForAccessibility(dropCancelled) }
+                    val dropFolder = fileDrag.hovered
+                    LaunchedEffect(dropFolder) { if (dropFolder != null) dropHaptics.drag() }
+                    val listState = rememberLazyListState()
+                    val gridState = rememberLazyGridState()
+                    TopOnTabTap(listState)
+                    TopOnTabTap(gridState)
+                    val dragOn = folderTilesShown && folderTiles.isNotEmpty() && !busy
                     if (inFolder) {
                         InFolderLine(folder, locked = FolderLock.key(folder) in lockedFolders, modifier = Modifier.padding(start = 20.dp, end = 16.dp, top = 4.dp, bottom = 2.dp))
                     }
@@ -1012,15 +1093,19 @@ internal fun LibraryScreen(
                         val docs = snapshot?.items.orEmpty()
                         datedEntries(docs.map { if (sort == LibrarySort.CREATED) it.createdAt else it.updatedAt }, headersOn, System.currentTimeMillis())
                     }
+                    CompositionLocalProvider(LocalFileDrag provides fileDrag.takeIf { dragOn }) {
                     when {
-                        // First page on its way: no "empty" message that would flash, and the page loader after
-                        // 250 ms so a slow first load is not a blank box (fixed 88 dp, centred in the free space).
-                        list == null || (list.itemCount == 0 && loading) -> Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                            ScanProLoading(
-                                loading = true,
-                                kind = LoadingKind.Page,
-                                modifier = Modifier.testTag(LIBRARY_FIRST_LOAD_TAG)
-                            )
+                        // First page on its way: no "empty" message that would flash.
+                        list == null || (list.itemCount == 0 && loading) -> BoxWithConstraints(
+                            Modifier.weight(1f).fillMaxWidth().testTag(LIBRARY_LOADING_TAG).clipToBounds().padding(start = 16.dp, end = 16.dp, top = 6.dp)
+                        ) {
+                            // The outline of the list or grid about to show, in its real row and card sizes, clipped to
+                            // the list's slot: no spinner, and nothing at all for a first page that takes under 150 ms.
+                            val columns = documentGridColumns(maxWidth, LocalDensity.current.fontScale)
+                            LoadingOutline(loading = true, modifier = Modifier.wrapContentHeight(Alignment.Top, unbounded = true).testTag(LIBRARY_FIRST_LOAD_TAG)) {
+                                if (gridMode) GridOutline(columns = columns, cells = columns * 3, pictureHeight = maxWidth / columns * 1.1f)
+                                else ListOutline(rows = 7, rowHeight = 90.dp, spacing = 12.dp, thumbWidth = 50.dp, thumbHeight = 66.dp)
+                            }
                         }
                         list.itemCount == 0 -> Column(Modifier.weight(1f).fillMaxWidth()) {
                             // With no document yet the folders block (and its New folder) still shows: a folder can be made first.
@@ -1049,6 +1134,7 @@ internal fun LibraryScreen(
                             val columns = documentGridColumns(maxWidth - 32.dp, LocalDensity.current.fontScale)
                             LazyVerticalGrid(
                                 columns = GridCells.Fixed(columns),
+                                state = gridState,
                                 modifier = Modifier.fillMaxSize(),
                                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 32.dp),
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -1085,9 +1171,13 @@ internal fun LibraryScreen(
                                     }
                                 }
                             }
+                            if (dragOn) FileDragLayer(fileDrag, folderTiles, showDock = gridState.canScrollBackward)
                         }
-                        else -> LazyColumn(
-                            modifier = Modifier.weight(1f),
+                        // The box has the list's bounded slot; the drag's folder line and badge are drawn over the list.
+                        else -> Box(Modifier.weight(1f).fillMaxWidth()) {
+                        LazyColumn(
+                            state = listState,
+                            modifier = Modifier.fillMaxSize(),
                             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 32.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
@@ -1126,6 +1216,9 @@ internal fun LibraryScreen(
                                 }
                             }
                         }
+                        if (dragOn) FileDragLayer(fileDrag, folderTiles, showDock = listState.canScrollBackward)
+                        }
+                    }
                     }
                 }
             }
@@ -1160,7 +1253,7 @@ internal fun LibraryScreen(
             load = { documentsToMove(target) },
             lockedFolders = lockedFolders,
             onDismiss = { moveHereOpen = false },
-            onMove = { ids -> moveHereOpen = false; onMoveToFolder(ids, target) }
+            onMove = { ids -> moveHereOpen = false; moveInto(ids, target) {} }
         )
     }
     lockFolderOpen?.let { name ->
@@ -1230,7 +1323,7 @@ internal fun LibraryScreen(
             confirmLabel = stringResource(R.string.lib_move),
             folders = folders,
             onDismiss = { movingDocument = null },
-            onConfirm = { target -> movingDocument = null; onMoveToFolder(setOf(id), target) }
+            onConfirm = { target -> movingDocument = null; moveInto(setOf(id), target) {} }
         )
     }
     if (moveToFolderOpen) {
@@ -1241,7 +1334,7 @@ internal fun LibraryScreen(
             onDismiss = { moveToFolderOpen = false },
             onConfirm = { target ->
                 moveToFolderOpen = false
-                onMoveToFolder(selected.toSet(), target); selected.clear()
+                moveInto(selected.toSet(), target) { selected.clear() }
             }
         )
     }
