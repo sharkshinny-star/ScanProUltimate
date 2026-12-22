@@ -86,6 +86,25 @@ class RealPageFiltersTest {
     }
 
     @Test
+    fun `thin coloured strokes keep their colour and the paper beside them is white`() {
+        val page = page()
+        Imgproc.rectangle(page, Point(80.0, 980.0), Point(820.0, 1110.0), Scalar(205.0, 204.0, 202.0), -1)
+        val pens = listOf(Scalar(190.0, 110.0, 112.0), Scalar(100.0, 120.0, 180.0), Scalar(200.0, 185.0, 110.0))
+        pens.forEachIndexed { i, pen -> Imgproc.line(page, Point(100.0, 1000.0 + i * 40), Point(800.0, 1000.0 + i * 40), pen, 2) }
+        for (filter in listOf(PageFilter.AUTO, PageFilter.COLOR)) {
+            val out = look(page, filter)
+            pens.forEachIndexed { i, pen ->
+                val stroke = mean(out, 200, 999 + i * 40, 400, 2)
+                assertTrue("$filter pen $i keeps its colour (${stroke.toList()})", spread(stroke) >= 0.8 * spread(pen.`val`.copyOf(3)))
+                assertTrue("$filter paper by pen $i", mean(out, 200, 1008 + i * 40, 400, 6).average() > 248)
+            }
+        }
+        // None of them is lost in black and white.
+        val bw = look(page, PageFilter.BW)
+        for (i in 0..1) assertTrue("pen $i in black and white", mean(bw, 200, 999 + i * 40, 400, 2).average() < 60)
+    }
+
+    @Test
     fun `white paper under a violet light comes out white, a yellow sheet stays yellow and even`() {
         val violet = look(page(Scalar(178.0, 172.0, 203.0)))
         assertTrue("no violet left", spread(mean(violet, 300, 130, 200, 20)) < 8)

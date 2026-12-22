@@ -328,9 +328,10 @@ internal object MatFilters {
                 val single = Mat()
                 try { Imgproc.cvtColor(lut, single, Imgproc.COLOR_GRAY2RGB); Core.addWeighted(single, page, photo, 1.0 - page, 0.0, lut) } finally { single.release() }
             }
+            val density = if (saturation > 1f) VIVID_MARK_DENSITY else MARK_DENSITY
             // On a strongly coloured sheet taken to white, black ink reads as the opposite colour: there every pixel takes the levels.
             val colouredSheet = tint != null && tint.min() < STRONG_TINT
-            onNeutralPixels(rgb, lut, Levels(printed, if (colouredSheet) 0.0 else page))
+            onNeutralPixels(rgb, lut, Levels(printed, if (colouredSheet) 0.0 else page, 1.0 + (density - 1.0) * page))
         } finally {
             lut.release()
         }
@@ -721,19 +722,21 @@ internal object MatFilters {
     internal fun onNeutralPixels(rgb: Mat, lut: Mat) = onNeutralPixels(rgb, lut, null)
 
     /**
-     * [levels] for a page whose light [flattenPage] took out. Near-white pixels take the table whatever is beside them, so the paper round
+     * [levels] for a page whose light [flattenPage] took out. Thin coloured strokes (a pen, a stamp's rim) are then found as
+     * coloured across their whole width, and near-white pixels take the table whatever is beside them, so the paper round
      * a red stroke is as white as elsewhere. What is printed keeps its tones; on a picture that is partly a page the table
      * applies to that much more of the coloured pixels, as the photo look does.
      */
-    private class Levels(val printed: Mat, val page: Double)
+    private class Levels(val printed: Mat, val page: Double, val density: Double)
 
     private fun onNeutralPixels(rgb: Mat, lut: Mat, levels: Levels?) {
-        val weight = neutralWeight(rgb)
+        val weight = neutralWeight(rgb, thinStrokes = levels != null)
         val mapped = Mat(); val up = Mat(); val down = Mat(); val w3 = Mat(); val paper = Mat(); val channel = Mat(); val printed = Mat()
-        val paperLut = Mat()
+        val paperLut = Mat(); val markLut = Mat()
         try {
             if (levels != null) {
                 table(paperLut) { (it - PAPER_WHITE_FROM) * 255.0 / PAPER_WHITE_RANGE }
+                table(markLut) { 255.0 - (255.0 - it) * levels.density }
                 if (levels.page < 1.0) weight.convertTo(weight, -1, levels.page, 255.0 * (1.0 - levels.page))
                 Imgproc.resize(levels.printed, printed, rgb.size(), 0.0, 0.0, Imgproc.INTER_LINEAR)
                 if (levels.page < 1.0) printed.convertTo(printed, -1, levels.page, 0.0)
@@ -758,6 +761,13 @@ internal object MatFilters {
                 if (range.minVal >= 255.0) { Core.LUT(part, lut, part); part.release(); w.release(); return@forEachStrip }
                 if (levels == null && range.maxVal <= 0.0) { part.release(); w.release(); return@forEachStrip }
                 Core.LUT(part, lut, mapped)
+                if (levels != null && coloured) {
+                    // Pen and stamp ink a little denser, its colour with it; what is printed stays as it is.
+                    val p = printed.rowRange(from, to)
+                    Imgproc.threshold(p, channel, 127.0, 255.0, Imgproc.THRESH_BINARY_INV)
+                    Core.LUT(part, markLut, up); up.copyTo(part, channel)
+                    p.release()
+                }
                 // The change as two non-negative halves, each scaled by the weight, then added to and taken from the pixel.
                 Core.subtract(mapped, part, up)
                 Core.subtract(part, mapped, down)
@@ -769,7 +779,7 @@ internal object MatFilters {
                 part.release(); w.release()
             }
         } finally {
-            listOf(weight, mapped, up, down, w3, paper, channel, printed, paperLut).forEach(Mat::release)
+            listOf(weight, mapped, up, down, w3, paper, channel, printed, paperLut, markLut).forEach(Mat::release)
         }
     }
 
@@ -779,23 +789,34 @@ internal object MatFilters {
         into.put(0, 0, ByteArray(256) { (tone(it) + 0.5).toInt().coerceIn(0, 255).toByte() })
     }
 
+    /** How much further from white a coloured mark on a flattened page is moved: ink photographs paler than it is. */
+    private const val MARK_DENSITY = 1.2
+    private const val VIVID_MARK_DENSITY = 1.06
     /** [paperTintOf]: a tint whose weakest channel is under this is a sheet of strong colour. */
     private const val STRONG_TINT = 0.71
     /** Darkest channel from which a pixel of a flattened page is taken for paper beside a coloured mark, and up to where. */
     private const val PAPER_WHITE_FROM = 226
     private const val PAPER_WHITE_RANGE = 18
+    /** Channel spread, on the averaged copy, from which a coloured stroke is widened over its soft sides. */
+    private const val STROKE_SPREAD = 30.0
+
     /**
      * How neutral each pixel is, 255 (channel spread up to [NEUTRAL_SPREAD_FROM]) to 0, full size, one channel. The
      * spread is read on a copy a third of the size, averaged, then enlarged: boosted sensor noise has colourful speckles
      * that would otherwise count as colour and stay on the paper, while a coloured area keeps its spread.
      */
-    private fun neutralWeight(rgb: Mat): Mat {
+    private fun neutralWeight(rgb: Mat, thinStrokes: Boolean = false): Mat {
         val small = Mat(); val c = Mat(); val hi = Mat(); val lo = Mat(); val weight = Mat()
         try {
             Imgproc.resize(rgb, small, Size(max(1.0, rgb.cols() / 3.0), max(1.0, rgb.rows() / 3.0)), 0.0, 0.0, Imgproc.INTER_AREA)
             Core.extractChannel(small, hi, 0); hi.copyTo(lo)
             for (k in 1..2) { Core.extractChannel(small, c, k); Core.max(hi, c, hi); Core.min(lo, c, lo) }
             Core.subtract(hi, lo, hi)
+            if (thinStrokes) {
+                // A stroke narrower than three pixels is thinned out by the averaging: it lends its spread to its neighbours.
+                val kernel = Imgproc.getStructuringElement(Imgproc.MORPH_RECT, Size(3.0, 3.0))
+                try { Imgproc.dilate(hi, c, kernel); Imgproc.threshold(c, c, STROKE_SPREAD, 255.0, Imgproc.THRESH_TOZERO); Core.max(hi, c, hi) } finally { kernel.release() }
+            }
             hi.convertTo(hi, CvType.CV_8U, -255.0 / NEUTRAL_SPREAD_RANGE, 255.0 + NEUTRAL_SPREAD_FROM * 255.0 / NEUTRAL_SPREAD_RANGE)
             Imgproc.resize(hi, weight, rgb.size(), 0.0, 0.0, Imgproc.INTER_LINEAR)
             return weight
