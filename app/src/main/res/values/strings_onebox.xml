@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- One box (2026-12-22): search also finds what is inside scans (with its page), the PDF tools and the settings rows;
+         shared empty screens and loading outlines. -->
+    <string name="r5_loading">Loading</string>
+    <string name="r5s_section_inside">Inside your scans (%1$d)</string>
+    <string name="r5s_section_app_tools">Tools (%1$d)</string>
+    <string name="r5s_section_settings">Settings (%1$d)</string>
+    <string name="r5s_found_on_page">Found on page %1$d</string>
+    <string name="r5s_setting_where">Settings › %1$s</string>
+    <string name="r5s_suggested_tools">Suggested tools</string>
+    <string name="r5s_start_hint">Search your files, the words inside your scans, tools and settings.</string>
+    <string name="r5s_search_inside_scans">Search inside scans</string>
+    <string name="r5e_bin_back">Back to Files</string>
+</resources>

@@ -168,7 +168,7 @@
     <string name="lib_menu_add_to_favorites">Add to favourites</string>
     <string name="lib_menu_remove_from_favorites">Remove from favourites</string>
     <string name="lib_menu_remove_folder">Remove folder</string>
-    <string name="lib_search_field_placeholder">Titles, tags, folders and text</string>
+    <string name="lib_search_field_placeholder">Search everything</string>
     <string name="lib_empty_no_favorites_yet">No favourites yet</string>
     <string name="lib_empty_folder_is_empty">This folder is empty</string>
     <string name="lib_empty_library_is_empty">No documents yet</string>

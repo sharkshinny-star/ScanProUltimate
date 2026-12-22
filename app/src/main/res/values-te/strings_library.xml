@@ -145,7 +145,7 @@
     <string name="lib_menu_add_to_favorites">ఇష్టమైనవాటికి జోడించండి</string>
     <string name="lib_menu_remove_from_favorites">ఇష్టమైనవాటి నుండి తీసేయండి</string>
     <string name="lib_menu_remove_folder">ఫోల్డర్ తీసేయండి</string>
-    <string name="lib_search_field_placeholder">టైటిల్‌లు, ట్యాగ్‌లు, ఫోల్డర్‌లు, టెక్స్ట్</string>
+    <string name="lib_search_field_placeholder">అన్నింటిలో వెతకండి</string>
     <string name="lib_empty_no_favorites_yet">ఇంకా ఇష్టమైనవి లేవు</string>
     <string name="lib_empty_folder_is_empty">ఈ ఫోల్డర్ ఖాళీగా ఉంది</string>
     <string name="lib_empty_library_is_empty">ఇంకా డాక్యుమెంట్‌లు ఏవీ లేవు</string>

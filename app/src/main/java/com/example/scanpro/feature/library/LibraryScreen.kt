@@ -137,8 +137,13 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import com.example.scanpro.core.designsystem.greetingRes
 import com.example.scanpro.core.designsystem.scenes.HeaderSceneStrip
-import com.example.scanpro.core.designsystem.scenes.LoadingKind
-import com.example.scanpro.core.designsystem.scenes.ScanProLoading
+import com.example.scanpro.core.ui.GridOutline
+import com.example.scanpro.core.ui.ListOutline
+import com.example.scanpro.core.ui.LoadingOutline
+import com.example.scanpro.core.ui.OUTLINE_DELAY_MS
+import com.example.scanpro.core.ui.rememberOutlineVisible
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.foundation.layout.wrapContentHeight
 import com.example.scanpro.core.security.FolderLock
 import com.example.scanpro.core.security.LocalDeviceUnlock
 import com.example.scanpro.core.ui.shareFile
@@ -933,12 +938,21 @@ internal fun LibraryScreen(
                             favoritesOnly = favoritesOnly, onFavoritesOnlyChange = onFavoritesOnlyChange
                         )
                         val found = ui.state.results
+                        // The words typed have not been searched yet (the pause after the last letter, then the search
+                        // itself, off the main thread) and there are no hits of the words before to keep showing. What was
+                        // there stays until the search itself has taken 150 ms, so a fast one never flashes an outline.
+                        val searchPending = query.isNotBlank() && ui.state.query != query && (!ui.state.active || found.isEmpty)
+                        val searchOutline = rememberOutlineVisible(searchPending, delayMs = SEARCH_PAUSE_MS + OUTLINE_DELAY_MS)
                         when {
-                            // Nothing typed and no filter: the recent searches above (or a line saying what is searched).
-                            !ui.state.active -> if (recentSearches.isEmpty()) Text(
-                                stringResource(R.string.lib_search_hint), style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp)
-                            )
+                            // The outline of the result rows, clipped to the list's slot.
+                            searchPending && searchOutline -> Box(Modifier.weight(1f).fillMaxWidth().clipToBounds().padding(horizontal = 16.dp, vertical = 4.dp)) {
+                                LoadingOutline(loading = true, delayed = false, modifier = Modifier.wrapContentHeight(Alignment.Top, unbounded = true).testTag(SEARCH_LOADING_TAG)) {
+                                    ListOutline(rows = 6, spacing = 10.dp)
+                                }
+                            }
+                            // Nothing typed and no filter: the recent searches above (or a line saying what is searched),
+                            // then four suggested tools.
+                            !ui.state.active -> SearchStartPane(ui, showHint = recentSearches.isEmpty(), modifier = Modifier.weight(1f))
                             // Found nothing (and the phone's files are not still being listed): the way on, not a dead end.
                             found.isEmpty && found.phoneSearch != PhoneSearch.LOOKING -> EmptyLibrary(
                                 query = ui.state.query, favoritesOnly = favoritesOnly, folder = "", tag = tag, busy = busy,
@@ -950,7 +964,9 @@ internal fun LibraryScreen(
                                 browsing = ui.type != SearchType.ANY || ui.date != SearchDate.ANY || folder.isNotBlank(),
                                 scansStillReading = ui.state.scansStillReading,
                                 // Offered while that part was not searched (no access yet) and the phone can list its files.
-                                onSearchOnPhone = if (ui.phoneOffered && found.phoneSearch == PhoneSearch.NOT_SEARCHED) ui.onSearchOnPhone else null
+                                onSearchOnPhone = if (ui.phoneOffered && found.phoneSearch == PhoneSearch.NOT_SEARCHED) ui.onSearchOnPhone else null,
+                                // Offered while the Type filter keeps the scans (and the words inside them) out.
+                                onSearchInsideScans = if (ui.state.query.isNotBlank() && !OneSearch.scansMatchType(ui.type)) { { ui.onTypeChange(SearchType.ANY) } } else null
                             )
                             else -> OneSearchResultsList(
                                 ui, folder = folder, cardMenu = ::cardMenu, onOpenDocument = onOpenDocument, selected = selected, onToggleSelection = ::toggleSelection,
@@ -1000,12 +1016,16 @@ internal fun LibraryScreen(
                     when {
                         // First page on its way: no "empty" message that would flash, and the page loader after
                         // 250 ms so a slow first load is not a blank box (fixed 88 dp, centred in the free space).
-                        list == null || (list.itemCount == 0 && loading) -> Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                            ScanProLoading(
-                                loading = true,
-                                kind = LoadingKind.Page,
-                                modifier = Modifier.testTag(LIBRARY_FIRST_LOAD_TAG)
-                            )
+                        list == null || (list.itemCount == 0 && loading) -> BoxWithConstraints(
+                            Modifier.weight(1f).fillMaxWidth().clipToBounds().padding(start = 16.dp, end = 16.dp, top = 6.dp)
+                        ) {
+                            // The outline of the list or grid about to show, in its real row and card sizes, clipped to
+                            // the list's slot: no spinner, and nothing at all for a first page that takes under 150 ms.
+                            val columns = documentGridColumns(maxWidth, LocalDensity.current.fontScale)
+                            LoadingOutline(loading = true, modifier = Modifier.wrapContentHeight(Alignment.Top, unbounded = true).testTag(LIBRARY_FIRST_LOAD_TAG)) {
+                                if (gridMode) GridOutline(columns = columns, cells = columns * 3, pictureHeight = maxWidth / columns * 1.1f)
+                                else ListOutline(rows = 7, rowHeight = 90.dp, spacing = 12.dp, thumbWidth = 50.dp, thumbHeight = 66.dp)
+                            }
                         }
                         list.itemCount == 0 -> Column(Modifier.weight(1f).fillMaxWidth()) {
                             // With no document yet the folders block (and its New folder) still shows: a folder can be made first.

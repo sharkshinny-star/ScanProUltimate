@@ -1,9 +1,6 @@
 package com.example.scanpro.feature.library
 
 import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.rounded.Tag
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.TextButton
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -44,25 +41,20 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.CameraAlt
 import androidx.compose.material.icons.rounded.Clear
-import androidx.compose.material.icons.rounded.Description
-import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Handyman
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
@@ -107,6 +99,12 @@ import com.example.scanpro.core.designsystem.SectionHeader
 import com.example.scanpro.core.designsystem.TileTone
 import com.example.scanpro.core.designsystem.drawScanGlyph
 import com.example.scanpro.R
+import com.example.scanpro.core.ui.EmptyAction
+import com.example.scanpro.core.ui.EmptyArt
+import com.example.scanpro.core.ui.EmptyState
+import com.example.scanpro.core.ui.ListOutline
+import com.example.scanpro.core.ui.LoadingOutline
+import com.example.scanpro.core.ui.rememberOutlineVisible
 import com.example.scanpro.data.LibraryOverview
 import com.example.scanpro.model.ScanMode
 import com.example.scanpro.navigation.ScanProDestinations
@@ -201,7 +199,8 @@ internal fun SearchField(query: String, onQueryChange: (String) -> Unit, onSubmi
         singleLine = true,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         keyboardActions = KeyboardActions(onSearch = { if (query.isNotBlank()) onSubmit(query) }),
-        placeholder = { Text(stringResource(R.string.lib_search_field_placeholder)) },
+        // One line whatever the language and text size: a wrapped hint made the empty field several lines tall.
+        placeholder = { Text(stringResource(R.string.lib_search_field_placeholder), maxLines = 1, overflow = TextOverflow.Ellipsis) },
         leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
         trailingIcon = {
             if (query.isNotEmpty()) {
@@ -240,121 +239,91 @@ internal fun EmptyLibrary(
     /** Search only: how many scans are still being read, whose text may match in a moment. */
     scansStillReading: Int = 0,
     /** Search only: opens Files > On this phone, offered when that part was not searched. Null leaves it out. */
-    onSearchOnPhone: (() -> Unit)? = null
+    onSearchOnPhone: (() -> Unit)? = null,
+    /** Search only: looks inside the scans too, offered when the Type filter left them out. Null leaves it out. */
+    onSearchInsideScans: (() -> Unit)? = null
 ) {
     val searching = query.isNotBlank() || browsing
     // An empty folder offers its two ways in: scan straight into it, or move documents here.
     val emptyFolder = onMoveHere != null && folder.isNotBlank() && !searching && !favoritesOnly && tag.isBlank()
     // A tag is a filter like the others: with one chosen, "nothing here" means nothing matches, not an empty library.
     val fresh = !searching && !favoritesOnly && folder.isBlank() && tag.isBlank()
-    Box(Modifier.fillMaxSize().padding(horizontal = 32.dp), contentAlignment = Alignment.Center) {
-        // Scrolls when it doesn't fit (a phone on its side, a 2x font): the buttons at the bottom were cut off.
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.widthIn(max = 360.dp).verticalScroll(rememberScrollState()).padding(vertical = 16.dp)
-        ) {
-            EmptyIllustration(
-                when {
-                    searching -> Icons.Rounded.Search
-                    favoritesOnly -> Icons.Rounded.Star
-                    folder.isNotBlank() -> Icons.Rounded.Folder
-                    tag.isNotBlank() -> Icons.Rounded.Tag
-                    else -> Icons.Rounded.Description
-                }
-            )
-            Spacer(Modifier.height(20.dp))
-            Text(
-                when {
-                    // The search is named, so it is plain what found nothing (UX audit 2026-12-19, item 16).
-                    query.isNotBlank() -> stringResource(R.string.search_no_match_query, query.trim())
-                    searching -> stringResource(R.string.lib_empty_no_matching)
-                    favoritesOnly -> stringResource(R.string.lib_empty_no_favorites_yet)
-                    folder.isNotBlank() -> stringResource(R.string.lib_empty_folder_is_empty)
-                    tag.isNotBlank() -> stringResource(R.string.lib_empty_no_matching)
-                    else -> stringResource(R.string.lib_empty_library_is_empty)
-                },
-                style = MaterialTheme.typography.titleLarge,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.semantics { heading() }
-            )
-            // A tag alone has no hint of its own; the library's "scan something" hint would be wrong for it.
-            val hint = when {
-                searching -> stringResource(R.string.lib_search_hint)
-                favoritesOnly -> stringResource(R.string.lib_empty_favorites_hint)
-                emptyFolder -> stringResource(R.string.r4f_empty_folder_hint)
-                folder.isNotBlank() -> stringResource(R.string.lib_empty_folder_hint)
-                tag.isNotBlank() -> null
-                else -> stringResource(R.string.lib_empty_hint)
-            }
-            if (hint != null) {
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    hint,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center
-                )
-            }
-            if (fresh) {
-                Spacer(Modifier.height(20.dp))
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Button(onClick = onStartScan, enabled = !busy) {
-                        Icon(Icons.Rounded.CameraAlt, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(stringResource(R.string.files_empty_scan_cta))
-                    }
-                    FilledTonalButton(onClick = onImportImages, enabled = !busy) { Text(stringResource(R.string.lib_photos)) }
-                    FilledTonalButton(onClick = onImportPdf, enabled = !busy) { Text(stringResource(R.string.lib_pdf)) }
-                }
-                PrivacyLine(Modifier.padding(top = 20.dp))
-            }
-            if (emptyFolder) {
-                Spacer(Modifier.height(20.dp))
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Button(onClick = onStartScan, enabled = !busy, modifier = Modifier.heightIn(min = 48.dp)) {
-                        Icon(Icons.Rounded.CameraAlt, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(stringResource(R.string.r4f_empty_scan_into, folder), textAlign = TextAlign.Center)
-                    }
-                    FilledTonalButton(onClick = onMoveHere!!, enabled = !busy, modifier = Modifier.heightIn(min = 48.dp)) {
-                        Text(stringResource(R.string.r4f_empty_move_here), textAlign = TextAlign.Center)
-                    }
-                }
-            }
-            if (scansStillReading > 0) {
-                Spacer(Modifier.height(12.dp))
-                Text(
-                    pluralStringResource(R.plurals.r4s_still_reading, scansStillReading, scansStillReading),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.testTag(SEARCH_STILL_READING_TAG)
-                )
-            }
-            if (onSearchOnPhone != null) {
-                Spacer(Modifier.height(16.dp))
-                FilledTonalButton(onClick = onSearchOnPhone, modifier = Modifier.heightIn(min = 48.dp).testTag(SEARCH_ON_PHONE_TAG)) {
-                    Text(stringResource(R.string.r4s_no_results_phone), textAlign = TextAlign.Center)
-                }
-            }
-            // A search or filter that matches nothing gets a way out (U8, F393), not just a message.
-            if (searching || favoritesOnly || tag.isNotBlank()) {
-                Spacer(Modifier.height(16.dp))
-                OutlinedButton(onClick = onClearFilters, modifier = Modifier.heightIn(min = 48.dp)) {
-                    // Named for what it does: with only a search typed there is no filter to clear (design review 2026-12-16).
-                    val onlySearch = !favoritesOnly && tag.isBlank() && !browsing
-                    Text(stringResource(if (onlySearch) R.string.lib_cd_clear_search else R.string.lib_empty_clear_filters), textAlign = TextAlign.Center)
-                }
-            }
-        }
+    val title = when {
+        // The search is named, so it is plain what found nothing (UX audit 2026-12-19, item 16).
+        query.isNotBlank() -> stringResource(R.string.search_no_match_query, query.trim())
+        searching -> stringResource(R.string.lib_empty_no_matching)
+        favoritesOnly -> stringResource(R.string.lib_empty_no_favorites_yet)
+        folder.isNotBlank() -> stringResource(R.string.lib_empty_folder_is_empty)
+        tag.isNotBlank() -> stringResource(R.string.lib_empty_no_matching)
+        else -> stringResource(R.string.lib_empty_library_is_empty)
     }
+    // A tag alone has no hint of its own; the library's "scan something" hint would be wrong for it.
+    val hint = when {
+        searching -> stringResource(R.string.lib_search_hint)
+        favoritesOnly -> stringResource(R.string.lib_empty_favorites_hint)
+        emptyFolder -> stringResource(R.string.r4f_empty_folder_hint)
+        folder.isNotBlank() -> stringResource(R.string.lib_empty_folder_hint)
+        tag.isNotBlank() -> null
+        else -> stringResource(R.string.lib_empty_hint)
+    }
+    // A search or filter that matches nothing gets a way out (U8, F393), not just a message. Named for what it does:
+    // with only a search typed there is no filter to clear (design review 2026-12-16).
+    val clear = if (searching || favoritesOnly || tag.isNotBlank()) {
+        val onlySearch = !favoritesOnly && tag.isBlank() && !browsing
+        EmptyAction(stringResource(if (onlySearch) R.string.lib_cd_clear_search else R.string.lib_empty_clear_filters), onClearFilters, tag = EMPTY_CLEAR_TAG)
+    } else null
+    // The one clear button: where to look next (inside the scans a filter left out, or on the phone), else the way in
+    // (scan), else the way out (clear). Every other action stays, under it.
+    val lookElsewhere = when {
+        onSearchInsideScans != null -> EmptyAction(stringResource(R.string.r5s_search_inside_scans), onSearchInsideScans, tag = SEARCH_INSIDE_SCANS_TAG)
+        onSearchOnPhone != null -> EmptyAction(stringResource(R.string.r4s_no_results_phone), onSearchOnPhone, tag = SEARCH_ON_PHONE_TAG)
+        else -> null
+    }
+    val primary = when {
+        lookElsewhere != null -> lookElsewhere
+        fresh -> EmptyAction(stringResource(R.string.files_empty_scan_cta), onStartScan, enabled = !busy, icon = Icons.Rounded.CameraAlt)
+        emptyFolder -> EmptyAction(stringResource(R.string.r4f_empty_scan_into, folder), onStartScan, enabled = !busy, icon = Icons.Rounded.CameraAlt)
+        else -> clear
+    }
+    val secondary = buildList {
+        if (fresh) {
+            add(EmptyAction(stringResource(R.string.lib_photos), onImportImages, enabled = !busy))
+            add(EmptyAction(stringResource(R.string.lib_pdf), onImportPdf, enabled = !busy))
+        }
+        if (emptyFolder) add(EmptyAction(stringResource(R.string.r4f_empty_move_here), onMoveHere!!, enabled = !busy))
+        // Both ways to look elsewhere are offered when both apply; the second one sits here.
+        if (onSearchInsideScans != null && onSearchOnPhone != null) add(EmptyAction(stringResource(R.string.r4s_no_results_phone), onSearchOnPhone, tag = SEARCH_ON_PHONE_TAG))
+        if (clear != null && primary !== clear) add(clear)
+    }
+    EmptyState(
+        art = when {
+            searching -> EmptyArt.SEARCH
+            favoritesOnly -> EmptyArt.FAVOURITE
+            folder.isNotBlank() -> EmptyArt.FOLDER
+            else -> EmptyArt.DOCUMENTS
+        },
+        title = title,
+        hint = hint,
+        primary = primary,
+        secondary = secondary,
+        extra = if (scansStillReading > 0) { {
+            Spacer(Modifier.height(12.dp))
+            Text(
+                pluralStringResource(R.plurals.r4s_still_reading, scansStillReading, scansStillReading),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.testTag(SEARCH_STILL_READING_TAG)
+            )
+        } } else null,
+        footer = if (fresh) { { PrivacyLine(Modifier.padding(top = 20.dp)) } } else null
+    )
 }
+
+/** Test tags of the empty screen's "Clear search" / "Clear filters" and "Search inside scans" buttons. */
+internal const val EMPTY_CLEAR_TAG = "empty_clear"
+internal const val SEARCH_INSIDE_SCANS_TAG = "search_inside_scans"
+internal const val HOME_RECENT_LOADING_TAG = "home_recent_loading"
 
 // ---------------------------------------------------------------------------------------------
 // Home
@@ -419,6 +388,7 @@ internal fun HomeDashboard(
         val authority = appContext.packageName + ".files"
         homeRecentMix(recent, toolResults, recentPdfs, fileKey = { fileKeyOf(it, filesDir, authority) })
     }
+    val recentOutline = rememberOutlineVisible(overview.revision == 0L && recentEntries.isEmpty())
     // One clock per visit to Home, so the captions don't change under the reader's eye.
     val now = remember { System.currentTimeMillis() }
 
@@ -449,6 +419,11 @@ internal fun HomeDashboard(
                 onQuickScan = onQuickScan,
                 modifier = Modifier.padding(horizontal = 16.dp)
             )
+        }
+        // Before the first library read, where Recent is about to be: the outline of its rows (never for a read under
+        // 150 ms). The item is added only once it shows, so nothing below it moves for a fast start.
+        if (recentOutline) item(key = "recent_loading", contentType = "recent_loading") {
+            LoadingOutline(loading = true, delayed = false, modifier = Modifier.padding(horizontal = 16.dp).testTag(HOME_RECENT_LOADING_TAG)) { ListOutline(rows = 3) }
         }
         // With nothing to list yet the shortcuts come straight after the card, as before; otherwise Recent comes first.
         if (recentEntries.isEmpty()) quickActionsItem(busy, onImportImages, onImportPdf, onOpenTools)

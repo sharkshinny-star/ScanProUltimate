@@ -798,6 +798,16 @@ fun PdfToolsScreen(
         startTool(request.toolId, request.uri)
     }
 
+    // A tool picked in the app-wide search: started as a tap on its tile does. Taken once.
+    val launchRequest by ToolLaunchRequest.pending.collectAsStateWithLifecycle()
+    LaunchedEffect(launchRequest) {
+        val id = launchRequest ?: return@LaunchedEffect
+        ToolLaunchRequest.pending.value = null
+        // The first page of a tool left open here earlier makes way for the one asked for.
+        ui.toolPageId = null
+        ALL_TOOLS.firstOrNull { it.id == id }?.let(launchTool)
+    }
+
     // While this screen is up a finished job shows its result here; elsewhere it says so in a message (U30).
     DisposableEffect(viewModel) {
         viewModel.toolsScreenShown(true)

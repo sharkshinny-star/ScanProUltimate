@@ -9,7 +9,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
-import androidx.compose.ui.unit.width
 import com.example.scanpro.core.designsystem.ScanProTheme
 import com.example.scanpro.data.LibraryOverview
 import com.example.scanpro.data.LibrarySort
@@ -44,7 +43,7 @@ class LibraryFirstLoadLayoutTest {
     }
 
     @Test
-    fun `first load shows the page loader at a bounded size in the middle of the list space`() {
+    fun `first load shows the outline of the list inside the list space, and not for a load under 150 ms`() {
         compose.mainClock.autoAdvance = false
         compose.setContent {
             ScanProTheme(themeMode = ThemeMode.LIGHT) {
@@ -57,15 +56,18 @@ class LibraryFirstLoadLayoutTest {
                 )
             }
         }
-        advance(150)
+        // The first page is on its way: nothing is drawn for the first 150 ms (a fast load never flashes an outline).
+        advance(100)
         compose.onNodeWithTag(LIBRARY_FIRST_LOAD_TAG).assertDoesNotExist()
-        advance(450)
-        val loader = compose.onNodeWithTag(LIBRARY_FIRST_LOAD_TAG).getUnclippedBoundsInRoot()
-        assertTrue("width ${loader.width}", loader.width in 48.dp..120.dp)
-        assertTrue("height ${loader.height}", loader.height in 48.dp..120.dp)
-        // Centred across the screen, not pinned to a corner.
+        advance(300)
+        // Then the outline of the rows, not a spinner: as wide as the list (16 dp margins), starting under the bar.
+        val outline = compose.onNodeWithTag(LIBRARY_FIRST_LOAD_TAG).getUnclippedBoundsInRoot()
         val root = compose.onRoot().getUnclippedBoundsInRoot()
-        val centreOffset = (loader.left + loader.right) / 2 - (root.left + root.right) / 2
-        assertTrue("horizontal centre off by $centreOffset", centreOffset in (-8).dp..8.dp)
+        assertTrue("left ${outline.left}", outline.left in 15.dp..17.dp)
+        assertTrue("right ${outline.right}", outline.right in (root.right - 17.dp)..(root.right - 15.dp))
+        assertTrue("top ${outline.top}", outline.top > 56.dp)
+        // Enough 90 dp rows to fill the list's slot, and nothing past the bottom of the screen.
+        assertTrue("height ${outline.height}", outline.height > 400.dp)
+        assertTrue("bottom ${outline.bottom}", outline.bottom <= root.bottom)
     }
 }

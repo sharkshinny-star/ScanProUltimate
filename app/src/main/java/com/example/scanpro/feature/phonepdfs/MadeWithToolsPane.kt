@@ -49,10 +49,9 @@ import com.example.scanpro.core.ui.FileItemRow
 import com.example.scanpro.data.RecentPdf
 import com.example.scanpro.data.ToolResultFile
 import com.example.scanpro.feature.library.FilesControlRow
-import com.example.scanpro.feature.library.FilesEmptyState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Handyman
-import androidx.compose.material.icons.rounded.SearchOff
+import com.example.scanpro.core.ui.EmptyAction
+import com.example.scanpro.core.ui.EmptyArt
+import com.example.scanpro.core.ui.EmptyState
 import com.example.scanpro.feature.library.SortButton
 import com.example.scanpro.feature.tools.FileThumbnail
 import com.example.scanpro.feature.tools.PDF_TOOLS
@@ -155,16 +154,15 @@ internal fun MadeWithToolsPane(
         }
         if (kindOpened) RecentPdfsHeader(onClear = onClearRecent)
         when {
-            total == 0 -> FilesEmptyState(
-                icon = Icons.Rounded.Handyman,
+            total == 0 -> EmptyState(
+                art = EmptyArt.TOOLS,
                 title = stringResource(R.string.files_empty_tools_title),
                 hint = stringResource(R.string.files_empty_tools_hint),
-                actionLabel = stringResource(R.string.files_empty_open_tools),
-                onAction = onOpenTools,
+                primary = EmptyAction(stringResource(R.string.files_empty_open_tools), onOpenTools),
                 modifier = Modifier.weight(1f).testTag("processed-empty")
             )
-            count == 0 -> FilesEmptyState(
-                icon = Icons.Rounded.SearchOff,
+            count == 0 -> EmptyState(
+                art = EmptyArt.SEARCH,
                 title = stringResource(R.string.files_empty_no_match_title),
                 hint = stringResource(R.string.phone_pdfs_no_match, query.trim()),
                 modifier = Modifier.weight(1f)

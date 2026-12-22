@@ -49,6 +49,10 @@ internal class SearchHarness {
     val openedDocs = mutableListOf<String>()
     val openedTools = mutableListOf<String>()
     val openedPhone = mutableListOf<String>()
+    val openedAppTools = mutableListOf<String>()
+    val openedSettings = mutableListOf<String>()
+    /** The app's real tools and settings rows, in the language of the test's configuration. */
+    val catalogue by lazy { buildSearchCatalogue(app, app.resources) }
 
     private val t = 1_797_000_000_000L
     val scans = (1..5).map { i ->
@@ -74,7 +78,9 @@ internal class SearchHarness {
         state = state, type = type, date = date,
         onTypeChange = { typeChosen = it }, onDateChange = { dateChosen = it },
         phoneOffered = phoneOffered, onSearchOnPhone = { phoneSearches++ },
-        onOpenTool = { openedTools += it.name }, onOpenPhone = { openedPhone += it.name }
+        onOpenTool = { openedTools += it.name }, onOpenPhone = { openedPhone += it.name },
+        onOpenAppTool = { openedAppTools += it.id }, onOpenSetting = { openedSettings += it.page },
+        suggested = OneSearch.SUGGESTED_TOOLS.mapNotNull { id -> catalogue.tools.firstOrNull { it.id == id } }
     )
 
     @Composable

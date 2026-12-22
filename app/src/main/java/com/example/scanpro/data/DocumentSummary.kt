@@ -30,7 +30,9 @@ data class DocumentSummary(
      * Search results only: a few words of page text around a word that matched there and nowhere in the title,
      * folder or tags, with each matched word between [SNIPPET_MATCH_START] and [SNIPPET_MATCH_END]. Null otherwise.
      */
-    val matchSnippet: String? = null
+    val matchSnippet: String? = null,
+    /** Search results only: the number (from 1) of the page [matchSnippet] quotes; null without a snippet. */
+    val matchPage: Int? = null
 )
 
 /** Start and end of a matched word in [DocumentSummary.matchSnippet]: private-use characters, never in OCR text. */

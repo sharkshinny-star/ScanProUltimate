@@ -9,6 +9,9 @@ import com.example.scanpro.feature.phonepdfs.PhoneFile
 import com.example.scanpro.feature.phonepdfs.PhoneFileFilter
 import com.example.scanpro.feature.phonepdfs.PhoneFileKind
 import com.example.scanpro.feature.phonepdfs.PhoneFiles
+import com.example.scanpro.feature.settings.settingMatchRank
+import com.example.scanpro.feature.tools.ToolSearchText
+import com.example.scanpro.feature.tools.rankToolSearch
 import java.util.Calendar
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -18,8 +21,13 @@ import kotlinx.coroutines.flow.transformLatest
 import java.util.TimeZone
 
 // One search (UX round 4, W5-A, U37): the Search screen looks through the scans (title, tags and every recognised word,
-// as before), the files the tools made, and the files on the phone (by name), and shows the hits in sections. Pure
-// code, so the rules are unit-tested; the screen and the view model only feed it and show it.
+// as before), the files the tools made, and the files on the phone (by name), and shows the hits in sections. Since the
+// one box (2026-12-22) the same words also find the PDF tools (by name and by plain words for the job) and the rows of
+// Settings, each in a group of its own. Pure code, so the rules are unit-tested; the screen and the view model only
+// feed it and show it.
+
+/** The pause after the last letter typed before a search starts. */
+internal const val SEARCH_PAUSE_MS = 180L
 
 /** The Type filter: scans are ScanPro's own documents; the other kinds are files (the tools' and the phone's). */
 enum class SearchType(@StringRes val label: Int) {
@@ -47,16 +55,41 @@ internal data class SearchFileHit(
 /** Where the On this phone part of a search stands: not part of it (no access), still listing the files, or searched. */
 internal enum class PhoneSearch { NOT_SEARCHED, LOOKING, DONE }
 
+/**
+ * A PDF tool as the one box searches it: its [title] as shown, the [section] of the Tools tab it lives in, and its
+ * searchable text in lower case ([name]: title and short label; [rest]: section and the plain words people use for it,
+ * so "join" finds Merge and "shrink" finds Compress).
+ */
+internal data class SearchToolEntry(val id: String, val title: String, val section: String, val name: String, val rest: String)
+
+/** A row of Settings as the one box searches it: [title], the line under it, its [section] and the [page] that opens it. */
+internal data class SearchSettingEntry(val title: String, val subtitle: String?, val section: String, val page: String)
+
+/**
+ * Everything of the app itself a search can find: the tools and the settings rows, in the language the screen shows.
+ * Built from the catalogues the Tools tab and Settings already keep (no index of its own, nothing stored).
+ */
+internal data class SearchCatalogue(val tools: List<SearchToolEntry> = emptyList(), val settings: List<SearchSettingEntry> = emptyList())
+
 internal data class OneSearchResults(
+    /** Every scan found, by name or by its text ([byName] and [inside] split them for the two groups). */
     val scans: List<DocumentSummary> = emptyList(),
     val tools: List<SearchFileHit> = emptyList(),
     val phone: List<SearchFileHit> = emptyList(),
     val phoneSearch: PhoneSearch = PhoneSearch.NOT_SEARCHED,
     /** True when more phone files matched than [OneSearch.PHONE_CAP]: the section says "300+", not an exact count. */
-    val phoneCapped: Boolean = false
+    val phoneCapped: Boolean = false,
+    /** The PDF tools found by name or by a plain word for what they do. */
+    val appTools: List<SearchToolEntry> = emptyList(),
+    /** The rows of Settings found by their title or the line under it. */
+    val settings: List<SearchSettingEntry> = emptyList()
 ) {
-    val isEmpty: Boolean get() = scans.isEmpty() && tools.isEmpty() && phone.isEmpty()
-    val total: Int get() = scans.size + tools.size + phone.size
+    /** Scans found by their name, folder or tags. */
+    val byName: List<DocumentSummary> = scans.filter { it.matchSnippet == null }
+    /** Scans found only by words recognised on their pages; each carries the words around the match and its page. */
+    val inside: List<DocumentSummary> = scans.filter { it.matchSnippet != null }
+    val isEmpty: Boolean get() = scans.isEmpty() && tools.isEmpty() && phone.isEmpty() && appTools.isEmpty() && settings.isEmpty()
+    val total: Int get() = scans.size + tools.size + phone.size + appTools.size + settings.size
 }
 
 /**
@@ -112,6 +145,24 @@ internal object OneSearch {
     fun filtered(type: SearchType, date: SearchDate, folder: String, favoritesOnly: Boolean, tag: String) =
         type != SearchType.ANY || date != SearchDate.ANY || folder.isNotBlank() || favoritesOnly || tag.isNotBlank()
 
+    /** The four tools offered before anything is typed: what people most often come for. */
+    val SUGGESTED_TOOLS = listOf("merge", "compress", "sign", "protect")
+
+    /** The tools of [catalogue] that [query] finds, best first: by name, or by a plain word for the job ("join": Merge). Only tools that hold every word typed. */
+    fun toolHits(query: String, catalogue: List<SearchToolEntry>): List<SearchToolEntry> {
+        val typed = words(query)
+        if (typed.isEmpty()) return emptyList()
+        return rankToolSearch(typed, catalogue.map { ToolSearchText(it.name, it.rest) }, strict = true).map { catalogue[it] }
+    }
+
+    /** The settings rows of [catalogue] that [query] finds: every word in the title, the line under it or the section; title matches first. */
+    fun settingHits(query: String, catalogue: List<SearchSettingEntry>): List<SearchSettingEntry> {
+        val typed = words(query)
+        if (typed.isEmpty()) return emptyList()
+        return catalogue.mapNotNull { entry -> settingMatchRank(typed, entry.title, entry.subtitle, entry.section)?.let { it to entry } }
+            .sortedBy { it.first }.map { it.second }
+    }
+
     private fun words(query: String) = query.trim().lowercase().split(Regex("\\s+")).filter { it.isNotEmpty() }
 
     /**
@@ -130,7 +181,9 @@ internal object OneSearch {
         scansOnly: Boolean,
         now: Long,
         zone: TimeZone = TimeZone.getDefault(),
-        firstDayOfWeek: Int = Calendar.getInstance(zone).firstDayOfWeek
+        firstDayOfWeek: Int = Calendar.getInstance(zone).firstDayOfWeek,
+        /** The app's own tools and settings; found only by words typed, and only while no filter narrows the search to files. */
+        catalogue: SearchCatalogue = SearchCatalogue()
     ): OneSearchResults {
         val floor = dateFloor(date, now, zone, firstDayOfWeek)
         val keptScans = if (scansMatchType(type)) scans.filter { it.updatedAt >= floor } else emptyList()
@@ -153,7 +206,12 @@ internal object OneSearch {
                 .toList()
         }
         val phoneHits = phoneMatches.take(PHONE_CAP).map { SearchFileHit(it.name, it.size, it.modified, it.kind, phone = it) }
-        return OneSearchResults(keptScans, toolHits, phoneHits, phoneState, phoneCapped = phoneMatches.size > PHONE_CAP)
+        val appWide = type == SearchType.ANY && date == SearchDate.ANY
+        return OneSearchResults(
+            keptScans, toolHits, phoneHits, phoneState, phoneCapped = phoneMatches.size > PHONE_CAP,
+            appTools = if (appWide) toolHits(query, catalogue.tools) else emptyList(),
+            settings = if (appWide) settingHits(query, catalogue.settings) else emptyList()
+        )
     }
 }
 

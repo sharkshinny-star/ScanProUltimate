@@ -145,7 +145,7 @@
     <string name="lib_menu_add_to_favorites">पसंदीदा में जोड़ें</string>
     <string name="lib_menu_remove_from_favorites">पसंदीदा से हटाएं</string>
     <string name="lib_menu_remove_folder">फ़ोल्डर हटाएं</string>
-    <string name="lib_search_field_placeholder">टाइटल, टैग, फ़ोल्डर और टेक्स्ट</string>
+    <string name="lib_search_field_placeholder">सब कुछ खोजें</string>
     <string name="lib_empty_no_favorites_yet">अभी कोई पसंदीदा नहीं</string>
     <string name="lib_empty_folder_is_empty">यह फ़ोल्डर खाली है</string>
     <string name="lib_empty_library_is_empty">अभी कोई डॉक्यूमेंट नहीं है</string>

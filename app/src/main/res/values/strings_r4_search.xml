@@ -20,7 +20,7 @@
     <string name="r4s_date_week">This week</string>
     <string name="r4s_date_month">This month</string>
     <string name="r4s_filter_cd">%1$s filter: %2$s</string>
-    <string name="r4s_no_results_phone">Search On this phone</string>
+    <string name="r4s_no_results_phone">Look on this phone</string>
     <string name="r4s_phone_looking">Looking through the files on this phone…</string>
     <string name="r4s_folder_scans_only">Folders hold scans only, so only scans are shown.</string>
     <plurals name="r4s_still_reading">

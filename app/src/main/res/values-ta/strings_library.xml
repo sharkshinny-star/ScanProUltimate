@@ -145,7 +145,7 @@
     <string name="lib_menu_add_to_favorites">பிடித்தவையில் சேர்</string>
     <string name="lib_menu_remove_from_favorites">பிடித்தவையிலிருந்து நீக்கு</string>
     <string name="lib_menu_remove_folder">ஃபோல்டரை அகற்று</string>
-    <string name="lib_search_field_placeholder">தலைப்புகள், டேக்குகள், ஃபோல்டர்கள், உரை</string>
+    <string name="lib_search_field_placeholder">அனைத்திலும் தேடு</string>
     <string name="lib_empty_no_favorites_yet">இன்னும் பிடித்தவை இல்லை</string>
     <string name="lib_empty_folder_is_empty">இந்த ஃபோல்டர் காலியாக உள்ளது</string>
     <string name="lib_empty_library_is_empty">இன்னும் ஆவணங்கள் எதுவும் இல்லை</string>
