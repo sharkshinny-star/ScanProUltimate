@@ -40,6 +40,7 @@ import com.example.scanpro.feature.tools.convert.ComparePdfsPage
 import com.example.scanpro.feature.tools.image.ConvertImageDialog
 import com.example.scanpro.feature.tools.image.ImagesToPdfEditor
 import com.example.scanpro.feature.tools.pages.MergeEditor
+import com.example.scanpro.feature.tools.pages.ORGANIZER_CARD_TAG
 import com.example.scanpro.feature.tools.pages.PdfPageOrganizerSheet
 import com.example.scanpro.imaging.BatchTools
 import com.example.scanpro.imaging.FakePdfRenderer
@@ -120,6 +121,12 @@ class AddMoreTest(private val fontScale: Float, private val language: String) {
         val node = rule.onNode(matcher).fetchSemanticsNode()
         val d = rule.density.density
         return Rect(node.positionInRoot.x / d, node.positionInRoot.y / d, (node.positionInRoot.x + node.size.width) / d, (node.positionInRoot.y + node.size.height) / d)
+    }
+
+    /** Where the node [tag] is, or null while a part of it is scrolled away. */
+    private fun wholeOnScreen(tag: String): Rect? {
+        val node = rule.onNodeWithTag(tag).fetchSemanticsNode()
+        return node.boundsInRoot.takeIf { it.height >= node.size.height - 1f && it.width >= node.size.width - 1f }
     }
 
     /** The cell lies wholly inside the width and is easy to hit; nothing in it is stretched. */
@@ -236,10 +243,16 @@ class AddMoreTest(private val fontScale: Float, private val language: String) {
         assertEquals(files + pdfs, order)
     }
 
+    /** The organiser has at least [n] of its pages on the screen; with large text the hint above them fills it first, so it is scrolled away. */
+    private fun pagesShown(n: Int) = rule.waitUntil(15_000) {
+        runCatching { rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag(ORGANIZER_CARD_TAG)) }
+        rule.onAllNodesWithTag(ORGANIZER_CARD_TAG).fetchSemanticsNodes().size >= n
+    }
+
     @Test fun organiseHasACellAfterTheLastPageForPagesFromAPdf() {
         var asked = 0
         show { PdfPageOrganizerSheet(pdf("o", 4), "organize", onClose = {}, onApply = { _, _, _ -> }, onInsertPages = { asked += it.size }) }
-        rule.waitUntil(15_000) { rule.onAllNodesWithTag(com.example.scanpro.feature.tools.pages.ORGANIZER_CARD_TAG).fetchSemanticsNodes().isNotEmpty() }
+        pagesShown(1)
         scrollToCell(); assertBounded(maxHeight = 320f)
         cell().performClick(); rule.waitForIdle()
         assertEquals("asked for the four pages as arranged", 4, asked)
@@ -250,7 +263,7 @@ class AddMoreTest(private val fontScale: Float, private val language: String) {
         show { androidx.compose.runtime.key(mode) { PdfPageOrganizerSheet(pdf("d", 2), mode, onClose = {}, onApply = { _, _, _ -> }, onInsertPages = {}) } }
         for (m in listOf("delete", "extract", "rotate")) {
             mode = m
-            rule.waitUntil(15_000) { rule.onAllNodesWithTag(com.example.scanpro.feature.tools.pages.ORGANIZER_CARD_TAG).fetchSemanticsNodes().size >= 2 }
+            pagesShown(2)
             assertEquals(m, 0, count(hasTestTag(ADD_MORE_TAG)))
         }
     }
@@ -279,17 +292,17 @@ class AddMoreTest(private val fontScale: Float, private val language: String) {
         var uris by mutableStateOf(listOf(photo("one")))
         var asked = 0
         show { ConvertImageDialog(uris, onDismiss = {}, onCropImage = {}, onConfirm = { _, _ -> }, onConvertToPdf = {}, onAddImages = { asked++ }) }
-        // The picture and its new size come in one after the other and push the row down: wait until it stands still.
+        // The picture and its new size come in one after the other and push the row down: bring it back until it stays.
         var last: Rect? = null
         var same = 0
         rule.waitUntil(15_000) {
             Thread.sleep(50)
-            val now = if (count(hasTestTag(ADD_MORE_TAG)) == 1) bounds(hasTestTag(ADD_MORE_TAG)) else null
+            val now = if (count(hasTestTag(ADD_MORE_TAG)) == 1) { cell().performScrollTo(); wholeOnScreen(ADD_MORE_TAG) } else null
             same = if (now != null && now == last) same + 1 else 0
             last = now
-            same >= 10
+            same >= 20
         }
-        cell().performScrollTo(); assertBounded(maxHeight = 200f); cell().performClick()
+        assertBounded(maxHeight = 200f); cell().performClick()
         rule.waitForIdle()
         assertEquals("from one picture", 1, asked)
         uris = listOf(photo("one"), photo("two"))
@@ -346,12 +359,11 @@ class AddPagesOnItsSideTest(fontScale: Float, language: String) {
         PDDocument().use { doc -> repeat(4) { doc.addPage(PDPage()) }; doc.save(file) }
         var asked = 0
         rule.setContent { ScanProTheme { PdfPageOrganizerSheet(Uri.fromFile(file), "organize", onClose = {}, onApply = { _, _, _ -> }, onInsertPages = { asked += it.size }) } }
-        val card = com.example.scanpro.feature.tools.pages.ORGANIZER_CARD_TAG
         rule.waitUntil(15_000) { rule.onAllNodes(hasScrollToNodeAction()).fetchSemanticsNodes().isNotEmpty() }
         rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag(ADD_MORE_TAG))
         rule.waitForIdle()
         val cell = rule.onNodeWithTag(ADD_MORE_TAG).fetchSemanticsNode()
-        val last = rule.onAllNodesWithTag(card).fetchSemanticsNodes().last()
+        val last = rule.onAllNodesWithTag(ORGANIZER_CARD_TAG).fetchSemanticsNodes().last()
         assertTrue("after page 4, on its row", cell.positionInRoot.x > last.positionInRoot.x)
         assertTrue("no wider than a page", cell.size.width <= last.size.width + 2)
         rule.onNodeWithTag(ADD_MORE_TAG).performClick()
