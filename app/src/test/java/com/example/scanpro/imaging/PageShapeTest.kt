@@ -7,14 +7,18 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Matrix
 import android.graphics.Paint
+import com.example.scanpro.model.AnnotationType
 import com.example.scanpro.model.CropQuad
 import com.example.scanpro.model.NormalizedPoint
+import com.example.scanpro.model.PageAnnotation
 import com.example.scanpro.model.PageFilter
+import com.example.scanpro.model.rotatedClockwise
 import java.io.File
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.sin
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -131,5 +135,54 @@ class PageShapeTest {
         val page = BitmapFactory.decodeFile(saved.absolutePath)
         assertTrue("${page.width} x ${page.height}", page.height in 3390..3400)
         assertEquals(a4, ratioOf(page), a4 * 0.02)
+    }
+
+    /** The box round every red pixel of [page], as fractions of it (left, top, right, bottom), or null when there is none. */
+    private fun red(page: Bitmap): FloatArray? {
+        var l = page.width; var t = page.height; var r = -1; var b = -1
+        val row = IntArray(page.width)
+        for (y in 0 until page.height) {
+            page.getPixels(row, 0, page.width, 0, y, page.width, 1)
+            for (x in row.indices) if (Color.red(row[x]) > 150 && Color.green(row[x]) < 110) { l = minOf(l, x); r = maxOf(r, x + 1); t = minOf(t, y); b = maxOf(b, y + 1) }
+        }
+        return if (r < 0) null else floatArrayOf(l.toFloat() / page.width, t.toFloat() / page.height, r.toFloat() / page.width, b.toFloat() / page.height)
+    }
+
+    @Test
+    fun `a redaction and a word box cover the same print in the old shape and the new one`() {
+        val crop = outline(1500, 2000, 38.0, 6.0, distance = 3.0)
+        val old = crop.copy(asSeen = true)
+        val file = photo(1500, 2000, crop, 40)
+        // A red word on the photo, under the middle of the page.
+        val photo = BitmapFactory.decodeFile(file.absolutePath).copy(Bitmap.Config.ARGB_8888, true)
+        Canvas(photo).drawRect(640f, 1050f, 860f, 1085f, Paint().apply { color = Color.RED })
+        file.outputStream().use { photo.compress(Bitmap.CompressFormat.JPEG, 97, it) }
+        val out = File(folder.root, "page.jpg")
+        fun render(outline: CropQuad, marks: List<PageAnnotation> = emptyList(), turn: Int = 0): Bitmap {
+            ImageProcessor.renderPage(file, out, PageFilter.ORIGINAL, turn, outline, annotations = marks)
+            return BitmapFactory.decodeFile(out.absolutePath)
+        }
+        val before = render(old); val after = render(crop)
+        assertEquals("the old page keeps its old shape", ratioOf(crop, 1500, 2000) / PageShape.stretch(crop, 1500, 2000), ratioOf(before), 0.01)
+        assertTrue("the shapes differ", ratioOf(after) / ratioOf(before) > 1.1)
+        // The place a word was read at (OcrWord: shares of the page) is the word's place in either shape.
+        val word = red(before)!!; val now = red(after)!!
+        for (i in 0 until 4) assertEquals("side $i", word[i], now[i], 0.004f)
+        // A redaction drawn round it on the old page hides all of it on both, and turned as well.
+        val box = PageAnnotation(
+            type = AnnotationType.REDACT, x = word[0] - 0.004f, y = word[1] - 0.004f, width = word[2] - word[0] + 0.008f, height = word[3] - word[1] + 0.008f
+        )
+        assertNull(red(render(old, listOf(box))))
+        assertNull(red(render(crop, listOf(box))))
+        val turned = box.rotatedClockwise((1 / ratioOf(before)).toFloat())
+        assertNull(red(render(old, listOf(turned), 90)))
+        assertNull(red(render(crop, listOf(turned), 90)))
+    }
+
+    @Test
+    fun `a curved page's points keep their shares whatever its size`() {
+        val a = CurvedPage.Pt(10f, 20f); val b = CurvedPage.Pt(900f, 60f); val bend = CurvedPage.control(a, CurvedPage.Pt(450f, 160f), b)
+        val few = CurvedPage.evenlySpaced(a, bend, b, 501); val many = CurvedPage.evenlySpaced(a, bend, b, 801)
+        for (i in 0..10) { assertEquals(few[i * 50].x, many[i * 80].x, 0.5f); assertEquals(few[i * 50].y, many[i * 80].y, 0.5f) }
     }
 }

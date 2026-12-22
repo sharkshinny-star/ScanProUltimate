@@ -51,12 +51,13 @@ object JsonCodec {
         crop.bottomBow?.let { put("bottomBow", vector(it)) }
         crop.leftBow?.let { put("leftBow", vector(it)) }
         crop.rightBow?.let { put("rightBow", vector(it)) }
+        if (!crop.asSeen) put("shape", 1)
     }.toString()
 
     fun decodeCrop(raw: String?): CropQuad = runCatching {
         if (raw.isNullOrBlank()) return@runCatching CropQuad.DEFAULT
         val json = JSONObject(raw)
-        CropQuad(
+        val crop = CropQuad(
             topLeft = decodePoint(json.getJSONObject("tl")),
             topRight = decodePoint(json.getJSONObject("tr")),
             bottomRight = decodePoint(json.getJSONObject("br")),
@@ -66,6 +67,8 @@ object JsonCodec {
             leftBow = json.optJSONObject("leftBow")?.let(::decodeVector),
             rightBow = json.optJSONObject("rightBow")?.let(::decodeVector)
         )
+        // Saved before pages got their real proportions: drawn as it was, or its eraser strokes and turned marks would shift.
+        crop.copy(asSeen = !json.has("shape") && !crop.isIdentity())
     }.getOrDefault(CropQuad.DEFAULT)
 
     fun encodeAdjustments(value: PageAdjustments): String = JSONObject().apply {

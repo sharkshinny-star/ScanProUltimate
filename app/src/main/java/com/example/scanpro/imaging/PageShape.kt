@@ -37,7 +37,7 @@ internal object PageShape {
      * lengths of its sides say (1 is unchanged, under 1 is wider). 1 for an outline that cannot be a page seen at an angle.
      */
     fun stretch(crop: CropQuad, width: Int, height: Int): Float {
-        if (width <= 0 || height <= 0 || cutOff(crop)) return 1f
+        if (width <= 0 || height <= 0 || crop.asSeen || cutOff(crop)) return 1f
         val diagonal = hypot(width.toDouble(), height.toDouble())
         // Clamped to the photo as the cut itself is, measured from its middle, where the lens looks.
         fun point(p: NormalizedPoint) = doubleArrayOf((p.x.coerceIn(0f, 1f) - 0.5) * width / diagonal, (p.y.coerceIn(0f, 1f) - 0.5) * height / diagonal, 1.0)
