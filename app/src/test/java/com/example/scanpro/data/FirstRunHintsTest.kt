@@ -19,7 +19,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34])
 class FirstRunHintsTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
-    private val mergeKey = FirstRunHints.toolKey("merge")
+    private val mergeKey = FirstRunHints.demoKey("merge")
 
     @Test
     fun nothingShowsUntilTheWelcomeArmsTheHints() {
@@ -40,7 +40,7 @@ class FirstRunHintsTest {
 
         assertFalse(FirstRunHints.isDue(context, mergeKey))
         // Seeing one tool's introduction leaves the others due.
-        assertTrue(FirstRunHints.isDue(context, FirstRunHints.toolKey("split")))
+        assertTrue(FirstRunHints.isDue(context, FirstRunHints.demoKey("split")))
 
         FirstRunHints.arm(context)
         assertFalse(FirstRunHints.isDue(context, mergeKey))
@@ -76,6 +76,31 @@ class FirstRunHintsTest {
         FirstRunHints.reset(context)
         assertTrue(FirstRunHints.isDue(context, FirstRunHints.HOME_TOUR))
         assertFalse(FirstRunHints.takeCameraFirst(context))
+    }
+
+    @Test
+    fun aTourShowsOncePerSessionAfterTheFirstEverAndResetBringsAllBack() {
+        FirstRunHints.newTourSession()
+        // Someone who already had the app and was never armed sees a tool's tour too.
+        assertTrue(FirstRunHints.mayStartTour(context, "merge"))
+        FirstRunHints.tourStarted(context, "merge")
+        // Begun, not finished: it may carry on (a turned phone), and the very first tour does not use up the session.
+        assertTrue(FirstRunHints.mayStartTour(context, "merge"))
+        assertTrue(FirstRunHints.mayStartTour(context, "split"))
+        FirstRunHints.tourSeen(context, "merge")
+        assertFalse(FirstRunHints.mayStartTour(context, "merge"))
+        FirstRunHints.tourStarted(context, "split")
+        assertFalse(FirstRunHints.mayStartTour(context, "sign"))
+
+        FirstRunHints.newTourSession()
+        assertFalse("a tour that was seen stays seen", FirstRunHints.mayStartTour(context, "merge"))
+        assertTrue(FirstRunHints.mayStartTour(context, "sign"))
+        FirstRunHints.tourStarted(context, "sign")
+        assertFalse("one per session from the second session on", FirstRunHints.mayStartTour(context, "compress"))
+
+        FirstRunHints.reset(context)
+        assertTrue(FirstRunHints.mayStartTour(context, "merge"))
+        assertTrue(FirstRunHints.mayStartTour(context, "sign"))
     }
 
     @Test

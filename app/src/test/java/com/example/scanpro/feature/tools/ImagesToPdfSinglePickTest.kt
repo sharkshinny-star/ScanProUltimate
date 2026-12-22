@@ -21,7 +21,7 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * R140: one picture picked in the system picker (a list of one) opens the order screen like several do, and
- * Continue hands that one picture on.
+ * the button hands that one picture on.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -44,12 +44,15 @@ class ImagesToPdfSinglePickTest {
                 )
             }
         }
-        val title = context.getString(com.example.scanpro.R.string.tools_order_pages_title)
-        val next = context.getString(com.example.scanpro.R.string.common_continue)
-        rule.onNodeWithText(title).assertExists()
+        val title = context.getString(com.example.scanpro.R.string.tools_img2pdf_title_one)
+        val next = context.getString(com.example.scanpro.R.string.tools_img2pdf_next)
         rule.waitUntil(timeoutMillis = 15_000) {
-            rule.onAllNodesWithTextCount(context.getString(com.example.scanpro.R.string.tools_img2pdf_pages_count, 1)) > 0
+            rule.onAllNodesWithTextCount(context.resources.getQuantityString(com.example.scanpro.R.plurals.core_pages, 1, 1)) > 0
         }
+        rule.onNodeWithText(title).assertExists()
+        // One page: what a tap does, not how to reorder.
+        rule.onNodeWithText(context.getString(com.example.scanpro.R.string.tools_img2pdf_one_hint)).assertExists()
+        rule.onNodeWithText(context.getString(com.example.scanpro.R.string.tools_img2pdf_drag_hint)).assertDoesNotExist()
         rule.onNodeWithText(next).performClick()
         assertEquals("one picture continues", 1, confirmed?.size)
     }

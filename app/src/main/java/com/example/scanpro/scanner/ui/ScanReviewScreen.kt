@@ -1,5 +1,6 @@
 package com.example.scanpro.scanner.ui
 
+import com.example.scanpro.core.ui.AddMoreThumb
 import com.example.scanpro.core.designsystem.MotionTokens
 
 import com.example.scanpro.scanner.PageFingerprintCache
@@ -1487,6 +1488,10 @@ fun ScanReviewScreen(
                         onMoveLater = { movePage(index, index + 1) },
                         modifier = Modifier.animateItem()
                     )
+                }
+                // The empty page after the last one: the same "Add another page" as in the strip and the menu.
+                item(key = "add-page") {
+                    AddMoreThumb(stringResource(R.string.scan_review_add_another_page), enabled = !blocked, onClick = onAdd, width = 72.dp, height = 96.dp)
                 }
             }
             ReviewPanelDone(enabled = !blocked) { panel = PANEL_MAIN }

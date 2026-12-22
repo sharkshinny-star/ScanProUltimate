@@ -149,7 +149,6 @@
     <string name="tools_img2pdf_crop_button">ಕ್ರಾಪ್</string>
     <string name="tools_img2pdf_rotate_button">ತಿರುಗಿಸಿ</string>
     <string name="tools_img2pdf_rotate_all">ಎಲ್ಲವನ್ನೂ ತಿರುಗಿಸಿ</string>
-    <string name="tools_img2pdf_add_images">ಚಿತ್ರಗಳನ್ನು ಸೇರಿಸಿ</string>
     <string name="tools_img2pdf_edited_badge">ಸಂಪಾದಿಸಲಾಗಿದೆ</string>
     <string name="tools_organizer_preview_page">ಪುಟ %1$d ಮುನ್ನೋಟ</string>
     <plurals name="tools_img2pdf_title">
@@ -381,7 +380,6 @@
     <string name="tools_organizer_rotate_hint">ಪುಟವನ್ನು 90° ತಿರುಗಿಸಲು ಅದರ ಮೇಲೆ ಟ್ಯಾಪ್ ಮಾಡಿ.</string>
     <string name="tools_extract_all_selected">ಇದು ಇಡೀ ದಾಖಲೆ. ಹೊರತೆಗೆಯಲು ಕಡಿಮೆ ಪುಟಗಳನ್ನು ಆಯ್ಕೆಮಾಡಿ.</string>
     <string name="tools_img2pdf_drag_hint">ಪುಟವನ್ನು ಒತ್ತಿ ಹಿಡಿದು ಎಳೆದು ಕ್ರಮ ಬದಲಿಸಿ. ಕ್ರಾಪ್, ತಿರುಗಿಸಲು ಅಥವಾ ತೆಗೆಯಲು ಪುಟವನ್ನು ಟ್ಯಾಪ್ ಮಾಡಿ.</string>
-    <string name="tools_img2pdf_pages_count">ಪುಟಗಳು: %1$d</string>
     <string name="tools_img2pdf_reset">ಬದಲಾವಣೆ ರೀಸೆಟ್ ಮಾಡಿ</string>
     <string name="tools_img2pdf_remove">ಚಿತ್ರ ತೆಗೆಯಿರಿ</string>
     <string name="tools_watermark_drag_hint">ಪಠ್ಯವನ್ನು ಎಳೆಯಿರಿ, ಅಥವಾ ಪುಟದ ಮೇಲೆ ಟ್ಯಾಪ್ ಮಾಡಿ ಇರಿಸಿ</string>

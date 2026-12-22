@@ -149,7 +149,6 @@
     <string name="tools_img2pdf_crop_button">क्रॉप</string>
     <string name="tools_img2pdf_rotate_button">घुमाएं</string>
     <string name="tools_img2pdf_rotate_all">सभी घुमाएं</string>
-    <string name="tools_img2pdf_add_images">चित्र जोड़ें</string>
     <string name="tools_img2pdf_edited_badge">संपादित</string>
     <string name="tools_organizer_preview_page">पेज %1$d का प्रीव्यू</string>
     <plurals name="tools_img2pdf_title">
@@ -381,7 +380,6 @@
     <string name="tools_organizer_rotate_hint">पेज को 90° घुमाने के लिए उस पर टैप करें।</string>
     <string name="tools_extract_all_selected">यह पूरा दस्तावेज़ है। निकालने के लिए कम पेज चुनें।</string>
     <string name="tools_img2pdf_drag_hint">किसी पेज को दबाकर रखें और खींचकर क्रम बदलें। क्रॉप, घुमाने या हटाने के लिए पेज पर टैप करें।</string>
-    <string name="tools_img2pdf_pages_count">पेज: %1$d</string>
     <string name="tools_img2pdf_reset">बदलाव रीसेट करें</string>
     <string name="tools_img2pdf_remove">इमेज हटाएँ</string>
     <string name="tools_watermark_drag_hint">टेक्स्ट को खींचें, या पेज पर टैप करके रखें</string>

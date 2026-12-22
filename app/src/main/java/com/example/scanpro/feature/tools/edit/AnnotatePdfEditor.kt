@@ -337,7 +337,7 @@ internal fun AnnotatePdfEditor(
                             ToolDemoHelpButton("annotate")
                             IconButton(
                                 onClick = { viewModel.setStylusOnly(!state.stylusOnly) },
-                                modifier = Modifier.requiredSize(48.dp).coachTarget("annotate-stylus").testTag("annotate_stylus").semantics { selected = state.stylusOnly }
+                                modifier = Modifier.requiredSize(48.dp).testTag("annotate_stylus").semantics { selected = state.stylusOnly }
                             ) {
                                 Icon(
                                     Icons.Default.Draw,

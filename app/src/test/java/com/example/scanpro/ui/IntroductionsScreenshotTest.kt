@@ -13,9 +13,6 @@ import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.ScanProTheme
 import com.example.scanpro.model.ScanMode
 import com.example.scanpro.model.ThemeMode
-import com.example.scanpro.feature.tools.ALL_TOOLS
-import com.example.scanpro.feature.tools.ToolIntroDialog
-import com.example.scanpro.feature.tools.toolIntro
 import com.example.scanpro.scanner.ui.ScanIntroDialog
 import com.example.scanpro.scanner.ui.BookSplitGuide
 import com.example.scanpro.core.designsystem.renderSampleScanBitmap
@@ -57,37 +54,6 @@ class IntroductionsScreenshotTest {
         val bitmap = compose.onNode(isDialog()).captureToImage().asAndroidBitmap()
         val dir = File("build/screenshots").apply { mkdirs() }
         File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-    }
-
-    private fun toolIntroduction(id: String, dark: Boolean): List<String> {
-        val tool = ALL_TOOLS.first { it.id == id }
-        val events = mutableListOf<String>()
-        compose.setContent {
-            ScanProTheme(themeMode = if (dark) ThemeMode.DARK else ThemeMode.LIGHT) {
-                ToolIntroDialog(tool, toolIntro(id)!!, onContinue = { events += "continue" }, onCancel = { events += "cancel" })
-            }
-        }
-        // One short line under the picture: the step list was dropped (owner: shorter text).
-        compose.onNodeWithText(text(tool.title)).assertExists()
-        compose.onNodeWithText(text(R.string.hint_tool_step_pick_pdfs)).assertDoesNotExist()
-        captureDialog("intro_tool_${id}_${if (dark) "dark" else "light"}")
-        return events
-    }
-
-    @Test
-    fun mergeIntroductionLightContinuesToThePicker() {
-        val events = toolIntroduction("merge", dark = false)
-        compose.onNodeWithText(text(R.string.common_continue)).performClick()
-        compose.waitForIdle()
-        assertEquals(listOf("continue"), events)
-    }
-
-    @Test
-    fun mergeIntroductionDarkCancels() {
-        val events = toolIntroduction("merge", dark = true)
-        compose.onNodeWithText(text(R.string.common_cancel)).performClick()
-        compose.waitForIdle()
-        assertEquals(listOf("cancel"), events)
     }
 
     @Test

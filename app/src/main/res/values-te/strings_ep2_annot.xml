@@ -22,4 +22,5 @@
     </plurals>
     <string name="annotate_existing_explain">ఈ PDFలో ఇప్పటికే ఉన్న గుర్తులను కదిలించవచ్చు, మార్చవచ్చు లేదా తొలగించవచ్చు. పేజీలో ఎంచుకోవడానికి ఒకదాన్ని తాకండి.</string>
     <string name="annotate_existing_page">పేజీ %d</string>
+    <string name="annotate_tip_got_it">సరే</string>
 </resources>

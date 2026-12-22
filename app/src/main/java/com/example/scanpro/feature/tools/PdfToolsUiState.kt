@@ -1,6 +1,7 @@
 package com.example.scanpro.feature.tools
 
 import android.net.Uri
+import com.example.scanpro.imaging.BatchTools
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -251,6 +252,22 @@ internal class PdfToolsUiState {
         lastMergeOrder = inOrder
         lastMergeInterleave = options.interleave
         if (options.interleave) lastMergeReverse = options.reverseSecond
+    }
+
+    /** "Add more" in Batch: [uris] go after the files already there, up to the limit. Returns those that were added. */
+    fun addBatchFiles(uris: List<Uri>): List<Uri>? {
+        val before = batchFiles ?: return null
+        val all = (before + uris).distinct()
+        val kept = all.take(BatchTools.MAX_FILES)
+        batchTrimmed = all.size > kept.size
+        batchFiles = kept
+        return kept.drop(before.size)
+    }
+
+    /** "Add more" in Convert image: the pictures picked go after the ones already there. */
+    fun addPendingImages(uris: List<Uri>) {
+        val before = pendingImageUris ?: return
+        pendingImageUris = before + uris.filter { it !in before }
     }
 
     /** Images to PDF: the arranged pictures go on to the options page. */

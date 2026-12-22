@@ -1,5 +1,7 @@
 package com.example.scanpro.feature.tools.image
 
+import com.example.scanpro.feature.tools.pages.OrganizerBanner
+import androidx.compose.ui.res.pluralStringResource
 import com.example.scanpro.feature.tools.PageAction
 import com.example.scanpro.feature.tools.PageActionsSheet
 import com.example.scanpro.feature.tools.ReorderablePageGrid
@@ -524,9 +526,9 @@ internal fun ImagesToPdfEditor(
                     TopAppBar(
                         title = {
                             Column {
-                                Text(stringResource(R.string.tools_order_pages_title), style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
+                                Text(stringResource(if (order.size == 1) R.string.tools_img2pdf_title_one else R.string.tools_order_pages_title), style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
                                 Text(
-                                    stringResource(R.string.tools_img2pdf_pages_count, order.size),
+                                    pluralStringResource(R.plurals.core_pages, order.size, order.size),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -566,8 +568,8 @@ internal fun ImagesToPdfEditor(
                             onClick = { onConfirm(order.map { Uri.fromFile(it.file) }) },
                             enabled = !isLoading && !isProcessing && order.isNotEmpty(),
                             shape = RoundedCornerShape(16.dp),
-                            modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp).coachTarget("img2pdf-continue").heightIn(min = 52.dp)
-                        ) { Text(stringResource(R.string.common_continue), fontWeight = FontWeight.SemiBold) }
+                            modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp).heightIn(min = 52.dp)
+                        ) { Text(stringResource(R.string.tools_img2pdf_next), fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center) }
                     }
                 }
             ) { padding ->
@@ -592,9 +594,12 @@ internal fun ImagesToPdfEditor(
                         else -> Column(Modifier.fillMaxSize().widthIn(max = 1200.dp)) {
                             ToolTour(
                                 "img2pdf", ready = !isProcessing && !changed,
-                                reveal = mapOf("img2pdf-add" to { grid.scrollToItem(order.size) }, "img2pdf-page" to { grid.scrollToItem(0) })
+                                reveal = mapOf("img2pdf-add" to { grid.scrollToItem(order.size) }, "img2pdf-page" to { grid.scrollToItem(0) }),
+                                items = order.size
                             )
-                            ReorderHintBanner(stringResource(R.string.tools_img2pdf_drag_hint), DragHintLayout.Grid)
+                            // One page cannot be put in order: only what a tap does is said then.
+                            if (order.size == 1) OrganizerBanner(stringResource(R.string.tools_img2pdf_one_hint), warning = false)
+                            else ReorderHintBanner(stringResource(R.string.tools_img2pdf_drag_hint), DragHintLayout.Grid)
                             ReorderablePageGrid(
                                 items = order,
                                 key = { it.id },

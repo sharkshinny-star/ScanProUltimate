@@ -40,9 +40,6 @@ object FirstRunHints {
     /** The line above the Files list, the first time it is shown as a list: rows can be swiped (read with [isUnseen]). */
     const val FILES_SWIPE = "files_swipe"
 
-    /** The introduction a tool shows the first time it is opened. */
-    fun toolKey(toolId: String) = "tool_$toolId"
-
     /** A tool's "How it works" card, which is open the first time the tool's page is shown and folded from then on. */
     fun demoKey(toolId: String) = "demo_$toolId"
 

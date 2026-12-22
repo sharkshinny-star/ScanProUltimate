@@ -120,11 +120,11 @@ fun AddMoreRow(title: String, detail: String?, onClick: () -> Unit, modifier: Mo
 
 /** The small empty page at the end of a strip of page thumbnails: a plus only, named [label] for TalkBack. */
 @Composable
-fun AddMoreThumb(label: String, enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun AddMoreThumb(label: String, enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, width: Dp = 56.dp, height: Dp = 80.dp) {
     Box(
-        modifier.size(width = 56.dp, height = 80.dp).emptyPage(8.dp).clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+        modifier.size(width = width, height = height).emptyPage(8.dp).clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .clearAndSetSemantics { contentDescription = label; role = Role.Button; onClick { onClick(); true } }
             .testTag(ADD_MORE_TAG),
         contentAlignment = Alignment.Center
-    ) { PlusDisc(32.dp) }
+    ) { PlusDisc(minOf(width, height) * 0.57f) }
 }

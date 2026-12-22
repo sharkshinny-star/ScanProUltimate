@@ -149,7 +149,6 @@
     <string name="tools_img2pdf_crop_button">క్రాప్</string>
     <string name="tools_img2pdf_rotate_button">తిప్పండి</string>
     <string name="tools_img2pdf_rotate_all">అన్నీ తిప్పండి</string>
-    <string name="tools_img2pdf_add_images">చిత్రాలను జోడించండి</string>
     <string name="tools_img2pdf_edited_badge">సవరించబడింది</string>
     <string name="tools_organizer_preview_page">పేజీ %1$d ప్రివ్యూ</string>
     <plurals name="tools_img2pdf_title">
@@ -381,7 +380,6 @@
     <string name="tools_organizer_rotate_hint">పేజీని 90° తిప్పడానికి దానిపై నొక్కండి.</string>
     <string name="tools_extract_all_selected">ఇది మొత్తం డాక్యుమెంట్. సంగ్రహించడానికి తక్కువ పేజీలను ఎంచుకోండి.</string>
     <string name="tools_img2pdf_drag_hint">పేజీని నొక్కి పట్టి లాగి క్రమం మార్చండి. కత్తిరించడానికి, తిప్పడానికి లేదా తొలగించడానికి పేజీని తట్టండి.</string>
-    <string name="tools_img2pdf_pages_count">పేజీలు: %1$d</string>
     <string name="tools_img2pdf_reset">మార్పులను రీసెట్ చేయి</string>
     <string name="tools_img2pdf_remove">చిత్రాన్ని తొలగించు</string>
     <string name="tools_watermark_drag_hint">టెక్స్ట్‌ను లాగండి, లేదా పేజీపై తట్టి ఉంచండి</string>

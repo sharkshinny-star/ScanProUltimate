@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tools_add_more">மேலும் சேர்</string>
+    <string name="tools_add_more_detail">படம், ஸ்கேன் அல்லது PDF</string>
+    <string name="tools_add_more_detail_no_camera">படம் அல்லது PDF</string>
+    <string name="tools_add_more_pdfs">PDF கோப்புகள்</string>
+    <string name="tools_add_pages">பக்கங்கள் சேர்</string>
+    <string name="tools_add_more_photos">படங்களைத் தேர்வுசெய்</string>
+    <string name="tools_add_more_camera">கேமராவில் ஸ்கேன் செய்</string>
+    <string name="tools_add_more_pdf">PDF-இலிருந்து பக்கங்கள்</string>
+    <string name="tools_img2pdf_title_one">உங்கள் பக்கம்</string>
+    <string name="tools_img2pdf_one_hint">வெட்ட, சுழற்ற அல்லது நீக்க பக்கத்தைத் தட்டவும்.</string>
+    <string name="tools_img2pdf_next">அடுத்து: பக்க அளவு</string>
+    <string name="tools_org_one_hint">பக்கத்தைத் தேர்ந்தெடுக்க அதைத் தட்டவும்.</string>
+    <plurals name="tools_add_more_pages_action">
+        <item quantity="one">%1$d பக்கம் சேர்</item>
+        <item quantity="other">%1$d பக்கங்கள் சேர்</item>
+    </plurals>
+</resources>

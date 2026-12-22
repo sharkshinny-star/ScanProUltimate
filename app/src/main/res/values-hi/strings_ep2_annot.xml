@@ -22,4 +22,5 @@
     </plurals>
     <string name="annotate_existing_explain">इस PDF में पहले से मौजूद निशान हिलाए, बदले या हटाए जा सकते हैं। पेज पर चुनने के लिए किसी एक को टैप करें।</string>
     <string name="annotate_existing_page">पेज %d</string>
+    <string name="annotate_tip_got_it">समझ गया</string>
 </resources>

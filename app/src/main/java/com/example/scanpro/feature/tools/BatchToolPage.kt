@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools
 
+import com.example.scanpro.core.ui.AddMoreRow
 import com.example.scanpro.core.designsystem.FileNameText
 import com.example.scanpro.feature.tools.edit.kind
 import com.example.scanpro.feature.tools.image.ImageToolNotice
@@ -94,7 +95,9 @@ internal fun BatchDialog(
     onDismiss: () -> Unit,
     onConfirm: (steps: List<BatchStep>, password: String?) -> Unit,
     /** True when more than [BatchTools.MAX_FILES] were picked and the rest were left out. */
-    trimmed: Boolean = false
+    trimmed: Boolean = false,
+    /** Picks more PDFs for this batch; null hides the "Add more" row. */
+    onAddFiles: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val store = remember { BatchChainStore(context) }
@@ -136,6 +139,8 @@ internal fun BatchDialog(
             val more = fileNames.size - FILES_SHOWN
             fileNames.take(FILES_SHOWN).forEach { FileNameText(it, Modifier.fillMaxWidth().padding(vertical = 4.dp)) }
             if (more > 0) Text(pluralStringResource(R.plurals.tools_batch_files_more, more, more), style = MaterialTheme.typography.bodyMedium)
+            // Nothing more fits once the batch is full.
+            if (onAddFiles != null && fileNames.size < BatchTools.MAX_FILES) AddMoreRow(stringResource(R.string.tools_add_more), stringResource(R.string.tools_add_more_pdfs), onAddFiles)
             if (trimmed) ImageToolNotice(stringResource(R.string.tools_batch_too_many, BatchTools.MAX_FILES))
         }
 

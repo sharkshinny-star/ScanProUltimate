@@ -374,7 +374,6 @@ class PdfToolsUiStateTest {
             officeUri = other
             straightenUri = file
             repeatPending = "compress"
-            introToolId = "sign"
             chooserTileId = "convert"
             pdfTextFormat = TextExportFormat.EXCEL
             showOcrDialog = true; showCompressDialog = true; showCompressImageDialog = true; showConvertImageDialog = true
@@ -391,7 +390,6 @@ class PdfToolsUiStateTest {
         assertEquals(listOf(file, other), r.pendingImageUris)
         assertEquals(other, r.officeUri)
         assertEquals("compress", r.repeatPending)
-        assertEquals("sign", r.introToolId)
         assertEquals("convert", r.chooserTileId)
         assertEquals(organiserModeFor("rotate") ?: "rotate", r.organizerMode)
         assertEquals(TextExportFormat.EXCEL, r.pdfTextFormat)

@@ -5,8 +5,8 @@
     <string name="tour_img2pdf_add_body">Tap here for another photo, a scan or a PDF.</string>
     <string name="tour_img2pdf_page_title">Change the order</string>
     <string name="tour_img2pdf_page_body">Hold a page and drag it. Tap it to crop or turn.</string>
-    <string name="tour_img2pdf_continue_title">Happy with it?</string>
-    <string name="tour_img2pdf_continue_body">Continue lets you choose the paper size, then makes your PDF.</string>
+    <string name="tour_img2pdf_one_title">Fix the page</string>
+    <string name="tour_img2pdf_one_body">Tap it to crop, rotate or remove it.</string>
     <string name="tour_merge_add_title">Join more files</string>
     <string name="tour_merge_add_body">Add more puts another PDF at the end.</string>
     <string name="tour_merge_file_title">Leave pages out</string>
@@ -41,10 +41,8 @@
     <string name="tour_edit_modes_body">Slide this row to draw, add a picture or sign.</string>
     <string name="tour_annotate_select_title">Move what you drew</string>
     <string name="tour_annotate_select_body">Tap Select, then drag a mark to a new place.</string>
-    <string name="tour_annotate_stylus_title">Draw with a pen</string>
-    <string name="tour_annotate_stylus_body">Turn this on so your hand leaves no marks.</string>
     <string name="tour_sign_draw_title">Add your signature</string>
-    <string name="tour_sign_draw_body">Draw it once, then tap the page to place it.</string>
+    <string name="tour_sign_draw_body">Draw it once, then drag it where you want.</string>
     <string name="tour_sign_picture_title">Have it on paper?</string>
     <string name="tour_sign_picture_body">Picture adds a photo of your signature or stamp.</string>
     <string name="tour_watermark_presets_title">Quick looks</string>

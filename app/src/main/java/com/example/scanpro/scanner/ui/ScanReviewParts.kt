@@ -1,5 +1,6 @@
 package com.example.scanpro.scanner.ui
 
+import com.example.scanpro.core.ui.AddMoreThumb
 import com.example.scanpro.core.designsystem.MotionTokens
 
 import com.example.scanpro.scanner.DocumentDetection
@@ -429,15 +430,7 @@ internal fun ReviewFilmstrip(
             }
         }
         item(key = "add-page") {
-            Box(
-                Modifier
-                    .size(48.dp, 56.dp)
-                    .clip(RoundedCornerShape(6.dp))
-                    .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(6.dp))
-                    .clickable(enabled = enabled, role = Role.Button, onClick = onAdd)
-                    .semantics { contentDescription = addLabel },
-                contentAlignment = Alignment.Center
-            ) { Icon(Icons.Default.Add, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
+            AddMoreThumb(addLabel, enabled, onAdd, width = 48.dp, height = 56.dp)
         }
     }
 }

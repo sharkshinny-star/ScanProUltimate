@@ -149,7 +149,6 @@
     <string name="tools_img2pdf_crop_button">க்ராப்</string>
     <string name="tools_img2pdf_rotate_button">சுழற்று</string>
     <string name="tools_img2pdf_rotate_all">அனைத்தையும் சுழற்று</string>
-    <string name="tools_img2pdf_add_images">படங்களைச் சேர்</string>
     <string name="tools_img2pdf_edited_badge">திருத்தப்பட்டது</string>
     <string name="tools_organizer_preview_page">பக்கம் %1$d முன்னோட்டம்</string>
     <plurals name="tools_img2pdf_title">
@@ -381,7 +380,6 @@
     <string name="tools_organizer_rotate_hint">பக்கத்தை 90° சுழற்ற அதைத் தட்டுங்கள்.</string>
     <string name="tools_extract_all_selected">இது முழு ஆவணம். பிரித்தெடுக்க குறைவான பக்கங்களைத் தேர்ந்தெடுங்கள்.</string>
     <string name="tools_img2pdf_drag_hint">ஒரு பக்கத்தை அழுத்திப் பிடித்து இழுத்து வரிசையை மாற்றுங்கள். வெட்ட, சுழற்ற அல்லது நீக்க பக்கத்தைத் தட்டவும்.</string>
-    <string name="tools_img2pdf_pages_count">பக்கங்கள்: %1$d</string>
     <string name="tools_img2pdf_reset">மாற்றங்களை மீட்டமை</string>
     <string name="tools_img2pdf_remove">படத்தை நீக்கு</string>
     <string name="tools_watermark_drag_hint">எழுத்தை இழுக்கவும், அல்லது பக்கத்தைத் தட்டி வைக்கவும்</string>

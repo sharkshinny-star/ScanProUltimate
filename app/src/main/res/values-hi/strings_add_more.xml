@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tools_add_more">और जोड़ें</string>
+    <string name="tools_add_more_detail">फ़ोटो, स्कैन या PDF</string>
+    <string name="tools_add_more_detail_no_camera">फ़ोटो या PDF</string>
+    <string name="tools_add_more_pdfs">PDF फ़ाइलें</string>
+    <string name="tools_add_pages">पेज जोड़ें</string>
+    <string name="tools_add_more_photos">फ़ोटो चुनें</string>
+    <string name="tools_add_more_camera">कैमरे से स्कैन करें</string>
+    <string name="tools_add_more_pdf">किसी PDF के पेज</string>
+    <string name="tools_img2pdf_title_one">आपका पेज</string>
+    <string name="tools_img2pdf_one_hint">क्रॉप करने, घुमाने या हटाने के लिए पेज पर टैप करें।</string>
+    <string name="tools_img2pdf_next">आगे: पेज साइज़</string>
+    <string name="tools_org_one_hint">पेज चुनने के लिए उस पर टैप करें।</string>
+    <plurals name="tools_add_more_pages_action">
+        <item quantity="one">%1$d पेज जोड़ें</item>
+        <item quantity="other">%1$d पेज जोड़ें</item>
+    </plurals>
+</resources>

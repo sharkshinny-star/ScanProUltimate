@@ -405,7 +405,7 @@ internal fun MergeEditor(
                                         shape = RoundedCornerShape(16.dp),
                                         modifier = Modifier.coachTarget("merge-preview").testTag("merge_preview").fillMaxWidth().heightIn(min = 48.dp)
                                     ) { Text(stringResource(R.string.tools_merge_preview), maxLines = 2, textAlign = TextAlign.Center) }
-                                    ReorderHintBanner(stringResource(R.string.tools_merge_hint), DragHintLayout.List, modifier = Modifier.padding(vertical = 4.dp))
+                                    if (order.size > 1) ReorderHintBanner(stringResource(R.string.tools_merge_hint), DragHintLayout.List, modifier = Modifier.padding(vertical = 4.dp))
                                 }
                             },
                             gridState = grid,

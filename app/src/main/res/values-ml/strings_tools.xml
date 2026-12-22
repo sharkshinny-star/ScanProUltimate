@@ -149,7 +149,6 @@
     <string name="tools_img2pdf_crop_button">ക്രോപ്പ്</string>
     <string name="tools_img2pdf_rotate_button">തിരിക്കുക</string>
     <string name="tools_img2pdf_rotate_all">എല്ലാം തിരിക്കുക</string>
-    <string name="tools_img2pdf_add_images">ചിത്രങ്ങൾ ചേർക്കുക</string>
     <string name="tools_img2pdf_edited_badge">എഡിറ്റുചെയ്തു</string>
     <string name="tools_organizer_preview_page">പേജ് %1$d പ്രിവ്യൂ</string>
     <plurals name="tools_img2pdf_title">
@@ -381,7 +380,6 @@
     <string name="tools_organizer_rotate_hint">പേജ് 90° തിരിക്കാൻ അതിൽ ടാപ്പ് ചെയ്യുക.</string>
     <string name="tools_extract_all_selected">ഇത് മുഴുവൻ ഡോക്യുമെന്റാണ്. എടുക്കാൻ കുറച്ച് പേജുകൾ തിരഞ്ഞെടുക്കുക.</string>
     <string name="tools_img2pdf_drag_hint">പേജ് അമർത്തിപ്പിടിച്ച് വലിച്ച് ക്രമം മാറ്റുക. ക്രോപ്പ് ചെയ്യാനോ തിരിക്കാനോ നീക്കം ചെയ്യാനോ പേജിൽ ടാപ്പ് ചെയ്യുക.</string>
-    <string name="tools_img2pdf_pages_count">പേജുകൾ: %1$d</string>
     <string name="tools_img2pdf_reset">മാറ്റങ്ങൾ റീസെറ്റ് ചെയ്യുക</string>
     <string name="tools_img2pdf_remove">ചിത്രം നീക്കം ചെയ്യുക</string>
     <string name="tools_watermark_drag_hint">ടെക്സ്റ്റ് വലിക്കുക, അല്ലെങ്കിൽ പേജിൽ ടാപ്പ് ചെയ്ത് വയ്ക്കുക</string>

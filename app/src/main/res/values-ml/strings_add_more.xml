@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tools_add_more">കൂടുതൽ ചേർക്കുക</string>
+    <string name="tools_add_more_detail">ഫോട്ടോ, സ്കാൻ അല്ലെങ്കിൽ PDF</string>
+    <string name="tools_add_more_detail_no_camera">ഫോട്ടോ അല്ലെങ്കിൽ PDF</string>
+    <string name="tools_add_more_pdfs">PDF ഫയലുകൾ</string>
+    <string name="tools_add_pages">പേജുകൾ ചേർക്കുക</string>
+    <string name="tools_add_more_photos">ഫോട്ടോകൾ തിരഞ്ഞെടുക്കുക</string>
+    <string name="tools_add_more_camera">ക്യാമറ ഉപയോഗിച്ച് സ്കാൻ ചെയ്യുക</string>
+    <string name="tools_add_more_pdf">PDF-ൽ നിന്നുള്ള പേജുകൾ</string>
+    <string name="tools_img2pdf_title_one">നിങ്ങളുടെ പേജ്</string>
+    <string name="tools_img2pdf_one_hint">ക്രോപ്പ് ചെയ്യാനോ തിരിക്കാനോ നീക്കാനോ പേജിൽ ടാപ്പ് ചെയ്യുക.</string>
+    <string name="tools_img2pdf_next">അടുത്തത്: പേജ് വലുപ്പം</string>
+    <string name="tools_org_one_hint">പേജ് തിരഞ്ഞെടുക്കാൻ അതിൽ ടാപ്പ് ചെയ്യുക.</string>
+    <plurals name="tools_add_more_pages_action">
+        <item quantity="one">%1$d പേജ് ചേർക്കുക</item>
+        <item quantity="other">%1$d പേജുകൾ ചേർക്കുക</item>
+    </plurals>
+</resources>

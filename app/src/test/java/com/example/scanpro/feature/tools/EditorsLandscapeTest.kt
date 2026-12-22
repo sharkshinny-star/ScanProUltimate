@@ -78,7 +78,7 @@ class EditorsLandscapeTest {
         }
         rule.setContent { MaterialTheme { ImagesToPdfEditor(initialUris = uris, displayName = { it.lastPathSegment.orEmpty() }, onDismiss = {}, onConfirm = {}) } }
         rule.waitForIdle()
-        assertActionOnScreen(rule.onNodeWithText(context.getString(R.string.common_continue)))
+        assertActionOnScreen(rule.onNodeWithText(context.getString(R.string.tools_img2pdf_next)))
     }
 
     @Test fun straightenKeepsItsButton() {

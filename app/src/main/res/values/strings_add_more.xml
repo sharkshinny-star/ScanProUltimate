@@ -9,6 +9,10 @@
     <string name="tools_add_more_photos">Choose photos</string>
     <string name="tools_add_more_camera">Scan with the camera</string>
     <string name="tools_add_more_pdf">Pages from a PDF</string>
+    <string name="tools_img2pdf_title_one">Your page</string>
+    <string name="tools_img2pdf_one_hint">Tap the page to crop, rotate or remove it.</string>
+    <string name="tools_img2pdf_next">Next: page size</string>
+    <string name="tools_org_one_hint">Tap the page to select it.</string>
     <plurals name="tools_add_more_pages_action">
         <item quantity="one">Add %1$d page</item>
         <item quantity="other">Add %1$d pages</item>

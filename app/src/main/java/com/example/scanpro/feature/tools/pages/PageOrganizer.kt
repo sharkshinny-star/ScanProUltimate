@@ -605,7 +605,7 @@ internal fun PdfPageOrganizerSheet(
                         )
                     }
                     OrganizerViewSwitch(view, { view = it }, Modifier.padding(horizontal = 16.dp).coachTarget("pages-view"))
-                    ToolTour(if (mode == "delete") "delete_pages" else mode, ready = view == "grid" && !hasEdits, reveal = mapOf("pages-add" to { grid.scrollToItem(pages.size) }, "pages-first" to { grid.scrollToItem(0) }))
+                    ToolTour(if (mode == "delete") "delete_pages" else mode, ready = view == "grid" && !hasEdits, reveal = mapOf("pages-add" to { grid.scrollToItem(pages.size) }, "pages-first" to { grid.scrollToItem(0) }), items = pages.size)
                     if (view == "preview") {
                         OrganizerPreviewPane(
                             mode = mode,
@@ -624,7 +624,7 @@ internal fun PdfPageOrganizerSheet(
                             onSaveHeight = { previewSaveHeight = it }
                         )
                     } else {
-                    OrganizerHint(mode, extractsEverything)
+                    OrganizerHint(mode, extractsEverything, pages.size)
                     OrganizerOutcome(
                         mode = mode,
                         totalPages = totalPages,
@@ -851,9 +851,10 @@ internal fun OrganizerOutcome(mode: String, totalPages: Int, keptCount: Int, tur
 
 /** The line over the pages that says how this mode works, or that Extract has every page ticked. */
 @Composable
-internal fun OrganizerHint(mode: String, extractsEverything: Boolean) {
+internal fun OrganizerHint(mode: String, extractsEverything: Boolean, pageCount: Int = Int.MAX_VALUE) {
     when {
         extractsEverything -> OrganizerBanner(stringResource(R.string.tools_extract_all_selected), warning = true)
+        mode == "organize" && pageCount == 1 -> OrganizerBanner(stringResource(R.string.tools_org_one_hint), warning = false)
         mode == "organize" -> ReorderHintBanner(stringResource(R.string.ux3_org_hint), DragHintLayout.Grid)
         mode == "extract" -> OrganizerBanner(stringResource(R.string.tools_organizer_extract_title), warning = false)
         mode == "delete" -> OrganizerBanner(stringResource(R.string.tools_delete_pages_hint), warning = false)

@@ -37,7 +37,16 @@ import com.example.scanpro.core.ui.LocalCoachMarks
 import com.example.scanpro.data.FirstRunHints
 
 /** One card of a tool's tour: the real control it lights ([target], marked with `coachTarget`) and its two short lines. */
-internal class TourStep(val target: String, @StringRes val title: Int, @StringRes val body: Int, val icon: ImageVector)
+internal class TourStep(
+    val target: String,
+    @StringRes val title: Int,
+    @StringRes val body: Int,
+    val icon: ImageVector,
+    /** How many pages or files the screen must hold: "drag it" means nothing with one page. */
+    val items: IntRange = 1..Int.MAX_VALUE
+)
+
+private val SEVERAL = 2..Int.MAX_VALUE
 
 /**
  * The first-visit tours, by tool: at most three cards each, and only for things people miss. A tool whose page says it all
@@ -46,8 +55,8 @@ internal class TourStep(val target: String, @StringRes val title: Int, @StringRe
 internal val TOOL_TOURS: Map<String, List<TourStep>> = linkedMapOf(
     "img2pdf" to listOf(
         TourStep("img2pdf-add", R.string.tour_img2pdf_add_title, R.string.tour_img2pdf_add_body, Icons.Default.Add),
-        TourStep("img2pdf-page", R.string.tour_img2pdf_page_title, R.string.tour_img2pdf_page_body, Icons.Default.PanTool),
-        TourStep("img2pdf-continue", R.string.tour_img2pdf_continue_title, R.string.tour_img2pdf_continue_body, Icons.Default.Check)
+        TourStep("img2pdf-page", R.string.tour_img2pdf_page_title, R.string.tour_img2pdf_page_body, Icons.Default.PanTool, SEVERAL),
+        TourStep("img2pdf-page", R.string.tour_img2pdf_one_title, R.string.tour_img2pdf_one_body, Icons.Default.TouchApp, 1..1)
     ),
     "merge" to listOf(
         TourStep("merge-add", R.string.tour_merge_add_title, R.string.tour_merge_add_body, Icons.Default.Add),
@@ -59,7 +68,7 @@ internal val TOOL_TOURS: Map<String, List<TourStep>> = linkedMapOf(
         TourStep("split-separate", R.string.tour_split_separate_title, R.string.tour_split_separate_body, Icons.Default.PhotoLibrary)
     ),
     "organize" to listOf(
-        TourStep("pages-first", R.string.tour_organize_drag_title, R.string.tour_organize_drag_body, Icons.Default.PanTool),
+        TourStep("pages-first", R.string.tour_organize_drag_title, R.string.tour_organize_drag_body, Icons.Default.PanTool, SEVERAL),
         TourStep("pages-add", R.string.tour_organize_add_title, R.string.tour_organize_add_body, Icons.Default.Add),
         TourStep("pages-view", R.string.tour_organize_view_title, R.string.tour_organize_view_body, Icons.Default.Visibility)
     ),
@@ -84,8 +93,7 @@ internal val TOOL_TOURS: Map<String, List<TourStep>> = linkedMapOf(
         TourStep("edit-modes", R.string.tour_edit_modes_title, R.string.tour_edit_modes_body, Icons.Default.Edit)
     ),
     "annotate" to listOf(
-        TourStep("annotate-select", R.string.tour_annotate_select_title, R.string.tour_annotate_select_body, Icons.Default.PanTool),
-        TourStep("annotate-stylus", R.string.tour_annotate_stylus_title, R.string.tour_annotate_stylus_body, Icons.Default.Draw)
+        TourStep("annotate-select", R.string.tour_annotate_select_title, R.string.tour_annotate_select_body, Icons.Default.PanTool)
     ),
     "sign" to listOf(
         TourStep("sign-signature", R.string.tour_sign_draw_title, R.string.tour_sign_draw_body, Icons.Default.Draw),
@@ -149,11 +157,12 @@ internal fun rememberTourDue(id: String): Boolean {
 
 /**
  * The first-visit tour of the tool [id]. Call it inside the tool's own window, before its "How it works" card. [ready] is
- * false while the page loads or works, and once something has been changed. [reveal] scrolls a lazy list to a target.
+ * false while the page loads or works, and once something has been changed. [reveal] scrolls a lazy list to a target;
+ * [items] is how many pages or files are on the screen.
  */
 @Composable
-internal fun ToolTour(id: String, ready: Boolean, reveal: Map<String, suspend () -> Unit> = emptyMap()) {
-    val steps = TOOL_TOURS[id] ?: return
+internal fun ToolTour(id: String, ready: Boolean, reveal: Map<String, suspend () -> Unit> = emptyMap(), items: Int = Int.MAX_VALUE) {
+    val steps = (TOOL_TOURS[id] ?: return).filter { items.coerceAtLeast(1) in it.items }
     val context = LocalContext.current
     val due = rememberTourDue(id)
     // The tour takes the place of "How it works" opening by itself on a first visit; that card stays, folded.

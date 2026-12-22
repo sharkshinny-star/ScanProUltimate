@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="coach_pane">ಸಲಹೆ</string>
+    <string name="guide_share_title">ಕಳುಹಿಸಿ</string>
+    <string name="guide_share_body">“ಹಂಚಿಕೊಳ್ಳಿ” ಮೂಲಕ WhatsApp, ಇಮೇಲ್, Drive ಮುಂತಾದವಕ್ಕೆ ಕಳುಹಿಸಿ.</string>
+    <string name="guide_save_title">ಪ್ರತಿ ಇಟ್ಟುಕೊಳ್ಳಿ</string>
+    <string name="guide_save_body">“ಸಾಧನದಲ್ಲಿ ಉಳಿಸಿ” ಇದನ್ನು ಫೋನ್ ಫೋಲ್ಡರ್‌ನಲ್ಲಿ ಇಡುತ್ತದೆ.</string>
+    <string name="guide_save_all_title">ಎಲ್ಲವನ್ನೂ ಇಟ್ಟುಕೊಳ್ಳಿ</string>
+    <string name="guide_save_all_body">“ಎಲ್ಲವನ್ನೂ ಉಳಿಸಿ” ಪ್ರತಿ ಫೈಲ್ ಅನ್ನು ಫೋನ್ ಫೋಲ್ಡರ್‌ನಲ್ಲಿ ಇಡುತ್ತದೆ.</string>
+</resources>

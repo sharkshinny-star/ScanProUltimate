@@ -104,7 +104,6 @@ import com.example.scanpro.core.designsystem.ScanProTheme
 import com.example.scanpro.core.ui.openFile
 import com.example.scanpro.core.ui.UnsavedChangesSheet
 import com.example.scanpro.core.util.MimeTypes
-import com.example.scanpro.data.FirstRunHints
 import com.example.scanpro.model.PdfPageSize
 import com.example.scanpro.model.PdfQuality
 import com.example.scanpro.model.ThemeMode
@@ -567,6 +566,11 @@ fun PdfToolsScreen(
         if (uris.isNotEmpty()) ui.toolPageId?.let(ui::startPageDone)
         usePickedPdfs(ui.selectedTool, uris)
     }
+    // "Add more" in Batch and Convert image: the new files go after the ones already there.
+    val moreBatchFiles = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        ui.addBatchFiles(uris)?.let(viewModel::rememberPdfs)
+    }
+    val moreImages = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris -> ui.addPendingImages(uris) }
     val compareSlotPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null && ui.compareFiles != null) {
             viewModel.rememberPdfs(listOf(uri))
@@ -624,6 +628,7 @@ fun PdfToolsScreen(
             BatchDialog(
                 fileNames = names,
                 trimmed = ui.batchTrimmed,
+                onAddFiles = { moreBatchFiles.launchOrExplain(context, arrayOf("application/pdf")) },
                 onDismiss = { ui.batchFiles = null; ui.backToStartPage() },
                 onConfirm = { steps, password ->
                     ui.batchFiles = null
@@ -1138,6 +1143,7 @@ fun PdfToolsScreen(
                             deleteTempPrecrop(*uris.toTypedArray())
                             ui.pendingImageUris = null
                         },
+                        onAddImages = { moreImages.launchOrExplain(context, "image/*") },
                         onCropImage = { index ->
                             val targetUri = uris[index]
                             ui.showConvertImageDialog = false
