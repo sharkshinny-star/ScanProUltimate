@@ -75,6 +75,17 @@ class RealPageFiltersTest {
     }
 
     @Test
+    fun `a faint pencil line stays visible on white paper`() {
+        val page = page()
+        for (y in listOf(1000.0, 1030.0, 1060.0)) Imgproc.rectangle(page, Point(80.0, y - 20), Point(820.0, y + 20), Scalar(205.0, 204.0, 202.0), -1)
+        Imgproc.line(page, Point(100.0, 1030.0), Point(800.0, 1030.0), Scalar(180.0, 179.0, 178.0), 2)
+        val out = look(page)
+        val paper = mean(out, 200, 990, 400, 15).average(); val line = mean(out, 200, 1029, 400, 2).average()
+        assertTrue("the paper is white ($paper)", paper > 250)
+        assertTrue("the line is at least as clear as on the page ($paper, $line)", paper - line >= 25)
+    }
+
+    @Test
     fun `white paper under a violet light comes out white, a yellow sheet stays yellow and even`() {
         val violet = look(page(Scalar(178.0, 172.0, 203.0)))
         assertTrue("no violet left", spread(mean(violet, 300, 130, 200, 20)) < 8)

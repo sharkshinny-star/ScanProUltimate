@@ -312,7 +312,7 @@ internal object MatFilters {
     }
 
     /**
-     * The rest of [cleanPage] on a page whose light [flattenPage] took out: levels with a soft
+     * The rest of [cleanPage] on a page whose light [flattenPage] took out: faint strokes deepened, levels with a soft
      * shoulder, colour, sharpening, the paper's own tint. What is [printed] (a photo, a dark block) keeps its tones: it only
      * had the light taken off. [page] under 1 blends every step towards the photo look, whose levels are [photo].
      */
@@ -321,6 +321,7 @@ internal object MatFilters {
         tint: DoubleArray?, page: Double, photo: Mat?, photoSaturation: Float
     ): Mat {
         val ink = min(percentileOfInk(rgb, inkQuantile, printed), inkCap)
+        deepenFaintStrokes(rgb, page)
         val lut = shoulderLut(ink, white)
         try {
             if (photo != null) {
@@ -362,6 +363,66 @@ internal object MatFilters {
     private const val SHOULDER = 0.90
     private const val SHOULDER_PAST = 0.06
     private const val SHOULDER_WHITE = 253.0
+
+    /**
+     * Pencil and pale print, in place on a page whose light is out: a stroke a little darker than the paper round it is made
+     * darker still, by up to [FAINT_MOST] levels, before the levels would wash it into the white. How much darker a point is
+     * than its surroundings is read on a copy about half the page's size, after averaging, so single grains do not count, and only what stands
+     * clear of the page's own grain does. Print shining through from the back is softer than a pen's stroke and stays below
+     * the line; a dark stroke needs no help and gets none.
+     */
+    private fun deepenFaintStrokes(rgb: Mat, strength: Double = 1.0, least: Double = FAINT_FROM, grains: Double = FAINT_GRAIN) {
+        val half = Mat(); val gray = Mat(); val round = Mat(); val full = Mat(); val strip3 = Mat(); val lut = Mat(1, 256, CvType.CV_8U)
+        try {
+            // At one size whatever the page's, so a preview and the page it stands for deepen the same strokes.
+            val scale = min(1.0, FAINT_SIDE / max(rgb.cols(), rgb.rows()))
+            Imgproc.resize(rgb, half, Size(), scale, scale, Imgproc.INTER_AREA)
+            Imgproc.cvtColor(half, gray, Imgproc.COLOR_RGB2GRAY); half.release()
+            val sigma = max(FAINT_MIN_SIGMA, max(gray.cols(), gray.rows()) * FAINT_SIGMA)
+            Imgproc.GaussianBlur(gray, round, Size(0.0, 0.0), sigma)
+            Core.subtract(round, gray, round)
+            val grain = percentileOf(round, 0.75) / 0.6745
+            val from = max(least, grains * grain)
+            lut.put(0, 0, ByteArray(256) { d ->
+                val rise = ((d - from) * FAINT_GAIN).coerceIn(0.0, FAINT_MOST)
+                val fade = 1.0 - ((d - FAINT_FADE_FROM) / FAINT_FADE).coerceIn(0.0, 1.0)
+                (rise * fade * strength + 0.5).toInt().toByte()
+            })
+            Core.LUT(round, lut, round)
+            Imgproc.resize(round, full, rgb.size(), 0.0, 0.0, Imgproc.INTER_LINEAR)
+            forEachStrip(rgb.rows()) { from0, to ->
+                val target = rgb.rowRange(from0, to); val part = full.rowRange(from0, to)
+                Imgproc.cvtColor(part, strip3, Imgproc.COLOR_GRAY2RGB)
+                Core.subtract(target, strip3, target)
+                target.release(); part.release()
+            }
+        } finally {
+            listOf(half, gray, round, full, strip3, lut).forEach(Mat::release)
+        }
+    }
+
+    /** [deepenFaintStrokes]: the surroundings' width as a share of the copy's long side, and at least; the least dip that counts, in levels and in times the grain; gain, most, and where a stroke is dark enough. */
+    private const val FAINT_SIDE = 1754.0
+    private const val FAINT_SIGMA = 4.0 / FAINT_SIDE
+    private const val FAINT_MIN_SIGMA = 1.3
+    private const val FAINT_FROM = 5.0
+    private const val FAINT_GRAIN = 3.0
+    /** In black and white a deepened grain is a speck, so only a stroke well clear of the grain is helped. */
+    private const val BW_FAINT_FROM = 8.0
+    private const val BW_FAINT_GRAIN = 7.0
+    private const val FAINT_GAIN = 0.8
+    private const val FAINT_MOST = 14.0
+    private const val FAINT_FADE_FROM = 34.0
+    private const val FAINT_FADE = 50.0
+
+    /** The [q] quantile of a one-channel 8-bit image, on every fourth row. */
+    private fun percentileOf(gray: Mat, q: Double): Double {
+        val histogram = IntArray(256); val row = ByteArray(gray.cols()); var n = 0
+        for (y in 0 until gray.rows() step 4) { gray.get(y, 0, row); for (b in row) histogram[b.toInt() and 0xFF]++; n += row.size }
+        var seen = 0
+        for (v in 0 until 256) { seen += histogram[v]; if (seen > q * n) return v.toDouble() }
+        return 255.0
+    }
 
     /**
      * Colour (2026-11-18): the paper evened out and lifted to white like Auto Clean, but the colours and the tones in
@@ -451,7 +512,7 @@ internal object MatFilters {
         val flat = when (prep) {
             Prep.FLATTENED -> rgb
             Prep.ENHANCED -> removeShadows(rgb, inPlace = true)
-            Prep.PLAIN -> flattenPage(rgb)?.let { it.release(); plain = true; rgb } ?: removeShadows(rgb, inPlace = true)
+            Prep.PLAIN -> flattenPage(rgb)?.let { it.release(); plain = true; deepenFaintStrokes(rgb, least = BW_FAINT_FROM, grains = BW_FAINT_GRAIN); rgb } ?: removeShadows(rgb, inPlace = true)
         }
         val gray = Mat()
         val strokes = Mat()
