@@ -350,7 +350,7 @@ internal fun PdfSettingsContent(
         SubHeader(stringResource(R.string.doc_page_size))
         PageSizeCards(
             listOf(
-                PageSizeOption(PdfPageSize.AUTO, stringResource(PdfPageSize.AUTO.labelRes)),
+                PageSizeOption(PdfPageSize.AUTO, stringResource(PdfPageSize.AUTO.labelRes), note = stringResource(R.string.choice_page_fits_page)),
                 PageSizeOption(PdfPageSize.A4, stringResource(PdfPageSize.A4.labelRes), 210, 297),
                 PageSizeOption(PdfPageSize.LETTER, stringResource(PdfPageSize.LETTER.labelRes), 216, 279),
                 PageSizeOption(PdfPageSize.LEGAL, stringResource(PdfPageSize.LEGAL.labelRes), 216, 356)

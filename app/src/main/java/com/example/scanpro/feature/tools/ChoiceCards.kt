@@ -5,9 +5,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -44,9 +44,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
 
@@ -101,25 +105,42 @@ internal fun <T> ChoiceCards(
     /** Always the vertical cards, so each option's one-line example shows at normal text size too. */
     showExamples: Boolean = false
 ) {
-    if (showExamples || choiceUsesCards(options.size, LocalDensity.current.fontScale)) {
-        Column(modifier.fillMaxWidth().widthIn(max = 560.dp).selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            options.forEach { option -> ChoiceOptionCard(option, option.value == selected, onSelect) }
-        }
-    } else {
-        Row(modifier.fillMaxWidth().widthIn(max = 560.dp).height(IntrinsicSize.Min).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            options.forEach { option ->
-                ChoiceSurface(option.value == selected, option.enabled, { onSelect(option.value) }, Modifier.weight(1f).fillMaxHeight()) {
-                    Box(Modifier.padding(horizontal = 8.dp, vertical = 10.dp), contentAlignment = Alignment.Center) {
-                        Text(
-                            option.label, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center,
-                            fontWeight = if (option.value == selected) FontWeight.SemiBold else FontWeight.Medium,
-                            maxLines = 2, overflow = TextOverflow.Ellipsis
-                        )
+    val measurer = rememberTextMeasurer()
+    val style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
+    BoxWithConstraints(modifier.fillMaxWidth().widthIn(max = 560.dp).selectableGroup()) {
+        val cell = with(LocalDensity.current) { ((maxWidth - CARD_GAP * (options.size - 1)) / options.size - 16.dp).roundToPx() }
+        val stacked = showExamples || choiceUsesCards(options.size, LocalDensity.current.fontScale) ||
+            options.any { !measurer.fitsWithin(it.label, style, cell, maxLines = 2) }
+        if (stacked) {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(CARD_GAP)) {
+                options.forEach { option -> ChoiceOptionCard(option, option.value == selected, onSelect) }
+            }
+        } else {
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(CARD_GAP)) {
+                options.forEach { option ->
+                    ChoiceSurface(option.value == selected, option.enabled, { onSelect(option.value) }, Modifier.weight(1f).fillMaxHeight()) {
+                        Box(Modifier.padding(horizontal = 8.dp, vertical = 10.dp), contentAlignment = Alignment.Center) {
+                            Text(
+                                option.label, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center,
+                                fontWeight = if (option.value == selected) FontWeight.SemiBold else FontWeight.Medium,
+                                maxLines = 2, overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
                 }
             }
         }
     }
+}
+
+/** The space between two choice cards, in a row and in a column. */
+private val CARD_GAP = 8.dp
+
+/** Whether [text] shows whole in [width] pixels: at most [maxLines] lines, and no word broken in the middle. */
+internal fun TextMeasurer.fitsWithin(text: String, style: TextStyle, width: Int, maxLines: Int): Boolean {
+    if (width <= 0) return false
+    if (text.split(' ', '\n').any { it.isNotEmpty() && measure(it, style, softWrap = false, maxLines = 1).size.width > width }) return false
+    return !measure(text, style, maxLines = maxLines, constraints = Constraints(maxWidth = width)).hasVisualOverflow
 }
 
 @Composable
@@ -175,39 +196,85 @@ internal fun <T> ChoiceSheet(
     }
 }
 
-/** A paper size with its real dimensions; [widthMm] and [heightMm] are null for "Auto" and "Free". */
-internal data class PageSizeOption<T>(val value: T, val label: String, val widthMm: Int? = null, val heightMm: Int? = null)
+/**
+ * A paper size with its real dimensions; [widthMm] and [heightMm] are null for "Auto" and "Free", which say in [note]
+ * what they do instead ("Fits each image"), so every card in a row has the same two lines.
+ */
+internal data class PageSizeOption<T>(val value: T, val label: String, val widthMm: Int? = null, val heightMm: Int? = null, val note: String? = null)
 
-/** Page sizes as page-shaped mini cards with their size ("A4", "210 × 297 mm"); two to a row when text is large. */
-@OptIn(ExperimentalLayoutApi::class)
+/** How [PageSizeCards] lays its cards out: how many share a row, and whether the page picture stands beside the text. */
+private enum class PageSizeGrid(val perRow: Int, val pictureBeside: Boolean) { FOUR(4, false), TWO(2, true), ONE(1, true) }
+
+private val PAGE_PICTURE_WIDTH = 36.dp
+private val PAGE_PICTURE_HEIGHT = 44.dp
+
+/**
+ * Page sizes as page-shaped mini cards with their size ("A4", "210 × 297 mm"). Four share a row where every size fits
+ * on one line; otherwise they go two by two, and one below the other in very large text. A size is never broken
+ * before its "mm", and the cards of one row are always equally tall with their pictures and titles in line.
+ */
 @Composable
 internal fun <T> PageSizeCards(options: List<PageSizeOption<T>>, selected: T, onSelect: (T) -> Unit, modifier: Modifier = Modifier) {
-    val perRow = if (LocalDensity.current.fontScale > 1.15f) 2 else 4
-    FlowRow(
-        modifier.fillMaxWidth().widthIn(max = 560.dp).selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), maxItemsInEachRow = perRow
-    ) {
-        options.forEach { option ->
-            val isSelected = option.value == selected
-            ChoiceSurface(isSelected, true, { onSelect(option.value) }, Modifier.weight(1f).fillMaxHeight()) {
-                Column(Modifier.padding(8.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    val w = option.widthMm
-                    val h = option.heightMm
-                    val ratio = if (w != null && h != null) w.toFloat() / h else 0.77f
-                    Box(
-                        Modifier
-                            .height(44.dp)
-                            .aspectRatio(ratio)
-                            .clip(RoundedCornerShape(3.dp))
-                            .background(MaterialTheme.colorScheme.surface)
-                            .border(BorderStroke(1.dp, if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline), RoundedCornerShape(3.dp))
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    Text(option.label, style = MaterialTheme.typography.labelLarge, fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    if (w != null && h != null) {
-                        Text(stringResource(R.string.choice_page_dimensions, w, h), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, maxLines = 2)
+    val measurer = rememberTextMeasurer()
+    val titleStyle = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
+    val lineStyle = MaterialTheme.typography.bodySmall
+    val lines = options.map { if (it.widthMm != null && it.heightMm != null) stringResource(R.string.choice_page_dimensions, it.widthMm, it.heightMm) else it.note }
+    BoxWithConstraints(modifier.fillMaxWidth().widthIn(max = 560.dp).selectableGroup()) {
+        val density = LocalDensity.current
+        val grid = PageSizeGrid.entries.firstOrNull { grid ->
+            val card = (maxWidth - CARD_GAP * (grid.perRow - 1)) / grid.perRow
+            val room = with(density) { (card - 16.dp - if (grid.pictureBeside) PAGE_PICTURE_WIDTH + 8.dp else 0.dp).roundToPx() }
+            options.indices.all { i ->
+                measurer.fitsWithin(options[i].label, titleStyle, room, maxLines = 1) &&
+                    lines[i]?.let { measurer.fitsWithin(it, lineStyle, room, maxLines = if (options[i].widthMm != null) 1 else 2) } != false
+            }
+        } ?: PageSizeGrid.ONE
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(CARD_GAP)) {
+            options.indices.chunked(grid.perRow).forEach { row ->
+                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(CARD_GAP)) {
+                    row.forEach { i ->
+                        PageSizeCard(options[i], lines[i], options[i].value == selected, grid.pictureBeside, { onSelect(options[i].value) }, Modifier.weight(1f).fillMaxHeight())
                     }
+                    repeat(grid.perRow - row.size) { Spacer(Modifier.weight(1f)) }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun <T> PageSizeCard(option: PageSizeOption<T>, line: String?, selected: Boolean, pictureBeside: Boolean, onClick: () -> Unit, modifier: Modifier) {
+    val align = if (pictureBeside) TextAlign.Start else TextAlign.Center
+    val picture = @Composable {
+        // One frame for every shape, so the text beside or below starts at the same place whatever the page's proportions.
+        Box(Modifier.size(PAGE_PICTURE_WIDTH, PAGE_PICTURE_HEIGHT), contentAlignment = Alignment.Center) {
+            val ratio = if (option.widthMm != null && option.heightMm != null) option.widthMm.toFloat() / option.heightMm else 0.77f
+            Box(
+                Modifier
+                    .height(PAGE_PICTURE_HEIGHT)
+                    .aspectRatio(ratio)
+                    .clip(RoundedCornerShape(3.dp))
+                    .background(MaterialTheme.colorScheme.surface)
+                    .border(BorderStroke(1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline), RoundedCornerShape(3.dp))
+            )
+        }
+    }
+    val text = @Composable {
+        Text(option.label, style = MaterialTheme.typography.labelLarge, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium, textAlign = align, maxLines = 2)
+        if (line != null) Text(line, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = align, maxLines = 3)
+    }
+    ChoiceSurface(selected, true, onClick, modifier) {
+        if (pictureBeside) {
+            Row(Modifier.padding(8.dp).fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                picture()
+                Spacer(Modifier.width(8.dp))
+                Column(Modifier.weight(1f).heightIn(min = PAGE_PICTURE_HEIGHT), verticalArrangement = Arrangement.Center) { text() }
+            }
+        } else {
+            Column(Modifier.padding(8.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                picture()
+                Spacer(Modifier.height(6.dp))
+                text()
             }
         }
     }

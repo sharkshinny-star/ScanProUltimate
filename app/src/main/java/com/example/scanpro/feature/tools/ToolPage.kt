@@ -14,6 +14,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.Arrangement
@@ -59,6 +64,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsPropertyKey
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -178,12 +184,15 @@ internal fun ToolPage(
                     }
                 }
             ) { padding ->
+                val scroll = scrollState ?: rememberScrollState()
                 Column(
                     Modifier
                         .fillMaxSize()
                         .padding(padding)
-                        .verticalScroll(scrollState ?: rememberScrollState())
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                        .moreBelowFade(scroll, MaterialTheme.colorScheme.background)
+                        .verticalScroll(scroll)
+                        // The end padding lets the last line clear the button bar and its shadow.
+                        .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     // Declutter (2026-11-19): the file, the main choice and the estimate lead; the demonstration sits
@@ -195,6 +204,30 @@ internal fun ToolPage(
         }
     }
 }
+
+/** True on a scrolling page while [moreBelowFade] shows that it goes on below the bar; read by the layout tests. */
+internal val MoreBelowKey = SemanticsPropertyKey<Boolean>("MoreBelow")
+
+/**
+ * Fades the foot of a scrolling page into [background] while there is more below, so a line cut by the button bar
+ * reads as "scroll on" and not as a fault. Goes before `verticalScroll` in the chain. Drawn only: it takes no space
+ * and no touches, and is gone at the end of the page.
+ */
+internal fun Modifier.moreBelowFade(scroll: ScrollState, background: Color): Modifier = this
+    .semantics { this[MoreBelowKey] = scroll.canScrollForward }
+    .drawWithContent {
+        drawContent()
+        if (scroll.canScrollForward) {
+            val height = MORE_BELOW_FADE.toPx().coerceAtMost(size.height)
+            val top = size.height - height
+            drawRect(
+                Brush.verticalGradient(listOf(background.copy(alpha = 0f), background), startY = top, endY = size.height),
+                topLeft = Offset(0f, top), size = Size(size.width, height)
+            )
+        }
+    }
+
+private val MORE_BELOW_FADE = 40.dp
 
 /** A titled group of controls on a [ToolPage]. */
 @Composable

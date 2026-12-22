@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="choice_page_dimensions">%1$d × %2$d மிமீ</string>
+    <string name="choice_page_dimensions">%1$d × %2$d&#160;மிமீ</string>
+    <string name="choice_page_fits_image">ஒவ்வொரு படத்துக்கும் ஏற்ப</string>
+    <string name="choice_page_fits_page">ஒவ்வொரு பக்கத்துக்கும் ஏற்ப</string>
+    <string name="choice_page_any_shape">எந்த வடிவமும்</string>
     <string name="pages_nup_custom">தனிப்பயன்</string>
     <string name="pages_nup_custom_label">ஒரு தாளுக்கு பக்கங்கள் (1–%d)</string>
     <string name="pages_nup_custom_error">1 முதல் %d வரை ஒரு எண்ணை உள்ளிடுங்கள்.</string>

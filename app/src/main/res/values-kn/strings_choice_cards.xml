@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="choice_page_dimensions">%1$d × %2$d ಮಿ.ಮೀ</string>
+    <string name="choice_page_dimensions">%1$d × %2$d&#160;ಮಿ.ಮೀ</string>
+    <string name="choice_page_fits_image">ಪ್ರತಿ ಚಿತ್ರಕ್ಕೆ ತಕ್ಕಂತೆ</string>
+    <string name="choice_page_fits_page">ಪ್ರತಿ ಪುಟಕ್ಕೆ ತಕ್ಕಂತೆ</string>
+    <string name="choice_page_any_shape">ಯಾವುದೇ ಆಕಾರ</string>
     <string name="pages_nup_custom">ಕಸ್ಟಮ್</string>
     <string name="pages_nup_custom_label">ಪ್ರತಿ ಹಾಳೆಗೆ ಪುಟಗಳು (1–%d)</string>
     <string name="pages_nup_custom_error">1 ರಿಂದ %d ರ ನಡುವಿನ ಸಂಖ್ಯೆಯನ್ನು ಟೈಪ್ ಮಾಡಿ.</string>

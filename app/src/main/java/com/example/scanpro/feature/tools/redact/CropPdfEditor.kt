@@ -225,7 +225,7 @@ internal fun ManualCropSection(
     ToolSection(stringResource(R.string.edit_crop_shape)) {
         PageSizeCards(
             options = listOf(
-                PageSizeOption(CropShape.FREE, stringResource(R.string.img_crop_free)),
+                PageSizeOption(CropShape.FREE, stringResource(R.string.img_crop_free), note = stringResource(R.string.choice_page_any_shape)),
                 PageSizeOption(CropShape.A4, stringResource(R.string.data_page_size_a4), 210, 297),
                 PageSizeOption(CropShape.LETTER, stringResource(R.string.data_page_size_letter), 216, 279),
                 PageSizeOption(CropShape.LEGAL, stringResource(R.string.data_page_size_legal), 216, 356)
