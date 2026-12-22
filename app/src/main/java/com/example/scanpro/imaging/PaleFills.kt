@@ -63,8 +63,8 @@ internal object PaleFills {
         private val wide get() = step >= 0.08 && rectangle >= 0.97 && share >= 0.86 && area >= 0.03 && bare >= 0.50
         private val faint get() = step >= 0.045 && share >= 0.95 && rectangle >= 0.93 && side >= 11 && area >= 0.006 && bare >= 0.40
         private val focusless get() = step >= 0.15 && share >= 0.85 && sharp >= 0.97 && rectangle >= 0.95 && area >= 0.006
-        private val drawing get() = step >= 0.10 && share >= 0.97 && sharp >= 0.975 && solid >= 0.90 && area >= 0.004 &&
-            (tilt <= MAX_TILT || rectangle < 0.84)
+        private val drawing get() = step >= 0.10 && share >= 0.97 && solid >= 0.90 && area >= 0.004 && (tilt <= MAX_TILT || rectangle < 0.84) &&
+            sharp >= (if (crisp && share >= 0.99 && rectangle < 0.84) 0.96 else 0.975)
         val isFill get() = sharp <= 1.3 && rim <= 0.04 && step <= MAX_STEP && bare >= 0.25 &&
             if (blurred) box && focusless else box && (clear || wide || faint) || drawing
         val isPart get() = step in PART_STEP..MAX_STEP && share >= 0.5 && rim <= 0.10
