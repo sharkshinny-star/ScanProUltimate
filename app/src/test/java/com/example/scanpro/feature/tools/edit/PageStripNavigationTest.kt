@@ -7,6 +7,9 @@ import android.net.Uri
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -74,16 +77,19 @@ class PageStripNavigationTest {
         assertTrue("strip inside the width: $strip", strip.left >= -0.5f && dp(strip.right) <= 360.5f)
         assertEquals("strip is one 48 dp row plus its padding", 60f, dp(strip.height), 0.6f)
         assertTrue("page keeps room above the strip", dp(page.height) >= 250f && page.bottom <= strip.top + 0.5f)
-        rule.onNodeWithContentDescription(label(R.string.viewer_page_of, 1)).assertIsSelected()
+        inStrip(label(R.string.viewer_page_of, 1)).assertIsSelected()
         // The page with the annotation says so; the others do not.
-        rule.onNodeWithContentDescription(label(R.string.strip_page_marked, 2)).performClick()
+        inStrip(label(R.string.strip_page_marked, 2)).performClick()
         rule.waitForIdle()
         assertEquals(1, vm.state.value.page)
-        rule.onNodeWithContentDescription(label(R.string.strip_page_marked, 2)).assertIsSelected()
-        rule.onNodeWithContentDescription(label(R.string.viewer_page_of, 4)).performClick()
+        inStrip(label(R.string.strip_page_marked, 2)).assertIsSelected()
+        inStrip(label(R.string.viewer_page_of, 4)).performClick()
         rule.waitForIdle()
         assertEquals(3, vm.state.value.page)
     }
+
+    /** The page counter in the bar above has the same words: only the strip's own page is meant. */
+    private fun inStrip(words: String) = rule.onNode(hasContentDescription(words) and hasAnyAncestor(hasTestTag("annotate_strip")))
 
     @Test fun annotateAtNormalText() = check(1f)
     @Test fun annotateAtDoubleText() = check(2f)

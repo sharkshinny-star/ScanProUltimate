@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools.edit
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable

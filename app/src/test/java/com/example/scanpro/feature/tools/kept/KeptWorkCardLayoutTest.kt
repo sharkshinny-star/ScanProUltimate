@@ -11,7 +11,9 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
@@ -50,13 +52,15 @@ class KeptWorkCardLayoutTest(private val language: String, private val scale: Fl
         rule.waitForIdle()
     }
 
-    private fun shot(name: String) {
+    private fun shot(name: String, tag: String) {
         val dir = System.getenv("SCANPRO_SHOTS") ?: return
-        val picture = rule.onAllNodes(isRoot()).onLast().captureToImage().asAndroidBitmap()
+        val picture = rule.onNode(isRoot() and hasAnyDescendant(hasTestTag(tag))).captureToImage().asAndroidBitmap()
         File(dir, "kept_${name}_${language}_$scale.png").outputStream().use { picture.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
     }
 
-    private fun inside(vararg tags: String) = tags.forEach { tag ->
+    /** A sheet taller than the screen (double text) scrolls: each of its buttons can be brought into view whole. */
+    private fun inside(vararg tags: String, scrolls: Boolean = false) = tags.forEach { tag ->
+        if (scrolls && scale > 1f) { rule.onNodeWithTag(tag).performScrollTo(); rule.waitForIdle() }
         val b = rule.onNodeWithTag(tag).getUnclippedBoundsInRoot()
         assertTrue("$tag $b is at least 48 dp high", b.bottom - b.top >= 47.5.dp)
         assertTrue("$tag $b is inside the screen", b.left >= 0.dp && b.right <= 360.5.dp && b.top >= 0.dp && b.bottom <= 640.5.dp)
@@ -68,7 +72,7 @@ class KeptWorkCardLayoutTest(private val language: String, private val scale: Fl
         inside(KEPT_CONTINUE_TAG, KEPT_REMOVE_TAG)
         val card = rule.onNodeWithTag(KEPT_CARD_TAG).getUnclippedBoundsInRoot()
         assertTrue("one small card: $card", card.bottom - card.top <= if (scale == 1f) 170.dp else 420.dp)
-        shot("card")
+        shot("card", KEPT_CARD_TAG)
         rule.onNodeWithTag(KEPT_CONTINUE_TAG).performClick(); assertEquals("continue w0", went)
         rule.onNodeWithTag(KEPT_REMOVE_TAG).performClick(); assertEquals("remove w0", went)
     }
@@ -77,23 +81,23 @@ class KeptWorkCardLayoutTest(private val language: String, private val scale: Fl
         show { Box(Modifier.fillMaxWidth().padding(16.dp)) { KeptWorkCard(listOf(work(0), work(1)), {}, {}) } }
         inside(KEPT_CONTINUE_TAG, KEPT_ALL_TAG)
         rule.onNodeWithTag(KEPT_ALL_TAG).performClick(); rule.waitForIdle()
-        assertEquals(2, rule.onAllNodes(androidx.compose.ui.test.hasTestTag(KEPT_CONTINUE_TAG)).fetchSemanticsNodes().size)
-        shot("all")
+        assertEquals(2, rule.onAllNodes(hasTestTag(KEPT_CONTINUE_TAG)).fetchSemanticsNodes().size)
+        shot("all", KEPT_CARD_TAG)
     }
 
     @Test fun theRemoveQuestion() {
         show { RemoveKeptSheet(work(0), {}, {}) }
-        inside("kept_keep", "kept_remove_confirm"); shot("remove")
+        shot("remove", "decision_title"); inside("kept_keep", "kept_remove_confirm", scrolls = true)
     }
 
     @Test fun theMissingOriginal() {
         show { OriginalMissingSheet(work(0), OriginalState.GONE, {}, {}, {}, {}, {}) }
-        inside("kept_use_copy", "kept_choose_again", "kept_remove_gone"); shot("gone")
+        shot("gone", "decision_title"); inside("kept_use_copy", "kept_choose_again", "kept_remove_gone", scrolls = true)
     }
 
     @Test fun tooMany() {
         show { TooManyKeptSheet(work(4), {}, {}) }
-        inside("kept_keep_all", "kept_remove_oldest"); shot("many")
+        shot("many", "decision_title"); inside("kept_keep_all", "kept_remove_oldest", scrolls = true)
     }
 
     @Test fun theLeaveQuestion() {
@@ -102,6 +106,6 @@ class KeptWorkCardLayoutTest(private val language: String, private val scale: Fl
                 com.example.scanpro.core.ui.UnsavedChangesSheet(body = com.example.scanpro.core.ui.unsavedBody(2), onDiscard = {}, onKeepEditing = {}, onSave = {})
             }
         }
-        inside("decision_save", "decision_keep", "decision_discard"); shot("leave")
+        shot("leave", "decision_title"); inside("decision_save", "decision_keep", "decision_discard", scrolls = true)
     }
 }

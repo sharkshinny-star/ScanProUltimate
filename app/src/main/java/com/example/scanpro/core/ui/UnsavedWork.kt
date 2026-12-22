@@ -1,5 +1,8 @@
 package com.example.scanpro.core.ui
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.MutableState
@@ -47,6 +50,8 @@ internal class LeaveGuard(private val askingState: MutableState<Boolean>) {
     /** The editor's own save, or null while it cannot save (nothing left to keep, a value that is not valid yet). */
     var onSave: (() -> Unit)? = null
     var changedPages: () -> Int = { 0 }
+    /** Follows [onSave], so that a question already on the screen offers Save as soon as the editor can save. */
+    var canSave by mutableStateOf(false)
 
     var asking: Boolean
         get() = askingState.value
@@ -68,7 +73,8 @@ internal fun rememberLeaveGuard(
     changedPages: () -> Int = { 0 }
 ): LeaveGuard {
     val asking = rememberSaveable { mutableStateOf(false) }
-    val guard = remember { LeaveGuard(asking) }
+    val guard = remember { LeaveGuard(asking).also { it.canSave = onSave != null } }
+    SideEffect { guard.canSave = onSave != null }
     guard.hasChanges = hasChanges
     guard.onLeave = onLeave
     guard.onSave = onSave
@@ -85,10 +91,9 @@ internal fun rememberLeaveGuard(
 @Composable
 internal fun LeaveQuestion(guard: LeaveGuard) {
     if (!guard.asking) return
-    val save = guard.onSave
     UnsavedChangesSheet(
         body = unsavedBody(guard.changedPages()),
-        onSave = if (save != null) ({ guard.asking = false; save() }) else null,
+        onSave = if (guard.canSave) ({ guard.asking = false; guard.onSave?.invoke() }) else null,
         onDiscard = { guard.asking = false; guard.onLeave() },
         onKeepEditing = { guard.asking = false }
     )

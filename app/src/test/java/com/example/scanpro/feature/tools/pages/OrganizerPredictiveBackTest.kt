@@ -105,6 +105,18 @@ class OrganizerPredictiveBackTest {
 /** PdfRenderer has no native part here: a PDF of five pages, none of which can be drawn. */
 @org.robolectric.annotation.Implements(android.graphics.pdf.PdfRenderer::class)
 class FivePagePdfRenderer {
+    // Android 15's renderer reads the file while it is made, which cannot run here.
+    @org.robolectric.annotation.Implementation
+    @Suppress("FunctionName", "UNUSED_PARAMETER")
+    fun __constructor__(file: android.os.ParcelFileDescriptor) = Unit
+
     @org.robolectric.annotation.Implementation
     fun getPageCount(): Int = 5
+
+    @org.robolectric.annotation.Implementation
+    @Suppress("UNUSED_PARAMETER")
+    fun openPage(index: Int): android.graphics.pdf.PdfRenderer.Page = error("no page can be drawn here")
+
+    @org.robolectric.annotation.Implementation
+    fun close() = Unit
 }

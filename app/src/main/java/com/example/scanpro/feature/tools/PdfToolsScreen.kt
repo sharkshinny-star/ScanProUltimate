@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools
 
+import android.content.Context
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.SnackbarDuration

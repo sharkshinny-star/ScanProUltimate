@@ -134,6 +134,7 @@ class EveryEditorAsksBeforeLeavingTest(private val editor: String) {
         PDDocument().use { doc -> repeat(pages) { doc.addPage(PDPage(PDRectangle.A4)) }; doc.save(file) }
     })
 
+    private val tilted = AnnotatePageImages { _, _ -> com.example.scanpro.imaging.SyntheticPages.textPage().rotated(3.0).bitmap() }
     private val white = AnnotatePageImages { _, width -> Bitmap.createBitmap(width, width * 14 / 10, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.WHITE) } }
     private fun there(tag: String): () -> Boolean = { rule.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty() }
     private fun described(id: Int): () -> Boolean = { rule.onAllNodes(hasContentDescription(text(id))).fetchSemanticsNodes().isNotEmpty() }
@@ -190,7 +191,7 @@ class EveryEditorAsksBeforeLeavingTest(private val editor: String) {
         }
         "straighten" -> pdf().let { uri ->
             val toggle = { rule.onAllNodes(isToggleable().and(hasAnyAncestor(hasTestTag("straighten_row_1"))))[0].performClick(); Unit }
-            Case(there("straighten_row_1"), toggle, toggle) { StraightenPagesEditor(uri, onDismiss = leave, onConfirm = { saved++ }, images = white) }
+            Case({ rule.onAllNodes(isToggleable() and hasAnyAncestor(hasTestTag("straighten_row_1")) and isEnabled()).fetchSemanticsNodes().isNotEmpty() }, toggle, toggle) { StraightenPagesEditor(uri, onDismiss = leave, onConfirm = { saved++ }, images = tilted) }
         }
         "redactBoxes" -> pdf().let { uri ->
             Case(there("redact_box_page"), { rule.onNodeWithTag("redact_box_page").performTouchInput { swipe(Offset(width * 0.2f, height * 0.2f), Offset(width * 0.7f, height * 0.4f), 300) } }) {
@@ -303,7 +304,7 @@ class EveryEditorAsksBeforeLeavingTest(private val editor: String) {
         assertTrue("Back asks", asked())
         assertTrue(rule.onAllNodes(hasText(text(R.string.doc_discard_edits_title))).fetchSemanticsNodes().isNotEmpty())
         assertTrue("the file is named", rule.onAllNodes(hasText("Report.pdf", substring = true)).fetchSemanticsNodes().isNotEmpty())
-        assertTrue("Save is offered", rule.onAllNodes(hasTestTag("decision_save")).fetchSemanticsNodes().isNotEmpty())
+        rule.waitUntil("Save is offered", 30_000) { rule.onAllNodes(hasTestTag("decision_save")).fetchSemanticsNodes().isNotEmpty() }
         choose("decision_keep")
         assertTrue(!asked())
         assertEquals(0, left)
@@ -319,6 +320,8 @@ class EveryEditorAsksBeforeLeavingTest(private val editor: String) {
         val case = open()
         case.change(); idle()
         back()
+        // An editor still reading its file offers Save as soon as it can.
+        rule.waitUntil(30_000) { rule.onAllNodes(hasTestTag("decision_save")).fetchSemanticsNodes().isNotEmpty() }
         choose("decision_save")
         assertTrue(!asked())
         assertEquals("the editor closes only once the save has finished", 0, left)

@@ -1,5 +1,6 @@
 package com.example.scanpro.core.ui
 
+import androidx.compose.runtime.LaunchedEffect
 import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
