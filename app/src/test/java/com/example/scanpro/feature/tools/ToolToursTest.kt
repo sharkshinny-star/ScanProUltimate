@@ -45,6 +45,7 @@ import com.example.scanpro.feature.tools.pages.SplitDialog
 import com.example.scanpro.feature.tools.redact.CropPdfDialog
 import com.example.scanpro.feature.tools.redact.RedactBoxesEditor
 import com.example.scanpro.feature.tools.redact.RedactDialog
+import com.example.scanpro.core.util.StorageSpace
 import com.example.scanpro.imaging.FakePdfRenderer
 import com.example.scanpro.imaging.FakePdfRendererPage
 import com.example.scanpro.imaging.metadata.DetectedFormat
@@ -91,10 +92,12 @@ class ToolToursTest(private val id: String, private val size: String, private va
     @get:Rule(order = 1) val rule = createComposeRule()
     private val context get() = ApplicationProvider.getApplicationContext<Application>()
     private val coach = CoachChecks(rule)
+    private val room = StorageSpace.availableBytes
     private val closers = mutableListOf<() -> Unit>()
 
     @Before fun setUp() {
         PDFBoxResourceLoader.init(context)
+        StorageSpace.availableBytes = { Long.MAX_VALUE / 2 } // Robolectric says the phone is full
         FakePdfRenderer.reset(PAGES)
         FirstRunHints.reset(context)
         context.getSharedPreferences(TOOL_PREFS, Context.MODE_PRIVATE).edit().clear().commit()
@@ -102,6 +105,7 @@ class ToolToursTest(private val id: String, private val size: String, private va
 
     @After fun tearDown() {
         closers.forEach { it() }
+        StorageSpace.availableBytes = room
         ShadowLooper.idleMainLooper()
     }
 

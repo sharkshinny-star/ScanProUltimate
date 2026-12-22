@@ -40,6 +40,8 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.SemanticsPropertyKey
 import androidx.compose.ui.semantics.SemanticsPropertyReceiver
 import androidx.compose.ui.semantics.semantics
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import com.example.scanpro.data.FirstRunHints
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -157,22 +159,29 @@ private const val COACH_STILL_MS = 80L
 /** How much of a target must be on the screen. */
 internal const val COACH_MIN_VISIBLE = 0.9f
 
-/** Room a card needs on one side of its target, in dp; with less, the step is left out. */
-private const val COACH_MIN_ROOM_DP = 132f
+/** Least width of a card that stands beside its target on a wide screen, arrow and margin included, in dp. */
+private const val COACH_BESIDE_DP = 284f
 
-/** Whether there is room for a card above, below or beside [rect] on a screen of [width] by [height] pixels. */
-internal fun coachHasRoom(rect: Rect, width: Float, height: Float, density: Float, fontScale: Float = 1f): Boolean {
-    // Large text needs a taller card: without the room its words would be cut.
-    val need = COACH_MIN_ROOM_DP * density * if (fontScale >= 1.5f) 1.6f else 1f
-    return rect.top >= need || height - rect.bottom >= need || (width > height && maxOf(rect.left, width - rect.right) >= 2 * need)
+/**
+ * Whether a card that needs [need] pixels of height fits above, below or, on a wide screen, beside [rect]. The screen is
+ * [width] by [height] pixels, of which the system bars take [bars] (top and bottom).
+ */
+internal fun coachHasRoom(rect: Rect, width: Float, height: Float, density: Float, need: Float, bars: Pair<Float, Float> = 0f to 0f): Boolean =
+    rect.top - bars.first >= need || height - bars.second - rect.bottom >= need ||
+        (width > height && maxOf(rect.left, width - rect.right) >= COACH_BESIDE_DP * density && need <= height - bars.first - bars.second)
+
+/** The system bars and cut-out over [view]'s window: top and bottom, in pixels. */
+private fun systemBars(view: View): Pair<Float, Float> {
+    val insets = ViewCompat.getRootWindowInsets(view)?.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+    return (insets?.top ?: 0).toFloat() to (insets?.bottom ?: 0).toFloat()
 }
 
 /**
  * Waits until [step]'s target is laid out, standing still, on the screen (scrolling to it when it is not) and has room for
- * a card. False when that does not happen in time: the step is then left out.
+ * its card, which is [need] pixels high. False when that does not happen in time: the step is then left out.
  */
 @OptIn(ExperimentalFoundationApi::class)
-private suspend fun CoachMarksState.find(step: CoachStep, key: String = step.targetKey): Boolean = coroutineScope {
+private suspend fun CoachMarksState.find(step: CoachStep, need: Float, key: String = step.targetKey): Boolean = coroutineScope {
     val reveal: Job? = step.reveal?.let { launch { it() } }
     var scroll: Job? = null
     var scrolls = 0
@@ -191,16 +200,19 @@ private suspend fun CoachMarksState.find(step: CoachStep, key: String = step.tar
             val screen = target.view.resources.displayMetrics
             // A button cut by a list's edge is scrolled in whole when it can be; 90 % is enough when it cannot.
             val shown = seen.fraction >= if (scrolls == 0) 0.995f else COACH_MIN_VISIBLE
-            if (shown && coachHasRoom(seen.rect, screen.widthPixels.toFloat(), screen.heightPixels.toFloat(), screen.density, target.view.resources.configuration.fontScale)) {
+            if (shown && coachHasRoom(seen.rect, screen.widthPixels.toFloat(), screen.heightPixels.toFloat(), screen.density, need, systemBars(target.view))) {
                 found = true
-            } else if (scrolls < 3) {
+            } else if (scrolls < 4) {
                 scrolls++
                 stillSince = now
                 val margin = 12 * screen.density
                 val size = target.coordinates?.size
+                // In view but without room for the card: scroll on until there is room below it, or else above it.
+                val under = if (shown && scrolls % 2 == 1) need else margin
+                val over = if (shown && scrolls % 2 == 0) need else margin
                 scroll = launch {
                     if (size == null) target.requester.bringIntoView()
-                    else target.requester.bringIntoView(Rect(-margin, -margin, size.width + margin, size.height + margin))
+                    else target.requester.bringIntoView(Rect(-margin, -over, size.width + margin, size.height + under))
                 }
             }
         }
@@ -245,6 +257,7 @@ fun CoachMarks(
     val nothing by rememberUpdatedState(onNothingShown)
     val latestSteps by rememberUpdatedState(steps)
 
+    val cardHeight by rememberUpdatedState(rememberCoachCardHeight())
     val mayStart = ready && windowInFront() && !WindowInsets.isImeVisible
     val free = state.owner == null || state.owner === token
     val go = !over && free && (started || mayStart)
@@ -255,7 +268,7 @@ fun CoachMarks(
         try {
             for (i in index..latestSteps.lastIndex) {
                 val step = latestSteps[i]
-                val key = if (state.find(step)) step.targetKey else step.otherKey?.takeIf { state.find(step, it) } ?: continue
+                val key = if (state.find(step, cardHeight(step))) step.targetKey else step.otherKey?.takeIf { state.find(step, cardHeight(step), it) } ?: continue
                 val target = state.targets[key] ?: continue
                 val rect = target.measure()?.rect ?: continue
                 if (!started) { started = true; shown() }

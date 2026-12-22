@@ -83,6 +83,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -105,6 +106,17 @@ private val CARD_MARGIN = 10.dp
 private val CARD_WIDTH = 380.dp
 private val ARROW_WIDTH = 24.dp
 private val ARROW_LENGTH = 12.dp
+private val CARD_START = 16.dp
+private val CARD_END = 12.dp
+private val CARD_TOP = 14.dp
+private val CARD_BOTTOM = 8.dp
+private val WORDS_END = 4.dp
+private val BUTTONS_TOP = 8.dp
+private val ICON_SIZE = 44.dp
+private val ICON_GAP = 12.dp
+
+/** From this text size on, the icon goes and the words get the whole width of the card. */
+private const val LARGE_TEXT = 1.5f
 
 /** The dim drawn over everything but the lit button. */
 internal val COACH_DIM = Color(0xB812142A)
@@ -220,6 +232,32 @@ private fun CoachRing(hole: Rect, colour: Color, motion: Boolean) {
     }
 }
 
+/**
+ * How much height a step's card needs on its side of the button, in pixels: its words at this text size, its buttons, the
+ * arrow and the margins. Asked before a card is shown, so one whose words would be cut is never drawn.
+ */
+@Composable
+internal fun rememberCoachCardHeight(): (CoachStep) -> Float {
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val title = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold)
+    val body = MaterialTheme.typography.bodyMedium
+    val button = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
+    val screen = LocalContext.current.resources.displayMetrics.widthPixels
+    val next = stringResource(R.string.coach_next)
+    return { step ->
+        with(density) {
+            val card = minOf(screen - 2 * CARD_MARGIN.roundToPx(), CARD_WIDTH.roundToPx())
+            val icon = if (fontScale >= LARGE_TEXT) 0.dp else ICON_SIZE + ICON_GAP
+            val width = Constraints(maxWidth = max(1, card - (CARD_START + CARD_END + WORDS_END + icon).roundToPx()))
+            val words = measurer.measure(step.title, title, constraints = width).size.height + measurer.measure(step.body, body, constraints = width).size.height + 2.dp.toPx()
+            val buttons = max(48.dp.toPx(), measurer.measure(next, button).size.height + 16.dp.toPx())
+            max(words, if (fontScale >= LARGE_TEXT) 0f else ICON_SIZE.toPx()) + buttons +
+                (CARD_TOP + CARD_BOTTOM + BUTTONS_TOP + ARROW_LENGTH + CARD_MARGIN + HOLE_PAD).toPx() + 4.dp.toPx()
+        }
+    }
+}
+
 /** What the card says: an icon, a title, one sentence, the dots, Skip and Next (or Got it). */
 @Composable
 private fun CoachCard(step: CoachStep, index: Int, count: Int, colours: GuideColors, onNext: () -> Unit, onSkip: () -> Unit) {
@@ -228,20 +266,20 @@ private fun CoachCard(step: CoachStep, index: Int, count: Int, colours: GuideCol
     // TalkBack's focus moves to the words of each card as it comes, so nothing on the screen is silent.
     LaunchedEffect(index) { runCatching { focus.requestFocus() } }
     val stepOf = stringResource(R.string.coach_step_of, index + 1, count)
-    val large = LocalDensity.current.fontScale >= 1.5f
-    Column(Modifier.padding(start = 16.dp, end = 12.dp, top = 14.dp, bottom = 8.dp)) {
+    val large = LocalDensity.current.fontScale >= LARGE_TEXT
+    Column(Modifier.padding(start = CARD_START, end = CARD_END, top = CARD_TOP, bottom = CARD_BOTTOM)) {
         Row(
-            Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(end = 4.dp)
+            Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(end = WORDS_END)
                 .focusRequester(focus).focusable()
                 .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite; if (count > 1) stateDescription = stepOf }
                 .testTag("coach-words")
         ) {
             // At a large text size the words get the whole width.
             if (!large) {
-                Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(colours.tile), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(ICON_SIZE).clip(RoundedCornerShape(14.dp)).background(colours.tile), contentAlignment = Alignment.Center) {
                     Icon(step.icon, contentDescription = null, tint = colours.title, modifier = Modifier.size(24.dp))
                 }
-                Spacer(Modifier.width(12.dp))
+                Spacer(Modifier.width(ICON_GAP))
             }
             Column(Modifier.weight(1f)) {
                 Text(step.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, color = colours.title)
@@ -249,7 +287,7 @@ private fun CoachCard(step: CoachStep, index: Int, count: Int, colours: GuideCol
                 Text(step.body, style = MaterialTheme.typography.bodyMedium, color = colours.body)
             }
         }
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(top = BUTTONS_TOP), verticalAlignment = Alignment.CenterVertically) {
             Row(Modifier.weight(1f).clearAndSetSemantics { }, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (count > 1) repeat(count) { dot ->
                     val on = dot == index
