@@ -109,10 +109,10 @@ internal fun ToolPage(
     about: String? = null,
     /** The page's scroll, for a tool that must bring something to the top (F295). */
     scrollState: ScrollState? = null,
-    /** Drawn under the title bar and not scrolled: the pinned preview of Enhance photo. */
-    header: (@Composable () -> Unit)? = null,
     /** Drawn instead of the title bar and not scrolled: the Edit PDF screen's own bars (P2-1). It keeps clear of the status bar itself. */
     barInstead: (@Composable () -> Unit)? = null,
+    /** Drawn under the title bar and not scrolled: a preview that stays in view while the choices scroll. */
+    header: (@Composable () -> Unit)? = null,
     /** False draws the page in place instead of in a window of its own: for a test that takes a picture of it. */
     windowed: Boolean = true,
     content: @Composable ColumnScope.() -> Unit
