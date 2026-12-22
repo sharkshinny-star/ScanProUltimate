@@ -215,4 +215,20 @@ class ReceiptFieldsTest {
         assertEquals(CalendarDate(2026, 3, 4), ReceiptParser.parse("Joe's Diner\n03/04/2026\nTotal \$12.50", today).date)
         assertEquals(CalendarDate(2026, 4, 3), ReceiptParser.parse("Joe's Diner\n03/04/2026\nTotal \u00a312.50", today).date)
     }
+
+    @Test
+    fun `the tax or the cash after the total on its line is not the total`() {
+        fun total(line: String) = ReceiptParser.parse("Corner Shop\n$line", today).total
+        assertEquals(BigDecimal("12.00"), total("TOTAL £12.00 (VAT £2.00)"))
+        assertEquals(BigDecimal("590.00"), total("Grand Total ₹590.00 incl. GST ₹90.00"))
+        assertEquals(BigDecimal("590"), total("Grand Total 590 GST 90"))
+        assertEquals(BigDecimal("25.00"), total("Total 25.00 Cash 50.00"))
+        assertEquals(BigDecimal("590.00"), total("Total 500.00 CGST 45.00 SGST 45.00 590.00"))
+        assertEquals(BigDecimal("590.00"), total("Total 590.00\nGST Total 90.00"))
+    }
+
+    @Test
+    fun `a receipt in another country's dollars writes the day first`() {
+        assertEquals(CalendarDate(2026, 4, 3), ReceiptParser.parse("Corner Cafe\nABN 12 345 678 901\n03/04/2026\nTotal \$12.50", today).date)
+    }
 }

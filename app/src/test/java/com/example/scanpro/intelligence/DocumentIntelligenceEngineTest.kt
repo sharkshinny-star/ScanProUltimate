@@ -90,4 +90,40 @@ class DocumentIntelligenceEngineTest {
         assertEquals("1,180.00", DocumentIntelligenceEngine.total("Total Qty: 5 Total Amt: 1,180.00"))
         assertEquals(null, DocumentIntelligenceEngine.total("Subtotal 100.00"))
     }
+
+    /** Tax, cash and change printed after the total on its line are not the total. */
+    @Test
+    fun theTotalIsReadBeforeTheTaxOrCashOnItsLine() {
+        fun total(text: String) = DocumentIntelligenceEngine.total(text)
+        assertEquals("£12.00", total("TOTAL £12.00 (VAT £2.00)"))
+        assertEquals("₹590.00", total("Grand Total ₹590.00 incl. GST ₹90.00"))
+        assertEquals("25.00", total("Total 25.00 Cash 50.00"))
+        assertEquals("25.00", total("Total 25.00 Cash 50.00 Change 25.00"))
+        assertEquals("£12.00", total("Total (incl. VAT 20%) £12.00"))
+        assertEquals("1,180.00", total("TOTAL 3 ITEMS 1,180.00"))
+        // The larger figure after the tax is the total with it.
+        assertEquals("590.00", total("Total 500.00 GST 90.00 590.00"))
+        assertEquals("£590.00", total("Total excl. VAT £500.00 incl. VAT £590.00"))
+        assertEquals("590.00", total("Total 500.00 GST 90.00 Grand Total 590.00"))
+    }
+
+    @Test
+    fun theTotalIsNotATaxOrSavingsTotalWithTheWordsTheOtherWayRound() {
+        for (line in listOf("GST Total 90.00", "VAT Total 90.00", "Tax Total: 90.00", "Savings Total 90.00", "Qty Total 90.00")) {
+            assertEquals(line, "590.00", DocumentIntelligenceEngine.total("Grand Total 590.00\n$line"))
+        }
+        assertEquals("590.00", DocumentIntelligenceEngine.total("Total tax invoice value 590.00"))
+        assertEquals("590.00", DocumentIntelligenceEngine.total("Incl. GST Total 590.00"))
+        assertEquals("45.00", DocumentIntelligenceEngine.total("3 Items Total 45.00"))
+    }
+
+    /** "1.234" is a thousand and more in euros: the whole number is read, or none. */
+    @Test
+    fun aTotalWithDotsBetweenTheThousandsIsReadWhole() {
+        assertEquals("1.234 EUR", DocumentIntelligenceEngine.total("Total 1.234 EUR"))
+        assertEquals("€1.234,56", DocumentIntelligenceEngine.total("Total €1.234,56"))
+        assertEquals(null, DocumentIntelligenceEngine.total("Total £12.500"))
+        assertEquals(listOf("€1.234,56", "1.234 EUR"), DocumentIntelligenceEngine.analyze("Room €1.234,56\nDeposit 1.234 EUR").amounts)
+        assertEquals(listOf("₹1,18,000.50"), DocumentIntelligenceEngine.analyze("Paid ₹1,18,000.50 today").amounts)
+    }
 }

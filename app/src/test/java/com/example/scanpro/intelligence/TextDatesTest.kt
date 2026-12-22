@@ -1,5 +1,7 @@
 package com.example.scanpro.intelligence
 
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -57,5 +59,19 @@ class TextDatesTest {
         assertEquals(listOf(CalendarDate(2026, 3, 4)), us("03/04/2026"))
         assertEquals(listOf(CalendarDate(2026, 4, 15)), us("15/04/2026"))
         assertEquals(listOf(CalendarDate(2026, 4, 15)), us("04/15/2026"))
+    }
+
+    @Test
+    fun `dollars alone do not make a document American`() {
+        assertTrue(TextDates.monthFirst("Due Date: 02/05/2027\nAmount due \$120.00"))
+        assertTrue(TextDates.monthFirst("Due 02/05/2027, was 04/25/2027. US\$120.00"))
+        // Another country's dollars, or its business number.
+        for (text in listOf("S\$120.00", "A\$120.00", "AU\$ 120.00", "NZ\$120.00", "HK\$120.00", "\$120.00 AUD", "SGD \$120.00", "CA\$120.00", "ABN 12 345 678 901\n\$120.00")) {
+            assertFalse(text, TextDates.monthFirst("Due 02/05/2027\n$text"))
+        }
+        // A date that can only be day first settles the others.
+        assertFalse(TextDates.monthFirst("Issued 25/04/2027\nDue 02/05/2027\n\$120.00"))
+        assertFalse("no prices, no evidence", TextDates.monthFirst("Due 02/05/2027"))
+        assertFalse(TextDates.monthFirst("Due 02/05/2027\n£120.00"))
     }
 }

@@ -174,6 +174,7 @@
         <item quantity="one">%1$d పేజీకి టెక్స్ట్ జోడించబడింది</item>
         <item quantity="other">%1$d పేజీలకు టెక్స్ట్ జోడించబడింది</item>
     </plurals>
+    <string name="tools_hf_others_kept">ఈ PDFలో ఇప్పటికే హెడర్ లేదా ఫుటర్ ఉంది; కొత్తది దానికి జోడించబడింది.</string>
     <plurals name="tools_hf_too_long">
         <item quantity="one">%1$d పేజీలో టెక్స్ట్ చాలా పొడవుగా ఉండి అంచు దాటుతుంది: దాన్ని తగ్గించండి లేదా చిన్న పరిమాణం ఎంచుకోండి.</item>
         <item quantity="other">%1$d పేజీలలో టెక్స్ట్ చాలా పొడవుగా ఉండి అంచు దాటుతుంది: దాన్ని తగ్గించండి లేదా చిన్న పరిమాణం ఎంచుకోండి.</item>
@@ -206,7 +207,7 @@
     <string name="tools_redact_box_err_none">ఈ PDF పేజీలలో బాక్సులేవీ గీయలేదు.</string>
     <string name="tools_redact_box_err_missing_pages">కొన్ని బాక్సులు ఈ PDFలో లేని పేజీలపై ఉన్నాయి (పేజీ %1$s; ఇందులో %2$d పేజీలు ఉన్నాయి). ఏ భాగమూ కప్పకుండా మిగలకుండా ఉండేందుకు ఏదీ సేవ్ చేయలేదు.</string>
     <string name="tools_redact_box_done">%2$s %1$s నల్లగా చేయబడ్డాయి</string>
-    <string name="tools_redact_marks_lost">నల్లగా చేసిన పేజీల్లోని ఫారమ్ సమాధానాలు, ముద్రలు, వ్యాఖ్యలను ఉంచలేకపోయాము.</string>
+    <string name="tools_redact_marks_lost">చిత్రాలుగా మార్చిన పేజీల్లోని ఫారమ్ సమాధానాలు, ముద్రలు, వ్యాఖ్యలను ఉంచలేకపోయాము.</string>
     <plurals name="tools_redact_areas">
         <item quantity="one">%d ప్రాంతం</item>
         <item quantity="other">%d ప్రాంతాలు</item>

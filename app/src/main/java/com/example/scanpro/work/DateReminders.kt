@@ -11,7 +11,6 @@ import androidx.work.workDataOf
 import com.example.scanpro.core.notifications.AppNotifications
 import com.example.scanpro.data.DocumentRepository
 import com.example.scanpro.intelligence.CalendarDate
-import com.example.scanpro.intelligence.ReceiptParser
 import com.example.scanpro.intelligence.TextDates
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
@@ -24,7 +23,7 @@ import kotlin.coroutines.cancellation.CancellationException
  * Due, expiry and renewal dates found in a document's text (W8-D). The reading is pure text in, dates out: it never
  * schedules anything. A date counts only when a word such as "due", "expires", "valid until" or "renewal" comes before it on
  * its line (or alone on the line above it), with no other date in between, so an "invoice date" next to a "due date" is
- * told apart. Numeric dates are read day first, or month first in a document with dollar prices (see [TextDates]).
+ * told apart. Numeric dates are read day first, or month first in a document from the United States (see [TextDates.monthFirst]).
  */
 object ReminderDates {
     data class Candidate(val date: CalendarDate, val line: String)
@@ -44,8 +43,7 @@ object ReminderDates {
     fun find(text: String, today: CalendarDate): List<Candidate> {
         val lines = TextDates.asciiDigits(text.take(MAX_TEXT_CHARS)).lines()
         val limit = today.plusDays(MAX_DAYS_AHEAD)
-        // A document that prices things in dollars writes the month first; the phone's own language is no evidence of that.
-        val monthFirst = ReceiptParser.currencyOf(text.take(MAX_TEXT_CHARS)) == "USD"
+        val monthFirst = TextDates.monthFirst(text.take(MAX_TEXT_CHARS))
         val out = ArrayList<Candidate>()
         lines.forEachIndexed { index, line ->
             var previousEnd = 0

@@ -123,6 +123,7 @@ import com.example.scanpro.imaging.PdfCompareTools
 import com.example.scanpro.imaging.PdfCropTools
 import com.example.scanpro.imaging.PdfFillScanTools
 import com.example.scanpro.imaging.PdfHeaderFooterTools
+import com.example.scanpro.imaging.PdfLimits
 import com.example.scanpro.imaging.PdfNupTools
 import com.example.scanpro.imaging.PdfRedactTools
 import com.example.scanpro.imaging.PdfRepairEngine
@@ -377,20 +378,28 @@ class PdfToolsViewModel @Inject constructor(
     private fun launchTool(
         @StringRes label: Int, @StringRes failure: Int, repeatWith: Repeat? = null,
         afterProtection: (suspend (PdfToolResult) -> PdfToolResult)? = null,
-        onNotKept: (() -> Unit)? = null, limitsOf: Uri? = null, work: suspend () -> PdfToolResult?
-    ) = launchTool(context.getString(label), context.getString(failure), repeatWith, afterProtection, onNotKept, limitsOf, work)
+        onNotKept: (() -> Unit)? = null, limitsOf: Uri? = null,
+        limits: (() -> PdfLimits)? = limitsOf?.let { { PdfSecurity.limits(context, it) } }, lockedWith: String? = null,
+        work: suspend () -> PdfToolResult?
+    ) = launchTool(
+        context.getString(label), context.getString(failure), repeatWith, afterProtection, onNotKept,
+        limits = limits, lockedWith = lockedWith, work = work
+    )
 
     /**
      * [afterProtection] runs on the finished result once it is locked again (if it had to be), before it is kept.
      * [onNotKept] belongs to this run only: it runs once if the run ends without a kept result (it failed at any step,
      * locking again and keeping included, was cancelled, or had no output), and never after a result was kept.
-     * [limitsOf] is the one PDF the result is made from: its limits on printing, copying and editing are put back on the
-     * result ([restoreProtection]). Unlock, Protect, PDF/A and tools with several sources leave it out.
+     * [limits] reads the limits on printing, copying and editing of every PDF the result is made from, before [work] starts
+     * (the source can be gone by the end of a long run); the strictest combination is put on the result
+     * ([restoreProtection]). A tool with one source just names it as limitsOf. Unlock, Protect and PDF/A leave it out.
+     * [lockedWith] is the password [work] itself locks the result with (Compare).
      */
     private fun launchTool(
         label: String, failure: String, repeatWith: Repeat? = null,
         afterProtection: (suspend (PdfToolResult) -> PdfToolResult)? = null,
-        onNotKept: (() -> Unit)? = null, limitsOf: Uri? = null, work: suspend () -> PdfToolResult?
+        onNotKept: (() -> Unit)? = null, limits: (() -> PdfLimits)? = null, lockedWith: String? = null,
+        work: suspend () -> PdfToolResult?
     ) {
         if (job?.isActive == true) {
             _message.value = context.getString(R.string.msg_tools_still_working)
@@ -417,7 +426,8 @@ class PdfToolsViewModel @Inject constructor(
                 // being copied after the progress reaches 100%, and that copy must survive the user switching apps too.
                 val result = operations.keepAlive(label) {
                     withContext(BackgroundWork.tools) {
-                        val done = work()?.let { restoreProtection(it, limitsOf) } ?: return@withContext null
+                        val sourceLimits = limits?.invoke() ?: PdfLimits.NONE
+                        val done = work()?.let { restoreProtection(it, sourceLimits, lockedWith) } ?: return@withContext null
                         val after = afterProtection
                             ?: return@withContext keepAll(done)
                         // R236: once this step starts it may overwrite the original file, so a Cancel must not stop it
@@ -601,6 +611,8 @@ class PdfToolsViewModel @Inject constructor(
     fun split(uri: Uri, mode: SplitMode, ranges: String, everyN: Int, maxPartBytes: Long = 0L, output: SplitOutput = SplitOutput.ZIP): Unit = launchTool(R.string.msg_tools_splitting, R.string.msg_tools_split_failed, Repeat("split") { split(it, mode, ranges, everyN, maxPartBytes, output) }.takeIf { mode != SplitMode.PAGE_RANGES }) {
         val base = PdfToolsEngine.sourceBaseName(context, uri)
         inScratchDir("$base split") { dir ->
+            // Read before the work: the source can be gone by the time a long split ends.
+            val limits = PdfSecurity.limits(context, uri)
             val files = PdfToolsEngine.splitPdf(context, uri, mode, ranges, everyN, dir, ::report, maxPartBytes)
             // A single page larger than the limit cannot be cut further; say so rather than let it pass unnoticed.
             val oversize = if (mode == SplitMode.BY_SIZE) files.count { it.length() > maxPartBytes } else 0
@@ -608,8 +620,8 @@ class PdfToolsViewModel @Inject constructor(
             // lock-again step after a tool skips, so they used to come out open with no word about it.
             val relocked = protectParts(files)
             // The same for a PDF that opens freely but limits printing, copying or editing: every part keeps its limits.
-            val limits = if (relocked) null else PdfSecurity.restrictionFlags(context, uri)
-            val limitsLost = limits != null && files.map { PdfSecurity.restrictInPlace(it, limits) }.contains(false)
+            val limitsLost = !relocked && (limits.unknown ||
+                (limits.flags != null && files.map { PdfSecurity.restrictInPlace(it, limits.flags) }.contains(false)))
             val separate = output == SplitOutput.SEPARATE && files.size > 1
             val made = if (separate) {
                 val moved = PdfToolsEngine.moveOutputs(context, files) { dir, name -> ToolResultsStore.freeName(dir, name) }
@@ -714,7 +726,10 @@ class PdfToolsViewModel @Inject constructor(
             return
         }
         val passwords = mergePasswords
-        launchTool(context.resources.getQuantityString(R.plurals.msg_tools_merging, uris.size, uris.size), context.getString(R.string.msg_tools_merge_failed)) {
+        launchTool(
+            context.resources.getQuantityString(R.plurals.msg_tools_merging, uris.size, uris.size), context.getString(R.string.msg_tools_merge_failed),
+            limits = { strictestLimits(uris.distinct().map { it to passwords[it] }) }
+        ) {
             var asking = false
             try {
                 PdfToolsEngine.mergePdfs(context, uris, named(uris.first(), if (options.interleave) "interleaved" else "merged"), ::report, passwords, options)
@@ -963,26 +978,35 @@ class PdfToolsViewModel @Inject constructor(
     /**
      * A PDF made from an unlocked working copy is locked again with the password the user typed, so a protected file does
      * not quietly turn into an open one. If that fails the result is discarded rather than saved without protection.
-     * A PDF that opens freely but limits printing, copying or editing has no typed password: a result made from it
-     * ([limitsOf]) gets the same limits, and says so if they could not be kept.
+     * A PDF that opens freely but limits printing, copying or editing has no typed password: a result made from it gets
+     * the same [limits], and says so if they could not be kept.
      */
-    private fun restoreProtection(result: PdfToolResult, limitsOf: Uri?): PdfToolResult {
-        val password = reprotectPassword ?: return keepLimits(result, limitsOf)
-        if (workingCopy == null) return result
+    private fun restoreProtection(result: PdfToolResult, limits: PdfLimits, lockedWith: String?): PdfToolResult {
+        val password = reprotectPassword?.takeIf { workingCopy != null } ?: return keepLimits(result, limits, lockedWith)
         // The parts of a separate-files result were each locked already (protectParts).
         if (result.parts.isNotEmpty()) return result
-        return protectResult(result, password)
+        // The unlocked copy itself has no limits, but a second PDF put into it (Insert pages) can.
+        return keepLimits(protectResult(result, password), limits, password)
     }
 
-    /** [result] with the limits of [source], or with a note when they could not be kept; as it is when there are none. */
-    private fun keepLimits(result: PdfToolResult, source: Uri?): PdfToolResult {
+    /**
+     * [result] with [limits], or with a note when they could not be kept or are not known; as it is when there are none.
+     * [openPassword] is the one [result] is already locked with, if any.
+     */
+    private fun keepLimits(result: PdfToolResult, limits: PdfLimits, openPassword: String?): PdfToolResult {
         val file = result.outputFile
-        if (source == null || result.parts.isNotEmpty() || !file.name.endsWith(".pdf", ignoreCase = true)) return result
-        val flags = PdfSecurity.restrictionFlags(context, source) ?: return result
-        if (PdfSecurity.restrictInPlace(file, flags)) return result.copy(outputSizeBytes = file.length())
-        val note = context.getString(R.string.tools_limits_not_kept)
-        return result.copy(message = listOf(result.message, note).filter { it.isNotBlank() }.joinToString(" "))
+        if (limits == PdfLimits.NONE || result.parts.isNotEmpty() || !file.name.endsWith(".pdf", ignoreCase = true)) return result
+        val kept = limits.flags != null && PdfSecurity.restrictInPlace(file, limits.flags, openPassword)
+        val note = context.getString(R.string.tools_limits_not_kept).takeIf { !kept || limits.unknown }
+        return result.copy(
+            outputSizeBytes = file.length(),
+            message = listOfNotNull(result.message, note).filter { it.isNotBlank() }.joinToString(" ")
+        )
     }
+
+    /** The limits a result made from all of [sources] (each with the password typed for it) must carry. */
+    private fun strictestLimits(sources: List<Pair<Uri, String?>>): PdfLimits =
+        sources.fold(PdfLimits.NONE) { sofar, (uri, password) -> sofar + PdfSecurity.limits(context, uri, password) }
 
     /**
      * Locks each of [files] with the password of the protected PDF they were made from; false when the source was not
@@ -1231,7 +1255,10 @@ class PdfToolsViewModel @Inject constructor(
 
     /** Organise's "insert pages from another PDF": [specs] are the pages as arranged in the sheet. */
     fun insertPages(baseUri: Uri, specs: List<PageSpec>, insertion: PageInsertion, password: String? = null) {
-        launchTool(R.string.msg_tools_inserting_pages, R.string.msg_tools_insert_failed, limitsOf = baseUri) {
+        launchTool(
+            R.string.msg_tools_inserting_pages, R.string.msg_tools_insert_failed,
+            limits = { strictestLimits(listOf(baseUri to null, insertion.uri to password)) }
+        ) {
             try {
                 InsertPagesEngine.insertPages(context, baseUri, specs, insertion, named(baseUri, "inserted"), password, ::report)
             } catch (locked: PdfPasswordNeededException) {
@@ -1674,7 +1701,12 @@ class PdfToolsViewModel @Inject constructor(
         originalPassword: String? = null,
         changedPassword: String? = null
     ): Unit =
-        launchTool(R.string.tools_compare_progress, R.string.tools_compare_err_failed) {
+        launchTool(
+            R.string.tools_compare_progress, R.string.tools_compare_err_failed,
+            // The summary quotes both files, so the result is as limited as the stricter of the two.
+            limits = { strictestLimits(listOf(original to originalPassword, changed to changedPassword)) },
+            lockedWith = changedPassword ?: originalPassword
+        ) {
             releaseWorkingCopy() // Never reads the unlocked copy of another tool: its password must not lock this result (review of F298).
             try {
                 val result = PdfCompareTools.compare(
@@ -1805,9 +1837,12 @@ class PdfToolsViewModel @Inject constructor(
         /** The opened PDF to save over ([originalToOverwrite]), or null for Save a copy. */
         overwrite: Uri? = null,
         /** The PDF the session was opened on: a copy keeps its limits on printing, copying and editing. */
-        source: Uri? = null
+        source: Uri? = null,
+        /** Those limits as they were read when the session opened; null (not read yet) or unknown reads [source] now. */
+        limitsAtOpen: PdfLimits? = null
     ) = launchTool(
-        R.string.tools_edit_progress, R.string.tools_edit_err_failed, limitsOf = source,
+        R.string.tools_edit_progress, R.string.tools_edit_err_failed,
+        limits = source?.let { { limitsAtOpen?.takeIf { known -> !known.unknown } ?: PdfSecurity.limits(context, it) } },
         afterProtection = overwrite?.let { original -> { result -> saveOverOriginal(original, result, locked) } }
     ) {
         if (!canLockAgain(locked)) userError(R.string.msg_tools_reprotect_failed)

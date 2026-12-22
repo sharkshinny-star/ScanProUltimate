@@ -9,6 +9,8 @@ import androidx.lifecycle.viewModelScope
 import com.example.scanpro.R
 import com.example.scanpro.data.SignatureLibrary
 import com.example.scanpro.imaging.PdfAddImageTools
+import com.example.scanpro.imaging.PdfLimits
+import com.example.scanpro.imaging.PdfSecurity
 import com.example.scanpro.imaging.PdfToolsEngine
 import com.example.scanpro.imaging.SignPdfEngine
 import com.example.scanpro.imaging.PdfAnnotateTools
@@ -162,6 +164,11 @@ class EditPdfSessionViewModel @Inject constructor(
         saved[KEY_DIR] = folder.path
         _failure.value = 0
         update(EditSessionState(source.toString(), mode, locked = locked))
+        // The unlocked copy of a protected PDF has no limits of its own; its result is locked again instead.
+        if (!locked) viewModelScope.launch {
+            val limits = withContext(Dispatchers.IO) { PdfSecurity.limits(context, source) }
+            _state.value?.takeIf { dir == folder }?.let { update(it.copy(limits = limits)) }
+        }
     }
 
     /** Ends the session: its working copies are deleted. */
@@ -270,7 +277,8 @@ class EditPdfSessionViewModel @Inject constructor(
             // Closed meanwhile: the copy belongs to nothing.
             if (_state.value == null || dir != folder) { out.delete(); return@launch }
             if (outcome.isFailure) { _failure.value = failureMessage; return@launch }
-            update(st.afterApply(made.first, Uri.fromFile(out).toString(), made.second, next, outcome.getOrDefault(""), lines))
+            // The limits may have been read while this ran; nothing else changes the state while busy.
+            update(st.copy(limits = _state.value?.limits).afterApply(made.first, Uri.fromFile(out).toString(), made.second, next, outcome.getOrDefault(""), lines))
             onApplied()
         }
     }
