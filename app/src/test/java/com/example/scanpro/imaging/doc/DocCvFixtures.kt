@@ -14,7 +14,7 @@ import java.io.File
  * ([Bullet]), items that wrap with a hanging indent, headings close to their text, one or two columns, plain or
  * justified. Every line drawn is noted ([Cv.lines]), so a test can say where each one was and must still be.
  */
-object DocCvFixtures {
+internal object DocCvFixtures {
     const val H = 842f
     const val W = 595f
 

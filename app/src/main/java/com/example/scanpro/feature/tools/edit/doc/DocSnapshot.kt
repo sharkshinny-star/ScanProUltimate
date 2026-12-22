@@ -26,7 +26,7 @@ internal data class DocSnapshot(val models: List<DocModel>, val index: Int, val 
     val isEmpty: Boolean get() = current.changedBlocks(original).isEmpty()
 
     fun encode(): String = JSONObject()
-        .put("index", index)
+        .put("index", index).put("v", VERSION)
         .put("steps", JSONArray().also { steps -> models.forEach { steps.put(blocksOf(it)) } })
         .toString()
 
@@ -35,21 +35,42 @@ internal data class DocSnapshot(val models: List<DocModel>, val index: Int, val 
     }
 
     companion object {
+        /** 2: where a list item's words start and how far apart lines are come from the page (before, they were estimated). */
+        private const val VERSION = 2
+
         /** The snapshots of [json] over [original]; null when it cannot be read. */
         fun decode(json: String, original: DocModel): DocSnapshot? = runCatching {
             val o = JSONObject(json)
             val steps = o.getJSONArray("steps")
+            val old = o.optInt("v", 1) < VERSION
             val models = (0 until steps.length()).map { i ->
                 var m = original
                 val arr = steps.getJSONArray(i)
                 for (k in 0 until arr.length()) {
-                    val (page, block) = decodeBlock(arr.getJSONObject(k))
+                    val (page, kept) = decodeBlock(arr.getJSONObject(k))
+                    val block = onPage(kept, original.textBlock(page, kept.id), old)
                     m = if (m.textBlock(page, block.id) != null) m.withBlock(page, block) else m.withNewBlock(page, block)
                 }
                 m
             }
             DocSnapshot(models, o.getInt("index").coerceIn(0, models.lastIndex), original)
         }.getOrNull()
+
+        /**
+         * [block] with what is not kept of each paragraph that is still the page's own ([extracted]): where its lines are.
+         * Steps kept by an [old] version take the measured indents and line pitch too, so what they change is drawn right.
+         */
+        private fun onPage(block: TextBlock, extracted: TextBlock?, old: Boolean): TextBlock = if (extracted == null) block else block.copy(
+            paragraphs = block.paragraphs.map { p ->
+                val was = extracted.paragraphs.firstOrNull { p.samePlace(it) } ?: return@map p
+                val placed = p.copy(places = was.places)
+                if (!old || p.list != was.list) placed
+                else placed.copy(
+                    indentLeft = was.indentLeft, firstIndent = was.firstIndent, lineSpacing = was.lineSpacing, spaceBefore = was.spaceBefore,
+                    markerStyle = was.markerStyle, tabs = was.tabs
+                )
+            }
+        )
 
         private fun JSONObject.putF(key: String, v: Float) = apply { if (v.isFinite()) put(key, v.toDouble()) }
         private fun JSONObject.getF(key: String, default: Float = Float.NaN) = if (has(key)) getDouble(key).toFloat() else default
@@ -69,6 +90,10 @@ internal data class DocSnapshot(val models: List<DocModel>, val index: Int, val 
             .putF("il", p.indentLeft).putF("ir", p.indentRight).putF("fi", p.firstIndent)
             .putF("sb", p.spaceBefore).putF("sa", p.spaceAfter).putF("ls", p.lineSpacing)
             .put("list", p.list.name).put("marker", p.listMarker).put("level", p.listLevel).put("heading", p.headingLevel)
+            .apply {
+                p.markerStyle?.let { put("ms", encodeRun(DocRun("", it))) }
+                if (p.tabs.isNotEmpty()) put("tabs", JSONArray().also { a -> p.tabs.forEach { a.put(it.toDouble()) } })
+            }
             .put("lines", p.lineCount).putF("baseline", p.baseline).putF("gap", p.gapBefore).putF("last", p.lastBaseline)
 
         private fun encodeRun(r: DocRun) = JSONObject()
@@ -96,7 +121,9 @@ internal data class DocSnapshot(val models: List<DocModel>, val index: Int, val 
             spaceBefore = o.getF("sb", 0f), spaceAfter = o.getF("sa", 0f), lineSpacing = o.getF("ls", 1.2f),
             list = PdfTextEditor.ListStyle.valueOf(o.getString("list")), listMarker = o.getString("marker"),
             listLevel = o.getInt("level"), headingLevel = o.getInt("heading"), lineCount = o.getInt("lines"),
-            baseline = o.getF("baseline"), gapBefore = o.getF("gap"), lastBaseline = o.getF("last")
+            baseline = o.getF("baseline"), gapBefore = o.getF("gap"), lastBaseline = o.getF("last"),
+            markerStyle = if (o.has("ms")) decodeRun(o.getJSONObject("ms")).style else null,
+            tabs = if (o.has("tabs")) o.getJSONArray("tabs").let { a -> (0 until a.length()).map { a.getDouble(it).toFloat() } } else emptyList()
         )
 
         private fun decodeRun(o: JSONObject) = DocRun(
