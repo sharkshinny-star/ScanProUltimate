@@ -41,7 +41,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-217 open items: 1 P0, 58 P1, 104 P2, 54 P3.
+218 open items: 1 P0, 59 P1, 104 P2, 54 P3.
 
 ### P0
 
@@ -104,6 +104,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
   - Next: Phone: force-close mid-edit, then Continue and Remove; Undo after leaving; original moved; protected PDF; Back with the keyboard open. Gaps: Book split and the document watermark do not ask; Organise's Save before switching mode or tool stops at the review step; a hand-over with two changed editors offers no Save; drafts miss an unplaced stamp and words still in the old line editor's sheet.
 - **R369** (Device check: layout on each make, page sizes (F777); F777). Built and tested without a phone.
   - Next: White space under the bottom button with three buttons and gestures (OnePlus, Samsung, Xiaomi, Oppo, Vivo); sideways with a camera cut-out, split screen, tablet; Word and Excel to PDF on Letter, Legal and landscape (the print engine cannot run in tests); Merge to A4 with real mixed files opened in another app.
+- **R371** (Device check: library updates (F780); F780). Built and tested without a phone.
+  - Next: App lock: fingerprint, PIN, Cancel, Home and rotation, on Android 10 too (there it may ask for the PIN although a fingerprint is enrolled); status bar, navigation bar and keyboard on Android 11; page finding on real photos and its speed (LiteRT 2.5.0 is native code); QR codes made and read.
 - **R341** (Device check (F692-F694); see F692-F694). Unit and Robolectric tests only.
   - Next: On a phone: a justified/tracked Word PDF edit; an invoice item name longer than its cell; a ₹ in a subset font; TalkBack on a tagged PDF after an edit and the line nodes; Tamil, Hindi and Arabic edits searchable in a viewer; pen feel with finger and stylus; tap slack on a dense page; Image or stamp on page 7 of a mixed portrait/landscape PDF; Save a copy of a signed PDF; the tab row in Tamil at 200 %.
 - **R339** (Device check (F688-F691); see F688-F691). Unit and Robolectric tests only.
