@@ -131,8 +131,8 @@ fun ScanProLoading(
     val fade = if (rememberMotionEnabled()) LOADING_FADE_MS else 0
     AnimatedVisibility(visible, modifier, enter = fadeIn(tween(fade)), exit = fadeOut(tween(fade))) {
         when (kind) {
-            LoadingKind.Page -> FileLoadingState(label, size = size ?: 88.dp, onDark = onDark)
-            LoadingKind.Thumbnail -> FileLoadingAnimation(size = size ?: 40.dp, onDark = onDark)
+            LoadingKind.Page -> FileLoadingState(label, size = size ?: 88.dp, onDark = onDark, delayed = false)
+            LoadingKind.Thumbnail -> FileLoadingAnimation(size = size ?: 40.dp, onDark = onDark, delayed = false)
             LoadingKind.Task -> Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 ProcessingAnimation(progress, size = size ?: 124.dp)
                 if (!label.isNullOrBlank()) {

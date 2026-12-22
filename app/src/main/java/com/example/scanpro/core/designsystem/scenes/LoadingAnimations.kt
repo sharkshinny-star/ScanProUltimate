@@ -271,16 +271,20 @@ fun PageOutline(modifier: Modifier = Modifier) {
 
 /**
  * Shown while a file or a page is being opened, where the page's own place is not known or is small: the outline of a
- * page ([PageOutline]) with light passing over it, [size] high. Still when animations are off.
+ * page ([PageOutline]) with light passing over it, [size] high. Still when animations are off. Its place is kept from
+ * the start, but it is drawn only after [LOADING_DELAY_MS], so a file that opens in a blink shows no flash of it.
  *
  * @param onDark set on the dark editor and camera screens, where the page needs no edge to be seen.
+ * @param delayed false inside a loading state that has waited already.
  */
 @Composable
-fun FileLoadingAnimation(modifier: Modifier = Modifier, size: Dp = 72.dp, onDark: Boolean = false) {
+fun FileLoadingAnimation(modifier: Modifier = Modifier, size: Dp = 72.dp, onDark: Boolean = false, delayed: Boolean = true) {
+    val shown = !delayed || LocalInspectionMode.current || rememberDelayedVisibility(true)
     val motion = rememberMotionEnabled()
     val clock = rememberLoopClock(motion)
     val colours = rememberOutlineColours()
     Canvas(modifier.size(size).progressSemantics()) {
+        if (!shown) return@Canvas
         val s = this.size.minDimension
         val height = s * 0.92f
         val width = height / 1.36f
@@ -291,16 +295,16 @@ fun FileLoadingAnimation(modifier: Modifier = Modifier, size: Dp = 72.dp, onDark
 
 /**
  * [FileLoadingAnimation] with an optional line of text under it, centred: the full "opening a file" state
- * for a screen, a dialog or an editor canvas.
+ * for a screen, a dialog or an editor canvas. Not [delayed] inside a loading state that has waited already.
  */
 @Composable
-fun FileLoadingState(label: String?, modifier: Modifier = Modifier, size: Dp = 88.dp, onDark: Boolean = false) {
+fun FileLoadingState(label: String?, modifier: Modifier = Modifier, size: Dp = 88.dp, onDark: Boolean = false, delayed: Boolean = true) {
     Column(
         modifier = modifier.padding(8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        FileLoadingAnimation(size = size, onDark = onDark)
+        FileLoadingAnimation(size = size, onDark = onDark, delayed = delayed)
         if (!label.isNullOrBlank()) {
             Spacer(Modifier.height(12.dp))
             Text(

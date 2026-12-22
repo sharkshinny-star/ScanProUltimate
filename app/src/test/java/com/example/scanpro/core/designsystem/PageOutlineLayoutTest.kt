@@ -1,6 +1,7 @@
 package com.example.scanpro.core.designsystem
 
 import android.app.Application
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.CompositionLocalProvider
@@ -8,6 +9,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.assertCountEquals
@@ -22,6 +24,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
+import com.example.scanpro.core.designsystem.scenes.FileLoadingAnimation
 import com.example.scanpro.core.designsystem.scenes.PAGE_OUTLINE_TAG
 import com.example.scanpro.core.designsystem.scenes.PageOutline
 import com.example.scanpro.core.designsystem.scenes.PageOutlineArea
@@ -134,5 +137,22 @@ class PageOutlineLayoutTest {
     fun `stays still with animations off`() {
         val (first, second) = twoMoments(motion = false)
         assertTrue("the picture does not change", first.contentEquals(second))
+    }
+
+    @Test
+    fun `a small loader keeps its place but draws nothing for the first 250 ms`() {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            ScanProTheme(themeMode = ThemeMode.LIGHT) { Box(Modifier.testTag("small").background(Color.Black)) { FileLoadingAnimation(size = 72.dp) } }
+        }
+        fun drawn(): Boolean {
+            val picture = compose.onNodeWithTag("small").captureToImage().toPixelMap()
+            return picture[picture.width / 2, picture.height / 2] != Color.Black
+        }
+        compose.mainClock.advanceTimeBy(150)
+        assertEquals(72f, compose.onNodeWithTag("small").getUnclippedBoundsInRoot().height.value, 0.5f)
+        assertTrue("nothing yet", !drawn())
+        compose.mainClock.advanceTimeBy(300)
+        assertTrue("the page is there", drawn())
     }
 }
