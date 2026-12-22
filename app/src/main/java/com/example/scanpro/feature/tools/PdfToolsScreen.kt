@@ -27,7 +27,6 @@ import com.example.scanpro.feature.tools.kept.KeptWorkStore
 import com.example.scanpro.feature.tools.kept.KeptWorkCard
 import com.example.scanpro.feature.tools.kept.KeptWork
 import com.example.scanpro.feature.tools.kept.KeptKind
-import com.example.scanpro.core.ui.unsavedBody
 import com.example.scanpro.core.designsystem.centredWidth
 import com.example.scanpro.feature.tools.convert.ComparePdfsPage
 import com.example.scanpro.feature.tools.convert.CompressPdfDialog
@@ -141,7 +140,6 @@ import com.example.scanpro.core.ui.launchOrExplain
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.ScanProTheme
 import com.example.scanpro.core.ui.openFile
-import com.example.scanpro.core.ui.UnsavedChangesSheet
 import com.example.scanpro.core.util.queryDisplayName
 import com.example.scanpro.core.ui.UnsavedWorkRegistry
 import com.example.scanpro.core.ui.LocalUnsavedWork
@@ -724,7 +722,9 @@ fun PdfToolsScreen(
     var handOverResultSeen by rememberSaveable { mutableStateOf(false) }
     // Save was chosen in the question: the request is taken once the result has been seen, and dropped when the save is not made.
     var handOverAfterSave by rememberSaveable { mutableStateOf<List<String>?>(null) }
-    unsavedWork.onSaveCancelled = { handOverAfterSave = null }
+    // Which editor that Save was for, while others are open under it: they are asked about next.
+    var savingOnTop by remember { mutableStateOf<SavingOnTop?>(null) }
+    unsavedWork.onSaveCancelled = { handOverAfterSave = null; savingOnTop = null }
     /** Ends whatever is open, with its working copies: nothing stays under the tool that takes over. The person was asked. */
     fun closeOpenWork() {
         savedKept(KeptKind.EDIT, null)
@@ -765,11 +765,14 @@ fun PdfToolsScreen(
     }
     fun openOrAsk(request: ToolOpenRequest) = openOrAskFor(listOf(request.toolId, request.uri.toString()))
     LaunchedEffect(lastResult) {
-        // The saved work's result was closed: on to what the person was opening.
-        if (lastResult != null) handOverResultSeen = true
-        else if (handOverResultSeen) {
+        // The saved work's result was closed: on to what the person was opening, unless another editor still holds changes.
+        val made = lastResult?.outputFile
+        if (made != null) {
+            handOverResultSeen = true
+            handOverAfterSave = handOverAfterSave?.let { handOverOn(it, Uri.fromFile(made)) }
+        } else if (handOverResultSeen) {
             handOverResultSeen = false
-            handOverAfterSave?.let(::takeHandOver)
+            handOverAfterSave?.let { handOverAfterSave = null; openOrAskFor(it) }
         }
     }
     LaunchedEffect(failure) { if (failure != null) handOverAfterSave = null }
@@ -779,20 +782,25 @@ fun PdfToolsScreen(
         openOrAsk(request)
     }
     handOverAsked?.let { request ->
-        val open = unsavedWork.changed
-        val one = open.singleOrNull()
-        val save = one?.onSave
         CompositionLocalProvider(LocalEditedFile provides editedFile) {
-            UnsavedChangesSheet(
-                body = unsavedBody(one?.changedPages?.invoke() ?: 0),
-                // Work open in two places cannot be saved in one tap: each has its own Save.
-                onSave = if (save != null) ({ handOverAsked = null; handOverAfterSave = request; save() }) else null,
+            HandOverQuestion(
+                registry = unsavedWork,
+                onSave = { top ->
+                    handOverAsked = null
+                    handOverAfterSave = request
+                    savingOnTop = SavingOnTop(top, unsavedWork.open - top)
+                    top.onSave?.invoke()
+                },
                 onDiscard = { handOverAsked = null; closeOpenWork(); takeHandOver(request) },
                 // The open work stays as it was; the file from the other screen is not opened.
                 onKeepEditing = { handOverAsked = null }
             )
         }
     }
+    AskAboutTheRest(
+        savingOnTop, unsavedWork, busy = { viewModel.progress.value != null || ui.savingEditor != null || viewModel.result.value != null },
+        onAsk = { savingOnTop = null; handOverAfterSave?.let { handOverAfterSave = null; handOverAsked = it } }
+    )
     val toolReady by viewModel.toolReady.collectAsStateWithLifecycle()
     LaunchedEffect(toolReady) {
         val target = toolReady ?: return@LaunchedEffect
@@ -1435,7 +1443,8 @@ fun PdfToolsScreen(
             lastResult?.let { result ->
                 ResultDialog(
                     result = result,
-                    onDismiss = { viewModel.clearResult(); leaveTool() },
+                    // With something waiting to be opened after this save, closing goes on to it, not back.
+                    onDismiss = { viewModel.clearResult(); if (handOverAfterSave == null) leaveTool() },
                     onView = {
                         handOverAfterSave = null
                         val file = result.outputFile
@@ -2022,6 +2031,8 @@ fun PdfToolsScreen(
                         onInsertPages = { kept -> ui.insertBase = kept.flatMap { listOf(it.originalIndex, it.rotationDegrees) } },
                         // Same PDF (an unlocked copy stays in use), so the unlocked source is not forgotten here.
                         onOpenTool = { other -> leaveKept(organiseKeeping, offerUndo = false); leavePage(PAGE_ORGANISE); openTool(other, uri) },
+                        // Save was chosen before going there: it opens on the saved PDF, once its result was seen.
+                        onSaveThen = { next -> handOverAfterSave = listOf(next, ON_SAVED_RESULT) },
                         startWith = resumed?.takeIf { it.first == organiseKeeping?.id }?.let { organisedPages(it.second) }
                     )
                     LaunchedEffect(Unit) { resumed = null }

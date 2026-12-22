@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -28,7 +29,11 @@ internal val LocalEditedFile = compositionLocalOf<EditedFile?> { null }
  * over from the viewer, a file from another screen) can ask the same question first.
  */
 internal class UnsavedWorkRegistry {
-    private val guards = mutableListOf<LeaveGuard>()
+    private val guards = mutableStateListOf<LeaveGuard>()
+
+    /** Every editor on screen, the one on top last. */
+    val open: List<LeaveGuard> get() = guards.toList()
+    fun isOpen(guard: LeaveGuard): Boolean = guard in guards
 
     /** The editors holding work that would be lost, the one on top last. */
     val changed: List<LeaveGuard> get() = guards.filter { it.hasChanges() }

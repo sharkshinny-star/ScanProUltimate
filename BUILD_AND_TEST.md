@@ -1,6 +1,6 @@
 # Build and test
 
-Last updated: 2026-12-22 (crop fix F785 on `0e1025da`: mark-up, crop, redaction, data and architecture tests 493, 0 failed; the full suite, lint, a release build and a phone were not run for it yet)
+Last updated: 2026-12-22 (crop fix F785 and unfinished work F786: full suite on `441833f6`, in five parts (the scanner part was cut off by low memory once and run again): 5,860 tests, 0 failed, 201 skipped, no test file without a result; `lintDebug` found one error in a test file there, fixed in `00b21b89`: 0 errors, and `KeptWorkStoreTest` passes again; release build on `441833f6` (the later commit touches a test only): `bundleRelease` 67.3 MB (with `allowMissingPolicy`, not for upload), sideload arm64 49.0 MB unsigned, R8 keep check PASS, 16 KB alignment 0 misaligned. Not run: a phone.)
 
 Last updated: 2026-12-22 (scan filters F783 and small loaders F784: full suite on `332818d0`, run in five parts after one run was cut off by low memory: 5,827 tests, 0 failed, 201 skipped, no test file without a result; `lintDebug` 0 errors, 232 warnings; filter floors unchanged and page-finder floors kept (6 gates; DocScanner and SmartDoc skipped, photos not downloaded). Release build on `a876020d`: `bundleRelease` 67.3 MB (built with `allowMissingPolicy`, so not for upload) and the sideload APKs (arm64 49.0 MB, unsigned) built, R8 keep check PASS; two earlier tries stopped for lack of memory. Not run: a phone.)
 

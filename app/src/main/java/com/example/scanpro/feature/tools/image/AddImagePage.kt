@@ -59,6 +59,9 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -101,6 +104,9 @@ import java.text.DateFormat
 import java.util.Date
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.compose.ui.graphics.PathEffect
 import com.example.scanpro.feature.tools.edit.EditHost
@@ -132,6 +138,9 @@ private const val STAMP_TILT = 12f
 
 /** What Undo and Redo step between in Add image (H3): the mark's centre, width (as a share of the page) and turn. */
 internal data class MarkPose(val centreX: Float, val centreY: Float, val width: Float, val rotation: Float)
+
+/** How long after the last change a mark being set up is handed on to be kept. */
+private const val MARK_KEEP_MS = 150L
 
 internal const val ADD_IMAGE_PREVIEW_TAG = "add_image_preview"
 
@@ -194,24 +203,29 @@ internal fun AddImagePageContent(
     onSwitchMode: ((StampMode) -> Unit)? = null
 ) {
     val context = LocalContext.current
-    var picture by rememberSaveable { mutableStateOf(false) }
-    var preset by rememberSaveable { mutableIntStateOf(0) } // index in STAMP_PRESETS, or -1 for the person's own text
-    var custom by rememberSaveable { mutableStateOf("") }
-    var withDate by rememberSaveable { mutableStateOf(false) }
-    var colour by rememberSaveable { mutableIntStateOf(STAMP_COLOURS[0].first) }
-    var outline by rememberSaveable { mutableStateOf(true) }
-    var tilt by rememberSaveable { mutableStateOf(true) }
-    var pictureUri by rememberSaveable { mutableStateOf<Uri?>(null) }
-    var opacity by rememberSaveable { mutableFloatStateOf(1f) }
+    // Kept from before the app closed: the mark as it was set up, which is still to be added to this PDF.
+    val kept = remember { host?.markSetup?.let(MarkSetup::decode) }
+    var keptFor by rememberSaveable { mutableStateOf(uri.toString().takeIf { kept != null }) }
+    // Once it was added the page shows another PDF: Undo back to this one must not make the mark wait again.
+    LaunchedEffect(uri) { if (keptFor != uri.toString()) keptFor = null }
+    var picture by rememberSaveable { mutableStateOf(kept?.picture ?: false) }
+    var preset by rememberSaveable { mutableIntStateOf(kept?.preset ?: 0) } // index in STAMP_PRESETS, or -1 for the person's own text
+    var custom by rememberSaveable { mutableStateOf(kept?.custom.orEmpty()) }
+    var withDate by rememberSaveable { mutableStateOf(kept?.withDate ?: false) }
+    var colour by rememberSaveable { mutableIntStateOf(kept?.colour ?: STAMP_COLOURS[0].first) }
+    var outline by rememberSaveable { mutableStateOf(kept?.outline ?: true) }
+    var tilt by rememberSaveable { mutableStateOf(kept?.tilt ?: true) }
+    var pictureUri by rememberSaveable { mutableStateOf(kept?.pictureUri) }
+    var opacity by rememberSaveable { mutableFloatStateOf(kept?.opacity ?: 1f) }
     // "this": the page shown (Edit PDF); "first": page 1 (the tool on its own).
-    var pagesMode by rememberSaveable { mutableStateOf(if (pageIndex != null) "this" else "all") }
-    var range by rememberSaveable { mutableStateOf("") }
-    var centreX by rememberSaveable { mutableFloatStateOf(0.72f) }
-    var centreY by rememberSaveable { mutableFloatStateOf(0.16f) }
-    var width by rememberSaveable { mutableFloatStateOf(PdfAddImageTools.DEFAULT_WIDTH) }
+    var pagesMode by rememberSaveable { mutableStateOf(kept?.pagesMode ?: if (pageIndex != null) "this" else "all") }
+    var range by rememberSaveable { mutableStateOf(kept?.range.orEmpty()) }
+    var centreX by rememberSaveable { mutableFloatStateOf(kept?.pose?.centreX ?: 0.72f) }
+    var centreY by rememberSaveable { mutableFloatStateOf(kept?.pose?.centreY ?: 0.16f) }
+    var width by rememberSaveable { mutableFloatStateOf(kept?.pose?.width ?: PdfAddImageTools.DEFAULT_WIDTH) }
     // Degrees clockwise as seen; [rawTurn] is the twist before it clings to a quarter turn, so a snap can be left again.
-    var rotation by rememberSaveable { mutableFloatStateOf(0f) }
-    var rawTurn by remember { mutableFloatStateOf(0f) }
+    var rotation by rememberSaveable { mutableFloatStateOf(kept?.pose?.rotation ?: 0f) }
+    var rawTurn by remember { mutableFloatStateOf(kept?.pose?.rotation ?: 0f) }
     val haptic = rememberAppHaptics()
     // H3: Undo and Redo over where the mark is, how big and how turned.
     val history = rememberSnapshotHistory(
@@ -226,7 +240,13 @@ internal fun AddImagePageContent(
 
     val f = facts
     val pageCount = f?.pageCount
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { picked -> if (picked != null) pictureUri = picked }
+    val scope = rememberCoroutineScope()
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { picked ->
+        val folder = host?.markFolder()
+        if (picked != null && folder == null) pictureUri = picked
+        // Copied into the work's own folder, so that it can still be read after the app was closed.
+        else if (picked != null && folder != null) scope.launch { pictureUri = withContext(Dispatchers.IO) { MarkSetup.copyInto(folder, picked, context) } }
+    }
     val pictureLoad by produceState<Pair<Uri?, Bitmap?>>(null to null, pictureUri) {
         val source = pictureUri ?: run { value = null to null; return@produceState }
         value = source to withContext(Dispatchers.IO) { runCatching { PdfAddImageTools.loadPicture(context, source, 900) }.getOrNull() }
@@ -278,13 +298,21 @@ internal fun AddImagePageContent(
     // Set up but not on the page yet; once added the page works on the new copy ([uri]) and starts afresh.
     val changed = rememberChangedFromStart(
         picture, preset, custom, withDate, colour, outline, tilt, pictureUri, opacity, pagesMode, range, centreX, centreY, width, rotation, key = uri
-    )
+    ) || keptFor == uri.toString()
     if (host != null) {
         val addNow by rememberUpdatedState(add)
         DisposableEffect(changed && ready) {
             host.onUnapplied(if (changed && ready) ({ addNow() }) else null)
             onDispose { host.onUnapplied(null) }
         }
+        // Kept with the unfinished work as it is set up, a moment after the last change: a drag changes it at every touch.
+        LaunchedEffect(changed, uri) {
+            if (!changed) { host.onMarkSetup(null); return@LaunchedEffect }
+            snapshotFlow {
+                MarkSetup(picture, preset, custom, withDate, colour, outline, tilt, pictureUri, opacity, pagesMode, range, MarkPose(centreX, centreY, width, rotation))
+            }.collectLatest { setup -> delay(MARK_KEEP_MS); host.onMarkSetup(setup.encode()) }
+        }
+        DisposableEffect(Unit) { onDispose { host.onMarkSetup(null) } }
     }
 
     // What was set up and not added yet is asked about once: by the Edit PDF screen (onUnapplied), or by this page on its own.

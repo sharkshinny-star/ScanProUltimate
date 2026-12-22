@@ -57,6 +57,8 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.scenes.FileLoadingAnimation
+import com.example.scanpro.core.ui.LeaveQuestion
+import com.example.scanpro.core.ui.rememberLeaveGuard
 import com.example.scanpro.imaging.ImageProcessor
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -131,12 +133,16 @@ internal fun BookSplitEditor(
     LaunchedEffect(found) { if (found != null && !moved) fraction = found }
     val pagePreview = stringResource(R.string.a11y_page_preview)
     val lineColour = Color(0xFF2FD6A6)
+    // The line moved away from where it started (the fold found, or the middle) is asked about, as in every other editor.
+    val split = { onConfirm(fraction) }
+    val guard = rememberLeaveGuard({ moved && fraction != (found ?: 0.5f) }, onDismiss, onSave = split.takeIf { bitmap != null })
 
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    Dialog(onDismissRequest = guard::close, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        LeaveQuestion(guard)
         Surface(Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize().systemBarsPadding().displayCutoutPadding().padding(horizontal = 12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp).testTag("split-close")) {
+                    IconButton(onClick = guard::close, modifier = Modifier.size(48.dp).testTag("split-close")) {
                         Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_close))
                     }
                     Text(
@@ -227,7 +233,7 @@ internal fun BookSplitEditor(
                 }
                 Button(
                     enabled = bitmap != null,
-                    onClick = { onConfirm(fraction) },
+                    onClick = split,
                     modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp).heightIn(min = 52.dp).testTag("split-confirm")
                 ) { Text(stringResource(R.string.doc_split_into_two), textAlign = TextAlign.Center) }
             }

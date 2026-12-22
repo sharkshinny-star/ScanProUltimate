@@ -1786,14 +1786,17 @@ internal object PdfTextEditor {
      * the PDF holds it, on any page, and any line already changed, which is searched as it now reads) and in the other
      * words typed in this session (added text, or a changed line not among [found]). Also how many lines changed. A
      * line of [found] that ends up reading as the PDF has it is no longer a change, and added text left with no words
-     * is taken out.
+     * is taken out. A line joined into a paragraph edited as one block is searched, changed and counted in that block
+     * only: an edit of its own would be ignored by [apply] (R236 b).
      */
     fun replaceAll(edits: List<Edit>, found: List<Span>, query: String, replacement: String, matchCase: Boolean): Pair<List<Edit>, Int> {
         var next = edits
         var count = 0
         val handled = HashSet<Pair<Int, Int>>()
+        val inBlocks = edits.filterNot { it.isNew }.flatMapTo(HashSet()) { block -> block.joined.filter { it != block.index }.map { block.page to it } }
         for (span in found) {
             if (span.invisible) continue // hidden OCR text over a photo can't be edited
+            if (span.page to span.index in inBlocks) continue
             handled += span.page to span.index
             val existing = next.lastOrNull { !it.isNew && it.page == span.page && it.index == span.index }
             val replaced = replaceIn(existing?.text ?: span.text, query, replacement, matchCase) ?: continue
@@ -1803,7 +1806,8 @@ internal object PdfTextEditor {
         }
         val out = ArrayList<Edit>(next.size)
         for (edit in next) {
-            val replaced = if (!edit.isNew && (edit.page to edit.index) in handled) null else replaceIn(edit.text, query, replacement, matchCase)
+            val done = !edit.isNew && (edit.page to edit.index).let { it in handled || (it in inBlocks && edit.joined.isEmpty()) }
+            val replaced = if (done) null else replaceIn(edit.text, query, replacement, matchCase)
             if (replaced == null) { out += edit; continue }
             count++
             if (edit.isNew && replaced.isBlank()) continue

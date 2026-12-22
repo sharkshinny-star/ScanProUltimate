@@ -55,10 +55,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -111,7 +113,7 @@ internal fun EditorSheets(state: EditorState, calls: EditorCalls) {
         ) {
             CompositionLocalProvider(LocalOwnLetterSpacing provides state.ownLetterSpacing) {
             when (sheet) {
-                EditorSheet.TEXT -> TextSheet(edit!!, close, calls.onSetText)
+                EditorSheet.TEXT -> TextSheet(edit!!, close, calls.onSetText, calls.onTyped)
                 EditorSheet.FONT -> FontSheet(edit!!, state.originalColour, close, apply)
                 EditorSheet.PARAGRAPH -> ParagraphSheet(edit!!, close, apply)
                 EditorSheet.COLOUR -> ColourSheet(edit!!, state.originalColour, close, apply)
@@ -165,17 +167,22 @@ private fun SheetFrame(
 
 /** The words of the selection (or of new text): typed in a field, with line breaks where Enter is pressed. */
 @Composable
-private fun TextSheet(edit: PdfTextEditor.Edit, onClose: () -> Unit, onSetText: (String) -> Unit) {
+private fun TextSheet(edit: PdfTextEditor.Edit, onClose: () -> Unit, onSetText: (String) -> Unit, onTyped: (String?) -> Unit) {
     var text by rememberSaveable(edit.page, edit.index, edit.id, edit.joined.size) { mutableStateOf(edit.text) }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     // Back keeps the words typed so far, as Apply does; the close button leaves them out.
-    BackHandler { if (text != edit.text && (!edit.isNew || text.isNotBlank())) onSetText(text) else onClose() }
+    val typed = text != edit.text && (!edit.isNew || text.isNotBlank())
+    BackHandler { if (typed) onSetText(text) else onClose() }
+    // Kept with the work as they are typed, so the app closing does not lose them.
+    val tell by rememberUpdatedState(onTyped)
+    LaunchedEffect(text, typed) { tell(text.takeIf { typed }) }
+    DisposableEffect(Unit) { onDispose { tell(null) } }
     SheetFrame(
         stringResource(if (edit.isNew && edit.text.isEmpty()) R.string.tools_edit_new_title else R.string.tools_edit_dialog_title), null, onClose,
         action = stringResource(R.string.common_apply), onAction = { onSetText(text) },
         // Apply has something to do: words that differ from those there now (new text also needs some words).
-        actionEnabled = text != edit.text && (!edit.isNew || text.isNotBlank())
+        actionEnabled = typed
     ) {
         OutlinedTextField(
             value = text,

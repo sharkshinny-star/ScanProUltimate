@@ -38,7 +38,22 @@ internal data class ArmedStamp(
     val text: String? = null,
     val textArgb: Int = 0xFF111111.toInt(),
     val textBold: Boolean = false
-)
+) {
+    /** For the saved state and for kept work; read again by [decode]. The words come last: they hold no line break. */
+    fun encode(): String = listOf(widthFraction.toString(), file.path, textArgb.toString(), textBold.toString(), text.orEmpty()).joinToString("\n")
+
+    companion object {
+        fun decode(value: String): ArmedStamp? {
+            val parts = value.split('\n', limit = 5)
+            val width = parts.getOrNull(0)?.toFloatOrNull() ?: return null
+            val path = parts.getOrNull(1)?.takeIf { it.isNotEmpty() } ?: return null
+            return ArmedStamp(
+                File(path), width, parts.getOrNull(4)?.takeIf { it.isNotEmpty() },
+                parts.getOrNull(2)?.toIntOrNull() ?: INK_ARGB, parts.getOrNull(3) == "true"
+            )
+        }
+    }
+}
 
 /**
  * What Edit PDF's Sign mode holds before Save (W2-C): the stamps placed on pages (movable and resizable until the
@@ -108,7 +123,7 @@ internal class EditSignDraft(
             noteAspects(kept)
         }
         // A stamp made but not yet placed comes back too (m-d), while its picture is still in the session's folder.
-        saved.get<String>(KEY_ARMED)?.let(::decodeArmed)?.takeIf { it.file.exists() }?.let { armed ->
+        saved.get<String>(KEY_ARMED)?.let(ArmedStamp::decode)?.takeIf { it.file.exists() }?.let { armed ->
             _state.update { it.copy(armed = armed) }
         }
         // The initials the fill-and-sign stamps keep, read off the main thread (it is a file).
@@ -547,6 +562,13 @@ internal class EditSignDraft(
         persist()
     }
 
+    /** A stamp kept before it was on a page ([ArmedStamp.encode]) waits again, while its picture is still there. */
+    fun arm(encoded: String) {
+        val armed = ArmedStamp.decode(encoded)?.takeIf { it.file.exists() } ?: return
+        _state.update { it.copy(armed = armed, selected = -1) }
+        persist()
+    }
+
     /** Leaves nothing placed (the mode was left with its stamps written, or the session ended). The initials stay. */
     fun clear() {
         gesture = false
@@ -585,18 +607,7 @@ internal class EditSignDraft(
         else saved[KEY_DRAFT] = SignSnapshot(s.placements, emptyList()).encode()
         val armed = s.armed
         if (armed == null) saved.remove<String>(KEY_ARMED)
-        else saved[KEY_ARMED] = listOf(armed.widthFraction.toString(), armed.file.path, armed.textArgb.toString(), armed.textBold.toString(), armed.text.orEmpty())
-            .joinToString("\n")
-    }
-
-    private fun decodeArmed(value: String): ArmedStamp? {
-        val parts = value.split('\n', limit = 5)
-        val width = parts.getOrNull(0)?.toFloatOrNull() ?: return null
-        val path = parts.getOrNull(1)?.takeIf { it.isNotEmpty() } ?: return null
-        return ArmedStamp(
-            File(path), width, parts.getOrNull(4)?.takeIf { it.isNotEmpty() },
-            parts.getOrNull(2)?.toIntOrNull() ?: INK_ARGB, parts.getOrNull(3) == "true"
-        )
+        else saved[KEY_ARMED] = armed.encode()
     }
 
     companion object {
